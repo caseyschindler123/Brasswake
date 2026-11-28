@@ -1,8 +1,15 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the fitted character and hairstyle release, `c2eb5aaf33055e309e737d9a21d29f6addc69b52`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the landscape battle workspace and world input release, `49c3ba6f5febb93b0a7dc97c18310c1b4e910721`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Landscape battle workspace and world input
+
+- Completed the complex landscape build at `49c3ba6f5febb93b0a7dc97c18310c1b4e910721`. It ships centered exploration, the full-screen SQL workspace, outlined creature selection, pass-through movement, startup readiness, compact character menus and the revised Tamsin introduction. [Actions 46190361474](https://github.com/caseyschindler123/Brasswake/actions/runs/46190361474) · [Closed plan](plans/2026-11-28-battle-workspace-and-world-input.md)
+- Full core and build verification and all 732 browser cases passed across phone Chromium, phone WebKit and desktop Chromium. All four complete profession journeys passed in each profile. The release gate and Pages deployment succeeded. All six hosted flows passed at `2026-11-28T22:22:58.820Z`, including visible arrival and dojo practice, battle SQL, save restoration and cold offline reopening.
+- Independent live verification at `2026-11-28T22:20:37.112Z` matched the exact commit and HTML SHA-256 `e083b88c134c574389fb8834b1deec8e5a085d1b66e1efade3db6776e89a7502`. The separately built exact source with repository line endings produced the same HTML digest.
+- The first candidate exposed stale interface assertions, overlap with dungeon fixture taps and a moving porter in a browser journey. The repaired release retains the original progression, combat and dungeon assertions. Local captures were reviewed at short landscape, portrait rotation and desktop sizes. Physical iPhone and Home Screen behavior remain unverified.
 
 ## Fitted characters and hairstyles
 

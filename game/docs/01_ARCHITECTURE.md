@@ -67,7 +67,7 @@ The game is one HTML page, `dist/index.html`, plus the committed assets copied t
 - slug `3c61f5cf-5c3e-4ea3-92c3-8f59472dd858`
 - https://claude.ai/artifact/8TU29g27SqEknG1MYuJB3u
 
-Phone play is designed for landscape touch input, with 844×390 as the standard test viewport. The hosted game offers a rotate prompt in portrait touch viewports.
+Phone play is designed for landscape touch input, with 844×390 as the standard test viewport. Portrait touch viewports show a rotate prompt. The play surface is fixed to the viewport. Long content scrolls in its own panel. The world camera centers the player in free exploration. Spoken dialogue can reserve space beside the scene. The live battle SQL workspace fills the screen and pauses the encounter while the player edits.
 
 There is no framework and no bundler. Plain browser JavaScript modules are written as IIFEs (`const Name = (() => { ... return {...}; })();`) and concatenated in a fixed order. SQL runs in the browser through the locked npm sql.js asm build, copied to `vendor/sql-asm.js`, against a seeded in-memory SQLite database. All runtime fonts and dependencies are same-origin. Title/Hero download and save controls are released; the [offline plan](plans/2026-11-24-offline-play.md) and release history record exact CI/hosted evidence.
 
@@ -275,6 +275,8 @@ The offline renderer uses a true frontal 300×450 paper doll and eight native el
 Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded state sources at 48 MiB and paper-doll bodies at 24. Complete-head tints have a separate 96-entry LRU. State files load lazily; a pending action temporarily retains the ready idle figure. Mirrors and frame-end retirement remain bounded. Existing collision, furniture/door sizes, resource distance costs, combat statistics and relative pursuit pace are unchanged. Individually authored named NPC builds/heights and reason strings live in `CharacterProfiles`; other residents use explicit role profiles.
 
 ## Decision log
+
+- 2026-11-28 — The verified landscape workspace uses DOM creature nameplates with keyboard and touch selection. Nameplate placement reserves world fixture tap points. The startup gate waits for the packaged SQL engine and assets used by entry, including the active scene. [Release history](RELEASE_HISTORY.md#landscape-battle-workspace-and-world-input)
 
 - 2026-11-28: The landscape build gates entry on the SQL engine, required image loads and the active scene. Failures keep entry blocked and expose retry. Player movement and saved placement use the terrain and fixture mask while NPC occupancy, pursuit and encounter locks keep their existing checks. [Battle workspace and world input plan](plans/2026-11-28-battle-workspace-and-world-input.md)
 
