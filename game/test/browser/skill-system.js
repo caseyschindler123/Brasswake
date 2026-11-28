@@ -295,7 +295,8 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   await expect(combat(f, cut)).toContainText('Cross Cut');
   await beginCombat(f, cut);
   await expect(f.locator('#f-odds')).toHaveText('2 Circle SQL · Paused');
-  await expect(f.locator('#kb [data-fn=run]')).toHaveText('Cross Cut');
+  await expect(f.locator('#kb .battle-query-run b')).toHaveText('Cross Cut');
+  await expect(f.locator('#kb [data-fn=run]')).toHaveText('Run');
   const before = await f.evaluate(() => __bw.S.stamina);
   const committed = await submit(f, 'F', { roll: .02 });
   expect(committed.stamina).toBe(before - 7);

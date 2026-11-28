@@ -123,8 +123,8 @@ test('first-day boundaries · selling requires a nearby vendor and preserves uns
   await nav(page, 'bag').click();
   await expect(nav(page, 'bag')).toHaveAttribute('aria-current', 'page');
   for (const [name, description] of [
-    ['Hint Keys', 'A Hint Key pays for a priced exercise hint.'],
-    ['Brass Sigils', 'Brass Sigils are earned from regional challenges']
+    ['Hint Keys', 'Spend a Hint Key on a priced exercise hint.'],
+    ['Brass Sigils', 'Earn them in regional challenges and spend them on special purchases.']
   ]) {
     const counter = page.locator('#view').getByRole('button', { name: new RegExp(name) });
     await expect(counter).toBeVisible();
@@ -350,7 +350,10 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await sheet(page).getByRole('button',{name:'Close',exact:true}).click();
   await page.evaluate(()=>{const e=Scene.guideEnt()||{name:'Tamsin'};__bw.SH.guide(e);});
   await page.locator('#say').click();
-  await expect(page.locator('#say-text')).toContainText('Dojo training teaches special techniques');
+  await expect(page.locator('#say-text')).toContainText('a free mixed teaching bout');
+  await expect(page.locator('#say-text')).toContainText('swords, fencing, archery and Magery');
+  await page.locator('#say-text').click();
+  await expect(page.locator('#say-text')).toContainText('one of your four action slots');
   await screenshot(page,info,'tamsin-explains-techniques');
   await speech(page);
   await page.evaluate(()=>Dev.resources({gold:1000}));

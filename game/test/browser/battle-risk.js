@@ -317,7 +317,8 @@ test('battle risk · a shape hint carries reduced power when switching live acti
   await action(f, 'fhint').click();
   await action(f, 'fhint').click();
   expect(await f.evaluate(() => __bw.F.hint)).toBe(2);
-  await f.locator('#kb [data-fn="ldone"]').click();
+  await action(f, 'queryhelp').click();
+  await expect(f.locator('#kb')).toHaveAttribute('data-view', 'keyboard');
   await action(f, 'combatback').click();
   await begin(f, 'basic.magery');
   expect(await f.evaluate(() => [__bw.F.hint, __bw.F.task.sql])).toEqual([2, sql]);
@@ -348,7 +349,8 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
   await expect(f.locator('.query-reference')).toContainText('No hints are available');
   await expect(action(f, 'fhint')).toHaveCount(0);
   await expect(action(f, 'fshow')).toHaveCount(0);
-  await f.locator('#kb [data-fn="ldone"]').click();
+  await action(f, 'queryhelp').click();
+  await expect(f.locator('#kb')).toHaveAttribute('data-view', 'keyboard');
   await submit(f, 'SELECT -987654321 AS unrelated_result');
   expect(await f.evaluate(() => __bw.F.queryPower)).toBe(0);
   let blows = 0;

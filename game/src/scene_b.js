@@ -1248,7 +1248,7 @@
     let label = null;
     for (let i = labelTargets.length - 1; i >= 0; i--) {
       const { e, x, y, width, plate } = labelTargets[i];
-      if (Math.abs(px - x) <= width / 2 && py >= y - (plate ? 25 : 12) && py <= y + (plate ? 15 : 3) && visibleTarget(e)) {
+      if (!plate && Math.abs(px - x) <= width / 2 && py >= y - 12 && py <= y + 3 && visibleTarget(e)) {
         label = e;
         break;
       }

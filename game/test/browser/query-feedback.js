@@ -111,16 +111,20 @@ for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query fe
   const before = scenario === 'syntax' && await resources(f);
   const question = f.locator('#fight .battle-question');
   if (scenario === 'syntax') {
-    await expect(question.locator(':scope > details.first-technique')).toBeVisible();
-    await question.locator(':scope > details.first-technique > summary').click();
+    const originalViewport = page.viewportSize();
+    await page.setViewportSize({ width:740, height:320 });
+    await f.locator('#kb [data-a=queryhelp]').click();
+    const help = f.getByRole('region', { name:'Query help', exact:true });
+    await expect(help.getByRole('heading', { name:'A new technique', exact:true })).toBeVisible();
     if (info.project.use.browserName === 'webkit' && info.project.use.isMobile) {
       // Playwright cannot send a mouse wheel in mobile WebKit.
-      await question.evaluate(body=>body.scrollTop=body.scrollHeight);
+      await help.evaluate(body=>body.scrollTop=body.scrollHeight);
     } else {
-      await question.hover();
+      await help.hover();
       await page.mouse.wheel(0, 1200);
     }
-    await expect.poll(() => question.evaluate(body => body.scrollTop)).toBeGreaterThan(0);
+    await expect.poll(() => help.evaluate(body => body.scrollTop)).toBeGreaterThan(0);
+    await page.setViewportSize(originalViewport);
   }
   await submit(f, wrong);
   if(scenario!=='syntax')await details(f);

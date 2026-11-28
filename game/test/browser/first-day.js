@@ -48,7 +48,15 @@ test('supplies explain full health, consume once, and restore the actual amount'
   const errors=observeErrors(page);await page.goto('/__visual?scene=bag');await expect(page.locator('body')).toHaveAttribute('data-ready','bag',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   await f.evaluate(()=>{__bw.S.food.loaf=2;__bw.S.tonics=2;__bw.render();});
-  const contrast=await f.locator('.supply').first().evaluate(el=>{const lum=c=>{const v=c.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];};const bg=lum(getComputedStyle(el).backgroundColor);return [...el.querySelectorAll('b,small')].map(n=>{const fg=lum(getComputedStyle(n).color);return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);});});for(const ratio of contrast)expect(ratio).toBeGreaterThanOrEqual(4.5);await screenshot(page,info,'readable-supply-list');
+  const loaf=f.locator('#view [data-a=supply][data-k=loaf]');
+  await expect(loaf).toHaveAccessibleName(/, 2$/);
+  const contrast=await loaf.locator('.ico b').evaluate(el=>{
+    const lum=c=>{const v=c.match(/[0-9.]+/g).slice(0,3).map(Number).map(v=>v/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);return .2126*v[0]+.7152*v[1]+.0722*v[2];};
+    const style=getComputedStyle(el),bg=lum(style.backgroundColor),fg=lum(style.color);
+    return (Math.max(bg,fg)+.05)/(Math.min(bg,fg)+.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+  await screenshot(page,info,'readable-supply-list');
   await f.locator('[data-a=supply][data-k=loaf]').click();await expect(f.locator('#sheet')).toContainText('Health is full');await expect(f.locator('#sheet [data-a=eat]')).toBeDisabled();await screenshot(page,info,'bread-full-health-explanation');
   await f.locator('.sheet-x').click();const hp=await f.evaluate(()=>{__bw.S.hp-=5;return __bw.S.hp;});
   await f.locator('[data-a=supply][data-k=loaf]').click();await f.locator('#sheet [data-a=eat]').click();expect(await f.evaluate(()=>({hp:__bw.S.hp,n:__bw.S.food.loaf}))).toEqual({hp:hp+5,n:1});

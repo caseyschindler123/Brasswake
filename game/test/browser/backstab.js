@@ -213,7 +213,7 @@ async function approachLiveContact(frame) {
   expect(contact.lineOfFire).toBe(true);
   expect(contact.settled).toBe(true);
 }
-async function noHints(frame){await action(frame,'queryhelp').click();await expect(frame.locator('#kb')).toContainText('No hints are available');await expect(action(frame,'fhint')).toHaveCount(0);await expect(action(frame,'fshow')).toHaveCount(0);await frame.locator('#kb [data-fn=ldone]').click();}
+async function noHints(frame){await action(frame,'queryhelp').click();await expect(frame.locator('#kb')).toContainText('No hints are available');await expect(action(frame,'fhint')).toHaveCount(0);await expect(action(frame,'fshow')).toHaveCount(0);await action(frame,'queryhelp').click();await expect(frame.locator('#kb')).toHaveAttribute('data-view','keyboard');}
 
 
 test('Backstab · real concealed rear walk at Stealth 10 unlocks two Fencing thrusts',async({page},info)=>{

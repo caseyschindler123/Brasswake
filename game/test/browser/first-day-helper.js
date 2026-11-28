@@ -52,7 +52,15 @@ async function person(f,kind,stats){
     try{
       if(await ctx.isVisible()&&(await ctx.innerText()).includes(live.name))await ctx.click({timeout:1500});
       else await clickWorld(f,live.at);
-    }catch(error){if(!await f.locator('#say-text').isVisible())throw error;await speech(f);continue;}
+    }catch(error){
+      if(await f.locator('#say-text').isVisible()){await speech(f);continue;}
+      // A moving resident can leave reach before Playwright dispatches the click.
+      if(kind==='folk'){
+        const current=await target();
+        if(current.name!==live.name||current.at.some((value,axis)=>value!==live.at[axis])||current.distance!==live.distance)continue;
+      }
+      throw error;
+    }
     await f.waitForTimeout(400);
     const reached=kind==='dojo'?await f.evaluate(()=>!!Scene.inHall()):kind==='folk'?await f.evaluate(()=>__bw.S.gd>=3):await f.locator('#say').getByText(live.name,{exact:false}).count()>0;
     if(reached)return;
