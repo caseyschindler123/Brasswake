@@ -14,7 +14,7 @@ Started 2026-11-28. Casey requested six additional hairstyles and the same paint
 - [x] Paint and register the six style additions. Opened the 390×720 and 1280×800 captures for proportions, collar seams, equipment and hairstyles. Opened the encounter and headwear contact sheet.
 - [x] Integrate the painted bodies and heads across players, human services and civilians, and human dungeon and surface encounters. Preserve saved style IDs, hair and skin colors, headwear and height. Existing bearded styles share a fitted beard appearance.
 - [x] Review gameplay, portrait, equipment, action and movement coverage. The local Chromium and WebKit creation, save migration and gait checks passed across the three browser profiles. The painted wardrobe, equipment and NPC checks passed on phone Chromium.
-- [ ] Reconcile current main, publish through the exact-commit release checks, verify the hosted build and record the released source and limitations.
+- [x] Published the exact source `c2eb5aaf33055e309e737d9a21d29f6addc69b52` through [Actions](https://github.com/caseyschindler123/Brasswake/actions/runs/46176701644). Full core/build, all 720 browser cases and all six hosted flows passed. Opened phone and desktop captures from the public character flow and verified the served HTML hash. The [release record](../RELEASE_HISTORY.md#fitted-characters-and-hairstyles) records the exact hash, dates, CDN recovery and device limitation.
 
 The hairstyle pages add 829,870 compressed bytes. The compositor uses the existing bounded frame and body-page caches. The same hairstyle sheet serves each body’s outfits, builds, colors, paper dolls, portraits and movement. The action rig keeps the fitted pose geometry and draws outfit finishes sampled from the body paintings.
 

@@ -1,8 +1,16 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the landscape controls, Bag and painted character release, `4d5367edc990a029f55eb23f978261a1fd9c6546`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the fitted character and hairstyle release, `c2eb5aaf33055e309e737d9a21d29f6addc69b52`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Fitted characters and hairstyles
+
+- Completed the complex character art rollout at `c2eb5aaf33055e309e737d9a21d29f6addc69b52`. Both player bodies and all human NPCs use the painted artwork in the world, movement, combat, portraits and paper dolls, including human enemies. Men gained short, long and shaggy hair. Women gained cropped hair, loose waves and a bun. The six hairstyles add 829,870 compressed bytes and share existing outfit and motion assets. [Actions 46176701644](https://github.com/caseyschindler123/Brasswake/actions/runs/46176701644)
+- Full core and build verification, all 720 browser cases across twelve jobs, and the publication gate passed. The three browser profiles covered all four complete profession journeys, directional walk and run, save compatibility, human encounters, equipment and the paper-doll grip matrix. [Rollout plan](plans/2026-11-28-painted-character-rollout.md)
+- All six hosted flows passed at `2026-11-28T20:06:50.606Z`, including complete offline download, a cold offline reopen and save-file restoration. The first hosted check encountered HTTP 503 while downloading `art/painted-release/body-20-thrust.webp`. Rerunning the hosted job kept the same publication. A direct request at `2026-11-28T20:08:03.474Z` returned HTTP 200 and matched the manifest bytes and SHA-256.
+- Independent verification matched the live commit and HTML SHA-256 `bfa089639fd3612e9460f2be0c826016966c9759eb7b89fdcabd5a7b1e3440d7` at `2026-11-28T20:00:28.129Z`. The exact-source build with the repository line ending for the web app manifest produced the same HTML and offline manifest. Public character creation, animated previews and the Bag paper doll passed in phone and desktop Chromium with zero requests for retired character art. Opened relevant phone and desktop captures. Physical iPhone behavior remains unverified.
+- Saved style identifiers and colors are preserved. Older styles resolve to supported painted heads, and existing bearded looks share a fitted beard appearance.
 
 ## Landscape controls, Bag and painted characters
 
