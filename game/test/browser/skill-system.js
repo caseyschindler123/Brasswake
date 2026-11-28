@@ -527,13 +527,29 @@ test('skill system · SQL concealment spends steps on a real approach and runnin
   const stick = f.getByRole('group', { name: 'Movement joystick' });
   const box = await stick.boundingBox(), x = box.x + box.width / 2, y = box.y + box.height / 2;
   const radius = Math.min(box.width, box.height) * .42;
+  await stick.evaluate((node, destination) => {
+    // Release on the frame that reaches the cell. A round trip to the test
+    // runner can keep a real pointer held long enough to cross a second cell.
+    node.addEventListener('pointerdown', ({ pointerId }) => {
+      function releaseAtCell() {
+        if (!node.hasPointerCapture(pointerId)) return;
+        if (Scene.pos().every((n, i) => n === destination[i])) {
+          node.dataset.testArrivalMode = node.dataset.mode;
+          node.dispatchEvent(new PointerEvent('pointerup', { pointerId }));
+          return;
+        }
+        requestAnimationFrame(releaseAtCell);
+      }
+      requestAnimationFrame(releaseAtCell);
+    }, { once: true });
+  }, route.cells[2]);
   await page.mouse.move(x, y);
   await page.mouse.down();
   try {
     await page.mouse.move(x + route.dx * radius, y + route.dy * radius);
-    await expect(stick).toHaveAttribute('data-mode', 'run');
+    await expect(stick).toHaveAttribute('data-test-arrival-mode', 'run');
+    await expect(stick).toHaveAttribute('data-mode', 'rest');
     await expect(hide.locator('.action-label')).toHaveText('Hide');
-    await f.waitForFunction(at=>Scene.pos().every((n,i)=>n===at[i]),route.cells[2]);
   } finally { await page.mouse.up(); }
   expect(await f.evaluate(() => [Scene.pos(), __bw.S.sk.stealth])).toEqual([route.cells[2], trained]);
   expect(errors).toEqual([]);
