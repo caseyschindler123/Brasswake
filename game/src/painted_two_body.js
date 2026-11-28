@@ -8,15 +8,33 @@ const PaintedTwoBody = (() => {
   };
   const resolved = new WeakMap();
   const paperFits = new WeakMap();
-  const actionFits = new WeakMap();
   const native = ['S','SE','E','NE','N'];
   const opposite = {SW:'SE',W:'E',NW:'NE'};
   const heads = ['m-curly', 'f-ponytail'];
+  const fittedState = state => Boolean(pitches[state]) || state === 'idle' || state === 'sit';
 
   function supports(appearance) {
-    return !appearance.build && !appearance.keepPaintedIdentity &&
-      !appearance.gear?.head && !(appearance.hat >= 0) &&
-      (!appearance.headStyle || appearance.headStyle === heads[appearance.combo > 5 ? 1 : 0]);
+    return Number.isInteger(appearance?.combo) && appearance.combo >= 1 && appearance.combo <= 10;
+  }
+
+  function embedded(appearance, body, style, headwear) {
+    return style === heads[body] && !headwear && !(appearance.build > 0);
+  }
+
+  function widen(frame, build, root) {
+    const width = [1, 1.075, 1.15][build] || 1;
+    if (width === 1) return frame;
+    const x = value => root + (value - root) * width;
+    const point = ([px, py]) => [x(px), py];
+    return {
+      ...frame,
+      head:[frame.head[0], x(frame.head[1]), frame.head[2]],
+      feet:frame.feet?.map(([px, ...foot]) => [x(px), ...foot]),
+      supports:frame.supports?.map(point),
+      sockets:Object.fromEntries(Object.entries(frame.sockets).map(([key, socket]) =>
+        [key, {...socket, p:point(socket.p)}])),
+      bodyScale:width, bodyRoot:root,
+    };
   }
 
   function phase(delays, progress) {
@@ -62,11 +80,12 @@ const PaintedTwoBody = (() => {
     return {feet, supports};
   }
 
-  function newFrame(art, raw, mirror, family, state, heading, index, legacy) {
+  function newFrame(art, raw, mirror, family, state, heading, index, legacy, woman) {
     const {scale, cell, ground, origin} = art;
     const x = value => origin[0] + (value - cell / 2) * scale * (mirror ? -1 : 1);
     const y = value => origin[1] + (value - ground) * scale;
-    const head = [y(raw.crown[1]), x(raw.crown[0]), legacy.head[2]];
+    const height = (woman ? 126 : 133) * scale;
+    const head = [y(raw.crown[1]), x(raw.crown[0]), height * (woman ? .116 : .121)];
     const torso = {p: [head[1], head[0] + 16], axis: [0, -1, 0], depth: 0};
     const hands = raw.palms.map(([px, py, visible]) => {
       const p = [x(px), y(py)];
@@ -93,10 +112,11 @@ const PaintedTwoBody = (() => {
       sockets.leftFoot = {...sockets.leftFoot, p: footing.feet[0].slice(0, 2)};
       sockets.rightFoot = {...sockets.rightFoot, p: footing.feet[1].slice(0, 2)};
     }
+    const trim = [y(raw.crown[1]) - raw.offset[1], origin[0] + (raw.crown[0] - cell / 2) * scale - raw.offset[0], height];
     const offset = mirror ? [origin[0] * 2 - raw.offset[0] - raw.r[2], raw.offset[1]] : raw.offset;
     return {
-      ...legacy, ...footing, file: raw.file, r: raw.r, m: raw.m, offset, head, origin, sockets, mirror,
-      embeddedHead: true, carry: pitches[state] ? carry(state, heading, index, ['plate', 'knight'].includes(family)) : null,
+      ...legacy, ...footing, file: raw.file, r: raw.r, m: raw.m, offset, head, origin, sockets, mirror, angle:0,
+      fittedBody:true, trim, carry: pitches[state] ? carry(state, heading, index, ['plate', 'knight'].includes(family)) : null,
     };
   }
 
@@ -121,7 +141,7 @@ const PaintedTwoBody = (() => {
     let cache = resolved.get(legacy);
     if (!cache) { cache = new Map(); resolved.set(legacy, cache); }
     const key = [family, state, source, heading, index].join('/');
-    if (!cache.has(key)) cache.set(key, newFrame(art, raw, mirror, family, state, heading, index, legacy));
+    if (!cache.has(key)) cache.set(key, newFrame(art, raw, mirror, family, state, heading, index, legacy, actor === 'woman'));
     return cache.get(key);
   }
 
@@ -132,7 +152,7 @@ const PaintedTwoBody = (() => {
     const [x, top] = raw.crown;
     const old = legacy.sockets;
     const [right, left] = raw.palms.map(([pX, pY]) => [pX, pY]);
-    const head = [top, x, legacy.head[2]];
+    const head = [top, x, raw.height * (appearance.combo > 5 ? .097 : .099)];
     const sockets = {
       ...old,
       head: {...old.head, p: [x, top]},
@@ -143,28 +163,11 @@ const PaintedTwoBody = (() => {
       leftPalm: {...old.leftPalm, p: left},
       leftForearm: {...old.leftForearm, p: [left[0], left[1] - raw.height * .11]},
     };
-    const fitted = {...legacy, ...raw, embeddedHead:true, head, sockets};
+    const fitted = {...legacy, ...raw, fittedBody:true, trim:[top, x, raw.height], head, sockets};
     paperFits.set(raw, fitted);
     return fitted;
   }
 
-  function actionHead(art, appearance, direction) {
-    if (!art) return null;
-    const heading=art.heading[direction], mirror=Boolean(opposite[heading]);
-    const source=(appearance.combo > 5 ? 64 : 0)+native.indexOf(opposite[heading]||heading);
-    const frame=art.actionHeads?.[source];
-    if (!frame) return null;
-    let fits=actionFits.get(frame);
-    if (!fits) {
-      const [x,y]=frame.crown;
-      const left=frame.offset[0]-art.origin[0]-(x-art.cell/2)*art.scale;
-      const top=frame.offset[1]-art.origin[1]-(y-art.ground)*art.scale;
-      fits=[{...frame,headOffset:[left,top]}, {...frame,mirror:true,headOffset:[-left-frame.r[2],top]}];
-      actionFits.set(frame,fits);
-    }
-    return fits[Number(mirror)];
-  }
-
-  return {motion,indexFor,doll,supports,actionHead,headStyle:body=>heads[body]};
+  return {motion,indexFor,doll,outfit,supports,embedded,widen,fittedState,headStyle:body=>heads[body]};
 })();
 if (typeof module !== 'undefined') module.exports = PaintedTwoBody;

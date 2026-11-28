@@ -1,0 +1,37 @@
+[
+  {
+    "style": "m-neat",
+    "file": "exec-6a8cb89a-c088-4a5e-b007-70728d3da032.png",
+    "sha256": "14ea205870400cb0f80ec5721a7e40e36fd762e035017925cc91c175a5b97f01"
+  },
+  {
+    "style": "m-long",
+    "file": "exec-e87c12ca-a1b5-44c3-993e-aa8cc5eda1de.png",
+    "sha256": "05421c71353fabb6d74934ff2415b45ee37f3a4521f96676b1f8b12fcc0e139f"
+  },
+  {
+    "style": "m-shaggy",
+    "file": "exec-ae1118b9-6643-41bf-b1cc-c651eee6d1e3.png",
+    "sha256": "51df337942e336500739cb3e93c89e193c22ce3fea9922c1c38febb9e16bab22"
+  },
+  {
+    "style": "m-bearded",
+    "file": "exec-bad6e381-6b5e-438e-ab13-16e224757b14.png",
+    "sha256": "4e2eaa2b9be59087dae513768a24db57e58cd7f6e155738dccf12c724349c5f4"
+  },
+  {
+    "style": "f-cropped",
+    "file": "exec-bb493681-5344-43da-aecc-c3bd0bdb91be.png",
+    "sha256": "796c7e60a39dae3b82709512698a1543d19e06a670586ad854dc0a5961f7586b"
+  },
+  {
+    "style": "f-wavy",
+    "file": "exec-d3f3cdec-78b4-4b64-807f-f88723aeedd8.png",
+    "sha256": "75a4ac6235e8581127b211c0cd7d48ac4efb2d0511a827514a22100f74b2c02b"
+  },
+  {
+    "style": "f-bun",
+    "file": "exec-0d2c626b-f922-4b3e-8677-0530b25c775c.png",
+    "sha256": "315752fec5030f0e71f9d84952a8ac324991541cbeb53120d9e041f5cfa110f6"
+  }
+]

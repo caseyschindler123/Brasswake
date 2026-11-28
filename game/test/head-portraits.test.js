@@ -1,7 +1,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const Heads = require('../src/head_portraits');
-const Art = require('../src/artheads');
+const Art = require('../src/artfittedheads');
 
 test('curated styles are distinct and retain stable saved appearance IDs', () => {
   assert.deepEqual(Heads.STYLES.map(choices => choices.length), [12, 12]);
@@ -17,19 +17,33 @@ test('curated styles are distinct and retain stable saved appearance IDs', () =>
 
 test('face anchors stay fixed across wider hair silhouettes', () => {
   const top = 12, center = 149, width = 43;
-  for (const [body, data] of Art.entries()) for (const item of data.styles) {
+  for (const [body, data] of Art.entries()) for (const [id, views] of Object.entries(data.views)) {
+    assert.equal(views.length,5);
+    for(const [direction,item] of views.entries()){
     const [left, sourceY, w, h] = item.rect;
     const [sourceCenter, sourceTop, faceWidth, heightUnit] = item.anchor;
-    const [x, y, renderWidth, renderHeight] = Heads.geometry(body, item.id, [top, center, width]);
-    assert.ok(w > 100 && h > 150);
-    assert.ok(left >= 0 && sourceY >= 0 && left + w <= 1152 && sourceY + h <= 768);
+    const [x, y, renderWidth, renderHeight] = Heads.geometry(body, id, [top, center, width],undefined,undefined,direction);
+    assert.ok(w > 50 && h > 90);
+    assert.ok(left >= 0 && sourceY >= 0 && left + w <= 640 && sourceY + h <= 1536);
     assert.ok(Math.abs(x + (sourceCenter - left) * renderWidth / w - center) < 1e-9);
     assert.ok(Math.abs(y + (sourceTop - sourceY) * renderHeight / h - top) < 1e-9);
     assert.ok(Math.abs(renderWidth / w * faceWidth - width) < 1e-9);
     assert.ok(Math.abs(renderHeight / h * heightUnit - width) < 1e-9);
+    }
   }
   assert.ok(Heads.geometry(1, 'f-wavy', [top, center, width])[2] > Heads.geometry(1, 'f-bald', [top, center, width])[2]);
   assert.equal(Heads.geometry(0, 'm-bald', [top, center, 0]), null);
+});
+
+test('creation shows four choices per body and every saved head resolves to paint',()=>{
+  assert.deepEqual(Heads.choices(0).map(p=>p.id),['m-curly','m-neat','m-long','m-shaggy']);
+  assert.deepEqual(Heads.choices(1).map(p=>p.id),['f-ponytail','f-cropped','f-wavy','f-bun']);
+  for(const body of [0,1])for(const legacy of Heads.styles(body)){
+    assert.ok(Art[body].views[Heads.styleFor(body,legacy.id,legacy.hair,legacy.beard)]);
+    assert.ok(Heads.choices(body,legacy.id).some(style=>style.id===legacy.id));
+  }
+  assert.equal(Heads.styleFor(0,'m-moustache'),'m-bearded');
+  assert.equal(Heads.styleFor(1,'f-two-braids'),'f-bun');
 });
 
 test('skin and hair color treatments preserve the rest of the same painted image', () => {
@@ -48,7 +62,7 @@ test('skin and hair color treatments preserve the rest of the same painted image
   assert.deepEqual(pale.slice(at(3), at(3) + 4), silver.slice(at(3), at(3) + 4));
   assert.ok(deeper[at(3)] < pale[at(3)]);
   assert.equal(deeper[at(3) + 3], 255);
-  assert.equal(pale[at(6) + 3], 0);
+  assert.equal(pale[at(6) + 3], 255);
   assert.equal(silver[0], 0);
 });
 

@@ -55,8 +55,9 @@ test('paper doll grips preserve the fingers and fit every weapon and offhand on 
         failures.push({ combo, build, issue: 'base figure never loaded' });
         continue;
       }
-      const {sockets,embeddedHead}=Scene.debug().paintedDollFitting(appearance);
-      if(Boolean(embeddedHead)!==(build===0))failures.push({combo,build,issue:'unexpected figure fitting'});
+      const {sockets,embeddedHead,fittedBody,bodyScale}=Scene.debug().paintedDollFitting(appearance);
+      if(!fittedBody||Boolean(embeddedHead)!==(build===0)||(bodyScale||1)!==[1,1.075,1.15][build])
+        failures.push({combo,build,issue:'unexpected figure fitting'});
       const base = b.getImageData(0, 0, 300, 450).data;
       b.clearRect(0, 0, 300, 450);
       for (const [index, { name, wpn=-1, shieldItem }] of items.entries()) {

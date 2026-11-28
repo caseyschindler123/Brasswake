@@ -12,6 +12,8 @@ const NpcAppearance = (() => {
   // Body, hair, hair colour, skin, cloth, beard, hat, carried equipment.
   const NAMED = {
     'Tamsin': [6, 7, 1, 2, '#48677b'],
+    'Bram Tull': [1, 0, 4, 2, '#4d5b69', 0, 0],
+    'Ilva Thorne': [7, 10, 5, 1, '#61697b'],
     'Odalys Brine': [8, 10, 4, 2, '#a69075'],
     'Pim Underhill': [3, 5, 1, 0, '#a08563', -1, 0],
     'Wex Carrow': [4, 0, 4, 2, '#405b7e', 0, 0],
@@ -66,6 +68,26 @@ const NpcAppearance = (() => {
   const EQUIPMENT = {
     staff: [8, 'staff', 'thrust'], book: [24, 'book', 'cast'],
     hammer: [6, 'sword', 'swing'], sword: [1, 'sword', 'swing'], dagger: [14, 'dagger', 'thrust'],
+    axe: [3,'sword','swing'], bow: [25,'bow','thrust'], crossbow: [27,'crossbow','thrust'],
+    crystalStaff: [10,'staff','cast'],
+  };
+  const ENCOUNTERS = {
+    b401:[3,1,1,2,'#656a4b',0,3,'dagger'],
+    l01:[3,5,1,2,'#795441',1,-1,'axe',20],
+    l02:[3,1,0,1,'#6f583a',-1,3,'bow'],
+    l03:[4,2,0,2,'#974843',1,0,'axe',21],
+    l04:[4,1,1,2,'#8c4340',-1,0,'sword'],
+    l05:[4,2,0,1,'#4e536d',0,4,'sword'],
+    l06:[3,0,1,2,'#766045',-1,3,'crossbow'],
+    l07:[4,2,1,2,'#854e43',1,-1,'sword'],
+    l08:[7,8,4,2,'#627654',-1,3,'staff'],
+    d22:[7,10,3,1,'#666d4a',-1,3,'staff'],
+    d52:[2,0,0,2,'#924a3c',-1,3,'staff'],
+    d62:[7,10,5,0,'#76568f',-1,0,'crystalStaff'],
+    d72:[5,5,4,1,'#5b7196',-1,2,'axe',22,'#94abc5'],
+    l30:[7,7,4,1,'#b5ac92',-1,3,'book'],
+    l31:[4,0,0,2,'#57637d',-1,0,'staff',20],
+    l32:[2,2,5,1,'#4f5579',1,3,'book'],
   };
   const ROLES = {
     banker: { outfit: 2, color: '#486557', hat: 0 },
@@ -87,9 +109,14 @@ const NpcAppearance = (() => {
   const HUMAN = new Set([
     'npc', 'folk', 'banker', 'tavern', 'registrar', 'stallkeep', 'healer', 'shopkeep', 'casino', 'rival',
     'home', 'peddler', 'ferry', 'specialist', 'guide', 'master', 'student', 'sorrel', 'traveler', 'odalys',
-    'foe', 'cartographer',
+    'foe', 'cartographer', 'stablekeep', 'venuefolk',
   ]);
-  const isHuman = e => HUMAN.has(e.kind) || (e.kind === 'boss' && (e.r === 1 || e.r === 8));
+  function encounter(e){
+    if(!['mon','guard','corpse'].includes(e.kind))return null;
+    return ENCOUNTERS[e.inst?.art||e.inst?.lk||e.species||e.inst?.tpl||e.tpl]||null;
+  }
+  const isHuman = e => HUMAN.has(e.kind) || (e.kind === 'boss' && (e.r === 1 || e.r === 8)) ||
+    (!e.kind&&Boolean(named(e.name))) || Boolean(encounter(e));
   const named = name => Object.prototype.hasOwnProperty.call(NAMED, name) && NAMED[name];
 
   function stableIdentity(e) {
@@ -111,7 +138,7 @@ const NpcAppearance = (() => {
     if (!isHuman(e)) return null;
     const identity = stableIdentity(e);
     const seed = index => hash(identity + ':' + index);
-    let parts = named(e.name);
+    let parts = named(e.name) || encounter(e);
     if (!parts && e.fs >= 12 && e.fs <= 35) {
       const index = e.fs - 12, hair = STUDENT_HAIR[index];
       parts = [hair >= 6 ? 6 : 1, hair, STUDENT_COLOUR[index], seed(3) % 3, UNIFORM[(index / 3) | 0]];
@@ -122,11 +149,10 @@ const NpcAppearance = (() => {
         seed(3) % HAIR.length, seed(4) % SKIN.length, role.color || CLOTH[seed(5) % CLOTH.length],
         body === 0 && seed(6) % 3 === 0 ? seed(7) % 6 : -1, role.hat ?? (seed(8) % 9 === 0 ? 0 : -1), role.gear];
     }
-    const [combo, hair, colour, skin, cloth, beard = -1, hat = -1, carried] = parts;
+    const [combo,hair,colour,skin,cloth,beard=-1,hat=-1,carried,shield=-1,metal=null] = parts;
     const [wpn, wkind, style] = EQUIPMENT[carried] || [-1, '', 'swing'];
     const profile=profiles.npc(e);
-    return { combo, build:profile.build,height:profile.height,hair, hc: HAIR[colour], skin, cloth, beard, hat, wpn, wkind, style, shield: -1,
-      keepPaintedIdentity: Boolean(named(e.name) || e.fs >= 12 && e.fs <= 35 || beard >= 0) };
+    return {combo,build:profile.build,height:profile.height,hair,hc:HAIR[colour],skin,cloth,beard,hat,wpn,wkind,style,shield,metal};
   }
 
   // Screen coordinates, clockwise from south through west. The legacy cardinal

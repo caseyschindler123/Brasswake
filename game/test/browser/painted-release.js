@@ -3,6 +3,51 @@ const {test,expect}=require('@playwright/test');
 const {open}=require('./dev-helper');
 const {observeErrors,screenshot}=require('./flow');
 
+test('painted release · townspeople, ship crew and human encounters use the fitted art and portraits',async({page},info)=>{
+ const errors=observeErrors(page),retired=new Set();
+ page.on('request',request=>{
+  const path=new URL(request.url()).pathname;
+  if(/\/art\/(?:p\/|heads\/|painted\/heads-|chars\.webp|folk\.webp)/.test(path))retired.add(path);
+ });
+ await open(page);
+ const result=await page.evaluate(async()=>{
+  Scene.pause();
+  const view=Scene.debug();
+  const town=view.world.ents.filter(e=>['npc','stablekeep','venuefolk','ferry','banker','rival'].includes(e.kind));
+  const names=['Ilse Fenn','Tam Osk','Varrick Stone','Road Bandit','Smuggler'];
+  const actors=names.map(name=>view.world.ents.find(e=>e.name===name));
+  const check=async(e)=>{
+   if(!e?.npcLook)throw Error('Missing human appearance');
+   const look=e.npcLook,row=e.venueSeated?23:-1,gait=row===23?'sit':'idle';
+   let frame;
+   const deadline=performance.now()+5000;
+   do {
+    frame=view.npcFrame(look,{row,source:6,frame:0});
+    if(frame?.paintedTwoBody&&frame.gait===gait&&!frame.pendingParts)break;
+    await new Promise(requestAnimationFrame);
+   } while(performance.now()<deadline);
+   if(!frame?.paintedTwoBody||frame.pendingParts||frame.gait!==gait)throw Error('Missing fitted '+e.name);
+   const portrait=new Image();
+   portrait.src=await Scene.humanPortrait(look);
+   await portrait.decode();
+   return portrait.src;
+  };
+  const seated=town.find(e=>e.venueSeated);
+  const portraits=await Promise.all(actors.concat(seated).map(check));
+  Scene.enterShip('character-audit','walk');
+  const crew=Scene.ents().filter(e=>e.shipPerson);
+  for(const member of crew)await check(member);
+  return {town:town.length,missing:town.filter(e=>!e.npcLook).map(e=>e.name),crew:crew.length,portraits:new Set(portraits).size};
+ });
+ expect(result.town).toBeGreaterThan(100);
+ expect(result).toMatchObject({missing:[],crew:3,portraits:6});
+ expect([...retired]).toEqual([]);
+ expect(errors).toEqual([]);
+ await page.evaluate(()=>Scene.resume());
+ await page.waitForFunction(()=>Scene.ents().some(e=>e.shipPerson&&e.rendered));
+ await screenshot(page,info,'painted-ship-crew');
+});
+
 test('painted release · representative equipment and battle attachments survive play',async({page},info)=>{
  const errors=observeErrors(page);await open(page);
  const result=await page.evaluate(async()=>{

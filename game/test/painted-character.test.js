@@ -41,6 +41,18 @@ test('equipment selects complete coordinated action poses',()=>{
   assert.equal(View.state({},23),'sit');assert.equal(View.state({},22),'block');assert.equal(View.state({},20),'hit');assert.equal(View.state({},19),'fall');
 });
 
+test('human encounter art follows species rather than the borrowed combat template',()=>{
+  const surface=NPC.describe({kind:'mon',r:4,name:'Road Bandit',inst:{tpl:'b401'}});
+  assert.equal(surface.wkind,'dagger');
+  const dungeon=NPC.describe({kind:'mon',name:'Crystal Seer',inst:{tpl:'b602',art:'d62'}});
+  assert.equal(dungeon.wpn,10);
+  assert.equal(NPC.describe({kind:'mon',name:'Pale Cave Hunter',inst:{tpl:'b401',art:'b601'}}),null);
+  const body=NPC.describe({kind:'corpse',inst:{art:'l06'}});
+  assert.equal(body.wkind,'crossbow');
+  assert.ok(NPC.describe({kind:'stablekeep',name:'Stable keeper'}));
+  assert.ok(NPC.describe({kind:'venuefolk',name:'Patron'}));
+});
+
 test('the two approved fittings cover every outfit, gait and heading at the approved phase and grip',()=>{
   const {painted,twoBodyMovement:art}=vm.runInNewContext(
     read('game/src/artpainted.js').toString()+read('game/src/artpaintedtwo.js').toString()+';ArtData;',
@@ -89,9 +101,18 @@ test('the two approved fittings cover every outfit, gait and heading at the appr
           }
         }
       }
-      for(let direction=0;direction<8;direction++)assert.ok(TwoBody.actionHead(art,look,direction)?.file);
-      assert.equal(TwoBody.supports({...look,headStyle:sex?'f-bun':'m-long-beard'}),false);
-      assert.equal(TwoBody.supports({...look,build:2}),false);
+      const alternate={...look,headStyle:sex?'f-bun':'m-long-beard',build:2,hat:3};
+      assert.ok(TwoBody.supports(alternate));
+      assert.equal(TwoBody.embedded(alternate,sex,alternate.headStyle,true),false);
+      for(let direction=0;direction<8;direction++)for(const state of ['idle','sit']){
+        const legacy=fit.states[state].frames[View.sourceDirection(direction,painted)][0];
+        const pose=TwoBody.motion(art,alternate,state,direction,0,legacy);
+        const wider=TwoBody.widen(pose,alternate.build,art.origin[0]);
+        assert.ok(pose.fittedBody&&pose.file.startsWith('painted-two-body/'));
+        assert.equal(wider.bodyScale,1.15);
+        assert.equal(wider.head[2],pose.head[2]);
+      }
+      assert.ok(TwoBody.doll(art,alternate,fit.doll).fittedBody);
     }
   }
 });

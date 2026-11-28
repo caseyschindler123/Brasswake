@@ -4551,6 +4551,24 @@
     ]
   },
   {
+    "path": "art/painted-fitted-heads/fitted-heads-man.webp",
+    "size": 444354,
+    "sha256": "d68740bb10a4d1c8f34e3876899459690a1a1754bbd7c206ca1033df9be24826",
+    "dimensions": [
+      640,
+      650
+    ]
+  },
+  {
+    "path": "art/painted-fitted-heads/fitted-heads-woman.webp",
+    "size": 385516,
+    "sha256": "c9299cd337c54507720e50305110f4804ad318a243d92135cbe3a9116b694b7c",
+    "dimensions": [
+      640,
+      695
+    ]
+  },
+  {
     "path": "art/painted-release/body-0-armor-armor-knights-plate-block.webp",
     "size": 232088,
     "sha256": "710f7ed5819d8664de6c075898220d6ed8d3954d0a1d4eb430aa2f70cc2234fb"

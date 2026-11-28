@@ -149,8 +149,6 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
   const errors=observeErrors(page),f=await scene(page);
   const result=await f.evaluate(async()=>{
     Scene.pause();const debug=Scene.debug(),base={...__bw.HOST.app(),build:0,hair:-1,hat:-1,beard:-1,wpn:-1,shield:-1,gear:null,fx:null},failures=[],sample=[];
-    // Alternate head layers are compared against their matching saved fitting.
-    const attachmentBase={...base,headStyle:null,keepPaintedIdentity:true};
     // Warm only the fitting under review so the bounded asset cache can retire
     // prior outfits without substituting an idle frame into a motion check.
     const readySprite=async a=>{let s;while(!(s=debug.humanSprite(a))||s.w8[0][0]?.gait!=='walk'||s.r8[0][0]?.gait!=='run')await new Promise(requestAnimationFrame);return s;};
@@ -194,18 +192,38 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
         const still=sprite.idle8[direction][0];if(still.gait!=='idle'||!still.width||!still.height)failures.push({combo,direction,issue:'missing coherent standing pose'});
       }
     }
-    for(const combo of [1,6])for(const gear of [{hair:0},{hair:5},{hat:0},{hat:3},{beard:2}]){
-      const s=await readySprite({...attachmentBase,combo,...gear});
-      for(const direction of [0,6,7]){
-        const width=(running,k)=>{
-          const dressed=(running?s.r8:s.w8)[direction][k],plain=(running?debug.humanSprite({...attachmentBase,combo}).r8:debug.humanSprite({...attachmentBase,combo}).w8)[direction][k];
-          const canvases=[dressed,plain].map(im=>{const c=document.createElement('canvas');c.width=c.height=128;c.getContext('2d').drawImage(im,64-im.originX,96-im.originY);return c.getContext('2d').getImageData(0,0,128,128).data;});
-          const end=Math.min(128,Math.ceil(96-dressed.originY+dressed.anchor[0]+13));let left=128,right=0;
-          for(let y=0;y<end;y++)for(let x=0;x<128;x++){const i=(y*128+x)*4,a=canvases[0],b=canvases[1];if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])+Math.abs(a[i+3]-b[i+3])>16){left=Math.min(left,x);right=Math.max(right,x);}}
-          return right-left;
-        };
-        const walk=width(false,16),run=s.r8[direction].map((_,k)=>width(true,k));
-        if(run.some(w=>Math.abs(w-walk)>2))failures.push({combo,direction,gear,issue:'head layer changes size',walk,run});
+    for(const combo of [1,6]){
+      const body=Number(combo>5),attachmentBase={...base,combo,headStyle:body?'f-cropped':'m-neat'};
+      const looks=HeadPortraits.choices(body).slice(1).map(style=>({headStyle:style.id}));
+      looks.push({hat:0},{hat:3});
+      if(!body)looks.push({headStyle:'m-goatee',beard:2});
+      for(const gear of looks){
+        const worn={...attachmentBase,...gear,hc:['#211914','#593d29']};
+        // A color-only control keeps the same body cut and pose. A hat-only
+        // control keeps the detached head underneath the equipment.
+        const control=gear.hat>=0?{...worn,hat:-1}:{...worn,hc:['#8c8c8c','#ffffff']};
+        const s=await readySprite(worn),plainSprite=await readySprite(control);
+        for(const direction of [0,6,7]){
+          const width=(running,k)=>{
+            const dressed=(running?s.r8:s.w8)[direction][k],plain=(running?plainSprite.r8:plainSprite.w8)[direction][k];
+            const canvases=[dressed,plain].map(im=>{
+              const c=document.createElement('canvas');c.width=c.height=64;
+              const g=c.getContext('2d',{willReadFrequently:true});
+              g.drawImage(im,32-im.anchor[1],22-im.anchor[0]);
+              return g.getImageData(0,0,64,64).data;
+            });
+            const end=22+Math.ceil(dressed.anchor[2]*1.10);let left=64,right=0;
+            for(let y=0;y<end;y++)for(let x=0;x<64;x++){
+              const i=(y*64+x)*4,a=canvases[0],b=canvases[1];
+              const difference=[0,1,2,3].reduce((sum,c)=>sum+Math.abs(a[i+c]-b[i+c]),0);
+              if(difference>16){left=Math.min(left,x);right=Math.max(right,x);}
+            }
+            return right-left;
+          };
+          const walk=width(false,16),run=s.r8[direction].map((_,k)=>width(true,k));
+          if(walk<=0||run.some(w=>w<=0||Math.abs(w-walk)>2))
+            failures.push({combo,direction,gear,issue:'head layer changes size',walk,run});
+        }
       }
     }
     return {failures,sample,cache:debug.npcCache(),scale:debug.zoom/3,gaits:{walk:ActorRig.gait(false),run:ActorRig.gait(true)}};

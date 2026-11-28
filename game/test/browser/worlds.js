@@ -11,13 +11,18 @@ async function chooseWorld(page,index){await page.locator(`[data-a=worldpick][da
 test('free creation controls change the real turning and walking preview and persist appearance',async({page},info)=>{
   const errors=observeErrors(page);await page.goto('/index.html?visual_test=1');await ready(page);
   await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="3"]').click();
+  const styles=page.getByRole('combobox',{name:'Hair style',exact:true});
+  expect(await styles.locator('option').evaluateAll(options=>options.map(o=>o.value))).toEqual(['f-ponytail','f-cropped','f-wavy','f-bun']);
+  await styles.selectOption('f-bun');
   await page.getByRole('combobox',{name:'Body',exact:true}).selectOption('0');
   await page.getByRole('combobox',{name:'Build',exact:true}).selectOption('2');
   await page.getByRole('combobox',{name:'Skin tone',exact:true}).selectOption('4');
-  await page.getByRole('combobox',{name:'Head style',exact:true}).selectOption('m-moustache');
+  expect(await styles.locator('option').evaluateAll(options=>options.map(o=>o.value))).toEqual(['m-curly','m-neat','m-long','m-shaggy']);
+  await styles.selectOption('m-long');
   await page.getByRole('combobox',{name:'Hair colour',exact:true}).selectOption('2');
   await expect(page.getByRole('combobox',{name:'Facial hair',exact:true})).toHaveCount(0);
   await expect(page.locator('#cr-head-preview')).toBeVisible();
+  await expect(page.locator('.cr-paths [data-painted-portrait][src^="data:image/"]')).toHaveCount(8);
   const preview=page.locator('#cr-preview');
   await expect.poll(()=>preview.evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).some((n,i)=>i%4===3&&n>0))).toBe(true);
   const tones=[];
@@ -39,14 +44,15 @@ test('free creation controls change the real turning and walking preview and per
   await page.locator('[data-a=crwalk]').click();await screenshot(page,info,'world-character-creation');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
   await page.locator('[data-a=begin]').click();
-  expect(await page.evaluate(()=>({app:__bw.S.app,gold:__bw.S.gold}))).toMatchObject({gold:30,app:{body:0,build:2,skin:4,hair:3,hc:2,beard:3,headStyle:'m-moustache'}});
+  expect(await page.evaluate(()=>({app:__bw.S.app,gold:__bw.S.gold}))).toMatchObject({gold:30,app:{body:0,build:2,skin:4,hair:2,hc:2,beard:-1,headStyle:'m-long'}});
   await require('./intro-helper').returnToCharacters(page);await page.reload();await ready(page);await page.locator('[data-a=playslot]').click();
-  expect(await page.evaluate(()=>__bw.S.app)).toMatchObject({body:0,build:2,skin:4,hair:3,hc:2,beard:3,headStyle:'m-moustache'});expect(errors).toEqual([]);
+  expect(await page.evaluate(()=>__bw.S.app)).toMatchObject({body:0,build:2,skin:4,hair:2,hc:2,beard:-1,headStyle:'m-long'});expect(errors).toEqual([]);
 });
 
 test('legacy five-slot migration and world changes keep households rewards banks and stories isolated across import and reload',async({page},info)=>{
   test.setTimeout(150000);const errors=observeErrors(page);
   const legacy={v:8,wv:3,rev:8,main:2,cur:0,slots:Array.from({length:5},(_,i)=>({v:7,wv:3,name:'Legacy '+i,path:'warrior',look:0,tut:3,gd:-1,g:'done',hp:80,bank:{gold:10+i,items:[]}})),homes:[],codex:{legacy:1},paid:{legacy:1},djp:{m1:1},cmds:{intro:2}};
+  legacy.slots[0].app={body:0,build:1,skin:2,hair:3,beard:3,hc:1,headStyle:'m-moustache',hat:0,wear:2};
   await page.addInitScript(value=>{if(!localStorage.getItem('worlds-seeded')){localStorage.setItem('brasswake.acct.v8',JSON.stringify(value));localStorage.setItem('worlds-seeded','yes');}},legacy);
   await page.goto('/index.html?visual_test=1');await ready(page);await expect(page.locator('[data-a=playslot]')).toHaveCount(5);
   await chooseWorld(page,1);await expect(page.locator('[data-a=newslot]')).toHaveCount(5);
@@ -62,7 +68,14 @@ test('legacy five-slot migration and world changes keep households rewards banks
   await page.locator('.sheet-x').click();await page.evaluate(()=>__bw.ACT.import());await page.locator('#savebox').fill(code);await page.locator('[data-a=doimport]').click();
   await returnCharacters(page);await page.reload();await ready(page);
   expect(await page.evaluate(()=>({world:__bw.A.world,bank:__bw.A.slots[0].bank.gold,house:__bw.A.homes[0].id}))).toEqual({world:1,bank:777,house:'world-two-home'});
-  await chooseWorld(page,0);expect(await page.evaluate(()=>__bw.A.slots.map(c=>c.name))).toEqual(Array.from({length:5},(_,i)=>'Legacy '+i));expect(errors).toEqual([]);
+  await chooseWorld(page,0);expect(await page.evaluate(()=>__bw.A.slots.map(c=>c.name))).toEqual(Array.from({length:5},(_,i)=>'Legacy '+i));
+  await page.locator('[data-a=playslot]').first().click();
+  await expect.poll(()=>page.evaluate(()=>{
+    const a=__bw.HOST.app(),sprite=Scene.debug().humanSprite(a);
+    const frame=sprite?.idle8[0][0];
+    return {id:a.headStyle,style:HeadPortraits.styleFor(0,a.headStyle,a.hair,a.beard),ready:frame?.paintedTwoBody===true&&!frame.pendingParts};
+  })).toEqual({id:'m-moustache',style:'m-bearded',ready:true});
+  expect(errors).toEqual([]);
 });
 
 test('newer cloud saves normalize every world before selecting the active character',async({page})=>{

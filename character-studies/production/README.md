@@ -2,7 +2,9 @@
 
 This pass uses the approved lean man and woman with their original curly and tied-back hair. It contains tunic, split robe, leather, mail, standard plate and Knight’s Plate. Each outfit has 128 unique walk and run paintings across the two bodies, five painted views each for standing and sitting, and two separately painted frontal dolls. The renderer mirrors the appropriate half-stride and restores the anatomical grip after mirroring. The packer registers sole points on the painted contours using the fitted gait as a guide. The renderer uses those points for visible contact and equipment alignment while retaining the existing stride and projected clearance.
 
-The color and finish-mask bands share each packed page. Cloth dye, leather and metal finishes, skin and hair color reuse the paintings. Fixed fittings keep their original paint. Held items, shields, jewelry and named slot items use the existing game catalog. Combat preserves the fitted 12-phase body poses and item sockets, with the two approved directional heads fitted where those poses are used with the standard appearances. The new side action sheets remain source studies. Named NPCs and saved alternate styles, builds and headwear retain their fitted appearances.
+The color and finish-mask bands share each packed page. Cloth dye, leather and metal finishes, skin and hair color reuse the paintings. Fixed fittings keep their paint. Held items, shields, jewelry and named slot items use the game catalog. The six fitted outfits now serve every human character. Build widths follow the bodies and equipment sockets while the original skull scale stays fixed. Combat preserves the fitted 12-phase body poses and item sockets and draws colors sampled from these outfit paintings. The separately painted side action sheets remain source studies.
+
+The [hairstyle receipts](hair-sources.json) identify the original generated sheets for short, long and shaggy hair, cropped hair, loose waves and a bun, and a support sheet for existing bearded characters. The approved curly and tied-back heads come from the standing sources. The hairstyle packer isolates each source head and calibrates its skull and neck for its facing. Each atlas covers one body and serves world frames, dolls and portraits. Legacy IDs map to these assets. The runtime removes the embedded hair only where it needs to fit a different style or headwear.
 
 The fishing cast opens a query sheet. Production and gathering interactions also use their existing query interfaces. World workers that carry a book, hammer or staff keep those existing attachments. The production pass adds no new world interaction states.
 
@@ -13,6 +15,8 @@ Run from the repository root with Node, Python and the packages in [requirements
 ```sh
 python character-studies/production/pack-movement.py work/painted-character-packet
 python character-studies/production/install.py work/painted-character-packet
+python character-studies/production/pack-heads.py <unchanged-hairstyle-source-folder>
+python character-studies/production/pack-action-finishes.py
 node arttools/check_packed_art.js
 python character-studies/production/movement.py work/painted-character-review E
 ```

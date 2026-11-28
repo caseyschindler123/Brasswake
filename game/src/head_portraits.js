@@ -1,7 +1,19 @@
-/* Complete painted paper-doll heads. The atlas crop already includes face and hair. */
-const HeadPortraits = ((assets) => {
+/* Shared painted heads for the world, paper dolls and portraits. */
+const HeadPortraits = ((assets, fittings) => {
   const STYLES = Object.freeze(assets.map(asset => Object.freeze(asset.styles.map(({ id, name, hair, beard }) =>
     Object.freeze({ id, name, hair, beard })))));
+  const PUBLIC = [
+    ['m-curly', 'm-neat', 'm-long', 'm-shaggy'],
+    ['f-ponytail', 'f-cropped', 'f-wavy', 'f-bun'],
+  ];
+  const MALE_HAIR = {
+    0:'m-neat', 1:'m-shaggy', 2:'m-long', 3:'m-long', 4:'m-neat', 5:'m-curly',
+    6:'m-long', 7:'m-long', 8:'m-long', 9:'m-neat', 10:'m-long', 11:'m-long',
+  };
+  const FEMALE_HAIR = {
+    0:'f-cropped', 1:'f-wavy', 2:'f-wavy', 3:'f-ponytail', 4:'f-cropped', 5:'f-wavy',
+    6:'f-wavy', 7:'f-ponytail', 8:'f-wavy', 9:'f-cropped', 10:'f-bun', 11:'f-bun',
+  };
   const SKIN = [[1.03, 1.05, 1.08], [1, 1, 1], [.84, .81, .77], [.65, .58, .51], [.49, .41, .35]];
   const BROWN = ['#2e1c10', '#8f5e34'];
   const HAIR_GROUPS = [[-1], [0, 1, 4, 5, 9], [2, 6, 8], [3, 7, 10, 11]];
@@ -10,6 +22,23 @@ const HeadPortraits = ((assets) => {
   const painted = new Map();
   const styles = body => STYLES[body] || [];
   const group = id => HAIR_GROUPS.findIndex(ids => ids.includes(id));
+  function choices(body,current){
+    const ids=PUBLIC[body]||[];
+    const options=ids.map(id=>styles(body).find(style=>style.id===id));
+    const selected=styles(body).find(style=>style.id===current);
+    return selected&&!ids.includes(current)?[...options,selected]:options;
+  }
+
+  function styleFor(body, id, hair, beard) {
+    if (PUBLIC[body]?.includes(id)) return id;
+    if (body === 0 && id === 'm-bearded') return id;
+    const legacy = styles(body).find(style => style.id === id);
+    hair = legacy?.hair ?? hair;
+    beard = legacy?.beard ?? beard;
+    if (body === 1) return FEMALE_HAIR[hair] || 'f-cropped';
+    if (body === 0) return beard >= 0 ? 'm-bearded' : MALE_HAIR[hair] || 'm-neat';
+    return null;
+  }
 
   function match(body, hair = -1, beard = -1) {
     const choices = styles(body);
@@ -21,15 +50,16 @@ const HeadPortraits = ((assets) => {
   }
 
   function record(body, style, hair, beard, direction = 5) {
-    const options = assets[body]?.styles;
-    if (!options) return null;
-    const id = options.some(choice => choice.id === style) ? style : match(body, hair, beard);
-    const choice=options.find(choice => choice.id === id);
-    return choice?.directions?.[direction]?{...choice,...choice.directions[direction]}:choice;
+    const id = styleFor(body, style, hair, beard);
+    const view = direction === 5 ? 0 : direction;
+    const entry = fittings[body]?.views[id]?.[view];
+    if (!entry) return null;
+    const choice = styles(body).find(option => option.id === id);
+    return {...entry, id, direction:view, hair:choice?.hair ?? 0, beard:id === 'm-bearded' ? 0 : -1};
   }
 
   function preload(body) {
-    if (!assets[body] || typeof Image === 'undefined') return Promise.resolve(false);
+    if (!fittings[body] || typeof Image === 'undefined') return Promise.resolve(false);
     if (images.has(body)) return images.get(body).promise;
     const image = new Image();
     const entry = { image, ready: false, promise: null };
@@ -38,7 +68,7 @@ const HeadPortraits = ((assets) => {
       image.onerror = () => { images.delete(body); resolve(false); };
     });
     images.set(body, entry);
-    image.src = 'art/' + assets[body].atlas;
+    image.src = 'art/' + fittings[body].atlas;
     return entry.promise;
   }
 
@@ -65,7 +95,7 @@ const HeadPortraits = ((assets) => {
     colors = hairPair(colors);
     const originalBrown = colors[0] === BROWN[0] && colors[1] === BROWN[1];
     const [low, high] = colors.map(rgb);
-    const sideHair = [2, 6, 8, 11].includes(style.hair);
+    const sideHair = ['m-long','m-shaggy','f-wavy'].includes(style.id);
     const rightTail = style.hair === 3 || style.hair === 7;
     for (let i = 0, p = 0; i < pixels.length; i += 4, p++) {
       const a = pixels[i + 3];
@@ -76,7 +106,8 @@ const HeadPortraits = ((assets) => {
       const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
       const rear=style.direction===3||style.direction===4;
       const scalp = style.hair >= 0 && (y < .34 || (y < .6 && x > .33) || rear&&(y<.98||r<160));
-      const fringe = (sideHair && x > .35 && y > .4) || (rightTail && signedX > .42 && y > .8);
+      const tail = rear || (style.direction === 1 || style.direction === 2 ? signedX < -.28 : signedX > .42);
+      const fringe = (sideHair && x > .35 && y > .35) || (rightTail && tail && y > .8);
       const beard = style.direction===4?false:style.direction===3?style.beard>=0&&signedX>.20&&y>.45&&y<1.1:facialHair(style.beard, x, y);
       const hair = (scalp || fringe || beard) ? 1 - smooth(r, 142, 195) : 0;
       const warm = smooth(r, 73, 117) * smooth(r - g, 12, 29);
@@ -85,14 +116,11 @@ const HeadPortraits = ((assets) => {
       const original = [r, g, b];
       for (let c = 0; c < 3; c++) {
         const source = original[c];
-        const calibration = c === 2 ? .91 : .95;
-        const skinTint = source * (1 - skinWeight + skinWeight * skin[c] * calibration);
+        const skinTint = source * (1 - skinWeight + skinWeight * skin[c]);
         const hairTint = low[c] + (high[c] - low[c]) * shade;
         const amount = originalBrown ? 0 : hair * .94;
         pixels[i + c] = skinTint * (1 - amount) + hairTint * amount;
       }
-      /* Feather only exposed lower-neck skin into the underlying painted body. */
-      pixels[i + 3] = a * (1 - skinWeight * smooth(y, 1.18, 1.40));
     }
     return pixels;
   }
@@ -139,6 +167,7 @@ const HeadPortraits = ((assets) => {
     return true;
   }
 
-  return Object.freeze({ STYLES, styles, match, preload, ready, draw, geometry, tintPixels });
-})(typeof ArtPaintedHeads !== 'undefined' ? ArtPaintedHeads : typeof ArtHeads !== 'undefined' ? ArtHeads : typeof module !== 'undefined' ? require('./artheads') : []);
+  return Object.freeze({ STYLES, styles, choices, styleFor, match, preload, ready, draw, geometry, tintPixels });
+})(typeof ArtHeads !== 'undefined' ? ArtHeads : require('./artheads'),
+  typeof ArtFittedHeads !== 'undefined' ? ArtFittedHeads : require('./artfittedheads'));
 if (typeof module !== 'undefined' && module.exports) module.exports = HeadPortraits;

@@ -1128,8 +1128,8 @@
     sheet(`${ART ? '<img class="title-art" alt="" src="art/t/J03.jpg">' : ''}<p class="eyebrow">The Trials are won</p><h2>Tallyport’s champion</h2><p class="story">The council enters your eighth mark and restores Tallyport’s seat. Odalys had worried about sending another pupil into danger. As the clerk reads out your name, she gets to her feet in the gallery and claps.</p><p class="story">${S.archive ? 'Petra presents Ilva’s independent removal log and the restored records in public. Faced with the evidence, the council orders the archive opened to inspection. Maren insists that the admission be entered in the minutes, where everyone can read it.' : 'Tallyport has a voice on the council again. If you want to follow Ilva’s investigation, you can still look for the records she left behind.'}</p><p>${jr >= 8 ? 'You have all eight pages of Ilva’s journal.' : `You have found ${jr} of the 8 pages of Ilva’s journal. The rest are still out along the road.`}</p><p>You have passed examinations in reading, filtering, grouping, joining, and changing records. You can revisit the lessons whenever you need a reminder. Learning continues after the Trials.</p><div class="kv"><span>Queries run</span><span>${S.stats.q}</span><span>Skills at Grandmaster</span><span>${gm} of ${RPG.length}</span><span>Named rares found</span><span>${cx} of ${UNIQUES.length}</span></div><p class="cap2">The world stays open.</p><div class="row end"><button class="btn solid" data-a="closesheet">Carry on</button></div>`);
   }
   function bossCard(e) {
-    const t = e.r, b = BOSSES[t - 1], d = diffOf(t, false, true), lack = t === 8 ? [1, 2, 3, 4, 5, 6, 7].filter(k => !S.boss[k]).length : 0, pt = Scene.bossPortrait(t); closeSay(); Scene.pause(); $('#nav').hidden = true; const el = $('#enc'); el.hidden = false; el.className = 'bcard';
-    el.innerHTML = `<div class="card-bg" style="background-image:url(${Scene.backdrop(t)})"></div><div class="card-in">${pt ? `<img class="card-port" alt="" src="${pt}">` : ''}<p class="eyebrow">${esc(b.epithet)}</p><h1>${esc(b.name)}</h1><p class="story">${esc(b.intro)}</p><p class="cap2">${Combat.enemy(e).hp} health · difficulty ${d} · no hints · the examiner sets every question</p>${lack ? `<p class="cap2">The council will hear you once you have the other seven marks. You still need ${lack}.</p>` : ''}<div class="row end"><button class="btn quiet" data-a="cardno">Not yet</button><button class="btn solid" data-a="start" data-k="boss"${lack ? ' disabled' : ''}>${S.boss[t] ? 'Stand again' : 'Stand the examination'}</button></div></div>`;
+    const t = e.r, b = BOSSES[t - 1], d = diffOf(t, false, true), lack = t === 8 ? [1, 2, 3, 4, 5, 6, 7].filter(k => !S.boss[k]).length : 0, pt=portraitHTML(e,'card-port'); closeSay(); Scene.pause(); $('#nav').hidden = true; const el = $('#enc'); el.hidden = false; el.className = 'bcard';
+    el.innerHTML = `<div class="card-bg" style="background-image:url(${Scene.backdrop(t)})"></div><div class="card-in">${pt}<p class="eyebrow">${esc(b.epithet)}</p><h1>${esc(b.name)}</h1><p class="story">${esc(b.intro)}</p><p class="cap2">${Combat.enemy(e).hp} health · difficulty ${d} · no hints · the examiner sets every question</p>${lack ? `<p class="cap2">The council will hear you once you have the other seven marks. You still need ${lack}.</p>` : ''}<div class="row end"><button class="btn quiet" data-a="cardno">Not yet</button><button class="btn solid" data-a="start" data-k="boss"${lack ? ' disabled' : ''}>${S.boss[t] ? 'Stand again' : 'Stand the examination'}</button></div></div>`;
   }
   const closeCard = () => { $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; };
 
@@ -1260,7 +1260,24 @@
     if (S.path && (homesMoved || errandsMoved || (saved && (saved[0] !== S.pos[0] || saved[1] !== S.pos[1])))) save();
   }
   function bootScene() { if (!sceneUp) { Scene.init($('#stage'), HOST); sceneUp = true; soundUp(); Scene.showBlocked(S.showb); } $('#st-load').hidden = true; applyGifts(); restoreAccountScene(true); if (gOn()) gEnter(true, true); document.body.classList.toggle('ui', !!(ART && ArtData.ui)); if (!$('#title').hidden) Scene.pause(); }
-  const ART = typeof ArtData !== 'undefined', LOOKS = { warrior: ['G10_1', 'G10_2'], thief: ['G10_3', 'G10_4'], mage: ['G11_1', 'G11_2'], crafter: ['G11_3', 'G11_4'] }, LOOK0 = { warrior: 0, thief: 2, mage: 4, crafter: 6 };
+  const ART = typeof ArtData !== 'undefined', LOOK0 = { warrior: 0, thief: 2, mage: 4, crafter: 6 };
+  let portraitId=0;
+  function portraitHTML(entity,className=''){
+    if(!entity)return '';
+    const look=ART&&(entity.npcLook||NpcAppearance.describe(entity));
+    if(look){
+      const id='character-portrait-'+ ++portraitId;
+      queueMicrotask(async()=>{
+        const image=document.getElementById(id);
+        if(!image)return;
+        const url=await Scene.humanPortrait(look);
+        if(image.isConnected&&url)image.src=url;
+      });
+      return `<img class="${className}" id="${id}" alt="" data-painted-portrait>`;
+    }
+    const url=Scene.portrait(entity);
+    return url?`<img class="${className}" alt="" src="${url}">`:'';
+  }
   const WSTART = { warrior: 'swords', thief: 'fencing', mage: 'magery', crafter: 'swords' }, NAMES = ['Edrik', 'Mara', 'Corin', 'Sable', 'Aldous', 'Ysanne', 'Brogan', 'Wren'];
   /* ---------- title, character creation, cold open ---------- */
   let CR = null, DELETE = null;
@@ -1331,8 +1348,8 @@
     const firstArrival=A.main<0||!A.slots[A.main],L=normalizeHeadStyle(CR.app);HeadPortraits.preload(L.body,L.headStyle);
     const select=(key,label,choices)=>`<label><span>${label}</span><select data-create="${key}" aria-label="${label}">${choices.map(([v,n])=>`<option value="${v}"${L[key]===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
     showTitle(`<div class="cr"><p class="eyebrow">World ${A.world+1} · ${firstArrival?'Main character':'Supporting character'}</p><h2>Who were you back home?</h2><p class="cr-note">People had started to talk about you. Pick what you were known for.</p>${firstArrival?'<p class="cr-note">You’ll give your name when someone asks aboard the ship.</p>':`<label class="cr-name"><span>Name</span><input id="cr-name" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name" value="${esc(CR.name||'')}"></label>`}
-      <div class="cr-paths">${PATHS.map(p=>`<div class="cr-path${CR.path===p.id?' on':''}"><b>${p.name}</b><small>${Object.keys(p.sk).map(k=>rpgName(k)+' '+p.sk[k]).join(' · ')}</small><div class="looks">${LOOKS[p.id].map((g,i)=>`<button data-a="pick" data-id="${p.id}" data-look="${LOOK0[p.id]+i}" aria-pressed="${CR.path===p.id&&L.body===i}" aria-label="${p.name}, look ${i+1}">${ART?`<img alt="" src="art/p/${g}.webp">`:`<span class="nolook">${i?'Woman':'Man'}</span>`}</button>`).join('')}</div></div>`).join('')}</div>
-      <h3>Your appearance</h3><p class="cr-note">All creation choices are free. Turn and walk to see your character from every side.</p><div class="cr-appearance"><div class="cr-preview"><canvas id="cr-preview" width="240" height="240" aria-label="Your moving character preview"></canvas><div class="row"><button class="btn sm quiet" data-a="crturn" data-dir="-1" aria-label="Turn left">↶ Turn</button><button class="btn sm quiet" data-a="crwalk" aria-pressed="${!!CR.moving}">${CR.moving?'Stand':'Walk'}</button><button class="btn sm quiet" data-a="crturn" data-dir="1" aria-label="Turn right">Turn ↷</button></div></div><div class="cr-controls">${select('body','Body',[[0,'Man'],[1,'Woman']])}${select('build','Build',CharacterProfiles.labels.map((n,i)=>[i,n]))}${select('skin','Skin tone',SKINN.map((n,i)=>[i,n]))}${select('headStyle','Head style',HeadPortraits.styles(L.body).map(p=>[p.id,p.name]))}<canvas id="cr-head-preview" class="cr-head-preview" width="180" height="200" aria-label="Your complete head style"></canvas>${select('hc','Hair colour',HAIRCN.map((n,i)=>[i,n]))}</div></div>
+      <div class="cr-paths">${PATHS.map(p=>`<div class="cr-path${CR.path===p.id?' on':''}"><b>${p.name}</b><small>${Object.keys(p.sk).map(k=>rpgName(k)+' '+p.sk[k]).join(' · ')}</small><div class="looks">${[0,1].map(i=>`<button data-a="pick" data-id="${p.id}" data-look="${LOOK0[p.id]+i}" aria-pressed="${CR.path===p.id&&L.body===i}" aria-label="${p.name}, ${i?'Woman':'Man'}">${ART?portraitHTML({npcLook:{...creationAppearance(),combo:i*5+(p.id==='mage'?2:1),headStyle:PaintedTwoBody.headStyle(i),build:0}}):`<span class="nolook">${i?'Woman':'Man'}</span>`}</button>`).join('')}</div></div>`).join('')}</div>
+      <h3>Your appearance</h3><p class="cr-note">All creation choices are free. Turn and walk to see your character from every side.</p><div class="cr-appearance"><div class="cr-preview"><canvas id="cr-preview" width="240" height="240" aria-label="Your moving character preview"></canvas><div class="row"><button class="btn sm quiet" data-a="crturn" data-dir="-1" aria-label="Turn left">↶ Turn</button><button class="btn sm quiet" data-a="crwalk" aria-pressed="${!!CR.moving}">${CR.moving?'Stand':'Walk'}</button><button class="btn sm quiet" data-a="crturn" data-dir="1" aria-label="Turn right">Turn ↷</button></div></div><div class="cr-controls">${select('body','Body',[[0,'Man'],[1,'Woman']])}${select('build','Build',CharacterProfiles.labels.map((n,i)=>[i,n]))}${select('skin','Skin tone',SKINN.map((n,i)=>[i,n]))}${select('headStyle','Hair style',HeadPortraits.choices(L.body).map(p=>[p.id,p.name]))}<canvas id="cr-head-preview" class="cr-head-preview" width="180" height="200" aria-label="Your complete head style"></canvas>${select('hc','Hair colour',HAIRCN.map((n,i)=>[i,n]))}</div></div>
       <p class="cr-note">You can learn any skill later by using it, and buy or find any page. Twenty skills share ${CAP} points. Your starting path leaves every skill available.</p><div class="row end"><button class="btn quiet" data-a="totitle">Back</button><button class="btn solid" data-a="begin"${CR.look==null?' disabled':''}>Begin</button></div></div>`,'creating');
     startCreationPreview();
   }
@@ -1427,8 +1444,8 @@
     // authored thoughts stay intact; choices wait until the final beat, including on return visits
     const tk = e ? (e.hid || `${e.kind}.${e.r}.${e.i != null ? e.i : e.name}`) : null; S.tk = S.tk || {}; const quick = false; if (tk) S.tk[tk] = 1;
     SB = { parts, i: 0, n: 0, opts, extra: extra || '', timer: 0, typing: false, done: false, quick };
-    const img = e && (e.spr || e.obj || (ART && e.pt)) ? Scene.portrait(e) : '', pa = img.slice(0, 4) === 'art/' ? ' art' + (e.pt ? ' face' : '') : '', el = $('#say'); el.hidden = false;
-    el.innerHTML = `<div class="say-wrap">${img ? `<img class="say-port${pa}" alt="" src="${img}"><i class="say-ring"></i>` : ''}<div class="say-name${img ? '' : ' noport'}"><b>${esc(e ? e.name : '')}</b>${e && e.sub ? `<small>${esc(e.sub)}</small>` : ''}</div><div class="say-box"><p class="say-text" id="say-text"></p><div id="say-extra"></div><div class="opts" id="say-opts"></div></div><span class="say-more" id="say-more">▾</span></div>`;
+    const img=portraitHTML(e,'say-port art face'),el=$('#say');el.hidden=false;
+    el.innerHTML = `<div class="say-wrap">${img ? img+'<i class="say-ring"></i>' : ''}<div class="say-name${img ? '' : ' noport'}"><b>${esc(e ? e.name : '')}</b>${e && e.sub ? `<small>${esc(e.sub)}</small>` : ''}</div><div class="say-box"><p class="say-text" id="say-text"></p><div id="say-extra"></div><div class="opts" id="say-opts"></div></div><span class="say-more" id="say-more">▾</span></div>`;
     fitPanel();
     if (quick) { SB.done = true; $('#say-text').textContent = parts[0]; $('#say-extra').innerHTML = SB.extra; $('#say-opts').innerHTML = opts.map(optHTML).join(''); $('#say-more').hidden = parts.length < 2; return; }
     sayType();
@@ -1513,7 +1530,7 @@
     { id: 'road', ob: 'Walk with Tamsin to the examiner’s ring on the road out', at: () => off(SP('boss1'), 0, 3), arrow: () => SP('boss1'), say: '"That’s enough of the cellar for now. Come back up and I’ll walk with you to the road. You can see the examiner’s ring before I head back to the ship."' }];
   const gOn = () => S.gd >= 0 && S.gd < GD.length, gid = () => gOn() ? GD[S.gd].id : null, gix = id => GD.findIndex(g => g.id === id);
   const gTabs = () => { const t = ['world']; for (let i = 0; i <= Math.min(S.gd, GD.length - 1); i++) (GD[i].tabs || []).forEach(x => t.push(x)); return t; };
-  const tamsin = () => (sceneUp && (Scene.find(x => x.kind === 'guide') || Scene.guideEnt())) || { name: 'Tamsin', sub: 'Deckhand, the Marigold', pt: ART && ArtData.faces ? ArtData.faces.fisher : undefined };
+  const tamsin = () => (sceneUp && (Scene.find(x => x.kind === 'guide') || Scene.guideEnt())) || { kind:'guide', name: 'Tamsin', sub: 'Deckhand, the Marigold' };
   let GSAY = 0;
   function gSay(line, opts) { clearInterval(GSAY); if (!line) return; let n = 0; const character=S, step=S.gd; GSAY = setInterval(() => { if (++n > 600 || !gOn() || S!==character || S.gd!==step) return clearInterval(GSAY); if (!S || Q || F || SB || !$('#sheet').hidden || !$('#enc').hidden || !$('#coach').hidden || tab !== 'world' || !$('#title').hidden || !sceneUp || Scene.inHall() || Scene.inDungeon() || Scene.traveling()) return; const p=Scene.pos(),e=Scene.guideEnt(); if (!e || Math.hypot(e.fx-p[0],e.fy-p[1])>4) return; clearInterval(GSAY); CE = tamsin(); dlg(CE, line, opts || [bye]); }, FAST() ? 30 : 350); }
   function gPlace() { if (!sceneUp || Scene.inShip()) return; if (!gOn() || S.region !== 1) return Scene.guideOff(); if (Scene.guideEnt()) return; const p = Scene.inHall() || Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos(); if (p) Scene.guidePut(p[0] + 1, p[1]); }
@@ -1617,7 +1634,7 @@
     } else {
       const o = D.opp, lab = D.bout === 4 ? 'Against the master' : ['Round of sixteen', 'Quarter-final', 'Semi-final', 'Final'][D.bout];
       h = `<div class="f-head"><div><b>You ${pips(D.score[0])} · ${pips(D.score[1])} ${esc(o.name)}</b><small>${lab} · first to two rounds</small></div><div class="f-btns"><button class="btn sm quiet" data-a="ftables">Tables</button>${D.st === 'prompt' ? '<button class="btn sm quiet" data-a="duyield">Yield round</button>' : ''}</div></div><p class="ask">${esc(D.task.ask)} ${needLine(D.task)}</p>`;
-      if (D.st === 'prompt') h += `<div class="du-strip"><img alt="" src="${ART ? 'art/p/' + o.pt + '.webp' : ''}"><div><small>${esc(o.name)} <span id="du-op"></span></small><pre class="code du-oq" id="du-oq"></pre><small id="du-ol" class="cap2"></small></div></div><div id="f-out"></div>${kbHTML(D.task, D.c, 'Strike')}`;
+      if (D.st === 'prompt') h += `<div class="du-strip">${portraitHTML({kind:'rival',r:D.r,name:o.name,fs:o.row})}<div><small>${esc(o.name)} <span id="du-op"></span></small><pre class="code du-oq" id="du-oq"></pre><small id="du-ol" class="cap2"></small></div></div><div id="f-out"></div>${kbHTML(D.task, D.c, 'Strike')}`;
       else { const won = D.score[0] > D.score[1] && D.done, lost = D.done && !won;
         h += `<div class="verdict ${D.mine ? 'ok' : 'err'}"><p>${D.mine ? 'You took the round.' : `${esc(o.name)} took the round.`}</p></div><p class="cap2">${esc(o.name)}’s query:</p><pre class="code du-oq">${hlq(SqlEd.format(D.task.sql))}</pre>${D.mine ? `<p class="cap2">Yours:</p><pre class="code du-oq">${hlq(SqlEd.format(D.mine))}</pre>` : ''}<div class="row end">${D.done ? `<button class="btn solid" data-a="duover">${won ? 'You win the bout' : lost ? 'You lose the bout' : 'Go on'}</button>` : '<button class="btn solid" data-a="dunext">Next round</button>'}</div>`; }
     }
@@ -1671,7 +1688,7 @@
   const ODQ = `WITH weak AS (\n  SELECT part, strength,\n         RANK() OVER (ORDER BY strength) AS rk\n  FROM training_dummy\n)\nSELECT w.part, j.holds\nFROM weak w\nJOIN dummy_joints j ON j.part = w.part\nWHERE w.rk <= 3;`;
   const TRY = { warrior: 'You swing with everything you’ve got. The blade stops an inch into the straw as if it hit stone, and leaves no mark.', mage: 'You call fire the way you always have. Nothing comes. Your hand is just a hand.', thief: 'You go for the straps at its back. The knot won’t give, and the strap might as well be iron.', crafter: 'You hit the joint where a dummy always splits. The hammer bounces off and stings your arm.' };
   function odx(n) {
-    const o = Scene.find(x => x.kind === 'odalys'), dm = Scene.find(x => x.kind === 'dummy' && x.i === 9), me = { name: S.name || 'You', pt: LOOKS[S.path][(S.look != null ? S.look : 0) % 2] };
+    const o = Scene.find(x => x.kind === 'odalys'), dm = Scene.find(x => x.kind === 'dummy' && x.i === 9), me = { name: S.name || 'You', npcLook:app() };
     closeSay();
     if (n === 1) { Scene.hop(4, 8); Scene.FX.face(dm); let k = 0; const go = () => { Scene.FX.swing('me', dm, S.path === 'mage' ? 'spell' : 'hit'); Scene.FX.hit(dm, '0', '#cfd6d8'); if (++k < 3) setTimeout(go, FAST() ? 1 : 520); else setTimeout(() => { CE = me; dlg(me, TRY[S.path] || TRY.warrior, [{ t: 'Go on', a: 'odx', d: { n: 2 } }]); }, FAST() ? 1 : 500); }; return go(); }
     if (n === 2) { CE = o; return dlg(o, '"Here, let me show you what I look for."', [{ t: 'Watch', a: 'odx', d: { n: 3 } }]); }
@@ -1751,7 +1768,7 @@
   }
   function pkDraw() {
     const el = $('#enc'), h = PK.h, L = !h.over && h.to === 0 ? Poker.legal(h) : null; el.className = 'q pk'; felt(1);
-    const face = i => { if (!ART || !ArtData.regs) return ''; const n = (PK.r - 1) * 5 + i - 1; return `<img class="pk-av" alt="" src="art/p/P${String((n >> 2) + 1).padStart(2, '0')}_${n % 4 + 1}.webp">`; };
+    const face=i=>ART?portraitHTML({kind:'venuefolk',r:PK.r,name:PK.names[i],venueId:'casino-seat-'+i},'pk-av'):'';
     const tag = i => i === h.btn ? 'D' : i === h.sbp ? 'SB' : i === h.bbp ? 'BB' : '', show = i => h.shown && !h.out[i];
     const rowOf = i => `<div class="pk-row${h.to === i && !h.over ? ' on' : ''}${h.out[i] ? ' out' : ''}"><span class="pk-pos">${tag(i)}</span><b>${face(i)}${esc(PK.names[i])}</b><small>${h.stack[i]}</small><span class="pk-act">${h.over && h.won[i] ? 'wins ' + h.won[i] : esc(PK.last[i] || (h.in[i] ? 'in ' + h.in[i] : ''))}</span><span class="pk-cards">${h.out[i] ? '' : show(i) ? h.hole[i].map(c => cardHTML(c, 'sm')).join('') : cardHTML(null, 'sm') + cardHTML(null, 'sm')}</span></div>`;
     const their = PK.theirs[0], theirHTML = their ? `<p class="pk-q"><b>${esc(their.who)} asked about your hand</b><code>${esc(their.sql)}</code><span>${their.err ? 'The query failed. No answer.' : 'Told: ' + their.ans}</span></p>` : '';
@@ -1906,12 +1923,12 @@
     return owned(p.id) ? { ...base, meta: book.name, pill: 'in your book' } :
       { ...base, meta: book.name + ' · ' + book.what, price: p.price + ' gold', a: 'buypage', d: { id: p.id }, off: S.gold < p.price };
   });
-  function shopSheet(e, line, goods, extra) { setTimeout(() => e.kind==='stablekeep'?null:coach(goods&&goods.some(g=>/page/i.test(g.a||''))?'shop':'trade'), 0); CE = e; const pt = e.spr || e.pt ? Scene.portrait(e) : ''; sheet(`<div class="shop-head">${pt ? `<img alt="" src="${pt}">` : ''}<div><p class="eyebrow">${esc(e.sub || '')}</p><h2>${esc(e.name)}</h2></div></div><p class="story">${esc(line)}</p><ul class="goods">${goods.map(goodHTML).join('')}</ul><div class="row end">${extra || ''}<button class="btn sm quiet" data-a="chat">Chat</button></div>`); }
+  function shopSheet(e, line, goods, extra) { setTimeout(() => e.kind==='stablekeep'?null:coach(goods&&goods.some(g=>/page/i.test(g.a||''))?'shop':'trade'), 0); CE = e; sheet(`<div class="shop-head">${portraitHTML(e)}<div><p class="eyebrow">${esc(e.sub || '')}</p><h2>${esc(e.name)}</h2></div></div><p class="story">${esc(line)}</p><ul class="goods">${goods.map(goodHTML).join('')}</ul><div class="row end">${extra || ''}<button class="btn sm quiet" data-a="chat">Chat</button></div>`); }
   /* ---------- the bank: one account shared by every town's banker. Gold and up to 60 things kept there are safe when you die. ---------- */
   const BANK_SLOTS = 60;
-  function bankSheet(e) { if (e) CE = e; S.bank = S.bank || { gold: 0, items: [] }; coach('bank'); const B = S.bank, worn = new Set(Object.values(S.eq || {})), free = S.inv.filter(it => !worn.has(it.id)), pt = CE && (CE.spr || CE.pt) ? Scene.portrait(CE) : '';
+  function bankSheet(e) { if (e) CE = e; S.bank = S.bank || { gold: 0, items: [] }; coach('bank'); const B = S.bank, worn = new Set(Object.values(S.eq || {})), free = S.inv.filter(it => !worn.has(it.id)), pt=portraitHTML(CE);
     const row = (it, a, lab) => `<li class="good">${ico(it.ic)}<div><b class="r-${it.rarity || 'common'}">${esc(it.name)}</b><small>${esc(it.slot || '')}</small></div><button class="btn sm" data-a="${a}" data-id="${it.id}">${lab}</button></li>`;
-    sheet(`<div class="shop-head">${pt ? `<img alt="" src="${pt}">` : ''}<div><p class="eyebrow">${esc(region(S.region).name)} bank</p><h2>Your account ${qm('bank')}</h2></div></div>
+    sheet(`<div class="shop-head">${pt}<div><p class="eyebrow">${esc(region(S.region).name)} bank</p><h2>Your account ${qm('bank')}</h2></div></div>
       <section class="sec"><h2>Gold</h2><p class="cap2">On you ${S.gold} · in the bank ${B.gold}</p><div class="row"><button class="btn sm" data-a="bdep" data-n="all"${S.gold ? '' : ' disabled'}>Deposit all</button><button class="btn sm quiet" data-a="bwd" data-n="50"${B.gold >= 50 ? '' : ' disabled'}>Take 50</button><button class="btn sm quiet" data-a="bwd" data-n="200"${B.gold >= 200 ? '' : ' disabled'}>Take 200</button><button class="btn sm quiet" data-a="bwd" data-n="all"${B.gold ? '' : ' disabled'}>Take all</button></div></section>
       <section class="sec"><h2>In the bank <small>${B.items.length} / ${BANK_SLOTS}</small></h2>${B.items.length ? `<ul class="goods">${B.items.map(it => row(it, 'btake', 'Take')).join('')}</ul>` : '<p class="cap2">Empty.</p>'}</section>
       <section class="sec"><h2>In your bag</h2>${free.length ? `<ul class="goods">${free.map(it => row(it, 'bstore', 'Store')).join('')}</ul>` : '<p class="cap2">You’re wearing everything you carry.</p>'}</section>
@@ -1935,7 +1952,7 @@
   function applyGifts() { HPEN = gift('hint') ? 8 : 15; BODY_MS = gift('body') ? 30 * 60 * 1000 : BODY_MS0; }
   const MEAN = Deep.INTERPRETATIONS;
   function storyCards(cards, done) { STY = { cards, i: 0, done }; storyDraw(); }
-  function storyDraw() { const c = STY.cards[STY.i], last = STY.i === STY.cards.length - 1, A = ART && ArtData, bg = c.bg && A && (c.bg === 'Z01' ? A.z01 : (A.story_bg || []).indexOf(+c.bg.slice(1)) >= 0) ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '', pt = c.pt && A && A.story && A.story[c.pt] ? `<img class="tt-pt" alt="" src="art/p/${A.story[c.pt]}.webp">` : '';
+  function storyDraw() { const c = STY.cards[STY.i], last = STY.i === STY.cards.length - 1, A = ART && ArtData, bg = c.bg && A && (c.bg === 'Z01' ? A.z01 : (A.story_bg || []).indexOf(+c.bg.slice(1)) >= 0) ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '', pt=c.pt?portraitHTML({kind:'npc',name:c.who},'tt-pt'):'';
     showTitle(`<div class="tt-art"${bg}></div><div class="tt-box">${c.who ? `<p class="tt-who">${pt}<span>${esc(c.who)}</span></p>` : ''}<p class="tt-story">${esc(c.t)}</p>${c.opts ? c.opts.map(o => `<button class="tt-btn" data-a="${o.a}">${esc(o.t)}</button>`).join('') : `<button class="tt-btn" data-a="sbeat">${last ? 'Close' : 'Continue'}</button>`}</div>`); }
   function storyNext() { if (!STY) return; if (STY.i < STY.cards.length - 1) { STY.i++; return storyDraw(); } const d = STY.done; STY = null; hideTitle(); if (d) d(); }
   function takeTable(r) { if (haveT(r)) return; S.tabs[r] = 1; const T = Deep.TABLES[r]; save();
@@ -2247,7 +2264,7 @@
       <h3>Body${lc$('body')}</h3><div class="chips">${opt('body', 0, 'Man', L.body === 0)}${opt('body', 1, 'Woman', L.body === 1)}</div>
       <h3>Build${lc$('build')}</h3><div class="chips">${CharacterProfiles.labels.map((n,i)=>opt('build',i,n,L.build===i)).join('')}</div>
       <h3>Skin tone</h3><div class="chips">${SKINN.map((n,i)=>opt('skin',i,n,(L.skin??1)===i)).join('')}</div>
-      <h3>Complete head style${lc$('hair')}</h3><div class="head-style-grid">${HeadPortraits.styles(L.body).map(p=>`<button class="head-style-choice${p.id===L.headStyle?' on':''}" data-a="headstyle" data-id="${p.id}" aria-pressed="${p.id===L.headStyle}"><canvas width="96" height="112" data-head-style="${p.id}" aria-hidden="true"></canvas><span>${esc(p.name)}</span></button>`).join('')}</div>
+      <h3>Hair style${lc$('hair')}</h3><div class="head-style-grid">${HeadPortraits.choices(L.body,L.headStyle).map(p=>`<button class="head-style-choice${p.id===L.headStyle?' on':''}" data-a="headstyle" data-id="${p.id}" aria-pressed="${p.id===L.headStyle}"><canvas width="96" height="112" data-head-style="${p.id}" aria-hidden="true"></canvas><span>${esc(p.name)}</span></button>`).join('')}</div>
       <h3>Hair colour${lc$('hc')}</h3><div class="chips">${HAIRCN.map((n, i) => opt('hc', i, n, L.hc === i)).join('')}</div>
 
       <h3>Head${lc$('hat')}</h3><div class="chips">${opt('hat', -1, 'Nothing', L.hat < 0)}${HATS.map((n, i) => opt('hat', i, n, L.hat === i)).join('')}</div>
