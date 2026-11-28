@@ -50,16 +50,17 @@ test('a failed startup SQL download keeps character selection hidden and can ret
 });
 
 test('cold startup retries and waits for the painted standing atlas before showing character selection',async({page},info)=>{
+  const atlas='tunic-idle-0-0.webp';
   let release;
   const delayed=new Promise(resolve=>{release=resolve;});
   let requests=0;
-  await page.route('**/art/painted-two-body/tunic-idle-0-0.webp',async route=>{
+  await page.route('**/art/painted-cuts/shoulder/'+atlas,async route=>{
     if(++requests===1)return route.abort('failed');
     await delayed;await route.continue();
   });
   try {
     await page.goto('/index.html?visual_test=1',{waitUntil:'domcontentloaded'});
-    await expect(page.locator('#artload')).toContainText('tunic-idle-0-0.webp could not be loaded');
+    await expect(page.locator('#artload')).toContainText(atlas+' could not be loaded');
     await expect(page.locator('#title')).toBeHidden();
     await page.getByRole('button',{name:'Try again',exact:true}).click();
     await expect.poll(()=>requests).toBe(2);
