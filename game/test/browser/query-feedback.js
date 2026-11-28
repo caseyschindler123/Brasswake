@@ -30,12 +30,24 @@ async function fixture(page, tpl = 'b102', fast = false, options = {}) {
     Sound.setMu(false); window.__bwFast = fast;
     const s = __bw.S; s.tut = 2; s.gd = 99; s.pages = { a1: 1 }; s.hp = __bw.maxHp();
     const sword=__bw.makeItem('common',1,'weapon','swords');s.inv.push(sword);s.eq.weapon=sword.id;s.sk.swords=60;
-    const e = Scene.find(e => e.kind === 'mon' && e.r === 1 && e.inst.tpl === tpl && !e.inst.elite);
+    const {world}=Scene.debug();
+    const adjacent=e=>[[1,0],[-1,0],[0,-1],[0,1]]
+      .map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>{
+        const cell=y*world.w+x;
+        return x>=0&&x<world.w&&y>=0&&y<world.h&&!world.solid[cell]&&!world.occ.has(cell);
+      });
+    const e=Scene.find(e=>e.kind==='mon'&&e.r===1&&e.inst.tpl===tpl&&!e.inst.elite&&adjacent(e));
+    if(!e)throw Error('No reachable '+tpl+' for the query feedback fixture');
+    const start=adjacent(e);
+    e.wander=0;e.tx=e.ty=null;e.fx=e.x;e.fy=e.y;
     if (theft) {
       s.pages.h1 = 1;
       Object.assign(e, { unseen: true, engaged: false, forced: false, chase: 0, agg: 0, pocketsEmpty: false });
     }
-    Scene.warp(e.x + 1, e.y); e.wander=0;__bw.HOST.interact(e);window.feedbackFamily=tpl==='b101'?'sort':'limit';window.feedbackEnemy=e.id;
+    Scene.warp(...start);
+    const reach=Scene.combatFacts(e);
+    if(!reach?.melee||!reach.lineOfFire)throw Error('The query feedback encounter needs a clear adjacent tile');
+    __bw.HOST.interact(e);window.feedbackFamily=tpl==='b101'?'sort':'limit';window.feedbackEnemy=e.id;
     if (withTip) {
       // Use Odalys's actual Ledger prompt in a disposable encounter.
       window.feedbackTip = FirstDay.tasks.find(t => t.tip && !t.practice);

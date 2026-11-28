@@ -96,7 +96,9 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     const clothReference=aligned(await readyPose(tunic,south));
     const cloth = aligned(await readyPose({ ...tunic,cloth: '#5592ba', key: 'cloth-sample' }, south));
     const walkSources = [];
-    for(let sample=0;sample<8;sample++)walkSources.push(await readyPose(look,{...south,frame:sample*(count/8)}));
+    // These are synthetic frame samples, so let the renderer derive stride
+    // progress from each frame instead of carrying the initial zero-distance pose.
+    for(let sample=0;sample<8;sample++)walkSources.push(await readyPose(look,{...south,frame:sample*(count/8),progress:undefined}));
     const walkFrames = walkSources.map(image => aligned(image).toDataURL());
     const materialY = 24 + size * 2;
     strip.drawImage(base, 0, materialY); strip.drawImage(tone, size, materialY); strip.drawImage(cloth, size * 2, materialY);
@@ -105,7 +107,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     // Use the same actor's fitted tunic to measure the boot sole. Odalys's
     // running robe can extend below the boot in this projection.
     const runs = [];
-    for(let frame=0;frame<count;frame++)runs.push(await readyPose(tunic,{...side,row:5,frame}));
+    for(let frame=0;frame<count;frame++)runs.push(await readyPose(tunic,{...side,row:5,frame,progress:undefined}));
     const headWidths = runs.map(image => image.anchor[2]);
     // Pair each airborne image with the next landing to compare the same lead foot.
     const runGait=ActorRig.gait(true,actor.gaitProfile);
