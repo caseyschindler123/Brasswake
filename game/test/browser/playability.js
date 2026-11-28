@@ -90,16 +90,18 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
     __bw.Combat.selectTarget(e);
   });
   await basicAttack(f);
-  for (const id of ['hp', 'mana', 'stamina']) await expect(f.locator(`#hud [data-resource=${id}] [role=meter]`)).toBeVisible();
+  for (const id of ['hp', 'mana', 'stamina']) await expect(f.locator(`#hud [data-resource=${id}] [role=meter]`)).toBeHidden();
   await run(f, 'SELECT missing FROM vendors');
   await expect(f.locator('#f-out')).toContainText('One free fix');
   expect(await f.evaluate(() => __bw.F.round)).toBe(0);
-  const layout = await f.locator('.f-head').evaluate(el => {
-    const title = el.firstElementChild.getBoundingClientRect(), buttons = el.lastElementChild.getBoundingClientRect();
-    return { titleWidth: title.width, overlap: title.right > buttons.left && title.left < buttons.right && title.bottom > buttons.top && title.top < buttons.bottom,
+  const layout = await f.locator('.battle-question').evaluate(el => {
+    const strip = el.getBoundingClientRect(), ask = el.querySelector('.ask').getBoundingClientRect();
+    const close = document.querySelector('#fight [data-a=combatback]').getBoundingClientRect();
+    return { width: strip.width, viewport: document.documentElement.clientWidth,
+      overlap: ask.right > close.left && ask.left < close.right && ask.bottom > close.top && ask.top < close.bottom,
       text: getComputedStyle(document.querySelector('#f-out .cap2')).color };
   });
-  expect(layout.titleWidth).toBeGreaterThanOrEqual(150);
+  expect(layout.width).toBeGreaterThanOrEqual(layout.viewport * .9);
   expect(layout.overlap).toBe(false);
   expect(layout.text).toBe('rgb(98, 81, 61)');
   const runBox = await f.locator('#kb [data-fn=run]').boundingBox();
@@ -117,7 +119,7 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   await f.evaluate(() => __bw.maybeDye(1));
   await f.waitForTimeout(1100);
   await expect(f.locator('#sheet')).toContainText('Your account');
-  await expect(f.locator('#toast')).toContainText('dye. Use it from Bag → Appearance');
+  await expect(f.locator('#toast')).toContainText(/Found .* dye/);
   expect(await f.evaluate(() => __bw.S.dyeU.length)).toBeGreaterThan(0);
   await screenshot(page, info, 'dye-keeps-bank-open');
   const money = await f.evaluate(() => __bw.S.gold + __bw.S.bank.gold);

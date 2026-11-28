@@ -17,7 +17,7 @@ test('localhost tooling serves the built game and isolated fixtures safely', { t
   const health = await fetch(base + '/__health');
   assert.equal(health.status, 200);
   const production = await (await fetch(base + '/index.html')).text();
-  assert.match(production, /src="vendor\/sql-asm.js"/);
+  assert.match(production, /script\.src='vendor\/sql-asm\.js'/);
   assert.doesNotMatch(production, /https:\/\/(cdnjs|fonts\.googleapis)/);
   const fixture = await (await fetch(base + '/index.html?visual_test=1')).text();
   assert.equal(fixture, production, 'Fixtures use the same bundled SQL engine as production');

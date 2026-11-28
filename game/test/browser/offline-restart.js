@@ -2,7 +2,7 @@ const {test,expect}=require('@playwright/test');
 const {spawn}=require('node:child_process');
 const path=require('node:path');
 const fs=require('node:fs');
-const {newHero,hero}=require('./offline-flow');
+const {newHero,hero,openMagery,setMagery}=require('./offline-flow');
 const {screenshot}=require('./flow');
 
 test('offline copy survives browser shutdown and a stopped server',async({browserName},info)=>{
@@ -35,7 +35,7 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     await expect(page.locator('#title [data-offline-title]')).toHaveText(/^(Ready for offline play|Download incomplete)$/,{timeout:120000});
     expect(await page.locator('#title [data-offline-title]').textContent(),await page.locator('#title [data-offline-note]').textContent()).toBe('Ready for offline play');
     await newHero(page);await hero(page);
-    await page.locator('input[data-target=magery]').fill('57');await page.locator('[data-a=progresstarget][data-id=magery]').click();
+    await setMagery(page,'57');
     await page.locator('[data-a=charactersettings]').click();await page.locator('#view [data-a=savenow]').click();await page.waitForLoadState('networkidle');
     await context.close();context=null;await stopServer();
     /* The original server is gone, in addition to the browser's offline flag. */
@@ -47,7 +47,9 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     await expect(page.locator('[data-a=playslot]')).toContainText('Plane Traveller');
     await screenshot(page,info,'offline-restarted-browser-title');
     await page.locator('[data-a=playslot]').click();await hero(page);
-    await expect(page.locator('input[data-target=magery]')).toHaveValue('57');
+    await openMagery(page);
+    await expect(page.locator('#sheet input[data-target=magery]')).toHaveValue('57');
+    await page.locator('#sheet .sheet-x').click();
     await page.locator('#nav [data-t=ledger]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
     await page.locator('[data-a=lsub][data-s=sandbox]').click();await page.locator('#con-sql').fill('SELECT 91 AS restart_check');
     await page.locator('[data-a=conrun]').click();await expect(page.locator('#con-out td')).toHaveText('91');

@@ -30,7 +30,22 @@ const Scene = (() => {
 
   /* ---------- generated art: the artifact's own image files. The painters below remain as the fallback. ---------- */
   var artVer = 0; const AD = typeof ArtData !== 'undefined' ? ArtData : null, IMG = {}, ACUT = {}; let curR = 1;
-  function img(name) { let o = IMG[name]; if (!o) { o = IMG[name] = { im: new Image(), ok: false }; o.p = new Promise(res => { o.im.onload = () => { o.ok = true; artVer++; res(true); }; o.im.onerror = () => res(false); }); o.im.src = 'art/' + name; } return o; }
+  function img(name,retry=false) {
+    if(retry&&IMG[name]?.failed)delete IMG[name];
+    if(IMG[name])return IMG[name];
+    const entry=IMG[name]={im:new Image(),ok:false};
+    entry.p=new Promise(resolve=>{
+      const done=ok=>{
+        clearTimeout(timer);entry.im.onload=entry.im.onerror=null;entry.ok=ok;entry.failed=!ok;
+        if(ok)artVer++;
+        resolve(ok);
+      };
+      const timer=setTimeout(()=>done(false),60000);
+      entry.im.onload=()=>done(entry.im.naturalWidth>0);entry.im.onerror=()=>done(false);
+      entry.im.src='art/'+name;
+    });
+    return entry;
+  }
   const have = name => !!(AD && IMG[name] && IMG[name].ok), packs = r => [...(AD?.painted?[]:['chars.webp']), 'mobs.webp', 'boss.webp', 'oc.webp', 'b' + r + '.webp', 'o' + r + '.webp', VenueArt.image, 'kit/k1.webp'];
   function cut(name, x, y, w, h) { const key = name + ':' + x + ',' + y; if (ACUT[key]) return ACUT[key]; const c = mk(w, h); c.getContext('2d').drawImage(IMG[name].im, x, y, w, h, 0, 0, w, h); c.hr = 1; return ACUT[key] = c; }
   const lw = im => im.hr ? im.width / K : im.width, lh = im => im.hr ? im.height / K : im.height;   // art is stored at canvas resolution
@@ -53,13 +68,26 @@ const Scene = (() => {
   function artBld(slot, w) { const B = AD && AD.bld[curR]; if (!B) return null; const a = artRect('b' + curR + '.webp', B[slot] || B[{ work: 'shop', house: 'healer' }[slot]]); if (a) { a.ax = (lw(a.c) - w * T) / 2; a.ay = lh(a.c) - 3; } return a; }
   const folkSprite = (ak, name, extra) => artFolk(ak) || hum(lookOf(name, extra));
   const portOf = (r, i) => r === 6 ? ['G02_2', 'G06_1', 'G06_2'][i] : 'G0' + r + '_' + (i + 1);
-  if (AD) packs(1).forEach(img);
-  // fetch every shared sheet and this region's sheets up front, then the other towns' one file at a time, so nothing pops in during play
+  if (AD) packs(1).forEach(name=>img(name));
+  function preloadFiles(files,tasks=[],progress) {
+    const jobs=[...new Set(files.filter(Boolean))].map(file=>[file,()=>img(file,true).p]).concat(tasks);
+    let complete=0;
+    progress?.(complete,jobs.length);
+    return Promise.all(jobs.map(async ([name,load])=>{
+      if(!await load())throw Error(name+' could not be loaded.');
+      progress?.(++complete,jobs.length);
+    }));
+  }
+  // Fetch shared sheets and the starting and saved regions before exposing the title.
   function preload(r, prog) {
     if (!AD) return Promise.resolve(); const C = AD.chars, M = AD.mobs;
     const earlierPeople=AD.painted?[]:[C.walk&&'folk.webp',C.atk&&'atk.webp',C.diag&&'diag.webp'].filter(Boolean);
-    const first = Array.from(new Set([ShipArt.image].concat(typeof LandscapeArt !== 'undefined' ? LandscapeArt.files : [], typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof ArchitectureArt !== 'undefined' ? ArchitectureArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures, DungeonArt.gateImage].filter(Boolean) : [], earlierPeople, M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.cbld ? ['bc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(r || 1))));
-    let n = 0; return Promise.all(first.map(f => img(f).p.then(() => { n++; if (prog) prog(n, first.length); }))).then(() => {
+    const ui=['parch','oak','frame1','b_oak','b_oak1','b_oak2','b_leather','b_leather1','b_leather2','seal','medallion'].map(name=>'ui/'+name+'.webp');
+    const first = [ShipArt.image,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof LandscapeArt !== 'undefined' ? LandscapeArt.files : [], typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof ArchitectureArt !== 'undefined' ? ArchitectureArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures, DungeonArt.gateImage].filter(Boolean) : [], earlierPeople, M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.cbld ? ['bc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
+    const tasks=AD.painted?[["Men’s head artwork",()=>HeadPortraits.preload(0)],["Women’s head artwork",()=>HeadPortraits.preload(1)],['Equipment artwork',PaintedGear.preload]]:[];
+    if(AD.painted)for(const combo of [1,2,6,7])first.push(...actorSourceFiles({combo,build:0}));
+    if(document.fonts)tasks.push(['Game fonts',()=>Promise.all(['600 16px Cinzel','16px "IM Fell English"','16px "Alegreya Sans"','500 16px "IBM Plex Mono"'].map(font=>document.fonts.load(font))).then(()=>true)]);
+    return preloadFiles(first,tasks,prog).then(() => {
       let p = Promise.resolve(); for (let k = 1; k <= 8; k++) if (k !== r) ['b' + k + '.webp', 'o' + k + '.webp'].forEach(f => { p = p.then(() => img(f).p); });
       Object.keys(AD.ranges || {}).forEach(k => { p = p.then(() => { rangeImg(+k); return img('mt/U' + String(k).padStart(2, '0') + '.webp').p; }); });   // the mountain ranges, one at a time, behind everything else
       p.then(() => { (AD.tables ? ['bg/S01.jpg', 'bg/S02.jpg', 'bg/S03.jpg'] : []).forEach(f => { new Image().src = 'art/' + f; }); });

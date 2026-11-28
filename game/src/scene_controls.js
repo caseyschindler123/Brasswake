@@ -125,13 +125,13 @@
     P.run = !!(joystick && joy.run);
     P.manual = true;
     let x = P.x + dx, y = P.y + dy;
-    const clearX = dx && !blocked(x, P.y), clearY = dy && !blocked(P.x, y);
-    if (dx && dy && (!clearX || !clearY || blocked(x, y))) {
+    const clearX = dx && !playerBlocked(x, P.y), clearY = dy && !playerBlocked(P.x, y);
+    if (dx && dy && (!clearX || !clearY || playerBlocked(x, y))) {
       // Slide along one open side of a corner instead of crossing it diagonally.
       if (clearX) y = P.y;
       else if (clearY) x = P.x;
     }
-    if ((dx && dy && !clearX && !clearY) || blocked(x, y)) {
+    if ((dx && dy && !clearX && !clearY) || playerBlocked(x, y)) {
       P.dg = null;
       P.dir = dirOf(dx, dy);
       P.d8 = D8(dx, dy);

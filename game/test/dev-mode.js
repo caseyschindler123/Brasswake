@@ -90,7 +90,7 @@
     await wait(()=>document.querySelector('[data-a=boatskiprescue]')||document.querySelector('#boat-name'));
     if(document.querySelector('[data-a=boatskiprescue]'))click('[data-a=boatskiprescue]');await wait(()=>document.querySelector('#boat-name'));
     document.querySelector('#boat-name').value='Developer';click('[data-a=boatname]');click('[data-a=skipguide]');
-    await wait(()=>Scene.pos()&&document.querySelector('#onboard')?.hidden);
+    await wait(()=>Scene.pos()&&document.querySelector('#onboard')?.hidden&&document.querySelector('#artload')?.hidden);
     bw().S.tut=3;bw().S.gd=99;bw().S.tabs={bag:1,hero:1,map:1,ledger:1};bw().S.pages.a1=1;
     bw().S.seen={...bw().S.seen,fight:1,fprompt:1,bag:1,hero:1,map:1,ledger:1};bw().ACT.closesheet();bw().render();
     baseline=JSON.stringify(bw().A);random(Number(new URLSearchParams(location.search).get('seed'))||1);

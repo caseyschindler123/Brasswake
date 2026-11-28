@@ -21,7 +21,15 @@
   <h1>Brasswake</h1>
   <p>Turn your device sideways to play.</p>
 </section>
-<div id="app">
+<section id="artload" aria-label="Loading Brasswake">
+  <div class="startup-content">
+    <h1>Brasswake</h1>
+    <p id="startup-status" role="status">Preparing the game…</p>
+    <progress id="startup-progress" aria-label="Loading progress" max="100" value="0"></progress>
+    <button id="startup-retry" type="button" hidden>Try again</button>
+  </div>
+</section>
+<div id="app" class="starting" inert>
   <div id="save-warning" role="alert" hidden>Progress could not be saved. <button data-a="backup">Back up save</button></div>
   <div id="top"><nav id="nav" aria-label="Game menu"></nav><header id="hud"></header></div>
   <div id="stage"><button id="minimap" data-a="tab" data-t="map" aria-label="Open map" title="Open map" hidden><canvas width="132" height="132" aria-hidden="true"></canvas><span class="mini-coast" aria-hidden="true" hidden></span></button><button id="ctx" class="btn solid" data-a="act" hidden></button><div id="say" hidden></div><section id="onboard" aria-label="Arrival aboard the Marigold" hidden></section><p id="st-load" class="loading">The Ledger is opening…</p></div>
@@ -35,11 +43,9 @@
   <section id="enc" hidden aria-label="Encounter"></section>
   <div id="sheet" hidden><div class="sheet-back" data-a="closesheet"></div><div class="sheet-card" role="dialog" aria-modal="true"><button class="sheet-x" data-a="closesheet" aria-label="Close">Close</button><div id="sheet-body"></div></div></div>
   <section id="title" hidden aria-label="Title"></section>
-  <div id="artload" role="status" hidden></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <div id="coach" class="coach" role="dialog" hidden></div>
 </div>
-<script src="vendor/sql-asm.js"></script>
 <script>
 /*JS*/
 </script>

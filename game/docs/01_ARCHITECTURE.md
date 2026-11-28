@@ -276,6 +276,10 @@ Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded s
 
 ## Decision log
 
+- 2026-11-28: The landscape build gates entry on the SQL engine, required image loads and the active scene. Failures keep entry blocked and expose retry. Player movement and saved placement use the terrain and fixture mask while NPC occupancy, pursuit and encounter locks keep their existing checks. [Battle workspace and world input plan](plans/2026-11-28-battle-workspace-and-world-input.md)
+
+- 2026-11-28: Casey requested a local review of a centered play camera, fixed-height landscape shell and full-screen live battle SQL. The preview keeps the question across the top, reference tools left, the editor right and the keyboard centered. [Battle workspace and world input plan](plans/2026-11-28-battle-workspace-and-world-input.md)
+
 - 2026-11-27: Casey approved basic actions and configurable slots on the right, the upper-left minimap as the map entry point, and separate Bag and Skills views. The optional Hide shortcut uses an additive character field beside the existing ordered Technique IDs. [Landscape controls and Bag plan](plans/2026-11-27-landscape-controls-and-bag.md)
 
 - 2026-11-27: Casey chose landscape for phone play after dialogue and SQL hid the character and text was squeezed. Touch portrait displays a rotation prompt, the installed manifest requests landscape, and phone play tests use a landscape viewport with explicit portrait and rotation coverage. Dialogue and short-height SQL reserve space beside the scene.

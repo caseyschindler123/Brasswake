@@ -14,7 +14,8 @@ const MountView = (() => {
   const riderFrames = new WeakMap();
   let image;
 
-  function preload() {
+  function preload(retry=false) {
+    if(retry&&image?.complete&&!image.naturalWidth)image=null;
     if (!image && typeof Image !== 'undefined') {
       image = new Image();
       image.src = 'art/' + MountArt.image;

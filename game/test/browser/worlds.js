@@ -87,7 +87,7 @@ test('newer cloud saves normalize every world before selecting the active charac
   for(let i=0;i<3;i++){await chooseWorld(page,i);expect(await page.evaluate(()=>({name:__bw.A.slots[0].name,codex:__bw.A.codex,bank:__bw.A.slots[0].bank.gold}))).toEqual({name:'Cloud '+i,codex:{['world'+i]:1},bank:30+i});}
 });
 
-test('Commands and Fields keep a visible Return key that inserts a new line',async({page},info)=>{
+test('Commands and Columns keep a visible Return key that inserts a new line',async({page},info)=>{
   const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));

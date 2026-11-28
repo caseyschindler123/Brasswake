@@ -113,6 +113,7 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   await expect(page.locator('#onboard')).toContainText(name);
   await page.locator('[data-a=boatnext]').click();await expect(page.locator('#onboard')).toContainText('weeks away');
   await page.locator('[data-a=boatnext]').click();await expect(page.locator('#onboard')).toContainText('another three days');
+  await expect(page.locator('#onboard .say-box .opt[data-a=boatnext]')).toBeVisible();
   if(screenshot)await screenshot(page,info,'bound-for-tallyport');
   await page.locator('[data-a=boatnext]').click();
   await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
@@ -151,6 +152,7 @@ async function orientAboard(page,info,screenshot,reopen){
   const review=!/reduced frame throughput|120 ms bursts/.test(info.title);
   for(const [phase,tab]of [['chart','map'],['kit','bag'],['hero','hero'],['ledger','ledger']]){
     await expect(page.locator('#onboard')).toHaveAttribute('data-phase',phase);
+    await expect(page.locator('#onboard .say-name')).toContainText('Tamsin');
     await expect(page.locator('#nav button[data-t]')).toHaveCount(3);
     await expect(page.locator('#hud .hud-face')).toHaveCount(0);
     const control=page.locator(tab==='map'?'#minimap':`#nav [data-t=${tab}]`);
@@ -160,6 +162,7 @@ async function orientAboard(page,info,screenshot,reopen){
     }
     if(review&&screenshot&&phase==='chart')await screenshot(page,info,'boat-chart-controls');
     if(review&&phase==='chart'){
+      await expect(page.locator('#onboard .say-text')).toContainText('little map in the upper left');
       await page.locator('#onboard .boat-content').evaluate(el=>{el.scrollTop=el.scrollHeight;});
       await expect(page.locator('#onboard [data-a=boatnext]')).toBeInViewport({ratio:1});
       await expect(control).toBeInViewport({ratio:1});
@@ -172,6 +175,7 @@ async function orientAboard(page,info,screenshot,reopen){
     await page.locator('#view .pclose').click();
     if(reopen)await reopen(phase);
     if(review)await expect(page.locator('#onboard [data-a=boatnext]')).toBeInViewport({ratio:1});
+    await expect(page.locator('#onboard [data-a=boatnext]')).toBeEnabled();
     await page.locator('#onboard [data-a=boatnext]').click();
   }
 }

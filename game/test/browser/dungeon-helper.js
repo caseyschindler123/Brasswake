@@ -298,7 +298,9 @@ async function interact(f,id,stats,recovering=false,beforeClick){
       await win(f,stats);continue;
     }
     if(beforeClick)await beforeClick();
-    await canvasClick(f,e.x,e.y);await f.waitForTimeout(150);
+    const plate=f.locator('.creature-plate[data-creature-id="'+id+'"]');
+    if(await plate.isVisible())await plate.click();else await canvasClick(f,e.x,e.y);
+    await f.waitForTimeout(150);
     if(await f.locator('#fight').isVisible()){
       if(await f.evaluate(id=>__bw.F?.ent?.id===id,id))return e;
       await win(f,stats);continue;

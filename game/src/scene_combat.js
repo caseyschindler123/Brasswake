@@ -1,5 +1,38 @@
   /* Scene-owned spatial facts; game host owns resources, SQL and rewards. */
   const combatEntity = e => !!(e && ['mon','boss','guard','keeper'].includes(e.kind) && !e.dead && e.dying == null);
+  let combatPlateLayer;
+  const combatPlates=new Map();
+  function renderCombatPlates(plates) {
+    if(!combatPlateLayer)return;
+    const width=ov.width/dpr,height=ov.height/dpr,placed=[];
+    const stage=plates.length?wrap.getBoundingClientRect():null;
+    const chrome=stage?Array.from(document.querySelectorAll('#top, #combat-bar, #combat-target, #movement-joystick, #minimap, #ctx'),el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
+    const overlaps=(x,y,w,h,left,top,right,bottom)=>x+w/2>left-3&&x-w/2<right+3&&y+h/2>top-3&&y-h/2<bottom+3;
+    plates.sort((a,b)=>Number(b.selected)-Number(a.selected)||a.d-b.d);
+    for(const plate of plates){
+      const x=clamp(plate.x,8+plate.width/2,width-8-plate.width/2);
+      const y=[0,-30,30,-60,60,-90,90].map(offset=>plate.y+offset).find(y=>y>=16&&y<=height-16&&
+        !chrome.some(r=>overlaps(x+stage.left,y+stage.top,plate.width,26,r.left,r.top,r.right,r.bottom))&&
+        !labelTargets.some(p=>overlaps(x,y,plate.width,26,p.x-p.width/2,p.y-12,p.x+p.width/2,p.y+3))&&
+        !placed.some(p=>overlaps(x,y,plate.width,26,p.x-p.width/2,p.y-13,p.x+p.width/2,p.y+13)));
+      if(y==null)continue;
+      const {e}=plate;
+      let button=combatPlates.get(e);
+      if(!button){
+        button=document.createElement('button');button.type='button';button.className='creature-plate';
+        if(e.id)button.dataset.creatureId=e.id;
+        button.addEventListener('click',()=>{if(interactionAvailable()&&visibleTarget(e)&&sight(e))combatTarget(e);});
+        combatPlateLayer.append(button);combatPlates.set(e,button);
+      }
+      if(button.textContent!==plate.text)button.textContent=plate.text;
+      const pressed=String(!!plate.selected);
+      if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
+      button.style.width=plate.width+'px';button.style.transform=`translate(${Math.round(x-plate.width/2)}px,${Math.round(y-13)}px)`;
+      placed.push({e,x,y,width:plate.width,plate:true});
+    }
+    for(const [e,button] of combatPlates)if(!placed.some(item=>item.e===e)){button.remove();combatPlates.delete(e);}
+    labelTargets.push(...placed);
+  }
   function combatState(e) { return combatEntity(e) && host.combatEnemy ? host.combatEnemy(e) : null; }
   function combatOpaque(x,y) {
     if (!map || x<0 || y<0 || x>=map.w || y>=map.h) return true;
@@ -41,7 +74,7 @@
   function combatLunge(e,commit=false){
     if(!combatFacts(e))return false;
     if(LiveCombat.distance(P,e)<=LiveCombat.RULES.meleeRange)return true;
-    const next=LiveCombat.pathStep([P.fx,P.fy],[e.fx,e.fy],(x,y)=>blocked(x,y),{range:LiveCombat.RULES.meleeRange,maxNodes:16,visible:(x,y)=>clearSight(x,y,e.fx,e.fy)});
+    const next=LiveCombat.pathStep([P.fx,P.fy],[e.fx,e.fy],playerBlocked,{range:LiveCombat.RULES.meleeRange,maxNodes:16,visible:(x,y)=>clearSight(x,y,e.fx,e.fy)});
     if(!next||Math.hypot(next[0]-e.fx,next[1]-e.fy)>LiveCombat.RULES.meleeRange||!clearSight(P.fx,P.fy,next[0],next[1]))return false;
     if(commit){clearSceneControls();P.x=P.fx=next[0];P.y=P.fy=next[1];P.path=[];P.moving=false;onTile();}
     return true;

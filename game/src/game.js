@@ -14,6 +14,7 @@
   function resetTactics(){WOUNDS=Backstab.memory();AMBUSH=null;if(sceneUp)Scene.clearPursuits();}
   let GearScreen,deletionEpoch=0;
   let S, tab = 'world', sceneUp = false, sceneOwner = null, interiorSaveTimer = 0, sub = 'work', lsub = 'sandbox', sel = null, ready = false, engineErr = '', COLS = {}, benchSlot = 'weapon', con = { sql: '', res: null };
+  let startupPending=true,startupBusy=false,retryStartup=null;
   // Keep the additive v8 envelope readable by older account-v9 clients.
   const fresh = () => ({ v: 8, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldProgress.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
   const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);return Progression.normalize(s); };
@@ -283,57 +284,113 @@
   const KWC = { 1: ['SELECT', 'FROM', 'ORDER BY', 'DESC', 'LIMIT', 'DISTINCT', 'AS'], 2: ['SELECT', 'FROM', 'WHERE', 'AND', 'OR', 'IN', 'BETWEEN', 'LIKE', 'IS NULL', 'NOT', 'ORDER BY', 'DESC', 'LIMIT'] };
   const KB = { sys: false, shift: false, sym: false, tbl: null, kw: null, tables: [], run: 'Run' };
   const tablesIn = sql => World.ORDER.filter(t => new RegExp('\\b' + t + '\\b', 'i').test(sql));
-  function kbHTML(task, circle, runLabel) {
+  function kbHTML(task, circle, runLabel, battle = false) {
     KB.task = task;KB.practiceAnswer=false; KB.tables = task.tables || tablesIn(task.sql + ' ' + (task.check || '')); KB.kw = task.kw || KWC[circle] || null; KB.tbl = KB.tables[0] || null; KB.shift = KB.sym = false; KB.run = runLabel; KB.list = null;
-    return `<div class="qp"><label for="sql" class="vh">Your query</label><div class="qbox"><pre id="sqlhl" class="sqlhl" aria-hidden="true"></pre><textarea id="sql" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" inputmode="${KB.sys ? 'text' : 'none'}" placeholder="Your query"></textarea></div><div id="kb" class="kb"></div></div>`;
+    if (battle) {
+      KB.list = 'cmd';
+      KB.schema = { tables:new Set(KB.tables.length===1?KB.tables:[]), previews:new Set(), other:false };
+    }
+    return `<div class="qp${battle ? ' battle-query-editor' : ''}"><label for="sql" class="vh">Your query</label><div class="qbox"><pre id="sqlhl" class="sqlhl" aria-hidden="true"></pre><textarea id="sql" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" inputmode="${KB.sys ? 'text' : 'none'}" placeholder="Your query"></textarea></div><div id="kb" class="kb"></div></div>`;
   }
   function kbView(view) {
     const ta = $('#sql'); if (!ta) return;
     KB.list = KB.list === view ? null : view;
-    if (KB.list) ta.blur();
+    if (KB.list && !ta.closest('.battle-query-editor')) ta.blur();
     kbDraw(); fitAll();
     if (!KB.list) { if (KB.sys) ta.focus({preventScroll:true}); else kbFocus(); }
   }
+  function queryTableData(task,name) {
+    try { return task.practice ? manifestDb().read('SELECT * FROM manifest') : Engine.peek(name,12); }
+    catch (_) { return null; }
+  }
+  const kbInsertButton = (value,kind,label) => `<button type="button" class="li ${kind}" data-ins="${esc(value)}">${label || esc(value)}</button>`;
+  const battleTableRows = name => tableHTML(queryTableData(KB.task,name),12) || '<p>No rows to show.</p>';
+  function battleTableBrowser() {
+    const schema=KB.schema, other=TR?[]:World.ORDER.filter(name=>!KB.tables.includes(name));
+    const entry = name => {
+      const label=esc(name), open=schema.tables.has(name), preview=schema.previews.has(name);
+      const columns=COLS[name] || queryTableData(KB.task,name)?.cols || [];
+      return `<details class="battle-table" data-schema-table="${label}"${open?' open':''}><summary><code>${label}</code></summary>
+        <div class="battle-table-content"><div class="lgrid" role="group" aria-label="Columns in ${label}">${columns.map(column=>kbInsertButton(column,'cl',esc(column).replaceAll('_','_<wbr>'))).join('')}</div>
+          ${kbInsertButton(name,'tb','Insert table name')}
+          <details class="battle-table-preview" data-schema-preview="${label}"${preview?' open':''}><summary>Preview rows</summary><div class="battle-table-rows">${preview?battleTableRows(name):''}</div></details>
+        </div></details>`;
+    };
+    return `<div class="klist battle-table-browser" id="klist" role="region" aria-label="Tables and columns">${KB.tables.map(entry).join('')}${other.length?`<details class="battle-other-tables" data-schema-other${schema.other?' open':''}><summary>Other tables</summary>${other.map(entry).join('')}</details>`:''}${!KB.tables.length&&!other.length?'<p>This action has no source tables.</p>':''}</div>`;
+  }
+  document.addEventListener('toggle', event => {
+    const panel=event.target;
+    if (!panel.matches?.('details:is([data-schema-table],[data-schema-preview],[data-schema-other])') || !panel.closest('.battle-table-browser')) return;
+    const {schemaTable,schemaPreview,schemaOther}=panel.dataset;
+    if (schemaOther!=null) { KB.schema.other=panel.open; return; }
+    const entries=schemaTable!=null?KB.schema.tables:KB.schema.previews, name=schemaTable ?? schemaPreview;
+    if (panel.open) entries.add(name);
+    else entries.delete(name);
+    if (schemaPreview!=null && panel.open && !panel.lastElementChild.hasChildNodes()) {
+      panel.lastElementChild.innerHTML=battleTableRows(name);
+    }
+  },true);
   function queryReferenceHTML(view) {
     const c = ctx(), t = c?.task || KB.task; if (!t) return '<p>No question is open.</p>';
     if (view === 'tables') return (t.tables || KB.tables).map(n => {
-      let data; try { data = t.practice ? manifestDb().read('SELECT * FROM manifest') : Engine.peek(n, 12); } catch (_) { data = null; }
+      const data = queryTableData(t,n);
       return `<section class="query-table"><h3>${esc(n)}</h3><div class="ret">${(COLS[n] || data?.cols || []).map(x=>`<code>${esc(x)}</code>`).join('')}</div>${data ? tableHTML(data,12) : ''}</section>`;
     }).join('') || '<p>This action has no source tables.</p>';
     if (Q?.kind === 'intro') return `<h3>Your first query</h3><p>SELECT chooses columns. FROM identifies the table.</p>${t.tip ? `<p>${esc(t.tip)}</p>` : ''}<details class="lesson"><summary>Study one answer</summary><div class="lb"><pre class="code">${codeHL(t.sql)}</pre></div></details>`;
     if (Q?.kind === 'learning') return `<h3>Practice help</h3><p>This attempt counts as assisted practice. Help costs no resources.</p>${KB.practiceAnswer?`<pre class="code">${codeHL(t.sql)}</pre>`:(t.concepts||[]).map(id=>conceptHTML(id,false)).join('')}<button class="btn sm" data-a="learnshow">Study one answer</button>`;
-    if (F?.act === 'fight') return `<h3>Help with this query</h3>${F.task.tip&&!F.noHint?`<p>${esc(F.task.tip)}</p>`:''}${F.hints.join('')}${F.noHint?'<p>No hints are available for this opponent.</p>':`<div class="row wrap">${fHintBtn()}</div>`}`;
+    if (F?.act === 'fight') return `<h3>Help with this query</h3>${F.task.tip&&!F.noHint?`<p>${esc(F.task.tip)}</p>`:''}${$('#fight').classList.contains('battle-workspace') ? F.task.teaching || '' : ''}${F.hints.join('')}${F.noHint?'<p>No hints are available for this opponent.</p>':`<div class="row wrap">${fHintBtn()}</div>`}`;
     const hint = c?.hint || 0, max = c?.noHint ? 0 : Q?.kind === 'contract' ? 3 : 1, level = hint+1, cost = hintCost(level,c?.r || here());
     let expected = ''; try { const w=Engine.target(t); expected=`<details class="lesson"><summary>Expected result</summary><div class="lb">${Q&&!Q.roll?tableHTML(w,8):`<p>${w.rows.length} rows · ${esc(w.cols.join(', '))}</p>`}</div></details>`; } catch (_) {}
     return `<h3>Help with this query</h3>${t.tip?`<p>${esc(t.tip)}</p>`:''}${c?.hints?.join('')||''}${hint<max?`<button class="btn sm" data-a="hint">${level===1?'Hint':level===2?'Answer shape':'Show answer'} · ${cost?(S.hints>0?'1 Hint Key':cost+' gold'):'free'}</button>`:''}${expected}${Q?.lesson?lessonHTML(Q.lesson,false):''}`;
   }
   function kbDraw() {
-    const el = $('#kb'); if (!el) return; const key = (k, cls, lab) => `<button type="button" class="k ${cls || ''}" data-k="${esc(k)}">${lab || esc(k)}</button>`;
-    // one row for tables, then the columns of the table last tapped, then * and a comma; one row for the commands
-    const bar = `<div class="kbar${KB.list?' with-return':''}"><button type="button" class="k kb-b${KB.list === 'cmd' ? ' on' : ''}" data-fn="lcmd" aria-pressed="${KB.list==='cmd'}">Commands</button><button type="button" class="k kb-b${KB.list === 'fld' ? ' on' : ''}" data-fn="lfld" aria-pressed="${KB.list==='fld'}">Fields</button><button type="button" class="k kb-b" data-fn="fmt">Format</button>${KB.list?'<button type="button" class="k fn" data-fn="ldone">Keyboard ↵</button>':''}</div>`;
+    const el = $('#kb'); if (!el) return; const key = (k, cls, lab, name) => `<button type="button" class="k ${cls || ''}" data-k="${esc(k)}"${name?` aria-label="${name}"`:''}>${lab || esc(k)}</button>`;
+    const battle = el.parentElement.classList.contains('battle-query-editor');
+    const commonSymbols = [[',','Comma'],['*','Star'],["'",'Single quote']];
+    const schemaScroll = el.querySelector('.battle-table-browser')?.scrollTop || 0;
+    const run = `<button type="button" class="k go" data-fn="run"${ready ? '' : ' disabled'}>${esc(ready ? (battle ? 'Run' : KB.run) : 'Opening…')}</button>`;
+    const tool = (id, label, action, icon) => `<button type="button" class="k kb-b${KB.list === id ? ' on' : ''}" ${action} aria-label="${label}" title="${label}" aria-pressed="${KB.list===id}"><span class="sql-tool-icon sql-tool-${id}" aria-hidden="true">${icon}</span></button>`;
+    const bar = battle ? `<div class="kbar" aria-label="Query reference tools">${tool('cmd','Commands','data-fn="lcmd"','&gt;_')}${tool('tables','Tables','data-a="ftables"','')}${tool('help','Help','data-a="queryhelp"','?')}</div>`
+      : `<div class="kbar${KB.list?' with-return':''}"><button type="button" class="k kb-b${KB.list === 'cmd' ? ' on' : ''}" data-fn="lcmd" aria-pressed="${KB.list==='cmd'}">Commands</button><button type="button" class="k kb-b${KB.list === 'fld' ? ' on' : ''}" data-fn="lfld" aria-pressed="${KB.list==='fld'}">Columns</button><button type="button" class="k kb-b" data-fn="fmt">Format</button>${KB.list?'<button type="button" class="k fn" data-fn="ldone">Keyboard ↵</button>':''}</div>`;
+    let reference = '';
     if (KB.list === 'tables' || KB.list === 'help') {
-      el.className='kb reference'; el.dataset.view=KB.list;
-      el.innerHTML=bar+`<div class="query-reference" role="region" aria-label="${KB.list==='tables'?'Tables for this query':'Query help'}">${queryReferenceHTML(KB.list)}</div><div class="row last"><button type="button" class="k go" data-fn="run"${ready?'':' disabled'}>${esc(ready?KB.run:'Opening…')}</button></div>`; return;
+      reference = battle && KB.list === 'tables' ? battleTableBrowser() : `<div class="query-reference" role="region" aria-label="${KB.list==='tables'?'Tables for this query':'Query help'}">${queryReferenceHTML(KB.list)}</div>`;
+      if (!battle) { el.className='kb reference'; el.dataset.view=KB.list; el.innerHTML=bar+reference+`<div class="row last">${run}</div>`; return; }
     }
     el.dataset.view=KB.list || 'keyboard';
-    if (KB.list) { const li = (v, cls, lab) => `<button type="button" class="li ${cls || ''}" data-ins="${esc(v)}">${lab || esc(v)}</button>`;
-      const TOP = [',', '*', "'"], symAll = (SqlEd.LISTS.find(([g]) => g === 'Symbols') || ['', []])[1].filter(x => !TOP.includes(x));
-      const learned = SqlEd.LISTS.filter(([g]) => g !== 'Symbols').map(([g, xs]) => [g, xs.filter(cmdHas)]).filter(([g, xs]) => xs.length);const listed=new Set(SqlEd.LISTS.flatMap(([,xs])=>xs).map(t=>t.toUpperCase())),extra=[...new Set(Learning.CONCEPTS.filter(c=>learningState().introduced[c.id]).flatMap(c=>c.commands))].filter(t=>!listed.has(t.toUpperCase()));if(extra.length)learned.push(['More from your lessons',extra]);
-      const groups = KB.list === 'cmd' ? `<div class="lgrid ltop">${TOP.map(x => li(x, 'sy')).join('')}<button type="button" class="li lsym${KB.lsym ? ' on' : ''}" data-fn="lsym">Symbols ${KB.lsym ? '▴' : '▾'}</button></div>` + (KB.lsym ? `<div class="lgrid lsyms">${symAll.map(x => li(x, 'sy')).join('')}</div>` : '') + (learned.length ? learned.map(([g, xs]) => `<p class="lg">${g}</p><div class="lgrid">${xs.map(x => li(x, 'kw')).join('')}</div>`).join('') : '<p class="cap2 lnone">Commands appear here as lessons teach them. You can always type any command.</p>')
+    if (KB.list === 'cmd' || KB.list === 'fld') { const li = kbInsertButton;
+      const common = commonSymbols.map(([symbol])=>symbol), symAll = (SqlEd.LISTS.find(([g]) => g === 'Symbols') || ['', []])[1].filter(x => !common.includes(x));
+      const isCommand = token => !battle || /[a-z]/i.test(token);
+      const learned = SqlEd.LISTS.filter(([group])=>group!=='Symbols')
+        .map(([group,tokens])=>[group,tokens.filter(token=>isCommand(token)&&cmdHas(token))])
+        .filter(([,tokens])=>tokens.length);
+      const listed=new Set(SqlEd.LISTS.flatMap(([,tokens])=>tokens.map(token=>token.toUpperCase())));
+      const extra=[...new Set(Learning.CONCEPTS.filter(c=>learningState().introduced[c.id]).flatMap(c=>c.commands))]
+        .filter(token=>isCommand(token)&&!listed.has(token.toUpperCase()));
+      if(extra.length)learned.push(['More from your lessons',extra]);
+      const symbolMenu = battle ? '' : `<div class="lgrid ltop">${common.map(x => li(x, 'sy')).join('')}<button type="button" class="li lsym${KB.lsym ? ' on' : ''}" data-fn="lsym">Symbols ${KB.lsym ? '▴' : '▾'}</button></div>` + (KB.lsym ? `<div class="lgrid lsyms">${symAll.map(x => li(x, 'sy')).join('')}</div>` : '');
+      const groups = KB.list === 'cmd' ? symbolMenu + (learned.length ? learned.map(([g, xs]) => `<p class="lg">${g}</p><div class="lgrid">${xs.map(x => li(x, 'kw')).join('')}</div>`).join('') : '<p class="cap2 lnone">Commands appear here as lessons teach them. You can always type any command.</p>')
         : (() => { const mine = KB.tables, rest = World.ORDER.filter(t => !mine.includes(t)), tb = t => `<p class="lg">${li(t, 'tb', esc(t))}</p><div class="lgrid">${(COLS[t] || []).map(c => li(c, 'cl')).join('')}</div>`; return mine.map(tb).join('') + (rest.length && !TR ? `<p class="lg lg2">Other tables</p>` + rest.map(tb).join('') : ''); })();
-      el.className = 'kb listing'; el.innerHTML = bar + `<div class="klist" id="klist">${groups}</div><div class="row last"><button type="button" class="k sy ksy" data-ins="," aria-label="Comma">,</button><button type="button" class="k sy ksy" data-ins="*" aria-label="Star">*</button><button type="button" class="k fn ret" data-fn="ret" aria-label="New line">Return ↵</button><button type="button" class="k fn" data-fn="del" aria-label="Delete">⌫</button><button type="button" class="k go" data-fn="run"${ready ? '' : ' disabled'}>${esc(ready ? KB.run : 'Opening…')}</button></div>`; return; }
-    const chips = bar, row2 = '';
-    const L = KB.sym ? [['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'], ['(', ')', "'", '=', '<', '>', ',', '.', '_', '%'], ['-', '+', '/', '*', ';', '|', '!']] : [['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'], ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'], ['z', 'x', 'c', 'v', 'b', 'n', 'm']];
+      reference = `<div class="klist" id="klist" role="region" aria-label="${KB.list==='cmd'?'Commands':'Columns'}">${groups}</div>`;
+      if (!battle) { el.className = 'kb listing'; el.innerHTML = bar + reference + `<div class="row last"><button type="button" class="k sy ksy" data-ins="," aria-label="Comma">,</button><button type="button" class="k sy ksy" data-ins="*" aria-label="Star">*</button><button type="button" class="k fn ret" data-fn="ret" aria-label="New line">Return ↵</button><button type="button" class="k fn" data-fn="del" aria-label="Delete">⌫</button>${run}</div>`; return; }
+    }
+    const numbers = ['1','2','3','4','5','6','7','8','9','0'];
+    const L = !KB.sym ? [['q','w','e','r','t','y','u','i','o','p'], ['a','s','d','f','g','h','j','k','l'], ['z','x','c','v','b','n','m']]
+      : battle ? [numbers, ['(',')','=','<','>','<=','>=','<>','!=','_'], ['-','+','/','%',';','.','|','||','!']]
+      : [numbers, ['(',')',"'",'=','<','>',',','.','_','%'], ['-','+','/','*',';','|','!']];
     const up = s => KB.shift && !KB.sym ? s.toUpperCase() : s, del = '<button type="button" class="k fn" data-fn="del" aria-label="Delete">⌫</button>';
     const letters = KB.sys ? '' : `<div class="row r0">${L[0].map(k => key(up(k))).join('')}</div><div class="row r2">${L[1].map(k => key(up(k))).join('')}</div><div class="row">${KB.sym ? '' : `<button type="button" class="k fn${KB.shift ? ' on' : ''}" data-fn="shift" aria-label="Capital">⇧</button>`}${L[2].map(k => key(up(k))).join('')}${del}</div>`;
     el.className = 'kb' + (KB.sys ? ' sys' : '');
-    el.innerHTML = chips + row2 + letters + `<div class="row last">${KB.sys ? '' : `<button type="button" class="k fn" data-fn="sym">${KB.sym ? 'abc' : '123'}</button>`}<button type="button" class="k fn" data-fn="sys" aria-label="Switch between the game keyboard and the phone keyboard">${KB.sys ? 'game keys' : '⌨'}</button>${KB.sys || KB.sym ? '' : [',', '*', "'"].map(k => key(k, 'ksy')).join('')}${KB.sys ? del : key(' ', 'sp', 'space')}<button type="button" class="k fn ret" data-fn="ret" aria-label="New line">⏎</button><button type="button" class="k go" data-fn="run"${ready ? '' : ' disabled'}>${esc(ready ? KB.run : 'Opening…')}</button></div>`;
+    const keys = letters + `<div class="row last">${battle || KB.sys ? '' : `<button type="button" class="k fn" data-fn="sym">${KB.sym ? 'abc' : '123'}</button>`}<button type="button" class="k fn" data-fn="sys" aria-label="Switch between the game keyboard and the phone keyboard">${KB.sys ? 'game keys' : '⌨'}</button>${battle || KB.sys || KB.sym ? '' : commonSymbols.map(([k])=>key(k,'ksy')).join('')}${KB.sys ? del : key(' ', 'sp', 'space')}<button type="button" class="k fn ret" data-fn="ret" aria-label="New line">⏎</button>${battle ? '<button type="button" class="k fn" data-fn="fmt">Format</button>' : run}</div>`;
+    const symbolRail = !battle || KB.sys ? '' : `<div class="battle-query-symbols" role="group" aria-label="SQL symbols">${commonSymbols.map(([symbol,name])=>key(symbol,'',null,name)).join('')}<button type="button" class="k symbol-toggle" data-fn="sym">${KB.sym?'Letters':'Symbols'}</button></div>`;
+    el.innerHTML = battle ? `<aside class="battle-query-reference" aria-label="SQL reference">${bar}${reference}</aside><div class="battle-query-controls">${symbolRail}<div class="battle-query-keys${KB.sym?' symbols-mode':''}">${keys}</div><div class="battle-query-run">${run}<b>${esc(F.verb)}</b><small id="f-odds">${fOdds()}</small></div></div>` : bar + keys;
+    if (battle && KB.list === 'tables') el.querySelector('.battle-table-browser').scrollTop = schemaScroll;
   }
   const kbFocus = () => { const ta = $('#sql'); if (ta && !KB.sys) { try { ta.focus({ preventScroll: true }); } catch (e) { } } };
   const deepNames = () => Deep.TABLES.map(t => t.name);
   let HLT = null; const hlTables = () => HLT || (HLT = new Set(World.ORDER.concat(deepNames(), ['my_skills', 'bestiary', 'my_bag', 'my_materials', 'recipes']).map(t => t.toLowerCase())));
   function hlSync() { const ta = $('#sql'), pre = $('#sqlhl'); if (!ta || !pre) return; const foc = document.activeElement === ta || !KB.sys; pre.innerHTML = SqlEd.hl(ta.value, hlTables(), foc ? ta.selectionEnd : null) + '\n'; pre.scrollTop = ta.scrollTop; pre.classList.toggle('ph', !ta.value); }
-  function kbGrow() { const ta = $('#sql'); if (!ta) return; const style=getComputedStyle(ta),min = parseFloat(style.minHeight) || 52, lh = 16 * 1.3, max = parseFloat(style.getPropertyValue('--query-max-height'))||Math.round(lh * 6 + 16); ta.style.height = 'auto'; const h = Math.min(max, Math.max(min, ta.scrollHeight + 2)); ta.style.height = h + 'px'; if (ta.selectionStart >= ta.value.length) ta.scrollTop = ta.scrollHeight; hlSync(); if (h !== ta._h) { ta._h = h; fitAll(); } }
+  function kbGrow() { const ta = $('#sql'); if (!ta) return; if (ta.closest('.battle-query-editor')) { hlSync(); return; } const style=getComputedStyle(ta),min = parseFloat(style.minHeight) || 52, lh = 16 * 1.3, max = parseFloat(style.getPropertyValue('--query-max-height'))||Math.round(lh * 6 + 16); ta.style.height = 'auto'; const h = Math.min(max, Math.max(min, ta.scrollHeight + 2)); ta.style.height = h + 'px'; if (ta.selectionStart >= ta.value.length) ta.scrollTop = ta.scrollHeight; hlSync(); if (h !== ta._h) { ta._h = h; fitAll(); } }
   document.addEventListener('selectionchange', () => { if (document.activeElement && document.activeElement.id === 'sql') hlSync(); });
   document.addEventListener('scroll', e => { if (e.target && e.target.id === 'sql') { const pre = $('#sqlhl'); if (pre) pre.scrollTop = e.target.scrollTop; } }, true);
   function insert(text, word) {
@@ -359,7 +416,9 @@
     if (d.fn === 'fmt') { if (ta.value.trim()) { ta.value = SqlEd.format(ta.value); ta.setSelectionRange(ta.value.length, ta.value.length); } return kbGrow(); }
     if (d.fn === 'ret') { const b0 = ta.value.slice(0, ta.selectionStart); upWord(ta); const cur = ta.value.slice(0, ta.selectionStart).split('\n').pop(), ind = (/^\s*/.exec(cur) || [''])[0], one = /^\s*(WHERE|HAVING|ON|JOIN|LEFT JOIN)\b/i.test(cur) ? '  ' : ''; ta.setRangeText('\n' + ind + one, ta.selectionStart, ta.selectionEnd, 'end'); return kbGrow(); }
     if (d.ins != null) { listIns(ta, d.ins, b.classList); return kbGrow(); }
-    if (d.fn === 'shift') { KB.shift = !KB.shift; return kbDraw(); } if (d.fn === 'sym') { KB.sym = !KB.sym; return kbDraw(); } if (d.fn === 'lsym') { KB.lsym = !KB.lsym; return kbDraw(); }
+    if (d.fn === 'shift') { KB.shift = !KB.shift; return kbDraw(); }
+    if (d.fn === 'sym') { const focused=b===document.activeElement;KB.sym=!KB.sym;kbDraw();if(focused)$('#kb [data-fn=sym]')?.focus({preventScroll:true});return; }
+    if (d.fn === 'lsym') { KB.lsym = !KB.lsym; return kbDraw(); }
     if (d.fn === 'sys') { KB.sys = !KB.sys; ta.setAttribute('inputmode', KB.sys ? 'text' : 'none'); kbDraw(); ta.blur(); setTimeout(() => { try { ta.focus(); } catch (e) { } kbGrow(); }, 40); return; }
     if (d.fn === 'del') { const s = ta.selectionStart, e = ta.selectionEnd; if (s !== e) ta.setRangeText('', s, e, 'end'); else if (s > 0) ta.setRangeText('', s - 1, s, 'end'); return kbGrow(); }
     if (d.tb != null) { if (d.tb === '+') KB.tables = World.ORDER.slice(); else { if (!new RegExp('\\b' + d.tb + '\\s*$', 'i').test(ta.value.slice(0, ta.selectionStart))) insert(d.tb, true); KB.tbl = d.tb; } kbDraw(); return kbGrow(); }
@@ -375,9 +434,10 @@
     const chip = tgt && tgt.closest('.chips .k'), now = performance.now(); if (!x && !y && tgt && tgt.closest('.k')) return [tgt.closest('.k'), 'on key'];   // an event with no position (keyboard access, tests): take its target
     if (chip) { const r = chip.getBoundingClientRect(), recent = now - kbLetterT < 350; if (x < r.left + 2 || x > r.right - 2) return [null, 'chip edge']; if (y > r.bottom - (recent ? r.height * .45 : 3)) return [null, recent ? 'chip low after letter' : 'chip edge']; return [chip, 'chip']; }
     if (tgt && tgt.closest('.chips')) return [null, 'chip gap'];
-    const barb = tgt && tgt.closest('.kbar .k, .row.last .k'); if (barb) return [barb, 'on key'];
+    const barb = tgt && tgt.closest('.kbar .k, .row.last .k, .battle-query-run .k, .battle-query-symbols .k'); if (barb) return [barb, 'on key'];
+    if (tgt?.closest('.battle-query-controls')&&!tgt.closest('.battle-query-keys')) return [null, 'outside keyboard'];
     const own = tgt && tgt.closest('.row .k'); if (own) return [own, 'on key'];
-    const rows = [...kb.querySelectorAll(':scope > .row')]; if (!rows.length) return [null, 'no rows']; if (y < rows[0].getBoundingClientRect().top - 12) return [null, 'above letters'];
+    const rows = [...(kb.querySelector('.battle-query-keys') || kb).querySelectorAll(':scope > .row')]; if (!rows.length) return [null, 'no rows']; if (y < rows[0].getBoundingClientRect().top - 12) return [null, 'above letters'];
     let best = null, bd = 1e9; for (const row of rows) for (const k of row.querySelectorAll('.k')) { const r = k.getBoundingClientRect(), dx = x < r.left ? r.left - x : x > r.right ? x - r.right : 0, dy = y < r.top ? r.top - y : y > r.bottom ? y - r.bottom : 0, d = dx * dx + dy * dy * 1.4; if (d < bd) { bd = d; best = k; } }
     return [best, bd ? 'nearest' : 'on key'];
   }
@@ -387,8 +447,12 @@
   document.addEventListener('pointermove', e => { if (LT && Math.hypot(e.clientX - LT.x, e.clientY - LT.y) > 9) LT = null; }, true);
   document.addEventListener('pointerup', e => { if (!LT) return; const it = LT.it; LT = null; it.classList.add('dn'); setTimeout(() => it.classList.remove('dn'), 120); kbPress(it); }, true);
   document.addEventListener('pointercancel', () => { LT = null; }, true);
-  document.addEventListener('pointerdown', e => { const kb = e.target.closest && e.target.closest('#kb'); if (!kb || e.target.closest('.query-reference')) return; e.preventDefault(); if (e.target.closest('#klist')) return; const t0 = performance.now(), dt = t0 - (tapT || t0);
+  document.addEventListener('pointerdown', e => { const kb = e.target.closest && e.target.closest('#kb'); if (!kb || e.target.closest('.query-reference, .battle-table-browser summary, .battle-table-rows, .battle-query-reference [data-a]')) return; e.preventDefault(); if (e.target.closest('#klist')) return; const t0 = performance.now(), dt = t0 - (tapT || t0);
     const [k, why] = kbPick(kb, e.clientX, e.clientY, e.target); if (S && S.klog) kbLog(k, why, dt); if (!k || k.disabled) return; tapT = t0; if (k.closest('.row') && !k.dataset.fn) kbLetterT = t0; k.classList.add('dn'); setTimeout(() => k.classList.remove('dn'), 110); kbPress(k); if (k.dataset.fn === 'del') { clearTimeout(kbRep); const again = () => { const b = $('#kb [data-fn="del"]'); if (!b) return; kbPress(b); kbRep = setTimeout(again, 70); }; kbRep = setTimeout(again, 380); } });
+  document.addEventListener('click', e => {
+    const key = e.detail === 0 && e.target.closest('.battle-query-editor #kb button:is([data-fn],[data-k],[data-ins])');
+    if (key && !key.disabled) kbPress(key);
+  });
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => clearTimeout(kbRep));
   // with the phone keyboard up, iOS shrinks only the visual viewport: lift the docked panel by the covered height while the box has focus
   function vvFit() { const vv = window.visualViewport, ta = $('#sql'), on = KB.sys && ta && document.activeElement === ta && vv, kb = on ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0; $('#app').style.setProperty('--kb', kb + 'px');$('#app').classList.toggle('native-keyboard',!!on&&kb>0); const naming=vv && document.activeElement?.id==='boat-name', boatKb=naming?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0; $('#app').style.setProperty('--boat-kb',boatKb+'px'); if (on && kb > 0) window.scrollTo(0, 0); fitPanel(); fitQ(); }
@@ -516,7 +580,7 @@
   function helpSheet(refresh=false) {
     if ($('#sql') && Q?.kind!=='learning') {if(refresh){KB.list='help';kbDraw();return fitAll();}return kbView('help');}
     if(Q&&Q.kind==='learning')return learningHelp();
-    const c = ctx(), t = c && c.task; if (!t) return; if (Q && Q.kind === 'intro') return sheet(`<h2>Your first query</h2><p>SELECT chooses columns. FROM identifies the table. A comma separates column names; a star means every column.</p>${t.practice ? manifestHTML() : `<p>You are now reading the town Ledger. Open Fields to see its columns.</p>`}<p>${esc(t.tip)}</p><details class="lesson"><summary>Show a worked answer</summary><div class="lb"><pre class="code">${codeHL(t.sql)}</pre></div></details>`); const tabs = tablesIn(t.sql + ' ' + (t.check || '')), full = !!Q && !Q.roll; let w = null; try { w = Engine.target(t); } catch (e) { }
+    const c = ctx(), t = c && c.task; if (!t) return; if (Q && Q.kind === 'intro') return sheet(`<h2>Your first query</h2><p>SELECT chooses columns. FROM identifies the table. A comma separates column names; a star means every column.</p>${t.practice ? manifestHTML() : `<p>You are now reading the town Ledger. Open Columns to see the available names.</p>`}<p>${esc(t.tip)}</p><details class="lesson"><summary>Show a worked answer</summary><div class="lb"><pre class="code">${codeHL(t.sql)}</pre></div></details>`); const tabs = tablesIn(t.sql + ' ' + (t.check || '')), full = !!Q && !Q.roll; let w = null; try { w = Engine.target(t); } catch (e) { }
     const maxH = c.noHint ? 0 : Q && Q.kind === 'contract' ? 3 : 1, lv = c.hint + 1, cost = hintCost(lv, c.r), key = S.hints > 0 && cost > 0;
     sheet(`<h2>Help</h2><section class="sec"><h2>Tables</h2>${tabs.map(n => `<details class="lesson"><summary>${n}</summary><div class="lb"><div class="ret">${(COLS[n] || []).map(x => `<code>${x}</code>`).join('')}</div>${tableHTML(Engine.peek(n), 4)}</div></details>`).join('')}<div class="row"><button class="btn sm quiet" data-a="atlas">All tables</button></div></section>
       <section class="sec"><h2>Expected result</h2>${t.kind === 'dml' ? `<p class="cap2">Afterwards this must return:</p><pre class="code">${codeHL((t.check))}</pre>` : ''}${w ? (full ? tableHTML(w, 8) : `<p>${w.rows.length} row${w.rows.length === 1 ? '' : 's'}, with these columns:</p><div class="ret">${w.cols.map(x => `<code>${esc(x)}</code>`).join('')}</div>`) : ''}<p class="cap2">Column names can differ. Values and column order${t.order ? ', and row order,' : ''} must match.</p></section>
@@ -542,7 +606,7 @@
   function fitQ() { const d = $('#q-dock'), b = $('#q-body'); if (d && b) b.style.paddingBottom = getComputedStyle(d).position==='absolute'?d.offsetHeight + 14 + 'px':'8px'; }
   const showOut = () => { fitQ(); const o = $('#q-out'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'start', behavior: FAST() ? 'auto' : 'smooth' }); };
   function introTaskLesson() {
-    const lessons = {2:['Choose two columns','A comma separates column names. The result keeps their written order.','SELECT name, quantity FROM manifest;'],3:['Read every column','The star (*) asks for every column. It does not change the table.','SELECT * FROM manifest;'],4:['From practice to the town records','For the rest of our lessons, we use a training copy of the company books, with larger tables of items, customers and other records. The dates in this copy have been set for the exercises, so use the dates you’re given. Tap Fields to see the columns. The SELECT and FROM pattern still works.','SELECT name FROM items;']};
+    const lessons = {2:['Choose two columns','A comma separates column names. The result keeps their written order.','SELECT name, quantity FROM manifest;'],3:['Read every column','The star (*) asks for every column. It does not change the table.','SELECT * FROM manifest;'],4:['From practice to the town records','For the rest of our lessons, we use a training copy of the company books, with larger tables of items, customers and other records. The dates in this copy have been set for the exercises, so use the dates you’re given. Tap Columns to see which ones you can use. The SELECT and FROM pattern still works.','SELECT name FROM items;']};
     const l = lessons[Q.i]; return l ? `<details class="lesson" open><summary>${l[0]}</summary><div class="lb"><p>${l[1]}</p><pre class="code">${codeHL(l[2])}</pre></div></details>` : '';
   }
   const heavyArmor = () => {const arm=itemById(S.eq.armor);return !!arm&&EquipmentRules.materialOf(arm)?.family==='metal';};
@@ -690,7 +754,7 @@
 
   /* ---------- on the map: fights, thefts and duels. A panel along the bottom, one question at a time. ---------- */
   let F = null, CE = null, DG = null;
-  function livePaused(){return !ready||!S?.path||document.hidden||!!Q||!!DU||!!SB||tab!=='world'||!$('#title').hidden||!$('#sheet').hidden||!$('#say').hidden||!$('#enc').hidden||!$('#coach').hidden||!!F&&(!F.live||F.st==='prompt'||!!F.busy||!!F.over);}
+  function livePaused(){return startupPending||!ready||!S?.path||document.hidden||!!Q||!!DU||!!SB||tab!=='world'||!$('#title').hidden||!$('#sheet').hidden||!$('#say').hidden||!$('#enc').hidden||!$('#coach').hidden||!!F&&(!F.live||F.st==='prompt'||!!F.busy||!!F.over);}
   function liveEncounter(e){
     const inst=e.inst||{},animal=inst.tpl?.[0]==='a',r=animal?1:inst.c||e.r||here(),boss=e.kind==='boss'?BOSSES[r-1]:null;
     const dungeon=!!inst.dungeon||['guard','keeper'].includes(e.kind),role=e.role||Dungeons.species?.[e.species]?.role||'',keeper=e.kind==='keeper';
@@ -799,21 +863,18 @@
     app.style.setProperty('--combat-result-height',($('#combat-result').hidden?0:$('#combat-result').offsetHeight)+'px');
     if(!sceneUp)return;
     const stage=$('#stage'), sr=stage.getBoundingClientRect();
-    const panel=$('#fight:not([hidden]), #enc.action-query:not([hidden]), #onboard:not([hidden],.boat-hint), #say:not([hidden]) .say-wrap');
+    const panel=$('#fight:not([hidden],.battle-workspace), #enc.action-query:not([hidden]), #onboard:not([hidden],.boat-hint), #say:not([hidden]) .say-wrap');
     let right=0,bottom=0;
     if(panel){
       const pr=panel.getBoundingClientRect();
       if(pr.width<sr.width*.88&&pr.left>sr.left+20)right=Math.max(0,sr.right-pr.left);
       else bottom=Math.max(0,sr.bottom-pr.top);
-    }else if(!$('#combat-bar').hidden){
-      const rail=$('#combat-bar').getBoundingClientRect();
-      if(rail.left>sr.left+sr.width/2)right=Math.max(0,sr.right-rail.left);
     }
     Scene.FX.viewport({right,bottom},panel?F?.ent:null);
   }
   window.addEventListener('resize',()=>{kbGrow();fitPanel();});
   function syncOrientation() {
-    $('#app').inert=phonePortrait.matches;
+    $('#app').inert=startupPending||phonePortrait.matches;
     fitPanel();
   }
   phonePortrait.addEventListener('change',syncOrientation);
@@ -898,12 +959,12 @@
     if(p.book==='spell')return primary;
     return `<div class="attack-choice">${primary}<div class="maneuver-choices">${['feint','cleave'].map(k=>{const m=BattleRules.maneuver(k,rv('tactics'));return `<button class="btn sm quiet" data-a="fmaneuver" data-id="${p.id}" data-stance="${k}"${S.stamina<m.stamina?' disabled':''}>${k==='feint'?'Feint':'Cleave'} · ${m.stamina} stamina</button>`;}).join('')}</div><small class="maneuver-note">Feint improves accuracy and evasion. Cleave hits harder and exposes you.</small></div>`;
   }
-  function stashFightDraft() {const input=$('#fight #sql');if(F?.task&&input){F.drafts=F.drafts||{};F.drafts[F.task.sql]=input.value;F.editorState={start:input.selectionStart,end:input.selectionEnd,scroll:input.scrollTop,view:KB.list,system:KB.sys};}}
+  function stashFightDraft() {const input=$('#fight #sql');if(F?.task&&input){F.drafts=F.drafts||{};F.drafts[F.task.sql]=input.value;F.editorState={start:input.selectionStart,end:input.selectionEnd,scroll:input.scrollTop,view:KB.list,system:KB.sys,schema:input.closest('.battle-query-editor')?KB.schema:null};}}
   function drawF() {
     if(F.live&&!F.over&&(F.st==='choose'||F.st==='after')){$('#fight').hidden=true;$('#nav').hidden=false;$('#app').classList.remove('infight');renderCombatUI(true);fitPanel();return;}
     $('#fight').hidden=false;
     if(F.st==='prompt'&&F.task)F.task=prepareLearning(F.task);
-    const el = $('#fight'), f = F.foe, t = F.r; let h;
+    const el = $('#fight'), f = F.foe, t = F.r, workspace = F.live && F.st === 'prompt'; let h;
     if (F.st === 'choose') {
       const pgs = fightPages(), sh = bestPage('shadow'), canSteal = F.kind === 'monster' && !F.engaged && !F.round && CreatureLoot.carries(F.ent);
       const pocketsEmpty = canSteal && sh && F.ent.pocketsEmpty;
@@ -913,7 +974,10 @@
     } else if (F.st === 'escape') {
       h='<div class="f-head"><b>Disengaging</b></div><p>The foe can respond while you pull away.</p>';
     } else if (F.st === 'prompt') {
-      h = `<div class="f-head"><div><b>${esc(F.verb)}</b><small id="f-odds">${fOdds()}</small></div><div class="f-btns query-tools"><button class="btn sm quiet${S.tut===1?' pulse':''}" data-a="ftables">Tables</button><button class="btn sm quiet" data-a="queryhelp">Help</button>${F.act==='fight'?'<button class="btn sm quiet" data-a="fchoose">Back</button>':''}</div></div><div class="battle-question"><p class="ask">${esc(F.task.ask)} ${needLine(F.task)}</p>${F.task.teaching?`<details class="first-technique"><summary>A new SQL concept</summary>${F.task.teaching}</details>`:''}<div id="f-hint" hidden>${F.hints.join('')}</div><div id="f-out"></div></div>${kbHTML(F.task, F.kc, F.verb)}`;
+      const head = workspace
+        ? '<button type="button" class="battle-query-close" data-a="combatback" aria-label="Close">×</button>'
+        : `<div class="f-head"><div><b>${esc(F.verb)}</b><small id="f-odds">${fOdds()}</small></div><div class="f-btns query-tools"><button class="btn sm quiet${S.tut===1?' pulse':''}" data-a="ftables">Tables</button><button class="btn sm quiet" data-a="queryhelp">Help</button>${F.act==='fight'?'<button class="btn sm quiet" data-a="fchoose">Back</button>':''}</div></div>`;
+      h = head + `<div class="battle-question"><p class="ask">${esc(F.task.ask)} ${needLine(F.task)}</p>${!workspace&&F.task.teaching?`<details class="first-technique"><summary>A new SQL concept</summary>${F.task.teaching}</details>`:''}<div id="f-hint" hidden>${F.hints.join('')}</div><div id="f-out"></div></div>${kbHTML(F.task, F.kc, F.verb, workspace)}`;
     } else {
       const controls=F.after.match(/<div class="row end">[\s\S]*<\/div>$/),body=controls?F.after.slice(0,controls.index):F.after;
       h = `<div class="f-head"><div><b class="g-${F.res.grade}">${F.instant?'Action resolved':GRADE_N[F.res.grade]}</b><small>${F.pline}</small></div>${F.act === 'fight' && !F.over ? `<button class="btn sm quiet" data-a="flee"${F.busy ? ' disabled' : ''}>Flee</button>` : ''}</div><div class="f-result">${F.instant?'':QueryFeedback.html(F.comparison, {power:F.queryPower,open:F.compareOpen,hidePower:F.act!=='fight',note:F.shown?'Shown answer · no practice':F.hint>=2?'Shape hint':F.utility&&F.hint?'Hint used':''})}<div class="swings" id="e-sw">${F.chips}</div><div id="f-after">${body}</div></div><div class="f-actions">${controls?controls[0]:''}</div>`;
@@ -923,8 +987,7 @@
       h+=combatTools();
     } if(F.act==='steal'&&F.st==='prompt')h=`<div class="row"><button class="btn sm quiet" data-a="fprize" data-id="purse">Purse · easier</button><button class="btn sm quiet" data-a="fprize" data-id="prize">${esc(F.prizeItem?F.prizeItem.name:F.kind==='rival'?rival(F.r).item.name:'Selected prize')} · −15 effective skill</button><span>${F.prize==='prize'?'Selected prize':'Purse'}</span></div>`+h;
     if (F.st !== 'choose') unCoach('fight', 'stealth'); if (F.st !== 'prompt') unCoach('fprompt');
-    if(F.live&&F.st==='prompt')h=h.replace('data-a="fchoose"','data-a="combatback"');
-    el.innerHTML = (F.live?'':combatStatus())+h; el.className = 'st-' + F.st+(F.live?' live-query':''); if (F.st === 'prompt') { kbDraw();if(F.drafts?.[F.task.sql]!=null){$('#sql').value=F.drafts[F.task.sql];kbGrow();}const memory=F.editorState;if(memory){const input=$('#sql');input.setSelectionRange(Math.min(memory.start,input.value.length),Math.min(memory.end,input.value.length));input.scrollTop=memory.scroll||0;KB.list=memory.view||null;kbDraw();hlSync();} kbFocus(); } renderCombatUI(true);fitPanel();
+    el.innerHTML = (F.live?'':combatStatus())+h; el.className = 'st-' + F.st+(F.live?' live-query':'')+(workspace?' battle-workspace':''); if (F.st === 'prompt') { kbDraw();if(F.drafts?.[F.task.sql]!=null){$('#sql').value=F.drafts[F.task.sql];kbGrow();}const memory=F.editorState;if(memory){const input=$('#sql');input.setSelectionRange(Math.min(memory.start,input.value.length),Math.min(memory.end,input.value.length));input.scrollTop=memory.scroll||0;KB.list=memory.view||null;if(workspace&&memory.schema)KB.schema=memory.schema;kbDraw();hlSync();} kbFocus(); } renderCombatUI(true);fitPanel();
   }
   // the columns the answer needs, in a few words, after the question
   const needLine = t => t.kind === 'dml' ? '<span class="need">Check the resulting records.</span>' : `<span class="need">Return: ${esc(t.ret)}${t.order ? ' · sorted as asked' : ''}</span>`;
@@ -1158,7 +1221,8 @@
     const meter=(id,label,value,max)=>`<div class="hud-resource" data-resource="${id}"><span>${label}</span><span class="hpbar ${id}" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.max(0,Math.round(value))}"><i style="width:${Math.max(0,Math.min(100,Math.round(100*value/max)))}%"></i><b>${Math.round(value)} / ${max}</b></span></div>`;
     $('#hud').innerHTML=`<div class="hud-row"><div class="hud-id"><b>${esc(S.name||'Brasswake')}</b></div><div class="hud-resources resource-line" aria-label="Resources">${meter('hp','HP',S.hp,maxHp())}${meter('mana','Mana',S.mana,Progression.maxMana(S))}${meter('stamina','Stamina',S.stamina,maxStamina())}</div></div>`;fitPanel();
   }
-  let combatUiTick=0,techniqueFilter='all',techniqueSlot=0;
+  const techniqueGroups={swords:'Swords',fencing:'Fencing',archery:'Archery',magery:'Magery',utility:'Utility'};
+  let combatUiTick=0,techniqueFilter=null,techniqueSlot=0;
   function combatView(){return typeof Combat!=='undefined'&&Combat.snapshot?Combat.snapshot():null;}
   function renderCombatUI(force=false) {
     const bar=$('#combat-bar'),target=$('#combat-target'),result=$('#combat-result'),context=$('#combat-context');if(!bar)return;
@@ -1195,7 +1259,7 @@
       const meta=button.querySelector('.action-meta'),text=a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?'+'+a.sqlOffset+' SQL':a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
       if(meta.textContent!==text)meta.textContent=text;
     });
-    if(!target.hidden){const t=view.target,html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${t.returning?'Returning home':t.distance!=null?t.distance.toFixed(1)+' tiles away':''}</small>`;if(target.innerHTML!==html)target.innerHTML=html;}
+    if(!target.hidden){const t=view.target,status=t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>`;if(target.innerHTML!==html)target.innerHTML=html;}
     if(!result.hidden){const html=`<div class="combat-outcome"><b>${GRADE_N[F.res?.grade]||'Action resolved'}</b><div class="swings">${F.chips||esc(F.pline||'')}</div><button class="btn sm quiet" data-a="combatdetails">Details</button></div>`;if(result.innerHTML!==html)result.innerHTML=html;}
   }
   function combatIcon(action){
@@ -1208,15 +1272,28 @@
   function combatButton(action){return `<button class="combat-action${action.slot===null?' basic':''}" data-a="${action.id?'combatbegin':'combatbook'}" data-id="${esc(action.id)}"${action.slot!==null?` data-slot="${action.slot}"`:''}>${action.slot!==null?`<span class="action-slot" aria-hidden="true">${action.slot+1}</span>`:''}<span class="action-art" aria-hidden="true">${action.id?ico(combatIcon(action)):'+'}</span><span class="action-label">${esc(action.name)}</span><small class="action-meta"></small><span class="action-recovery" aria-hidden="true"><i></i></span></button>`;}
   function techniqueBookHTML(view=combatView()) {
     if(!view)return '';
-    const labels={all:'All',swords:'Swords',fencing:'Fencing',archery:'Archery',magery:'Magery'},locked=view.active||!!F||!!Q||!!DU;
+    const locked=view.active||!!F||!!Q||!!DU;
     const currentWeapon=itemById(S.eq.weapon)?.w||null;
-    const entries=view.techniques.filter(t=>(techniqueFilter==='all'||t.discipline===techniqueFilter)&&(!t.rare||t.learned)).map(t=>({...t,icon:combatIcon(t)}));
-    return `<div class="technique-book"><div class="technique-equipped" aria-label="Customizable action slots">${view.loadout.map((t,slot)=>`<button class="technique-position${slot===techniqueSlot?' selected':''}" data-a="techniqueslot" data-slot="${slot}" aria-pressed="${slot===techniqueSlot}"><small>Slot ${slot+1}</small><b>${esc(t?.name||'Empty')}</b></button>`).join('')}</div><p class="cap2">Choose a slot, then assign an action.${locked?' Find safety before changing your techniques.':''}</p>${hideSlotControls(view,locked)}<div class="technique-filters" role="group" aria-label="Combat discipline">${Object.entries(labels).map(([id,label])=>`<button class="btn sm quiet" data-a="techniquefilter" data-id="${id}" aria-pressed="${techniqueFilter===id}">${label}</button>`).join('')}</div><div class="technique-entries">${entries.map(t=>{const qualification=Techniques.eligibility(S,t.id,{weapon:currentWeapon}),status=t.learned?(qualification.ok?'Learned':qualification.reason):t.source?.dojo?'Learn at dojo '+t.source.dojo:'Not learned',cost=[t.mana?t.mana+' mana':'',t.stamina?t.stamina+' stamina':''].filter(Boolean).join(' · ');return `<article class="technique-entry${t.equipped>=0?' equipped':''}" data-technique="${esc(t.id)}"><div>${ico(t.icon||'sword')}<h3>${esc(t.name)}</h3><small>${esc(labels[t.discipline])} ${t.requirement} · +${t.sqlOffset} Circle${t.sqlOffset===1?'':'s'} SQL${t.rare?' · rare':''}</small></div><p>${esc(t.description||'')}</p><small>${esc(cost)}${t.range?' · '+t.range+' tile range':''}</small><span class="technique-status">${esc(t.equipped>=0?'Equipped in slot '+(t.equipped+1):status)}</span><button class="btn sm" data-a="combatequip" data-id="${esc(t.id)}" data-slot="${techniqueSlot}"${locked||!qualification.ok||t.equipped>=0?' disabled':''}>Equip in slot ${techniqueSlot+1}</button></article>`;}).join('')}</div><button class="btn quiet" data-a="combatequip" data-slot="${techniqueSlot}"${locked||!view.loadout[techniqueSlot]?' disabled':''}>Clear slot ${techniqueSlot+1}</button><div class="row"><span class="cap2">Combat supply</span>${['bandage','draught'].map(kind=>`<button class="btn sm quiet" data-a="combatsupply" data-id="${kind}" aria-pressed="${view.supply===kind}"${locked?' disabled':''}>${kind==='bandage'?'Bandage':'Draught'}</button>`).join('')}</div></div>`;
+    const arms=armsSkill(), group=techniqueFilter || currentWeapon || (rv('magery')>rv(arms)?'magery':arms);
+    const entries=view.techniques.filter(t=>t.discipline===group&&(!t.rare||t.learned))
+      .sort((a,b)=>Number(b.learned)-Number(a.learned)||a.requirement-b.requirement);
+    const cards = entries.map(t => {
+      const qualification = Techniques.eligibility(S,t.id,{weapon:currentWeapon});
+      const cost = [t.mana&&t.mana+' mana',t.stamina&&t.stamina+' stamina',t.range&&t.range+' tile range'].filter(Boolean).join(' · ');
+      const status = t.equipped >= 0 ? '<span>Slot '+(t.equipped+1)+'</span>' : t.learned ? '' : '<span aria-label="Unlearned" title="Unlearned">🔒︎</span>';
+      const source = t.source?.dojo ? `Dojo ${t.source.dojo}` : 'Technique scroll';
+      return `<details class="technique-entry${t.equipped>=0?' equipped':''}" data-technique="${esc(t.id)}"><summary>${ico(combatIcon(t))}<b>${esc(t.name)}</b><small class="technique-badges"><span class="technique-requirement">Skill ${t.requirement}</span>${status}</small></summary><div class="technique-detail"><p>${esc(t.description||'')}</p><small>Requires ${esc(rpgName(t.discipline))} ${t.requirement} · ${source}</small><small>+${t.sqlOffset} SQL${cost?' · '+esc(cost):''}</small>${t.learned&&qualification.reason?`<p class="technique-status">${esc(qualification.reason)}</p>`:''}<button class="btn sm" data-a="combatequip" data-id="${esc(t.id)}" data-slot="${techniqueSlot}"${locked||!qualification.ok||t.equipped>=0?' disabled':''}>Equip in slot ${techniqueSlot+1}</button></div></details>`;
+    });
+    return `<div class="technique-book"><div class="technique-equipped" aria-label="Customizable action slots">${view.loadout.map((t,slot)=>`<button class="technique-position${slot===techniqueSlot?' selected':''}" data-a="techniqueslot" data-slot="${slot}" aria-pressed="${slot===techniqueSlot}"><small>Slot ${slot+1}</small><b>${esc(t?.name||'Empty')}</b></button>`).join('')}</div>
+      <div class="technique-filters compact-tabs" role="group" aria-label="Technique groups">${Object.entries(techniqueGroups).map(([id,label])=>`<button data-a="techniquefilter" data-id="${id}" aria-pressed="${group===id}">${label}</button>`).join('')}</div>
+      ${locked?'<p class="cap2">Find safety to change slots.</p>':''}
+      <div class="technique-entries">${group==='utility'?hideSlotControls(view,locked):cards.join('')}</div>
+      <div class="row wrap"><button class="btn sm quiet" data-a="combatequip" data-slot="${techniqueSlot}"${locked||!view.loadout[techniqueSlot]?' disabled':''}>Clear slot ${techniqueSlot+1}</button><span class="cap2">Combat supply</span>${['bandage','draught'].map(kind=>`<button class="btn sm quiet" data-a="combatsupply" data-id="${kind}" aria-pressed="${view.supply===kind}"${locked?' disabled':''}>${kind==='bandage'?'Bandage':'Draught'}</button>`).join('')}</div></div>`;
   }
   function openTechniqueBook(){const view=combatView();if(!view)return;if(F?.live&&F.st==='after'&&!F.over&&!view.active)Combat.cancel();if(tab==='hero'){skillTab='techniques';render();}else sheet('<h2>Action slots</h2>'+techniqueBookHTML());renderCombatUI(true);}
   function hideSlotControls(view,locked){
     const assigned=view.loadout.findIndex(t=>t?.id==='hide');
-    return `<div class="hide-assignment"><div><b>Hide</b><p class="cap2">${assigned<0?'Use cover to conceal yourself. Practice improves Hiding.':'Assigned to slot '+(assigned+1)+'.'}</p></div><button class="btn sm quiet" data-a="combatequip" data-id="hide" data-slot="${techniqueSlot}"${locked||assigned===techniqueSlot?' disabled':''}>Assign to slot ${techniqueSlot+1}</button></div>`;
+    return `<details class="technique-entry${assigned>=0?' equipped':''}" data-technique="hide"><summary>${ico('book_shadow')}<b>Hide</b><small>${assigned>=0?'Slot '+(assigned+1):''}</small></summary><div class="technique-detail"><p>Use cover to conceal yourself. Practice improves Hiding.</p><button class="btn sm" data-a="combatequip" data-id="hide" data-slot="${techniqueSlot}"${locked||assigned===techniqueSlot?' disabled':''}>Assign to slot ${techniqueSlot+1}</button></div></details>`;
   }
 
   let skillTab='skills';
@@ -1240,7 +1317,11 @@
     v.dataset.screen=tab;
     v.innerHTML = '<div class="view-close"><button class="pclose" data-a="tab" data-t="world" aria-label="Close">✕</button></div>' + ({ map: vMap, ledger: vLedger, hero: vHero, bag: vBag }[tab])(); v.dataset.tab = tab + lsub; v.scrollTop = keep;
     if (tab === 'ledger' && lsub === 'sandbox') { const ta = $('#con-sql'); if (ta) ta.value = con.sql; }
-    if(boatActive()){const beat=Prologue.beat({...S.prologue,phase:({map:'chart',bag:'kit',hero:'hero',ledger:'ledger'})[tab]||S.prologue.phase},S.name,S.path);v.querySelector('.view-close').insertAdjacentHTML('afterend',`<aside class="boat-tool-note"><b>Tamsin · ${esc(beat.title)}</b><p>${esc(({map:'The white boat marks our approach to Tallyport. Your explored map will fill in as you walk ashore.',bag:'Tap a supply to see what it does. Equipment and scrolls you find will be kept here too.',hero:'This is where you can check your skills. They improve as you use them. Your Bag shows what you’re wearing.',ledger:'Tables hold practice records. The sandbox is safe to experiment in, and Lessons keeps explanations you have met. Odalys will teach your first query ashore.'})[tab]||beat.text)}</p></aside>`);unCoach();}else if(tab==='map'&&DG)unCoach();else coach({ map: 'map', ledger: 'ledger', hero: 'hero', bag: 'bag' }[tab]); if (S.gn && S.gn === tab) { S.gn = 0; save(); renderNav(); }
+    if(boatActive()){
+      const note={map:'That white boat is us. When you go ashore, the map will fill in as you walk.',bag:'Your worn gear is on the left. Tap any item for details. Gold stays here in the Bag.',hero:'Tap a skill to see how it trains. Open Techniques to choose what goes in your four action slots.',ledger:'Try queries in the Sandbox or return to an explanation under Lessons.'}[tab];
+      if(note)v.querySelector('.view-close').insertAdjacentHTML('afterend',`<aside class="boat-tool-note"><b>Tamsin</b><p>${esc(note)}</p></aside>`);
+      unCoach();
+    }else if(tab==='map'&&DG)unCoach();else coach({ map: 'map', ledger: 'ledger' }[tab]); if (S.gn && S.gn === tab) { S.gn = 0; save(); renderNav(); }
   }
   function restoreAccountScene(restoreHomes) {
     sceneOwner = null;
@@ -1260,6 +1341,7 @@
     if (S.path && (homesMoved || errandsMoved || (saved && (saved[0] !== S.pos[0] || saved[1] !== S.pos[1])))) save();
   }
   function bootScene() { if (!sceneUp) { Scene.init($('#stage'), HOST); sceneUp = true; soundUp(); Scene.showBlocked(S.showb); } $('#st-load').hidden = true; applyGifts(); restoreAccountScene(true); if (gOn()) gEnter(true, true); document.body.classList.toggle('ui', !!(ART && ArtData.ui)); if (!$('#title').hidden) Scene.pause(); }
+  const SKINN=['Fair','Light','Tan','Brown','Deep brown'];
   const ART = typeof ArtData !== 'undefined', LOOK0 = { warrior: 0, thief: 2, mage: 4, crafter: 6 };
   let portraitId=0;
   function portraitHTML(entity,className=''){
@@ -1281,7 +1363,6 @@
   const WSTART = { warrior: 'swords', thief: 'fencing', mage: 'magery', crafter: 'swords' }, NAMES = ['Edrik', 'Mara', 'Corin', 'Sable', 'Aldous', 'Ysanne', 'Brogan', 'Wren'];
   /* ---------- title, character creation, cold open ---------- */
   let CR = null, DELETE = null;
-  const SKINN=['Fair','Light','Tan','Brown','Deep brown'];
   const tbg = n => ART ? ` style="background-image:url(art/t/${n}.jpg)"` : '';
   function showTitle(html, cls) { const t = $('#title'); t.hidden = false; t.className = cls || ''; t.innerHTML = html; if (sceneUp) Scene.pause(); }
   function hideTitle() { stopCreationPreview(); $('#title').hidden = true; $('#title').innerHTML = ''; if (sceneUp && tab === 'world' && !Q) Scene.resume(); }
@@ -1333,7 +1414,7 @@
     if(selected){if(sceneUp)Scene.resetWorld();loadCur();DG=null;Q=null;F=null;CE=null;tab='world';closeSheet();closeSay();$('#enc').hidden=true;$('#fight').hidden=true;$('#nav').hidden=false;if(sceneUp)restoreAccountScene(true);}
     save();title();render();
   }
-  function playSlot(i) { if (!A.slots[i]) return; if (i !== A.cur) { save(); discardEncounter(); A.cur = i; loadCur(); DG = null; Q = null; F = null; CE = null; S.pos = S.pos || null; $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; sel = S.region; save(); if (sceneUp) { restoreAccountScene(); Scene.refresh(); } } hideTitle(); render(); renderHud(); }
+  function playSlot(i) { if (!A.slots[i]||startupBusy) return; if (i !== A.cur) { save(); discardEncounter(); A.cur = i; loadCur(); DG = null; Q = null; F = null; CE = null; S.pos = S.pos || null; $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; sel = S.region; save(); if (sceneUp) { restoreAccountScene(); Scene.refresh(); } } enterPreparedScene(()=>{hideTitle();render();renderHud();}); }
   let creationFrame=0;
   function stopCreationPreview(){cancelAnimationFrame(creationFrame);creationFrame=0;}
   function creationAppearance(){const L=normalizeHeadStyle(CR.app);return {build:L.build??0,combo:L.body*5+(CR.path==='mage'?2:1),skin:L.skin,hair:L.hair,headStyle:L.headStyle,hc:HAIRC[L.hc],beard:L.beard,hat:-1,cloth:null,metal:null,wpn:-1,wkind:'',shield:-1,style:'swing'};}
@@ -1362,19 +1443,25 @@
     const coast=$('#minimap .mini-coast');
     if(!coast.firstElementChild)coast.innerHTML=boatChart();
     coast.hidden=false;$('#minimap canvas').hidden=true;
-    if(!sceneUp){panel.innerHTML='<p>'+esc(engineErr||'The Marigold is coming into view…')+'</p><button class="btn" data-a="reset">Return to characters</button>';return;}
+    if(!sceneUp){panel.classList.remove('boat-dialogue','boat-hint');panel.innerHTML='<p>'+esc(engineErr||'The Marigold is coming into view…')+'</p><button class="btn" data-a="reset">Return to characters</button>';return;}
     Scene.enterShip(S,p.phase,p.pos);sceneOwner=S;Scene.FX.lock(!free);Scene.resume();
-    const beat=Prologue.beat(p,S.name,S.path);panel.classList.toggle('boat-hint',free);panel.dataset.phase=p.phase;
-    let controls='';
-    if(p.phase==='rescue')controls='<button class="btn quiet" data-a="boatskiprescue">Continue after the rescue</button>';
-    if(p.phase==='name')controls=`<label class="boat-name">Your name<input id="boat-name" maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(S.name)}"></label>${error?'<p role="alert">'+esc(error)+'</p>':''}<button class="btn solid" data-a="boatname">Tell Tamsin</button>`;
-    if(p.phase==='home')controls=`<button class="btn solid" data-a="boathome">“${esc(Prologue.home(p))}.”</button>`;
-    if(p.phase==='recognition')controls='<button class="btn solid" data-a="boatnext" data-step="continue">“Yes, that’s me.”</button>';
-    if(p.phase==='question')controls=`<button class="btn solid" data-a="boatnext" data-step="remember">“I was in ${esc(Prologue.home(p))} yesterday.”</button>`;
-    if(p.phase==='where')controls='<button class="btn solid" data-a="boatnext" data-step="continue">Get to your feet</button>';
-    if(p.phase==='decktalk')controls='<button class="btn solid" data-a="boatnext" data-step="rest">Let Tamsin show you around</button>';
-    if(Prologue.toolFor[p.phase]){const tool=Prologue.toolFor[p.phase],label=NAV.find(t=>t[0]===tool)[1];controls=`${tool==='map'?'':`<button class="btn solid" data-a="tab" data-t="${tool}">Open ${label}</button>`}<button class="btn quiet" data-a="boatnext" data-step="continue"${p.tools.includes(tool)?'':' disabled'}>${p.phase==='ledger'?'Rest until landfall':'Continue'}</button>`;}
-    panel.innerHTML=`<div class="boat-content"><p class="eyebrow">${esc(beat.title)}</p>${beat.text.split('\n\n').map(t=>'<p class="boat-paragraph">'+esc(t)+'</p>').join('')}</div><div class="boat-actions">${controls}</div><footer class="boat-menu">${!free&&p.phase!=='rescue'?'<button data-a="skipguide">I know how to play: skip the intro and guided start</button>':''}</footer>`;
+    const beat=Prologue.beat(p,S.name,S.path), spoken=!free&&p.phase!=='rescue';
+    panel.classList.toggle('boat-hint',free);panel.classList.toggle('boat-dialogue',spoken);panel.dataset.phase=p.phase;
+    const paragraphs=FirstDay.dialogue(beat.text).map(t=>`<p class="boat-paragraph${spoken?' say-text':''}">${esc(t)}</p>`).join('');
+    if(spoken){
+      const tool=Prologue.toolFor[p.phase];
+      const reply={name:{t:'Tell Tamsin',a:'boatname'},home:{t:`“${Prologue.home(p)}.”`,a:'boathome'},
+        recognition:{t:'“Yes, that’s me.”',a:'boatnext',d:{step:'continue'}},
+        question:{t:`“I was in ${Prologue.home(p)} yesterday.”`,a:'boatnext',d:{step:'remember'}},
+        where:{t:'Get to your feet',a:'boatnext',d:{step:'continue'}},
+        decktalk:{t:'Let Tamsin show you around',a:'boatnext',d:{step:'rest'}}}[p.phase];
+      const response=tool?{t:p.phase==='ledger'?'Rest until landfall':'Continue',a:'boatnext',d:{step:'continue'},off:!p.tools.includes(tool)}:reply;
+      const nameField=p.phase==='name'?`<label class="boat-name">Your name<input id="boat-name" maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(S.name)}"></label>`:'';
+      const content=`<div class="boat-content">${paragraphs}</div>${error?`<p class="boat-error" role="alert">${esc(error)}</p>`:''}<div class="opts boat-actions">${nameField}${optHTML(response)}</div><footer class="boat-menu"><button data-a="skipguide">Skip the intro and guided start</button></footer>`;
+      panel.innerHTML=speechFrame(Scene.find(e=>e.shipPerson==='tamsin'),content);
+    }else{
+      panel.innerHTML=`<div class="boat-content"><p class="eyebrow">${esc(beat.title)}</p>${paragraphs}</div>${free?'':'<div class="boat-actions"><button class="btn quiet" data-a="boatskiprescue">Continue after the rescue</button></div>'}`;
+    }
     const name=$('#boat-name');if(name)name.addEventListener('keydown',e=>{if(e.key==='Enter')boatName();});
     fitPanel();
   }
@@ -1391,7 +1478,7 @@
     S.prologue=skip?Prologue.skip(S.prologue):Prologue.advance(S.prologue,'land');
     $('#onboard').hidden=true;$('#onboard').innerHTML='';$('#app').classList.remove('prologue');$('#nav').classList.remove('boat-menu-only');$('#nav').hidden=false;closeSay();Scene.FX.inset(0);Scene.FX.lock(false);
     homesUp();Scene.load(null,'dock');sceneOwner=S;S.pos=Scene.pos();S.region=1;CMap.moved(...S.pos);HOST._k=null;
-    if(skip)gSkip();else{S.gd=1;save();gEnter();render();}
+    enterPreparedScene(()=>{if(skip)gSkip();else{S.gd=1;save();gEnter();render();}});
   }
   function boatTalk(e) {
     if(e.shipPerson==='tamsin'){
@@ -1437,6 +1524,10 @@
   /* ---------- speech box: along the bottom of the world, one line at a time, choices at the end ---------- */
   let SB = null;
   const optHTML = o => `<button class="opt" data-a="${o.a}"${Object.keys(o.d || {}).map(k => ` data-${k}="${esc(o.d[k])}"`).join('')}${o.off ? ' disabled' : ''}><span>${esc(o.t)}</span>${o.n ? `<small>${esc(o.n)}</small>` : ''}</button>`;
+  function speechFrame(e,body,more='') {
+    const portrait=portraitHTML(e,'say-port art face');
+    return `<div class="say-wrap">${portrait?`${portrait}<i class="say-ring"></i>`:''}<div class="say-name${portrait?'':' noport'}"><b>${esc(e?.name||'')}</b>${e?.sub?`<small>${esc(e.sub)}</small>`:''}</div><div class="say-box">${body}</div>${more}</div>`;
+  }
   function dlg(e, line, opts, extra) {
     const parts = FirstDay.dialogue(line);
     if (SB) clearInterval(SB.timer); $('#sheet').hidden = true;
@@ -1444,8 +1535,8 @@
     // authored thoughts stay intact; choices wait until the final beat, including on return visits
     const tk = e ? (e.hid || `${e.kind}.${e.r}.${e.i != null ? e.i : e.name}`) : null; S.tk = S.tk || {}; const quick = false; if (tk) S.tk[tk] = 1;
     SB = { parts, i: 0, n: 0, opts, extra: extra || '', timer: 0, typing: false, done: false, quick };
-    const img=portraitHTML(e,'say-port art face'),el=$('#say');el.hidden=false;
-    el.innerHTML = `<div class="say-wrap">${img ? img+'<i class="say-ring"></i>' : ''}<div class="say-name${img ? '' : ' noport'}"><b>${esc(e ? e.name : '')}</b>${e && e.sub ? `<small>${esc(e.sub)}</small>` : ''}</div><div class="say-box"><p class="say-text" id="say-text"></p><div id="say-extra"></div><div class="opts" id="say-opts"></div></div><span class="say-more" id="say-more">▾</span></div>`;
+    const el=$('#say');el.hidden=false;
+    el.innerHTML=speechFrame(e,'<p class="say-text" id="say-text"></p><div id="say-extra"></div><div class="opts" id="say-opts"></div>','<span class="say-more" id="say-more">▾</span>');
     fitPanel();
     if (quick) { SB.done = true; $('#say-text').textContent = parts[0]; $('#say-extra').innerHTML = SB.extra; $('#say-opts').innerHTML = opts.map(optHTML).join(''); $('#say-more').hidden = parts.length < 2; return; }
     sayType();
@@ -1514,14 +1605,14 @@
   const off = (a, dx, dy) => a && [a[0] + dx, a[1] + dy];
   const GD = [
     { id: 'walk', ob: 'Push the joystick gently to walk', at: () => off(SP('dock'), 3, 0), say: '"Welcome ashore. We’ll take it easy while you get your land legs back. Give the joystick on your left a little push and I’ll walk with you."' },
-    { id: 'run', ob: 'Push the joystick toward its rim to run', at: () => off(SP('dock'), 11, 0), say: '"You look steadier now. Push the joystick farther out when you want to run, and let go when you want to stop."' },
+    { id: 'run', ob: 'Push the joystick toward its rim to run', at: () => off(SP('dock'), 11, 0), say: '"You look steadier now. Push the joystick farther out to run, and let go to stop. If we get separated, your Journal up top shows what to do next."' },
     { id: 'folk', ob: 'Walk up to someone on the dock and tap to talk', at: () => off(T1(), -14, 2), arrow: () => nearest(e => e.kind === 'folk' && e.r === 1), say: '"A few people have been asking how you’re doing. Go up to someone and tap them to say hello. I’ll be here when you’re done."' },
     { id: 'odalys', ob: 'Go into the dojo, north-east of the square (!)', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: ['"There’s something you should know before we see Odalys. She taught Ilva Thorne, and Ilva trained Corin Hale, our last champion. Corin died in the Bilge Vaults. Now Tallyport needs someone to take the Trials so it can get its seat on the council back."','"All I’ve asked Odalys for is a lesson, so you can see if the work suits you. She’s at the dojo northeast of the square. Go up to the door marked ! and tap it. I’ll wait outside while you talk."'] },
-    { id: 'fight', ob: 'Walk to the green south of town and tap a creature', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: '"You’ve practised an ability safely with Odalys. Let’s try it on the green south of town. Tap a creature, choose the ability you practised, and answer its question. Watch your health, since a creature can fight back."' },
+    { id: 'fight', ob: 'Go to the green south of town and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Let’s try what you practised with Odalys. On the green south of town, tap a creature’s name to select it, then pick Attack or Spark on the right. Keep an eye on your health. It can fight back."','"The fight pauses while you write. Tap the grid on the left to see the table and its columns. The comma and star are left of the keyboard. Tap Run when you’re ready."'] },
     { id: 'loot', ob: 'Tap the body to take what it dropped', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"You won. Tap the body to see what it dropped, then choose what to take. I have a spare weapon for you once you’ve finished."' },
     { id: 'bag', ob: 'Open your Bag and equip the weapon Tamsin gave you', tabs: ['bag', 'hero'], say: ['"We had a spare weapon aboard the Marigold, so I brought it for you. Open your Bag, tap the weapon, and choose Equip. You can see what you’re wearing and holding on the left side of the Bag."','"I brought two pieces of dark bread as well. Each restores 12 health. Tap the bread under Supplies and choose Eat if you’re hurt. Save the Healing Draught for when you need up to 30 health back."'] },
     { id: 'sell', ob: 'Sell the old weapon at the stall', at: () => off(entAt(x => x.kind === 'stallkeep' && x.r === 1), 1, 1), arrow: () => entAt(x => x.kind === 'stallkeep' && x.r === 1), say: '"Your old weapon won’t fetch much, but the stallkeeper will take it. Choose Sell goods, then choose the old weapon and review the sale. You’ll keep whatever you’re wearing or holding."' },
-    { id: 'page', ob: 'Complete Odalys’s free technique training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: ['"Your basic attack will always be available. Dojo training teaches special techniques that you keep in your Technique Book. Each needs enough skill in its discipline before you can equip it."','"Go back to Odalys inside the dojo and complete a free mixed teaching bout. You’ll learn techniques for swords, fencing, archery and Magery, even if you haven’t trained those skills yet. You can equip four techniques at a time."'] },
+    { id: 'page', ob: 'Complete Odalys’s free technique training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: ['"Go back to Odalys for a free mixed teaching bout. You’ll learn techniques for swords, fencing, archery and Magery, even if you haven’t trained those skills yet."','"Open Skills and go to Techniques when you’re ready to equip one. Tap a move to see what it does and how much skill you need, then put it in one of your four action slots."'] },
     { id: 'bank', ob: 'Talk to the banker and deposit your gold', at: () => off(entAt(x => x.kind === 'banker' && x.r === 1), -1, 0), arrow: () => entAt(x => x.kind === 'banker' && x.r === 1), say: '"See the banker before we go any farther. You can leave your gold in the bank while we look around the vaults."' },
     { id: 'tower', ob: 'Climb the harbor tower by the pier', at: () => off(SP('tower'), 1, 1), arrow: () => SP('tower'), say: '"Come up the harbor tower with me. From there I can show you where the road goes when it leaves town."' },
     { id: 'fish', ob: 'Cast a line off the end of the pier, or tap Tamsin to skip', tabs: ['map'], at: () => off(SP('pierfish'), 2, 0), arrow: () => SP('pierfish'), say: '"Everyone in Tallyport fishes. Cast a line off the end of the pier if you like, or tap me and we’ll skip it."' },
@@ -2160,9 +2251,9 @@
   const BRASS = '#f3c95a';
   const HOST = {
     combatUi:()=>renderCombatUI(),
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatEnemy:e=>Combat.enemy(e),combatSelect:(e,auto)=>Combat.selectTarget(e,auto),combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>Combat.reset(e),
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatEnemy:e=>Combat.enemy(e),combatSelect:(e,auto)=>Combat.selectTarget(e,auto),combatSelected:e=>Combat.selected(e),combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>Combat.reset(e),
     orientationBlocked: () => phonePortrait.matches,
-    inputBlocked: () => phonePortrait.matches || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !$('#say').hidden || !$('#enc').hidden || !$('#coach').hidden || !$('#title').hidden,
+    inputBlocked: () => startupPending || phonePortrait.matches || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !$('#say').hidden || !$('#enc').hidden || !$('#coach').hidden || !$('#title').hidden,
     moveCloser: () => toast('Move closer to interact.'),
     cartography: () => CMap.visual(), waypoint: () => CMap.guide(), revealSurface: (x,y) => CMap.moved(x,y),
     mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted, travelSpeed:(running,ordinary)=>Mounts.speed(S.horse,ordinary,ActorRig.speed(true)*(gift('run')?1.15:1),running?1:.58,mountContext()), inspectService:p=>sheet(`<p class="eyebrow">${esc(region(p.r).name)}</p><h2>${esc(p.name)}</h2><p>${esc(Array.isArray(p.services)?p.services.join(', '):p.services||ServicePlaces.types[p.type]?.name||'Local premises')}</p><p class="cap2">Walk inside and approach the counter or station to use its services.</p><button class="btn" data-a="closesheet">Done</button>`), ghostMoved: () => placeBar(), runMul: () => gift('run') ? 1.15 : 1, keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
@@ -2196,7 +2287,7 @@
     dungeonState: () => DG ? DP.current() : null,
     shipRescued:owner=>{if(owner===S && boatActive() && S.prologue.phase==='rescue')boatAdvance('rescued');},
     moved(x, y, dun, run) { if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) gMoved(x, y, dun, run); if (!dun && !Scene.inHall() && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
-    hud(n) { if(boatActive()){const b=$('#ctx');b.hidden=!n||!['walk','arrival'].includes(S.prologue.phase);if(n){b.textContent=n.shipExit?'Step ashore':(n.shipPerson?'Talk: ':'Inspect: ')+n.name;b.setAttribute('aria-label',b.textContent);}return;} const reason=backstabReason(n),rear=n&&reason!=='target'&&CONCEAL.hidden&&Scene.behind(n)&&Scene.sight(n),ambush=reason===null,k=(n?n.kind+n.name:'')+(F&&!hasResolvedCombat()?'f':'')+(rear?'rear':'')+(ambush?'ambush':''); const b = $('#ctx'), hidden = !n || !!F&&!hasResolvedCombat(); if(b.hidden!==hidden)b.hidden=hidden; if (k === HOST._k) return; HOST._k = k; if (n) b.textContent = n.kind === 'homeatlas' ? 'Use: Grand Atlas' : ({ venueup: 'Go upstairs: ', venuedown: 'Go downstairs: ', cartographer: 'Maps: ', regionchart: 'Read: ', homeatlas: 'Use: ', atlasdisplay: 'Inspect: ', roadsign: 'Read: ', banker: 'Bank: ', guide: 'Talk: ', lookout: 'Climb: ', dojo: 'Go in: ', hallexit: 'Leave: ', master: 'Talk: ', student: 'Talk: ', sorrel: 'Talk: ', traveler: 'Talk: ', odalys: 'Talk: ', foe: 'Talk: ', dummy: 'Practice: ', bracket: 'Read: ', rnote: 'Read: ', npc: 'Talk: ', folk: 'Talk: ', tavern: 'Talk: ', healer: 'Talk: ', registrar: 'Talk: ', stallkeep: 'Trade: ', shopkeep: 'Trade: ', specialist: 'Trade: ', ferry: 'Talk: ', landmark: 'Inspect: ', rival: 'Approach: ', boss: 'Face: ', mon: 'Engage: ', guard: 'Engage: ', keeper: 'Face: ', dtravel:'Use: ', dcache:'Open: ', dlever:'Use: ', dgate:'Inspect: ', dsecret:'Investigate: ', dlore:'Read: ', ltable:'Take: ', node: 'Gather: ', board: 'Read: ', bench: 'Use: ', stairs: 'Enter: ', chest: 'Open: ', exit: 'Use: ', page: 'Read: ', camp: 'Rest: ', peddler: 'Trade: ', cache: 'Open: ', corpse: 'Loot: ', casino: 'Enter: ', home: 'Talk: ', fish: 'Fish: ', stock: '', poi: (n.sub || 'Look') + ': ' }[n.kind] || '') + n.name; if(n){const label=b.textContent;if(rear)b.textContent=ambush?'Backstab ready':'Behind target';b.setAttribute('aria-label',b.textContent+(rear?' · '+label:''));b.title=label+(rear?' · '+(ambush?'Backstab ready':backstabNotes[backstabReason(n)]||'Approach from behind.'):'');} }
+    hud(n) { if(boatActive()){const b=$('#ctx');b.hidden=!n||!['walk','arrival'].includes(S.prologue.phase);if(n){b.textContent=n.shipExit?'Step ashore':(n.shipPerson?'Talk: ':'Inspect: ')+n.name;b.setAttribute('aria-label',b.textContent);}return;} const reason=backstabReason(n),rear=n&&reason!=='target'&&CONCEAL.hidden&&Scene.behind(n)&&Scene.sight(n),ambush=reason===null,k=(n?n.kind+n.name:'')+(F&&!hasResolvedCombat()?'f':'')+(rear?'rear':'')+(ambush?'ambush':''); const b = $('#ctx'), nameplate = ['mon','guard','keeper'].includes(n?.kind)&&!rear&&HOST.combatEnabled()&&Scene.sight(n), hidden = !n || !!F&&!hasResolvedCombat() || nameplate; if(b.hidden!==hidden)b.hidden=hidden; if (k === HOST._k) return; HOST._k = k; if (n) b.textContent = n.kind === 'homeatlas' ? 'Use: Grand Atlas' : ({ venueup: 'Go upstairs: ', venuedown: 'Go downstairs: ', cartographer: 'Maps: ', regionchart: 'Read: ', homeatlas: 'Use: ', atlasdisplay: 'Inspect: ', roadsign: 'Read: ', banker: 'Bank: ', guide: 'Talk: ', lookout: 'Climb: ', dojo: 'Go in: ', hallexit: 'Leave: ', master: 'Talk: ', student: 'Talk: ', sorrel: 'Talk: ', traveler: 'Talk: ', odalys: 'Talk: ', foe: 'Talk: ', dummy: 'Practice: ', bracket: 'Read: ', rnote: 'Read: ', npc: 'Talk: ', folk: 'Talk: ', tavern: 'Talk: ', healer: 'Talk: ', registrar: 'Talk: ', stallkeep: 'Trade: ', shopkeep: 'Trade: ', specialist: 'Trade: ', ferry: 'Talk: ', landmark: 'Inspect: ', rival: 'Approach: ', boss: 'Face: ', mon: 'Engage: ', guard: 'Engage: ', keeper: 'Face: ', dtravel:'Use: ', dcache:'Open: ', dlever:'Use: ', dgate:'Inspect: ', dsecret:'Investigate: ', dlore:'Read: ', ltable:'Take: ', node: 'Gather: ', board: 'Read: ', bench: 'Use: ', stairs: 'Enter: ', chest: 'Open: ', exit: 'Use: ', page: 'Read: ', camp: 'Rest: ', peddler: 'Trade: ', cache: 'Open: ', corpse: 'Loot: ', casino: 'Enter: ', home: 'Talk: ', fish: 'Fish: ', stock: '', poi: (n.sub || 'Look') + ': ' }[n.kind] || '') + n.name; if(n){const label=b.textContent;if(rear)b.textContent=ambush?'Backstab ready':'Behind target';b.setAttribute('aria-label',b.textContent+(rear?' · '+label:''));b.title=label+(rear?' · '+(ambush?'Backstab ready':backstabNotes[backstabReason(n)]||'Approach from behind.'):'');} }
   };
 
   function heroTables() {
@@ -2228,15 +2319,14 @@
   const bookHTML = (includeActionSlots=true) => (includeActionSlots&&combatView()?'<button class="btn solid" data-a="combatbook">Technique Book</button>':'')+Object.keys(BOOKS).filter(b=>!combatView()||!['arms','spell'].includes(b)).map(b => { const B = BOOKS[b], mine = PAGES.filter(p => p.book === b); return `<details class="lesson book"><summary><span>${B.name} <small>${mine.filter(p => owned(p.id)).length} / ${mine.length}</small></span></summary><div class="lb"><p class="cap2">${esc(B.what)}.</p><ul class="pglist">${mine.map(p => `<li class="${owned(p.id) ? 'has' : ''}${p.rare ? ' rare' : ''}"><b>${owned(p.id) || !p.rare ? esc(p.name) : 'Unknown page'}</b><small>${CIRCLE[p.c]} Circle${p.rare ? ' · rare' : ''}</small><span>${owned(p.id) ? (p.note || 'In your book') : S.scr[p.id] ? 'The scroll is in your bag' : esc(p.src)}</span></li>`).join('')}</ul></div></details>`; }).join('');
   /* ---------- how you look: body, hair, beard, head gear, clothes and dye; armour and weapon come from what you wear ---------- */
   const HAIRS = ['Short and neat', 'Shaggy', 'Long', 'Ponytail', 'Cropped', 'Curly', 'Long and straight', 'One braid', 'Wavy', 'Short crop', 'Bun', 'Two braids'];
-  const BEARDS = ['Short beard', 'Long beard', 'Goatee', 'Moustache', 'Boxed beard', 'Stubble'], HATS = ['Leather cap', 'Mail coif', 'Helmet', 'Hood', 'Wizard’s hat', 'Circlet'];
   const HAIRC = [['#1a1412', '#5c4a3e'], ['#2e1c10', '#8f5e34'], ['#3c1608', '#c4602c'], ['#5c4418', '#ecd08a'], ['#3e3e3e', '#cfcfcf'], ['#8c8c8c', '#ffffff'], ['#4a2c14', '#bc8c56']], HAIRCN = ['Black', 'Brown', 'Auburn', 'Blond', 'Grey', 'White', 'Light brown'];
   // rare dyes: found, never bought. Iridescent ones shift colour as you move; glowing ones give off light.
   const SPECIAL = [{ id: 'iri', n: 'Iridescent', base: '#d8d4f0', k: 'iri' }, { id: 'pearl', n: 'Pearl shimmer', base: '#f2eef8', k: 'iri', soft: 1 }, { id: 'ember', n: 'Ember glow', base: '#c8501e', k: 'glow', c: '#ff7a2a' }, { id: 'frost', n: 'Frost glow', base: '#5aa8d8', k: 'glow', c: '#8fe0ff' },
     { id: 'witch', n: 'Witchlight', base: '#3e9a4a', k: 'glow', c: '#7dff8a' }, { id: 'void', n: 'Voidblack', base: '#221a2c', k: 'glow', c: '#a070ff' }, { id: 'gold', n: 'Cloth of gold', base: '#e0b84a' }];
   const spec = id => SPECIAL.find(x => x.id === id);
   function maybeDye(p) { if (rnd() >= p) return; S.dyeU = S.dyeU || []; const left = SPECIAL.filter(x => !S.dyeU.includes(x.id)); if (!left.length) return; const d = pick(left); S.dyeU.push(d.id); save();
-    toast(`Found ${d.n} dye. Use it from Bag → Appearance.`); }
-  const DYES = [null, '#b23a2e', '#3a5aa8', '#3e7a40', '#6a3e8a', '#3c3c40', '#7a5232', '#c89a3a', '#2a3a6a'], DYEN = ['Undyed', 'Red', 'Blue', 'Green', 'Purple', 'Black', 'Brown', 'Gold', 'Navy'];
+    toast(`Found ${d.n} dye.`); }
+  const DYES = [null, '#b23a2e', '#3a5aa8', '#3e7a40', '#6a3e8a', '#3c3c40', '#7a5232', '#c89a3a', '#2a3a6a'];
   // where each of the eight old heroes lands: [hair, colour, beard, hat]
   const LOOKAPP = { warrior: [[0, 1, -1, -1], [7, 3, -1, -1]], thief: [[1, 0, 5, 3], [6, 0, -1, -1]], mage: [[2, 5, 1, 4], [8, 0, -1, -1]], crafter: [[-1, 1, 0, -1], [6, 2, -1, -1]] };
   function look0() { const lk = S.look != null ? S.look : 0, d = (LOOKAPP[S.path] || LOOKAPP.warrior)[lk % 2]; return { body: lk % 2, build:0,skin: 1, hair: d[0], hc: d[1], beard: d[2], hat: d[3], wear: S.path === 'mage' ? 1 : 0, dye: S.path === 'mage' ? (lk % 2 ? 4 : 2) : 0 }; }
@@ -2249,71 +2339,120 @@
     const metal = arm ? [null, null, '#b8c8dc', '#d8b048', '#e0b84a'][RAR.indexOf(arm.rarity)] : null, sp = typeof L.dye === 'string' ? spec(L.dye) : null;
     let wi = -1, wk = '', st = 'swing';
     if (wp) { const V = wp.v != null && WV.find(x => x.v === wp.v); if (V) { wi = V.v; wk = V.k; st = V.s; } else { const ix = (WN[wp.w] || []).findIndex(n => wp.name.indexOf(n) >= 0); wi = (WPN[wp.w] || WPN.swords)[Math.min(3, ix < 0 ? g(wp) : ix)]; wk = wp.w === 'magery' ? 'staff' : wp.w === 'archery' ? 'bow' : wi === 2 ? 'long' : wi === 14 || wi === 15 ? 'dagger' : 'sword'; st = wp.w === 'magery' ? 'cast' : wp.w === 'swords' ? 'swing' : 'thrust'; } }
-    const wg = L.wglow && spec(L.wglow), hat = hd ? HATK(hd.name) : L.hat;
+    const wg = L.wglow && spec(L.wglow), hat = hd ? HATK(hd.name) : -1;
     return { combo: L.body * 5 + outfit + 1, build:L.build,armorGear:/Knight/.test(armorName)?'armor-knights-plate':null,skin: L.skin ?? 1, cloth: sp ? sp.base : DYES[L.dye] || null, fx: sp && sp.k ? { k: sp.k, c: sp.c || null, soft: sp.soft || 0 } : null, metal,armorMaterial:EquipmentRules.materialOf(arm),headMaterial:EquipmentRules.materialOf(hd),handMaterial:EquipmentRules.materialOf(hn),footMaterial:EquipmentRules.materialOf(ft),cloakMaterial:EquipmentRules.materialOf(cl||re),gear:PaintedGear.resolve({weapon:wp,shield:sh,head:hd,hands:hn,feet:ft,cloak:cl,ring:ri,charm:ch,relic:re,wpn:wi,hat}),weaponMaterial:EquipmentRules.materialOf(wp),shieldMaterial:EquipmentRules.materialOf(sh),hc: HAIRC[L.hc] || HAIRC[1], hair:L.hair,beard:L.beard,headStyle:L.headStyle,hat,
       wpn: wi, wkind: wk, style: st, glow: wg ? wg.c || '#e0d8ff' : wp?.equipment?.enchantment?({embers:'#e89143',power:'#83b8dd',slaying:'#d2d8c2',focus:'#b49bd4',precision:'#a8b77c'}[wp.equipment.enchantment.id]||null):null, shield: sh ? (sh.off != null ? sh.off : SHD[Math.min(3, g(sh))]) : -1, gl: hn && /Thief/.test(hn.name) ? 1 : 0 };
   }
   let APPK = '', APPV = null; const app = () => { const a = appNow(), k = JSON.stringify(a); if (k !== APPK) { APPK = k; APPV = a; } return APPV; };
-  const dollHTML = () => ART && ArtData.body ? `<section class="sec dollsec"><canvas id="doll" width="300" height="450" aria-label="Your character"></canvas><div class="row end"><button class="btn sm quiet" data-a="looks">Appearance</button></div></section>` : '';
-  const paintDoll = () => setTimeout(() => ['#doll', '#doll2'].forEach(q => { const cv = $(q); if (cv && sceneUp) Scene.drawDoll(cv, app()); }), 0);
-  // the barber, tailor and dyer charge once your first day is done
-  const LOOKC = { body: 250, build:250,skin: 0, hair: 30, hc: 20, beard: 20, hat: 15, wear: 10, dye: 25, wglow: 0 }, lookCost = k => boatActive()||gOn() ? 0 : LOOKC[k] || 0, lc$ = k => lookCost(k) ? ` <small>${lookCost(k)} gold</small>` : '';
-  function looksSheet() {
-    const L = myLook(), opt = (k, v, t, on) => `<button class="chip${on ? ' on' : ''}" data-a="lookset" data-k="${k}" data-v="${v}">${esc(t)}</button>`;
-    sheet(`<p class="eyebrow">The barber, the tailor and the dyer</p><h2>Appearance</h2><canvas id="doll2" class="dollbig" width="300" height="450"></canvas>
-      <h3>Body${lc$('body')}</h3><div class="chips">${opt('body', 0, 'Man', L.body === 0)}${opt('body', 1, 'Woman', L.body === 1)}</div>
-      <h3>Build${lc$('build')}</h3><div class="chips">${CharacterProfiles.labels.map((n,i)=>opt('build',i,n,L.build===i)).join('')}</div>
-      <h3>Skin tone</h3><div class="chips">${SKINN.map((n,i)=>opt('skin',i,n,(L.skin??1)===i)).join('')}</div>
-      <h3>Hair style${lc$('hair')}</h3><div class="head-style-grid">${HeadPortraits.choices(L.body,L.headStyle).map(p=>`<button class="head-style-choice${p.id===L.headStyle?' on':''}" data-a="headstyle" data-id="${p.id}" aria-pressed="${p.id===L.headStyle}"><canvas width="96" height="112" data-head-style="${p.id}" aria-hidden="true"></canvas><span>${esc(p.name)}</span></button>`).join('')}</div>
-      <h3>Hair colour${lc$('hc')}</h3><div class="chips">${HAIRCN.map((n, i) => opt('hc', i, n, L.hc === i)).join('')}</div>
-
-      <h3>Head${lc$('hat')}</h3><div class="chips">${opt('hat', -1, 'Nothing', L.hat < 0)}${HATS.map((n, i) => opt('hat', i, n, L.hat === i)).join('')}</div>
-      <h3>Clothes without armour${lc$('wear')}</h3><div class="chips">${opt('wear', 0, 'Tunic', L.wear === 0)}${opt('wear', 1, 'Robe', L.wear === 1)}</div>
-      <h3>Dye${lc$('dye')}</h3><div class="chips">${DYEN.map((n, i) => opt('dye', i, n, L.dye === i)).join('')}${(S.dyeU || []).map(id => opt('dye', id, spec(id).n + ' ✦', L.dye === id)).join('')}</div>
-      ${(S.dyeU || []).some(id => spec(id).k === 'glow') ? `<h3>Weapon glow</h3><div class="chips">${opt('wglow', '', 'By rarity', !L.wglow)}${S.dyeU.filter(id => spec(id).k === 'glow').map(id => opt('wglow', id, spec(id).n, L.wglow === id)).join('')}</div>` : ''}
-      ${S.dyeU && S.dyeU.length ? '' : '<p class="cap2">Rare dyes turn up now and then on creatures, in vault chests and on keepers and examiners.</p>'}
-      <div class="row end"><button class="btn solid" data-a="closesheet">Done</button></div>`);
-    paintDoll();const owner=S;HeadPortraits.preload(L.body,L.headStyle).then(()=>{if(owner!==S)return;for(const cv of document.querySelectorAll('canvas[data-head-style]'))HeadPortraits.draw(cv.getContext('2d'),{body:L.body,style:cv.dataset.headStyle,skin:L.skin,hc:HAIRC[L.hc]},[12,48,38]);});
-  }
+  const dollHTML = () => ART && ArtData.body ? `<section class="sec dollsec"><canvas id="doll" width="300" height="450" aria-label="Your character"></canvas></section>` : '';
+  const paintDoll = () => setTimeout(() => { const cv = $('#doll'); if (cv && sceneUp) Scene.drawDoll(cv, app()); }, 0);
   const modeName = m => ({up:'↑ Raise',down:'↓ Lower',lock:'Locked'})[m];
-  function progressRow(id,name,note,stat=false) {const v=stat?S.attr[id]:rv(id),cp=stat?100:skCap(id),m=Progression.mode(S,id,stat),target=(stat?S.attrTargets:S.skillTargets)[id];return `<li><span class="nm"><b>${name}</b><small>${esc(note)}</small></span><span class="val">${v.toFixed(1)}<small>${stat?'':skTitle(v)+' · cap '+cp}</small></span><div class="progress-controls"><button class="btn sm quiet" data-a="progressmode" data-id="${id}" data-stat="${stat?1:0}" aria-label="${name}: ${modeName(m)}">${modeName(m)}</button><label>Stop at <input type="number" min="${stat?10:0}" max="${cp}" step="0.1" value="${target==null?'':target}" placeholder="${cp}" aria-label="${name} stop target" data-target="${id}" data-stat="${stat?1:0}"></label><button class="btn sm quiet" data-a="progresstarget" data-id="${id}" data-stat="${stat?1:0}">Set</button></div><span class="bar"><i style="width:${Math.min(100,v/cp*100)}%"></i></span></li>`;}
-  function progressPanel(stats) {return stats?`<section class="sec"><h2>Attributes <small>${Progression.statTotal(S).toFixed(1)} / 225</small></h2><p class="note">Strength sets health and physical power. Dexterity supplies stamina for maneuvers. Intelligence supplies mana for magic. Practice trains related attributes, including when a skill reaches its cap.</p><ul class="skills">${[['str','Strength','Health and physical power.'],['dex','Dexterity','Stamina and shield efficiency.'],['int','Intelligence','Mana and spell power.']].map(x=>progressRow(...x,true)).join('')}</ul><p>Mana ${Math.round(S.mana)} / ${Progression.maxMana(S)} · Stamina ${Math.round(S.stamina)} / ${maxStamina()}</p></section>`:`<section class="sec"><h2>Skills <small>${total().toFixed(1)} / ${CAP}</small></h2><p class="note">Raise learns through use. Lower releases points only when another skill needs room at the shared cap, starting with the highest skill set to Lower. Locked preserves its value. All three settings allow you to use the skill. Set a stopping target to lock automatically; leave it blank to clear the target. No skills decay while you are away.</p><ul class="skills">${RPG.map(x=>progressRow(...x)).join('')}</ul><p class="note">Skills improve fastest near their difficulty. The last ten points to Grandmaster take the longest. SQL techniques below have their own learning record.</p>${scrollsHTML()}</section>`;}
+  const SKILL_GROUPS = [
+    ['Combat',['swords','fencing','archery','tactics','parrying','anatomy','healing']],
+    ['Magic',['magery','eval','meditation','resisting']],
+    ['Crafting & Gathering',['smith','alchemy','carpentry','inscription','fishing']],
+    ['Thievery',['hiding','stealth','stealing','lockpicking']],
+  ];
+  const STAT_ROWS = [
+    ['str','Strength','Strength sets maximum health and physical power.'],
+    ['dex','Dexterity','Dexterity supplies stamina for maneuvers.'],
+    ['int','Intelligence','Intelligence supplies mana.'],
+  ];
+  function progressRow(id,name,stat=false) {
+    const value = stat ? S.attr[id] : rv(id), mode = Progression.mode(S,id,stat);
+    return `<li><button class="progress-summary" data-a="progressdetail" data-id="${id}" data-stat="${stat?1:0}" aria-label="${name}, ${value.toFixed(1)}, ${modeName(mode)}"><span>${name}</span><span>${value.toFixed(1)}</span><span class="progress-mode" aria-hidden="true">${{up:'↑',down:'↓',lock:'•'}[mode]}</span>${stat?`<span class="bar"><i style="width:${value}%"></i></span>`:''}</button></li>`;
+  }
+  function progressDetail(id,stat) {
+    const row = (stat ? STAT_ROWS : RPG).find(entry => entry[0] === id);
+    if (!row) return;
+    const [,name,note] = row, flag = stat ? 1 : 0;
+    const value = stat ? S.attr[id] : rv(id), cap = stat ? 100 : skCap(id), mode = Progression.mode(S,id,stat);
+    const target = (stat ? S.attrTargets : S.skillTargets)[id];
+    const meaning = {up:'This can gain points through practice.',down:'Points can make room for growth elsewhere when you reach the shared cap.',lock:'The current value stays fixed.'}[mode];
+    sheet(`<h2>${esc(name)}</h2><p class="progress-detail-value"><b>${value.toFixed(1)} / ${cap}</b>${stat?'':' · '+esc(skTitle(value))}</p><p>${esc(note)}</p><div class="progress-controls"><button class="btn sm quiet" data-a="progressmode" data-id="${id}" data-stat="${flag}" aria-label="${name}: ${modeName(mode)}">${modeName(mode)}</button><label>Stop at <input type="number" min="${stat?10:0}" max="${cap}" step="0.1" value="${target??''}" placeholder="${cap}" aria-label="${name} stop target" data-target="${id}" data-stat="${flag}"></label><button class="btn sm quiet" data-a="progresstarget" data-id="${id}" data-stat="${flag}">Set</button></div><p class="cap2">${meaning}</p>`);
+  }
+  function attributePanel() {
+    return `<section class="sec progress-panel"><h2>Attributes <small>${Progression.statTotal(S).toFixed(1)} / 225</small></h2><ul class="skills progress-list">${STAT_ROWS.map(([id,name])=>progressRow(id,name,true)).join('')}</ul></section>`;
+  }
   function characterSettingsHTML() {
     return `<section id="character-settings"><h2>Character settings</h2>${savePanel()}${Offline.html()}
       <div class="character-return"><p class="eyebrow">World ${A.world+1} · ${isMain()?'Main character':'Supporting character'}</p><button class="btn solid" data-a="${boatActive()?'boatmenu':'reset'}">Return to characters</button></div>
-      <section class="sec"><h2>Sound</h2><p class="note">Music follows towns, wilderness, dungeons and fights. If you hear nothing, tap the screen once and check your device volume.</p><div class="row" style="margin-top:10px"><button class="btn sm quiet" data-a="snd" data-k="mu">Music: ${Sound.pref().mu ? 'on' : 'off'}</button><button class="btn sm quiet" data-a="snd" data-k="fx">Effects: ${Sound.pref().fx ? 'on' : 'off'}</button></div></section>
-      <section class="sec"><h2>Save codes</h2><p class="note">You can also copy a code to restore all three worlds through Load save above.</p><button class="btn sm quiet" data-a="export">Save code</button></section>
+      <section class="sec"><h2>Sound</h2><div class="row" style="margin-top:10px"><button class="btn sm quiet" data-a="snd" data-k="mu">Music: ${Sound.pref().mu ? 'on' : 'off'}</button><button class="btn sm quiet" data-a="snd" data-k="fx">Effects: ${Sound.pref().fx ? 'on' : 'off'}</button></div></section>
+      <section class="sec"><h2>Save codes</h2><button class="btn sm quiet" data-a="export">Save code</button></section>
       </section>`;
   }
+  const menuDetails = (title,body) => `<details class="lesson menu-disclosure"><summary>${esc(title)}</summary><div class="lb">${body}</div></details>`;
   function vHero() {
-    const acc=S.stats.q?Math.round(100*S.stats.ok/S.stats.q):0,w=armsSkill();
-    const tabs=`<div class="skill-screen-tabs">${Object.entries({skills:'Skills',techniques:'Techniques',stats:'Stats'}).map(([id,label])=>`<button class="btn sm quiet" data-a="skilltab" data-id="${id}" aria-pressed="${id===skillTab}">${label}</button>`).join('')}<button class="btn sm quiet skill-settings" data-a="charactersettings">Character settings</button></div>`;
-    const heading=`<section class="place"><h1>Skills</h1></section>${tabs}`;
-    if(skillTab==='settings')return heading+characterSettingsHTML();
-    if(skillTab==='techniques')return heading+techniqueBookHTML()+`<section class="sec"><h2>Crafting and covert books</h2>${bookHTML(false)}${djTokens()}</section>`;
-    if(skillTab==='stats')return heading+`<section class="sec"><h2>${esc(rankName())}</h2></section>`+progressPanel(true)+`<section class="sec"><h2>Combat stats</h2><div class="kv" style="margin-top:12px"><span>Weapon discipline</span><span>${rpgName(w)}</span><span>Damage with it</span><span>+${dmgPct(w)}%</span><span>Defence</span><span>${Math.min(60, bonus('def'))}%</span><span>Gold bonus</span><span>+${bonus('gold')}%</span><span>Skill gain bonus</span><span>+${learnPct()}%</span><span>Luck (with streak ${S.streak})</span><span>+${luck()}%</span></div></section>
-      <section class="sec"><h2>Record</h2><div class="kv" style="margin-top:10px"><span>Queries run</span><span>${S.stats.q}</span><span>Correct</span><span>${S.stats.ok} (${acc}%)</span><span>Exercises</span><span>${Object.keys(S.done).length} / ${CONTRACTS.length}</span><span>Marks</span><span>${Object.keys(S.boss).length} / 8</span><span>Journal pages</span><span>${Object.keys(S.jr).length} / 8</span><span>Creatures</span><span>${S.stats.kills}</span><span>Thefts</span><span>${S.stats.steals}</span><span>Dungeon chests</span><span>${S.stats.dungeons}</span><span>Times fallen</span><span>${S.stats.falls}</span><span>Best streak</span><span>${S.best}</span></div></section>
-
-      <section class="sec"><h2>Horse</h2><p>${S.horse?.owned?'Mount outdoors when you are clear of danger.':'Stablekeepers sell riding horses for '+Mounts.PRICE+' gold.'}</p>${S.horse?.owned?'<button class="btn solid" data-a="mounttoggle">'+(mounted()?'Dismount':'Mount horse')+'</button>':''}</section>`;
-    const hide=!boatActive()&&S.tut>=1?`<button class="btn sm quiet" data-a="hidefromskills">${CONCEAL.hidden?'Reveal':'Attempt to hide'}</button>`:'';
-    return heading+hide+progressPanel(false)+`      <details class="lesson"><summary>SQL skills</summary><div class="lb"><ul class="skills">${SKILLS.map(s => { const v = S.skills[s.id] || { v: 0 }; return `<li><span class="nm"><b>${s.name}</b> ${rusty(s.id) ? '<span class="pill rust">rusty</span>' : ''}<small>${esc(s.what)}</small></span><span class="val">${v.v.toFixed(1)}</span><span class="bar"><i style="width:${v.v}%"></i></span></li>`; }).join('')}</ul><p class="cap2">Tracked in the background. Rusty skills come back in the daily drills.</p></div></details>
-      <details class="lesson"><summary>Commands learned · ${Object.keys(CMDS).filter(k => cmdSet()[k] === 2).length} of ${Object.keys(CMDS).length}</summary><div class="lb"><ul class="skills">${Object.keys(CMDS).map(k => `<li><span class="nm"><b>${cmdSet()[k] === 2 ? esc(cmdTitle(k)) : cmdSet()[k] ? esc(cmdTitle(k)) + ' <small>taught, not used yet</small>' : '?'}</b></span><span class="val">${cmdSet()[k] === 2 ? '✓' : ''}</span></li>`).join('')}</ul><p class="cap2">A command joins the Commands panel when its lesson opens. Using it correctly once earns a Hint Key.</p></div></details>
-`;
+    const acc = S.stats.q ? Math.round(100*S.stats.ok/S.stats.q) : 0, weapon = armsSkill();
+    const tabs = `<div class="skill-screen-tabs compact-tabs" role="group" aria-label="Character views">${Object.entries({skills:'Skills',techniques:'Techniques',stats:'Stats'}).map(([id,label])=>`<button data-a="skilltab" data-id="${id}" aria-pressed="${id===skillTab}">${label}</button>`).join('')}<button class="skill-settings" data-a="charactersettings" aria-pressed="${skillTab==='settings'}">Settings</button></div>`;
+    const heading = '<h1 class="vh">Skills</h1>'+tabs;
+    if (skillTab==='settings') return heading+characterSettingsHTML();
+    if (skillTab==='techniques') return heading+techniqueBookHTML()+menuDetails('Crafting and covert books',bookHTML(false)+djTokens());
+    if (skillTab==='stats') {
+      const combat = `<div class="kv"><span>Weapon discipline</span><span>${rpgName(weapon)}</span><span>Damage with it</span><span>+${dmgPct(weapon)}%</span><span>Defence</span><span>${Math.min(60,bonus('def'))}%</span><span>Gold bonus</span><span>+${bonus('gold')}%</span><span>Skill gain bonus</span><span>+${learnPct()}%</span><span>Luck (streak ${S.streak})</span><span>+${luck()}%</span></div>`;
+      const record = `<div class="kv"><span>Queries run</span><span>${S.stats.q}</span><span>Correct</span><span>${S.stats.ok} (${acc}%)</span><span>Exercises</span><span>${Object.keys(S.done).length} / ${CONTRACTS.length}</span><span>Marks</span><span>${Object.keys(S.boss).length} / 8</span><span>Journal pages</span><span>${Object.keys(S.jr).length} / 8</span><span>Creatures</span><span>${S.stats.kills}</span><span>Thefts</span><span>${S.stats.steals}</span><span>Dungeon chests</span><span>${S.stats.dungeons}</span><span>Times fallen</span><span>${S.stats.falls}</span><span>Best streak</span><span>${S.best}</span></div>`;
+      const horse = S.horse?.owned ? `<button class="btn solid" data-a="mounttoggle">${mounted()?'Dismount':'Mount horse'}</button>` : `<p>Stablekeepers sell riding horses for ${Mounts.PRICE} gold.</p>`;
+      return heading+`<h2 class="player-rank">${esc(rankName())}</h2>`+attributePanel()+menuDetails('Combat stats',combat)+menuDetails('Record',record)+(S.horse?.owned?horse:menuDetails('Horse',horse));
+    }
+    const hide = !boatActive()&&S.tut>=1 ? `<button class="skills-hide" data-a="hidefromskills">${CONCEAL.hidden?'Reveal':'Hide'}</button>` : '';
+    const skillGroups = SKILL_GROUPS.map(([label,ids])=>`<section class="skill-category"><h3>${esc(label)}</h3><ul class="skills progress-list">${ids.map(id=>progressRow(id,rpgName(id))).join('')}</ul></section>`).join('');
+    const training = scrollsHTML();
+    const sqlSkills = SKILLS.map(skill => {
+      const value = S.skills[skill.id]?.v || 0;
+      return `<details class="lesson"><summary>${esc(skill.name)} <small>${value.toFixed(1)}${rusty(skill.id)?' · rusty':''}</small></summary><div class="lb"><p>${esc(skill.what)}</p></div></details>`;
+    }).join('');
+    const commands = cmdSet(), learned = Object.keys(CMDS).filter(k => commands[k]===2).length;
+    const commandList = `<ul class="skills">${Object.keys(CMDS).map(k=>`<li><span class="nm"><b>${commands[k]?esc(cmdTitle(k)):'?'}</b></span><span class="val">${commands[k]===2?'✓':commands[k]?'Taught':''}</span></li>`).join('')}</ul>`;
+    return heading+`<section class="skills-overview" aria-label="Skill points"><header class="skills-overview-heading"><h2>Skill points <small>${total().toFixed(1)} / ${CAP}</small></h2>${hide}</header><div class="skill-categories">${skillGroups}</div></section>`+
+      (training?menuDetails('Training items',training):'')+menuDetails('SQL skills',sqlSkills)+menuDetails(`Commands learned · ${learned} / ${Object.keys(CMDS).length}`,commandList);
+  }
+  const bagSlotName = slot => slot[0].toUpperCase() + slot.slice(1);
+  function bagSlotContents(slot) {
+    if (!SLOTS.includes(slot)) return;
+    const choices = S.inv.filter(item => item.slot === slot && S.eq[slot] !== item.id);
+    sheet(`<h2>${esc(bagSlotName(slot))}</h2>${choices.length ? `<div class="grid bag-slot-choices">${choices.map(bagItemButton).join('')}</div>` : '<p>No spare gear for this slot.</p>'}`);
+  }
+  function bagItemButton(it) {
+    return `<button class="cell rar-${it.rarity}" data-a="item" data-id="${esc(it.id)}" aria-label="${esc(it.name)}" title="${esc(it.name)}">${itemIcon(it)}</button>`;
+  }
+  function bagStack(name, icon, count, action, key) {
+    const qty = count == null ? '' : `, ${count}`;
+    return `<button class="cell" data-a="${action}" data-k="${esc(key)}" aria-label="${esc(name+qty)}" title="${esc(name)}">${ico(icon,count)}</button>`;
   }
   function vBag() {
-    const order = it => -RAR.indexOf(it.rarity) * 100 - Object.values(it.stats).reduce((a, b) => a + b, 0), inv = S.inv.filter(it=>S.eq[it.slot]!==it.id).sort((a, b) => order(a) - order(b)), sc = Object.keys(S.scr);
+    const order = it => -RAR.indexOf(it.rarity) * 100 - Object.values(it.stats).reduce((a, b) => a + b, 0);
+    const spare = S.inv.filter(it => S.eq[it.slot] !== it.id).sort((a,b) => order(a)-order(b));
     const worn = slot => {
-      const it=itemById(S.eq[slot]), label=slot==='armor'?'Armor':slot[0].toUpperCase()+slot.slice(1);
-      return it?`<button class="cell rar-${it.rarity}" data-a="item" data-id="${esc(it.id)}" aria-label="${esc(it.name)}" title="${esc(it.name)}">${itemIcon(it)}<em>${label}</em></button>`:`<span class="cell empty"><em>${label}</em></span>`;
+      const it = itemById(S.eq[slot]), label = bagSlotName(slot);
+      const accessible = it ? `${label}: ${it.name}` : `${label}: Empty`;
+      return `<button class="cell ${it ? 'rar-'+it.rarity : 'empty'}" data-a="${it ? 'item' : 'bagslot'}" ${it ? 'data-id="'+esc(it.id)+'"' : 'data-k="'+slot+'"'} aria-label="${esc(accessible)}" title="${esc(accessible)}">${it ? itemIcon(it) : ''}<em>${label}</em></button>`;
     };
+    const scrolls = Object.keys(S.scr).filter(id => S.scr[id] > 0 && pageById(id));
+    const supplies = [
+      bagStack('Bandages','bandage',S.bandages||0,'supplyinfo','bandages'),
+      bagStack('Healing Draught','draught',S.tonics||0,'supply','tonic'),
+      ...Object.entries(FOOD).filter(([key]) => foodN(key)>0).map(([key,[name,,icon]]) => bagStack(name,icon,foodN(key),'supply',key)),
+      bagStack('Hint Keys','hintkey',S.hints,'supplyinfo','keys'),
+      bagStack('Brass Sigils','sigil',have('sigil'),'supplyinfo','sigils'),
+    ];
+    const materials = [
+      ...(have('hide') ? [bagStack('Hides','pelt',have('hide'),'supplyinfo','hides')] : []),
+      ...[1,2,3,4,5,6,7,8].filter(have).map(k => bagStack(MATS[k],'mat'+k,have(k),'supplyinfo',k)),
+    ];
+    const deeds = (S.deeds || []).map((d,k) => bagStack(HMAT[d.mat][0]+' '+lc(HOUSES[d.shape][0]),'deed',null,'bagdeed',k));
+    const dyes = (S.dyeU || []).map(spec).filter(Boolean).map(d => bagStack(d.n,'draught',null,'bagdye',d.id));
+    const group = (name, contents) => contents.length ? `<section class="sec"><h2>${name}</h2><div class="grid">${contents.join('')}</div></section>` : '';
     paintDoll();
     return `<div class="bag-layout"><section class="sec bag-worn"><h2>Worn gear</h2><div class="bag-paperdoll"><div class="doll">${SLOTS.slice(0,5).map(worn).join('')}</div>${dollHTML()}<div class="doll">${SLOTS.slice(5).map(worn).join('')}</div></div></section><div class="bag-inventory">
-      <section class="place bag-heading"><div><h1>Bag ${qm('bag')}</h1><p class="cap2">${S.inv.length} / 60 items</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
-      <section class="sec"><h2>Gear <small>tap a piece</small></h2>${inv.length ? `<div class="grid">${inv.map(it => `<button class="cell rar-${it.rarity}${S.eq[it.slot] === it.id ? ' worn' : ''}" data-a="item" data-id="${it.id}" aria-label="${esc(it.name)}">${itemIcon(it)}</button>`).join('')}</div><p class="cap2">To sell gear, visit a stallkeeper or travelling trader and choose Sell goods.</p>` : '<p class="note">Nothing yet. Creatures, dungeons and the workbench are where gear comes from.</p>'}</section>
-      ${sc.length ? `<section class="sec"><h2>Scrolls</h2>` : ''}${sc.length ? `<div class="grid">${sc.map(id => { const p = pageById(id); return `<button class="cell rar-${p.rare ? 'epic' : 'uncommon'}" data-a="scroll" data-id="${id}" aria-label="${esc(p.name)}">${ico('scroll', S.scr[id] > 1 ? S.scr[id] : null)}</button>`; }).join('')}</div>` : ''}${sc.length ? '</section>' : ''}
-      <section class="sec"><h2>Supplies</h2><p>You have ${S.bandages||0} bandages for combat. Food restores health while resting. Prepare bandages or draughts in your Technique Book for combat.</p><div class="supplies">${[{k:'tonic',n:S.tonics,name:'Healing Draught',hp:30,ic:'draught'}, ...Object.keys(FOOD).filter(k => foodN(k)>0).map(k=>({k,n:foodN(k),name:FOOD[k][0],hp:FOOD[k][1],ic:FOOD[k][2]}))].map(x=>`<button class="supply" data-a="supply" data-k="${x.k}">${ico(x.ic)}<span><b>${esc(x.name)} ×${x.n}</b><small>Restores ${x.hp} health${S.hp>=maxHp()?' · Health is full':''}</small></span></button>`).join('')}</div><div class="grid">${have('hide') ? `<span class="cell" title="Hide">${ico('pelt', have('hide'))}</span>` : ''}<button class="cell supply-counter" data-a="supplyinfo" data-k="keys">${ico('hintkey', S.hints)}<span class="supply-count-name">Hint Keys</span></button><button class="cell supply-counter" data-a="supplyinfo" data-k="sigils">${ico('sigil', have('sigil'))}<span class="supply-count-name">Brass Sigils</span></button>${[1,2,3,4,5,6,7,8].filter(k=>have(k)).map(k=>`<button class="cell supply-counter" data-a="supplyinfo" data-k="${k}">${ico('mat'+k,have(k))}<span class="supply-count-name">${esc(MATS[k])}</span></button>`).join('')}</div></section>
-      ${(S.deeds || []).length ? `<section class="sec"><h2>Deeds</h2><ul class="goods">${S.deeds.map((d, k) => `<li class="good">${ico('deed')}<div><b>${esc(HMAT[d.mat][0])} ${esc(lc(HOUSES[d.shape][0]))}</b><small>${HOUSES[d.shape][1]} × ${HOUSES[d.shape][2]}</small></div><button class="btn sm" data-a="placedeed" data-k="${k}">Set it down</button></li>`).join('')}</ul></section>` : ''}
-      <section class="sec"><h2>Named rares <small>${Object.keys(S.codex).length} / ${UNIQUES.length}</small></h2><div class="grid">${UNIQUES.map((u, i) => S.codex[u.id] ? `<span class="cell rar-${u.rarity}" title="${esc(u.name)}">${ico('u' + (i + 1))}</span>` : `<span class="cell unk" title="${esc(u.src)}">?</span>`).join('')}</div></section></div></div>`;
+      <section class="place bag-heading"><div><h1>Bag</h1><p class="cap2">${S.inv.length} / 60 items</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
+      ${group('Gear',spare.map(bagItemButton))}
+      ${group('Supplies',supplies)}
+      ${group('Scrolls',scrolls.map(id => bagStack(pageById(id).name,'scroll',S.scr[id],'scrollinfo',id)))}
+      ${group('Materials',materials)}
+      ${group('Deeds',deeds)}
+      ${group('Dyes',dyes)}
+      <details class="lesson"><summary>Named rares <small>${Object.keys(S.codex).length} / ${UNIQUES.length}</small></summary><div class="lb"><div class="grid">${UNIQUES.map((u,i) => `<button class="cell ${S.codex[u.id]?'rar-'+u.rarity:'unk'}" data-a="bagrare" data-k="${i}" aria-label="${esc(S.codex[u.id]?u.name:'Undiscovered named rare')}" title="${esc(S.codex[u.id]?u.name:u.src)}">${S.codex[u.id]?ico('u'+(i+1)):'?'}</button>`).join('')}</div></div></details>
+      </div></div>`;
   }
 
   /* ---------- sound: what plays where (see src/audio.js) ---------- */
@@ -2371,19 +2510,19 @@
   const ACT = {
     combatbegin:d=>{if(d.id&&combatView())Combat.begin(d.id);renderCombatUI(true);},
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},
-    combatbook:d=>{if(d.slot!=null)techniqueSlot=+d.slot;openTechniqueBook();},
+    combatbook:d=>{if(d.slot!=null)techniqueSlot=+d.slot;techniqueFilter=null;openTechniqueBook();},
     techniqueslot:d=>{techniqueSlot=Math.max(0,Math.min(3,+d.slot||0));openTechniqueBook();},
-    techniquefilter:d=>{if(['all','swords','fencing','archery','magery'].includes(d.id))techniqueFilter=d.id;openTechniqueBook();},
+    techniquefilter:d=>{if(Object.hasOwn(techniqueGroups,d.id))techniqueFilter=d.id;openTechniqueBook();},
     combatequip:d=>{if(combatView()){const result=Combat.equip(d.id||null,+d.slot);if(result?.ok)openTechniqueBook();}},
     combatsupply:d=>{if(combatView()){Combat.setSupply(d.id);openTechniqueBook();}},
     combatdetails:()=>{if(F?.live&&F.res)sheet('<h2>Last action</h2>'+QueryFeedback.html(F.comparison,{power:F.queryPower,open:!!F.compareOpen})+F.after.replace(/<div class="row end">[\s\S]*<\/div>$/,''));},
     queryhelp:()=>{if(F)F.readinessHelp=true;kbView('help');},
-    skilltab:d=>{if(['skills','techniques','stats'].includes(d.id)){skillTab=d.id;render();$('#view').scrollTop=0;}},
+    skilltab:d=>{if(['skills','techniques','stats'].includes(d.id)){if(skillTab!==d.id)techniqueFilter=null;skillTab=d.id;render();$('#view').scrollTop=0;}},
     hidefromskills:()=>{ACT.tab({t:'world'});if(tab==='world')Combat.begin('hide');},
     charactersettings:()=>{skillTab='settings';render();$('#view').scrollTop=0;},
     ...CMap.actions,
     snd: d => { const p = Sound.pref(); if (d.k === 'mu') Sound.setMu(!p.mu); else Sound.setFx(!p.fx); render(); },
-    tab: d => { if(!NAV.some(t=>t[0]===d.t))return;retireCombatResult();if(F||Q||DU)return; if(tab!==d.t)unCoach('map','ledger','hero','bag');if(tab==='ledger'&&$('#con-sql'))con.sql=$('#con-sql').value;if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);save();}tab = d.t;if(boatActive()&&tab==='ledger')lsub='grimoire'; if (tab === 'map') sel = S.region; closeSheet(); render(); $('#view').scrollTop = 0; },
+    tab: d => { if(!NAV.some(t=>t[0]===d.t))return;retireCombatResult();if(F||Q||DU)return; if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}if(tab==='ledger'&&$('#con-sql'))con.sql=$('#con-sql').value;if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);save();}tab = d.t;if(boatActive()&&tab==='ledger')lsub='grimoire'; if (tab === 'map') sel = S.region; closeSheet(); render(); $('#view').scrollTop = 0; },
     sketch: () => sheet(`<h2>Tamsin's sketch</h2>${boatChart()}<p>This rough chart helped you find Tallyport. Your Map records the ground and landmarks you actually discover. It does not grant a survey or fast travel.</p>`),
     learninghub: d => learningHub(+d.r||here()), learnspecialist:d=>specialistMenu(+d.r,d.id), learnconcept:d=>learnConcept(d), learnpractice:d=>learningPractice(d), learnshow:()=>learningHelp(true), learnnext:()=>{if(Q?.kind==='learning'){if(Q.boutDone)Q.practiceScore=[0,0];learningPractice({r:Q.r,spec:Q.specialist,continue:true});}},
     sub: d => { sub = d.s; render(); }, lsub: d => { lsub = d.s; render(); }, sel: d => { sel = +d.r; render(); },
@@ -2404,12 +2543,13 @@
     sellscroll: d => previewCommonSale('scroll:'+d.id),
     pick: d => { const n = $('#cr-name'); if (!CR) return; if (n) CR.name = n.value; CR.path = d.id; CR.look = +d.look; if(CR.app&&CR.app.body!==CR.look%2){CR.app.body=CR.look%2;CR.app.headStyle=PaintedTwoBody.headStyle(CR.app.body);} create(); },
     begin: () => {
-      if (!CR || CR.look == null) return; const p = PATHS.find(x => x.id === CR.path), nm = (($('#cr-name')||{}).value || CR.name || '').trim().slice(0, 16) || NAMES[CR.look], rev = S.rev;
+      if (!CR || CR.look == null||startupBusy) return; const p = PATHS.find(x => x.id === CR.path), nm = (($('#cr-name')||{}).value || CR.name || '').trim().slice(0, 16) || NAMES[CR.look], rev = S.rev;
       const slot = CR.slot != null && !A.slots[CR.slot] ? CR.slot : A.slots.findIndex(c => !c); if (slot < 0) return toast('All five slots are taken'); syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
       resetTactics();S = linkS(fresh()); S.rev = rev; S.name = main ? '' : nm; S.path = p.id; S.look = CR.look; S.app=Object.assign({},CR.app,{wear:p.id==='mage'?1:0}); S.sk = Object.assign({}, p.sk); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', WSTART[p.id],{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?Prologue.fresh():null;
-      CR = null; DG = null; Q = null; F = null; if(sceneUp){clearInterval(GSAY);Scene.guideOff();} $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; save(); if (sceneUp && !main) { Scene.load(null, 'dock'); sceneOwner=S; } hideTitle(); render();
-      if (main) coldOpen(); else { hideTitle(); gSkip(); toast(`${nm} arrives in Tallyport`); }
+      CR = null; DG = null; Q = null; F = null; if(sceneUp){clearInterval(GSAY);Scene.guideOff();} $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; save();
+      if(sceneUp)restoreAccountScene();
+      enterPreparedScene(()=>{hideTitle();render();if(main)coldOpen();else{gSkip();toast(`${nm} arrives in Tallyport`);}});
     },
     newgame: () => { CR = null; return title(); if (S.path) return showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box"><h1>Start over?</h1><p class="tt-sub">${esc(S.name)} and everything they own will be erased when the new game begins.</p><button class="tt-btn" data-a="newgame2">Make a new character</button><button class="tt-btn quiet" data-a="totitle">Back</button></div>`); create(); },
     newgame2: () => { CR = null; create(); }, totitle: () => title(), continue: () => hideTitle(),
@@ -2418,7 +2558,7 @@
     delslot: d => deletionStart('character',+d.i), delworld:()=>deletionStart('world'), deleteverify:()=>deletionVerify(), deletecommit:()=>deletionCommit(),
     charactermenu:()=>characterMenu(), boatskiprescue:()=>boatAdvance('rescued'), boatname:()=>boatName(), boathome:d=>boatAdvance('home',d.id), boatnext:d=>boatAdvance(d.step), boatmenu:()=>returnCharacters(),
     skipguide: () => { if(boatActive())return boatLand(true); hideTitle(); gSkip(); }, gskip: () => gSkip(),
-    headstyle:d=>{const L=myLook(),style=HeadPortraits.styles(L.body).find(p=>p.id===d.id);if(!style||style.id===L.headStyle)return;const cost=lookCost('hair');if(S.gold<cost)return toast('That costs '+cost+' gold.');S.gold-=cost;L.headStyle=style.id;normalizeHeadStyle(L);save();looksSheet();renderHud();},looks: () => looksSheet(), lookset: d => { const L = myLook(), k = d.k, v = (k === 'dye' || k === 'wglow') && isNaN(+d.v) || d.v === '' ? d.v : +d.v; if (L[k] === v) return; const c = lookCost(k); if (c && S.gold < c) return toast(`That costs ${c} gold`); if (c) S.gold -= c; L[k] = v; if(k==='body'){delete L.headStyle;S.look=v;}if(k==='hair'||k==='beard')delete L.headStyle;normalizeHeadStyle(L);save();looksSheet(); renderHud(); },
+
     djboard: () => { closeSay(); djBoard(Scene.inHall()); }, djsign: () => { const r = Scene.inHall(); if (!r || S.gold < 15 * r) return; djSign(r); closeSheet(); Scene.enterHall(r, hallFill(r)); clearInterval(SPT); SPT = setInterval(sparTick, 140); Scene.hop(5, 13); toast('You’re in the bracket'); render(); setTimeout(() => djBoard(r), 300); },
     djfight: () => { if (S.djb && S.djb.r === Scene.inHall()) djFight(); }, djmaster: () => { const r = Scene.inHall(), M = Scene.find(x => x.kind === 'master'); if (r && M && DJ(r).champ) boutStart(r, 4, Dojo.MASTERS[r - 1], M); },
     djilva: () => { const r = Scene.inHall(), M = Scene.find(x => x.kind === 'master'); CE = M; dlg(M, Dojo.SAY[r - 1].ilva.join(' '), [bye]); },
@@ -2505,10 +2645,11 @@
     bench: () => SH.bench(),
     buy: d => { const st = stall(), it = st.stock[+d.i]; if (!it || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.stock.splice(+d.i, 1); give(it); save(); renderHud(); if (CE) SH.stallkeep(CE); toast('Bought ' + it.name); },
     equip: d => { if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');const it = itemById(d.id); if (it) { S.eq[it.slot] = it.id;Progression.normalize(S);save(); closeSheet(); render(); if (gid() === 'bag' && it.id === S.gk) { ACT.tab({ t: 'world' }); gDone('bag'); } } },
-    item: d => { const it = itemById(d.id); if (!it) return; const on = S.eq[it.slot] === it.id; sheet(`${lootHTML(it)}${GearScreen.details(it)}<div class="row end">${on ? `<button class="btn" data-a="unequip" data-s="${it.slot}">Take off</button>` : `<button class="btn solid" data-a="equip" data-id="${it.id}">${it.slot==='weapon'?'Equip':'Wear'}</button>`}${it.unique ? '' : '<p class="cap2">A stallkeeper or travelling trader can buy this piece after you unequip it.</p>'}</div>${it.unique || it.bless ? '' : `<div class="row end">${S.blessd ? `<button class="btn sm quiet" data-a="bless" data-id="${it.id}">Bless · ${S.blessd} deed${S.blessd > 1 ? 's' : ''}</button>` : ''}<button class="btn sm quiet" data-a="insure" data-id="${it.id}">${it.ins ? 'Stop insuring' : `Insure · ${insFee(it)} a fall`}</button></div>`}`); },
+    item: d => { const it = itemById(d.id); if (!it) return; const on = S.eq[it.slot] === it.id; sheet(`${lootHTML(it)}${GearScreen.details(it)}<div class="row end">${on ? `<button class="btn" data-a="unequip" data-s="${it.slot}">Take off</button>${tab==='bag'&&S.inv.some(piece=>piece.slot===it.slot&&piece.id!==it.id)?`<button class="btn solid" data-a="bagslot" data-k="${it.slot}">Swap</button>`:''}` : `<button class="btn solid" data-a="equip" data-id="${it.id}">${it.slot==='weapon'?'Equip':'Wear'}</button>`}${it.unique ? '' : '<p class="cap2">Sell spare gear to a stallkeeper or travelling trader.</p>'}</div>${it.unique || it.bless ? '' : `<div class="row end">${S.blessd ? `<button class="btn sm quiet" data-a="bless" data-id="${it.id}">Bless · ${S.blessd} deed${S.blessd > 1 ? 's' : ''}</button>` : ''}<button class="btn sm quiet" data-a="insure" data-id="${it.id}">${it.ins ? 'Stop insuring' : `Insure · ${insFee(it)} a fall`}</button></div>`}`); },
     unequip: d => { if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');delete S.eq[d.s];Progression.normalize(S);save(); closeSheet(); render(); },
-    progressmode: d => {const stat=d.stat==='1',m=Progression.mode(S,d.id,stat);Progression.setMode(S,d.id,{up:'down',down:'lock',lock:'up'}[m],stat);save();render();},
-    progresstarget: d => {const stat=d.stat==='1',el=document.querySelector(`input[data-target="${d.id}"][data-stat="${stat?1:0}"]`);if(!el)return;const bag=stat?S.attrTargets:S.skillTargets;if(!el.value.trim())delete bag[d.id];else Progression.setTarget(S,d.id,Number(el.value),stat);save();render();},
+    progressdetail: d => progressDetail(d.id,d.stat==='1'),
+    progressmode: d => {const stat=d.stat==='1',m=Progression.mode(S,d.id,stat);Progression.setMode(S,d.id,{up:'down',down:'lock',lock:'up'}[m],stat);save();render();progressDetail(d.id,stat);},
+    progresstarget: d => {const stat=d.stat==='1',el=$('#sheet input[data-target]');if(!el||el.dataset.target!==d.id||el.dataset.stat!==d.stat)return;const bag=stat?S.attrTargets:S.skillTargets;if(!el.value.trim())delete bag[d.id];else Progression.setTarget(S,d.id,Number(el.value),stat);save();render();progressDetail(d.id,stat);},
     djtrain: () => trainSheet(),
     train: d => {const id=d.id,T=trainCost(id,+d.n||1);if(!T.add||S.gold<T.c)return;const g=Progression.change(S,id,T.add);if(g.after===g.before)return;S.gold-=T.c;save();renderHud();trainSheet();$('#sheet-body').insertAdjacentHTML('afterbegin',gainsHTML([g]));},
     reads: () => { if (!S.gscr) return; S.gscr--; S.boost = Math.max(Date.now(), S.boost || 0) + 30 * 60000; save(); toast('Double skill gain for 30 minutes'); render(); },
@@ -2518,7 +2659,28 @@
     insure: d => { const it = itemById(d.id); if (!it || it.bless || it.unique) return; it.ins = it.ins ? 0 : 1; save(); d.from === 'bank' ? bankSheet() : ACT.item({ id: it.id }); },
     sell: d => previewCommonSale(d.id),
     sellcommon: () => saleChoices(), sellpick:d=>previewCommonSale(d.id), sellallcommon:()=>previewCommonSale(), sellconfirm:()=>confirmCommonSale(),
-    supplyinfo:d=>{const name=d.k==='keys'?'Hint Keys':d.k==='sigils'?'Brass Sigils':MATS[+d.k],text=d.k==='keys'?'A Hint Key pays for a priced exercise hint. Dojo explanations and teaching help are free.':d.k==='sigils'?'Brass Sigils are earned from regional challenges and spent on special purchases. They are separate from gold and map surveys.':'These crafting materials are used at workbenches and other professional stations. Recipes tell you what they require.';sheet(`<h2>${esc(name)}</h2><p>${esc(text)}</p>`);},
+    bagslot: d => bagSlotContents(d.k),
+    bagdeed: d => {
+      const deed=(S.deeds||[])[+d.k];if(!deed)return;
+      const [shape,width,height]=HOUSES[deed.shape];
+      sheet(`<h2>${esc(HMAT[deed.mat][0]+' '+lc(shape))}</h2><p>${width} × ${height}</p><button class="btn solid" data-a="placedeed" data-k="${+d.k}">Set it down</button>`);
+    },
+    bagdye: d => {const dye=spec(d.k);if(dye&&(S.dyeU||[]).includes(dye.id))sheet(`<h2>${esc(dye.n)} dye</h2><p>Collected.</p>`);},
+    bagrare: d => {
+      const item=UNIQUES[+d.k];if(!item)return;
+      sheet(`<h2>${esc(S.codex[item.id]?item.name:'Undiscovered named rare')}</h2><p>${esc(item.src)}</p>`);
+    },
+    scrollinfo: d => ACT.scroll({id:d.k}),
+    supplyinfo: d => {
+      const details={
+        bandages:['Bandages','Use a bandage to recover health during combat.'],
+        keys:['Hint Keys','Spend a Hint Key on a priced exercise hint.'],
+        sigils:['Brass Sigils','Earn them in regional challenges and spend them on special purchases.'],
+        hides:['Hides','Sell hides to a stallkeeper or travelling trader.'],
+      };
+      const [name,text]=details[d.k]||[MATS[+d.k],'Use this material at a workbench or other crafting station.'];
+      if(name)sheet(`<h2>${esc(name)}</h2><p>${esc(text)}</p>`);
+    },
     conrun: () => { con.sql = $('#con-sql').value; heroTables(); con.res = Engine.runSandbox(con.sql); $('#con-out').innerHTML = conHTML(con.res); },
     conq: d => { $('#con-sql').value = d.q; ACT.conrun(); },
     conreset: () => { Engine.resetSandbox(); con.res = null; render(); toast('Sandbox restored to the original ledger'); },
@@ -2532,8 +2694,8 @@
         discardEncounter(); const revision=Math.max(A.rev,o.rev||0); A = CharacterWorlds.normalize(o); A.rev=revision; if(sceneUp&&Scene.resetWorld)Scene.resetWorld();
         loadCur(); cmdBackfill();learningBackfill(); DG = null; Q = null; F = null; CE = null; closeSheet();
         if (A.cur < 0) { if (sceneUp) homesUp(); save(); return title(); }
-        hideTitle(); if (sceneUp) restoreAccountScene(true);
-        save(); render(); toast('Game loaded');
+        if (sceneUp) restoreAccountScene(true);
+        enterPreparedScene(()=>{hideTitle();save();render();toast('Game loaded');});
       } catch (e) { toast('That is not a valid save code'); }
     },
     savenow:()=>{const ok=save();toast(ok?'Saved on this device':'Could not save. Back up your save before closing.');},
@@ -2542,6 +2704,7 @@
     offlinehelp:()=>sheet(`<h2>Play offline</h2><p class="cap2">Download the game while you’re connected. Wait for “Ready for offline play” before leaving Wi-Fi. You can then close and reopen the game without a connection.</p><p class="cap2">On iPhone, use Safari’s Share menu to Add to Home Screen. Open that icon and download the offline copy there. Before flying, turn on airplane mode, turn Wi-Fi off, and reopen the game from the same icon.</p><p class="cap2">Progress saves automatically on this device. Save now keeps the latest position; Back up save makes a separate file. Clearing website data removes downloads and device saves, so keep a backup file somewhere safe.</p><button class="btn solid" data-a="closesheet">Done</button>`),
     reset: () => returnCharacters()
   };
+
   document.addEventListener('change',e=>{const key=e.target.dataset&&e.target.dataset.create;if(!CR||!['body','build','skin','headStyle','hc'].includes(key))return;CR.app[key]=key==='headStyle'?e.target.value:+e.target.value;if(key==='body'){CR.app.headStyle=PaintedTwoBody.headStyle(CR.app.body);if(CR.path)CR.look=LOOK0[CR.path]+CR.app.body;}normalizeHeadStyle(CR.app);HeadPortraits.preload(CR.app.body,CR.app.headStyle);if(key==='body'){const name=$('#cr-name');if(name)CR.name=name.value;create();}});
   document.addEventListener('change',async e=>{if(e.target.id!=='save-file')return;const file=e.target.files[0],box=$('#savebox'),status=$('#save-file-status');if(!file||!box||!status)return;try{if(file.size>8*1024*1024)throw 0;const code=(await file.text()).trim();const o=JSON.parse(decodeURIComponent(escape(atob(code))));if(!o||![6,7,8,9].includes(o.v))throw 0;box.value=code;status.textContent='Save file ready. Choose Load to replace your current worlds.';}catch(_){box.value='';status.textContent='That file is not a valid Brasswake save. Choose another file or paste a code.';}});
   document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled || ghost(e)) return; const f = ACT[el.dataset.a]; if (f) f(el.dataset, el, e); });
@@ -2549,19 +2712,58 @@
   document.addEventListener('click', e => { if (SB && !ghost(e) && e.target.closest('#say') && !e.target.closest('[data-a]')) sayTap(); });
 
   /* ---------- boot ---------- */
-  function engineUp(SQL) { Engine.init(SQL, World); for (const t of Engine.atlas()) COLS[t.name] = t.cols.map(c => c.name); ready = true; render(); if (tab !== 'world' && !sceneUp) bootScene(); if ($('#kb')) kbDraw(); if (Q && Q.step[0] === 'i') drawQ(); }
+  let engineTask;
   function bootEngine() {
-    const go = () => window.initSqlJs().then(engineUp).catch(e => { engineErr = 'The Ledger could not open (' + (e && e.message || e) + '). Reload the page to try again.'; render(); });
-    if (typeof window.initSqlJs === 'function') return go();
-    const s = document.createElement('script'); s.src = 'vendor/sql-asm.js'; s.onload = go; s.onerror = () => { engineErr = 'The SQL engine could not be downloaded. Check your connection and reload.'; render(); }; document.head.appendChild(s);
+    if(engineTask)return engineTask;
+    const source=typeof window.initSqlJs==='function'?Promise.resolve():new Promise((resolve,reject)=>{
+      const script=document.createElement('script');script.src='vendor/sql-asm.js';
+      const timer=setTimeout(fail,60000);
+      function fail(){clearTimeout(timer);script.remove();reject(Error('The SQL engine could not be downloaded.'));}
+      script.onerror=fail;script.onload=()=>{clearTimeout(timer);resolve();};document.head.appendChild(script);
+    });
+    engineTask=source.then(()=>window.initSqlJs()).then(SQL=>{
+      Engine.init(SQL,World);for(const table of Engine.atlas())COLS[table.name]=table.cols.map(column=>column.name);
+    }).catch(error=>{engineTask=null;throw error;});
+    return engineTask;
   }
-  function artLoad() {   // hold the title buttons until the shared art and this region's art are in, so nothing pops in during play
-    if (!ART || !Scene.preload) return; const el = $('#artload'), app = $('#app'); let done = false; const fin = () => { if (done) return; done = true; app.classList.remove('artload'); el.hidden = true; };
-    app.classList.add('artload'); el.hidden = false; el.textContent = 'Loading art'; Scene.preload(S.region || 1, (n, t) => { el.textContent = `Loading art ${n} of ${t}`; }).then(fin, fin); setTimeout(fin, 30000);
+  function loadEntry(message,work,finish){
+    if(startupBusy)return;
+    startupBusy=startupPending=true;
+    const panel=$('#artload'),status=$('#startup-status'),progress=$('#startup-progress'),retry=$('#startup-retry');
+    panel.hidden=false;retry.hidden=true;status.textContent=message;progress.value=0;$('#app').classList.add('starting');syncOrientation();
+    retryStartup=()=>loadEntry(message,work,finish);
+    let working=true;
+    const report=value=>{if(working)progress.value=Math.max(progress.value,Math.min(100,Math.floor(value)));};
+    Promise.resolve().then(()=>work(report)).then(()=>{
+      report(100);working=false;startupBusy=startupPending=false;retryStartup=null;
+      $('#app').classList.remove('starting');panel.hidden=true;syncOrientation();finish();
+    },error=>{
+      working=startupBusy=false;
+      status.textContent=error?.message||'Brasswake could not finish loading.';
+      retry.hidden=false;retry.focus({preventScroll:true});
+    });
+  }
+  $('#startup-retry').addEventListener('click',()=>retryStartup?.());
+  function enterPreparedScene(finish){
+    if(!sceneUp)return finish();
+    loadEntry('Preparing your scene…',report=>Scene.warmScene(app(),(n,t)=>report(n*100/t)),finish);
   }
   window.addEventListener('pagehide',()=>{if(A){if(S?.path)save();void flush();}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&A){if(S?.path)save();void flush();}});
-  function start(hot) { purgeOld(); const device=loadA(),snapshot=hot?.acct&&CharacterWorlds.normalize(hot.acct);A=!snapshot?device||freshA():!device?snapshot:device.rev>snapshot.rev||device.rev===snapshot.rev&&device.at>snapshot.at?device:snapshot; loadCur(); cmdBackfill();learningBackfill(); deviceSave.at=A.at||0; title(); if(!new URLSearchParams(location.search).has('visual_test'))Offline.init(); artLoad(); if (A===snapshot&&hot&&hot.tab) tab=hot.tab; sel = S.region; render(); setTimeout(bootEngine, 30); cloudInit(); }
+  function start(hot) {
+    purgeOld();const device=loadA(),snapshot=hot?.acct&&CharacterWorlds.normalize(hot.acct);
+    A=!snapshot?device||freshA():!device?snapshot:device.rev>snapshot.rev||device.rev===snapshot.rev&&device.at>snapshot.at?device:snapshot;
+    loadCur();cmdBackfill();learningBackfill();deviceSave.at=A.at||0;
+    if(!new URLSearchParams(location.search).has('visual_test'))Offline.init();
+    if(A===snapshot&&hot&&hot.tab)tab=hot.tab;
+    sel=S.region;
+    loadEntry('Preparing the Ledger and game art…',async report=>{
+      let ledger=0,art=0;
+      await Promise.all([bootEngine().then(()=>{ledger=20;report(ledger+art);}),Scene.preload(S.region||1,(n,t)=>{art=n*60/t;report(ledger+art);})]);
+      report(80);ready=true;title();render();if(!sceneUp)bootScene();
+      await Scene.warmScene(app(),(n,t)=>report(80+n*20/t));
+    },()=>{render();cloudInit();});
+  }
   GearScreen=EquipmentScreen.create({state:()=>S,item:itemById,bonus,page:bestPage,defs:WEAP,skill:rv,physicalFactor:()=>Progression.physicalFactor(S),spellFactor:()=>Progression.spellFactor(S),circle:here,difficulty:()=>diffOf(here()),sheet,escape:esc,icon:ico,itemIcon,stats:statLine,save,render,toast,service:()=>({entity:CE,valid:liveService('bench')||liveService('enchanter')}),materialName:key=>MATS[key]||key,showItem:id=>ACT.item({id}),skillName:rpgName,accuracy:(skill,diff)=>odds(skill,diff,'correct').p,sync:()=>{Progression.normalize(S);if(sceneUp)Scene.refresh();}});
   if (location.protocol === 'file:' || location.hostname === 'localhost') window.__bw = { Combat,LiveCombat,Techniques,runLiveSQL,CMap, CONCEAL, beginSkillWork, combatUtility, maxHp, get A() { return A; }, makeItem, gain, odds, dropBody, insFee, trainCost, makePscr, maybeDye, homeSheet, get DU() { return DU; }, get FI() { return FI; }, errandFor, get PK() { return PK; }, get WH() { return WH; }, get BJ() { return BJ; }, get Q() { return Q; }, get F() { return F; }, KB, get S() { return S; }, get DG() { return DG; }, DP, get SB() { return SB; }, get TR() { return TR; }, setCE: e => { CE = e; }, HOST, SH, START, ACT, render, save, odds, gain, diffOf };
   // speech and story use curly quotes; SQL, code and table data keep straight ones

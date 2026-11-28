@@ -26,8 +26,7 @@ frame.onload = async () => {
     // Scene is a global const, not a property on window. This fixture reads
     // that existing debug surface; production source and build stay untouched.
     const sc=w.eval('Scene');
-    await until(()=>w.__bw, 'game boot');
-    await delay(1000);
+    await until(()=>w.__bw&&d.querySelector('#artload')?.hidden, 'game boot');
     if (scene !== 'title') {
       const click = selector => { const button=d.querySelector(selector); if(!button) throw new Error('Missing control: '+selector); button.click(); };
       click('[data-a=newslot]'); click('[data-a=pick][data-look="4"]'); click('[data-a=begin]');
@@ -35,14 +34,14 @@ frame.onload = async () => {
       if(d.querySelector('[data-a=boatskiprescue]'))click('[data-a=boatskiprescue]');
       await until(()=>d.querySelector('#boat-name'), 'name aboard');
       d.querySelector('#boat-name').value='Visual Tester';click('[data-a=boatname]');click('[data-a=skipguide]');
-      await delay(500);
+      await until(()=>d.querySelector('#artload')?.hidden, 'landing art');
       const bw=w.__bw;
       bw.ACT.closesheet(); bw.S.tut=3; bw.S.tabs={bag:1,hero:1,map:1,ledger:1};
       await until(()=>sc.debug().map, 'world map');
       const town=sc.towns()[1]; sc.load([town[0],town[1]+3],1);
       await delay(1800);
       if (scene==='bag') bw.ACT.tab({t:'bag'});
-      if (scene==='paperdoll') { bw.ACT.tab({t:'bag'}); bw.ACT.looks(); }
+      if (scene==='paperdoll') bw.ACT.tab({t:'bag'});
       if (scene==='fight') {
         const e=sc.find(e=>e.kind==='mon' && e.r===1 && !e.inst.elite && e.inst.tpl!=='b101');
         if(!e) throw new Error('No region-one fight fixture');

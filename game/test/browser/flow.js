@@ -70,17 +70,21 @@ async function playerFlow(page, info) {
   await expect(page.locator('#nav [data-t="bag"]')).toHaveAttribute('aria-current', 'page');
   await page.locator('#nav [data-t="hero"]').click();
   await dismissCoach(page);
-  await expect(page.locator('input[data-target][data-stat="0"]')).toHaveCount(20);
+  await expect(page.locator('[data-a=progressdetail][data-stat="0"]')).toHaveCount(20);
   for (const [id, name] of [['hp', 'HP'], ['mana', 'Mana'], ['stamina', 'Stamina']]) {
     await expect(page.locator(`#hud [data-resource=${id}]`).getByRole('meter', { name })).toBeVisible();
   }
+  await page.locator('[data-a=progressdetail][data-id=magery]').click();
   await page.locator('input[data-target="magery"]').fill('55');
   await page.locator('[data-a="progresstarget"][data-id="magery"]').click();
+  await page.locator('#sheet .sheet-x').click();
+  await page.locator('[data-a=progressdetail][data-id=inscription]').click();
   await page.locator('[data-a="progressmode"][data-id="inscription"]').click();
   await page.locator('[data-a="progressmode"][data-id="inscription"]').click();
   await expect(page.locator('[data-a="progressmode"][data-id="inscription"]')).toHaveText('Locked');
+  await page.locator('#sheet .sheet-x').click();
   await page.locator('[data-a=skilltab][data-id=stats]').click();
-  await expect(page.locator('input[data-target][data-stat="1"]')).toHaveCount(3);
+  await expect(page.locator('[data-a=progressdetail][data-stat="1"]')).toHaveCount(3);
   await page.locator('[data-a=charactersettings]').click();
   await page.locator('[data-a="export"]').click();
   const code = await page.locator('#savebox').inputValue();

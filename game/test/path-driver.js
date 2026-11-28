@@ -249,15 +249,16 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     return {id,stat,value,before};
   }
   function controlMode(id,next,stat=false) {
-    act('tab',{t:'hero'});for(let n=0;n<3&&Progression.mode(B.S,id,stat)!==next;n++)act('progressmode',{id,stat:stat?'1':'0'});
+    act('tab',{t:'hero'});act('progressdetail',{id,stat:stat?'1':'0'});for(let n=0;n<3&&Progression.mode(B.S,id,stat)!==next;n++)act('progressmode',{id,stat:stat?'1':'0'});
+    act('closesheet');
     if(Progression.mode(B.S,id,stat)!==next)throw Error('Mode control failed '+id);
     counters['control-'+next]=(counters['control-'+next]||0)+1;
     act('tab',{t:'world'});dismiss();Scene.pause();
   }
   function controlTarget(id,n,stat=false) {
-    act('tab',{t:'hero'});const box=document.querySelector(`input[data-target="${id}"][data-stat="${stat?'1':'0'}"]`);
+    act('tab',{t:'hero'});act('progressdetail',{id,stat:stat?'1':'0'});const box=document.querySelector(`input[data-target="${id}"][data-stat="${stat?'1':'0'}"]`);
     if(!box)throw Error('Target control missing '+id);box.value=n==null?'':String(n);act('progresstarget',{id,stat:stat?'1':'0'});
-    act('tab',{t:'world'});dismiss();Scene.pause();
+    act('closesheet');act('tab',{t:'world'});dismiss();Scene.pause();
   }
   function learnBackstab() {
     if(path!=='thief'||(B.S.sk.stealth||0)>=10)return;

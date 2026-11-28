@@ -31,16 +31,47 @@ test('visible rescue clears the mast when frames arrive in 120 ms bursts',async(
   await visibleRescue(page,info,{tamsin:.31,gangplank:-.40});expect(errors).toEqual([]);
 });
 
-test('a failed SQL download explains the problem and leaves a saved way back',async({page})=>{
+test('a failed startup SQL download keeps character selection hidden and can retry',async({page})=>{
   await page.route('**/__sql.js',route=>route.abort('failed'));
   await page.route('**/sql-asm.js',route=>route.abort('failed'));
-  await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toContainText('could not be downloaded');
+  await expect(page.locator('#title')).toBeHidden();
+  expect(await page.evaluate(()=>localStorage.getItem('brasswake.acct.v9'))).toBeNull();
+  await page.unroute('**/sql-asm.js');
+  await page.getByRole('button',{name:'Try again',exact:true}).click();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="0"]').click();await page.locator('[data-a=begin]').click();
-  await expect(page.locator('#onboard')).toContainText('could not be downloaded');await page.locator('#onboard').getByRole('button',{name:'Return to characters',exact:true}).click();await expect(page.locator('#title')).toBeVisible();
+  await expect(page.locator('#onboard')).toBeVisible();
   expect(await page.evaluate(()=>{
     const account=JSON.parse(localStorage.getItem('brasswake.acct.v9'));
-    return account.worlds[account.world].slots[0].prologue.phase;
-  })).toBe('rescue');
+    return ['rescue','name'].includes(account.worlds[account.world].slots[0].prologue.phase);
+  })).toBe(true);
+});
+
+test('cold startup retries and waits for the painted standing atlas before showing character selection',async({page},info)=>{
+  let release;
+  const delayed=new Promise(resolve=>{release=resolve;});
+  let requests=0;
+  await page.route('**/art/painted-two-body/tunic-idle-0-0.webp',async route=>{
+    if(++requests===1)return route.abort('failed');
+    await delayed;await route.continue();
+  });
+  try {
+    await page.goto('/index.html?visual_test=1',{waitUntil:'domcontentloaded'});
+    await expect(page.locator('#artload')).toContainText('tunic-idle-0-0.webp could not be loaded');
+    await expect(page.locator('#title')).toBeHidden();
+    await page.getByRole('button',{name:'Try again',exact:true}).click();
+    await expect.poll(()=>requests).toBe(2);
+    await expect(page.locator('#artload')).toBeVisible();
+    await expect(page.locator('#title')).toBeHidden();
+    await expect.poll(()=>page.locator('#startup-progress').evaluate(el=>el.value)).toBeGreaterThan(0);
+    expect(await page.locator('#startup-progress').evaluate(el=>el.value)).toBeLessThan(100);
+    if(info.project.name!=='phone-webkit')await screenshot(page,info,'startup-progress');
+  } finally { release(); }
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="0"]').click();
+  await expect.poll(()=>page.locator('#cr-preview').evaluate(el=>el.getContext('2d').getImageData(120,120,1,1).data[3])).toBeGreaterThan(0);
 });
 module.exports={visibleRescue};
 

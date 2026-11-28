@@ -16,6 +16,19 @@ const PaintedTwoBody = (() => {
   function supports(appearance) {
     return Number.isInteger(appearance?.combo) && appearance.combo >= 1 && appearance.combo <= 10;
   }
+  function sourceFiles(art,appearance,states) {
+    const family=outfit(appearance), body=Number(appearance.combo>5), actor=body?'woman':'man', files=[];
+    for(const state of states){
+      if(pitches[state]){
+        for(const heading of art.heading)for(const [frame] of art.frames[`${actor}/${state}/${heading}`])files.push(art.banks[family]?.[frame]?.file);
+      }else{
+        const offset=body?64:0;
+        for(let i=0;i<native.length;i++)files.push(art.static?.[family]?.[state]?.[offset+i]?.file);
+      }
+    }
+    files.push(art.dolls?.[family]?.[body]?.file);
+    return [...new Set(files.filter(Boolean))];
+  }
 
   function embedded(appearance, body, style, headwear) {
     return style === heads[body] && !headwear && !(appearance.build > 0);
@@ -170,6 +183,6 @@ const PaintedTwoBody = (() => {
     return fitted;
   }
 
-  return {motion,indexFor,doll,outfit,supports,embedded,widen,fittedState,headStyle:body=>heads[body]};
+  return {motion,indexFor,doll,outfit,supports,sourceFiles,embedded,widen,fittedState,headStyle:body=>heads[body]};
 })();
 if (typeof module !== 'undefined') module.exports = PaintedTwoBody;

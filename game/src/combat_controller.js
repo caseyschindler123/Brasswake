@@ -25,7 +25,7 @@ const CombatController = (() => {
     function selectTarget(value,automatic=false) {
       sync();const e=typeof value==='string'?h.entities().find(e=>e.id===value):value;
       if(!e||!h.facts(e)||e.dead)return false;
-      if(automatic&&target&&h.facts(target)&&!target.dead)return true;
+      if(automatic&&validTarget(target))return true;
       if(h.fight()?.live&&h.fight().st==='prompt')return false;
       target=e;enemy(e);h.changed();return true;
     }
@@ -37,7 +37,8 @@ const CombatController = (() => {
       if(id==='hide')return {id,name:h.hidden?.()?'Reveal':'Hide',discipline:'support',target:'self',effect:'hide',mana:0,stamina:0,sqlOffset:0,range:0,recovery:2};
       return id?.startsWith('basic.')?Techniques.basic(id.slice(6)):Techniques.get(id);
     };
-    function referenceTarget(){return target&&h.facts(target)&&!target.dead&&enemy(target).hp>0?target:h.entities().filter(e=>e.combat?.phase==='chase'&&e.combat.hp>0&&!e.dead).sort((a,b)=>(b.combat.config.r-a.combat.config.r))[0]||null;}
+    function validTarget(e){const facts=e&&h.facts(e);return !!facts&&facts.distance<=LiveCombat.RULES.trackRange&&!e.dead&&enemy(e).hp>0;}
+    function referenceTarget(){return validTarget(target)?target:h.entities().filter(e=>e.combat?.phase==='chase'&&validTarget(e)).sort((a,b)=>(b.combat.config.r-a.combat.config.r))[0]||null;}
     function descriptor(id) {
       const d=baseline(id);if(!d)return null;
       const s=state(),e=d.target==='self'?(active()?h.entities().filter(e=>!e.dead&&e.combat?.phase==='chase').sort((a,b)=>b.combat.config.r-a.combat.config.r)[0]:null):referenceTarget(),facts=e&&h.facts(e);
@@ -68,7 +69,7 @@ const CombatController = (() => {
       return {...d,icon:d.discipline==='magery'?'scroll_spell':d.discipline==='archery'?'bow':d.discipline==='support'?'healing':'sword',sqlCircle:id==='hide'?h.circle():circle,mana,eligible:!reason,ready:!reason&&(recovery.ready||id==='hide'&&h.hidden?.()),reason:reason||(!recovery.ready?'Recovering.':''),remaining:recovery.remaining,targetId:e?.id||null};
     }
     function snapshot() {
-      sync();if(target&&!h.facts(target))target=null;
+      sync();if(!validTarget(target))target=referenceTarget();
       const s=state(),e=referenceTarget(),facts=e&&h.facts(e),definitions=Techniques.catalog;
       const actions=[descriptor('basic.'+weapon())];if(weapon()!=='magery')actions.push(descriptor('basic.magery'));
       actions.push(descriptor('recover'),descriptor('supply'));
@@ -76,7 +77,7 @@ const CombatController = (() => {
       if(e&&!h.backstab(e))actions.push(descriptor('backstab'));
       if(e&&h.covert&&!h.covert(e))actions.push(descriptor('steal'));
       return {version:1,active:active(),locked:active()||h.paused(),worldPaused:h.paused(),
-        target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:enemy(e).config.r}:null,
+        target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:enemy(e).config.r,reason:h.targetReason?.(e)||''}:null,
         recovery:LiveCombat.recoveryView(cooldown),resources:{hp:s.hp,maxHp:h.maxHp(),mana:s.mana,maxMana:h.maxMana(),stamina:s.stamina,maxStamina:h.maxStamina()},
         actions,loadout:s.techniques.equipped.map((id,slot)=>slot===Techniques.hideSlot(s)?descriptor('hide'):id?descriptor(id):null),supply:s.techniques.supply,
         techniques:definitions.map(d=>({...descriptor(d.id),learned:!!s.techniques.learned[d.id],equipped:s.techniques.equipped.indexOf(d.id),source:d.source}))};
@@ -181,7 +182,7 @@ const CombatController = (() => {
       return {ok:!reason,reason};
     }
     function utilityCommitted(seconds=2){cooldown=LiveCombat.recovery(seconds,'support');}
-    return {snapshot,begin,cancel,equip,setSupply,selectTarget,prepare,enemy,tick,resolve,hit,bleed,reset,active,descriptor,utilityCommitted,commitEligibility};
+    return {snapshot,begin,cancel,equip,setSupply,selectTarget,selected:e=>owner===state()&&target===e,prepare,enemy,tick,resolve,hit,bleed,reset,active,descriptor,utilityCommitted,commitEligibility};
   }
   return {create};
 })();

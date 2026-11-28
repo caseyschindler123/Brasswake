@@ -113,21 +113,20 @@ test('paper doll grips preserve the fingers and fit every weapon and offhand on 
   expect(errors).toEqual([]);
 });
 
-async function waitForDolls(frame) {
+async function waitForDoll(frame) {
   await frame.waitForFunction(() => {
-    const [hero, appearance] = ['doll', 'doll2'].map(id => document.getElementById(id));
-    return hero && appearance && hero.getContext('2d').getImageData(150, 50, 1, 1).data[3] > 0 &&
-      hero.toDataURL() === appearance.toDataURL();
+    const doll = document.getElementById('doll');
+    return doll && doll.getContext('2d').getImageData(150, 50, 1, 1).data[3] > 0;
   });
 }
 
-test('paper doll in hero and appearance reflects equip, unequip, legacy gear and reload', async ({ page }, info) => {
+test('paper doll in the Bag reflects equip, unequip, legacy gear and reload', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await equipment(page);
-  const current = id => frame.locator(id).evaluate(cv => cv.toDataURL());
-  await waitForDolls(frame);
+  const current = () => frame.locator('#doll').evaluate(cv => cv.toDataURL());
+  await waitForDoll(frame);
   const loading = await frame.evaluate(async () => {
-    const preview = document.querySelector('#doll2');
-    const warm = __bw.HOST.app(), pending = { ...warm, combo: 10, wpn: 9, gear:PaintedGear.resolve({wpn:9}) };
+    const preview = document.querySelector('#doll');
+    const warm = __bw.HOST.app(), pending = { ...warm, combo: 10, armorGear:'armor-knights-plate', wpn: 9, gear:PaintedGear.resolve({wpn:9}) };
     const deferred = !Scene.drawDoll(preview, pending);
     Scene.drawDoll(preview, warm);
     const current = preview.toDataURL();
@@ -146,7 +145,6 @@ test('paper doll in hero and appearance reflects equip, unequip, legacy gear and
     const { S, ACT } = __bw;
     ACT.unequip({ s: 'weapon' });
     ACT.unequip({ s: 'shield' });
-    ACT.looks();
     S.inv.push({ id: 'arming-staff', slot: 'weapon', name: 'Oak Staff', w: 'magery', v: 9,
       rarity: 'epic', ic: 'w_magery_1', stats: { dmg: 6 } });
     S.inv.push({ id: 'arming-sword', slot: 'weapon', name: 'Iron Sword', w: 'swords',
@@ -154,23 +152,23 @@ test('paper doll in hero and appearance reflects equip, unequip, legacy gear and
     S.inv.push({ id: 'arming-shield', slot: 'shield', name: 'Iron Shield', rarity: 'common',
       ic: 'hq21', off: 20, stats: { def: 2 } });
   });
-  await waitForDolls(frame);
-  const bare = await current('#doll');
+  await waitForDoll(frame);
+  const bare = await current();
 
-  await frame.evaluate(() => { __bw.ACT.equip({ id: 'arming-staff' }); __bw.ACT.looks(); });
-  await waitForDolls(frame);
-  const staff = await current('#doll');
+  await frame.evaluate(() => { __bw.ACT.equip({ id: 'arming-staff' }); });
+  await waitForDoll(frame);
+  const staff = await current();
   expect(staff === bare).toBe(false);
   expect(await frame.evaluate(() => __bw.HOST.app().wpn)).toBe(9);
-  await screenshot(page, info, 'arming-appearance-staff');
+  await screenshot(page, info, 'arming-bag-staff');
 
-  await frame.evaluate(() => { __bw.ACT.unequip({ s: 'weapon' }); __bw.ACT.looks(); });
-  await waitForDolls(frame);
-  expect((await current('#doll')) === bare).toBe(true);
+  await frame.evaluate(() => { __bw.ACT.unequip({ s: 'weapon' }); });
+  await waitForDoll(frame);
+  expect((await current()) === bare).toBe(true);
 
-  await frame.evaluate(() => { __bw.ACT.equip({ id: 'arming-staff' }); __bw.ACT.looks(); });
-  await waitForDolls(frame);
-  expect((await current('#doll')) === staff).toBe(true);
+  await frame.evaluate(() => { __bw.ACT.equip({ id: 'arming-staff' }); });
+  await waitForDoll(frame);
+  expect((await current()) === staff).toBe(true);
 
   await frame.evaluate(() => {
     __bw.ACT.equip({ id: 'arming-sword' });
@@ -178,10 +176,10 @@ test('paper doll in hero and appearance reflects equip, unequip, legacy gear and
   });
   await expect(frame.locator('#doll')).toBeVisible();
   await frame.waitForFunction(() => document.querySelector('#doll').getContext('2d').getImageData(150, 50, 1, 1).data[3] > 0);
-  const sword = await current('#doll');
+  const sword = await current();
   expect(sword === bare || sword === staff).toBe(false);
   expect(await frame.evaluate(() => [__bw.HOST.app().wpn, __bw.HOST.app().shield])).toEqual([0, 20]);
-  await screenshot(page, info, 'arming-hero-sword-and-shield');
+  await screenshot(page, info, 'arming-bag-sword-and-shield');
 
   // The fixture's parent clears saves on navigation, so reload the game frame.
   await page.evaluate(() => { document.querySelector('iframe').onload = null; });
@@ -189,8 +187,8 @@ test('paper doll in hero and appearance reflects equip, unequip, legacy gear and
   await expect(frame.locator('#artload')).toBeHidden({ timeout: 45000 });
   await frame.locator('[data-a=playslot]').click();
   await expect(frame.locator('#title')).toBeHidden();
-  await frame.evaluate(() => { __bw.ACT.tab({ t: 'bag' }); __bw.ACT.looks(); });
-  await waitForDolls(frame);
-  expect((await current('#doll2')) === sword).toBe(true);
+  await frame.evaluate(() => { __bw.ACT.tab({ t: 'bag' }); });
+  await waitForDoll(frame);
+  expect((await current()) === sword).toBe(true);
   expect(errors).toEqual([]);
 });

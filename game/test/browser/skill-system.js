@@ -110,6 +110,9 @@ const wrongSQL = 'SELECT -987654321 AS unrelated_result';
 const continueQuery = f => f.locator('#enc .q-foot [data-a=qleave]').click();
 const progressMode = (f, id) => action(f, 'progressmode', `[data-id=${id}]`);
 
+const progressDetail = (f, id) => action(f, 'progressdetail', `[data-id=${id}]`);
+const closeDetail = f => f.locator('#sheet .sheet-x').click();
+
 async function stopAt(f, label, id, value) {
   await f.getByRole('spinbutton', { name: label + ' stop target' }).fill(value);
   await action(f, 'progresstarget', `[data-id=${id}]`).click();
@@ -135,21 +138,29 @@ test('skill system · Hero controls govern actual capped fishing and survive rel
     Progression.normalize(s);
   });
   await tab(f, 'hero');
-  await expect(action(f, 'progressmode', '[data-stat="0"]')).toHaveCount(20);
-  await expect(f.locator('#view h2').filter({ hasText: 'Skills' })).toContainText('700.0 / 700');
+  await expect(action(f, 'progressdetail', '[data-stat="0"]')).toHaveCount(20);
+  await expect(f.locator('#view .skills-overview-heading h2')).toContainText('700.0 / 700');
+  await progressDetail(f, 'swords').click();
   await expect(progressMode(f, 'swords')).toHaveText('↑ Raise');
   await progressMode(f, 'swords').click();
   await expect(progressMode(f, 'swords')).toHaveText('↓ Lower');
+  await closeDetail(f);
   await f.locator('[data-a=skilltab][data-id=stats]').click();
-  await expect(action(f, 'progressmode', '[data-stat="1"]')).toHaveCount(3);
+  await expect(action(f, 'progressdetail', '[data-stat="1"]')).toHaveCount(3);
+  await progressDetail(f, 'str').click();
   await progressMode(f, 'str').click();
   await progressMode(f, 'str').click();
   await expect(progressMode(f, 'str')).toHaveText('Locked');
+  await closeDetail(f);
+  await progressDetail(f, 'dex').click();
   await stopAt(f, 'Dexterity', 'dex', '40.2');
   await expect(f.getByRole('spinbutton', { name: 'Dexterity stop target' })).toHaveValue('40.2');
+  await closeDetail(f);
   await f.locator('[data-a=skilltab][data-id=skills]').click();
+  await progressDetail(f, 'fishing').click();
   await stopAt(f, 'Fishing', 'fishing', '20.1');
   await screenshot(page, info, 'skill-controls');
+  await closeDetail(f);
 
   await tab(f, 'world');
   await standBy(f, 'fish');
@@ -177,7 +188,9 @@ test('skill system · Hero controls govern actual capped fishing and survive rel
   await screenshot(page, info, 'at-cap-fishing');
   await f.locator('#enc .pk-dock [data-a=fileave]').click();
   await tab(f, 'hero');
+  await progressDetail(f, 'fishing').click();
   await expect(progressMode(f, 'fishing')).toHaveText('Locked');
+  await closeDetail(f);
   const exported = await exportCode(f);
   const world = exported.worlds[exported.world], active = world.slots[world.cur];
   expect(exported.v).toBe(9);
@@ -194,9 +207,13 @@ test('skill system · Hero controls govern actual capped fishing and survive rel
   await action(page, 'playslot', `[data-i="${world.cur}"]`).click();
   await expect(page.locator('#title')).toBeHidden();
   await tab(page, 'hero');
+  await progressDetail(page, 'fishing').click();
   await expect(progressMode(page, 'fishing')).toHaveText('Locked');
+  await closeDetail(page);
   await page.locator('[data-a=skilltab][data-id=stats]').click();
+  await progressDetail(page, 'dex').click();
   await expect(page.getByRole('spinbutton', { name: 'Dexterity stop target' })).toHaveValue('40.2');
+  await closeDetail(page);
 
   const legacy = { ...structuredClone(world), v: 7, rev: exported.rev, at: exported.at };
   const slot = legacy.slots[legacy.cur];
@@ -248,7 +265,7 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   const bandage = combat(f, 'supply');
   await expect(bandage).toContainText('Bandage');
   await beginCombat(f, 'supply');
-  await expect(f.locator('#fight .f-head b').first()).toHaveText('Bandage');
+  await expect(f.locator('#fight .battle-query-run b').first()).toHaveText('Bandage');
   await expect(f.locator('#f-odds')).toHaveText('1 Circle SQL · Paused');
   await action(f, 'queryhelp').click();
   await expect(action(f, 'fhint')).toHaveText('Hint · reduced power');
@@ -376,7 +393,7 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
   });
   expect(costs.mana).toBeLessThan(costs.ward);
   await beginCombat(f, 'magery.ward');
-  await expect(f.locator('#fight .f-head b').first()).toHaveText('Ward');
+  await expect(f.locator('#fight .battle-query-run b').first()).toHaveText('Ward');
   await expect(f.locator('#f-odds')).toHaveText('2 Circle SQL · Paused');
   await screenshot(page, info, 'ward-prompt');
   await submit(f, 'F', { roll: .02 });

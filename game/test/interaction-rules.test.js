@@ -99,7 +99,7 @@ function keyboardFixture() {
   const source = fs.readFileSync(path.join(__dirname, '../src/scene_controls.js'), 'utf8');
   const direction = new Function('window', 'document', 'Movement', 'host', 'P', 'el',
     `let running = true, map = {}, locked = false, near = null;
-      const blocked = () => false;
+      const playerBlocked = () => false;
       ${source}
       initSceneControls(el);
       return {direction:manualMovement,sync:syncSceneControls};`)(window, document, Movement, host, p, element());

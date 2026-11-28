@@ -77,15 +77,16 @@ test('hash mismatch and unsafe manifests never advertise a complete download',as
   assert.equal((await h.message('download')).at(-1).type,'error');assert.equal((await h.message('status')).at(-1).ready,false);
 });
 test('built offline manifest covers actual assets, SQL and fonts with correct integrity and size',()=>{
-  const dist=path.resolve(__dirname,'../dist'),manifest=JSON.parse(fs.readFileSync(path.join(dist,'offline-manifest.json')));
+  const dist=path.resolve(__dirname,'..',process.env.BW_DIST||'dist'),manifest=JSON.parse(fs.readFileSync(path.join(dist,'offline-manifest.json')));
   const html=fs.readFileSync(path.join(dist,'index.html'),'utf8');
   assert.ok(html.includes('content="'+manifest.version+'"'));
-  assert.match(html,/src="vendor\/sql-asm.js"/);assert.doesNotMatch(html,/<(?:script|link)[^>]+(?:src|href)="https?:/);
+  assert.match(html,/script\.src='vendor\/sql-asm\.js'/);assert.doesNotMatch(html,/<(?:script|link)[^>]+(?:src|href)="https?:/);
   let size=0;for(const f of manifest.files){const bytes=fs.readFileSync(path.join(dist,f.url));assert.equal(hash(bytes),f.sha256,f.url);assert.equal(bytes.length,f.bytes,f.url);size+=bytes.length;}
   assert.equal(size,manifest.bytes);assert.ok(manifest.files.some(f=>/^art\/mu\/.+\.mp3$/.test(f.url)));
   const game=path.resolve(__dirname,'..');
   const sourceArt=fs.readdirSync(path.join(game,'art'),{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>path.relative(game,path.join(e.parentPath,e.name)).split(path.sep).join('/')).sort();
   assert.deepEqual(manifest.files.filter(f=>f.url.startsWith('art/')).map(f=>f.url).sort(),sourceArt,'Every source art, font and music file is available offline');
   assert.ok(manifest.files.some(f=>f.url==='vendor/fonts/IBMPlexMono-Regular.ttf'));
+  assert.ok(manifest.files.some(f=>f.url==='vendor/sql-asm.js'));
   assert.ok(fs.readFileSync(path.join(dist,'vendor/sql-asm.js')).equals(fs.readFileSync(require.resolve('sql.js/dist/sql-asm.js'))));
 });

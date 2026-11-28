@@ -398,6 +398,10 @@ Workbench Carpentry crafts storage chests (6 regional materials, difficulty 25),
 
 ## 13. Planned, not built
 
+- **Battle workspace and world input:** Review the centered camera, full-screen combat SQL and outlined creature nameplates in a local preview. The SQL reference rail has Commands, Tables and Help. Tap a table to find its columns, insert its name or preview sample rows. Comma, star, single quote and the Symbols toggle sit left of the centered keyboard. Startup progress, complete nameplate targeting and movement through other actors follow the layout review. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md)
+- **Compact character menus:** The planned Bag revision moves all appearance changes after creation to equipped hats, helmets and clothing. Creation choices and existing saved looks remain available. Slim tabs switch between Skills, Techniques and Stats. Skills are grouped under Combat, Magic, Crafting & Gathering and Thievery. Techniques are grouped by discipline, with Hide under Utility. Move cards show their required skill value. Item, skill and move details open on tap. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md)
+- **Intro dialogue and controls:** In the local preview, Tamsin's ship conversation uses the standard NPC portrait and response choices. She points to the actual minimap and menu icons, then introduces the Journal, creature nameplates, action rail and full-screen battle SQL during the guided first day. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md#intro-preview)
+
 - **Remaining validation:** physical iPhone/Home Screen/native-keyboard behavior and a complete newly earned dungeon expedition remain unverified; released behavior and evidence are recorded in release history.
 - Boats beyond the existing ferries remain deferred.
 - Cloaks, gloves and boots don't show on the body yet.
@@ -415,6 +419,14 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Continue stays visible below the scrolling dialogue. Ashore, walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-11-28: Casey requested that Tamsin use the same dialogue presentation as other named NPCs and that her walkthrough reflect the approved landscape controls. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md#intro-preview)
+- 2026-11-28: Casey moved quick SQL punctuation and the Symbols toggle into their own rail beside the battle keyboard, leaving room for the learned Commands list. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md#compact-menus-preview)
+- 2026-11-28: Casey approved combining the battle Tables and Columns tools and removing the repeated pane headings to save vertical space. The Tables tool opens the question's table automatically when there is exactly one. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md#compact-menus-preview)
+- 2026-11-28: Casey approved slim character tabs, skill categories, discipline-based Technique groups with existing skill requirements on the cards, and distinct Columns and Tables icons for battle SQL. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md#compact-menus-preview)
+- 2026-11-28: Casey requested a smaller Bag, Skills and Techniques interface with detail on tap. The planned revision removes appearance editing from the Bag and puts headwear and outfit changes in gear slots. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md#compact-menus-preview)
+
+- 2026-11-28: Casey requested a startup progress bar before character selection and movement through people and monsters. Nearby creatures use tappable nameplates so selection can lead directly to the action rail. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md)
 
 - 2026-11-27: Casey moved Journal to the top icon row, centered the joystick down the left edge and raised the right-side actions to the top bar for thumb reach.
 

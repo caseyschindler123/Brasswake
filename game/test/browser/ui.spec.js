@@ -54,14 +54,14 @@ for (const scene of scenes) {
     if (scene === 'bag') {
       const bag = frame.getByRole('button', { name: 'Bag', exact: true });
       await expect(bag).toHaveAttribute('aria-current', 'page');
-      await expect(frame.locator('#coach')).toBeVisible();
+      await expect(frame.locator('#coach')).toBeHidden();
       await frame.locator('#view').getByRole('button', { name: 'Close', exact: true }).click();
       await expect(frame.locator('#stage')).toBeVisible();
       await expect(frame.locator('#coach')).toBeHidden();
       await bag.click();
       await expect(frame.locator('#view')).toBeVisible();
     }
-    if (scene === 'paperdoll') await expect(frame.locator('#sheet')).toBeVisible();
+    if (scene === 'paperdoll') await expect(frame.locator('#view .bag-worn canvas')).toBeVisible();
     if (scene === 'dungeon') expect(await frame.evaluate(() => Scene.inDungeon())).toBeTruthy();
     if (scene === 'dojo') expect(await frame.evaluate(() => Scene.inHall())).toBeTruthy();
     await screenshot(page, info, scene);

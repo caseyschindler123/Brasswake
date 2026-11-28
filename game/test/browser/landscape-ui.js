@@ -6,17 +6,45 @@ async function openDev(page){
   await page.waitForFunction(()=>window.Dev||document.documentElement.dataset.devError,null,{timeout:45000});
   expect(await page.evaluate(()=>document.documentElement.dataset.devError)).toBeUndefined();
 }
-async function resourcesVisible(page){
-  const box=await page.locator('#hud .hud-resources').boundingBox();
-  const viewport=page.viewportSize();expect(box).toBeTruthy();
-  expect(box.x+box.width).toBeLessThanOrEqual(viewport.width);
-  expect(box.x+box.width).toBeGreaterThan(viewport.width-24);
-  expect(box.y).toBeGreaterThanOrEqual(0);
-  for(const id of ['hp','mana','stamina'])await expect(page.locator(`#hud [data-resource=${id}] [role=meter]`)).toBeVisible();
-  const run=await page.locator('#kb [data-fn=run]').boundingBox();
-  if(run){expect(run.y+run.height).toBeLessThanOrEqual(viewport.height+1);expect(run.y).toBeGreaterThan(box.y+box.height);}
-}
-
+test('creature nameplates stay selectable and players cross occupied actor cells',async({page},info)=>{
+  const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
+  const lane=await page.evaluate(()=>{
+    const {map}=Scene.debug(), dock=Scene.spots().dock;
+    for(let dx=4;dx<32;dx++)for(let dy=-8;dy<=8;dy++){
+      const x=dock[0]+dx,y=dock[1]+dy;
+      const clear=(a,b)=>!map.solid[b*map.w+a]&&!map.occ.has(b*map.w+a)&&map.seen[b*map.w+a]&&map.t[b*map.w+a]!==4;
+      if(![0,1,2,3,4].every(i=>clear(x+i,y))||!clear(x+2,y+1))continue;
+      Scene.hop(x,y);
+      Scene.hallAdd({kind:'folk',name:'Lane Walker',x:x+1,y});
+      Scene.hallAdd({kind:'mon',name:'Lane Rat',inst:{tpl:'b101'},x:x+2,y});
+      Scene.hallAdd({kind:'mon',name:'Lane Gull',inst:{tpl:'b102'},x:x+2,y:y+1});
+      Scene.hallAdd({kind:'node',name:'Solid post',x:x+4,y,ok:'pillar'});
+      return [x,y];
+    }
+    throw Error('No clear movement lane near Tallyport');
+  });
+  const [x,y]=lane, rat=page.getByRole('button',{name:'Lane Rat',exact:true}), gull=page.getByRole('button',{name:'Lane Gull',exact:true});
+  await expect(rat).toBeVisible();await expect(gull).toBeVisible();
+  const [a,b]=await Promise.all([rat.boundingBox(),gull.boundingBox()]);
+  expect(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y).toBe(true);
+  await gull.press('Enter');await expect(gull).toHaveAttribute('aria-pressed','true');
+  if(info.project.use.hasTouch)await rat.tap();else await rat.click();
+  await expect(rat).toHaveAttribute('aria-pressed','true');await expect(gull).toHaveAttribute('aria-pressed','false');
+  await screenshot(page,info,'landscape-selected-creature');
+  await page.keyboard.down('ArrowRight');
+  try{await expect.poll(()=>page.evaluate(()=>Scene.debug().P.x)).toBe(x+3);}finally{await page.keyboard.up('ArrowRight');}
+  await expect(page.locator('#combat-bar [data-id="basic.swords"]')).toHaveAttribute('aria-disabled','false');
+  expect(await page.evaluate(([x,y])=>{
+    const {map,P}=Scene.debug(),at=offset=>map.occ.get(y*map.w+x+offset)?.name;
+    return {x:P.x,y:P.y,person:at(1),enemy:at(2),fixture:at(4)};
+  },lane)).toEqual({x:x+3,y,person:'Lane Walker',enemy:'Lane Rat',fixture:'Solid post'});
+  await page.keyboard.down('ArrowRight');
+  try{await expect.poll(()=>page.evaluate(()=>Scene.debug().P.fx)).toBeGreaterThan(x+3.2);}finally{await page.keyboard.up('ArrowRight');}
+  expect(await page.evaluate(()=>Scene.debug().P.x)).toBe(x+3);
+  await page.evaluate(([x,y])=>Scene.hop(x+17,y),lane);
+  await expect(page.locator('#combat-target')).toBeHidden();
+  expect(errors).toEqual([]);
+});
 async function heroVisible(page){
   await expect.poll(()=>page.evaluate(()=>{
     const {P,cam,zoom}=Scene.debug(), stage=document.querySelector('#stage'), rect=stage.getBoundingClientRect();
@@ -37,6 +65,12 @@ test('the landscape arrival keeps the player beside readable dialogue',async({pa
   await heroVisible(page);
   await page.locator('[data-a=boatskiprescue]').click();
   await expect(page.locator('#boat-name')).toBeVisible();
+  await expect(page.locator('#onboard .say-name')).toContainText('Tamsin');
+  await expect(page.locator('#onboard .say-port')).toBeVisible();
+  await expect(page.locator('#onboard .say-text')).toContainText('What should I call you?');
+  expect(await page.locator('#onboard .boat-content').evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
+  await expect(page.locator('#onboard .say-box .opts [data-a=boatname]')).toBeInViewport({ratio:1});
+  await screenshot(page,info,'tamsin-opening-dialogue');
   await heroVisible(page);
   expect(await page.locator('.boat-paragraph').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(17);
   await screenshot(page,info,'landscape-arrival-character');
@@ -61,6 +95,8 @@ test('an optional Hide shortcut survives a device reload beside an existing Tech
   });
   await expect(page.locator('#combat-bar [data-id=hide]')).toHaveCount(0);
   await page.locator('#combat-bar [data-slot="0"]').click();
+  await page.locator('#sheet [data-a=techniquefilter][data-id=utility]').click();
+  await page.locator('#sheet [data-technique=hide] summary').click();
   await page.locator('#sheet [data-a=combatequip][data-id=hide]').click();
   await page.locator('#sheet .sheet-x').click();
   await expect(page.locator('#combat-bar [data-slot="0"][data-id=hide]')).toBeVisible();
@@ -75,20 +111,20 @@ test('an optional Hide shortcut survives a device reload beside an existing Tech
   expect(errors).toEqual([]);
 });
 
-test('landscape SQL reference views replace letters and preserve the selected draft through rotation',async({page},info)=>{
+test('landscape SQL reference views keep the keyboard and preserve the selected draft through rotation',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
   await page.evaluate(()=>Dev.resources({mana:1,stamina:1}));
   await page.locator('#combat-bar [data-id=recover]').click();await expect(page.locator('#sql')).toBeVisible();
   const draft='/* keep my draft */ SELECT name FROM items;';await page.locator('#sql').fill(draft);
   await page.locator('#sql').evaluate(el=>el.setSelectionRange(27,31));
   const context=await page.evaluate(()=>({task:__bw.F.task.sql,hint:__bw.F.hint,fixed:__bw.F.fixed}));
-  for(const [button,view] of [['[data-a=ftables]','tables'],['[data-fn=lcmd]','cmd'],['[data-fn=lfld]','fld'],['[data-a=queryhelp]','help']]){
-    await page.locator(button).click();await expect(page.locator('#kb')).toHaveAttribute('data-view',view);
-    await expect(page.locator('#kb>.row.r0')).toHaveCount(0);await expect(page.locator('#sql')).toHaveValue(draft);
+  for(const [label,view] of [['Tables','tables'],['Commands','cmd'],['Help','help']]){
+    const tool=page.locator('#kb .kbar').getByRole('button',{name:label,exact:true});
+    await tool.click();await expect(page.locator('#kb')).toHaveAttribute('data-view',view);
+    await expect(tool).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('.battle-query-keys .row.r0')).toBeVisible();await expect(page.locator('#sql')).toHaveValue(draft);
     expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
-    await resourcesVisible(page);
     if(view==='tables'||view==='help')await screenshot(page,info,'landscape-'+view);
-    await page.locator('#kb [data-fn=ldone]').click();await expect(page.locator('#kb')).toHaveAttribute('data-view','keyboard');
   }
   if(info.project.use.hasTouch){
     await page.setViewportSize({width:390,height:720});
@@ -100,10 +136,11 @@ test('landscape SQL reference views replace letters and preserve the selected dr
     await screenshot(page,info,'portrait-turn-device');
   }
   for(const size of [{width:812,height:375},{width:740,height:320},{width:844,height:390}]){
-    await page.setViewportSize(size);await expect(page.locator('#sql')).toHaveValue(draft);await resourcesVisible(page);
+    await page.setViewportSize(size);await expect(page.locator('#sql')).toHaveValue(draft);
     await expect(page.locator('#rotate-device')).toBeHidden();
     await expect(page.locator('#app')).not.toHaveAttribute('inert','');
-    await heroVisible(page);
+    const run=await page.locator('.battle-query-run [data-fn=run]').boundingBox();
+    expect(run.y+run.height).toBeLessThanOrEqual(size.height);
     expect(await page.locator('#fight .battle-question .ask').evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(17);
     if(size.height===320)await screenshot(page,info,'landscape-short-sql');
     expect(await page.evaluate(()=>({task:__bw.F.task.sql,hint:__bw.F.hint,fixed:__bw.F.fixed}))).toEqual(context);
@@ -114,24 +151,121 @@ test('landscape SQL reference views replace letters and preserve the selected dr
   await screenshot(page,info,'landscape-keyboard');expect(errors).toEqual([]);
 });
 
-test('SQL command and field insertion use the selected range without changing reference mode',async({page})=>{
+test('battle symbol shortcuts sit beside the centered keyboard and toggle symbols',async({page},info)=>{
+  const errors=observeErrors(page);await page.setViewportSize({width:740,height:320});await openDev(page);
+  await page.evaluate(()=>{
+    Dev.resources({mana:1,stamina:1});
+    __bw.A.cmds=Object.fromEntries(Object.keys(Content.CMDS).map(command=>[command,2]));
+  });
+  const press=locator=>info.project.use.hasTouch?locator.tap():locator.click();
+  await press(page.locator('#combat-bar [data-id=recover]'));
+  const fight=page.locator('#fight'),sql=fight.locator('#sql');
+  const rail=fight.getByRole('group',{name:'SQL symbols'}),keys=fight.locator('.battle-query-keys');
+  await expect(fight.locator('#klist [data-ins=SELECT]')).toBeVisible();
+  await expect(fight.locator('#klist .li.sy,#klist [data-fn=lsym],#klist [data-ins="="]')).toHaveCount(0);
+  await expect(rail.getByRole('button')).toHaveText([',','*',"'",'Symbols']);
+  const position=await keys.boundingBox(), side=await rail.boundingBox();
+  expect(side.x+side.width).toBeLessThan(position.x);
+  expect(Math.abs(position.x+position.width/2-370)).toBeLessThan(2);
+  expect(Math.abs(side.y+side.height-position.y-position.height)).toBeLessThan(2);
+  await sql.fill('SELECT name');await sql.evaluate(input=>input.setSelectionRange(input.value.length,input.value.length));
+  await press(rail.getByRole('button',{name:'Comma',exact:true}));
+  await press(rail.getByRole('button',{name:'Single quote',exact:true}));
+  await expect(sql).toHaveValue("SELECT name, '");
+  await sql.fill('SELECT replace_me FROM items');await sql.evaluate(input=>input.setSelectionRange(7,17));
+  await press(rail.getByRole('button',{name:'Star',exact:true}));
+  await expect(sql).toHaveValue(/^SELECT \* +FROM items$/);
+  await press(rail.getByRole('button',{name:'Symbols',exact:true}));
+  await expect(keys.getByRole('button',{name:'q',exact:true})).toHaveCount(0);
+  await expect(keys.getByRole('button',{name:'||',exact:true})).toBeVisible();
+  expect(await keys.boundingBox()).toEqual(position);
+  await sql.fill('rank');await sql.evaluate(input=>input.setSelectionRange(4,4));
+  await press(keys.getByRole('button',{name:'>=',exact:true}));
+  await press(keys.getByRole('button',{name:'1',exact:true}));
+  await expect(sql).toHaveValue('rank>=1');
+  await press(fight.getByRole('button',{name:'Tables',exact:true}));
+  await press(rail.getByRole('button',{name:'Letters',exact:true}));
+  await expect(keys.getByRole('button',{name:'q',exact:true})).toBeVisible();
+  await expect(fight.locator('#kb')).toHaveAttribute('data-view','tables');
+  await expect(sql).toHaveValue('rank>=1');
+  expect(errors).toEqual([]);
+});
+
+test('battle Tables browse columns and insert at the selected range',async({page})=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
   await page.evaluate(()=>Dev.resources({mana:1,stamina:1}));await page.locator('#combat-bar [data-id=recover]').click();
-  await page.locator('#sql').fill('select replace_me from items');
-  await page.locator('#sql').evaluate(el=>el.setSelectionRange(7,17));await page.locator('[data-fn=lfld]').click();
-  await page.locator('#klist .lg:has(.tb[data-ins=items]) + .lgrid .li.cl[data-ins=name]').click();await expect(page.locator('#kb')).toHaveAttribute('data-view','fld');
+  const fight=page.locator('#fight');
+  await expect(fight.locator('#klist').getByRole('heading')).toHaveCount(0);
+  await expect(fight.locator('.kbar button')).toHaveCount(3);
+  const keyboard=fight.locator('.battle-query-keys'), center=async()=>{const box=await keyboard.boundingBox();return box.x+box.width/2;};
+  const initialCenter=await center();
+  expect(initialCenter).toBeCloseTo(422,0);
+  await page.locator('#sql').fill('SELECT replace_me FROM items');
+  await page.locator('#sql').evaluate(el=>el.setSelectionRange(7,17));
+  await fight.getByRole('button',{name:'Tables',exact:true}).click();
+  await expect(page.locator('#kb')).toHaveAttribute('data-view','tables');
+  const browser=fight.getByRole('region',{name:'Tables and columns'});
+  await expect(browser.getByRole('heading',{name:'Tables',exact:true})).toHaveCount(0);
+  const questionTables=browser.locator(':scope > [data-schema-table]');
+  if(await questionTables.count()===1)await expect(questionTables).toHaveAttribute('open','');
+  const items=browser.locator('[data-schema-table=items]'), itemsSummary=items.locator(':scope > summary');
+  if(!await itemsSummary.isVisible())await browser.locator('[data-schema-other] > summary').click();
+  if(!await items.evaluate(node=>node.open))await itemsSummary.click();
+  await expect(page.locator('#sql')).toHaveValue('SELECT replace_me FROM items');
+  expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([7,17]);
+  await items.getByRole('button',{name:'name',exact:true}).click();
   const inserted=await page.locator('#sql').inputValue();expect(inserted).toContain('name');expect(inserted).not.toContain('replace_me');
-  await page.locator('[data-fn=fmt]').click();await expect(page.locator('#kb')).toHaveAttribute('data-view','fld');await expect(page.locator('#sql')).toHaveValue(/SELECT[\s\S]*FROM/);
-  await page.locator('[data-fn=ret]').click();await expect(page.locator('#sql')).toHaveValue(/\n/);await expect(page.locator('#kb')).toHaveAttribute('data-view','fld');
-  await page.locator('[data-fn=ldone]').click();await page.locator('[data-fn=sys]').click();await expect(page.locator('#sql')).toHaveAttribute('inputmode','text');
-  await page.locator('[data-a=ftables]').click();await expect(page.locator('#kb')).toHaveAttribute('data-view','tables');await resourcesVisible(page);
+  await expect(items).toHaveAttribute('open','');
+  await page.locator('#sql').fill('SELECT name FROM replace_me');
+  await page.locator('#sql').evaluate(el=>el.setSelectionRange(17,el.value.length));
+  await items.getByRole('button',{name:'Insert table name',exact:true}).click();
+  await expect(page.locator('#sql')).toHaveValue(/^SELECT name FROM items\s*$/);
+  const preview=items.locator('[data-schema-preview]');
+  await expect(preview.locator('table')).toHaveCount(0);
+  await preview.locator('summary').click();
+  await expect(preview.locator('table tbody tr').first()).toBeVisible();
+  await page.locator('[data-fn=fmt]').click();await expect(page.locator('#sql')).toHaveValue(/SELECT[\s\S]*FROM/);
+  await page.locator('[data-fn=ret]').click();await expect(page.locator('#sql')).toHaveValue(/\n/);
+  await expect(page.locator('#kb')).toHaveAttribute('data-view','tables');
+  expect(await center()).toBeCloseTo(initialCenter,1);
+  await page.locator('[data-fn=sys]').click();await expect(page.locator('#sql')).toHaveAttribute('inputmode','text');
+  await expect(preview).toHaveAttribute('open','');
+  await expect(fight.getByRole('button',{name:'Run',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
+});
+
+test('Compact character views group skills and show technique requirements',async({page})=>{
+  await page.setViewportSize({width:844,height:390});await openDev(page);
+  await page.evaluate(()=>{
+    Dev.grant({slot:'weapon',weapon:'archery',equip:true});
+    Techniques.learn(__bw.S,'archery.full-draw');
+    Techniques.learn(__bw.S,'archery.pinning-shot');
+  });
+  const view=page.locator('#view');
+  await page.locator('#nav [data-t=hero]').click();
+  await expect(view.locator('.skill-category h3')).toHaveText(['Combat','Magic','Crafting & Gathering','Thievery']);
+  const skillIds=await view.locator('.skill-category [data-a=progressdetail]').evaluateAll(rows=>rows.map(row=>row.dataset.id).sort());
+  expect(skillIds).toEqual(await page.evaluate(()=>Progression.skills.map(([id])=>id).sort()));
+  await view.locator('.skill-category [data-id=eval]').click();
+  await expect(page.locator('#sheet').getByRole('heading',{name:'Evaluating Intelligence'})).toBeVisible();
+  await page.locator('#sheet .sheet-x').click();
+  await view.getByRole('button',{name:'Techniques',exact:true}).click();
+  await expect(view.getByRole('button',{name:'Archery',pressed:true})).toBeVisible();
+  const entries=view.locator('.technique-entry');
+  expect(await entries.evaluateAll(rows=>rows.slice(0,3).map(row=>row.dataset.technique))).toEqual(['archery.pinning-shot','archery.full-draw','archery.true-shot']);
+  await expect(entries.first()).toContainText('Skill 60');
+  await expect(entries.nth(2).locator('[aria-label=Unlearned]')).toBeVisible();
+  await entries.first().locator('summary').click();
+  await expect(entries.first().locator('.technique-detail')).toContainText('Requires Archery 60');
+  await view.getByRole('button',{name:'Utility',exact:true}).click();
+  await expect(entries).toHaveCount(1);
+  await expect(entries.first()).toContainText('Hide');
 });
 
 test('Technique Book equips exactly four stable slots across weapon and spell disciplines',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:1280,height:800});await openDev(page);
   // Prepare learned knowledge; earned dojo learning is covered by the gameplay suite.
-  await page.evaluate(()=>{Dev.skills({swords:70,magery:70});Techniques.teach(__bw.S,1);Techniques.teach(__bw.S,2);__bw.S.scr['tech:magery.unwrite']=1;__bw.render();});
+  await page.evaluate(()=>{Dev.grant({slot:'weapon',weapon:'swords',equip:true});Dev.skills({swords:70,magery:70});Techniques.teach(__bw.S,1);Techniques.teach(__bw.S,2);__bw.S.scr['tech:magery.unwrite']=1;__bw.render();});
   await page.locator('#nav [data-t=hero]').click();if(await page.locator('[data-a=coachok]').isVisible())await page.locator('[data-a=coachok]').click();
   await page.locator('#view [data-a=skilltab][data-id=techniques]').click();await expect(page.locator('.technique-position')).toHaveCount(4);
   const ids=await page.evaluate(()=>__bw.Combat.snapshot().techniques.filter(t=>t.learned&&t.requirement<=70&&['swords','magery'].includes(t.discipline)).slice(0,4).map(t=>t.id));
@@ -140,23 +274,26 @@ test('Technique Book equips exactly four stable slots across weapon and spell di
   expect(ids.length).toBeGreaterThanOrEqual(4);expect(mixed).toHaveLength(4);
   for(let slot=0;slot<4;slot++){
     await page.locator(`[data-a=techniqueslot][data-slot="${slot}"]`).click();
+    await page.locator(`[data-a=techniquefilter][data-id=${mixed[slot].split('.')[0]}]`).click();
+    await page.locator(`[data-technique="${mixed[slot]}"] summary`).click();
     await page.locator(`[data-a=combatequip][data-id="${mixed[slot]}"]`).click();
   }
   expect(await page.evaluate(()=>__bw.Combat.snapshot().loadout.map(t=>t?.id))).toEqual(mixed);
-  await expect(page.locator('.technique-entry.equipped')).toHaveCount(4);await screenshot(page,info,'technique-book-mixed');
+  await expect(page.locator('.technique-position').filter({hasNotText:'Empty'})).toHaveCount(4);await screenshot(page,info,'technique-book-mixed');
   await page.locator('#view .pclose').click();
   await expect(page.locator('.combat-techniques .combat-action')).toHaveCount(4);await screenshot(page,info,'desktop-four-techniques');
   await expect(page.locator('#combat-bar .combat-action:not([data-id=""]) .ico.none')).toHaveCount(0);
   await page.setViewportSize({width:844,height:390});await expect(page.locator('.combat-techniques .combat-action')).toHaveCount(4);await screenshot(page,info,'landscape-four-techniques');
   // Prepare a rare teaching document; its random earning path is gameplay-owned.
   await page.setViewportSize({width:812,height:375});await page.locator('#nav [data-t=bag]').click();
-  await page.locator('[data-a=scroll][data-id="tech:magery.unwrite"]').click();
+  await page.locator('[data-a=scrollinfo][data-k="tech:magery.unwrite"]').click();
   await expect(page.locator('#sheet')).toContainText('Magery 95');await expect(page.locator('#sheet')).toContainText('+2 Circles above the opponent');
   await expect(page.locator('#sheet')).not.toContainText('VIII Circle');
   await page.getByRole('button',{name:'Add to the Technique Book',exact:true}).click();
   expect(await page.evaluate(()=>!!__bw.S.techniques.learned['magery.unwrite'])).toBe(true);
   await page.locator('#nav [data-t=hero]').click();await page.locator('#view [data-a=skilltab][data-id=techniques]').click();
-  const rare=page.locator('[data-technique="magery.unwrite"]');await rare.scrollIntoViewIfNeeded();await expect(rare.locator('[data-a=combatequip]')).toBeDisabled();
+  await page.locator('[data-a=techniquefilter][data-id=magery]').click();
+  const rare=page.locator('[data-technique="magery.unwrite"]');await rare.locator('summary').click();await expect(rare.locator('[data-a=combatequip]')).toBeDisabled();
   expect(await page.evaluate(()=>__bw.Combat.snapshot().loadout.map(t=>t?.id))).toEqual(mixed);
   await screenshot(page,info,'rare-technique-book-phone');expect(errors).toEqual([]);
 });
@@ -171,7 +308,7 @@ test('rotation releases held movement instead of replaying the old input on the 
   await page.keyboard.up('w');expect(errors).toEqual([]);
 });
 
-test('the paused side panel frames both actors without changing their world positions on rotation',async({page},info)=>{
+test('the full-screen query covers the world and preserves actor positions on rotation',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
   await page.evaluate(()=>{
     const ids=Dev.spawn({monster:'b102',count:3});
@@ -183,8 +320,14 @@ test('the paused side panel frames both actors without changing their world posi
   const initial=await actors();
   for(const size of [{width:844,height:390},{width:812,height:375},{width:740,height:320}]){
     await page.setViewportSize(size);
-    await expect.poll(()=>page.evaluate(()=>{const d=Scene.debug(),sr=document.querySelector('#stage').getBoundingClientRect(),pr=document.querySelector('#fight').getBoundingClientRect(),e=__bw.F.ent;return [d.P,e].every(a=>{const x=sr.left+((a.fx??a.x)*16+8-d.cam.x)*d.zoom,y=sr.top+((a.fy??a.y)*16+8-d.cam.y)*d.zoom;return x>sr.left&&x<pr.left&&y>sr.top&&y<sr.bottom;});})).toBe(true);
-    expect(await actors()).toEqual(initial);await resourcesVisible(page);
+    const panel=await page.locator('#fight').boundingBox();
+    expect(panel.x).toBeLessThanOrEqual(1);
+    expect(panel.y).toBeLessThanOrEqual(1);
+    expect(panel.x+panel.width).toBeGreaterThanOrEqual(size.width-1);
+    expect(panel.y+panel.height).toBeGreaterThanOrEqual(size.height-1);
+    await expect(page.locator('#hud .hud-resources')).toBeHidden();
+    await expect(page.locator('#kb [data-fn=run]')).toBeInViewport({ratio:1});
+    expect(await actors()).toEqual(initial);
   }
   await screenshot(page,info,'landscape-paused-world');expect(errors).toEqual([]);
 });
