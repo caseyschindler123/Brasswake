@@ -44,7 +44,7 @@ test('painted release · townspeople, ship crew and human encounters use the fit
  expect([...retired]).toEqual([]);
  expect(errors).toEqual([]);
  await page.evaluate(()=>Scene.resume());
- await page.waitForFunction(()=>Scene.ents().some(e=>e.shipPerson&&e.rendered));
+ await page.waitForFunction(()=>Scene.debug().map.ship.time>.9&&Scene.ents().some(e=>e.shipPerson&&e.rendered));
  await screenshot(page,info,'painted-ship-crew');
 });
 

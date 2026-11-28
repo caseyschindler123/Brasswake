@@ -323,7 +323,7 @@ const PaintedGear = (() => {
           ? unit(palmAxis[0],palmAxis[1]) : family==='staff' || id==='w7' ? [.09,-1] : [(direction>4?1:-1)*.31,.95];
         angle=Math.atan2(aim[0],-aim[1]);
       }
-      const fit=paper&&frame.embeddedHead?paperScale(point,width*scaleX,height*scaleY,pivot,angle,flip):1;
+      const fit=paper?paperScale(point,width*scaleX,height*scaleY,pivot,angle,flip):1;
       const displayWidth=width*scaleX*fit,displayHeight=height*scaleY*fit;
       if(family==='bow')bowString(g,point,displayWidth,displayHeight,pivot,angle,flip,state==='bow'?right:null,phase);
       drawPart(g,part,point,displayWidth,displayHeight,{angle,pivot,glow:off?null:a.glow,flip});

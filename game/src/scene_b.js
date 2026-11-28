@@ -576,6 +576,21 @@
     return {...PaintedTwoBody.widen(source,a.build,150),
       embeddedHead:fittedHeadIsEmbedded(a,Number(a.combo>5))};
   }
+  function solidPaperPalms(image,sockets){
+    const g=image.getContext('2d');
+    for(const hand of [sockets.rightPalm,sockets.leftPalm]){
+      if(!hand?.p)continue;
+      const [cx,cy]=hand.p,x=Math.floor(cx)-9,y=Math.floor(cy)-10;
+      const patch=g.getImageData(x,y,19,25);
+      for(let py=0;py<patch.height;py++)for(let px=0;px<patch.width;px++){
+        const i=(py*patch.width+px)*4+3;
+        const inside=((x+px+.5-cx)/9)**2+((y+py+.5-cy-2)/12)**2<1;
+        // Opaque fingers cover a held item. Keep the transparent contour.
+        if(inside&&patch.data[i]>=232)patch.data[i]=255;
+      }
+      g.putImageData(patch,x,y);
+    }
+  }
   function drawPaintedDoll(cv,a){
     const body=paintedBody(a),legacy=body?.doll;if(!legacy)return false;
     const layers=PaintedCharacterView.slotSources(a).map(slot=>({...slot,pd:paintedSlotBank(slot).doll,entry:paintedAsset(paintedSlotBank(slot).doll.file)}));
@@ -598,14 +613,35 @@
       q.drawImage(base,0,0);
       base.width=base.height=0;
       if(a.fx){const raw=paintedPixels(pd.file,frame),m=mk(300,450),mg=m.getContext('2d'),d=mg.createImageData(300,450);for(let i=0;i<d.data.length;i+=4)if(Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=raw.color[i+3];}mg.putImageData(d,0,0);image.mask=m;}
+      if(fitted.bodyScale){
+        const surface=mk(300,450),g=surface.getContext('2d');
+        drawFittedBody(g,fitted,()=>g.drawImage(image,0,0));
+        if(image.mask){
+          surface.mask=mk(300,450);
+          const m=surface.mask.getContext('2d');
+          drawFittedBody(m,fitted,()=>m.drawImage(image.mask,0,0));
+          image.mask.width=image.mask.height=0;
+        }
+        image.width=image.height=0;
+        image=surface;
+      }
+      solidPaperPalms(image,fitted.sockets);
       PAINTED_DOLLS.set(key,image);if(PAINTED_DOLLS.size>24)PAINTED_DOLLS.delete(PAINTED_DOLLS.keys().next().value);
     }
     const g=cv.getContext('2d'),scale=Math.min(cv.width/300,cv.height/450);g.clearRect(0,0,cv.width,cv.height);g.save();g.translate((cv.width-300*scale)/2,(cv.height-450*scale)/2);g.scale(scale,scale);
     PaintedGear.drawPaper(g,a,fitted,{layer:'back'});
-    drawFittedBody(g,fitted,()=>{g.drawImage(image,0,0);if(a.fx&&image.mask)dollFx(g,a.fx,image.mask,0,0,300,450,false,performance.now());});
+    g.drawImage(image,0,0);
+    if(a.fx&&image.mask)dollFx(g,a.fx,image.mask,0,0,300,450,false,performance.now());
     if(!embedded)paintedHead(g,a,fitted,sex,0,true);
     PaintedGear.drawPaper(g,a,fitted,{layer:'front'});
-    for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book'?['leftPalm']:[])){if(!fitted.sockets?.[side])continue;g.save();g.beginPath();g.arc(...fitted.sockets[side].p,8,0,Math.PI*2);g.clip();drawFittedBody(g,fitted,()=>g.drawImage(image,0,0));g.restore();}g.restore();return true;
+    for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book'?['leftPalm']:[])){
+      const palm=fitted.sockets?.[side]?.p;
+      if(!palm)continue;
+      g.save();g.beginPath();g.ellipse(palm[0],palm[1]+2,9,12,0,0,Math.PI*2);g.clip();
+      g.drawImage(image,0,0);
+      g.restore();
+    }
+    g.restore();return true;
   }
   const HUMAN_PORTRAITS=new Map();
   function humanPortrait(look){
