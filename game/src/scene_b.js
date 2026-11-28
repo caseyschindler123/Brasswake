@@ -156,36 +156,57 @@
     const raw=paintedPixels(file,frame),c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d'),data=g.createImageData(c.width,c.height);data.data.set(raw.color);
     if(finish)PaintedCharacterView.paintAction(data.data,raw.mask,finish);
     PaintedCharacterView.tintPixels(data.data,raw.mask,a,!trim);
-    if(trim)detachPaintedHead(data.data,raw.mask,frame);
+    if(trim)detachPaintedHead(data.data,raw,frame);
     for(let i=0;i<data.data.length;i+=4){const component=PaintedCharacterView.component(raw.mask,i);if(only!=null&&component!==only||covered?.has(component))data.data[i+3]=0;}
     g.putImageData(data,0,0);
     if(!frame.mirror)return c;
     const flipped=flipC(c);c.width=c.height=0;return flipped;
   }
-  function detachPaintedHead(pixels,mask,frame){
-    const [top,center,height]=frame.trim,[,,width]=frame.r;
+  function detachPaintedHead(pixels,{color,mask},frame){
+    const [top,center,height,heading]=frame.trim,[,,width,rows]=frame.r;
     const boundary=top+height*.138;
     const step=Math.max(1,Math.round(height*.005));
-    for(let y=Math.max(0,Math.floor(boundary));y<Math.min(frame.r[3],top+height*.30);y++){
-      for(let x=Math.max(0,Math.floor(center-height*.15));x<Math.min(width,center+height*.15);x++){
-        const i=(y*width+x)*4;
-        if(!pixels[i+3]||mask[i]!==240||mask[i+2]!==168)continue;
-        // Restore fabric under the tied-back source before fitting other hair.
-        let sample=-1;
-        for(let d=step;d<height*.15&&sample<0;d+=step){
-          for(const sx of [x-d,x+d]){
-            const at=(y*width+sx)*4;
-            if(sx<0||sx>=width||pixels[at+3]<190||!mask[at]||mask[at]===240)continue;
-            sample=at;
-            break;
+    if(heading&&heading!=='S'){
+      const side=heading==='E',front=heading==='SE',rear=heading==='N';
+      const from=Math.max(0,Math.floor(center-height*(side?.24:rear?.10:.17)));
+      const to=Math.min(width,Math.ceil(center+height*(side?.015:front?-.025:.075)));
+      const first=Math.max(0,Math.floor(boundary)),last=Math.min(rows,Math.ceil(top+height*(front?.24:.31)));
+      const tail=new Uint8Array(width*rows);
+      for(let y=first;y<last;y++)for(let x=from;x<to;x++){
+        const at=(y*width+x)*4,r=color[at],g=color[at+1],b=color[at+2];
+        const reach=Math.max(0,(y-top)/height-.14);
+        const path=center-height*(rear?0:reach*.50);
+        const nearStrands=side||front||Math.abs(x-path)<height*(rear?.060:.079);
+        const brown=nearStrands&&r-g>8&&r-b>20&&.22*r+.70*g+.08*b<127;
+        if(color[at+3]>8&&mask[at+2]!==192&&(brown||mask[at]===240))tail[y*width+x]=1;
+      }
+      const radius=Math.ceil(height*.072);
+      for(let y=first;y<last;y++)for(let x=from;x<to;x++){
+        if(!tail[y*width+x])continue;
+        const i=(y*width+x)*4,down=(y-top)/height;
+        const exterior=side ? x<center-height*(down>.225?.10:.043)
+          : front&&down<.20&&x<center-height*.08;
+        // Restore the local painted collar in two dimensions. Sampling only
+        // from the same row smears the layered cloth and metal across the back.
+        const rgb=[0,0,0];
+        let weight=0;
+        if(!exterior)for(let sy=Math.max(first+1,y-radius);sy<Math.min(rows,y+radius+1);sy+=step){
+          for(let sx=Math.max(0,x-(side?0:radius));sx<Math.min(width,x+radius+1);sx+=step){
+            const pixel=sy*width+sx,at=pixel*4;
+            if(color[at+3]<190||mask[at]===240||tail[pixel])continue;
+            const distance=(x-sx)**2+(y-sy)**2;
+            if(distance>radius*radius)continue;
+            const contribution=1/(1+distance)**1.25;
+            for(let c=0;c<3;c++)rgb[c]+=pixels[at+c]*contribution;
+            weight+=contribution;
           }
         }
-        if(sample>=0)for(let c=0;c<3;c++)pixels[i+c]=pixels[sample+c];
+        if(weight)for(let c=0;c<3;c++)pixels[i+c]=rgb[c]/weight;
         else pixels[i+3]=0;
       }
     }
     const from=Math.max(0,Math.floor(center-height*.15)),to=Math.min(width,Math.ceil(center+height*.15));
-    for(let y=0;y<Math.min(frame.r[3],Math.ceil(boundary));y++){
+    for(let y=0;y<Math.min(rows,Math.ceil(boundary));y++){
       const alpha=Math.max(0,Math.min(1,(y-boundary+step)/step));
       for(let x=from;x<to;x++){
         const at=(y*width+x)*4;

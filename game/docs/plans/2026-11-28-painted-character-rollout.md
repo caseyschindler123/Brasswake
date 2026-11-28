@@ -17,3 +17,5 @@ Started 2026-11-28. Casey requested six additional hairstyles and the same paint
 - [ ] Reconcile current main, publish through the exact-commit release checks, verify the hosted build and record the released source and limitations.
 
 The hairstyle pages add 829,870 compressed bytes. The compositor uses the existing bounded frame and body-page caches. The same hairstyle sheet serves each body’s outfits, builds, colors, paper dolls, portraits and movement. The action rig keeps the fitted pose geometry and draws outfit finishes sampled from the body paintings.
+
+An enlarged review found that the baked ponytail could remain behind a cropped head in side and three-quarter views. The corrected fitting restores the collar and removes the visible tail before compositing the new hairstyle. The walk/run browser check compares the actual side-profile pixels with the original ponytail. Opened side and rear comparisons across the wardrobe before queuing the correction.

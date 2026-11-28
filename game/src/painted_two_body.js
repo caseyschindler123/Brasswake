@@ -112,7 +112,9 @@ const PaintedTwoBody = (() => {
       sockets.leftFoot = {...sockets.leftFoot, p: footing.feet[0].slice(0, 2)};
       sockets.rightFoot = {...sockets.rightFoot, p: footing.feet[1].slice(0, 2)};
     }
-    const trim = [y(raw.crown[1]) - raw.offset[1], origin[0] + (raw.crown[0] - cell / 2) * scale - raw.offset[0], height];
+    const trim = [y(raw.crown[1]) - raw.offset[1],
+      origin[0] + (raw.crown[0] - cell / 2) * scale - raw.offset[0],height,
+      woman ? opposite[heading] || heading : null];
     const offset = mirror ? [origin[0] * 2 - raw.offset[0] - raw.r[2], raw.offset[1]] : raw.offset;
     return {
       ...legacy, ...footing, file: raw.file, r: raw.r, m: raw.m, offset, head, origin, sockets, mirror, angle:0,

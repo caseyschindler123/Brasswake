@@ -226,6 +226,25 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
         }
       }
     }
+    const profile={...base,combo:6,skin:1,cloth:null,hc:['#2e1c10','#8f5e34']};
+    const ponytail=await readySprite({...profile,headStyle:'f-ponytail'});
+    const cropped=await readySprite({...profile,headStyle:'f-cropped'});
+    const behindNeck=im=>{
+      const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
+      const g=canvas.getContext('2d',{willReadFrequently:true});
+      g.drawImage(im,32-im.anchor[1],16-im.anchor[0]);
+      const pixels=g.getImageData(20,28,9,10).data;
+      let strands=0;
+      for(let i=0;i<pixels.length;i+=4){
+        const r=pixels[i],green=pixels[i+1],b=pixels[i+2];
+        if(pixels[i+3]>127&&r-green>8&&r-b>20&&.22*r+.70*green+.08*b<127)strands++;
+      }
+      return strands;
+    };
+    for(const bank of ['w8','r8'])for(const frame of [0,6,12,18]){
+      const original=behindNeck(ponytail[bank][6][frame]),short=behindNeck(cropped[bank][6][frame]);
+      if(original<24||short>original/3)failures.push({bank,frame,issue:'cropped hair retains the source ponytail',original,short});
+    }
     return {failures,sample,cache:debug.npcCache(),scale:debug.zoom/3,gaits:{walk:ActorRig.gait(false),run:ActorRig.gait(true)}};
   });
   expect(result.failures).toEqual([]);expect(errors).toEqual([]);
