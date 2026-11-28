@@ -1,0 +1,1058 @@
+{
+  "action-man-0-0": {
+    "file": "exec-d35d3132-3bea-4705-9b10-ff504edd3ba3.png",
+    "sha256": "badd15b496da091087fa2a2452ea0e0b05bebb50dacbfcc55a12b39779fdc513"
+  },
+  "action-man-0-1": {
+    "file": "exec-cee38f27-f838-4eac-9249-87fd8b009e22.png",
+    "sha256": "a854ca9286b0cccbff99e9dbbe67aeb8e31935d449952301a70fb9f1904b9889"
+  },
+  "action-man-0-2": {
+    "file": "exec-19df1e3a-2bf2-4bb5-872c-893673efbda7.png",
+    "sha256": "27c054585818fab309517b79931e4208cf2fcb3b167106bfecc8195ee5e5302f"
+  },
+  "action-man-0-3": {
+    "file": "exec-270a150d-003c-4786-af47-53a80630a05b.png",
+    "sha256": "1f2f2af8917465d31e4da83db84382364d608a5c53ef80a56e74dd4269141ff5"
+  },
+  "action-man-1-0": {
+    "file": "exec-ec8a25fb-3828-49dc-b8b3-c9b315c46ff5.png",
+    "sha256": "1a9c7d1fee8fa7c3cd3f914baef0375970113bdcc025c4d06333763c1cb1d79b"
+  },
+  "action-man-1-1": {
+    "file": "exec-9c88b2dd-013d-4a6b-a52c-3cdcec9d91fb.png",
+    "sha256": "2851c703f9db1d9c3984a58e492c45cb14fcafab18b960da869d6be6289a061b"
+  },
+  "action-man-1-2": {
+    "file": "exec-3aba0bf7-46ae-4378-b4b9-67a2adaf8bfd.png",
+    "sha256": "5f60b4ce3c6a4bfd2d41fd6fec4b4eeda0fc917f1b21be462acd22fa9446f72d"
+  },
+  "action-man-1-3": {
+    "file": "exec-c2aed14d-371a-42df-a3e6-97239bd00b54.png",
+    "sha256": "03a4af7e2264da04e8929ecd3f7c08a9262d53f4dbaa147c9b6c11990b936a46"
+  },
+  "action-man-2-0": {
+    "file": "exec-ea1317e5-4fb2-4ece-be08-7bfd884e824d.png",
+    "sha256": "2ddc30560161b87e94ded23d7156ced2b8ced698e2aaed473834861e8403a4fa"
+  },
+  "action-man-2-1": {
+    "file": "exec-7deb9806-3b11-4b13-8ac0-d96308c813e7.png",
+    "sha256": "6a950839804ec3db5c53f2280803ee2ebfc31c527595c3226ae6b40579063a8b"
+  },
+  "action-man-2-2": {
+    "file": "exec-4d1741dd-dfc8-45b9-bb77-dc92ebf6f43c.png",
+    "sha256": "34deaf35eae21a3d05ebaf4933767f16aca7a809165ec7b246be3e627ab5eef8"
+  },
+  "action-man-2-3": {
+    "file": "exec-f38452b3-3c73-41fa-badb-1511776b3b0d.png",
+    "sha256": "fe97c64989322fd8e166bd1e103814c397020f1997cc2cda6c82c684f838df50"
+  },
+  "action-man-3-0": {
+    "file": "exec-0821772f-35ac-4c03-af8e-c600ffc6be19.png",
+    "sha256": "34b1c77ef5df2cd75bcb43c99d471becf1a72754c907717046df2d67ce226565"
+  },
+  "action-man-3-1": {
+    "file": "exec-ec8390b3-dfd2-4ad9-8bf9-e94a5a8a5621.png",
+    "sha256": "da411be06070b1b8129ad12a9dcaffc82b6173634480e343352b201182294b29"
+  },
+  "action-man-3-2": {
+    "file": "exec-911b18b0-2620-4cc7-96dd-2d0fd47e30a1.png",
+    "sha256": "ee96699ed3dbd1821092911b63577da50cd5cf87a8e98fe0130c42c8ac57ba5d"
+  },
+  "action-man-3-3": {
+    "file": "exec-8c88dd67-7fcb-404f-a2e7-0f78bbe97f74.png",
+    "sha256": "7d9334afbbb5d78ae7bd8daa863d9580654a1625fba863d1c1dcc93126801f5b"
+  },
+  "action-man-4-0": {
+    "file": "exec-1137f11f-97f8-4cea-8123-c8c40f77c7fc.png",
+    "sha256": "5d0d8c6031a74106dfd95dd690866601f3f333960e664a6bdbe577c8bdd7ccb2"
+  },
+  "action-man-4-1": {
+    "file": "exec-df97159e-601b-4bda-9fc9-05347f703a13.png",
+    "sha256": "639fffa6582646dbb33fcbc875328d56add809a23ba33a4b7a846ede68da1c41"
+  },
+  "action-man-4-2": {
+    "file": "exec-79da6189-c02f-44ec-b617-99178ea4df87.png",
+    "sha256": "0a78aed496be8447966a61a4cd3a32217109a297c56f3ec2beb142ee2e69f1e6"
+  },
+  "action-man-4-3": {
+    "file": "exec-a7880b11-0031-4788-9225-62836217c141.png",
+    "sha256": "a271c5fc9d563a9cee9977b51975ead67726740401ae1aa29dc20bcf214c1409"
+  },
+  "action-man-5-0": {
+    "file": "exec-328bf0fe-022a-4614-ad8d-590205e06fa8.png",
+    "sha256": "ea4bb13753ad6e15f3d2b911dfc6e062b4de8495e5ad909a0513b985c07c9367"
+  },
+  "action-man-5-1": {
+    "file": "exec-33f49eef-45ad-425d-aa8f-b41ede5f789e.png",
+    "sha256": "4f1f55a33f005b79e74b3e0189429e12b2d28fed330a52e20fb9f41b1e935286"
+  },
+  "action-man-5-2": {
+    "file": "exec-b474a172-6f07-4fd2-9a5c-120d6294c2d5.png",
+    "sha256": "1df0a32798a065ab0c4b9a76a281a379c676e199df4fb21dd7fd983570adecef"
+  },
+  "action-man-5-3": {
+    "file": "exec-df6db38b-b0f8-401d-92f3-0872c2785d81.png",
+    "sha256": "e419bff47e24ad90e6a497af31bc3a837dbbfd2afbfb8802b90e7bde6a5ee4a0"
+  },
+  "action-man-6-0": {
+    "file": "exec-c20a79e5-9218-43ad-b9f8-e7228bb74ebe.png",
+    "sha256": "f72055eaf855330cfa76f7823531588e0a1dd28acad0700582d7c814cd2f30f8"
+  },
+  "action-man-6-1": {
+    "file": "exec-8cbdedc4-84e6-4ea9-bd65-928983638cfe.png",
+    "sha256": "2e778a3a08e098cfee067e7bec53860e86b7e81bd0422cff8b5d4abff7aae639"
+  },
+  "action-man-6-2": {
+    "file": "exec-dd65641e-5a98-4d59-b8a7-bc264c484a3b.png",
+    "sha256": "5d24f742cce0ba07456d784eacb45477078c67c404b61f6e1aa0c8789bc79dd5"
+  },
+  "action-man-6-3": {
+    "file": "exec-2099182f-047a-444f-bcd3-c3e30cfed53d.png",
+    "sha256": "6da631901acdcbadfb0371367e64dcec1c18a5db09743672289f474c703c7649"
+  },
+  "action-man-7-0": {
+    "file": "exec-4fffa6d0-6d18-4d6c-a4ce-59a60d91bb0b.png",
+    "sha256": "4ef7faad2e0ceaf257c3d80c393aaf17d3e8036ab4b4fc32f55235ed779f85b0"
+  },
+  "action-man-7-1": {
+    "file": "exec-2ebbf8be-7f8e-4326-8c39-fc3bb16a3572.png",
+    "sha256": "d2c9305bcb84264ea8dd42623a3ff42b1729a02cd0de06f19f1e05a572ebc52d"
+  },
+  "action-man-7-2": {
+    "file": "exec-37869975-e4b1-49d1-b711-0be4fef5cc05.png",
+    "sha256": "eca27297cce8e3406bac1fc22370124331fc22282ccc61559752cb911c0f856e"
+  },
+  "action-man-7-3": {
+    "file": "exec-91955d8f-690d-4725-ac90-34f1d1dab8ec.png",
+    "sha256": "974b7b73a87707e16167b8d8eaba3ce51f78075e4bdb5562b7c6b2e104bc8cee"
+  },
+  "action-woman-0-0": {
+    "file": "exec-76a5c857-b2cf-4664-b797-25f481b69a87.png",
+    "sha256": "066deba573165fb836eadda8c9016f05c9e17f7e322712398c4d8d74737414e0"
+  },
+  "action-woman-0-1": {
+    "file": "exec-d8de4fdc-ed65-4b22-964e-677a300f8c40.png",
+    "sha256": "1d8834ee81c7fa6a55367706e69fc2848bb9653b3375eaf59b176412aa3e888f"
+  },
+  "action-woman-0-2": {
+    "file": "exec-c2923910-7d7d-4926-b263-b5771a7543c4.png",
+    "sha256": "cff71b49d9f015875b38550495e9b65dcd1d14da7920a1e8b2ec556ff0c762b9"
+  },
+  "action-woman-0-3": {
+    "file": "exec-5f3e4ade-771f-4819-8e71-e441fa74175a.png",
+    "sha256": "e2684b57316e7d71a8642ecbc7fbb772659e7c866785e149e876db7c29c56c6b"
+  },
+  "action-woman-1-0": {
+    "file": "exec-c72ac709-b0e7-4988-b1f3-d43ada6de7b2.png",
+    "sha256": "bf87ad9c1e3c23146b7536db2bad5074699a7dc6864a2007ad8762aa528d87fd"
+  },
+  "action-woman-1-1": {
+    "file": "exec-e97645ee-bd6c-4cff-8c2f-11a8d0e8414f.png",
+    "sha256": "e7a45e85e31f4ac6b87d4fb5e6e09f849d8b1879d7ada697345f0c2413486621"
+  },
+  "action-woman-1-2": {
+    "file": "exec-a5553d84-8f2e-47ca-ac8c-5e620e6dca21.png",
+    "sha256": "40eac27597e05273eecbac30fc5abcba30ca75f59a6e1db60821f39567e7e699"
+  },
+  "action-woman-1-3": {
+    "file": "exec-8c3f505a-ca87-409a-9ada-42fdc3b1bb51.png",
+    "sha256": "9f445568d3f5c482fede05e8c69172377f31e2cbb8e3852132f94c0bb5516d85"
+  },
+  "action-woman-2-0": {
+    "file": "exec-176742be-19a7-43fd-a9ea-2c90f208bd70.png",
+    "sha256": "475df71b4bcaf007d11b1eca31456303e105076985af79722336fe00e3856cb6"
+  },
+  "action-woman-2-1": {
+    "file": "exec-b131b775-434a-4e5b-bbc0-b740b7c40bee.png",
+    "sha256": "530d21f7ac6f45c4cc381d94fcbb5835b712511b27e084786ce1b52ad477d53a"
+  },
+  "action-woman-2-2": {
+    "file": "exec-2dd40f5b-5027-4bff-8b1e-6e1c470caaac.png",
+    "sha256": "fa13f44a8881d4d3b3ab375733c80be24dcb8015ded2cb903e85c1c4884cc8d6"
+  },
+  "action-woman-2-3": {
+    "file": "exec-b25e607f-4464-483d-bc2f-b9ab5668a999.png",
+    "sha256": "e70f0786dab6c6fda4e77dc4a8d28325104e7cd1ea5d3056d2724cdcc7d64eba"
+  },
+  "action-woman-3-0": {
+    "file": "exec-08bbb1ef-ca07-4064-91c7-ffa6c92eb0f7.png",
+    "sha256": "85f633438bd52da6e4fe7beca32a315ebf48a117848b72164bad5a5259046b7c"
+  },
+  "action-woman-3-1": {
+    "file": "exec-60adf171-2990-4314-b413-a023a0332d6b.png",
+    "sha256": "819671ed156f2587ac937e2b7aae33f35671bea55c4181f467c7fd9457565325"
+  },
+  "action-woman-3-2": {
+    "file": "exec-01a9c269-c48f-420e-9c97-29ff0fcfb063.png",
+    "sha256": "1f4a39ba9f5c7502f6f96c51af73304bb5c1f23288bbab4f35454d15718afab1"
+  },
+  "action-woman-3-3": {
+    "file": "exec-a96be6bb-b080-42be-b385-59d8e9d2e6df.png",
+    "sha256": "641bdd7762d547eec5d64f1d43bc06c096895173784763e18f4023f674d9dc40"
+  },
+  "action-woman-4-0": {
+    "file": "exec-a7f94053-3ce6-46ce-892f-fe07b97b2735.png",
+    "sha256": "a7e572f845d18e5ff7470131b86f49351983bdd443af929f02196b37d7933ee8"
+  },
+  "action-woman-4-1": {
+    "file": "exec-7f7f9ea8-778d-41e3-b529-a8bcbd53fc19.png",
+    "sha256": "86fd654536db5b380753d39801e51c1c19772baac0d21a062a1761640d643c59"
+  },
+  "action-woman-4-2": {
+    "file": "exec-dc48bd35-c7a8-4064-8532-416ce3b8ca18.png",
+    "sha256": "0f1e9072a6172fce7b63855e063103129bfe7cdc061fcbd57896c606082437e7"
+  },
+  "action-woman-4-3": {
+    "file": "exec-8b0b94cb-c723-4812-828b-b020228b398e.png",
+    "sha256": "abacccf5c219e6433e770a662dba3bfe5fd91febc240fa3590997083af5864fb"
+  },
+  "action-woman-5-0": {
+    "file": "exec-f3e1585e-c668-4163-abf8-747cb2b2e64c.png",
+    "sha256": "944900bc42d9579465d4fc44b07be402fca75793434b3907c08b6e1296cafd19"
+  },
+  "action-woman-5-1": {
+    "file": "exec-fc2c53e3-52d3-4e50-9ed6-cda2c7d98c09.png",
+    "sha256": "914dfc0266b5c3f026c6b83195202ca677a56cd4a9732f6d2a861d4bed5f4e34"
+  },
+  "action-woman-5-2": {
+    "file": "exec-156f2c3d-e894-4339-9869-48952724ce9e.png",
+    "sha256": "e4bfa6535e112a51b9a8a2ebfa16b1e814d9ecf1779747ba54a9d44221bd5490"
+  },
+  "action-woman-5-3": {
+    "file": "exec-c8a9b580-089a-495a-9055-1a225555193a.png",
+    "sha256": "beffb5b3a8ccd8e385faecbf4958d75f459273462069bf18c69521cff67d8c78"
+  },
+  "action-woman-6-0": {
+    "file": "exec-bb072107-f9d1-4656-b05c-1f8af20c0f6a.png",
+    "sha256": "bd1a6c2cc6532e5bacfa4a19ff131d00f4a0d357a118c7913a0e708cfd5fc197"
+  },
+  "action-woman-6-1": {
+    "file": "exec-3211b47c-aa85-4524-9610-aaf22619ee3c.png",
+    "sha256": "9c091c8d0ee370ca404c4c2b42104a8754d5dff4f0c0b450478a83f375769936"
+  },
+  "action-woman-6-2": {
+    "file": "exec-d595da82-28fd-4c53-b583-9038840e1bd4.png",
+    "sha256": "a38a4043a042a303330962fd0a1bb1d1ca635d0693ec5c54790d42ccb6a268d8"
+  },
+  "action-woman-6-3": {
+    "file": "exec-772dad4f-d402-468e-8d1c-9bbf7ec6aac5.png",
+    "sha256": "dca37145c8162c81ce6f2e63d24d1988f2083a9f3a50ca3c306fc1b6d168e4b9"
+  },
+  "action-woman-7-0": {
+    "file": "exec-95db995c-282b-41e6-aa73-e177e13fda6d.png",
+    "sha256": "d5457433cebe62b342775c9871caab1b989bc30ba037ac7af4d52dc71d1751fa"
+  },
+  "action-woman-7-1": {
+    "file": "exec-c7de8c8b-4382-480f-8b3d-0662fff88643.png",
+    "sha256": "20cebfbcfce8ec3e9cd1fb2d21a8e4519b429273228d70b36192ad9bb0b1349d"
+  },
+  "action-woman-7-2": {
+    "file": "exec-f1a14fad-0b23-4a92-b9ac-697910fb43b9.png",
+    "sha256": "5c6de0fca11672d50ec567e2d8780f3ab5466e3c2210a255be1d7f67428fc193"
+  },
+  "action-woman-7-3": {
+    "file": "exec-0e6a6f72-8aeb-42ec-bc98-5ec6c9752d26.png",
+    "sha256": "a0b7de5baf29ca7eed588d87e61ac681b82214d5f6d43de134231aedc74db524"
+  },
+  "guide-man-0-0": {
+    "file": "man-0-0.png",
+    "sha256": "aa40d625e1853ef91a4b82559240811d9cc0b5f883af7d47b14dd229ab2d4872"
+  },
+  "guide-man-0-0-coordinates": {
+    "file": "man-0-0.json",
+    "sha256": "7afcbc72265a1c132c9a457a4a6045245ab869db3f0242f7762e933a855a28ca"
+  },
+  "guide-man-0-1": {
+    "file": "man-0-1.png",
+    "sha256": "1bf16db14afdc2dd7ce2f371e57b98c6aee6117fa16a58757f86c40d703c3617"
+  },
+  "guide-man-0-1-coordinates": {
+    "file": "man-0-1.json",
+    "sha256": "a550ff1549c47139cfad8c24e0b79108492d951de590d7bfbff068cb0b716270"
+  },
+  "guide-man-0-2": {
+    "file": "man-0-2.png",
+    "sha256": "1c5642a138c74c77b05f3c03a7341aff3672ab75a92d813041147a49af53f67b"
+  },
+  "guide-man-0-2-coordinates": {
+    "file": "man-0-2.json",
+    "sha256": "1eaf4904beda015f4a67a384be420d0540685e468b6abd3b6a65c3cb331be46a"
+  },
+  "guide-man-0-3": {
+    "file": "man-0-3.png",
+    "sha256": "efb3c1d0c9629181b722800d7b598be4872d0859ebb5c7d9ff55cd8e2a7af0df"
+  },
+  "guide-man-0-3-coordinates": {
+    "file": "man-0-3.json",
+    "sha256": "2091d19d89ce9c89db82107e51525b35e5ae02a06a7ae06f6f0a24d614262a87"
+  },
+  "guide-man-1-0": {
+    "file": "man-1-0.png",
+    "sha256": "a4d33213680cd78101fc356fca7b1f08b2f68079e2d2ea51f321ca3aa7f3e9bf"
+  },
+  "guide-man-1-0-coordinates": {
+    "file": "man-1-0.json",
+    "sha256": "e125d3337cd1e70efcd5dae7531048cf165bc1c2d342aecb50f2de4991872947"
+  },
+  "guide-man-1-1": {
+    "file": "man-1-1.png",
+    "sha256": "069d15eab3d09287474652b1fe82542e47dea0ee47b0399a21be6c2aabbbf70e"
+  },
+  "guide-man-1-1-coordinates": {
+    "file": "man-1-1.json",
+    "sha256": "0d40324f229e69316f267f50135aff296e16482fff4eb5cdcb49a64dbf2d1565"
+  },
+  "guide-man-1-2": {
+    "file": "man-1-2.png",
+    "sha256": "3e4a294202b47b1d7fc136b3d19462037f8cffaa52b419dc2320a88c805aa527"
+  },
+  "guide-man-1-2-coordinates": {
+    "file": "man-1-2.json",
+    "sha256": "31b67a491d218b8d614f7111cf5f089e13bd0d233a2cca739d723c122710958a"
+  },
+  "guide-man-1-3": {
+    "file": "man-1-3.png",
+    "sha256": "f2e87698f837364643d95779952f7804c65350791e3828d18bca5e8f523acc1b"
+  },
+  "guide-man-1-3-coordinates": {
+    "file": "man-1-3.json",
+    "sha256": "0359b4a0c6471600ada22a4d7334dd01f5935d7de3b373025a29c1547c6af4bb"
+  },
+  "guide-man-2-0": {
+    "file": "man-2-0.png",
+    "sha256": "704a258f401449619bd5b8314e554c0183a704bf5b7d367f72e2cc68d174f5d3"
+  },
+  "guide-man-2-0-coordinates": {
+    "file": "man-2-0.json",
+    "sha256": "f79bccc786551c8b9b670e1dd009d79dc465b1268971ff139b7d6796781c6c45"
+  },
+  "guide-man-2-1": {
+    "file": "man-2-1.png",
+    "sha256": "3f093637b6f56e56c82a2842c48347303495562e6fd863c58fa36adfa65ada1d"
+  },
+  "guide-man-2-1-coordinates": {
+    "file": "man-2-1.json",
+    "sha256": "065d500822164005619ea2d4f2a2b48af0e3f209ce22020ed144ac254faa2694"
+  },
+  "guide-man-2-2": {
+    "file": "man-2-2.png",
+    "sha256": "acb88e69e037668642d9ca98dcd84ac35f3720bfa6f81d88eb06eb49812a1789"
+  },
+  "guide-man-2-2-coordinates": {
+    "file": "man-2-2.json",
+    "sha256": "4e2a1b7d9d197f1b451c897f0b2c292ff464c2447c526af7af72c6f6f0dc34ed"
+  },
+  "guide-man-2-3": {
+    "file": "man-2-3.png",
+    "sha256": "d61dadebe9de6d7f2bc776365866d5dac2fa1035cff0119e82cb071de791ff54"
+  },
+  "guide-man-2-3-coordinates": {
+    "file": "man-2-3.json",
+    "sha256": "96b1cc23f6de09af8089dd81bda5737f6a1708487f3a0e9893aef8021c68127d"
+  },
+  "guide-man-3-0": {
+    "file": "man-3-0.png",
+    "sha256": "e36f7d311ac654883a701b6199a52431b6831a46516a70146f8d1e29bcd0f33b"
+  },
+  "guide-man-3-0-coordinates": {
+    "file": "man-3-0.json",
+    "sha256": "3f57d200762d7fc987807abe5445b52e430b47d5c939af794b7fda3e2e8cbc72"
+  },
+  "guide-man-3-1": {
+    "file": "man-3-1.png",
+    "sha256": "32d63781afc8f5460d73ed56d00249aea9a9377e9a23433b5f9c46f714c56d55"
+  },
+  "guide-man-3-1-coordinates": {
+    "file": "man-3-1.json",
+    "sha256": "dfd8341ee864daf48331f3e464783ddb9afa107d93941d1a522a1d92ba4ad56f"
+  },
+  "guide-man-3-2": {
+    "file": "man-3-2.png",
+    "sha256": "187dfdcfe50a881b5a21777178d365e93aefc59c525ef7006b16e4344d59a391"
+  },
+  "guide-man-3-2-coordinates": {
+    "file": "man-3-2.json",
+    "sha256": "2322a791aa90e32dbb9f028031c2578cbad63923f68b99a307137e698b7b0425"
+  },
+  "guide-man-3-3": {
+    "file": "man-3-3.png",
+    "sha256": "8b8167606d6f2750d83ab83bffcd13171a3494a4f67b796e1114a828968c46e7"
+  },
+  "guide-man-3-3-coordinates": {
+    "file": "man-3-3.json",
+    "sha256": "4943af4056107d91bfbc4bb0996b252726123ef0391b73333cffa984a7f9f537"
+  },
+  "guide-man-4-0": {
+    "file": "man-4-0.png",
+    "sha256": "d63a8227ba00d15d15593f7c4c5e797d02a37ee91969de6d8c259b41a5e4d9c7"
+  },
+  "guide-man-4-0-coordinates": {
+    "file": "man-4-0.json",
+    "sha256": "cf325cf343441da67761e86d2c75b14ba32afed561f7d376684e53714ea861c2"
+  },
+  "guide-man-4-1": {
+    "file": "man-4-1.png",
+    "sha256": "5491690bbc035e85c23b32aa05469c104de7add6927d53409a5817c344713742"
+  },
+  "guide-man-4-1-coordinates": {
+    "file": "man-4-1.json",
+    "sha256": "29fd0c04e1d2583bf79e79580d6b3865c721298c822d5f2371fa31538498e3c9"
+  },
+  "guide-man-4-2": {
+    "file": "man-4-2.png",
+    "sha256": "3fba05b7d39c6f922a18b7cfdf92266d6aac3c45570451ae478c0545be89d180"
+  },
+  "guide-man-4-2-coordinates": {
+    "file": "man-4-2.json",
+    "sha256": "ac2a34b4c03b0abf66ca62dae4c15cf3efe9e8a69d22fb9731be4e25bc20c99d"
+  },
+  "guide-man-4-3": {
+    "file": "man-4-3.png",
+    "sha256": "dd9896433ace564a2cbad99204887aa2956ee21527800ea11b826fa11e6ab483"
+  },
+  "guide-man-4-3-coordinates": {
+    "file": "man-4-3.json",
+    "sha256": "479eaf17306a28391dc79f772229d401384913fe2d5e2397ce0f7b33bf429c0b"
+  },
+  "guide-man-5-0": {
+    "file": "man-5-0.png",
+    "sha256": "e21f0f7665201e3ec5b2d88dbd6db2780c3f6d76517abdc801eb0d36a38f61c8"
+  },
+  "guide-man-5-0-coordinates": {
+    "file": "man-5-0.json",
+    "sha256": "eb00b3c2578f3fe441b6c42ea97d2a2253d2434e841736634b71851cd0b23858"
+  },
+  "guide-man-5-1": {
+    "file": "man-5-1.png",
+    "sha256": "97cfaf4fee7948dd6a72d50c853df24ee13f4b3c086bcb5ad424a09156700db3"
+  },
+  "guide-man-5-1-coordinates": {
+    "file": "man-5-1.json",
+    "sha256": "79cc19f35839aa6a3e6988aaa76a8e2b88129aa25aa94394b2adf0425a032d61"
+  },
+  "guide-man-5-2": {
+    "file": "man-5-2.png",
+    "sha256": "5227f0b39c6d093ed2b6513a3504f5eb0d078a603c15919ca0b7232d5a5c3ba9"
+  },
+  "guide-man-5-2-coordinates": {
+    "file": "man-5-2.json",
+    "sha256": "246e80e34bfa02209e5eedcf4b82c9bdb460de5d0998a0c32ae3ef872936ebca"
+  },
+  "guide-man-5-3": {
+    "file": "man-5-3.png",
+    "sha256": "f9d8df75362e6227cdb2d38a83d209480817c3b3b9507459786446ad5a3cbfec"
+  },
+  "guide-man-5-3-coordinates": {
+    "file": "man-5-3.json",
+    "sha256": "bd83d0ff157ac96a1dffdddb5a60f88ce5a2a958cd30bcab4b2e6e06b678808d"
+  },
+  "guide-man-6-0": {
+    "file": "man-6-0.png",
+    "sha256": "a1d81d9d99446107fc7fb892cc33b9866e4701e878c62ab98fbaef924955a1bd"
+  },
+  "guide-man-6-0-coordinates": {
+    "file": "man-6-0.json",
+    "sha256": "c00d16bc682ae3de8b0cb70500f04ea7b7e38b5a632d036e7888a6c43ad28f6b"
+  },
+  "guide-man-6-1": {
+    "file": "man-6-1.png",
+    "sha256": "013f37f0cfed76847c28f6bdf9f9b258602a9b9a0dfb71d5cea22ee13a72c0e2"
+  },
+  "guide-man-6-1-coordinates": {
+    "file": "man-6-1.json",
+    "sha256": "8a3181defb6875bcf02c8429b497ebb342b54f89ff3726a0be4f1e1b904932df"
+  },
+  "guide-man-6-2": {
+    "file": "man-6-2.png",
+    "sha256": "9371214ea4b5237cf4fcb9950a72a33b42d3d85acc88f4f8772f0ac59e4445ab"
+  },
+  "guide-man-6-2-coordinates": {
+    "file": "man-6-2.json",
+    "sha256": "2dd695a555d76f3c3fc548112121c194ffb28cd5b609c4f0fd4e6e9beb142886"
+  },
+  "guide-man-6-3": {
+    "file": "man-6-3.png",
+    "sha256": "094d9d226cdc089814e933e7e973afbad64d43ef6887d2de154dc57b89727dbc"
+  },
+  "guide-man-6-3-coordinates": {
+    "file": "man-6-3.json",
+    "sha256": "fb3d88d43a8b7c8d3b1729c2fbc6d8bf42d2091a7780501e036b82e488c70f89"
+  },
+  "guide-man-7-0": {
+    "file": "man-7-0.png",
+    "sha256": "dfa493fda4fb3a5f035d8c49bdc9194ccecc77e6667d0ce604d296f4b30a2d49"
+  },
+  "guide-man-7-0-coordinates": {
+    "file": "man-7-0.json",
+    "sha256": "752f6c5f5ab10235504965a602073dda01813129d50bf408b04b17a2c16e08dd"
+  },
+  "guide-man-7-1": {
+    "file": "man-7-1.png",
+    "sha256": "cc9b862fa413ef078b938725d6e7678bfa8043247a9deeaae1c64d31d9af802a"
+  },
+  "guide-man-7-1-coordinates": {
+    "file": "man-7-1.json",
+    "sha256": "82034561d88024f421449196d58e92941832368b114fbd810e160a32a191110b"
+  },
+  "guide-man-7-2": {
+    "file": "man-7-2.png",
+    "sha256": "2b635d8c05b2676185a2fd843e70fa3e13b37cd0c6d4bebaa91373641f6a39b0"
+  },
+  "guide-man-7-2-coordinates": {
+    "file": "man-7-2.json",
+    "sha256": "4d90ee47889faea1d2d39403433b54411bb6608797cde6623b1c61e86e552f12"
+  },
+  "guide-man-7-3": {
+    "file": "man-7-3.png",
+    "sha256": "2b20f8f411d9b313ab1e55ab8cf32454f67833e378f29581488e1c0ab18b789b"
+  },
+  "guide-man-7-3-coordinates": {
+    "file": "man-7-3.json",
+    "sha256": "a3fc5e313e4bdcf4d5dfaa4ae6c295a4b5f498d452691401ee18f0a04fa0b2d3"
+  },
+  "guide-woman-0-0": {
+    "file": "woman-0-0.png",
+    "sha256": "7237602c6bdb3fd6e719e3c46412ff0cb84d871183448fdfacd491a01c4a9300"
+  },
+  "guide-woman-0-0-coordinates": {
+    "file": "woman-0-0.json",
+    "sha256": "3930bc18a6d4a23755c9e70f0fc1d4e18ebda5b79199d4c89a200990f407b7fe"
+  },
+  "guide-woman-0-1": {
+    "file": "woman-0-1.png",
+    "sha256": "aec579bb37dfde60e71e188b36ac449ad03eba1b4a4a5ec21afdcae785fc551d"
+  },
+  "guide-woman-0-1-coordinates": {
+    "file": "woman-0-1.json",
+    "sha256": "010871b40cfbd209aa0de314db63b5763c7857e6f79ef44905cf65067327212c"
+  },
+  "guide-woman-0-2": {
+    "file": "woman-0-2.png",
+    "sha256": "40e54573884de09f9cff3d083216957b73654c13ddcc638dc0457b8ef8b24a91"
+  },
+  "guide-woman-0-2-coordinates": {
+    "file": "woman-0-2.json",
+    "sha256": "7c2d8b00c9339040dfc978999a75bfcd6602c065a973ee98b26bafe4ff1a4151"
+  },
+  "guide-woman-0-3": {
+    "file": "woman-0-3.png",
+    "sha256": "838330b21c61578537aea7ba133ff2d0b0ea53e4843dd959866f54905ef2be2b"
+  },
+  "guide-woman-0-3-coordinates": {
+    "file": "woman-0-3.json",
+    "sha256": "0b0cab200809337b47871fc2e78b8ddb834e409c9a4d2a7109c2e02d5f49ef58"
+  },
+  "guide-woman-1-0": {
+    "file": "woman-1-0.png",
+    "sha256": "d2a4952385f24f650be45e047897cb190ddfbacced7e342d41e53e3b3756e672"
+  },
+  "guide-woman-1-0-coordinates": {
+    "file": "woman-1-0.json",
+    "sha256": "fa286db40ef35b01c9f52decf422cf306179ca987b9d4f5649b8b1819fa66a5a"
+  },
+  "guide-woman-1-1": {
+    "file": "woman-1-1.png",
+    "sha256": "29d1c8bcbd48301aa2eaeebeaf8817bc568cd4f7135fdc75d815eafaed6615aa"
+  },
+  "guide-woman-1-1-coordinates": {
+    "file": "woman-1-1.json",
+    "sha256": "6503133af82e366524e9ed2192993a8a83436051ec9c55d678c1479ad76ea237"
+  },
+  "guide-woman-1-2": {
+    "file": "woman-1-2.png",
+    "sha256": "beb82bff0f262dd47dfcf3d544937cdad3fd53bb9f375150e9cb8e818f8c7fb5"
+  },
+  "guide-woman-1-2-coordinates": {
+    "file": "woman-1-2.json",
+    "sha256": "7cbf1e325c7247ba46395ec63c2e479627c259f93c930e5c418017e2dc019858"
+  },
+  "guide-woman-1-3": {
+    "file": "woman-1-3.png",
+    "sha256": "cad4a68fd26f445cd41e6c3ee231dff835fe35339eb94beabcc154e54c08a338"
+  },
+  "guide-woman-1-3-coordinates": {
+    "file": "woman-1-3.json",
+    "sha256": "21070f8ef680cf01941ff03ab8d4cecbad23a7b54b8fe8264a68161941c17f1e"
+  },
+  "guide-woman-2-0": {
+    "file": "woman-2-0.png",
+    "sha256": "3fd03f339718bd73953e40913ea71c16f28835785f7fd2533df252f71dfcc376"
+  },
+  "guide-woman-2-0-coordinates": {
+    "file": "woman-2-0.json",
+    "sha256": "b85a7f52dc8a346429795f9d8b2596ff92c943482345cc6705c3b9c99ddae0d6"
+  },
+  "guide-woman-2-1": {
+    "file": "woman-2-1.png",
+    "sha256": "57672e9d62a786d27d72089f9f7a082df0a3e064f3f629f66f85a4835a5f5f6f"
+  },
+  "guide-woman-2-1-coordinates": {
+    "file": "woman-2-1.json",
+    "sha256": "e1093c4a6abc1593b6b18366bd91d11c3c0c37006f62882205d8805927353051"
+  },
+  "guide-woman-2-2": {
+    "file": "woman-2-2.png",
+    "sha256": "627eb9f29167c2beeac57ed735f980411ec145da2783d1940ee3bcadefce9cd5"
+  },
+  "guide-woman-2-2-coordinates": {
+    "file": "woman-2-2.json",
+    "sha256": "9ec35c4e6790a4246744e18dbfb445b4b2cf96bd4df988933f961fe1eb3a8754"
+  },
+  "guide-woman-2-3": {
+    "file": "woman-2-3.png",
+    "sha256": "2a27bec26929a8ac9f768ef7d9011b9799891070b385becc73101159b4d92d60"
+  },
+  "guide-woman-2-3-coordinates": {
+    "file": "woman-2-3.json",
+    "sha256": "e4c4bd1fca57403746447d4138cfd32d43bf826d978600b161a1eaa037a17232"
+  },
+  "guide-woman-3-0": {
+    "file": "woman-3-0.png",
+    "sha256": "c18bdb65afce4f410cb1f5872301b5d6d8ffa859baf965cb5d47ab38a2c43b7a"
+  },
+  "guide-woman-3-0-coordinates": {
+    "file": "woman-3-0.json",
+    "sha256": "3c10dc3b261ad83020420e9c5b357480274142b6c7e99a7869cff7fa245309aa"
+  },
+  "guide-woman-3-1": {
+    "file": "woman-3-1.png",
+    "sha256": "67cfa7b19de1ae4598b41550923ffcd0ee1e3f072209eb74d092d1b6aa96a1a5"
+  },
+  "guide-woman-3-1-coordinates": {
+    "file": "woman-3-1.json",
+    "sha256": "4791d24f2a8e1c7cea13a91e32a8203ec416a6d8ffc4295235434582036a5910"
+  },
+  "guide-woman-3-2": {
+    "file": "woman-3-2.png",
+    "sha256": "9627a9da246948c46ebaa2ad19eab1e91ccc313cdd3e49734b11c71224005480"
+  },
+  "guide-woman-3-2-coordinates": {
+    "file": "woman-3-2.json",
+    "sha256": "85412377e59e8f56511a373eb066be2287a7572cdb12e695e43bce80b55b6cc4"
+  },
+  "guide-woman-3-3": {
+    "file": "woman-3-3.png",
+    "sha256": "cf263c7100ffb141da57857c80e283b68d0d11eb8f6c05b2135b920bd8e0139a"
+  },
+  "guide-woman-3-3-coordinates": {
+    "file": "woman-3-3.json",
+    "sha256": "4ae3110068df9eb13042adafe14be3e100765a3db9da78f7f609aa435cfec7a3"
+  },
+  "guide-woman-4-0": {
+    "file": "woman-4-0.png",
+    "sha256": "126f4b78075719791607a9b3ffc9f703f5d8415143df68a0a38145e650f5e61a"
+  },
+  "guide-woman-4-0-coordinates": {
+    "file": "woman-4-0.json",
+    "sha256": "92f73a92d748f1ef113c65f8db0990afaeefe6150faf65ed2f1f5cc436d04254"
+  },
+  "guide-woman-4-1": {
+    "file": "woman-4-1.png",
+    "sha256": "041bfab2c34db20570c271efc48a3d9907b97a6e9fd51a57b3d8d9c38d6b8a47"
+  },
+  "guide-woman-4-1-coordinates": {
+    "file": "woman-4-1.json",
+    "sha256": "0a829ebda476a7233d5537a6010210ba0adc1ed44124f8312efa8ec45aa2e21d"
+  },
+  "guide-woman-4-2": {
+    "file": "woman-4-2.png",
+    "sha256": "0700bf1b3f368cd0bebacd6ed63081132cdc1ae9f56465396823f327611b54e5"
+  },
+  "guide-woman-4-2-coordinates": {
+    "file": "woman-4-2.json",
+    "sha256": "fca7edfdfec468339cb973166f9a448ab6fb811e7d11fb305bf38fe0c7da5430"
+  },
+  "guide-woman-4-3": {
+    "file": "woman-4-3.png",
+    "sha256": "4704e037171aed4cfb60992230be6fbe473133afb86252f3f4e7bf181bf98fbe"
+  },
+  "guide-woman-4-3-coordinates": {
+    "file": "woman-4-3.json",
+    "sha256": "dc28ebbd48b5985a7c0046845c839bc3331c3dab99a8a392cecc5beb24f757df"
+  },
+  "guide-woman-5-0": {
+    "file": "woman-5-0.png",
+    "sha256": "317d994fdca1f9292d8503ee1b7cbfbb4dbc68e3e9bc594d8e10d8321bf49f1f"
+  },
+  "guide-woman-5-0-coordinates": {
+    "file": "woman-5-0.json",
+    "sha256": "d4e75b57eb2bb991301ca32cc6f4c486fe3b2294de3b1dc732a0cefa71faa197"
+  },
+  "guide-woman-5-1": {
+    "file": "woman-5-1.png",
+    "sha256": "94599bb42ab0af9a1670344a51284dda5e5100ebc456a0a61ff573d2f0d43a65"
+  },
+  "guide-woman-5-1-coordinates": {
+    "file": "woman-5-1.json",
+    "sha256": "0f16180b2bbbbcc0d54290c6e486bedc0a2120dcfc3245c471c47faaa010a569"
+  },
+  "guide-woman-5-2": {
+    "file": "woman-5-2.png",
+    "sha256": "3e1b0d270ff8c6a15d6e945946138a7ce8bb6a49ac1e594cadd8610a3508d2fe"
+  },
+  "guide-woman-5-2-coordinates": {
+    "file": "woman-5-2.json",
+    "sha256": "ea2e19ea4697c2937dc4bc37051997c1927a94e6366cd7555f9d32739083bfbd"
+  },
+  "guide-woman-5-3": {
+    "file": "woman-5-3.png",
+    "sha256": "95a1dd537d2873b0e8c5f2b14c04c66111ebac7698a76ef504cdfd6f2e8e8f87"
+  },
+  "guide-woman-5-3-coordinates": {
+    "file": "woman-5-3.json",
+    "sha256": "5fd695579033749c80fa8726112e62f447c9478a9a25a0fd27c3c871cf6c480e"
+  },
+  "guide-woman-6-0": {
+    "file": "woman-6-0.png",
+    "sha256": "5036127ff5e5ca5ea265b5a9d36831911f42a8e259d43fc92c421e6d82f0ff9d"
+  },
+  "guide-woman-6-0-coordinates": {
+    "file": "woman-6-0.json",
+    "sha256": "25cbb4763fa8a9af8d97146161ad871b46dae249071759542173a8a3a08739d5"
+  },
+  "guide-woman-6-1": {
+    "file": "woman-6-1.png",
+    "sha256": "c623abde01593676898e9228439209c6716568bb34c3a6f2034da2da0739a5ac"
+  },
+  "guide-woman-6-1-coordinates": {
+    "file": "woman-6-1.json",
+    "sha256": "94f438f38ac8cc1314e5b90ae3f060e128fd0fd7350882eec125dd2a0d50db44"
+  },
+  "guide-woman-6-2": {
+    "file": "woman-6-2.png",
+    "sha256": "46146b1999eb465b2693c11cd5779de9342e45089454b3f1e0857003b3098544"
+  },
+  "guide-woman-6-2-coordinates": {
+    "file": "woman-6-2.json",
+    "sha256": "8cce12e1d08df2aefeb8a5a9adb2c3102cb8c9a85ad49845b33caed797aeed6e"
+  },
+  "guide-woman-6-3": {
+    "file": "woman-6-3.png",
+    "sha256": "e8f4b31f9d62467afde2f1494d6f8a01957a712b8695286e3f19b4dec747d881"
+  },
+  "guide-woman-6-3-coordinates": {
+    "file": "woman-6-3.json",
+    "sha256": "eefc78315e0b350cf9d9f344a2aee122db47af5ffbd1adf6aaa9ac79541a085c"
+  },
+  "guide-woman-7-0": {
+    "file": "woman-7-0.png",
+    "sha256": "3d26acdd0198d81969b8988e5aa852f33577e6b4d77e7ef54cdd83301828c7e5"
+  },
+  "guide-woman-7-0-coordinates": {
+    "file": "woman-7-0.json",
+    "sha256": "fee1c9ed9feffeb25dca18fbda0ccab2a6dfb878fad0daa7140325642f430526"
+  },
+  "guide-woman-7-1": {
+    "file": "woman-7-1.png",
+    "sha256": "f7bae888f1a7ea43f34ffbe93ab5ae89ab006a763c00784649af7e98f2d0bb18"
+  },
+  "guide-woman-7-1-coordinates": {
+    "file": "woman-7-1.json",
+    "sha256": "5e8ea99d6134ad7f75d281b099d8ecf942d3382c2dd45289afb920cf1c462efb"
+  },
+  "guide-woman-7-2": {
+    "file": "woman-7-2.png",
+    "sha256": "d285aaa252033517167e7dae63058725109a84e8fd4f4a8eb97c406b11da767b"
+  },
+  "guide-woman-7-2-coordinates": {
+    "file": "woman-7-2.json",
+    "sha256": "dc6add48b00c94753156cf7b4db89bcbb21a47d03990c551ede7f75b4c4b1e54"
+  },
+  "guide-woman-7-3": {
+    "file": "woman-7-3.png",
+    "sha256": "46592d9b19bb445311c901ca633598a407ccc4a1d70b20852708d5ff68bc1c16"
+  },
+  "guide-woman-7-3-coordinates": {
+    "file": "woman-7-3.json",
+    "sha256": "2abee918363388a070709438d440a5277e04f6a5f033d93158457a0a66803307"
+  },
+  "man-knight-E": {
+    "file": "exec-a766bd2e-f0bc-4cb6-ab3a-2ca8318f00b4.png",
+    "sha256": "53f8389807d97077f1aea9b35d269d32d71be7d4fe90becf79864099f065230b"
+  },
+  "man-knight-NE": {
+    "file": "exec-786c203b-92c3-4469-8cf6-6d75fb8b6c62.png",
+    "sha256": "dc307613b9c60648087a7c3650366fa17d18f422cdb8fc0188c2e0e8a2054d96"
+  },
+  "man-knight-SE": {
+    "file": "exec-190f088c-b961-491a-bc5e-e00843308577.png",
+    "sha256": "2c46a6c0c6159c5c93e65f6ae69124fc8645e2bb243a3e798e7942062618f30a"
+  },
+  "man-knight-axial": {
+    "file": "exec-dcb45bcf-3c1c-467b-841f-8b9841c008cb.png",
+    "sha256": "2f527e403ccc46e73e68ade94bfecc5bba2deefcec047861f026505810e4f4a3"
+  },
+  "man-knight-doll": {
+    "file": "exec-6bfb9866-58b3-4c9e-b109-308c4ec4f62b.png",
+    "sha256": "a6ca67417b9742312097110eae6ca982b3e7ca4ff805a71584b6d8c8e8703a9e"
+  },
+  "man-knight-everyday": {
+    "file": "exec-990e4716-c8a9-4b6c-a258-4b96f506c918.png",
+    "sha256": "e2e49d69ae2c4fbdf1954dfcb55ffcc91f0dbe32b601bfd306cca7f1581371c1"
+  },
+  "man-leather-E": {
+    "file": "exec-cc669690-0afa-4dca-909c-1f361904e190.png",
+    "sha256": "65177ff74784bfd76b4700678cba429f941e64829302d8f595ba4ff6b359659e"
+  },
+  "man-leather-NE": {
+    "file": "exec-8d63c2f9-0e68-4be4-9567-1b2fc4817608.png",
+    "sha256": "0aa13760c7236e3dd394f471a076a8c89b258277ed40044766f6571147acc0ab"
+  },
+  "man-leather-SE": {
+    "file": "exec-a6552599-ae8d-4c17-999d-9b72aecea920.png",
+    "sha256": "5a72a7b574c3d67d9f64d014ddd92cfc1191585347b050b19cb74ae17c84e6f0"
+  },
+  "man-leather-axial": {
+    "file": "exec-218cea32-f883-4c38-9391-8745d07b35bc.png",
+    "sha256": "420250887a86407afdc0a8b0ff6246b40cb489027f5c14decac70814bfb983fe"
+  },
+  "man-leather-doll": {
+    "file": "exec-6e9c77b5-009c-4217-8258-a2306fe10ff4.png",
+    "sha256": "608d97ca9daf6e01be8c5b102ff20a34f12658a2007d354dc191dd966f650912"
+  },
+  "man-leather-everyday": {
+    "file": "exec-734966d4-bfee-48dd-8086-3b0e53fe1dcb.png",
+    "sha256": "f82ea46bf63b4a11cf2dd8a069696f64c1897ee4d46576c4ae2f06ea304ce433"
+  },
+  "man-mail-E": {
+    "file": "exec-06e477c5-f297-4f03-94c7-0003a0b25340.png",
+    "sha256": "a15feebdf86241a5f60aeb4f6ee793275060d02448c2aa250461023d3f4ab568"
+  },
+  "man-mail-NE": {
+    "file": "exec-2c1a7528-290e-43e0-8bb7-5339318599a6.png",
+    "sha256": "068ad3d81ce4e59a53f3ba1e6645c3735e669ba7341f8986fc9827265787dd52"
+  },
+  "man-mail-SE": {
+    "file": "exec-411ba91e-8a72-482c-a6f4-a3fd1a2f5345.png",
+    "sha256": "a9fb778528b1d76e3858e090777793cd5b5a9c7ecfb908aed4b100bff091667a"
+  },
+  "man-mail-axial": {
+    "file": "exec-00aa50b2-8b8e-4d07-b986-ba087c9d11f5.png",
+    "sha256": "6cf52622e487d645c3a5508a4c8ed31d540aad418ed1fcb567af9ea6f8207db5"
+  },
+  "man-mail-doll": {
+    "file": "exec-11d9a1ef-e6cb-4482-967e-7ae4ef5738b0.png",
+    "sha256": "d4b8cb431a8e0a302934466980b125694955e673de217cf086ed90d5ac10fa01"
+  },
+  "man-mail-everyday": {
+    "file": "exec-b1dad4e7-9090-4667-821e-dad800d9566d.png",
+    "sha256": "8e3a2a07957daac7cd4b10925382cb9e44479fc4257a61e3a1e92a2b9e7dc856"
+  },
+  "man-plate-E": {
+    "file": "exec-93d888e9-8acb-4ce3-aaa6-0cb6338f8713.png",
+    "sha256": "6c2dae5bd13d523bdd3abf9b349767a87588d7335e0e91ff37dae3f29d638a9a"
+  },
+  "man-plate-NE": {
+    "file": "exec-af7cf069-f652-463c-9980-0714065668e1.png",
+    "sha256": "93e6af914c848c55c808396ca2af237a3b9ccda58a02916a63141648de978739"
+  },
+  "man-plate-SE": {
+    "file": "exec-9dda48c0-b7b5-4ffe-acbf-6d2d76dfef8c.png",
+    "sha256": "2598a53640b2ae9004ac0caa79681636d5dde0a65a55e2cb8f2bf0e3bbc49836"
+  },
+  "man-plate-axial": {
+    "file": "exec-92aefde0-2b2f-40b6-9253-a9ecbc8dd16e.png",
+    "sha256": "58596001c2417fef202c8605159d492060ddea2a51b3ad455c2ec149e58957a5"
+  },
+  "man-plate-doll": {
+    "file": "exec-b9d6cc80-12b3-4726-a90e-19cc553ec1fc.png",
+    "sha256": "35fd43b034a1f1348d68a6564fc42651581d5362c5fee0282235e24f5e371d10"
+  },
+  "man-plate-everyday": {
+    "file": "exec-2dbf7717-49c2-4a05-b153-8ac36dda7cdb.png",
+    "sha256": "8bebcfaa729bf2ce1aa3d1aae5b47a7847518fea48e1bd801b6dc065a7ca8102"
+  },
+  "man-robe-E": {
+    "file": "exec-b9d171ab-1548-41f4-b65b-46cb7af6f38f.png",
+    "sha256": "88ec89b23852ad59c83823962cb053a613cadbc07d83b9166594d32ea4abd054"
+  },
+  "man-robe-NE": {
+    "file": "exec-a2dbd0be-30e7-41ce-aaf2-f9fd6d9ac57c.png",
+    "sha256": "db42fb741eea17397bba786f7cd861dbda30284a931cd0ade9fb514253536203"
+  },
+  "man-robe-SE": {
+    "file": "exec-538c2e59-dbe4-4ca9-8660-797405848907.png",
+    "sha256": "8b7ab6479321603e8a7bf4d948c587cd059f5b2c44e1d555ecd7d67b8bd626e0"
+  },
+  "man-robe-axial": {
+    "file": "exec-4b97041e-b477-4f4c-85a7-8a6fe1424fd3.png",
+    "sha256": "d6646d2fc427ce9e50313f24e4a52ef1f2aebdb7e7591fee10834b1b405e99aa"
+  },
+  "man-robe-doll": {
+    "file": "exec-536171a8-b325-48f8-bef0-c74b4e5f4199.png",
+    "sha256": "4af6ff96a1c0862e340981f6af73585aa146822baead1b306e99f7737c169360"
+  },
+  "man-robe-everyday": {
+    "file": "exec-8001855a-96d2-4def-80c5-7e54e675cee6.png",
+    "sha256": "e32df4ab74b84089598893802c8bede3eaa77c70f2dad424d93382e045442755"
+  },
+  "man-tunic-E": {
+    "file": "exec-3095d980-eb29-41d3-a6fd-b5feced50147.png",
+    "sha256": "d08005107c8823b2a7bb2cd812b6c22bdc2100307bdd8e1bee42f7e2da7e3fed"
+  },
+  "man-tunic-NE": {
+    "file": "exec-23fdd294-96b0-49bc-a0a5-b28023f96b4f.png",
+    "sha256": "6a54ef97e603f1fe08645fbec95820267872800517dfc5a21f61abe5bf403789"
+  },
+  "man-tunic-SE": {
+    "file": "exec-1093d5ff-ace5-49cf-840b-ac9dc017504e.png",
+    "sha256": "e89f158a5e50718d19006ac35b160f1d79a7edbfcb2258ed2a932f6241807ecc"
+  },
+  "man-tunic-axial": {
+    "file": "exec-0dfd4096-8d9c-421e-9f04-60e5c8b260bf.png",
+    "sha256": "224159402d012f3ebb7edba6717f55c9096343b2c9d756b45ed98e8674a7eff6"
+  },
+  "man-tunic-doll": {
+    "file": "exec-79087c7b-984c-4b8f-abef-0b40ffe4d22c.png",
+    "sha256": "19ad193bf91d029d1598eb913f23d7edadad88e3faf0e087e13613ee1495715d"
+  },
+  "man-tunic-everyday": {
+    "file": "exec-acf05532-ab24-44cb-815b-57b21bbcb5d5.png",
+    "sha256": "1db0bdc1e00f0ee8eabcdbe541d34502c4676e731803796a270702a5b2ca94f6"
+  },
+  "woman-knight-E": {
+    "file": "exec-308dfee1-609b-408c-b9cd-4f9fd2daa188.png",
+    "sha256": "60f738494940cbbc80b2093e9e2f6cc6b36b1d764362134c71c67497cddfb1ed"
+  },
+  "woman-knight-NE": {
+    "file": "exec-fab3ba66-e45b-4339-99c9-fd64a7451a3b.png",
+    "sha256": "eefa8ad6392a6d41fa5c79083632beffb0dd159a35ef5e46c9048612b67dad53"
+  },
+  "woman-knight-SE": {
+    "file": "exec-9e82b80c-5174-4c21-a203-6aa739baaa75.png",
+    "sha256": "e121413ae90330e3978884551efd3a2de3c92a1169cd8580ca323fd5cea57d13"
+  },
+  "woman-knight-axial": {
+    "file": "exec-38ac8abf-2c68-4905-ab2c-af417b9f72ba.png",
+    "sha256": "f4e1c6b9cde691568af8d081c7822d2de88df336a767d1f318861cc4620424c5"
+  },
+  "woman-knight-doll": {
+    "file": "exec-ea6dbc85-545c-4431-a423-647b5afcbf47.png",
+    "sha256": "7fc539cf68b912baccedd92e877532193a019ad6aeff6b3ecb72ce6e8f3ad942"
+  },
+  "woman-knight-everyday": {
+    "file": "exec-3b2d4a4a-c97e-4866-8bae-f9d21d673897.png",
+    "sha256": "bbf489d82034753ce2d4b72c75976b995577b60e62432ef1ca4a4d9449e1dbaa"
+  },
+  "woman-leather-E": {
+    "file": "exec-09fed6c0-b3e1-4f50-8798-f030463d3c70.png",
+    "sha256": "78d46832e5c9c2e68b63d93b159a1d1359bc82b29e5c27a557fc9d358e6a677d"
+  },
+  "woman-leather-NE": {
+    "file": "exec-ef9eeb3b-2bfe-4829-8f60-b6b270630e53.png",
+    "sha256": "b991d04493b02c5e4798bffd13d45a2d7a06cd5cf7d97ebc26c28d8c46c0130e"
+  },
+  "woman-leather-SE": {
+    "file": "exec-cdbffad2-883e-4175-9e73-4ab6240c327a.png",
+    "sha256": "d1158a617373ec6df8d33bf42385742d464d98d1b76b8f5358b4a3a88057b828"
+  },
+  "woman-leather-axial": {
+    "file": "exec-5a2761d0-b60b-466b-858d-1a31cff8eea5.png",
+    "sha256": "ce39d1a8d4d3d977f4c069737ea34c77499d82f9f5e808e591e723a352492bca"
+  },
+  "woman-leather-doll": {
+    "file": "exec-3d43b573-d0a1-49e3-98ec-ddb069562ff1.png",
+    "sha256": "41893234c1462eb101a0e44c0185faae624af6b9251ce735e4ec6ea4e362e6d7"
+  },
+  "woman-leather-everyday": {
+    "file": "exec-8b2572cc-3104-4fe6-aec8-c249269bb7bb.png",
+    "sha256": "ff773d9bff919549d37ecaef9d0a935bb9b2c2713a19563d3b8dee486483573f"
+  },
+  "woman-mail-E": {
+    "file": "exec-8bc64a38-89e5-4442-9cec-c41c53cc8d77.png",
+    "sha256": "b3390ed0565463f4c0fdb73a912593c93fd13bec3df53f7b3c6d7f9eff468306"
+  },
+  "woman-mail-NE": {
+    "file": "exec-28d8cc62-36f5-4850-9abb-d07ed4aeb4ba.png",
+    "sha256": "67e70a7e48afb04d206126aa190a17dcebd4283210cc99e25a7eb8284f64a2de"
+  },
+  "woman-mail-SE": {
+    "file": "exec-1f73de55-2ff8-4147-92c1-4bafe891ca69.png",
+    "sha256": "6414df99c3e33eae48f817951d6a7e20616810615d4857db17597f1df79d7a70"
+  },
+  "woman-mail-axial": {
+    "file": "exec-59f435cf-201e-4a73-8cf8-7962ebbdfb60.png",
+    "sha256": "bd585ab662f1eb76377258bb0f380e489e4fd133636b44181089024a7566069e"
+  },
+  "woman-mail-doll": {
+    "file": "exec-0c5ab7da-c724-4f8c-979a-d6c372a3d7aa.png",
+    "sha256": "c23c7ac8875d03acf9fa0c1a88b7797dccc3427c4283d3c594830fd844d2cfb6"
+  },
+  "woman-mail-everyday": {
+    "file": "exec-f94d7672-d3cf-4d0b-856f-df453a6a149f.png",
+    "sha256": "1235d98e8fce1b50902876d5d6ac2606e0a38261f830e4c8a99854e732948c71"
+  },
+  "woman-plate-E": {
+    "file": "exec-d5d5771d-2b54-48cf-a7b8-4f3f7b37a17a.png",
+    "sha256": "007eb35e9b7280a077116b86f15d8b5c422cb0fc751b318b05e080e50cec3d75"
+  },
+  "woman-plate-NE": {
+    "file": "exec-86128ba2-3805-488c-a3fd-799e5241bf6a.png",
+    "sha256": "80b38f7a6e51c23d36f9dad0cd07ecc7909ac2e884b5e82d9b050b0cb5590eb8"
+  },
+  "woman-plate-SE": {
+    "file": "exec-19dd9193-d32a-475b-8fa6-4beb4a1b810a.png",
+    "sha256": "b62d2f2ceb72d5df2dc6efaad1445582f2d286b3575e62cf09bc3c33aab8b3a7"
+  },
+  "woman-plate-axial": {
+    "file": "exec-a4ad256c-f977-45ea-a388-8cf116b17bb9.png",
+    "sha256": "7b865cbdeaa835c5b031204d793f8ad66a3de5140dc6769dd8b6981a88565dbc"
+  },
+  "woman-plate-doll": {
+    "file": "exec-ed97a5ea-32a7-4e85-9525-48b980c175d2.png",
+    "sha256": "934aa1518224b7b32770edb3c69a4310c9523431f509e153139c2f5684b3c200"
+  },
+  "woman-plate-everyday": {
+    "file": "exec-9e4f8d7e-262d-4f61-91f7-f6572187f902.png",
+    "sha256": "7bced1a83e2cc6c17ee83a042da2cbca86add6f9458d8609ea834613b3d47401"
+  },
+  "woman-robe-E": {
+    "file": "exec-8d6141a9-4d91-43cb-993e-cd1693338560.png",
+    "sha256": "69a367b43716b27cca10bf2d085f7995f8887e742d37dbfab6f42fadf3499234"
+  },
+  "woman-robe-NE": {
+    "file": "exec-2e6a4045-d5b9-464f-a823-ca544691993f.png",
+    "sha256": "eafb2e59cd7cd2ad79530e5837cb8690725c50497fd8f599160ff75fd5abe79b"
+  },
+  "woman-robe-SE": {
+    "file": "exec-579c0f6d-19d6-4998-a6c0-129a0a974f07.png",
+    "sha256": "1ef6f8b01282e8e83909fa7765d643958f979f24d2efc4af4a9b1db7b88da79c"
+  },
+  "woman-robe-axial": {
+    "file": "exec-3f0f7156-dcb3-4167-a589-1686fa1d7ae4.png",
+    "sha256": "84d5cbcbbcadf49ea07a05cdd29dfe34a456c22f2f7d52e61ae05e5803e2a3f4"
+  },
+  "woman-robe-doll": {
+    "file": "exec-57ec7f1e-7d57-4798-bd66-c2a285abce2f.png",
+    "sha256": "08e0af13ebf71e262dbefe422bef0b2dbf530bb65c763478ec3fa89ca4ede7af"
+  },
+  "woman-robe-everyday": {
+    "file": "exec-726dd39b-4f49-4485-a08c-9b12232a120c.png",
+    "sha256": "d3405d2f2bb39b049db374a1c303c15943a6fb64c6ddcc4f2d79b5fb72c02242"
+  },
+  "woman-tunic-E": {
+    "file": "exec-027cd304-961f-42d4-9338-cda897f3d4df.png",
+    "sha256": "4c7dd42a52a96ba7d4cd35741fe3f644b5d769e5f1430b66c6a9de2382c588ae"
+  },
+  "woman-tunic-NE": {
+    "file": "exec-c8f60c50-d849-4af6-95d0-e8643e857094.png",
+    "sha256": "66da9d46dcc65d0ae4ed5c5bd8b3c544ed143721b8b540d0be118001e37199d2"
+  },
+  "woman-tunic-SE": {
+    "file": "exec-ee348cba-745d-41b9-b239-f1a42b56781c.png",
+    "sha256": "66e0be6b83d1ec52a0d8e4c98ebd15cc0a453225327cb2e42de56a2ac5c0801c"
+  },
+  "woman-tunic-axial": {
+    "file": "exec-21a605c2-5bbb-4788-8436-c3365bde937e.png",
+    "sha256": "70abb582ab356f7eea9ee5332d949e1a8676524749dfa4e1c962d5bb91c36628"
+  },
+  "woman-tunic-doll": {
+    "file": "exec-9d3850d5-c442-42d9-a1b5-d69b548c84c6.png",
+    "sha256": "6341b026fb753e4ff15ab7420edf6c17fd4f6898809de796cd57a29ef5948da6"
+  },
+  "woman-tunic-everyday": {
+    "file": "exec-d978f2b3-c992-4539-b996-20a0930e42b1.png",
+    "sha256": "932ed5982f32f9874563631c982e91c533a2d2de6495997ce17b59401bbae8fb"
+  }
+}

@@ -93,6 +93,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
       return a.reduce((n, value, i) => n + Math.abs(value - b[i]), 0);
     };
     const tone = aligned(await readyPose({ ...look, skin: 4, key: 'tone-sample' }, south));
+    const silverHair = aligned(await readyPose({ ...look, hc:['#8c8c8c','#ffffff'], key:'hair-colour-sample' }, south));
     const clothReference=aligned(await readyPose(tunic,south));
     const cloth = aligned(await readyPose({ ...tunic,cloth: '#5592ba', key: 'cloth-sample' }, south));
     const walkSources = [];
@@ -151,6 +152,8 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
       strip.drawImage(aligned(runs[frame]), i * size, 24 + size * 3);
     }
     const skinDelta = pixelDiff(tone, 0, headTop, size, 15);
+    const hairDelta = pixelDiff(silverHair, 0, headTop, size, 12);
+    const hairBootDelta = pixelDiff(silverHair, 0, rootY - 12, size, size - rootY + 12);
     const clothDelta = pixelDiff(cloth, 0, headTop + 17, size, 22,clothReference);
     const bootTop = rootY - 12;
     const bootDelta = pixelDiff(tone, 0, bootTop, size, size - bootTop);
@@ -187,7 +190,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     sheet.id = 'npc-visual-evidence';
     return { directions: frames.map(({direction,row,source,flip})=>[direction,row,source,flip]), painted: new Set(views).size,
       walking: new Set(walkFrames).size, gaitFramesMatch, runHeadRange: Math.max(...headWidths) - Math.min(...headWidths),
-      runFlight, skinDelta, clothDelta, bootDelta, bootVisible, cache: npcCache(),
+      runFlight, skinDelta, hairDelta, hairBootDelta, clothDelta, bootDelta, bootVisible, cache: npcCache(),
       guideName: guide.name, guideLook: guide.npcLook, odalys: look };
   });
   expect(sprites.directions).toEqual(Array.from({length:8},(_,heading)=>[heading,0,heading,0]));
@@ -209,6 +212,8 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     }
   }
   expect(sprites.skinDelta).toBeGreaterThan(500);
+  expect(sprites.hairDelta).toBeGreaterThan(200);
+  expect(sprites.hairBootDelta).toBe(0);
   expect(sprites.clothDelta).toBeGreaterThan(1000);
   expect(sprites.bootVisible).toBe(true);
   expect(sprites.bootDelta).toBe(0);

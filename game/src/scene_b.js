@@ -53,7 +53,7 @@
     for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 8) continue; const l = Math.min(1, (p[i] + p[i + 1] + p[i + 2]) / 765 * 1.15); for (let j = 0; j < 3; j++) p[i + j] = A[j] + (B[j] - A[j]) * l; }
     g.putImageData(d, 0, 0); return c;
   }
-  const PAINTED_ASSETS=new Map(),PAINTED_ASSET_LIMIT=48*1024*1024,HEAD_LOADING=new Set(),PAINTED_LOADING=new Set();
+  const PAINTED_ASSETS=new Map(),PAINTED_ASSET_LIMIT=48*1024*1024,PAINTED_LOADING=new Set();
   function paintedAsset(file){const entry=img(file);if(!entry.ok&&!PAINTED_LOADING.has(file)){PAINTED_LOADING.add(file);entry.p.then(ok=>{PAINTED_LOADING.delete(file);if(ok)paintedAsset(file);});}if(entry.ok){PAINTED_ASSETS.delete(file);PAINTED_ASSETS.set(file,entry.im.width*entry.im.height*4);let bytes=[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0);for(const [old,size]of PAINTED_ASSETS){if(bytes<=PAINTED_ASSET_LIMIT)break;if(old===file)continue;PAINTED_ASSETS.delete(old);delete IMG[old];bytes-=size;}}return entry;}
   const paintedProfile=a=>a?Math.floor((a.combo-1)/5)*3+(Number.isInteger(a.build)&&a.build>=0&&a.build<3?a.build:0):undefined;
   function paintedBody(a){const index=CharacterProfiles.index(a),base=AD.painted?.combos[index],profile=base?.sex*3+base?.build;return AD.painted?.slots?.[profile]?.armor?.[a.armorGear]||base;}
@@ -80,7 +80,7 @@
   let paintedGearLoading=false;
   function paintedGearReady(){if(!PaintedGear.ready()&&!paintedGearLoading){paintedGearLoading=true;PaintedGear.preload().then(ok=>{paintedGearLoading=false;if(ok)artVer++;});}return PaintedGear.ready();}
   function dollReady(a) { const B = AD && AD.body; if (!B || !a) return false;
-    if(AD.painted){const sex=Math.floor((a.combo-1)/5);if(!PaintedTwoBody.supports(a))return false;if(!HeadPortraits.ready(sex)&&!HEAD_LOADING.has(sex)){HEAD_LOADING.add(sex);HeadPortraits.preload(sex).then(ok=>{if(ok)artVer++;else HEAD_LOADING.delete(sex);});}return HeadPortraits.ready(sex)&&paintedGearReady();}
+    if(AD.painted)return PaintedTwoBody.supports(a)&&paintedGearReady();
     const need = [AD.human?AD.human.combos[a.combo].file:'hb/C' + a.combo + '.webp', 'hb/hair.webp', 'hb/wx.webp']; need.forEach(n => { if (!IMG[n]) img(n); }); return need.every(have); }
   function dollHeadLayers(a) {
     const key = 'head|' + [a.cloth, a.metal, a.hc,a.headMaterial?.id].join('|');
@@ -172,67 +172,15 @@
     const c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(IMG[file].im,...frame.r,0,0,c.width,c.height);const color=g.getImageData(0,0,c.width,c.height).data;g.clearRect(0,0,c.width,c.height);g.drawImage(IMG[file].im,...frame.m,0,0,c.width,c.height);const mask=g.getImageData(0,0,c.width,c.height).data;c.width=c.height=0;const d={color,mask};PAINTED_PIXELS.set(frame,d);if(PAINTED_PIXELS.size>PAINTED_PIXEL_LIMIT)PAINTED_PIXELS.delete(PAINTED_PIXELS.keys().next().value);return d;}
   function paintedSlotBank(slot){return slot.bank||AD.painted.combos[slot.index];}
   function paintedLayerLook(a,layer){return layer.material?{...a,armorMaterial:layer.material,metal:null}:a;}
-  function paintedLayer(file,frame,a,only,covered,trim,finish){
-    const raw=paintedPixels(file,frame),c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d'),data=g.createImageData(c.width,c.height);data.data.set(raw.color);
-    if(finish)PaintedCharacterView.paintAction(data.data,raw.mask,finish);
-    PaintedCharacterView.tintPixels(data.data,raw.mask,a,!trim);
-    if(trim)detachPaintedHead(data.data,raw,frame);
-    for(let i=0;i<data.data.length;i+=4){const component=PaintedCharacterView.component(raw.mask,i);if(only!=null&&component!==only||covered?.has(component))data.data[i+3]=0;}
+  function paintedLayer(file,frame,a,only,face){
+    const raw=paintedPixels(file,frame),c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d'),data=g.createImageData(c.width,c.height);
+    data.data.set(raw.color);
+    PaintedCharacterView.tintPixels(data.data,raw.mask,a,true,face);
+    if(only!=null)for(let i=0;i<data.data.length;i+=4)
+      if(PaintedCharacterView.component(raw.mask,i)!==only)data.data[i+3]=0;
     g.putImageData(data,0,0);
     if(!frame.mirror)return c;
     const flipped=flipC(c);c.width=c.height=0;return flipped;
-  }
-  function detachPaintedHead(pixels,{color,mask},frame){
-    const [top,center,height,heading]=frame.trim,[,,width,rows]=frame.r;
-    const boundary=top+height*.138;
-    const step=Math.max(1,Math.round(height*.005));
-    if(heading&&heading!=='S'){
-      const side=heading==='E',front=heading==='SE',rear=heading==='N';
-      const from=Math.max(0,Math.floor(center-height*(side?.24:rear?.10:.17)));
-      const to=Math.min(width,Math.ceil(center+height*(side?.015:front?-.025:.075)));
-      const first=Math.max(0,Math.floor(boundary)),last=Math.min(rows,Math.ceil(top+height*(front?.24:.31)));
-      const tail=new Uint8Array(width*rows);
-      for(let y=first;y<last;y++)for(let x=from;x<to;x++){
-        const at=(y*width+x)*4,r=color[at],g=color[at+1],b=color[at+2];
-        const reach=Math.max(0,(y-top)/height-.14);
-        const path=center-height*(rear?0:reach*.50);
-        const nearStrands=side||front||Math.abs(x-path)<height*(rear?.060:.079);
-        const brown=nearStrands&&r-g>8&&r-b>20&&.22*r+.70*g+.08*b<127;
-        if(color[at+3]>8&&mask[at+2]!==192&&(brown||mask[at]===240))tail[y*width+x]=1;
-      }
-      const radius=Math.ceil(height*.072);
-      for(let y=first;y<last;y++)for(let x=from;x<to;x++){
-        if(!tail[y*width+x])continue;
-        const i=(y*width+x)*4,down=(y-top)/height;
-        const exterior=side ? x<center-height*(down>.225?.10:.043)
-          : front&&down<.20&&x<center-height*.08;
-        // Restore the local painted collar in two dimensions. Sampling only
-        // from the same row smears the layered cloth and metal across the back.
-        const rgb=[0,0,0];
-        let weight=0;
-        if(!exterior)for(let sy=Math.max(first+1,y-radius);sy<Math.min(rows,y+radius+1);sy+=step){
-          for(let sx=Math.max(0,x-(side?0:radius));sx<Math.min(width,x+radius+1);sx+=step){
-            const pixel=sy*width+sx,at=pixel*4;
-            if(color[at+3]<190||mask[at]===240||tail[pixel])continue;
-            const distance=(x-sx)**2+(y-sy)**2;
-            if(distance>radius*radius)continue;
-            const contribution=1/(1+distance)**1.25;
-            for(let c=0;c<3;c++)rgb[c]+=pixels[at+c]*contribution;
-            weight+=contribution;
-          }
-        }
-        if(weight)for(let c=0;c<3;c++)pixels[i+c]=rgb[c]/weight;
-        else pixels[i+3]=0;
-      }
-    }
-    const from=Math.max(0,Math.floor(center-height*.15)),to=Math.min(width,Math.ceil(center+height*.15));
-    for(let y=0;y<Math.min(rows,Math.ceil(boundary));y++){
-      const alpha=Math.max(0,Math.min(1,(y-boundary+step)/step));
-      for(let x=from;x<to;x++){
-        const at=(y*width+x)*4;
-        if(mask[at+2]!==192)pixels[at+3]*=alpha;
-      }
-    }
   }
   function drawFittedBody(g,frame,paint){
     g.save();
@@ -242,9 +190,21 @@
     paint();
     g.restore();
   }
-  function fittedHeadIsEmbedded(a,sex){
-    return PaintedTwoBody.embedded(a,sex,HeadPortraits.styleFor(sex,a.headStyle,a.hair,a.beard),
-      Boolean(a.gear?.head||a.hat>=0));
+  function drawIntegratedFigure(g,image,pose,fit,x,y){
+    if(!fit.bodyScale){g.drawImage(image,x,y);return;}
+    const start=Math.max(0,Math.ceil(pose.head[0]+pose.head[2]*1.08-y));
+    const end=Math.min(image.height,Math.ceil(start+pose.head[2]*.64));
+    const width=image.width,headShift=fit.head[1]-pose.head[1];
+    const bodyX=fit.bodyRoot+(x-fit.bodyRoot)*fit.bodyScale;
+    const headRows=Math.min(start,image.height);
+    if(headRows)g.drawImage(image,0,0,width,headRows,x+headShift,y,width,headRows);
+    for(let row=start;row<end;row++){
+      const fraction=(row-start)/Math.max(1,end-start);
+      const t=fraction*fraction*(3-2*fraction);
+      const left=x+headShift+(bodyX-x-headShift)*t;
+      g.drawImage(image,0,row,width,1,left,y+row,width*(1+(fit.bodyScale-1)*t),1);
+    }
+    if(end<image.height)g.drawImage(image,0,end,width,image.height-end,bodyX,y+end,width*fit.bodyScale,image.height-end);
   }
   function paintedSlot(g,image,source,body,id,offset) {
     if(!body.fittedBody||!source.sockets){g.drawImage(image,...offset);return;}
@@ -280,17 +240,42 @@
     paintedSlot(g,slotImage,slot,body,id,[offset[0]-x,offset[1]-y]);
     g.restore();
   }
-  function paintedHead(g,a,frame,sex,direction,paper=false){
-    const pair=paper?[5,0]:DSRC[direction],an=frame.head;
-    PaintedGear.withHead(g,a,frame,{direction,paper},()=>{g.save();if(pair[1]){g.translate(an[1]*2,0);g.scale(-1,1);}HeadPortraits.draw(g,{body:sex,style:a.headStyle,hair:a.hair,beard:a.beard,skin:a.skin,hc:a.hc,direction:pair[0],angle:(frame.angle||0)*(pair[1]?-1:1)},an);g.restore();});
+  function integratedFace(frame,direction){
+    if(!frame.integratedHair)return null;
+    const [top,cx,width]=frame.head,[x,y]=frame.offset||[0,0],[,,rowWidth]=frame.r;
+    const localX=frame.mirror?rowWidth-(cx-x):cx-x;
+    return {x:localX,y:top-y,width,direction:frame.mirror?(8-direction)%8:direction,rowWidth,angle:frame.angle};
+  }
+  function actionGarment(a,file,frame,figure,painted,finish){
+    const [,,w,h]=frame.r,crop=mk(w,h),g=crop.getContext('2d'),image=g.createImageData(w,h);
+    const {color,mask}=paintedPixels(file,frame),pixels=image.data;
+    const [dx,dy]=frame.offset,[x,y]=figure.offset,[,,aw,ah]=figure.r;
+    for(let i=0,p=0;i<pixels.length;i+=4,p++){
+      const kind=Math.round(mask[i]/24);
+      if(!color[i+3]||!kind||kind===4||kind===10)continue;
+      const fx=dx+p%w-x,fy=dy+Math.floor(p/w)-y;
+      const j=(fy*aw+fx)*4;
+      const overlaps=fx>=0&&fx<aw&&fy>=0&&fy<ah&&painted.color[j+3]>96;
+      if(overlaps&&painted.mask[j]===240)continue;
+      const texture=overlaps?.70:0;
+      for(let c=0;c<3;c++)pixels[i+c]=color[i+c]*(1-texture)+(texture?painted.color[j+c]*texture:0);
+      pixels[i+3]=color[i+3];
+    }
+    PaintedCharacterView.paintAction(pixels,mask,finish);
+    PaintedCharacterView.tintPixels(pixels,mask,a);
+    g.putImageData(image,0,0);
+    return crop;
   }
   function paintedFrame(a,row,k,sr,fitIndex=0){
-    const H=AD.painted,art=AD.twoBodyMovement,body=paintedBody(a),state=PaintedCharacterView.state(a,row);
-    const bank=body.states[state],source=PaintedCharacterView.sourceDirection(sr,H),poses=bank.frames[source];
-    const legacy=poses[k%poses.length],authored=PaintedTwoBody.motion(art,a,state,sr,fitIndex,legacy);
-    if(!authored&&PaintedTwoBody.fittedState(state))return null;
-    const file=authored?.file||bank.file;
-    if(!paintedAsset(file).ok){
+    const H=AD.painted,art=AD.twoBodyMovement,state=PaintedCharacterView.state(a,row);
+    const action=PaintedTwoBody.actionSource(art,a,state,sr,k);
+    const body=paintedBody(action?{...a,build:0}:a),bank=body.states[state];
+    const source=PaintedCharacterView.sourceDirection(sr,H),poses=bank.frames[source],legacy=poses[k%poses.length];
+    const authored=action?PaintedTwoBody.actionPose(action,legacy)
+      :PaintedTwoBody.motion(art,a,state,sr,fitIndex,legacy);
+    if(!authored)return null;
+    const file=authored.file,outfit=PaintedTwoBody.outfit(a),garment=action&&outfit!=='tunic';
+    if(!paintedAsset(file).ok||garment&&!paintedAsset(bank.file).ok){
       if(state==='idle')return null;
       const waiting=paintedFrame(a,-1,0,sr);
       if(waiting)waiting.pendingParts=true;
@@ -300,38 +285,39 @@
       const b=paintedSlotBank(slot).states[state];
       return {...slot,file:b.file,frame:b.frames[source][k%b.frames[source].length],ready:paintedAsset(b.file).ok};
     });
-    const readyLayers=layers.filter(l=>l.ready),covered=new Set(readyLayers.filter(l=>l.id!==10).map(l=>l.id));
-    const embedded=Boolean(authored&&fittedHeadIsEmbedded(a,body.sex));
-    const pose=authored||legacy,frame=authored?PaintedTwoBody.widen(authored,a.build,art.origin[0]):legacy;
-    const finish=authored?null:ArtActionFinishes[PaintedTwoBody.outfit(a)];
-    const raw=paintedPixels(file,pose),bodyImage=paintedLayer(file,pose,a,null,authored?null:covered,authored&&!embedded,finish);
+    const readyLayers=layers.filter(l=>l.ready);
+    const pose=authored,frame=PaintedTwoBody.widen(pose,a.build,art.origin[0]);
+    const finish=ArtActionFinishes[outfit];
+    const raw=paintedPixels(file,pose),bodyImage=paintedLayer(file,pose,a,null,integratedFace(pose,sr));
+    const actionClothes=garment?actionGarment(a,bank.file,legacy,pose,raw,finish):null;
     const c=mk(H.width,H.height),g=c.getContext('2d'),gearOptions={direction:sr,state,phase:k/Math.max(1,poses.length-1)};
     PaintedGear.drawWorld(g,a,frame,{...gearOptions,layer:'back'});
-    if(authored){
-      for(const layer of readyLayers.filter(l=>l.id!==10)){
-        const image=paintedLayer(layer.file,layer.frame,paintedLayerLook(a,layer),layer.id);
-        fitPaintedSlot(bodyImage,authored,image,layer.frame,layer.id,layer.frame.offset);image.width=image.height=0;
-      }
+    for(const layer of readyLayers.filter(l=>l.id!==10)){
+      const image=paintedLayer(layer.file,layer.frame,paintedLayerLook(a,layer),layer.id);
+      fitPaintedSlot(bodyImage,pose,image,layer.frame,layer.id,layer.frame.offset);image.width=image.height=0;
     }
     const drawLayer=layer=>{
       const image=paintedLayer(layer.file,layer.frame,paintedLayerLook(a,layer),layer.id);
       paintedSlot(g,image,layer.frame,pose,layer.id,layer.frame.offset);image.width=image.height=0;
     };
     const rear=[3,4,5].includes(sr);
-    const drawBody=()=>g.drawImage(bodyImage,...pose.offset);
-    drawFittedBody(g,frame,()=>{
-      if(authored&&!rear)readyLayers.filter(l=>l.id===10).forEach(drawLayer);
-      drawBody();
-      readyLayers.filter(l=>!authored||rear&&l.id===10).forEach(drawLayer);
-    });
-    if(!embedded)paintedHead(g,a,frame,body.sex,sr);
+    const drawBody=()=>{
+      drawIntegratedFigure(g,bodyImage,pose,frame,...pose.offset);
+      if(actionClothes)drawIntegratedFigure(g,actionClothes,pose,frame,...legacy.offset);
+    };
+    const drawCloak=()=>drawFittedBody(g,frame,()=>readyLayers.filter(l=>l.id===10).forEach(drawLayer));
+    if(!rear)drawCloak();
+    drawBody();
+    if(rear)drawCloak();
     PaintedGear.drawWorld(g,a,frame,{...gearOptions,layer:'front'});
     // The right fingers wrap the handle; shields retain their solid front face.
-    for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book'?['leftPalm']:[])){if(!frame.sockets?.[side]||frame.sockets[side].visible===false)continue;const hand=frame.sockets[side].p;g.save();g.beginPath();g.arc(...hand,2.1,0,Math.PI*2);g.clip();drawFittedBody(g,frame,drawBody);if(!authored)readyLayers.filter(l=>l.id===8).forEach(drawLayer);g.restore();}
+    for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book'?['leftPalm']:[])){if(!frame.sockets?.[side]||frame.sockets[side].visible===false)continue;const hand=frame.sockets[side].p;g.save();g.beginPath();g.arc(...hand,2.1,0,Math.PI*2);g.clip();drawBody();g.restore();}
     const bounds=actorBounds(c),left=Math.max(0,bounds.left-1),top=Math.max(0,bounds.top-1),out=mk(bounds.right-left+2,bounds.bottom-top+2);out.getContext('2d').drawImage(c,-left,-top);out.hr=out.human=1;
-    const origin=frame.origin||H.origin;out.originX=origin[0]-left;out.originY=origin[1]-top;out.anchor=[frame.head[0]-top,frame.head[1]-left,frame.head[2]];out.gait=state;out.gaitFrame=k;out.paintedTwoBody=true;out.supports=(frame.supports||[]).map(([x,y])=>[x-left,y-top]);out.flight=frame.flight;out.feet=(frame.feet||[]).map(([x,y,floor,height])=>[x-left,y-top,floor-top,height]);
+    const origin=frame.origin||H.origin;out.originX=origin[0]-left;out.originY=origin[1]-top;out.anchor=[frame.head[0]-top,frame.head[1]-left,frame.head[2]];out.gait=state;out.gaitFrame=k;out.paintedTwoBody=true;out.integratedHair=pose.integratedHair;out.supports=(frame.supports||[]).map(([x,y])=>[x-left,y-top]);out.flight=frame.flight;out.feet=(frame.feet||[]).map(([x,y,floor,height])=>[x-left,y-top,floor-top,height]);
     if(a.fx){const [,,w,h]=frame.r,m=mk(w,h),mg=m.getContext('2d'),md=mg.createImageData(w,h);for(let i=0;i<raw.mask.length;i+=4)if(Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);md.data[i]=md.data[i+1]=md.data[i+2]=v;md.data[i+3]=raw.color[i+3];}mg.putImageData(md,0,0);out.mask=mk(out.width,out.height);const effect=out.mask.getContext('2d');effect.translate(-left,-top);drawFittedBody(effect,frame,()=>{effect.translate(frame.offset[0],frame.offset[1]);if(frame.mirror){effect.translate(m.width,0);effect.scale(-1,1);}effect.drawImage(m,0,0);});out.mask.hr=1;m.width=m.height=0;}
-    out.pendingParts=layers.some(l=>!l.ready);c.width=c.height=bodyImage.width=bodyImage.height=0;return out;
+    out.pendingParts=layers.some(l=>!l.ready);
+    if(actionClothes)actionClothes.width=actionClothes.height=0;
+    c.width=c.height=bodyImage.width=bodyImage.height=0;return out;
   }
   function anatomicalFrame(a,row,k,sr,fitIndex){
     if(AD.painted)return paintedFrame(a,row,k,sr,fitIndex);
@@ -594,7 +580,7 @@
     const source=paintedDollFitting(a);
     if(!source)return null;
     return {...PaintedTwoBody.widen(source,a.build,150),
-      embeddedHead:fittedHeadIsEmbedded(a,Number(a.combo>5))};
+      embeddedHead:source.integratedHair};
   }
   function solidPaperPalms(image,sockets){
     const g=image.getContext('2d');
@@ -615,15 +601,14 @@
     const body=paintedBody(a),legacy=body?.doll;if(!legacy)return false;
     const layers=PaintedCharacterView.slotSources(a).map(slot=>({...slot,pd:paintedSlotBank(slot).doll,entry:paintedAsset(paintedSlotBank(slot).doll.file)}));
     const pd=paintedDollFitting(a,legacy);
-    const entry=paintedAsset(pd.file),sex=body.sex;
-    const embedded=fittedHeadIsEmbedded(a,sex),fitted=PaintedTwoBody.widen(pd,a.build,150);
-    if(!entry.ok||layers.some(l=>!l.entry.ok)||!HeadPortraits.ready(sex)||!PaintedGear.ready()){
+    const entry=paintedAsset(pd.file),fitted=PaintedTwoBody.widen(pd,a.build,150);
+    if(!entry.ok||layers.some(l=>!l.entry.ok)||!PaintedGear.ready()){
       if(DOLL_PAINT.get(cv)?.a===a)return false;const request={a};DOLL_PAINT.set(cv,request);
-      Promise.all([entry.p,...layers.map(l=>l.entry.p),HeadPortraits.preload(sex),PaintedGear.preload()]).then(ok=>{if(ok.every(Boolean)&&cv.isConnected&&DOLL_PAINT.get(cv)===request){DOLL_PAINT.delete(cv);drawPaintedDoll(cv,a);}});return false;
+      Promise.all([entry.p,...layers.map(l=>l.entry.p),PaintedGear.preload()]).then(ok=>{if(ok.every(Boolean)&&cv.isConnected&&DOLL_PAINT.get(cv)===request){DOLL_PAINT.delete(cv);drawPaintedDoll(cv,a);}});return false;
     }
-    DOLL_PAINT.delete(cv);const key=[pd.file,CharacterProfiles.index(a),embedded,a.cloth,a.skin,a.hc,a.metal,a.armorMaterial?.id,a.handMaterial?.id,a.footMaterial?.id,a.cloakMaterial?.id,a.gear?.hands,a.gear?.feet,a.gear?.cloak,!!a.fx].join('|');let image=PAINTED_DOLLS.get(key);
+    DOLL_PAINT.delete(cv);const key=[pd.file,CharacterProfiles.index(a),a.cloth,a.skin,a.hc,a.metal,a.armorMaterial?.id,a.handMaterial?.id,a.footMaterial?.id,a.cloakMaterial?.id,a.gear?.hands,a.gear?.feet,a.gear?.cloak,!!a.fx].join('|');let image=PAINTED_DOLLS.get(key);
     if(!image){
-      image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame={r:[0,0,300,450],m:[0,450,300,450],trim:pd.trim},base=paintedLayer(pd.file,frame,a,null,null,!embedded);
+      image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame=pd,base=paintedLayer(pd.file,frame,a,null,integratedFace(frame,0));
       for(const layer of layers){
         const im=paintedLayer(layer.pd.file,frame,paintedLayerLook(a,layer),layer.id);
         if(layer.id!==10)fitPaintedSlot(base,pd,im,layer.pd,layer.id,[0,0]);
@@ -635,11 +620,11 @@
       if(a.fx){const raw=paintedPixels(pd.file,frame),m=mk(300,450),mg=m.getContext('2d'),d=mg.createImageData(300,450);for(let i=0;i<d.data.length;i+=4)if(Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=raw.color[i+3];}mg.putImageData(d,0,0);image.mask=m;}
       if(fitted.bodyScale){
         const surface=mk(300,450),g=surface.getContext('2d');
-        drawFittedBody(g,fitted,()=>g.drawImage(image,0,0));
+        drawIntegratedFigure(g,image,pd,fitted,0,0);
         if(image.mask){
           surface.mask=mk(300,450);
           const m=surface.mask.getContext('2d');
-          drawFittedBody(m,fitted,()=>m.drawImage(image.mask,0,0));
+          drawIntegratedFigure(m,image.mask,pd,fitted,0,0);
           image.mask.width=image.mask.height=0;
         }
         image.width=image.height=0;
@@ -652,7 +637,6 @@
     PaintedGear.drawPaper(g,a,fitted,{layer:'back'});
     g.drawImage(image,0,0);
     if(a.fx&&image.mask)dollFx(g,a.fx,image.mask,0,0,300,450,false,performance.now());
-    if(!embedded)paintedHead(g,a,fitted,sex,0,true);
     PaintedGear.drawPaper(g,a,fitted,{layer:'front'});
     for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book'?['leftPalm']:[])){
       const palm=fitted.sockets?.[side]?.p;
@@ -670,9 +654,9 @@
     const key=JSON.stringify(appearance);
     if(HUMAN_PORTRAITS.has(key))return HUMAN_PORTRAITS.get(key);
     const task=(async()=>{
-      const fit=paintedDollFitting(appearance),body=appearance.combo>5?1:0;
+      const fit=paintedDollFitting(appearance);
       if(!fit)return '';
-      const ready=await Promise.all([paintedAsset(fit.file).p,HeadPortraits.preload(body),PaintedGear.preload()]);
+      const ready=await Promise.all([paintedAsset(fit.file).p,PaintedGear.preload()]);
       if(!ready.every(Boolean))return '';
       const doll=mk(300,450);
       if(!drawPaintedDoll(doll,appearance))return '';
@@ -690,13 +674,6 @@
     if(AD?.painted&&a)return drawPaintedDoll(cv,a);
     const B = AD && AD.body, hands = a && DOLL_HANDS[a.combo - 1], pd = B && a && B.pd[a.combo];
     if (!pd || !hands) return false;
-    const headBody=Math.floor((a.combo-1)/5),headStyle=HeadPortraits.styles(headBody).find(p=>p.id===a.headStyle)?.id||HeadPortraits.match(headBody,a.hair,a.beard);
-    if(!HeadPortraits.ready(headBody)){
-      if(DOLL_PAINT.get(cv)?.a===a)return false;
-      const request={a};DOLL_PAINT.set(cv,request);
-      HeadPortraits.preload(headBody,headStyle).then(ok=>{if(ok&&cv.isConnected&&DOLL_PAINT.get(cv)===request){DOLL_PAINT.delete(cv);drawDoll(cv,a);}});
-      return false;
-    }
     const pn = 'hb/P' + a.combo + '.webp', images = [img(pn), img('hb/hair.webp'), img('hb/wx.webp')];
     if (!images.every(entry => entry.ok)) {
       if (DOLL_PAINT.get(cv)?.a === a) return false;
@@ -716,9 +693,8 @@
     g.save();
     g.translate((cv.width - 300 * S) / 2, (cv.height - 450 * S) / 2);
     g.scale(S, S);
-    g.save();g.beginPath();g.rect(0,0,300,450);g.rect(pd.hx-pd.hw*.74,0,pd.hw*1.48,pd.top+pd.hw*1.18);g.clip('evenodd');g.drawImage(P,0,0);g.restore();
+    g.drawImage(P,0,0);
     if (a.fx && P.mask) dollFx(g, a.fx, P.mask, 0, 0, 300, 450, false, performance.now());
-    HeadPortraits.draw(g,{body:headBody,style:headStyle,skin:a.skin,hc:a.hc},[pd.top,pd.hx,pd.hw]);
     const an = [pd.top, pd.hx, pd.hw], H = B.hair, big = (item, lift) => { const mv=H.v[item]?.[5],m0=H.v[item]?.[0];if(!mv)return;const r=H.r[mv[0]],f=an[2]/H.hw*(m0?m0[2]/mv[2]:.5),p=AttachmentFit.placement(item,5,an,r,mv[1],f,true)||{dx:an[1]-mv[1]*f,dy:an[0]+lift*an[2],w:r[2]*f,h:r[3]*f,alpha:1};g.save();g.globalAlpha*=p.alpha;g.drawImage(L.headFrame(r,item<18,item,5),p.dx,p.dy,p.w,p.h);g.restore(); };
     if (a.hat >= 0) big(18 + a.hat, HAT_Y[a.hat]);
     paintHeld(g, P, a.wpn, hands[0], 1, a.glow,a.weaponMaterial);

@@ -20,9 +20,8 @@ SUBJECT_HEIGHTS = (133, 126)
 CLOTH, LEATHER, METAL, SKIN, PANTS, BOOTS, FIXED = range(1, 8)
 # The fixed component paired with this material distinguishes hair from cloak slot 10.
 HAIR = 10
-REAR_FRAMES = {index for name, sequence in MAPPING["frames"].items()
-               if name.rsplit("/", 1)[-1] in ("N", "NE")
-               for index, flipped in sequence if not flipped}
+FRAME_HEADING = {index: name.rsplit("/", 1)[-1] for name, sequence in MAPPING["frames"].items()
+                 for index, flipped in sequence if not flipped}
 
 
 def load_palms():
@@ -41,11 +40,11 @@ def crown(frame):
     return (left + right) / 2, top
 
 
-def shade_mask(frame, outfit, actor, pins, height=None, rear=False):
+def shade_mask(frame, outfit, actor, pins, height=None, rear=False, haircut=None, heading="S", crown_point=None):
     pixels = np.asarray(frame, dtype=np.float32)
     red, green, blue, alpha = pixels.transpose(2, 0, 1)
     Y, X = np.ogrid[:frame.height, :frame.width]
-    cx, cy = crown(frame)
+    cx, cy = crown_point or crown(frame)
     height = height or SUBJECT_HEIGHTS[actor]
     relative = (Y - cy) / height
     luma = red * .2126 + green * .7152 + blue * .0722
@@ -84,6 +83,41 @@ def shade_mask(frame, outfit, actor, pins, height=None, rear=False):
     hair = (relative <= .151) & ~bare
     if actor == 1 and rear:
         hair |= (relative < .29) & (np.abs(X - cx) < height * .096) & (warm > .35) & (luma < 117)
+    if haircut in ("shoulder", "long"):
+        # Long strands share the figure's art and get their own dye class,
+        # including the part that overlaps the differently colored collar.
+        long = haircut == "long"
+        hair |= relative <= .038
+        offset = (X - cx) / height
+        if heading in ("SW", "W", "NW"):
+            offset = -offset
+            heading = {"SW": "SE", "W": "E", "NW": "NE"}[heading]
+        length = .27 if long else .224
+        if heading in ("N", "NE"):
+            zone = (offset > -.135) & (offset < .115)
+        elif heading in ("E", "SE"):
+            zone = (offset > -.155) & (offset < -.015)
+            if heading == "SE":
+                zone |= (offset > .063) & (offset < .127)
+        else:
+            outer = .136 if long else .111
+            zone = (abs(offset) > .045) & (abs(offset) < outer - np.maximum(relative - .14, 0) * .40)
+            if outfit == "leather":
+                # The rounded leather shoulders start directly below the tips.
+                length = .207 if long else .177
+        hanging = (relative < length) & zone & (warm > .38) & (luma > 26) & (luma < 113)
+        # Follow visible waves from the original crown instead of tinting
+        # disconnected brown patches in the garment or metal shading.
+        allowed = (hair | hanging) & (alpha > 8)
+        grown = hair & allowed
+        for _ in range(round(height * .18)):
+            nearby = np.pad(grown, 1)
+            joined = nearby[:-2, 1:-1] | nearby[2:, 1:-1] | nearby[1:-1, :-2] | nearby[1:-1, 2:]
+            next_grown = (grown | joined) & allowed
+            if np.array_equal(grown, next_grown):
+                break
+            grown = next_grown
+        hair |= grown
     material[hair & (luma > 17)] = HAIR
     component[material == HAIR] = FIXED
     result = np.zeros_like(np.asarray(frame))
@@ -163,14 +197,15 @@ def shelf(items, width=832, height_limit=1024):
     return pages
 
 
-def pack_family(outfit, bank, palms, dest, state=None, foot_guides=None):
+def pack_family(outfit, bank, palms, dest, state=None, foot_guides=None, haircut=None, prefix='painted-two-body'):
     groups = defaultdict(list)
     for index, frame in bank.items():
         actor = index // 64
         image_size = round(CELL * SCALE)
         image = frame.resize((image_size, image_size), Image.Resampling.LANCZOS)
-        rear = index in REAR_FRAMES if state is None else index % 64 in (3, 4)
-        mask = shade_mask(frame, outfit, actor, palms[index], rear=rear)
+        heading = FRAME_HEADING[index] if state is None else ("S", "SE", "E", "NE", "N")[index % 64]
+        rear = heading in ("N", "NE")
+        mask = shade_mask(frame, outfit, actor, palms[index], rear=rear, haircut=haircut, heading=heading)
         mask = mask.resize(image.size, Image.Resampling.NEAREST)
         clip = image.getchannel("A").getbbox()
         offset = (round(ORIGIN[0] - CELL / 2 * SCALE) + clip[0],
@@ -181,13 +216,13 @@ def pack_family(outfit, bank, palms, dest, state=None, foot_guides=None):
     for actor, items in groups.items():
         for number, (page, height) in enumerate(shelf(items)):
             pack = Image.new("RGBA", (832, 2 * height))
-            prefix = f"{outfit}-{state}" if state else outfit
-            name = f"{prefix}-{actor}-{number}.webp"
+            stem = f"{outfit}-{state}" if state else outfit
+            name = f"{stem}-{actor}-{number}.webp"
             for index, x, y, color, mask, offset in page:
                 pack.paste(color, (x, y))
                 pack.paste(mask, (x, y + height))
                 w, h = color.size
-                frames[index] = dict(file=f"painted-two-body/{name}", r=(x, y, w, h),
+                frames[index] = dict(file=f"{prefix}/{name}", r=(x, y, w, h),
                                      m=(x, y + height, w, h), offset=offset,
                                      crown=crown(bank[index]), palms=palms[index])
                 if foot_guides:

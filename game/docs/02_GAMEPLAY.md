@@ -62,7 +62,7 @@ The selection screen offers Delete a character and Delete this world. Both requi
   - Nearby labels, body taps and contextual controls share an unobstructed 1.35-tile contact range. Supported stairs expose their authored landing faces. A reachable body can take a tap beneath an overlapping out-of-reach label. Ferrymen and cartographers retain direct cardinal pier/counter approaches so an offered action agrees with the boarding or purchase guard.
   - Teleport runes turn into house pads.
 - **Whole-world living landscape:** eight regional families with two species and four authored growth stages each, individual proportions, bushes/ferns/reeds/grasses, fallen leaves/needles, roots, old timber/stumps, tended orchard rows/garden patches and worn homestead approaches. Subtle wind and branch wildlife, foreground actor reveal, unchanged physical navigation and saves. Released and verified at `3c80162`; [living-landscape plan](plans/2026-11-25-living-landscape.md).
-- **Human residents:** named teachers, services, rivals, Tamsin, countryfolk and dojo fighters share the hero character system, with stable skin, complete heads, outfits/colors and job accessories. The painted system assigns average, muscular or heavy builds and modest authored height variation from character/occupation decisions in `CharacterProfiles`, never random appearance seeds; these choices have no combat/stat effect. They face eight directions, wander diagonally where corner clearance permits, and turn toward the player during nearby interaction. Creatures retain their own artwork.
+- **Human residents:** named teachers, services, rivals, Tamsin, countryfolk and dojo fighters share the painted character system. They use each body's default hairstyle with regional skin and hair color palettes, role clothing and job accessories. Older residents can have gray or white hair. `CharacterProfiles` assigns average, muscular or heavy builds and modest authored height variation by identity or occupation. These choices affect presentation. Residents face eight directions, wander diagonally where corner clearance permits, and turn toward the player during nearby interaction. Creatures use their own artwork.
 - **Population:**
   - About 155 creatures per region in camps of 3–5, plus strays, 16 lairs in all (marauders, smugglers, bandits, the bog witch, giant leech and spider, frost giant, wyvern, red dragon, lich, skeleton archers), and animals.
   - The countryside retains all 56 homesteads, 56 roaming people, 88 points of interest, 16 lairs and 73 fishing sites (including the guided pier). Stable IDs preserve discovery, rewards and errand targets. Find/delivery directions and target names update to the actual moved sites without resetting progress.
@@ -125,7 +125,7 @@ The released `dungeon-rebuild-2026-11-22` baseline replaced the shared four-room
 
 ## 4. Characters, skills and paths
 
-Creation offers free male/female body, average/muscular/heavy build with the painted system, five skin tones, four curated complete head styles per body and seven hair colours, with a close-up head preview and a turning/walking preview of the customized avatar. The painted system uses coherent directional complete heads, fitted clothing and the same body profile in world animations and the large paperdoll; headwear remains separate. Appearance persists across world animations and the paperdoll. Choose skin and hair during creation. Change worn headwear and clothing through equipment slots in the Bag. The painted system has 24-pose walk/run cycles paced by distance, seated poses and coordinated 12-frame one/two-hand, bow, crossbow, casting, book, block, hit and fall actions. Actor separation uses a softened subpixel dark edge and ground shadow; 12 CSS px names anchor to the rendered head/silhouette.
+Creation offers free body, build, skin tone, hairstyle and hair color choices with a turning and walking preview. Men can choose shoulder-length or short hair. Women can choose a ponytail or loose long hair. The full painted figure keeps its hairstyle throughout movement, actions, portraits and the Bag paper doll. Change worn headwear and clothing through equipment slots in the Bag. The painted system has 24-sample distance-paced walks and runs, seated poses and coordinated 12-phase weapon, casting, block, hit and fall actions. Actor silhouettes retain the softened subpixel edge and ground shadow.
 
 - **Paths:** starting skills, weapon, basic attack/Spark and legacy crafting/covert notes. New combat Techniques come from training, with no initial special equipped.
 
@@ -193,7 +193,7 @@ Query power and battle comparisons shipped as `9853ea2`, independently verified 
 
 ### Battle interface
 
-The compact landscape top bar has icon buttons for Bag, Skills, Ledger and Journal, plus inline HP, Mana and Stamina meters. Below the top bar on the right, basic actions sit beside four numbered slots for learned Techniques or Hide. Steal and Backstab retain their contextual openings. The upper-left minimap opens the full map, and the joystick midway down the left edge controls movement. Close a menu with × to return to the world. Bag shows worn equipment and the paper doll beside inventory and carried gold. Appearance opens cosmetic customization. Skills contains skills, Techniques, stats and character settings. Unavailable actions keep their slot and show the reason. The Techniques tab shows learned knowledge, requirements, effects, resource costs and opponent-relative SQL offsets, with four-slot equip and clear controls and safe supply selection.
+The compact landscape top bar has icon buttons for Bag, Skills, Ledger and Journal, plus inline HP, Mana and Stamina meters. Below the top bar on the right, basic actions sit beside four numbered slots for learned Techniques or Hide. Steal and Backstab retain their contextual openings. The upper-left minimap opens the full map, and the joystick midway down the left edge controls movement. Close a menu with × to return to the world. Bag shows worn equipment and the paper doll beside inventory and carried gold. Skills contains skills, Techniques, stats and character settings. Unavailable actions keep their slot and show the reason. The Techniques tab shows learned knowledge, requirements, effects, resource costs and opponent-relative SQL offsets, with four-slot equip and clear controls and safe supply selection.
 
 Choosing a ready action opens SQL on the right while the camera frames the player and target in the remaining world area, including at short landscape heights. Arrival and conversation panels also sit beside the world. Tables and Help sit with the question. Commands, Fields, Tables and Help replace the letters in the keyboard area; Keyboard returns to typing. Draft, caret/selection, formatting and assistance remain tied to the prepared action across view changes, Back/reopen and rotation. Turning a touch device upright shows a rotate prompt and suspends world movement and live combat until landscape returns. A phone-keyboard option is retained. Notifications stay bounded and clear of SQL controls and resources.
 
@@ -258,9 +258,9 @@ Optional surface treasure and dungeon caches offer Lockpicking with disarming or
 
 Rough value per kill: about 22 gold in circle 1 and about 69 in circle 8, counting the sale value of drops.
 
-### Complete head styles
+### Hairstyles
 
-Creation offers four curated full head styles for each body. The same preview shows skin and hair colors before entering play. Older characters retain their saved style and color choices through the fitted-head mappings. The painted system extends each stable head style to five source directions plus the frontal paper doll view. Mirroring completes eight head directions. Bodies and equipment use eight native headings. Headwear is fitted as its own equipped slot.
+The four hairstyles share outfit families, gear fittings, builds and color palettes. Saved characters retain their gear, skin and hair colors. The standard hairstyle is shoulder-length for men and ponytail for women when a save has no current selection.
 
 ## 8. Items
 
@@ -309,7 +309,6 @@ The coordinated equipment, horse, town-interaction, appearance and deletion rele
 | Insurance | 20% of shop price per fall |
 | Dojo entry | 15 × circle |
 | Dojo lessons (`TRAIN_CAP` 45) | 10 + 1.5 × current skill per point. Healing 30→35 is about 255; 0→45 is about 1,900 |
-| Appearance (after the guide) | body/build 250 each, complete head style 30, hair colour 20, headwear 15, clothes 10, dye 25 |
 | House deeds | 300 (log cottage) to 10,500 (stone manor) |
 | House upgrades | extra chest 400 × n (up to 4 more), feather bed 900, garden 700, paint 40 a coat |
 | Card room and games | the stakes |
@@ -423,6 +422,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-11-28 — Creation has two hairstyles per body. NPCs use their body's default with varied skin, hair color, clothing color and wardrobe. Older residents can have gray or white hair. [Character art plan](plans/2026-11-28-standard-character-art.md)
 
 - 2026-11-28: Casey requested that Tamsin use the same dialogue presentation as other named NPCs and that her walkthrough reflect the approved landscape controls. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md#intro-preview)
 - 2026-11-28: Casey moved quick SQL punctuation and the Symbols toggle into their own rail beside the battle keyboard, leaving room for the learned Commands list. [Build plan](plans/2026-11-28-battle-workspace-and-world-input.md#compact-menus-preview)

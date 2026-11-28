@@ -85,7 +85,9 @@ test('built offline manifest covers actual assets, SQL and fonts with correct in
   assert.equal(size,manifest.bytes);assert.ok(manifest.files.some(f=>/^art\/mu\/.+\.mp3$/.test(f.url)));
   const game=path.resolve(__dirname,'..');
   const sourceArt=fs.readdirSync(path.join(game,'art'),{recursive:true,withFileTypes:true}).filter(e=>e.isFile()).map(e=>path.relative(game,path.join(e.parentPath,e.name)).split(path.sep).join('/')).sort();
-  assert.deepEqual(manifest.files.filter(f=>f.url.startsWith('art/')).map(f=>f.url).sort(),sourceArt,'Every source art, font and music file is available offline');
+  const archivedHeads=/^(?:art\/heads\/(?:man|woman)|art\/painted\/heads-(?:man|woman)|art\/painted-two-body\/tunic-action-head-[01]-0)\.webp$/;
+  assert.deepEqual(manifest.files.filter(f=>f.url.startsWith('art/')).map(f=>f.url).sort(),sourceArt.filter(url=>!archivedHeads.test(url)),'Every published source art, font and music file is available offline');
+  for(const url of sourceArt.filter(url=>archivedHeads.test(url)))assert.equal(fs.existsSync(path.join(dist,url)),false,url);
   assert.ok(manifest.files.some(f=>f.url==='vendor/fonts/IBMPlexMono-Regular.ttf'));
   assert.ok(manifest.files.some(f=>f.url==='vendor/sql-asm.js'));
   assert.ok(fs.readFileSync(path.join(dist,'vendor/sql-asm.js')).equals(fs.readFileSync(require.resolve('sql.js/dist/sql-asm.js'))));

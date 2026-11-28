@@ -8,9 +8,19 @@ const PaintedTwoBody = (() => {
   };
   const resolved = new WeakMap();
   const paperFits = new WeakMap();
+  const actionFits = new WeakMap();
   const native = ['S','SE','E','NE','N'];
   const opposite = {SW:'SE',W:'E',NW:'NE'};
   const heads = ['m-curly', 'f-ponytail'];
+  const HAIRSTYLES = [
+    [['shoulder', 'Shoulder-length'], ['short', 'Short']],
+    [['ponytail', 'Ponytail'], ['long', 'Long']],
+  ];
+  const hairstyles = body => HAIRSTYLES[body] || [];
+  const hairstyle = (body, style) => hairstyles(body).find(([id]) => id === style)?.[0] ?? hairstyles(body)[0]?.[0];
+  function styleBank(art, appearance) {
+    return art?.cuts?.[hairstyle(Number(appearance.combo > 5), appearance.hairstyle)];
+  }
   const fittedState = state => Boolean(pitches[state]) || state === 'idle' || state === 'sit';
 
   function supports(appearance) {
@@ -18,20 +28,17 @@ const PaintedTwoBody = (() => {
   }
   function sourceFiles(art,appearance,states) {
     const family=outfit(appearance), body=Number(appearance.combo>5), actor=body?'woman':'man', files=[];
+    const cut=styleBank(art,appearance);
     for(const state of states){
       if(pitches[state]){
-        for(const heading of art.heading)for(const [frame] of art.frames[`${actor}/${state}/${heading}`])files.push(art.banks[family]?.[frame]?.file);
+        for(const heading of art.heading)for(const [frame] of art.frames[`${actor}/${state}/${heading}`])files.push((cut?.banks[family]?.[frame] || art.banks[family]?.[frame])?.file);
       }else{
         const offset=body?64:0;
-        for(let i=0;i<native.length;i++)files.push(art.static?.[family]?.[state]?.[offset+i]?.file);
+        for(let i=0;i<native.length;i++)files.push((cut?.static[family]?.[state]?.[offset+i] || art.static?.[family]?.[state]?.[offset+i])?.file);
       }
     }
-    files.push(art.dolls?.[family]?.[body]?.file);
+    files.push((cut?.dolls[family] || art.dolls?.[family]?.[body])?.file);
     return [...new Set(files.filter(Boolean))];
-  }
-
-  function embedded(appearance, body, style, headwear) {
-    return style === heads[body] && !headwear && !(appearance.build > 0);
   }
 
   function widen(frame, build, root) {
@@ -125,13 +132,10 @@ const PaintedTwoBody = (() => {
       sockets.leftFoot = {...sockets.leftFoot, p: footing.feet[0].slice(0, 2)};
       sockets.rightFoot = {...sockets.rightFoot, p: footing.feet[1].slice(0, 2)};
     }
-    const trim = [y(raw.crown[1]) - raw.offset[1],
-      origin[0] + (raw.crown[0] - cell / 2) * scale - raw.offset[0],height,
-      woman ? opposite[heading] || heading : null];
     const offset = mirror ? [origin[0] * 2 - raw.offset[0] - raw.r[2], raw.offset[1]] : raw.offset;
     return {
       ...legacy, ...footing, file: raw.file, r: raw.r, m: raw.m, offset, head, origin, sockets, mirror, angle:0,
-      fittedBody:true, trim, carry: pitches[state] ? carry(state, heading, index, ['plate', 'knight'].includes(family)) : null,
+      fittedBody:true, carry: pitches[state] ? carry(state, heading, index, ['plate', 'knight'].includes(family)) : null,
     };
   }
 
@@ -142,26 +146,41 @@ const PaintedTwoBody = (() => {
   function motion(art, appearance, state, direction, index, legacy) {
     if (!art) return null;
     const family = outfit(appearance), heading = art.heading[direction];
-    const actor = appearance.combo > 5 ? 'woman' : 'man';
+    const actor = appearance.combo > 5 ? 'woman' : 'man', cut = styleBank(art, appearance);
     let source, mirror, raw;
     if (pitches[state]) {
       [source, mirror] = art.frames[actor + '/' + state + '/' + heading][index];
-      raw = art.banks[family]?.[source];
+      raw = cut?.banks[family]?.[source] || art.banks[family]?.[source];
     } else {
       mirror = !!opposite[heading];
       source = (actor === 'woman' ? 64 : 0) + native.indexOf(opposite[heading] || heading);
-      raw = art.static?.[family]?.[state]?.[source];
+      raw = cut?.static[family]?.[state]?.[source] || art.static?.[family]?.[state]?.[source];
     }
     if (!raw) return null;
     let cache = resolved.get(legacy);
     if (!cache) { cache = new Map(); resolved.set(legacy, cache); }
-    const key = [family, state, source, heading, index].join('/');
-    if (!cache.has(key)) cache.set(key, newFrame(art, raw, mirror, family, state, heading, index, legacy, actor === 'woman'));
+    const key = [raw.file, family, state, source, heading, index].join('/');
+    if (!cache.has(key)) {
+      const frame = newFrame(art, raw, mirror, family, state, heading, index, legacy, actor === 'woman');
+      cache.set(key, {...frame, integratedHair:true});
+    }
     return cache.get(key);
   }
 
+  function actionSource(art,appearance,state,direction,index){
+    return styleBank(art,appearance)?.actions?.[state]?.[direction*12+index];
+  }
+
+  function actionPose(raw,legacy){
+    let poses=actionFits.get(raw);
+    if(!poses){poses=new WeakMap();actionFits.set(raw,poses);}
+    if(!poses.has(legacy))poses.set(legacy,{...legacy,...raw,integratedHair:true,fittedBody:true});
+    return poses.get(legacy);
+  }
+
   function doll(art, appearance, legacy) {
-    const raw = art?.dolls?.[outfit(appearance)]?.[appearance.combo > 5 ? 1 : 0];
+    const family=outfit(appearance);
+    const raw = styleBank(art,appearance)?.dolls[family] || art?.dolls?.[family]?.[appearance.combo > 5 ? 1 : 0];
     if (!raw || !legacy) return null;
     if (paperFits.has(raw)) return paperFits.get(raw);
     const [x, top] = raw.crown;
@@ -178,11 +197,11 @@ const PaintedTwoBody = (() => {
       leftPalm: {...old.leftPalm, p: left},
       leftForearm: {...old.leftForearm, p: [left[0], left[1] - raw.height * .11]},
     };
-    const fitted = {...legacy, ...raw, fittedBody:true, trim:[top, x, raw.height], head, sockets};
+    const fitted = {...legacy, ...raw, fittedBody:true, integratedHair:true, head, sockets};
     paperFits.set(raw, fitted);
     return fitted;
   }
 
-  return {motion,indexFor,doll,outfit,supports,sourceFiles,embedded,widen,fittedState,headStyle:body=>heads[body]};
+  return {motion,actionSource,actionPose,indexFor,doll,outfit,supports,sourceFiles,widen,fittedState,hairstyles,hairstyle,headStyle:body=>heads[body]};
 })();
 if (typeof module !== 'undefined') module.exports = PaintedTwoBody;

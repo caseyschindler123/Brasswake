@@ -87,7 +87,7 @@ function currentSave() {
     world.slots[slotIndex] = Object.assign(rider, {
       name: 'Rider ' + worldIndex, path: 'warrior', tut: 3, g: 'done',
       horse: { owned: true, mounted: false },
-      app: { body: 0, build:worldIndex===0?2:1,skin: 2, hair: 2, hc: 1, beard: 3, headStyle: 'm-moustache' },
+      app: { body: 0, build:worldIndex===0?2:1,skin: 2, hair: 2, hc: 1, beard: 3, headStyle: 'm-moustache', hairstyle: worldIndex===0?'short':'shoulder' },
       bank: { gold: 1432 + worldIndex, items: [{ id: 'bank-keepsake-' + worldIndex }] },
       inv: [{ id: sword, slot: 'weapon', w: 'swords', name: 'Iron short sword',
         tier: 2, rarity: 'common', stats: { dmg: 27 } }],
@@ -112,6 +112,7 @@ function currentSave() {
     assert.deepEqual(rider.horse, { owned: true, mounted: false });
     assert.equal(rider.app.headStyle, 'm-moustache');
     assert.equal(rider.app.build,index===0?2:1);
+    assert.equal(rider.app.hairstyle,index===0?'short':'shoulder');
     assert.equal(rider.inv[0].equipment.v, 1);
     assert.equal(rider.inv[0].stats.dmg, 27);
   }

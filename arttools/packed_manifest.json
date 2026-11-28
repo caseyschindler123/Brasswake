@@ -4551,22 +4551,464 @@
     ]
   },
   {
-    "path": "art/painted-fitted-heads/fitted-heads-man.webp",
-    "size": 444354,
-    "sha256": "d68740bb10a4d1c8f34e3876899459690a1a1754bbd7c206ca1033df9be24826",
-    "dimensions": [
-      640,
-      650
-    ]
+    "path": "art/painted-cuts/long/action-block-0.webp",
+    "size": 498210,
+    "sha256": "0a73e86a2e608d2b0b855c64144ad8c4392585506da073105e7b4117bd04a7ac"
   },
   {
-    "path": "art/painted-fitted-heads/fitted-heads-woman.webp",
-    "size": 385516,
-    "sha256": "c9299cd337c54507720e50305110f4804ad318a243d92135cbe3a9116b694b7c",
-    "dimensions": [
-      640,
-      695
-    ]
+    "path": "art/painted-cuts/long/action-book-0.webp",
+    "size": 455064,
+    "sha256": "cd2a6b9458e13b8aa27ef19ed5e27d9842b7f3637e428efc023b039867735d60"
+  },
+  {
+    "path": "art/painted-cuts/long/action-bow-0.webp",
+    "size": 477242,
+    "sha256": "f23a6694556888aefcdbc6a12e1380991bdeb8eeb09b43446184550dc9d6a381"
+  },
+  {
+    "path": "art/painted-cuts/long/action-cast-0.webp",
+    "size": 494502,
+    "sha256": "e6c4c60da7a8f6ae286088cf2f6da9b19cb0afbaad090813aceb9175364b03a4"
+  },
+  {
+    "path": "art/painted-cuts/long/action-crossbow-0.webp",
+    "size": 459212,
+    "sha256": "213d54cdb9e2a2d8b6f6232219378857943992d12f05ce956de6501088d40608"
+  },
+  {
+    "path": "art/painted-cuts/long/action-fall-0.webp",
+    "size": 497338,
+    "sha256": "7247eb3482cf470f34be9cd146eda144352fff8c20b1785fa2336d89721340b7"
+  },
+  {
+    "path": "art/painted-cuts/long/action-hit-0.webp",
+    "size": 473710,
+    "sha256": "a86939719081d92ff2c338dfcee5aa9053fa5cb5a70116fffdeab613811264b8"
+  },
+  {
+    "path": "art/painted-cuts/long/action-swing-0.webp",
+    "size": 498130,
+    "sha256": "bf982c123b910fd88bd3bacdfe7ca0b605328a78f25375f05a827112c6ae7afc"
+  },
+  {
+    "path": "art/painted-cuts/long/action-swingtwo-0.webp",
+    "size": 462388,
+    "sha256": "98f3bd5e87afce5cc944eaf247605cde728947558a671d8e2d982d983bf58558"
+  },
+  {
+    "path": "art/painted-cuts/long/action-thrust-0.webp",
+    "size": 492834,
+    "sha256": "b0179a6d376ec7318baa519cf25b3d4d5cfd02b4a8722d716456011a60873ebd"
+  },
+  {
+    "path": "art/painted-cuts/long/action-thrusttwo-0.webp",
+    "size": 471762,
+    "sha256": "da8f32bdbb883929ce87defd29dbf6e745a4d435cb1dc8a36f98312c15d7c810"
+  },
+  {
+    "path": "art/painted-cuts/long/doll-knight-1.webp",
+    "size": 68156,
+    "sha256": "11533694976af1e23c5bab30f4933b6065052063a1b1456c3567eeeb57ac6ae3"
+  },
+  {
+    "path": "art/painted-cuts/long/doll-leather-1.webp",
+    "size": 59320,
+    "sha256": "868837497f6465fb8b773c02d530ba2380a0bad1bbcace21b425d1659028604f"
+  },
+  {
+    "path": "art/painted-cuts/long/doll-mail-1.webp",
+    "size": 74186,
+    "sha256": "6b6bcf357d3a1443569c840c480eb1f1a802bfe0922830ab65e6904dd5e25bec"
+  },
+  {
+    "path": "art/painted-cuts/long/doll-plate-1.webp",
+    "size": 68986,
+    "sha256": "1b578055dd7c690fd72b6cd6c8d8d1aaf874f3842ce144cac48d883700bf6107"
+  },
+  {
+    "path": "art/painted-cuts/long/doll-robe-1.webp",
+    "size": 60700,
+    "sha256": "74ac85ea83b9760398e53cd32bce98759a35675fcdea84a3e4e1c2af55effba3"
+  },
+  {
+    "path": "art/painted-cuts/long/doll-tunic-1.webp",
+    "size": 58876,
+    "sha256": "795e9cdc14f43ab83ca4d6d819f7e1651235c19f83b3368ae6d1e582b12a9346"
+  },
+  {
+    "path": "art/painted-cuts/long/knight-1-0.webp",
+    "size": 274430,
+    "sha256": "9d454c44bc2a39950aee834d04d6cb1b69d7145c159ed32f22866b06cb62be46"
+  },
+  {
+    "path": "art/painted-cuts/long/knight-idle-1-0.webp",
+    "size": 20238,
+    "sha256": "d4ed68e4264db4dc7d80bb576e665a4cb4eed3545a639ff56cb4a6d6b008b2a6"
+  },
+  {
+    "path": "art/painted-cuts/long/knight-sit-1-0.webp",
+    "size": 18576,
+    "sha256": "925da765dd1a033e2283f514d47e63875ec59cfe616f0b4803795e2cf53b0c34"
+  },
+  {
+    "path": "art/painted-cuts/long/leather-1-0.webp",
+    "size": 292864,
+    "sha256": "13244d39da3be6fb5525355e7e8cd73d965395cb5763c943bd9767b71342cd0d"
+  },
+  {
+    "path": "art/painted-cuts/long/leather-idle-1-0.webp",
+    "size": 20090,
+    "sha256": "ccf4d04add3e270df9896397387f4a37205d2f6d7eb7e764e3960fa0814628d1"
+  },
+  {
+    "path": "art/painted-cuts/long/leather-sit-1-0.webp",
+    "size": 18352,
+    "sha256": "644912c934a4076f3dbe8c8d40ed4235e8eaf6d22d943bfc33b9c73656668c69"
+  },
+  {
+    "path": "art/painted-cuts/long/mail-1-0.webp",
+    "size": 278706,
+    "sha256": "f9ab335f836ff3a016384a5024e7002ba05dedc15dfb33cbb05024d1bc719907"
+  },
+  {
+    "path": "art/painted-cuts/long/mail-idle-1-0.webp",
+    "size": 19964,
+    "sha256": "d65f2b2c35df2d3dfdeded874bb7c196f0ca08e5d38e0821aceb89152c5dab42"
+  },
+  {
+    "path": "art/painted-cuts/long/mail-sit-1-0.webp",
+    "size": 17946,
+    "sha256": "5f38286e7eb022cd543342fda927b65f309714557b7c5fa0bcd980693d20708d"
+  },
+  {
+    "path": "art/painted-cuts/long/plate-1-0.webp",
+    "size": 291226,
+    "sha256": "dc34d6c826a1b0dbeb5ed1c87609b3ecc2834766c6bf9e269b8095f4419a5177"
+  },
+  {
+    "path": "art/painted-cuts/long/plate-idle-1-0.webp",
+    "size": 19222,
+    "sha256": "8152e5005c64d2801deab77ab4447c6e8dce08ac2bbb8dec941370038a8f7ec6"
+  },
+  {
+    "path": "art/painted-cuts/long/plate-sit-1-0.webp",
+    "size": 17288,
+    "sha256": "36b2baecaf3d5e4b7e54396d7e44c2b2b4ed3586df00c09901c6e6e3640318ad"
+  },
+  {
+    "path": "art/painted-cuts/long/robe-1-0.webp",
+    "size": 309220,
+    "sha256": "e7f211524f22b639253a26cb68f0f233baa6485eebc2648d388f92687677acff"
+  },
+  {
+    "path": "art/painted-cuts/long/robe-idle-1-0.webp",
+    "size": 20708,
+    "sha256": "a836885809c85e0e608695f4554d5d44066151605bb281a536d139182d535841"
+  },
+  {
+    "path": "art/painted-cuts/long/robe-sit-1-0.webp",
+    "size": 20116,
+    "sha256": "000eb464b21201f27b0476b480a056e31bfef5b61f4aa0e729c7b99f3a2f785d"
+  },
+  {
+    "path": "art/painted-cuts/long/tunic-1-0.webp",
+    "size": 288438,
+    "sha256": "77bb6a1622e646f0b1429903367bfb313f5b2c24444a8d0bcc450fc2df0f6982"
+  },
+  {
+    "path": "art/painted-cuts/long/tunic-idle-1-0.webp",
+    "size": 19836,
+    "sha256": "2e6fd822f9f41688a236d9a84739db8c5367e31d10208a9fb62032a8ee483db5"
+  },
+  {
+    "path": "art/painted-cuts/long/tunic-sit-1-0.webp",
+    "size": 17330,
+    "sha256": "888c88fa3ad73ea67693b441e1f0264395c39f1a28e0f909040855bfa6e95869"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-block-0.webp",
+    "size": 397086,
+    "sha256": "fd6754e02106ed3024caef1e096b0d1854e32df8d877a94320db7a8c9ed0c3f3"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-book-0.webp",
+    "size": 370242,
+    "sha256": "58bb5a4ebb7f5f00109938770703fe8ddc3a4b350ddb56768e3bfd4f847ec68d"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-bow-0.webp",
+    "size": 402814,
+    "sha256": "33aecac14fca5ae25107b64db9f803d5b34056fa52d93d8d79494762e41dd575"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-cast-0.webp",
+    "size": 407966,
+    "sha256": "4af7ec985b2e2152cdcd870891e0f333b3f7cd8362b728e9668fcbffa2c7d9a4"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-crossbow-0.webp",
+    "size": 361870,
+    "sha256": "6e5582cbe0ac0b0fc94b0786f7c08a79f3353a0ca3db4d62146d50298929ddba"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-fall-0.webp",
+    "size": 400742,
+    "sha256": "485d286267212db05df6e5ea55f2ff4e42ececaeb8ce6f05bef91392a976dd3e"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-hit-0.webp",
+    "size": 396620,
+    "sha256": "037c15582c0bbc895bf2ea077c0b656dba624758b52fd98f00cae718af08020f"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-swing-0.webp",
+    "size": 372796,
+    "sha256": "98fb24ee5b6cfb81e5d2e116f144bca1d8e9a02c526b3499ed24c5e3e17aa8ef"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-swingtwo-0.webp",
+    "size": 380660,
+    "sha256": "3b28b9fb140c771e535a386225db2bd507861fc06dcadbd7a6b0637a692f00e8"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-thrust-0.webp",
+    "size": 397676,
+    "sha256": "bd6da2584dbc4ecfe3d6109e31fd1fa4baab708aea286146cb9ccd94b4187f85"
+  },
+  {
+    "path": "art/painted-cuts/ponytail/action-thrusttwo-0.webp",
+    "size": 380454,
+    "sha256": "8a847c35758ae39e651036e2db182feeb7a5dd296610f61d328a94d038f41fcf"
+  },
+  {
+    "path": "art/painted-cuts/short/action-block-0.webp",
+    "size": 400954,
+    "sha256": "8cd0ea5dd0be6b5435e86dedc54bcefd02bba471d23bcd5cd95125f9dceb66fa"
+  },
+  {
+    "path": "art/painted-cuts/short/action-book-0.webp",
+    "size": 368902,
+    "sha256": "c6af8c3ce3c3a5213a0304fbc706041f58c39b17a48378a56fb44c06135ffdc9"
+  },
+  {
+    "path": "art/painted-cuts/short/action-bow-0.webp",
+    "size": 400362,
+    "sha256": "cb3b09cd206995c835516d3fd61fd78fc3ce343c5684ce8784aa3b840461f542"
+  },
+  {
+    "path": "art/painted-cuts/short/action-cast-0.webp",
+    "size": 405530,
+    "sha256": "b5cf74b37329807c7c275f5266d44b37472384d633d5dc2d33d93a312c33287a"
+  },
+  {
+    "path": "art/painted-cuts/short/action-crossbow-0.webp",
+    "size": 351144,
+    "sha256": "68fdecbf39d630e77be43bfe53332adf4942eda694ac29f6e98ac147bd6c5b82"
+  },
+  {
+    "path": "art/painted-cuts/short/action-fall-0.webp",
+    "size": 401482,
+    "sha256": "0deb33b49195c534e7b75704b42c13426d1c54213fa161510c93cbab67866618"
+  },
+  {
+    "path": "art/painted-cuts/short/action-hit-0.webp",
+    "size": 392540,
+    "sha256": "6575f6f2915202ef4ec14562fb3c044eb88c816cf44ee9ef13aec814c6ab045c"
+  },
+  {
+    "path": "art/painted-cuts/short/action-swing-0.webp",
+    "size": 370838,
+    "sha256": "d13ed82281a9f0c56fcdbe86205a4e5326a32d9240b0d930c24daa0f35b9a2c3"
+  },
+  {
+    "path": "art/painted-cuts/short/action-swingtwo-0.webp",
+    "size": 379256,
+    "sha256": "29c6091e759f335fee631bc9a988103914a3d33f1fc5f5f2e7225b1b7dce7f05"
+  },
+  {
+    "path": "art/painted-cuts/short/action-thrust-0.webp",
+    "size": 396690,
+    "sha256": "b6d52445489a7a93f6e42e3bd6d1dd308c8cf9de15f30af3fc9c0a745c7c9ee2"
+  },
+  {
+    "path": "art/painted-cuts/short/action-thrusttwo-0.webp",
+    "size": 378704,
+    "sha256": "67f35a394cca4b906622512902848ee28635ee7bef4677cb8c7d3e6847d488f5"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-block-0.webp",
+    "size": 523770,
+    "sha256": "b5ce38ef47decc3e558b97cc63b892dec7144354e112abf1d83ffa17ff83609e"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-book-0.webp",
+    "size": 490878,
+    "sha256": "34db708ad05e4937c7a1a6de579101e9449e4d88c0918df6fec3199ab790188c"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-bow-0.webp",
+    "size": 492600,
+    "sha256": "7fd8fc3359b2baba8303ddce585af5484c623170e75cf702a92b2d9b3ed98822"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-cast-0.webp",
+    "size": 523582,
+    "sha256": "72f3c92d688dd2eb001e65e3dddc50de24091a20a484ab51409cd0c324ea8999"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-crossbow-0.webp",
+    "size": 486630,
+    "sha256": "e7c9d2745de3417c840ae4a0d0f383500bb5a347f3988edac5427ba4d6ac4367"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-fall-0.webp",
+    "size": 511738,
+    "sha256": "f4d2f34572a6f2428d07ac32a62bcbf1d4ed36fbab0fab8f6190da569f991102"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-hit-0.webp",
+    "size": 498286,
+    "sha256": "32f6734732fef1dbcfbe7963ac3df214c3e8614b4ec28fc150ce6447c338338f"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-swing-0.webp",
+    "size": 522782,
+    "sha256": "c3601e7fcd82e56388568227ed704661e896a16baef7aa3a5b0566311f7d6f7f"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-swingtwo-0.webp",
+    "size": 486690,
+    "sha256": "0686603f31413c04b76d1b67e4a07a2f3862a61fb6cfc8ebd69bffceceaa844e"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-thrust-0.webp",
+    "size": 510718,
+    "sha256": "9c70591856b75f2048ae4c62b0ed8b45f5782c8b29d14a91d8560db79d6efaec"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/action-thrusttwo-0.webp",
+    "size": 486426,
+    "sha256": "ec47eeba400ffaab4ef19f0c74f7d353aecb7439d68249966bbd06d9bc07f837"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/doll-knight-0.webp",
+    "size": 73544,
+    "sha256": "8932d8ac33bbd322b6f8f585872fca2a1ded94a711e1257b39cac916c0fac4fd"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/doll-leather-0.webp",
+    "size": 71112,
+    "sha256": "623aad70f048765b4e1385f9f51fceefa3156307be39a2d4336f8b645cf85a96"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/doll-mail-0.webp",
+    "size": 66612,
+    "sha256": "e2c808b6914fd052b6b435f64cbe16a0e902acbf92ebf1bb1143165409d5a307"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/doll-plate-0.webp",
+    "size": 77276,
+    "sha256": "15a028bff2a02dc6cd194793e2041107b8c0ed9cc85878bcf961cc88bad62077"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/doll-robe-0.webp",
+    "size": 71498,
+    "sha256": "02f70f7a7326071a09917589f2888222351527ebd9234f85bc7d1eec1da4dba7"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/doll-tunic-0.webp",
+    "size": 66462,
+    "sha256": "4f8048320ef95ff48505f29a616b34f6aa39853647da8bb88c69a0f287eaaf56"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/knight-0-0.webp",
+    "size": 309740,
+    "sha256": "877d565b86d9583e6830b08a03e9dfa283a393a64750ef2afd497c9eb422bd7a"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/knight-idle-0-0.webp",
+    "size": 23478,
+    "sha256": "d0904098d41a36ab94edca5658708148c987be25858f022804fe282903a64d58"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/knight-sit-0-0.webp",
+    "size": 23694,
+    "sha256": "c6ddd2e4e7b0460d0c363a1675b134616ada12c680aa40011d6131e4eb69c276"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/leather-0-0.webp",
+    "size": 319324,
+    "sha256": "aef97d5a27691571f38f20681dc4ce55708ce34537bd5280756d56cd0332adc0"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/leather-idle-0-0.webp",
+    "size": 21976,
+    "sha256": "01f6b755b69c28561aaa4145716f200784d55bb84c7b27eb027b2ede1e735d88"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/leather-sit-0-0.webp",
+    "size": 21882,
+    "sha256": "c5ebf95e80f30e3c56ca344e72c21fff02af54933e0b2fd34ccf98fcb6b90067"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/mail-0-0.webp",
+    "size": 333918,
+    "sha256": "ef7ddcf61b70ed122e16ec8c7dd22bfce6d56537e01a686fb4f8849ac7baeb75"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/mail-idle-0-0.webp",
+    "size": 22112,
+    "sha256": "0cd54b56ee7983e96cce27430403713f9bf6318ccb1ffc2fe2f3e07806efbd24"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/mail-sit-0-0.webp",
+    "size": 23062,
+    "sha256": "7c3806d23e738c2b1065d9845679059c3b303c40124c2b75046286c4008f1e9f"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/plate-0-0.webp",
+    "size": 332338,
+    "sha256": "aa8fc942dbb3d2757d847249d600035fcc89b621d0586a2a7b408020de4899aa"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/plate-idle-0-0.webp",
+    "size": 21790,
+    "sha256": "34725f15d6246b0430089c3006daea064d054efeabe07637b6b1b6ac9e90d4c9"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/plate-sit-0-0.webp",
+    "size": 21914,
+    "sha256": "1a6b65e25fb80ab1b350e1a5f88fa097a22f1e4e5f17c7a0834af51a3417cfd5"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/robe-0-0.webp",
+    "size": 337782,
+    "sha256": "7db1978f87a9ed9709f10838e6584fffee3fc9355043b1db205f08c51fbb64b2"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/robe-idle-0-0.webp",
+    "size": 23244,
+    "sha256": "11c90a552bffa5978dcc0f12a6c1945118fd26fb69617c9c7aa770844a5aca9a"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/robe-sit-0-0.webp",
+    "size": 23742,
+    "sha256": "cb676a9abe191005622da7a8e4e3a7e578c12f57e21eb6e64f8b1e873181ef43"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/tunic-0-0.webp",
+    "size": 316106,
+    "sha256": "f48d25835ccb1810e595beac9de7b629cdc94fb2a4b66609d9abf9c124d88bd1"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/tunic-idle-0-0.webp",
+    "size": 21748,
+    "sha256": "8386908efad6249fcc1875acf45f31d8ffddcf5181313ea79f19ab811514aaf0"
+  },
+  {
+    "path": "art/painted-cuts/shoulder/tunic-sit-0-0.webp",
+    "size": 21880,
+    "sha256": "ee6184b54bf1a39ddbffc754c8c9b6259991b21dba7bcf50e03764e41e14af94"
   },
   {
     "path": "art/painted-release/body-0-armor-armor-knights-plate-block.webp",

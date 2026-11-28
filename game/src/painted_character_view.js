@@ -35,11 +35,24 @@ const PaintedCharacterView = (() => {
     const shade=Math.max(0,Math.min(1,(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722-22)/126));
     for(let c=0;c<3;c++) pixels[i+c]=pixels[i+c]*.18+(colors[0][c]+(colors[1][c]-colors[0][c])*shade)*.82;
   }
-  function tintPixels(pixels,masks,a,dyeHair=true){
+  function facePixels(region){
+    if(!region||region.direction===4)return null;
+    const {x,y,width,direction,rowWidth,angle}=region;
+    const side=direction===2||direction===6,rear=direction===3||direction===5;
+    const shift=[0,-.18,-.31,-.52,0,.52,.31,.18][direction]*width;
+    const rx=width*(rear?.29:side?.43:.52),ry=width*(rear?.47:.64),radians=angle||0;
+    const c=Math.cos(radians),s=Math.sin(radians);
+    return p=>{
+      const px=p%rowWidth+.5-x,py=Math.floor(p/rowWidth)+.5-y;
+      const dx=(px*c+py*s-shift)/rx,dy=(-px*s+py*c-width*.94)/ry;
+      return dx*dx+dy*dy<1;
+    };
+  }
+  function tintPixels(pixels,masks,a,dyeHair=true,face=null){
     if(pixels.length!==masks.length)throw Error('Painted color/mask dimensions differ');
-    const hair=dyeHair?paintedHair(a.hc):null;
+    const hair=dyeHair?paintedHair(a.hc):null,faceArea=facePixels(face);
     const outfit=(a.combo-1)%5,mat=a.armorMaterial,cloth=ramp(a.cloth?dye(a.cloth):mat?.family==='cloth'?mat.palette:null),leather=ramp(mat?.family==='leather'?mat.palette:null),metal=ramp(mat?.family==='metal'?mat.palette:a.metal?dye(a.metal):null),gloves=ramp(a.handMaterial?.palette),boots=ramp(a.footMaterial?.palette),skinTone=skin[a.skin]||skin[1];
-    for(let i=0;i<pixels.length;i+=4){if(!pixels[i+3]||masks[i+3]<64)continue;const id=Math.round(masks[i]/24),part=component(masks,i);if(id===10&&part===7&&hair){tintHair(pixels,i,hair);continue;}if(part===11&&pixels[i]-pixels[i+2]>28&&pixels[i]>pixels[i+1])continue;if(id===4||id===8&&!gloves&&outfit<3){for(let c=0;c<3;c++)pixels[i+c]*=skinTone[c];continue;}const colors=id===1?cloth:id===2?leather:id===3?metal:id===8?gloves||(outfit===4?metal:null):id===9||id===6&&part===9?boots||(outfit===4?metal:null):null;if(!colors)continue;
+    for(let i=0;i<pixels.length;i+=4){if(!pixels[i+3]||masks[i+3]<64)continue;const id=faceArea?.(i/4)?4:Math.round(masks[i]/24),part=component(masks,i);if(id===10&&part===7&&hair){tintHair(pixels,i,hair);continue;}if(part===11&&pixels[i]-pixels[i+2]>28&&pixels[i]>pixels[i+1])continue;if(id===4||id===8&&!gloves&&outfit<3){for(let c=0;c<3;c++)pixels[i+c]*=skinTone[c];continue;}const colors=id===1?cloth:id===2?leather:id===3?metal:id===8?gloves||(outfit===4?metal:null):id===9||id===6&&part===9?boots||(outfit===4?metal:null):null;if(!colors)continue;
       const light=Math.max(0,Math.min(255,Math.round(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722))),mapped=colors[light];for(let c=0;c<3;c++)pixels[i+c]=pixels[i+c]*.08+mapped[c]*.92;
     }return pixels;
   }

@@ -9,60 +9,77 @@ const NpcAppearance = (() => {
   const SKIN = [
     [1.03, 1.05, 1.08], [1, 1, 1], [.84, .81, .77], [.65, .58, .51], [.49, .41, .35],
   ];
-  // Body, hair, hair colour, skin, cloth, beard, hat, carried equipment.
+  // Skin weights are light to deep. Adult hair weights are black, brown, auburn and blonde.
+  // Each town has a local mix while named characters keep one authored palette across scenes.
+  const TOWN_PALETTES = [
+    null,
+    [[3, 5, 6, 4, 3], [5, 7, 3, 3]],    // Tallyport
+    [[1, 2, 4, 9, 10], [8, 7, 3, 1]],   // Brackwater
+    [[4, 7, 6, 3, 2], [2, 6, 5, 4]],    // Haverly
+    [[3, 5, 7, 5, 3], [4, 7, 4, 3]],    // Four Fords
+    [[2, 4, 7, 7, 4], [6, 7, 4, 2]],    // Cinderwick
+    [[7, 8, 5, 3, 2], [3, 5, 3, 9]],    // Kell
+    [[9, 9, 4, 2, 1], [2, 4, 2, 12]],   // Highwatch
+    [[5, 5, 5, 5, 5], [5, 5, 5, 5]],    // Aldermoot
+  ];
+  function weightedIndex(weights, seed) {
+    let roll = seed % weights.reduce((total, weight) => total + weight, 0);
+    return weights.findIndex(weight => (roll -= weight) < 0);
+  }
+  // Outfit, hair colour, skin, cloth, hat, carried equipment.
   const NAMED = {
-    'Tamsin': [6, 7, 1, 2, '#48677b'],
-    'Bram Tull': [1, 0, 4, 2, '#4d5b69', 0, 0],
-    'Ilva Thorne': [7, 10, 5, 1, '#61697b'],
-    'Odalys Brine': [8, 10, 4, 2, '#a69075'],
-    'Pim Underhill': [3, 5, 1, 0, '#a08563', -1, 0],
-    'Wex Carrow': [4, 0, 4, 2, '#405b7e', 0, 0],
-    'Ilse Fenn': [6, 8, 1, 1, '#59794c'],
-    'Hob Sedge': [1, 5, 1, 0, '#997655'],
-    'Tam Osk': [1, 1, 4, 2, '#92804f', 1, 0, 'staff'],
-    'Maud Tallow': [6, 10, 4, 1, '#80544f'],
-    'Abbot Fenwright': [2, -1, 0, 2, '#b08938', -1, -1, 'book'],
-    'Tessaly Roe': [6, 10, 2, 0, '#4c6587'],
-    'Tobin Ash': [3, 1, 1, 2, '#8e7155', 5],
-    'Corwin Dale': [1, 2, 2, 1, '#8e6254', 1],
-    'Bly Hobb': [8, 8, 1, 2, '#aa6a48', -1, 0],
-    'Brannoch Reeve': [3, 5, 0, 3, '#787c71', 0],
-    'Ysolt Karn': [8, 10, 2, 1, '#bc824f', -1, -1, 'hammer'],
-    'Sefa Lund': [6, 9, 1, 1, '#59754d'],
-    'Nym Sable': [2, 2, 5, 0, '#7b6856', 1, -1, 'book'],
-    'Orrin Dusk': [3, 4, 1, 1, '#807477'],
-    'Marrow Pike': [2, 1, 1, 2, '#7d6553', 5, 3],
-    'Maren Holt': [7, 10, 5, 0, '#895e57'],
-    'Calla Vane': [7, 6, 1, 1, '#465fb1', -1, 3],
-    'Hale Verity': [1, 1, 1, 1, '#577559'],
-    'Bryn Okoro': [2, 5, 0, 4, '#425a85', 0, -1, 'book'],
-    'Lune Farrow': [6, 8, 2, 0, '#68857d'],
-    'Petra Voss': [7, 10, 4, 1, '#8c6390', -1, -1, 'book'],
-    'Dregan Vosk': [3, 3, 0, 2, '#a55848', 3, 0, 'dagger'],
-    'Sister Calloway': [7, 10, 1, 0, '#8c8e97', -1, 3, 'book'],
-    'Old Pell Marrow': [2, -1, 5, 1, '#677752', 1, -1, 'staff'],
-    'Jessamy Crane': [9, 10, 3, 0, '#516ba4', -1, 0, 'sword'],
-    'Master Ilgrave': [4, 3, 3, 1, '#5a5480', 2, -1, 'sword'],
-    'The Archivist Under': [7, 11, 3, 0, '#b5a788', -1, 3, 'book'],
-    'Lady Oriel Vant': [7, 11, 3, 0, '#886993', -1, 5],
-    'Scrivener Hale Quarto': [2, 3, 0, 1, '#814457', 3, 4, 'book'],
-    'Varrick Stone': [2, 4, 4, 1, '#737b84', 0, -1, 'book'],
-    'The Council': [2, 2, 5, 1, '#79504f', 1, -1, 'book'],
-    'Hesper Coyle': [6, 10, 4, 2, '#455675'],
-    'Pell Rushing': [1, 2, 4, 3, '#7f8a60', 2, 0, 'staff'],
-    'Sela Marrow': [7, 11, 0, 2, '#b78643'],
-    'Gus Harrow': [1, 4, 4, 2, '#a9584f', 0, -1, 'staff'],
-    'Ness Corrigan': [8, 9, 0, 1, '#88624f'],
-    'Aurel Dunn': [2, 3, 4, 0, '#74727d', -1, -1, 'staff'],
-    'Signe Vale': [9, 10, 5, 0, '#c1b09d', -1, -1, 'sword'],
-    'Oswin Gale': [2, 2, 5, 1, '#a28a60', 1, -1, 'staff'],
-    'Sorrel Ashby': [6, 8, 2, 1, '#667753', -1, -1, 'sword'],
-    'Brick Dorran': [3, -1, 0, 2, '#586786', 4],
-    'Granny Wick': [7, 6, 5, 1, '#984f4b', -1, -1, 'staff'],
-    'Pip Lowell': [1, 5, 1, 0, '#a4967e'],
+    'Tamsin': [6, 1, 2, '#48677b'],
+    'Bram Tull': [1, 4, 2, '#4d5b69', 0],
+    'Ilva Thorne': [7, 5, 1, '#61697b'],
+    'Odalys Brine': [8, 4, 2, '#a69075'],
+    'Pim Underhill': [3, 1, 0, '#a08563', 0],
+    'Wex Carrow': [4, 4, 2, '#405b7e', 0],
+    'Ilse Fenn': [6, 1, 3, '#59794c'],
+    'Hob Sedge': [1, 1, 0, '#997655'],
+    'Tam Osk': [1, 4, 4, '#92804f', 0, 'staff'],
+    'Maud Tallow': [6, 4, 1, '#80544f'],
+    'Abbot Fenwright': [2, 0, 2, '#b08938', -1, 'book'],
+    'Tessaly Roe': [6, 2, 0, '#4c6587'],
+    'Tobin Ash': [3, 1, 2, '#8e7155'],
+    'Corwin Dale': [1, 2, 1, '#8e6254'],
+    'Bly Hobb': [8, 1, 2, '#aa6a48', 0],
+    'Brannoch Reeve': [3, 0, 3, '#787c71'],
+    'Ysolt Karn': [8, 2, 1, '#bc824f', -1, 'hammer'],
+    'Sefa Lund': [6, 1, 1, '#59754d'],
+    'Nym Sable': [2, 5, 0, '#7b6856', -1, 'book'],
+    'Orrin Dusk': [3, 3, 1, '#807477'],
+    'Marrow Pike': [2, 1, 2, '#7d6553', 3],
+    'Maren Holt': [7, 5, 0, '#895e57'],
+    'Calla Vane': [7, 1, 1, '#465fb1', 3],
+    'Hale Verity': [1, 3, 1, '#577559'],
+    'Bryn Okoro': [2, 0, 4, '#425a85', -1, 'book'],
+    'Lune Farrow': [6, 2, 0, '#68857d'],
+    'Petra Voss': [7, 4, 1, '#8c6390', -1, 'book'],
+    'Dregan Vosk': [3, 0, 2, '#a55848', 0, 'dagger'],
+    'Sister Calloway': [7, 1, 0, '#8c8e97', 3, 'book'],
+    'Old Pell Marrow': [2, 5, 1, '#677752', -1, 'staff'],
+    'Jessamy Crane': [9, 3, 0, '#516ba4', 0, 'sword'],
+    'Master Ilgrave': [4, 3, 1, '#5a5480', -1, 'sword'],
+    'The Archivist Under': [7, 3, 0, '#b5a788', 3, 'book'],
+    'Lady Oriel Vant': [7, 3, 0, '#886993', 5],
+    'Scrivener Hale Quarto': [2, 0, 1, '#814457', 4, 'book'],
+    'Varrick Stone': [2, 4, 1, '#737b84', -1, 'book'],
+    'The Council': [2, 5, 1, '#79504f', -1, 'book'],
+    'Hesper Coyle': [6, 4, 2, '#455675'],
+    'Pell Rushing': [1, 4, 3, '#7f8a60', 0, 'staff'],
+    'Sela Marrow': [7, 0, 2, '#b78643'],
+    'Gus Harrow': [1, 4, 2, '#a9584f', -1, 'staff'],
+    'Ness Corrigan': [8, 0, 1, '#88624f'],
+    'Aurel Dunn': [2, 4, 0, '#74727d', -1, 'staff'],
+    'Signe Vale': [9, 5, 0, '#c1b09d', -1, 'sword'],
+    'Oswin Gale': [2, 5, 1, '#a28a60', -1, 'staff'],
+    'Sorrel Ashby': [6, 2, 1, '#667753', -1, 'sword'],
+    'Brick Dorran': [3, 0, 2, '#586786'],
+    'Granny Wick': [7, 5, 1, '#984f4b', -1, 'staff'],
+    'Pip Lowell': [1, 1, 0, '#a4967e'],
   };
   // The portrait sequence corresponds to the 24 students, three in each town.
-  const STUDENT_HAIR = [5,7,5,8,1,5,10,5,10,5,7,1,9,5,10,1,6,1,8,1,11,5,10,5];
+  const STUDENT_OUTFITS = [1,6,1,6,1,1,6,1,6,1,6,1,6,1,6,1,6,1,6,1,6,1,6,1];
   const STUDENT_COLOUR = [1,0,3,1,0,3,1,3,2,3,1,1,2,0,1,3,5,1,3,1,1,1,0,1];
   const UNIFORM = ['#455a83','#617a51','#a98439','#a35449','#86624e','#777982','#b2a58e','#a98b52'];
   const EQUIPMENT = {
@@ -72,22 +89,22 @@ const NpcAppearance = (() => {
     crystalStaff: [10,'staff','cast'],
   };
   const ENCOUNTERS = {
-    b401:[3,1,1,2,'#656a4b',0,3,'dagger'],
-    l01:[3,5,1,2,'#795441',1,-1,'axe',20],
-    l02:[3,1,0,1,'#6f583a',-1,3,'bow'],
-    l03:[4,2,0,2,'#974843',1,0,'axe',21],
-    l04:[4,1,1,2,'#8c4340',-1,0,'sword'],
-    l05:[4,2,0,1,'#4e536d',0,4,'sword'],
-    l06:[3,0,1,2,'#766045',-1,3,'crossbow'],
-    l07:[4,2,1,2,'#854e43',1,-1,'sword'],
-    l08:[7,8,4,2,'#627654',-1,3,'staff'],
-    d22:[7,10,3,1,'#666d4a',-1,3,'staff'],
-    d52:[2,0,0,2,'#924a3c',-1,3,'staff'],
-    d62:[7,10,5,0,'#76568f',-1,0,'crystalStaff'],
-    d72:[5,5,4,1,'#5b7196',-1,2,'axe',22,'#94abc5'],
-    l30:[7,7,4,1,'#b5ac92',-1,3,'book'],
-    l31:[4,0,0,2,'#57637d',-1,0,'staff',20],
-    l32:[2,2,5,1,'#4f5579',1,3,'book'],
+    b401:[3, 1, 2, '#656a4b', 3, 'dagger'],
+    l01:[3, 1, 2, '#795441', -1, 'axe', 20],
+    l02:[3, 0, 1, '#6f583a', 3, 'bow'],
+    l03:[4, 0, 2, '#974843', 0, 'axe', 21],
+    l04:[4, 1, 2, '#8c4340', 0, 'sword'],
+    l05:[4, 0, 1, '#4e536d', 4, 'sword'],
+    l06:[3, 1, 2, '#766045', 3, 'crossbow'],
+    l07:[4, 1, 2, '#854e43', -1, 'sword'],
+    l08:[7, 4, 2, '#627654', 3, 'staff'],
+    d22:[7, 3, 1, '#666d4a', 3, 'staff'],
+    d52:[2, 0, 2, '#924a3c', 3, 'staff'],
+    d62:[7, 5, 0, '#76568f', 0, 'crystalStaff'],
+    d72:[5, 4, 1, '#5b7196', 2, 'axe', 22, '#94abc5'],
+    l30:[7, 4, 1, '#b5ac92', 3, 'book'],
+    l31:[4, 0, 2, '#57637d', 0, 'staff', 20],
+    l32:[2, 5, 1, '#4f5579', 3, 'book'],
   };
   const ROLES = {
     banker: { outfit: 2, color: '#486557', hat: 0 },
@@ -140,19 +157,23 @@ const NpcAppearance = (() => {
     const seed = index => hash(identity + ':' + index);
     let parts = named(e.name) || encounter(e);
     if (!parts && e.fs >= 12 && e.fs <= 35) {
-      const index = e.fs - 12, hair = STUDENT_HAIR[index];
-      parts = [hair >= 6 ? 6 : 1, hair, STUDENT_COLOUR[index], seed(3) % 3, UNIFORM[(index / 3) | 0]];
+      const index = e.fs - 12;
+      parts = [STUDENT_OUTFITS[index], STUDENT_COLOUR[index], seed(3) % 3, UNIFORM[(index / 3) | 0]];
     }
     if (!parts) {
       const body = seed(0) % 2, role = ROLES[e.role] || ROLES[e.kind] || {};
-      parts = [body * 5 + (role.outfit || 1 + seed(1) % 3), body * 6 + seed(2) % 6,
-        seed(3) % HAIR.length, seed(4) % SKIN.length, role.color || CLOTH[seed(5) % CLOTH.length],
-        body === 0 && seed(6) % 3 === 0 ? seed(7) % 6 : -1, role.hat ?? (seed(8) % 9 === 0 ? 0 : -1), role.gear];
+      const [skinWeights, hairWeights] = TOWN_PALETTES[e.r] || TOWN_PALETTES[8];
+      const older = seed(6) % 6 === 0;
+      const colour = older ? 4 + seed(7) % 2 : weightedIndex(hairWeights, seed(3));
+      const skin = weightedIndex(skinWeights, seed(4));
+      parts = [body * 5 + (role.outfit || 1 + seed(1) % 3), colour, skin,
+        role.color || CLOTH[seed(5) % CLOTH.length],
+        role.hat ?? (seed(8) % 9 === 0 ? 0 : -1), role.gear];
     }
-    const [combo,hair,colour,skin,cloth,beard=-1,hat=-1,carried,shield=-1,metal=null] = parts;
+    const [combo,colour,skin,cloth,hat=-1,carried,shield=-1,metal=null] = parts;
     const [wpn, wkind, style] = EQUIPMENT[carried] || [-1, '', 'swing'];
     const profile=profiles.npc(e);
-    return {combo,build:profile.build,height:profile.height,hair,hc:HAIR[colour],skin,cloth,beard,hat,wpn,wkind,style,shield,metal};
+    return {combo,build:profile.build,height:profile.height,hair:combo>5?9:5,hc:HAIR[colour],skin,cloth,beard:-1,hat,wpn,wkind,style,shield,metal};
   }
 
   // Screen coordinates, clockwise from south through west. The legacy cardinal

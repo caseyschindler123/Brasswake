@@ -192,19 +192,14 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
         const still=sprite.idle8[direction][0];if(still.gait!=='idle'||!still.width||!still.height)failures.push({combo,direction,issue:'missing coherent standing pose'});
       }
     }
-    for(const combo of [1,6]){
-      const body=Number(combo>5),attachmentBase={...base,combo,headStyle:body?'f-cropped':'m-neat'};
-      const looks=HeadPortraits.choices(body).slice(1).map(style=>({headStyle:style.id}));
-      looks.push({hat:0},{hat:3});
-      if(!body)looks.push({headStyle:'m-goatee',beard:2});
-      for(const gear of looks){
+    for(const combo of [1,6])for(const [hairstyle]of PaintedTwoBody.hairstyles(Number(combo>5))){
+      const attachmentBase={...base,combo,build:1,hairstyle};
+      for(const gear of [{},{hat:0},{hat:3}]){
         const worn={...attachmentBase,...gear,hc:['#211914','#593d29']};
-        // A color-only control keeps the same body cut and pose. A hat-only
-        // control keeps the detached head underneath the equipment.
         const control=gear.hat>=0?{...worn,hat:-1}:{...worn,hc:['#8c8c8c','#ffffff']};
         const s=await readySprite(worn),plainSprite=await readySprite(control);
         for(const direction of [0,6,7]){
-          const width=(running,k)=>{
+          const read=(running,k)=>{
             const dressed=(running?s.r8:s.w8)[direction][k],plain=(running?plainSprite.r8:plainSprite.w8)[direction][k];
             const canvases=[dressed,plain].map(im=>{
               const c=document.createElement('canvas');c.width=c.height=64;
@@ -212,23 +207,32 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
               g.drawImage(im,32-im.anchor[1],22-im.anchor[0]);
               return g.getImageData(0,0,64,64).data;
             });
-            const end=22+Math.ceil(dressed.anchor[2]*1.10);let left=64,right=0;
+            const unit=dressed.anchor[2],end=22+Math.ceil(unit*1.10),top=22+Math.ceil(unit*.48);
+            let left=64,right=0,crown=0,ink=0;
             for(let y=0;y<end;y++)for(let x=0;x<64;x++){
               const i=(y*64+x)*4,a=canvases[0],b=canvases[1];
               const difference=[0,1,2,3].reduce((sum,c)=>sum+Math.abs(a[i+c]-b[i+c]),0);
               if(difference>16){left=Math.min(left,x);right=Math.max(right,x);}
+              if(y>=22&&y<top&&Math.abs(x-32)<unit){
+                if(a[i+3]>100)ink++;
+                if(difference>16&&a[i+3]>100&&b[i+3]>100)crown++;
+              }
             }
-            return right-left;
+            return {width:right-left,crown,ink,unit,integrated:dressed.integratedHair};
           };
-          const walk=width(false,16),run=s.r8[direction].map((_,k)=>width(true,k));
-          if(walk<=0||run.some(w=>w<=0||Math.abs(w-walk)>2))
-            failures.push({combo,direction,gear,issue:'head layer changes size',walk,run});
+          const walk=read(false,16),run=s.r8[direction].map((_,k)=>read(true,k));
+          // Equipped gear has a rigid footprint. The painted hair can move,
+          // so check colored visible crown pixels and the registered skull instead.
+          if(gear.hat>=0&&(walk.width<=0||run.some(r=>r.width<=0||Math.abs(r.width-walk.width)>2)))
+            failures.push({combo,hairstyle,direction,gear,issue:'headwear changes size',walk,run});
+          if(gear.hat==null&&[walk,...run].some(r=>!r.integrated||r.ink<r.unit||r.crown<3))
+            failures.push({combo,hairstyle,direction,issue:'integrated crown lost visible dye or adult head',walk,run});
         }
       }
     }
     const profile={...base,combo:6,skin:1,cloth:null,hc:['#2e1c10','#8f5e34']};
     const ponytail=await readySprite({...profile,headStyle:'f-ponytail'});
-    const cropped=await readySprite({...profile,headStyle:'f-cropped'});
+    const legacy=await readySprite({...profile,headStyle:'f-cropped',hair:4});
     const behindNeck=im=>{
       const canvas=document.createElement('canvas');canvas.width=canvas.height=64;
       const g=canvas.getContext('2d',{willReadFrequently:true});
@@ -242,8 +246,10 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
       return strands;
     };
     for(const bank of ['w8','r8'])for(const frame of [0,6,12,18]){
-      const original=behindNeck(ponytail[bank][6][frame]),short=behindNeck(cropped[bank][6][frame]);
-      if(original<24||short>original/3)failures.push({bank,frame,issue:'cropped hair retains the source ponytail',original,short});
+      const original=ponytail[bank][6][frame],prior=legacy[bank][6][frame];
+      const strands=behindNeck(original);
+      if(strands<24||prior.toDataURL()!==original.toDataURL())
+        failures.push({bank,frame,issue:'fixed tied-back hair changes with an old style selection',strands});
     }
     return {failures,sample,cache:debug.npcCache(),scale:debug.zoom/3,gaits:{walk:ActorRig.gait(false),run:ActorRig.gait(true)}};
   });

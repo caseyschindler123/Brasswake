@@ -4,18 +4,18 @@ This pass uses the approved lean man and woman with their original curly and tie
 
 The color and finish-mask bands share each packed page. Cloth dye, leather and metal finishes, skin and hair color reuse the paintings. Fixed fittings keep their paint. Held items, shields, jewelry and named slot items use the game catalog. The six fitted outfits now serve every human character. Build widths follow the bodies and equipment sockets while the original skull scale stays fixed. Combat preserves the fitted 12-phase body poses and item sockets and draws colors sampled from these outfit paintings. The separately painted side action sheets remain source studies.
 
-The [hairstyle receipts](hair-sources.json) identify the original generated sheets for short, long and shaggy hair, cropped hair, loose waves and a bun, and a support sheet for existing bearded characters. The approved curly and tied-back heads come from the standing sources. The hairstyle packer isolates each source head and calibrates its skull and neck for its facing. Each atlas covers one body and serves world frames, dolls and portraits. Legacy IDs map to these assets. The runtime removes the embedded hair only where it needs to fit a different style or headwear.
+The hairstyle rebuild retains the original short hair and ponytail figures and adds shoulder-length and loose long figures. New paintings include the hair, neckline and clothing contact in each full pose. The renderer selects the body page and applies hair, skin and clothing colors through material masks. Frontal portraits derive from the complete dolls.
 
 The fishing cast opens a query sheet. Production and gathering interactions also use their existing query interfaces. World workers that carry a book, hammer or staff keep those existing attachments. The production pass adds no new world interaction states.
 
 ## Rebuild and inspect
 
-Run from the repository root with Node, Python and the packages in [requirements.txt](../requirements.txt). The source receipts in [sources.json](sources.json) identify the paintings and guides. The archived references are part of the input.
+Run from the repository root with Node, Python and the packages in [requirements.txt](../requirements.txt). The original [source receipts](sources.json) identify the approved paintings and guides. The [hairstyle receipt](hairstyle-sources.json) records the new full figures and the exact action reference images and positions. The archived references are part of the input.
 
 ```sh
 python character-studies/production/pack-movement.py work/painted-character-packet
 python character-studies/production/install.py work/painted-character-packet
-python character-studies/production/pack-heads.py <unchanged-hairstyle-source-folder>
+python character-studies/production/pack-hairstyles.py character-studies/production/hairstyle-sources.json <source-archive> work/painted-cuts --install
 python character-studies/production/pack-action-finishes.py
 node arttools/check_packed_art.js
 python character-studies/production/movement.py work/painted-character-review E

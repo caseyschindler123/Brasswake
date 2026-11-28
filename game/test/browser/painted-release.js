@@ -7,7 +7,7 @@ test('painted release · townspeople, ship crew and human encounters use the fit
  const errors=observeErrors(page),retired=new Set();
  page.on('request',request=>{
   const path=new URL(request.url()).pathname;
-  if(/\/art\/(?:p\/|heads\/|painted\/heads-|chars\.webp|folk\.webp)/.test(path))retired.add(path);
+  if(/\/art\/(?:p\/|heads\/|painted-(?:fitted|standard)-heads\/|painted\/heads-|chars\.webp|folk\.webp)/.test(path))retired.add(path);
  });
  await open(page);
  const result=await page.evaluate(async()=>{
@@ -81,12 +81,12 @@ test('painted release · representative equipment and battle attachments survive
  await page.locator('#view .pclose').click();await screenshot(page,info,'painted-release-world');expect(errors).toEqual([]);
 });
 
-test('painted release · the approved standard figures render the six outfits and equipped actions',async({page},info)=>{
+test('painted release · all four hairstyles render the six outfits and equipped actions',async({page},info)=>{
  const errors=observeErrors(page);await open(page);
  const result=await page.evaluate(async()=>{
   Scene.pause();await PaintedGear.preload();
   const view=Scene.debug(),create=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
-  const board=create(1080,980),g=board.getContext('2d');
+  const board=create(1080,1960),g=board.getContext('2d');
   g.fillStyle='#e8e1d2';g.fillRect(0,0,board.width,board.height);
   const base={...__bw.HOST.app(),build:0,skin:1,hc:['#2e1c10','#8f5e34'],glow:null,hat:-1,shield:-1,fx:null};
   const item={wpn:1,hands:{name:'Leather Gloves'},feet:{name:'Riding Boots'},cloak:{name:'Travelling Cloak'}};
@@ -94,18 +94,32 @@ test('painted release · the approved standard figures render the six outfits an
   const samples=[[-1,'idle',6,0],[23,'sit',6,0],[0,'walk',6,6],[5,'run',5,16],[10,'swing',2,6]];
   const stool=new Image();stool.src='art/kit/k1.webp';await stool.decode();
   const stoolRect=ArtData.kit.k1.f_stool;
-  let checked=0;
-  for(let actor=0;actor<2;actor++)for(const [col,label]of outfits.entries()){
-    const appearance={...base,combo:actor*5+Math.min(col+1,5),headStyle:PaintedTwoBody.headStyle(actor),
+  let checked=0,dyedLeather=0;
+  for(let actor=0;actor<2;actor++)for(const [look,[hairstyle,styleLabel]]of PaintedTwoBody.hairstyles(actor).entries())for(const [col,label]of outfits.entries()){
+    const appearance={...base,combo:actor*5+Math.min(col+1,5),hairstyle,
       gear:PaintedGear.resolve(col===2?item:{wpn:1}),wpn:1,wkind:'sword',cloth:col===1?'#384369':null,
       armorMaterial:col===4?EquipmentRules.MATERIALS.tempered:null,armorGear:col===5?'armor-knights-plate':null};
     appearance.key=JSON.stringify(appearance);
-    const x=col*180,y=actor*490;
+    const x=col*180,y=(actor*2+look)*490;
     const doll=create(300,450);doll.hidden=true;document.body.append(doll);
     const deadline=performance.now()+6000;
     while(!Scene.drawDoll(doll,appearance)&&performance.now()<deadline)await new Promise(requestAnimationFrame);
     if(!view.paintedDollFitting(appearance).embeddedHead||!doll.getContext('2d').getImageData(150,110,1,1).data[3])throw Error('Missing doll for '+label);
-    g.fillStyle='#332b23';g.font='14px sans-serif';g.fillText(label,x+8,y+19);g.drawImage(doll,x+81,y+30,99,149);doll.remove();checked++;
+    if(col===2&&(hairstyle==='shoulder'||hairstyle==='long')){
+      const silver={...appearance,hc:['#676767','#e5e5e5']},context=doll.getContext('2d');
+      const leather=[actor?94:96,actor?124:110,16,13];
+      const uncolored=context.getImageData(...leather).data;
+      const crown=view.paintedDollFitting(appearance).head[0];
+      const chestnut=context.getImageData(139,crown+3,22,10).data;
+      if(!Scene.drawDoll(doll,silver))throw Error('Missing tinted leather doll for '+hairstyle);
+      const colored=context.getImageData(...leather).data;
+      if(!uncolored.some((value,i)=>i%4===3&&value>230)||uncolored.some((value,i)=>value!==colored[i]))
+        throw Error('Hair dye changed the leather shoulder for '+hairstyle);
+      if(!context.getImageData(139,crown+3,22,10).data.some((value,i)=>Math.abs(value-chestnut[i])>12))
+        throw Error('Hair dye did not reach the crown for '+hairstyle);
+      Scene.drawDoll(doll,appearance);dyedLeather++;
+    }
+    g.fillStyle='#332b23';g.font='14px sans-serif';g.fillText(label+(col===0?' · '+styleLabel:''),x+8,y+19);g.drawImage(doll,x+81,y+30,99,149);doll.remove();checked++;
     for(const [j,[row,state,source,frame]]of samples.entries()){
       const deadline=performance.now()+6000;let image;
       do {
@@ -113,16 +127,17 @@ test('painted release · the approved standard figures render the six outfits an
         if(image?.gait===state&&image.paintedTwoBody&&!image.pendingParts)break;
         await new Promise(requestAnimationFrame);
       } while(performance.now()<deadline);
-      if(image?.gait!==state||!image.paintedTwoBody||image.pendingParts)throw Error('Missing '+label+' '+state);
+      if(image?.gait!==state||!image.paintedTwoBody||!image.integratedHair||image.pendingParts)throw Error('Missing '+hairstyle+' '+label+' '+state);
       const anchorX=x+40+(j>2?86:0),anchorY=y+100+(j>2?190+(j-3)*96:j*96);
       if(row===23)g.drawImage(stool,...stoolRect,anchorX-17,anchorY-31,33,39);
       g.drawImage(image,anchorX-image.originX,anchorY-image.originY);checked++;
     }
   }
   const limits=view.npcCache();
-  return {checked,limits,image:board.toDataURL()};
+  return {checked,dyedLeather,limits,image:board.toDataURL()};
  });
- expect(result.checked).toBe(72);
+ expect(result.checked).toBe(144);
+ expect(result.dyedLeather).toBe(2);
  expect(result.limits.assetBytes).toBeLessThanOrEqual(result.limits.assetLimit);
  expect(result.limits.frames).toBeLessThanOrEqual(result.limits.limit);
  const path=info.outputPath('two-body-wardrobe.png');

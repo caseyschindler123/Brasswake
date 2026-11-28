@@ -8,8 +8,16 @@ test('appearance · facial attachments and five visibly distinct material finish
   const create=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
   const draw=async a=>{a={...a,gear:PaintedGear.resolve({wpn:a.wpn,hat:a.hat,shieldIndex:a.shield})};const c=create(300,450);c.style.display='none';document.body.append(c);for(let n=0;n<100;n++){if(Scene.drawDoll(c,a))return c;await new Promise(r=>setTimeout(r,40));}throw Error('Paperdoll art not ready');};
   const base={...__bw.HOST.app(),gear:null,combo:1,hair:-1,hat:-1,beard:-1,wpn:-1,shield:-1,glow:null,fx:null};
-  const head=create(2160,1100),g=head.getContext('2d');g.fillStyle='#eadbbd';g.fillRect(0,0,head.width,head.height);g.font='14px sans-serif';
-  for(let combo=1;combo<=10;combo++)for(const [n,style]of HeadPortraits.styles(Math.floor((combo-1)/5)).entries()){const c=await draw({...base,combo,headStyle:style.id,hair:style.hair,beard:style.beard}),pd={hx:ArtData.painted.combos[CharacterProfiles.index({...base,combo})].doll.head[1]},x=n*180,y=(combo-1)*110;g.fillStyle='#302a21';g.fillText('Figure '+combo+' · '+style.name,x+4,y+15);g.drawImage(c,pd.hx-40,0,80,90,x+42,y+18,82,90);c.remove();}
+  const hairColours=[
+    ['Black',['#1a1412','#5c4a3e']],['Brown',['#2e1c10','#8f5e34']],['Auburn',['#3c1608','#c4602c']],
+    ['Blond',['#5c4418','#ecd08a']],['Grey',['#3e3e3e','#cfcfcf']],['White',['#8c8c8c','#ffffff']],
+  ];
+  const head=create(1080,1100),g=head.getContext('2d');g.fillStyle='#eadbbd';g.fillRect(0,0,head.width,head.height);g.font='14px sans-serif';
+  for(let combo=1;combo<=10;combo++)for(const [n,[name,hc]]of hairColours.entries()){
+    const c=await draw({...base,combo,build:1,hc}),[top,hx]=Scene.debug().paintedDollFitting({...base,combo}).head;
+    const x=n*180,y=(combo-1)*110;g.fillStyle='#302a21';g.fillText('Figure '+combo+' · '+name,x+4,y+15);
+    g.drawImage(c,hx-40,top-5,80,90,x+42,y+18,82,90);c.remove();
+  }
   const sheets=[['face-fitting',head.toDataURL()]],unique={};
   for(const [family,combo,wpn,wkind]of [['metal',5,1,'sword'],['wood',1,26,'bow'],['leather',3,-1,''],['cloth',2,-1,'']]){
     const materials=EquipmentRules.eligibleMaterials({slot:family==='wood'?'weapon':'armor',w:'archery',name:family==='metal'?'Plate Cuirass':family==='wood'?'Short Bow':family==='leather'?'Leather Jerkin':'Travelling Robe'},8);
@@ -17,8 +25,13 @@ test('appearance · facial attachments and five visibly distinct material finish
     for(let n=0;n<materials.length;n++){const m=materials[n],appearance={...base,combo,wpn,wkind,armorMaterial:family==='wood'?null:m,weaponMaterial:wpn>=0?m:null},c=await draw(appearance);q.fillStyle='#302a21';q.fillText(m.name,n*300+15,24);q.drawImage(c,n*300,28);unique[family].push(c.toDataURL());c.remove();let sprite;for(let t=0;t<100;t++){sprite=Scene.debug().humanSprite(appearance);if(sprite)break;await new Promise(r=>setTimeout(r,40));}if(!sprite)throw Error('Moving equipment not ready');for(const [j,direction]of [0,6,7].entries()){let im;for(let t=0;t<100;t++){im=sprite.r8[direction][16];if(im?.gait==='run'&&!im.pendingParts)break;await new Promise(r=>setTimeout(r,40));}if(im?.gait!=='run'||im.pendingParts)throw Error('Material run frame did not become ready');const scale=1.8;q.drawImage(im,n*300+30+j*90-im.originX*scale,635-im.originY*scale,im.width*scale,im.height*scale);}}
     sheets.push(['material-'+family,plate.toDataURL()]);
   }
-  const hair=create(1200,600),h=hair.getContext('2d');h.fillStyle='#eadbbd';h.fillRect(0,0,1200,600);h.font='13px sans-serif';let k=0;
-  for(const combo of [1,6])for(let item=0;item<18;item++){const styles=HeadPortraits.styles(Math.floor((combo-1)/5)),style=styles[item<12?item:1],c=await draw({...base,combo,headStyle:style.id,hair:style.hair,beard:style.beard,hat:item>=12?item-12:-1}),pd={hx:ArtData.painted.combos[CharacterProfiles.index({...base,combo})].doll.head[1]},x=k%12*100,y=Math.floor(k/12)*200;h.fillStyle='#302a21';h.fillText('Figure '+combo+' '+(item<12?style.name:'Hat '+(item-12)),x+2,y+15);h.drawImage(c,pd.hx-50,0,100,150,x,y+18,100,150);c.remove();k++;}
+  const hair=create(1200,400),h=hair.getContext('2d');h.fillStyle='#eadbbd';h.fillRect(0,0,1200,400);h.font='13px sans-serif';
+  for(const [row,combo]of [1,6].entries())for(let item=0;item<12;item++){
+    const [name,hc]=hairColours[item%6],hat=item<6?-1:item-6;
+    const c=await draw({...base,combo,hc,hat}),[top,hx]=Scene.debug().paintedDollFitting({...base,combo}).head;
+    const x=item*100,y=row*200;h.fillStyle='#302a21';h.fillText(hat<0?name:'Hat '+hat,x+2,y+15);
+    h.drawImage(c,hx-50,Math.max(0,top-30),100,150,x,y+18,100,150);c.remove();
+  }
   sheets.push(['hair-headgear-fitting',hair.toDataURL()]);
   return {sheets,unique:Object.fromEntries(Object.entries(unique).map(([key,values])=>[key,new Set(values).size]))};
  });
@@ -35,7 +48,7 @@ for(let sex=0;sex<2;sex++)for(let build=0;build<3;build++)test(`painted fit · $
  const result=await page.evaluate(async({sex,build})=>{
   const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),plate=make(800,1800),g=plate.getContext('2d'),failures=[];
   g.fillStyle='#eadbbd';g.fillRect(0,0,plate.width,plate.height);g.font='13px sans-serif';
-  const base={...__bw.HOST.app(),gear:null,build,hair:0,headStyle:HeadPortraits.styles(sex)[1].id,beard:-1,hat:-1,wpn:-1,shield:-1,glow:null,fx:null,cloth:null,metal:null,armorMaterial:null,handMaterial:null,footMaterial:null,weaponMaterial:null,shieldMaterial:null};
+  const base={...__bw.HOST.app(),gear:null,build,hair:sex?9:5,beard:-1,hat:-1,wpn:-1,shield:-1,glow:null,fx:null,cloth:null,metal:null,armorMaterial:null,handMaterial:null,footMaterial:null,weaponMaterial:null,shieldMaterial:null};
   const cases=[['idle',-1],['walk',0],['run',5],['sit',23],['swing',10,0,'sword'],['swingtwo',10,2,'long'],['thrust',13,14,'dagger'],['thrusttwo',13,7,'long'],['bow',13,25,'bow'],['crossbow',13,27,'crossbow'],['cast',16,9,'staff'],['book',16,24,'book'],['block',22,0,'sword',20],['hit',20,0,'sword'],['fall',19,0,'sword']];
   let checked=0;
   for(let outfit=0;outfit<5;outfit++){

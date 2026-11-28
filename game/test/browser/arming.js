@@ -14,9 +14,9 @@ async function equipment(page) {
   return page.frames().find(frame => frame.url().includes('visual_test=1'));
 }
 
-test('paper doll grips preserve the fingers and fit every weapon and offhand on each figure', async ({ page }, info) => {
+for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit every weapon and offhand on ${styleIndex?'the alternate':'the standard'} figures`, async ({ page }, info) => {
   const errors = observeErrors(page), frame = await equipment(page);
-  const { failures, sheets } = await frame.evaluate(async ({ weapons, makeSheets }) => {
+  const { failures, sheets } = await frame.evaluate(async ({ weapons, makeSheets, styleIndex }) => {
     const canvas = (width, height) => Object.assign(document.createElement('canvas'), { width, height });
     const figure = canvas(300, 450), bare = canvas(300, 450), isolated = canvas(364, 514);
     const g = figure.getContext('2d', { willReadFrequently: true });
@@ -44,7 +44,8 @@ test('paper doll grips preserve the fingers and fit every weapon and offhand on 
     }
     const failures = [], plates = [];
     for (let build = 0; build < 3; build++) for (let combo = 1; combo <= 10; combo++) {
-      const appearance = { ...look, combo, build, headStyle:PaintedTwoBody.headStyle(Math.floor((combo-1)/5)) };
+      const hairstyle=PaintedTwoBody.hairstyles(Number(combo>5))[styleIndex][0];
+      const appearance = { ...look, combo, build, hairstyle };
       const deadline = performance.now() + 5000;
       let ready=Scene.drawDoll(bare, appearance);
       while (!ready && performance.now() < deadline) {
@@ -55,9 +56,11 @@ test('paper doll grips preserve the fingers and fit every weapon and offhand on 
         failures.push({ combo, build, issue: 'base figure never loaded' });
         continue;
       }
-      const {sockets,embeddedHead,fittedBody,bodyScale}=Scene.debug().paintedDollFitting(appearance);
-      if(!fittedBody||Boolean(embeddedHead)!==(build===0)||(bodyScale||1)!==[1,1.075,1.15][build])
-        failures.push({combo,build,issue:'unexpected figure fitting'});
+      const inspect=Scene.debug().paintedDollFitting;
+      const {sockets,head,embeddedHead,fittedBody,bodyScale}=inspect(appearance);
+      const average=inspect({...appearance,build:0});
+      if(!fittedBody||!embeddedHead||head[2]!==average.head[2]||(bodyScale||1)!==[1,1.075,1.15][build])
+        failures.push({combo,build,hairstyle,issue:'unexpected figure or skull fitting'});
       const base = b.getImageData(0, 0, 300, 450).data;
       b.clearRect(0, 0, 300, 450);
       for (const [index, { name, wpn=-1, shieldItem }] of items.entries()) {
@@ -106,7 +109,7 @@ test('paper doll grips preserve the fingers and fit every weapon and offhand on 
     }
     bare.remove();
     return { failures, sheets: plates.map(plate => plate.toDataURL()) };
-  }, { weapons, makeSheets: info.project.name === 'phone-chromium' });
+  }, { weapons, makeSheets: info.project.name === 'phone-chromium', styleIndex });
   await Promise.all(sheets.map((sheet, i) =>
     fs.writeFile(info.outputPath('arming-matrix-' + (i + 1) + '.png'), Buffer.from(sheet.split(',')[1], 'base64'))));
   expect(failures).toEqual([]);

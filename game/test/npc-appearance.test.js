@@ -10,7 +10,7 @@ test('named characters retain one look across scenes and across world rebuilds',
   assert.equal(new Set(looks.map(l => JSON.stringify(l))).size, looks.length);
   assert.ok(looks.some(l => l.combo <= 5));
   assert.ok(looks.some(l => l.combo > 5));
-  assert.ok(looks.some(l => l.beard >= 0));
+  assert.ok(looks.every(l => l.beard === -1 && l.hair === (l.combo > 5 ? 9 : 5)));
   assert.ok(looks.some(l => l.hat >= 0));
   assert.ok(looks.some(l => l.wkind === 'book'));
 });
@@ -22,8 +22,45 @@ test('regional extras are deterministic and repeated job labels vary by placemen
   assert.ok(new Set(looks.map(l => JSON.stringify(l))).size >= 30);
   assert.equal(new Set(looks.map(l => l.skin)).size, 5);
   assert.equal(new Set(looks.map(l => l.cloth)).size, 8);
+  assert.equal(new Set(looks.map(l => l.hc.join(','))).size, 6);
+  assert.equal(new Set(looks.map(l => (l.combo - 1) % 5)).size, 3);
   assert.notDeepEqual(NPC.describe({ kind: 'ferry', r: 1, name: 'Ferryman', route: '1-2', side: 'from' }),
     NPC.describe({ kind: 'ferry', r: 2, name: 'Ferryman', route: '1-2', side: 'to' }));
+});
+
+test('all towns retain a mix of palettes with stable island, northern and capital patterns', () => {
+  const colours = { blonde: '#ecd08a', grey: '#cfcfcf', white: '#ffffff' };
+  const regions = Array.from({ length: 8 }, (_, i) => i + 1);
+  const residents = r => Array.from({ length: 384 }, (_, i) => NPC.describe({
+    kind: 'folk', r, x: 10 + i % 24, y: 20 + Math.floor(i / 24), name: 'Resident',
+  }));
+  const counts = Object.fromEntries(regions.map(r => {
+    const looks = residents(r);
+    return [r, {
+      tones: Array.from({ length: 5 }, (_, tone) => looks.filter(l => l.skin === tone).length),
+      blonde: looks.filter(l => l.hc[1] === colours.blonde).length,
+      olderHair: looks.filter(l => [colours.grey, colours.white].includes(l.hc[1])).length,
+      clothing: new Set(looks.map(l => l.cloth)).size,
+    }];
+  }));
+  for (const values of Object.values(counts)) {
+    assert.ok(values.tones.every(count => count > 0));
+    assert.ok(values.olderHair > 35);
+    assert.equal(values.clothing, 8);
+  }
+  assert.ok(counts[2].tones[3] + counts[2].tones[4] > 230);
+  for (const r of [6, 7]) {
+    assert.ok(counts[r].tones[0] + counts[r].tones[1] > 195);
+    assert.ok(counts[r].blonde > counts[8].blonde);
+  }
+  assert.ok(Math.max(...counts[8].tones) - Math.min(...counts[8].tones) < 53);
+  for (const name of ['Old Pell Marrow', 'Granny Wick']) {
+    const local = NPC.describe({ name, kind: 'folk', r: 2 });
+    const visiting = NPC.describe({ name, kind: 'npc', r: 7 });
+    assert.deepEqual(local.hc, visiting.hc);
+    assert.equal(local.skin, visiting.skin);
+    assert.ok([colours.grey, colours.white].includes(local.hc[1]));
+  }
 });
 
 test('human rendering excludes creature spawns, guards, stock, and creatures examined in town', () => {

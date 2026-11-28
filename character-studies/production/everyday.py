@@ -36,19 +36,21 @@ def legacy_frames():
     return json.loads(subprocess.check_output(["node", "-e", script, str(data)], encoding="utf8"))
 
 
-def load_everyday(scale, origin, strict):
+def load_everyday(scale, origin, strict, paths=None, actors=ACTORS):
     source = json.loads((HERE / "sources.json").read_text(encoding="utf8"))
     reference = legacy_frames()
     banks = {}
     pins = {}
     for look in FAMILIES:
-        for actor, name in enumerate(ACTORS):
-            record = source.get(f"{name}-{look}-everyday")
-            if not record:
+        for name in actors:
+            actor = ACTORS.index(name)
+            key = f"{name}-{look}-everyday"
+            record = source.get(key)
+            path = paths.get(key) if paths is not None else HERE / "paintings" / record["file"] if record else None
+            if not path:
                 if not strict:
                     continue
                 raise ValueError(f"Missing standing and sitting sheet for {name}/{look}")
-            path = HERE / "paintings" / record["file"]
             buffer = io.BytesIO()
             preview.clean_sheet(path).save(buffer, "PNG")
             buffer.seek(0)
@@ -127,23 +129,26 @@ def pack_dolls(output, mask, crown, strict=True):
         frames = []
         for actor in range(2):
             piece = pair.crop((actor * pair.width // 2, 0, (actor + 1) * pair.width // 2, pair.height))
-            piece = piece.crop(preview.alpha_box(piece))
-            height = (396, 378)[actor]
-            factor = height / piece.height
-            piece = piece.resize((round(piece.width * factor), height), Image.Resampling.LANCZOS)
-            cx, cy = crown(piece)
-            figure = Image.new("RGBA", DOLL_SIZE)
-            offset = (round(150 - cx), 424 - height)
-            figure.alpha_composite(piece, offset)
-            cx, cy = cx + offset[0], cy + offset[1]
-            palms = paper_palms(figure, (cx, cy), height)
-            name = f"doll-{look}-{actor}.webp"
-            atlas = Image.new("RGBA", (DOLL_SIZE[0], 2 * DOLL_SIZE[1]))
-            atlas.paste(figure, (0, 0))
-            atlas.paste(mask(figure, look, actor, palms, height=height), (0, DOLL_SIZE[1]))
-            atlas.save(output / name, lossless=True, method=3)
-            frames.append(dict(file="painted-two-body/" + name, r=[0, 0, *DOLL_SIZE],
-                               m=[0, DOLL_SIZE[1], *DOLL_SIZE], crown=[cx, cy],
-                               palms=palms, height=height))
+            frames.append(pack_doll(piece, look, actor, output, mask, crown))
         configs[look] = frames
     return configs
+
+
+def pack_doll(piece, look, actor, output, mask, crown, haircut=None, prefix="painted-two-body"):
+    piece = piece.crop(preview.alpha_box(piece))
+    height = (396, 378)[actor]
+    factor = height / piece.height
+    piece = piece.resize((round(piece.width * factor), height), Image.Resampling.LANCZOS)
+    cx, cy = crown(piece)
+    figure = Image.new("RGBA", DOLL_SIZE)
+    offset = (round(150 - cx), 424 - height)
+    figure.alpha_composite(piece, offset)
+    cx, cy = cx + offset[0], cy + offset[1]
+    palms = paper_palms(figure, (cx, cy), height)
+    name = f"doll-{look}-{actor}.webp"
+    atlas = Image.new("RGBA", (DOLL_SIZE[0], 2 * DOLL_SIZE[1]))
+    atlas.paste(figure, (0, 0))
+    atlas.paste(mask(figure, look, actor, palms, height=height, haircut=haircut), (0, DOLL_SIZE[1]))
+    atlas.save(output / name, lossless=True, method=3)
+    return dict(file=f"{prefix}/{name}", r=[0, 0, *DOLL_SIZE],
+                m=[0, DOLL_SIZE[1], *DOLL_SIZE], crown=[cx, cy], palms=palms, height=height)

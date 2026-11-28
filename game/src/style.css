@@ -941,7 +941,6 @@ html,body{background:#2b1c11;overscroll-behavior:none}
 .head-style-choice.on{outline:2px solid #70411e;background:rgba(216,183,111,.3)}
 .head-style-choice canvas{width:96px;max-width:100%;height:auto}
 .head-style-choice span{font-size:14px;text-align:center}
-.cr-head-preview{width:144px;height:160px;max-width:100%;align-self:center}
 .material-swatch{display:inline-block;width:12px;height:12px;border:1px solid #6b573a;border-radius:50%;background:var(--material);margin-right:5px}
 /* Learning stays readable above the editor at phone and short desktop heights. */
 #stage { min-height: 0; }

@@ -35,6 +35,21 @@ test('dye and special materials affect only their semantic painted surfaces',()=
   }
 });
 
+test('gray hair changes strands while the face follows only the selected skin palette', () => {
+  const width=26,height=24,rendered=new Uint8ClampedArray(width*height*4),mask=new Uint8ClampedArray(rendered.length);
+  const at=(x,y)=>(x+y*width)*4;
+  rendered.set([123,89,62,255],at(13,3));
+  rendered.set([178,122,89,255],at(13,11));
+  mask.set([240,0,168,255],at(13,3));
+  mask.set([240,0,168,255],at(13,11));
+  const face={x:13,y:1,width:11,direction:0,rowWidth:width};
+  const paint=hc=>View.tintPixels(rendered.slice(),mask,{combo:1,skin:4,hc},true,face);
+  const gray=paint(['#8c8c8c','#ffffff']),brown=paint(['#2e1c10','#8f5e34']);
+  assert.notDeepEqual(gray.slice(at(13,3),at(13,3)+4),brown.slice(at(13,3),at(13,3)+4));
+  assert.deepEqual(gray.slice(at(13,11),at(13,11)+4),new Uint8ClampedArray([87,50,31,255]));
+  assert.deepEqual(gray.slice(at(13,11),at(13,11)+4),brown.slice(at(13,11),at(13,11)+4));
+});
+
 test('equipment selects complete coordinated action poses',()=>{
   assert.equal(View.state({wkind:'crossbow',wpn:27},13),'crossbow');assert.equal(View.state({wkind:'bow'},13),'bow');assert.equal(View.state({wkind:'book'},16),'book');
   assert.equal(View.state({wkind:'long'},10),'swingtwo');assert.equal(View.state({wkind:'staff'},13),'thrusttwo');
@@ -103,7 +118,6 @@ test('the two approved fittings cover every outfit, gait and heading at the appr
       }
       const alternate={...look,headStyle:sex?'f-bun':'m-long-beard',build:2,hat:3};
       assert.ok(TwoBody.supports(alternate));
-      assert.equal(TwoBody.embedded(alternate,sex,alternate.headStyle,true),false);
       for(let direction=0;direction<8;direction++)for(const state of ['idle','sit']){
         const legacy=fit.states[state].frames[View.sourceDirection(direction,painted)][0];
         const pose=TwoBody.motion(art,alternate,state,direction,0,legacy);
@@ -210,4 +224,49 @@ test('all thirty painted fittings have complete unclipped states, contact and at
   }
   const heads=require('../src/artpaintedheads');assert.deepEqual(heads.map(s=>s.styles.length),[12,12]);
   for(const atlas of heads)for(const style of atlas.styles){assert.equal(style.directions.length,6);for(const [direction,f]of style.directions.entries()){assert.equal(f.direction,direction);assert.ok(f.anchor.every(Number.isFinite));const[x,y,w,h]=f.rect;assert.ok(x>0&&y>0&&x+w<atlas.size[0]&&y+h<atlas.size[1]);}}
+});
+
+test('each current hairstyle has full wardrobe, fitted action and paper-doll sources', () => {
+  const context=vm.createContext({ArtData:{}});
+  vm.runInContext(read('game/src/artpaintedtwo.js').toString(),context);
+  vm.runInContext(read('game/src/artpaintedcuts.js').toString(),context);
+  const art=context.ArtData.twoBodyMovement, actions=['swing','swingtwo','thrust','thrusttwo','bow',
+    'crossbow','cast','book','block','hit','fall'];
+  assert.deepEqual(Object.keys(art.cuts).sort(),['long','ponytail','short','shoulder']);
+  assert.equal(TwoBody.hairstyle(0,'m-moustache'),'shoulder');
+  assert.equal(TwoBody.hairstyle(1,'f-bun'),'ponytail');
+  assert.equal(TwoBody.hairstyle(0,'long'),'shoulder');
+  assert.equal(TwoBody.hairstyle(1,'short'),'ponytail');
+  assert.equal(TwoBody.hairstyle(0,'short'),'short');
+  assert.equal(TwoBody.hairstyle(1,'long'),'long');
+  const files=new Set();
+  for(const [style,bank] of Object.entries(art.cuts)){
+    const body=['ponytail','long'].includes(style)?1:0;
+    const long=style==='shoulder'||style==='long';
+    for(let outfit=0;outfit<6;outfit++){
+      const appearance={combo:body*5+Math.min(outfit+1,5),hairstyle:style,
+        armorGear:outfit===5?'armor-knights-plate':null};
+      const name=TwoBody.outfit(appearance),sources=TwoBody.sourceFiles(art,appearance,['walk','run','idle','sit']);
+      for(const part of [name+'-'+body+'-',name+'-idle-'+body+'-',name+'-sit-'+body+'-','doll-'+name+'-'+body+'.webp'])
+        assert.ok(sources.some(file=>file.split('/').at(-1).startsWith(part)),style+'/'+part);
+      for(const file of sources){
+        assert.equal(file.startsWith('painted-cuts/'+style+'/'),long,style+'/'+name);
+        files.add(file);
+      }
+      if(long){
+        assert.equal(Object.keys(bank.banks[name]).length,64,style+'/'+name);
+        assert.equal(Object.keys(bank.static[name].idle).length,5,style+'/'+name);
+        assert.equal(Object.keys(bank.static[name].sit).length,5,style+'/'+name);
+        assert.ok(bank.dolls[name].palms.every(p=>p.every(n=>typeof n==='boolean'||Number.isFinite(n))));
+      }
+    }
+    assert.deepEqual(Object.keys(bank.actions).sort(),actions.slice().sort());
+    for(const action of actions)for(let direction=0;direction<8;direction++)for(let phase=0;phase<12;phase++){
+      const frame=TwoBody.actionSource(art,{combo:body*5+1,hairstyle:style},action,direction,phase);
+      assert.ok(frame?.file.startsWith('painted-cuts/'+style+'/'),[style,action,direction,phase].join('/'));
+      assert.ok(frame.r[2]>0&&frame.r[3]>0&&frame.offset.every(Number.isFinite));
+      files.add(frame.file);
+    }
+  }
+  for(const file of files)assert.ok(fs.existsSync(path.join(root,'game/art',file)),file);
 });
