@@ -119,7 +119,7 @@ test('expedition frontage footings preserve the playable surface approach and ex
   const h = harness();
   for (let r = 2; r <= 8; r++) {
     const w = 15, count = w * w, x = 7, y = 8;
-    const flank = dx => (y - 1) * w + x + dx;
+    const flank = dx => (y - 2) * w + x + dx;
     const check = reserve => {
       const m = {
         w, t: new Uint8Array(count), solid: new Uint8Array(count), keep: new Uint8Array(count),
@@ -128,7 +128,7 @@ test('expedition frontage footings preserve the playable surface approach and ex
       reserve(m);
       h.expeditionEntrance(m, {x, y, r});
       assert.equal(m.lights.length, 1);
-      for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) {
+      for (const dy of [-1, 0, 1]) for (const dx of [-2, -1, 0, 1, 2]) {
         const i = (y + dy) * w + x + dx;
         assert.equal(m.solid[i], 0, 'leave the threshold and its two shoulders clear');
         assert.equal(m.keep[i], 0);

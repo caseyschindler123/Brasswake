@@ -296,8 +296,9 @@
   }
   function expeditionEntrance(m,e){
     const {x,y,r}=e;
+    // The feet of the facade sit behind the existing five-tile approach.
     for(const dx of [-2,2]){
-      const i=(y-1)*m.w+x+dx;
+      const i=(y-2)*m.w+x+dx;
       if(m.t[i]===4||m.occ.has(i)||m.landmarkCells?.has(i))continue;
       m.keep[i]=1;m.solid[i]=1;m.o[i]=0;
     }
