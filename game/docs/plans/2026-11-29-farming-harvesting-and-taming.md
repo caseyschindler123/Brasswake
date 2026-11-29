@@ -16,7 +16,15 @@ A house unlocks the option to buy adjoining farmland with household gold, one ti
 
 The house, plots and farm stable belong to the household in that world. Skill belongs to the character doing the work. A supporting character can make a career of all three skills, while an adventurer can leave found seeds in the shared chest and take provisions on the next trip. Fit profession gains into the existing use-based skill controls and total cap.
 
-**Suggested pacing.** A new homeowner should be able to afford one tile and common seed on the first visit. Crops advance during play on any character in the household and stay harvestable when ripe. Tile choice should matter as the farm grows. Grain favors open ground, reeds favor damp ground, and a later irrigation furrow could water two adjoining rows. Row tools should let a skilled farmer spend more time deciding what to grow and less time repeating individual taps.
+**Suggested pacing.** A new homeowner should be able to afford one tile and common seed on the first visit. Tended crops advance during play on any character in the household and stay harvestable when ripe. Grain favors open ground, reeds favor damp ground, and a later irrigation furrow could water two adjoining rows.
+
+## Crop care and hired farmhands
+
+Every planted crop needs care to reach maturity. Show the next chore on the plot so the farmer can see what is holding up growth. For example, oats need water after sowing and weeding once the shoots appear. Dusk clover could need a second watering as its buds open. A missed chore pauses the crop at that stage. Completing it resumes growth. Ripe plants wait for the player's SQL harvest, and wild plants mature in their native habitat.
+
+A smallholder can tend every tile personally. As the farm expands, the household can **hire farmhands for a daily wage** and assign each one a set of plots. Show each worker's wage and the number of tiles they can tend before hiring. A paid hand handles watering and weeding on assigned plots while the player explores or plays another household character. The player chooses what to plant and performs the harvest, including the risk on poisonous species.
+
+**Proposed wage rule.** A workday counts household play time. Show the total daily payroll and pay each hand from household gold at the start of their shift. When funds run short, show which workers are off duty. The farmer can cover those plots personally or fund another shift. Time away from the game accrues no wage bill. Tune wages and work capacity against crop sale prices so a second pair of hands can make a larger farm worthwhile.
 
 ## Seed rarity, food and magical crops
 
@@ -68,6 +76,7 @@ Each book opens to a grid of **portraits with names**. Tapping an entry opens it
 
 - Rarity — Uncommon
 - Habitat clue — Pale flowers where the reeds thin out
+- Farm care — Water after sowing and again when buds open
 - Harvesting SQL — Circle II
 - Harvest yield — Dusk clover seeds and a fresh sprig
 - Seed carriers — Sluice crawler
@@ -86,7 +95,8 @@ The creature guide gives the food and its seed sources even if it is the only bo
 
 | Stage | A complete experience to try |
 | --- | --- |
-| 1. First harvest | Buy a tile at an owned house, till it, grow oats, switch characters while they mature, harvest through SQL and sell or share the crop. |
+| 1. First harvest | Buy a tile, till it, sow and water oats, then leave the shoots unweeded and see their growth pause. Weed the plot, let the oats ripen and harvest through SQL. Sell or share the grain. |
+| First hired hand | Assign the oat row to a paid farmhand and go looking for a pony. Return to see the chores completed. Switch characters and reload during the paid day to check the wage was charged once. Let funds run short on the next shift and finish a waiting chore by hand. |
 | 2. First tame | Buy the one-stall stable, reserve oats, find a pony, complete the SQL tame and ride it home. Buy a second stall, fill it, release one animal and verify the freed space and retained discovery. |
 | 3. First field expedition | Buy the books, select the hart, follow its food entry and find a clover patch within the highlighted range. Harvest the clover once, use the sprig to tame the hart and bring its seeds home. Follow the crawler route for another seed, grow clover at home and return for the hart. |
 | 4. Long-term profession | Expand the farm and stable, add regional animals and seed sources, and grow an ultra-rare specimen. Use the sample for its dye, magical ability or equipment blessing, then plant its seeds. Fail a harvest on a hazardous rare species and verify that poison can cause death. |
