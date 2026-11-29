@@ -114,7 +114,7 @@ World frames compose lazily through bounded caches and generated ground/head/han
 
 ## Generating art
 
-### Eight-town landmark candidate
+### Eight-town landmark art
 
 Each dojo, bank and card room has its own transparent, raised frontal illustration. The approved regional materials and door offsets are in the [town landmark plan](plans/2026-11-28-town-landmarks-floors-and-combat-readability.md). The matching `Interiors.landmarkPlan` masks own the usable footprint and south aperture. The supplied brass database icon also supplies the Apple touch and manifest icon images. Full-sized art remains outside the committed packed asset tree.
 

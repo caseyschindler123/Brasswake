@@ -1,8 +1,8 @@
 # Eight-town landmarks, walkable floors, and combat readability
 
-**Status** — Casey approved the full release, the regional materials and the eight bank cellars on November 28, 2026. The combined candidate is in local verification. One coordinated build and one game release cover all eight towns. The world and game name decision is deferred.
+**Status** — Released and verified on November 29, 2026 UTC. One coordinated release covers all eight towns and the approved regional materials and bank cellars. The world and game name decision is deferred. [Release record](../RELEASE_HISTORY.md#eight-town-landmarks-and-combat-readability)
 
-**Classification** — Planning is a documentation task. The future implementation is complex because movement, collision, rendering, interactions and saved positions currently assume a single active map. A partial conversion could show the correct floor while letting a player use a dealer downstairs or restoring them inside a wall.
+**Classification** — Complex. The release shares movement, collision, rendering and saved positions across floors. Those systems agree on the active floor so an upstairs character reaches upstairs fixtures and reloads at a usable position.
 
 ## 1. Establish the starting revision
 

@@ -36,9 +36,14 @@ async function holdTravelKey(page, key, ms, label) {
 }
 
 async function townChartPosition(page) {
-  await dismissTravelTalk(page);
-  await page.locator('#minimap').click();
   const town = page.getByRole('button', { name: 'Town', exact: true });
+  for (let attempt = 0; attempt < 6 && !await town.isVisible(); attempt++) {
+    await dismissTravelTalk(page);
+    // A delayed Tamsin line can hide the map between closing speech and the tap.
+    await page.locator('#minimap:visible, #say-text:visible').first().click();
+  }
+  await expect(town).toBeVisible();
+  await dismissTravelTalk(page);
   if (await town.getAttribute('aria-pressed') !== 'true') await town.click();
   await dismissTravelTalk(page);
   const position = await page.locator('.cmap-frame .me[title="You are here"]').evaluate(marker => {
@@ -98,6 +103,7 @@ async function learnSorting(page, info) {
   await expect(menu).toContainText('Davy Pruitt');
   await menu.getByRole('button', { name: 'Explain and try it' }).click();
   const exercise = page.locator('#enc');
+  await expect(exercise.getByRole('heading', { name: 'Earlier SQL concepts', exact: true })).toBeVisible();
   await expect(exercise.getByRole('heading', { name: 'Sorting rows', exact: true })).toBeVisible();
   await expect(exercise.getByText('What it returns', { exact: true })).toBeVisible();
   await expect(exercise.locator('table.res').first()).toBeVisible();
@@ -117,6 +123,7 @@ async function learnSorting(page, info) {
   await page.locator('#nav [data-t=ledger]').click();
   await dismissTravelTalk(page);
   await page.getByRole('button', { name: 'Lessons', exact: true }).click();
+  await expect(page.locator('#view').getByRole('heading', { name: 'Your SQL concepts', exact: true })).toBeVisible();
   const note = page.locator('#view .sql-concept', { hasText: 'Sorting rows' });
   await note.locator('summary').click();
   await expect(note).toContainText('Use ORDER BY when the order of the rows matters.');

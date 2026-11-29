@@ -115,7 +115,7 @@ for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query fe
     await page.setViewportSize({ width:740, height:320 });
     await f.locator('#kb [data-a=queryhelp]').click();
     const help = f.getByRole('region', { name:'Query help', exact:true });
-    await expect(help.getByRole('heading', { name:'A new technique', exact:true })).toBeVisible();
+    await expect(help.getByRole('heading', { name:'SQL concepts to review', exact:true })).toBeVisible();
     if (info.project.use.browserName === 'webkit' && info.project.use.isMobile) {
       // Playwright cannot send a mouse wheel in mobile WebKit.
       await help.evaluate(body=>body.scrollTop=body.scrollHeight);

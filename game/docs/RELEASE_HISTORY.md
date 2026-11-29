@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the full-figure hairstyle and regional NPC release, `b107dfb7b5300d76247701871f34194a28b3d2d5`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the eight-town landmark and combat readability release, `2754ec65719f68cd1c4bc9b7525d0d95389523d2`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Eight-town landmarks and combat readability
+
+- Completed the complex release at `2754ec65719f68cd1c4bc9b7525d0d95389523d2`. All eight towns have three bespoke walk-in landmarks with matching open-door art. Physical stairs connect 24 upper rooms and eight bank records cellars within the town view. The release includes clearer SQL concepts and combat technique requirements, equipment-specific basic actions, more legible creatures with Circle badges, and the supplied Home Screen icon. [Actions 46221871011](https://github.com/caseyschindler123/Brasswake/actions/runs/46221871011) · [Closed plan](plans/2026-11-28-town-landmarks-floors-and-combat-readability.md)
+- Full core and build verification, all 759 browser cases across 12 jobs, the release gate and Pages passed. The Chromium and WebKit phone profiles and desktop Chromium completed all four profession journeys. All six hosted flows passed at `2026-11-29T04:56:54Z`, including visible rescue and dojo learning, combat SQL, audio and offline reopening. The first candidate held publication while three browser fixtures were corrected.
+- Independent verification at `2026-11-29T04:54:22Z` matched the hosted source and HTML SHA-256 `cf89c5b29b5ac5bbca32d2a5c98da7e8b62a63ce2cf1d2179d7244234c687858`. The four launcher icons and three Tallyport open-door assets matched their published hashes. Both Tallyport stair round trips passed on the public build with imported test saves. Opened the hosted floor captures and the local phone and desktop doorway pairs. Mobile coverage used browser emulation.
 
 ## Full-figure hairstyles and regional NPCs
 
