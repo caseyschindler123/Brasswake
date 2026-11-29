@@ -1,5 +1,6 @@
   /* Dungeon maps share Scene's movement/rendering boundary and use editable data. */
   function dungeonArt(kind, r) {
+    if(kind.startsWith('bilge_'))return bilgeArchitecture(kind.slice(6));
     if(kind.startsWith('fixture_'))return dungeonFixture(kind.slice(8),r);
     if (typeof DungeonArt === 'undefined') return null;
     const rc = DungeonArt.props[r + '-' + kind];
@@ -7,6 +8,67 @@
     if (!rc) return null; img(name);
     return artRect(name, rc);
   }
+  const BILGE_ARCHITECTURE = new Map();
+  function bilgeArchitecture(kind) {
+    if(BILGE_ARCHITECTURE.has(kind))return BILGE_ARCHITECTURE.get(kind);
+    if(kind==='coil'){
+      const rope=worldProp('dock_1');if(!rope)return null;
+      const c=mk(rope.c.width,rope.c.height),g=c.getContext('2d');c.hr=1;
+      g.drawImage(rope.c,0,0);
+      g.globalCompositeOperation='source-atop';
+      g.fillStyle='#2266a8a0';g.fillRect(0,0,c.width,c.height);
+      const sprite={...rope,c};BILGE_ARCHITECTURE.set(kind,sprite);return sprite;
+    }
+    const wall=dungeonWallArt(1), post=architecturePiece(1,'post_front');
+    if(!wall||!post)return null;
+    const entrance=kind==='entrance',arch=kind==='arch'||entrance, w=(arch?80:64)*K, h=(arch?53:39)*K;
+    const c=mk(w,h),g=c.getContext('2d');c.hr=1;
+    g.imageSmoothingQuality='high';
+    const lintel=arch?16*K:h;
+    for(let x=0;x<w;x+=48)for(let y=0;y<lintel;y+=39){
+      g.save();g.beginPath();g.rect(0,0,w,lintel);g.clip();
+      g.drawImage(wall.face,x,y,48,39);g.restore();
+    }
+    for(let x=0;x<w;x+=TS)g.drawImage(wall.coping,x,0,TS,8);
+    if(arch){
+      if(entrance){
+        for(let x=13*K;x<w-13*K;x+=48){
+          g.save();g.beginPath();g.rect(13*K,lintel,w-26*K,h-lintel);g.clip();
+          for(let y=lintel;y<h;y+=39)g.drawImage(wall.face,x,y,48,39);
+          g.restore();
+        }
+        const recess=g.createLinearGradient(0,lintel,0,h);
+        recess.addColorStop(0,'#12171ddd');recess.addColorStop(1,'#25292a25');
+        g.fillStyle=recess;g.fillRect(13*K,lintel,w-26*K,h-lintel);
+      }
+      for(const x of [0,w-13*K]){
+        for(let y=lintel;y<h;y+=39){g.save();g.beginPath();g.rect(x,0,13*K,h);g.clip();g.drawImage(wall.face,x,y,48,39);g.restore();}
+        g.drawImage(post,x+3*K,lintel-1*K,7*K,h-lintel+1*K);
+      }
+    }
+    const sprite={c,ax:w/(2*K),ay:h/K};
+    BILGE_ARCHITECTURE.set(kind,sprite);
+    return sprite;
+  }
+
+  function bilgeEntrance(m,e) {
+    const {x,y,r}=e;
+    const parts=[
+      [-3,-1,'dn_bilge_retaining',1], [3,-1,'dn_bilge_retaining',1],
+      [0,-1,'dn_bilge_entrance',1],[-3,1,'dock_5',1.65],
+      [3,1,'dock_2',1.05],[2,2,'dock_11',.93],
+      [-2,2,'dock_1',1],[2,0,'dock_10',1],[4,0,'coast_2',1.0]
+    ];
+    const entranceCells=[[-4,-1],[-3,-1],[-2,-1],[2,-1],[3,-1],[4,-1],[-3,1],[3,1]];
+    for(const [dx,dy] of entranceCells){
+      const i=(y+dy)*m.w+x+dx;
+      if(m.t[i]===4||m.landmarkCells?.has(i)||m.occ.has(i))continue;
+      m.keep[i]=1;m.solid[i]=1;m.o[i]=0;
+    }
+    for(const [dx,dy,kind,sc]of parts)m.props.push({x:x+dx,y:y+dy,r,kind,sc,fade:kind==='dock_5'});
+    m.lights.push({x:x+2.5,y:y+.3,r:40,c:2,fl:1});
+  }
+
   function dungeonMob(k) {
     if (typeof DungeonArt === 'undefined' || !DungeonArt.mobs[k]) return null;
     const name = DungeonArt.creatures, q = DungeonArt.mobs[k]; img(name);
@@ -105,15 +167,48 @@
         addEnt(m,e);
       }
     }
-    for(const R of layout.rooms){
+    if(layout.authored)dressBilge(m);
+    else for(const R of layout.rooms){
       for(const {x,y} of dungeonTorchSites(layout,R)){
         m.props.push({x,y,kind:'torch',r,hang:1});m.lights.push({x:x+.5,y:y+.8,r:42,c:r===6?3:2,fl:1});
       }
       m.props.push({x:R.x+R.w-2,y:R.y+1,kind:'dn_decoration',r});
       if((R.cx+R.cy)%3===0)m.props.push({x:R.x+1,y:R.y+1,kind:'dn_landmark',r});
     }
-    m.props.push(...dungeonDress(layout,r));
+    if(!layout.authored)m.props.push(...dungeonDress(layout,r));
+    if(r===6&&f===2)dressMirrorWells(m);
     dungeonApply(m,p);return m;
+  }
+  function dressBilge(m){
+    const {authored}=m.layout;
+    const art={barrels:['dock_3',1.2],rope:['dock_1',1],hoist:['dock_5',2.2],arch:['dn_bilge_arch',1.2]};
+    for(const [x,y,type] of authored.props){
+      const [kind,sc]=art[type];m.props.push({x,y,kind,sc,r:1,fade:type==='hoist'||type==='arch'});
+    }
+    for(const [x,y] of authored.lights){
+      m.props.push({x,y,kind:'dock_10',r:1,sc:.8});
+      m.lights.push({x:x+.5,y:y-.4,r:43,c:2,fl:1});
+    }
+    if(m.f===0){
+      m.props.push({x:56,y:46,kind:'dn_bilge_coil',r:1,sc:.8});
+      m.props.push({x:27,y:37,kind:'dock_9',r:1,sc:.95});
+    }
+    if(m.f===1){
+      m.props.push({x:36,y:45,kind:'coast_4',r:1,sc:2.6});
+      for(const x of [24,44,52,68])m.props.push({x,y:46,kind:'dock_8',r:1,sc:1.15});
+      m.props.push({x:59,y:44,kind:'dock_13',r:1,sc:1.8});
+      m.props.push({x:40,y:46,kind:'dock_0',r:1,sc:1.55});
+    }
+    if(m.f===2){
+      m.props.push({x:51,y:45,kind:'market_17',r:1,sc:1.55},{x:46,y:48,kind:'dock_11',r:1,sc:.95},{x:54,y:46,kind:'market_22',r:1,sc:.9});
+      m.props.push({x:43,y:55,kind:'coast_4',r:1,sc:2.5},{x:53,y:40,kind:'dock_11',r:1,sc:1.5});
+    }
+  }
+  function dressMirrorWells(m){
+    for(const [x,y,sc]of [[54,51,2.2],[63,56,1.85],[54,74,1.65]]){
+      m.props.push({x,y,kind:'dn_landmark',r:6,sc});
+      m.lights.push({x:x+.5,y:y+.2,r:44,c:3});
+    }
   }
   function dungeonTorchSites(layout,room){
     const sites=[];
@@ -526,19 +621,27 @@
     g.restore();
   }
   function dungeonPaint(m,g,X0,Y0){
-    const th=m.layout.theme,art=typeof DungeonArt!=='undefined'&&DungeonArt.themes[m.r],wallArt=dungeonWallArt(m.r);
+    const th=m.layout.theme,authored=m.layout.authored,mirror=m.r===6&&m.f===2,art=typeof DungeonArt!=='undefined'&&DungeonArt.themes[m.r],wallArt=dungeonWallArt(m.r);
     const texture=key=>{if(!art)return null;const rc=art[key];if(!rc||!have(DungeonArt.image))return null;const k=m.r+key;if(!DUNPAT[k])DUNPAT[k]=g.createPattern(cut(DungeonArt.image,...rc),'repeat');return DUNPAT[k];};
     for(let y=Y0;y<Math.min(m.h,Y0+CS);y++)for(let x=X0;x<Math.min(m.w,X0+CS);x++){
       const i=y*m.w+x,t=m.dt[i],room=Dungeons.roomAt(m.layout,x,y),alt=room&&(room.cx+room.cy+m.f)%4===0,key=t===0?'wall':t===2||t===3?'hazard':t===4?'alternate':alt?'alternate':'floor';
-      g.fillStyle=texture(key)||(t===0?th.wall:t===2?th.water:t===3?th.hazard:t===4?th.bridge:alt?th.alternate:th.floor);
+      const material=authored&&t===1?(m.f===0&&y>=34&&y<=43?'alternate':'floor'):
+        authored&&t===4?'alternate':mirror&&t===4?'floor':key;
+      g.fillStyle=texture(material)||(t===0?th.wall:t===2?th.water:t===3?th.hazard:t===4?th.bridge:alt?th.alternate:th.floor);
       g.fillRect(x*TS,y*TS,TS,TS);
-      if(t===1&&room)dungeonFloorDetail(m,g,x,y,room);
+      if(t===1&&room&&!authored)dungeonFloorDetail(m,g,x,y,room);
+      if(authored&&t===1&&m.f===2&&x>=47&&x<=55&&y>=44&&y<=50)dungeonDais(g,x,y,wallArt);
+      if((authored||mirror)&&(t===2||t===4))dungeonWaterEdge(m,g,x,y,t,mirror);
       if(t===0){
         const floor=t=>t===1||t===4, south=y+1<m.h&&floor(m.dt[i+m.w]),north=y>0&&floor(m.dt[i-m.w]);
         // The ceiling mass has no floor-like masonry courses. Texture returns
         // on its exposed cutaway faces, with relief inside solid cells only.
         g.fillStyle=th.wall;g.fillRect(x*TS,y*TS,TS,TS);
         g.fillStyle='#070c1266';g.fillRect(x*TS,y*TS,TS,TS);
+        if(authored&&wallArt&&m.layout.cover.some(C=>x>=C.x&&x<C.x+C.w&&y>=C.y&&y<C.y+C.h)){
+          dungeonWallStrip(g,wallArt.face,x*TS,y*TS,TS,TS);
+          g.fillStyle='#51413642';g.fillRect(x*TS,y*TS,TS,TS);
+        }
         const west=x>0&&floor(m.dt[i-1]),east=x+1<m.w&&floor(m.dt[i+1]);
         if(wallArt){
           if(south||north||west||east)dungeonPaintWall(g,wallArt,x,y,south,north,west,east,m.r);
@@ -574,8 +677,31 @@
       } else {
         if(y>0&&m.dt[i-m.w]===0){g.fillStyle='#080e143f';g.fillRect(x*TS,y*TS,TS,7);}
         if(x>0&&m.dt[i-1]===0){g.fillStyle='#080e142c';g.fillRect(x*TS,y*TS,4,TS);}
-        if(t===4){g.strokeStyle='rgba(55,35,20,.45)';g.lineWidth=2;g.beginPath();g.moveTo(x*TS,y*TS+TS*.5);g.lineTo((x+1)*TS,y*TS+TS*.5);g.stroke();}
+        if(t===4&&!mirror&&!authored){g.strokeStyle='rgba(55,35,20,.45)';g.lineWidth=2;g.beginPath();g.moveTo(x*TS,y*TS+TS*.5);g.lineTo((x+1)*TS,y*TS+TS*.5);g.stroke();}
       }
+    }
+  }
+  function dungeonDais(g,x,y,wall){
+    const X=x*TS,Y=y*TS;
+    g.fillStyle='#c8a16b4c';g.fillRect(X,Y,TS,TS);
+    if(y===50&&wall){g.drawImage(wall.coping,X,Y+TS-8,TS,7);}
+    if(x===47||x===55){
+      g.fillStyle='#111e2745';
+      g.fillRect(X+(x===47?0:TS-4),Y,4,TS);
+    }
+  }
+  function dungeonWaterEdge(m,g,x,y,t,mirror) {
+    const X=x*TS,Y=y*TS;
+    for(const [dx,dy]of [[-1,0],[1,0],[0,-1],[0,1]]){
+      const next=m.dt[(y+dy)*m.w+x+dx];
+      if(t===2&&next!==1&&next!==4||t===4&&next!==2)continue;
+      const xx=X+(dx>0?TS:0),yy=Y+(dy>0?TS:0);
+      const depth=t===2?12:6;
+      const fade=g.createLinearGradient(xx,yy,xx-dx*depth,yy-dy*depth);
+      fade.addColorStop(0,t===2?'#101c25c9':mirror?'#8d92bd96':'#1c1a18ad');
+      fade.addColorStop(1,'#101c2500');
+      g.fillStyle=fade;
+      g.fillRect(X+(dx>0?TS-depth:0),Y+(dy>0?TS-depth:0),dx?depth:TS,dy?depth:TS);
     }
   }
   function dungeonLiving(g,ox0,oy0,now) {

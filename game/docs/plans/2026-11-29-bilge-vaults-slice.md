@@ -1,0 +1,28 @@
+# Bilge Vaults vertical slice
+
+Status: Release candidate on codex/bilge-vaults-experience. Exact-commit CI and Pages verification are pending.
+
+## Scope
+
+Deliver the reviewed three-floor Bilge Vaults slice and a small Mirror Wells crossing proof using the accepted painted library. The Bilge approach, ropewalk, two quays and hearing court should each have a recognizable silhouette from the normal camera. Preserve the protected guided landing, stable rewards and creature identities, reciprocal travel, daily economy, and the lost-table curriculum. A cargo record offers an optional read-only query with a physical clue on the same route. Keep the supported landscape play shell and inspect portrait composition. This release is the first phase of the eight-dungeon program.
+
+## Milestones
+
+- [x] Establish independent worktree, release coordination, and current baselines.
+- [x] Author the three Bilge floor masks and explicit terrain, encounter, and reveal anchors. Keep the old compiler active for other floors and scope layout revisions to Bilge.
+- [x] Assemble the entrance and signature scenery from reviewed painted parts, verify collision, occlusion, lighting, and normal camera crops. Prove a natural lake crossing in Mirror Wells.
+- [x] Add the optional cargo record and exercise normal entry, exploration, keeper approach, rewards, and old-save recovery.
+- [ ] Review core and browser evidence, open the desktop and phone captures, and reconcile the owning docs.
+- [ ] Coordinate a non-force main push, monitor exact-commit checks and Pages, confirm the public commit and HTML hash, then record release closure.
+
+## Verification
+
+Use pure compiler, travel, and save coverage for topology and state. Retain legacy floor guarantees on untouched floors and verify authored reach, obstacle masks, discovery and retreat directly on Bilge. Inspect 844×390 landscape, 1280×800 desktop, and the 390×720 portrait rotation/diagnostic. Run affected local browser flows and the selected exact-commit production gate. No prior release evidence substitutes for the new candidate.
+
+## Local evidence
+
+The focused Playwright group passed 12 cases across phone Chromium, phone WebKit and desktop Chromium. It exercised all 28 floors' terrain masks, a Bilge three-floor component run with visible controls and SQL, scoped revision-2 recovery with preserved corpse loot, and optional docket queries with no payout or skill updates. The final scenery adjustment was reviewed in local desktop and landscape captures. Touch portrait remains behind the released rotation prompt.
+
+## Next batches
+
+After this slice, test a sluice gatehouse against organic Tanglewarren terrain, then pair the Old Barrows and the Sealed Stacks. Finish the Crystal Vaults from the Mirror Wells study. Use Slagdeep and the Ice Halls to validate the opposite lighting and contrast needs. Review a real touch device and first-time recognition before wider artwork production. Each rollout needs its own scoped migration and verification.

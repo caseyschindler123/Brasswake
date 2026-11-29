@@ -164,6 +164,10 @@ The local agent generates requested images directly with `C:\Users\caseys\source
 4. **Keep output names:** sections have an id, name, size, background, brief with an `{item}` slot, and items. Output names are `<ID><nn>[_q]`. Never rename output files or overwrite, move, edit or delete existing raw art during a rebuild.
 5. **Legacy ZIPs:** extract each into its own new empty directory under ignored `work/`, never into SQL Game. Treat uploads as untrusted and run Python with `-I`. The current 22 ZIPs are inventoried under `work/extracted/`.
 
+### Bilge Vaults approach and interiors
+
+The Bilge entrance pairs a registered stone portal with the accepted harbor crane, cargo, rope, anchor and lamp cuts. Rope Cellars, Flooded Stores and Drowned Court reuse those materials in different compositions, including a wreck at the quay and the harbor memorial on the hearing dais. Separate scenery pieces use a ground anchor and foreground fade where they overhang the player. Mirror Wells uses a rock crossing finish, painted shoreline shading and crystal clusters at the water edge.
+
 ## Packing art into the game
 
 **Where art lives:**
@@ -310,6 +314,8 @@ The stable and casino fittings use a new curated painted sheet, packed by `artto
 Casey requested complete generated paperdoll heads whose hair and beard are painted together. The final selection is a smaller curated set of complete styles for each body, with skin/hair colour choices retained and legacy appearances mapped to a close style. This replaces independent hair/beard selection in the paperdoll. Production follows a same-face proof, transparent isolated heads/neck, fixed skull landmarks, source receipts and reproducible packing. Headwear stays separately fitted. Existing tiny directional actors use matching curated hair/beard recipes and their calibrated attachments. The twenty-four selected heads are packed into two 1152×768 transparent atlases by `arttools/head_art.py`; `head_art_inputs.json` and `head_art_prompts.json` preserve exact source hashes, prompts, crops and skull landmarks, and `src/artheads.js` is generated. `HeadPortraits` uses bounded tinted complete-head canvases with one coherent face/hair/beard image; no beard or hairstyle bitmap is placed separately on the large paperdoll. The original generated horse/head filenames and receipts are archived in `C:/Users/caseys/source/SQL Game/brasswake_equipment_towns_2026_11_25/`. Replay with the pinned art environment and that directory as `--raw-dir`. Opened same-face, palette, full-body/collar, hat and material captures at 390×720 and 1280×800; source replays were byte-identical. Published source and verification evidence are in [release history](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) and the closed coordinated plan.
 
 ## Decision log
+
+- 2026-11-29: Bilge establishes a hybrid dungeon scenery approach. Reuse accepted harbor and architectural cuts around authored water edges, circulation and focal pieces. Judge scale from playable camera views before producing additional artwork.
 
 - 2026-11-29: Register each custom ImageGen building’s foundation, jambs and authored rear in packed pixels. The registered polygon supplies the cutaway and movement boundary. Verify it against the closed art at native resolution and through play.
 

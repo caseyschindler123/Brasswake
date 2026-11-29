@@ -229,7 +229,7 @@ test('restore discards unknown floors and uses a safe entry for invalid coordina
     h.stairs(0); h.stairs(-1);
     assert.deepEqual(h.calls.load.at(-1).position, back);
   }
-  const h = harness({ saved: { layout:Dungeons.REVISION,r: 1, f: 1, x: closedGate.x, y: closedGate.y, back } });
+  const h = harness({ saved: { layout:Dungeons.revision(1),r: 1, f: 1, x: closedGate.x, y: closedGate.y, back } });
   h.game.progress(1).gates[closedGate.id] = true;
   assert.equal(h.game.restore(), true);
   assert.deepEqual(h.scene.pos(), [closedGate.x, closedGate.y]);
@@ -238,14 +238,14 @@ test('restore discards unknown floors and uses a safe entry for invalid coordina
 test('legacy expeditions move to the same-floor landing even when their old coordinate remains dry',()=>{
   const layout=Dungeons.build(1,1),room=layout.byId.J,back=[121,145],point=[room.cx+1,room.cy+2];
   assert.equal(DungeonProgress.validPosition(layout,point),true);
-  const legacy=harness({saved:{r:1,f:1,x:point[0],y:point[1],back,tutorial:true}});
+  const legacy=harness({saved:{layout:2,r:1,f:1,x:point[0],y:point[1],back,tutorial:true}});
   assert.equal(legacy.game.restore(),true);
   assert.deepEqual(legacy.scene.pos(),[...layout.entry]);
-  assert.equal(legacy.state.dungeon.layout,Dungeons.REVISION);assert.equal(legacy.state.dungeon.tutorial,true);
+  assert.equal(legacy.state.dungeon.layout,Dungeons.revision(1));assert.equal(legacy.state.dungeon.tutorial,true);
   assert.deepEqual(legacy.state.dungeon.back,back);
-  const current=harness({saved:{layout:Dungeons.REVISION,r:1,f:1,x:point[0],y:point[1],back}});
+  const current=harness({saved:{layout:Dungeons.revision(1),r:1,f:1,x:point[0],y:point[1],back}});
   assert.equal(current.game.restore(),true);assert.deepEqual(current.scene.pos(),point);
-  current.game.moved(...point);assert.equal(current.state.dungeon.layout,Dungeons.REVISION);
+  current.game.moved(...point);assert.equal(current.state.dungeon.layout,Dungeons.revision(1));
 });
 
 test('vault and guided starter rewards no longer create legacy rare Spell pages',()=>{

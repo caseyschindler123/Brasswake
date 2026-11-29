@@ -300,7 +300,7 @@
     if (!KB.list) { if (KB.sys) ta.focus({preventScroll:true}); else kbFocus(); }
   }
   function queryTableData(task,name) {
-    try { return task.practice ? manifestDb().read('SELECT * FROM manifest') : Engine.peek(name,12); }
+    try { return name==='docket'&&Q?.kind==='docket' ? docketDb().read('SELECT * FROM docket') : task.practice ? manifestDb().read('SELECT * FROM manifest') : Engine.peek(name,12); }
     catch (_) { return null; }
   }
   const kbInsertButton = (value,kind,label) => `<button type="button" class="li ${kind}" data-ins="${esc(value)}">${label || esc(value)}</button>`;
@@ -643,7 +643,8 @@
   /* ---------- full-screen exercises: learn, your turn, result. One job a screen. ---------- */
   let Q = null;
   const REPS = FirstDay.tasks;
-  let practiceDb = null;
+  let practiceDb = null, cargoDb = null;
+  const docketDb = () => cargoDb || (cargoDb = Engine.scratch(Dungeons.docket.script));
   const manifestDb = () => practiceDb || (practiceDb = Engine.scratch(FirstDay.script));
   const practiceGrade = (task, sql) => task.practice ? FirstDay.grade(manifestDb(), task, sql, Engine) : Engine.grade(task, sql);
   function tutTask() {return prepareLearning(Learning.next(learningState(),{circle:0,specialist:'intro',seed:rid()})||{kind:'read',ask:'Show the name of every item in items.',ret:'name',sql:'SELECT name FROM items',tables:['items'],kw:['SELECT','FROM']});}
@@ -715,6 +716,7 @@
   function runQ() {
     if (!ready || !Q || Q.step !== 'turn') return; if(Q.kind==='firstpractice'&&!Q.practicePage)return toast('Choose a basic attack before writing its practice query.'); const sql = $('#sql').value; if (!sql.trim()) return toast('Write a query first');
     if(Q.kind==='learning')return runLearning(sql);
+    if(Q.kind==='docket')return readDocket(sql);
     const res = practiceGrade(Q.task, sql), o = $('#q-out'); S.stats.q++;
     if (res.err) { Q.syntaxError=true;o.innerHTML = `<div class="verdict err"><h3>That query didn’t run</h3><p>${esc(res.err)}</p><p class="cap2">Errors cost nothing. Fix it and run it again.</p></div>`; return showOut(); }
     recordLearning(Q.task,{ok:res.ok,assisted:Q.hint>0||!!Q.syntaxError||Q.kind==='intro'||Q.kind==='firstpractice',first:Q.tries===0,sql});
@@ -724,6 +726,16 @@
     if (Q.kind === 'intro' && Q.tasks && Q.i < Q.tasks.length - 1) { S.seen['intro.rep.' + Q.i] = 1; Q.result = `<h2>That query worked</h2><p>${Q.task.practice ? 'These are the requested facts from the practice manifest.' : 'These facts came from the town’s full records. The same query pattern works on a larger table.'}</p>${tableHTML(res.got, 8)}<p>Read the column headings and one row before continuing.</p>`; Q.step = 'practice-result'; save(); return drawQ(); }
     if (Q.tasks && Q.i < Q.tasks.length - 1) { Q.i++; Q.task = Q.tasks[Q.i]; Q.tries = 0; toast('Correct'); save(); return drawQ(); }
     finishQ(res);
+  }
+  function readDocket(sql) {
+    const result=docketDb().read(sql);
+    if(result.err){$('#q-out').innerHTML='<p class="tip">'+esc(result.err)+'</p>';return showOut();}
+    const locker=result.rows.some(row=>row.includes('High locker'));
+    const title=locker?'The high locker':'Read the docket';
+    const lead=locker?Dungeons.docket.clue:'Look for the bay next to the blue coil. Use both columns if you need to see the marks.';
+    if(!locker){$('#q-out').innerHTML='<p>'+esc(lead)+'</p>'+tableHTML(result,8);return showOut();}
+    Q.result='<h2>'+esc(title)+'</h2><p>'+esc(lead)+'</p>'+tableHTML(result,8);
+    Q.step='result';drawQ();
   }
   function introAfter() {
     const o = Scene.find(e=>e.kind==='odalys') || Scene.find(e=>e.kind==='npc'&&e.r===1&&e.i===0);
@@ -899,6 +911,7 @@
   }
   const DP = DungeonPlay.create({state:()=>S,run:()=>DG,setRun:v=>DG=v,day:dayKey,now,scene:Scene,close:closeSheet,hud:renderHud,surface:()=>{S.pos=Scene.pos();surfaceBodies();},save,guideId:()=>gid(),
     guideStart:()=>{S.gd++;save();setTimeout(()=>gSay('"Beat the cellar rat, then open the chest beside the stairs. The deeper floors can wait."'),600);},guideChest:()=>setTimeout(()=>gDone('chest'),50),
+    record:e=>{COLS.docket=['mark','bay'];openQ({kind:'docket',r:1,title:e.name,task:Dungeons.docket.task,noHint:true});},
     difficulty:diffOf,foe:mkFoe,fight:openF,toast,dialog:dlg,sheet,main:isMain,haveTable:r=>haveT(r),takeTable,grant,item:makeItem,rarity:rollRarity,luck,random:rnd,int:rint,unique:uniq,spoils:spoilsHTML,escape:esc,dye:maybeDye,unlock:(e,cb)=>lockOffer(e,cb)});
   function barsF() { if (!F) return; const b = F.foe ? [{ e: 'me', pct: S.hp / maxHp() }] : []; if (F.foe && F.ent) b.push({ e: F.ent, pct: F.foe.hp / F.foe.max, name: F.title }); Scene.FX.bars(b); }
   let uiLayoutFrame=0;

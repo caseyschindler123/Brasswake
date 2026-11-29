@@ -7,7 +7,8 @@ const DungeonPlay = (() => {
     let movementSave=0,lastMovementSave=0;
     const s = () => a.state(), dg = () => a.run(), progress = r => {
       const p=DungeonProgress.ensure(s(),r,a.day());
-      if(p.layout!==Dungeons.REVISION)DungeonProgress.revise(p,Dungeons.get(r).floors.map(f=>Dungeons.build(r,f.f)),Dungeons.REVISION,a.now());
+      const revision=Dungeons.revision(r);
+      if(p.layout!==revision)DungeonProgress.revise(p,Dungeons.get(r).floors.map(f=>Dungeons.build(r,f.f)),revision,a.now());
       return p;
     };
     const current = () => { const d = dg(); return d && progress(d.r); };
@@ -18,7 +19,7 @@ const DungeonPlay = (() => {
       const p=current();p.seen[d.f]=DungeonProgress.packSeen(m.discovered||[]);
       p.bodies=p.bodies||{};
       for(const e of m.ents)if(e.kind==='corpse'&&e.id&&e.decay>0)p.bodies[e.id]={x:e.x,y:e.y,loot:e.loot,empty:!!e.empty,until:a.now()+e.decay*1000};
-      const at=a.scene.pos();s().dungeon={layout:Dungeons.REVISION,r:d.r,f:d.f,x:at[0],y:at[1],back:d.back,tutorial:d.tutorial};
+      const at=a.scene.pos();s().dungeon={layout:Dungeons.revision(d.r),r:d.r,f:d.f,x:at[0],y:at[1],back:d.back,tutorial:d.tutorial};
     }
     function floor(f, pos) {
       const d = dg(), def = Dungeons.get(d.r);
@@ -28,7 +29,7 @@ const DungeonPlay = (() => {
       d.left = d.tutorial ? (p.claimed.tutorialKey ? 0 : 1) : DungeonProgress.missing(p, def.floors.length).length;
       d.keeper = p.keeper; d.done = !!p.claimed.vault;
       const at = DungeonProgress.validPosition(layout, pos, p, a.now()) ? pos : layout.entry;
-      s().dungeon = { layout:Dungeons.REVISION, r: d.r, f, x: at[0], y: at[1], back: d.back, tutorial: d.tutorial };
+      s().dungeon = { layout:Dungeons.revision(d.r), r: d.r, f, x: at[0], y: at[1], back: d.back, tutorial: d.tutorial };
       a.close(); a.scene.enterDungeon(d.r, { floor: f, progress: p, now: a.now(), tutorial: d.tutorial, pos: at });
       a.save(); a.hud();
     }
@@ -37,7 +38,7 @@ const DungeonPlay = (() => {
       const back = saved && saved.back || a.scene.pos();
       a.setRun({ r, f: 0, back, tutorial: saved ? !!saved.tutorial : r===1 && ['vault','chest'].includes(a.guideId()), done: false, left: 0 });
       if (!saved && r===1 && a.guideId()==='vault') a.guideStart();
-      floor(saved ? saved.f : 0, saved?.layout===Dungeons.REVISION ? [saved.x, saved.y] : null);
+      floor(saved ? saved.f : 0, saved?.layout===Dungeons.revision(r) ? [saved.x, saved.y] : null);
     }
     function restore() {
       const d = s().dungeon;
@@ -51,7 +52,7 @@ const DungeonPlay = (() => {
     }
     function moved(x, y) {
       const d = dg(); if (!d) return;
-      s().dungeon = { layout:Dungeons.REVISION, r:d.r, f:d.f, x,y, back:d.back, tutorial:d.tutorial };
+      s().dungeon = { layout:Dungeons.revision(d.r), r:d.r, f:d.f, x,y, back:d.back, tutorial:d.tutorial };
       clearTimeout(movementSave);
       if(a.now()-lastMovementSave>=1500){lastMovementSave=a.now();a.save();}
       else movementSave=setTimeout(()=>{movementSave=0;if(dg())a.save();},600);
@@ -96,7 +97,7 @@ const DungeonPlay = (() => {
       const d=dg(),p=current(); if(!d||!e) return;
       if(e.kind==='dtravel') return a.dialog(e,e.to<0?'Stairs lead back to daylight. Your discoveries and floor seals are kept.':'Stairs lead to '+Dungeons.floor(d.r,e.to).name+'.', [{t:e.to<0?'Climb out':'Use stairs',a:'dtravel',d:{id:e.id}},{t:'Stay',a:'closesheet'}]);
       if(e.kind==='dcache'||e.kind==='chest') return reward(e);
-      if(e.kind==='dlore') {p.lore[e.id]=true;a.save();return a.dialog(e,'An old note reads: '+e.text,[{t:'Leave',a:'closesheet'}]);}
+      if(e.kind==='dlore') {p.lore[e.id]=true;a.save();if(e.docket)return a.record(e);return a.dialog(e,'An old note reads: '+e.text,[{t:'Leave',a:'closesheet'}]);}
       if(e.kind==='dgate') return a.dialog(e,p.gates[e.target||e.gate||e.id]?'The passage is open.':(e.text||'A nearby control opens this passage. Another route goes around.'),[{t:'Leave',a:'closesheet'}]);
       if(e.kind==='dlever'||e.kind==='dsecret') return a.dialog(e,p.gates[e.target||e.gate||e.id]?'The passage is open.':(e.text||'This control opens a shortcut. You can return through it later.'),[{t:p.gates[e.target||e.gate||e.id]?'Leave':'Open passage',a:p.gates[e.target||e.gate||e.id]?'closesheet':'dopen',d:{id:e.id}},{t:'Stay',a:'closesheet'}]);
     }

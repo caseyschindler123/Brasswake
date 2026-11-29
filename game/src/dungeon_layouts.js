@@ -7,17 +7,7 @@ const DungeonLayouts = (() => {
     edges: edges.split(' '), large, branches, basin
   });
   const plans = [
-    [
-      plan('Cargo bays and a broken hauling aisle',
-        '16,92 40,89 67,91 96,81 96,55 68,55 39,58 32,30 61,27 86,27 104,48 104,18',
-        'AB BC CD DE EF FG GH HI IJ JK JL', 'B:19,11,rect E:23,19,elbow H:19,15,rect J:21,11,rect', 'Fx xI Iy'),
-      plan('Dry quays around a flooded cargo hold',
-        '16,92 37,86 65,86 97,82 103,58 82,45 56,45 30,48 30,25 55,23 81,22 103,36 104,18',
-        'AB BC CD DE EF FG GH HI IJ JK KL KM', 'C:27,13,rect F:27,19,elbow H:23,15,rect K:25,13,rect', 'Fx xI Iy', '54,58,26,13'),
-      plan('Harbor court and clerk passages',
-        '16,92 38,84 65,86 94,83 103,65 80,71 57,56 31,62 30,30 57,25 83,32 104,48 83,15 104,18',
-        'AB BC CD DE DF FG GH HI IJ JK KL KM MN', 'G:37,27,rect J:25,19,rect K:23,15,oct', 'Fx xI Iy', '53,62,10,6')
-    ],
+    null, // Bilge uses its own authored footprint below.
     [
       plan('Lock chamber and paired bank walks',
         '16,92 32,84 35,60 58,81 81,86 80,61 102,74 102,45 80,32 57,44 54,21 80,18 104,18',
@@ -108,7 +98,108 @@ const DungeonLayouts = (() => {
         'AB BC CD CE EF EG GH GI IJ JK KL KM MN NO HJ', 'C:27,15,cross G:37,25,rect J:31,21,rect M:21,19,rect O:27,21,rect', 'Hx xK Iy')
     ]
   ];
+  // Coordinates are authored in camera order. Room letters retain the original
+  // encounter IDs and labels, even when several stations share one open space.
+  const bilge = [
+    {
+      size:[88,62], identity:'A protected landing opens onto a working ropewalk',
+      stations:'15,17 17,32 28,38 39,38 49,31 63,39 72,32 72,23 63,14 53,16 48,12 77,12',
+      side:{w:[35,18],x:[59,32],y:[29,50],z:[56,53]},
+      rooms:{A:[17,13],B:[10,10],C:[12,11],D:[12,11],E:[11,9],F:[14,11],G:[11,10],H:[11,9],I:[9,9],J:[10,9],K:[9,9],L:[9,9],y:[9,7],z:[9,7]},
+      floor:[[10,23,10,17],[15,35,62,9],[64,24,13,15],[68,12,12,16],[44,9,35,13],[44,17,10,23],[23,17,22,3],[28,43,3,5],[55,43,3,8],[56,30,10,5]],
+      water:[[45,22,36,13]], bridges:[[46,22,5,5],[69,28,5,7],[56,30,10,3]],
+      cover:[[22,35,3,2,'C'],[30,36,2,2,'C'],[42,41,3,2,'D'],[65,37,2,3,'F']],
+      gate:{room:'J',at:[25,18],axis:'x'}, secret:{at:[56,47],axis:'y',reveal:[55,46]},
+      props:[[11,10,'rope'],[19,10,'barrels'],[24,36,'barrels'],[26,42,'rope'],[43,41,'barrels'],[48,34,'rope'],[31,37,'hoist'],[35,36,'rope'],[65,38,'barrels'],[52,16,'rope'],[31,49,'barrels']],
+      lights:[[10,10],[20,10],[31,34],[48,31],[64,38],[29,49]],
+      terminal:[77,12], lieutenant:[48,12], docket:[31,51],
+      edges:'AB BC CD DE EF FG GH HI IJ JK JL wJ Fx Dy Fz'
+    },
+    {
+      size:[96,68], identity:'Two dry quays flank one sunken cargo hold',
+      stations:'15,16 17,29 16,40 24,49 35,51 46,51 58,51 70,50 77,42 78,31 78,22 68,12 85,12',
+      side:{w:[40,10],x:[49,48],y:[10,48],z:[88,52],v:[11,59]},
+      rooms:{A:[17,13],B:[9,11],C:[9,11],D:[13,9],E:[12,9],F:[12,9],G:[12,9],H:[13,9],I:[10,10],J:[10,10],K:[10,9],L:[12,9],M:[9,9],y:[7,7],z:[9,7],v:[7,7]},
+      floor:[[11,19,10,36],[13,46,69,10],[73,12,10,42],[60,8,30,12],[23,9,40,3],[45,47,11,6],[8,48,6,11],[81,51,4,3]],
+      water:[[22,16,50,30],[28,13,37,4],[27,44,40,3]],
+      bridges:[[33,10,31,3]],
+      cover:[[13,36,2,3,'C'],[27,50,4,2,'D'],[61,49,3,2,'G'],[78,37,2,4,'I']],
+      gate:{room:'L',at:[26,10],axis:'x'},secret:{at:[83,52],axis:'x',reveal:[82,52]},
+      props:[[14,36,'barrels'],[21,47,'hoist'],[29,50,'barrels'],[44,46,'rope'],[51,50,'barrels'],[62,49,'barrels'],[76,36,'barrels'],[76,22,'hoist'],[66,9,'rope'],[87,49,'rope']],
+      lights:[[21,47],[45,49],[75,43],[76,20],[65,9]],
+      terminal:[85,12], lieutenant:[68,14],
+      edges:'AB BC CD DE EF FG GH HI IJ JK KL LM wL Fx Dy yv Hz'
+    },
+    {
+      size:[92,78], identity:'A tight portcullis approach opens onto a flooded hearing court',
+      stations:'38,15 38,26 45,30 54,29 62,32 64,44 61,43 32,41 24,46 24,56 31,60 44,61 54,58 51,48',
+      side:{w:[16,38],x:[66,55],y:[72,63],z:[24,71]},
+      rooms:{A:[17,13],B:[9,9],C:[10,7],D:[10,7],E:[11,9],F:[10,10],G:[10,10],H:[10,10],I:[9,11],J:[9,9],K:[10,9],L:[13,9],M:[11,9],N:[15,11],y:[9,9],z:[9,7]},
+      floor:[[34,20,8,11],[35,27,32,8],[58,31,11,26],[46,39,18,15],[20,38,15,22],[22,55,51,10],[15,15,17,4],[15,16,3,28],[15,40,7,3],[20,62,3,8]],
+      water:[[35,36,23,20],[30,33,8,6],[33,52,15,5],[40,53,14,4],[67,37,8,17]],
+      bridges:[[32,39,8,4],[39,39,9,4],[54,43,8,4],[50,52,4,6]],
+      cover:[[39,30,2,2,'C'],[57,39,3,2,'G'],[44,47,3,2,'N'],[50,45,3,1,'N'],[56,50,2,2,'N'],[29,56,3,2,'J']],
+      gate:{room:'H',at:[16,33],axis:'y'}, secret:{at:[21,66],axis:'y',reveal:[22,62]},
+      props:[[38,27,'arch'],[35,29,'rope'],[45,29,'barrels'],[55,37,'hoist'],[45,48,'barrels'],[57,51,'barrels'],[53,43,'rope'],[25,47,'rope'],[69,63,'barrels']],
+      lights:[[36,27],[41,27],[56,39],[49,45],[57,49],[24,57],[69,62]],
+      terminal:[51,48],
+      edges:'AB BC CD DE EF FG GH HI IJ JK KL LM MN wH Fx My Jz'
+    }
+  ];
+
+  function compileBilge(spec) {
+    const p=bilge[spec.f], [w,h]=p.size, tiles=new Uint8Array(w*h);
+    const roomIndex=new Int16Array(w*h).fill(-1);
+    const route=[...spec.diagram.join('')].filter(c=>/[A-Z]/.test(c)).sort();
+    const centers=p.stations.split(' ').map(pair=>pair.split(',').map(Number));
+    if(centers.length!==route.length)throw Error('Incomplete Bilge station plan '+spec.f);
+    const codes=route.concat(Object.keys(p.side));
+    const rooms=codes.map((id,i)=>{
+      const [cx,cy]=centers[i]||p.side[id], [rw,rh]=p.rooms[id]||[7,5];
+      return {id,name:spec.names[i],cx,cy,x:cx-(rw>>1),y:cy-(rh>>1),w:rw,h:rh,shape:'authored',cells:[]};
+    });
+    const byId=Object.fromEntries(rooms.map(room=>[room.id,room]));
+    function brush(x,y,rw,rh,tile) {
+      if(x<1||x+rw>=w||y<1||y+rh>=h)throw Error('Bilge brush outside playable bounds');
+      for(let yy=y;yy<y+rh;yy++)tiles.fill(tile,yy*w+x,yy*w+x+rw);
+    }
+    for(const patch of p.water)brush(...patch,2);
+    for(const patch of p.floor)brush(...patch,1);
+    for(const patch of p.bridges)brush(...patch,4);
+    // Only actual rooms get independent floor geometry. The other names are
+    // stations in the authored terrain, without partitions between them.
+    for(const id of ['A','y','z',...(byId.v?['v']:[])]){
+      const {x,y,w,h}=byId[id];brush(x,y,w,h,1);
+    }
+    const cover=p.cover.map(([x,y,w,h,room])=>({x,y,w,h,room}));
+    for(const {x,y,w,h} of cover)brush(x,y,w,h,0);
+    const first=byId.A,up={x:first.cx,y:first.y-1,side:'north',support:{x:first.cx-1,y:first.y-3,w:3,h:3}};
+    brush(up.support.x,up.support.y,3,3,0);
+    brush(up.x-1,up.y+1,3,2,1);
+    const links=p.edges.split(' ').map(edge=>{
+      const [from,to]=edge, b=byId[to], rule=from==='w'?p.gate:to==='z'?p.secret:null;
+      const point=rule?.at||[b.cx,b.cy], kind=from==='w'?'return':to==='z'?'secret':/[yv]/.test(edge)?'lore':to==='x'?'bypass':'main';
+      const cells=rule?[-1,0,1].map(n=>[point[0]+(rule.axis==='y'?n:0),point[1]+(rule.axis==='x'?n:0)]):[];
+      return {from,to,point,cells,optional:kind!=='main',kind,terrain:1,routing:'authored'};
+    });
+    for(const link of links)if(link.cells.length)for(const [x,y]of link.cells)brush(x,y,1,1,1);
+    for(let i=0;i<tiles.length;i++){
+      if(tiles[i]!==1&&tiles[i]!==4)continue;
+      const x=i%w,y=Math.floor(i/w);
+      let best=-1,dist=Infinity;
+      for(const [j,R]of rooms.entries()){
+        if(x<R.x||y<R.y||x>=R.x+R.w||y>=R.y+R.h)continue;
+        const d=(x-R.cx)**2+(y-R.cy)**2;
+        if(d<dist){dist=d;best=j;}
+      }
+      if(best>=0){roomIndex[i]=best;rooms[best].cells.push(i);}
+    }
+    return {tiles,rooms,byId,route,routeLinks:p.edges.split(' '),links,up,landingAdded:[],cover,roomIndex,controlRoom:p.gate.room,
+      secretReveal:p.secret.reveal, identity:p.identity, revision:3, opaque:Uint8Array.from(tiles,t=>+(t===0)), authored:p};
+  }
+
   function compile(spec) {
+    if(spec.r===1)return compileBilge(spec);
     const p=plans[spec.r-1][spec.f],{w,h}=spec;
     let tiles=new Uint8Array(w*h),roomIndex=new Int16Array(w*h).fill(-1);
     const route=[...spec.diagram.join('')].filter(c=>/[A-Z]/.test(c)).sort();
@@ -261,6 +352,6 @@ const DungeonLayouts = (() => {
     for(let i=0;i<tiles.length;i++)if(roomIndex[i]>=0&&(tiles[i]===1||tiles[i]===4))rooms[roomIndex[i]].cells.push(i);
     return {tiles,rooms,byId,route,routeLinks:p.edges,links,up,landingAdded:[],cover,roomIndex,controlRoom:returnRoom,secretReveal:transform([112,91]),identity:p.identity,revision:REVISION,opaque:Uint8Array.from(tiles,t=>+(t===0))};
   }
-  return { REVISION, get: (r, f) => plans[r - 1]?.[f], compile };
+  return { REVISION, revision:r=>r===1?3:REVISION, size:(r,f)=>r===1?bilge[f].size:null, get: (r, f) => plans[r - 1]?.[f], compile };
 })();
 if (typeof module !== 'undefined') module.exports = DungeonLayouts;

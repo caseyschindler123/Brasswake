@@ -213,15 +213,20 @@ const Dungeons = (() => {
   const dungeons = definitions.map(([name, levels], i) => {
     const r=i+1;
     return {r,name,theme:themes[r],species:rosters[r],keeper:'k'+r,
-      floors:levels.map((level,f)=>({...level,r,f,w:W,h:H,revision:Layouts.REVISION}))};
+      floors:levels.map((level,f)=>{const [w,h]=Layouts.size(r,f)||[W,H];return {...level,r,f,w,h,revision:Layouts.revision(r)};})};
   });
+  const docket = {
+    script:"CREATE TABLE docket (mark TEXT, bay TEXT); INSERT INTO docket VALUES ('Anchor','Crane bay'),('Blue coil','High locker'),('Split oar','Salt steps');",
+    task:{kind:'read',learningPrepared:true,ask:'The dockhand marked the cargo with pictures. Show the marks and bays in the docket to find the blue coil.',ret:'mark, bay',sql:'SELECT mark, bay FROM docket',tables:['docket'],kw:['SELECT','FROM'],tip:'Read the mark and bay columns. The same coil is painted by the locker passage.'},
+    clue:'The blue coil is in the high locker. Look for the painted coil near the end of the ropewalk.'
+  };
   const get=r=>dungeons[r-1], floor=(r,f=0)=>get(r)?.floors[f];
   const geometry=spec=>Layouts.compile(spec);
   const routeOf=spec=>[...spec.diagram.join('')].filter(c=>/[A-Z]/.test(c)).sort();
   const arrivalAt=(spec,code)=>{
     const g=geometry(spec);
     if(code==='A')return [g.up.x,g.up.y+2];
-    const R=g.byId[code];return [R.cx+1,R.cy+2];
+    const R=g.byId[code];const [x,y]=g.authored?.terminal||[R.cx,R.cy];return [x+1,y+2];
   };
   const position=(room,dx=0,dy=0)=>[room.cx+dx,room.cy+dy];
 
@@ -245,30 +250,32 @@ const Dungeons = (() => {
     };
     const first = byId.A, end = byId[route[route.length - 1]];
     const previous = floor(r, f - 1), next = floor(r, f + 1);
-    const entry = [up.x,up.y+2];
+    const entry = [up.x,up.y+2], terminal = g.authored?.terminal || position(end);
     const previousRoute = previous && routeOf(previous);
     anchor('up', 'dtravel', [up.x,up.y], previous ? `Stairs to ${previous.name}` : 'Exit to the surface', {
       to: f - 1, arrival: previous ? arrivalAt(previous, previousRoute[previousRoute.length - 1]) : null, room: first.id, support:up.support, side:up.side
     });
     if (next) {
-      anchor('down', 'dtravel', position(end), `Stairs to ${next.name}`, { to: f + 1, arrival: arrivalAt(next, 'A'), room: end.id });
+      anchor('down', 'dtravel', terminal, `Stairs to ${next.name}`, { to: f + 1, arrival: arrivalAt(next, 'A'), room: end.id });
     } else {
       const keeper = species[dungeon.keeper];
-      anchor('keeper', 'keeper', position(end), keeper.name, { species: keeper.id, tpl: keeper.tpl, role: keeper.role, room: end.id });
-      anchor('vault', 'chest', position(end, 2, -3), 'Vault chest', { room: end.id });
-      anchor('table', 'ltable', position(end, -2, -3), 'Sealed scroll', { room: end.id });
+      anchor('keeper', 'keeper', terminal, keeper.name, { species: keeper.id, tpl: keeper.tpl, role: keeper.role, room: end.id });
+      anchor('vault', 'chest', [terminal[0]+2,terminal[1]-3], 'Vault chest', { room: end.id });
+      anchor('table', 'ltable', [terminal[0]-2,terminal[1]-3], 'Sealed scroll', { room: end.id });
     }
 
     const gateLink = links.find(link=>link.kind==='return'), gateCenter = gateLink.point;
     const gate = anchor('gate', 'dgate', gateCenter, theme.gate, { cells: gateLink.cells, type: theme.id });
     const controlRoom = byId[g.controlRoom];
-    anchor('lever', 'dlever', position(controlRoom, 2, -1), theme.control, { target: gate.id, type: theme.id, room: controlRoom.id });
+    anchor('lever', 'dlever', position(controlRoom, 2, -1), (r===1&&f===1?'Hoist release':theme.control), { target: gate.id, type: theme.id, room: controlRoom.id, text:r===1&&f===1?'The release opens the old gangway across the head of the hold.':undefined });
     const secretLink = links.find(link => link.to === 'z');
     const revealAt = g.secretReveal;
     anchor('secret', 'dsecret', revealAt, theme.secret, { cells: secretLink.cells, type: theme.id, room: secretLink.from });
     anchor('cache', 'dcache', position(byId.z, 2, 1), theme.cache, { room: 'z' });
     const loreRoom = byId.v || byId.y;
     anchor('lore', 'dlore', position(loreRoom, 2, -1), `Note in ${loreRoom.name}`, { text: spec.note, room: loreRoom.id });
+
+    if(g.authored?.docket)anchor('docket','dlore',g.authored.docket,'Cargo docket',{room:'y',docket:true,text:'The blue coil was moved to the high locker. Its painted mark is still on the door.'});
 
     const mob = (key, point, room, id, data = {}) => {
       const sp = species[id];
@@ -284,8 +291,9 @@ const Dungeons = (() => {
     route.slice(1).forEach((code, i) => {
       const room = byId[code];
       const primary = +spec.territory[i + 1], secondary = +spec.territory[i];
-      mob(`${code}-1`, encounterPoint(room,roster[primary],-1), room, roster[primary]);
-      mob(`${code}-2`, encounterPoint(room,roster[secondary],1), room, roster[secondary]);
+      const territory=g.authored&&!next&&room===end?byId.F:room;
+      mob(`${code}-1`, encounterPoint(territory,roster[primary],-1), territory, roster[primary]);
+      mob(`${code}-2`, encounterPoint(territory,roster[secondary],1), territory, roster[secondary]);
     });
     codes.slice(route.length).forEach((code, i) => {
       const room = byId[code];
@@ -293,7 +301,7 @@ const Dungeons = (() => {
     });
     if (next) {
       const leaderRoom = byId[route[route.length - 2]];
-      mob('lieutenant', position(leaderRoom, -1, 2), leaderRoom, roster[f === 1 ? 0 : 1], { name: spec.lieutenant, lieutenant: true });
+      mob('lieutenant', g.authored?.lieutenant||position(leaderRoom, -1, 2), leaderRoom, roster[f === 1 ? 0 : 1], { name: spec.lieutenant, lieutenant: true });
     }
     if (r === 1 && f === 0) {
       mob('tutorial-guard', position(first, -2, -1), first, 'b101', { name: 'Cellar Rat', tutorial: true });
@@ -307,7 +315,7 @@ const Dungeons = (() => {
     if(layout.tiles&&layout.tiles[y*layout.w+x]!==FLOOR&&layout.tiles[y*layout.w+x]!==BRIDGE)return undefined;
     return layout.roomIndex ? layout.rooms[layout.roomIndex[y*layout.w+x]] : layout.rooms.find(R=>x>=R.x&&y>=R.y&&x<R.x+R.w&&y<R.y+R.h);
   };
-  return { get, floor, build, roomAt, REVISION:Layouts.REVISION, species, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE };
+  return { get, floor, build, roomAt, REVISION:Layouts.REVISION, revision:Layouts.revision, docket, species, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE };
 })();
 
 if (typeof module !== 'undefined') module.exports = Dungeons;

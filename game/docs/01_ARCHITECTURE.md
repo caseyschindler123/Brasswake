@@ -106,7 +106,7 @@ There is no framework and no bundler. Plain browser JavaScript modules are writt
 | `src/world_services.js` | Pure ferry terminal/proximity validation and specialist stock definitions, loaded before game.js. |
 | `src/world.js` | `World`: the Ledger database, a fictional trading company. Schema (employees, customers, vendors, items, orders, order_lines, invoices, purchase_orders, po_lines, and more) and deterministic seed data. |
 | `src/quests.js` | `Content`: every piece of static content. Regions, contracts (exercises), bounties, bosses, rumors, uniques, monsters, lairs, dungeons, rivals, recipes, pages and books, food, settlers, houses, paint, fish, folk and talk lines. It also runs under Node, which the tests use. |
-| `src/dungeon_layouts.js`, `src/dungeons.js` | Spatial redesign: `DungeonLayouts` owns 28 authored room footprints, connections, basins, cover and bounded local corridor compilation. It loads before `Dungeons`, which owns names, lore, rosters, stable encounter/reward IDs and reciprocal travel anchors. Both are pure deterministic CommonJS/browser modules. The coordinated release is verified; see release history. |
+| `src/dungeon_layouts.js`, `src/dungeons.js` | Spatial redesign: `DungeonLayouts` owns the three explicit Bilge tile plans and the remaining authored room footprints, connections, basins, cover and bounded local corridor compilation. It loads before `Dungeons`, which owns names, lore, rosters, stable encounter/reward IDs and reciprocal travel anchors. Both are pure deterministic CommonJS/browser modules. The coordinated release is verified; see release history. |
 | `src/dungeon_progress.js`, `src/dungeon_play.js` | `DungeonProgress` owns pure save/reward/respawn rules; `DungeonPlay` owns dungeon interactions, combat profiles and travel through an explicit game adapter. |
 | `src/scene_dungeon.js` | Scene part between `scene_a.js` and `scene_b.js` inside the same IIFE: builds dungeon maps, spawns inhabitants, paints textures, opens passages and maintains the explored minimap. |
 | `src/artdungeon.js` | Generated `DungeonArt` atlas rectangles. Rebuild with `arttools/dungeon_art.py`; never edit coordinates by hand. |
@@ -277,6 +277,8 @@ The renderer uses a frontal 300×450 paper doll at the established 48 pixels/met
 Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded state sources at 48 MiB, paper-doll bodies at 24 and rendered frontal portraits at 48. State files load lazily, and a pending action temporarily retains the ready idle figure. Mirrors and frame-end retirement remain bounded. Individually authored named NPC builds and heights live in `CharacterProfiles`. Other residents use explicit role profiles.
 
 ## Decision log
+
+- 2026-11-29: The Bilge Vaults uses explicit terrain, station, crossing and encounter anchors with the existing dungeon runtime contract. Layout revisions are selected per region. Bilge advances to 3 and resets its own stale tile discovery and active coordinates, retaining stable claims, lore, creatures and corpse loot. Other dungeon revisions remain 2.
 
 - 2026-11-29: Give the 24 painted town landmarks one native-coordinate boundary for rendering, physical movement and route validation. Keep stable doorway addresses and existing save IDs.
 
