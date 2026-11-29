@@ -98,16 +98,23 @@ async function visit(f,kind,stats,extra={}){
     // This fixture identity changes no position, movement or combat rules.
     if(['mon','guard'].includes(kind)&&!a[0].id)a[0].id='firstday-approach-'+Scene.ents().indexOf(a[0]);
     return {id:a[0].id,at:[a[0].x,a[0].y],name:a[0].name};},{kind,extra});
-  const reached=await walk(f,kind==='mon'?e.id:e.at,stats,true);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];await speech(f);await f.waitForTimeout(500);if(kind==='guide'&&await f.locator('#say').isVisible())return;await speech(f);
+  const speaker=f.locator('#say:not([hidden]) .say-name b');
+  const guideSpeaking=async()=>kind==='guide'&&(await speaker.allTextContents()).includes(e.name);
+  const reached=await walk(f,kind==='mon'?e.id:e.at,stats,true);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];await speech(f);await f.waitForTimeout(500);if(await guideSpeaking())return;await speech(f);
   const plate=e.id&&f.locator('.creature-plate[data-creature-id="'+e.id+'"]');
   // A roaming pilgrim can take over the context button between its label
   // check and the click. The entrance label targets the visible fixture.
   if(kind==='stairs')await clickWorld(f,e.at,kind);
+  else if(kind==='guide'){
+    const at=await f.evaluate(()=>{const guide=Scene.guideEnt();return guide?[guide.x,guide.y]:null;});
+    if(!at)continue;
+    await clickWorld(f,at,kind);
+  }
   else if(plate&&await plate.isVisible())await plate.click();
   else if(await f.locator('#ctx').isVisible()&&(await f.locator('#ctx').innerText()).includes(e.name))await f.locator('#ctx').click();
   else await clickWorld(f,e.at);
   await f.waitForTimeout(500);
-  if(kind==='guide'){if(await f.locator('#say').isVisible())return;continue;}
+  if(kind==='guide'){if(await guideSpeaking())return;continue;}
   if(kind==='stairs'){
     const speaker=await f.locator('#say:not([hidden]) .say-name b').allTextContents();
     if(speaker.includes(e.name))return;
