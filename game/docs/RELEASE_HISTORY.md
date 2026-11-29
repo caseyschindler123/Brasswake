@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source includes the phone controls, landmark footprints, poker and Circle 0 update, `9200232594b8818cd8dd509ee76663ecc2f31f73`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source includes the Bilge Vaults vertical slice, `49841f1a1a1fe7c0a76a3c7634ebece00725aaac`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Bilge Vaults vertical slice
+
+- Published `49841f1a1a1fe7c0a76a3c7634ebece00725aaac` on 2026-11-29. The overhaul covers the harbor entrance and all three Bilge floors, the Drowned Knight's hearing court and an optional SQL cargo clue. It preserves the guided arrival and earned progression. Mirror Wells received a small visual crossing update. Exact-commit core, all 12 browser jobs, the release gate and Pages passed. All six hosted checks passed, including the offline download, cold reopen and save restore. [Actions 46270682928](https://github.com/caseyschindler123/Brasswake/actions/runs/46270682928) · [Closed plan](plans/2026-11-29-bilge-vaults-slice.md)
+- Independent public verification at 15:31:03 UTC matched the release source and the downloaded HTML SHA-256 `04fc60eadaa0e86d9ae5dc07baee6555fef8d76575f8fce8b62718f7f005b284`. A disposable imported save reached the entrance, opened the Rope Cellars map and returned to the surface on the public build. The local three-floor touch journey used prepared gear and the game's movement, SQL and combat controls. Visual review covered desktop, landscape touch and the portrait prompt. Mobile checks used browser emulation.
 
 ## Phone controls, landmark footprints, poker and Circle 0
 
