@@ -280,7 +280,7 @@ Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded s
 
 - 2026-11-29: The Bilge Vaults uses explicit terrain, station, crossing and encounter anchors with the existing dungeon runtime contract. Layout revisions are selected per region. Bilge advances to 3 and resets its own stale tile discovery and active coordinates, retaining stable claims, lore, creatures and corpse loot. Other dungeon revisions remain 2.
 
-- 2026-11-29 — The fitted appearance candidate retains character v8, adds optional `app.skinTone` and extends `app.hairstyle` with two IDs. The authored skull anchors control all headwear views and crown compression. Two packed atlases supply registered strands and quarter-view equipment. [Fitted appearance plan](plans/2026-11-28-fitted-character-appearance.md)
+- 2026-11-29 — The fitted appearance release retains character v8, adds optional `app.skinTone` and extends `app.hairstyle` with two IDs. The authored skull anchors control all headwear views and crown compression. Two packed atlases supply registered strands and quarter-view equipment. [Fitted appearance plan](plans/2026-11-28-fitted-character-appearance.md)
 
 - 2026-11-29: Give the 24 painted town landmarks one native-coordinate boundary for rendering, physical movement and route validation. Keep stable doorway addresses and existing save IDs.
 

@@ -48,7 +48,7 @@ For new painted movement studies, start with the [approved female side walk and 
 
 Use the approved figure as the measuring reference. Mark the eyes, nose, mouth, jaw, neck and collar on the painting. Paint the hairstyle and any newly exposed scalp or clothing on the registered pose. Extract rear and front strands with their own dye mask. Each view has one skull guide shared by every hairstyle and head item. Headwear compresses the hair where it makes contact. The local studies establish these rules on the woman's front doll and right-facing run, including both styles under the same cap and Steel Helm in plate. [Template method and review evidence](PAINTED_DIRECTIONAL_EQUIPMENT.md#generate-faces-headwear-and-hair-from-fitted-templates)
 
-The fitted appearance release candidate applies the template method to both bodies. It adds Standard, Dark and Light skin palettes, Shaggy and Low braid alongside the four existing player cuts, and seven isolated hair colors. Headwear uses dedicated front and rear quarter paintings, and enclosing items compress the hair near the crown. [Full build plan and acceptance criteria](plans/2026-11-28-fitted-character-appearance.md)
+The fitted appearance system applies the template method to both bodies. It adds Standard, Dark and Light skin palettes, Shaggy and Low braid alongside the four existing player cuts, and seven isolated hair colors. Headwear uses dedicated front and rear quarter paintings, and enclosing items compress the hair near the crown. [Verified release](RELEASE_HISTORY.md#fitted-character-appearance)
 
 The continuous fitted-model replacement is released at `0090c89`. Its earlier assembled-part prototype remains rejected. Shared body measurements drive painted clothing/armor, frontal paper dolls and the elevated game camera. The renderer and motion inputs are offline art tooling; the game displays 2D painted sprites. Source provenance and replay are recorded in the [pipeline guide](../../arttools/PAINTED_CHARACTERS.md).
 
@@ -321,7 +321,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 - 2026-11-29: Bilge establishes a hybrid dungeon scenery approach. Reuse accepted harbor and architectural cuts around authored water edges, circulation and focal pieces. Judge scale from playable camera views before producing additional artwork.
 
-- 2026-11-29 — The fitted appearance candidate packs dedicated front/rear quarter headwear and registered shaggy and braid strands. The crown fits adjust hair coverage while preserving the approved face, temples and existing wardrobe. [Fitted appearance plan](plans/2026-11-28-fitted-character-appearance.md)
+- 2026-11-29 — The fitted appearance release packs dedicated front and rear quarter headwear and registered shaggy and braid strands. The crown fits adjust hair coverage while preserving the approved face, temples and existing wardrobe. [Fitted appearance plan](plans/2026-11-28-fitted-character-appearance.md)
 
 - 2026-11-29: Register each custom ImageGen building’s foundation, jambs and authored rear in packed pixels. The registered polygon supplies the cutaway and movement boundary. Verify it against the closed art at native resolution and through play.
 

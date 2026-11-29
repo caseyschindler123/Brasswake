@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source includes the Bilge Vaults vertical slice, `49841f1a1a1fe7c0a76a3c7634ebece00725aaac`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the fitted character appearance build at `13259036d6ccf227bc0be88f9423c3192fb08aa8`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Fitted character appearance
+
+- Released `13259036d6ccf227bc0be88f9423c3192fb08aa8` on 2026-11-29 with three skin tones, six player cuts, seven hair colors, fitted diagonal headwear and regional NPC palettes. Core, all 786 browser cases across 12 jobs, the release gate, Pages and six hosted checks passed. The character release took the Pages slot after the verified Bilge release and its documentation closure. [Actions 46279493266](https://github.com/caseyschindler123/Brasswake/actions/runs/46279493266)
+- Independent verification at 16:35:45 UTC matched the published source, both new art atlases and HTML SHA-256 `a25541e30b1dd79d0d76b200b800b8962b5377f027c438465aab88c9e2679cd2`. The public flow verified both sets of creation choices, visible white hair dye, moving preview and appearance after reopening a saved slot. The flow requested zero retired head assets. Phone verification used browser emulation. [Closed plan](plans/2026-11-28-fitted-character-appearance.md)
 
 ## Bilge Vaults vertical slice
 
