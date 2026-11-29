@@ -315,7 +315,11 @@
     if (!KB.list) { if (KB.sys) ta.focus({preventScroll:true}); else kbFocus(); }
   }
   function queryTableData(task,name) {
-    try { return name==='docket'&&Q?.kind==='docket' ? docketDb().read('SELECT * FROM docket') : task.practice ? manifestDb().read('SELECT * FROM manifest') : Engine.peek(name,12); }
+    try {
+      if (Q?.kind==='docket' && name==='docket') return docketDb().read('SELECT * FROM docket');
+      if (Q?.kind==='fieldRecord' && Object.hasOwn(Q.record.cols,name)) return Q.db.read('SELECT * FROM "'+name+'"');
+      return task.practice ? manifestDb().read('SELECT * FROM manifest') : Engine.peek(name,12);
+    }
     catch (_) { return null; }
   }
   const kbInsertButton = (value,kind,label) => `<button type="button" class="li ${kind}" data-ins="${esc(value)}">${label || esc(value)}</button>`;
@@ -324,7 +328,7 @@
     const schema=KB.schema, other=TR?[]:World.ORDER.filter(name=>!KB.tables.includes(name));
     const entry = name => {
       const label=esc(name), open=schema.tables.has(name), preview=schema.previews.has(name);
-      const columns=COLS[name] || queryTableData(KB.task,name)?.cols || [];
+      const columns=Q?.record?.cols[name] || COLS[name] || queryTableData(KB.task,name)?.cols || [];
       return `<div class="battle-table-entry">${kbInsertButton(name,'tb',label)}<details class="battle-table" data-schema-table="${label}"${open?' open':''}><summary aria-label="Fields for ${label}">Fields</summary>
         <div class="battle-table-content"><div class="lgrid" role="group" aria-label="Columns in ${label}">${columns.map(column=>kbInsertButton(column,'cl',esc(column).replaceAll('_','_<wbr>'))).join('')}</div>
           <details class="battle-table-preview" data-schema-preview="${label}"${preview?' open':''}><summary>Preview rows</summary><div class="battle-table-rows">${preview?battleTableRows(name):''}</div></details>
@@ -365,7 +369,7 @@
     const c = ctx(), t = c?.task || KB.task; if (!t) return '<p>No question is open.</p>';
     if (view === 'tables') return (t.tables || KB.tables).map(n => {
       const data = queryTableData(t,n);
-      return `<section class="query-table"><h3>${esc(n)}</h3><div class="ret">${(COLS[n] || data?.cols || []).map(x=>`<code>${esc(x)}</code>`).join('')}</div>${data ? tableHTML(data,12) : ''}</section>`;
+      return `<section class="query-table"><h3>${esc(n)}</h3><div class="ret">${(Q?.record?.cols[n] || COLS[n] || data?.cols || []).map(x=>`<code>${esc(x)}</code>`).join('')}</div>${data ? tableHTML(data,12) : ''}</section>`;
     }).join('') || '<p>This action has no source tables.</p>';
     if (Q?.kind === 'intro') return `<h3>Your first query</h3><p>SELECT chooses columns. FROM identifies the table.</p>${t.tip ? `<p>${esc(t.tip)}</p>` : ''}<details class="lesson"><summary>Study one answer</summary><div class="lb"><pre class="code">${codeHL(t.sql)}</pre></div></details>`;
     if (Q?.kind === 'learning') return `<h3>Practice help</h3><p>This attempt counts as assisted practice. Help costs no resources.</p>${KB.practiceAnswer?`<pre class="code">${codeHL(t.sql)}</pre>`:(t.concepts||[]).map(id=>conceptHTML(id,false)).join('')}<button class="btn sm" data-a="learnshow">Study one answer</button>`;
@@ -401,7 +405,7 @@
       if(extra.length)learned.push(['More from your lessons',extra]);
       const symbolMenu = battle ? '' : `<div class="lgrid ltop">${common.map(x => li(x, 'sy')).join('')}<button type="button" class="li lsym${KB.lsym ? ' on' : ''}" data-fn="lsym">Symbols ${KB.lsym ? '▴' : '▾'}</button></div>` + (KB.lsym ? `<div class="lgrid lsyms">${symAll.map(x => li(x, 'sy')).join('')}</div>` : '');
       const groups = KB.list === 'cmd' ? symbolMenu + (learned.length ? learned.map(([g, xs]) => `<p class="lg">${g}</p><div class="lgrid">${xs.map(x => li(x, 'kw')).join('')}</div>`).join('') : '<p class="cap2 lnone">Commands appear here as lessons teach them. You can always type any command.</p>')
-        : (() => { const mine = KB.tables, rest = World.ORDER.filter(t => !mine.includes(t)), tb = t => `<p class="lg">${li(t, 'tb', esc(t))}</p><div class="lgrid">${(COLS[t] || []).map(c => li(c, 'cl')).join('')}</div>`; return mine.map(tb).join('') + (rest.length && !TR ? `<p class="lg lg2">Other tables</p>` + rest.map(tb).join('') : ''); })();
+        : (() => { const mine = KB.tables, rest = Q?.record ? [] : World.ORDER.filter(t => !mine.includes(t)), tb = t => `<p class="lg">${li(t, 'tb', esc(t))}</p><div class="lgrid">${(Q?.record?.cols[t] || COLS[t] || []).map(c => li(c, 'cl')).join('')}</div>`; return mine.map(tb).join('') + (rest.length && !TR ? `<p class="lg lg2">Other tables</p>` + rest.map(tb).join('') : ''); })();
       reference = `<div class="klist" id="klist" role="region" aria-label="${KB.list==='cmd'?'Commands':'Columns'}">${groups}</div>`;
       if (!battle) { el.className = 'kb listing'; el.innerHTML = bar + reference + `<div class="row last"><button type="button" class="k sy ksy" data-ins="," aria-label="Comma">,</button><button type="button" class="k sy ksy" data-ins="*" aria-label="Star">*</button><button type="button" class="k fn ret" data-fn="ret" aria-label="New line">Return ↵</button><button type="button" class="k fn" data-fn="del" aria-label="Delete">⌫</button>${run}</div>`; return; }
     }
@@ -681,7 +685,7 @@
   const practiceGrade = (task, sql) => task.practice ? FirstDay.grade(manifestDb(), task, sql, Engine) : Engine.grade(task, sql);
   function tutTask() {return prepareLearning(Learning.next(learningState(),{circle:0,specialist:'intro',seed:rid()})||{kind:'read',ask:'Show the name of every item in items.',ret:'name',sql:'SELECT name FROM items',tables:['items'],kw:['SELECT','FROM']});}
   function openQ(cfg) { closeSay(); closeSheet(); Q = Object.assign({ tries: 0, hint: 0, hints: [], i: 0 }, cfg);if(Q.task)Q.task=prepareLearning(Q.task);if(Q.lesson)introduceConcepts(Learning.conceptsFor(Q.lesson.code)); if (!Q.step) Q.step = Q.lesson && Q.first ? 'learn' : 'turn'; Scene.pause(); $('#enc').hidden = false; $('#nav').hidden = true; drawQ(); }
-  function closeQ() { const then = Q && Q.then; Q = null; $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; closeSheet(); Scene.refresh(); render(); if (then) then(); }
+  function closeQ() { const then = Q && Q.then; if(Q?.kind==='fieldRecord')Q.db.close(); Q = null; $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; closeSheet(); Scene.refresh(); render(); if (then) then(); }
   function fitQ() { const d = $('#q-dock'), b = $('#q-body'); if (d && b) b.style.paddingBottom = getComputedStyle(d).position==='absolute'?d.offsetHeight + 14 + 'px':'8px'; }
   const showOut = () => { fitQ(); const o = $('#q-out'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'start', behavior: FAST() ? 'auto' : 'smooth' }); };
   function introTaskLesson() {
@@ -749,6 +753,7 @@
     if (!ready || !Q || Q.step !== 'turn') return; if(Q.kind==='firstpractice'&&!Q.practicePage)return toast('Choose a basic attack before writing its practice query.'); const sql = $('#sql').value; if (!sql.trim()) return toast('Write a query first');
     if(Q.kind==='learning')return runLearning(sql);
     if(Q.kind==='docket')return readDocket(sql);
+    if(Q.kind==='fieldRecord')return readFieldRecord(sql);
     const res = practiceGrade(Q.task, sql), o = $('#q-out'); S.stats.q++;
     if (res.err) { Q.syntaxError=true;o.innerHTML = `<div class="verdict err"><h3>That query didn’t run</h3><p>${esc(res.err)}</p><p class="cap2">Errors cost nothing. Fix it and run it again.</p></div>`; return showOut(); }
     recordLearning(Q.task,{ok:res.ok,assisted:Q.hint>0||!!Q.syntaxError||Q.kind==='intro'||Q.kind==='firstpractice',first:Q.tries===0,sql});
@@ -767,6 +772,18 @@
     const lead=locker?Dungeons.docket.clue:'Look for the bay next to the blue coil. Use both columns if you need to see the marks.';
     if(!locker){$('#q-out').innerHTML='<p>'+esc(lead)+'</p>'+tableHTML(result,8);return showOut();}
     Q.result='<h2>'+esc(title)+'</h2><p>'+esc(lead)+'</p>'+tableHTML(result,8);
+    Q.step='result';drawQ();
+  }
+  function readFieldRecord(sql) {
+    const {record,db,r}=Q, result=db.read(sql);
+    if(result.err){$('#q-out').innerHTML='<p class="tip">'+esc(result.err)+'</p>';return showOut();}
+    const match=result.rows.some(row=>row.includes(record.value)&&(
+      r===3 ? row.includes(2) : r===5 ? row.includes('unserviced') :
+      r===7 ? row.filter(value=>value===5).length>=2 : true));
+    const found=match&&(r!==8||result.rows.some(row=>row.includes('Green mark')));
+    const body='<p>'+esc(found?record.clue:record.task.tip)+'</p>'+tableHTML(result,12);
+    if(!found){$('#q-out').innerHTML=body;return showOut();}
+    Q.result='<h2>'+esc(record.title)+'</h2>'+body;
     Q.step='result';drawQ();
   }
   function introAfter() {
@@ -943,7 +960,11 @@
   }
   const DP = DungeonPlay.create({state:()=>S,run:()=>DG,setRun:v=>DG=v,day:dayKey,now,scene:Scene,close:closeSheet,hud:renderHud,surface:()=>{S.pos=Scene.pos();surfaceBodies();},save,guideId:()=>gid(),
     guideStart:()=>{S.gd++;save();setTimeout(()=>gSay('"Beat the cellar rat, then open the chest beside the stairs. The deeper floors can wait."'),600);},guideChest:()=>setTimeout(()=>gDone('chest'),50),
-    record:e=>{COLS.docket=['mark','bay'];openQ({kind:'docket',r:1,title:e.name,task:Dungeons.docket.task,noHint:true});},
+    record:e=>{
+      if(e.docket){COLS.docket=['mark','bay'];return openQ({kind:'docket',r:1,title:e.name,task:Dungeons.docket.task,noHint:true});}
+      const record=Dungeons.recordFor(e.record);
+      openQ({kind:'fieldRecord',r:e.record,title:e.name,task:record.task,record,db:Engine.scratch(record.script),noHint:true});
+    },
     difficulty:diffOf,foe:mkFoe,fight:openF,toast,dialog:dlg,sheet,main:isMain,haveTable:r=>haveT(r),takeTable,grant,item:makeItem,rarity:rollRarity,luck,random:rnd,int:rint,unique:uniq,spoils:spoilsHTML,escape:esc,dye:maybeDye,unlock:(e,cb)=>lockOffer(e,cb)});
   function barsF() { if (!F) return; const b = F.foe ? [{ e: 'me', pct: S.hp / maxHp() }] : []; if (F.foe && F.ent) b.push({ e: F.ent, pct: F.foe.hp / F.foe.max, name: F.title }); Scene.FX.bars(b); }
   let uiLayoutFrame=0;
@@ -2384,7 +2405,7 @@
       dlg(e, TALK.rival[t - 1], [{ t: 'Duel', n: `win ${Math.round(v.gold / 2)} gold · ${odds(rv(bestWeapon()), d, 'correct').p}% if correct`, a: 'start', d: { k: 'rival', m: 'duel' } }, so, bye], lootHTML(v.item) + (np ? scrollHTML(pageById(pid)) : '') + `<p class="cap2">Carries ${v.gold} gold.</p>`);
     },
     boss(e) { if (!isMain()) return dlg(e, `"I test the one on the Trials roll. The registrar can tell you what ${mainName()} needs for the next examination."`, [bye]); bossCard(e); },
-    stairs(e) { dlg(e, DUNGEONS[e.r - 1].blurb, [{ t: 'Descend', n: Dungeons.get(e.r).floors.length + ' floors · hunting grounds, secrets and a vault', a: 'start', d: { k: 'dungeon' } }, { t: 'Leave', a: 'closesheet' }]); },
+    stairs(e) { dlg(e, DUNGEONS[e.r - 1].blurb, [{ t: e.portal?.action||'Descend', n: Dungeons.get(e.r).floors.length + ' floors · hunting grounds, secrets and a vault', a: 'start', d: { k: 'dungeon' } }, { t: 'Leave', a: 'closesheet' }]); },
     mon(e) { if (gid()==='odalys' && S.met['1.0'] && !S.seen['intro.practice']) return dlg({name:'Your next lesson'}, '"Try your first ability on Odalys’s training dummy before you face a creature. She’s in the dojo northeast of the square. Tamsin will be waiting outside."', [bye]); if (!ready) return toast(engineErr || 'The Ledger is still opening'); START.monster(e); },
     node(e) { const t = e.r; S.mats[t] = have(t) + 1; Scene.kill(e); save(); toast(`+1 ${MATS[t]}`); },
     dojo() { if(ready)toast('Walk through the doorway to enter the dojo.'); }, hallexit(e) { if(e&&e.shipExit)return boatLand(false); },

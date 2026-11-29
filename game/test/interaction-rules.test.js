@@ -69,19 +69,23 @@ test('a gate can be inspected from its end while secret controls use their own a
   assert.equal(inReach(actor(5, 5), gate, map), false);
 });
 
-test('every built dungeon ascent works from each of its three landing cells', () => {
+test('every built dungeon portal works from each of its three landing cells', () => {
   for (let region = 1; region <= 8; region++) {
     for (let floor = 0; Dungeons.floor(region, floor); floor++) {
       const layout = Dungeons.build(region, floor), map = grid(layout.w, layout.h);
       map.solid = layout.tiles.map(tile => tile === Dungeons.WALL || tile === Dungeons.WATER || tile === Dungeons.HAZARD);
-      const up = layout.entities.find(e => e.kind === 'dtravel' && e.support);
-      const stairs = actor(up.x, up.y, up);
-      map.occ.set(up.y * map.w + up.x, stairs);
-      const faces = InteractionRules.faces(stairs);
-      assert.equal(faces.length, 3, up.id);
-      for (const [x, y] of faces) {
-        assert.ok(inReach(actor(x, y + 1), stairs, map), `${up.id} at ${x},${y + 1}`);
-        assert.equal(inReach(actor(x, y + 2), stairs, map), false, up.id);
+      const portals=layout.entities.filter(e=>e.kind==='dtravel'&&(e.support||e.portal));
+      assert.equal(portals.length,region===1||!Dungeons.floor(region,floor+1)?1:2);
+      for(const portal of portals){
+        const fixture=actor(portal.x,portal.y,portal);
+        map.occ.set(portal.y*map.w+portal.x,fixture);
+        const faces=InteractionRules.faces(fixture);
+        assert.equal(faces.length,3,portal.id);
+        for(const [x,y] of faces){
+          assert.equal(map.solid[(y+1)*map.w+x],0,portal.id+' has a dry shoulder');
+          assert.ok(inReach(actor(x,y+1),fixture,map),`${portal.id} at ${x},${y+1}`);
+          assert.equal(inReach(actor(x,y+2),fixture,map),false,portal.id);
+        }
       }
     }
   }

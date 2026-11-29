@@ -855,7 +855,7 @@
     return o.ra = { v: artVer, fl, wl, sd, fr }; }
   // Fade the building in or out as the hero crosses its footprint.
   function roomFade(o, dt) { if(o.indoor){o.inside=true;o.fa=0;return 0;} const inside = !!(P && (map === world || o.indoor) && buildingContainsPlayer(o)); if (!o.modular && o.inside != null && inside !== o.inside) emit('door', inside ? 'opening' : 'closing'); o.inside = inside; o.fa += ((inside ? 0 : 1) - o.fa) * Math.min(1, dt * 7); if (Math.abs(o.fa - (inside ? 0 : 1)) < .01) o.fa = inside ? 0 : 1; return o.fa; }
-  function dress(e) { e.sv = artVer; if (e.wk || e.ak) { e.spr = (e.wk && artWalk(e.wk)) || (e.ak && artFolk(e.ak)) || e.spr; if (e.hop && e.spr && !e.spr.l) e.spr.one = 1; } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst && e.inst.dungeon || e.kind === 'keeper') e.spr = monSprite(e.inst && (e.inst.art || e.inst.lk || e.inst.tpl) || 'k' + e.r); else if (e.kind === 'stock') e.spr = monSprite(e.tpl); else if (e.kind === 'guard') e.spr = monSprite(e.tpl); else if (e.kind === 'boss') e.spr = bossSprite(e.r); if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonArt('landmark',e.r); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
+  function dress(e) { e.sv = artVer; if (e.wk || e.ak) { e.spr = (e.wk && artWalk(e.wk)) || (e.ak && artFolk(e.ak)) || e.spr; if (e.hop && e.spr && !e.spr.l) e.spr.one = 1; } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst && e.inst.dungeon || e.kind === 'keeper') e.spr = monSprite(e.inst && (e.inst.art || e.inst.lk || e.inst.tpl) || 'k' + e.r); else if (e.kind === 'stock') e.spr = monSprite(e.tpl); else if (e.kind === 'guard') e.spr = monSprite(e.tpl); else if (e.kind === 'boss') e.spr = bossSprite(e.r); if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark'); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
   // rings spreading on the water where the fish are
   const RIP = []; function ripple(t) { if (!RIP.length) for (let f = 0; f < 6; f++) { const c = mk(22, 12), g = c.getContext('2d'); g.strokeStyle = `rgba(255,255,255,${.75 - f * .11})`; g.lineWidth = 1; g.beginPath(); g.ellipse(11, 6, 2 + f * 1.7, 1 + f * .9, 0, 0, 6.283); g.stroke(); if (f < 3) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(10, 5, 2, 1); } RIP.push(c); } return RIP[Math.floor(t / 170) % 6]; }
   const need = r => { if (AD && r >= 1 && r <= 8) packs(r).forEach(name=>img(name)); };
@@ -1018,7 +1018,8 @@
       const [cx, cy] = TOWN[r], taken = [], used = {}, far = (x, y, d) => taken.every(p => Math.hypot(p[0] - x, p[1] - y) >= d);
       const find = (score, dmin, dmax, gap0) => { for (const gap of [gap0, gap0 * .55, 6]) { let best = null, bs = -1e9; for (let k = 0; k < 400; k++) { const a = q() * 6.283, d = dmin + q() * (dmax - dmin), x = Math.round(cx + Math.cos(a) * d), y = Math.round(cy + Math.sin(a) * d * .9); if (!free(x, y) || m.reg[ix(x, y)] !== r || !far(x, y, gap)) continue; const s = score(probe(x, y)) + q() * 2; if (s > bs) { bs = s; best = [x, y]; } } if (best) { taken.push(best); return best; } } return null; };
       const dp = find(c => c.rock * 2 - c.road, 50, 90, 24) || [cx + 14, cy + 15]; rect(dp[0] - 2, dp[1] - 2, dp[0] + 2, dp[1] + 2, 2); road([dp[0], dp[1] + 2], [cx + (dp[0] > cx ? 22 : -22), cy + (dp[1] > cy ? 10 : 0)]);
-      EE('stairs', dp[0], dp[1] - 1, r, { name: host.dungeonName(r), sub: 'Dungeon', ok: 'stairs' }); m.lights.push({ x: dp[0] + .5, y: dp[1], r: 30, c: 2 }); m.spots['dun' + r] = [dp[0], dp[1] + 1];
+      const portal=Dungeons.surface(r);
+      EE('stairs', dp[0], dp[1] - 1, r, { name: host.dungeonName(r), sub: portal?.label||'Dungeon', ok: 'stairs', portal }); m.lights.push({ x: dp[0] + .5, y: dp[1], r: 30, c: 2 }); m.spots['dun' + r] = [dp[0], dp[1] + 1];
       const pp = find(c => 10 - c.road * 2, 60, 120, 30) || [cx - 14, cy + 15]; EE('page', pp[0], pp[1], r, { name: 'A weathered signpost', sub: 'Journal page', ok: 'sign' }); m.lights.push({ x: pp[0] + .5, y: pp[1], r: 26, c: 3 }); m.spots['page' + r] = pp;
       for (let pass = 0; pass < 2; pass++) for (const tpl of host.tpls(r)) { const h = host.habitat(tpl), c = find(fit[h], 38, 132, 30); if (!c) continue; const w = WORD[h][(used[h] = (used[h] || 0) + 1) % 3]; m.terr.push({ r, tpl, x: c[0], y: c[1], n: 5, rad: 11, hab: h, agg: host.hunts(tpl), name: host.monName({ tpl }).split(' ').pop() + ' ' + w }); }
       for (let k = 0; k < 5; k++) { const c = find(co => 8 - co.road * 3 + co.forest, 60, 132, 26); if (!c) continue; EE('cache', c[0], c[1], r, { name: 'An old chest', sub: 'Open', cid: r + '-' + k, ok: host.cacheOpen(r + '-' + k) ? 'chestopen' : 'chest' }); }
@@ -1161,6 +1162,7 @@
       if (tw) { EE('lookout', tw[0], tw[1], 1, { name: 'Harbor tower', sub: 'Climb', ok: 'pi_lookout' }); m.spots.tower = tw; }
       const fx = m.spots.pierfish[0]; if (inb(fx, py + 1) && m.t[ix(fx, py + 1)] === 4 && !m.occ.has(ix(fx, py))) { EE('fish', fx, py + 1, 1, { name: 'End of the pier', sub: 'Fish', fid: 'f1-pier' }); m.sites.push({ id: 'f1-pier', kind: 'fish', name: 'End of the pier', x: fx, y: py + 1, r: 1 }); m.spots.pierfish = [fx, py + 1]; } }
     bilgeEntrance(m,m.ents.find(e=>e.kind==='stairs'&&e.r===1));
+    for(const e of m.ents.filter(e=>e.kind==='stairs'&&e.portal))expeditionEntrance(m,e);
     cartographySetup(m);
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     delete m.roadScratch;
@@ -1573,7 +1575,7 @@
     const vFloor=revealedVenue(), lift=venueLift();
     const fr=(now/260|0)%2,heroDepth=worldHeroSort(P.fy*T+15)+(vFloor?1000:0);
     const ent = (e, me) => {
-      const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38); if (e.kind === 'fish') { if (AD && AD.fx2) { const tt = now + e.x * 400 + e.y * 130, cyc = tt % 6400, jump = cyc > 5800, a2 = artFx2(jump ? 1 : 0, jump ? Math.min(3, (cyc - 5800) / 150 | 0) : (tt / 240 | 0) % 4); if (a2) { const k = jump ? .62 : .55; list.push([by - 30, a2, bx - lw(a2) * k / 2, by - 8 - lh(a2) * k / 2 - (jump ? 3 : 0), false, k]); return; } } const rp = ripple(now + e.x * 400); list.push([by - 30, rp, bx - rp.width / 2, by - 13]); return; } if (e.obj?.c) { const sc=e.objectScale||1; list.push([by, e.obj.c, bx - e.obj.ax*sc, by - e.obj.ay*sc + 1, false, sc]); return; }
+      const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38); if (e.kind === 'fish') { if (AD && AD.fx2) { const tt = now + e.x * 400 + e.y * 130, cyc = tt % 6400, jump = cyc > 5800, a2 = artFx2(jump ? 1 : 0, jump ? Math.min(3, (cyc - 5800) / 150 | 0) : (tt / 240 | 0) % 4); if (a2) { const k = jump ? .62 : .55; list.push([by - 30, a2, bx - lw(a2) * k / 2, by - 8 - lh(a2) * k / 2 - (jump ? 3 : 0), false, k]); return; } } const rp = ripple(now + e.x * 400); list.push([by - 30, rp, bx - rp.width / 2, by - 13]); return; } if (e.obj?.c) { const sc=e.objectScale||1; list.push([by, e.obj.c, bx - e.obj.ax*sc, by - e.obj.ay*sc + 1, !!e.obj.flip, sc]); return; }
       const depth=me?heroDepth:e.venueFloor?e.fy*T+1015:actorFootprint(e)&&Math.abs(e.fx-P.fx)<.65&&Math.abs(e.fy-P.fy)<.65?Math.min(by,heroDepth-.25):by;
       if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list);return;}
       if (e.fs != null) { const c = fsCut(e.fs, e.ff | 0); if (c) list.push([depth, c, bx - lw(c) / 2 + (e.ox || 0), by - lh(c) + 2, !!e.flip]); else if (e.spr) list.push([depth, (e.spr.f || e.spr)[0], bx - 8, by - 15]); return; }
@@ -1737,6 +1739,16 @@
     if (!world) world = genWorld(); for (const [, c] of world.chunks) c.width = c.height = 0; world.chunks.clear();
     const p = safePosition(r === 'dock' ? world.spots.dock : pos, r);
     go(world, p[0], p[1]);
+  }
+  function dungeonReturn(r,back){
+    if(!world)world=genWorld();
+    const land=world.spots['dun'+r];
+    const cell=back?.[1]*WW+back?.[0], occupant=world.occ.get(cell);
+    const usable=Array.isArray(back)&&back.length===2&&back.every(Number.isInteger)
+      && back[0]>1&&back[1]>1&&back[0]<WW-1&&back[1]<WH-1
+      && !world.solid[cell]&&world.t[cell]!==4&&world.seen[cell]&&(!occupant||actorFootprint(occupant))
+      && landmarkStepClear(world,back[0],back[1],back[0],back[1]);
+    return usable?back:land||back;
   }
   function safePosition(pos, r) {
     if (!world) world = genWorld();
@@ -1920,7 +1932,7 @@
     return { region: r, town: !!Geography.inTown(P.x,P.y) || !!map.publicVenueDistrict?.has(P.y*map.w+P.x) || !!(map.districts&&map.districts.some(d=>P.x>=d.box[0]&&P.x<=d.box[2]&&P.y>=d.box[1]&&P.y<=d.box[3])),
       venue: room && room.slot === 'tavern' ? 'tavern' : null };
   }
-  return { combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=> (P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     inInterior: () => !!(P?.venueFloor||P?.venueSteps), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],

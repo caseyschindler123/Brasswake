@@ -5,14 +5,15 @@ const path = require('node:path');
 const vm = require('node:vm');
 const Content = require('../src/quests.js');
 
-const source = ['dungeon_layouts.js', 'dungeons.js', 'dungeon_progress.js', 'dungeon_play.js']
+const source = ['dungeon_layouts.js', 'dungeon_plans_marsh.js', 'dungeon_plans_forge.js', 'dungeon_plans_halls.js',
+  'dungeon_expeditions.js', 'dungeons.js', 'dungeon_progress.js', 'dungeon_play.js']
   .map(name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8')).join('\n');
 const { Dungeons, DungeonProgress, DungeonPlay } = vm.runInNewContext(`${source}\n({ Dungeons, DungeonProgress, DungeonPlay })`, {setTimeout,clearTimeout});
 const bounties = new Map(Content.BOUNTIES.map(b => [b.id, b.r]));
 
 function harness(options = {}) {
-  const surface = [110, 140], { guide, saved, r = 1 } = options;
-  const calls = { enter: [], load: [], grants: [], dialogs: [], fights: [], sheets: [], toasts: [], tables: [], guideStart: 0, guideChest: 0 };
+  const surface = [110, 140], { guide, saved, r = 1, returnPoint } = options;
+  const calls = { enter: [], load: [], grants: [], dialogs: [], fights: [], sheets: [], toasts: [], tables: [], records: [], returns: [], guideStart: 0, guideChest: 0 };
   const state = { region: r, pos: surface, dungeon: saved ?? null, dungeons: {}, gold: 0, vault: {}, codex: {}, dpity: {}, stats: { dungeons: 0 } };
   let run = null, map = null, point = surface, guideId = guide, main = true, day = '2026-11-22', now = 5000000;
   const scene = {
@@ -27,6 +28,7 @@ function harness(options = {}) {
       calls.enter.push({ region, floor: opt.floor, pos: point, tutorial: opt.tutorial });
     },
     load(position, region) { map = null; point = [...position]; calls.load.push({ position: point, region }); },
+    dungeonReturn(region, back) { calls.returns.push({region, back}); return returnPoint || back; },
     dungeonRefresh() {}, refresh() {}, FX: { treasure() {} }
   };
   const game = DungeonPlay.create({
@@ -41,7 +43,8 @@ function harness(options = {}) {
     dye() {}, unique: id => ({ id }), grant: reward => { state.gold += reward.gold; calls.grants.push(reward); return reward; },
     toast: message => calls.toasts.push(message), dialog: (entity, text, options) => calls.dialogs.push({ entity, text, options }),
     sheet: html => calls.sheets.push(html), escape: text => text, spoils: () => '', main: () => main,
-    haveTable: region => calls.tables.includes(region), takeTable: region => calls.tables.push(region)
+    haveTable: region => calls.tables.includes(region), takeTable: region => calls.tables.push(region),
+    record: entity => calls.records.push(entity)
   });
   function by(predicate) {
     const entity = scene.find(predicate);
@@ -53,6 +56,7 @@ function harness(options = {}) {
     game.interact(stair);
     const action = calls.dialogs.at(-1).options.find(option => option.a === 'dtravel');
     assert.equal(action.d.id, stair.id);
+    if(stair.portal)assert.equal(action.t,stair.portal.action);
     game.travel(action.d.id);
     return stair;
   }
@@ -184,7 +188,7 @@ test('each floor seal and the final keeper are required for one vault payout per
   h.stairs(0);
   assert.equal(h.scene.debug().map.discovered[seen], 1);
   h.game.interact(h.by(e => e.id === secret.id));
-  assert.match(h.lastDialog(), /passage is open/i);
+  assert.match(h.lastDialog(), /marked this clue/i);
   h.game.victory(h.by(e => e.lieutenant));
   h.stairs(1); h.stairs(2);
   h.game.interact(vault());
@@ -246,6 +250,82 @@ test('legacy expeditions move to the same-floor landing even when their old coor
   const current=harness({saved:{layout:Dungeons.revision(1),r:1,f:1,x:point[0],y:point[1],back}});
   assert.equal(current.game.restore(),true);assert.deepEqual(current.scene.pos(),point);
   current.game.moved(...point);assert.equal(current.state.dungeon.layout,Dungeons.revision(1));
+});
+
+test('all 25 revision-two saves resume on the same floor and retain their earned progress', () => {
+  for(let r=2;r<=8;r++)for(const {f} of Dungeons.get(r).floors){
+    const layout=Dungeons.build(r,f), gate=layout.entities.find(e=>e.kind==='dgate');
+    const cache=layout.entities.find(e=>e.kind==='dcache');
+    const lore=layout.entities.find(e=>e.kind==='dlore'&&!e.record);
+    const [creature,looted,expired]=layout.entities.filter(e=>e.kind==='dmon');
+    const back=[121,145], point=[gate.x,gate.y];
+    const h=harness({r,saved:{layout:2,r,f,x:point[0],y:point[1],back}});
+    const p=DungeonProgress.ensure(h.state,r,'2026-11-22');
+    const now=5000000, remainsUntil=now+3000;
+    Object.assign(p,{layout:2,seen:{[f]:[1,2,3]},gates:{[gate.id]:true},lore:{[lore.id]:true},
+      seals:{0:true},keeper:true,claimed:{[cache.id]:true,vault:true},
+      kills:{[creature.id]:now-50,[looted.id]:now-55},
+      bodies:{
+        [creature.id]:{x:120,y:120,loot:{gold:17},empty:false,until:remainsUntil},
+        [looted.id]:{x:120,y:120,loot:null,empty:true,until:remainsUntil},
+        [expired.id]:{x:120,y:120,loot:{gold:8},empty:false,until:now-1},
+      }});
+    assert.equal(DungeonProgress.validPosition(layout,point,p,now),true);
+    const bilge=DungeonProgress.ensure(h.state,1,'2026-11-22');
+    bilge.layout=3;
+    bilge.seen[0]=[11];
+    assert.equal(h.game.restore(),true);
+    assert.equal(h.state.dungeon.layout,4);
+    assert.equal(h.state.dungeon.f,f);
+    assert.deepEqual(h.state.dungeon.back,back);
+    assert.deepEqual(h.scene.pos(),[...layout.entry]);
+    assert.equal(h.scene.debug().map.discovered.some(Boolean),false);
+    assert.equal(p.gates[gate.id],true);
+    assert.equal(p.lore[lore.id],true);
+    assert.equal(p.seals[0],true);
+    assert.equal(p.keeper,true);
+    assert.equal(p.claimed[cache.id],true);
+    assert.equal(p.claimed.vault,true);
+    assert.equal(p.kills[creature.id],now-50);
+    assert.deepEqual(p.bodies[creature.id],{x:creature.x,y:creature.y,loot:{gold:17},empty:false,until:remainsUntil});
+    assert.deepEqual(p.bodies[looted.id],{x:looted.x,y:looted.y,loot:null,empty:true,until:remainsUntil});
+    assert.equal(p.bodies[expired.id],undefined);
+    assert.equal(bilge.layout,3);
+    assert.equal(DungeonProgress.unpackSeen(bilge.seen[0],15)[11],1);
+    const seen=h.scene.debug().map.discovered;
+    seen[2]=1;
+    h.game.snapshot();
+    assert.equal(h.game.restore(),true);
+    assert.equal(h.scene.debug().map.discovered[2],1,'current-revision discovery is retained');
+  }
+});
+
+test('the seven new surface exits consult the safe outside return resolver', () => {
+  for(let r=2;r<=8;r++){
+    const returnPoint=[125,149], back=[121,145];
+    const h=harness({r,returnPoint,saved:{layout:2,r,f:0,x:0,y:0,back}});
+    assert.equal(h.game.restore(),true);
+    h.stairs(-1);
+    assert.deepEqual(h.calls.returns,[{region:r,back}]);
+    assert.deepEqual(h.calls.load,[{region:r,position:returnPoint}]);
+    assert.equal(h.state.dungeon,null);
+  }
+});
+
+test('each new environmental record remains optional and records only discovery', () => {
+  for(let r=2;r<=8;r++){
+    const h=harness({r});
+    h.game.enter(r);
+    const {f}=Dungeons.get(r).floors.find(spec=>Dungeons.build(r,spec.f).entities.some(e=>e.record));
+    for(let to=1;to<=f;to++)h.stairs(to);
+    const record=h.by(e=>e.record);
+    h.game.interact(record);
+    assert.equal(h.calls.records[0],record);
+    assert.equal(h.game.progress(r).lore[record.id],true);
+    assert.equal(h.calls.grants.length,0);
+    assert.equal(h.calls.tables.length,0);
+    assert.deepEqual(Object.keys(h.game.progress(r).seals),[]);
+  }
 });
 
 test('vault and guided starter rewards no longer create legacy rare Spell pages',()=>{

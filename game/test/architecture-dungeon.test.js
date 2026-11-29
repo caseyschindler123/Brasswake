@@ -8,9 +8,9 @@ const Dungeons = require('../src/dungeons.js');
 const scene = fs.readFileSync(path.join(__dirname, '../src/scene_dungeon.js'), 'utf8');
 
 function harness() {
-  const art = new Map();
+  const art = new Map(), images = new Map();
   function canvas(width, height) {
-    const draws = [], stack = [];
+    const draws = [], gradients = [], stack = [];
     let clip, rect, rotation = 0;
     const g = {
       save() { stack.push({clip, rotation}); },
@@ -22,28 +22,35 @@ function harness() {
       translate() {},
       scale() {},
       createRadialGradient() { return {addColorStop() {}}; },
+      createLinearGradient() {
+        const colors = [];
+        gradients.push(colors);
+        return {addColorStop(index, color) { colors.push([index, color]); }};
+      },
       fillRect() {},
       moveTo() {},
       lineTo() {},
+      arc() {},
       ellipse() {},
       fill() {},
       strokeRect() {},
       stroke() {},
       drawImage(source, ...args) { draws.push({source, args, clip, rotation}); }
     };
-    return {width, height, draws, getContext: () => g};
+    return {width, height, draws, gradients, getContext: () => g};
   }
   const context = vm.createContext({
     CS: 16, T: 16, K: 3, TS: 48, mk: canvas,
     lw: c => c.width / 3, lh: c => c.height / 3,
     architecturePiece: (r, name) => art.get(r + ':' + name),
+    img: name => images.has(name) ? {ok: true, im: images.get(name)} : {ok: false},
     host: {}, Dungeons
   });
-  const api = vm.runInContext(scene + '\n({dungeonPaint,dungeonDress,dungeonTravelArt,dungeonRespawn,dungeonTorchSites})', context);
-  return {art, canvas, ...api};
+  const api = vm.runInContext(scene + '\n({dungeonPaint,dungeonDress,dungeonTravelArt,dungeonRespawn,dungeonTorchSites,expeditionEntrance})', context);
+  return {art, images, canvas, ...api};
 }
 
-test('painted stairs select an adult-scale ascent or descent at every authored travel anchor', () => {
+test('painted stairs select an adult-scale ascent or descent in Bilge and legacy layouts', () => {
   const h = harness();
   assert.equal(h.dungeonTravelArt({kind: 'dtravel', r: 1, floor: 0, to: -1}), null);
   let checked = 0;
@@ -56,7 +63,7 @@ test('painted stairs select an adult-scale ascent or descent at every authored t
     const surface = h.dungeonTravelArt({kind: 'stairs', r});
     assert.equal(surface.source, down);
     for (const {f} of Dungeons.get(r).floors) {
-      const {tiles, w, entities} = Dungeons.build(r, f);
+      const {tiles, w, entities} = Dungeons.legacyBuild(r, f);
       for (const anchor of entities.filter(e => e.kind === 'dtravel')) {
         const ascending = anchor.to < f;
         const sprite = h.dungeonTravelArt({...anchor, floor: f});
@@ -87,17 +94,104 @@ test('painted stairs select an adult-scale ascent or descent at every authored t
   assert.equal(checked, 48);
 });
 
-test('dungeon torches follow exposed wall faces around rounded corners and avoid ascent openings',()=>{
+test('paired dungeon entrances choose the correct front and interior artwork as each loads', () => {
+  const h = harness(), loaded = new Set();
+  for (let r = 2; r <= 8; r++) {
+    const entry = Dungeons.build(r, 0).entities.find(e => e.kind === 'dtravel' && e.to === -1);
+    const front = {kind: 'stairs', r, portal: Dungeons.surface(r)};
+    assert.equal(front.portal.pair, entry.portal.pair);
+    for (const e of [front, entry]) {
+      assert.equal(h.dungeonTravelArt(e), null, 'wait for the requested side of the painted opening');
+      const bitmap = h.canvas(360, 240);
+      h.images.set('dun/expeditions/' + r + '-' + e.portal.face + '.webp', bitmap);
+      const sprite = h.dungeonTravelArt(e);
+      assert.equal(sprite.c, bitmap, 'draw the packed transparent bitmap directly');
+      assert.equal(sprite.c.hr, 1);
+      assert.equal(sprite.ax, 60);
+      assert.equal(sprite.ay, 79);
+      loaded.add(e.portal.pair + '/' + e.portal.face);
+    }
+  }
+  assert.equal(loaded.size, 14);
+});
+
+test('expedition frontage footings preserve the playable surface approach and existing features', () => {
+  const h = harness();
+  for (let r = 2; r <= 8; r++) {
+    const w = 15, count = w * w, x = 7, y = 8;
+    const flank = dx => (y - 1) * w + x + dx;
+    const check = reserve => {
+      const m = {
+        w, t: new Uint8Array(count), solid: new Uint8Array(count), keep: new Uint8Array(count),
+        o: new Uint8Array(count).fill(9), lights: [], occ: new Map(), landmarkCells: new Set()
+      };
+      reserve(m);
+      h.expeditionEntrance(m, {x, y, r});
+      assert.equal(m.lights.length, 1);
+      for (const dy of [-1, 0, 1]) for (const dx of [-1, 0, 1]) {
+        const i = (y + dy) * w + x + dx;
+        assert.equal(m.solid[i], 0, 'leave the threshold and its two shoulders clear');
+        assert.equal(m.keep[i], 0);
+        assert.equal(m.o[i], 9);
+      }
+      return m;
+    };
+    for (const protect of [
+      m => { m.t[flank(-2)] = 4; },
+      m => { m.occ.set(flank(-2), {kind: 'folk'}); },
+      m => { m.landmarkCells.add(flank(-2)); }
+    ]) {
+      const m = check(protect);
+      assert.deepEqual([...m.solid.entries()].filter(([, v]) => v), [[flank(2), 1]]);
+      assert.deepEqual([...m.keep.entries()].filter(([, v]) => v), [[flank(2), 1]]);
+      assert.equal(m.o[flank(-2)], 9);
+      assert.equal(m.o[flank(2)], 0);
+    }
+  }
+});
+
+test('reciprocal interior portals use matching construction and distinct approach treatments', () => {
+  const h = harness(), styles = new Set();
+  for (let r = 2; r <= 8; r++) {
+    const face = h.canvas(192, 96), coping = h.canvas(192, 24), post = h.canvas(24, 108);
+    h.art.set(r + ':dungeon_face', face);
+    h.art.set(r + ':dungeon_coping', coping);
+    h.art.set(r + ':post_front', post);
+    for (const {f} of Dungeons.get(r).floors.slice(0, -1)) {
+      const front = Dungeons.build(r, f).entities.find(e => e.kind === 'dtravel' && e.to === f + 1);
+      const back = Dungeons.build(r, f + 1).entities.find(e => e.kind === 'dtravel' && e.to === f);
+      assert.equal(front.portal.style, back.portal.style);
+      assert.equal(front.portal.pair, back.portal.pair);
+      assert.equal(front.portal.face, 'front');
+      assert.equal(back.portal.face, 'back');
+      styles.add(front.portal.style);
+      const sprites = [front, back].map(e => h.dungeonTravelArt(e));
+      assert.notEqual(sprites[0].c, sprites[1].c);
+      assert.notDeepEqual(sprites[0].c.gradients, sprites[1].c.gradients);
+      for (const [i, sprite] of sprites.entries()) {
+        assert.equal(sprite.source, face);
+        assert.equal(sprite.c.hr, 1);
+        assert.equal(sprite.ax, sprite.c.width / 6);
+        assert.equal(sprite.ay, sprite.c.height / 3 - 1);
+        assert.ok(sprite.c.draws.some(d => d.source === face && d.clip), 'frame uses clipped regional masonry');
+        assert.equal(h.dungeonTravelArt([front, back][i]), sprite, 'repeat draws reuse a canvas for this endpoint');
+      }
+    }
+  }
+  assert.equal(styles.size, 18);
+});
+
+test('legacy dungeon torches follow exposed wall faces around rounded corners and avoid ascent openings',()=>{
   const h=harness();let checked=0;
   for(let r=1;r<=8;r++)for(const {f} of Dungeons.get(r).floors){
-    const layout=Dungeons.build(r,f);
+    const layout=Dungeons.legacyBuild(r,f);
     for(const room of layout.rooms)for(const {x,y} of h.dungeonTorchSites(layout,room)){
       assert.equal(layout.tiles[y*layout.w+x],Dungeons.WALL);assert.equal(layout.tiles[(y+1)*layout.w+x],Dungeons.FLOOR);
       assert.ok(!layout.entities.some(e=>e.support&&x>=e.support.x&&x<e.support.x+e.support.w&&y>=e.support.y&&y<e.support.y+e.support.h));checked++;
     }
   }
   assert.ok(checked>800);
-  const m=Dungeons.build(4,0),rounded=m.rooms.find(R=>R.shape==='lobe');
+  const m=Dungeons.legacyBuild(4,0),rounded=m.rooms.find(R=>R.shape==='lobe');
   assert.ok(h.dungeonTorchSites(m,rounded).every(p=>m.tiles[p.y*m.w+p.x]===Dungeons.WALL&&m.tiles[(p.y+1)*m.w+p.x]===Dungeons.FLOOR),'irregular rooms only mount torches on actual exposed walls');
 });
 
@@ -162,12 +256,12 @@ test('painted faces, returns and display trim are clipped to authored solid cell
   }
 });
 
-test('far-wall purpose props stay in their supporting masonry across the authored floors', () => {
+test('legacy far-wall purpose props stay in their supporting masonry across retired layouts', () => {
   const h = harness();
   let northDisplays = 0;
   for (let r = 1; r <= 8; r++) {
     for (const {f} of Dungeons.get(r).floors) {
-      const layout = Dungeons.build(r, f);
+      const layout = Dungeons.legacyBuild(r, f);
       if(layout.authored)continue;
       const displays = h.dungeonDress(layout,r).filter(p => p.wallDisplay);
       assert.ok(displays.length > 0);

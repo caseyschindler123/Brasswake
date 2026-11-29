@@ -585,6 +585,357 @@
     ]
   },
   {
+    "path": "art/dun/expeditions/2-back.webp",
+    "size": 50860,
+    "sha256": "47686f8a939b7617e2eb7d03e898897cfd81a1f4a86b5bdadf86634ed883e140",
+    "dimensions": [
+      282,
+      367
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/2-front.webp",
+    "size": 100432,
+    "sha256": "0c80d0dce4005ab96c7a5c15c7f360459711eb8a613bdab07464d38b3b5ba4eb",
+    "dimensions": [
+      432,
+      520
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/2-keeper.webp",
+    "size": 61650,
+    "sha256": "edc866e44ecae66a3c734f687b0a10f2f8c595e41c53dd50ea8c2a2d60f99c44",
+    "dimensions": [
+      335,
+      367
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/2-link-1.webp",
+    "size": 24940,
+    "sha256": "77c68fc2259a2a550b2cabef97ea0646b4c2e914e26d1866d334fe616610cde1",
+    "dimensions": [
+      233,
+      237
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/2-link-2.webp",
+    "size": 24324,
+    "sha256": "1c040c79a4c4f8f27c655deb5b746b88754977b1b7ee0bbad66952b01afe5ad5",
+    "dimensions": [
+      233,
+      214
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/3-back.webp",
+    "size": 29706,
+    "sha256": "db56ed381284c2d665a410cfb8498e7f6dc636aba7083ab269047f9114362d74",
+    "dimensions": [
+      282,
+      239
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/3-front.webp",
+    "size": 68678,
+    "sha256": "5677dee80ed916ec005450cef326ef7d28eb6320c4f776e45127499632edf226",
+    "dimensions": [
+      432,
+      325
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/3-keeper.webp",
+    "size": 45502,
+    "sha256": "ba5f541190a9bd481f403cd9431e7b6b18aa1f941ff998ce8b2dc9b133a79aeb",
+    "dimensions": [
+      335,
+      282
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/3-link-1.webp",
+    "size": 33646,
+    "sha256": "df050a69b745ed2b9521bd38abed54970cb4eb0fb507195e614ead9c9a5d00f3",
+    "dimensions": [
+      233,
+      248
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/3-link-2.webp",
+    "size": 30554,
+    "sha256": "a1a740a805318244896a3c254ca43ff784e8dd017b9a004766aaef44c6bb86c3",
+    "dimensions": [
+      233,
+      221
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/4-back.webp",
+    "size": 43728,
+    "sha256": "89f5eabeb02a80aa20bed8f4bfc56ef0fbfeb8429fce9f18a85ef9d409a7736e",
+    "dimensions": [
+      282,
+      222
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/4-front.webp",
+    "size": 100164,
+    "sha256": "29b56492c379f339148116a6e46f2de05c6e185454d22d240b8331e6b7ae51c0",
+    "dimensions": [
+      432,
+      339
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/4-keeper.webp",
+    "size": 58404,
+    "sha256": "8268a7ccafd99516a77b89913c1b6345b9b11856a53abe2263b78398faa548ae",
+    "dimensions": [
+      335,
+      260
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/4-link-1.webp",
+    "size": 33410,
+    "sha256": "2991fcc554b8dac5673a3a25613e8b7296157813bd92a79ee97def64ec59c1a9",
+    "dimensions": [
+      233,
+      241
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/4-link-2.webp",
+    "size": 26186,
+    "sha256": "c943a2afb86976203a1f45b402bcf02743cb20a41756b618536cb5c8648b311a",
+    "dimensions": [
+      233,
+      234
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/5-back.webp",
+    "size": 38846,
+    "sha256": "76a7f7ae8c066285aa42ae61e68f794aa03a2a3b71671012d91de4e4acefcdd0",
+    "dimensions": [
+      282,
+      308
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/5-front.webp",
+    "size": 80064,
+    "sha256": "aff40630e4c4603fcd9e8d6943e76497591236984811ed62bd98dcc0902295f6",
+    "dimensions": [
+      432,
+      469
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/5-keeper.webp",
+    "size": 50782,
+    "sha256": "9971f4e69aa96016dbcb52a265f655f4cf01c8ffddbd4e660d4b0d9b108ab8ab",
+    "dimensions": [
+      335,
+      325
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/5-link-1.webp",
+    "size": 39004,
+    "sha256": "da0328f8b51d498570da807d895b655e0bf247f9665bc827e408063d7368e0d2",
+    "dimensions": [
+      233,
+      261
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/5-link-2.webp",
+    "size": 21494,
+    "sha256": "9b14ed50e8f404a8030a674cc7dbaee73ab97feb9ba0f33b94a9db74603a018d",
+    "dimensions": [
+      233,
+      226
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/5-link-3.webp",
+    "size": 40602,
+    "sha256": "0de2619fc82e41f54f8d960feb9b682150ec9633eb8c9db1ec942c42e3c096aa",
+    "dimensions": [
+      233,
+      353
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/6-back.webp",
+    "size": 33646,
+    "sha256": "d7250a0dc5aada4794a945fedf4913c278d8f9b2f12a9a70b616067fe50b4deb",
+    "dimensions": [
+      282,
+      261
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/6-front.webp",
+    "size": 77080,
+    "sha256": "4422c564f908919b6c9f24ecd69db86f23ffde4ae5835159c21bfc50d2f3b253",
+    "dimensions": [
+      432,
+      406
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/6-keeper.webp",
+    "size": 45846,
+    "sha256": "c1be81db226e0bb05111614c05a4ef2fe906c94aaee5d3ee2a5d51b5793f5dbe",
+    "dimensions": [
+      335,
+      315
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/6-link-1.webp",
+    "size": 32520,
+    "sha256": "1c3570287d3254917a8dc95cd221c0b98467bf08f1ae6db02b3a1c500224696e",
+    "dimensions": [
+      233,
+      264
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/6-link-2.webp",
+    "size": 29652,
+    "sha256": "77523906e348301cc6a44f89cb853a4dd47bc4657d7b77e6a9cfcb16f4acceba",
+    "dimensions": [
+      233,
+      234
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/6-link-3.webp",
+    "size": 25376,
+    "sha256": "1aa1a7535fdb78768642040c7a1f4b21ca95123e40dac2b8b34ee09051fd170e",
+    "dimensions": [
+      233,
+      245
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/7-back.webp",
+    "size": 32756,
+    "sha256": "3929cc78772fe9ce05094d93c8ab1b23fbcb85946d0c52baf89726931bc8f84a",
+    "dimensions": [
+      282,
+      280
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/7-front.webp",
+    "size": 66610,
+    "sha256": "eac170402e1649716baaffe62bce436bd40c6977fece53a7a0f93af00778612c",
+    "dimensions": [
+      432,
+      404
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/7-keeper.webp",
+    "size": 61522,
+    "sha256": "a872e5bd01609bab4c0de3ec2899033611cfc51826c3fe354fd8d5e0dc3dbaed",
+    "dimensions": [
+      335,
+      397
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/7-link-1.webp",
+    "size": 31550,
+    "sha256": "daefb958704b8f9179acdbed94314cd27619dd828dc614df7213e39e8eb6361d",
+    "dimensions": [
+      233,
+      254
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/7-link-2.webp",
+    "size": 26202,
+    "sha256": "8e304c08e4bc7464ffedac7da4ebbad3a1d95fecac2446a23756dedecd124489",
+    "dimensions": [
+      233,
+      239
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/7-link-3.webp",
+    "size": 27940,
+    "sha256": "a8814c5cb81862a94b7d9b9b11ca006cdfa1ba0151fc2b4f7bb4c66efc9a5507",
+    "dimensions": [
+      233,
+      231
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/8-back.webp",
+    "size": 34390,
+    "sha256": "311a8f58eb05dc42a6a5cd2990d47514d0de260a13aff285841223fd75f8c4ee",
+    "dimensions": [
+      282,
+      316
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/8-front.webp",
+    "size": 96856,
+    "sha256": "f3efd6fde7fdf6e729c3f96b1dd01a31e59cbbadfa904f889cd7cefa3d978b6e",
+    "dimensions": [
+      432,
+      557
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/8-keeper.webp",
+    "size": 68798,
+    "sha256": "875b21c995cc4cf769f56ee92ad9c86f65df1cf5cf8e59d459fa5aa0a00c8115",
+    "dimensions": [
+      335,
+      439
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/8-link-1.webp",
+    "size": 29726,
+    "sha256": "8126fb300bc984c9078b1506ce5a5477a7b33898123d2a70c29f206f2b93d3b0",
+    "dimensions": [
+      233,
+      237
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/8-link-2.webp",
+    "size": 26510,
+    "sha256": "6bdc30cc82d913a1db9b1e62283d253ce1ee945e81faffcfd9e97876f9aad954",
+    "dimensions": [
+      233,
+      274
+    ]
+  },
+  {
+    "path": "art/dun/expeditions/8-link-3.webp",
+    "size": 27400,
+    "sha256": "55642ce7e20ace07a8ddcf3caf88c7882866d89de007cba0ddee3d6c36fb9328",
+    "dimensions": [
+      233,
+      263
+    ]
+  },
+  {
     "path": "art/dun/gates.webp",
     "size": 69710,
     "sha256": "46107c9f74f5b8fc656f6e6f6cc265cd1428074a73e8119cf2b6e4e912abfcd3",

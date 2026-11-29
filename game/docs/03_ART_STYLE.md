@@ -172,6 +172,12 @@ The local agent generates requested images directly with `C:\Users\caseys\source
 
 The Bilge entrance pairs a registered stone portal with the accepted harbor crane, cargo, rope, anchor and lamp cuts. Rope Cellars, Flooded Stores and Drowned Court reuse those materials in different compositions, including a wreck at the quay and the harbor memorial on the hearing dais. Separate scenery pieces use a ground anchor and foreground fade where they overhang the player. Mirror Wells uses a rock crossing finish, painted shoreline shading and crystal clusters at the water edge.
 
+### Seven paired dungeon approaches and keeper landmarks
+
+Pending publication. The built-in image generator supplies 39 separately packed paintings. Each dungeon has two matching surface faces and one keeper landmark. The 18 floor links share their individual painted door, lift, cleft or stair on both ends. The reverse end mirrors the visible hardware and shifts the light on the approach. Set each cut into its site with separate footing, collision and foreground treatment. Keep the ground beneath actors readable and judge silhouette and scale at the playing camera.
+
+`arttools/dungeon_expedition_art_inputs.json` records the new-only prompts, source filenames, SHA-256 hashes and reviewed column splits. Replay with pinned Pillow using `python -I arttools/dungeon_expedition_art.py <raw-dir> --manifest arttools/packed_manifest.json`. The packer verifies the raw hashes, crops transparent gutters, then writes individual WebPs under `game/art/dun/expeditions/`. Scene requests the relevant cut on demand. [Seven-dungeon plan](plans/2026-11-29-seven-dungeon-overhaul.md)
+
 ## Packing art into the game
 
 **Where art lives:**
@@ -318,6 +324,8 @@ The stable and casino fittings use a new curated painted sheet, packed by `artto
 Casey requested complete generated paperdoll heads whose hair and beard are painted together. The final selection is a smaller curated set of complete styles for each body, with skin/hair colour choices retained and legacy appearances mapped to a close style. This replaces independent hair/beard selection in the paperdoll. Production follows a same-face proof, transparent isolated heads/neck, fixed skull landmarks, source receipts and reproducible packing. Headwear stays separately fitted. Existing tiny directional actors use matching curated hair/beard recipes and their calibrated attachments. The twenty-four selected heads are packed into two 1152×768 transparent atlases by `arttools/head_art.py`; `head_art_inputs.json` and `head_art_prompts.json` preserve exact source hashes, prompts, crops and skull landmarks, and `src/artheads.js` is generated. `HeadPortraits` uses bounded tinted complete-head canvases with one coherent face/hair/beard image; no beard or hairstyle bitmap is placed separately on the large paperdoll. The original generated horse/head filenames and receipts are archived in `C:/Users/caseys/source/SQL Game/brasswake_equipment_towns_2026_11_25/`. Replay with the pinned art environment and that directory as `--raw-dir`. Opened same-face, palette, full-body/collar, hat and material captures at 390×720 and 1280×800; source replays were byte-identical. Published source and verification evidence are in [release history](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) and the closed coordinated plan.
 
 ## Decision log
+
+- 2026-11-29: Paint both faces of the seven surface openings with matching local landmarks. Give the 18 floor links their own shared paintings and each keeper a landmark sized for the playing camera. Pack expedition paintings independently. [Seven-dungeon plan](plans/2026-11-29-seven-dungeon-overhaul.md)
 
 - 2026-11-29: Casey restored existing named-NPC dialogue paintings and chose text-only speech for speakers without one. Exposed blocking mountain edges use a shaded rock face along the collision edge to distinguish them from passable trails. [Build plan](plans/2026-11-29-startup-combat-and-dialogue-polish.md)
 

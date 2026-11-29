@@ -48,7 +48,9 @@ const DungeonPlay = (() => {
     function exit() {
       snapshot();
       const d = dg(), back = d && d.back || s().pos;
-      s().dungeon = null; a.setRun(null); a.close(); a.scene.load(back, d ? d.r : s().region); if(a.surface)a.surface(); a.save(); a.hud();
+      const r=d ? d.r : s().region;
+      const outside=d&&Dungeons.surface(r)&&a.scene.dungeonReturn ? a.scene.dungeonReturn(r,back) : back;
+      s().dungeon = null; a.setRun(null); a.close(); a.scene.load(outside,r); if(a.surface)a.surface(); a.save(); a.hud();
     }
     function moved(x, y) {
       const d = dg(); if (!d) return;
@@ -95,14 +97,24 @@ const DungeonPlay = (() => {
     }
     function interact(e) {
       const d=dg(),p=current(); if(!d||!e) return;
-      if(e.kind==='dtravel') return a.dialog(e,e.to<0?'Stairs lead back to daylight. Your discoveries and floor seals are kept.':'Stairs lead to '+Dungeons.floor(d.r,e.to).name+'.', [{t:e.to<0?'Climb out':'Use stairs',a:'dtravel',d:{id:e.id}},{t:'Stay',a:'closesheet'}]);
+      if(e.kind==='dtravel') {
+        const target=e.to<0?'the surface':Dungeons.floor(d.r,e.to).name;
+        const detail=e.portal ? 'The '+e.portal.label.toLowerCase()+' leads to '+target+'.'
+          : e.to<0 ? 'Stairs lead back to daylight. Your discoveries and floor seals are kept.' : 'Stairs lead to '+target+'.';
+        return a.dialog(e,detail,[{t:e.portal?.action||(e.to<0?'Climb out':'Use stairs'),a:'dtravel',d:{id:e.id}},{t:'Stay',a:'closesheet'}]);
+      }
       if(e.kind==='dcache'||e.kind==='chest') return reward(e);
-      if(e.kind==='dlore') {p.lore[e.id]=true;a.save();if(e.docket)return a.record(e);return a.dialog(e,'An old note reads: '+e.text,[{t:'Leave',a:'closesheet'}]);}
+      if(e.kind==='dlore') {p.lore[e.id]=true;a.save();if(e.docket||e.record)return a.record(e);return a.dialog(e,'An old note reads: '+e.text,[{t:'Leave',a:'closesheet'}]);}
+      if(e.discoveryOnly) {
+        const marked=!!p.gates[e.id];
+        return a.dialog(e,marked?'You have marked this clue. '+e.text:e.text,
+          marked?[{t:'Leave',a:'closesheet'}]:[{t:'Mark the clue',a:'dopen',d:{id:e.id}},{t:'Leave',a:'closesheet'}]);
+      }
       if(e.kind==='dgate') return a.dialog(e,p.gates[e.target||e.gate||e.id]?'The passage is open.':(e.text||'A nearby control opens this passage. Another route goes around.'),[{t:'Leave',a:'closesheet'}]);
       if(e.kind==='dlever'||e.kind==='dsecret') return a.dialog(e,p.gates[e.target||e.gate||e.id]?'The passage is open.':(e.text||'This control opens a shortcut. You can return through it later.'),[{t:p.gates[e.target||e.gate||e.id]?'Leave':'Open passage',a:p.gates[e.target||e.gate||e.id]?'closesheet':'dopen',d:{id:e.id}},{t:'Stay',a:'closesheet'}]);
     }
     function travel(id) {const e=a.scene.find(e=>e.id===id&&e.kind==='dtravel');if(!e)return; if(e.to<0)exit();else floor(e.to,e.arrival);}
-    function open(id) {const e=a.scene.find(e=>e.id===id);if(!e)return;const p=current();p.gates[e.target||e.gate||e.id]=true;a.scene.dungeonRefresh(p);a.close();a.save();a.toast('Passage opened. Check the dungeon map for the newly open route.');}
+    function open(id) {const e=a.scene.find(e=>e.id===id);if(!e)return;const p=current();p.gates[e.target||e.gate||e.id]=true;a.scene.dungeonRefresh(p);a.close();a.save();a.toast(e.discoveryOnly?'Clue marked.':'Passage opened. Check the dungeon map for the newly open route.');}
     function table(e) {const p=current();if(!a.main())return a.toast('This lost table belongs to your main character’s story.');if(a.haveTable(dg().r))return a.toast('The pedestal is empty.');if(!p.keeper)return a.dialog(e,'The keeper guards this scroll.',[{t:'Leave',a:'closesheet'}]);a.takeTable(dg().r);a.save();a.scene.refresh();}
     return { enter,restore,floor,exit,moved,fight,victory,reward,interact,travel,open,table,progress,current,snapshot };
   }

@@ -1,5 +1,6 @@
 const Dungeons = (() => {
   const Layouts = typeof DungeonLayouts !== 'undefined' ? DungeonLayouts : require('./dungeon_layouts.js');
+  const Expeditions = typeof DungeonExpeditions !== 'undefined' ? DungeonExpeditions : require('./dungeon_expeditions.js');
   const WALL = 0, FLOOR = 1, WATER = 2, HAZARD = 3, BRIDGE = 4;
   const W = 124, H = 109;
 
@@ -213,7 +214,11 @@ const Dungeons = (() => {
   const dungeons = definitions.map(([name, levels], i) => {
     const r=i+1;
     return {r,name,theme:themes[r],species:rosters[r],keeper:'k'+r,
-      floors:levels.map((level,f)=>{const [w,h]=Layouts.size(r,f)||[W,H];return {...level,r,f,w,h,revision:Layouts.revision(r)};})};
+      floors:levels.map((level,f)=>{
+        const plan=Expeditions.plan(r,f);
+        const [w,h]=plan?Expeditions.size(plan):Layouts.size(r,f)||[W,H];
+        return {...level,r,f,w,h,revision:plan?4:Layouts.revision(r)};
+      })};
   });
   const docket = {
     script:"CREATE TABLE docket (mark TEXT, bay TEXT); INSERT INTO docket VALUES ('Anchor','Crane bay'),('Blue coil','High locker'),('Split oar','Salt steps');",
@@ -221,7 +226,7 @@ const Dungeons = (() => {
     clue:'The blue coil is in the high locker. Look for the painted coil near the end of the ropewalk.'
   };
   const get=r=>dungeons[r-1], floor=(r,f=0)=>get(r)?.floors[f];
-  const geometry=spec=>Layouts.compile(spec);
+  const geometry=spec=>Layouts.compile(spec.r===1?spec:{...spec,w:W,h:H});
   const routeOf=spec=>[...spec.diagram.join('')].filter(c=>/[A-Z]/.test(c)).sort();
   const arrivalAt=(spec,code)=>{
     const g=geometry(spec);
@@ -230,8 +235,9 @@ const Dungeons = (() => {
   };
   const position=(room,dx=0,dy=0)=>[room.cx+dx,room.cy+dy];
 
-  function build(r, f = 0) {
-    const dungeon=get(r),spec=floor(r,f);if(!spec)return undefined;
+  function buildLegacy(r, f = 0) {
+    const dungeon=get(r),source=floor(r,f);if(!source)return undefined;
+    const spec=r===1?source:{...source,w:W,h:H};
     const {theme}=dungeon,{w,h}=spec,g=geometry(spec),{tiles,rooms,byId,route,routeLinks,links,up,landingAdded}=g,entities=[];
     const codes=route.concat([...'wxyzv'].filter(code=>byId[code]));
     const reserved=new Set([[up.x,up.y+2],arrivalAt(spec,route.at(-1))].map(([x,y])=>y*w+x));
@@ -315,7 +321,46 @@ const Dungeons = (() => {
     if(layout.tiles&&layout.tiles[y*layout.w+x]!==FLOOR&&layout.tiles[y*layout.w+x]!==BRIDGE)return undefined;
     return layout.roomIndex ? layout.rooms[layout.roomIndex[y*layout.w+x]] : layout.rooms.find(R=>x>=R.x&&y>=R.y&&x<R.x+R.w&&y<R.y+R.h);
   };
-  return { get, floor, build, roomAt, REVISION:Layouts.REVISION, revision:Layouts.revision, docket, species, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE };
+  // Existing rewards and bodies use these stable keys. Their catalog follows
+  // the original content definitions without relying on its retired geometry.
+  function expeditionCatalog(r,f){
+    const dungeon=get(r),spec=floor(r,f),{theme}=dungeon,next=floor(r,f+1);
+    const entries=[];
+    const add=(key,kind,name,data={})=>entries.push({id:'r'+r+'f'+f+'-'+key,r,f,kind,name,...data});
+    const makeMob=(key,id,data={})=>{
+      const sp=species[id];
+      add(key,'dmon',sp.name,{species:id,tpl:sp.tpl,role:sp.role,lieutenant:false,...data});
+    };
+    if(!next){
+      const sp=species[dungeon.keeper];
+      add('keeper','keeper',sp.name,{species:sp.id,tpl:sp.tpl,role:sp.role});
+      add('vault','chest','Vault chest');
+      add('table','ltable','Sealed scroll');
+    }
+    add('gate','dgate',theme.gate,{type:theme.id});
+    add('lever','dlever',theme.control,{target:'r'+r+'f'+f+'-gate',type:theme.id});
+    add('secret','dsecret',theme.secret,{type:theme.id});
+    add('cache','dcache',theme.cache);
+    add('lore','dlore','Local note',{text:spec.note});
+    const roster=dungeon.species,route=routeOf(spec);
+    route.slice(1).forEach((code,i)=>{
+      makeMob(code+'-1',roster[Number(spec.territory[i+1])]);
+      makeMob(code+'-2',roster[Number(spec.territory[i])]);
+    });
+    [...'wxyzv'].filter(code=>spec.diagram.some(row=>row.includes(code))).forEach((code,i)=>{
+      makeMob(code+'-1',roster[(i+2+f)%roster.length]);
+    });
+    if(next)makeMob('lieutenant',roster[f===1?0:1],{name:spec.lieutenant,lieutenant:true});
+    return entries;
+  }
+  function build(r,f=0){
+    const spec=floor(r,f);
+    if(!spec)return undefined;
+    if(!Expeditions.plan(r,f))return buildLegacy(r,f);
+    return Expeditions.build(spec,get(r),expeditionCatalog(r,f));
+  }
+  return { get, floor, build, roomAt, REVISION:4, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
+    ...(typeof module!=='undefined'?{legacyBuild:buildLegacy}:{}) };
 })();
 
 if (typeof module !== 'undefined') module.exports = Dungeons;

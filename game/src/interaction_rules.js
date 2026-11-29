@@ -6,6 +6,9 @@ const InteractionRules = (() => {
 
   function faces(entity) {
     if (entity.kind === 'dgate') return entity.cells;
+    if (entity.kind === 'dtravel' && entity.portal) {
+      return [-1,0,1].map(dx=>[entity.x+dx,entity.y]);
+    }
     if (entity.kind === 'dtravel' && entity.support) {
       const { x, y, w, h } = entity.support;
       return Array.from({ length: w }, (_, i) => [x + i, y + h - 1]);

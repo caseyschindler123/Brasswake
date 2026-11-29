@@ -150,6 +150,23 @@ async function assertTexture(f) {
 async function assertPortalArt(f, target, r, direction) {
   const args={target,r,direction};
   await f.waitForFunction(({target,r})=>Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.obj?.source,args);
+  if(r>1){
+    await f.waitForFunction(({target,r})=>Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.obj?.expeditionFile,args);
+    const facts=await f.evaluate(({target,r})=>{
+      const e=Scene.find(e=>e.r===r&&(e.id===target||e.kind===target));
+      const {map}=Scene.debug(),{portal,obj}=e;
+      const expected='dun/expeditions/'+r+'-'+(portal.surface?portal.face:'link-'+portal.index)+'.webp';
+      return {
+        paired:!!portal.pair&&['front','back'].includes(portal.face),
+        art:obj.expeditionFile===expected&&(portal.surface||obj.expeditionStyle===portal.style&&obj.flip===(portal.face==='back')),
+        aperture:obj.c.width>=150&&obj.c.height>=95&&obj.ax===obj.c.width/6,
+        passable:!map.solid[e.y*map.w+e.x],
+        clear:!map.solid[(e.y+1)*map.w+e.x]&&!map.solid[(e.y+2)*map.w+e.x]
+      };
+    },args);
+    expect(facts).toEqual({paired:true,art:true,aperture:true,passable:true,clear:true});
+    return;
+  }
   const facts=await f.evaluate(async({target,r,direction})=>{
     const {map,TS,cam,zoom}=Scene.debug();
     const e=Scene.find(e=>e.r===r&&(e.id===target||e.kind===target));
@@ -221,7 +238,11 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
     if(stats.stopWhenGuideEnds&&await f.evaluate(()=>__bw.S.gd>=15))return;
     if(stats.solveVisibleFight)await dismiss(f);
     if(await f.locator('#say').isVisible())await closeSheet(f);
-    if(await f.evaluate(()=>{const view=__bw.Combat?.snapshot(),target=view?.target,e=target&&Scene.find(e=>e.id===target.id);return !!(view?.active&&e?.combat?.phase==='chase'&&target.visible&&target.distance<=7);})){
+    if(await f.evaluate(()=>{
+      const view=__bw.Combat?.snapshot(),target=view?.target,attack=view?.actions[0];
+      const e=target&&Scene.find(e=>e.id===target.id);
+      return !!(view?.active&&e?.combat?.phase==='chase'&&target.visible&&target.lineOfFire&&target.distance<=attack?.range);
+    })){
       await win(f,stats);recent.length=0;continue;
     }
     if(await f.locator('#fight').isVisible()){await win(f,stats);recent.length=0;continue;}

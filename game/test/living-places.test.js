@@ -33,7 +33,7 @@ function harness(){
   vm.createContext(context);
   for(const file of ['building_view.js','scene_dungeon.js','scene_venues.js','scene_living.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../src',file),'utf8'),context,{filename:file});
-  vm.runInContext('globalThis.api={BuildingView,venueDoorImage,venueDoorArt,venueDoors,venueEntrance,livingDraw,livingLayers,LIVING_ART,livingNpcStep,LIVING_NPCS,dungeonDress,dressBilge,dungeonRoomUse,dungeonFixture,dungeonPaint,dungeonFloorDetail,dungeonLiving};',context);
+  vm.runInContext('globalThis.api={BuildingView,venueDoorImage,venueDoorArt,venueDoors,venueEntrance,livingDraw,livingLayers,LIVING_ART,livingNpcStep,LIVING_NPCS,dungeonDress,dressBilge,dressExpedition,dungeonRoomUse,dungeonFixture,dungeonPaint,dungeonFloorDetail,dungeonLiving};',context);
   return {context,canvases,canvas,...context.api};
 }
 
@@ -82,7 +82,7 @@ test('side jamb feet and moving leaf share the exact threshold endpoints',()=>{
 test('legacy dungeon floors get purposeful furnishings exclusively in recesses without changing navigation or entity anchors',()=>{
   const h=harness(),kinds=new Set();let count=0;
   for(let r=1;r<=8;r++)for(const f of Dungeons.get(r).floors){
-    const layout=Dungeons.build(r,f.f);
+    const layout=Dungeons.legacyBuild(r,f.f);
     if(layout.authored)continue;
     const before=JSON.stringify(layout),props=h.dungeonDress(layout,r);
     assert.ok(props.length>=12,`${r}/${f.f}: ${props.length}`);
@@ -108,7 +108,7 @@ test('legacy dungeon floors get purposeful furnishings exclusively in recesses w
 test('legacy dungeon arrivals have nearby near-wall recesses with their complete fixture behind solid ground',()=>{
   const h=harness();
   for(let r=1;r<=8;r++){
-    const layout=Dungeons.build(r,0);
+    const layout=Dungeons.legacyBuild(r,0);
     if(layout.authored)continue;
     const room=layout.rooms[0];
     const props=h.dungeonDress(layout,r),p=props.find(p=>p.recess&&p.recess.y===room.y+room.h&&Math.abs(p.x-room.cx)<=3);
@@ -141,6 +141,38 @@ test('Bilge scenery preserves navigation and leaves the entrance and hearing pla
       assert.equal(layout.opaque[memorial.y*layout.w+memorial.x],1,'the memorial is backed by opaque cover');
     }
   }
+});
+
+test('authored expedition scenery preserves terrain and reserved anchors and lights each keeper landmark',()=>{
+  const h=harness();
+  const checked=new Set(), landmarks=new Set();
+  for(let r=2;r<=8;r++)for(const {f} of Dungeons.get(r).floors){
+    const layout=Dungeons.build(r,f), before=JSON.stringify(layout);
+    const map={layout,r,f,props:[],lights:[]};
+    h.dressExpedition(map);
+    assert.equal(JSON.stringify(layout),before,'scenery and its lighting do not change the layout');
+    assert.equal(map.props.length,layout.expedition.props.length);
+    const portalAnchors=layout.entities.filter(e=>e.portal);
+    const used=layout.entities.filter(e=>e.portal||['keeper','chest','ltable','dcache'].includes(e.kind));
+    for(const p of map.props){
+      assert.ok(p.x>=0&&p.x<layout.w&&p.y>=0&&p.y<layout.h,`${r}/${f} ${p.kind}: prop stays on map`);
+      assert.ok(!used.some(e=>e.x===p.x&&e.y===p.y),`${r}/${f} ${p.kind}: prop stays off reserved anchor`);
+      assert.ok(p.x!==layout.entry[0]||p.y!==layout.entry[1],`${r}/${f} ${p.kind}: arrival stays clear`);
+      if(p.sc>=1.6)assert.equal(p.fade,true);
+    }
+    for(const e of portalAnchors)assert.ok(map.lights.some(l=>l.x===e.x+.5&&l.y===e.y+.6),`${r}/${f}: light at paired opening`);
+    const keeper=layout.entities.find(e=>e.kind==='keeper'), signature=map.props.filter(p=>p.kind==='dn_signature');
+    assert.equal(signature.length,keeper?1:0);
+    if(keeper){
+      const [landmark]=signature;
+      assert.equal(landmark.fade,true);
+      assert.ok(map.lights.some(l=>l.x===landmark.x+.5&&l.y===landmark.y+.5),'the keeper landmark has a focal light');
+      landmarks.add(r);
+    }
+    checked.add(r+'/'+f);
+  }
+  assert.equal(checked.size,25);
+  assert.equal(landmarks.size,7);
 });
 
 test('purpose fixtures prefer proportional painted atlas cuts and replace cached fallbacks when art arrives',()=>{
@@ -272,10 +304,10 @@ test('window facade caps are drawn above painted panels without changing the str
   assert.ok(caps.length>0);assert.equal(JSON.stringify(plan),before);
 });
 
-test('all eight dungeon entrances have deterministic room-scale floor insets near the phone view without changing authored navigation',()=>{
+test('legacy dungeon entrances have deterministic room-scale insets without changing navigation',()=>{
   const h=harness(),signatures=new Set();
   for(let r=1;r<=8;r++){
-    const layout=Dungeons.build(r,0),m={r,f:0,w:layout.w,h:layout.h,dt:layout.tiles,layout},R=layout.rooms[0];
+    const layout=Dungeons.legacyBuild(r,0),m={r,f:0,w:layout.w,h:layout.h,dt:layout.tiles,layout},R=layout.rooms[0];
     const before=JSON.stringify(layout),c=h.canvas(1000,1000),g=c.getContext('2d');let painted=0;
     for(let y=layout.entry[1]-2;y<=layout.entry[1]+2;y++)for(let x=layout.entry[0]-2;x<=layout.entry[0]+2;x++)
       if(h.dungeonFloorDetail(m,g,x,y,R))painted++;

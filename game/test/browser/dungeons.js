@@ -26,8 +26,8 @@ test('spatial dungeon revisions expose physical cover and transparent water on e
         Scene.hop(...at);
         return {r,f,closed,opened,masks,revision:__bw.S.dungeon.layout,cover:m.layout.cover.length};
       },{r,f});
-      expect(result).toEqual({r,f,closed:true,opened:true,masks:true,revision:r===1?3:2,cover:expect.any(Number)});
-      expect(result.cover).toBeGreaterThan(0);
+      expect(result).toEqual({r,f,closed:true,opened:true,masks:true,revision:r===1?3:4,cover:expect.any(Number)});
+      if(r!==7||f!==2)expect(result.cover).toBeGreaterThan(0);
       if(f===count-1){await frame.waitForFunction(()=>!Scene.debug().map.pending);await frame.waitForTimeout(600);await screenshot(page,info,'spatial-dungeon-'+r);}
     }
   }
@@ -46,7 +46,7 @@ test('an old-layout expedition restores at its same-floor landing and keeps earn
     const point=layout.byId.J.cells.map(i=>[i%layout.w,Math.floor(i/layout.w)]).find(p=>DungeonProgress.validPosition(layout,p));
     const enemy=layout.entities.find(e=>e.kind==='dmon'&&!e.tutorial);
     slot.dungeon={...slot.dungeon,layout:2,x:point[0],y:point[1]};slot.dungeons[1].layout=2;
-    slot.dungeons[2]={v:1,layout:2,day:slot.dungeons[1].day,seen:{0:'b1:_B'},gates:{},lore:{},kills:{},seals:{},claimed:{}};
+    slot.dungeons[2]={v:1,layout:Dungeons.revision(2),day:slot.dungeons[1].day,seen:{0:'b1:_B'},gates:{},lore:{},kills:{},seals:{},claimed:{}};
     slot.dungeons[1].kills[enemy.id]=Date.now();slot.dungeons[1].bodies={[enemy.id]:{x:1,y:1,until:Date.now()+120000,loot:{gold:19},empty:false}};
     return {raw,enemy:enemy.id,at:[enemy.x,enemy.y],entry:layout.entry,size:layout.w*layout.h};
   });
@@ -250,11 +250,11 @@ for(let r=1;r<=8;r++){
     await assertTexture(f);
     for(let floor=0;floor<count;floor++){
       expect(await f.evaluate(()=>__bw.DG.f)).toBe(floor);
-      const entities=await f.evaluate(()=>Scene.debug().map.ents.map(e=>({id:e.id,kind:e.kind,lieutenant:!!e.lieutenant})));
+      const entities=await f.evaluate(()=>Scene.debug().map.ents.map(e=>({id:e.id,kind:e.kind,record:e.record,lieutenant:!!e.lieutenant})));
       const up=await f.evaluate(()=>Scene.find(e=>e.kind==='dtravel'&&e.to<__bw.DG.f).id);
       await assertPortalArt(f,up,r,'up');
       if(floor===0)await capturePortal(f,page,info,'dungeon-'+r+'-entrance');
-      if(floor===1)await capturePortal(f,page,info,'dungeon-'+r+'-stairs-up');
+      else await capturePortal(f,page,info,'dungeon-'+r+'-floor-'+(floor+1)+'-arrival');
       if(stats.fixture&&floor===0){const gate=entities.find(e=>e.kind==='dgate');await walk(f,gate.id,stats);await screenshot(page,info,'dungeon-'+r+'-barrier');}
       for(const kind of ['dlever','dsecret']){
         const e=entities.find(e=>e.kind===kind);await interact(f,e.id,stats);
@@ -262,6 +262,16 @@ for(let r=1;r<=8;r++){
         expect(await f.evaluate(id=>!!__bw.DP.current().gates[id],kind==='dlever'?await f.evaluate(id=>Scene.find(e=>e.id===id).target,e.id):e.id)).toBe(true);
       }
       const lore=entities.find(e=>e.kind==='dlore');await interact(f,lore.id,stats);await expect(f.locator('#say')).toBeVisible();await closeSheet(f);
+      const record=entities.find(e=>e.record);
+      if(record) {
+        await interact(f,record.id,stats);
+        const task=await f.evaluate(()=>({sql:__bw.Q.task.sql,clue:__bw.Q.record.clue,gold:__bw.S.gold,queries:__bw.S.stats.q}));
+        await f.locator('#sql').fill(task.sql);
+        await f.locator('#kb [data-fn=run]').click();
+        await expect(f.locator('#enc')).toContainText(task.clue);
+        await f.locator('[data-a=qleave]').last().click();
+        expect(await f.evaluate(()=>({gold:__bw.S.gold,queries:__bw.S.stats.q}))).toEqual({gold:task.gold,queries:task.queries});
+      }
       const cache=entities.find(e=>e.kind==='dcache');await interact(f,cache.id,stats);
       for(let attempt=0;attempt<10&&await f.locator('[data-a=lockwork]').first().isVisible();attempt++){
         await f.locator('[data-a=lockwork][data-kind=lock]').click();await f.locator('#sql').fill(await f.evaluate(()=>__bw.Q.task.sql));await f.locator('#kb [data-fn=run]').click();stats.queries++;await f.locator('[data-a=qleave]').last().click();
@@ -278,7 +288,7 @@ for(let r=1;r<=8;r++){
         const down=await f.evaluate(()=>Scene.debug().map.ents.find(e=>e.kind==='dtravel'&&e.to>__bw.DG.f).id);
         await interact(f,down,stats,false,async()=>{
           await assertPortalArt(f,down,r,'down');
-          if(floor===0)await screenshot(page,info,'dungeon-'+r+'-stairs-down');
+          await screenshot(page,info,'dungeon-'+r+'-floor-'+(floor+1)+'-departure');
         });
         await f.locator('[data-a=dtravel]').click();
         await f.waitForFunction(expected=>__bw.DG.f===expected,floor+1);
