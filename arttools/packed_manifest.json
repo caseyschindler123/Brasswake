@@ -5813,8 +5813,8 @@
   },
   {
     "path": "art/painted-identities/man-dark.webp",
-    "size": 304838,
-    "sha256": "529bf5102baaf9ba7ac36bcd55349011c7b9902358bb75f6f8f700d9361b50b2",
+    "size": 303806,
+    "sha256": "e3af4536de4ed3db12a2e018de96a54e1f12eeea3871718118bb8e918f6b4bcf",
     "dimensions": [
       768,
       561
@@ -5840,29 +5840,29 @@
   },
   {
     "path": "art/painted-identities/woman-dark.webp",
-    "size": 269758,
-    "sha256": "641e3348f6ef110788a75b21e618f95fd6a4c82a0d24434de4e6726daf13dacf",
+    "size": 267644,
+    "sha256": "f67daaab1fcad6656e9408d11d973699d58bbe046460ba3ffec6265e19852080",
     "dimensions": [
       768,
-      521
+      504
     ]
   },
   {
     "path": "art/painted-identities/woman-light.webp",
-    "size": 277144,
-    "sha256": "86ce14ee44281bce37244a20fb1f057a4bdd1d99f937ed5cffd70ae4cf8af01b",
+    "size": 275492,
+    "sha256": "2dce4d1dfe68b069ce3116d0e53cb6dc017a8bab8d2e1dd671371adf0304db7b",
     "dimensions": [
       768,
-      577
+      569
     ]
   },
   {
     "path": "art/painted-identities/woman-standard.webp",
-    "size": 325168,
-    "sha256": "e8f320cccf10aa697488b7d3a854b04ba44575f06bc4e1b095070ecb58187059",
+    "size": 320178,
+    "sha256": "005bab693847bc09daa90514a052a1a781ca274685552b5dde483836617c3cf2",
     "dimensions": [
       768,
-      626
+      607
     ]
   },
   {
