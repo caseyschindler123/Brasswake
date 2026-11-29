@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the eight-town landmark and combat readability release, `2754ec65719f68cd1c4bc9b7525d0d95389523d2`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source includes the SQL concept wording update, `f4a127dcb9709f18cba80c5d21bc6f085cf44d00`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## SQL concept wording
+
+- Released the copy correction at `f4a127dcb9709f18cba80c5d21bc6f085cf44d00`. Dojo prerequisites, query help, Ledger lessons, daily drills and learned-command notices explicitly name SQL concepts. The local checks opened the corrected lesson capture, and the published rescue walkthrough asserts the headings in the dojo and Ledger. [Actions 46228186374](https://github.com/caseyschindler123/Brasswake/actions/runs/46228186374)
+- The exact commit passed core, all 12 browser jobs, Pages and the six hosted flows. CI reran the affected phone Chromium job after a crafter playthrough stalled when its target moved out of melee range. The first hosted offline download was incomplete, and the hosted-only rerun finished successfully at `2026-11-29T07:13:17Z`. Independent verification at `2026-11-29T07:05:22Z` matched the hosted source, HTML SHA-256 `7a0e90362980d96af11bed28118949b1f0fdd5121efb04be9fada926d1bb0d94`, four launcher icons and three open-door assets. Mobile checks used browser emulation.
 
 ## Eight-town landmarks and combat readability
 
