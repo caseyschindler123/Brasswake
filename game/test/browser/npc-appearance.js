@@ -255,7 +255,7 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
       const pose=npcPose({...e,tx:null,npcFacing:6,ff,ffPose:null});
       return npcFrame(e.npcLook,pose)?.gait===PaintedCharacterView.state(e.npcLook,pose.row);
     })) &&
-      map.blds.some(b => b.view?.furniture.length === 3);
+      map.blds.some(b => b.plan.id === 'dojo-1' && b.view?.furniture.length === 2);
   });
   const poses = await frame.evaluate(() => {
     const e = Scene.find(e => e.kind === 'student' && e.spar), { npcPose, npcFrame } = Scene.debug();
@@ -297,7 +297,7 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
   const order = await frame.evaluate(() => {
     const d = Scene.debug();
     d.draw();
-    const room = d.map.blds.find(b => b.view?.furniture.length === 3);
+    const room = d.map.blds.find(b => b.plan.id === 'dojo-1');
     const mats = room.view.furniture.map(f => f.image);
     const fighters = Scene.ents().filter(e => e.spar).flatMap(e => {
       const pose=d.npcPose(e);
@@ -316,7 +316,7 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
     try { d.draw(); } finally { context.drawImage = original; }
     return order;
   });
-  expect(order).toEqual(['mat', 'mat', 'mat', 'fighter', 'fighter']);
+  expect(order).toEqual(['mat', 'mat', 'fighter', 'fighter']);
   await frame.waitForTimeout(1100); // Let the venue name clear above the ring.
   await screenshot(page, info, 'npc-directional-dojo');
   expect(errors).toEqual([]);

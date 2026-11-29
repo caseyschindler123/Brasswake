@@ -49,3 +49,5 @@ Reconcile the local draft with this approved plan. Reuse portions that pass the 
 The character-design agent agreed that the viewport release and this follow-up precede their character release. Recheck main and publication status before integration and share the verified release commit with that agent.
 
 Casey approved this plan and requested that the master project context document the footprint workflow for every future custom ImageGen building. The art guide will own the authoring rules, and the architecture guide will describe the shared rendering and movement geometry.
+
+The first full CI attempt used source `5270c11`. It identified two test issues. The WebKit poker check sampled before the game inside its iframe finished rotation. The dojo sparring render check still required the previous three-mat floor. The poker check now waits for the interactive bounds at each size with the same screen hit-test assertion. The dojo check reads the actual dojo and asserts that both mats draw before its two fighters. Local reruns passed the corrected checks.

@@ -240,12 +240,20 @@ test('poker accepts a commented count without wasting the read', async ({ page }
   }
   for (const size of info.project.use.hasTouch ? [{width:700,height:265},{width:740,height:320},{width:844,height:390}] : [page.viewportSize()]) {
     await page.setViewportSize(size);
-    const clipped = await f.locator('.tally-player, .tally-board, [data-a=pkact], [data-a=pkread]').evaluateAll(elements =>
+    // In WebKit the embedded game can receive its resize and orientation
+    // events on different frames. Measure once the game is interactive.
+    await expect(f.locator('#rotate-device')).toBeHidden();
+    await expect(f.locator('#app')).not.toHaveAttribute('inert','');
+    await expect.poll(()=>f.locator('#app').evaluate(el=>{
+      const {width,height}=el.getBoundingClientRect();
+      return {width,height};
+    })).toEqual(size);
+    const clipped = () => f.locator('.tally-player, .tally-board, [data-a=pkact], [data-a=pkread]').evaluateAll(elements =>
       elements.filter(el => {
         const box = el.getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width/2, box.y + box.height/2);
         return box.top < 0 || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight || !el.contains(hit);
       }).map(el => el.textContent));
-    expect(clipped).toEqual([]);
+    await expect.poll(clipped).toEqual([]);
     await screenshot(page, info, 'poker-table-' + size.width);
   }
   await f.locator('[data-a=pkread]').click();
