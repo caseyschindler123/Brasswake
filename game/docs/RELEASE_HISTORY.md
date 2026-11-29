@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the landscape battle workspace and world input release, `49c3ba6f5febb93b0a7dc97c18310c1b4e910721`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the full-figure hairstyle and regional NPC release, `b107dfb7b5300d76247701871f34194a28b3d2d5`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Full-figure hairstyles and regional NPCs
+
+- Completed the complex character art rebuild at `b107dfb7b5300d76247701871f34194a28b3d2d5`. Creation offers shoulder-length or short hair for men and the established ponytail or loose long hair for women. The new cuts are painted into the full figures. Human NPCs use their body's default with regional skin and hair colors, gray or white hair for older residents, and varied clothing. The audit covered 507 distinct resident appearances. The reworked art adds 92 packed pages, and the offline package is 345.1 MB. [Actions 46205839493](https://github.com/caseyschindler123/Brasswake/actions/runs/46205839493) · [Closed plan](plans/2026-11-28-standard-character-art.md)
+- Full core and build verification, 735 browser cases across the twelve jobs, the release gate and Pages all passed. All four complete profession journeys passed in phone Chromium, phone WebKit and desktop Chromium. All six hosted flows passed at `2026-11-29T01:32:24.353Z`, including offline download, cold reopen and save restoration. Earlier attempts held publication while the test fixtures for startup retry, joystick release and the dungeon entrance were corrected.
+- Independent verification matched the exact commit and served HTML SHA-256 `de87d4e76731b182a7e7aebeae7cea1b15636f7880c2fe7c48d9fe0dbc8a7788` at `2026-11-29T01:32:52.734Z`. The local build with the repository's web manifest bytes produced identical HTML and offline manifest. The public phone and desktop flows verified all four animated styles, arrival through normal controls and the Bag paper doll. Four selected public art files matched the manifest. Retired heads produced zero requests. Opened relevant phone and desktop captures. The phone checks used browser emulation.
 
 ## Landscape battle workspace and world input
 
