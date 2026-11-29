@@ -44,6 +44,8 @@ The selection screen offers Delete a character and Delete this world. Both requi
   - a ring of stones holding the Examiner
   - a dungeon entrance
 
+Town placement checks the visible door and its ground approach against foreground buildings. Tallyport's Map Room opens toward the eastern street beside the dojo. The symbol on each mounted service plaque matches the map. Tapping its visible face shows the premises name and services. Trees fade their canopy around characters and doorways, keeping the trunk and roots readable where they stop movement.
+
 | # | Region | Circle teaches | Examiner | Dungeon |
 |---|---|---|---|---|
 | 1 | Tallyport (harbour) | SELECT, ORDER BY, LIMIT, DISTINCT | Varrick Stone | The Bilge Vaults |
@@ -414,8 +416,6 @@ Battle SQL fills the viewport. The question spans the top, Commands, Tables and 
 The Bag shows the paper doll and worn slots on the left, with item icons, supply counts and gold on the right. Tap an item to inspect, equip or use it. Skills, Techniques and Stats have compact tabs. Skills are grouped into Combat, Magic, Crafting & Gathering, and Thievery. Techniques are grouped by discipline and display their training requirements. Hide is under Utility and can be assigned to an action slot.
 
 ## 13. Planned, not built
-
-- **Town navigation and signs, pending publication.** Tree canopies fade while the trunks and roots still show where movement stops. Town layouts protect doorways and their landings from foreground buildings. The Tallyport Map Room gains a street-facing door beside the dojo. Mounted service plaques use the same symbols as the map and open the premises information when tapped. [Town visibility plan](plans/2026-11-29-trees-entrances-and-building-signs.md)
 
 - **Walk-in town landmarks.** Every town has a walk-in three-tier dojo with a rounded or faceted ground floor, a counting house with a records cellar, and a broad, shallow card room. The ground floors follow the painted foundations. Physical stairs link 24 upper rooms and eight bank records cellars in the same town view. Nearby creatures show a 0 or Roman numeral for their SQL Circle. The badge stays neutral until the first regional mixed-dojo win, then compares the creature with the highest Circle won. The Technique Book gives learned moves a visible skill lock and exact requirement. The current weapon supplies the basic Attack or Spark. The health-restoring Magery spell is Mend. [Verified release](RELEASE_HISTORY.md#eight-town-landmarks-and-combat-readability)
 

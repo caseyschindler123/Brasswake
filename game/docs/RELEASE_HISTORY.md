@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the seven-dungeon overhaul at `d1e4affb0025ccfd5419dddeca9af396d59dfcc2`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the town visibility release at `42d0ba75bdc0fa630836d279eb5eb47d2be498ff`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Tree visibility, town entrances and building signs
+
+- Published `42d0ba75bdc0fa630836d279eb5eb47d2be498ff` on 2026-11-29. Tree canopies fade over actors and entrances while roots and lower trunks stay visible. All eight towns protect their entrances from foreground buildings. Tallyport's Map Room is seven tiles east of its former lot, with a clear street approach beside the dojo. Mounted signs share the map symbols and open only where visible. [Actions 46309652677](https://github.com/caseyschindler123/Brasswake/actions/runs/46309652677) · [Closed plan](plans/2026-11-29-trees-entrances-and-building-signs.md)
+- Exact-commit core, all 12 browser jobs, the release gate, Pages and all six hosted checks passed. The first hosted attempt timed out on a map tap during the rescue-to-dojo flow. The same-source deploy-job recheck passed. Independent verification at 21:50:41 UTC matched the source and HTML SHA-256 `b807c97a9939693274eb524e999ddef4c9a410bd9b2de591d68d88db07a62ecc`. A hosted player walked from the eastern street to the Map Room, read the sign, entered and exited. The local audit covered 222 doors. Opened phone and desktop captures. Mobile checks used browser emulation.
 
 ## Seven-dungeon overhaul
 
