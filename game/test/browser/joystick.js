@@ -326,10 +326,10 @@ test('joystick · painted bodies and fitted gear face the direction of travel',a
   const result=await frame.evaluate(async()=>{
     const base={...__bw.HOST.app(),combo:5,build:0,wpn:-1,shield:-1,hat:-1,gear:{cloak:'cloak-wool',hands:'hands-plated',feet:'feet-steel'}},
       art=ArtData.twoBodyMovement,canvas=document.createElement('canvas');
-    canvas.width=960;canvas.height=1200;const g=canvas.getContext('2d');g.fillStyle='#eadbbd';g.fillRect(0,0,960,1200);g.font='15px sans-serif';g.fillStyle='#302a21';
+    canvas.width=960;canvas.height=PaintedTwoBody.hairstyles(0).length*400;const g=canvas.getContext('2d');g.fillStyle='#eadbbd';g.fillRect(0,0,canvas.width,canvas.height);g.font='15px sans-serif';g.fillStyle='#302a21';
     const failures=[];let checked=0;
     for(const [i,[hairstyle]]of PaintedTwoBody.hairstyles(0).entries()){
-      const look={...base,hairstyle},plate=hairstyle==='shoulder'?art.cuts.shoulder.banks.plate:art.banks.plate;
+      const look={...base,hairstyle},plate=art.cuts.short.banks.plate;
       let sprite;for(let n=0;n<100;n++){sprite=Scene.debug().humanSprite(look);if(sprite)break;await new Promise(r=>setTimeout(r,30));}if(!sprite)throw Error('Facing sprite unavailable for '+hairstyle);
       for(const [row,state]of ['walk','run'].entries())for(let direction=0;direction<8;direction++){
         const images=state==='run'?sprite.r8:sprite.w8;
@@ -338,7 +338,7 @@ test('joystick · painted bodies and fitted gear face the direction of travel',a
           if(image?.gait!==state||!image.paintedTwoBody||image.pendingParts)throw Error('Facing frame unavailable');
           const phase=PaintedTwoBody.indexFor(art,state,k/ArtData.painted.frames);
           const [source,mirror]=art.frames['man/'+state+'/'+art.heading[direction]][phase];
-          const soles=plate[source].soles;
+          const soles=(plate?.[source]||art.banks.plate[source]).soles;
           for(let foot=0;foot<2;foot++)for(let axis=0;axis<2;axis++){
             const actual=image.feet[foot][axis]-(axis?image.originY:image.originX);
             const coordinate=soles[mirror?1-foot:foot][axis];
@@ -352,7 +352,7 @@ test('joystick · painted bodies and fitted gear face the direction of travel',a
     }
     return{failures,checked,data:canvas.toDataURL()};
   });
-  expect(result.failures).toEqual([]);expect(result.checked).toBe(192);
+  expect(result.failures).toEqual([]);expect(result.checked).toBe(256);
   const path=info.outputPath('painted-facing-directions.png');await require('node:fs/promises').writeFile(path,Buffer.from(result.data.split(',')[1],'base64'));await info.attach('painted-facing-directions',{path,contentType:'image/png'});
   await screenshot(page,info,'painted-facing-world');expect(errors).toEqual([]);
 });

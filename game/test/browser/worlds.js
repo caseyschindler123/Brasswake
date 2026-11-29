@@ -29,7 +29,7 @@ test('free creation controls change the real turning and walking preview and per
   const skinTone=page.getByRole('combobox',{name:'Skin tone',exact:true});
   await expect(skinTone.locator('option')).toHaveText(['Standard','Dark','Light']);
   await skinTone.selectOption('dark');
-  await expect(styles.locator('option')).toHaveText(['Shoulder-length','Short','Shaggy']);
+  await expect(styles.locator('option')).toHaveText(['Natural Afro','Low puff','Short','Shaggy']);
   await expect(styles).toHaveValue('shoulder');
   const colours=page.getByRole('combobox',{name:'Hair colour',exact:true});
   await expect(colours.locator('option')).toHaveCount(7);
@@ -42,6 +42,9 @@ test('free creation controls change the real turning and walking preview and per
   const short=await picture();
   await styles.selectOption('shaggy');
   await expect.poll(picture).not.toBe(short);
+  const shaggy=await picture();
+  await styles.selectOption('gathered');
+  await expect.poll(picture).not.toBe(shaggy);
   const original=await picture();
   await colours.selectOption('2');
   await expect.poll(()=>preview.evaluate(c=>c.toDataURL())).not.toBe(original);
@@ -70,9 +73,9 @@ test('free creation controls change the real turning and walking preview and per
     await page.setViewportSize(landscape);
   }
   await page.locator('[data-a=begin]').click();
-  expect(await page.evaluate(()=>({app:__bw.S.app,gold:__bw.S.gold}))).toMatchObject({gold:30,app:{body:0,build:2,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'shaggy'}});
+  expect(await page.evaluate(()=>({app:__bw.S.app,gold:__bw.S.gold}))).toMatchObject({gold:30,app:{body:0,build:2,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'gathered'}});
   await require('./intro-helper').returnToCharacters(page);await page.reload();await ready(page);await page.locator('[data-a=playslot]').click();
-  expect(await page.evaluate(()=>__bw.S.app)).toMatchObject({body:0,build:2,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'shaggy'});expect(errors).toEqual([]);
+  expect(await page.evaluate(()=>__bw.S.app)).toMatchObject({body:0,build:2,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'gathered'});expect(errors).toEqual([]);
 });
 
 test('legacy five-slot migration and world changes keep households rewards banks and stories isolated across import and reload',async({page},info)=>{

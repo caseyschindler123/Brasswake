@@ -107,11 +107,15 @@ const PaintedGear = (() => {
     const fitted = view && fittedHeadwear()?.entries[id]?.[view];
     if (view && !fitted) return false;
     const original = atlas.images.get(fitted ? fittedHeadwear().file : assets().file);
-    const [x,y,w,h] = fitted?.rect || sprite.rect;
+    const rect = fitted?.rect || sprite.rect;
+    return finishPart(g, {image:original, rect, sprite}, [id,view].join('|'), material, cloth);
+  }
+  function finishPart(g, part, id, material, cloth) {
+    const {image:original, rect:[x,y,w,h], sprite} = part;
     const pale = rgb(material?.palette?.light), mid = rgb(material?.palette?.mid), dark = rgb(material?.palette?.shadow);
     const dye = material?.family === 'cloth' ? rgb(cloth) : null;
-    if (!mid || !dark || !pale) return {image:original, rect:[x,y,w,h], sprite};
-    const key = [id,view,material.id,cloth].join('|');
+    if (!mid || !dark || !pale) return part;
+    const key = [id,material.id,cloth].join('|');
     if (imageCache.has(key)) return imageCache.get(key);
     const image = g.canvas.ownerDocument.createElement('canvas');
     image.width = w;
@@ -137,7 +141,7 @@ const PaintedGear = (() => {
       for (let c=0; c<3; c++) data[i+c] = data[i+c]*(1-weight) + (low[c] + (high[c]-low[c])*t)*weight;
     }
     ctx.putImageData(pixels,0,0);
-    return setCached(imageCache,key,{image,rect:[0,0,w,h],sprite},120);
+    return setCached(imageCache,key,{...part,image,rect:[0,0,w,h]},120);
   }
   function drawIcon(g,item,x,y,w,h) {
     const material = typeof EquipmentRules !== 'undefined' ? EquipmentRules.materialOf(item) : null;
@@ -203,6 +207,7 @@ const PaintedGear = (() => {
     const view = paper || direction === 0 ? '' : direction === 4 ? '-back' : '-side';
     const material = a.headMaterial || ([3,4].includes(Number(id.slice(-1))) && a.cloth
       && typeof EquipmentRules!=='undefined' ? EquipmentRules.MATERIALS.wool : null);
+    if (drawIdentityGear(g,frame,id,id,material,a.cloth)) return;
     if (!paper && drawQuarterHeadwear(g, id, frame, direction, material, a.cloth)) return;
     const part = sample(g,id+view,material,a.cloth);
     if (!part) return;
@@ -214,6 +219,13 @@ const PaintedGear = (() => {
     g.scale(mirror,1);
     g.drawImage(part.image,...part.rect,-w/2,width*shape.y,w,h);
     g.restore();
+  }
+  function drawIdentityGear(g,frame,id,layer,material,cloth) {
+    const identity = frame.identity;
+    const part = identity && PaintedIdentity.layer(identity,layer);
+    if (!part) return false;
+    const finish = finishPart(g,{...part,sprite:assets().entries[id]},identity.key+'|'+id,material,cloth);
+    return PaintedIdentity.draw(g,identity,finish);
   }
   function drawQuarterHeadwear(g, id, frame, direction, material, cloth) {
     const view = direction === 1 || direction === 7 ? 'frontQuarter'
@@ -381,7 +393,8 @@ const PaintedGear = (() => {
           kind==='hands' && a.gear.hands || kind==='laurel' && a.gear.head ||
           ['neck','monocle','pin'].includes(kind) && !face) continue;
       const collar=sockets.collar?.p || sockets.torso?.p, waist=sockets.waist?.p;
-      if (kind==='laurel' && !paper && drawQuarterHeadwear(g, id, frame, direction)) continue;
+      if (kind==='laurel' && (drawIdentityGear(g,frame,id,id) || !paper && drawQuarterHeadwear(g, id, frame, direction))) continue;
+      if (kind==='monocle' && drawIdentityGear(g,frame,id,'monocle')) continue;
       const palm=sockets.leftPalm?.p, part=sample(g,id);
       if (!part) continue;
       const span=entry.length*width, h=part.rect[2]>part.rect[3] ? span*part.rect[3]/part.rect[2] : span;

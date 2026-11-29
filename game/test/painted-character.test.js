@@ -4,6 +4,45 @@ const TwoBody=require('../src/painted_two_body');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name)),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 
+test('every saved appearance resolves its six head views, two hair states and fitted items', () => {
+  const context=vm.createContext({ArtData:{},PaintedCharacterView:View});
+  for (const file of ['artfittedidentities.js','artpaintedtwo.js','painted_identity.js']) {
+    vm.runInContext(read('game/src/'+file).toString(),context);
+  }
+  const identities=context.ArtData.fittedIdentities;
+  const runtime=vm.runInContext('PaintedIdentity',context);
+  const items=['identity','head-0','head-1','head-2','head-3','head-4','head-5','dojo-8'];
+  const styles=['shoulder','gathered','short','shaggy','long','ponytail','braid'];
+  const direction=['south','southeast','east','northeast','north','northeast','east','southeast'];
+  const head={head:[40,92,11],angle:0};
+  let checked=0;
+  for (const [tone] of View.skinTones) {
+    for (const hairstyle of styles) {
+      const woman=['ponytail','long','braid'].includes(hairstyle), combo=woman?6:1;
+      const profile=(woman?'woman':'man')+'-'+tone;
+      const a={combo,skinTone:tone,hairstyle};
+      assert.equal(runtime.file(a),identities.pages[profile]);
+      const page=read('game/art/'+runtime.file(a));
+      assert(page.length>1000);
+      for (let heading=0;heading<=8;heading++) {
+        const paper=heading===8, fit=runtime.fit(a,head,heading,paper,{});
+        assert.equal(fit.key,profile+'-'+(paper?'doll':direction[heading]));
+        assert.equal(fit.mirror,!paper&&heading>=1&&heading<=3);
+        assert(fit.scale>0);
+        for (const layer of [...items,fit.style+'-free',fit.style+'-compressed']) {
+          const part=runtime.layer(fit,layer);
+          assert.ok(part?.rect.every(Number.isFinite),fit.key+' '+layer);
+          assert.ok(part.size.every(v=>v>0));
+        }
+        assert.equal(Boolean(runtime.layer(fit,'monocle')),paper||[0,1,7].includes(heading));
+        checked++;
+      }
+    }
+  }
+  assert.equal(checked,189);
+  assert.equal(Object.keys(identities.items).length,558);
+});
+
 test('body profiles are authored from identity and occupation, independently of random appearance seeds',()=>{
   for(const[name,[build,height,reason]]of Object.entries(Profiles.named)){
     assert.ok(Number.isInteger(build)&&build>=0&&build<3);assert.ok(height>=.95&&height<=1.05);assert.ok(reason.length>20);
@@ -253,6 +292,8 @@ test('each current hairstyle has full wardrobe, fitted action and paper-doll sou
   assert.equal(TwoBody.hairstyle(1,'short'),'ponytail');
   assert.equal(TwoBody.hairstyle(0,'short'),'short');
   assert.equal(TwoBody.hairstyle(1,'long'),'long');
+  assert.equal(TwoBody.hairstyle(0,'gathered'),'gathered');
+  assert.equal(TwoBody.hairstyle(1,'gathered'),'ponytail');
   const files=new Set();
   for(const [style,bank] of Object.entries(art.cuts)){
     const body=['ponytail','long'].includes(style)?1:0;

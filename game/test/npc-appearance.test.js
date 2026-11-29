@@ -21,7 +21,8 @@ test('regional extras are deterministic and repeated job labels vary by placemen
   assert.deepEqual(extras.map(NPC.describe), looks);
   assert.ok(new Set(looks.map(l => JSON.stringify(l))).size >= 30);
   assert.equal(new Set(looks.map(l => l.skinTone)).size, 3);
-  assert.ok(looks.every(l => l.hairstyle === (l.combo > 5 ? 'ponytail' : 'shoulder')));
+  assert.ok(looks.every(l => (l.combo > 5 ? ['ponytail','long'] : ['shoulder','gathered']).includes(l.hairstyle)));
+  assert.deepEqual([...new Set(looks.map(l => l.hairstyle))].sort(),['gathered','long','ponytail','shoulder']);
   assert.equal(new Set(looks.map(l => l.cloth)).size, 8);
   assert.equal(new Set(looks.map(l => l.hc.join(','))).size, 6);
   assert.equal(new Set(looks.map(l => (l.combo - 1) % 5)).size, 3);

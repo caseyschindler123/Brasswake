@@ -63,9 +63,17 @@ The two-body production set gives human characters the approved proportions acro
 
 Publication status is tracked in [the painted character plan](plans/2026-11-26-painted-character-system.md); previous accepted source art remains intact. New-only prompts/corrections, raw source hashes and deterministic replay are documented in [the pipeline guide](../../arttools/PAINTED_CHARACTERS.md). No raw motion/model file or 3D renderer enters the game.
 
+For new closed-headwear art, each long hairstyle shares one compressed painting per pose across fitted items. The rim and guards determine which strands show. Casey approved the local Standard woman’s loose hair and low ponytail under the cap and Steel Helm in profile, rear quarter, back and a side run. Use her corrected temple and nape as the visual reference for future fittings. [Approved comparison and fitting protocol](PAINTED_DIRECTIONAL_EQUIPMENT.md#long-hair-under-closed-headwear)
+
+The local texture study gives both Dark character presets a rounded Afro or a gathered low puff with dense, tight coils. Both Standard presets use soft waves and both Light presets use very straight hair. Compare the same chestnut dye and lighting at town size and enlarged. For the Afro and puff, review the uncovered outline alongside the compressed hair emerging below each rim. [Local texture comparison](../../work/review/hair-texture-study/review.html)
+
+The six-identity candidate fits the straight-on inventory doll, elevated face-on world sprite, front quarter, side, rear quarter and back separately. Each pose uses its measured head and collar. All seven headwear silhouettes use those fits. Foreground hair keeps its registered hairline and the side pose draws the loose ends behind the near shoulder. The new identities compose on the existing wardrobe, poses and palette channels. Saved style keys keep their slots, and the men's gathered cut adds a new optional key. [Production plan](plans/2026-11-29-six-character-production.md) · [Visual asset ledger](plans/2026-11-29-six-character-production-assets.md)
+
+A local bareheaded template study gives each body three independently painted identities, with a frontal doll and five world views per identity. Casey approved the 36 static plate views for local fittings. Derive the headwear seat and shell clearance from each measured skull and keep the approved body scale for town-size comparisons. [Local study plan](plans/2026-11-29-bareheaded-template-study.md)
+
 ## Shared directional NPCs
 
-Human services, teachers, rivals, Tamsin, residents, travellers and dojo fighters share the painted figures. NPCs use shoulder-length hair for men and the ponytail for women. Their stable skin, hair and clothing palettes reflect each town, with gray or white hair on older residents. Brackwater tends toward deeper skin tones, Kell and Highwatch toward lighter tones and blonde hair, and Aldermoot has the widest mix. Named characters retain their appearance when they travel. Authored builds and heights remain independent of gameplay.
+Human services, teachers, rivals, Tamsin, residents, travellers and dojo fighters share the painted figures. The six-identity candidate gives generated residents both loose and gathered cuts through stable appearance seeds. Named NPCs retain their saved appearance choices. Stable skin, hair and clothing palettes reflect each town, with gray or white hair on older residents. Brackwater tends toward deeper skin tones, Kell and Highwatch toward lighter tones and blond hair, and Aldermoot has the widest mix. Authored builds and heights remain independent of gameplay.
 
 World frames compose lazily through bounded caches and generated ground/head/hand slots. Stationary staff turn toward the player. Human wandering may use diagonals when both cardinal clearances permit. Seated residents use an authored seated pose, and dojo mats sort behind fighters. Inspect native contact sheets plus actual 390×720 and desktop scenes; captured screenshots must be opened. Browser emulation cannot establish physical-iPhone approval.
 
@@ -328,6 +336,15 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 - 2026-11-29: Paint both faces of the seven surface openings with matching local landmarks. Give the 18 floor links their own shared paintings and each keeper a landmark sized for the playing camera. Pack expedition paintings independently. [Seven-dungeon plan](plans/2026-11-29-seven-dungeon-overhaul.md)
 
 - 2026-11-29: Casey restored existing named-NPC dialogue paintings and chose text-only speech for speakers without one. Exposed blocking mountain edges use a shaded rock face along the collision edge to distinguish them from passable trails. [Build plan](plans/2026-11-29-startup-combat-and-dialogue-polish.md)
+- 2026-11-29 — Casey accepted the six-character fitting method and requested a plan before further building. The plan records the outstanding face-on hair proof, the complete style and equipment inventory, and the checks for movement, saves and human NPCs.
+
+- 2026-11-29 — Casey requested distinct default hair textures for the six character designs and a natural Afro silhouette for the Dark presets. The loose Afro and low puff are in local visual review.
+
+- 2026-11-29: Casey accepted the corrected side temple and rear-quarter nape and requested a repeatable fit review. Record a lossless layer-reuse check, pose-specific coverage measurements and visual comparison at both scales before expanding a long-hair build.
+
+- 2026-11-29: Casey approved the local Steel Helm fit and requested a single under-headwear version per long hairstyle. Compare both items against identical registered strands before expanding the wardrobe.
+
+- 2026-11-29: Casey approved all six bareheaded profiles through the six views and requested a local Steel Helm fitting against those guides.
 
 - 2026-11-29: Bilge establishes a hybrid dungeon scenery approach. Reuse accepted harbor and architectural cuts around authored water edges, circulation and focal pieces. Judge scale from playable camera views before producing additional artwork.
 
