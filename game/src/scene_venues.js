@@ -436,7 +436,7 @@
   }
   function dojoFurnishings(m,b){
     venueFit(b,[['!venue_training_mat',5.25,4.8],['!venue_training_mat',7.65,4.8]]);
-    for(const [x,y,key,solid] of [[4,2,'rack',1],[8,2,'gong',1],[5,2,'cup',1],[11,3,'bench',1],[10,4,'bench',1],[4,1,'barrel',1],[8,1,'mats',1]]){
+    for(const [x,y,key,solid] of [[4,2,'rack',1],[8,2,'gong',1],[5,2,'cup',1],[11,3,'bench',1],[11,4,'bench',1],[4,1,'barrel',1],[8,1,'mats',1]]){
       const [xx,yy]=dojoAt(b,x,y);
       if(!Buildings.walkable(b.plan,xx-b.x,yy-b.y))continue;
       m.props.push({x:xx,y:yy,kind:'dj_'+key,r:b.r,solid,venueId:b.plan.id});

@@ -331,6 +331,33 @@ test('venues · a returning player can walk from a former dojo floor tile to the
   expect(await frame.evaluate(()=>Scene.inHall())).toBe(1);
 });
 
+test('venues · the second beginner student has an open teaching approach beside the east benches',async({page},info)=>{
+  const frame=await surface(page);
+  const start=await frame.evaluate(()=>{
+    __bw.S.gd=3;
+    const b=Scene.debug().world.blds.find(o=>o.r===1&&o.townLandmark==='dojo');
+    return [b.x+8,b.y+4];
+  });
+  await stage(frame,start); // Recreate the point reached after the first student's lesson.
+  await expect(frame.locator('#say-text')).toContainText('have a look at you.');
+  await frame.locator('#say-text').click();
+  const layout=await frame.evaluate(()=>{
+    const {world}=Scene.debug(),b=world.blds.find(o=>o.r===1&&o.townLandmark==='dojo');
+    const student=world.ents.find(e=>e.venueId===b.plan.id&&e.kind==='student'&&e.i===1);
+    const approach=[student.x,student.y+1],index=approach[1]*world.w+approach[0];
+    return {student:[student.x-b.x,student.y-b.y],benches:world.props.filter(p=>p.venueId===b.plan.id&&p.kind==='dj_bench').map(p=>[p.x-b.x,p.y-b.y]),
+      open:!world.solid[index]&&!world.occ.has(index),route:world.cartography.navigator.route(Scene.pos(),approach,[])?.path};
+  });
+  expect(layout.student).toEqual([10,3]);
+  expect(layout.benches).toEqual([[11,3],[11,4]]);
+  expect(layout.open).toBe(true);
+  expect(layout.route?.length).toBeGreaterThan(1);
+  const {visit}=require('./first-day-helper');
+  await visit(frame,'student',{fixture:false,steps:0},{i:1});
+  await expect(frame.locator('#sheet [data-a=learnconcept][data-id="limit"]')).toBeVisible();
+  await screenshot(page,info,'dojo-second-student-lesson');
+});
+
 test('venues · the first dojo uses modular construction and Odalys still teaches', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await surface(page);
   await frame.evaluate(() => {

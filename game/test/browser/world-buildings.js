@@ -379,6 +379,13 @@ test('building canvases stay within 32 MiB after visiting every modular building
       const d = b.plan.doors[0], outside = d ? [b.x + d.outside.x, b.y + d.outside.y] : [b.x + (b.w >> 1), b.y + b.h];
       Scene.hop(...Scene.safePosition(outside, b.r));
       draw();
+      if (b.townLandmark) {
+        // Bespoke façades render independently. Visit the cutaway to allocate
+        // the interior canvases and exercise their real cache lifecycle.
+        Scene.hop(b.x + d.inside.x, b.y + d.inside.y);
+        draw();
+        for (let frame = 0; !b.view && frame < 16; frame++) draw();
+      }
       if (!b.view?.floor.width || !b.view?.roof.width) missing.push(b.plan.id);
       peakBytes = Math.max(peakBytes, buildingCache().bytes);
     }
