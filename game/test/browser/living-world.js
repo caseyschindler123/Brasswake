@@ -167,15 +167,17 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
       const profile=Math.floor((combo-1)/5)*3+(base.build||0),heightScale=ActorRig.gait(true,profile).stride/ActorRig.gait(true,0).stride;
       for(let direction=0;direction<8;direction++){
         const runFrames=sprite.r8[direction].map(image=>image),walkFrames=sprite.w8[direction].map(image=>image);
-        const ready=()=>[...runFrames,...walkFrames].every(image=>image?.paintedTwoBody&&!image.pendingParts);
+        let still=sprite.idle8[direction][0];
+        const ready=()=>[still,...runFrames,...walkFrames].every(image=>image?.paintedTwoBody&&!image.pendingParts);
         const timeout=performance.now()+5000;
         while(!ready()&&performance.now()<timeout){
           await new Promise(requestAnimationFrame);
+          still=sprite.idle8[direction][0];
           for(let k=0;k<runFrames.length;k++){
             runFrames[k]=sprite.r8[direction][k];walkFrames[k]=sprite.w8[direction][k];
           }
         }
-        if(!ready())throw Error('Painted movement did not load for '+combo+'/'+direction);
+        if(!ready())throw Error('Painted standing and movement poses did not load for '+combo+'/'+direction);
         const run=runFrames.map(bounds),walk=walkFrames.map(bounds);
         const widths=run.map(b=>b.headWidth);
         if(Math.max(...widths)-Math.min(...widths)>2)failures.push({combo,direction,issue:'changing skull width',widths});
@@ -189,7 +191,7 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
         if(combo===1&&[6,7,0].includes(direction)){
           sample.push({direction,walk:walkFrames.map(encoded),run:runFrames.map(encoded)});
         }
-        const still=sprite.idle8[direction][0];if(still.gait!=='idle'||!still.width||!still.height)failures.push({combo,direction,issue:'missing coherent standing pose'});
+        if(still.gait!=='idle'||!still.width||!still.height)failures.push({combo,direction,issue:'missing coherent standing pose'});
       }
     }
     for(const combo of [1,6])for(const [hairstyle]of PaintedTwoBody.hairstyles(Number(combo>5))){

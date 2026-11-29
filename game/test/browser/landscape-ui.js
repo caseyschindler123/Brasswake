@@ -260,6 +260,7 @@ test('Compact character views group skills and show technique requirements',asyn
   await page.setViewportSize({width:844,height:390});await openDev(page);
   await page.evaluate(()=>{
     Dev.grant({slot:'weapon',weapon:'archery',equip:true});
+    Dev.skills({archery:40});
     Techniques.learn(__bw.S,'archery.full-draw');
     Techniques.learn(__bw.S,'archery.pinning-shot');
   });
@@ -274,11 +275,19 @@ test('Compact character views group skills and show technique requirements',asyn
   await view.getByRole('button',{name:'Techniques',exact:true}).click();
   await expect(view.getByRole('button',{name:'Archery',pressed:true})).toBeVisible();
   const entries=view.locator('.technique-entry');
-  expect(await entries.evaluateAll(rows=>rows.slice(0,3).map(row=>row.dataset.technique))).toEqual(['archery.pinning-shot','archery.full-draw','archery.true-shot']);
-  await expect(entries.first()).toContainText('Skill 60');
-  await expect(entries.nth(2).locator('[aria-label=Unlearned]')).toBeVisible();
+  expect(await entries.evaluateAll(rows=>rows.map(row=>row.dataset.technique))).toEqual(['archery.pinning-shot','archery.full-draw']);
+  await expect(view.locator('[data-technique="archery.true-shot"]')).toHaveCount(0);
+  await expect(entries.first()).toContainText('Archery 40/60');
+  await expect(entries.first()).toHaveClass(/skill-locked/);
+  await expect(entries.first().locator('[aria-label="Skill requirement unmet"]')).toBeVisible();
   await entries.first().locator('summary').click();
   await expect(entries.first().locator('.technique-detail')).toContainText('Requires Archery 60');
+  await expect(entries.first().locator('[data-a=combatequip]')).toBeDisabled();
+  await page.evaluate(()=>Dev.skills({archery:60}));
+  await expect(entries.first()).toContainText('Archery 60/60');
+  await expect(entries.first().locator('[aria-label="Skill requirement unmet"]')).toHaveCount(0);
+  await entries.first().locator('summary').click();
+  await expect(entries.first().locator('[data-a=combatequip]')).toBeEnabled();
   await view.getByRole('button',{name:'Utility',exact:true}).click();
   await expect(entries).toHaveCount(1);
   await expect(entries.first()).toContainText('Hide');
