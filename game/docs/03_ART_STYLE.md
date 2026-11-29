@@ -174,7 +174,7 @@ The Bilge entrance pairs a registered stone portal with the accepted harbor cran
 
 ### Seven paired dungeon approaches and keeper landmarks
 
-Pending publication. The built-in image generator supplies 39 separately packed paintings. Each dungeon has two matching surface faces and one keeper landmark. The 18 floor links share their individual painted door, lift, cleft or stair on both ends. The reverse end mirrors the visible hardware and shifts the light on the approach. Set each cut into its site with separate footing, collision and foreground treatment. Keep the ground beneath actors readable and judge silhouette and scale at the playing camera.
+The built-in image generator supplies 39 separately packed paintings. Each dungeon has two matching surface faces and one keeper landmark. The 18 floor links share their individual painted door, lift, cleft or stair on both ends. The reverse end mirrors the visible hardware and shifts the light on the approach. Set each cut into its site with separate footing, collision and foreground treatment. Keep the ground beneath actors readable and judge silhouette and scale at the playing camera.
 
 `arttools/dungeon_expedition_art_inputs.json` records the new-only prompts, source filenames, SHA-256 hashes and reviewed column splits. Replay with pinned Pillow using `python -I arttools/dungeon_expedition_art.py <raw-dir> --manifest arttools/packed_manifest.json`. The packer verifies the raw hashes, crops transparent gutters, then writes individual WebPs under `game/art/dun/expeditions/`. Scene requests the relevant cut on demand. [Seven-dungeon plan](plans/2026-11-29-seven-dungeon-overhaul.md)
 
