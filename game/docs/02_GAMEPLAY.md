@@ -412,7 +412,7 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
-- **Household farming and taming.** Households can develop land by the tile, grow food and magical plants, and expand a farm stable one stall at a time. Supporting characters can specialize in Farming, SQL-based Harvesting and Animal Taming. Two purchasable illustrated guides connect regional wildlife, required food and seed sources. [Farming, wild harvesting and animal taming plan](plans/2026-11-29-farming-harvesting-and-taming.md)
+- **Household farming and taming.** Households can develop land by the tile, grow food and magical plants, and expand a farm stable one stall at a time. Supporting characters can specialize in Farming, SQL-based Harvesting and Animal Taming. One SQL harvest consumes the plant. Success yields seeds and a sample. Failure on certain rare plants can inflict lethal poison. Two purchasable illustrated guides connect regional wildlife, required food and seed sources. [Farming, wild harvesting and animal taming plan](plans/2026-11-29-farming-harvesting-and-taming.md)
 
 - **Seven-dungeon overhaul, pending publication.** The Sunken Sluice follows lock banks to the Reed Guardian's spillway, the Old Barrows descends in procession to the Barrow King's burial court, and the Tanglewarren leads from surface roots through a brood hollow to the Tunnel Wyrm. Slagdeep traces quenching, casting and venting before the Slag Golem's crucible. The Crystal Vaults leads from survey markings through Mirror Wells to the Crystal Sentinel. The Ice Halls traverses a frozen cistern and exposed ledges before the Frost Warden's court. The Sealed Stacks moves from public reading rooms to the Clockwork Archivist's charter vault.
 - Each redesign pairs the surface entrance with its matching interior face. Interior passages likewise connect recognizable reciprocal landings with actions suited to the opening, such as riding a freight lift or climbing survey rungs. One optional read-only record per dungeon leads to a clue also present in the world. These records use the existing Circle II–VIII syllabus and award no gold, items, skill progress or course credit. The established floor seals, keepers, daily caches, vaults and lost-table rewards remain available. [Seven-dungeon plan](plans/2026-11-29-seven-dungeon-overhaul.md)
@@ -435,7 +435,7 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 ## Decision log
 
-- 2026-11-29: Casey chose species-specific food and SQL requirements for taming, regional map overlays in two field books, and individually purchasable stalls with release and retained species discovery. The household farming plan records these as future gameplay.
+- 2026-11-29: Casey chose species-specific food and SQL requirements for taming, regional map overlays in two field books, and individually purchasable stalls with release and retained species discovery. Casey also chose a single harvest action with paired seed and sample rewards, loss of the plant on any failed harvest and potentially lethal poison from certain rare species.
 
 - 2026-11-29: Casey chose paired entrances and themed floor transitions for a single release of all seven remaining dungeons. Preserve the floor order, earned rewards and curriculum. Connect each optional SQL record to an environmental clue the player can also discover by exploring. [Seven-dungeon plan](plans/2026-11-29-seven-dungeon-overhaul.md)
 

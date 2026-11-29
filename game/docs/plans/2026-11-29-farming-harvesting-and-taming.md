@@ -2,7 +2,7 @@
 
 **Design plan · November 29, 2026 · Planned, not built**
 
-A player spots a pale-antlered hart in Brackwater and wants to bring it home. The creature guide identifies its required food. The player can search the wetlands for that plant, hunt a creature that carries its seeds, or return to a patch their farmer planted earlier. Finding one wild plant presents a choice. Take the food and try for the hart today, or collect seed and grow enough for several outings.
+A player spots a pale-antlered hart in Brackwater and wants to bring it home. The creature guide identifies its required food. The player can search the wetlands for that plant, hunt a creature that carries its seeds, or return to a patch their farmer planted earlier. One successful harvest gives the player a fresh sprig to offer the hart today and seeds to grow more at home.
 
 ## The farm and its three skills
 
@@ -11,7 +11,7 @@ A house unlocks the option to buy adjoining farmland with household gold, one ti
 | Character skill | What the player learns by doing it | What mastery opens |
 | --- | --- | --- |
 | Farming | Prepare soil, sow seed and raise crops on purchased tiles. | More demanding varieties, reliable propagation and tools for tending whole rows. |
-| Harvesting | Use SQL to gather produce or collect seed from a mature plant, at home or in the wild. | Rarer plants and better yields from a successful harvest. |
+| Harvesting | Use one SQL harvest to gather both seeds and a plant sample from a mature plant, at home or in the wild. | Rarer plants and better yields from a successful harvest. |
 | Animal Taming | Approach an eligible creature, offer its required food and use SQL to earn its trust. | More elusive species with higher skill and SQL Circle requirements. |
 
 The house, plots and farm stable belong to the household in that world. Skill belongs to the character doing the work. A supporting character can make a career of all three skills, while an adventurer can leave found seeds in the shared chest and take provisions on the next trip. Fit profession gains into the existing use-based skill controls and total cap.
@@ -20,15 +20,19 @@ The house, plots and farm stable belong to the household in that world. Skill be
 
 ## Seed rarity, food and magical crops
 
-- **Common seed** gives a farmer a dependable livelihood. Buy oats, grow them, then choose between eating the crop, selling it, filling a baker's order, saving seed or setting aside feed for a pony.
+- **Common seed** gives a farmer a dependable livelihood. Harvest oats for seed to replant and grain to eat, sell, deliver to a baker or set aside for a pony.
 - **Uncommon and rare seed** connects particular habitats, creatures and plants. Several species may carry the same seed. List the actual source species and let each drop reflect where and how that creature lives. Many varieties also grow wild, so a farmer can build a collection through fieldwork.
-- **Ultra-rare seed** can grow into a plant worth tending for one distinctive reward. Example crops include duskflower for a permanent special clothing dye, glassbell for a single-use magical ability to reveal tracks, and silverthorn for a temporary blessing on a weapon or piece of armor. Saving seed postpones that reward and gives the farmer a chance to grow another generation. Tune propagation so that finding the first specimen and becoming skilled enough to sustain it both matter.
+- **Ultra-rare seed** can grow into a plant worth tending for one distinctive reward. Example crops include duskflower for a permanent special clothing dye, glassbell for a single-use magical ability to reveal tracks, and silverthorn for a temporary blessing on a weapon or piece of armor. The sample provides the magical ingredient, and the seeds give the farmer a chance to grow another generation. A failed harvest can cost the farmer their last specimen.
 
 ## Wild plants and the harvest
 
-Wild plants appear at random suitable locations within their native regions. Common plants should turn up on an ordinary outing. Rare plants reward learning the habitat and recognizing their silhouettes. A discovered patch stays in place so the player can return with their farmer. After collection, a future patch can appear elsewhere in suitable terrain.
+Wild plants appear at random suitable locations within their native regions. Common plants should turn up on an ordinary outing. Rare plants reward learning the habitat and recognizing their silhouettes. A discovered patch stays in place so the player can return with their farmer. After a harvest succeeds or fails, a future patch can appear elsewhere in suitable terrain.
 
-Inspect a mature plant to see its identity, Harvesting requirement and available harvests. For a species such as dusk clover, choose **Gather sprig** for usable food or **Collect seed** to propagate it. The SQL challenge uses the plant's Harvesting Circle and the familiar battle query and answer-feedback flow. A stronger answer can yield more usable material. A missed answer should leave an opportunity to try again. **Successful seed collection removes the plant** and awards the seed once. On the farm the purchased tile remains available for replanting. Whether a food harvest allows regrowth can vary by crop and should be visible before picking.
+Approach a mature wild or cultivated plant to see its name, Harvesting Circle and a single **Harvest** action. Choosing Harvest opens the plant's SQL challenge. Resolve the submitted answer once using the familiar battle feedback.
+
+- **Success.** Award seeds and a sample of that species together, then remove the plant. For dusk clover the sample is a fresh sprig. Strong answers may improve the yield.
+- **Failure.** Remove the plant and award nothing. This applies to every species. The purchased farm tile remains available for replanting.
+- **Poison.** A failed harvest of certain rare species can also poison the harvester. Poison can kill the character through the game's normal death rules. Show this risk beside Harvest and in the plant's atlas entry. The chance and severity are balance decisions.
 
 ## Taming and new wildlife
 
@@ -65,7 +69,7 @@ Each book opens to a grid of **portraits with names**. Tapping an entry opens it
 - Rarity — Uncommon
 - Habitat clue — Pale flowers where the reeds thin out
 - Harvesting SQL — Circle II
-- Harvest choices — Fresh sprig or viable seed
+- Harvest yield — Dusk clover seeds and a fresh sprig
 - Seed carriers — Sluice crawler
 - Used to tame — Marsh hart
 
@@ -84,9 +88,9 @@ The creature guide gives the food and its seed sources even if it is the only bo
 | --- | --- |
 | 1. First harvest | Buy a tile at an owned house, till it, grow oats, switch characters while they mature, harvest through SQL and sell or share the crop. |
 | 2. First tame | Buy the one-stall stable, reserve oats, find a pony, complete the SQL tame and ride it home. Buy a second stall, fill it, release one animal and verify the freed space and retained discovery. |
-| 3. First field expedition | Buy the books, select the hart, follow its food entry and find a clover patch within the highlighted range. Try gathering a sprig and collecting seed on separate plants. Follow the crawler route for another seed, grow clover at home and return for the hart. |
-| 4. Long-term profession | Expand the farm and stable, add regional animals and seed sources, and grow an ultra-rare specimen. Play through the choice between propagation and its dye, magical ability or equipment blessing. |
+| 3. First field expedition | Buy the books, select the hart, follow its food entry and find a clover patch within the highlighted range. Harvest the clover once, use the sprig to tame the hart and bring its seeds home. Follow the crawler route for another seed, grow clover at home and return for the hart. |
+| 4. Long-term profession | Expand the farm and stable, add regional animals and seed sources, and grow an ultra-rare specimen. Use the sample for its dye, magical ability or equipment blessing, then plant its seeds. Fail a harvest on a hazardous rare species and verify that poison can cause death. |
 
-When implementation is separately authorized, check that returning to a save preserves crops, collected patches, stalls and discoveries once per household, that worlds stay independent, and that older houses, gardens and horses carry forward. Review the map highlights, short entries and stable roster on phone and desktop.
+When implementation is separately authorized, check success and failure on both wild and farm plants. Verify that reloading after either outcome preserves the removal and the correct inventory, including after a fatal poisoning. Check that crops, stalls and discoveries persist per household, that worlds stay independent, and that older houses, gardens and horses carry forward. Review the map highlights, short entries and stable roster on phone and desktop.
 
-**Balance decisions for playtesting.** Set tile, book, stable and stall prices alongside crop sale prices and order payouts. Tune growth time, wild spawn and seed-drop frequency, skill thresholds, SQL Circles, food consumption on a failed approach and magical-effect duration. Start with the pony and hart so these numbers can be judged against two full outings before expanding the roster.
+**Balance decisions for playtesting.** Set tile, book, stable and stall prices alongside crop sale prices and order payouts. Tune growth time, wild spawn and seed-drop frequency, skill thresholds, SQL Circles, poison chance and damage for hazardous species, food consumption on a failed approach and magical-effect duration. Start with the pony and hart so these numbers can be judged against two full outings before expanding the roster.
