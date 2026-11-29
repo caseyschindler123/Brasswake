@@ -92,15 +92,44 @@ const TerrainEdges=(()=>{
       }
     }
   }
+  function mountainFace(g,x,y,size,neighbors,region){
+    const breaks=[0,.16,.38,.61,.83,1];
+    const cold=region===7||region===8;
+    for(let side=0;side<directions.length;side++){
+      const neighbor=neighbors[side];
+      if(neighbor<0||neighbor===4||neighbor===8||neighbor===9)continue;
+      const point=frame(x,y,size,side);
+      const samples=breaks.map(part=>{
+        const along=part*size;
+        const [wx,wy]=point(along,0).map(pixel=>Math.round(pixel/size*32));
+        return {along,top:size*(.16+.22*noise(wx,wy,41)),toe:size*.078*noise(wx,wy,53)};
+      });
+      const rim=samples.map(({along,top})=>point(along,top));
+      const foot=samples.map(({along,toe})=>point(along,toe));
+      const bright=side===0||side===3;
+      polygon(g,foot.concat(rim.slice().reverse()),cold?'#303b42a6':'#39302bb3');
+      for(let i=0;i<rim.length-1;i++){
+        const here=samples[i],next=samples[i+1],rise=point((here.along+next.along)*.5,(here.top+next.top)*.40);
+        polygon(g,[rim[i],rim[i+1],rise,foot[i]],bright?'#c4b9a75c':'#b3a19245');
+        polygon(g,[rise,rim[i+1],foot[i+1]],'#120f0f38');
+        if(noise(x,y,side*7+i+74)>.48){
+          g.beginPath();g.moveTo(...rim[i+1]);g.lineTo(...rise);g.lineTo(...foot[i+1]);
+          g.lineWidth=Math.max(.7,size*.019);
+          g.strokeStyle='#18171954';g.stroke();
+        }
+      }
+    }
+  }
   function paint(m,g,x0,y0,count,size){
     if(m.dungeon||m.hall||m.venue||m.ship)return;
     const at=(x,y)=>x>=0&&x<m.w&&y>=0&&y<m.h?m.t[y*m.w+x]:-1;
     for(let y=Math.max(0,y0-1);y<Math.min(m.h,y0+count+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x0+count+1);x++){
-      const i=y*m.w+x,tile=m.t[i];if(tile!==2&&tile!==3)continue;
+      const i=y*m.w+x,tile=m.t[i];if(tile!==2&&tile!==3&&tile!==9)continue;
       if(m.venueRoofs?.has(i))continue;
       const neighbors=directions.map(([dx,dy])=>at(x+dx,y+dy));
       if(tile===3)paving(g,x,y,size,neighbors,at,m.reg[i]);
-      else wornEarth(g,x,y,size,neighbors,m.pal?.[m.b?.[i]]);
+      else if(tile===2)wornEarth(g,x,y,size,neighbors,m.pal?.[m.b?.[i]]);
+      else mountainFace(g,x,y,size,neighbors,m.reg[i]);
     }
   }
   return {kind,paint,blend};

@@ -12,7 +12,8 @@
   async function reset(value=1){
     random(value);document.querySelector('#dev-building-preview')?.remove();Scene.clearPursuits();
     bw().ACT.import();document.querySelector('#savebox').value=btoa(unescape(encodeURIComponent(baseline)));bw().ACT.doimport();
-    Engine.resetSandbox();bw().ACT.tab({t:'world'});await wait(()=>Scene.pos()&&!bw().F&&!bw().Q);return snapshot();
+    await wait(()=>Scene.pos()&&document.querySelector('#artload')?.hidden&&!bw().F&&!bw().Q);
+    Engine.resetSandbox();bw().ACT.tab({t:'world'});return snapshot();
   }
   function skills(values={}){
     idle();const next={...bw().S.sk};

@@ -89,6 +89,7 @@ test('legacy five-slot migration and world changes keep households rewards banks
   expect(await page.evaluate(()=>({main:__bw.A.main,cur:__bw.A.cur,homes:__bw.A.homes,codex:__bw.A.codex,paid:__bw.A.paid,bank:__bw.A.slots[0].bank.gold}))).toEqual({main:2,cur:0,homes:[],codex:{legacy:1},paid:{legacy:1},bank:10});
   await chooseWorld(page,2);expect(await page.evaluate(()=>({main:__bw.A.main,homes:__bw.A.homes,paid:__bw.A.paid,cmds:__bw.A.cmds}))).toEqual({main:-1,homes:[],paid:{},cmds:{}});
   await screenshot(page,info,'three-independent-worlds');await chooseWorld(page,1);await page.locator('[data-a=playslot]').click();
+  await expect(page.locator('#title')).toBeHidden();
   await page.evaluate(()=>__bw.ACT.export());const code=await page.locator('#savebox').inputValue();
   const exported=JSON.parse(Buffer.from(code,'base64').toString('utf8'));expect(exported.v).toBe(9);expect(exported.worlds[0].slots).toHaveLength(5);expect(exported.worlds[1].homes[0].store[0].id).toBe('only-world-two');
   await page.locator('.sheet-x').click();await page.evaluate(()=>__bw.ACT.import());await page.locator('#savebox').fill(code);await page.locator('[data-a=doimport]').click();

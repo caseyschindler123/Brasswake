@@ -412,6 +412,7 @@ h3.won { color: var(--verd); } h3.lost { color: var(--wax); }
 
 /* ===== pass 2: title, creation, framed panels, item icons ===== */
 #title { position: absolute; inset: 0; z-index: 30; background: #1d120a; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; }
+#title.world-picker { justify-content:flex-start; }
 .tt-art { position: absolute; inset: 0; background: #3a2a1a center / cover no-repeat; }
 .tt-art::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(20, 12, 6, 0) 35%, rgba(20, 12, 6, .82) 78%); }
 .tt-box { position: relative; padding: 0 22px calc(34px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px; align-items: stretch; text-align: center; }
@@ -893,6 +894,13 @@ html,body{background:#2b1c11;overscroll-behavior:none}
 .world-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:8px 0}
 .world-tabs .btn{padding:7px 4px;display:flex;flex-direction:column;gap:2px;font:700 15px/1.15 var(--body);min-height:50px;letter-spacing:0}
 .world-tabs small{font:500 12px var(--body)}
+.world-picker .tt-slots h1{margin:0}
+.world-picker .world-tabs{margin:0}
+.picker-load{min-height:26px;display:grid;gap:4px;text-align:left;color:#533c22;font:600 14px/1.2 var(--body)}
+.picker-load progress{display:block;width:100%;height:5px;accent-color:#9d6c25}
+.picker-load button{justify-self:start}
+.picker-load [hidden]{display:none}
+.picker-load span:empty{display:none}
 .world-summary{font:600 14px/1.3 var(--body);color:#533c22;margin:4px 0 8px}
 .world-slot-label{font-weight:700;color:#ffe7a1}
 .tt-box.tt-slots{max-height:calc(100% - 16px);overflow:auto;padding:16px 12px}
@@ -1002,6 +1010,15 @@ html,body{background:#2b1c11;overscroll-behavior:none}
 .query-reference .ret code { display:inline-block; margin:2px 6px 2px 0; }
 .query-reference .btn { min-height:40px; white-space:normal; color:#332719; background:#f6ebcf; }
 .query-reference .tw { overflow:auto; max-width:100%; }
+#fight .query-reference :is(h3,h4,p,.fh b,.fh code) { color:#35271d; }
+#fight .query-reference .fh { border-left:3px solid #8e5638; padding-left:8px; }
+#fight .query-reference .battle-help-concept { display:grid; gap:3px; }
+#fight .query-reference .battle-help-concept h4 { margin:0; font:700 15px/1.2 var(--body); }
+#fight .query-reference .battle-help-concept .code { margin:0; white-space:pre-wrap; overflow-wrap:anywhere; }
+#fight .query-reference .battle-help-cost { margin-top:4px; }
+body.ui #fight.st-prompt .query-reference .btn.quiet {
+  color:#39281b; background:#f9efd4; text-shadow:none;
+}
 .query-table { display:flex; flex-direction:column; gap:7px; }
 #combat-bar { position:absolute; z-index:6; left:8px; right:8px; bottom:calc(var(--nav-height,84px) + 7px); display:flex; align-items:stretch; gap:8px; padding:5px; background:var(--wood); border:1px solid var(--trim,#a9803f); border-radius:8px; box-shadow:0 3px 12px #0006; }
 .combat-basics { display:flex; flex:1; gap:3px; }

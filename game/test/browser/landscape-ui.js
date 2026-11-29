@@ -206,6 +206,7 @@ test('the landscape arrival keeps the player beside readable dialogue',async({pa
   await expect(page.locator('#boat-name')).toBeVisible();
   await expect(page.locator('#onboard .say-name')).toContainText('Tamsin');
   await expect(page.locator('#onboard .say-port')).toBeVisible();
+  await expect(page.locator('#onboard .say-port')).toHaveAttribute('src',await page.evaluate(()=>'art/p/'+ArtData.faces.fisher+'.webp'));
   await expect(page.locator('#onboard .say-text')).toContainText('What should I call you?');
   expect(await page.locator('#onboard .boat-content').evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
   await expect(page.locator('#onboard .say-box .opts [data-a=boatname]')).toBeInViewport({ratio:1});
@@ -252,7 +253,10 @@ test('an optional Hide shortcut survives a device reload beside an existing Tech
 
 test('landscape SQL reference views keep the keyboard and preserve the selected draft through rotation',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
-  await page.evaluate(()=>Dev.resources({mana:1,stamina:1}));
+  await page.evaluate(()=>{
+    Learning.introduce(__bw.A.learning,Learning.CONCEPTS.map(c=>c.id));
+    Dev.resources({mana:1,stamina:1});
+  });
   await page.locator('#combat-bar [data-id=recover]').click();await expect(page.locator('#sql')).toBeVisible();
   const draft='/* keep my draft */ SELECT name FROM items;';await page.locator('#sql').fill(draft);
   await page.locator('#sql').evaluate(el=>el.setSelectionRange(27,31));
@@ -263,6 +267,12 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
     await expect(tool).toHaveAttribute('aria-pressed','true');
     await expect(page.locator('.battle-query-keys .row.r0')).toBeVisible();await expect(page.locator('#sql')).toHaveValue(draft);
     expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
+    if(view==='help'){
+      const help=page.getByRole('region',{name:'Query help'});
+      await expect(help.locator('.battle-help-concept h4').first()).toBeInViewport();
+      await expect(help.locator('.battle-help-concept p').first()).toContainText(/DISTINCT|ORDER BY|LIMIT|FROM/);
+      expect(await page.evaluate(()=>!!__bw.F.readinessHelp)).toBe(false);
+    }
     if(view==='tables'||view==='help')await screenshot(page,info,'landscape-'+view);
   }
   if(info.project.use.hasTouch){

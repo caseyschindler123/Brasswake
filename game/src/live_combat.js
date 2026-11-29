@@ -104,7 +104,7 @@ const LiveCombat = (() => {
     }
     return true;
   }
-  function pathStep(from, to, blocked, { range = 1.2, maxNodes = 1400, visible = () => true } = {}) {
+  function pathStep(from, to, blocked, { range = 1.2, maxNodes = 1400, visible = () => true, edgeClear } = {}) {
     const start = from.map(Math.round), end = to.map(Math.round), queue = [[...start, null]], seen = new Set([start.join(',')]);
     for (let i = 0; i < queue.length && i < maxNodes; i++) {
       const [x, y, first] = queue[i];
@@ -112,7 +112,7 @@ const LiveCombat = (() => {
       const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort((a,b) => Math.hypot(x+a[0]-end[0],y+a[1]-end[1])-Math.hypot(x+b[0]-end[0],y+b[1]-end[1]));
       for (const [dx,dy] of steps) {
         const nx=x+dx,ny=y+dy,key=nx+','+ny;
-        if (seen.has(key) || blocked(nx,ny)) continue;
+        if (seen.has(key) || blocked(nx,ny) || edgeClear&&!edgeClear(x,y,nx,ny)) continue;
         seen.add(key);queue.push([nx,ny,first || [nx,ny]]);
       }
     }

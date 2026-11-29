@@ -71,7 +71,6 @@ const Scene = (() => {
   function artBld(slot, w) { const B = AD && AD.bld[curR]; if (!B) return null; const a = artRect('b' + curR + '.webp', B[slot] || B[{ work: 'shop', house: 'healer' }[slot]]); if (a) { a.ax = (lw(a.c) - w * T) / 2; a.ay = lh(a.c) - 3; } return a; }
   const folkSprite = (ak, name, extra) => artFolk(ak) || hum(lookOf(name, extra));
   const portOf = (r, i) => r === 6 ? ['G02_2', 'G06_1', 'G06_2'][i] : 'G0' + r + '_' + (i + 1);
-  if (AD) packs(1).forEach(name=>img(name));
   function preloadFiles(files,tasks=[],progress) {
     const jobs=[...new Set(files.filter(Boolean))].map(file=>[file,()=>img(file,true).p]).concat(tasks);
     let complete=0;
@@ -81,7 +80,7 @@ const Scene = (() => {
       progress?.(++complete,jobs.length);
     }));
   }
-  // Fetch shared sheets and the starting and saved regions before exposing the title.
+  // Fetch shared sheets and the starting and saved regions for the selected character.
   function preload(r, prog) {
     if (!AD) return Promise.resolve(); const C = AD.chars, M = AD.mobs;
     const earlierPeople=AD.painted?[]:[C.walk&&'folk.webp',C.atk&&'atk.webp',C.diag&&'diag.webp'].filter(Boolean);

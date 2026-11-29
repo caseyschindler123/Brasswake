@@ -80,7 +80,11 @@ test('built offline manifest covers actual assets, SQL and fonts with correct in
   const dist=path.resolve(__dirname,'..',process.env.BW_DIST||'dist'),manifest=JSON.parse(fs.readFileSync(path.join(dist,'offline-manifest.json')));
   const html=fs.readFileSync(path.join(dist,'index.html'),'utf8');
   assert.ok(html.includes('content="'+manifest.version+'"'));
-  assert.match(html,/script\.src='vendor\/sql-asm\.js'/);assert.doesNotMatch(html,/<(?:script|link)[^>]+(?:src|href)="https?:/);
+  const script=html.match(/<script defer src="(vendor\/game-([a-f0-9]{64})\.js)"><\/script>/);
+  assert.ok(script,'The hosted shell references the versioned game script');
+  assert.equal(manifest.files.find(f=>f.url===script[1])?.sha256,script[2]);
+  const runtime=fs.readFileSync(path.join(dist,script[1]),'utf8');
+  assert.match(runtime,/script\.src='vendor\/sql-asm\.js'/);assert.doesNotMatch(html,/<(?:script|link)[^>]+(?:src|href)="https?:/);
   let size=0;for(const f of manifest.files){const bytes=fs.readFileSync(path.join(dist,f.url));assert.equal(hash(bytes),f.sha256,f.url);assert.equal(bytes.length,f.bytes,f.url);size+=bytes.length;}
   assert.equal(size,manifest.bytes);assert.ok(manifest.files.some(f=>/^art\/mu\/.+\.mp3$/.test(f.url)));
   const game=path.resolve(__dirname,'..');

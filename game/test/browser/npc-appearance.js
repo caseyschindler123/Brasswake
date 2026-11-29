@@ -234,7 +234,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     if (!approach) throw Error('No open direction beside ' + e.name);
     const [dx, dy] = approach;
     Scene.hop(e.x + dx, e.y + dy);
-    return { initial, expected: NpcAppearance.direction(dx, dy), name: e.name };
+    return { initial, expected: NpcAppearance.direction(dx, dy), name: e.name, picture:e.pt };
   });
   expect(staff.initial).not.toBe(staff.expected);
   await expect(frame.locator('#ctx')).toContainText(staff.name);
@@ -242,9 +242,21 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   await screenshot(page, info, 'npc-facing-town');
   await frame.locator('#ctx').click();
   await expect(frame.locator('#say')).toContainText(staff.name);
-  await expect(frame.locator('#say [data-painted-portrait]')).toHaveAttribute('src',/^data:image\/png/);
+  await expect(frame.locator('#say .say-port')).toHaveAttribute('src','art/p/'+staff.picture+'.webp');
+  await expect.poll(()=>frame.locator('#say .say-port').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  await screenshot(page,info,'authored-speaker-portrait');
   expect(await frame.evaluate(name => Scene.debug().npcPose(Scene.find(e => e.name === name)).direction, staff.name))
     .toBe(staff.expected);
+  const resident=await frame.evaluate(()=>{
+    __bw.ACT.closesheet();
+    const e=Scene.find(a=>a.kind==='folk'&&!a.shipPerson&&!a.hidden);
+    if(!e)throw Error('No ordinary speaker found');
+    __bw.HOST.interact(e);
+    return e.name;
+  });
+  await expect(frame.locator('#say .say-name')).toContainText(resident);
+  await expect(frame.locator('#say .say-port, #say .say-ring')).toHaveCount(0);
+  await screenshot(page,info,'text-only-speaker');
   expect(errors).toEqual([]);
 });
 

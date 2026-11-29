@@ -251,12 +251,11 @@ const Sound = (() => {
   const DUN_MU = ['m_bilge', 'm_sunken_sluice', 'm_barrows', 'm_tanglewarren', 'm_slagdeep', 'm_crystal', 'm_ice', 'm_stacks'];
   const WILD_MU = ['m_wild_coast', 'm_wild_fields', 'm_wild_stone', 'm_wild_north'];
   const SURFACE_MU = new Set([...TOWN_MU, ...WILD_MU]);
-  const COMBAT_MU = 'm_combat';
   const VENUE_MU = { tavern: 'm_tavern', dojo: 'm_dojo', cards: 'm_cards' };
   function trackFor(s) {
     if (!s) return null;
     if (s.title) return 'm_title';
-    if (s.fight) return s.boss ? 'm_examiner' : COMBAT_MU;
+    if (s.fight && s.boss) return 'm_examiner';
     if (s.dun) return DUN_MU[s.dun - 1] || null;
     if (!(s.region >= 1 && s.region <= 8)) return null;
     if (VENUE_MU[s.venue]) return VENUE_MU[s.venue];
@@ -344,7 +343,7 @@ const Sound = (() => {
     const node = ctx.createBufferSource(); node.buffer = b; node.loop = m.loop !== false;
     node.loopStart = m.a; node.loopEnd = m.b;
     const g = ctx.createGain(); g.gain.value = 0; node.connect(g); g.connect(muBus);
-    const off = id === COMBAT_MU || id === 'm_examiner' || !node.loop ? 0 : (pos[id] || 0);
+    const off = id === 'm_examiner' || !node.loop ? 0 : (pos[id] || 0);
     node.onended = () => {
       node.disconnect(); g.disconnect();
       if (cur && cur.node === node) { cur = null; if (!node.loop) { cueId = null; tick(); } }
@@ -368,21 +367,22 @@ const Sound = (() => {
     if (ctx.state !== 'running') { candidate = null; return; }
     let s = null; try { s = src(); } catch (e) { }
     const base = trackFor(s);
-    if (cueId && ((s && (s.title || s.fight)) || ((!cur || cur.id !== cueId) && ctx.currentTime > cueDeadline))) cueId = null;
+    const bossFight = s?.fight && s.boss;
+    if (cueId && ((s && (s.title || bossFight)) || ((!cur || cur.id !== cueId) && ctx.currentTime > cueDeadline))) cueId = null;
     if (cueId || !SURFACE_MU.has(base)) candidate = null;
-    if (!s || s.title || s.dun || s.venue || (!s.fight && !base)) surface = null;
+    if (!s || s.title || s.dun || s.venue || !base) surface = null;
     const id = cueId || (SURFACE_MU.has(base) ? settledSurface(base) : base); want = id;
     if (cur && cur.id === id) return;
     if (!id) { stopCur(XFADE); return; }
     if (buf[id]) {
-      stopCur(MUSIC[id].loop === false || id === COMBAT_MU || id === 'm_examiner' ? .3 : XFADE);
+      stopCur(MUSIC[id].loop === false || id === 'm_examiner' ? .3 : XFADE);
       startTrack(id); trimCache();
     } else if (!(retry[id] > ctx.currentTime)) {
       // Preserve a healthy surface fetch when combat/cues take priority.
       // One extra bounded slot keeps the new theme responsive without native
       // request cancellation; late completion cannot clear the priority load.
       if(musicLoads.has(id))pending=musicLoads.get(id);
-      else if(musicLoads.size<MUSIC_LOAD_LIMIT&&(!pending||cueId||s.fight))load(id);
+      else if(musicLoads.size<MUSIC_LOAD_LIMIT&&(!pending||cueId||bossFight))load(id);
     }
   }
   function cue(id) {

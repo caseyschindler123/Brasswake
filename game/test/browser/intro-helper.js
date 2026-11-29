@@ -9,7 +9,11 @@ async function nameAboard(page,name){
   await page.locator('#boat-name').fill(name);
   await page.locator('[data-a=boatname]').click();
 }
-async function skipArrival(page,name){await nameAboard(page,name);await page.locator('[data-a=skipguide]').click();}
+async function skipArrival(page,name){
+  await nameAboard(page,name);
+  await page.locator('[data-a=skipguide]').click();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+}
 async function settleTitle(page){
   await expect(page.locator('#title')).toBeVisible();
   if(!await page.evaluate(()=>Sound.pref().mu))return;

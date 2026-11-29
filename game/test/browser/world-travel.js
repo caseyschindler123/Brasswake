@@ -52,6 +52,51 @@ async function clickFerry(frame, id, side) {
   return button;
 }
 
+test('mountain passes remain walkable beside the rock face in two regions',async({page},info)=>{
+  const errors=observeErrors(page),frame=await world(page);
+  const hike=async region=>{
+    const point=await frame.evaluate(region=>{
+      const {world:m}=Scene.debug(),[tx,ty]=Scene.towns()[region];
+      const i=(x,y)=>y*m.w+x;
+      const trail=(x,y)=>m.reg[i(x,y)]===region&&m.seen[i(x,y)]&&!m.solid[i(x,y)]&&m.t[i(x,y)]<4&&!m.occ.has(i(x,y));
+      const rock=(x,y)=>m.t[i(x,y)]===9&&m.solid[i(x,y)];
+      let nearest=null,distance=Infinity;
+      for(let y=3;y<m.h-3;y++)for(let x=3;x<m.w-3;x++){
+        const d=Math.hypot(tx-x,ty-y);
+        if(d>=distance||![-1,0,1,2].every(dx=>trail(x+dx,y)&&rock(x+dx,y-1)))continue;
+        nearest=[x,y];distance=d;
+      }
+      if(!nearest)throw Error('No continuous mountain boundary in region '+region);
+      Scene.load(nearest,region);
+      return nearest;
+    },region);
+    await page.keyboard.down('ArrowUp');
+    try{await page.waitForTimeout(600);}finally{await page.keyboard.up('ArrowUp');}
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(point);
+    const adjacent=[point[0]+1,point[1]];
+    await require('./movement').drivePath(frame,[adjacent]);
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(adjacent);
+    await page.keyboard.down('ArrowUp');
+    await page.keyboard.down('ArrowRight');
+    try{await page.waitForTimeout(180);}finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');}
+    const ground=await frame.evaluate(()=>{
+      const {map:m}=Scene.debug(),[x,y]=Scene.pos(),i=y*m.w+x;
+      return {tile:m.t[i],solid:m.solid[i]};
+    });
+    expect(ground.solid).toBe(0);
+    expect(ground.tile).toBeLessThan(4);
+    await screenshot(page,info,'mountain-pass-'+region);
+    if(region===5){
+      await frame.evaluate(()=>Scene.showBlocked(true));
+      await screenshot(page,info,'mountain-collision');
+      await frame.evaluate(()=>Scene.showBlocked(false));
+    }
+  };
+  await hike(5);
+  await hike(7);
+  expect(errors).toEqual([]);
+});
+
 test('legacy errand sites and lairs retain their IDs and walkable approaches', async ({ page }) => {
   const errors = observeErrors(page), frame = await world(page);
   const report = await frame.evaluate(() => {

@@ -83,10 +83,13 @@ test('all regions and contextual priorities select a distinct playable soundtrac
     }
   }
   for (const venue of ['tavern', 'dojo', 'cards']) { assert.equal(Sound.trackFor({ region: 2, venue }), 'm_' + venue); selected.add(Sound.trackFor({ region: 2, venue })); }
-  for (const c of [{ title: true }, { fight: true }, { fight: true, boss: true }]) selected.add(Sound.trackFor(c));
-  assert.equal(selected.size, 26);
+  for (const c of [{ title: true }, { fight: true, boss: true }]) selected.add(Sound.trackFor(c));
+  assert.equal(selected.size, 25);
   assert.equal(Sound.trackFor({ title: true, fight: true, dun: 4 }), 'm_title');
   assert.equal(Sound.trackFor({ fight: true, boss: true, dun: 4, venue: 'dojo' }), 'm_examiner');
+  assert.equal(Sound.trackFor({ fight: true, dun: 4 }), 'm_tanglewarren');
+  assert.equal(Sound.trackFor({ fight: true, region: 1, town: false }), 'm_wild_coast');
+  assert.equal(Sound.trackFor({ fight: true, region: 1, venue: 'dojo' }), 'm_dojo');
   assert.equal(Sound.trackFor({ dun: 4, venue: 'tavern' }), 'm_tanglewarren');
   assert.equal(Sound.trackFor(null), null); assert.equal(Sound.trackFor({ region: 9 }), null);
   assert.equal(Object.keys(Sound.MUSIC).length, 28);
@@ -153,13 +156,13 @@ test('focus and visibility reset an unfinished surface transition', async () => 
   assert.equal(f.Sound.playing(), 'm_wild_fields');
 });
 
-test('combat and cues supersede an outstanding surface download', async () => {
+test('boss music and cues supersede an outstanding surface download', async () => {
   const f = fixture(); await f.complete();
   f.set({ region: 1, town: false }); f.ctx.currentTime = 5; f.tick();
   assert.equal(f.Sound.status().pending, 'm_wild_coast');
-  f.set({ region: 1, town: false, fight: true }); await f.settle();
-  assert.equal(f.Sound.status().pending, 'm_combat'); await f.complete();
-  assert.equal(f.Sound.playing(), 'm_combat');
+  f.set({ region: 1, town: false, fight: true, boss: true }); await f.settle();
+  assert.equal(f.Sound.status().pending, 'm_examiner'); await f.complete();
+  assert.equal(f.Sound.playing(), 'm_examiner');
   f.set({ region: 1 }); assert.equal(f.Sound.playing(), 'm_tallyport');
   f.set({ region: 1, town: false }); f.ctx.currentTime = 10; f.tick();
   assert.equal(f.Sound.status().pending, 'm_wild_coast');
@@ -170,15 +173,15 @@ test('combat and cues supersede an outstanding surface download', async () => {
 
 test('priority music uses a bounded second slot and late background completion preserves its owner',async()=>{
   const f=fixture();await f.complete();f.set({region:1,town:false});f.ctx.currentTime=5;f.tick();
-  const surface=f.calls.at(-1);f.set({region:1,town:false,fight:true});const combat=f.calls.at(-1);
-  assert.match(combat.url,/m_combat.mp3$/);assert.equal(surface.aborted,undefined);
+  const surface=f.calls.at(-1);f.set({region:1,town:false,fight:true,boss:true});const combat=f.calls.at(-1);
+  assert.match(combat.url,/m_examiner.mp3$/);assert.equal(surface.aborted,undefined);
   assert.equal(f.Sound.status().loading.length,2);assert.equal(f.Sound.status().loadLimit,2);
   f.set({region:1,town:false});f.Sound.sfx('win');f.tick();
   assert.equal(f.calls.length,3,'a third request waits for a slot');
   surface.resolve();await f.settle();const victory=f.calls.at(-1);assert.match(victory.url,/m_victory.wav$/);
   assert.equal(f.Sound.status().loading.length,2);assert.equal(f.Sound.status().pending,'m_victory');
   combat.resolve();await f.settle();assert.equal(f.Sound.status().pending,'m_victory','late combat completion cannot clear the newer request');
-  assert.notEqual(f.Sound.playing(),'m_combat','an obsolete decoded theme never interrupts the cue');
+  assert.notEqual(f.Sound.playing(),'m_examiner','an obsolete decoded theme never interrupts the cue');
   victory.resolve();await f.settle();assert.equal(f.Sound.playing(),'m_victory');assert.deepEqual(f.Sound.status().loading,[]);
   assert.ok(f.calls.every(c=>!c.aborted),'healthy transitions do not cancel network requests');
 });
@@ -221,9 +224,17 @@ test('mute invalidates an outstanding request, persists, and stops further loadi
   assert.equal(f.Sound.playing(), 'm_bilge');
 });
 
-test('cache stays at two tracks and ambience resumes after combat', async () => {
+test('ordinary combat leaves current playback running and boss combat resumes stored ambience', async () => {
   const f = fixture(); await f.complete(); f.ctx.currentTime = 20;
-  f.set({ fight: true }); await f.complete(); assert.equal(f.Sound.playing(), 'm_combat');
+  const area = f.sources.at(-1);
+  f.set({ region: 1, fight: true });
+  assert.equal(f.Sound.playing(), 'm_tallyport');
+  assert.equal(f.calls.length, 1);
+  assert.equal(f.sources.at(-1), area);
+  assert.equal(area.stopped, undefined);
+  f.set({ region: 1, fight: true, boss: true });
+  await f.complete();
+  assert.equal(f.Sound.playing(), 'm_examiner');
   f.ctx.currentTime = 28; f.set({ region: 1 });
   assert.equal(f.Sound.playing(), 'm_tallyport'); assert.equal(f.sources.at(-1).offset, 20);
   f.set({ dun: 1 }); await f.complete(); assert.ok(f.Sound.status().cached.length <= 2);
@@ -308,7 +319,7 @@ test('unavailable audio and inaccessible device preferences safely preserve sile
   assert.equal(Sound.state(), 'none'); assert.equal(Sound.playing(), null); assert.deepEqual(Sound.pref(), { mu: 0, fx: 0 });
 });
 
-test('the former Suno themes include regular battles while other music stays intact', () => {
+test('the former Suno themes retain their source recordings and playback metadata', () => {
   const read = name => JSON.parse(fs.readFileSync(path.join(__dirname, '../../arttools/music', name), 'utf8'));
   const { tracks } = read('soundtrack.json');
   const history = read('history/soundtrack-2026-11-22.json').tracks;
@@ -333,7 +344,7 @@ test('the former Suno themes include regular battles while other music stays int
     }
   }
   const { Sound } = fixture();
-  assert.equal(Sound.trackFor({ fight: true }), 'm_combat');
+  assert.equal(Sound.trackFor({ fight: true, region: 1 }), 'm_tallyport');
   assert.equal(Sound.trackFor({ fight: true, boss: true }), 'm_examiner');
 });
 

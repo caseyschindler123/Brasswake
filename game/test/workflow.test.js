@@ -43,6 +43,16 @@ test('live verification rejects changed HTML', async () => {
   await assert.rejects(verifyRelease({ baseURL: 'https://example.com/', expectedCommit: commit,
     timeoutMs: 0, fetchImpl: responses({ commit, htmlSha256: hash }, 'wrong release') }), /HTML hash/);
 });
+test('live verification checks the versioned game script named in verified HTML', async () => {
+  const script='// Brasswake runtime';
+  const scriptHash=createHash('sha256').update(script).digest('hex');
+  const shell=`<script defer src="vendor/game-${scriptHash}.js"></script>`;
+  const release={commit,htmlSha256:createHash('sha256').update(shell).digest('hex')};
+  const options=body=>({baseURL:'https://example.com/game/',expectedCommit:commit,timeoutMs:0,
+    fetchImpl:async url=>url.pathname.endsWith('.js') ? new Response(body) : responses(release,shell)(url)});
+  assert.equal((await verifyRelease(options(script))).commit,commit);
+  await assert.rejects(verifyRelease(options('old version')),/game script hash/);
+});
 test('live verification rejects missing files', async () => {
   await assert.rejects(verifyRelease({ baseURL: 'https://example.com/', expectedCommit: commit,
     timeoutMs: 0, fetchImpl: async () => new Response('', { status: 404 }) }), /HTTP 404/);

@@ -17,10 +17,13 @@ test('localhost tooling serves the built game and isolated fixtures safely', { t
   const health = await fetch(base + '/__health');
   assert.equal(health.status, 200);
   const production = await (await fetch(base + '/index.html')).text();
-  assert.match(production, /script\.src='vendor\/sql-asm\.js'/);
+  const bundle=production.match(/<script defer src="(vendor\/game-[a-f0-9]{64}\.js)"><\/script>/)?.[1];
+  assert.ok(bundle,'The hosted shell references the versioned game script');
+  assert.ok(Buffer.byteLength(production)<512*1024,'The loading screen and shell fit in a small initial response');
+  assert.match(await (await fetch(base+'/'+bundle)).text(), /script\.src='vendor\/sql-asm\.js'/);
   assert.doesNotMatch(production, /https:\/\/(cdnjs|fonts\.googleapis)/);
   const fixture = await (await fetch(base + '/index.html?visual_test=1')).text();
-  assert.equal(fixture, production, 'Fixtures use the same bundled SQL engine as production');
+  assert.equal(fixture, production, 'Fixtures use the same shell as production');
   assert.doesNotMatch(fixture, /src="https:\/\/cdnjs\.cloudflare\.com/);
   assert.match(await (await fetch(base + '/__visual')).text(), /Preparing visual test/);
   assert.doesNotMatch(production,/\/__dev\/|window\.Dev\b/);

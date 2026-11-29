@@ -207,7 +207,9 @@ Browser movement fixtures reuse unchanged joystick geometry and the last observe
 
 ### Artifact publishing while the artifact remains in use
 
-Publishing is an explicit separate action. Use `publish_files` in patch mode, with `base_version` set to the current live version. Send `dist/index.html` plus only new or changed art; patch mode preserves all other files. Never use replace mode or list files that are unavailable locally. Stay within the 512-file cap by using atlases. Record a published version in the relevant Decision log. No base64 backup refresh is needed: commit changes to the repo. The artifact remains the preview until the hosted build and phone migration are complete.
+Publishing is an explicit separate action. Build the artifact preview with `BW_INLINE=1` set in the environment when running `node build.js` from `game/`. This puts the runtime in `dist/index.html` in the preview's existing format. Use `publish_files` in patch mode, with `base_version` set to the current live version. Send `dist/index.html` plus only new or changed art. Patch mode preserves all other files. Never use replace mode or list files that are unavailable locally. Stay within the 512-file cap by using atlases. Record a published version in the relevant Decision log. Commit changes to the repo.
+
+The default hosted build loads the game from a compact HTML shell and a deferred `vendor/game-<sha256>.js`. The shell paints the loading screen while the runtime downloads. The offline manifest covers both files. Hosted verification checks the exact commit, the HTML hash and the script hash named by that HTML. World selection warms shared SQL and regional art without building a world map. The scene initializes when the current character enters. The save owner gates scene snapshots and entry completion ignores requests superseded by a world or character change.
 
 ## Coding conventions (learned the hard way)
 
@@ -277,6 +279,8 @@ The renderer uses a frontal 300×450 paper doll at the established 48 pixels/met
 Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded state sources at 48 MiB, paper-doll bodies at 24 and rendered frontal portraits at 48. State files load lazily, and a pending action temporarily retains the ready idle figure. Mirrors and frame-end retirement remain bounded. Individually authored named NPC builds and heights live in `CharacterProfiles`. Other residents use explicit role profiles.
 
 ## Decision log
+
+- 2026-11-29 — The startup follow-up introduces a lightweight hosted entry shell and versioned game script. The picker precedes scene preparation. Offline download and hosted verification retain integrity checks for both files. The artifact preview keeps its inline build option. [Build plan](plans/2026-11-29-startup-combat-and-dialogue-polish.md)
 
 - 2026-11-29: The Bilge Vaults uses explicit terrain, station, crossing and encounter anchors with the existing dungeon runtime contract. Layout revisions are selected per region. Bilge advances to 3 and resets its own stale tile discovery and active coordinates, retaining stable claims, lore, creatures and corpse loot. Other dungeon revisions remain 2.
 

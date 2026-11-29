@@ -126,7 +126,10 @@ test('a gesture starts actual music, contexts crossfade, and music mute persists
       expect(state.action).toMatch(/^basic\./);
     };
     await beginMusicFight(false);
-    await f.waitForFunction(() => Sound.playing() === 'm_combat', null, { timeout: 20000 });
+    await f.waitForFunction(()=>{
+      const area=Sound.trackFor(Scene.musicContext());
+      return area && Sound.playing()===area && Sound.status().wanted===area;
+    },null,{timeout:20000});
     await f.evaluate(() => __bw.ACT.fdone());
     await beginMusicFight(true);
     await f.waitForFunction(() => Sound.playing() === 'm_examiner', null, { timeout: 20000 });

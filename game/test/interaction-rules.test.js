@@ -97,14 +97,16 @@ function keyboardFixture() {
   const p = { ...actor(5, 5), path: [] };
   const host = { inputBlocked: () => fixture.modal };
   const source = fs.readFileSync(path.join(__dirname, '../src/scene_controls.js'), 'utf8');
-  const direction = new Function('window', 'document', 'Movement', 'host', 'P', 'el',
+  let cancellations=0;
+  const direction = new Function('window', 'document', 'Movement', 'host', 'P', 'el', 'stopCombatApproach',
     `let running = true, map = {}, locked = false, near = null;
       const playerBlocked = () => false;
       ${source}
       initSceneControls(el);
-      return {direction:manualMovement,sync:syncSceneControls};`)(window, document, Movement, host, p, element());
+      return {direction:manualMovement,sync:syncSceneControls};`)(window, document, Movement, host, p, element(),()=>cancellations++);
   const fixture = {
     direction: direction.direction, sync: direction.sync, document, window, p, modal: false,
+    cancellations:()=>cancellations,
     key(type, key, props = {}) {
       const event = Object.assign(new Event(type, { cancelable: true }), { key, ...props });
       window.dispatchEvent(event);
@@ -118,6 +120,7 @@ test('paused scene frames retire held movement without advancing or restarting i
   const f = keyboardFixture();
   f.key('keydown', 'd');
   assert.deepEqual(f.direction(), [1, 0]);
+  assert.equal(f.cancellations(),1);
   const position = [f.p.x, f.p.y];
   assert.equal(f.sync(false), false);
   assert.equal(f.p.manual, false);

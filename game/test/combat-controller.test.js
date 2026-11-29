@@ -39,6 +39,27 @@ test('the equipped weapon sets the only basic action and stale requests fail',()
   x.host.weapon=()=>null;
   assert.deepEqual(basics(),['basic.swords']);
 });
+test('an approach checks current range, line of fire, weapon and character before opening a prompt',()=>{
+  const x=setup();
+  let motion=null,distance=5,lineOfFire=false;
+  x.host.facts=()=>({distance,visible:lineOfFire,lineOfFire,melee:false});
+  x.host.approach=(target,range,validate,commit)=>{motion={target,range,validate,commit};return true;};
+  assert.equal(x.c.request('basic.magery'),true);
+  assert.equal(motion.target,x.e);
+  assert.ok(motion.range>LiveCombat.RULES.meleeRange);
+  assert.equal(x.tasks(),0);
+  assert.equal(motion.validate(),'approach');
+  x.host.weapon=()=>({w:'archery'});
+  assert.equal(motion.validate(),'cancel');
+  x.host.weapon=()=>({w:'magery'});
+  lineOfFire=true;distance=2;
+  assert.equal(motion.validate(),'ready');
+  assert.equal(motion.commit(),true);
+  assert.equal(x.tasks(),1);
+  assert.equal(x.s.mana,100);
+  x.replace();
+  assert.equal(motion.validate(),'cancel');
+});
 test('opponent offsets reach real IX/X and four-slot equipment uses real skill',()=>{
   const x=setup();x.host.weapon=()=>({w:'swords'});Techniques.learn(x.s,'magery.frost-dart');Techniques.learn(x.s,'magery.unwrite');
   assert.equal(x.c.equip('magery.frost-dart',0).ok,true);assert.equal(x.c.equip('magery.unwrite',1).ok,true);

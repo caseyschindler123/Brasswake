@@ -4,6 +4,104 @@ async function open(page){await page.goto('/__dev/game?visual_test=1');await pag
 async function ready(page,id){await page.waitForFunction(id=>__bw.Combat.descriptor(id).ready,id,{timeout:15000});}
 async function run(page,sql){await page.locator('#fight #sql').fill(sql);await page.locator('#kb [data-fn=run]').click();await page.waitForTimeout(350);}
 
+test('one press runs into melee range and manual movement cancels an approach',async({page},info)=>{
+  const errors=observeErrors(page);
+  await open(page);
+  const setup=await page.evaluate(()=>{
+    Dev.grant({weapon:'swords'});
+    const {map:m}=Scene.debug(),origin=Scene.pos();
+    let lane;
+    for(let dy=-10;dy<=10&&!lane;dy++)for(let dx=-10;dx<=10&&!lane;dx++){
+      const x=origin[0]+dx,y=origin[1]+dy;
+      if([-1,0,1,2,3,4].every(i=>{
+        const cell=y*m.w+x+i;
+        return m.seen[cell]&&!m.solid[cell]&&!m.occ.has(cell)&&m.t[cell]!==4;
+      }))lane=[x,y];
+    }
+    if(!lane)throw Error('No clear surface approach lane');
+    Scene.hop(...lane);
+    const [id]=Dev.spawn({monster:'b104'});
+    const target=Scene.find(e=>e.id===id);
+    Scene.hallMove(target,lane[0]+4,lane[1]);
+    target.home=[target.x,target.y];
+    target.wander=target.agg=0;
+    return {id,lane};
+  });
+  const creature=page.locator(`.creature-plate[data-creature-id="${setup.id}"]`);
+  await expect(creature).toBeVisible();
+  await creature.click();
+  const attack=page.locator('#combat-bar [data-id="basic.swords"]');
+  await expect(attack).toHaveAttribute('aria-disabled','false');
+  await attack.click();
+  await expect(page.locator('#combat-target')).toContainText('Running into range');
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(()=>page.evaluate(id=>Scene.approaching(id),setup.id)).toBe(false);
+  await expect(page.locator('#sql')).toBeHidden();
+  await page.evaluate(lane=>Scene.hop(...lane),setup.lane);
+  await creature.click();
+  await attack.click();
+  await expect(page.locator('#fight #sql')).toBeVisible();
+  const facts=await page.evaluate(id=>{
+    const enemy=Scene.find(e=>e.id===id),contact=Scene.combatFacts(enemy);
+    return {id:__bw.F.ent.id,query:__bw.F.task.sql,melee:contact.melee,
+      moving:Scene.traveling(),running:Scene.approaching(id)};
+  },setup.id);
+  expect(facts).toMatchObject({id:setup.id,query:expect.any(String),melee:true,moving:false,running:false});
+  await screenshot(page,info,'attack-after-approach');
+  expect(errors).toEqual([]);
+});
+
+test('Spark can find a clear firing position and leaves an unreachable target alone',async({page})=>{
+  const errors=observeErrors(page);
+  await open(page);
+  const setup=await page.evaluate(()=>{
+    Dev.grant({weapon:'magery'});
+    const {map:m}=Scene.debug(),origin=Scene.pos();
+    let lane;
+    for(let dy=-10;dy<=10&&!lane;dy++)for(let dx=-10;dx<=10&&!lane;dx++){
+      const x=origin[0]+dx,y=origin[1]+dy;
+      if([-2,-1,0,1,2].every(j=>[-1,0,1,2,3,4,5].every(i=>{
+        const cell=(y+j)*m.w+x+i;
+        return m.seen[cell]&&!m.solid[cell]&&!m.occ.has(cell)&&m.t[cell]!==4;
+      })))lane=[x,y];
+    }
+    if(!lane)throw Error('No clear surface firing lane');
+    Scene.hop(...lane);
+    const [id]=Dev.spawn({monster:'b104'});
+    const target=Scene.find(e=>e.id===id);
+    Scene.hallMove(target,lane[0]+4,lane[1]);
+    target.home=[target.x,target.y];target.wander=target.agg=0;
+    return {id,lane,mana:__bw.S.mana};
+  });
+  await page.locator(`.creature-plate[data-creature-id="${setup.id}"]`).click();
+  await page.evaluate(([x,y])=>{
+    const {map:m}=Scene.debug();
+    for(let j=-1;j<=1;j++)for(let i=3;i<=5;i++){
+      if(i!==4||j!==0)m.solid[(y+j)*m.w+x+i]=1;
+    }
+  },setup.lane);
+  const spark=page.locator('#combat-bar [data-id="basic.magery"]');
+  await spark.click();
+  await expect(page.locator('#toast')).toContainText('clear approach');
+  await expect(page.locator('#fight #sql')).toBeHidden();
+  expect(await page.evaluate(()=>__bw.S.mana)).toBe(setup.mana);
+  await page.evaluate(([x,y])=>{
+    const {map:m}=Scene.debug();
+    for(let j=-1;j<=1;j++)for(let i=3;i<=5;i++)m.solid[(y+j)*m.w+x+i]=0;
+    for(let j=-1;j<=1;j++)m.solid[(y+j)*m.w+x+2]=1;
+  },setup.lane);
+  await spark.click();
+  await expect(page.locator('#fight #sql')).toBeVisible();
+  const result=await page.evaluate(()=>{
+    const facts=Scene.combatFacts(__bw.F.ent);
+    return {id:__bw.F.ent.id,lineOfFire:facts.lineOfFire,distance:facts.distance,mana:__bw.S.mana};
+  });
+  expect(result).toMatchObject({id:setup.id,lineOfFire:true,mana:setup.mana});
+  expect(result.distance).toBeGreaterThan(1.5);
+  expect(result.distance).toBeLessThanOrEqual(4.5);
+  expect(errors).toEqual([]);
+});
+
 test('live combat: SQL freezes pursuit and retains draft, assistance and costs across cancellation',async({page},info)=>{
   const errors=observeErrors(page);await open(page);
   const before=await page.evaluate(()=>{Dev.skills({magery:80});Dev.grant({weapon:'magery'});const [id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.magery');return {mana:__bw.S.mana,hp:__bw.S.hp,task:__bw.F.task.sql,position:[e.fx,e.fy]};});

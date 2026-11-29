@@ -14,7 +14,7 @@
   function resetTactics(){WOUNDS=Backstab.memory();AMBUSH=null;if(sceneUp)Scene.clearPursuits();}
   let GearScreen,deletionEpoch=0;
   let S, tab = 'world', sceneUp = false, sceneOwner = null, interiorSaveTimer = 0, sub = 'work', lsub = 'sandbox', sel = null, ready = false, engineErr = '', COLS = {}, benchSlot = 'weapon', con = { sql: '', res: null };
-  let startupPending=true,startupBusy=false,retryStartup=null;
+  let startupPending=true,entry=null,worldWarmup=null,resetSceneForEntry=false;
   // Keep the additive v8 envelope readable by older account-v9 clients.
   const fresh = () => ({ v: 8, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldProgress.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
   const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);return Progression.normalize(s); };
@@ -35,7 +35,21 @@
   function loadA() { try { const t = localStorage.getItem(AKEY) || localStorage.getItem('brasswake.acct.v8') || localStorage.getItem('brasswake.acct.v7') || localStorage.getItem('brasswake.acct.v6'); return t ? CharacterWorlds.normalize(JSON.parse(t)) : null; } catch (e) { return null; } }
   function loadCur() { resetTactics();for(const w of A.worlds){WorldProgress.migrateAccount(w);equipmentTree(w.homes);w.slots=w.slots.map(c=>c?migrate(c):null);} S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){clearInterval(GSAY);Scene.guideOff();} }
   function syncA() { const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
-  function save() { if(S?.horse&&sceneUp&&sceneOwner===S)S.horse=Mounts.enforceContext(S.horse,mountContext());if (sceneUp && DG && Scene.inDungeon()) DP.snapshot(); if (!A) A = freshA(); if (A.cur >= 0 && S && S.path) { S.rev++; S.at = now(); } syncA(); A.rev++; A.at = now(); try { localStorage.setItem(AKEY, JSON.stringify(A)); deviceSave.ok=true;deviceSave.at=A.at; } catch (e) { deviceSave.ok=false; } drawSaveStatus(); if (Cloud.ref) { Cloud.dirty = true; clearTimeout(Cloud.timer); Cloud.timer = setTimeout(flush, 2500); } return deviceSave.ok; }
+  function save() {
+    if(sceneUp&&sceneOwner===S){
+      if(S?.horse)S.horse=Mounts.enforceContext(S.horse,mountContext());
+      if(DG&&Scene.inDungeon())DP.snapshot();
+    }
+    if(!A)A=freshA();
+    if(A.cur>=0&&S?.path){S.rev++;S.at=now();}
+    syncA();
+    A.rev++;A.at=now();
+    try{localStorage.setItem(AKEY,JSON.stringify(A));deviceSave.ok=true;deviceSave.at=A.at;}
+    catch(_){deviceSave.ok=false;}
+    drawSaveStatus();
+    if(Cloud.ref){Cloud.dirty=true;clearTimeout(Cloud.timer);Cloud.timer=setTimeout(flush,2500);}
+    return deviceSave.ok;
+  }
   function saveCode(){save();return btoa(unescape(encodeURIComponent(JSON.stringify(A))));}
   function backupSheet(){sheet(`<h2>Back up your save</h2><p class="cap2">Progress saves automatically on this device. Keep a separate file to restore all three worlds on this or another device.</p><div class="save-backup-actions"><button class="btn solid" data-a="savefile">Save file</button><button class="btn quiet" data-a="export">Copy a save code</button></div><p class="cap2" id="backup-status" role="status">On iPhone, choose Save to Files in the share menu.</p>`);}
   async function saveFile(){
@@ -68,10 +82,11 @@
         if(remote&&[6,7,8,9].includes(remote.v)&&deletionEpoch!==deletionAtRead){A.rev=Math.max(A.rev,remote.rev||0);save();}
         else if (remote && [6,7,8,9].includes(remote.v) && (remote.rev || 0) > (A.rev || 0)) {
           closeSheet(); CE = null;
-          discardEncounter(); A = CharacterWorlds.normalize(remote); if(sceneUp&&Scene.resetWorld)Scene.resetWorld(); loadCur(); cmdBackfill();learningBackfill();
+          cancelEntry();
+          discardEncounter(); A = CharacterWorlds.normalize(remote); resetSceneForEntry=true; loadCur(); cmdBackfill();learningBackfill();
           Q = null; F = null; DG = null;
           $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false;
-          if (sceneUp) restoreAccountScene(true);
+          if (sceneUp && $('#title').hidden) restoreEntryScene();
           syncA(); try { localStorage.setItem(AKEY, JSON.stringify(A)); } catch (e) { }
           toast('Loaded your saved game'); if (!$('#title').hidden) title();
         }
@@ -329,6 +344,23 @@
       panel.lastElementChild.innerHTML=battleTableRows(name);
     }
   },true);
+  function battleQueryHelp(f) {
+    const ids = f.noHint ? ['select'] : f.task.concepts || ['select'];
+    const names = new Set(f.task.datasets || f.task.tables || []);
+    const concepts = ids.filter(id=>id!=='select').concat(ids.includes('select')?['select']:[]).map(concept).filter(Boolean);
+    const [first, ...more] = (concepts.length ? concepts : [concept('select')]).map(c => {
+      const example = Learning.annotate({sql:c.code});
+      const sharedTables = new Set(example.datasets.filter(name=>names.has(name)));
+      const code = SqlEd.tokens(c.code).map(([kind,value])=>
+        kind === 'w' && sharedTables.has(value.toLowerCase()) ? 'example_' + value : value).join('');
+      return `<section class="battle-help-concept"><h4>${esc(c.title)}</h4><p>${esc(c.body)}</p><details class="lesson"><summary>Practice example</summary><pre class="code">${codeHL(code)}</pre></details></section>`;
+    });
+    const tip = f.task.tip && !f.hints.some(h=>h.includes('class="fh tip"'))
+      ? '<button class="btn sm quiet" data-a="ftip">Question tip · assisted practice</button>' : '';
+    const choices = f.noHint ? '<p>No hints are available for this opponent.</p>' :
+      `<p class="battle-help-cost">Read the examples freely. Hints can reduce action power and practice credit.</p><div class="row wrap">${tip}${fHintBtn()}</div>`;
+    return `<h3>Help with this query</h3>${f.hints.join('')}${first}${choices}${more.join('')}`;
+  }
   function queryReferenceHTML(view) {
     const c = ctx(), t = c?.task || KB.task; if (!t) return '<p>No question is open.</p>';
     if (view === 'tables') return (t.tables || KB.tables).map(n => {
@@ -337,7 +369,7 @@
     }).join('') || '<p>This action has no source tables.</p>';
     if (Q?.kind === 'intro') return `<h3>Your first query</h3><p>SELECT chooses columns. FROM identifies the table.</p>${t.tip ? `<p>${esc(t.tip)}</p>` : ''}<details class="lesson"><summary>Study one answer</summary><div class="lb"><pre class="code">${codeHL(t.sql)}</pre></div></details>`;
     if (Q?.kind === 'learning') return `<h3>Practice help</h3><p>This attempt counts as assisted practice. Help costs no resources.</p>${KB.practiceAnswer?`<pre class="code">${codeHL(t.sql)}</pre>`:(t.concepts||[]).map(id=>conceptHTML(id,false)).join('')}<button class="btn sm" data-a="learnshow">Study one answer</button>`;
-    if (F?.act === 'fight') return `<h3>Help with this query</h3>${F.task.tip&&!F.noHint?`<p>${esc(F.task.tip)}</p>`:''}${$('#fight').classList.contains('battle-workspace') ? F.task.teaching || '' : ''}${F.hints.join('')}${F.noHint?'<p>No hints are available for this opponent.</p>':`<div class="row wrap">${fHintBtn()}</div>`}`;
+    if (F?.act === 'fight') return battleQueryHelp(F);
     const hint = c?.hint || 0, max = c?.noHint ? 0 : Q?.kind === 'contract' ? 3 : 1, level = hint+1, cost = hintCost(level,c?.r || here());
     let expected = ''; try { const w=Engine.target(t); expected=`<details class="lesson"><summary>Expected result</summary><div class="lb">${Q&&!Q.roll?tableHTML(w,8):`<p>${w.rows.length} rows · ${esc(w.cols.join(', '))}</p>`}</div></details>`; } catch (_) {}
     return `<h3>Help with this query</h3>${t.tip?`<p>${esc(t.tip)}</p>`:''}${c?.hints?.join('')||''}${hint<max?`<button class="btn sm" data-a="hint">${level===1?'Hint':level===2?'Answer shape':'Show answer'} · ${cost?(S.hints>0?'1 Hint Key':cost+' gold'):'free'}</button>`:''}${expected}${Q?.lesson?lessonHTML(Q.lesson,false):''}`;
@@ -837,7 +869,7 @@
     manaCost:n=>EquipmentRules.castCost(n,bonus('focus')),encounter:liveEncounter,challenge:e=>{CE=e;bossCard(e);},
     backstab:e=>{const why=backstabReason(e);return why?(backstabNotes[why]||'Approach from behind.'):'';},draft:()=>$('#fight #sql')?.value||'',
     targetReason:e=>e.kind==='boss'?bossAccess(e):e.kind==='keeper'&&gOn()?'Finish the starter cellar before challenging this keeper.':gid()==='odalys'&&S.met['1.0']&&!S.seen['intro.practice']?'Practise with Odalys’s training dummy first.':'',
-    lungeClear:e=>Scene.combatLunge(e),
+    lungeClear:e=>Scene.combatLunge(e),approach:(e,range,validate,commit)=>Scene.beginCombatApproach(e,range,validate,commit),
     hidden:()=>CONCEAL.hidden,hideUnlocked:()=>S.tut>=1,hideReason:()=>S.tut<1?'Complete the first SQL lesson.':CONCEAL.hidden?'':mounted()?'Dismount before hiding.':Scene.observed()?'Break their line of sight or gain distance before hiding.':'',
     hide:()=>{ACT.conceal();return !!Q||CONCEAL.hidden===false;},
     covert:e=>!e||e.kind!=='mon'||!CreatureLoot.carries(e)||e.inst?.dungeon||!bestPage('shadow')||e.pocketsEmpty||e.combat?.phase==='chase'?'No theft opening.':!e.unseen&&!CONCEAL.hidden?'Hide before approaching.':'',
@@ -1311,9 +1343,10 @@
     const buttons=[...bar.querySelectorAll('.combat-action')];
     actions.forEach((a,index)=>{
       const button=buttons[index];if(!button)return;
-      const ready=!!a.ready,reason=a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
-      button.setAttribute('aria-disabled',String(!!a.id&&!ready));
-      button.classList.toggle('unavailable',!a.eligible);
+      const ready=!!a.ready,canApproach=!!a.canApproach;
+      const reason=canApproach?'Run into range.':a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
+      button.setAttribute('aria-disabled',String(!!a.id&&!ready&&!canApproach));
+      button.classList.toggle('unavailable',!a.eligible&&!canApproach);
       button.classList.toggle('recovering',!!a.id&&!!a.eligible&&!ready);
       button.title=reason||a.description||a.name;
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(reason?' · '+reason:'');
@@ -1322,7 +1355,7 @@
       const meta=button.querySelector('.action-meta'),text=a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?(a.sqlCircle===0?'Circle 0 SQL':'+'+a.sqlOffset+' SQL'):a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
       if(meta.textContent!==text)meta.textContent=text;
     });
-    if(!target.hidden){const t=view.target,status=t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>`;if(target.innerHTML!==html)target.innerHTML=html;}
+    if(!target.hidden){const t=view.target,status=Scene.approaching(t.id)?'Running into range…':t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>`;if(target.innerHTML!==html)target.innerHTML=html;}
     if(!result.hidden){const html=`<div class="combat-outcome"><b>${GRADE_N[F.res?.grade]||'Action resolved'}</b><div class="swings">${F.chips||esc(F.pline||'')}</div><button class="btn sm quiet" data-a="combatdetails">Details</button></div>`;if(result.innerHTML!==html)result.innerHTML=html;}
   }
   function combatIcon(action){
@@ -1377,7 +1410,8 @@
     if(!boatActive() || !$('#title').hidden) $('#onboard').hidden=true;
     renderHud(); renderNav(); document.querySelectorAll('#nav button').forEach(b => b.dataset.t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
     const world = tab === 'world'; $('#stage').hidden = !world; $('#view').hidden = world;renderCombatUI(true);
-    if (world) { if (ready && !sceneUp) bootScene(); if(boatActive()){if($('#title').hidden)boatRender();return;} if (sceneUp) { if(!Q)Scene.resume(); gPlace(); } return; }
+    if (!$('#title').hidden) return;
+    if (world) { if (boatActive()){boatRender();return;} if (sceneUp) { if(!Q)Scene.resume(); gPlace(); } return; }
     Scene.pause(); const v = $('#view'), keep = v.dataset.tab === tab + lsub ? v.scrollTop : 0;
     v.dataset.screen=tab;
     v.innerHTML = '<div class="view-close"><button class="pclose" data-a="tab" data-t="world" aria-label="Close">✕</button></div>' + ({ map: vMap, ledger: vLedger, hero: vHero, bag: vBag }[tab])(); v.dataset.tab = tab + lsub; v.scrollTop = keep;
@@ -1405,7 +1439,15 @@
     surfaceBodies();
     if (S.path && (homesMoved || errandsMoved || (saved && (saved[0] !== S.pos[0] || saved[1] !== S.pos[1])))) save();
   }
-  function bootScene() { if (!sceneUp) { Scene.init($('#stage'), HOST); sceneUp = true; soundUp(); Scene.showBlocked(S.showb); } $('#st-load').hidden = true; applyGifts(); restoreAccountScene(true); if (gOn()) gEnter(true, true); document.body.classList.toggle('ui', !!(ART && ArtData.ui)); if (!$('#title').hidden) Scene.pause(); }
+  function restoreEntryScene() {
+    if (!sceneUp) { Scene.init($('#stage'), HOST); sceneUp=true; }
+    if (resetSceneForEntry) { Scene.resetWorld(); resetSceneForEntry=false; }
+    Scene.showBlocked(S.showb);
+    applyGifts();
+    restoreAccountScene(true);
+    if (gOn()) gEnter(true, true);
+    if (!$('#title').hidden) Scene.pause();
+  }
 
   const ART = typeof ArtData !== 'undefined', LOOK0 = { warrior: 0, thief: 2, mage: 4, crafter: 6 };
   let portraitId=0;
@@ -1429,7 +1471,7 @@
   /* ---------- title, character creation, cold open ---------- */
   let CR = null, DELETE = null;
   const tbg = n => ART ? ` style="background-image:url(art/t/${n}.jpg)"` : '';
-  function showTitle(html, cls) { const t = $('#title'); t.hidden = false; t.className = cls || ''; t.innerHTML = html; if (sceneUp) Scene.pause(); }
+  function showTitle(html, cls) { cancelEntry(); const t = $('#title'); t.hidden = false; t.className = cls || ''; t.innerHTML = html; if (sceneUp) Scene.pause(); }
   function hideTitle() { stopCreationPreview(); $('#title').hidden = true; $('#title').innerHTML = ''; if (sceneUp && tab === 'world' && !Q) Scene.resume(); }
   function title() {
     const scrollTop = $('#title [data-world-picker]')?.scrollTop || 0;
@@ -1443,18 +1485,22 @@
       const p=PATHS.find(x=>x.id===c.path);
       return `<button class="tt-btn${i===A.cur?'':' quiet'}" data-a="playslot" data-i="${i}"><span class="world-slot-label">${role}</span>${esc(c.prologue&&!c.prologue.named&&c.prologue.phase!=='done'?'New arrival':c.name)}<small>${p?p.name:''} · skills ${tot(c)}${c.boss&&Object.keys(c.boss).length?' · '+Object.keys(c.boss).length+' of 8 marks':''}</small></button>`;
     };
-    showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box tt-slots" data-world-picker><h1>Brasswake</h1><p class="tt-sub">Choose your world and character.</p><div class="world-tabs" role="group" aria-label="Worlds">${A.worlds.map((w,i)=>`<button class="btn${i===A.world?' solid':' quiet'}" data-a="worldpick" data-i="${i}" aria-pressed="${i===A.world}">World ${i+1}<small>${w.slots.filter(Boolean).length} / ${NSLOT}</small></button>`).join('')}</div><p class="world-summary">World ${A.world+1} · The same lands, with a separate story and saves.</p>${A.slots.map(row).join('')}${any?'<button class="tt-link" data-a="delpick">Delete a character</button>':''}<button class="tt-link" data-a="delworld">Delete this world</button><p class="tt-note">Characters in this world share houses, storage, named finds and learned commands. Each keeps their own bank. Your other worlds keep everything separate.</p>${savePanel()}${Offline.html()}</div>`);
+    showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box tt-slots" data-world-picker><h1>Brasswake</h1><div class="world-tabs" role="group" aria-label="Worlds">${A.worlds.map((w,i)=>`<button class="btn${i===A.world?' solid':' quiet'}" data-a="worldpick" data-i="${i}" aria-pressed="${i===A.world}">World ${i+1}<small>${w.slots.filter(Boolean).length} / ${NSLOT}</small></button>`).join('')}</div><div id="picker-load" class="picker-load"><progress aria-label="World loading progress" max="100" hidden></progress><span role="status"></span><button class="btn quiet" data-a="retryentry" hidden>Try again</button></div><p class="world-summary">World ${A.world+1} · The same lands, with a separate story and saves.</p>${A.slots.map(row).join('')}${any?'<button class="tt-link" data-a="delpick">Delete a character</button>':''}<button class="tt-link" data-a="delworld">Delete this world</button><p class="tt-note">Characters in this world share houses, storage, named finds and learned commands. Each keeps their own bank. Your other worlds keep everything separate.</p>${savePanel()}${Offline.html()}</div>`,'world-picker');
     if (scrollTop) $('#title [data-world-picker]').scrollTop = scrollTop;
   }
   function returnCharacters(){ save(); PL=null;Scene.ghost(null);const placement=$('#placebar');if(placement)placement.remove(); closeSheet(); closeSay(); tab='world'; title(); render(); }
   function selectWorld(index){
     DELETE=null;
-    if(index===A.world || !Number.isInteger(index) || index<0 || index>=CharacterWorlds.count)return;
-    save(); discardEncounter(); closeSheet(); closeSay(); CharacterWorlds.select(A,index); if(sceneUp&&Scene.resetWorld)Scene.resetWorld(); loadCur(); cmdBackfill();learningBackfill();
+    if(!Number.isInteger(index) || index<0 || index>=CharacterWorlds.count)return;
+    if(index===A.world){if(!entry&&!worldWarmup)warmSelectedWorld();return;}
+    cancelEntry();
+    save(); discardEncounter(); closeSheet(); closeSay(); CharacterWorlds.select(A,index); loadCur(); cmdBackfill();learningBackfill();
+    sceneOwner=null;
+    if(sceneUp)Scene.resetWorld();
     Q=null; F=null; DG=null; CE=null; tab='world'; sel=S.region;
     $('#enc').hidden=true; $('#fight').hidden=true; $('#nav').hidden=false;
-    if(sceneUp)restoreAccountScene(true);
-    save(); title(); render();
+    save(); title();
+    warmSelectedWorld();
   }
   function delPick() { showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box tt-slots"><h1>Delete who?</h1>${A.slots.map((c, i) => c ? `<button class="tt-btn quiet" data-a="delslot" data-i="${i}">${esc(c.name)}<small>${i === A.main ? 'Main: the Trials start over with your next new character' : 'Supporting'}</small></button>` : '').join('')}<button class="tt-btn" data-a="totitle">Back</button></div>`); }
   function deletionStart(kind,index){
@@ -1478,16 +1524,31 @@
     DELETE=null;
     // Commit the tombstone locally before any scene construction can fail.
     save();void flushDeletion();
-    if(selected){if(sceneUp)Scene.resetWorld();loadCur();DG=null;Q=null;F=null;CE=null;tab='world';closeSheet();closeSay();$('#enc').hidden=true;$('#fight').hidden=true;$('#nav').hidden=false;if(sceneUp)restoreAccountScene(true);}
+    if(selected){resetSceneForEntry=true;loadCur();DG=null;Q=null;F=null;CE=null;tab='world';closeSheet();closeSay();$('#enc').hidden=true;$('#fight').hidden=true;$('#nav').hidden=false;if(sceneUp)restoreEntryScene();}
     save();title();render();
   }
-  function playSlot(i) { if (!A.slots[i]||startupBusy) return; if (i !== A.cur) { save(); discardEncounter(); A.cur = i; loadCur(); DG = null; Q = null; F = null; CE = null; S.pos = S.pos || null; $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; sel = S.region; save(); if (sceneUp) { restoreAccountScene(); Scene.refresh(); } } enterPreparedScene(()=>{hideTitle();render();renderHud();}); }
+  function playSlot(i) {
+    if(!A.slots[i]||entry?.owner===S&&entry.slot===i&&entry.working)return;
+    cancelEntry();
+    if(i!==A.cur){
+      save();
+      discardEncounter();
+      A.cur=i;
+      loadCur();
+      DG=null;Q=null;F=null;CE=null;
+      S.pos=S.pos||null;
+      $('#nav').hidden=false;
+      tab='world';sel=S.region;
+      save();
+    }
+    enterPreparedScene(()=>{hideTitle();render();});
+  }
   let creationFrame=0;
   function stopCreationPreview(){cancelAnimationFrame(creationFrame);creationFrame=0;}
   function creationAppearance(){const L=CR.app;return {build:L.build,combo:L.body*5+(CR.path==='mage'?2:1),skin:L.skin,skinTone:PaintedCharacterView.skinTone(L.skinTone,L.skin),hair:L.body?9:5,hairstyle:L.hairstyle,hc:HAIRC[L.hc],beard:-1,hat:-1,cloth:null,metal:null,wpn:-1,wkind:'',shield:-1,style:'swing'};}
   function startCreationPreview(){
     stopCreationPreview();
-    const paint=t=>{const cv=$('#cr-preview');if(!CR||!cv||$('#title').hidden)return; if(Scene.previewHuman)Scene.previewHuman(cv,creationAppearance(),CR.direction||0,CR.moving?t:null);creationFrame=requestAnimationFrame(paint);};
+    const paint=t=>{const cv=$('#cr-preview');if(!CR||!cv||$('#title').hidden)return; if(Scene.previewHuman(cv,creationAppearance(),CR.direction||0,CR.moving?t:null))$('#cr-preview-status').hidden=true;creationFrame=requestAnimationFrame(paint);};
     creationFrame=requestAnimationFrame(paint);
   }
   function create() {
@@ -1499,7 +1560,7 @@
     const select=(key,label,choices)=>`<label><span>${label}</span><select data-create="${key}" aria-label="${label}">${choices.map(([v,n])=>`<option value="${v}"${L[key]===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
     showTitle(`<div class="cr"><p class="eyebrow">World ${A.world+1} · ${firstArrival?'Main character':'Supporting character'}</p><h2>Who were you back home?</h2><p class="cr-note">People had started to talk about you. Pick what you were known for.</p>${firstArrival?'<p class="cr-note">You’ll give your name when someone asks aboard the ship.</p>':`<label class="cr-name"><span>Name</span><input id="cr-name" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name" value="${esc(CR.name||'')}"></label>`}
       <div class="cr-paths">${PATHS.map(p=>`<div class="cr-path${CR.path===p.id?' on':''}"><b>${p.name}</b><small>${Object.keys(p.sk).map(k=>rpgName(k)+' '+p.sk[k]).join(' · ')}</small><div class="looks">${[0,1].map(i=>`<button data-a="pick" data-id="${p.id}" data-look="${LOOK0[p.id]+i}" aria-pressed="${CR.path===p.id&&L.body===i}" aria-label="${p.name}, ${i?'Woman':'Man'}">${ART?portraitHTML({npcLook:{...creationAppearance(),combo:i*5+(p.id==='mage'?2:1),hair:i?9:5,hairstyle:PaintedTwoBody.hairstyle(i),build:0}}):`<span class="nolook">${i?'Woman':'Man'}</span>`}</button>`).join('')}</div></div>`).join('')}</div>
-      <h3>Your appearance</h3><p class="cr-note">All creation choices are free. Turn and walk to see your character from every side.</p><div class="cr-appearance"><div class="cr-preview"><canvas id="cr-preview" width="240" height="240" aria-label="Your moving character preview"></canvas><div class="row"><button class="btn sm quiet" data-a="crturn" data-dir="-1" aria-label="Turn left">↶ Turn</button><button class="btn sm quiet" data-a="crwalk" aria-pressed="${!!CR.moving}">${CR.moving?'Stand':'Walk'}</button><button class="btn sm quiet" data-a="crturn" data-dir="1" aria-label="Turn right">Turn ↷</button></div></div><div class="cr-controls">${select('body','Body',[[0,'Man'],[1,'Woman']])}${select('build','Build',CharacterProfiles.labels.map((n,i)=>[i,n]))}${select('skinTone','Skin tone',PaintedCharacterView.skinTones)}${select('hairstyle','Hair style',PaintedTwoBody.hairstyles(L.body))}${select('hc','Hair colour',HAIRCN.map((n,i)=>[i,n]))}</div></div>
+      <h3>Your appearance</h3><p class="cr-note">All creation choices are free. Turn and walk to see your character from every side.</p><div class="cr-appearance"><div class="cr-preview"><canvas id="cr-preview" width="240" height="240" aria-label="Your moving character preview"></canvas><p id="cr-preview-status" role="status">Loading preview…</p><div class="row"><button class="btn sm quiet" data-a="crturn" data-dir="-1" aria-label="Turn left">↶ Turn</button><button class="btn sm quiet" data-a="crwalk" aria-pressed="${!!CR.moving}">${CR.moving?'Stand':'Walk'}</button><button class="btn sm quiet" data-a="crturn" data-dir="1" aria-label="Turn right">Turn ↷</button></div></div><div class="cr-controls">${select('body','Body',[[0,'Man'],[1,'Woman']])}${select('build','Build',CharacterProfiles.labels.map((n,i)=>[i,n]))}${select('skinTone','Skin tone',PaintedCharacterView.skinTones)}${select('hairstyle','Hair style',PaintedTwoBody.hairstyles(L.body))}${select('hc','Hair colour',HAIRCN.map((n,i)=>[i,n]))}</div></div>
       <p class="cr-note">You can learn any skill later by using it, and buy or find any page. Twenty skills share ${CAP} points. Your starting path leaves every skill available.</p><div class="row end"><button class="btn quiet" data-a="totitle">Back</button><button class="btn solid" data-a="begin"${CR.look==null?' disabled':''}>Begin</button></div></div>`,'creating');
     startCreationPreview();
   }
@@ -1593,8 +1654,18 @@
   /* ---------- speech box: along the bottom of the world, one line at a time, choices at the end ---------- */
   let SB = null;
   const optHTML = o => `<button class="opt" data-a="${o.a}"${Object.keys(o.d || {}).map(k => ` data-${k}="${esc(o.d[k])}"`).join('')}${o.off ? ' disabled' : ''}><span>${esc(o.t)}</span>${o.n ? `<small>${esc(o.n)}</small>` : ''}</button>`;
+  const authoredSpeakers = new Set(['npc','rival','master','student','odalys','sorrel','traveler','foe']);
+  function speakerPortrait(e) {
+    if (!ART || !e) return '';
+    if (e.kind==='guide' || e.shipPerson==='tamsin') return ArtData.faces?.fisher || '';
+    if (e.shipPerson==='captain') return ArtData.story?.captain || '';
+    return (authoredSpeakers.has(e.kind)||!e.kind) ? e.pt || '' : '';
+  }
+  function paintedSpeaker(id,className) {
+    return id ? `<img class="${className}" alt="" src="art/p/${esc(id)}.webp">` : '';
+  }
   function speechFrame(e,body,more='') {
-    const portrait=portraitHTML(e,'say-port art face');
+    const portrait=paintedSpeaker(speakerPortrait(e),'say-port art face');
     return `<div class="say-wrap">${portrait?`${portrait}<i class="say-ring"></i>`:''}<div class="say-name${portrait?'':' noport'}"><b>${esc(e?.name||'')}</b>${e?.sub?`<small>${esc(e.sub)}</small>`:''}</div><div class="say-box">${body}</div>${more}</div>`;
   }
   function dlg(e, line, opts, extra) {
@@ -2148,7 +2219,7 @@
   function applyGifts() { HPEN = gift('hint') ? 8 : 15; BODY_MS = gift('body') ? 30 * 60 * 1000 : BODY_MS0; }
   const MEAN = Deep.INTERPRETATIONS;
   function storyCards(cards, done) { STY = { cards, i: 0, done }; storyDraw(); }
-  function storyDraw() { const c = STY.cards[STY.i], last = STY.i === STY.cards.length - 1, A = ART && ArtData, bg = c.bg && A && (c.bg === 'Z01' ? A.z01 : (A.story_bg || []).indexOf(+c.bg.slice(1)) >= 0) ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '', pt=c.pt?portraitHTML({kind:'npc',name:c.who},'tt-pt'):'';
+  function storyDraw() { const c = STY.cards[STY.i], last = STY.i === STY.cards.length - 1, A = ART && ArtData, bg = c.bg && A && (c.bg === 'Z01' ? A.z01 : (A.story_bg || []).indexOf(+c.bg.slice(1)) >= 0) ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '', pt=paintedSpeaker(c.pt && A?.story?.[c.pt],'tt-pt');
     showTitle(`<div class="tt-art"${bg}></div><div class="tt-box">${c.who ? `<p class="tt-who">${pt}<span>${esc(c.who)}</span></p>` : ''}<p class="tt-story">${esc(c.t)}</p>${c.opts ? c.opts.map(o => `<button class="tt-btn" data-a="${o.a}">${esc(o.t)}</button>`).join('') : `<button class="tt-btn" data-a="sbeat">${last ? 'Close' : 'Continue'}</button>`}</div>`); }
   function storyNext() { if (!STY) return; if (STY.i < STY.cards.length - 1) { STY.i++; return storyDraw(); } const d = STY.done; STY = null; hideTitle(); if (d) d(); }
   function takeTable(r) { if (haveT(r)) return; S.tabs[r] = 1; const T = Deep.TABLES[r]; save();
@@ -2354,7 +2425,7 @@
   const BRASS = '#f3c95a';
   const HOST = {
     combatUi:()=>renderCombatUI(),
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatEnemy:e=>Combat.enemy(e),combatSelect:(e,auto)=>Combat.selectTarget(e,auto),combatSelected:e=>Combat.selected(e),combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>Combat.reset(e),
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),combatSelect:(e,auto)=>Combat.selectTarget(e,auto),combatSelected:e=>Combat.selected(e),combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>Combat.reset(e),
     encounterCircle, dojoWin:()=>Techniques.highestDojoWin(S),
     orientationBlocked: () => phonePortrait.matches,
     inputBlocked: () => startupPending || phonePortrait.matches || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !$('#say').hidden || !$('#enc').hidden || !$('#coach').hidden || !$('#title').hidden,
@@ -2566,7 +2637,10 @@
       if (!$('#title').hidden) return { title: true };
       if (!sceneUp || !S || !S.path) return null;
       const c = Scene.musicContext(); if (!c) return null;
-      c.fight = !!(F && F.act === 'fight' && !F.over); c.boss = !!(F && F.boss);
+      const pursuingBoss = Scene.find(e=>!e.dead && !e.dying && e.combat?.config?.boss &&
+        e.combat.phase === 'chase' && e.combat.hp > 0);
+      c.boss = !!(F?.boss && !F.over || pursuingBoss);
+      c.fight = c.boss || !!(F?.act === 'fight' && !F.over);
       const talking = !$('#say').hidden || (!$('#sheet').hidden && !!$('#sheet .shop-head'));
       if (PK || WH || BJ || (talking && CE && CE.kind === 'casino')) c.venue = 'cards';
       else if (talking && CE && CE.kind === 'tavern') c.venue = 'tavern';
@@ -2613,7 +2687,7 @@
 
   /* ---------- actions ---------- */
   const ACT = {
-    combatbegin:d=>{if(d.id&&combatView())Combat.begin(d.id);renderCombatUI(true);},
+    combatbegin:d=>{if(d.id&&combatView())Combat.request(d.id);renderCombatUI(true);},
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},
     combatbook:d=>{if(d.slot!=null)techniqueSlot=+d.slot;techniqueFilter=null;openTechniqueBook();},
     techniqueslot:d=>{techniqueSlot=Math.max(0,Math.min(3,+d.slot||0));openTechniqueBook();},
@@ -2621,7 +2695,7 @@
     combatequip:d=>{if(combatView()){const result=Combat.equip(d.id||null,+d.slot);if(result?.ok)openTechniqueBook();}},
     combatsupply:d=>{if(combatView()){Combat.setSupply(d.id);openTechniqueBook();}},
     combatdetails:()=>{if(F?.live&&F.res)sheet('<h2>Last action</h2>'+QueryFeedback.html(F.comparison,{power:F.queryPower,open:!!F.compareOpen})+F.after.replace(/<div class="row end">[\s\S]*<\/div>$/,''));},
-    queryhelp:()=>{if(F)F.readinessHelp=true;kbView('help');},
+    queryhelp:()=>kbView('help'),
     skilltab:d=>{if(['skills','techniques','stats'].includes(d.id)){if(skillTab!==d.id)techniqueFilter=null;skillTab=d.id;render();$('#view').scrollTop=0;}},
     hidefromskills:()=>{ACT.tab({t:'world'});if(tab==='world')Combat.begin('hide');},
     charactersettings:()=>{skillTab='settings';render();$('#view').scrollTop=0;},
@@ -2648,18 +2722,18 @@
     sellscroll: d => previewCommonSale('scroll:'+d.id),
     pick: d => { const n = $('#cr-name'); if (!CR) return; if (n) CR.name = n.value; CR.path = d.id; CR.look = +d.look; if(CR.app)CR.app.body=CR.look%2; create(); },
     begin: () => {
-      if (!CR || CR.look == null||startupBusy) return; const p = PATHS.find(x => x.id === CR.path), nm = (($('#cr-name')||{}).value || CR.name || '').trim().slice(0, 16) || NAMES[CR.look], rev = S.rev;
+      if (!CR || CR.look == null) return; const p = PATHS.find(x => x.id === CR.path), nm = (($('#cr-name')||{}).value || CR.name || '').trim().slice(0, 16) || NAMES[CR.look], rev = S.rev;
       const slot = CR.slot != null && !A.slots[CR.slot] ? CR.slot : A.slots.findIndex(c => !c); if (slot < 0) return toast('All five slots are taken'); syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
       resetTactics();S = linkS(fresh()); S.rev = rev; S.name = main ? '' : nm; S.path = p.id; S.look = CR.look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; S.sk = Object.assign({}, p.sk); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', WSTART[p.id],{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?Prologue.fresh():null;
       CR = null; DG = null; Q = null; F = null; if(sceneUp){clearInterval(GSAY);Scene.guideOff();} $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; save();
-      if(sceneUp)restoreAccountScene();
+      title();
       enterPreparedScene(()=>{hideTitle();render();if(main)coldOpen();else{gSkip();toast(`${nm} arrives in Tallyport`);}});
     },
     newgame: () => { CR = null; return title(); if (S.path) return showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box"><h1>Start over?</h1><p class="tt-sub">${esc(S.name)} and everything they own will be erased when the new game begins.</p><button class="tt-btn" data-a="newgame2">Make a new character</button><button class="tt-btn quiet" data-a="totitle">Back</button></div>`); create(); },
     newgame2: () => { CR = null; create(); }, totitle: () => title(), continue: () => hideTitle(),
-    worldpick: d => selectWorld(+d.i), crturn:d=>{if(CR)CR.direction=((CR.direction||0)+ +d.dir+8)%8;}, crwalk:()=>{if(!CR)return;const n=$('#cr-name');if(n)CR.name=n.value;CR.moving=!CR.moving;create();},
-    playslot: d => playSlot(+d.i), newslot: d => { CR = { path: null, look: null, name: '', slot: +d.i }; create(); }, delpick: () => delPick(),
+    worldpick: d => selectWorld(+d.i), retryentry:()=>{if(entry?.error)runEntry(entry);}, crturn:d=>{if(CR)CR.direction=((CR.direction||0)+ +d.dir+8)%8;}, crwalk:()=>{if(!CR)return;const n=$('#cr-name');if(n)CR.name=n.value;CR.moving=!CR.moving;create();},
+    playslot: d => playSlot(+d.i), newslot: d => { cancelEntry(); CR = { path: null, look: null, name: '', slot: +d.i }; create(); }, delpick: () => delPick(),
     delslot: d => deletionStart('character',+d.i), delworld:()=>deletionStart('world'), deleteverify:()=>deletionVerify(), deletecommit:()=>deletionCommit(),
     charactermenu:()=>characterMenu(), boatskiprescue:()=>boatAdvance('rescued'), boatname:()=>boatName(), boathome:d=>boatAdvance('home',d.id), boatnext:d=>boatAdvance(d.step), boatmenu:()=>returnCharacters(),
     skipguide: () => { if(boatActive())return boatLand(true); hideTitle(); gSkip(); }, gskip: () => gSkip(),
@@ -2697,7 +2771,14 @@
     pksize: d => { if (!PK || PK.busy || PK.h.over || PK.h.to !== 0) return; const L = Poker.legal(PK.h); PK.size = d.f ? pkPreset(L, +d.f) : Math.max(L.minTo, Math.min(L.maxTo, PK.size + (+d.d) * PK.bb)); pkDraw(); },
     clear: () => { const ta = $('#sql'); if (ta) { ta.value = ''; kbGrow(); kbFocus(); } },
     showblocked: () => { S.showb = !S.showb; save(); Scene.showBlocked(S.showb); toast(S.showb ? 'Blocked ground shows red' : 'Blocked ground tint off'); render(); },
-    ftip: () => { if (F && !F.noHint && F.task && F.task.tip && !F.hints.some(h => h.includes('class="fh tip"'))) { F.readinessHelp=true;F.hints.unshift(`<p class="fh tip">${esc(F.task.tip)}</p>`); $('#f-hint').innerHTML = F.hints.join(''); fitPanel(); } },
+    ftip: () => {
+      if (!F?.task?.tip || F.noHint || F.hints.some(h=>h.includes('class="fh tip"'))) return;
+      F.readinessHelp=true;
+      F.hints.unshift(`<p class="fh tip">${esc(F.task.tip)}</p>`);
+      $('#f-hint').innerHTML=F.hints.join('');
+      if(KB.list==='help')kbDraw();
+      fitPanel();
+    },
     lootone: d => { lootTake(+d.i); lootDone(); }, lootall: () => { const all = { gold: 0, mats: {}, items: [], scrolls: [], food: {}, sigils: 0, meat: 0, hide: 0 }; LB.L.forEach((p, i) => { const g = lootTake(i, true); if (!g) return; all.gold += g.gold; for (const k in g.mats) all.mats[k] = (all.mats[k] || 0) + g.mats[k]; for (const k in g.food) all.food[k] = (all.food[k] || 0) + g.food[k]; all.sigils += g.sigils; all.meat += g.meat; all.hide += g.hide; all.runes = (all.runes || 0) + (g.runes || 0); all.items.push(...g.items); all.scrolls.push(...g.scrolls); }); toast(bitsOf(all).concat(all.items.map(x => x.name), all.scrolls.map(x => 'Scroll: ' + x.name)).join(' · ')); lootDone(); }, lootclose: () => { LB = null; closeSheet(); },
     coachok: () => { $('#coach').hidden = true; }, why: d => { const el = $('#coach'); el.innerHTML = `<p>${esc(HELP[d.id] || '')}</p><button class="btn sm solid" data-a="coachok">Got it</button>`; el.hidden = false; },
     sbeat: () => storyNext(), letter: () => ilvaLetter(), truth: d => trOpen(d.id), trclose: () => { const end = TR && TR.T.id === 't12' && S.tw.t12; trClose(); if (end) theDoor(); },
@@ -2797,10 +2878,10 @@
       try {
         const o = JSON.parse(decodeURIComponent(escape(atob($('#savebox').value.trim()))));
         if (!o || ![6,7,8,9].includes(o.v)) throw 0;
-        discardEncounter(); const revision=Math.max(A.rev,o.rev||0); A = CharacterWorlds.normalize(o); A.rev=revision; if(sceneUp&&Scene.resetWorld)Scene.resetWorld();
+        cancelEntry();
+        discardEncounter(); const revision=Math.max(A.rev,o.rev||0); A = CharacterWorlds.normalize(o); A.rev=revision; resetSceneForEntry=true;
         loadCur(); cmdBackfill();learningBackfill(); DG = null; Q = null; F = null; CE = null; closeSheet();
-        if (A.cur < 0) { if (sceneUp) homesUp(); save(); return title(); }
-        if (sceneUp) restoreAccountScene(true);
+        if (A.cur < 0) { save(); return title(); }
         enterPreparedScene(()=>{hideTitle();save();render();toast('Game loaded');});
       } catch (e) { toast('That is not a valid save code'); }
     },
@@ -2866,27 +2947,94 @@
     }).catch(error=>{engineTask=null;throw error;});
     return engineTask;
   }
-  function loadEntry(message,work,finish){
-    if(startupBusy)return;
-    startupBusy=startupPending=true;
-    const panel=$('#artload'),status=$('#startup-status'),progress=$('#startup-progress'),retry=$('#startup-retry');
-    panel.hidden=false;retry.hidden=true;status.textContent=message;progress.value=0;$('#app').classList.add('starting');syncOrientation();
-    retryStartup=()=>loadEntry(message,work,finish);
-    let working=true;
-    const report=value=>{if(working)progress.value=Math.max(progress.value,Math.min(100,Math.floor(value)));};
-    Promise.resolve().then(()=>work(report)).then(()=>{
-      report(100);working=false;startupBusy=startupPending=false;retryStartup=null;
-      $('#app').classList.remove('starting');panel.hidden=true;syncOrientation();finish();
-    },error=>{
-      working=startupBusy=false;
-      status.textContent=error?.message||'Brasswake could not finish loading.';
-      retry.hidden=false;retry.focus({preventScroll:true});
+  const worldAssets=new Map();
+  const afterPaint=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+  function preparation(region){
+    if(worldAssets.has(region))return worldAssets.get(region);
+    const work={region,progress:0,done:false};
+    let ledger=0,art=0;
+    const report=()=>{work.progress=ledger+art;paintEntry();};
+    work.promise=Promise.all([
+      bootEngine().then(()=>{ledger=20;report();}),
+      Scene.preload(region,(n,t)=>{art=n*60/t;report();}),
+    ]).then(()=>{work.done=true;paintEntry();},error=>{
+      worldAssets.delete(region);
+      work.done=true;paintEntry();
+      throw error;
     });
+    worldAssets.set(region,work);
+    return work;
   }
-  $('#startup-retry').addEventListener('click',()=>retryStartup?.());
+  async function warmSelectedWorld(){
+    const owner=S, pending={progress:0,done:false};
+    worldWarmup=pending;
+    paintEntry();
+    await afterPaint();
+    if(S!==owner || worldWarmup!==pending)return;
+    worldWarmup=preparation(S.region||1);
+    paintEntry();
+    try{await worldWarmup.promise;}catch(_){}
+  }
+  function paintEntry(){
+    const panel=$('#picker-load'),work=entry||worldWarmup;
+    if(panel){
+      const bar=panel.querySelector('progress'),status=panel.querySelector('[role=status]'),retry=panel.querySelector('button');
+      bar.hidden=!work||!entry&&work.done||!!entry?.error;
+      bar.value=entry ? Math.max(entry.progress, entry.assets?.progress||0) : Math.min(100,(work?.progress||0)*1.25);
+      const message=entry?.error || (entry?'Preparing character…':bar.hidden?'':'Preparing world…');
+      if(status.textContent!==message)status.textContent=message;
+      retry.hidden=!entry?.error;
+    }else if(entry && $('#title').hidden){
+      $('#artload').hidden=false;
+      $('#startup-status').textContent=entry.error||'Preparing your scene…';
+      $('#startup-retry').hidden=!entry.error;
+    }
+  }
+  function cancelEntry(){
+    if(!entry)return;
+    entry=null;
+    startupPending=false;
+    $('#artload').hidden=true;
+    syncOrientation();
+    paintEntry();
+  }
+  async function runEntry(request){
+    request.working=true;
+    request.error='';
+    request.progress=0;
+    startupPending=$('#title').hidden;
+    syncOrientation();
+    paintEntry();
+    try{
+      await afterPaint();
+      if(entry!==request||S!==request.owner)return;
+      const work=preparation(S.region||1);
+      request.assets=work;
+      await work.promise;
+      if(entry!==request||S!==request.owner)return;
+      request.progress=80;
+      if (!sceneUp||sceneOwner!==S||resetSceneForEntry) restoreEntryScene();
+      ready=true;
+      await Scene.warmScene(app(),(n,t)=>{
+        if(entry!==request)return;
+        request.progress=80+n*20/t;
+        paintEntry();
+      });
+      if(entry!==request||S!==request.owner)return;
+      cancelEntry();
+      request.finish();
+    }catch(error){
+      if(entry!==request||S!==request.owner)return;
+      request.working=false;
+      request.error=error?.message||'Brasswake could not finish loading.';
+      paintEntry();
+    }
+  }
+  $('#startup-retry').addEventListener('click',()=>{if(entry?.error)runEntry(entry);});
   function enterPreparedScene(finish){
-    if(!sceneUp)return finish();
-    loadEntry('Preparing your scene…',report=>Scene.warmScene(app(),(n,t)=>report(n*100/t)),finish);
+    worldWarmup=null;
+    entry={owner:S,slot:A.cur,finish};
+    void runEntry(entry);
   }
   window.addEventListener('pagehide',()=>{if(A){if(S?.path)save();void flush();}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&A){if(S?.path)save();void flush();}});
@@ -2897,12 +3045,15 @@
     if(!new URLSearchParams(location.search).has('visual_test'))Offline.init();
     if(A===snapshot&&hot&&hot.tab)tab=hot.tab;
     sel=S.region;
-    loadEntry('Preparing the Ledger and game art…',async report=>{
-      let ledger=0,art=0;
-      await Promise.all([bootEngine().then(()=>{ledger=20;report(ledger+art);}),Scene.preload(S.region||1,(n,t)=>{art=n*60/t;report(ledger+art);})]);
-      report(80);ready=true;title();render();if(!sceneUp)bootScene();
-      await Scene.warmScene(app(),(n,t)=>report(80+n*20/t));
-    },()=>{render();cloudInit();});
+    title();
+    soundUp();
+    startupPending=false;
+    $('#st-load').hidden=true;
+    $('#artload').hidden=true;
+    $('#app').classList.remove('starting');
+    document.body.classList.toggle('ui', !!(ART && ArtData.ui));
+    syncOrientation();
+    void cloudInit();
   }
   GearScreen=EquipmentScreen.create({state:()=>S,item:itemById,bonus,page:bestPage,defs:WEAP,skill:rv,physicalFactor:()=>Progression.physicalFactor(S),spellFactor:()=>Progression.spellFactor(S),circle:here,difficulty:()=>diffOf(here()),sheet,escape:esc,icon:ico,itemIcon,stats:statLine,save,render,toast,service:()=>({entity:CE,valid:liveService('bench')||liveService('enchanter')}),materialName:key=>MATS[key]||key,showItem:id=>ACT.item({id}),skillName:rpgName,accuracy:(skill,diff)=>odds(skill,diff,'correct').p,sync:()=>{Progression.normalize(S);if(sceneUp)Scene.refresh();}});
   if (location.protocol === 'file:' || location.hostname === 'localhost') window.__bw = { Combat,LiveCombat,Techniques,runLiveSQL,CMap, CONCEAL, beginSkillWork, combatUtility, maxHp, get A() { return A; }, makeItem, gain, odds, dropBody, insFee, trainCost, makePscr, maybeDye, homeSheet, get DU() { return DU; }, get FI() { return FI; }, errandFor, get PK() { return PK; }, get WH() { return WH; }, get BJ() { return BJ; }, get Q() { return Q; }, get F() { return F; }, KB, get S() { return S; }, get DG() { return DG; }, DP, get SB() { return SB; }, get TR() { return TR; }, setCE: e => { CE = e; }, HOST, SH, START, ACT, render, save, odds, gain, diffOf };

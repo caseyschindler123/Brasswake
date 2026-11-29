@@ -23,7 +23,7 @@ const server = http.createServer(async (req, res) => {
     else if (url.pathname === '/__dev/game') {
       const raw=await fs.readFile(path.join(dist,'index.html'),'utf8');
       const body=raw.replace('<head>','<head><base href="/"><script src="/__dev/storage.js"></script>')
-        .replace('</body>','<script src="/__dev/commands.js"></script></body>');
+        .replace('</body>','<script defer src="/__dev/commands.js"></script></body>');
       res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});return res.end(body);
     }
     else if (url.pathname === '/__visual') file = path.join(__dirname, 'visual_art.html');

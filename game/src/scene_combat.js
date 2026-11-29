@@ -75,6 +75,50 @@
       hp:state?.hp,max:state?.max,aggro:state?.awareness||0,phase:state?.phase||'idle',
       windup:state?.windup||0,position:[e.fx,e.fy],player:[P.fx,P.fy] };
   }
+  let combatApproach = null;
+  function stopCombatApproach() {
+    if (!combatApproach) return;
+    combatApproach=null;
+    Movement.stop(P);
+  }
+  function beginCombatApproach(entity, range, validate, commit) {
+    if (!inputAvailable() || !visibleTarget(entity)) return false;
+    if (combatApproach?.entity === entity) return true;
+    clearSceneControls();
+    combatApproach={entity,range,validate,commit,time:0};
+    return true;
+  }
+  function stepCombatApproach(dt) {
+    const approach=combatApproach;
+    if (!approach) return false;
+    const {entity,range,validate,commit}=approach;
+    const state=visibleTarget(entity)&&!entity.dead ? validate() : 'cancel';
+    if(state==='ready'){
+      stopCombatApproach();
+      return commit();
+    }
+    if(state!=='approach'){stopCombatApproach();return false;}
+    approach.time+=dt;
+    if(approach.time<=7 && P.path.length) return false;
+    const collision=P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null;
+    const blocked=(x,y)=>playerBlocked(x,y)||x===entity.x&&y===entity.y;
+    const canStrike=(x,y)=>Math.hypot(x-entity.fx,y-entity.fy)<=range &&
+      clearSight(x,y,entity.fx,entity.fy) &&
+      (range>1.5||InteractionRules.distance({fx:x,fy:y},entity,map,collision)<Infinity);
+    const center=[Math.round(P.fx),Math.round(P.fy)];
+    const next=approach.time<=7 && (!blocked(...center)&&canStrike(...center) ? center :
+      LiveCombat.pathStep([P.fx,P.fy],[entity.fx,entity.fy],blocked,{
+        range:range+.72,maxNodes:280,edgeClear:playerMovementClear,visible:canStrike
+      }));
+    if(next&&playerMovementClear(P.fx,P.fy,...next)){
+      P.run=true;
+      P.path=[next];
+    }else{
+      stopCombatApproach();
+      host.combatMessage?.('You can’t get a clear approach to that creature.');
+    }
+    return false;
+  }
   function combatTarget(value) {
     const e=typeof value==='string'?map?.ents.find(x=>x.id===value):value;
     if(!combatFacts(e))return false;

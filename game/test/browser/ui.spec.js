@@ -5,7 +5,13 @@ const selected = new Set(suitesFromEnvironment());
 for (const name of MODULES) if (selected.has(name)) require('./' + name);
 
 if(selected.has('canary'))test('release canary: boot, real SQL and device persistence',async({page})=>{
-  const errors=observeErrors(page);await page.goto('/index.html?visual_test=1');expect(await page.evaluate(()=>typeof window.Dev)).toBe('undefined');
+  const errors=observeErrors(page),pending=new Set();
+  let lastRequest=Date.now();
+  page.on('request',request=>{pending.add(request);lastRequest=Date.now();});
+  const finished=request=>{pending.delete(request);lastRequest=Date.now();};
+  page.on('requestfinished',finished);
+  page.on('requestfailed',finished);
+  await page.goto('/index.html?visual_test=1');expect(await page.evaluate(()=>typeof window.Dev)).toBe('undefined');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="0"]').click();await page.locator('[data-a=begin]').click();
   await require('./intro-helper').skipArrival(page,'Canary');
@@ -13,7 +19,9 @@ if(selected.has('canary'))test('release canary: boot, real SQL and device persis
   await page.locator('[data-a=lsub][data-s=sandbox]').click();await page.locator('#con-sql').fill('SELECT 42 AS canary');await page.locator('[data-a=conrun]').click();
   await expect(page.locator('#con-out td').first()).toHaveText('42');
   await page.locator('#nav [data-t=hero]').click();if(await coach.isVisible())await coach.click();
-  await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=savenow]').click();await page.reload();await expect(page.locator('[data-a=playslot]').first()).toContainText('Canary');expect(errors).toEqual([]);
+  await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=savenow]').click();
+  await expect.poll(()=>pending.size===0&&Date.now()-lastRequest>=500).toBe(true);
+  await page.reload();await expect(page.locator('[data-a=playslot]').first()).toContainText('Canary');expect(errors).toEqual([]);
 });
 
 // Local tests use the installed SQL engine and local game fonts. The live test

@@ -32,6 +32,7 @@
   }
 
   function clearSceneControls() {
+    stopCombatApproach();
     stopJoystick();
     key = null;
     stopManualStep();
@@ -93,6 +94,7 @@
       const pressed = movementKey(e);
       if (Object.hasOwn(MOVE_KEYS, pressed)) {
         e.preventDefault();
+        stopCombatApproach();
         if (!e.repeat && joy.pointer === null) key = pressed;
       } else if (!e.repeat && (pressed === ' ' || pressed === 'Enter') && near &&
           !e.composedPath()[0]?.closest?.('button, a[href], summary')) {

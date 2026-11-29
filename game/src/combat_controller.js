@@ -56,9 +56,13 @@ const CombatController = (() => {
       if(!reason&&d.target==='enemy'&&!facts)reason='Choose a target.';
       if(!reason&&e&&h.targetReason)reason=h.targetReason(e)||'';
       if(!reason&&facts?.returning)reason='This creature is returning to its territory.';
-      if(!reason&&d.target==='enemy'&&facts.distance>d.range)reason='Move within range.';
-      if(!reason&&d.target==='enemy'&&!facts.lineOfFire)reason='The target is behind an obstacle.';
-      if(!reason&&d.target==='enemy'&&d.range<=1.5&&!facts.melee)reason='Move beside the target with a clear approach.';
+      let positionReason='';
+      if(facts&&d.target==='enemy'){
+        if(facts.distance>d.range)positionReason='Move within range.';
+        else if(!facts.lineOfFire)positionReason='The target is behind an obstacle.';
+        else if(d.range<=1.5&&!facts.melee)positionReason='Move beside the target with a clear approach.';
+      }
+      if(!reason&&!id.startsWith('basic.'))reason=positionReason;
       if(!reason&&d.effect==='lunge'&&h.lungeClear&&!h.lungeClear(e))reason='There is no clear ground for that thrust.';
       if(!reason&&s.mana<mana&&!(s.prepared>0&&d.discipline==='magery'))reason='Not enough mana.';
       if(!reason&&s.stamina<(d.stamina||0))reason='Not enough stamina.';
@@ -69,7 +73,9 @@ const CombatController = (() => {
       if(!reason&&id==='steal')reason=h.covert?.(e)||'';
       if(!reason&&id==='hide')reason=h.hideReason?.()||'';
       const recovery=LiveCombat.recoveryView(cooldown);
-      return {...d,icon:d.discipline==='magery'?'scroll_spell':d.discipline==='archery'?'bow':d.discipline==='support'?'healing':'sword',sqlCircle:id==='hide'?h.circle():circle,mana,eligible:!reason,ready:!reason&&(recovery.ready||id==='hide'&&h.hidden?.()),reason:reason||(!recovery.ready?'Recovering.':''),remaining:recovery.remaining,targetId:e?.id||null};
+      const canApproach=!reason&&!!positionReason&&recovery.ready&&id.startsWith('basic.')&&e?.kind!=='boss'&&e===target;
+      reason=reason||positionReason;
+      return {...d,icon:d.discipline==='magery'?'scroll_spell':d.discipline==='archery'?'bow':d.discipline==='support'?'healing':'sword',sqlCircle:id==='hide'?h.circle():circle,mana,eligible:!reason,ready:!reason&&(recovery.ready||id==='hide'&&h.hidden?.()),canApproach,reason:reason||(!recovery.ready?'Recovering.':''),remaining:recovery.remaining,targetId:e?.id||null};
     }
     function snapshot() {
       sync();if(!validTarget(target))target=referenceTarget();
@@ -185,7 +191,18 @@ const CombatController = (() => {
       return {ok:!reason,reason};
     }
     function utilityCommitted(seconds=2){cooldown=LiveCombat.recovery(seconds,'support');}
-    return {snapshot,begin,cancel,equip,setSupply,selectTarget,selected:e=>owner===state()&&target===e,prepare,enemy,tick,resolve,hit,bleed,reset,active,descriptor,utilityCommitted,commitEligibility};
+    function request(id) {
+      sync();
+      const view=descriptor(id), enemy=target, character=owner;
+      if(!view?.canApproach||!h.approach)return begin(id);
+      return h.approach(enemy,view.range,()=>{
+        if(owner!==character||state()!==character||target!==enemy)return 'cancel';
+        const action=descriptor(id);
+        if(action?.targetId!==enemy.id)return 'cancel';
+        return action.ready?'ready':action.canApproach?'approach':'cancel';
+      },()=>begin(id));
+    }
+    return {snapshot,begin,request,cancel,equip,setSupply,selectTarget,selected:e=>owner===state()&&target===e,prepare,enemy,tick,resolve,hit,bleed,reset,active,descriptor,utilityCommitted,commitEligibility};
   }
   return {create};
 })();

@@ -269,7 +269,7 @@ test('deletion · backgrounding an unselected account preserves a newer pending 
   await page.goto('/index.html?visual_test=1');
   await ready(page);
   await expect(titleAction(page, 'playslot')).toHaveCount(0);
-  await page.waitForFunction(() => Scene.pos());
+  expect(await page.evaluate(()=>Scene.pos())).toBeNull();
   await openCloudRead(page);
 
   // Dispatch the two lifecycle notifications without unloading the page
@@ -283,8 +283,8 @@ test('deletion · backgrounding an unselected account preserves a newer pending 
     window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true }));
     return [before, afterBackground, __bw.A.rev];
   });
-  // Let the 1.5-second dock cartography autosave run while the account is
-  // still unselected and the cloud read is still unresolved.
+  // Wait through the dock autosave interval. The unselected account has no
+  // entry scene and cannot create a newer local save while the read is pending.
   await page.waitForTimeout(1700);
   const beforeCloud = await stored(page);
   await page.evaluate(() => window.__deleteCloudRead.deliver());

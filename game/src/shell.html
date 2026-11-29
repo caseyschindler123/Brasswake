@@ -13,6 +13,7 @@
 <meta name="apple-mobile-web-app-title" content="Brasswake">
 <title>Brasswake Ledger RPG</title>
 <style>
+html{background:#2b1c11;color:#fff0cb}
 /*CSS*/
 </style>
 </head>
@@ -24,8 +25,8 @@
 <section id="artload" aria-label="Loading Brasswake">
   <div class="startup-content">
     <h1>Brasswake</h1>
-    <p id="startup-status" role="status">Preparing the game…</p>
-    <progress id="startup-progress" aria-label="Loading progress" max="100" value="0"></progress>
+    <p id="startup-status" role="status">Loading…</p>
+    <progress aria-label="Loading game"></progress>
     <button id="startup-retry" type="button" hidden>Try again</button>
   </div>
 </section>
@@ -47,7 +48,14 @@
   <div id="coach" class="coach" role="dialog" hidden></div>
 </div>
 <script>
-/*JS*/
+document.addEventListener('error',function(event){
+  if(!event.target.matches?.('script[src^="vendor/game-"]'))return;
+  document.getElementById('startup-status').textContent='Brasswake could not finish loading.';
+  const retry=document.getElementById('startup-retry');
+  retry.hidden=false;
+  retry.onclick=()=>location.reload();
+},true);
 </script>
+<!--GAME-->
 </body>
 </html>

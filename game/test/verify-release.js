@@ -14,8 +14,16 @@ async function verifyRelease({ baseURL, expectedCommit, timeoutMs = 90000, inter
       if (release.commit !== expectedCommit) throw new Error('Expected commit ' + expectedCommit + ', received ' + release.commit);
       const html = await fetchImpl(new URL('index.html?commit=' + expectedCommit, base), { signal: AbortSignal.timeout(15000) });
       if (!html.ok) throw new Error('index.html returned HTTP ' + html.status);
-      const actual = createHash('sha256').update(Buffer.from(await html.arrayBuffer())).digest('hex');
+      const bytes=Buffer.from(await html.arrayBuffer());
+      const actual = createHash('sha256').update(bytes).digest('hex');
       if (actual !== release.htmlSha256) throw new Error('Live HTML hash does not match release.json');
+      const bundle=bytes.toString('utf8').match(/<script defer src="(vendor\/game-([a-f0-9]{64})\.js)"><\/script>/);
+      if(bundle){
+        const script=await fetchImpl(new URL(bundle[1],base),{signal:AbortSignal.timeout(15000)});
+        if(!script.ok)throw new Error('Game script returned HTTP '+script.status);
+        const scriptHash=createHash('sha256').update(Buffer.from(await script.arrayBuffer())).digest('hex');
+        if(scriptHash!==bundle[2])throw new Error('Live game script hash does not match the HTML');
+      }
       return { site: base, ...release, verifiedAt: new Date().toISOString() };
     } catch (error) {
       last = error.message;
