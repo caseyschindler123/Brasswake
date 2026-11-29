@@ -141,7 +141,7 @@ const DungeonLayouts = (() => {
       cover:[[39,30,2,2,'C'],[57,39,3,2,'G'],[44,47,3,2,'N'],[50,45,3,1,'N'],[56,50,2,2,'N'],[29,56,3,2,'J']],
       gate:{room:'H',at:[16,33],axis:'y'}, secret:{at:[21,66],axis:'y',reveal:[22,62]},
       props:[[38,27,'arch'],[35,29,'rope'],[45,29,'barrels'],[55,37,'hoist'],[45,48,'barrels'],[57,51,'barrels'],[53,43,'rope'],[25,47,'rope'],[69,63,'barrels']],
-      lights:[[36,27],[41,27],[56,39],[49,45],[57,49],[24,57],[69,62]],
+      lights:[[36,27],[41,27],[56,39],[48,44],[57,49],[24,57],[69,62]],
       terminal:[51,48],
       edges:'AB BC CD DE EF FG GH HI IJ JK KL LM MN wH Fx My Jz'
     }

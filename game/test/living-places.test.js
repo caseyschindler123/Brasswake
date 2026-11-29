@@ -33,7 +33,7 @@ function harness(){
   vm.createContext(context);
   for(const file of ['building_view.js','scene_dungeon.js','scene_venues.js','scene_living.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../src',file),'utf8'),context,{filename:file});
-  vm.runInContext('globalThis.api={BuildingView,venueDoorImage,venueDoorArt,venueDoors,venueEntrance,livingDraw,livingLayers,LIVING_ART,livingNpcStep,LIVING_NPCS,dungeonDress,dungeonRoomUse,dungeonFixture,dungeonPaint,dungeonFloorDetail,dungeonLiving};',context);
+  vm.runInContext('globalThis.api={BuildingView,venueDoorImage,venueDoorArt,venueDoors,venueEntrance,livingDraw,livingLayers,LIVING_ART,livingNpcStep,LIVING_NPCS,dungeonDress,dressBilge,dungeonRoomUse,dungeonFixture,dungeonPaint,dungeonFloorDetail,dungeonLiving};',context);
   return {context,canvases,canvas,...context.api};
 }
 
@@ -79,10 +79,12 @@ test('side jamb feet and moving leaf share the exact threshold endpoints',()=>{
   }
 });
 
-test('all dungeon themes get purposeful furnishings exclusively in recesses without changing navigation or entity anchors',()=>{
+test('legacy dungeon floors get purposeful furnishings exclusively in recesses without changing navigation or entity anchors',()=>{
   const h=harness(),kinds=new Set();let count=0;
   for(let r=1;r<=8;r++)for(const f of Dungeons.get(r).floors){
-    const layout=Dungeons.build(r,f.f),before=JSON.stringify(layout),props=h.dungeonDress(layout,r);
+    const layout=Dungeons.build(r,f.f);
+    if(layout.authored)continue;
+    const before=JSON.stringify(layout),props=h.dungeonDress(layout,r);
     assert.ok(props.length>=12,`${r}/${f.f}: ${props.length}`);
     for(const p of props){
       assert.equal(layout.tiles[p.y*layout.w+p.x],Dungeons.WALL);
@@ -103,10 +105,12 @@ test('all dungeon themes get purposeful furnishings exclusively in recesses with
   assert.equal(h.dungeonRoomUse('Pump Room',1),'wheel');
 });
 
-test('all eight arrivals have nearby near-wall recesses with their complete fixture behind solid ground',()=>{
+test('legacy dungeon arrivals have nearby near-wall recesses with their complete fixture behind solid ground',()=>{
   const h=harness();
   for(let r=1;r<=8;r++){
-    const layout=Dungeons.build(r,0),room=layout.rooms[0];
+    const layout=Dungeons.build(r,0);
+    if(layout.authored)continue;
+    const room=layout.rooms[0];
     const props=h.dungeonDress(layout,r),p=props.find(p=>p.recess&&p.recess.y===room.y+room.h&&Math.abs(p.x-room.cx)<=3);
     assert.ok(p,`${r}: a near-wall display can be seen from the entry`);
     const art=h.dungeonFixture(p.kind.slice('dn_fixture_'.length),r);
@@ -114,6 +118,28 @@ test('all eight arrivals have nearby near-wall recesses with their complete fixt
     const right=left+art.c.width/3*p.sc,bottom=top+art.c.height/3*p.sc;
     assert.ok(top>=p.recess.y*16&&bottom<=(p.recess.y+2)*16,`${r}: fixture stays behind the near boundary`);
     assert.ok(left>=(p.x-1)*16&&right<=(p.x+2)*16);
+  }
+});
+
+test('Bilge scenery preserves navigation and leaves the entrance and hearing platform clear',()=>{
+  const h=harness();
+  for(let f=0;f<3;f++){
+    const layout=Dungeons.build(1,f),before=JSON.stringify(layout),map={layout,r:1,f,props:[],lights:[]};
+    h.dressBilge(map);
+    assert.equal(JSON.stringify(layout),before,'scene dressing does not alter terrain or travel');
+    assert.ok(map.props.some(p=>p.kind==='dock_5'&&p.fade),'the hoist has foreground clearance');
+    assert.ok(map.lights.length>=4,'authored focal lighting');
+    const travel=layout.entities.filter(e=>['dtravel','keeper','chest','ltable'].includes(e.kind));
+    assert.ok(travel.every(e=>!map.props.some(p=>p.x===e.x&&p.y===e.y)), 'large props avoid travel, keeper and reward ground anchors');
+    if(f===0){
+      const [x,y]=layout.entry;
+      for(const kind of ['dock_1','dock_3','dock_10'])assert.ok(map.props.some(p=>p.kind===kind&&Math.abs(p.x-x)<=5&&Math.abs(p.y-y)<=3));
+    }
+    if(f===2){
+      const memorial=map.props.find(p=>p.kind==='market_17');
+      assert.ok(memorial);
+      assert.equal(layout.opaque[memorial.y*layout.w+memorial.x],1,'the memorial is backed by opaque cover');
+    }
   }
 });
 
