@@ -12,6 +12,19 @@ function setup(){
     attack:()=>({damage:20}),present:()=>{},settled:()=>{},push:()=>{},victory:()=>{},finish:()=>paused=false,enemyDamage:()=>5,defeat:()=>{}};
   const c=create(h);c.snapshot();c.selectTarget(e);return {c,e,host:h,get s(){return s;},get f(){return f;},setDraft:v=>draft=v,tasks:()=>tasks,replace:()=>{s={...s,techniques:undefined,pages:{}};}};
 }
+test('ordinary gulls and crabs keep basic, learned and rare queries at zero while their combat tier stays regional',()=>{
+  for(const tpl of ['b102','b103']){
+    const x=setup();x.e.inst={tpl};
+    assert.equal(x.c.snapshot().target.sqlCircle,0);
+    assert.equal(x.c.descriptor('basic.magery').sqlCircle,0);
+    assert.equal(x.c.descriptor('magery.frost-dart').sqlCircle,0);
+    assert.equal(x.c.descriptor('magery.unwrite').sqlCircle,0);
+    assert.equal(x.c.begin('basic.magery'),true);
+    assert.equal(x.f.task.r,0);assert.equal(x.f.kc,0);assert.equal(x.f.r,8);
+    x.c.cancel();x.e.inst.elite=true;
+    assert.equal(x.c.descriptor('magery.unwrite').sqlCircle,10);
+  }
+});
 test('the equipped weapon sets the only basic action and stale requests fail',()=>{
   const x=setup();
   const basics=()=>x.c.snapshot().actions.filter(a=>a.id.startsWith('basic.')).map(a=>a.id);

@@ -1,8 +1,12 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source includes the SQL concept wording update, `f4a127dcb9709f18cba80c5d21bc6f085cf44d00`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source includes the iPhone viewport sizing fix, `c8ae591e030cd2e35c9565a0d48b0bc0129ecd2c`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## iPhone viewport sizing
+
+- Released `c8ae591e030cd2e35c9565a0d48b0bc0129ecd2c` on 2026-11-29. The touch layout follows the visible width and height and accounts for display insets. Exact-commit core, all 12 browser jobs and deployment passed. The public release receipt and independently downloaded HTML both matched SHA-256 `9798aacad7b2cfaa1c318bf6deea2266775f59ffa3bdf6872bfa38585dec490e`. An independent WebKit check on the public build matched a simulated 712 × 270 visible rectangle and kept the naming control inside it. Checks used browser emulation. [Actions 46237996487](https://github.com/caseyschindler123/Brasswake/actions/runs/46237996487)
 
 ## SQL concept wording
 

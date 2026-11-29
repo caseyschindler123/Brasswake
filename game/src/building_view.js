@@ -617,7 +617,40 @@ const BuildingView = (() => {
     return walls;
   }
 
-  function create(plan, { piece, r = 1, roofFamily = 1, furniture = [], painted = false, storeyLift = 0, belowGround = false }) {
+  // Raise the cutaway wall from each registered ground segment. Oblique
+  // returns shear the wall texture while the uprights stay vertical.
+  function registeredInterior(plan, kit, foundation, height) {
+    const {image:floor,g}=canvas(plan.w*T,plan.h*T), walls=[];
+    const vertices=foundation.points.map(([x,y])=>[x*T,y*T]);
+    g.beginPath();
+    for(const [i,[x,y]] of vertices.entries())if(i===0)g.moveTo(x,y);else g.lineTo(x,y);
+    g.closePath();
+    g.clip();
+    repeat(g,kit.floor,plan.w*T,plan.h*T,'#927052');
+    g.strokeStyle='#483428';g.lineWidth=3;g.stroke();
+
+    function panel([x0,y0],[x1,y1]){
+      if(x1<x0){panel([x1,y1],[x0,y0]);return;}
+      const span=x1-x0,dy=y1-y0,ground=Math.max(y0,y1);
+      const width=span||3, left=span?x0:x0-1.5,top=Math.min(y0,y1)-height;
+      const {image,g}=canvas(width,height+Math.abs(dy)+1);
+      if(span){
+        g.transform(1,dy/span,0,1,0,y0-height-top);
+        const bays=Math.max(1,Math.round(span/(2*T)));
+        for(let i=0;i<bays;i++)wallPanel(g,kit.face(i%2?1:0),span*i/bays,span/bays+.15,height);
+        draw(g,kit.cap(15),0,height-3,span,3);
+      }else draw(g,kit.face(14),0,0,width,height+Math.abs(dy));
+      walls.push({image,x:left,y:top,sortY:ground,front:(y0+y1)/2>=plan.h*T/2});
+    }
+    for(const [i,edge] of foundation.edges.entries()){
+      const a=vertices[i],b=vertices[(i+1)%vertices.length];
+      if(edge.door && plan.doors.length)draw(g,kit.cap(15),a[0],a[1]-2,b[0]-a[0],2);
+      else panel(a,b);
+    }
+    return {floor,walls};
+  }
+
+  function create(plan, { piece, r = 1, roofFamily = 1, furniture = [], painted = false, storeyLift = 0, belowGround = false, foundation, landmark }) {
     const paintedPiece=name=>painted&&piece('architecture_'+r+'_'+name);
     const kit = {
       painted, paintedPiece, belowGround,
@@ -629,7 +662,11 @@ const BuildingView = (() => {
     };
     const roofEdges = runs(plan.roofEdges);
     const roofLift = (x, y) => T * ROOF_PITCH * roofInset(roofEdges, x / T, y / T);
-    const floor = renderFloor(plan, kit), roof = renderRoof(plan, kit, roofEdges, roofLift), walls = renderWalls(plan, kit);
+    const wallHeight=landmark==='dojo'?26:landmark==='casino'?16:landmark==='bank'?22:WALL_HEIGHT;
+    const interior=foundation && registeredInterior(plan,kit,foundation,wallHeight);
+    const floor=interior?interior.floor:renderFloor(plan,kit);
+    const walls=interior?interior.walls:renderWalls(plan,kit);
+    const roof=landmark?canvas(1,1).image:renderRoof(plan,kit,roofEdges,roofLift);
     const fittings = [];
     for (const { p, x, y } of furniture) {
       const art = piece(p) || piece(p.replace(/^f\d+_/, 'f1_'));
@@ -646,7 +683,7 @@ const BuildingView = (() => {
     const right = Math.max(plan.w * T, ...walls.map(wall => wall.x + wall.image.width / K), ...fittings.map(item => item.x + item.image.width / K));
     const bottom = Math.max(plan.h * T, ...walls.map(wall => wall.y + wall.image.height / K), ...fittings.map(item => item.y + item.image.height / K));
     const bounds = { x: left, y: top, w: right - left, h: bottom - top };
-    return { floor, roof, roofLift, walls, upperWalls, furniture: fittings, wallHeight: WALL_HEIGHT, bounds };
+    return { floor, roof, roofLift, walls, upperWalls, furniture: fittings, wallHeight, bounds };
   }
 
   return { create, doorLeaf };

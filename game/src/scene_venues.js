@@ -149,13 +149,13 @@
   function venueCasino(m, r, title, original) {
     const {w,h,stations} = Interiors.casino, [cx,cy] = TOWN[r];
     const b = m.blds.find(b=>b.r===r&&b.slot==='casino') ||
-      venueParcel(m,r,'casino',w,h,{name:title,id:'casino-'+r,doors:['south'],diagram:Interiors.frontage('casino',w,h,r)});
+      venueParcel(m,r,'casino',w,h,{name:title,id:'casino-'+r,doors:['south'],diagram:Interiors.landmarkPlan('casino',r).diagram});
     b.name=title;
     b.serviceId = 'service:'+r+':casino:'+(cx+3)+':'+(cy-10);
     b.roofFamily = Interiors.civic[r].roof;
     venueStreet(m,b);
-    venueFit(b,[['rtable',10.3,7.8],['bench',11.8,8.2],['strongbox',7,2.25],['kegs',11.9,7.15],
-      ['shelf',1.5,2.15],['cupboard',12.1,2.15],
+    venueFit(b,[['rtable',11.4,5.4],['bench',12.2,5.55],['strongbox',8.15,1.5],
+      ['shelf',2.5,1.7],
       ...stations.map(({key,table:[x,y]})=>['!venue_'+key,x,y])]);
     for (const station of stations) for (const [x,y] of station.footprint) m.solid[(b.y+y)*m.w+b.x+x] = 1;
     for (const {key,name,dealer,facing,seats} of stations) {
@@ -389,17 +389,16 @@
     if (!e || !world || map !== world || !world.venueRoofs) return false;
     const room = world.venueRoofs.get(e.y * world.w + e.x);
     return !!(room && room.fa > .5 && !room.inside &&
-      !(P && buildingContains(room, P.x, P.y)));
+      !(P && buildingContainsPlayer(room)));
   }
 
-  const dojoAt=(b,x,y)=>[b.x+x+1,b.y+y-2];
+  const dojoAt=(b,x,y)=>[b.x+x,b.y+y];
   let occupiedDojo=null;
   function currentDojo(){
     if(map!==world||!P)return null;
-    const b=world.venueRoofs?.get(P.y*world.w+P.x);
+    const b=world.landmarkCells?.get(P.y*world.w+P.x);
     if(b?.slot!=='dojo')return null;
-    const tile=b.plan.tiles[(P.y-b.y)*b.w+P.x-b.x];
-    return tile===Buildings.FLOOR||tile===Buildings.DOOR&&b===occupiedDojo?b:null;
+    return buildingContainsPlayer(b)?b:null;
   }
   function dojoActor(b, actor, dynamic=false) {
     const [x,y]=dojoAt(b,actor.x,actor.y);
@@ -436,8 +435,8 @@
     actor.tx=actor.ty=null;
   }
   function dojoFurnishings(m,b){
-    venueFit(b,[['!venue_training_mat',5.4,6.4],['!venue_training_mat',8.3,6.4],['!venue_training_mat',6.5,10.6]]);
-    for(const [x,y,key,solid] of [[2,4,'rack',1],[8,4,'gong',1],[3,4,'cup',1],[9,6,'bench',1],[9,11,'bench',1],[1,13,'barrel',1],[9,13,'mats',1]]){
+    venueFit(b,[['!venue_training_mat',5.25,4.8],['!venue_training_mat',7.65,4.8]]);
+    for(const [x,y,key,solid] of [[4,2,'rack',1],[8,2,'gong',1],[5,2,'cup',1],[11,3,'bench',1],[10,4,'bench',1],[4,1,'barrel',1],[8,1,'mats',1]]){
       const [xx,yy]=dojoAt(b,x,y);
       if(!Buildings.walkable(b.plan,xx-b.x,yy-b.y))continue;
       m.props.push({x:xx,y:yy,kind:'dj_'+key,r:b.r,solid,venueId:b.plan.id});
@@ -447,8 +446,8 @@
       const [x,y]=dojoAt(b,actor.x,actor.y);
       addEnt(m,{...actor,x,y,r:b.r,venueId:b.plan.id});
     };
-    add({kind:'bracket',x:2,y:13,name:'Bracket board',sub:'The tournament',ok:'dj_board'});
-    for(const [i,y] of [[0,5],[1,8],[2,11]])add({kind:'dummy',i,x:1,y,name:'Training dummy',sub:'Practice',ok:'dj_dummy'});
+    add({kind:'bracket',x:3,y:4,name:'Bracket board',sub:'The tournament',ok:'dj_board'});
+    for(const [i,y] of [[0,2],[1,3],[2,4]])add({kind:'dummy',i,x:2,y,name:'Training dummy',sub:'Practice',ok:'dj_dummy'});
   }
 
   function venueRoomSpot(m, want) {
@@ -489,7 +488,7 @@
       chunks: new Map(), ents: [], props: [], blds: [], lights: [], terr: [], dungeon: false };
     m.pal[r] = Object.assign({}, BIO[r], { amb: 0, fx: null, liquid: 'none' });
     const b = { x:0,y:0,w,h,r,slot:'upper',by:h*T-1,belowGround:mother.floor<0 };
-    worldBuilding(m, b, { id: mother.id + '-upper', name: mother.name, diagram: spec.diagram, doors: spec.doors });
+    worldBuilding(m, b, { id: mother.id + '-upper', name: mother.name, diagram: spec.diagram, doors: spec.doors, foundation:mother.building.foundation });
     b.indoor = true; b.inside = true; b.fa = 0; b.room.fl = 'floor'; m.blds.push(b);
     for (let i=0; i<n; i++) m.solid[i] = b.plan.tiles[i] === Buildings.FLOOR ? 0 : 1;
     const {building,stair,landing}=mother;
@@ -586,7 +585,7 @@
     const v=world.venues.get(data.id);
     if(!v||v.r!==data.r||data.f!==v.floor)return false;
     const room=venueRoom(v), b=v.building;
-    const at=chartOpen(room,data.x,data.y)?[data.x+b.x,data.y+b.y]:v.landing;
+    const at=chartOpen(room,data.x,data.y)&&(!b.foundation||LandmarkFootprints.footClear(b.foundation,data.x,data.y,data.x,data.y,Movement.radius,true))?[data.x+b.x,data.y+b.y]:v.landing;
     go(world,...v.street);
     P.venueFloor=v;
     [P.x,P.y]=[P.fx,P.fy]=at;
@@ -669,11 +668,25 @@
   function venueStairLayers(b,list){
     const v=world?.venues?.get(b.plan.id);
     if(!v||(!b.inside&&revealedVenue()!==v))return;
-    const art=venueStairArt(v.r,v.floor<0);
+    let art=venueStairArt(v.r,v.floor<0);
     if(!art)return;
-    const {center,top}=venueFlight(v);
-    const depth=Math.min(v.street[1],v.landing[1])*T+7+(revealedVenue()===v?1000:0);
-    list.push([depth,art,center-15,top-10]);
+    const {center,top}=venueFlight(v),y=top-10,lowerRoom=revealedVenue()===v;
+    // From the teller's floor the front foundation conceals the lower treads.
+    // Reveal their full descent once the player is below the street.
+    if(v.floor<0&&!lowerRoom){
+      const height=Math.min(art.height,Math.round(((b.y+b.h)*T-y)*K));
+      if(height<=0)return;
+      if(height<art.height){
+        if(b.stairCut?.source!==art||b.stairCut.height!==height){
+          const image=mk(art.width,height);image.hr=1;
+          image.getContext('2d').drawImage(art,0,0);
+          b.stairCut={source:art,height,image};
+        }
+        art=b.stairCut.image;
+      }
+    }
+    const depth=Math.min(v.street[1],v.landing[1])*T+7+(lowerRoom?1000:0);
+    list.push([depth,art,center-15,y]);
   }
 
   const venueArt = new Map();

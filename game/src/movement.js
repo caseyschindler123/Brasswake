@@ -11,16 +11,22 @@ const Movement = (() => {
           && Math.hypot(x-bx,y-by)+1e-9>=Math.hypot(fromX-bx,fromY-by);
       });
   }
-  function advance(actor, dx, dy, distance, blocked, entered = () => true) {
+  function advance(actor, dx, dy, distance, blocked, entered = () => true, clearStep, slideStep) {
     const length = Math.hypot(dx,dy);
     if (!length || !(distance > 0) || !Number.isFinite(distance)) return 0;
     const steps = Math.ceil(distance/.06), sx = dx/length*distance/steps, sy = dy/length*distance/steps;
+    const canMove=(x,y,nx,ny)=>clear(nx,ny,blocked,x,y)&&(!clearStep||clearStep(x,y,nx,ny));
     let travelled = 0;
     for (let i=0;i<steps;i++) {
       const x=actor.fx, y=actor.fy;
-      if (clear(x+sx,y+sy,blocked,x,y)) {actor.fx+=sx;actor.fy+=sy;}
-      else if (sx && clear(x+sx,y,blocked,x,y)) actor.fx+=sx;
-      else if (sy && clear(x,y+sy,blocked,x,y)) actor.fy+=sy;
+      if (canMove(x,y,x+sx,y+sy)) {actor.fx+=sx;actor.fy+=sy;}
+      else {
+        const slide=slideStep?.(x,y,x+sx,y+sy);
+        if(slide&&Math.hypot(...slide)>.001&&canMove(x,y,x+slide[0],y+slide[1])){
+          actor.fx+=slide[0];actor.fy+=slide[1];
+        }else if(sx&&canMove(x,y,x+sx,y))actor.fx+=sx;
+        else if(sy&&canMove(x,y,x,y+sy))actor.fy+=sy;
+      }
       travelled+=Math.hypot(actor.fx-x,actor.fy-y);
       const nx=Math.round(actor.fx),ny=Math.round(actor.fy);
       if (nx!==actor.x||ny!==actor.y) {

@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
+const { landmarkProof } = require('./landmark-proof');
 
 const position = frame => frame.evaluate(() => Scene.pos());
 
@@ -59,6 +60,41 @@ async function drive(frame, path) {
   await drivePath(frame, path, false);
   await expect.poll(() => position(frame)).toEqual(path.at(-1));
   await frame.waitForFunction(() => !Scene.traveling());
+}
+
+async function walkAgainstFront(frame,b,offset=2,inside=false){
+  const box=await frame.locator('.movement-joystick').boundingBox(),mouse=frame.page().mouse;
+  const center=[box.x+box.width/2,box.y+box.height/2];
+  const at=await frame.evaluate(({id,offset,inside})=>{
+    const {world}=Scene.debug(),b=world.blds.find(o=>o.plan?.id===id),door=b.plan.doors[0];
+    const y=b.y+b.h-(inside?2:0);
+    const x=[-offset,offset,-offset-1,offset+1].map(dx=>b.x+door.x+dx).find(x=>!world.solid[y*world.w+x]&&!world.occ.has(y*world.w+x));
+    return [x,y];
+  },{id:b.id,offset,inside});
+  await stage(frame,at);
+  const footDistance=()=>frame.evaluate(id=>{
+    const {world,P}=Scene.debug(),b=world.blds.find(o=>o.plan?.id===id);
+    const t=LandmarkFootprints.traces[b.townLandmark+'-'+b.r],x=(P.fx-b.x+.5)*48,y=t.grade+(P.fy-b.y+15/16-b.h)*48;
+    const distance=t.front.slice(1).map(([bx,by],i)=>{
+      const [ax,ay]=t.front[i],dx=bx-ax,dy=by-ay,u=Math.min(1,Math.max(0,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));
+      return Math.hypot(x-ax-u*dx,y-ay-u*dy)/48;
+    });
+    return {distance:Math.min(...distance),outside:!LandmarkFootprints.contains(t.front.concat(t.rear.slice().reverse()),x,y),x:P.fx};
+  },b.id);
+  await mouse.move(...center);await mouse.down();
+  try{
+    const direction=inside?1:-1;
+    await mouse.move(center[0],center[1]+direction*box.height*.36);
+    await expect.poll(async()=>(await footDistance()).distance).toBeLessThan(.23);
+    const feet=await footDistance();
+    expect(feet.outside).toBe(!inside);expect(feet.distance).toBeGreaterThanOrEqual(.1599);
+    if(b.kind==='dojo'){
+      const sign=at[0]<b.unit[0][0]?-1:1;
+      await mouse.move(center[0]+sign*box.width*.24,center[1]+direction*box.height*.24);
+      await expect.poll(async()=>Math.abs((await footDistance()).x-feet.x)).toBeGreaterThan(.35);
+      const sliding=await footDistance();expect(sliding.outside).toBe(!inside);expect(sliding.distance).toBeGreaterThanOrEqual(.1599);
+    }
+  }finally{await mouse.up();}
 }
 
 async function hero(frame) {
@@ -261,6 +297,40 @@ test('venues · the joystick opens a real door, reveals the infirmary and trigge
   expect(errors).toEqual([]);
 });
 
+test('venues · the rounded dojo flank stops and deflects diagonal input on both sides',async({page},info)=>{
+  const frame=await surface(page);
+  const b=await frame.evaluate(()=>{
+    const b=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];
+    return {id:b.plan.id,kind:b.slot,unit:[[b.x+d.x,b.y+d.y]]};
+  });
+  // Four cells from the entrance, the drum's front is visibly oblique.
+  await walkAgainstFront(frame,b,4);
+  expect(await frame.evaluate(()=>Scene.outdoors())).toBe(true);
+  expect(await frame.evaluate(()=>Scene.debug().labels.some(({e})=>e.kind==='dummy'))).toBe(false);
+  await screenshot(page,info,'dojo-flank-exterior');
+  await walkAgainstFront(frame,b,3,true);
+  expect(await frame.evaluate(()=>Scene.outdoors())).toBe(false);
+  await screenshot(page,info,'dojo-flank-interior');
+});
+
+test('venues · a returning player can walk from a former dojo floor tile to the painted entrance',async({page})=>{
+  const frame=await surface(page);
+  const route=await frame.evaluate(()=>{
+    const {world}=Scene.debug(),b=world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];
+    // This center tile was floor in the published 13-by-14 dojo. The new
+    // north wall crosses its address. Load the old position through normal recovery.
+    const saved=[b.x+6,b.y];
+    if(b.plan.tiles[6]!==Buildings.WALL)throw Error('Expected the new rear wall at the former floor tile');
+    Scene.load(saved,1);
+    const at=Scene.pos(),entry=[b.x+d.outside.x,b.y+d.outside.y];
+    const path=world.cartography.navigator.route(at,entry,[])?.path;
+    if(!path||at[0]===saved[0]&&at[1]===saved[1])throw Error('Former dojo position has no route to the door: '+JSON.stringify({saved,at,entry,path}));
+    return [...path,[b.x+d.x,b.y+d.y],[b.x+d.inside.x,b.y+d.inside.y]];
+  });
+  await drive(frame,route);
+  expect(await frame.evaluate(()=>Scene.inHall())).toBe(1);
+});
+
 test('venues · the first dojo uses modular construction and Odalys still teaches', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await surface(page);
   await frame.evaluate(() => {
@@ -281,10 +351,10 @@ test('venues · the first dojo uses modular construction and Odalys still teache
       walls: room ? room.plan.edges.length : 0, mats: room ? room.furniture.filter(p => p.p === 'venue_training_mat').length : 0,
       positions: map.ents.filter(e => e.kind === 'odalys' || (e.kind === 'dummy' && e.i === 9)).map(e => [e.kind, e.x-room.x, e.y-room.y]) };
   });
-  expect(hall).toMatchObject({ sameView:true, modular: true, mats: 3 });
+  expect(hall).toMatchObject({ sameView:true, modular: true, mats: 2 });
   expect(hall.floors).toBeGreaterThan(20);
   expect(hall.walls).toBeGreaterThan(10);
-  expect(hall.positions).toEqual(expect.arrayContaining([['odalys', 7, 4], ['dummy', 6, 6]]));
+  expect(hall.positions).toEqual(expect.arrayContaining([['odalys', 6, 3], ['dummy', 6, 4]]));
   await approach(frame, 'odalys');
   await frame.waitForTimeout(650); // Capture the hall after the scene fade.
   await screenshot(page, info, 'venue-dojo-modular-hall');
@@ -378,27 +448,25 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
   expect(town.routes.map(b=>b.floor).sort()).toEqual([-1,1,1,1]);
   for(const b of town.rooms){
     expect(b.access,b.name+' approach from town').toBe(true);
+    await walkAgainstFront(frame,b);
     await stage(frame,b.unit[0]);
     await frame.waitForFunction(id=>{
       const building=Scene.debug().world.blds.find(x=>x.plan?.id===id);
       return building.fa===1&&building.doorMotion?.[0]?.amount>=.45;
     },b.id);
-    const doorPaint=await frame.evaluate(async({kind,region})=>{
-      const art=LandmarkArt[kind+'-'+region];
-      const closed=new Image(),open=new Image();
-      closed.src='art/'+art.file;
-      open.src='art/'+art.open;
-      await Promise.all([closed.decode(),open.decode()]);
-      const [x,y]=art.openAt;
-      return x>=0&&y>=0&&x+open.width<=closed.width&&y+open.height<=art.grade
-        &&open.width<closed.width/3&&open.height<closed.height/2;
-    },{kind:b.kind,region});
-    expect(doorPaint,b.name+' has a registered painted aperture').toBe(true);
     await drive(frame,b.unit.slice(1));
     expect(await frame.evaluate(kind=>{
       const {map,world,P}=Scene.debug();
       return map===world&&world.venueRoofs.get(P.y*world.w+P.x).slot===kind;
     },b.kind)).toBe(true);
+    await frame.waitForFunction(id=>{const o=Scene.debug().world.blds.find(b=>b.plan?.id===id);return o.view?.floor&&o.fa===0;},b.id);
+    const proof=await frame.evaluate(landmarkProof,{id:b.id,overlay:!!process.env.BW_LANDMARK_PROOF});
+    if(proof.image)await info.attach(b.kind+'-'+region+'-registration',{body:Buffer.from(proof.image,'base64'),contentType:'image/png'});
+    expect(proof,b.name+' native origin, doorway patch and rendered floor mask').toMatchObject({width:true,grade:true,aperture:true,mismatched:0});
+    expect(proof.sideError,b.name+' side wall returns').toBeLessThanOrEqual(6);
+    expect(proof.medianContact,b.name+' structural foundation').toBeLessThan(4);
+    expect(proof.nearWorstContact,b.name+' projecting posts, trim and steps').toBeLessThan(12);
+    await drive(frame,[b.unit[1],b.unit[0]]);
   }
   for(const [i,v] of town.routes.entries()){
     await stage(frame,v.ground);
@@ -442,9 +510,13 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
       const at = pier.sort((a, b) => a[0] - b[0] || Math.abs(a[1] - by) - Math.abs(b[1] - by))[0];
       return { r, at, depth: [...new Set(dock)], shallow: [...new Set(shore)], count: dock.length };
     };
-    return [scene(1), scene(8)];
+    return [scene(1), scene(8)].map(basin=>({...basin,lighthouse:m.props.some(p=>p.r===basin.r&&p.kind==='land_lighthouse')}));
   });
+  await stage(frame,[298,911]);
+  await drive(frame,[[299,911],[300,911],[300,912]]);
+  await screenshot(page,info,'tallyport-clear-quay');
   for (const basin of facts) {
+    expect(basin.lighthouse).toBe(basin.r===8);
     expect(basin.count).toBeGreaterThan(10);
     expect(basin.depth).toEqual(['deep']);
     expect(basin.shallow).toEqual(['shallow']);

@@ -784,8 +784,10 @@ const Learning = (() => {
     if (circle === 0 || specialistId === 'intro') return authored.filter(t => t.r === 0);
     return authored.filter(t => (!specialistId || t.specialist === specialistId) && (t.r === circle || (!specialistId && circle === 1 && t.r === 0)));
   }
-  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false } = {}) {
-    const tasks = pool(circle, specialist).filter(t => (!family || t.family === family) && (!concept || t.concepts.includes(concept)) && (!introducedOnly || !missing(state, t.concepts).length));
+  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false } = {}) {
+    // One in four creature questions asks for every column; both forms name a single table.
+    const projection = seed % 4 === 0 ? /^SELECT \* FROM [a-z_]+$/i : /^SELECT [a-z_]+ FROM [a-z_]+$/i;
+    const tasks = pool(circle, specialist).filter(t => (!beginnerCreature || projection.test(t.sql)) && (!family || t.family === family) && (!concept || t.concepts.includes(concept)) && (!introducedOnly || !missing(state, t.concepts).length));
     if (!tasks.length) return null;
     const history = state?.recent || [];
     let available = tasks.filter(t => !history.some(x => x.key === t.fingerprint));

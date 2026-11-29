@@ -806,7 +806,7 @@
     const fh = 6 * K, fr = mk(W, fh); fillTex(fr, kitPiece('t_stone'), 0, 0, W, fh); fr.getContext('2d').clearRect(R.door * T * K, 0, T * K, fh); fr.hr = 1;
     return o.ra = { v: artVer, fl, wl, sd, fr }; }
   // Fade the building in or out as the hero crosses its footprint.
-  function roomFade(o, dt) { if(o.indoor){o.inside=true;o.fa=0;return 0;} const inside = !!(P && (map === world || o.indoor) && buildingContains(o, P.x, P.y)); if (!o.modular && o.inside != null && inside !== o.inside) emit('door', inside ? 'opening' : 'closing'); o.inside = inside; o.fa += ((inside ? 0 : 1) - o.fa) * Math.min(1, dt * 7); if (Math.abs(o.fa - (inside ? 0 : 1)) < .01) o.fa = inside ? 0 : 1; return o.fa; }
+  function roomFade(o, dt) { if(o.indoor){o.inside=true;o.fa=0;return 0;} const inside = !!(P && (map === world || o.indoor) && buildingContainsPlayer(o)); if (!o.modular && o.inside != null && inside !== o.inside) emit('door', inside ? 'opening' : 'closing'); o.inside = inside; o.fa += ((inside ? 0 : 1) - o.fa) * Math.min(1, dt * 7); if (Math.abs(o.fa - (inside ? 0 : 1)) < .01) o.fa = inside ? 0 : 1; return o.fa; }
   function dress(e) { e.sv = artVer; if (e.wk || e.ak) { e.spr = (e.wk && artWalk(e.wk)) || (e.ak && artFolk(e.ak)) || e.spr; if (e.hop && e.spr && !e.spr.l) e.spr.one = 1; } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst && e.inst.dungeon || e.kind === 'keeper') e.spr = monSprite(e.inst && (e.inst.art || e.inst.lk || e.inst.tpl) || 'k' + e.r); else if (e.kind === 'stock') e.spr = monSprite(e.tpl); else if (e.kind === 'guard') e.spr = monSprite(e.tpl); else if (e.kind === 'boss') e.spr = bossSprite(e.r); if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonArt('landmark',e.r); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
   // rings spreading on the water where the fish are
   const RIP = []; function ripple(t) { if (!RIP.length) for (let f = 0; f < 6; f++) { const c = mk(22, 12), g = c.getContext('2d'); g.strokeStyle = `rgba(255,255,255,${.75 - f * .11})`; g.lineWidth = 1; g.beginPath(); g.ellipse(11, 6, 2 + f * 1.7, 1 + f * .9, 0, 0, 6.283); g.stroke(); if (f < 3) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(10, 5, 2, 1); } RIP.push(c); } return RIP[Math.floor(t / 170) % 6]; }
@@ -864,7 +864,7 @@
       const [cx, cy] = TOWN[r], E = (kind, x, y, o) => EE(kind, x, y, r, o);
       for (let y = cy - 21; y <= cy + 14; y++) for (let x = cx - 26; x <= cx + 26; x++) if (inb(x, y)) { const i = ix(x, y); if (m.t[i] === 4 && m.b[i] !== 0) m.t[i] = 0; if (m.b[i] > 8) m.b[i] = r; }
       rect(cx - 7, cy - 4, cx + 7, cy + 5, 3); rect(cx - 23, cy, cx + 23, cy + 1, 2); rect(cx, cy - 17, cx + 1, cy + 17, 2); rect(cx - 23, cy + 10, cx + 22, cy + 11, 2);
-      const overlapsBuilding=(x,y,w,h,pad=1)=>m.blds.some(b=>x<b.x+b.w+pad&&x+w+pad>b.x&&y<b.y+b.h+pad&&y+h+pad>b.y)
+      const overlapsBuilding=(x,y,w,h,pad=1)=>m.blds.some(b=>x<b.x+b.w+pad&&x+w+pad>b.x&&y<b.y+b.h+pad&&y+h+pad>(b.parcelY??b.y))
         || m.townForecourts.some(a=>venueOverlapsForecourt(a,x,y,w,h));
       const hasApproach=(x,y,w,h)=>{
         const yy=y+h, xx=x+Math.floor(w/2);
@@ -893,7 +893,7 @@
           const parcel=findParcel(w,h,[x-cx,y-cy]);if(!parcel)return;[x,y]=parcel;
         }
         if(wet(x,y,w,h))return;
-        rect(x,y,x+w-1,y+h-1,2,1);
+        if(!options?.foundation)rect(x,y,x+w-1,y+h-1,2,1);
         const ob={x,y,w,h,slot,sign,r,by:(y+h)*T-1,townCore:true,serviceId};m.blds.push(ob);
         worldBuilding(m,ob,options||{id:legacyId,doors:en?['south','east']:['south']});
         for(const d of ob.plan.doors)for(let run=0;run<=2;run++)protectedEntrances.add(ix(x+d.x+d.facing.x*run,y+d.y+d.facing.y*run));
@@ -901,10 +901,11 @@
         return ob;
       };
       for(const slot of ['dojo','bank','casino']){
-        const {w,h,preferred,alternatives,diagram}=Interiors.landmarkPlan(slot,r);
-        const at=findParcel(w,h,preferred,alternatives);
+        const {w,h,parcelDepth,preferred,alternatives,diagram,foundation}=Interiors.landmarkPlan(slot,r);
+        const at=findParcel(w,parcelDepth,preferred,alternatives);
         if(!at)throw new Error('No landmark parcel for '+slot+' in '+host.regionName(r));
-        const b=bld(...at,w,h,slot,null,true,{id:slot+'-'+r,doors:['south'],diagram});
+        const b=bld(at[0],at[1]+parcelDepth-h,w,h,slot,null,true,{id:slot+'-'+r,doors:['south'],diagram,foundation});
+        b.parcelY=at[1];
         b.townLandmark=slot;
         const forecourt={x:b.x,y:b.y+b.h,w:b.w,h:5,r};
         m.townForecourts.push(forecourt);
@@ -1112,6 +1113,7 @@
       if (tw) { EE('lookout', tw[0], tw[1], 1, { name: 'Harbor tower', sub: 'Climb', ok: 'pi_lookout' }); m.spots.tower = tw; }
       const fx = m.spots.pierfish[0]; if (inb(fx, py + 1) && m.t[ix(fx, py + 1)] === 4 && !m.occ.has(ix(fx, py))) { EE('fish', fx, py + 1, 1, { name: 'End of the pier', sub: 'Fish', fid: 'f1-pier' }); m.sites.push({ id: 'f1-pier', kind: 'fish', name: 'End of the pier', x: fx, y: py + 1, r: 1 }); m.spots.pierfish = [fx, py + 1]; } }
     cartographySetup(m);
+    m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     delete m.roadScratch;
     groundKinds(m);
     m.landscape=Landscape.build(m);
@@ -1243,13 +1245,20 @@
   /* ---------- movement and interaction ---------- */
   const actorFootprint = e => !!(e && (e.npcLook || combatEntity(e) || e.kind==='stock'));
   const blocked = (x, y, ignore) => { if (x < 0 || y < 0 || x >= map.w || y >= map.h) return true; const i = y * map.w + x; if (map.solid[i]) return true; const e = map.occ.get(i); return !!e && e !== ignore; };
-  function playerBlocked(x,y) {
+  function playerBlocked(x,y,continuous=false) {
     if(x<0||y<0||x>=map.w||y>=map.h)return true;
+    const index=y*map.w+x;
+    const shell=continuous && map.landmarkCells?.get(index);
+    const coarseWall=shell && shell.plan.tiles[(y-shell.y)*shell.w+x-shell.x]===Buildings.WALL;
+    if(map===world&&P?.venueFloor&&shell===P.venueFloor.building&&coarseWall&&!P.venueSteps)return false;
     const venue=venueBlocks(x,y);
     if(venue!==null)return venue;
-    const index=y*map.w+x, occupant=map.occ.get(index);
-    return !!map.solid[index] || (!!occupant&&!actorFootprint(occupant));
+    const occupant=map.occ.get(index);
+    return !!(map.solid[index]&&(!coarseWall||map.landmarkPropCells?.has(index))) || (!!occupant&&!actorFootprint(occupant));
   }
+  const playerMovementTile=(x,y)=>playerBlocked(x,y,true);
+  const playerMovementClear=(x,y,nx,ny)=>landmarkStepClear(map,x,y,nx,ny,!!P.venueFloor);
+  const playerMovementSlide=(x,y,nx,ny)=>landmarkStepSlide(map,x,y,nx,ny,!!P.venueFloor);
   function sceneEntities() {
     if(map!==world)return map.ents;
     const dojo=currentDojo();
@@ -1365,7 +1374,7 @@
     if(manual) {
       const actor=P,[dx,dy]=manual;
       P.d8=D8(dx,dy);P.dir=dirOf(dx,dy);P.dg=null;
-      const distance=Movement.advance(P,dx,dy,(host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK)*dt,playerBlocked);
+      const distance=Movement.advance(P,dx,dy,(host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK)*dt,playerMovementTile,undefined,playerMovementClear,playerMovementSlide);
       if(P===actor){moveOnStairs(oldX,oldY);P.moving=distance>.00001;advanceGait(P,distance,P.run);P.walk+=distance*(P.run?13/4.6:9/2.2);if(distance<.00001)P.path=[];
         if(distance>0&&host.manualMotion)host.manualMotion(distance,P.run);
         // Tile ownership updates at cell boundaries; footsteps/resources use
@@ -1375,7 +1384,7 @@
       }
     } else if (P.path.length) {
       const [nx, ny] = P.path[0];
-      if (playerBlocked(nx, ny)) stopManualStep();
+      if (playerBlocked(nx, ny)||!landmarkStepClear(map,P.fx,P.fy,nx,ny,!!P.venueFloor)) stopManualStep();
       else {
         const dx = nx - P.fx, dy = ny - P.fy, d = Math.hypot(dx, dy);
         const speed = host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK, distance = speed * dt;
@@ -1441,7 +1450,7 @@
     if(actor===P)for(let n=contacts;n>0;n--)footfall();
   }
   function footfall() {
-    const i = P.y * map.w + P.x, k = map.t[i], region = map.reg?.[i], room = (map.blds || []).find(o => o.enter && buildingContains(o, P.x, P.y));
+    const i = P.y * map.w + P.x, k = map.t[i], region = map.reg?.[i], room = (map.blds || []).find(o => o.enter && buildingContainsPlayer(o));
     let surface = 'earth';
     if (room) surface = room.room.fl === 'flag' ? 'stone' : 'wood';
     else if (map.hall || k === 6) surface = 'wood';
@@ -1584,7 +1593,7 @@
         let width = o.measureText(txt).width + 6 * dpr;
         if (plate) {
           o.font = `700 ${14 * dpr}px 'Alegreya Sans', sans-serif`;
-          const circle=host.encounterCircle(e), numeral=['','I','II','III','IV','V','VI','VII','VIII','IX','X'][circle];
+          const circle=host.encounterCircle(e), numeral=['0','I','II','III','IV','V','VI','VII','VIII','IX','X'][circle];
           const readiness=!dojoWin?'neutral':circle<dojoWin?'below':circle===dojoWin?'equal':'above';
           width = Math.max(48 * dpr, o.measureText(txt).width + (numeral?37:22) * dpr);
           plates.push({e,text:txt,number:numeral,readiness,d,selected,x:sx/dpr,y:y/dpr-5,width:Math.ceil(width/dpr)});
@@ -1667,7 +1676,7 @@
     });
     window.addEventListener('resize', size);
   }
-  function place(x, y) { near = null; labelTargets = []; renderCombatPlates([]); if (map && playerBlocked(x,y)) { let best = null; for (let rr = 1; rr < 16 && !best; rr++) for (let dy = -rr; dy <= rr && !best; dy++) for (let dx = -rr; dx <= rr; dx++) { const i = (y + dy) * map.w + x + dx; if (!playerBlocked(x+dx,y+dy) && (!map.seen || map.seen[i])) { best = [x + dx, y + dy]; break; } } if (best) { x = best[0]; y = best[1]; } }   // the world can gain a building where a saved game left the hero
+  function place(x, y) { near = null; labelTargets = []; renderCombatPlates([]); if (map && (playerBlocked(x,y)||!landmarkStepClear(map,x,y,x,y))) { let best = null; for (let rr = 1; rr < 16 && !best; rr++) for (let dy = -rr; dy <= rr && !best; dy++) for (let dx = -rr; dx <= rr; dx++) { const i = (y + dy) * map.w + x + dx; if (!playerBlocked(x+dx,y+dy) && landmarkStepClear(map,x+dx,y+dy,x+dx,y+dy) && (!map.seen || map.seen[i])) { best = [x + dx, y + dy]; break; } } if (best) { x = best[0]; y = best[1]; } }   // the world can gain a building where a saved game left the hero
     P = { x, y, fx: x, fy: y, dir: 'f', path: [], walk: 0, wd: 0, spr: heroArt() }; }
   let flies = [], flyT = 0, SHOWB = false;
   function go(m, x, y) { if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} map = m; place(x, y); updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; flies = []; anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' · Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
@@ -1680,7 +1689,7 @@
     if (!world) world = genWorld();
     r = r > 0 && r <= 8 ? r : pos && Geography.region(pos[0], pos[1]) || 1;
     const free = (x, y) => x > 1 && y > 1 && x < WW - 1 && y < WH - 1 && !world.solid[y * WW + x]
-      && world.t[y * WW + x] !== 4 && world.seen[y * WW + x] && (!world.occ.has(y * WW + x)||actorFootprint(world.occ.get(y * WW + x)));
+      && landmarkStepClear(world,x,y,x,y) && world.t[y * WW + x] !== 4 && world.seen[y * WW + x] && (!world.occ.has(y * WW + x)||actorFootprint(world.occ.get(y * WW + x)));
     const find = (p, radius) => {
       if (!p || !Number.isFinite(p[0]) || !Number.isFinite(p[1])) return null;
       const x = Math.round(p[0]), y = Math.round(p[1]);
@@ -1688,6 +1697,13 @@
         if ((Math.abs(dx) === d || Math.abs(dy) === d) && free(x + dx, y + dy)) return [x + dx, y + dy];
       return null;
     };
+    if(Array.isArray(pos)&&pos.length===2){
+      const x=Math.round(pos[0]),y=Math.round(pos[1]),b=world.landmarkCells?.get(y*WW+x);
+      if(b&&!free(x,y)){
+        const {outside}=b.plan.doors[0], landing=find([b.x+outside.x,b.y+outside.y],1);
+        if(landing)return landing;
+      }
+    }
     const t = TOWN[r];
     return find(pos, 24) || find([t[0], t[1] + 3], 80) || find(world.spots.dock, 80);
   }
@@ -1847,18 +1863,18 @@
     if(currentDojo())return { region: currentDojo().r, town: true, venue: 'dojo' };
     if (map.dungeon) return { region: map.r, dun: map.r };
     const r = map.reg[P.y * map.w + P.x] || curReg || 1, t = TOWN[r];
-    const room = map.blds.find(b => b.enter && buildingContains(b, P.x, P.y));
+    const room = map.blds.find(b => b.enter && buildingContainsPlayer(b));
     return { region: r, town: !!Geography.inTown(P.x,P.y) || !!map.publicVenueDistrict?.has(P.y*map.w+P.x) || !!(map.districts&&map.districts.some(d=>P.x>=d.box[0]&&P.x<=d.box[2]&&P.y>=d.box[1]&&P.y<=d.box[3])),
       venue: room && room.slot === 'tavern' ? 'tavern' : null };
   }
   return { combatFacts,combatTarget,combatEngage,combatPush,combatLunge,preload,warmScene, init, load, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=> (P?.venueSteps||P?.venueFloor)?.street.slice()||null,
-    inInterior: () => !!(P?.venueFloor||P?.venueSteps), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContains(b,P.x,P.y))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
+    inInterior: () => !!(P?.venueFloor||P?.venueSteps), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
     traveling: () => !!(P && (P.moving||P.path.length)),
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, cartographyAtlas, cartographyInsideHome, cartographySign,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:AD.painted?PAINTED_PIXELS.size:HUMAN_PIXELS.size, materialLimit:AD.painted?PAINTED_PIXEL_LIMIT:HUMAN_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
-    warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,5,13));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
+    warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
     hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], fsReady: () => !!(AD && AD.dojo && (IMG['dj/fs.webp'] || img('dj/fs.webp')) && have('dj/fs.webp')) };
 })();

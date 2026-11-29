@@ -20,6 +20,14 @@ const LiveCombat = (() => {
   function recoveryView(state) {
     return { ...state, ready: !(state.remaining > .00001), fraction: state.total > 0 ? clamp(1 - state.remaining / state.total, 0, 1) : 1 };
   }
+  function sqlCircle(e, regionalTier) {
+    const inst = e.inst;
+    if (inst?.c != null) return inst.c;
+    const species = e.species ?? inst?.art ?? inst?.lk ?? inst?.tpl;
+    if (e.kind === 'mon' && !inst?.elite && !inst?.dungeon && !inst?.lair &&
+        (species === 'b102' || species === 'b103')) return 0;
+    return regionalTier;
+  }
   function profile({ role = '', name = '', circle = 1, boss = false } = {}) {
     const magic = role === 'caster' || /imp|wisp|witch|lich|wraith|sphinx|council|mage|acolyte/i.test(name);
     const ranged = magic || /archer|slinger|crossbow|bowman|spitter/i.test(name);
@@ -110,6 +118,6 @@ const LiveCombat = (() => {
     }
     return null;
   }
-  return { RULES, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, interrupt, clearLine, pathStep, distance };
+  return { RULES, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, interrupt, clearLine, pathStep, distance };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LiveCombat;

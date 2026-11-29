@@ -47,7 +47,7 @@ test('settlements · all eight towns connect three independent dealers and an ac
     const expected=f.type==='casino'?['blackjack','poker','wheel']:['stablekeep'];
     expect(f.roles.map(e=>e.key).sort()).toEqual(expected);
     expect(f.roles.every(e=>e.reachable&&e.occupies)).toBe(true);
-    if(f.type==='casino')expect(f).toMatchObject({seats:5,w:14,h:10,legacyId:true});
+    if(f.type==='casino')expect(f).toMatchObject({seats:5,w:14,h:7,legacyId:true});
   }
   expect(errors).toEqual([]);
 });

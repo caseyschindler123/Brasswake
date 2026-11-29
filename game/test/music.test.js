@@ -61,7 +61,7 @@ test('loaded footfalls stay subtle with grass below dirt, wood and paving',async
 test('actual scene contacts distinguish grass from paths and retain indoor surface precedence',()=>{
   const scene=fs.readFileSync(path.join(__dirname,'../src/scene_b.js'),'utf8');
   const body=scene.match(/  function footfall\(\) \{[\s\S]*?\n  \}/)[0];
-  const contact=new Function('map','P','buildingContains','emit',body+';footfall();');
+  const contact=new Function('map','P','buildingContainsPlayer','emit',body+';footfall();');
   for(const [tile,extra,room,expected] of [
     [0,{},null,'grass'],[1,{},null,'grass'],[2,{},null,'earth'],[5,{},null,'sand'],
     [0,{reg:[7]},null,'snow'],[1,{reg:[7]},null,'snow'],[2,{reg:[7]},null,'earth'],[3,{reg:[7]},null,'stone'],

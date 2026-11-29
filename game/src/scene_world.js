@@ -57,8 +57,29 @@
     return c ? { c, ax: lw(c) / 2, ay: lh(c) } : null;
   }
   function buildingContains(o, x, y, roofOnly = true) {
+    if(o.foundation)return LandmarkFootprints.footInside(o.foundation,x-o.x,y-o.y);
     return o.modular ? Buildings.contains(o.plan, Math.floor(x - o.x), Math.floor(y - o.y), roofOnly)
       : x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h;
+  }
+  function buildingContainsPlayer(b,roofOnly=true){
+    return buildingContains(b,b.foundation?P.fx:P.x,b.foundation?P.fy:P.y,roofOnly);
+  }
+  function landmarkStepClear(m,x,y,nx,ny,sealed=false){
+    const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
+    if(!nearby)return true;
+    for(const b of nearby){
+      if(!LandmarkFootprints.footClear(b.foundation,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed))return false;
+    }
+    return true;
+  }
+  function landmarkStepSlide(m,x,y,nx,ny,sealed){
+    const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
+    if(!nearby)return null;
+    for(const b of nearby){
+      const slide=LandmarkFootprints.footSlide(b.foundation,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed);
+      if(slide)return slide;
+    }
+    return null;
   }
   function worldBuilding(m, o, options = {}) {
     const closed = !!options.closed, shape = options.shape || 'rect';
@@ -66,6 +87,18 @@
     o.plan = Buildings.compile({ id: options.id || 'building-' + o.r + '-' + o.x + '-' + o.y,
       x: o.x, y: o.y, w: o.w, h: o.h, shape, diagram: options.diagram,
       doors: closed ? [] : options.doors || ['south'] });
+    if(options.foundation)o.foundation=options.foundation;
+    if(o.foundation&&!m.venue){
+      // Bounded tile lookup shared by path searches, physical movement and save recovery.
+      m.landmarkCells ||= new Map();
+      m.landmarkProximity ||= new Map();
+      for(let y=o.y-1;y<=o.y+o.h;y++)for(let x=o.x-1;x<=o.x+o.w;x++){
+        const i=y*m.w+x;
+        if(x>=o.x&&x<o.x+o.w&&y>=o.y&&y<o.y+o.h)m.landmarkCells.set(i,o);
+        if(!m.landmarkProximity.has(i))m.landmarkProximity.set(i,[]);
+        m.landmarkProximity.get(i).push(o);
+      }
+    }
     o.name = options.name || o.name || o.slot;
     o.landmark = options.landmark || null;
     o.enter = closed ? 0 : 1;
@@ -83,7 +116,9 @@
     for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) {
       const i = (o.y + y) * m.w + o.x + x, tile = o.plan.tiles[y * o.w + x];
       m.keep[i] = 1; m.o[i] = 0; m.b[i] = o.r; m.reg[i] = o.r;
-      m.t[i] = tile === Buildings.COURT ? 0 : 3;
+      if(options.foundation){
+        if(m.t[i]===8||m.t[i]===9)m.t[i]=0;
+      }else m.t[i] = tile === Buildings.COURT ? 0 : 3;
       m.solid[i] = tile === Buildings.WALL || (closed && tile !== Buildings.VOID) ? 1 : 0;
     }
     const add = (p, x, y) => {
@@ -102,12 +137,15 @@
   function worldView(o) {
     return WORLD_BUILDING_CACHE.get(o, artVer, () => BuildingView.create(o.plan, { piece: key => key.startsWith('venue_') ? venueProp(key,o.r).c : worldPiece(key), r: o.r,
         roofFamily: o.roofFamily || (o.r === 2 || o.r === 4 ? 3 : o.r === 5 || o.r === 8 ? 4 : o.r === 6 || o.r === 7 ? 2 : 1),
-        furniture: o.furniture, painted: true, storeyLift: o.storeyLift || 0, belowGround: o.belowGround }));
+        furniture: o.furniture, painted: true, foundation:o.foundation, landmark:o.townLandmark, storeyLift: o.storeyLift || 0, belowGround: o.belowGround }));
   }
   function worldBuildingFloor(o, g, ox0, oy0, dt) {
     if (o.enter) roomFade(o, dt);
+    if(o.townLandmark && (o.fa===1 || revealedVenue()?.building===o))return;
     const v = worldView(o);
+    if(o.townLandmark)g.globalAlpha=1-o.fa;
     g.drawImage(v.floor, o.x * T - ox0, o.y * T - oy0, o.w * T, o.h * T);
+    if(o.townLandmark)g.globalAlpha=1;
   }
   const openLandmarkFacades = new Map();
   function landmarkFacade(design, open) {
@@ -131,7 +169,7 @@
   }
   function worldBuildingLayers(o, list) {
     if(revealedVenue()?.building===o){venueStairLayers(o,list);return;}
-    const v = worldView(o), inside = o.inside, bx = o.x * T, by = o.y * T;
+    const inside = o.inside, bx = o.x * T, by = o.y * T;
     const design=o.townLandmark&&LandmarkArt[o.townLandmark+'-'+o.r];
     if(design){
       venueDoors(o,list,true);
@@ -139,9 +177,10 @@
       if(facade)list.push([o.by+1,facade,bx,o.by+1-design.grade/K,false,1,0,o.fa]);
       if(o.fa>=1)return;
     }
+    const v=worldView(o);
     for (const a of v.walls.concat(v.furniture)) {
       list.push([by + a.sortY, a.image, bx + a.x, by + a.y, false, 1, 0,
-        inside && a.front ? .16 : 1]);
+        (inside && a.front ? .16 : 1)*(design?1-o.fa:1)]);
     }
     if (!design && o.fa > 0) list.push([o.by + 1, v.roof, bx, by - v.wallHeight - (o.storeyLift || 0), false, 1, 0, o.fa]);
     if(!design)venueDoors(o,list);
@@ -149,8 +188,18 @@
   }
   function worldHeroSort(by) {
     if (map !== world || !P) return by;
+    const nearby=world.landmarkProximity?.get(P.y*world.w+P.x);
+    if(nearby)for(const b of nearby){
+      const x=P.fx-b.x+.5,y=P.fy-b.y+15/16;
+      for(const {a,b:end,front} of b.foundation.edges){
+        if(!front||x<a[0]||x>end[0])continue;
+        const contact=a[1]+(x-a[0])*(end[1]-a[1])/(end[0]-a[0]);
+        if(y>=contact)by=Math.max(by,b.by+1.1);
+        break;
+      }
+    }
     const court = world.blds.find(o => o.modular && o.plan.shape === 'courtyard'
-      && buildingContains(o, P.x, P.y, false) && !buildingContains(o, P.x, P.y));
+      && buildingContainsPlayer(o,false) && !buildingContainsPlayer(o));
     return court ? Math.max(by, court.by + 2) : by;
   }
   function worldPaintSurface(m, g, x0, y0) {
@@ -351,7 +400,7 @@
     prop(282, 971, 'ship_ferry', 1, 1.1);
     prop(220, 275, 'ship_three', 8, 1.15); prop(225, 294, 'ship_cog', 8, 1.05);
     prop(239, 294, 'ship_ferry', 8, .8);
-    prop(299, 911, 'land_lighthouse', 1, .9); prop(253, 265, 'land_lighthouse', 8, .85);
+    prop(253, 265, 'land_lighthouse', 8, .85);
     for (const r of [1, 8]) {
       const x = r === 1 ? 294 : 250, y = r === 1 ? 914 : 269;
       for (let i = 0; i < 12; i++) prop(x + (i % 2) * 3, y + i * 5, 'dock_' + (i % 14), r, .7);

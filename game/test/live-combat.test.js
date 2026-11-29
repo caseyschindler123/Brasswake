@@ -1,6 +1,17 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const LiveCombat = require('../src/live_combat');
+test('only ordinary surface Harbor Gulls and Shore Crabs default to SQL Circle 0', () => {
+  for (const tpl of ['b102','b103']) {
+    const actor = {kind:'mon',inst:{tpl}};
+    assert.equal(LiveCombat.sqlCircle(actor,1),0);
+    for(const variant of [{elite:true},{dungeon:1},{lair:'smuggler'},{lk:'l03'},{c:3}])
+      assert.equal(LiveCombat.sqlCircle({...actor,inst:{tpl,...variant}},3),3);
+  }
+  for(const tpl of ['b101','b203','b303','a10'])
+    assert.equal(LiveCombat.sqlCircle({kind:'mon',inst:{tpl}},1),1);
+  assert.equal(LiveCombat.sqlCircle({kind:'mon',inst:{tpl:'b101',c:0}},1),0);
+});
 test('melee retains progress moving; archery slows; magic recovers; pause freezes all', () => {
   for (const [discipline, expected] of [['swords',4],['archery',3.3],['magery',2]]) {
     const r=LiveCombat.recovery(4,discipline);LiveCombat.advanceRecovery(r,2,true);assert.equal(r.remaining,expected);

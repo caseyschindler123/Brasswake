@@ -5,6 +5,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 const Buildings = require('../src/buildings');
 const Interiors = require('../src/interiors');
+const LandmarkFootprints = require('../src/landmark_footprints');
+const Movement = require('../src/movement');
 const InteractionRules = require('../src/interaction_rules');
 
 const regions = Array.from({length:8}, (_, n) => n + 1);
@@ -38,7 +40,7 @@ function fixture() {
   const world = { w:80, h:80, venues:new Map(), venueStairs:new Map(), ents:[], occ:new Map(), solid:new Uint8Array(6400) };
   let time=0;
   const sounds=[];
-  const api = { world, map:world, P:{x:1,y:1,fx:1,fy:1}, Buildings, Interiors, T:16, K:3, mk:canvas, AD:null,document:{createElement:()=>canvas(0,0)},
+  const api = { world, map:world, P:{x:1,y:1,fx:1,fy:1}, Buildings, Interiors, LandmarkFootprints, Movement, T:16, K:3, mk:canvas, AD:null,document:{createElement:()=>canvas(0,0)},
     BIO:Object.fromEntries(regions.map(r=>[r,{}])), chartSteps:neighbors,
     performance:{ now:()=>time }, clamp:(n,a,b)=>Math.max(a,Math.min(b,n)), emit:s=>sounds.push(s),
     folkSprite:()=>null, architecturePiece:()=>null, worldPiece:()=>null, host:{regionName:r=>'Region '+r},
@@ -46,7 +48,7 @@ function fixture() {
     addEnt(m,e) { Object.assign(e,{fx:e.x,fy:e.y}); m.ents.push(e); m.occ.set(e.y*m.w+e.x,e); return e; },
     worldBuilding(m,b,opts) {
       b.plan=Buildings.compile({id:opts.id||'hall',x:b.x,y:b.y,w:b.w,h:b.h,diagram:opts.diagram,doors:opts.doors});
-      b.name=opts.name; b.room={fl:'floor'};
+      b.name=opts.name; b.foundation=opts.foundation; b.room={fl:'floor'};
       for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++)
         m.solid[(b.y+y)*m.w+b.x+x]=b.plan.tiles[y*b.w+x]===Buildings.WALL?1:0;
     },
@@ -54,7 +56,7 @@ function fixture() {
     go(m,x,y) { api.map=m; Object.assign(api.P,{x,y,fx:x,fy:y}); },
   };
   const view=fs.readFileSync(path.join(__dirname,'../src/building_view.js'),'utf8');
-  const methods=vm.runInNewContext(view+'\n'+source+'\n'+livingSource+'\n({ venueGroundStair, venueUpper, venueBlocks, moveOnStairs, restoreVenue, venueState, venueLift, venueFlight, venueStairArt, dojoFurnishings, venueDoors, venueProp })', api);
+  const methods=vm.runInNewContext(view+'\n'+source+'\n'+livingSource+'\n({ venueGroundStair, venueUpper, venueBlocks, moveOnStairs, restoreVenue, venueState, venueLift, venueFlight, venueStairArt, venueStairLayers, dojoFurnishings, venueDoors, venueProp })', api);
   return { api, methods, sounds, tick(ms) {time+=ms;} };
 }
 function floorFlood(m, entry, target) {
@@ -75,8 +77,8 @@ function groundVenue(api,methods,r,type) {
   const civic=Interiors.civic[r];
   const {w,h}=type==='bank'?Interiors.landmarkPlan('bank',r):type==='healer'?{w:7,h:5}:type==='tavern'?{w:7,h:7}:civic;
   const shape=type==='civic'&&civic.shape==='court'?'courtyard':type==='civic'&&civic.shape==='L'?'L':'rect';
-  const plan=Buildings.compile({id:type+r,w,h,shape,diagram:type==='tavern'?Interiors.frontage(type,w,h,r):undefined});
-  const building={name:type,w,h,plan,x:10,y:10,r};
+  const plan=Buildings.compile({id:type+r,w,h,shape,diagram:type==='bank'?Interiors.landmarkPlan(type,r).diagram:type==='tavern'?Interiors.frontage(type,w,h,r):undefined});
+  const building={name:type,w,h,plan,x:10,y:10,r,foundation:type==='bank'?Interiors.landmarkPlan(type,r).foundation:undefined};
   methods.venueGroundStair(api.world,building,type,type,type==='bank'?-1:1);
   return api.world.venues.get(plan.id);
 }
@@ -102,6 +104,23 @@ test('painted side stairs meet the feet of the player at both landings', () => {
       assert.equal(methods.venueLift(),38*v.floor);
       assert.equal(api.P.fy*16+15-methods.venueLift(),cellar?flight.bottom:flight.top);
     }
+  }
+});
+
+test('bank foundations conceal lower treads until the records cellar is revealed',()=>{
+  const {api,methods}=fixture();
+  api.architecturePiece=()=>canvas(265,44);
+  api.worldPiece=()=>canvas(96,96);
+  for(const r of regions){
+    const v=groundVenue(api,methods,r,'bank'),b=v.building;
+    b.inside=true;
+    const ground=[];methods.venueStairLayers(b,ground);
+    const [,art,,top]=ground[0];
+    assert.ok(top+art.height/3<=(b.y+b.h)*16);
+    api.P.venueFloor=v;
+    const cellar=[];methods.venueStairLayers(b,cellar);
+    assert.equal(cellar[0][1],methods.venueStairArt(r,true));
+    api.P.venueFloor=null;
   }
 });
 
@@ -163,6 +182,10 @@ test('upper floors and cellars share the world view, restore coordinates and ret
     api.go(world,sx,sy);
     assert.equal(methods.restoreVenue({...saved,r:2}),false);
     assert.equal(methods.restoreVenue({...saved,id:'missing'}),false);
+    if(type==='bank'){
+      assert.equal(methods.restoreVenue({...saved,x:6,y:6}),true,'valid former cellar tile beyond the new rear wall');
+      assert.deepEqual([api.P.x,api.P.y],[ux,uy]);
+    }
     assert.equal(methods.restoreVenue({...saved,x:9999,y:-2}),true);
     assert.deepEqual([api.P.x,api.P.y],[ux,uy]);
     assert.equal(methods.venueBlocks(x,y),false);
@@ -185,8 +208,14 @@ test('every dojo has an ordinary south doorway and a clear ring in the full hall
     const door=b.plan.doors[0];
     assert.ok(Buildings.walkable(b.plan,door.x,door.y));
     const index=(x,y)=>(b.y+y)*api.world.w+b.x+x;
-    assert.equal(api.world.solid[index(3,2)],1);
-    for(const [x,y] of [[6,12],[6,11],[6,2],[5,6],[8,6]])assert.equal(api.world.solid[index(x,y)],0);
+    assert.equal(b.h,7);
+    assert.equal(require('../src/landmark_footprints').contains(spec.foundation.points,0,0),false);
+    assert.equal(door.x,6);
+    assert.equal(door.y,6);
+    assert.equal(api.world.solid[index(4,2)],1);
+    const entrance=[b.x+door.inside.x,b.y+door.inside.y];
+    for(const [x,y] of [[6,5],[6,4],[6,2],[5,4],[8,4]])assert.ok(floorFlood(api.world,entrance,[b.x+x,b.y+y]));
+    for(const e of api.world.ents)assert.equal(b.plan.tiles[(e.y-b.y)*b.w+e.x-b.x],Buildings.FLOOR);
     assert.equal(api.world.ents.filter(e=>e.kind==='dummy').length,3);
   }
 });
@@ -221,4 +250,40 @@ test('interior saves retain only bounded coordinates and a canonical building re
     {...good,back:[768,0]},{...good,back:[0,1152]},{...good,back:[1.5,2]}]) {
     assert.equal(Interiors.normalizeProgress(bad),null);
   }
+});
+
+test('all registered wall faces stop the foot on both sides and allow travel through the open jambs',()=>{
+  const radius=Movement.radius;
+  for(const id of Object.keys(LandmarkFootprints.traces)){
+    const shape=LandmarkFootprints.compile(id);
+    for(const {a,b,door} of shape.edges){
+      const [ax,ay]=a,[bx,by]=b,length=Math.hypot(bx-ax,by-ay);
+      const ex=(bx-ax)/length,ey=(by-ay)/length,mx=(ax+bx)/2,my=(ay+by)/2;
+      const at=(offset,tangent=0)=>[mx-ey*offset+ex*tangent,my+ex*offset+ey*tangent];
+      for(const sign of [1,-1]){
+        const start=at(sign*(radius+.05)),end=at(-sign*(radius+.05));
+        assert.equal(LandmarkFootprints.clear(shape,...start,...end,radius),door,id+' wall crossing');
+        assert.equal(LandmarkFootprints.clear(shape,...start,...end,radius,true),false,id+' sealed cellar');
+        if(length<1||door)continue;
+        assert.ok(LandmarkFootprints.clear(shape,...start,...at(sign*(radius+.05),.2),radius),id+' along wall');
+        assert.equal(LandmarkFootprints.clear(shape,...start,...at(sign*(radius-.05),.15),radius),false,id+' diagonal approach');
+      }
+      if(door){
+        assert.equal(LandmarkFootprints.clear(shape,ax+.02,ay-.35,ax+.02,ay+.35,radius),false,id+' left jamb');
+        assert.equal(LandmarkFootprints.clear(shape,bx-.02,by-.35,bx-.02,by+.35,radius),false,id+' right jamb');
+      }
+    }
+  }
+});
+
+test('diagonal input follows the raised brass rim on the west half of the fifth dojo',()=>{
+  const shape=LandmarkFootprints.compile('dojo-5'),hero={fx:4,fy:7,x:4,y:7};
+  const probe=(x,y,nx,ny)=>LandmarkFootprints.footClear(shape,x,y,nx,ny,Movement.radius);
+  const slide=(x,y,nx,ny)=>LandmarkFootprints.footSlide(shape,x,y,nx,ny,Movement.radius);
+  Movement.advance(hero,0,-1,1.5,()=>false,undefined,probe,slide);
+  const at=hero.fx;
+  Movement.advance(hero,-1,-1,1,()=>false,undefined,probe,slide);
+  assert.ok(hero.fx<at-.6);
+  assert.ok(!LandmarkFootprints.footInside(shape,hero.fx,hero.fy));
+  assert.ok(probe(hero.fx,hero.fy,hero.fx,hero.fy));
 });

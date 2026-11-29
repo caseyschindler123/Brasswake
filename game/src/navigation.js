@@ -2,7 +2,7 @@
 const Navigation = (() => {
   const distance = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]);
 
-  function create(width, height, walkable) {
+  function create(width, height, walkable, clearStep) {
     const size = width * height;
     // Reuse search memory; short local routes never need to clear the whole world.
     const generation = new Uint32Array(size), previous = new Int32Array(size), cost = new Uint32Array(size);
@@ -86,7 +86,7 @@ const Navigation = (() => {
         const x = id % width, y = Math.floor(id / width), step = node.g + 1;
         function visit(nx, ny, edge) {
           const ni = ny * width + nx;
-          if ((generation[ni] === search && cost[ni] <= step) || !walkable(nx, ny)) return;
+          if ((generation[ni] === search && cost[ni] <= step) || !walkable(nx, ny) || (!edge&&clearStep&&!clearStep(x,y,nx,ny))) return;
           generation[ni] = search; cost[ni] = step; previous[ni] = id;
           if (edge) usedCrossing.set(ni, edge);
           else if (usedCrossing.has(ni)) usedCrossing.delete(ni);

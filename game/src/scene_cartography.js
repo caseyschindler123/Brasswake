@@ -147,7 +147,7 @@
     }
     const ferryLinks = m.ferries.map(ferry => ({ id: ferry.id,
       from: named.get(chartFerryId(ferry.id, 'from')).at, to: named.get(chartFerryId(ferry.id, 'to')).at }));
-    m.cartography = { destinations, named, ferryLinks, navigator: Navigation.create(m.w, m.h, (x, y) => chartOpen(m, x, y)) };
+    m.cartography = { destinations, named, ferryLinks, navigator: Navigation.create(m.w, m.h, (x, y) => chartOpen(m, x, y), (x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny)) };
     function sign(r, x, y, ids, radius, name, predicate = roads) {
       const at = nearest(x, y, radius, (xx, yy) => predicate(xx, yy) &&
         !m.ents.some(e => e.x === xx && e.y === yy) && !m.props.some(p => p.x === xx && p.y === yy));

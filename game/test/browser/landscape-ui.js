@@ -23,13 +23,15 @@ test('creature nameplates stay selectable and players cross occupied actor cells
     }
     throw Error('No clear movement lane near Tallyport');
   });
-  const [x,y]=lane, rat=page.getByRole('button',{name:'Lane Rat, Circle I',exact:true}), gull=page.getByRole('button',{name:'Lane Gull, Circle I',exact:true});
+  const [x,y]=lane, rat=page.getByRole('button',{name:'Lane Rat, Circle I',exact:true}), gull=page.getByRole('button',{name:'Lane Gull, Circle 0',exact:true});
   await expect(rat).toBeVisible();await expect(gull).toBeVisible();
   await expect(gull.locator('.creature-circle')).toHaveAttribute('data-readiness','neutral');
   const before=await page.evaluate(()=>window.__bw.Combat.snapshot().target);
   expect(before).toBeNull();
   await page.evaluate(()=>{Techniques.teach(__bw.S,1);});
-  await expect(gull.locator('.creature-circle')).toHaveAttribute('data-readiness','equal');
+  await expect(gull.locator('.creature-circle')).toHaveAttribute('data-readiness','below');
+  await expect(rat.locator('.creature-circle')).toHaveAttribute('data-readiness','equal');
+  await screenshot(page,info,'landscape-circle-zero');
   await page.evaluate(()=>{Techniques.teach(__bw.S,2);});
   await expect(gull.locator('.creature-circle')).toHaveAttribute('data-readiness','below');
   await page.evaluate(()=>{Scene.find(e=>e.name==='Lane Gull').inst.c=3;});
@@ -124,6 +126,70 @@ test('phone controls follow the visible viewport through rotation and browser ch
   await resizeVisible(full);
   await expect.poll(()=>page.locator('#app').boundingBox()).toEqual(full);
   await expect(page.locator('[data-a=boatskiprescue]')).toBeInViewport({ratio:1});
+});
+
+test('screen taps select the visible title row after rotation, resume and offline status changes', async ({page}, info) => {
+  const touch = info.project.use.hasTouch;
+  const pointAt = async (x,y) => touch ? page.touchscreen.tap(x,y) : page.mouse.click(x,y);
+  // Hold the worker's status message until the picker is visible and scrolled.
+  await page.addInitScript(() => {
+    const worker = {postMessage(_msg,ports) { window.reportOfflineReady = () => ports[0].postMessage({
+      ready:true, version:document.querySelector('meta[name="brasswake-release"]').content
+    }); }};
+    Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{
+      register:async()=>({}), ready:Promise.resolve({active:worker})
+    }});
+    window.menuEvents=[];
+    for(const type of ['pointerdown','pointerup','click'])document.addEventListener(type,e=>{
+      window.menuEvents.push({type,action:e.target.closest('[data-a]')?.dataset.a,index:e.target.closest('[data-i]')?.dataset.i,
+        x:e.clientX,y:e.clientY,scale:visualViewport.scale,scroll:document.querySelector('.tt-slots')?.scrollTop});
+    },true);
+  });
+  if(touch)await page.setViewportSize({width:390,height:720});
+  await page.goto('/index.html');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  if(touch)await page.setViewportSize({width:740,height:320});
+  const choices=page.locator('.world-tabs button'), list=page.locator('#title .tt-slots');
+  const target=choices.nth(1);
+  await target.evaluate(b=>b.scrollIntoView({block:'start'}));
+  const before=await target.boundingBox();
+  await screenshot(page,info,'title-before-offline-status');
+  await page.waitForFunction(()=>typeof window.reportOfflineReady==='function');
+  await page.evaluate(()=>window.reportOfflineReady());
+  await expect(page.locator('[data-offline-title]')).toHaveText('Ready for offline play');
+  const after=await target.boundingBox();
+  expect(after.y).toBeCloseTo(before.y,0);
+  const press=async(index,x,y)=>{
+    const rect=await choices.nth(index).boundingBox();
+    const px=Math.round(rect.x+x*rect.width), py=Math.round(rect.y+y*rect.height);
+    const hit=await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-i]')?.dataset.i,[px,py]);
+    expect(hit).toBe(String(index));
+    const start=await page.evaluate(()=>window.menuEvents.length);
+    await pointAt(px,py);
+    await expect(choices.nth(index)).toHaveAttribute('aria-pressed','true');
+    expect(await page.evaluate(n=>window.menuEvents.slice(n).filter(e=>e.type==='click').map(e=>e.index),start)).toEqual([String(index)]);
+  };
+  const pos=await list.evaluate(el=>el.scrollTop);
+  expect(pos).toBeGreaterThan(0);
+  await press(1,.5,.5);
+  expect(await list.evaluate(el=>el.scrollTop)).toBe(pos);
+  await press(2,.06,.12);
+  await page.evaluate(()=>{window.dispatchEvent(new Event('pageshow'));document.dispatchEvent(new Event('visibilitychange'));});
+  await press(0,.93,.86);
+  const second=await choices.nth(1).boundingBox(), third=await choices.nth(2).boundingBox();
+  await pointAt(Math.round((second.x+second.width+third.x)/2),Math.round(second.y+second.height/2));
+  await expect(choices.first()).toHaveAttribute('aria-pressed','true');
+  const slots=page.locator('#title [data-a=newslot]');
+  await slots.first().evaluate(b=>b.scrollIntoView({block:'center'}));
+  const top=await slots.first().boundingBox(), below=await slots.nth(1).boundingBox();
+  const middle=Math.round(top.x+top.width/2);
+  await pointAt(middle,Math.round((top.y+top.height+below.y)/2));
+  await expect(page.locator('#title [data-world-picker]')).toBeVisible();
+  await pointAt(middle,Math.floor(top.y+top.height-3));
+  await expect(page.locator('#title')).toHaveClass('creating');
+  await page.locator('#title [data-a=totitle]').click();
+  await screenshot(page,info,'title-coordinate-taps');
+  await info.attach('menu-events',{body:JSON.stringify(await page.evaluate(()=>window.menuEvents)),contentType:'application/json'});
 });
 
 test('the landscape arrival keeps the player beside readable dialogue',async({page},info)=>{
@@ -264,7 +330,7 @@ test('battle symbol shortcuts sit beside the centered keyboard and toggle symbol
   expect(errors).toEqual([]);
 });
 
-test('battle Tables browse columns and insert at the selected range',async({page})=>{
+test('battle Tables browse columns and insert at the selected range',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
   await page.evaluate(()=>Dev.resources({mana:1,stamina:1}));await page.locator('#combat-bar [data-id=recover]').click();
   const fight=page.locator('#fight');
@@ -279,7 +345,7 @@ test('battle Tables browse columns and insert at the selected range',async({page
   await expect(page.locator('#kb')).toHaveAttribute('data-view','tables');
   const browser=fight.getByRole('region',{name:'Tables and columns'});
   await expect(browser.getByRole('heading',{name:'Tables',exact:true})).toHaveCount(0);
-  const questionTables=browser.locator(':scope > [data-schema-table]');
+  const questionTables=browser.locator(':scope > .battle-table-entry > [data-schema-table]');
   if(await questionTables.count()===1)await expect(questionTables).toHaveAttribute('open','');
   const items=browser.locator('[data-schema-table=items]'), itemsSummary=items.locator(':scope > summary');
   if(!await itemsSummary.isVisible())await browser.locator('[data-schema-other] > summary').click();
@@ -291,7 +357,12 @@ test('battle Tables browse columns and insert at the selected range',async({page
   await expect(items).toHaveAttribute('open','');
   await page.locator('#sql').fill('SELECT name FROM replace_me');
   await page.locator('#sql').evaluate(el=>el.setSelectionRange(17,el.value.length));
-  await items.getByRole('button',{name:'Insert table name',exact:true}).click();
+  await itemsSummary.click();
+  const tableName=browser.getByRole('button',{name:'items',exact:true});
+  if(info.project.use.hasTouch) await tableName.tap(); else await tableName.click();
+  await expect(items).not.toHaveAttribute('open','');
+  await screenshot(page,info,'table-name-and-fields');
+  await itemsSummary.click();
   await expect(page.locator('#sql')).toHaveValue(/^SELECT name FROM items\s*$/);
   const preview=items.locator('[data-schema-preview]');
   await expect(preview.locator('table')).toHaveCount(0);
@@ -303,6 +374,44 @@ test('battle Tables browse columns and insert at the selected range',async({page
   expect(await center()).toBeCloseTo(initialCenter,1);
   await page.locator('[data-fn=sys]').click();await expect(page.locator('#sql')).toHaveAttribute('inputmode','text');
   await expect(preview).toHaveAttribute('open','');
+  if(info.project.use.hasTouch){
+    await page.locator('[data-fn=sys]').tap();
+    const key=keyboard.getByRole('button',{name:'a',exact:true});
+    await expect(key).toHaveCSS('touch-action','none');
+    await page.locator('#sql').fill('');
+    const scale=await page.evaluate(()=>visualViewport.scale);
+    await key.tap(); await key.tap();
+    await expect(page.locator('#sql')).toHaveValue('aa');
+    await page.locator('#sql').tap();
+    await expect(page.locator('#sql')).toHaveAttribute('inputmode','none');
+    expect(await page.evaluate(()=>visualViewport.scale)).toBe(scale);
+    await keyboard.getByRole('button',{name:'s',exact:true}).tap();
+    await keyboard.getByRole('button',{name:'d',exact:true}).tap();
+    await expect(page.locator('#sql')).toHaveValue(/sd/);
+    await keyboard.locator('[data-fn=del]').tap();
+    await keyboard.locator('[data-fn=del]').tap();
+    await expect(page.locator('#sql')).toHaveValue('aa');
+    await page.locator('[data-fn=sys]').tap();
+    await expect(page.locator('#sql')).toHaveAttribute('inputmode','text');
+    await expect(page.locator('#sql')).toBeFocused();
+    await page.evaluate(()=>{
+      Object.defineProperty(visualViewport,'height',{configurable:true,value:160});
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await expect(page.locator('#app')).toHaveClass(/native-keyboard/);
+    const run=await fight.getByRole('button',{name:'Run',exact:true}).boundingBox();
+    expect(run.y+run.height).toBeLessThanOrEqual(160);
+    await expect(fight.getByRole('button',{name:'Tables',exact:true})).toBeVisible();
+    await screenshot(page,info,'native-keyboard-space');
+    await page.evaluate(()=>{
+      delete visualViewport.height;
+      visualViewport.dispatchEvent(new Event('resize'));
+    });
+    await expect(page.locator('#sql')).toHaveValue('aa');
+    await expect(preview).toHaveAttribute('open','');
+    await page.locator('[data-fn=sys]').tap();
+    await expect(page.locator('#sql')).toHaveAttribute('inputmode','none');
+  }
   await expect(fight.getByRole('button',{name:'Run',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
 });

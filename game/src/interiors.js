@@ -25,27 +25,29 @@ const Interiors = (() => {
   const trim = ['', '#28536a', '#517353', '#976b3f', '#596f86', '#825036', '#625882', '#4f6670', '#365e82'];
 
   const casino = {
-    w: 14, h: 10,
+    w: 14, h: 7,
     stations: [
-      { key: 'poker', name: 'Poker', table: [3.5, 4.8], footprint: [[2,3],[3,3],[4,3],[2,4],[3,4],[4,4]],
-        dealer: [2,5], facing: 'b', seats: [[1,4,'s'],[5,3,'l']] },
-      { key: 'blackjack', name: 'Blackjack', table: [10.5, 4.8], footprint: [[9,3],[10,3],[11,3],[9,4],[10,4],[11,4]],
-        dealer: [11,5], facing: 'b', seats: [[8,4,'s'],[12,3,'l']] },
-      { key: 'wheel', name: 'Wheel', table: [3.5, 8.15], footprint: [[2,7],[3,7],[4,7],[3,8]],
-        dealer: [5,7], facing: 'l', seats: [[4,8,'b']] },
+      { key: 'poker', name: 'Poker', table: [3.5, 3.8], footprint: [[2,2],[3,2],[4,2],[2,3],[3,3],[4,3]],
+        dealer: [3,4], facing: 'b', seats: [[1,3,'s'],[5,2,'l']] },
+      { key: 'blackjack', name: 'Blackjack', table: [10.5, 3.8], footprint: [[9,2],[10,2],[11,2],[9,3],[10,3],[11,3]],
+        dealer: [11,4], facing: 'b', seats: [[8,2,'s'],[12,3,'l']] },
+      { key: 'wheel', name: 'Wheel', table: [6.5, 3.15], footprint: [[6,2],[7,2],[6,3]],
+        dealer: [6,4], facing: 'b', seats: [[7,3,'l']] },
     ],
   };
   const stable = { w: 12, h: 8, stalls: [[2,2],[5,2],[8,2]] };
+  // Reserve the original street parcels so doorways and neighbouring businesses
+  // stay at their saved addresses. Only the painted foundation is a building.
   const landmarks = {
-    dojo: { w: 13, h: 14, preferred: [9,-15], alternatives: [[-23,-15],[10,-20],[-21,12],[10,12]],
-      cuts:[[0,0,3,1],[10,0,3,1],[0,1,1,1],[12,1,1,1],[0,13,3,1],[10,13,3,1],[0,12,1,1],[12,12,1,1]] },
-    bank: { w: 10, h: 8, preferred: [-19,-9], alternatives: [[9,3],[-18,3],[-19,12],[9,12]], cuts:[[0,0,2,1]] },
-    casino: { w: casino.w, h: casino.h, preferred: [9,12], alternatives: [[-22,12],[9,-21],[-23,-20],[25,-9]] },
+    dojo: { parcelDepth: 14, preferred: [9,-15], alternatives: [[-23,-15],[10,-20],[-21,12],[10,12]] },
+    bank: { parcelDepth: 8, preferred: [-19,-9], alternatives: [[9,3],[-18,3],[-19,12],[9,12]] },
+    casino: { parcelDepth: 10, preferred: [9,12], alternatives: [[-22,12],[9,-21],[-23,-20],[25,-9]] },
   };
 
   function landmarkPlan(slot,r) {
-    const spec=landmarks[slot];
-    return { ...spec, diagram:spec.cuts?diagram(spec.w,spec.h,spec.cuts):frontage(slot,spec.w,spec.h,r) };
+    const source=typeof LandmarkFootprints==='undefined'?require('./landmark_footprints'):LandmarkFootprints;
+    const foundation=source.compile(slot+'-'+r);
+    return {...landmarks[slot],w:foundation.w,h:foundation.h,diagram:foundation.diagram,foundation};
   }
 
   const roomUses = {

@@ -6,6 +6,7 @@ async function choosePage(f, { needsMultiRowLimit = false, newConcept = false } 
   await f.waitForFunction(()=>__bw.Combat.descriptor('basic.swords').ready,null,{timeout:15000});
   await f.locator('#combat-bar [data-id="basic.swords"]').click();
   await dismiss(f);
+  expect(await f.evaluate(()=>__bw.F.kc)).toBe(1);
   // Prepare an actual seeded curriculum question at the relevant boundary.
   // Actions still grade and resolve through the real SQL/combat controller.
   await f.evaluate(({needsMultiRowLimit,newConcept})=>{
@@ -24,9 +25,9 @@ async function game(page) {
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   return page.frames().find(f => f.url().includes('visual_test=1'));
 }
-async function fixture(page, tpl = 'b102', fast = false, options = {}) {
+async function fixture(page, tpl = 'b101', fast = false, options = {}) {
   const f = await game(page);
-  await f.evaluate(({ tpl, fast, theft, withTip }) => {
+  await f.evaluate(({ tpl, fast, theft, withTip, family }) => {
     Sound.setMu(false); window.__bwFast = fast;
     const s = __bw.S; s.tut = 2; s.gd = 99; s.pages = { a1: 1 }; s.hp = __bw.maxHp();
     const sword=__bw.makeItem('common',1,'weapon','swords');s.inv.push(sword);s.eq.weapon=sword.id;s.sk.swords=60;
@@ -36,7 +37,7 @@ async function fixture(page, tpl = 'b102', fast = false, options = {}) {
         const cell=y*world.w+x;
         return x>=0&&x<world.w&&y>=0&&y<world.h&&!world.solid[cell]&&!world.occ.has(cell);
       });
-    const e=Scene.find(e=>e.kind==='mon'&&e.r===1&&e.inst.tpl===tpl&&!e.inst.elite&&adjacent(e));
+    const e=Scene.find(e=>e.kind==='mon'&&e.r===1&&e.inst.tpl===tpl&&!e.inst.elite&&!e.inst.lair&&adjacent(e));
     if(!e)throw Error('No reachable '+tpl+' for the query feedback fixture');
     const start=adjacent(e);
     e.wander=0;e.tx=e.ty=null;e.fx=e.x;e.fy=e.y;
@@ -47,13 +48,13 @@ async function fixture(page, tpl = 'b102', fast = false, options = {}) {
     Scene.warp(...start);
     const reach=Scene.combatFacts(e);
     if(!reach?.melee||!reach.lineOfFire)throw Error('The query feedback encounter needs a clear adjacent tile');
-    __bw.HOST.interact(e);window.feedbackFamily=tpl==='b101'?'sort':'limit';window.feedbackEnemy=e.id;
+    __bw.HOST.interact(e);window.feedbackFamily=family;window.feedbackEnemy=e.id;
     if (withTip) {
       // Use Odalys's actual Ledger prompt in a disposable encounter.
       window.feedbackTip = FirstDay.tasks.find(t => t.tip && !t.practice);
       Learning.introduce(__bw.A.learning ||= Learning.fresh(), ['select']);
     }
-  }, { tpl, fast, theft: options.theft, withTip: options.withTip });
+  }, { tpl, fast, theft: options.theft, withTip: options.withTip, family: options.family || 'limit' });
   await dismiss(f); await choosePage(f, options);
   return f;
 }
@@ -95,7 +96,8 @@ async function finish(f) {
 
 for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query feedback · played battle with ${scenario} correction`, async ({ page }, info) => {
   test.setTimeout(180000);
-  const errors = observeErrors(page), f = await fixture(page, scenario === 'sorting' ? 'b101' : 'b102', false, {
+  const errors = observeErrors(page), f = await fixture(page, 'b101', false, {
+    family: scenario === 'sorting' ? 'sort' : 'limit',
     needsMultiRowLimit: scenario === 'partial' || scenario === 'extra', newConcept: scenario === 'syntax'
   });
   const correct = await f.evaluate(() => __bw.F.task.sql);
@@ -168,7 +170,7 @@ for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query fe
 });
 
 test('query feedback · comparison completion survives unfavorable rolls and restores randomness', async ({ page }) => {
-  const errors = observeErrors(page), f = await fixture(page, 'b102', true);
+  const errors = observeErrors(page), f = await fixture(page, 'b101', true);
   await f.evaluate(() => {
     window.__feedbackOriginalRandom = Math.random;
     window.__feedbackMisses = () => .999;
@@ -189,7 +191,7 @@ test('query feedback · comparison completion survives unfavorable rolls and res
 });
 
 test('query feedback · damage scales with result progress and wrong attacks cannot kill', async ({ page }, info) => {
-  const errors = observeErrors(page), f = await fixture(page, 'b102', true);
+  const errors = observeErrors(page), f = await fixture(page, 'b101', true);
   await f.evaluate(() => {
     __bw.F.ent.combat.hp=__bw.F.ent.combat.max=__bw.F.foe.hp=__bw.F.foe.max=10000; __bw.F.ent.combat.profile.attackTime=100;
     for (const [id] of Progression.skills) __bw.S.skillModes[id] = 'lock';
@@ -213,7 +215,7 @@ test('query feedback · damage scales with result progress and wrong attacks can
 });
 
 test('query feedback · long queries expand safely and the second syntax failure spends a turn', async ({ page }, info) => {
-  const errors = observeErrors(page), f = await fixture(page, 'b102', true);
+  const errors = observeErrors(page), f = await fixture(page, 'b101', true);
   await f.evaluate(() => { __bw.S.streak = 3; });
   const bad = '/* ' + 'a long harmless note '.repeat(16) + ' */\n' + (await f.evaluate(() => __bw.F.task.sql)).replace(/^SELECT/, 'SELEC');
   const before = await resources(f);
@@ -248,7 +250,7 @@ test('query feedback · long queries expand safely and the second syntax failure
 });
 
 test('query feedback · equivalent SQL gets full power and shape/shown answers retain protections', async ({ page }) => {
-  const errors = observeErrors(page), f = await fixture(page, 'b102', true);
+  const errors = observeErrors(page), f = await fixture(page, 'b101', true);
   await f.evaluate(() => { __bw.F.ent.combat.hp=__bw.F.ent.combat.max=__bw.F.foe.hp=__bw.F.foe.max=10000; __bw.F.ent.combat.profile.attackTime=100; });
   const reference = await f.evaluate(() => __bw.F.task.sql);
   const equivalent = 'SELECT * FROM (' + reference + ') AS chosen_items';
@@ -313,7 +315,7 @@ test('query feedback · a shown attack cannot switch into theft before committin
 });
 
 test('query feedback · a contextual tip preserves full power and excludes readiness evidence', async ({ page }) => {
-  const errors = observeErrors(page), f = await fixture(page, 'b102', true, { withTip: true });
+  const errors = observeErrors(page), f = await fixture(page, 'b101', true, { withTip: true });
   const task = await f.evaluate(() => {
     const { sql, fingerprint, newTeaching } = __bw.F.task;
     __bw.F.ent.combat.hp=__bw.F.ent.combat.max=__bw.F.foe.hp=__bw.F.foe.max=10000;

@@ -19,6 +19,21 @@ function solve(state, variant, options) {
   return Learning.record(state, get(variant), { ok: true, ...options });
 }
 
+test('beginner creatures ask for a named column or occasionally every column in one real table', () => {
+  const state=Learning.fresh(), variants=new Set();
+  let wholeTables=0;
+  for(let seed=1;seed<=20;seed++){
+    const task=Learning.next(state,{circle:0,beginnerCreature:true,seed});
+    assert.equal(task.r,0);
+    assert.match(task.sql,/^SELECT (?:[a-z_]+|\*) FROM [a-z_]+$/i);
+    if(task.sql.includes('*'))wholeTables++;
+    assert.ok(Engine.grade(task,task.sql).ok);
+    variants.add(task.variant);
+    Learning.record(state,task,{ok:true,first:true,sql:task.sql});
+  }
+  assert.equal(wholeTables,5);
+  assert.ok(variants.size>=3);
+});
 test('catalog covers the eight circles, prerequisites and specialist datasets', () => {
   const ids = new Set(Learning.CONCEPTS.map(c => c.id));
   assert.equal(ids.size, Learning.CONCEPTS.length);

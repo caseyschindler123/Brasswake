@@ -12,7 +12,7 @@ const neighbors = [[0,-1],[1,0],[0,1],[-1,0]];
 test('every regional casino frontage has three distinct stations with reachable dealer and patron approaches', () => {
   const {w,h,stations} = Interiors.casino;
   for (let r=1; r<=8; r++) {
-    const plan = Buildings.compile({id:'casino-'+r,w,h,doors:['south'],diagram:Interiors.frontage('casino',w,h,r)});
+    const plan = Buildings.compile({id:'casino-'+r,w,h,doors:['south'],diagram:Interiors.landmarkPlan('casino',r).diagram});
     const occupied = new Set();
     for (const {footprint,dealer,seats} of stations) for (const [x,y] of [...footprint,dealer,...seats]) {
       assert.equal(plan.tiles[y*w+x],Buildings.FLOOR);

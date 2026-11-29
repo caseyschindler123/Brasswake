@@ -225,7 +225,7 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
     const dojo=world.blds.find(b=>b.plan?.id==='dojo-1');
     return {x:actor.x,y:actor.y,local:[actor.x-dojo.x,actor.y-dojo.y]};
   });
-  expect(dummy.local).toEqual([6,6]);
+  expect(dummy.local).toEqual([6,4]);
   const at=(x,y)=>[dummy.x+x,dummy.y+y];
   await stick.evaluate(node=>{
     node.__routePointers=[];
@@ -257,17 +257,17 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
   expect(Math.abs(centred.fx-(dummy.x+1))).toBeLessThanOrEqual(.12);
   expect(centred.wd-before.wd).toBeGreaterThan(.25);
 
-  await frame.evaluate(point=>Scene.hop(...point),at(1,2));
-  await drivePath(frame,[at(2.25,2)],false);
+  await frame.evaluate(point=>Scene.hop(...point),at(1,1));
+  await drivePath(frame,[at(2.25,1)],false);
   const fractional=await frame.evaluate(()=>[Scene.debug().P.fx,Scene.debug().P.fy]);
-  expect(await position(frame)).toEqual(at(2,2));
+  expect(await position(frame)).toEqual(at(2,1));
   expect(fractional[0]-dummy.x).toBeGreaterThanOrEqual(2.25);
   expect(fractional[0]-dummy.x).toBeLessThanOrEqual(2.37);
-  expect(Math.abs(fractional[1]-(dummy.y+2))).toBeLessThanOrEqual(.12);
+  expect(Math.abs(fractional[1]-(dummy.y+1))).toBeLessThanOrEqual(.12);
   const events=await stick.evaluate(node=>node.__routePointers);
   expect(events.filter(e=>e.type==='pointerdown'&&e.trusted).length).toBeGreaterThanOrEqual(6);
   expect(events.filter(e=>e.type==='pointercancel').length).toBeGreaterThanOrEqual(6);
-  await settled(frame);expect(await position(frame)).toEqual(at(2,2));
+  await settled(frame);expect(await position(frame)).toEqual(at(2,1));
   expect(errors).toEqual([]);
 });
 

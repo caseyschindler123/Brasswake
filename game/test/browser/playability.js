@@ -211,21 +211,70 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
 
 test('poker accepts a commented count without wasting the read', async ({ page }, info) => {
   const errors = observeErrors(page), f = await game(page);
-  await f.evaluate(() => { __bw.S.gold = 500; __bw.ACT.pksit({ r: '1', n: '100' }); });
+  await f.evaluate(() => {
+    // Seat the player first before the flop, with the same cards across browser profiles.
+    const random = Math.random;
+    let seed = 17;
+    Poker.seed(() => ((seed = (Math.imul(seed,1664525) + 1013904223) >>> 0) / 4294967296));
+    __bw.S.gold = 500;
+    try {
+      Math.random = () => .4;
+      __bw.ACT.pksit({ r: '1', n: '100' });
+    } finally { Math.random = random; }
+  });
   await coach(f);
-  await f.waitForFunction(() => __bw.PK.h.over || (!__bw.PK.busy && __bw.PK.h.to === 0), null, { timeout: 30000 });
-  // If everyone folded before reaching the player, deal the next hand with
-  // the player first to act. This changes only seating, not cards or rules.
-  if (await f.evaluate(() => __bw.PK.h.over)) {
-    await f.evaluate(() => { __bw.PK.btn = 2; });
-    await f.locator('[data-a=pknext]').click();
+  await expect(f.locator('.tally-seat')).toHaveCount(6);
+  await expect(f.locator('.seat-0 .tally-hole .cd:not(.bk)')).toHaveCount(2);
+  await expect(f.locator('.tally-seat:not(.seat-0) .cd.bk')).toHaveCount(10);
+  await expect(f.locator('.tally-wager')).toHaveCount(2);
+  await expect(f.locator('.tally-pot')).toHaveText('Pot 3');
+  await expect(f.locator('[data-t=fold]')).toBeVisible();
+  await expect(f.locator('[data-t=call]')).toHaveText('Call 2');
+  const before = await f.evaluate(() => __bw.PK.size);
+  await f.locator('[data-a=pksize][data-d="1"]').click();
+  await expect(f.locator('[data-t=raise]')).toHaveText('Raise to ' + (before + 2));
+  if (info.project.use.hasTouch) {
+    await page.setViewportSize({width:390,height:720});
+    await expect(f.locator('#rotate-device')).toBeVisible();
+    await screenshot(page, info, 'poker-portrait');
+  }
+  for (const size of info.project.use.hasTouch ? [{width:700,height:265},{width:740,height:320},{width:844,height:390}] : [page.viewportSize()]) {
+    await page.setViewportSize(size);
+    const clipped = await f.locator('.tally-player, .tally-board, [data-a=pkact], [data-a=pkread]').evaluateAll(elements =>
+      elements.filter(el => {
+        const box = el.getBoundingClientRect(), hit = document.elementFromPoint(box.x + box.width/2, box.y + box.height/2);
+        return box.top < 0 || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight || !el.contains(hit);
+      }).map(el => el.textContent));
+    expect(clipped).toEqual([]);
+    await screenshot(page, info, 'poker-table-' + size.width);
   }
   await f.locator('[data-a=pkread]').click();
+  await screenshot(page, info, 'poker-count-editor');
   await run(f, '/* my read; */ SELECT /* count; */ COUNT(*) FROM hands; -- done;');
   const read = await f.evaluate(() => __bw.PK.reads[0]);
   expect(read.err).toBeUndefined();
   expect(read.ans).toMatch(/^(\d+|more than 10)$/);
   await expect(f.locator('[data-a=pkread]')).toBeDisabled();
   await screenshot(page, info, 'poker-commented-count');
+  await f.locator('[data-a=pkhistory]').click();
+  await expect(f.locator('.tally-dock .pk-q.me')).toContainText(read.sql);
+  await f.locator('[data-a=pkhistory]').click();
+  await f.evaluate(() => { window.__bwFast = true; });
+  await f.locator('[data-t=raise]').click();
+  await f.waitForFunction(() => __bw.PK.h.over || (!__bw.PK.busy && __bw.PK.h.to === 0));
+  expect(await f.evaluate(() => __bw.PK.log.some(line => line.startsWith('You raise to ')))).toBe(true);
+  for (let step=0; step<16 && !(await f.evaluate(() => __bw.PK.h.over)); step++) {
+    await f.locator('[data-t=call]').click();
+    await f.waitForFunction(() => __bw.PK.h.over || (!__bw.PK.busy && __bw.PK.h.to === 0));
+  }
+  const end = await f.evaluate(() => ({over:__bw.PK.h.over, shown:__bw.PK.h.shown, live:__bw.PK.h.out.filter(folded => !folded).length}));
+  expect(end.over).toBe(true);
+  await expect(f.locator('.tally-seat.winner')).not.toHaveCount(0);
+  expect(end.shown).toBe(true);
+  await expect(f.locator('.tally-community .cd:not(.no)')).toHaveCount(5);
+  await expect(f.locator('.tally-seat:not(.folded) .cd:not(.bk)')).toHaveCount(end.live * 2);
+  await screenshot(page, info, 'poker-hand-complete');
+  await f.locator('[data-a=pkleave]').click();
+  await expect(f.locator('#enc')).toBeHidden();
   expect(errors).toEqual([]);
 });

@@ -272,7 +272,7 @@
   const addScroll = id => { S.scr[id] = (S.scr[id] || 0) + 1; };
   function inscribe(id) { if (!S.scr[id] || owned(id)) return false; S.scr[id]--; if (!S.scr[id]) delete S.scr[id]; if(id.startsWith('tech:'))Techniques.learn(S,id.slice(5));else{S.pages[id]=1;for(const learned of Techniques.legacyIds(id))Techniques.learn(S,learned);} return true; }
   const scrollBook = p => p.technique?'Technique Book':BOOKS[p.book].name;
-  const scrollHTML = p => {const d=p.technique&&Techniques.get(p.technique),label=d?'Rare technique · '+({swords:'Swords',fencing:'Fencing',archery:'Archery',magery:'Magery'}[d.discipline])+' '+d.requirement+' · +'+d.sqlOffset+' Circles above the opponent':'scroll · '+BOOKS[p.book].name+' · '+CIRCLE[p.c]+' Circle'+(p.rare?' · rare':'');return `<div class="loot rar-${p.rare?'epic':'uncommon'}">${ico('scroll')}<div><small>${esc(label)}</small><b>${esc(p.name)}</b>${p.note?`<span class="stats">${esc(p.note)}</span>`:''}</div></div>`;};
+  const scrollHTML = p => {const d=p.technique&&Techniques.get(p.technique),label=d?'Rare technique · '+({swords:'Swords',fencing:'Fencing',archery:'Archery',magery:'Magery'}[d.discipline])+' '+d.requirement+' · +'+d.sqlOffset+' Circles above the opponent from Circle I onward':'scroll · '+BOOKS[p.book].name+' · '+CIRCLE[p.c]+' Circle'+(p.rare?' · rare':'');return `<div class="loot rar-${p.rare?'epic':'uncommon'}">${ico('scroll')}<div><small>${esc(label)}</small><b>${esc(p.name)}</b>${p.note?`<span class="stats">${esc(p.note)}</span>`:''}</div></div>`;};
   const armsSkill = () => { const it = itemById(S.eq.weapon); if (it && it.w && it.w !== 'magery') return it.w; return ['swords', 'fencing', 'archery'].reduce((a, b) => rv(b) > rv(a) ? b : a, 'swords'); };
   const pageSkill = p => p.book === 'spell' ? 'magery' : p.book === 'arms' ? armsSkill() : p.book === 'shadow' ? 'stealing' : 'smith';
   const power = c => 1 + .12 * (c - 1), resist = (c, t) => c >= t ? 1 : Math.max(.4, 1 - .2 * (t - c));
@@ -310,11 +310,10 @@
     const entry = name => {
       const label=esc(name), open=schema.tables.has(name), preview=schema.previews.has(name);
       const columns=COLS[name] || queryTableData(KB.task,name)?.cols || [];
-      return `<details class="battle-table" data-schema-table="${label}"${open?' open':''}><summary><code>${label}</code></summary>
+      return `<div class="battle-table-entry">${kbInsertButton(name,'tb',label)}<details class="battle-table" data-schema-table="${label}"${open?' open':''}><summary aria-label="Fields for ${label}">Fields</summary>
         <div class="battle-table-content"><div class="lgrid" role="group" aria-label="Columns in ${label}">${columns.map(column=>kbInsertButton(column,'cl',esc(column).replaceAll('_','_<wbr>'))).join('')}</div>
-          ${kbInsertButton(name,'tb','Insert table name')}
           <details class="battle-table-preview" data-schema-preview="${label}"${preview?' open':''}><summary>Preview rows</summary><div class="battle-table-rows">${preview?battleTableRows(name):''}</div></details>
-        </div></details>`;
+        </div></details></div>`;
     };
     return `<div class="klist battle-table-browser" id="klist" role="region" aria-label="Tables and columns">${KB.tables.map(entry).join('')}${other.length?`<details class="battle-other-tables" data-schema-other${schema.other?' open':''}><summary>Other tables</summary>${other.map(entry).join('')}</details>`:''}${!KB.tables.length&&!other.length?'<p>This action has no source tables.</p>':''}</div>`;
   }
@@ -408,6 +407,18 @@
     upWord(ta); if (SqlEd.STARTS_LINE.has(v) && line.trim()) { const sp = (/ +$/.exec(ta.value.slice(0, ta.selectionStart)) || [''])[0].length; if (sp) ta.setRangeText('', ta.selectionStart - sp, ta.selectionStart, 'end'); ta.setRangeText('\n' + (/^\s*/.exec(line) || [''])[0].replace(/  $/, ''), ta.selectionStart, ta.selectionEnd, 'end'); }
     insert(v, true); if (cl.contains('tb')) KB.tbl = v; }
   const fitAll = () => { fitPanel(); fitQ(); };
+  function setKeyboardMode(ta, native) {
+    const start = ta.selectionStart, end = ta.selectionEnd;
+    KB.sys = native;
+    ta.inputMode = native ? 'text' : 'none';
+    if (document.activeElement === ta) ta.blur();
+    kbDraw();
+    // iOS requires focus during the user gesture to open its keyboard.
+    ta.focus({preventScroll:true});
+    ta.setSelectionRange(start, end);
+    kbGrow();
+    vvFit();
+  }
   function kbPress(b) {
     const ta = $('#sql'), d = b.dataset; if (!ta) return;
     if (d.fn === 'run') return ACT.run();
@@ -419,7 +430,7 @@
     if (d.fn === 'shift') { KB.shift = !KB.shift; return kbDraw(); }
     if (d.fn === 'sym') { const focused=b===document.activeElement;KB.sym=!KB.sym;kbDraw();if(focused)$('#kb [data-fn=sym]')?.focus({preventScroll:true});return; }
     if (d.fn === 'lsym') { KB.lsym = !KB.lsym; return kbDraw(); }
-    if (d.fn === 'sys') { KB.sys = !KB.sys; ta.setAttribute('inputmode', KB.sys ? 'text' : 'none'); kbDraw(); ta.blur(); setTimeout(() => { try { ta.focus(); } catch (e) { } kbGrow(); }, 40); return; }
+    if (d.fn === 'sys') return setKeyboardMode(ta, !KB.sys);
     if (d.fn === 'del') { const s = ta.selectionStart, e = ta.selectionEnd; if (s !== e) ta.setRangeText('', s, e, 'end'); else if (s > 0) ta.setRangeText('', s - 1, s, 'end'); return kbGrow(); }
     if (d.tb != null) { if (d.tb === '+') KB.tables = World.ORDER.slice(); else { if (!new RegExp('\\b' + d.tb + '\\s*$', 'i').test(ta.value.slice(0, ta.selectionStart))) insert(d.tb, true); KB.tbl = d.tb; } kbDraw(); return kbGrow(); }
     const word = b.classList.contains('kw') || b.classList.contains('cl'); if (/^[ ,()]$/.test(d.k)) upWord(ta, d.k === '('); insert(d.k, word); if (KB.shift && !word) { KB.shift = false; kbDraw(); } kbGrow();
@@ -480,6 +491,9 @@
     window.visualViewport.addEventListener('scroll', vvFit);
   }
   window.addEventListener('pageshow', vvFit);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) requestAnimationFrame(vvFit);
+  });
   document.addEventListener('focusin', vvFit); document.addEventListener('focusout', () => setTimeout(vvFit, 60));
   document.addEventListener('input', e => { if (e.target && e.target.id === 'sql') { if (e.data && /^[ ,()\n]$/.test(e.data)) { const ta = e.target, s = ta.selectionStart; ta.setSelectionRange(s - 1, s - 1); upWord(ta, e.data === '('); const t = ta.selectionStart + 1; ta.setSelectionRange(t, t); } kbGrow(); } });
 
@@ -787,9 +801,10 @@
   /* ---------- on the map: fights, thefts and duels. A panel along the bottom, one question at a time. ---------- */
   let F = null, CE = null, DG = null;
   function livePaused(){return startupPending||!ready||!S?.path||document.hidden||!!Q||!!DU||!!SB||tab!=='world'||!$('#title').hidden||!$('#sheet').hidden||!$('#say').hidden||!$('#enc').hidden||!$('#coach').hidden||!!F&&(!F.live||F.st==='prompt'||!!F.busy||!!F.over);}
-  const encounterCircle=e=>e.inst?.tpl?.[0]==='a'?1:e.inst?.c||e.r||here();
+  const encounterTier=e=>e.inst?.tpl?.[0]==='a'?1:e.inst?.c>0?e.inst.c:e.r??here();
+  const encounterCircle=e=>LiveCombat.sqlCircle(e,encounterTier(e));
   function liveEncounter(e){
-    const inst=e.inst||{},animal=inst.tpl?.[0]==='a',r=encounterCircle(e),boss=e.kind==='boss'?BOSSES[r-1]:null;
+    const inst=e.inst||{},animal=inst.tpl?.[0]==='a',r=encounterTier(e),boss=e.kind==='boss'?BOSSES[r-1]:null;
     const dungeon=!!inst.dungeon||['guard','keeper'].includes(e.kind),role=e.role||Dungeons.species?.[e.species]?.role||'',keeper=e.kind==='keeper';
     const diff=animal?4:Math.min(100,diffOf(r,!!inst.elite||e.lieutenant||keeper,!!boss)+(dungeon?(DG?.f||0)*2+(keeper?6:0):0));
     const mult=boss?3.5:keeper?2.4:e.lieutenant?1.8:inst.elite?2:({armored:1.35,caster:.95,brute:1.6,skirmisher:1.1}[role]||1);
@@ -817,6 +832,7 @@
     steal:e=>{openF({...liveEncounter(e),legacy:true});pickSteal();return F?.act==='steal';},
     open:cfg=>openF(cfg),
     task:(circle,e,cfg)=>{
+      if(circle===0)return prepareLearning(Learning.next(learningState(),{circle,beginnerCreature:true,seed:rid()}));
       if(circle>8)return prepareLearning(AdvancedSQL.next(circle,rid()));
       if((S.tut<2||gOn())&&circle===1)return tutTask();
       if(cfg.boss&&circle===cfg.r)return prepareLearning(Object.assign({kind:'read',r:circle,title:cfg.title},cfg.boss.phases[(e?.combat?.queries||0)%cfg.boss.phases.length](RNG(rid()))));
@@ -1239,7 +1255,7 @@
     contract: d => { const c = CONTRACTS.find(x => x.id === d.id); openQ({ kind: 'contract', id: c.id, r: c.r, task: c, title: c.title, lesson: c.lesson || null, first: !!c.lesson && !S.done[c.id] && !S.seen[c.id] }); if (c.lesson) { S.seen[c.id] = 1; cmdTeach(c.id); if (c.id === 'c101') cmdTeach('intro'); } },
     round: d => { const inst = rounds().tasks[+d.i]; if (inst.done) return; const t = makeTask(inst); openQ({ kind: 'rounds', r: t.r, inst, task: t, title: 'Daily drill · ' + t.title }); },
     rumor: d => { const r = RUMORS.find(x => x.id === d.id); openQ({ kind: 'rumor', id: r.id, r: r.r, drop: r.drop, task: Object.assign({ kind: 'read' }, r), title: 'Rumor · ' + r.title, noHint: true }); },
-    monster: (e, amb) => { if(e.inst && e.inst.dungeon)return DP.fight(e); const inst = e.inst, animal = inst.tpl[0] === 'a', t = animal ? 1 : (inst.c || e.r), diff = animal ? 4 : diffOf(t, inst.elite); if (inst.lair) { S.lairs = S.lairs || {}; S.lairs[inst.lair] = 1; } openF({ kind: 'monster', act: 'fight', r: t, inst, ent: e, diff, animal, sig: animal ? null : inst.tpl, title: inst.nm || ((inst.elite ? 'Gilded ' : '') + MONSTERS[inst.tpl][0]), lead: !!inst.lead, noHint: !!inst.elite, foe: animal ? { hp: 18, max: 18, diff, swings: 1 } : mkFoe(t, diff, inst.elite ? 2 : 1), coach: '' }); },
+    monster: (e, amb) => { if(e.inst && e.inst.dungeon)return DP.fight(e); const inst = e.inst, animal = inst.tpl[0] === 'a', t = encounterTier(e), diff = animal ? 4 : diffOf(t, inst.elite); if (inst.lair) { S.lairs = S.lairs || {}; S.lairs[inst.lair] = 1; } openF({ kind: 'monster', act: 'fight', r: t, inst, ent: e, diff, animal, sig: animal ? null : inst.tpl, title: inst.nm || ((inst.elite ? 'Gilded ' : '') + MONSTERS[inst.tpl][0]), lead: !!inst.lead, noHint: !!inst.elite, foe: animal ? { hp: 18, max: 18, diff, swings: 1 } : mkFoe(t, diff, inst.elite ? 2 : 1), coach: '' }); },
     rival: d => { const e = CE, t = e.r, R = RIVALS[t - 1], v = rival(t); if (v.away > 0) return; const diff = diffOf(t, true), st = d.m !== 'duel', sh = bestPage('shadow'); if (st && !sh) return toast('You own no page from the Book of Shadows'); if (d.m === 'sneak' && !sneak(diff)) return;
       const c = st ? Math.min(sh.c, t) : t, b = pick(BOUNTIES.filter(x => x.r === c && !/^b80[123]/.test(x.id))), bonus2 = st ? 10 + (sh.rare ? 15 : 0) - 12 * Math.max(0, t - sh.c) : 0;
       openF({ kind: 'rival', act: st ? 'steal' : 'duel', st: 'prompt', r: t, diff, ent: e, title: R.name, noHint: true, page: st ? sh : null, verb: st ? 'Steal' : 'Answer', kc: c, bonus: bonus2, task: makeTask({ tpl: b.id, seed: seeded(b.id) }), oddsLine: `${odds(rv(st ? 'stealing' : bestWeapon()) + bonus2, diff, 'correct').p}% if correct · one try` }); },
@@ -1290,7 +1306,7 @@
       const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(reason?' · '+reason:'');
       if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
       button.querySelector('.action-recovery i').style.width=(ready?100:a.eligible?Math.round(100*(view.recovery.fraction||0)):0)+'%';
-      const meta=button.querySelector('.action-meta'),text=a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?'+'+a.sqlOffset+' SQL':a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
+      const meta=button.querySelector('.action-meta'),text=a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?(a.sqlCircle===0?'Circle 0 SQL':'+'+a.sqlOffset+' SQL'):a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
       if(meta.textContent!==text)meta.textContent=text;
     });
     if(!target.hidden){const t=view.target,status=t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>`;if(target.innerHTML!==html)target.innerHTML=html;}
@@ -1318,7 +1334,7 @@
       const cost = [t.mana&&t.mana+' mana',t.stamina&&t.stamina+' stamina',t.range&&t.range+' tile range'].filter(Boolean).join(' · ');
       const status = (progress.met ? '' : '<span aria-label="Skill requirement unmet" title="Skill requirement unmet">🔒︎</span>')+(t.equipped >= 0 ? '<span>Slot '+(t.equipped+1)+'</span>' : '');
       const source = t.source?.dojo ? `Dojo ${t.source.dojo}` : 'Technique scroll';
-      return `<details class="technique-entry${t.equipped>=0?' equipped':''}${progress.met?'':' skill-locked'}" data-technique="${esc(t.id)}"><summary>${ico(combatIcon(t))}<b>${esc(t.name)}</b><small class="technique-badges"><span class="technique-requirement">${esc(requirement)}</span>${status}</small></summary><div class="technique-detail"><p>${esc(t.description||'')}</p><small>Requires ${esc(rpgName(t.discipline))} ${t.requirement} · ${source}</small><small>SQL Circle +${t.sqlOffset}${cost?' · '+esc(cost):''}</small>${qualification.reason?`<p class="technique-status">${esc(qualification.reason)}</p>`:''}<button class="btn sm" data-a="combatequip" data-id="${esc(t.id)}" data-slot="${techniqueSlot}"${locked||!qualification.ok||t.equipped>=0?' disabled':''}>Equip in slot ${techniqueSlot+1}</button></div></details>`;
+      return `<details class="technique-entry${t.equipped>=0?' equipped':''}${progress.met?'':' skill-locked'}" data-technique="${esc(t.id)}"><summary>${ico(combatIcon(t))}<b>${esc(t.name)}</b><small class="technique-badges"><span class="technique-requirement">${esc(requirement)}</span>${status}</small></summary><div class="technique-detail"><p>${esc(t.description||'')}</p><small>Requires ${esc(rpgName(t.discipline))} ${t.requirement} · ${source}</small><small>SQL Circle +${t.sqlOffset} against Circle I and above${cost?' · '+esc(cost):''}</small>${qualification.reason?`<p class="technique-status">${esc(qualification.reason)}</p>`:''}<button class="btn sm" data-a="combatequip" data-id="${esc(t.id)}" data-slot="${techniqueSlot}"${locked||!qualification.ok||t.equipped>=0?' disabled':''}>Equip in slot ${techniqueSlot+1}</button></div></details>`;
     });
     return `<div class="technique-book"><div class="technique-equipped" aria-label="Customizable action slots">${view.loadout.map((t,slot)=>`<button class="technique-position${slot===techniqueSlot?' selected':''}" data-a="techniqueslot" data-slot="${slot}" aria-pressed="${slot===techniqueSlot}"><small>Slot ${slot+1}</small><b>${esc(t?.name||'Empty')}</b></button>`).join('')}</div>
       <div class="technique-filters compact-tabs" role="group" aria-label="Technique groups">${Object.entries(techniqueGroups).map(([id,label])=>`<button data-a="techniquefilter" data-id="${id}" aria-pressed="${group===id}">${label}</button>`).join('')}</div>
@@ -1403,6 +1419,7 @@
   function showTitle(html, cls) { const t = $('#title'); t.hidden = false; t.className = cls || ''; t.innerHTML = html; if (sceneUp) Scene.pause(); }
   function hideTitle() { stopCreationPreview(); $('#title').hidden = true; $('#title').innerHTML = ''; if (sceneUp && tab === 'world' && !Q) Scene.resume(); }
   function title() {
+    const scrollTop = $('#title [data-world-picker]')?.scrollTop || 0;
     DELETE=null;
     stopCreationPreview(); CR=null;
     const tot = c => Math.round(Object.values(c.sk || {}).reduce((a,b)=>a+b,0)), any=A.slots.some(Boolean);
@@ -1413,7 +1430,8 @@
       const p=PATHS.find(x=>x.id===c.path);
       return `<button class="tt-btn${i===A.cur?'':' quiet'}" data-a="playslot" data-i="${i}"><span class="world-slot-label">${role}</span>${esc(c.prologue&&!c.prologue.named&&c.prologue.phase!=='done'?'New arrival':c.name)}<small>${p?p.name:''} · skills ${tot(c)}${c.boss&&Object.keys(c.boss).length?' · '+Object.keys(c.boss).length+' of 8 marks':''}</small></button>`;
     };
-    showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box tt-slots"><h1>Brasswake</h1><p class="tt-sub">Choose your world and character.</p>${Offline.html()}${savePanel()}<div class="world-tabs" role="group" aria-label="Worlds">${A.worlds.map((w,i)=>`<button class="btn${i===A.world?' solid':' quiet'}" data-a="worldpick" data-i="${i}" aria-pressed="${i===A.world}">World ${i+1}<small>${w.slots.filter(Boolean).length} / ${NSLOT}</small></button>`).join('')}</div><p class="world-summary">World ${A.world+1} · The same lands, with a separate story and saves.</p>${A.slots.map(row).join('')}${any?'<button class="tt-link" data-a="delpick">Delete a character</button>':''}<button class="tt-link" data-a="delworld">Delete this world</button><p class="tt-note">Characters in this world share houses, storage, named finds and learned commands. Each keeps their own bank. Your other worlds keep everything separate.</p></div>`);
+    showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box tt-slots" data-world-picker><h1>Brasswake</h1><p class="tt-sub">Choose your world and character.</p><div class="world-tabs" role="group" aria-label="Worlds">${A.worlds.map((w,i)=>`<button class="btn${i===A.world?' solid':' quiet'}" data-a="worldpick" data-i="${i}" aria-pressed="${i===A.world}">World ${i+1}<small>${w.slots.filter(Boolean).length} / ${NSLOT}</small></button>`).join('')}</div><p class="world-summary">World ${A.world+1} · The same lands, with a separate story and saves.</p>${A.slots.map(row).join('')}${any?'<button class="tt-link" data-a="delpick">Delete a character</button>':''}<button class="tt-link" data-a="delworld">Delete this world</button><p class="tt-note">Characters in this world share houses, storage, named finds and learned commands. Each keeps their own bank. Your other worlds keep everything separate.</p>${savePanel()}${Offline.html()}</div>`);
+    if (scrollTop) $('#title [data-world-picker]').scrollTop = scrollTop;
   }
   function returnCharacters(){ save(); PL=null;Scene.ghost(null);const placement=$('#placebar');if(placement)placement.remove(); closeSheet(); closeSay(); tab='world'; title(); render(); }
   function selectWorld(index){
@@ -1676,12 +1694,12 @@
   const fsEnt = (o, kind, x, y, ex) => Object.assign({ kind, x, y, fs: o.row, ff: 0, name: o.name, sub: o.sub || '', pt: o.pt }, ex || {});
   function hallFill(r) {
     const M = Dojo.MASTERS[r - 1], st = Dojo.STUDENTS(r), b = S.djb && S.djb.r === r ? S.djb : null, intro = r === 1 && ['odalys','page'].includes(gid()), out = [];
-    out.push(fsEnt(M, 'master', 5, 4, { sub: 'Master of the dojo' }));
-    if (intro) { out.push(fsEnt(st[0], 'student', 8, 9, { i: 0, ff: 0 }), fsEnt(st[1], 'student', 8, 12, { i: 1, ff: 0 }), fsEnt(Dojo.ODALYS, 'odalys', 6, 6, { sub: 'First Circle master' }), { kind: 'dummy', i: 9, x: 5, y: 8, name: 'Training dummy', sub: 'Odalys’s', ok: 'dj_dummy' }); }
-    else { out.push(fsEnt(st[0], 'student', 4, 8, { i: 0, ff: 1, spar: 1 }), fsEnt(st[1], 'student', 7, 8, { i: 1, ff: 1, spar: 1, flip: 1 })); }
-    out.push(fsEnt(st[2], 'student', 8, 6, { i: 2 }));
-    if (b && !b.out) { out.push(fsEnt(Dojo.RIVAL, 'sorrel', 8, 13)); const tv = Dojo.TRAVEL[b.trav]; out.push(fsEnt(tv, 'traveler', 3, 11, { i: b.trav })); }
-    if (r > 1 && DJ(r - 1).sorrel && Dojo.NOTES[r - 2]) out.push({ kind: 'rnote', x: 3, y: 13, name: 'A note on a post', sub: 'Pinned with a dagger', ok: 'dj_note' });
+    out.push(fsEnt(M, 'master', 6, 1, { sub: 'Master of the dojo' }));
+    if (intro) { out.push(fsEnt(st[0], 'student', 9, 4, { i: 0, ff: 0 }), fsEnt(st[1], 'student', 10, 3, { i: 1, ff: 0 }), fsEnt(Dojo.ODALYS, 'odalys', 6, 3, { sub: 'First Circle master' }), { kind: 'dummy', i: 9, x: 6, y: 4, name: 'Training dummy', sub: 'Odalys’s', ok: 'dj_dummy' }); }
+    else { out.push(fsEnt(st[0], 'student', 5, 4, { i: 0, ff: 1, spar: 1 }), fsEnt(st[1], 'student', 8, 4, { i: 1, ff: 1, spar: 1, flip: 1 })); }
+    out.push(fsEnt(st[2], 'student', 9, 3, { i: 2 }));
+    if (b && !b.out) { out.push(fsEnt(Dojo.RIVAL, 'sorrel', 5, 5)); const tv = Dojo.TRAVEL[b.trav]; out.push(fsEnt(tv, 'traveler', 3, 3, { i: b.trav })); }
+    if (r > 1 && DJ(r - 1).sorrel && Dojo.NOTES[r - 2]) out.push({ kind: 'rnote', x: 4, y: 5, name: 'A note on a post', sub: 'Pinned with a dagger', ok: 'dj_note' });
     return out;
   }
   function dojoEntered(r) { clearInterval(SPT); SPN = 0; SPT = setInterval(sparTick, 140); if (r === 1 && gid() === 'odalys') setTimeout(() => { const o = Scene.find(x => x.kind === 'odalys'); if (o && !SB) { CE = o; dlg(o, '"Over here. Let’s have a look at you."', [bye]); } }, 600); }
@@ -1794,10 +1812,10 @@
   }
   function djFight() { const b = S.djb, r = b.r, o = djOpp(b, b.round), e = Scene.find(x => x.name === o.name && x.fs != null) || null; boutStart(r, b.round, o, e); }
   function boutStart(r, bout, o, e) {
-    closeSheet(); closeSay(); Scene.ents().filter(x => x.spar).forEach((x, k) => { x.spar = 0; x.ff = 0; x.flip = 0; if (x !== e) Scene.hallMove(x, 9, k ? 10 : 8); });
+    closeSheet(); closeSay(); Scene.ents().filter(x => x.spar).forEach((x, k) => { x.spar = 0; x.ff = 0; x.flip = 0; if (x !== e) Scene.hallMove(x, 10, k ? 3 : 2); });
     let opp = e;
-    if (!opp) { opp = Scene.hallAdd(fsEnt(o, 'foe', 7, 8, { flip: 1, ff: 1 })); } else { Scene.hallMove(opp, 7, 8); opp.flip = 1; opp.ff = 1; }
-    Scene.hallHop(4, 8); Scene.FX.face(opp); duOpen({ mode: 'duel', r, bout, opp, oppData: o });
+    if (!opp) { opp = Scene.hallAdd(fsEnt(o, 'foe', 8, 4, { flip: 1, ff: 1 })); } else { Scene.hallMove(opp, 8, 4); opp.flip = 1; opp.ff = 1; }
+    Scene.hallHop(5, 4); Scene.FX.face(opp); duOpen({ mode: 'duel', r, bout, opp, oppData: o });
   }
   function boutOver() {
     const d = DU, won = d.score[0] > d.score[1], r = d.r; duClose(true); d.opp.ff = 7;
@@ -1818,7 +1836,7 @@
   function odx(n) {
     const o = Scene.find(x => x.kind === 'odalys'), dm = Scene.find(x => x.kind === 'dummy' && x.i === 9), me = { name: S.name || 'You', npcLook:app() };
     closeSay();
-    if (n === 1) { Scene.hallHop(4, 8); Scene.FX.face(dm); let k = 0; const go = () => { Scene.FX.swing('me', dm, S.path === 'mage' ? 'spell' : 'hit'); Scene.FX.hit(dm, '0', '#cfd6d8'); if (++k < 3) setTimeout(go, FAST() ? 1 : 520); else setTimeout(() => { CE = me; dlg(me, TRY[S.path] || TRY.warrior, [{ t: 'Go on', a: 'odx', d: { n: 2 } }]); }, FAST() ? 1 : 500); }; return go(); }
+    if (n === 1) { Scene.hallHop(5, 4); Scene.FX.face(dm); let k = 0; const go = () => { Scene.FX.swing('me', dm, S.path === 'mage' ? 'spell' : 'hit'); Scene.FX.hit(dm, '0', '#cfd6d8'); if (++k < 3) setTimeout(go, FAST() ? 1 : 520); else setTimeout(() => { CE = me; dlg(me, TRY[S.path] || TRY.warrior, [{ t: 'Go on', a: 'odx', d: { n: 2 } }]); }, FAST() ? 1 : 500); }; return go(); }
     if (n === 2) { CE = o; return dlg(o, '"Here, let me show you what I look for."', [{ t: 'Watch', a: 'odx', d: { n: 3 } }]); }
     if (n === 3) { const el = $('#odq'); el.hidden = false; let i = 0; const L = ODQ.length; o.ff = 2;
       const t = setInterval(() => { i = Math.min(L, i + 3); el.innerHTML = `<pre class="code">${hlq(ODQ.slice(0, i))}<span class="du-caret"></span></pre>`; o.ff = [2, 3, 4, 4][(i / 30 | 0) % 4];
@@ -1857,7 +1875,7 @@
     if (PK.stacks[0] < PK.bb) { toast('You are out of chips'); return pkClose(); }
     const notes = []; for (let i = 1; i < 6; i++) if (PK.stacks[i] < 20 * PK.bb) { PK.stacks[i] = 60 * PK.bb; notes.push(PK.names[i] + ' buys back in.'); }
     PK.btn = (PK.btn + 1) % 6; PK.handNo++; const h = PK.h = Poker.deal(PK.bb, PK.stacks, PK.btn); PK.T = Poker.mkTable(6); for (let i = 1; i < 6; i++) Poker.botStart(PK.bots[i], h, i);
-    Object.assign(PK, { log: notes, last: h.stack.map(() => ''), reads: [], theirs: [], readSt: -1, askSt: -1, reading: false, size: 0, busy: false, settled: false, result: '', draft: '' }); pkStep();
+    Object.assign(PK, { log: notes, last: h.stack.map(() => ''), reads: [], theirs: [], readSt: -1, askSt: -1, reading: false, size: 0, busy: false, settled: false, history: false, result: '', draft: '' }); pkStep();
   }
   function pkPreset(L, f) { const h = PK.h; return Math.max(L.minTo, Math.min(L.maxTo, f >= 9 ? L.maxTo : Math.ceil(h.cur + (h.pot + L.call) * f))); }
   function pkStep() {
@@ -1894,22 +1912,58 @@
     else { const db = Engine.scratch(pkT().script), r = db.read(sql); db.close(); if (r.err) out = { err: r.err }; else if (r.rows.length !== 1 || r.cols.length !== 1) out = { err: 'A read must come back as one number.' }; else { const n = +r.rows[0][0]; out = { ans: n > 10 ? 'more than 10' : String(n) }; } }
     PK.readSt = h.street; PK.reads.unshift({ sql, ans: out.ans, err: out.err, st: h.street }); PK.reading = false; PK.draft = ''; pkDraw();
   }
-  function pkDraw() {
-    const el = $('#enc'), h = PK.h, L = !h.over && h.to === 0 ? Poker.legal(h) : null; el.className = 'q pk'; felt(1);
-    const face=i=>ART?portraitHTML({kind:'venuefolk',r:PK.r,name:PK.names[i],venueId:'casino-seat-'+i},'pk-av'):'';
-    const tag = i => i === h.btn ? 'D' : i === h.sbp ? 'SB' : i === h.bbp ? 'BB' : '', show = i => h.shown && !h.out[i];
-    const rowOf = i => `<div class="pk-row${h.to === i && !h.over ? ' on' : ''}${h.out[i] ? ' out' : ''}"><span class="pk-pos">${tag(i)}</span><b>${face(i)}${esc(PK.names[i])}</b><small>${h.stack[i]}</small><span class="pk-act">${h.over && h.won[i] ? 'wins ' + h.won[i] : esc(PK.last[i] || (h.in[i] ? 'in ' + h.in[i] : ''))}</span><span class="pk-cards">${h.out[i] ? '' : show(i) ? h.hole[i].map(c => cardHTML(c, 'sm')).join('') : cardHTML(null, 'sm') + cardHTML(null, 'sm')}</span></div>`;
-    const their = PK.theirs[0], theirHTML = their ? `<p class="pk-q"><b>${esc(their.who)} asked about your hand</b><code>${esc(their.sql)}</code><span>${their.err ? 'The query failed. No answer.' : 'Told: ' + their.ans}</span></p>` : '';
+  function pkChips(amount, kind) {
+    return `<span class="tally-chips"><span class="tally-chip-art" aria-hidden="true">${ico(kind)}</span>${amount}</span>`;
+  }
+  function pkSeat(h, i) {
+    const tag = i === h.btn ? ['D', 'Dealer'] : i === h.sbp ? ['SB', 'Small blind'] : i === h.bbp ? ['BB', 'Big blind'] : null;
+    const turn = !h.over && h.to === i, winner = h.over && h.won[i] > 0;
+    const face = i && ART ? portraitHTML({kind:'venuefolk', r:PK.r, name:PK.names[i], venueId:'casino-seat-'+i}, 'tally-avatar') : '';
+    const cards = i === 0 || (h.shown && !h.out[i]) ? h.hole[i] : h.out[i] ? [] : [null, null];
+    const action = winner ? 'Won ' + h.won[i] : h.out[i] ? 'Folded' : turn ? (i ? 'Thinking…' : 'Your turn') : PK.last[i];
+    return `<div class="tally-seat seat-${i}${turn ? ' acting' : ''}${winner ? ' winner' : ''}${h.out[i] ? ' folded' : ''}" data-seat="${i}">
+      <div class="tally-player">${face}<span class="tally-identity"><b>${esc(PK.names[i])} ${tag ? `<abbr title="${tag[1]}">${tag[0]}</abbr>` : ''}</b><small>${h.stack[i]} gold</small></span>
+      <span class="tally-hole">${cards.map(c => cardHTML(c,'sm')).join('')}</span></div>
+      ${action ? `<span class="tally-action">${esc(action)}</span>` : ''}
+      ${!h.over && h.in[i] ? `<span class="tally-wager" aria-label="${h.in[i]} wagered">${pkChips(h.in[i], 'chips_red')}</span>` : ''}</div>`;
+  }
+  function pkHistory() {
+    const theirs = PK.theirs.map(r => `<p class="pk-q"><b>${esc(r.who)} asked about your hand</b><code>${esc(r.sql)}</code><span>${r.err ? 'The query failed. No answer.' : 'Told: ' + r.ans}</span></p>`).join('');
     const mine = PK.reads.map(r => `<p class="pk-q me"><b>Your read, ${STN[r.st].toLowerCase()}</b><code>${esc(r.sql)}</code><span>${r.err ? esc(r.err) + ' The read is spent.' : 'Answer: ' + r.ans}</span></p>`).join('');
-    const body = `<div class="pk-body">${[1, 2, 3, 4, 5].map(rowOf).join('')}<div class="pk-board"><div class="pk-cards">${[0, 1, 2, 3, 4].map(i => i < h.board.length ? cardHTML(h.board[i]) : '<span class="cd no"></span>').join('')}</div><div class="pk-pot"><small>${STN[h.street]}</small>Pot ${h.pot}</div></div><div class="pk-seat${h.to === 0 && !h.over ? ' on' : ''}${h.out[0] ? ' out' : ''}"><div class="pk-who"><b>You <span class="pk-pos">${tag(0)}</span></b><small>${h.stack[0]} gold${h.in[0] && !h.over ? ' · in ' + h.in[0] : ''}</small></div><div class="pk-cards">${h.hole[0].map(c => cardHTML(c)).join('')}</div></div>${theirHTML}${mine}<p class="pk-log">${PK.log.slice(0, 4).map(esc).join('<br>')}</p></div>`;
-    let dock;
-    if (h.over) dock = `<p class="pk-res">${PK.result}</p><div class="row"><button class="btn quiet big" data-a="pkleave">Cash out</button><button class="btn solid big" data-a="pknext">Next hand</button></div>`;
-    else if (PK.reading) { const T = pkT(); Object.assign(COLS, T.cols); const first = T.cols.hands ? 'hands' : 'deal_log', names = [first].concat(Object.keys(T.cols).filter(k => k !== first)), live = PK.names.filter((_, i) => i && !h.out[i]);
-      dock = `<div class="pk-rd"><button class="btn sm quiet" data-a="pkback">‹ Back</button><span>One count. An error spends the read. ${esc(T.note)} J is 11, Q 12, K 13, A 14.</span></div><div class="chips pk-names">${live.map(n => `<button type="button" class="btn sm quiet" data-a="pkname" data-n="${esc(n)}">'${esc(n)}'</button>`).join('')}</div>` + kbHTML({ tables: names, kw: PKKW }, 0, 'Ask'); }
-    else if (L) dock = (L.canRaise ? `<div class="pk-sizes">${[['⅓', .33], ['½', .5], ['⅔', .66], ['Pot', 1], ['All in', 9]].map(x => `<button class="btn sm quiet" data-a="pksize" data-f="${x[1]}">${x[0]}</button>`).join('')}<button class="btn sm quiet" data-a="pksize" data-d="-1" aria-label="Less">−</button><button class="btn sm quiet" data-a="pksize" data-d="1" aria-label="More">+</button></div>` : '') + `<div class="row pk-acts">${L.check ? '' : '<button class="btn wax big" data-a="pkact" data-t="fold">Fold</button>'}<button class="btn quiet big" data-a="pkact" data-t="call">${L.check ? 'Check' : 'Call ' + L.call}</button>${L.canRaise ? `<button class="btn solid big" data-a="pkact" data-t="raise">${h.cur === 0 ? 'Bet' : 'Raise to'} ${PK.size}</button>` : ''}</div><button class="btn sm pk-readb" data-a="pkread"${PK.readSt === h.street ? ' disabled' : ''}>${PK.readSt === h.street ? 'Read spent on this street' : 'Read the other hands: one count query'}</button>`;
-    else dock = `<p class="pk-res">${h.out[0] ? 'You are out of this hand.' : esc(PK.names[h.to]) + ' is thinking…'}</p>`;
-    el.innerHTML = `<header class="q-head"><button class="q-x" data-a="pkleave">‹ Cash out</button><div class="q-steps"><span class="on">Blind Tally</span><i>·</i><span>blinds ${h.sb}/${h.bb}</span><i>·</i><span>${h.stack[0] - PK.buy >= 0 ? '+' : ''}${h.stack[0] - PK.buy}</span></div></header>${body}<div class="dock pk-dock">${dock}</div>`;
-    if (PK.reading) { kbDraw(); const ta = $('#sql'); ta.value = PK.draft || 'SELECT COUNT(*) FROM '; ta.addEventListener('input', () => { if (PK) PK.draft = ta.value; }); kbFocus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { } }
+    return `<h3>Hand history</h3>${mine}${theirs}<p class="pk-log">${PK.log.length ? PK.log.map(esc).join('<br>') : 'The blinds are posted.'}</p>`;
+  }
+  function pkDraw() {
+    const el = $('#enc'), h = PK.h, L = !h.over && h.to === 0 ? Poker.legal(h) : null;
+    el.className = 'q pk tally' + (PK.reading ? ' reading' : '');
+    const net = h.stack[0] - PK.buy;
+    const title = `<header class="tally-head"><h2>Blind Tally</h2><span>Blinds ${h.sb}/${h.bb}</span><span class="tally-net">Session ${net >= 0 ? '+' : ''}${net}</span><button class="tally-key" data-a="pkhistory" aria-pressed="${!!PK.history}">${PK.history ? 'Back to table' : PK.theirs.length ? 'Hand history · ' + PK.theirs.length + (PK.theirs.length === 1 ? ' read' : ' reads') : 'Hand history'}</button><button class="tally-key" data-a="pkleave">Cash out</button></header>`;
+    let main, dock;
+    if (PK.reading) {
+      const T = pkT(); Object.assign(COLS, T.cols);
+      const first = T.cols.hands ? 'hands' : 'deal_log', names = [first].concat(Object.keys(T.cols).filter(k => k !== first)), live = PK.names.filter((_, i) => i && !h.out[i]);
+      main = `<div class="tally-guide"><button class="tally-key" data-a="pkback">‹ Table</button><h3>Read the hands</h3><p>Ask one count query per street. An error spends the read.</p><p>${esc(T.note)} J is 11, Q 12, K 13, A 14.</p><div class="pk-names chips">${live.map(n => `<button class="tally-key" data-a="pkname" data-n="${esc(n)}">'${esc(n)}'</button>`).join('')}</div></div>`;
+      dock = kbHTML({ tables: names, kw: PKKW }, 0, 'Ask');
+    } else {
+      const slots = Array.from({length:5}, (_, i) => i < h.board.length ? cardHTML(h.board[i]) : '<span class="cd no"></span>');
+      main = `<div class="tally-table">${ART && ArtData.tables ? '<img class="tally-felt" src="art/bg/S01.jpg" alt="">' : ''}
+        <div class="tally-board"><span class="tally-street">${h.shown ? 'Showdown' : STN[h.street]}</span><div class="tally-community" aria-label="Community cards">${slots.join('')}</div>
+        <b class="tally-pot">Pot ${pkChips(h.pot, 'chips_gold')}</b></div>${PK.names.map((_, i) => pkSeat(h, i)).join('')}</div>`;
+      if (PK.history) dock = pkHistory();
+      else if (h.over) dock = `<h3>Hand complete</h3><p class="pk-res">${PK.result}</p><button class="tally-key primary" data-a="pknext">Next hand</button>`;
+      else if (L) {
+        const read = PK.reads[0], spent = PK.readSt === h.street;
+        const sizes = L.canRaise ? `<div class="tally-sizing"><div class="tally-step"><button class="tally-key" data-a="pksize" data-d="-1" aria-label="Decrease wager">−</button><span>Wager <b>${PK.size}</b></span><button class="tally-key" data-a="pksize" data-d="1" aria-label="Increase wager">+</button></div>
+          <div class="tally-presets">${[['⅓', .33], ['½', .5], ['⅔', .66], ['Pot', 1], ['All in', 9]].map(([label, f]) => `<button class="tally-key" data-a="pksize" data-f="${f}" aria-label="${f < 1 ? label + ' pot' : label}">${label}</button>`).join('')}</div></div>` : '';
+        dock = `<h3>Your turn</h3>${sizes}<div class="tally-acts">${L.check ? '' : '<button class="tally-key fold" data-a="pkact" data-t="fold">Fold</button>'}<button class="tally-key" data-a="pkact" data-t="call">${L.check ? 'Check' : 'Call ' + L.call}</button>
+          ${L.canRaise ? `<button class="tally-key primary" data-a="pkact" data-t="raise">${h.cur ? 'Raise to' : 'Bet'} ${PK.size}</button>` : ''}</div>
+          <button class="tally-key read" data-a="pkread"${spent ? ' disabled' : ''}>Read the hands</button>
+          ${spent ? `<p class="tally-answer" role="status">${read.err ? esc(read.err) + ' The read is spent.' : 'Answer: ' + read.ans}</p>` : ''}`;
+      } else dock = `<h3>${h.out[0] ? 'You folded' : 'At the table'}</h3><p class="pk-res">${esc(PK.names[h.to])} is thinking…</p>`;
+    }
+    const historyScroll = PK.history ? el.querySelector('.tally-dock')?.scrollTop || 0 : 0;
+    el.innerHTML = `${PK.reading ? '' : title}${main}<div class="dock tally-dock">${dock}</div>`;
+    if (historyScroll) el.querySelector('.tally-dock').scrollTop = historyScroll;
+    if (PK.reading) { kbDraw(); const ta = $('#sql'); ta.value = PK.draft || 'SELECT COUNT(*) FROM '; hlSync(); ta.addEventListener('input', () => { if (PK) PK.draft = ta.value; }); kbFocus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { } }
   }
 
   /* ---------- the house games: the Crooked Wheel and the Count ---------- */
@@ -2280,7 +2334,7 @@
         <details class="lesson"><summary>The Trials · ${marks.length} of 8 marks</summary><div class="lb"><p>${isMain()?marks.length?'You represent Tallyport in the Trials.':'Tallyport needs a new champion after Corin Hale’s death in the Bilge Vaults. Odalys can prepare you for the Trials.':esc(mainName())+' is Tallyport’s candidate for the Trials.'}</p><p>The first seven marks come from Examiners at stone rings outside their towns. The council in Aldermoot awards the eighth at the Grand Audit, after you earn the other seven.</p>${marks.length?`<p>Marks held: ${marks.map(k=>CIRCLE[k]).join(', ')}.</p>`:''}${S.won?'<p>The council has entered your name on the roll of masters.</p>':''}</div></details>
         <details class="lesson"><summary>Ilva’s story · ${pages.length} of 8 journal pages</summary><div class="lb"><p>These are Ilva’s personal notes. They are separate from your Technique Book, crafting patterns and covert notes. Look beside old signposts away from the main paths; a gold mark appears on the corner map.</p>${pages.map(k=>`<h3>Page ${k} · ${esc(region(k).name)}</h3><p class="story">${esc(JOURNAL[k-1])}</p>`).join('')}${S.archive&&S.boss[8]?'<h3>The reopened archive</h3><p>Petra presented Ilva’s removal log and the restored records at a public council session. Maren required the admission to be entered in the minutes. The archive is now open to inspection, and Tallyport has its seat again.</p>':''}</div></details>
         <details class="lesson"><summary>Completed exercises · ${finished.length} in ${esc(r.name)}</summary><div class="lb">${finished.length?`<ul class="tale plain">${finished.map(exercise).join('')}</ul>`:'<p>You have not completed a local exercise yet.</p>'}</div></details>
-        <details class="lesson"><summary>How to play</summary><div class="lb"><ul class="tale plain"><li>Use the joystick on the left to move. Push gently to walk or farther to run, and release to stop. Tap a nearby person or object to interact.</li><li>A ! over a master marks an exercise that teaches SQL concepts.</li><li>Dojos teach combat techniques. Your Technique Book keeps what this character knows, and you can equip four techniques when your skills meet their requirements. Crafting patterns and covert notes are separate.</li><li>Choose a ready action to pause the world and write SQL. The answer resolves your action, then movement and enemy attacks resume. Run away to escape; lose your pursuers before resting.</li><li>A Circle is a level of SQL. Basic attacks use the opponent’s Circle; ordinary techniques ask one Circle above it, and exceptional rare techniques ask two above. Ninth and Tenth Circle questions combine advanced SQL.</li><li>In combat, your first query that cannot run gets one free repair. Another execution error spends the turn. A query that runs but gives the wrong result can spend resources and gives reduced or zero power.</li><li>Sell unwanted gear to a stallkeeper or travelling trader. Choose Sell goods and review the items before confirming.</li><li>The road is open the whole way north.</li></ul></div></details>`);
+        <details class="lesson"><summary>How to play</summary><div class="lb"><ul class="tale plain"><li>Use the joystick on the left to move. Push gently to walk or farther to run, and release to stop. Tap a nearby person or object to interact.</li><li>A ! over a master marks an exercise that teaches SQL concepts.</li><li>Dojos teach combat techniques. Your Technique Book keeps what this character knows, and you can equip four techniques when your skills meet their requirements. Crafting patterns and covert notes are separate.</li><li>Choose a ready action to pause the world and write SQL. The answer resolves your action, then movement and enemy attacks resume. Run away to escape; lose your pursuers before resting.</li><li>A creature’s Circle sets the SQL level for your basic attacks against it. Against an ordinary Harbor Gull or Shore Crab, every attack stays at Circle 0. Use SELECT and FROM to show one named column from one table, or all columns when the question asks for them. Against foes of Circle I and above, basic attacks use the opponent’s Circle. Ordinary techniques ask one Circle above it, and exceptional rare techniques ask two above. Ninth and Tenth Circle questions combine advanced SQL.</li><li>In combat, your first query that cannot run gets one free repair. Another execution error spends the turn. A query that runs but gives the wrong result can spend resources and gives reduced or zero power.</li><li>Sell unwanted gear to a stallkeeper or travelling trader. Choose Sell goods and review the items before confirming.</li><li>The road is open the whole way north.</li></ul></div></details>`);
     }
   };
   const BRASS = '#f3c95a';
@@ -2624,6 +2678,7 @@
     whopen: d => whOpen(+d.r), whmode: d => { if (WH) { if ($('#sql')) WH.draft[WH.mode] = $('#sql').value; WH.mode = d.m; whDraw(); } }, whspin: d => whSpin(+d.m), houseleave: () => { if (BJ && BJ.g && !BJ.g.over) return toast('Finish the hand first'); houseClose((WH || BJ || {}).net); },
     bjopen: d => bjOpen(+d.r), bjbet: d => bjBet(+d.m), bjmove: d => bjMove(d.m), bjcount: () => { BJ.counting = true; bjDraw(); }, bjback: () => { BJ.counting = false; bjDraw(); }, bjagain: () => bjRun(true),
     casino: () => CE && SH.casino(CE), pkrules: d => pkRules(+d.r || here()), pksit: d => pkSit(+d.r, +d.n), pkleave: pkLeave, pknext: () => { if (PK && PK.h.over) pkDeal(); }, pkact: d => pkMe(d.t), pkread: pkRead, pkback: () => { if (PK) { PK.reading = false; pkDraw(); } },
+    pkhistory: () => { if (PK) { PK.history = !PK.history; pkDraw(); } },
     pkname: d => { if ($('#sql')) { insert("'" + d.n + "'", true); PK.draft = $('#sql').value; kbFocus(); } },
     pksize: d => { if (!PK || PK.busy || PK.h.over || PK.h.to !== 0) return; const L = Poker.legal(PK.h); PK.size = d.f ? pkPreset(L, +d.f) : Math.max(L.minTo, Math.min(L.maxTo, PK.size + (+d.d) * PK.bb)); pkDraw(); },
     clear: () => { const ta = $('#sql'); if (ta) { ta.value = ''; kbGrow(); kbFocus(); } },
@@ -2753,7 +2808,32 @@
     create();
   });
   document.addEventListener('change',async e=>{if(e.target.id!=='save-file')return;const file=e.target.files[0],box=$('#savebox'),status=$('#save-file-status');if(!file||!box||!status)return;try{if(file.size>8*1024*1024)throw 0;const code=(await file.text()).trim();const o=JSON.parse(decodeURIComponent(escape(atob(code))));if(!o||![6,7,8,9].includes(o.v))throw 0;box.value=code;status.textContent='Save file ready. Choose Load to replace your current worlds.';}catch(_){box.value='';status.textContent='That file is not a valid Brasswake save. Choose another file or paste a code.';}});
-  document.addEventListener('click', e => { const el = e.target.closest('[data-a]'); if (!el || el.disabled || ghost(e)) return; const f = ACT[el.dataset.a]; if (f) f(el.dataset, el, e); });
+  // Mobile browsers may promote a tap in a narrow gap to the nearest button.
+  // Compare the raw finger position with the native click on menu actions.
+  let menuTouch = null;
+  const menuRegion = '#title, #view, #sheet, #nav';
+  function touchedAction(touch) {
+    return document.elementFromPoint(touch.clientX, touch.clientY)?.closest('[data-a]') || null;
+  }
+  document.addEventListener('touchstart', event => {
+    menuTouch = event.touches.length === 1 && event.target.closest(menuRegion)
+      ? {start:touchedAction(event.touches[0]), end:null} : null;
+  }, {passive:true, capture:true});
+  document.addEventListener('touchend', event => {
+    if (menuTouch) menuTouch.end = touchedAction(event.changedTouches[0]);
+  }, {passive:true, capture:true});
+  document.addEventListener('touchcancel', () => { menuTouch=null; }, {passive:true, capture:true});
+  document.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch') menuTouch=null;
+  }, true);
+  document.addEventListener('click', e => {
+    const el=e.target.closest('[data-a]'), touch=menuTouch;
+    menuTouch=null;
+    if (!el || el.disabled || ghost(e)) return;
+    if (touch && e.detail > 0 && el.closest(menuRegion) && (el !== touch.start || el !== touch.end)) return;
+    const action=ACT[el.dataset.a];
+    if (action) action(el.dataset, el, e);
+  });
   document.addEventListener('keydown', e => { if (phonePortrait.matches) return; if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && $('#sheet').hidden) { if (Q || F) ACT.run(); else if ($('#con-sql')) ACT.conrun(); } if (e.key === 'Escape' && (!$('#sheet').hidden || SB)) closeSheet(); });
   document.addEventListener('click', e => { if (SB && !ghost(e) && e.target.closest('#say') && !e.target.closest('[data-a]')) sayTap(); });
 

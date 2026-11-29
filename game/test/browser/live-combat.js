@@ -21,6 +21,49 @@ test('live combat: SQL freezes pursuit and retains draft, assistance and costs a
   await screenshot(page,info,'live-combat-wrong-action');expect(errors).toEqual([]);
 });
 
+test('live combat: ordinary shore creatures use one table even when using a rare technique',async({page},info)=>{
+  const errors=observeErrors(page);
+  await open(page);
+  await page.evaluate(()=>{
+    Dev.skills({magery:100});Dev.grant({weapon:'magery'});
+    Techniques.learn(__bw.S,'magery.unwrite');
+    if(!__bw.Combat.equip('magery.unwrite',0).ok)throw Error('Could not equip the rare spell');
+  });
+  for(const tpl of ['b102','b103']){
+    const action=tpl==='b102'?'basic.magery':'magery.unwrite';
+    const facts=await page.evaluate(({tpl,action})=>{
+      const ids=Dev.spawn({monster:tpl,count:3});
+      for(const id of ids){
+        const e=Scene.find(e=>e.id===id);__bw.Combat.selectTarget(e);
+        if(!__bw.Combat.descriptor(action).ready)continue;
+        const target=__bw.Combat.snapshot().target;
+        e.combat.hp=1;
+        return {name:e.name,tier:e.combat.config.r,max:target.max,sqlCircle:target.sqlCircle};
+      }
+      throw Error('No clear spell target');
+    },{tpl,action});
+    expect(facts).toMatchObject({name:tpl==='b102'?'Harbor Gull':'Shore Crab',tier:1,sqlCircle:0,max:58});
+    const button=page.locator('#combat-bar [data-id="'+action+'"]');
+    if(tpl==='b103')await expect(button.locator('.action-meta')).toHaveText('Circle 0 SQL');
+    // Choose a named-column seed for the gull and a wildcard seed for the crab.
+    await page.evaluate(seed=>{window.shoreRoll=Math.random;Math.random=()=>(seed-.5)/2147483647;},tpl==='b102'?1:4);
+    try{await button.click();}finally{await page.evaluate(()=>{Math.random=window.shoreRoll;});}
+    const task=await page.evaluate(()=>({circle:__bw.F.kc,sql:__bw.F.task.sql,ask:__bw.F.task.ask}));
+    expect(task.circle).toBe(0);
+    expect(task.sql).toMatch(tpl==='b102'?/^SELECT [a-z_]+ FROM [a-z_]+$/i:/^SELECT \* FROM [a-z_]+$/i);
+    await expect(page.locator('.battle-question')).toContainText(task.ask);
+    if(tpl==='b103')await screenshot(page,info,'shore-crab-whole-table');
+    await page.evaluate(()=>{window.shoreRoll=Math.random;Math.random=()=>.01;});
+    try{await run(page,task.sql);}finally{await page.evaluate(()=>{Math.random=window.shoreRoll;});}
+    const outcome=await page.evaluate(()=>({over:__bw.F.over,body:__bw.F.body?.loot,power:__bw.F.queryPower}));
+    expect(outcome.over).toBeTruthy();
+    expect(outcome.power).toBeGreaterThan(0);
+    expect(outcome.body).toMatchObject({gold:0,mats:{},meat:2});
+    await page.locator('#fight [data-a=fdone]').click();
+    if(tpl==='b102')await page.waitForFunction(()=>__bw.Combat.snapshot().recovery.ready);
+  }
+  expect(errors).toEqual([]);
+});
 test('live combat: real spell effects use opponent-relative SQL and current skill gates',async({page},info)=>{
   const errors=observeErrors(page);await open(page);
   await page.evaluate(()=>{Dev.skills({magery:100});Dev.grant({weapon:'magery'});Techniques.teach(__bw.S,1);__bw.Combat.equip('magery.frost-dart',0);const [id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);__bw.Combat.selectTarget(e);__bw.Combat.begin('magery.frost-dart');});

@@ -69,7 +69,7 @@
   function discoverServices(){
     if(map!==world||!P||!world.cartography||!host.discoverService)return;
     const saved=host.services?host.services():{};
-    for(const p of world.cartography.destinations)if(p.kind==='service'&&!saved[p.id]&&buildingContains(p.building,P.x,P.y))host.discoverService(p.id);
+    for(const p of world.cartography.destinations)if(p.kind==='service'&&!saved[p.id]&&buildingContainsPlayer(p.building))host.discoverService(p.id);
   }
   function serviceMini(o,mx,my,sx,sy,ms,mw,mh){
     if(map!==world||!world.cartography)return;const saved=host.services?host.services():{};
