@@ -1259,6 +1259,23 @@ html,body{background:#2b1c11;overscroll-behavior:none}
   #app { position:fixed; inset:0 0 auto; overflow:hidden; }
 }
 
+/* Keep every phone surface inside the same visible rectangle, including the
+   standalone launch screen and portrait rotation prompt. */
+@media (pointer:coarse) {
+  #app, #artload, #rotate-device {
+    position:fixed;
+    inset:var(--screen-top,0px) auto auto var(--screen-left,0px);
+    width:var(--screen-width,100%);
+    height:100%;
+    height:var(--screen-height,100dvh);
+    max-width:100%;
+    margin:0;
+    overflow:hidden;
+  }
+  #title .tt-box { max-height:100%; min-width:0; overflow:auto; }
+  :where(#app) :is(input:not([type]),input[type=text],input[type=search],input[type=number],select) { font-size:max(16px,1em); }
+}
+
 #fight.st-prompt.battle-workspace {
   --battle-key-height:clamp(27px,8dvh,42px);
   --battle-inset:clamp(10px,2vw,24px);

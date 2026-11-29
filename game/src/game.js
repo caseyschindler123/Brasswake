@@ -454,9 +454,32 @@
     if (key && !key.disabled) kbPress(key);
   });
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => clearTimeout(kbRep));
-  // with the phone keyboard up, iOS shrinks only the visual viewport: lift the docked panel by the covered height while the box has focus
-  function vvFit() { const vv = window.visualViewport, ta = $('#sql'), on = KB.sys && ta && document.activeElement === ta && vv, kb = on ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0; $('#app').style.setProperty('--kb', kb + 'px');$('#app').classList.toggle('native-keyboard',!!on&&kb>0); const naming=vv && document.activeElement?.id==='boat-name', boatKb=naming?Math.max(0,window.innerHeight-vv.height-vv.offsetTop):0; $('#app').style.setProperty('--boat-kb',boatKb+'px'); if (on && kb > 0) window.scrollTo(0, 0); fitPanel(); fitQ(); }
-  if (window.visualViewport) { window.visualViewport.addEventListener('resize', vvFit); window.visualViewport.addEventListener('scroll', vvFit); }
+  // Safari's visible rectangle can change independently of the layout viewport.
+  // Leave intentional pinch zoom under browser control.
+  function vvFit() {
+    const vv = window.visualViewport;
+    const app = $('#app');
+    if (vv && matchMedia('(pointer: coarse)').matches && Math.abs(vv.scale - 1) < .01 && vv.width > 0 && vv.height > 0) {
+      const root = document.documentElement.style;
+      root.setProperty('--screen-left', vv.offsetLeft + 'px');
+      root.setProperty('--screen-top', vv.offsetTop + 'px');
+      root.setProperty('--screen-width', vv.width + 'px');
+      root.setProperty('--screen-height', vv.height + 'px');
+    }
+    const editingSql = KB.sys && document.activeElement?.id === 'sql';
+    app.classList.toggle('native-keyboard', !!(editingSql && vv && window.innerHeight - vv.height > 1));
+    // Only lift a dock by the portion still covered after the shell has resized.
+    const covered = vv ? Math.max(0, app.getBoundingClientRect().bottom - vv.offsetTop - vv.height) : 0;
+    app.style.setProperty('--kb', (editingSql ? covered : 0) + 'px');
+    app.style.setProperty('--boat-kb', (document.activeElement?.id === 'boat-name' ? covered : 0) + 'px');
+    fitPanel();
+    fitQ();
+  }
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', vvFit);
+    window.visualViewport.addEventListener('scroll', vvFit);
+  }
+  window.addEventListener('pageshow', vvFit);
   document.addEventListener('focusin', vvFit); document.addEventListener('focusout', () => setTimeout(vvFit, 60));
   document.addEventListener('input', e => { if (e.target && e.target.id === 'sql') { if (e.data && /^[ ,()\n]$/.test(e.data)) { const ta = e.target, s = ta.selectionStart; ta.setSelectionRange(s - 1, s - 1); upWord(ta, e.data === '('); const t = ta.selectionStart + 1; ta.setSelectionRange(t, t); } kbGrow(); } });
 
@@ -882,11 +905,12 @@
     }
     Scene.FX.viewport({right,bottom},panel?F?.ent:null);
   }
-  window.addEventListener('resize',()=>{kbGrow();fitPanel();});
+  window.addEventListener('resize',()=>{kbGrow();vvFit();});
   function syncOrientation() {
     $('#app').inert=startupPending||phonePortrait.matches;
     fitPanel();
   }
+  vvFit();
   phonePortrait.addEventListener('change',syncOrientation);
   syncOrientation();
   function openF(cfg) {

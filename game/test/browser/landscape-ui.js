@@ -75,6 +75,57 @@ async function heroVisible(page){
   })).toBe(true);
 }
 
+test('phone controls follow the visible viewport through rotation and browser chrome changes', async ({page}, info) => {
+  if (!info.project.use.hasTouch) {
+    await page.goto('/index.html?visual_test=1');
+    await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+    const {width,height} = page.viewportSize();
+    expect(await page.locator('#app').boundingBox()).toEqual({x:0,y:0,width,height});
+    await screenshot(page,info,'desktop-title-fit');
+    return;
+  }
+  await page.setViewportSize({width:390,height:720});
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await expect(page.locator('#rotate-device')).toBeVisible();
+  await screenshot(page,info,'phone-portrait-fit');
+
+  await page.setViewportSize({width:812,height:375});
+  await expect(page.locator('#title')).toBeVisible();
+  // Device emulation doesn't report a notch, Safari toolbars or a real keyboard.
+  // Keep layout dimensions fixed while changing just the visible rectangle.
+  const resizeVisible = box => page.evaluate(({x,y,width,height}) => {
+    const vv = window.visualViewport;
+    for (const [key,value] of Object.entries({offsetLeft:x,offsetTop:y,width,height})) {
+      Object.defineProperty(vv,key,{configurable:true,value});
+    }
+    vv.dispatchEvent(new Event('resize'));
+  },box);
+  const compact = {x:34,y:8,width:700,height:265};
+  await resizeVisible(compact);
+  await expect.poll(()=>page.locator('#app').boundingBox()).toEqual(compact);
+  const frame = page.locator('#title .tt-box');
+  const card = await frame.boundingBox();
+  expect(card.x).toBeGreaterThanOrEqual(compact.x);
+  expect(card.y).toBeGreaterThanOrEqual(compact.y);
+  expect(card.x+card.width).toBeLessThanOrEqual(compact.x+compact.width);
+  expect(card.y+card.height).toBeLessThanOrEqual(compact.y+compact.height);
+  await screenshot(page,info,'phone-compact-title');
+  await page.locator('[data-a=newslot]').first().click();
+  await page.locator('[data-a=pick][data-look="0"]').click();
+  await page.locator('[data-a=begin]').click();
+  await expect(page.locator('#onboard')).toBeVisible();
+  const stage = await page.locator('#stage').boundingBox();
+  expect(stage.x).toBeGreaterThanOrEqual(compact.x);
+  expect(stage.x+stage.width).toBeLessThanOrEqual(compact.x+compact.width);
+  expect(stage.y+stage.height).toBeLessThanOrEqual(compact.y+compact.height);
+  await screenshot(page,info,'phone-compact-world');
+  const full = {x:0,y:0,width:812,height:375};
+  await resizeVisible(full);
+  await expect.poll(()=>page.locator('#app').boundingBox()).toEqual(full);
+  await expect(page.locator('[data-a=boatskiprescue]')).toBeInViewport({ratio:1});
+});
+
 test('the landscape arrival keeps the player beside readable dialogue',async({page},info)=>{
   const errors=observeErrors(page);
   if(info.project.use.hasTouch)await page.setViewportSize({width:740,height:320});
