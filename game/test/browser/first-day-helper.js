@@ -14,10 +14,13 @@ async function speech(f, action) {
   }
   throw Error('Dialogue did not expose '+action);
 }
-async function clickWorld(f,at){
+async function clickWorld(f,at,labelKind){
   for(let attempt=0;attempt<3;attempt++){
     await speech(f);
-    const p=await f.evaluate(([x,y])=>{const d=Scene.debug();return{x:(x*16+8-d.cam.x)*d.zoom,y:(y*16+8-d.cam.y)*d.zoom};},at);
+    const p=await f.evaluate(({at:[x,y],labelKind})=>{
+      const d=Scene.debug(),label=labelKind&&d.labels.find(({e})=>e.kind===labelKind&&e.x===x&&e.y===y);
+      return label?{x:label.x,y:label.y-4}:{x:(x*16+8-d.cam.x)*d.zoom,y:(y*16+8-d.cam.y)*d.zoom};
+    },{at,labelKind});
     try{await f.locator('#stage canvas.over').click({position:p,timeout:1500});return;}
     catch(error){if(attempt===2||!await f.locator('#say-text').isVisible())throw error;await speech(f);}
   }
@@ -79,11 +82,20 @@ async function visit(f,kind,stats,extra={}){
     return {id:a[0].id,at:[a[0].x,a[0].y],name:a[0].name};},{kind,extra});
   const reached=await walk(f,kind==='mon'?e.id:e.at,stats,true);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];await speech(f);await f.waitForTimeout(500);if(kind==='guide'&&await f.locator('#say').isVisible())return;await speech(f);
   const plate=e.id&&f.locator('.creature-plate[data-creature-id="'+e.id+'"]');
-  if(plate&&await plate.isVisible())await plate.click();
+  // A roaming pilgrim can take over the context button between its label
+  // check and the click. The entrance label targets the visible fixture.
+  if(kind==='stairs')await clickWorld(f,e.at,kind);
+  else if(plate&&await plate.isVisible())await plate.click();
   else if(await f.locator('#ctx').isVisible()&&(await f.locator('#ctx').innerText()).includes(e.name))await f.locator('#ctx').click();
   else await clickWorld(f,e.at);
   await f.waitForTimeout(500);
   if(kind==='guide'){if(await f.locator('#say').isVisible())return;continue;}
+  if(kind==='stairs'){
+    const speaker=await f.locator('#say:not([hidden]) .say-name b').allTextContents();
+    if(speaker.includes(e.name))return;
+    if(speaker.length){await speech(f);continue;}
+    throw Error('The dungeon entrance did not open its dialogue: '+JSON.stringify(speaker));
+  }
   if(!['mon','guard'].includes(kind)||await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,e.id))return;
   }
   throw Error('Could not approach and engage '+kind);
