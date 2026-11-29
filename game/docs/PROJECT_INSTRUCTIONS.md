@@ -16,6 +16,7 @@ You are helping build Brasswake, a mobile SQL-learning RPG in the spirit of Ulti
 - Before writing any image prompt or packing art, read 03_ART_STYLE.md.
 - For every custom ImageGen building, including future towns, follow [Custom building footprints](03_ART_STYLE.md#custom-building-footprints) from the first drawing through verification in the game. Establish the ground outline and walkable doorway together. Register the closed façade, open door, interior cutaway and movement boundary to the same coordinates.
 - Before adding or changing recognizable world-object artwork, follow 03_ART_STYLE.md's curation gate. Do not publish placeholder-quality procedural furnishings as finished art; inspect the source and actual assembled scene at native, phone and desktop scales.
+- Design menus and player actions visually first. Default to item art, icons, previews and visible feedback. Add only the words players need to choose, understand a consequence or learn something new. Follow [Menus and controls](04_WRITING_STYLE.md#menus-and-controls) when designing an interaction.
 - Before writing any text a player will see, read 04_WRITING_STYLE.md.
 - If the documents and the code disagree, the code is what ships. Say where they disagree, fix the document, and ask Casey if the difference looks unintended.
 
