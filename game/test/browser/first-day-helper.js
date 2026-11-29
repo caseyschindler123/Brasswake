@@ -93,7 +93,7 @@ async function visit(f,kind,stats,extra={}){
   }
   for(let attempt=0;attempt<12;attempt++){
   await speech(f);
-  const e=await f.evaluate(({kind,extra})=>{const p=Scene.pos(),a=Scene.ents().filter(e=>e.kind===kind&&!e.dead&&!e.dying&&!e.hidden&&!(kind==='mon'&&e.inst.elite)&&Object.entries(extra).every(([k,v])=>e[k]===v));a.sort((a,b)=>Math.hypot(a.x-p[0],a.y-p[1])-Math.hypot(b.x-p[0],b.y-p[1]));if(!a.length)throw Error('Missing '+kind);
+  const e=await f.evaluate(({kind,extra})=>{const {template,...fields}=extra,p=Scene.pos(),a=Scene.ents().filter(e=>e.kind===kind&&!e.dead&&!e.dying&&!e.hidden&&!(kind==='mon'&&e.inst.elite)&&(!template||e.inst?.tpl===template)&&Object.entries(fields).every(([k,v])=>e[k]===v));a.sort((a,b)=>Math.hypot(a.x-p[0],a.y-p[1])-Math.hypot(b.x-p[0],b.y-p[1]));if(!a.length)throw Error('Missing '+kind);
     // Follow the actual roaming creature, rather than its now-stale cell.
     // This fixture identity changes no position, movement or combat rules.
     if(['mon','guard'].includes(kind)&&!a[0].id)a[0].id='firstday-approach-'+Scene.ents().indexOf(a[0]);
@@ -184,7 +184,9 @@ async function earnedDojoReadiness(f,info,stats){
 }
 async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await f.locator('[data-a=qleave]').last().click();await speech(f);if(study)await earnedDojoReadiness(f,info,stats);await visit(f,'hallexit',stats);await speech(f);
-  await visit(f,'mon',stats,{r:1});await beginnerFight(f,stats);await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(6);
+  // Follow a common Wharf Rat for the earned first fight. Circle 0 shore
+  // wildlife is covered by the ready-action SQL test and can leave melee reach.
+  await visit(f,'mon',stats,{r:1,template:'b101'});await beginnerFight(f,stats);await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(6);
   await speech(f);await f.locator('#nav [data-t=bag]').click();
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   const gift=await f.evaluate(()=>__bw.S.gk);await f.locator(`[data-a=item][data-id="${gift}"]`).click();await f.locator('[data-a=equip]').click();await speech(f);

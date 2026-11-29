@@ -59,13 +59,15 @@
       [3,1,'dock_2',1.05],[2,2,'dock_11',.93],
       [-2,2,'dock_1',1],[2,0,'dock_10',1],[4,0,'coast_2',1.0]
     ];
-    const entranceCells=[[-4,-1],[-3,-1],[-2,-1],[2,-1],[3,-1],[4,-1],[-3,1],[3,1]];
+    // Keep the two inner shoulders of the original stair pad clear. The
+    // masonry behind them anchors the façade while the front lane stays open.
+    const entranceCells=[[-4,-1],[-3,-1],[-2,-2],[2,-2],[3,-1],[4,-1],[-3,1],[3,1]];
     for(const [dx,dy] of entranceCells){
       const i=(y+dy)*m.w+x+dx;
       if(m.t[i]===4||m.landmarkCells?.has(i)||m.occ.has(i))continue;
       m.keep[i]=1;m.solid[i]=1;m.o[i]=0;
     }
-    for(const [dx,dy,kind,sc]of parts)m.props.push({x:x+dx,y:y+dy,r,kind,sc,fade:kind==='dock_5'});
+    for(const [dx,dy,kind,sc]of parts)m.props.push({x:x+dx,y:y+dy,r,kind,sc,fade:kind==='dock_5'||kind==='dn_bilge_retaining'});
     m.lights.push({x:x+2.5,y:y+.3,r:40,c:2,fl:1});
   }
 

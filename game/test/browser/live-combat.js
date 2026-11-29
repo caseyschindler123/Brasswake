@@ -124,15 +124,49 @@ test('live combat: aggression warns, ranged enemies hit, and separation ends pur
 
 test('live combat: native movement pauses melee recovery without erasing progress',async({page})=>{
   const errors=observeErrors(page);await open(page);
-  const key=await page.evaluate(()=>{Dev.teleport({region:1});Dev.grant({weapon:'swords'});const p=Scene.debug().P,m=Scene.debug().map;const choices=[['ArrowRight',1,0],['ArrowLeft',-1,0],['ArrowDown',0,1],['ArrowUp',0,-1]];return choices.find(([,dx,dy])=>[1,2,3].every(n=>!m.solid[(p.y+dy*n)*m.w+p.x+dx*n]&&!m.occ.has((p.y+dy*n)*m.w+p.x+dx*n)))?.[0];});
-  expect(key).toBeTruthy();
-  await page.evaluate(()=>{const[id]=Dev.spawn({monster:'b101'}),e=Scene.find(e=>e.id===id);Scene.hallMove(e,...Scene.pos().map((v,i)=>v+(i?0:1)));__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.swords');});
+  const lane=await page.evaluate(()=>{
+    Dev.teleport({region:1});Dev.grant({weapon:'swords'});
+    const {P:p,map:m}=Scene.debug(),choices=[['ArrowRight',1,0],['ArrowLeft',-1,0],['ArrowDown',0,1],['ArrowUp',0,-1]];
+    const free=(dx,dy)=>{const i=(p.y+dy)*m.w+p.x+dx;return !m.solid[i]&&!m.occ.has(i);};
+    for(const [key,dx,dy]of choices){
+      if(![1,2,3].every(n=>free(dx*n,dy*n)))continue;
+      const opposite=choices.find(([,x,y])=>(x!==dx||y!==dy)&&free(x,y));
+      if(opposite)return {key,rat:[p.x+opposite[1],p.y+opposite[2]]};
+    }
+    return null;
+  });
+  expect(lane).toBeTruthy();
+  await page.evaluate(({rat})=>{
+    const [id]=Dev.spawn({monster:'b101'}),e=Scene.find(e=>e.id===id);
+    Scene.hallMove(e,...rat);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.swords');
+  },lane);
   await run(page,'SELECT 999 AS wrong');await page.evaluate(()=>__bw.Combat.cancel());
-  const before=await page.evaluate(()=>({p:[Scene.debug().P.fx,Scene.debug().P.fy],r:__bw.Combat.snapshot().recovery.remaining}));
-  await page.keyboard.down(key);await page.waitForTimeout(450);await page.keyboard.up(key);
-  const after=await page.evaluate(()=>({p:[Scene.debug().P.fx,Scene.debug().P.fy],r:__bw.Combat.snapshot().recovery.remaining}));
-  expect(after.p).not.toEqual(before.p);expect(after.r).toBeGreaterThan(before.r-.16);
-  await page.waitForFunction(r=>__bw.Combat.snapshot().recovery.remaining<r-.15,after.r);
+  await page.keyboard.down(lane.key);
+  let movement;
+  try {
+    movement=await page.evaluate(()=>new Promise(resolve=>{
+      const deadline=performance.now()+2500;
+      let start,frames=0;
+      function sample(at){
+        const {P}=Scene.debug(),recovery=__bw.Combat.snapshot().recovery.remaining;
+        if(!P.moving){start=null;frames=0;}
+        else {
+          if(!start)start={at,point:[P.fx,P.fy],recovery};
+          frames++;
+          if(at-start.at>=250&&frames>=4){
+            resolve({start,after:{point:[P.fx,P.fy],recovery}});return;
+          }
+        }
+        if(at>=deadline)resolve(null);else requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+    }));
+  } finally {await page.keyboard.up(lane.key);}
+  expect(movement,'native input produced a sustained moving interval').toBeTruthy();
+  expect(movement.start.recovery).toBeGreaterThan(.15);
+  expect(movement.after.point).not.toEqual(movement.start.point);
+  expect(movement.after.recovery).toBe(movement.start.recovery);
+  await page.waitForFunction(r=>__bw.Combat.snapshot().recovery.remaining<r-.15,movement.after.recovery);
   expect(errors).toEqual([]);
 });
 
