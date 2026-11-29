@@ -50,7 +50,7 @@ const Techniques = (() => {
       ['fireball', 'Fireball', 'burst', 1.55, 10, 4.75, 1.95, 'enemy', 'Hurl a ball of fire at one enemy.'],
       ['force-wave', 'Force Wave', 'push', .9, 9, 3.5, 1.5, 'enemy', 'Push the enemy away and make room to move.'],
       ['ward', 'Ward', 'ward', 16, 10, 0, 1.4, 'self', 'Raise a ward to absorb damage from the next blow.'],
-      ['healing', 'Healing', 'heal', 18, 12, 0, 1.8, 'self', 'Restore some of your lost health.'],
+      ['healing', 'Mend', 'heal', 18, 12, 0, 1.8, 'self', 'Restore some of your lost health.'],
       ['mana-siphon', 'Mana Siphon', 'siphon', .85, 4, 4.25, 1.75, 'enemy', 'Draw mana back when the spell strikes an enemy.'],
       ['crystal-shard', 'Crystal Shard', 'expose', 1.35, 12, 5.25, 1.9, 'enemy', 'Leave the enemy exposed to your next hit.'],
       ['rewrite', 'Rewrite', 'disrupt', 1.35, 15, 5, 2.05, 'enemy', 'Disrupt the enemy’s next attack.'],
@@ -132,6 +132,17 @@ const Techniques = (() => {
     return catalog.filter(def => def.source.dojo === dojo && learn(s, def.id)).map(def => def.id);
   }
 
+  function highestDojoWin(s) {
+    const dojo = s.techniques?.dojo;
+    for (let circle = 8; circle >= 1; circle--) if (dojo?.[circle]) return circle;
+    return 0;
+  }
+
+  function skillProgress(s, def) {
+    const current = Number(s.sk?.[def.discipline]) || 0;
+    return { current, required: def.requirement, met: current >= def.requirement };
+  }
+
   const ready = Object.freeze({ ok: true, reason: '' });
   const denied = reason => ({ ok: false, reason });
   const slotValid = slot => Number.isInteger(slot) && slot >= 0 && slot < 4;
@@ -141,7 +152,7 @@ const Techniques = (() => {
     const def = get(id);
     if (!def) return denied('Unknown technique.');
     if (def.source && !state(s).learned[id]) return denied('Learn this technique first.');
-    if (def.requirement > (Number(s.sk?.[def.discipline]) || 0))
+    if (!skillProgress(s, def).met)
       return denied(`Requires ${def.requirement} ${labels[def.discipline]}.`);
     if (def.equipment && context.weapon !== def.equipment)
       return denied(`Equip ${weapons[def.equipment]}.`);
@@ -177,6 +188,6 @@ const Techniques = (() => {
     return ready;
   }
 
-  return { catalog, get, normalize, learn, teach, eligibility, equip, hideSlot, basic, legacyIds };
+  return { catalog, get, normalize, learn, teach, highestDojoWin, skillProgress, eligibility, equip, hideSlot, basic, legacyIds };
 })();
 if (typeof module !== 'undefined') module.exports = Techniques;

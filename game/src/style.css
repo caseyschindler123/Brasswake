@@ -258,6 +258,11 @@ table.res .nul { color: var(--dim); font-style: italic; }
 #combat-nameplates { position:absolute; inset:0; z-index:2; pointer-events:none; }
 .creature-plate { position:absolute; left:0; top:0; height:26px; padding:0 4px; border:1px solid #e4d1a5; border-radius:5px; background:#1a1712d9; color:#fff2d8; font:700 14px/1 var(--body); text-align:center; white-space:nowrap; pointer-events:auto; touch-action:manipulation; }
 .creature-plate[aria-pressed=true] { background:#a73c34c2; border-color:#ffc1ad; }
+.creature-circle { display:inline-grid; place-items:center; min-width:19px; height:19px; margin-right:4px; padding:0 2px; vertical-align:middle; border:1px solid currentColor; border-radius:50%; background:#191710; color:#dfd8c4; font:700 10px/1 var(--body); }
+.creature-circle[hidden] { display:none; }
+.creature-circle[data-readiness="below"] { color:#b5ecad; }
+.creature-circle[data-readiness="equal"] { color:#fae587; }
+.creature-circle[data-readiness="above"] { color:#ffada2; }
 #app:has(#fight:not([hidden]),#enc:not([hidden]),#sheet:not([hidden]),#say:not([hidden]),#coach:not([hidden])) #combat-nameplates { display:none; }
 .movement-joystick { position: absolute; right: 16px; bottom: 18px; width: 84px; height: 84px; z-index: 3; border: 2px solid #c9a255; border-radius: 50%; background: radial-gradient(circle, #263e46a8 0 38%, #15232ba8 40% 66%, #7e603cbd 68% 100%); box-shadow: inset 0 0 0 3px #221b1a88, 0 2px 8px #0006; touch-action: none; user-select: none; -webkit-user-select: none; cursor: grab; }
 .movement-joystick::before { content: '✦'; position: absolute; inset: 0; display: grid; place-items: center; color: #e4c48080; font-size: 76px; line-height: 1; pointer-events: none; }
@@ -1375,6 +1380,9 @@ html,body{background:#2b1c11;overscroll-behavior:none}
 .technique-entry summary::-webkit-details-marker { display:none; }
 .technique-entry summary .ico { float:none; margin:0; transform:scale(.6); transform-origin:left center; width:44px; }
 .technique-entry summary b { line-height:1.15; }
+.technique-entry.skill-locked summary { background:#ded8c8; color:#554f44; }
+.technique-entry.skill-locked summary .ico { filter:grayscale(1); opacity:.74; }
+.technique-entry.skill-locked .technique-requirement { background:#d1c9b9; color:#443e34; }
 .technique-entry summary small { color:#755125; }
 .technique-badges { display:flex; align-items:center; gap:4px; white-space:nowrap; }
 .technique-requirement { padding:2px 4px; border-radius:3px; background:#eee0bd; color:#583f27; font:650 11px/1.15 var(--body); }

@@ -197,14 +197,14 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   expect(await f.evaluate(() => __bw.DG.done)).toBe(true);
   expect(await f.evaluate(() => __bw.S.stats.dungeons)).toBe(1);
   await screenshot(page, info, 'earned-vault-chest');
-  await f.evaluate(() => { __bw.ACT.closesheet(); __bw.ACT.exitdungeon(); __bw.ACT.gskip(); __bw.HOST.interact(Scene.find(e => e.kind === 'dojo' && e.r === 1)); });
+  await f.evaluate(() => { __bw.ACT.closesheet(); __bw.ACT.exitdungeon(); __bw.ACT.gskip(); Scene.enterHall(1); });
   await f.waitForTimeout(700);
   await f.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'dummy' && e.i === 0)));
   await run(f, await f.evaluate(() => __bw.DU.task.sql));
   await expect(f.locator('#f-out')).toContainText('Clean hit. 1 so far.');
   await screenshot(page, info, 'dojo-practice');
   await f.locator('[data-a=dudone]').click();
-  await f.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'hallexit')));
+  await f.evaluate(() => Scene.hop(...Scene.spots().dojo1));
   expect(await f.evaluate(() => Scene.inHall())).toBe(0);
   expect(errors).toEqual([]);
 });

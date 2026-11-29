@@ -36,6 +36,17 @@ const Interiors = (() => {
     ],
   };
   const stable = { w: 12, h: 8, stalls: [[2,2],[5,2],[8,2]] };
+  const landmarks = {
+    dojo: { w: 13, h: 14, preferred: [9,-15], alternatives: [[-23,-15],[10,-20],[-21,12],[10,12]],
+      cuts:[[0,0,3,1],[10,0,3,1],[0,1,1,1],[12,1,1,1],[0,13,3,1],[10,13,3,1],[0,12,1,1],[12,12,1,1]] },
+    bank: { w: 10, h: 8, preferred: [-19,-9], alternatives: [[9,3],[-18,3],[-19,12],[9,12]], cuts:[[0,0,2,1]] },
+    casino: { w: casino.w, h: casino.h, preferred: [9,12], alternatives: [[-22,12],[9,-21],[-23,-20],[25,-9]] },
+  };
+
+  function landmarkPlan(slot,r) {
+    const spec=landmarks[slot];
+    return { ...spec, diagram:spec.cuts?diagram(spec.w,spec.h,spec.cuts):frontage(slot,spec.w,spec.h,r) };
+  }
 
   const roomUses = {
     tavern: { pieces: [['!venue_meal',2.6,4.0]], resident: ['Guest', 'Waiting for supper', [1,4], 's',
@@ -91,12 +102,12 @@ const Interiors = (() => {
   }
   function normalizeProgress(data) {
     const coord = (n, limit) => Number.isInteger(n) && n >= 0 && n < limit;
-    if (!data || data.v !== 1 || data.f !== 1 || typeof data.id !== 'string'
+    if (!data || data.v !== 1 || (data.f !== 1 && data.f !== -1) || typeof data.id !== 'string'
       || !data.id.length || data.id.length > 96 || !/^[a-zA-Z]/.test(data.id) || /[^a-zA-Z0-9:_-]/.test(data.id)
       || !Number.isInteger(data.r) || data.r < 1 || data.r > 8 || !coord(data.x,128) || !coord(data.y,128)
       || !Array.isArray(data.back) || data.back.length !== 2 || !coord(data.back[0],768) || !coord(data.back[1],1152)) return null;
-    return { v:1, id:data.id, r:data.r, f:1, x:data.x, y:data.y, back:data.back.slice() };
+    return { v:1, id:data.id, r:data.r, f:data.f, x:data.x, y:data.y, back:data.back.slice() };
   }
-  return { civic, civicLines, districts, timber, trim, casino, stable, roomUses, diagram, frontage, upper, normalizeProgress };
+  return { civic, civicLines, districts, timber, trim, casino, stable, roomUses, diagram, frontage, landmarkPlan, upper, normalizeProgress };
 })();
 if (typeof module !== 'undefined') module.exports = Interiors;

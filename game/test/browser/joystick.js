@@ -215,7 +215,7 @@ test('joystick · cancellation, capture loss and focus loss clear a held directi
 
 test('joystick · fixture routes centre stopped feet before the dojo dummy lane and retain fractional endpoints',async({page},info)=>{
   const errors=observeErrors(page),{frame,stick}=await adventure(page);
-  await frame.evaluate(()=>{__bw.S.gd=3;__bw.S.tut=0;__bw.SH.dojo({r:1});});
+  await frame.evaluate(()=>{__bw.S.gd=3;__bw.S.tut=0;Scene.enterHall(1);});
   // Keep the real first-day instructor and dummy. Let the existing welcome
   // dialogue arrive before preparing the interrupted-movement position.
   await frame.waitForTimeout(900);await frame.evaluate(()=>__bw.ACT.closesheet());

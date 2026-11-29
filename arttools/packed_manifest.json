@@ -1,8 +1,8 @@
 [
   {
     "path": "art/app/icon-180.png",
-    "size": 8310,
-    "sha256": "9e223b64672af3f3443352f85cb995947a22486bcadf79beaf6974ce45b9c72e",
+    "size": 46906,
+    "sha256": "92f13592dadfabdc84914d878d467547b27ba55f69ecf91ab11fb3ed95af17da",
     "dimensions": [
       180,
       180
@@ -10,8 +10,8 @@
   },
   {
     "path": "art/app/icon-192.png",
-    "size": 8870,
-    "sha256": "8b7335d518e45fc5bc4051b44c11522c4a34ca2b38b330de2fead279bdc82e40",
+    "size": 52753,
+    "sha256": "b26c022672ed2171f6224130bb9b1e61a1fef0ed0ff40514fd9f41502bdded82",
     "dimensions": [
       192,
       192
@@ -19,8 +19,17 @@
   },
   {
     "path": "art/app/icon-512.png",
-    "size": 17983,
-    "sha256": "3293d148aae0ff58d534b4f66edb70a1e6c1140813e1e0eeeaa35bf626c39233",
+    "size": 344133,
+    "sha256": "af574c4b0644ccf618f6d3bec90a706b709b72c88126dfc6bfb62a8fd59b5036",
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
+    "path": "art/app/icon-maskable.png",
+    "size": 198195,
+    "sha256": "f4ca422fa75e4bf3e435940bbf15943c4a1295a3b10cca687c42cf9fd18d870c",
     "dimensions": [
       512,
       512
@@ -2770,6 +2779,438 @@
     "dimensions": [
       1024,
       309
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-1-open.webp",
+    "size": 8140,
+    "sha256": "38f3b18867198b110781c400a55f8fd5c29b28f0c02c0157907fab650249bf7d",
+    "dimensions": [
+      60,
+      103
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-1.webp",
+    "size": 93528,
+    "sha256": "05010c0efe77be5834c32fd6b67ede333bc39d046d5ce9a5c6f124b56d45838b",
+    "dimensions": [
+      480,
+      396
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-2-open.webp",
+    "size": 7310,
+    "sha256": "90ecaa0b91d848eaf02336fe9e046958b3feafab6d15064206dda9c4f1bd9fd4",
+    "dimensions": [
+      62,
+      100
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-2.webp",
+    "size": 83754,
+    "sha256": "cf2782b8b10f5e0a53ac7c89e2b06aa6a1cd0eccf9a0222f98402438f5f3f956",
+    "dimensions": [
+      480,
+      358
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-3-open.webp",
+    "size": 7674,
+    "sha256": "9d8976f34d8687a79289f104f5532e0f1482d15f689d99fb8da624682f5a6744",
+    "dimensions": [
+      56,
+      110
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-3.webp",
+    "size": 84166,
+    "sha256": "db8b096ab08c2c135b26fe1dc5a42ad524fd676b4421fdeaf1976867a87306a0",
+    "dimensions": [
+      480,
+      355
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-4-open.webp",
+    "size": 8708,
+    "sha256": "288a0f7693bbd24df934268394cf912971181cbe5e660cd60608063e25260218",
+    "dimensions": [
+      65,
+      109
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-4.webp",
+    "size": 88728,
+    "sha256": "81693e234a25efc6bd67b018d79f1e806d7113d5d6bedc1682b1539259cf1389",
+    "dimensions": [
+      480,
+      348
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-5-open.webp",
+    "size": 5404,
+    "sha256": "ac63d43abe3259b9c3a3f7b4e950343594035ba5dc7e9608801d4a36ad90d781",
+    "dimensions": [
+      51,
+      90
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-5.webp",
+    "size": 76476,
+    "sha256": "f122d011fb49c6fe57b57306a2c2278e6d4414d6d1861f9adafa2292c4b2c8dc",
+    "dimensions": [
+      480,
+      331
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-6-open.webp",
+    "size": 8778,
+    "sha256": "b0d3072fc11a07c69a33f2b63d6e88cd7ffe2dbb11cab88dfbbda511ac515dbf",
+    "dimensions": [
+      68,
+      107
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-6.webp",
+    "size": 77506,
+    "sha256": "86719f4d50e964ade48a524dfce8767b1c1c4d8c26434c8073a5c8d921dfb441",
+    "dimensions": [
+      480,
+      364
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-7-open.webp",
+    "size": 12036,
+    "sha256": "1561e61f6272de0d6b81131f2828a9fa99cff4dcdd4d572f9917e7caa1f5e846",
+    "dimensions": [
+      78,
+      109
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-7.webp",
+    "size": 85356,
+    "sha256": "ea220d531d07b2f4b906856dda1adb0ba7c325c9f4689053fc8f8da62894704e",
+    "dimensions": [
+      480,
+      345
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-8-open.webp",
+    "size": 12734,
+    "sha256": "6bd8dfb2821f3d26032768d93e187843042af27b02137a582d2df1ab228b71e1",
+    "dimensions": [
+      83,
+      115
+    ]
+  },
+  {
+    "path": "art/landmarks/bank-8.webp",
+    "size": 84404,
+    "sha256": "68f999fb0cdccf8b0df977fd162f883197691acc47a8363a9135d9de9ccdde38",
+    "dimensions": [
+      480,
+      380
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-1-open.webp",
+    "size": 10528,
+    "sha256": "260c159ac6f97ae0337166c21c08ad80a79e93429c9f4877a80b471281a5d398",
+    "dimensions": [
+      82,
+      108
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-1.webp",
+    "size": 131076,
+    "sha256": "9d42a1ab9f0c0e1a9f0bdb3a26e6b01fcb3d571292f03a85b0fed19f41fa7f8b",
+    "dimensions": [
+      672,
+      399
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-2-open.webp",
+    "size": 10802,
+    "sha256": "3625bbd4d9c8a9080bc39ca2587f398763479b36b3f76ee8c3c9b8f01e5aaf28",
+    "dimensions": [
+      75,
+      104
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-2.webp",
+    "size": 126198,
+    "sha256": "04048a4fe26eee73aa85292a98b2fd7a98e4c102a1c16cf16262259e0385640b",
+    "dimensions": [
+      672,
+      378
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-3-open.webp",
+    "size": 10584,
+    "sha256": "00f6bbee52a648ddd27883feaec33b03c821893466f9a631edf7000ab796fbac",
+    "dimensions": [
+      73,
+      116
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-3.webp",
+    "size": 122880,
+    "sha256": "c83e2ec5642d5934e95ccca4db112f66884cbf4c19be1453f90dfb0f3020db29",
+    "dimensions": [
+      672,
+      370
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-4-open.webp",
+    "size": 10384,
+    "sha256": "007e6837d0bde525d0d652d41cdfd4d73afcc9e3bdcf3d03485fb7ca55ff96fd",
+    "dimensions": [
+      82,
+      112
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-4.webp",
+    "size": 127896,
+    "sha256": "aaf13d30bdfe4aa80a6a69a41e589329a60696f44e3596b1211c471e6701e58d",
+    "dimensions": [
+      672,
+      397
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-5-open.webp",
+    "size": 10932,
+    "sha256": "a2d4dd51010ff1f51aa4ca637d08bb9ed57439718cea8ec4732543ab4b2e34d6",
+    "dimensions": [
+      73,
+      114
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-5.webp",
+    "size": 118232,
+    "sha256": "fb5e05fb80e5a193487d66fa66533ac527911957804d59efa40ceadf42245609",
+    "dimensions": [
+      672,
+      397
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-6-open.webp",
+    "size": 11150,
+    "sha256": "5c7ba0d54c9975a2dca758492c45e67acb2093158a878d2ef873f8e4ddfd3915",
+    "dimensions": [
+      82,
+      103
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-6.webp",
+    "size": 140186,
+    "sha256": "a04665629afb489da3a614c8537b6b5682cc1211c727009f91b8777a95439496",
+    "dimensions": [
+      672,
+      411
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-7-open.webp",
+    "size": 8366,
+    "sha256": "be0e24676944e47e668487076da65f0916ca164fd4d9ed5c812cc6900b44d22f",
+    "dimensions": [
+      72,
+      90
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-7.webp",
+    "size": 125454,
+    "sha256": "a0aec5ebb267be47d67eef79f7f0fc25bf68bd0b36c8bb0e4bf72c77c547bf8b",
+    "dimensions": [
+      672,
+      347
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-8-open.webp",
+    "size": 9338,
+    "sha256": "888ee025754f8693b204eef4e5ff3ebe53b33f6b4190c68202d5e3e248c7c618",
+    "dimensions": [
+      70,
+      108
+    ]
+  },
+  {
+    "path": "art/landmarks/casino-8.webp",
+    "size": 130072,
+    "sha256": "16d566e495d108c88678f367da1d37287adb36a7bf6b4f74d5a031015a6aaaeb",
+    "dimensions": [
+      672,
+      413
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-1-open.webp",
+    "size": 15170,
+    "sha256": "a943b5d4d6c1ab42a6e0f1700572897d98f50f0c88563b0636fc42143476e23b",
+    "dimensions": [
+      80,
+      175
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-1.webp",
+    "size": 181102,
+    "sha256": "57f9cb24181d5619c322774d6112c667b28f1ec6f1a162e91f0a459e0997a1c1",
+    "dimensions": [
+      624,
+      709
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-2-open.webp",
+    "size": 14006,
+    "sha256": "a9bac0bc56e948e935af2b944bc1f5a28e906b109da08a0c6c7253f819985f0a",
+    "dimensions": [
+      79,
+      165
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-2.webp",
+    "size": 179916,
+    "sha256": "f196e048c6668af6aa0e62971cd45633e5095638a040f10ee2d30d8653c033a9",
+    "dimensions": [
+      624,
+      705
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-3-open.webp",
+    "size": 9230,
+    "sha256": "94dcaec223cc77cd6dd54abb7e5dd9bee70a1904dcb9730e545c83c52d6dec3d",
+    "dimensions": [
+      64,
+      141
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-3.webp",
+    "size": 152108,
+    "sha256": "af002ace350ca199e6201264bbb63d793de8510e724784ab8faa1f759beb0df7",
+    "dimensions": [
+      624,
+      659
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-4-open.webp",
+    "size": 14134,
+    "sha256": "32f86c522d14916d6cf14aa88ff08a1075dcea31c8ac6449b6f92542c6be221f",
+    "dimensions": [
+      76,
+      167
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-4.webp",
+    "size": 167470,
+    "sha256": "8ed58c5f94d73b0f772f9e780494b11890d405cc960f26e661fac4fd618a9efe",
+    "dimensions": [
+      624,
+      700
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-5-open.webp",
+    "size": 6998,
+    "sha256": "5e2eab563b38175da47dfeafab389f63887857896eb208df1ae9905763f80235",
+    "dimensions": [
+      49,
+      136
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-5.webp",
+    "size": 170116,
+    "sha256": "967a7b2522c1a33485c29e764d8e1d8d992a69c675e1918d5a6e9f3e1b9802c5",
+    "dimensions": [
+      624,
+      673
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-6-open.webp",
+    "size": 10290,
+    "sha256": "62c15f70b2d5783880d7f137c3e3677c17274eae1e45db0d02ed715f4105b530",
+    "dimensions": [
+      69,
+      135
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-6.webp",
+    "size": 182962,
+    "sha256": "91aee567e780709eef49f10a3806c0095417a2eabd6964db1cb2e3e58ab07482",
+    "dimensions": [
+      624,
+      670
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-7-open.webp",
+    "size": 9638,
+    "sha256": "64943a75d543a3b939d3fad5063ef27ffb2d65a8070d1fc4096790d26bff7141",
+    "dimensions": [
+      66,
+      143
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-7.webp",
+    "size": 168132,
+    "sha256": "5fbfc02b43374860d7eb718bc7fabc61ddf749848e81f826878d910738a9e497",
+    "dimensions": [
+      624,
+      719
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-8-open.webp",
+    "size": 6682,
+    "sha256": "d46acc7be022337dff00b00e89073a4b93fac8cc2f62b32b18c941ac3bbd417b",
+    "dimensions": [
+      60,
+      104
+    ]
+  },
+  {
+    "path": "art/landmarks/dojo-8.webp",
+    "size": 181474,
+    "sha256": "b10541030f90bbeff1578c40edd9c9641cb8a746cf9013e729aa8577ab6d0181",
+    "dimensions": [
+      624,
+      718
     ]
   },
   {

@@ -362,7 +362,7 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await page.locator('#say-text').click();
   await expect(page.locator('#say-text')).toContainText('inside the dojo');
   await speech(page);
-  await openVendor(page,'dojo');
+  await page.evaluate(()=>Scene.enterHall(1));
   await expect.poll(()=>page.evaluate(()=>!!Scene.inHall())).toBe(true);
   await openVendor(page,'odalys');
   await speech(page,'#say [data-a=learnpractice]');

@@ -407,6 +407,8 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
+- **Eight-town landmark release candidate.** Every town has a bespoke three-tier walk-in dojo, counting house and card room. Physical stairs link 24 upper rooms and eight bank records cellars in the same town view. Nearby creatures show a Roman Circle badge compared with the character’s highest regional mixed-dojo win. The Technique Book gives learned moves a visible skill lock and exact requirement. The current weapon supplies the basic Attack or Spark. The health-restoring Magery spell is Mend. See the [town landmark plan](plans/2026-11-28-town-landmarks-floors-and-combat-readability.md) for release status.
+
 - **Remaining validation:** physical iPhone/Home Screen/native-keyboard behavior and a complete newly earned dungeon expedition remain unverified; released behavior and evidence are recorded in release history.
 - Boats beyond the existing ferries remain deferred.
 - Duel opponent speed needs playtest tuning.
@@ -422,6 +424,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-11-28: Casey approved the regional landmark materials and records cellars in all eight banks. SQL concepts describe query knowledge and combat techniques describe learned moves. Creature silhouettes have a minimum of half an adult hero’s standing height, with a subtle contrast edge and nearby Circle badge.
 
 - 2026-11-28 — Creation has two hairstyles per body. NPCs use their body's default with varied skin, hair color, clothing color and wardrobe. Older residents can have gray or white hair. [Character art plan](plans/2026-11-28-standard-character-art.md)
 

@@ -102,6 +102,7 @@
     // The capital's established north/south avenues and cross streets.
     return [-76,-31,-1,29,76].some(v=>dx>=v&&dx<=v+2) || [-61,-29,21,61].some(v=>dy>=v&&dy<=v+2);
   }
+  const venueOverlapsForecourt=(a,x,y,w,h)=>x<a.x+a.w&&x+w>a.x&&y<a.y+a.h&&y+h>a.y;
 
   function venueParcel(m, r, slot, w, h, options) {
     const [cx, cy] = TOWN[r];
@@ -132,7 +133,7 @@
       }
       return null;
     };
-    const b = search(65,58) || (slot !== 'civic' && (search(92,88,true) || search(124,121,true)));
+    const b = search(65,58) || search(92,88,true) || search(124,121,true);
     if (b) return b;
     throw new Error('No ' + slot + ' parcel in ' + host.regionName(r));
   }
@@ -147,7 +148,9 @@
 
   function venueCasino(m, r, title, original) {
     const {w,h,stations} = Interiors.casino, [cx,cy] = TOWN[r];
-    const b = venueParcel(m,r,'casino',w,h,{name:title,id:'casino-'+r,doors:['south'],diagram:Interiors.frontage('casino',w,h,r)});
+    const b = m.blds.find(b=>b.r===r&&b.slot==='casino') ||
+      venueParcel(m,r,'casino',w,h,{name:title,id:'casino-'+r,doors:['south'],diagram:Interiors.frontage('casino',w,h,r)});
+    b.name=title;
     b.serviceId = 'service:'+r+':casino:'+(cx+3)+':'+(cy-10);
     b.roofFamily = Interiors.civic[r].roof;
     venueStreet(m,b);
@@ -190,15 +193,23 @@
     if (!e) throw new Error('No fitting stable keeper position in ' + host.regionName(r));
   }
 
-  function venueGroundStair(m, b, type, name) {
-    if (!b) return;
-    const at = venuePosition(m, b, [b.w - 2, b.h - 2]);
-    if (!at) return;
-    const id = b.plan.id;
-    const e = addEnt(m, { kind: 'venueup', x: at[0], y: at[1], r: b.r, venueId: id,
-      name, sub: 'Go upstairs', ok: 'venue_stairs_up' });
-    b.storeyLift = 38;
-    m.venues.set(id, { id, type, r: b.r, name, building: b, stair: e });
+  const VENUE_STOREY_HEIGHT = 38;
+
+  function venueGroundStair(m,b,type,name,floor=1) {
+    if(!b)return;
+    const id=b.plan.id, candidates=[];
+    const preferredY=b.h-(floor<0?5:3);
+    for(let y=2;y<b.h-2;y++)for(let x=1;x<b.w-1;x++){
+      const open=[y-1,y,y+1].every(yy=>b.plan.tiles[yy*b.w+x]===Buildings.FLOOR&&chartOpen(m,b.x+x,b.y+yy));
+      if(open)candidates.push({x,y,score:Math.abs(x-(b.w-2))+Math.abs(y-preferredY)});
+    }
+    candidates.sort((a,c)=>a.score-c.score);
+    if(!candidates.length)throw Error('No stair run for '+b.name);
+    const {x,y}=candidates[0], wx=b.x+x, wy=b.y+y;
+    const v={id,type,r:b.r,name,building:b,floor,stair:{x:wx,y:wy},street:[wx,wy+floor],landing:[wx,wy-floor]};
+    if(floor===1)b.storeyLift=VENUE_STOREY_HEIGHT;
+    m.venues.set(id,v);
+    m.venueStairs.set(wy*m.w+wx,v);
   }
 
   function venueStreet(m, b) {
@@ -247,10 +258,11 @@
 
   function venueSetup(m) {
     m.venues = new Map();
+    m.venueStairs = new Map();
     for (let r = 1; r <= 8; r++) {
       const [cx, cy] = TOWN[r], nick = Interiors.districts[r], civicSpec = Interiors.civic[r];
-      const core = m.blds.filter(b => b.r === r && Math.abs(b.x - cx) <= 26 && Math.abs(b.y - cy) <= 21 && !b.cartographer);
-      const bySlot = slot => core.find(b => b.slot === slot);
+      const core = m.blds.filter(b => b.r === r && (b.townCore||Math.abs(b.x-cx)<=26&&Math.abs(b.y-cy)<=21) && !b.cartographer);
+      const bySlot = slot => core.find(b => b.slot === slot) || m.blds.find(b=>b.r===r&&b.slot===slot&&b.townLandmark);
       const entity = (kind, i) => m.ents.find(e => e.r === r && e.kind === kind && (i === undefined || e.i === i));
       const titles = { guild: nick + ' Guildhall', bank: nick + ' Counting House', casino: nick + ' Card Room',
         shop: nick + ' Provisioners', work: nick + ' Workshop', healer: nick + ' Infirmary',
@@ -273,7 +285,7 @@
           if (actor && actor.kind === 'npc' && actor.i === 0) doors.push('east');
         }
         const diagram = Interiors.frontage(b.slot, b.w, b.h, r);
-        if (diagram || !b.modular) worldBuilding(m, b, { id: original && original.id,
+        if (!b.townLandmark && (diagram || !b.modular)) worldBuilding(m, b, { id: original && original.id,
           name: titles[b.slot], doors, diagram });
         b.name = titles[b.slot];
         b.roofFamily = b.slot === 'bank' || b.slot === 'guild' ? (r === 5 || r === 8 ? 4 : 2)
@@ -309,9 +321,12 @@
       if (keeper) addEnt(m, { kind: 'folk', r, x: keeper[0], y: keeper[1], venueId: civic.plan.id,
         name: civicSpec.role, sub: civic.name, venueLine: Interiors.civicLines[r],
         spr: folkSprite(AD && AD.chars.extra.registrar, civicSpec.role) });
-      venueGroundStair(m, bySlot('tavern'), 'tavern', 'Guest rooms');
-      venueGroundStair(m, bySlot('healer'), 'healer', 'Recovery ward');
-      venueGroundStair(m, civic, 'civic', civicSpec.room);
+      for(const slot of ['dojo','bank']){
+        const b=bySlot(slot);
+        if(!b)continue;
+        venueStreet(m,b);
+        if(slot==='dojo')dojoFurnishings(m,b);
+      }
       for (const slot of ['bank','shop','tavern']) {
         const room = bySlot(slot);
         if (room) venueRestoreFittings(m, room);
@@ -324,6 +339,10 @@
         'If you’re here on business, you can speak to the keeper. I’m getting these deliveries out of the way.']);
       venueCasino(m,r,titles.casino,entity('casino'));
       venueStable(m,r,nick+' Stables');
+      venueGroundStair(m,bySlot('tavern'),'tavern','Guest rooms');
+      venueGroundStair(m,bySlot('healer'),'healer','Recovery ward');
+      venueGroundStair(m,civic,'civic',civicSpec.room);
+      venueGroundStair(m,bySlot('bank'),'bank','Records cellar',-1);
     }
     m.venueRoofs = new Map();
     m.doorApproaches = new Set();
@@ -333,9 +352,9 @@
         m.doorApproaches.add((b.y + p.y) * m.w + b.x + p.x);
       for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++)
         if (b.plan.roof[y * b.w + x]) m.venueRoofs.set((b.y + y) * m.w + b.x + x, b);
-      if (b.stalls || b.slot === 'casino') {
+      if (b.stalls || b.slot === 'casino' || b.townLandmark) {
         // Carry the town ambience across the new premises and their immediate forecourt.
-        for (let y = b.y; y < b.y + b.h + 3; y++) for (let x = b.x - 1; x <= b.x + b.w; x++)
+        for (let y = b.y; y < b.y + b.h + (b.townLandmark?6:3); y++) for (let x = b.x - 1; x <= b.x + b.w; x++)
           m.publicVenueDistrict.add(y * m.w + x);
       }
     }
@@ -373,17 +392,63 @@
       !(P && buildingContains(room, P.x, P.y)));
   }
 
-  function venueHall(m) {
-    delete m.paint;
-    const solid = m.solid.slice();
-    const b = { x: 0, y: 2, w: m.w, h: m.h - 2, r: m.r, slot: 'dojo', by: m.h * T - 1 };
-    worldBuilding(m, b, { name: host.regionName(m.r) + ' Training Hall', doors: ['south'] });
-    // Keep the dojo's published sparring and lesson coordinates and its solid equipment.
-    for (let i = 0; i < solid.length; i++) if (solid[i]) m.solid[i] = 1;
-    b.indoor = true; b.inside = true; b.fa = 0;
-    venueFit(b, [['!venue_training_mat', 4.4, 7], ['!venue_training_mat', 7.3, 7], ['!venue_training_mat', 5.5, 11.3]]);
-    m.blds.push(b);
-    return m;
+  const dojoAt=(b,x,y)=>[b.x+x+1,b.y+y-2];
+  let occupiedDojo=null;
+  function currentDojo(){
+    if(map!==world||!P)return null;
+    const b=world.venueRoofs?.get(P.y*world.w+P.x);
+    if(b?.slot!=='dojo')return null;
+    const tile=b.plan.tiles[(P.y-b.y)*b.w+P.x-b.x];
+    return tile===Buildings.FLOOR||tile===Buildings.DOOR&&b===occupiedDojo?b:null;
+  }
+  function dojoActor(b, actor, dynamic=false) {
+    const [x,y]=dojoAt(b,actor.x,actor.y);
+    return addEnt(world,{...actor,x,y,r:b.r,venueId:b.plan.id,dojoDynamic:dynamic});
+  }
+  function dojoRoster(b, fill) {
+    world.ents=world.ents.filter(e=>{
+      if(!e.dojoDynamic||e.venueId!==b.plan.id)return true;
+      const i=e.y*world.w+e.x;
+      if(world.occ.get(i)===e)world.occ.delete(i);
+      return false;
+    });
+    for(const actor of fill)dojoActor(b,actor,true);
+  }
+  function updateDojo() {
+    const b=currentDojo();
+    if(b===occupiedDojo)return;
+    if(occupiedDojo){
+      if(world)dojoRoster(occupiedDojo,[]);
+      host.dojoLeft?.();
+    }
+    occupiedDojo=b;
+    if(b){
+      dojoRoster(b,host.dojoRoster(b.r));
+      host.dojoEntered?.(b.r);
+    }
+  }
+  function moveDojoActor(actor,x,y) {
+    const b=currentDojo();
+    if(!b||actor.venueId!==b.plan.id)return;
+    const at=dojoAt(b,x,y);
+    sit(world,actor,...at);
+    [actor.fx,actor.fy]=at;
+    actor.tx=actor.ty=null;
+  }
+  function dojoFurnishings(m,b){
+    venueFit(b,[['!venue_training_mat',5.4,6.4],['!venue_training_mat',8.3,6.4],['!venue_training_mat',6.5,10.6]]);
+    for(const [x,y,key,solid] of [[2,4,'rack',1],[8,4,'gong',1],[3,4,'cup',1],[9,6,'bench',1],[9,11,'bench',1],[1,13,'barrel',1],[9,13,'mats',1]]){
+      const [xx,yy]=dojoAt(b,x,y);
+      if(!Buildings.walkable(b.plan,xx-b.x,yy-b.y))continue;
+      m.props.push({x:xx,y:yy,kind:'dj_'+key,r:b.r,solid,venueId:b.plan.id});
+      if(solid)m.solid[yy*m.w+xx]=1;
+    }
+    const add=actor=>{
+      const [x,y]=dojoAt(b,actor.x,actor.y);
+      addEnt(m,{...actor,x,y,r:b.r,venueId:b.plan.id});
+    };
+    add({kind:'bracket',x:2,y:13,name:'Bracket board',sub:'The tournament',ok:'dj_board'});
+    for(const [i,y] of [[0,5],[1,8],[2,11]])add({kind:'dummy',i,x:1,y,name:'Training dummy',sub:'Practice',ok:'dj_dummy'});
   }
 
   function venueRoomSpot(m, want) {
@@ -392,7 +457,7 @@
     for (let y=1; y<m.h-1; y++) for (let x=1; x<m.w-1; x++) {
       if (!chartOpen(m,x,y)) continue;
       open++;
-      if (x === m.entry[0] && y === m.entry[1]) continue;
+      if (m.reserved?.has(y*m.w+x)) continue;
       options.push({ x, y, score:Math.abs(x-want[0])+Math.abs(y-want[1]) });
     }
     if (open <= 2) return null;
@@ -423,23 +488,35 @@
       solid: new Uint8Array(n), keep: new Uint8Array(n), o: new Uint8Array(n), occ: new Map(), pal: [],
       chunks: new Map(), ents: [], props: [], blds: [], lights: [], terr: [], dungeon: false };
     m.pal[r] = Object.assign({}, BIO[r], { amb: 0, fx: null, liquid: 'none' });
-    const b = { x: 0, y: 0, w, h, r, slot: 'upper', by: h * T - 1 };
+    const b = { x:0,y:0,w,h,r,slot:'upper',by:h*T-1,belowGround:mother.floor<0 };
     worldBuilding(m, b, { id: mother.id + '-upper', name: mother.name, diagram: spec.diagram, doors: spec.doors });
     b.indoor = true; b.inside = true; b.fa = 0; b.room.fl = 'floor'; m.blds.push(b);
     for (let i=0; i<n; i++) m.solid[i] = b.plan.tiles[i] === Buildings.FLOOR ? 0 : 1;
-    const down = addEnt(m, { kind:'venuedown', x:mother.stair.x-mother.building.x, y:mother.stair.y-mother.building.y,
-      r, venueId:mother.id, name:'Stairs to ' + mother.building.name, sub:'Go downstairs', ok:'venue_stairs_down' });
-    m.entry = chartSteps.map(([dx,dy])=>[down.x+dx,down.y+dy]).find(([x,y])=>chartOpen(m,x,y));
+    const {building,stair,landing}=mother;
+    const protectedCells=new Set([stair, {x:landing[0],y:landing[1]}].map(p=>(p.y-building.y)*w+p.x-building.x));
+    const flight=venueFlight(mother), localY=building.y*T-mother.floor*VENUE_STOREY_HEIGHT;
+    for(let y=1;y<h-1;y++){
+      const foot=(y+1)*T+localY;
+      if(foot>flight.top-4&&foot<flight.bottom+31){
+        const column=stair.x-building.x;
+        protectedCells.add(y*w+column);
+        protectedCells.add(y*w+column-1);
+      }
+    }
+    m.entry=[landing[0]-building.x,landing[1]-building.y];
+    m.solid[(stair.y-building.y)*w+stair.x-building.x]=1;
     const attendant = type === 'healer' ? 'Ward attendant' : type === 'tavern' ? 'Inn attendant' : 'Records clerk';
-    const venueLine = type === 'healer' ? 'The clean wraps are by the beds. The healer sees new patients downstairs.'
+    const venueLine = type === 'bank' ? 'I keep the records down here. The teller can help you upstairs.'
+      : type === 'healer' ? 'The clean wraps are by the beds. The healer sees new patients downstairs.'
       : type === 'tavern' ? 'The keeper serves supper downstairs. It’s quieter up here once the guests settle in.'
         : 'I keep the records for ' + mother.building.name + ' here. The stairs lead back to the public hall.';
+    m.reserved=protectedCells;
     const staff = venueRoomSpot(m,[w-2,2]);
     if (staff) addEnt(m,{ kind:'folk', x:staff[0],y:staff[1],r,name:attendant,sub:mother.name,venueLine,
       spr:folkSprite(AD && AD.chars.extra.tavern,attendant + r) });
     const furnishings = [];
     const pieces = type === 'tavern' ? ['bed','bed','chest','rtable','stool'] : type === 'healer' ? ['bed','bed','cupboard']
-      : [...Interiors.civic[r].fittings,'shelf','bench'];
+      : type==='bank'?['shelf','shelf','strongbox','rtable']: [...Interiors.civic[r].fittings,'shelf','bench'];
     const positions = [[1,1],[w-2,1],[w-2,h-2],[2,h-3],[3,h-2]];
     pieces.forEach((piece,i)=>{
       const at=venueRoomSpot(m,positions[i]);
@@ -449,45 +526,154 @@
     });
     if (type==='healer') furnishings.push(['!venue_medicine',w-1.6,1.45]);
     venueFit(b,furnishings);
-    m.mini = mk(w,h);
-    const g = m.mini.getContext('2d');
-    for (let i=0; i<n; i++) { g.fillStyle = m.solid[i] ? '#40372e' : '#bb9368'; g.fillRect(i%w,Math.floor(i/w),1,1); }
+    for(const e of m.ents){e.x+=building.x;e.fx=e.x;e.y+=building.y;e.fy=e.y;e.venueFloor=mother;}
     return m;
   }
 
-  function venueState() {
-    if (!map || !map.venue || !P) return null;
-    const v = map.venue;
-    return { v: 1, id: v.id, r: v.r, f: 1, x: P.x, y: P.y, back: map.back.slice() };
+  function venueRoom(v){return v.room ||= venueUpper(v);}
+  function venueProgress(v){return clamp((v.street[1]-P.fy)*v.floor-.5,0,1);}
+  function venueLift(){
+    if(P?.venueSteps)return (P.venueSteps.floor*VENUE_STOREY_HEIGHT*venueProgress(P.venueSteps))||0;
+    return (P?.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT;
   }
-  function venueLanding(v, at) {
-    const stair = v.stair;
-    const safe = p => Array.isArray(p) && p.length === 2 && Number.isInteger(p[0]) && Number.isInteger(p[1])
-      && Math.abs(p[0] - stair.x) + Math.abs(p[1] - stair.y) === 1 && chartOpen(world, ...p);
-    if (safe(at)) return at.slice();
-    return chartSteps.map(([dx, dy]) => [stair.x + dx, stair.y + dy]).find(safe) || null;
+  function revealedVenue(){
+    if(P?.venueSteps)return venueProgress(P.venueSteps)>=.55?P.venueSteps:null;
+    return P?.venueFloor||null;
   }
-  function enterVenue(e) {
-    if (!world || map !== world || !P || !e || e.kind !== 'venueup') return false;
-    const v = world.venues.get(e.venueId);
-    if (!v || e !== v.stair || !Number.isFinite(interactionDistance(e))) return false;
-    const up = venueUpper(v); up.back = [P.x,P.y]; go(up,...up.entry); return true;
+  function venueBlocks(x,y){
+    if(map!==world)return null;
+    const climb=P?.venueSteps, upper=P?.venueFloor;
+    if(climb)return x!==climb.stair.x||Math.abs(y-climb.stair.y)>1;
+    if(upper){
+      if(x===upper.stair.x&&y===upper.stair.y)return P.x!==upper.landing[0]||P.y!==upper.landing[1];
+      return venueCollision(upper,x,y).solid;
+    }
+    const stair=world.venueStairs?.get(y*world.w+x);
+    if(stair)return P.x!==stair.street[0]||P.y!==stair.street[1];
+    return null;
   }
-  function exitVenue(e) {
-    if (!map || !map.venue || !P || !e || e.kind !== 'venuedown' || !map.ents.includes(e) || !Number.isFinite(interactionDistance(e))) return false;
-    const at = venueLanding(map.venue, map.back);
-    if (!at) return false;
-    go(world,...at); return true;
+  function venueCollision(v,x,y){
+    const room=venueRoom(v), xx=x-v.building.x, yy=y-v.building.y;
+    const open=xx>=0&&xx<room.w&&yy>=0&&yy<room.h, i=yy*room.w+xx;
+    return {solid:!open||!!room.solid[i],occupant:open?room.occ.get(i):null};
   }
-  function restoreVenue(data) {
-    if (!world || !world.venues || !data || data.v !== 1 || data.f !== 1 || typeof data.id !== 'string') return false;
-    const v = world.venues.get(data.id);
-    if (!v || v.r !== data.r) return false;
-    const back = venueLanding(v, data.back);
-    if (!back) return false;
-    const up = venueUpper(v), saved = Number.isInteger(data.x) && Number.isInteger(data.y)
-      && chartOpen(up,data.x,data.y) ? [data.x,data.y] : up.entry;
-    up.back = back; go(up,...saved); return true;
+  function moveOnStairs(oldX,oldY){
+    if(map!==world||!world.venueStairs||!P)return;
+    const x=Math.round(P.fx),y=Math.round(P.fy);
+    if(!P.venueSteps){
+      const stair=world.venueStairs.get(y*world.w+x);
+      const from=stair&&(P.venueFloor===stair?stair.landing:stair.street);
+      if(!from||oldX!==from[0]||oldY!==from[1])return;
+      P.venueSteps=stair;
+      venueRoom(stair);
+    }
+    const stair=P.venueSteps, progress=venueProgress(stair);
+    if(y===stair.stair.y||progress>0&&progress<1)return;
+    const floor=progress>=1?stair:null;
+    P.venueSteps=null;
+    if(floor!==(P.venueFloor||null)){P.venueFloor=floor;host.venueChanged?.();}
+  }
+  function venueState(){
+    const v=P&&(P.venueSteps||P.venueFloor);
+    if(!v||map!==world)return null;
+    const b=v.building;
+    if(P.venueSteps&&venueProgress(v)<.5)return null;
+    const x=(P.venueSteps?v.landing[0]:P.x)-b.x,y=(P.venueSteps?v.landing[1]:P.y)-b.y;
+    return {v:1,id:v.id,r:v.r,f:v.floor,x,y,back:v.street.slice()};
+  }
+  function restoreVenue(data){
+    if(!world?.venues||!data)return false;
+    const v=world.venues.get(data.id);
+    if(!v||v.r!==data.r||data.f!==v.floor)return false;
+    const room=venueRoom(v), b=v.building;
+    const at=chartOpen(room,data.x,data.y)?[data.x+b.x,data.y+b.y]:v.landing;
+    go(world,...v.street);
+    P.venueFloor=v;
+    [P.x,P.y]=[P.fx,P.fy]=at;
+    return true;
+  }
+  function venueFloorLayers(g,list,ox,oy){
+    const v=revealedVenue();
+    if(!v)return;
+    const b=v.building, upper=venueRoom(v).blds[0], view=worldView(upper);
+    const x=b.x*T,y=b.y*T-v.floor*VENUE_STOREY_HEIGHT;
+    if(v.floor>0){
+      const opening=venueFlight(v);
+      const left=x-ox,top=y-oy,wellTop=opening.top-oy;
+      g.save();
+      g.beginPath();
+      g.rect(left,top,b.w*T,b.h*T);
+      g.rect(opening.center-10-ox,wellTop,20,Math.max(0,(v.street[1]+1)*T-VENUE_STOREY_HEIGHT-oy-wellTop));
+      g.clip('evenodd');
+      g.drawImage(view.floor,left,top,b.w*T,b.h*T);
+      g.restore();
+    }else g.drawImage(view.floor,x-ox,y-oy,b.w*T,b.h*T);
+    for(const a of view.walls.concat(view.furniture)){
+      list.push([b.y*T+a.sortY+1000,a.image,x+a.x,y+a.y,false,1,0,a.front?.16:1]);
+    }
+  }
+  function venueFlight(v){
+    const low=(v.stair.y+.5)*T+15+(v.floor<0?VENUE_STOREY_HEIGHT:0);
+    return {center:v.stair.x*T+T/2,bottom:low,top:low-T-VENUE_STOREY_HEIGHT};
+  }
+
+  const venueFlightArt = new Map();
+  function venueStairArt(r,cellar){
+    const tread=worldPiece(cellar?'plaza':'floor'+r), facing=architecturePiece(r,'foundation');
+    if(!tread||!facing)return null;
+    const key=r+'/'+cellar;
+    if(venueFlightArt.has(key))return venueFlightArt.get(key);
+    const width=31,height=T+VENUE_STOREY_HEIGHT+16;
+    const image=mk(width*K,height*K),g=image.getContext('2d');
+    image.hr=1;
+    g.scale(K,K);
+    g.imageSmoothingEnabled=true;
+    const steps=7,top=10,depth=T/steps,rise=VENUE_STOREY_HEIGHT/steps,span=depth+rise;
+    const lowest=top+steps*span,left=4,right=26;
+    const texture=(source,x,y,w,h,offset)=>{
+      const sy=Math.floor(source.height*offset);
+      g.drawImage(source,2,sy,source.width-4,Math.max(1,Math.floor(source.height*.33)),x,y,w,h);
+    };
+    const line=(color,weight,points)=>{
+      g.strokeStyle=color;g.lineWidth=weight;g.lineCap='round';g.lineJoin='round';
+      g.beginPath();g.moveTo(...points[0]);
+      for(const point of points.slice(1))g.lineTo(...point);
+      g.stroke();
+    };
+    const shaft=g.createLinearGradient(0,top,0,lowest);
+    shaft.addColorStop(0,'#211d1b');shaft.addColorStop(.7,'#342c28');shaft.addColorStop(1,'#564536');
+    g.fillStyle=shaft;
+    g.fillRect(left-1,top,right-left+4,lowest-top);
+    for(let i=0;i<steps;i++){
+      const y=top+i*span,grain=(i*17%31)/50;
+      texture(tread,left,y,right-left,depth+.3,grain);
+      texture(facing,left,y+depth,right-left,rise,grain);
+      const shade=(cellar?i:steps-i)/(steps*3);
+      g.fillStyle=`rgba(32,22,17,${shade+.28})`;g.fillRect(left,y+depth,right-left,rise);
+      g.fillStyle='rgba(255,231,173,.32)';g.fillRect(left,y+depth-.7,right-left,.8);
+      g.fillStyle='rgba(28,19,15,.6)';g.fillRect(left,y+span-.85,right-left,.9);
+    }
+    const timber=cellar?'#8b7b6a':Interiors.timber[r];
+    line('#2a221e',3,[[right+1,top],[right+1,lowest-1]]);
+    line(timber,1,[[right+.6,top],[right+.6,lowest-1]]);
+    for(const y of [top,top+span*4,lowest]){
+      line('#33261e',2.1,[[left-.4,y],[left-.4,y-8]]);
+      line(timber,.9,[[left-.8,y-.5],[left-.8,y-8]]);
+    }
+    line('#2d211a',2.4,[[left-.4,top-8],[left-.4,lowest-8]]);
+    line(timber,1,[[left-.75,top-8],[left-.75,lowest-8]]);
+    venueFlightArt.set(key,image);
+    return image;
+  }
+
+  function venueStairLayers(b,list){
+    const v=world?.venues?.get(b.plan.id);
+    if(!v||(!b.inside&&revealedVenue()!==v))return;
+    const art=venueStairArt(v.r,v.floor<0);
+    if(!art)return;
+    const {center,top}=venueFlight(v);
+    const depth=Math.min(v.street[1],v.landing[1])*T+7+(revealedVenue()===v?1000:0);
+    list.push([depth,art,center-15,top-10]);
   }
 
   const venueArt = new Map();
@@ -536,8 +722,6 @@
     }
     if (kind === 'venue_training_mat') return [worldPiece('f'+r+'_rug') || worldPiece('f1_rug'), 38, 23];
     if (kind === 'venue_stock') return [worldPiece('f'+r+'_chest') || worldPiece('f1_chest'), 20, 16];
-    if (kind === 'venue_stairs_up') return [architecturePiece(r,'stairs_up'), 32, 32];
-    if (kind === 'venue_stairs_down') return [architecturePiece(r,'stairs_down'), 34, 24];
     return [null, 0, 0];
   }
 
@@ -612,7 +796,7 @@
     }
   }
 
-  function venueDoors(b, list) {
+  function venueDoors(b, list, customFacade=false) {
     if (!map || !P || !b.plan) return;
     if (b.indoor) {
       if (map.venue) venueOpenAir(b,list);
@@ -639,6 +823,7 @@
       motion.open=open;
       const dt=Math.min(.12,Math.max(0,now-motion.last)/1000); motion.last=now;
       motion.amount=clamp(motion.amount+(open?1:-1)*dt*5.2,0,1);
+      if(customFacade)continue;
       const art=venueDoorImage(b.r,d.side,Math.round(motion.amount*8));
       const wx=x*T+(d.side==='east'?T:d.side==='west'?0:T/2);
       const wy=y*T+(d.side==='south'?T:0);

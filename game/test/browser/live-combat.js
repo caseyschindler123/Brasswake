@@ -96,13 +96,22 @@ test('live combat: native movement pauses melee recovery without erasing progres
 test('live combat: earned mixed dojo training grants permanent cross-discipline knowledge and reloads',async({page},info)=>{
   const errors=observeErrors(page);await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="0"]').click();await page.locator('[data-a=begin]').click();await require('./intro-helper').skipArrival(page,'Tech learner');
-  await page.evaluate(()=>{__bw.S.tut=3;__bw.S.gd=99;__bw.S.seen={...__bw.S.seen,hero:1,fight:1,fprompt:1};__bw.SH.dojo({r:1});__bw.ACT.learninghub({r:1});});
+  await page.evaluate(()=>{__bw.S.tut=3;__bw.S.gd=99;__bw.S.seen={...__bw.S.seen,hero:1,fight:1,fprompt:1};Scene.enterHall(1);__bw.ACT.learninghub({r:1});});
   const before=await page.evaluate(()=>({sk:JSON.stringify(__bw.S.sk),gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana}));
   await page.locator('[data-a=learnpractice]').click();
   for(let i=0;i<3;i++){await page.locator('#enc #sql').fill(await page.evaluate(()=>__bw.Q.task.sql));await page.locator('#enc #kb [data-fn=run]').click();await expect(page.locator('#enc')).toContainText('Your query gives the requested result.');if(i<2){await page.waitForTimeout(350);await page.locator('[data-a=learnnext]').click();}}
   const learned=await page.evaluate(()=>({ids:Object.keys(__bw.S.techniques.learned),dojo:__bw.S.techniques.dojo[1],sk:JSON.stringify(__bw.S.sk),gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana}));
   expect(learned.ids).toEqual(expect.arrayContaining(['swords.cross-cut','fencing.stop-thrust','archery.true-shot','magery.frost-dart']));expect(learned.dojo).toBe(true);expect(learned.sk).toBe(before.sk);expect(learned.gold).toBe(before.gold);expect(learned.hp).toBe(before.hp);expect(learned.mana).toBe(before.mana);
-  await screenshot(page,info,'dojo-earned-techniques');await page.evaluate(()=>__bw.save());await page.reload();await expect(page.locator('[data-a=playslot]').first()).toContainText('Tech learner');
+  await expect(page.locator('#enc')).toContainText('Brackwater to learn Circle II SQL concepts');
+  await screenshot(page,info,'dojo-earned-techniques');
+  await page.locator('[data-a=qleave]').last().click();
+  await page.evaluate(()=>__bw.ACT.combatbook({}));
+  const entry=page.locator('#sheet [data-technique="swords.cross-cut"]');
+  await expect(entry).toHaveClass(/skill-locked/);
+  await entry.locator('summary').click();
+  await expect(entry.getByRole('button',{name:/Equip in slot/})).toBeDisabled();
+  await screenshot(page,info,'learned-technique-skill-lock');
+  await page.evaluate(()=>__bw.save());await page.reload();await expect(page.locator('[data-a=playslot]').first()).toContainText('Tech learner');
   expect(await page.evaluate(()=>Object.keys(__bw.S.techniques.learned))).toEqual(learned.ids);expect(errors).toEqual([]);
 });
 
@@ -115,7 +124,7 @@ test('live combat: Hide stays reachable as contextual utility and preserves its 
 
 test('live combat: real dungeon walls block targeting and enemy awareness',async({page})=>{
   const errors=observeErrors(page);await open(page);
-  const boundary=await page.evaluate(()=>{Dev.teleport({region:1,dungeon:0});const m=Scene.debug().map;let pair=null;
+  const boundary=await page.evaluate(()=>{Dev.grant({weapon:'magery'});Dev.teleport({region:1,dungeon:0});const m=Scene.debug().map;let pair=null;
     for(let y=2;y<m.h-2&&!pair;y++)for(let x=2;x<m.w-3&&!pair;x++)if(!m.solid[y*m.w+x]&&m.solid[y*m.w+x+1]&&!m.solid[y*m.w+x+2]&&!m.occ.has(y*m.w+x)&&!m.occ.has(y*m.w+x+2))pair=[x,y];
     if(!pair)throw Error('No authored wall boundary found');Scene.hop(...pair);const[id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);Scene.hallMove(e,pair[0]+2,pair[1]);e.home=[e.x,e.y];e.agg=1;__bw.Combat.selectTarget(e);const facts=Scene.combatFacts(e),started=__bw.Combat.begin('basic.magery');window.testWallEnemy=id;return {visible:facts.visible,started,reason:__bw.Combat.descriptor('basic.magery').reason};});
   expect(boundary.visible).toBe(false);expect(boundary.started).toBe(false);expect(boundary.reason).toContain('obstacle');await page.waitForTimeout(1200);
@@ -124,12 +133,18 @@ test('live combat: real dungeon walls block targeting and enemy awareness',async
 
 test('live combat: bag draught respects prepared supplies, shared recovery and SQL commitment',async({page})=>{
   const errors=observeErrors(page);await open(page);
-  await page.evaluate(()=>{Dev.resources({hp:40});__bw.Combat.setSupply('draught');const[id]=Dev.spawn({monster:'b104'});__bw.Combat.selectTarget(Scene.find(e=>e.id===id));__bw.Combat.begin('basic.magery');});
+  await page.evaluate(()=>{Dev.grant({weapon:'magery'});Dev.resources({hp:40});__bw.Combat.setSupply('draught');const[id]=Dev.spawn({monster:'b104'});__bw.Combat.selectTarget(Scene.find(e=>e.id===id));__bw.Combat.begin('basic.magery');});
   await run(page,'SELECT 999 AS wrong');
   const before=await page.evaluate(()=>{const data={hp:__bw.S.hp,mana:__bw.S.mana,tonics:__bw.S.tonics};__bw.ACT.tonic();return data;});
   expect(await page.evaluate(()=>({hp:__bw.S.hp,mana:__bw.S.mana,tonics:__bw.S.tonics}))).toEqual(before);
   await ready(page,'supply');await page.evaluate(()=>__bw.ACT.tonic());expect(await page.evaluate(()=>__bw.F.definition.effect)).toBe('draught');
-  await run(page,await page.evaluate(()=>__bw.F.task.sql));expect(await page.evaluate(()=>__bw.S.tonics)).toBe(before.tonics-1);expect(await page.evaluate(()=>__bw.S.mana)).toBe(before.mana);expect(await page.evaluate(()=>__bw.S.hp)).toBe(before.hp+30);expect(errors).toEqual([]);
+  await run(page,await page.evaluate(()=>__bw.F.task.sql));
+  expect(await page.evaluate(()=>__bw.S.tonics)).toBe(before.tonics-1);
+  expect(await page.evaluate(()=>__bw.S.mana)).toBe(before.mana);
+  // An engaged enemy can land hits while waiting for recovery or after the result.
+  // The committed action reports the actual amount applied to health.
+  expect(await page.evaluate(()=>__bw.F.pline)).toBe('Restored 30 health.');
+  expect(errors).toEqual([]);
 });
 
 test('live combat: a real victory creates loot and leaves no corpse aggression',async({page})=>{

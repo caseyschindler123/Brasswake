@@ -7,6 +7,7 @@ const CombatController = (() => {
     const sync=()=>{if(owner!==state()){owner=state();target=null;cooldown=LiveCombat.recovery();protection=null;prepared=null;defensePractice=0;preparations.clear();assistance={hint:0,shown:0,fixed:0};Techniques.normalize(state());}else if(!state().techniques)Techniques.normalize(state());};
     const active=()=>h.entities().some(e=>!e.dead&&e.combat?.phase==='chase'&&e.combat.hp>0);
     const weapon=()=>h.weapon()?.w||'swords', equippedWeapon=()=>h.weapon()?.w||null;
+    const matchingBasic=d=>!d.id.startsWith('basic.')||weapon()===d.discipline;
     function enemy(e,cfg) {
       if(!e||!['mon','boss','guard','keeper'].includes(e.kind)||e.dead)return null;
       if(!e.id)e.id='live-'+(++serial);
@@ -44,7 +45,7 @@ const CombatController = (() => {
       const s=state(),e=d.target==='self'?(active()?h.entities().filter(e=>!e.dead&&e.combat?.phase==='chase').sort((a,b)=>b.combat.config.r-a.combat.config.r)[0]:null):referenceTarget(),facts=e&&h.facts(e);
       const circle=(e?enemy(e).config.r:h.circle())+d.sqlOffset,mana=h.manaCost(d.mana||0);
       let reason='';
-      if(d.id.startsWith('basic.')&&d.discipline!=='magery'&&weapon()!==d.discipline)reason='Equip the matching weapon.';
+      if(!matchingBasic(d))reason='Equip the matching weapon.';
       else if(Techniques.get(id)?.source){
         if(!s.techniques.equipped.includes(id))reason='Equip this technique in the Technique Book.';
         else {const check=Techniques.eligibility(s,id,{weapon:equippedWeapon()});if(!check.ok)reason=check.reason;}
@@ -71,7 +72,7 @@ const CombatController = (() => {
     function snapshot() {
       sync();if(!validTarget(target))target=referenceTarget();
       const s=state(),e=referenceTarget(),facts=e&&h.facts(e),definitions=Techniques.catalog;
-      const actions=[descriptor('basic.'+weapon())];if(weapon()!=='magery')actions.push(descriptor('basic.magery'));
+      const actions=[descriptor('basic.'+weapon())];
       actions.push(descriptor('recover'),descriptor('supply'));
       if(h.hideUnlocked?.())actions.push(descriptor('hide'));
       if(e&&!h.backstab(e))actions.push(descriptor('backstab'));
@@ -170,8 +171,8 @@ const CombatController = (() => {
     function reset(e){if(e.combat)Object.assign(e.combat,LiveCombat.enemy(),{phase:e.combat.phase,queries:0,hp:e.combat.max});h.settled(e);}
     function commitEligibility(){
       const f=h.fight(),d=f?.definition,s=state();if(!f?.live||!d)return {ok:false,reason:'No live action is prepared.'};
-      let reason='';const facts=f.ent&&h.facts(f.ent);
-      if(d.target==='enemy'&&(!facts||f.ent.combat?.hp<=0))reason='The target is no longer available.';
+      let reason=matchingBasic(d)?'':'Equip the matching weapon.';const facts=f.ent&&h.facts(f.ent);
+      if(!reason&&d.target==='enemy'&&(!facts||f.ent.combat?.hp<=0))reason='The target is no longer available.';
       if(!reason&&d.target==='enemy'&&facts.returning)reason='This creature is returning to its territory.';
       if(!reason&&d.target==='enemy'&&(!facts.lineOfFire||facts.distance>d.range))reason='The target is out of reach or behind an obstacle.';
       if(!reason&&Techniques.get(d.id)?.source){const result=Techniques.eligibility(s,d.id,{weapon:equippedWeapon()});if(!result.ok)reason=result.reason;else if(!s.techniques.equipped.includes(d.id))reason='This technique is no longer equipped.';}

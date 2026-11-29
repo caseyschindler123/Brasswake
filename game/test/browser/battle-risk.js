@@ -281,6 +281,13 @@ test('battle risk · canceling SQL twice does not erase forced engagement or add
   await screenshot(page, info, 'battle-risk-engaged-reentry');
 });
 
+async function equipStaff(frame) {
+  await frame.evaluate(()=>{
+    const staff=__bw.makeItem('common',1,'weapon','magery');
+    __bw.S.inv.push(staff);__bw.S.eq.weapon=staff.id;__bw.render();
+  });
+}
+
 test('battle risk · clear direct controls retain health, keyboard access and correction limits', async ({ page }, info) => {
   const errors = observeErrors(page), f = await fixture(page);
   await expect(action(f, 'fstance')).toHaveCount(0);
@@ -301,6 +308,7 @@ test('battle risk · clear direct controls retain health, keyboard access and co
   expect(run.y + run.height).toBeLessThanOrEqual(page.viewportSize().height);
   await screenshot(page, info, 'battle-risk-free-fix');
   await f.evaluate(() => __bw.Combat.cancel());
+  await equipStaff(f);
   await begin(f, 'basic.magery');
   const commit = await f.evaluate(() => [__bw.F.round, __bw.S.mana]);
   await submit(f, 'SELEC name FROM vendors');
@@ -320,6 +328,7 @@ test('battle risk · a shape hint carries reduced power when switching live acti
   await action(f, 'queryhelp').click();
   await expect(f.locator('#kb')).toHaveAttribute('data-view', 'keyboard');
   await action(f, 'combatback').click();
+  await equipStaff(f);
   await begin(f, 'basic.magery');
   expect(await f.evaluate(() => [__bw.F.hint, __bw.F.task.sql])).toEqual([2, sql]);
   await submit(f);

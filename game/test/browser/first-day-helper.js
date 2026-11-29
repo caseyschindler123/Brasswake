@@ -46,6 +46,16 @@ async function learnMovement(f,stats){
   throw Error('Walking/running lesson did not complete');
 }
 async function person(f,kind,stats){
+  if(kind==='dojo'){
+    await speech(f);
+    const doorway=await f.evaluate(()=>{
+      const room=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'), door=room.plan.doors[0];
+      return [room.x+door.inside.x,room.y+door.inside.y];
+    });
+    await walk(f,doorway,stats,false);
+    expect(await f.evaluate(()=>Scene.inHall())).toBe(1);
+    return;
+  }
   const target=()=>f.evaluate(kind=>{const p=Scene.pos(),list=Scene.ents().filter(e=>e.kind===kind&&e.r===1&&!e.hidden);list.sort((a,b)=>Math.hypot(a.x-p[0],a.y-p[1])-Math.hypot(b.x-p[0],b.y-p[1]));if(!list.length)throw Error('Missing '+kind);const e=list[0];return{at:[e.x,e.y],name:e.name,distance:Math.hypot(e.fx-p[0],e.fy-p[1])};},kind);
   for(let attempt=0;attempt<8;attempt++){
     await speech(f);const at=await target();await walk(f,at.at,stats,true);await speech(f);const live=await target();
@@ -73,6 +83,14 @@ async function person(f,kind,stats){
 async function query(f,sql){await f.locator('#sql').fill(sql);await f.locator('#kb [data-fn=run]').click();await f.waitForTimeout(500);}
 
 async function visit(f,kind,stats,extra={}){
+  if(kind==='hallexit'){
+    await speech(f);
+    const door=await f.evaluate(()=>Scene.spots()['dojo'+Scene.inHall()]);
+    if(!door)throw Error('Missing dojo exit');
+    await walk(f,door,stats,false);
+    expect(await f.evaluate(()=>Scene.inHall())).toBe(0);
+    return;
+  }
   for(let attempt=0;attempt<12;attempt++){
   await speech(f);
   const e=await f.evaluate(({kind,extra})=>{const p=Scene.pos(),a=Scene.ents().filter(e=>e.kind===kind&&!e.dead&&!e.dying&&!e.hidden&&!(kind==='mon'&&e.inst.elite)&&Object.entries(extra).every(([k,v])=>e[k]===v));a.sort((a,b)=>Math.hypot(a.x-p[0],a.y-p[1])-Math.hypot(b.x-p[0],b.y-p[1]));if(!a.length)throw Error('Missing '+kind);
@@ -154,7 +172,7 @@ async function earnedDojoReadiness(f,info,stats){
   for(const id of ['arithmetic','alias']){await visit(f,'master',stats);await speech(f,'#say [data-a=learninghub]');await practise(id);}
   expect(await f.evaluate(()=>Learning.regionConcepts(1).every(id=>Learning.ready(__bw.A.learning,id)))).toBe(true);
   await f.locator('#nav [data-t=ledger]').click();const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  await f.locator('[data-a=lsub][data-s=grimoire]').click();await expect(f.locator('#view')).toContainText('5 of 5 regional techniques ready');
+  await f.locator('[data-a=lsub][data-s=grimoire]').click();await expect(f.locator('#view')).toContainText('5 of 5 regional SQL concepts ready');
   await screenshot(f,info,'earned-dojo-readiness-and-review');await f.locator('#view .pclose').click();
 }
 async function finishGuidedDay(f,info,stats,fish=false,study=false){

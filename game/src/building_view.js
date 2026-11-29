@@ -81,6 +81,10 @@ const BuildingView = (() => {
     tilePath(plan, i => plan.tiles[i] !== Buildings.VOID, g);
     g.clip();
     repeat(g, kit.floor, w, h, '#927052');
+    if(kit.belowGround){
+      g.fillStyle='rgba(35,30,28,.45)';
+      g.fillRect(0,0,w,h);
+    }
     for (const { x, y } of plan.walls) {
       g.fillStyle = '#49312666'; g.fillRect(x * T, y * T, T, T);
     }
@@ -613,14 +617,14 @@ const BuildingView = (() => {
     return walls;
   }
 
-  function create(plan, { piece, r = 1, roofFamily = 1, furniture = [], painted = false, storeyLift = 0 }) {
+  function create(plan, { piece, r = 1, roofFamily = 1, furniture = [], painted = false, storeyLift = 0, belowGround = false }) {
     const paintedPiece=name=>painted&&piece('architecture_'+r+'_'+name);
     const kit = {
-      painted, paintedPiece,
-      face: i => paintedPiece(i===4?'wall_door':i===13?'post_front':i===14?'side_wall':i>=1&&i<=3?'wall_window':i===0?'wall_plain':'wall_worn') || piece(`wf${r}_${i}`) || piece(`wf1_${i}`),
+      painted, paintedPiece, belowGround,
+      face: i => paintedPiece(i===4?'wall_door':i===13?'post_front':i===14?'side_wall':i>=1&&i<=3&&!belowGround?'wall_window':i===0||belowGround?'wall_plain':'wall_worn') || piece(`wf${r}_${i}`) || piece(`wf1_${i}`),
       cap: i => paintedPiece(i===1?'cornice':i===15?'foundation':i===12||i===13?'post_front':'foundation') || piece(`wc${r}_${i}`) || piece(`wc1_${i}`),
       roof: i => paintedPiece(i===0?'roof_surface':'eave_front') || piece(`wr${roofFamily}_${i}`) || piece(`wr1_${i}`),
-      floor: piece(`floor${r}`) || piece('floor1'),
+      floor: (belowGround&&piece('plaza')) || piece(`floor${r}`) || piece('floor1'),
       court: piece('plaza'),
     };
     const roofEdges = runs(plan.roofEdges);

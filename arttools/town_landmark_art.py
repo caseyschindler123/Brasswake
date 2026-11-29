@@ -1,0 +1,105 @@
+"""Pack the 24 reviewed town landmark cuts against their authored footprints."""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+
+from PIL import Image, ImageDraw, ImageFilter
+
+
+ROOT = Path(__file__).resolve().parents[1]
+RECEIPT = ROOT / "arttools/town_landmark_inputs.json"
+DOORS = ROOT / "arttools/town_landmark_doors.json"
+ASSETS = ROOT / "game/art/landmarks"
+MANIFEST = ROOT / "arttools/packed_manifest.json"
+GEOMETRY = ROOT / "game/src/artlandmarks.js"
+
+
+def digest(path):
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def door_patch(job, grade, hinge, closed, raw):
+    source = raw / job["source"]
+    if digest(source) != job["sha256"]:
+        raise ValueError(f"Changed open door image for {job['id']}")
+    size = job["referenceSize"]
+    with Image.open(source) as image:
+        edit = image.convert("RGBA").resize((size, size), Image.Resampling.LANCZOS)
+    mask = Image.new("L", (size * 3, size * 3))
+    ImageDraw.Draw(mask).polygon([(x * 3, y * 3) for x, y in job["opening"]], fill=255)
+    mask = mask.resize((size, size), Image.Resampling.LANCZOS).filter(ImageFilter.GaussianBlur(.55))
+    x, y = hinge - size // 2, grade - size + 9
+    original = closed.crop((x, y, x + size, y + size))
+    # Register the painted aperture in the original jambs. The mask limits
+    # edits to the door leaf, independently of changes in the generated crop.
+    l, t, r, b = job["originalAperture"]
+    region = edit.crop(job["openAperture"]).resize((r-l, b-t), Image.Resampling.LANCZOS)
+    # The inside of the room is opaque. Generated translucency here would
+    # leave the closed leaf and handle visible behind the dark passage.
+    region = Image.alpha_composite(Image.new("RGBA", region.size, (20, 14, 11, 255)), region)
+    placed = Image.new("RGBA", (size, size))
+    placed.paste(region, (l, t))
+    placed.putalpha(Image.composite(placed.getchannel("A"), Image.new("L", (size, size)), mask))
+    # Transparent pixels reveal the identical original raster in the game.
+    patch_box = placed.getbbox()
+    if not patch_box or Image.composite(placed, original, placed.getchannel("A")).tobytes() == original.tobytes():
+        raise ValueError(f"No visible open door for {job['id']}")
+    return placed.crop(patch_box), [x+patch_box[0], y+patch_box[1]]
+
+
+def pack(raw, open_raw):
+    jobs = json.loads(RECEIPT.read_text(encoding="utf-8"))["assets"]
+    if len(jobs) != 24 or len({job["id"] for job in jobs}) != 24:
+        raise ValueError("Expected three individually designed landmarks per town")
+    ASSETS.mkdir(parents=True, exist_ok=True)
+    manifest = [row for row in json.loads(MANIFEST.read_text(encoding="utf-8"))
+                if not row["path"].startswith("art/landmarks/")]
+    doors = {job["id"]: job for job in json.loads(DOORS.read_text(encoding="utf-8"))["assets"]}
+    if set(doors) != {job["id"] for job in jobs}:
+        raise ValueError("Every landmark needs a matching painted open door")
+    geometry = {}
+    for job in jobs:
+        source = raw / job["source"]
+        if digest(source) != job["sha256"]:
+            raise ValueError(f"Changed source image for {job['id']}")
+        with Image.open(source) as image:
+            icon = image.convert("RGBA").crop(job["crop"])
+        door = round(icon.width * job["doorX"])
+        width = job["tiles"][0] * 16 * 3
+        hinge = round(width * (job["doorTile"] + .5) / job["tiles"][0])
+        height = round(icon.height * width / icon.width)
+        fitted = Image.new("RGBA", (width, height))
+        left = icon.crop((0, 0, door, icon.height)).resize((hinge, height), Image.Resampling.LANCZOS)
+        right = icon.crop((door, 0, icon.width, icon.height)).resize((width - hinge, height), Image.Resampling.LANCZOS)
+        fitted.paste(left, (0, 0))
+        fitted.paste(right, (hinge, 0))
+        dest = ASSETS / f"{job['id']}.webp"
+        fitted.save(dest, quality=89, method=6, exact=True)
+        file = f"landmarks/{dest.name}"
+        manifest.append({"path": f"art/{file}", "size": dest.stat().st_size, "sha256": digest(dest),
+                         "dimensions": [width, height]})
+        grade = round(height * job.get("grade", 1))
+        with Image.open(dest) as closed:
+            patch, at = door_patch(doors[job["id"]], grade, hinge, closed.convert("RGBA"), open_raw)
+        open_dest = ASSETS / f"{job['id']}-open.webp"
+        patch.save(open_dest, lossless=True, method=6, exact=True)
+        door_file = f"landmarks/{open_dest.name}"
+        manifest.append({"path": f"art/{door_file}", "size": open_dest.stat().st_size, "sha256": digest(open_dest),
+                         "dimensions": list(patch.size)})
+        geometry[job["id"]] = {"file": file, "grade": grade, "open": door_file, "openAt": at}
+    MANIFEST.write_text(json.dumps(sorted(manifest, key=lambda row: row["path"]), indent=2) + "\n", encoding="utf-8")
+    GEOMETRY.write_text(
+        "/* Generated by arttools/town_landmark_art.py. */\nconst LandmarkArt = "
+        + json.dumps(geometry, separators=(",", ":")) + ";\n",
+        encoding="utf-8",
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--raw-dir", type=Path, required=True)
+    parser.add_argument("--open-dir", type=Path, required=True)
+    args = parser.parse_args()
+    pack(args.raw_dir, args.open_dir)

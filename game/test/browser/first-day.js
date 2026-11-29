@@ -83,18 +83,18 @@ test('guided fishing keeps every cast within taught SQL and leaves results unint
 test('unfinished safe practice survives dojo reentry and slot reload without losing Tamsin',async({page})=>{
   const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   await f.evaluate(()=>{__bw.ACT.closesheet();__bw.S.pos=Scene.pos().slice();__bw.S.gd=3;__bw.S.tut=1;__bw.S.seen['intro.assembled']=1;__bw.S.met['1.0']=1;__bw.save();__bw.render();});
-  const outside=await f.evaluate(()=>__bw.S.pos.slice());
-  await f.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='dojo'&&e.r===1)));
+  await f.evaluate(()=>Scene.enterHall(1));
   expect(await f.evaluate(()=>!!Scene.find(e=>e.kind==='odalys'))).toBe(true);
-  await f.locator('body').press('ArrowUp',{delay:80});expect(await f.evaluate(()=>__bw.S.pos)).toEqual(outside);
-  await f.evaluate(()=>__bw.SH.hallexit());
-  await f.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='dojo'&&e.r===1)));
+  await f.locator('body').press('ArrowUp',{delay:80});
+  expect(await f.evaluate(()=>({hall:Scene.inHall(),sameView:Scene.debug().map===Scene.debug().world}))).toEqual({hall:1,sameView:true});
+  await f.evaluate(()=>Scene.hop(...Scene.spots().dojo1));
+  await f.evaluate(()=>Scene.enterHall(1));
   await f.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='odalys')));await speech(f,'[data-a=intropractice]');
   await f.locator('[data-a=practicepage]').first().click();await query(f,'SELECT name FROM items');await expect(f.locator('#enc')).toContainText('Your first ability');
   // A queued RAF can carry a timestamp just before resume's performance.now().
   // Force that ordering once while the practice swing is paused.
   await f.evaluate(()=>{const raf=window.requestAnimationFrame;window.requestAnimationFrame=cb=>{window.requestAnimationFrame=raf;return raf.call(window,t=>cb(t-1000));};});
-  await f.locator('[data-a=qleave]').last().click();await f.waitForTimeout(80);await f.evaluate(()=>__bw.SH.hallexit());
+  await f.locator('[data-a=qleave]').last().click();await f.waitForTimeout(80);await f.evaluate(()=>Scene.hop(...Scene.spots().dojo1));
   await f.evaluate(()=>{__bw.save();__bw.ACT.reset();});
   await f.locator('[data-a=newslot]').first().click();await f.locator('[data-a=pick][data-look="0"]').click();await f.locator('[data-a=begin]').click();expect(await f.evaluate(()=>!!Scene.guideEnt())).toBe(false);await f.evaluate(()=>__bw.ACT.reset());await f.locator('[data-a=playslot][data-i="0"]').click();
   expect(await f.evaluate(()=>!!Scene.guideEnt())).toBe(true);expect(await f.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(true);

@@ -157,6 +157,8 @@ Verified SQL battle-feedback release ([plan](plans/2026-11-24-sql-battle-feedbac
 
 ## Continuous motion and presentation
 
+**Town landmark candidate.** A shared town scene anchors ground, upper and cellar positions to the same tiles. Walkable side-wall stairs preserve held input, camera and town state as the hero moves to a connected floor. The painted treads and floor opening use the same landings and elevation as movement. Collision and interaction use the active interior floor, while the renderer reveals the room locally alongside nearby streets. Bespoke landmark doors composite a registered open aperture against the original closed façade before the cutaway fade. The existing interior record keeps its building ID, floor-local position, and ground landing. Its floor member accepts `-1` for a cellar in addition to `1` for an upper floor.
+
 Manual movement uses fractional visible coordinates with swept body clearance, sliding and immediate steering. Integer tile ownership follows position; resource/step events use travelled distance so rocking across a boundary cannot farm steps. The concealment adapter passes one metered unit to `Sneaking.move` per actual-distance tick; coordinate displacement still detects teleports, independently of rounded tile ownership. Stopping never rewinds the visible actor. Scripted tile paths retain their existing behavior. The painted candidate uses one shared skull attachment width through walk/run and separately fitted headgear; source-generated coordinates remain immutable.
 
 **Onboarding.** WASD matches arrow-key movement. Continuous reach checks for touch, contextual action buttons and qualifying automatic contact use visible feet or an authored fixture face, including dungeon gates and supported stairways. Blocked paths and corners prevent interaction through terrain. Interior stair entry/return use the same check. Ferry and cartographer offers retain the cardinal topology required by their transaction guards; a reachable body wins over an overlapping unreachable label.
@@ -275,6 +277,8 @@ The renderer uses a frontal 300×450 paper doll at the established 48 pixels/met
 Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded state sources at 48 MiB, paper-doll bodies at 24 and rendered frontal portraits at 48. State files load lazily, and a pending action temporarily retains the ready idle figure. Mirrors and frame-end retirement remain bounded. Individually authored named NPC builds and heights live in `CharacterProfiles`. Other residents use explicit role profiles.
 
 ## Decision log
+
+- 2026-11-28: Casey approved a single eight-town rollout and walkable stairs with a continuous view. The candidate retains stable public service IDs and uses existing interior IDs for compatible saved upper rooms. The implementation and verification status are in the [town landmark plan](plans/2026-11-28-town-landmarks-floors-and-combat-readability.md).
 
 - 2026-11-28 — Store four full-figure hairstyles behind a body-specific optional field within character v8. Fitted art selects complete action and wardrobe frames and paper dolls. Existing palette fields and the equipped gear catalog are shared. [Character art rebuild](plans/2026-11-28-standard-character-art.md)
 

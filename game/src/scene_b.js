@@ -722,6 +722,19 @@
     for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++)if(pixels[(y*image.width+x)*4+3]>45){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
     bounds={left,right,top,bottom};ACTOR_BOUNDS.set(image,bounds);return bounds;
   }
+  const CREATURE_SCALES=new WeakMap();
+  const CREATURE_MIN_HEIGHT=14;
+  function readableCreatureScale(sprite, scale) {
+    if(CREATURE_SCALES.has(sprite))return CREATURE_SCALES.get(sprite);
+    const frames=new Set([sprite.f,sprite.l,sprite.s,sprite.b].flat().filter(Boolean));
+    const heights=[...frames].map(frame=>{
+      const {top,bottom}=actorBounds(frame);
+      return (bottom-top+1)/(frame.hr?K:1);
+    }).filter(n=>n>0);
+    const result=heights.length?Math.max(scale,CREATURE_MIN_HEIGHT/Math.min(...heights)):scale;
+    CREATURE_SCALES.set(sprite,result);
+    return result;
+  }
   function actorEdge(image){
     let edge=ACTOR_EDGES.get(image);if(edge)return edge;
     const matte=mk(image.width,image.height),q=matte.getContext('2d');q.drawImage(image,0,0);q.globalCompositeOperation='source-in';q.fillStyle='#18201f';q.fillRect(0,0,image.width,image.height);
@@ -840,7 +853,9 @@
     const rect = (x0, y0, x1, y1, k, pad = 1) => { for (let y = y0 - pad; y <= y1 + pad; y++) for (let x = x0 - pad; x <= x1 + pad; x++) if (inb(x, y)) { const i = ix(x, y); m.keep[i] = 1; if (m.t[i] === 9) { m.solid[i] = 0; m.t[i] = 0; if (m.b[i] !== 10) m.b[i] = 11; } if (m.o[i]) { m.o[i] = 0; m.solid[i] = 0; } if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { if (m.t[i] === 4) { m.solid[i] = 0; m.t[i] = 6; } else if (!(k === 2 && (m.t[i] === 3 || m.t[i] === 6))) m.t[i] = k; } } };
     const road = (a, b2) => worldRoad(m, a, b2, rect);
     const wet = (x0, y0, w, h) => { for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) if (!inb(x, y) || m.t[ix(x, y)] === 4 || m.t[ix(x, y)] === 6) return true; return false; };
-    const put = (x, y, kind, r, o) => { m.props.push(Object.assign({ x, y, kind, r, solid: 1 }, o)); m.keep[ix(x, y)] = 1; if (!o || o.solid !== 0) m.solid[ix(x, y)] = 1; };
+    const protectedEntrances=new Set();
+    m.townForecourts=[];
+    const put = (x, y, kind, r, o) => { if(protectedEntrances.has(ix(x,y)))return; m.props.push(Object.assign({ x, y, kind, r, solid: 1 }, o)); m.keep[ix(x, y)] = 1; if (!o || o.solid !== 0) m.solid[ix(x, y)] = 1; };
     const lamp = (x, y, r) => { if (m.t[ix(x, y)] === 4 || m.solid[ix(x, y)]) return; put(x, y, 'lamp', r); m.lights.push({ x: x + .5, y: y - .6, r: 44, c: 1 }); };
     const LEGS = Geography.roadLinks; for (const [a, b2] of LEGS) road(TOWN[a], TOWN[b2]);
     const XA = AD ? AD.chars.extra : {}, pool = AD ? Object.keys(AD.chars.npc) : [], names = r => host.townsfolk(r);
@@ -849,11 +864,67 @@
       const [cx, cy] = TOWN[r], E = (kind, x, y, o) => EE(kind, x, y, r, o);
       for (let y = cy - 21; y <= cy + 14; y++) for (let x = cx - 26; x <= cx + 26; x++) if (inb(x, y)) { const i = ix(x, y); if (m.t[i] === 4 && m.b[i] !== 0) m.t[i] = 0; if (m.b[i] > 8) m.b[i] = r; }
       rect(cx - 7, cy - 4, cx + 7, cy + 5, 3); rect(cx - 23, cy, cx + 23, cy + 1, 2); rect(cx, cy - 17, cx + 1, cy + 17, 2); rect(cx - 23, cy + 10, cx + 22, cy + 11, 2);
-      const bld = (x, y, w, h, slot, sign, en) => { if (wet(x, y, w, h)) return; rect(x, y, x + w - 1, y + h - 1, 2, 1); for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) m.solid[ix(xx, yy)] = 1; const ob = { x, y, w, h, slot, sign, r, by: (y + h) * T - 1 }; m.blds.push(ob); if (slot !== 'dojo') worldBuilding(m, ob, { doors: en ? ['south', 'east'] : ['south'] }); else if (en) setRoom(m, ob); m.lights.push({ x: x + .9, y: y + h - .6, r: 20, c: 1 }, { x: x + w - .9, y: y + h - .6, r: 20, c: 1 }); };
+      const overlapsBuilding=(x,y,w,h,pad=1)=>m.blds.some(b=>x<b.x+b.w+pad&&x+w+pad>b.x&&y<b.y+b.h+pad&&y+h+pad>b.y)
+        || m.townForecourts.some(a=>venueOverlapsForecourt(a,x,y,w,h));
+      const hasApproach=(x,y,w,h)=>{
+        const yy=y+h, xx=x+Math.floor(w/2);
+        if(wet(x,y,w,h)||overlapsBuilding(x,y,w,h)||m.solid[ix(xx,yy)]&&!m.o[ix(xx,yy)])return false;
+        for(let ty=y;ty<y+h;ty++)for(let tx=x;tx<x+w;tx++){
+          const i=ix(tx,ty);
+          const square=Math.abs(tx-cx)<=7&&ty>=cy-4&&ty<=cy+5;
+          if(m.reg[i]!==r||m.t[i]===2||square||(m.t[i]===3&&(r!==8||venueCapitalAvenue(tx,ty)))||(m.solid[i]&&!m.o[i]&&m.t[i]!==9))return false;
+        }
+        return true;
+      };
+      const findParcel=(w,h,preferred,alternatives=[])=>{
+        const first=[preferred,...alternatives].find(([dx,dy])=>hasApproach(cx+dx,cy+dy,w,h));
+        if(first)return [cx+first[0],cy+first[1]];
+        const [dx,dy]=preferred;
+        for(let radius=1;radius<=45;radius++)for(let y=dy-radius;y<=dy+radius;y++)for(const x of [...new Set([dx-(radius-Math.abs(y-dy)),dx+(radius-Math.abs(y-dy))])]){
+          if(hasApproach(cx+x,cy+y,w,h))return [cx+x,cy+y];
+        }
+        return null;
+      };
+      const bld = (x, y, w, h, slot, sign, en, options) => {
+        const legacyId='building-'+r+'-'+x+'-'+y;
+        const service=['guild','tavern','work','shop','healer'].includes(slot);
+        const serviceId=service?'service:'+r+':'+slot+':'+x+':'+y:null;
+        if(!options&&(overlapsBuilding(x,y,w,h,0)||service&&wet(x,y,w,h))){
+          const parcel=findParcel(w,h,[x-cx,y-cy]);if(!parcel)return;[x,y]=parcel;
+        }
+        if(wet(x,y,w,h))return;
+        rect(x,y,x+w-1,y+h-1,2,1);
+        const ob={x,y,w,h,slot,sign,r,by:(y+h)*T-1,townCore:true,serviceId};m.blds.push(ob);
+        worldBuilding(m,ob,options||{id:legacyId,doors:en?['south','east']:['south']});
+        for(const d of ob.plan.doors)for(let run=0;run<=2;run++)protectedEntrances.add(ix(x+d.x+d.facing.x*run,y+d.y+d.facing.y*run));
+        m.lights.push({x:x+.9,y:y+h-.6,r:20,c:1},{x:x+w-.9,y:y+h-.6,r:20,c:1});
+        return ob;
+      };
+      for(const slot of ['dojo','bank','casino']){
+        const {w,h,preferred,alternatives,diagram}=Interiors.landmarkPlan(slot,r);
+        const at=findParcel(w,h,preferred,alternatives);
+        if(!at)throw new Error('No landmark parcel for '+slot+' in '+host.regionName(r));
+        const b=bld(...at,w,h,slot,null,true,{id:slot+'-'+r,doors:['south'],diagram});
+        b.townLandmark=slot;
+        const forecourt={x:b.x,y:b.y+b.h,w:b.w,h:5,r};
+        m.townForecourts.push(forecourt);
+        for(let y=forecourt.y;y<forecourt.y+forecourt.h;y++)for(let x=forecourt.x;x<forecourt.x+forecourt.w;x++){
+          const i=ix(x,y);
+          protectedEntrances.add(i);
+          if(m.t[i]===4||m.t[i]===6)continue;
+          rect(x,y,x,y,2,0);
+        }
+        if(slot==='dojo')b.serviceId='service:'+r+':dojo:'+(cx+11)+':'+(cy-19);
+        if(slot==='bank')b.serviceId='service:'+r+':bank:'+(cx+10)+':'+(cy+3);
+        if(slot==='dojo'){
+          const {outside}=b.plan.doors[0], door=[b.x+outside.x,b.y+outside.y];
+          E('dojo',...door,{name:'Dojo',sub:'Walk through the doorway',venueId:b.plan.id,solid:0});
+          m.spots['dojo'+r]=door;
+        }
+      }
       bld(cx - 9, cy - 10, 7, 5, 'guild', '#c9a23a'); /* The larger card room is placed by venueSetup. */ bld(cx - 17, cy - 8, 7, 7, 'tavern', '#8a3a2a', 1); bld(cx - 23, cy - 5, 5, 4, 'house');
-      bld(cx + 10, cy - 5, 6, 4, 'work', '#8f949c'); bld(cx + 17, cy - 6, 6, 5, 'shop', null, 1); bld(cx - 15, cy + 5, 5, 4, 'healer'); bld(cx - 22, cy + 5, 5, 4, 'cottage'); bld(cx + 10, cy + 3, 6, 6, 'bank', '#d4a83a', 1); bld(cx + 17, cy + 5, 5, 4, 'cottage');
+      bld(cx + 10, cy - 5, 6, 4, 'work', '#8f949c'); bld(cx + 17, cy - 6, 6, 5, 'shop', null, 1); bld(cx - 15, cy + 5, 7, 5, 'healer'); bld(cx - 22, cy + 5, 5, 4, 'cottage'); bld(cx + 17, cy + 5, 5, 4, 'cottage');
       bld(cx - 7, cy - 18, 5, 4, 'cottage'); bld(cx + 4, cy - 18, 5, 4, 'house');
-      for (const [dx, dy] of [[11, -19], [-17, -17], [-25, -12], [18, -12]]) { const x = cx + dx, y = cy + dy; let ok = !wet(x, y, 7, 6); for (let yy = y; yy < y + 6 && ok; yy++) for (let xx = x; xx < x + 7; xx++) if (!inb(xx, yy) || m.solid[ix(xx, yy)]) { ok = false; break; } if (!ok) continue; bld(x, y, 7, 5, 'dojo', '#7a2a1a'); EE('dojo', x + 3, y + 5, r, { name: 'Dojo', sub: 'Go in' }); m.spots['dojo' + r] = [x + 3, y + 5]; break; }
       for (const [dx, dy] of [[-8, -5], [8, -5], [-8, 6], [8, 6], [-15, -1], [15, -1], [-21, 2], [21, 2], [-1, -13], [2, 13], [-12, 12], [12, 12]]) lamp(cx + dx, cy + dy, r);
       put(cx - 3, cy + 3, 'well', r); if (r === 1) for (const [x, y] of [[cx - 15, cy - 1], [cx - 17, cy + 2], [cx - 19, cy - 1]]) if (m.t[ix(x, y)] !== 4 && !m.solid[ix(x, y)]) put(x, y, 'crate', r);
       const folk = host.folk(r), FP = [[cx - 6, cy - 5], [cx + 6, cy - 5], [cx + 13, cy - 1]];
@@ -1063,19 +1134,6 @@
   }
 
   /* ---------- a dojo hall: one painted room, 14 x 21 tiles. The back wall takes the top four rows, the door is in the middle of the bottom. ---------- */
-  function genHall(r, fill) {
-    const w = 11, h = 16, b = Object.assign({}, BIO[r], { amb: 0, fx: null, liquid: 'none' });
-    const m = { r, w, h, hall: r, paint: 'dj/I' + r + '.jpg', t: new Uint8Array(w * h).fill(6), b: new Uint8Array(w * h).fill(r), reg: new Uint8Array(w * h).fill(r), solid: new Uint8Array(w * h).fill(1), o: new Uint8Array(w * h), keep: new Uint8Array(w * h), blds: [], props: [], ents: [], lights: [], pal: [], dungeon: true, occ: new Map(), chunks: new Map(), terr: [] }; m.pal[r] = b;
-    for (let y = 3; y <= 14; y++) for (let x = 1; x <= 9; x++) m.solid[y * w + x] = 0; m.solid[15 * w + 5] = 0;
-    const prop = (x, y, k, solid) => { m.props.push({ x, y, kind: 'dj_' + k, r, solid: solid ? 1 : 0 }); if (solid) m.solid[y * w + x] = 1; };
-    prop(2, 3, 'rack', 1); prop(8, 3, 'gong', 1); prop(1, 3, 'brazier', 1); prop(9, 3, 'brazier', 1); prop(3, 3, 'cup', 1); prop(9, 6, 'bench', 1); prop(9, 11, 'bench', 1); prop(1, 14, 'barrel', 1); prop(9, 14, 'mats', 1);
-    addEnt(m, { kind: 'hallexit', x: 5, y: 15, r, name: 'Door', sub: 'Leave' });
-    addEnt(m, { kind: 'bracket', x: 2, y: 13, r, name: 'Bracket board', sub: 'The tournament', ok: 'dj_board' });
-    for (const [i, y] of [[0, 5], [1, 8], [2, 11]]) addEnt(m, { kind: 'dummy', i, x: 1, y, r, name: 'Training dummy', sub: 'Practice', ok: 'dj_dummy' });
-    (fill || []).forEach(o => addEnt(m, Object.assign({ r }, o)));
-    venueHall(m); m.entry = [5, 13]; const mini = mk(w, h), g = mini.getContext('2d'); for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { g.fillStyle = m.solid[y * w + x] ? '#2a2018' : '#a08060'; g.fillRect(x, y, 1, 1); } m.mini = mini; return m;
-  }
-  function enterHall(r, fill) { const m = genHall(r, fill); go(m, m.entry[0], m.entry[1]); return m; }
   // a fighter from the dojo sheet: row, frame 0-7 (stand, ready, three attack frames, recover, hit, bow), facing right unless flipped
   function fsCut(row, f) { const F = AD && AD.dojo && AD.dojo.fs; if (!F) return null; if (!IMG['dj/fs.webp']) img('dj/fs.webp'); if (!have('dj/fs.webp')) return null; return cut('dj/fs.webp', f * F.cw, row * F.ch, F.cw, F.ch); }
 
@@ -1187,22 +1245,31 @@
   const blocked = (x, y, ignore) => { if (x < 0 || y < 0 || x >= map.w || y >= map.h) return true; const i = y * map.w + x; if (map.solid[i]) return true; const e = map.occ.get(i); return !!e && e !== ignore; };
   function playerBlocked(x,y) {
     if(x<0||y<0||x>=map.w||y>=map.h)return true;
+    const venue=venueBlocks(x,y);
+    if(venue!==null)return venue;
     const index=y*map.w+x, occupant=map.occ.get(index);
     return !!map.solid[index] || (!!occupant&&!actorFootprint(occupant));
   }
+  function sceneEntities() {
+    if(map!==world)return map.ents;
+    const dojo=currentDojo();
+    if(P?.venueFloor)return venueRoom(P.venueFloor).ents;
+    return map.ents.filter(e=>e.kind==='dojo'||!e.venueId?.startsWith('dojo-')||e.venueId===dojo?.plan.id);
+  }
   let labelTargets = [];
-  const visibleTarget = e => !e.hidden && e.dying == null && !venueHiddenEntity(e);
+  const visibleTarget = e => !P?.venueSteps && (P?.venueFloor||null)===(e.venueFloor||null) && !e.hidden && e.dying == null && !venueHiddenEntity(e);
   const interactionAvailable = () => inputAvailable() && fade <= .3;
 
   function interactionDistance(e) {
     if (!visibleTarget(e) || e.empty) return Infinity;
-    return InteractionRules.distance(P, e, map);
+    return InteractionRules.distance(P,e,map,P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null);
   }
 
   function contextTarget() {
     if (!interactionAvailable()) return null;
     let target = null, closest = Infinity;
-    for (const e of map.ents) {
+    for (const e of sceneEntities()) {
+      if(e.kind==='dojo')continue;
       const range = InteractionRules.reach + (e.support || e.kind === 'dgate' ? 2 : 0);
       if (Math.abs(e.fx - P.fx) > range || Math.abs(e.fy - P.fy) > range) continue;
       const distance = interactionDistance(e);
@@ -1213,7 +1280,7 @@
 
   function tapAt(px, py) {
     if (!interactionAvailable()) return;
-    const wx = (cam.x + px / zoom) / T, wy = (cam.y + py / zoom) / T;
+    const wx = (cam.x + px / zoom) / T, wy = (cam.y + py / zoom + venueLift()) / T;
     if (GHOST) {
       GHOST.x = Math.floor(wx - GHOST.w / 2);
       GHOST.y = Math.floor(wy - GHOST.h / 2);
@@ -1233,9 +1300,13 @@
     if (label && Number.isFinite(interactionDistance(label))) return interactNear(label);
     if (!label && inspectServiceSign(px, py)) return;
     let best = null, closest = 1.1;
-    for (const e of map.ents) {
+    for (const e of sceneEntities()) {
       if (!visibleTarget(e) || Math.abs(e.fx - wx) > 4 || Math.abs(e.fy - wy) > 4) continue;
       let d = Math.hypot(e.fx + .5 - wx, e.fy + (e.big ? -.2 : .2) - wy);
+      if(e.rendered?.creature){
+        const {left,right,topY,bottom}=e.rendered;
+        if(wx*T>=left&&wx*T<=right&&wy*T>=topY&&wy*T<=bottom)d=Math.min(d,.65);
+      }
       for (const [x, y] of InteractionRules.faces(e) || []) d = Math.min(d, Math.hypot(x + .5 - wx, y + .5 - wy));
       if (d < closest) { closest = d; best = e; }
     }
@@ -1246,7 +1317,7 @@
   }
   function interactNear(e) {
     if(host.combatEnabled?.()&&combatEntity(e)&&e.kind!=='boss'&&sight(e))return combatTarget(e);
-    if (!interactionAvailable() || !map.ents.includes(e) || !visibleTarget(e) || e.empty) return;
+    if (!interactionAvailable() || !sceneEntities().includes(e) || !visibleTarget(e) || e.empty) return;
     if (interactionDistance(e) === Infinity) { if (host.moveCloser) host.moveCloser(); return; }
     if(host.beforeInteract)host.beforeInteract(e);
     clearSceneControls();
@@ -1262,13 +1333,13 @@
   const D8 = (dx, dy) => [[3, 4, 5], [2, 0, 6], [1, 0, 7]][Math.sign(dy) + 1][Math.sign(dx) + 1] ?? 0;   // 0 S, 1 SW, 2 W, 3 NW, 4 N, 5 NE, 6 E, 7 SE
   const WALK = ActorRig.speed(false), RUN = ActorRig.speed(true), WALK_SCALE=ActorRig.paceScale(false), RUN_SCALE=ActorRig.paceScale(true), DIRV = { f: [0, 1], b: [0, -1], s: [1, 0], l: [-1, 0] }, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], dirOf = (dx, dy) => dx > 0 ? 's' : dx < 0 ? 'l' : dy > 0 ? 'f' : 'b';
   const HUMAN_STEPS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
-  const heroOverlaps=(x,y)=>!!P&&Math.abs(P.fx-x)<.5+Movement.radius&&Math.abs(P.fy-y)<.5+Movement.radius;
+  const heroOverlaps=(x,y)=>!!P&&!revealedVenue()&&Math.abs(P.fx-x)<.5+Movement.radius&&Math.abs(P.fy-y)<.5+Movement.radius;
   const npcStepClear = (e,dx,dy) => !heroOverlaps(e.x+dx,e.y+dy) && !blocked(e.x+dx,e.y+dy) && (!dx||!dy||(!blocked(e.x+dx,e.y)&&!blocked(e.x,e.y+dy)));
   function clearSight(ax,ay,bx,by) {return LiveCombat.clearLine(ax,ay,bx,by,combatOpaque);}
   const CHASE_SECONDS=20,CHASE_LEAD=1.3,CHASE_LEASH=8,HIDE_OBSERVATION=6.5;
   const hostile = e => ['mon','rival','boss','guard','keeper'].includes(e.kind);
   const behind = e => !!(e&&P)&&Backstab.rear(P.fx-e.fx,P.fy-e.fy,e.npcLook?npcPose(e).direction:(CARDINAL_D8[e.dir]??0));
-  const sight = e => !!(e&&P)&&clearSight(e.fx,e.fy,P.fx,P.fy);
+  const sight = e => !!(e&&P)&&!P.venueFloor&&!P.venueSteps&&clearSight(e.fx,e.fy,P.fx,P.fy);
   const observed = () => !!(map&&P)&&map.ents.some(e=>hostile(e)&&!e.dead&&!e.dying&&(e.alert>0||e.chase>0)&&Math.hypot(e.fx-P.fx,e.fy-P.fy)<HIDE_OBSERVATION&&sight(e));
   function endChase(e) {
     if(!e)return;e.chase=0;e.alert=0;e.hunt=false;e.wait=0;e.engaged=false;e.forced=false;e.battleRound=0;e.lastSeen=null;
@@ -1289,12 +1360,13 @@
     for (const a of anims) { a.t += dt; a.f(Math.min(1, a.t / a.d)); if (a.t >= a.d && a.end) a.end(); } anims = anims.filter(a => a.t < a.d);
     if (P.atk > 0) P.atk -= dt; advanceEffects(dt);
     placePresentation(dt);if(host.mountSafety)host.mountSafety();
+    const oldX=P.x,oldY=P.y;
     const manual = manualMovement();
     if(manual) {
       const actor=P,[dx,dy]=manual;
       P.d8=D8(dx,dy);P.dir=dirOf(dx,dy);P.dg=null;
       const distance=Movement.advance(P,dx,dy,(host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK)*dt,playerBlocked);
-      if(P===actor){P.moving=distance>.00001;advanceGait(P,distance,P.run);P.walk+=distance*(P.run?13/4.6:9/2.2);if(distance<.00001)P.path=[];
+      if(P===actor){moveOnStairs(oldX,oldY);P.moving=distance>.00001;advanceGait(P,distance,P.run);P.walk+=distance*(P.run?13/4.6:9/2.2);if(distance<.00001)P.path=[];
         if(distance>0&&host.manualMotion)host.manualMotion(distance,P.run);
         // Tile ownership updates at cell boundaries; footsteps/resources use
         // actual distance so rocking across one boundary cannot farm steps.
@@ -1315,10 +1387,12 @@
         P.walk += travelled * (P.run ? 13/4.6 : 9/2.2);
         if (d <= distance) { P.fx = P.x = nx; P.fy = P.y = ny; P.path.shift(); }
         else { P.fx += dx / d * distance; P.fy += dy / d * distance; }
+        moveOnStairs(oldX,oldY);
         advanceGait(P,travelled,P.run);
         if(d<=distance)onTile();
       }
     } else P.walk = 0;
+    updateDojo();
     guideStep(dt);
     combatStep(dt);
     for (const e of map.ents) { if(e.hidden)continue;if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
@@ -1398,7 +1472,7 @@
     const focusX=target&&Math.abs((target.fx??target.x)-P.fx)*T<visibleW-32?(P.fx+(target.fx??target.x))/2:P.fx;
     const focusY=target&&Math.abs((target.fy??target.y)-P.fy)*T<vv-32?(P.fy+(target.fy??target.y))/2:P.fy;
     cam.x = map.w*T<visibleW?map.w*T/2-centerX:clamp(focusX*T+8-centerX,-viewportInsets.left/zoom,map.w*T-visibleW-viewportInsets.left/zoom);
-    cam.y = map.h*T<vv?map.h*T/2-centerY:clamp(focusY*T+8-centerY,(map.dungeonFloor?-4*T:0)-viewportInsets.top/zoom,map.h*T-vv-viewportInsets.top/zoom);
+    cam.y = map.h*T<vv?map.h*T/2-centerY:clamp(focusY*T+8-centerY-venueLift(),(map.dungeonFloor?-4*T:0)-viewportInsets.top/zoom,map.h*T-vv-viewportInsets.top/zoom);
     const ox0 = Math.round(cam.x * K) / K, oy0 = Math.round(cam.y * K) / K; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = map.dungeonFloor ? map.layout.theme.wall : map.dungeon ? '#15151b' : '#20303a'; g.fillRect(0, 0, vw, vh);
     if(map.dungeonFloor){g.fillStyle='#070c1266';g.fillRect(0,0,vw,vh);}
     const x0 = Math.max(0, ox0 / T | 0), y0 = Math.max(0, oy0 / T | 0), x1 = Math.min(map.w - 1, (ox0 + vw) / T | 0), y1 = Math.min(map.h - 1, (oy0 + vh) / T | 0);
@@ -1433,26 +1507,39 @@
         list.push([ty + T - 2, ra.wl, bx, ty + T - WALLH * T]); list.push([o.by - 2, ra.sd, bx - 2, ty - (WALLH - 1) * T]); list.push([o.by - 2, ra.sd, bx + o.w * T - 4, ty - (WALLH - 1) * T]); list.push([o.by - 1.5, ra.fr, bx, o.by - 5]);
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
       list.push([o.by, s.c, o.x * T - (s.ax || 0), o.by - s.ay + 1, false, s.k, 0, o.enter ? o.fa : undefined]); }
-    const fr = (now / 260 | 0) % 2, heroDepth=worldHeroSort(P.fy*T+15);
+    venueFloorLayers(g,list,ox0,oy0);
+    const vFloor=revealedVenue(), lift=venueLift();
+    const fr=(now/260|0)%2,heroDepth=worldHeroSort(P.fy*T+15)+(vFloor?1000:0);
     const ent = (e, me) => {
-      const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0)) * T + 15; if (e.kind === 'fish') { if (AD && AD.fx2) { const tt = now + e.x * 400 + e.y * 130, cyc = tt % 6400, jump = cyc > 5800, a2 = artFx2(jump ? 1 : 0, jump ? Math.min(3, (cyc - 5800) / 150 | 0) : (tt / 240 | 0) % 4); if (a2) { const k = jump ? .62 : .55; list.push([by - 30, a2, bx - lw(a2) * k / 2, by - 8 - lh(a2) * k / 2 - (jump ? 3 : 0), false, k]); return; } } const rp = ripple(now + e.x * 400); list.push([by - 30, rp, bx - rp.width / 2, by - 13]); return; } if (e.obj?.c) { const sc=e.objectScale||1; list.push([by, e.obj.c, bx - e.obj.ax*sc, by - e.obj.ay*sc + 1, false, sc]); return; }
-      const depth=me?heroDepth:actorFootprint(e)&&Math.abs(e.fx-P.fx)<.65&&Math.abs(e.fy-P.fy)<.65?Math.min(by,heroDepth-.25):by;
+      const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38); if (e.kind === 'fish') { if (AD && AD.fx2) { const tt = now + e.x * 400 + e.y * 130, cyc = tt % 6400, jump = cyc > 5800, a2 = artFx2(jump ? 1 : 0, jump ? Math.min(3, (cyc - 5800) / 150 | 0) : (tt / 240 | 0) % 4); if (a2) { const k = jump ? .62 : .55; list.push([by - 30, a2, bx - lw(a2) * k / 2, by - 8 - lh(a2) * k / 2 - (jump ? 3 : 0), false, k]); return; } } const rp = ripple(now + e.x * 400); list.push([by - 30, rp, bx - rp.width / 2, by - 13]); return; } if (e.obj?.c) { const sc=e.objectScale||1; list.push([by, e.obj.c, bx - e.obj.ax*sc, by - e.obj.ay*sc + 1, false, sc]); return; }
+      const depth=me?heroDepth:e.venueFloor?e.fy*T+1015:actorFootprint(e)&&Math.abs(e.fx-P.fx)<.65&&Math.abs(e.fy-P.fy)<.65?Math.min(by,heroDepth-.25):by;
       if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list);return;}
       if (e.fs != null) { const c = fsCut(e.fs, e.ff | 0); if (c) list.push([depth, c, bx - lw(c) / 2 + (e.ox || 0), by - lh(c) + 2, !!e.flip]); else if (e.spr) list.push([depth, (e.spr.f || e.spr)[0], bx - 8, by - 15]); return; }
       if (!e.spr) return;
-      const s = e.spr, moving = me ? (P.moving||P.path.length) && !locked : e.tx != null, left = e.dir === 'l', fl = me && s.w8 && !(P.atk > 0) ? (P.run && moving && s.r8 ? s.r8 : s.w8)[P.d8 || 0] : me && P.dg && s[P.dg] && !(P.atk > 0) ? s[P.dg] : left && s.l ? s.l : s[left ? 's' : (e.dir || 'f')], f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[P.d8||0]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[P.d8||0]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : me && !moving && s.idle8 ? s.idle8[P.d8 || 0][0] : me && moving && s.moveFrame ? s.moveFrame(P.d8||0,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f], im = me && baseImage && host.mounted&&host.mounted()?MountView.frame((s.idle8?s.idle8[P.d8||0][0]:null)||baseImage,{direction:P.d8||0,distance:P.wd||0,moving,running:P.run})||baseImage:me && baseImage && map.ship && map.ship.phase === 'rescue' && map.ship.time < 3.7 ? shipWaterFrame(baseImage) : baseImage, sc = e.big && !s.art ? 2 : s.msc || 1;
+      const s = e.spr, moving = me ? (P.moving||P.path.length) && !locked : e.tx != null, left = e.dir === 'l', fl = me && s.w8 && !(P.atk > 0) ? (P.run && moving && s.r8 ? s.r8 : s.w8)[P.d8 || 0] : me && P.dg && s[P.dg] && !(P.atk > 0) ? s[P.dg] : left && s.l ? s.l : s[left ? 's' : (e.dir || 'f')], f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[P.d8||0]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[P.d8||0]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : me && !moving && s.idle8 ? s.idle8[P.d8 || 0][0] : me && moving && s.moveFrame ? s.moveFrame(P.d8||0,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f], im = me && baseImage && host.mounted&&host.mounted()?MountView.frame((s.idle8?s.idle8[P.d8||0][0]:null)||baseImage,{direction:P.d8||0,distance:P.wd||0,moving,running:P.run})||baseImage:me && baseImage && map.ship && map.ship.phase === 'rescue' && map.ship.time < 3.7 ? shipWaterFrame(baseImage) : baseImage, baseScale = e.big && !s.art ? 2 : s.msc || 1, creature=combatEntity(e), sc=creature?readableCreatureScale(s,baseScale):baseScale;
       if(!im)return;
       if (e.dead) { const da = artDead(e.inst ? (e.inst.art || e.inst.tpl) : e.tpl); if (da) { const ds = s.msc || 1; list.push([by - 8, da, bx - lw(da) * ds / 2, by - lh(da) * ds + 3, false, ds, 0, e.dying != null ? Math.max(0, e.dying) : 1]); return; } const di = (s.s || s.f)[0]; list.push([by - 8, di, bx - lw(di) * sc / 2, by - lh(di) * sc + 1, false, sc, 0, e.dying != null ? Math.max(0, e.dying) : 1, 1]); return; }
       const flip = me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : s.left ? (e.dir === 's' && !e.flip) : ((left && !s.l) || e.flip), bob = s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
-      list.push([depth + (bars.length && (me || bars.some(b => b.e === e)) ? 4000 : 0), im, bx - (im.originX != null ? im.originX/K : lw(im)/2) * sc, by - (im.originY != null ? im.originY/K : lh(im)) * sc + (s.art ? 1 : 2 + (s.beast ? 3 * sc : 0)) + (s.one && moving ? -bob : bob), flip, sc, e.flash > 0 ? 1 : 0, e.dying != null ? Math.max(0, e.dying) : me && host.visibility && host.visibility().hidden ? .45 : 1, 0, me && s.fx && im.mask ? s.fx : null]);
+      const px=bx-(im.originX!=null?im.originX/K:lw(im)/2)*sc,
+        py=by-(im.originY!=null?im.originY/K:lh(im))*sc+(s.art?1:2+(s.beast?3*sc:0))+(s.one&&moving?-bob:bob);
+      if(creature){
+        const {left,right,top,bottom}=actorBounds(im), factor=sc/(im.hr?K:1);
+        const lo=flip?im.width-right:left, hi=flip?im.width-left:right;
+        e.rendered={creature:true,headX:px+(lo+hi)/2*factor,topY:py+top*factor,left:px+lo*factor,right:px+hi*factor,bottom:py+bottom*factor};
+      }
+      list.push([depth + (bars.length && (me || bars.some(b => b.e === e)) ? 4000 : 0), im, px, py, flip, sc, e.flash > 0 ? 1 : 0, e.dying != null ? Math.max(0, e.dying) : me && host.visibility && host.visibility().hidden ? .45 : 1, 0, me && s.fx && im.mask ? s.fx : null, null, creature]);
     };
     drawingNpcFrames = true;
-    for (const e of map.ents) { if(e.hidden)continue; if (Math.abs(e.fx * T - ox0 - vw / 2) > vw / 2 + 60 || Math.abs(e.fy * T - oy0 - vh / 2) > vh / 2 + 70) continue; if (e.sv !== artVer) dress(e); else if (e.wk && !e.spr.l && AD && AD.chars.walk && have('folk.webp')) dress(e); if (e.flash > 0) e.flash -= .016; ent(e); }
-    if(P.spr&&P.spr.doll&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14]);
+    const visibleActors=vFloor?map.ents.filter(e=>{
+      const b=vFloor.building, projectedY=e.fy+vFloor.floor*VENUE_STOREY_HEIGHT/T;
+      return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
+    }).concat(venueRoom(vFloor).ents):map.ents;
+    for (const e of visibleActors) { if(e.hidden)continue; if (Math.abs(e.fx * T - ox0 - vw / 2) > vw / 2 + 60 || Math.abs(e.fy * T - oy0 - vh / 2) > vh / 2 + 70) continue; if (e.sv !== artVer) dress(e); else if (e.wk && !e.spr.l && AD && AD.chars.walk && have('folk.webp')) dress(e); if (e.flash > 0) e.flash -= .016; ent(e); }
+    if(P.spr&&P.spr.doll&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
     if (P.flash > 0) P.flash -= .016; ent(P, true);
     livingLayers(list,now);serviceLayers(list);
     list.sort((a, c2) => a[0] - c2[0]);
-    for (const [, im, px, py, flip, sc, fl, al, rot, fx, plant] of list) { if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = lh(im) * (sc || 1); if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human){const edge=actorEdge(im);if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/K,-4/K,(im.width+8)/K*(sc||1),(im.height+8)/K*(sc||1));g.restore();}else g.drawImage(edge,X-4/K,Y-4/K,(im.width+8)/K*(sc||1),(im.height+8)/K*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
+    for (const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature] of list) { if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = lh(im) * (sc || 1); if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
     if (map.ship) shipOverlay(g, ox0, oy0);
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
@@ -1485,20 +1572,22 @@
       g.imageSmoothingEnabled = true; g.drawImage(L, 0, 0); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; for (const l of ls) { const x = l.x * T - ox0, y = l.y * T - oy0, gr = g.createRadialGradient(x, y, 0, x, y, l.r * .7); gr.addColorStop(0, l.c === 2 ? `rgba(255,120,40,${amb * .34})` : l.c === 3 ? `rgba(150,110,220,${amb * .28})` : `rgba(255,190,90,${amb * .3})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - l.r, y - l.r, l.r * 2, l.r * 2); } g.globalCompositeOperation = 'source-over'; }
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
-    const o = ox, z = zoom * dpr, plates=[]; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
+    const o = ox, z = zoom * dpr, plates=[], dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
     const top = e => e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
-    for (const e of map.ents) { if (e.hidden || e.dying != null || venueHiddenEntity(e)) continue; const sx = ((e.rendered?e.rendered.headX:e.fx*T+8)-ox0)*z, sy = top(e); if (sx < -50 || sy < -30 || sx > ov.width + 50 || sy > ov.height) continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
+    for (const e of visibleActors) { if (e.hidden || e.dying != null || e.kind==='dojo'&&currentDojo() || venueHiddenEntity(e)) continue; const sx = ((e.rendered?e.rendered.headX:e.fx*T+8)-ox0)*z, sy = top(e); if (sx < -50 || sy < -30 || sx > ov.width + 50 || sy > ov.height) continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
       if (mark) { o.font = `700 ${15 * dpr}px Georgia, serif`; o.fillStyle = '#0a0c0e'; o.fillText(mark[0], sx + dpr, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr + dpr); o.fillStyle = mark[1]; o.fillText(mark[0], sx, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr); o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`; }
       const selected = !locked && host.combatSelected?.(e);
-      const plate = !locked && (selected || d < 5) && combatEntity(e) && host.combatEnabled?.() && sight(e);
+      const plate = !locked && (selected || d < 5) && combatEntity(e) && sight(e);
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && !bars.some(b => b.e === e)) {
         const y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
         const txt = (e.agg&&!e.dead?'⚠ ':'')+(e.inst && e.inst.elite ? 'Gilded ' : '') + e.name;
         let width = o.measureText(txt).width + 6 * dpr;
         if (plate) {
           o.font = `700 ${14 * dpr}px 'Alegreya Sans', sans-serif`;
-          width = Math.max(48 * dpr, o.measureText(txt).width + 22 * dpr);
-          plates.push({e,text:txt,d,selected,x:sx/dpr,y:y/dpr-5,width:Math.ceil(width/dpr)});
+          const circle=host.encounterCircle(e), numeral=['','I','II','III','IV','V','VI','VII','VIII','IX','X'][circle];
+          const readiness=!dojoWin?'neutral':circle<dojoWin?'below':circle===dojoWin?'equal':'above';
+          width = Math.max(48 * dpr, o.measureText(txt).width + (numeral?37:22) * dpr);
+          plates.push({e,text:txt,number:numeral,readiness,d,selected,x:sx/dpr,y:y/dpr-5,width:Math.ceil(width/dpr)});
           o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
         } else {
           o.lineWidth = 3 * dpr;
@@ -1556,7 +1645,7 @@
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
     if(map.dungeonFloor && !locked){ const area=Dungeons.roomAt(map.layout,P.x,P.y);o.textAlign='left';o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;const label='Floor '+(map.f+1)+' · '+(area?area.name:map.layout.name);const tw=o.measureText(label).width;o.fillStyle='rgba(8,15,22,.85)';o.fillRect(8*dpr,84*dpr,Math.min(tw+16*dpr,ov.width-16*dpr),23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,ov.width-36*dpr);o.textAlign='center';}
-    if(map.venue && !locked){o.save();o.textAlign='left';o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;const width=Math.min(ov.width-112*dpr,o.measureText('Upper floor · '+map.venue.name).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText('Upper floor · '+map.venue.name,16*dpr,100*dpr,width-16*dpr);o.restore();}
+    if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:'Upper floor · '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
     combatLabels(o,ox0,oy0,z);
     host.hud(locked ? null : near);host.combatUi?.();
     } finally { WORLD_BUILDING_CACHE.endFrame(); }
@@ -1581,7 +1670,7 @@
   function place(x, y) { near = null; labelTargets = []; renderCombatPlates([]); if (map && playerBlocked(x,y)) { let best = null; for (let rr = 1; rr < 16 && !best; rr++) for (let dy = -rr; dy <= rr && !best; dy++) for (let dx = -rr; dx <= rr; dx++) { const i = (y + dy) * map.w + x + dx; if (!playerBlocked(x+dx,y+dy) && (!map.seen || map.seen[i])) { best = [x + dx, y + dy]; break; } } if (best) { x = best[0]; y = best[1]; } }   // the world can gain a building where a saved game left the hero
     P = { x, y, fx: x, fy: y, dir: 'f', path: [], walk: 0, wd: 0, spr: heroArt() }; }
   let flies = [], flyT = 0, SHOWB = false;
-  function go(m, x, y) { if(host.relocated)host.relocated(); clearSceneControls(); map = m; place(x, y); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; flies = []; anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' · Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
+  function go(m, x, y) { if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} map = m; place(x, y); updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; flies = []; anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' · Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
   function load(pos, r) {
     if (!world) world = genWorld(); for (const [, c] of world.chunks) c.width = c.height = 0; world.chunks.clear();
     const p = safePosition(r === 'dock' ? world.spots.dock : pos, r);
@@ -1677,7 +1766,7 @@
     if (!at) return GUIDE; if (!GUIDE || !m.ents.includes(GUIDE)) { GUIDE = addEnt(m, Object.assign({ kind: 'guide', solid: 0, x: at[0], y: at[1], r: 1, name: 'Tamsin', sub: 'Deckhand, the Marigold', ak: AD && AD.chars.country ? AD.chars.country.fisher2 : null, pt: AD && AD.faces ? AD.faces.fisher : undefined }, o || {})); GUIDE.spr = folkSprite(GUIDE.ak, 'Tamsin', { hat: '#2e3a4a', top: '#3a5a6a' }); return GUIDE; }
     const k = GUIDE.y * m.w + GUIDE.x; if (m.occ.get(k) === GUIDE) m.occ.delete(k); GUIDE.x = at[0]; GUIDE.y = at[1]; GUIDE.fx = at[0]; GUIDE.fy = at[1]; GUIDE.tx = null; return GUIDE; }
   function guideStep(dt) {
-    if (!GUIDE || map !== world || locked || !host.guideActive || !host.guideActive()) return;
+    if (!GUIDE || map !== world || currentDojo() || P.venueFloor || P.venueSteps || locked || !host.guideActive || !host.guideActive()) return;
     const e = GUIDE, d = Math.hypot(e.fx-P.fx,e.fy-P.fy);
     if (d < 1.8 && e.tx == null) { e.walk=0; return; }
     e.repath = (e.repath || 0) - dt;
@@ -1754,8 +1843,8 @@
   function musicContext() {
     if (!map || !P) return null;
     if (map.ship) return { region: 1, town: false };
-    if (map.venue) return { region: map.r, town: true, venue: map.venue.type === 'tavern' ? 'tavern' : null };
-    if (map.hall) return { region: map.r, town: true, venue: 'dojo' };
+    if(P.venueFloor)return {region:P.venueFloor.r,town:true,venue:P.venueFloor.type==='tavern'?'tavern':null};
+    if(currentDojo())return { region: currentDojo().r, town: true, venue: 'dojo' };
     if (map.dungeon) return { region: map.r, dun: map.r };
     const r = map.reg[P.y * map.w + P.x] || curReg || 1, t = TOWN[r];
     const room = map.blds.find(b => b.enter && buildingContains(b, P.x, P.y));
@@ -1764,9 +1853,12 @@
   }
   return { combatFacts,combatTarget,combatEngage,combatPush,combatLunge,preload,warmScene, init, load, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
-    enterVenue, exitVenue, venueState, restoreVenue, inInterior: () => !!(map && map.venue), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContains(b,P.x,P.y))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
+    venueState, restoreVenue, venueGround:()=> (P?.venueSteps||P?.venueFloor)?.street.slice()||null,
+    inInterior: () => !!(P?.venueFloor||P?.venueSteps), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContains(b,P.x,P.y))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
     traveling: () => !!(P && (P.moving||P.path.length)),
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, cartographyAtlas, cartographyInsideHome, cartographySign,
-    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? map.ents.find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:AD.painted?PAINTED_PIXELS.size:HUMAN_PIXELS.size, materialLimit:AD.painted?PAINTED_PIXEL_LIMIT:HUMAN_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
-    warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall, inHall: () => map && map.hall ? map.r : 0, hallAdd: o => map ? addEnt(map, Object.assign({ r: map.r }, o)) : null, hallMove: (e, x, y) => { if (!map || !e) return; const k = e.y * map.w + e.x; if (map.occ.get(k) === e) map.occ.delete(k); e.x = e.fx = x; e.y = e.fy = y; e.tx = null; map.occ.set(y * map.w + x, e); }, ents: () => map ? map.ents : [], fsReady: () => !!(AD && AD.dojo && (IMG['dj/fs.webp'] || img('dj/fs.webp')) && have('dj/fs.webp')) };
+    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:AD.painted?PAINTED_PIXELS.size:HUMAN_PIXELS.size, materialLimit:AD.painted?PAINTED_PIXEL_LIMIT:HUMAN_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
+    warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,5,13));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
+    refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
+    hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], fsReady: () => !!(AD && AD.dojo && (IMG['dj/fs.webp'] || img('dj/fs.webp')) && have('dj/fs.webp')) };
 })();

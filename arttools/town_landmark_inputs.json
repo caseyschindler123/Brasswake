@@ -1,0 +1,416 @@
+{
+  "generation": "Built-in imagegen. One transparent building sprite per asset.",
+  "projection": "Raised orthographic projection from directly south, 35 degrees above ground.",
+  "promptReference": "game/docs/plans/2026-11-28-town-landmarks-floors-and-combat-readability.md",
+  "assets": [
+    {
+      "id": "dojo-1",
+      "source": "exec-5a8d04ab-8e96-4b2c-93a2-ffc251dc70e4.png",
+      "sha256": "b7b48ea0353f73e616ec3e47caafa3fd48aad8e172924d6ec76104b7d4b16de0",
+      "crop": [
+        101,
+        30,
+        1150,
+        1222
+      ],
+      "tiles": [
+        13,
+        14
+      ],
+      "doorTile": 6,
+      "doorX": 0.5
+    },
+    {
+      "id": "bank-1",
+      "source": "exec-e08a79e7-0a38-415f-b8e3-d277c44c8b73.png",
+      "sha256": "1c804b1d9f0d6319efb55dee8bf715bb39d2cea0c97d73eba131f8beb4737d75",
+      "crop": [
+        63,
+        30,
+        1340,
+        1083
+      ],
+      "tiles": [
+        10,
+        8
+      ],
+      "doorTile": 5,
+      "doorX": 0.578
+    },
+    {
+      "id": "casino-1",
+      "source": "exec-e9c9aae9-bc98-4e7f-b098-3b924e597b33.png",
+      "sha256": "a9a9da0ebd4685f43c132dfeef184248372a2356952721754564b5a571f0f177",
+      "crop": [
+        113,
+        107,
+        1423,
+        884
+      ],
+      "tiles": [
+        14,
+        10
+      ],
+      "doorTile": 7,
+      "doorX": 0.606
+    },
+    {
+      "id": "dojo-2",
+      "source": "exec-0291023d-da11-4ceb-9d8a-9bd941ff6eb7.png",
+      "sha256": "12bfa81bb8424d9823b4d4dfc689638fc8710bc60d99a8579839f7c97c4f7eac",
+      "crop": [
+        120,
+        39,
+        1149,
+        1202
+      ],
+      "tiles": [
+        13,
+        14
+      ],
+      "doorTile": 6,
+      "doorX": 0.5
+    },
+    {
+      "id": "bank-2",
+      "source": "exec-899a4f2b-034c-4f2a-afb9-e01e1be0b930.png",
+      "sha256": "c835156dfd3f111b91f0b191224a18bbb94695c681036017feb414cd333c7c4d",
+      "crop": [
+        42,
+        80,
+        1345,
+        1052
+      ],
+      "tiles": [
+        10,
+        8
+      ],
+      "doorTile": 5,
+      "doorX": 0.606,
+      "grade": 0.92
+    },
+    {
+      "id": "casino-2",
+      "source": "exec-37d18265-ac06-4f43-a6b6-7cfe587cdda4.png",
+      "sha256": "d0c154e607d3212756910264869eeb55192824a4c5de305e79136f8895790b63",
+      "crop": [
+        43,
+        136,
+        1442,
+        922
+      ],
+      "tiles": [
+        14,
+        10
+      ],
+      "doorTile": 7,
+      "doorX": 0.567
+    },
+    {
+      "id": "dojo-3",
+      "source": "exec-1e699bde-a452-4f4e-8e85-fd2119e32a9a.png",
+      "sha256": "9e5dead342c912aa212901752756aba20c83cae144561dd3a1a036d3e3007e26",
+      "crop": [
+        71,
+        19,
+        1198,
+        1210
+      ],
+      "tiles": [
+        13,
+        14
+      ],
+      "doorTile": 6,
+      "doorX": 0.5
+    },
+    {
+      "id": "bank-3",
+      "source": "exec-80ec0c6b-5195-4411-97fa-e6098d0f0165.png",
+      "sha256": "52a426e1ab6ea0bc49a79590f205af34d7e29637010c5fbfd1c06611898d106d",
+      "crop": [
+        53,
+        82,
+        1350,
+        1040
+      ],
+      "tiles": [
+        10,
+        8
+      ],
+      "doorTile": 5,
+      "doorX": 0.578
+    },
+    {
+      "id": "casino-3",
+      "source": "exec-270f02d6-3e2a-4148-bf4d-42f8eaa17f55.png",
+      "sha256": "890e593f455b9d4d22c99c7768e820ad34c4f51ff644d170d415faab99f328b6",
+      "crop": [
+        60,
+        124,
+        1474,
+        902
+      ],
+      "tiles": [
+        14,
+        10
+      ],
+      "doorTile": 7,
+      "doorX": 0.585
+    },
+    {
+      "id": "dojo-4",
+      "source": "exec-4f796645-bf0d-44c0-a89f-19ec074388f7.png",
+      "sha256": "f66d8fcbc0c52f233c2c2febf788d743bd8424ce6a47f8adc7498f1fb4803ea6",
+      "crop": [
+        112,
+        35,
+        1154,
+        1204
+      ],
+      "tiles": [
+        13,
+        14
+      ],
+      "doorTile": 6,
+      "doorX": 0.5
+    },
+    {
+      "id": "bank-4",
+      "source": "exec-f1edb56e-84bb-41b9-a33e-54b12ba2cff1.png",
+      "sha256": "acaacddece9d42fefa7675059a28f868eb6fb8ed75f11be76b1fa6c4a6b32fc7",
+      "crop": [
+        80,
+        109,
+        1319,
+        1006
+      ],
+      "tiles": [
+        10,
+        8
+      ],
+      "doorTile": 5,
+      "doorX": 0.606
+    },
+    {
+      "id": "casino-4",
+      "source": "exec-d8334f3b-60d3-4c0e-b84d-51b047c95811.png",
+      "sha256": "1cd0d85a2fcbd3f8e8c4baadb01804f4a0329d414fe2f495c2dbf87d5ffc2e54",
+      "crop": [
+        33,
+        93,
+        1503,
+        961
+      ],
+      "tiles": [
+        14,
+        10
+      ],
+      "doorTile": 7,
+      "doorX": 0.567
+    },
+    {
+      "id": "dojo-5",
+      "source": "exec-59eb8012-6fdb-46af-b233-c50b92659d6c.png",
+      "sha256": "86447d2ce9065134a22ac12124959f8b58d108900487634dc15bc6d12a72644c",
+      "crop": [
+        93,
+        43,
+        1165,
+        1200
+      ],
+      "tiles": [
+        13,
+        14
+      ],
+      "doorTile": 6,
+      "doorX": 0.5
+    },
+    {
+      "id": "bank-5",
+      "source": "exec-6ecf8eac-ab16-4c5c-bb14-a3ba20f070cb.png",
+      "sha256": "a1c4e4c43635ddca618b3dc203df455648ae8a2ce7f7bc97bfbd77ee5c5373be",
+      "crop": [
+        71,
+        129,
+        1327,
+        995
+      ],
+      "tiles": [
+        10,
+        8
+      ],
+      "doorTile": 5,
+      "doorX": 0.507
+    },
+    {
+      "id": "casino-5",
+      "source": "exec-d01c84c0-456f-4d81-b9e2-cd558fb684d3.png",
+      "sha256": "09b42dac13bc502e1c67e952f79eb97632125037fc6b42b89e06089134412d4b",
+      "crop": [
+        52,
+        90,
+        1483,
+        935
+      ],
+      "tiles": [
+        14,
+        10
+      ],
+      "doorTile": 7,
+      "doorX": 0.549
+    },
+    {
+      "id": "dojo-6",
+      "source": "exec-8a1f6a06-3464-4d72-bfc9-fcd708e6554d.png",
+      "sha256": "6a70e876ed79a2b38ab25ba3460c9e9c06e956564ac24d494f9de09297538c65",
+      "crop": [
+        116,
+        57,
+        1151,
+        1168
+      ],
+      "tiles": [
+        13,
+        14
+      ],
+      "doorTile": 6,
+      "doorX": 0.5
+    },
+    {
+      "id": "bank-6",
+      "source": "exec-8c6ee723-9a0f-437f-b964-e9389356ccb2.png",
+      "sha256": "c3af07cd14cabfe0bbfec75c8ad2350634fc1e153a9ec9ebcedec4b91ee5fbed",
+      "crop": [
+        76,
+        89,
+        1325,
+        1036
+      ],
+      "tiles": [
+        10,
+        8
+      ],
+      "doorTile": 5,
+      "doorX": 0.613
+    },
+    {
+      "id": "casino-6",
+      "source": "exec-1bb773a9-bf6e-439d-a653-0f1369b69fb7.png",
+      "sha256": "66e667c927928256cc45cd47083b08b9b0fa420cc8512a593c496bcb19c58d5c",
+      "crop": [
+        75,
+        88,
+        1446,
+        926
+      ],
+      "tiles": [
+        14,
+        10
+      ],
+      "doorTile": 7,
+      "doorX": 0.577
+    },
+    {
+      "id": "dojo-7",
+      "source": "exec-69afc4a4-bbc5-4033-b4c6-634c65ace74c.png",
+      "sha256": "59d1ac37899c42bf4d677b1096a1e809108e4ba1a782af0991ba9d40645831c3",
+      "crop": [
+        138,
+        39,
+        1126,
+        1178
+      ],
+      "tiles": [
+        13,
+        14
+      ],
+      "doorTile": 6,
+      "doorX": 0.5
+    },
+    {
+      "id": "bank-7",
+      "source": "exec-fc66025a-ca35-4eaf-a4c7-03f6020fc55c.png",
+      "sha256": "e7f37858b2b1d1b3a0d8715af91dfdceb786a30462207fb34fddd8142f292ab1",
+      "crop": [
+        68,
+        104,
+        1334,
+        1013
+      ],
+      "tiles": [
+        10,
+        8
+      ],
+      "doorTile": 5,
+      "doorX": 0.567
+    },
+    {
+      "id": "casino-7",
+      "source": "exec-7239c233-8b93-4b73-a93f-49db61023ff7.png",
+      "sha256": "7b4f1f6a6da22d732194e58ba618e5922240fa74c3c361e5f467a2e92cdf04fd",
+      "crop": [
+        50,
+        158,
+        1486,
+        900
+      ],
+      "tiles": [
+        14,
+        10
+      ],
+      "doorTile": 7,
+      "doorX": 0.588
+    },
+    {
+      "id": "dojo-8",
+      "source": "exec-91a75c2e-59ae-4418-ae4a-79ae62f5f508.png",
+      "sha256": "ba8274fb3b3aff153848547e981da513b20998570d9c898f94feba0620f8310f",
+      "crop": [
+        152,
+        79,
+        1107,
+        1178
+      ],
+      "tiles": [
+        13,
+        14
+      ],
+      "doorTile": 6,
+      "doorX": 0.5
+    },
+    {
+      "id": "bank-8",
+      "source": "exec-6e37d425-c5b2-448c-9d22-70615831bd39.png",
+      "sha256": "ab915802290d06fb680d9b8095a92ef470b8b8684464e6232c207bcf3c79cec9",
+      "crop": [
+        83,
+        80,
+        1289,
+        1034
+      ],
+      "tiles": [
+        10,
+        8
+      ],
+      "doorTile": 5,
+      "doorX": 0.63
+    },
+    {
+      "id": "casino-8",
+      "source": "exec-c7465b8f-acf2-4992-a19b-9eefa980bdae.png",
+      "sha256": "1a03bc151b4b928027f637ef19b7b92341e9a042f8748ff1bd87eb7499a6c395",
+      "crop": [
+        116,
+        108,
+        1420,
+        909
+      ],
+      "tiles": [
+        14,
+        10
+      ],
+      "doorTile": 7,
+      "doorX": 0.563
+    }
+  ]
+}

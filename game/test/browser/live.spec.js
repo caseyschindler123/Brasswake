@@ -54,7 +54,7 @@ async function walkToDojo(page) {
   // Step around the Marigold sign, follow the harbor road to the square,
   // and take the lane south of the dojo. Read the white player marker on
   // the Town chart to correct movement after speech or a key release.
-  const path = [[10, 44], [20, 44], [20, 42], [24, 42], [24, 43], [42, 43], [42, 32], [56, 32]];
+  const path = [[10, 44], [20, 44], [20, 42], [24, 42], [24, 43], [42, 43], [57, 43]];
   for (const target of path) {
     let position = await townChartPosition(page);
     for (let attempt = 0; attempt < 10 && !position.every((coord, axis) => coord === target[axis]); attempt++) {
@@ -65,12 +65,18 @@ async function walkToDojo(page) {
     }
     expect(position, 'Reach the next landmark on the Tallyport Town chart').toEqual(target);
   }
-  const door = 'Go in: Dojo';
-  expect(await holdTravelKey(page, 'w', 4500, door)).toBe(true);
-  await page.getByRole('button', { name: door, exact: true }).tap();
   const specialist = 'Talk: Davy Pruitt';
-  expect(await holdTravelKey(page, 'w', 5500, specialist)).toBe(true);
-  await page.getByRole('button', { name: specialist, exact: true }).tap();
+  const button=page.getByRole('button',{name:specialist,exact:true});
+  for(const nudge of [null,['d',125],['a',245],['d',125]]){
+    // The chart reports a tile, while the hero's feet can stop near its edge.
+    // Nudge across the true doorway if the first straight approach stalls.
+    if(nudge)await holdTravelKey(page,...nudge);
+    if(await button.isVisible()||await holdTravelKey(page,'w',8500,specialist)){
+      await button.tap();
+      return;
+    }
+  }
+  await expect(button,'Walk through the dojo door and reach Davy').toBeVisible();
 }
 
 // Answer from the published wording. Each row is a way a player could apply
@@ -114,7 +120,7 @@ async function learnSorting(page, info) {
   const note = page.locator('#view .sql-concept', { hasText: 'Sorting rows' });
   await note.locator('summary').click();
   await expect(note).toContainText('Use ORDER BY when the order of the rows matters.');
-  await expect(note.getByRole('button', { name: 'Practise this technique safely' })).toBeVisible();
+  await expect(note.getByRole('button', { name: 'Practise this SQL concept safely' })).toBeVisible();
 }
 
 if (selected.has('audio')) test('the published generated soundtrack and effects obey independent persistent controls', async ({ page }, info) => {

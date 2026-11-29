@@ -102,21 +102,50 @@
   function worldView(o) {
     return WORLD_BUILDING_CACHE.get(o, artVer, () => BuildingView.create(o.plan, { piece: key => key.startsWith('venue_') ? venueProp(key,o.r).c : worldPiece(key), r: o.r,
         roofFamily: o.roofFamily || (o.r === 2 || o.r === 4 ? 3 : o.r === 5 || o.r === 8 ? 4 : o.r === 6 || o.r === 7 ? 2 : 1),
-        furniture: o.furniture, painted: true, storeyLift: o.storeyLift || 0 }));
+        furniture: o.furniture, painted: true, storeyLift: o.storeyLift || 0, belowGround: o.belowGround }));
   }
   function worldBuildingFloor(o, g, ox0, oy0, dt) {
     if (o.enter) roomFade(o, dt);
     const v = worldView(o);
     g.drawImage(v.floor, o.x * T - ox0, o.y * T - oy0, o.w * T, o.h * T);
   }
+  const openLandmarkFacades = new Map();
+  function landmarkFacade(design, open) {
+    const closed=img(design.file);
+    if(!closed.ok)return null;
+    closed.im.hr=1;
+    closed.im.sm=1;
+    if(!open||!design.open)return closed.im;
+    const patch=img(design.open);
+    if(!patch.ok)return closed.im;
+    if(openLandmarkFacades.has(design))return openLandmarkFacades.get(design);
+    // Only a nearby door can open. Bound the decoded full-size composites.
+    if(openLandmarkFacades.size===3)openLandmarkFacades.delete(openLandmarkFacades.keys().next().value);
+    const image=mk(closed.im.naturalWidth,closed.im.naturalHeight),g=image.getContext('2d');
+    image.hr=1;
+    image.sm=1;
+    g.drawImage(closed.im,0,0);
+    g.drawImage(patch.im,...design.openAt);
+    openLandmarkFacades.set(design,image);
+    return image;
+  }
   function worldBuildingLayers(o, list) {
+    if(revealedVenue()?.building===o){venueStairLayers(o,list);return;}
     const v = worldView(o), inside = o.inside, bx = o.x * T, by = o.y * T;
+    const design=o.townLandmark&&LandmarkArt[o.townLandmark+'-'+o.r];
+    if(design){
+      venueDoors(o,list,true);
+      const facade=o.fa>0&&landmarkFacade(design,o.doorMotion?.[0]?.amount>=.45);
+      if(facade)list.push([o.by+1,facade,bx,o.by+1-design.grade/K,false,1,0,o.fa]);
+      if(o.fa>=1)return;
+    }
     for (const a of v.walls.concat(v.furniture)) {
       list.push([by + a.sortY, a.image, bx + a.x, by + a.y, false, 1, 0,
         inside && a.front ? .16 : 1]);
     }
-    if (o.fa > 0) list.push([o.by + 1, v.roof, bx, by - v.wallHeight - (o.storeyLift || 0), false, 1, 0, o.fa]);
-    venueDoors(o,list);
+    if (!design && o.fa > 0) list.push([o.by + 1, v.roof, bx, by - v.wallHeight - (o.storeyLift || 0), false, 1, 0, o.fa]);
+    if(!design)venueDoors(o,list);
+    venueStairLayers(o,list);
   }
   function worldHeroSort(by) {
     if (map !== world || !P) return by;
@@ -221,6 +250,7 @@
   }
   function worldGrownBuilding(m, x, y, w, h, slot, r, options = {}) {
     if (x < 2 || y < 2 || x + w >= m.w - 2 || y + h >= m.h - 2) return null;
+    if(m.townForecourts?.some(a=>venueOverlapsForecourt(a,x,y,w,h)))return null;
     if (m.blds.some(b => x < b.x + b.w + 2 && x + w + 2 > b.x && y < b.y + b.h + 2 && y + h + 2 > b.y)) return null;
     if (m.ents.some(e => e.x >= x - 1 && e.x <= x + w && e.y >= y - 1 && e.y <= y + h)) return null;
     const o = { x, y, w, h, slot, r, by: (y + h) * T - 1 };

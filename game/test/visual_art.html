@@ -56,8 +56,7 @@ frame.onload = async () => {
         await until(()=>sc.inDungeon(), 'dungeon entry');
       }
       if (scene==='dojo') {
-        const spot=sc.spots().dojo1; sc.warp(spot[0],spot[1]+2);
-        bw.HOST.interact(sc.find(e=>e.kind==='dojo' && e.r===1));
+        sc.enterHall(1);
         await until(()=>sc.inHall(), 'dojo entry');
       }
       if (scene==='interior') {

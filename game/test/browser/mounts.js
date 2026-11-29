@@ -211,6 +211,7 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   await expect.poll(() => horse(page)).toMatchObject({ owned: true, mounted: false });
 
   await stage(page, [fixture.road[0] + 2, fixture.road[1]]);
+  await page.evaluate(()=>Dev.grant({weapon:'magery'}));
   await toggleHorse(page, 'Mount horse');
   const encounter = await page.evaluate(() => {
     const [id] = Dev.spawn({ monster: 'b102' });

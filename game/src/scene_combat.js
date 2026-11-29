@@ -33,11 +33,24 @@
       let button=combatPlates.get(e);
       if(!button){
         button=document.createElement('button');button.type='button';button.className='creature-plate';
+        const badge=document.createElement('span');badge.className='creature-circle';
+        const name=document.createElement('span');button.append(badge,name);
         if(e.id)button.dataset.creatureId=e.id;
-        button.addEventListener('click',()=>{if(interactionAvailable()&&visibleTarget(e)&&sight(e))combatTarget(e);});
+        button.addEventListener('click',()=>{
+          if(!interactionAvailable()||!visibleTarget(e)||!sight(e))return;
+          if(host.combatEnabled?.())combatTarget(e);
+          else interactNear(e);
+        });
         combatPlateLayer.append(button);combatPlates.set(e,button);
       }
-      if(button.textContent!==plate.text)button.textContent=plate.text;
+      const [badge,name]=button.children;
+      if(name.textContent!==plate.text)name.textContent=plate.text;
+      const numeral=plate.number||'';
+      if(badge.textContent!==numeral)badge.textContent=numeral;
+      badge.hidden=!numeral;
+      badge.dataset.readiness=plate.readiness;
+      const label=numeral?`${plate.text}, Circle ${numeral}`:plate.text;
+      if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
       const pressed=String(!!plate.selected);
       if(button.getAttribute('aria-pressed')!==pressed)button.setAttribute('aria-pressed',pressed);
       button.style.width=plate.width+'px';button.style.transform=`translate(${Math.round(x-plate.width/2)}px,${Math.round(y-13)}px)`;

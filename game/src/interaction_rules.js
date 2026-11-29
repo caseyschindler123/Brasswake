@@ -40,7 +40,7 @@ const InteractionRules = (() => {
   // Contact normally uses the visible feet, but authored fixtures may
   // expose several different faces. Only the chosen endpoint is exempt
   // from fixture collision. Terrain and other actors can obstruct the way.
-  function distance(player, entity, map) {
+  function distance(player, entity, map, collision) {
     // Ferry boarding and chart purchases require a direct pier/counter approach.
     if (entity.kind === 'ferry' || entity.kind === 'cartographer') {
       const tiles = Math.abs(cell(player.fx) - entity.x) + Math.abs(cell(player.fy) - entity.y);
@@ -49,9 +49,10 @@ const InteractionRules = (() => {
     let nearest = Infinity;
     const obstructs = (x, y, fixture) => {
       if (x < 0 || y < 0 || x >= map.w || y >= map.h) return true;
-      const i = y * map.w + x, occupant = map.occ.get(i);
+      const i = y * map.w + x;
+      const {solid,occupant}=collision?collision(x,y):{solid:map.solid[i],occupant:map.occ.get(i)};
       const fixtureSurface = fixture && (entity.kind !== 'fish' || map.t[i] === 4);
-      return (!fixtureSurface && !!map.solid[i]) || (!!occupant && occupant !== entity);
+      return (!fixtureSurface && !!solid) || (!!occupant && occupant !== entity);
     };
     const check = (x, y, fixture) => {
       const d = Math.hypot(x - player.fx, y - player.fy);

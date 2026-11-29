@@ -19,7 +19,7 @@ async function expectSql(pre, sql) {
 
 async function prepareHall(page, region) {
   await page.waitForFunction(() => !!Engine.runRead('SELECT 1').rows?.length, null, { timeout: 10000 });
-  await page.evaluate(r => __bw.SH.dojo({ r }), region);
+  await page.evaluate(r => Scene.enterHall(r), region);
   await page.waitForFunction(r => Scene.inHall() === r && Scene.region() === r, region, { timeout: 8000 });
 }
 

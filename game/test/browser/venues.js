@@ -163,7 +163,7 @@ test('venues · civic layouts have real open space and preserve existing roads a
       return !!path && path.every(([x, y]) => !world.solid[y * world.w + x] && world.t[y * world.w + x] !== 4) &&
         path.some(([x, y]) => world.t[y * world.w + x] === 2);
     });
-    return { civic, capital, roads, streets, clearRoads, stairs: registry.length, distinctStairs: new Set(registry.map(v => v.id)).size,
+    return { civic, capital, roads, streets, clearRoads, stairs: registry.length, upperRooms:registry.filter(v=>v.floor===1).length, cellars:registry.filter(v=>v.floor===-1).length, distinctStairs: new Set(registry.map(v => v.id)).size,
       dungeons: Scene.cartographyCatalogue().filter(d => d.kind === 'stairs').map(d => d.id),
       ferries: Scene.ferries().map(f => f.id) };
   });
@@ -175,7 +175,9 @@ test('venues · civic layouts have real open space and preserve existing roads a
   expect(facts.capital).toBeLessThanOrEqual(80);
   expect(facts.roads).toEqual([[1, 4], [1, 3], [3, 4], [3, 6], [4, 8], [4, 6], [6, 7], [6, 8], [7, 8]]);
   expect(facts.clearRoads).toEqual([true, true]);
-  expect(facts.stairs).toBe(24);
+  expect(facts.stairs).toBe(32);
+  expect(facts.upperRooms).toBe(24);
+  expect(facts.cellars).toBe(8);
   expect(facts.distinctStairs).toBe(facts.stairs);
   expect(facts.dungeons).toEqual(Array.from({ length: 8 }, (_, i) => 'stairs' + (i + 1)));
   expect(facts.ferries).toEqual(['tallyport-brackwater', 'brackwater-haverly', 'four-fords-cinderwick', 'cinderwick-aldermoot']);
@@ -266,22 +268,23 @@ test('venues · the first dojo uses modular construction and Odalys still teache
     delete __bw.S.met['1.0'];
     delete __bw.S.seen['intro.practice'];
   });
-  await approach(frame, 'dojo', { r: 1 });
-  await frame.getByRole('button', { name: 'Go in: Dojo' }).click();
+  const door=await frame.evaluate(()=>{const b=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];return [d.outside,d,d.inside].map(p=>[b.x+p.x,b.y+p.y]);});
+  await stage(frame,door[0]);
+  await drive(frame,door.slice(1));
   await expect.poll(() => frame.evaluate(() => Scene.inHall())).toBe(1);
   await expect(frame.locator('#say-text')).toContainText('have a look at you.');
   await frame.locator('#say-text').click();
   await expect(frame.locator('#say')).toBeHidden();
   const hall = await frame.evaluate(() => {
-    const { map } = Scene.debug(), room = map.blds.find(b => b.modular && b.indoor && b.slot === 'dojo');
-    return { modular: !!room, floors: room ? room.plan.tiles.filter(t => t === Buildings.FLOOR).length : 0,
+    const { map,world } = Scene.debug(), room = map.blds.find(b => b.townLandmark==='dojo'&&b.r===1);
+    return { sameView:map===world, modular: !!room, floors: room ? room.plan.tiles.filter(t => t === Buildings.FLOOR).length : 0,
       walls: room ? room.plan.edges.length : 0, mats: room ? room.furniture.filter(p => p.p === 'venue_training_mat').length : 0,
-      positions: map.ents.filter(e => e.kind === 'odalys' || (e.kind === 'dummy' && e.i === 9)).map(e => [e.kind, e.x, e.y]) };
+      positions: map.ents.filter(e => e.kind === 'odalys' || (e.kind === 'dummy' && e.i === 9)).map(e => [e.kind, e.x-room.x, e.y-room.y]) };
   });
-  expect(hall).toMatchObject({ modular: true, mats: 3 });
+  expect(hall).toMatchObject({ sameView:true, modular: true, mats: 3 });
   expect(hall.floors).toBeGreaterThan(20);
   expect(hall.walls).toBeGreaterThan(10);
-  expect(hall.positions).toEqual(expect.arrayContaining([['odalys', 6, 6], ['dummy', 5, 8]]));
+  expect(hall.positions).toEqual(expect.arrayContaining([['odalys', 7, 4], ['dummy', 6, 6]]));
   await approach(frame, 'odalys');
   await frame.waitForTimeout(650); // Capture the hall after the scene fade.
   await screenshot(page, info, 'venue-dojo-modular-hall');
@@ -293,102 +296,119 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   expect(errors).toEqual([]);
 });
 
-test('venues · a real staircase restores the same upper room and returns safely downstairs', async ({ page }, info) => {
-  const errors = observeErrors(page), frame = await surface(page);
-  const paintedStair=async kind=>{
-    await frame.waitForFunction(kind=>Scene.find(e=>e.kind===kind)?.obj?.source,kind);
-    const fact=await frame.evaluate(async kind=>{
-      const e=Scene.find(e=>e.kind===kind),s=e.obj,up=kind==='venueup';
-      const entry=ArchitectureArt.at['architecture_'+e.r+'_'+(up?'stairs_up':'stairs_down')];
-      const im=new Image();im.src='art/'+entry.f;await im.decode();
-      const [x,y,w,h]=entry.r,c=document.createElement('canvas');c.width=w;c.height=h;
-      c.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);
-      const g=document.querySelector('#stage canvas.game').getContext('2d'),original=g.drawImage;let drawn=false;
-      g.drawImage=function(image,...args){if(image===s.c)drawn=true;return original.call(this,image,...args);};
-      try{Scene.debug().draw();}finally{g.drawImage=original;}
-      // A late atlas can leave a nearby travel object without a canvas for a frame.
-      const loaded=e.obj;
-      e.obj={...loaded,c:null};
-      try{Scene.debug().draw();}finally{e.obj=loaded;}
-      return {drawn,regional:s.source.toDataURL()===c.toDataURL(),width:s.c.width/3,height:s.c.height/3,
-        ratioError:Math.abs(s.c.width/s.c.height-w/h)};
-    },kind);
-    expect(fact).toMatchObject({drawn:true,regional:true});
-    expect(fact.width).toBeGreaterThanOrEqual(30);expect(fact.height).toBeGreaterThanOrEqual(17);
-    expect(fact.ratioError).toBeLessThan(.03);
-  };
-  const id = await frame.evaluate(() => Scene.venues().find(v => v.r === 1 && v.type === 'healer').id);
-  const stairs = await approach(frame, 'venueup', { venueId: id });
-  await paintedStair('venueup');
-  const from = await frame.evaluate(({ at: [x, y], xy }) => {
-    const { world } = Scene.debug();
-    return [[x, y + 1], [x + 1, y], [x - 1, y], [x, y - 1]].find(([xx, yy]) => {
-      const i = yy * world.w + xx;
-      return (xx !== xy[0] || yy !== xy[1]) && !world.solid[i] && !world.occ.has(i) && world.t[i] !== 4;
-    });
-  }, stairs);
-  expect(from).toBeTruthy();
-  await stage(frame, from);
-  await drive(frame, [stairs.at]);
-  await clickActor(frame, stairs.xy);
-  await expect.poll(() => frame.evaluate(() => Scene.inInterior())).toBe(true);
-  const upstairs = await frame.evaluate(() => {
-    const { map } = Scene.debug(), at = Scene.pos(), down = Scene.find(e => e.kind === 'venuedown');
-    const building = map.venue.building, upper = map.blds[0];
-    const footprint = plan => [...plan.tiles].map(t => t === Buildings.VOID || t === Buildings.COURT ? t : Buildings.FLOOR);
-    const walk = [[1, 0], [0, -1], [0, 1], [-1, 0]].map(([dx, dy]) => [at[0] + dx, at[1] + dy]).find(([x, y]) => {
-      const i = y * map.w + x;
-      return x > 0 && y > 0 && x < map.w - 1 && y < map.h - 1 && !map.solid[i] && !map.occ.has(i);
-    });
-    return { state: Scene.venueState(), at, walk, down: [down.x, down.y], dungeon: Scene.inDungeon(),
-      floors: [{ w: upper.w, h: upper.h, form: footprint(upper.plan) },
-        { w: building.w, h: building.h, form: footprint(building.plan) }],
-      furnishings: upper.furniture.map(f => f.p) };
+test('venues · a physical stair restores its upper room and returns to the same town view', async ({ page }, info) => {
+  test.setTimeout(120000);
+  const errors=observeErrors(page),frame=await surface(page);
+  const route=await frame.evaluate(()=>{
+    const v=Scene.venues().find(v=>v.r===1&&v.type==='healer');
+    return {id:v.id,ground:v.street,step:[v.stair.x,v.stair.y],landing:v.landing};
   });
-  expect(upstairs.state).toMatchObject({ id, v: 1, r: 1, f: 1, back: stairs.at });
-  expect(upstairs.dungeon).toBe(false);
-  expect(upstairs.floors[0]).toEqual(upstairs.floors[1]);
-  expect(upstairs.furnishings).toEqual(expect.arrayContaining(['f1_bed', 'venue_medicine']));
-  expect(upstairs.walk).toBeTruthy();
-  await paintedStair('venuedown');
-  await drive(frame, [upstairs.walk]);
-  await screenshot(page, info, 'venue-upstairs-recovery-ward');
-  const expected = { ...upstairs.state, x: upstairs.walk[0], y: upstairs.walk[1] };
-  await expect.poll(() => frame.evaluate(() => {
-    const account = JSON.parse(localStorage.getItem('brasswake.acct.v9'));
-    const world = account.worlds[account.world];
-    return world.slots[world.cur].interior;
-  }), { message: 'Upstairs walking updates the device save without another interaction' }).toEqual(expected);
+  await stage(frame,route.ground);
+  await drive(frame,[route.step]);
+  expect(await frame.evaluate(()=>!!Scene.debug().P.venueSteps)).toBe(true);
+  await drive(frame,[route.ground]);
+  expect(await frame.evaluate(()=>Scene.inInterior())).toBe(false);
+  await drive(frame,[route.step,route.landing]);
+  const upper=await frame.evaluate(()=>{
+    const {map,world,P}=Scene.debug(),v=P.venueFloor,b=v.building,room=v.room,upper=room.blds[0];
+    const footprint=plan=>[...plan.tiles].map(t=>t===Buildings.VOID||t===Buildings.COURT?t:Buildings.FLOOR);
+    const walk=[[1,0],[0,-1],[-1,0]].map(([dx,dy])=>[P.x+dx,P.y+dy]).find(([x,y])=>{
+      const xx=x-b.x,yy=y-b.y,i=yy*room.w+xx;
+      return xx>0&&yy>0&&xx<room.w-1&&yy<room.h-1&&!room.solid[i]&&!room.occ.has(i);
+    });
+    const healer=map.ents.find(e=>e.kind==='healer'&&e.r===1);
+    return {sameView:map===world, state:Scene.venueState(),walk,origin:[b.x,b.y],
+      dungeon:Scene.inDungeon(), groundBlocked:!Number.isFinite(Scene.debug().interactionDistance(healer)),
+      floors:[footprint(upper.plan),footprint(b.plan)],furnishings:upper.furniture.map(f=>f.p)};
+  });
+  expect(upper).toMatchObject({sameView:true,dungeon:false,groundBlocked:true});
+  expect(upper.state).toMatchObject({id:route.id,v:1,r:1,f:1,back:route.ground});
+  expect(upper.floors[0]).toEqual(upper.floors[1]);
+  expect(upper.furnishings).toEqual(expect.arrayContaining(['f1_bed','venue_medicine']));
+  await drive(frame,[upper.walk]);
+  await screenshot(page,info,'venue-upstairs-recovery-ward');
+  const expected={...upper.state,x:upper.walk[0]-upper.origin[0],y:upper.walk[1]-upper.origin[1]};
+  await expect.poll(()=>frame.evaluate(()=>{
+    const a=JSON.parse(localStorage.getItem('brasswake.acct.v9')), w=a.worlds[a.world];
+    return w.slots[w.cur].interior;
+  }),{message:'Walking upstairs autosaves the current floor and position'}).toEqual(expected);
   await hero(frame);
   await frame.locator('[data-a=export]').click();
-  const code = await frame.locator('#savebox').inputValue(), save = JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
-  const world = save.worlds[save.world], traveler = world.slots[world.cur];
+  const code=await frame.locator('#savebox').inputValue(),saved=JSON.parse(Buffer.from(code,'base64').toString('utf8'));
+  const household=saved.worlds[saved.world],traveler=household.slots[household.cur];
   expect(traveler.interior).toEqual(expected);
-  expect(traveler.pos).toEqual(stairs.at);
-
-  // The second slot uses ordinary surface coordinates while the first retains its upper room.
-  await frame.evaluate(({ traveler, at }) => {
-    __bw.A.slots[1] = { ...traveler, name: 'Ground-floor Visitor', interior: null, pos: at };
+  expect(traveler.pos).toEqual(route.ground);
+  await frame.evaluate(({traveler,at})=>{
+    __bw.A.slots[1]={...traveler,name:'Ground-floor Visitor',interior:null,pos:at};
     __bw.save();
-  }, { traveler, at: stairs.at });
-  await restoreCharacter(page, /Ground-floor Visitor/);
-  expect(await page.evaluate(() => ({ inside: Scene.inInterior(), at: Scene.pos() }))).toEqual({ inside: false, at: stairs.at });
+  },{traveler,at:route.ground});
+  await restoreCharacter(page,/Ground-floor Visitor/);
+  expect(await page.evaluate(()=>({inside:Scene.inInterior(),at:Scene.pos()}))).toEqual({inside:false,at:route.ground});
   await hero(page);
   await page.locator('[data-a=reset]').click();
-  await page.getByRole('button', { name: new RegExp(traveler.name) }).click();
-  await expect.poll(() => page.evaluate(() => Scene.venueState())).toEqual(expected);
-  expect(await position(page)).toEqual(upstairs.walk);
-  await drive(page, [upstairs.at]);
-  await clickActor(page, upstairs.down);
-  await expect.poll(() => page.evaluate(() => Scene.inInterior())).toBe(false);
-  const returned = await page.evaluate(() => {
-    const at = Scene.pos(), { world } = Scene.debug(), i = at[1] * world.w + at[0];
-    const account = JSON.parse(localStorage.getItem('brasswake.acct.v9'));
-    const savedWorld = account.worlds[account.world], slot = savedWorld.slots[savedWorld.cur];
-    return { at, safe: !world.solid[i] && !world.occ.has(i) && world.t[i] !== 4,
-      saved: slot.pos, floor: slot.interior ?? null, liveFloor: Scene.venueState() };
-  });
-  expect(returned).toEqual({ at: stairs.at, safe: true, saved: stairs.at, floor: null, liveFloor: null });
+  await page.getByRole('button',{name:new RegExp(traveler.name)}).click();
+  await expect.poll(()=>page.evaluate(()=>Scene.venueState())).toEqual(expected);
+  expect(await position(page)).toEqual(upper.walk);
+  await drive(page,[route.landing,route.step,route.ground]);
+  expect(await page.evaluate(()=>{
+    const at=Scene.pos(), {world,map}=Scene.debug(),i=at[1]*world.w+at[0];
+    const a=JSON.parse(localStorage.getItem('brasswake.acct.v9')),w=a.worlds[a.world],slot=w.slots[w.cur];
+    return {at,sameView:map===world,safe:!world.solid[i]&&!world.occ.has(i)&&world.t[i]!==4,
+      saved:slot.pos,floor:slot.interior??null,liveFloor:Scene.venueState()};
+  })).toEqual({at:route.ground,sameView:true,safe:true,saved:route.ground,floor:null,liveFloor:null});
+  expect(errors).toEqual([]);
+});
+
+for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-in landmarks and four connected floors',async({page},info)=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page),frame=await surface(page);
+  const town=await frame.evaluate(r=>{
+    const {world}=Scene.debug(),routes=Scene.venues().filter(v=>v.r===r).map(v=>({
+      id:v.id,floor:v.floor,ground:v.street,step:[v.stair.x,v.stair.y],landing:v.landing
+    }));
+    const rooms=world.blds.filter(b=>b.r===r&&b.townLandmark).map(b=>{
+      const d=b.plan.doors[0], px=b.x+d.outside.x,py=b.y+d.outside.y;
+      const named=world.cartography.named,navigator=world.cartography.navigator;
+      const access=navigator.route(named.get('town'+r).at,[px,py],[])?.path;
+      return {id:b.plan.id,kind:b.slot,name:b.name,unit:[d.outside,d,d.inside].map(p=>[b.x+p.x,b.y+p.y]),access:!!access};
+    });
+    return {routes,rooms};
+  },region);
+  expect(town.rooms.map(b=>b.kind).sort()).toEqual(['bank','casino','dojo']);
+  expect(town.routes.map(b=>b.floor).sort()).toEqual([-1,1,1,1]);
+  for(const b of town.rooms){
+    expect(b.access,b.name+' approach from town').toBe(true);
+    await stage(frame,b.unit[0]);
+    await frame.waitForFunction(id=>{
+      const building=Scene.debug().world.blds.find(x=>x.plan?.id===id);
+      return building.fa===1&&building.doorMotion?.[0]?.amount>=.45;
+    },b.id);
+    const doorPaint=await frame.evaluate(async({kind,region})=>{
+      const art=LandmarkArt[kind+'-'+region];
+      const closed=new Image(),open=new Image();
+      closed.src='art/'+art.file;
+      open.src='art/'+art.open;
+      await Promise.all([closed.decode(),open.decode()]);
+      const [x,y]=art.openAt;
+      return x>=0&&y>=0&&x+open.width<=closed.width&&y+open.height<=art.grade
+        &&open.width<closed.width/3&&open.height<closed.height/2;
+    },{kind:b.kind,region});
+    expect(doorPaint,b.name+' has a registered painted aperture').toBe(true);
+    await drive(frame,b.unit.slice(1));
+    expect(await frame.evaluate(kind=>{
+      const {map,world,P}=Scene.debug();
+      return map===world&&world.venueRoofs.get(P.y*world.w+P.x).slot===kind;
+    },b.kind)).toBe(true);
+  }
+  for(const [i,v] of town.routes.entries()){
+    await stage(frame,v.ground);
+    await drive(frame,[v.step,v.landing]);
+    expect(await frame.evaluate(()=>Scene.venueState())).toMatchObject({id:v.id,f:v.floor,back:v.ground});
+    expect(await frame.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
+    if(v.floor<0)await screenshot(page,info,'bank-cellar-'+region);
+    await drive(frame,[v.step,v.ground]);
+    expect(await frame.evaluate(()=>Scene.venueState())).toBeNull();
+  }
   expect(errors).toEqual([]);
 });
 

@@ -387,6 +387,8 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
 
   // Use the real low-mana fallback for the scroll earned at the bench.
   const costs = await f.evaluate(() => {
+    const staff=__bw.makeItem('common',1,'weapon','magery');
+    __bw.S.inv.push(staff);__bw.S.eq.weapon=staff.id;
     const spark = __bw.Combat.descriptor('basic.magery').mana;
     const ward = __bw.Combat.descriptor('magery.ward').mana;
     __bw.S.mana = spark + 1;
@@ -560,6 +562,8 @@ test('skill system · an unaffordable spell grants no query credit or free train
   await f.evaluate(() => {
     const s = __bw.S;
     s.mana = 3; s.prepared = 0; s.sk.magery = 32;
+    const staff=__bw.makeItem('common',1,'weapon','magery');
+    s.inv.push(staff);s.eq.weapon=staff.id;
     for (const e of Scene.ents()) if (e.kind === 'mon') e.agg = 0;
   });
   await standBy(f, 'mon');

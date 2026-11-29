@@ -23,8 +23,29 @@ test('creature nameplates stay selectable and players cross occupied actor cells
     }
     throw Error('No clear movement lane near Tallyport');
   });
-  const [x,y]=lane, rat=page.getByRole('button',{name:'Lane Rat',exact:true}), gull=page.getByRole('button',{name:'Lane Gull',exact:true});
+  const [x,y]=lane, rat=page.getByRole('button',{name:'Lane Rat, Circle I',exact:true}), gull=page.getByRole('button',{name:'Lane Gull, Circle I',exact:true});
   await expect(rat).toBeVisible();await expect(gull).toBeVisible();
+  await expect(gull.locator('.creature-circle')).toHaveAttribute('data-readiness','neutral');
+  const before=await page.evaluate(()=>window.__bw.Combat.snapshot().target);
+  expect(before).toBeNull();
+  await page.evaluate(()=>{Techniques.teach(__bw.S,1);});
+  await expect(gull.locator('.creature-circle')).toHaveAttribute('data-readiness','equal');
+  await page.evaluate(()=>{Techniques.teach(__bw.S,2);});
+  await expect(gull.locator('.creature-circle')).toHaveAttribute('data-readiness','below');
+  await page.evaluate(()=>{Scene.find(e=>e.name==='Lane Gull').inst.c=3;});
+  const higher=page.getByRole('button',{name:'Lane Gull, Circle III',exact:true});
+  await expect(higher.locator('.creature-circle')).toHaveAttribute('data-readiness','above');
+  expect(await page.evaluate(()=>__bw.Combat.snapshot().target)).toBeNull();
+  await screenshot(page,info,'landscape-higher-circle');
+  await page.evaluate(()=>{delete Scene.find(e=>e.name==='Lane Gull').inst.c;});
+  const sized=await page.evaluate(()=>{
+    const {P,world}=Scene.debug(),gull=world.ents.find(e=>e.name==='Lane Gull');
+    const image=P.spr.idle8[0][0],pixels=image.getContext('2d').getImageData(0,0,image.width,image.height).data;
+    const rows=[];
+    for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++)if(pixels[(y*image.width+x)*4+3]>45){rows.push(y);break;}
+    return {hero:(rows.at(-1)-rows[0]+1)/3,gull:gull.rendered.bottom-gull.rendered.topY};
+  });
+  expect(sized.gull).toBeGreaterThanOrEqual(sized.hero*.5-.4);
   const [a,b]=await Promise.all([rat.boundingBox(),gull.boundingBox()]);
   expect(a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y).toBe(true);
   await gull.press('Enter');await expect(gull).toHaveAttribute('aria-pressed','true');
@@ -34,6 +55,7 @@ test('creature nameplates stay selectable and players cross occupied actor cells
   await page.keyboard.down('ArrowRight');
   try{await expect.poll(()=>page.evaluate(()=>Scene.debug().P.x)).toBe(x+3);}finally{await page.keyboard.up('ArrowRight');}
   await expect(page.locator('#combat-bar [data-id="basic.swords"]')).toHaveAttribute('aria-disabled','false');
+  await expect(page.locator('#combat-bar [data-id="basic.magery"]')).toHaveCount(0);
   expect(await page.evaluate(([x,y])=>{
     const {map,P}=Scene.debug(),at=offset=>map.occ.get(y*map.w+x+offset)?.name;
     return {x:P.x,y:P.y,person:at(1),enemy:at(2),fixture:at(4)};
@@ -311,6 +333,7 @@ test('rotation releases held movement instead of replaying the old input on the 
 test('the full-screen query covers the world and preserves actor positions on rotation',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
   await page.evaluate(()=>{
+    Dev.grant({weapon:'magery'});
     const ids=Dev.spawn({monster:'b102',count:3});
     for(const id of ids){Dev.battle(id);if(__bw.Combat.snapshot().actions.some(a=>a.id==='basic.magery'&&a.ready))return;}
     throw Error('No prepared creature has a clear casting approach.');
