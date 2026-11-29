@@ -88,7 +88,11 @@ const Scene = (() => {
     const first = [ShipArt.image,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof LandscapeArt !== 'undefined' ? LandscapeArt.files : [], typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof ArchitectureArt !== 'undefined' ? ArchitectureArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures, DungeonArt.gateImage].filter(Boolean) : [], earlierPeople, M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.cbld ? ['bc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
     const tasks=AD.painted?[['Equipment artwork',PaintedGear.preload]]:[];
     if(AD.painted)for(const combo of [1,2,6,7])first.push(...actorSourceFiles({combo,build:0}));
-    if(document.fonts)tasks.push(['Game fonts',()=>Promise.all(['600 16px Cinzel','16px "IM Fell English"','16px "Alegreya Sans"','500 16px "IBM Plex Mono"'].map(font=>document.fonts.load(font))).then(()=>true)]);
+    if(document.fonts){
+      const faces=['600 16px Cinzel','16px "IM Fell English"','16px "Alegreya Sans"',
+        'italic 16px "Alegreya Sans"','500 16px "IBM Plex Mono"'];
+      tasks.push(['Game fonts',()=>Promise.all(faces.map(font=>document.fonts.load(font))).then(()=>true)]);
+    }
     return preloadFiles(first,tasks,prog).then(() => {
       let p = Promise.resolve(); for (let k = 1; k <= 8; k++) if (k !== r) ['b' + k + '.webp', 'o' + k + '.webp'].forEach(f => { p = p.then(() => img(f).p); });
       Object.keys(AD.ranges || {}).forEach(k => { p = p.then(() => { rangeImg(+k); return img('mt/U' + String(k).padStart(2, '0') + '.webp').p; }); });   // the mountain ranges, one at a time, behind everything else

@@ -22,6 +22,7 @@ async function settleTitle(page){
   await expect.poll(()=>page.evaluate(()=>{const s=Sound.status();return {state:Sound.state(),hidden:document.hidden,wanted:s.wanted,cached:s.cached,titleLoading:s.loading.includes('m_title')};})).toMatchObject({wanted:'m_title',cached:expect.arrayContaining(['m_title']),titleLoading:false});
 }
 async function returnToCharacters(page){
+  await expect(page.locator('#title')).toBeHidden({timeout:45000});
   await expect(page.locator('#onboard [data-a=boatmenu]')).toHaveCount(0);
   const rescueMenu=page.getByRole('button',{name:'Character menu',exact:true});
   if(await rescueMenu.isVisible()){

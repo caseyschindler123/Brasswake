@@ -177,6 +177,7 @@ test('cartography · walking reveals the actual fog raster and persists by chara
   await frame.locator('#savebox').fill(code);
   await action(frame, 'doimport').click();
   await expect(frame.locator('#sheet')).toBeHidden();
+  await expect(frame.locator('#artload')).toBeHidden({timeout:45000});
 
   await reloadCharacter(page, world.cur);
   expect(await position(page)).toEqual(walked.pos);
@@ -195,6 +196,7 @@ test('cartography · walking reveals the actual fog raster and persists by chara
   await action(page, 'charactersettings').click();
   await action(page, 'reset').click();
   await page.getByRole('button', { name: /Supporting Cartographer/ }).click();
+  await expect(page.locator('#title')).toBeHidden();
   expect(await position(page)).toEqual(start);
   await showWorldMap(page);
   expect(await mapSamples(page, [newlyRevealed])).toEqual([black]);

@@ -3,11 +3,12 @@ const {test,expect}=require('@playwright/test');
 const {open}=require('./dev-helper');
 const {observeErrors,screenshot}=require('./flow');
 
-test('painted release · townspeople, ship crew and human encounters use the fitted art and portraits',async({page},info)=>{
- const errors=observeErrors(page),retired=new Set();
+test('painted release · townspeople, ship crew and human encounters use the fitted art and the authored arrival portrait',async({page},info)=>{
+ const errors=observeErrors(page),retired=new Set(),speakerArt=new Set();
  page.on('request',request=>{
   const path=new URL(request.url()).pathname;
-  if(/\/art\/(?:p\/|heads\/|painted-(?:fitted|standard)-heads\/|painted\/heads-|chars\.webp|folk\.webp)/.test(path))retired.add(path);
+  if(/\/art\/p\//.test(path))speakerArt.add(path);
+  if(/\/art\/(?:heads\/|painted-(?:fitted|standard)-heads\/|painted\/heads-|chars\.webp|folk\.webp)/.test(path))retired.add(path);
  });
  await open(page);
  const result=await page.evaluate(async()=>{
@@ -41,6 +42,7 @@ test('painted release · townspeople, ship crew and human encounters use the fit
  });
  expect(result.town).toBeGreaterThan(100);
  expect(result).toMatchObject({missing:[],crew:3,portraits:6});
+ expect([...speakerArt]).toEqual(['/art/p/G14_2.webp']);
  expect([...retired]).toEqual([]);
  expect(errors).toEqual([]);
  await page.evaluate(()=>Scene.resume());

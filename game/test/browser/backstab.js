@@ -8,7 +8,11 @@ const row = (x, y, count, dx) => Array.from({ length: count }, (_, i) => [x + dx
 
 for(const heavy of [false,true])test(`Backstab · Hide displays its actual ${heavy?'heavy armor':'light armor'} odds before practice`,async({page},info)=>{
   const errors=observeErrors(page),{frame}=await fixture(page);
-  if(heavy)await frame.evaluate(()=>{const armor=__bw.makeItem('rare',1,'armor');__bw.S.inv.push(armor);__bw.ACT.equip({id:armor.id});});
+  if(heavy)await frame.evaluate(()=>{
+    const armor=__bw.makeItem('rare',1,'armor',undefined,{source:'starter'});
+    __bw.S.inv.push(armor);
+    __bw.ACT.equip({id:armor.id});
+  });
   await action(frame,'combatbegin','[data-id=hide]').click();await dismiss(frame);
   await expect(frame.locator('#enc')).toContainText((heavy?'41':'61')+'% if the query is correct');
   await expect(frame.locator('#enc')).toContainText('0% if it’s wrong');
