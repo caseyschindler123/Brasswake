@@ -84,9 +84,8 @@
   function worldBuilding(m, o, options = {}) {
     const closed = !!options.closed, shape = options.shape || 'rect';
     o.modular = true;
-    o.plan = Buildings.compile({ id: options.id || 'building-' + o.r + '-' + o.x + '-' + o.y,
-      x: o.x, y: o.y, w: o.w, h: o.h, shape, diagram: options.diagram,
-      doors: closed ? [] : options.doors || ['south'] });
+    o.plan = options.plan || worldBuildingPlan(o, options);
+    o.diagram = options.diagram;
     if(options.foundation)o.foundation=options.foundation;
     if(o.foundation&&!m.venue){
       // Bounded tile lookup shared by path searches, physical movement and save recovery.
@@ -133,6 +132,102 @@
       if (shape === 'courtyard') add('bench', 2, Math.floor(o.h / 2));
     }
     return o;
+  }
+  function worldBuildingPlan(o,options){
+    return Buildings.compile({id:options.id||'building-'+o.r+'-'+o.x+'-'+o.y,
+      x:o.x,y:o.y,w:o.w,h:o.h,shape:options.shape||'rect',diagram:options.diagram,
+      doors:options.closed?[]:options.doors||['south']});
+  }
+
+  function townEntrancePoints(b,d){
+    const x=(b.x+d.x)*T+(d.side==='east'?T:d.side==='west'?0:T/2);
+    const y=(b.y+d.y)*T+(d.side==='south'?T:0);
+    let doorX=x,sill=y,lintel=y-29;
+    if(b.foundation){
+      const edge=b.foundation.edges.find(e=>e.door);
+      doorX=(b.x+(edge.a[0]+edge.b[0])/2)*T;
+      sill=(b.y+(edge.a[1]+edge.b[1])/2)*T;
+      const art=LandmarkArt[(b.townLandmark||b.slot)+'-'+b.r];
+      lintel=b.by+1+(art.openAt[1]-art.grade)/K+3;
+    }
+    const opening=[lintel,(lintel+sill)/2,sill-4].flatMap(y=>[[doorX-3,y],[doorX,y],[doorX+3,y]]);
+    const landing=[(b.x+d.outside.x+.5)*T,(b.y+d.outside.y)*T+13];
+    return {depth:y+(d.facing.x?T:0),points:opening.concat([landing])};
+  }
+
+  function townBuildingCovers(b,x,y){
+    const column=Math.floor(x/T-b.x);
+    if(column<0||column>=b.w||y>b.by+1)return false;
+    if(b.foundation){
+      const kind=b.townLandmark||b.slot, art=LandmarkArt[kind+'-'+b.r],height=art.grade/K;
+      const rise=b.by+1-y;
+      // The tiered roof narrows toward the top. The lower painted walls still
+      // extend above the north edge of the collision footprint.
+      const inset=kind==='dojo'?Math.max(1,Math.floor(4*(rise/height)**2*T)/4):1;
+      return rise<=height&&x>=b.x*T+inset&&x<=(b.x+b.w)*T-inset;
+    }
+    const lift=40+(b.storeyLift ?? (['tavern','healer','civic','palace'].includes(b.slot)?38:0));
+    const first=Math.max(0,Math.floor(y/T-b.y)),last=Math.min(b.h-1,Math.floor((y+lift)/T-b.y));
+    for(let row=first;row<=last;row++)if(b.plan.roof[row*b.w+column])return true;
+    return false;
+  }
+
+  function townEntranceBlocker(b,d,buildings){
+    const {depth,points}=townEntrancePoints(b,d);
+    return buildings.find(o=>o!==b&&o.plan&&o.by+1>depth&&points.some(([x,y])=>townBuildingCovers(o,x,y)));
+  }
+
+  function townBuildingFits(b,buildings){
+    const nearby=buildings.filter(o=>o.plan&&o.r===b.r&&o.x<b.x+b.w+2&&o.x+o.w>b.x-2
+      &&o.y+o.h>b.y-18&&o.y<b.y+b.h+18);
+    return b.plan.doors.every(d=>!townEntranceBlocker(b,d,nearby))
+      &&nearby.every(o=>o.plan.doors.every(d=>!townEntranceBlocker(o,d,[b])));
+  }
+
+  function townEntrances(m){
+    const buildings=m.blds.filter(b=>b.townCore||b.townLandmark||b.stalls||b.cartographer||b.civic
+      ||Geography.inTown(b.x,b.y,8)||m.districts.some(({box})=>b.x>=box[0]&&b.x<=box[2]&&b.y>=box[1]&&b.y<=box[3]));
+    const blocked=[];
+    for(const b of buildings)for(const d of b.plan?.doors||[]){
+      const obstacle=townEntranceBlocker(b,d,buildings);
+      const at=(b.y+d.outside.y)*m.w+b.x+d.outside.x;
+      if(obstacle||m.solid[at])blocked.push({b,d,obstacle});
+    }
+    return blocked;
+  }
+
+  function townRepairEntrances(m){
+    for(const {b,d} of townEntrances(m)){
+      if(b.foundation)continue;
+      const current=b.plan.doors.findIndex(door=>door.side===d.side&&door.offset===d.offset);
+      if(current<0)continue;
+      const specs=b.plan.doors.map(({side,offset})=>({side,offset}));
+      const sides=[...new Set([d.side,'south','east','west','north'])];
+      for(const side of sides){
+        const length=side==='south'||side==='north'?b.w:b.h;
+        const middle=side===d.side?d.offset:Math.floor(length/2);
+        const offsets=Array.from({length:length-2},(_,i)=>i+1).sort((a,c)=>Math.abs(a-middle)-Math.abs(c-middle));
+        let found=false;
+        for(const offset of offsets){
+          specs[current]={side,offset};
+          let plan;
+          try{plan=worldBuildingPlan(b,{id:b.plan.id,shape:b.plan.shape,diagram:b.diagram,doors:specs});}
+          catch(error){if(!error.message.startsWith('No straight wall'))throw error;continue;}
+          const next=plan.doors[current],at=p=>(b.y+p.y)*m.w+b.x+p.x;
+          if(!m.seen[at(next.outside)]||!chartOpen(m,b.x+next.outside.x,b.y+next.outside.y)
+            ||m.solid[at(next.inside)]||m.occ.has(at(next))||m.occ.has(at(d))
+            ||townEntranceBlocker(b,next,m.blds))continue;
+          m.solid[at(d)]=1;
+          m.solid[at(next)]=0;
+          b.plan=plan;
+          b.doorMotion=null;
+          venueStreet(m,b);
+          found=true;
+          break;
+        }
+        if(found)break;
+      }
+    }
   }
   function worldView(o) {
     return WORLD_BUILDING_CACHE.get(o, artVer, () => BuildingView.create(o.plan, { piece: key => key.startsWith('venue_') ? venueProp(key,o.r).c : worldPiece(key), r: o.r,
@@ -303,7 +398,9 @@
     if (m.blds.some(b => x < b.x + b.w + 2 && x + w + 2 > b.x && y < b.y + b.h + 2 && y + h + 2 > b.y)) return null;
     if (m.ents.some(e => e.x >= x - 1 && e.x <= x + w && e.y >= y - 1 && e.y <= y + h)) return null;
     const o = { x, y, w, h, slot, r, by: (y + h) * T - 1 };
-    worldBuilding(m, o, options); m.blds.push(o);
+    const plan = worldBuildingPlan(o,options);
+    if(!townBuildingFits({...o,plan},m.blds))return null;
+    worldBuilding(m, o, {...options,plan}); m.blds.push(o);
     return o;
   }
   function worldGrowCapital(m, EE, put, lamp) {

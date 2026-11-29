@@ -31,10 +31,12 @@
           lots.push({ x, y, score });
         }
         lots.sort((a, b) => a.score - b.score);
+        // Keep discovery and waypoint IDs from the original Map Room parcels.
+        const legacy = r < 8 ? 'service:'+r+':cartographer:'+(cx+11)+':'+(cy-17) : null;
         for (const lot of lots) {
           if (m.props.some(p => p.x >= lot.x - 1 && p.x <= lot.x + w && p.y >= lot.y - 1 && p.y <= lot.y + h)) continue;
           shop = worldGrownBuilding(m, lot.x, lot.y, w, h, 'cartographer', r);
-          if (shop) break;
+          if (shop) {shop.serviceId=legacy;break;}
         }
       }
       if (!shop) throw new Error('No accessible map shop in ' + host.regionName(r));
@@ -58,7 +60,7 @@
         { name: 'Grand Atlas of Brasswake', sub: 'Display copy', ok: 'grand_atlas', objectScale: .56 });
       const door = shop.plan.doors.find(d => d.side === 'south') || shop.plan.doors[0];
       const [dx, dy] = [px + door.outside.x, py + door.outside.y];
-      m.props.push({ kind: 'compass_sign', r, x: dx - 1, y: dy, solid: 0 });
+      venueStreet(m,shop);
       m.keep[dy * m.w + dx] = 1;
       m.spots['cartographer' + r] = [dx, dy];
     }

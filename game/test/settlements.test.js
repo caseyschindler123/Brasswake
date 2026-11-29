@@ -56,7 +56,9 @@ test('business signs inspect the rendered premises, accept a 44 px target and le
   const context={world,map:world,zoom:2,K:3,T:16,vw:195,vh:360,cam:{x:65.13,y:40.22},
     host:{inspectService:p=>events.push(p)}, ServicePlaces:{...ServicePlaces,paint:noop},
     architecturePiece:()=>null,worldPiece:()=>null,lw:c=>c.width/3,lh:c=>c.height/3,
-    mk:(width,height)=>({width,height,getContext:()=>new Proxy({}, { get:()=>noop })})};
+    mk:(width,height)=>({width,height,getContext:()=>new Proxy({}, {
+      get:(_,key)=>key==='getImageData'?()=>({data:[0,0,0,255]}):noop
+    })})};
   const source=fs.readFileSync(require.resolve('../src/scene_services'),'utf8');
   const {inspectServiceSign,serviceLayers}=vm.runInNewContext(source+'\n({inspectServiceSign,serviceLayers})',context);
   const list=[];
@@ -64,9 +66,14 @@ test('business signs inspect the rendered premises, accept a 44 px target and le
   assert.equal(list.length,1);
   const [,sign,x,y]=list[0], align=n=>Math.round(n*3)/3;
   const sx=(x-align(context.cam.x))*2+sign.width/3,sy=(y-align(context.cam.y))*2+sign.height/3;
-  assert.equal(inspectServiceSign(sx+21.5,sy),true,'padding beyond the painted sign is selectable');
+  assert.equal(inspectServiceSign(sx+21.5,sy),false,'padding does not take precedence over actors');
+  assert.equal(inspectServiceSign(sx+21.5,sy,false),true,'padding beyond the painted sign is selectable');
   assert.deepEqual(events,[{id:'stable-1',name:'Harbour Stables',type:'stable',r:1,services:['Buy a horse']}]);
-  assert.equal(inspectServiceSign(sx+22.5,sy),false);
+  assert.equal(inspectServiceSign(sx+22.5,sy,false),false);
+  list.push([900,sign,x,y]);
+  assert.equal(inspectServiceSign(sx,sy),false,'an opaque layer in front of the plaque blocks taps');
+  list.pop();
+  assert.equal(inspectServiceSign(sx,sy),true,'the face takes a direct tap');
   building.inside=true;
   assert.equal(inspectServiceSign(sx,sy),false,'a cutaway interior cannot pick an exterior sign');
   assert.equal(ServicePlaces.typeFor({slot:'palace',civic:true}),'civic');

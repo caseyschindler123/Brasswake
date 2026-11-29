@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const { PNG } = require('playwright-core/lib/utilsBundle');
 const { observeErrors, screenshot } = require('./flow');
+const { drivePath } = require('./movement');
 
 const nav = (frame, tab) => frame.locator(tab==='map'?'#minimap':tab==='world'?'#view .pclose':`#nav [data-t=${tab}]`);
 const action = (frame, name, scope = '') => frame.locator(`${scope} [data-a=${name}]`.trim());
@@ -27,6 +28,41 @@ async function dismissCoach(frame) {
   const coach = action(frame, 'coachok');
   if (await coach.isVisible()) await coach.click();
 }
+
+test('cartography · every town doorway is clear and the Tallyport Map Room sign works from the street', async ({ page }, info) => {
+  const frame=await adventure(page);
+  const id='service:1:cartographer:331:913';
+  const approach=await frame.evaluate(id=>{
+    const {world}=Scene.debug();
+    const blocked=Scene.townEntranceAudit().map(({b,d,obstacle})=>[b.plan.id,d.side,obstacle?.plan.id]);
+    if(blocked.length)throw new Error('Blocked town doorways '+JSON.stringify(blocked));
+    const dojo=world.blds.find(b=>b.r===1&&b.townLandmark==='dojo');
+    const room=world.cartography.named.get(id);
+    const door=room.door;
+    Scene.hop(room.building.x+door.outside.x,room.building.y+door.outside.y+1);
+    const steps=[door.outside,door,door.inside].map(p=>[room.building.x+p.x,room.building.y+p.y]);
+    return {dojo:[dojo.x,dojo.y],steps,street:room.building.street?.joins};
+  },id);
+  expect(approach.dojo).toEqual([329,922]);
+  expect(approach.street).toBeTruthy();
+  await frame.waitForFunction(id=>!Scene.debug().map.pending&&Scene.serviceSignBounds(id),id);
+  await frame.waitForTimeout(750);
+  const target=await frame.evaluate(id=>{
+    const {cam,zoom}=Scene.debug(),[x,y,w,h]=Scene.serviceSignBounds(id);
+    return {x:(x+w/2-Math.round(cam.x*3)/3)*zoom,y:(y+h/2-Math.round(cam.y*3)/3)*zoom};
+  },id);
+  const canvas=frame.locator('#stage canvas.over');
+  if(info.project.use.hasTouch)await canvas.tap({position:target});
+  else await canvas.click({position:target});
+  await expect(frame.getByRole('heading',{name:'Tallyport Map Room',exact:true})).toBeVisible();
+  await frame.getByRole('button',{name:'Done',exact:true}).click();
+  await drivePath(frame,approach.steps,false);
+  expect(await position(frame)).toEqual(approach.steps.at(-1));
+  expect(await frame.evaluate(()=>Scene.outdoors())).toBe(false);
+  await drivePath(frame,approach.steps.slice(0,2).reverse(),false);
+  expect(await frame.evaluate(()=>Scene.outdoors())).toBe(true);
+  await screenshot(page,info,'tallyport-map-room-street');
+});
 
 async function openTab(frame, tab) {
   await nav(frame, tab).click();
@@ -225,7 +261,8 @@ test('cartography · eight real shops have reachable keepers and road signs read
       }
       return { r, doors, linked: keeper.x >= b.x && keeper.x < b.x + b.w && keeper.y >= b.y && keeper.y < b.y + b.h,
         accessible: cardinal.some(([x, y]) => route.has([keeper.x + x, keeper.y + y].join())),
-        chart: chart.name, compass: m.props.some(p => p.kind === 'compass_sign' && p.r === r) };
+        chart: chart.name, sign: Scene.cartographyCatalogue().some(p => p.kind === 'service'
+          && p.type === 'cartographer' && p.building === b && p.door === b.plan.doors[0]) };
     });
     const sign = m.ents.find(e => e.kind === 'roadsign' && e.r === 1 && Scene.cartographySign(e).length >= 2);
     const labels = sign && Scene.cartographySign(sign).filter(arm => arm.direction !== 'Here').map(arm => {
@@ -247,7 +284,7 @@ test('cartography · eight real shops have reachable keepers and road signs read
   });
   expect(result.shops).toHaveLength(8);
   for (const shop of result.shops) {
-    expect(shop, `Region ${shop.r}`).toMatchObject({ doors: true, linked: true, accessible: true, compass: true });
+    expect(shop, `Region ${shop.r}`).toMatchObject({ doors: true, linked: true, accessible: true, sign: true });
     expect(shop.chart).toContain('wall chart');
   }
   expect(result.missingGateways).toEqual([]);

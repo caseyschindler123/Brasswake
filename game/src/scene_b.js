@@ -924,12 +924,13 @@
         }
         return true;
       };
-      const findParcel=(w,h,preferred,alternatives=[])=>{
-        const first=[preferred,...alternatives].find(([dx,dy])=>hasApproach(cx+dx,cy+dy,w,h));
+      const findParcel=(w,h,preferred,alternatives=[],fits=()=>true)=>{
+        const available=(dx,dy)=>hasApproach(cx+dx,cy+dy,w,h)&&fits(cx+dx,cy+dy);
+        const first=[preferred,...alternatives].find(([dx,dy])=>available(dx,dy));
         if(first)return [cx+first[0],cy+first[1]];
         const [dx,dy]=preferred;
         for(let radius=1;radius<=45;radius++)for(let y=dy-radius;y<=dy+radius;y++)for(const x of [...new Set([dx-(radius-Math.abs(y-dy)),dx+(radius-Math.abs(y-dy))])]){
-          if(hasApproach(cx+x,cy+y,w,h))return [cx+x,cy+y];
+          if(available(x,y))return [cx+x,cy+y];
         }
         return null;
       };
@@ -937,13 +938,19 @@
         const legacyId='building-'+r+'-'+x+'-'+y;
         const service=['guild','tavern','work','shop','healer'].includes(slot);
         const serviceId=service?'service:'+r+':'+slot+':'+x+':'+y:null;
-        if(!options&&(overlapsBuilding(x,y,w,h,0)||service&&wet(x,y,w,h))){
-          const parcel=findParcel(w,h,[x-cx,y-cy]);if(!parcel)return;[x,y]=parcel;
+        const parts=options||{id:legacyId,doors:en?['south','east']:['south']};
+        const leavesLandmarksClear=(x,y)=>{
+          const candidate={x,y,w,h,slot,r,by:(y+h)*T-1};
+          candidate.plan=worldBuildingPlan(candidate,parts);
+          return m.blds.every(b=>!b.foundation||b.r!==r||b.plan.doors.every(d=>!townEntranceBlocker(b,d,[candidate])));
+        };
+        if(!options&&(overlapsBuilding(x,y,w,h,0)||service&&wet(x,y,w,h)||!leavesLandmarksClear(x,y))){
+          const parcel=findParcel(w,h,[x-cx,y-cy],[],leavesLandmarksClear);if(!parcel)return;[x,y]=parcel;
         }
         if(wet(x,y,w,h))return;
         if(!options?.foundation)rect(x,y,x+w-1,y+h-1,2,1);
         const ob={x,y,w,h,slot,sign,r,by:(y+h)*T-1,townCore:true,serviceId};m.blds.push(ob);
-        worldBuilding(m,ob,options||{id:legacyId,doors:en?['south','east']:['south']});
+        worldBuilding(m,ob,parts);
         for(const d of ob.plan.doors)for(let run=0;run<=2;run++)protectedEntrances.add(ix(x+d.x+d.facing.x*run,y+d.y+d.facing.y*run));
         m.lights.push({x:x+.9,y:y+h-.6,r:20,c:1},{x:x+w-.9,y:y+h-.6,r:20,c:1});
         return ob;
@@ -1349,6 +1356,7 @@
       if (host.ghostMoved) host.ghostMoved(GHOST);
       return;
     }
+    if (inspectServiceSign(px, py)) return;
     let label = null;
     for (let i = labelTargets.length - 1; i >= 0; i--) {
       const { e, x, y, width, plate } = labelTargets[i];
@@ -1359,7 +1367,6 @@
     }
     if(label&&combatEntity(label)&&host.combatEnabled?.()&&sight(label))return combatTarget(label);
     if (label && Number.isFinite(interactionDistance(label))) return interactNear(label);
-    if (!label && inspectServiceSign(px, py)) return;
     let best = null, closest = 1.1;
     for (const e of sceneEntities()) {
       if (!visibleTarget(e) || Math.abs(e.fx - wx) > 4 || Math.abs(e.fy - wy) > 4) continue;
@@ -1372,6 +1379,7 @@
       if (d < closest) { closest = d; best = e; }
     }
     if(best&&combatEntity(best)&&host.combatEnabled?.()&&sight(best))return combatTarget(best);
+    if (!label && !best && inspectServiceSign(px, py, false)) return;
     // A distant label can overlap the visible body of a reachable fixture.
     if (best && (!label || Number.isFinite(interactionDistance(best)))) interactNear(best);
     else if (label) interactNear(label);
@@ -1643,7 +1651,7 @@
       const selected = !locked && host.combatSelected?.(e);
       const plate = !locked && (selected || d < 5) && combatEntity(e) && sight(e);
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && !bars.some(b => b.e === e)) {
-        const y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
+        let y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
         const txt = (e.agg&&!e.dead?'⚠ ':'')+(e.inst && e.inst.elite ? 'Gilded ' : '') + e.name;
         let width = o.measureText(txt).width + 6 * dpr;
         if (plate) {
@@ -1654,6 +1662,7 @@
           plates.push({e,text:txt,number:numeral,readiness,d,selected,x:sx/dpr,y:y/dpr-5,width:Math.ceil(width/dpr)});
           o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
         } else {
+          y=serviceLabelY(sx,y,width,z);
           o.lineWidth = 3 * dpr;
           o.strokeStyle = 'rgba(8,10,12,.85)';
           o.strokeText(txt, sx, y);
@@ -1937,6 +1946,12 @@
     venueState, restoreVenue, venueGround:()=> (P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     inInterior: () => !!(P?.venueFloor||P?.venueSteps), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
     traveling: () => !!(P && (P.moving||P.path.length)),
+    townEntranceAudit: () => world ? townEntrances(world) : [],
+    serviceSignBounds: id => {
+      const item=serviceFrame?.list.find(layer=>layer[12]?.id===id);
+      if(item)return [item[2],item[3],lw(item[1]),lh(item[1])];
+      return null;
+    },
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, cartographyAtlas, cartographyInsideHome, cartographySign,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:AD.painted?PAINTED_PIXELS.size:HUMAN_PIXELS.size, materialLimit:AD.painted?PAINTED_PIXEL_LIMIT:HUMAN_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,

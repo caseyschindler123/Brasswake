@@ -213,7 +213,7 @@
   }
 
   function venueStreet(m, b) {
-    const door = b.plan.doors.find(d => d.side === 'south');
+    const door = b.plan.doors.find(d => d.side === 'south') || b.plan.doors[0];
     if (!door) return;
     const x = b.x + door.outside.x, y = b.y + door.outside.y, first = y * m.w + x;
     const margin = 72, queue = [first], parent = new Map([[first, -1]]);
@@ -344,6 +344,7 @@
       venueGroundStair(m,civic,'civic',civicSpec.room);
       venueGroundStair(m,bySlot('bank'),'bank','Records cellar',-1);
     }
+    townRepairEntrances(m);
     m.venueRoofs = new Map();
     m.doorApproaches = new Set();
     m.publicVenueDistrict = new Set();

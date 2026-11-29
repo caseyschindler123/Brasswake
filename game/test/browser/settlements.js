@@ -55,19 +55,19 @@ test('settlements · all eight towns connect three independent dealers and an ac
 test('settlements · a street sign identifies its games and a player walks to each table', async ({page}, info) => {
   test.setTimeout(110000);
   const errors=observeErrors(page), frame=await settlement(page);
-  const {door,entry}=await frame.evaluate(()=>{
+  const {door,entry,signId}=await frame.evaluate(()=>{
     const p=Scene.debug().world.cartography.destinations.find(p=>p.r===1&&p.type==='casino');
     const {building:b,door:d}=p;
     const entry=[b.x+d.outside.x,b.y+d.outside.y];
     Scene.hop(entry[0],entry[1]+2);
-    return {entry,door:[b.x+d.x,b.y+d.y]};
+    return {entry,door:[b.x+d.x,b.y+d.y],signId:p.id};
   });
   await frame.waitForFunction(()=>!Scene.debug().map.pending);
   await frame.waitForTimeout(3400); // The area banner briefly covers the sign.
-  const sign=await frame.evaluate(([x,y])=>{
-    const {cam,zoom}=Scene.debug();
-    return {x:(x*16+29-cam.x)*zoom,y:(y*16+6-cam.y)*zoom};
-  },door);
+  const sign=await frame.evaluate(id=>{
+    const {cam,zoom}=Scene.debug(),[x,y,w,h]=Scene.serviceSignBounds(id);
+    return {x:(x+w/2-Math.round(cam.x*3)/3)*zoom,y:(y+h/2-Math.round(cam.y*3)/3)*zoom};
+  },signId);
   const canvas=frame.locator('#stage canvas.over'), sheet=frame.locator('#sheet');
   await screenshot(page,info,'settlement-card-room-frontage');
   await canvas.click({position:sign});
