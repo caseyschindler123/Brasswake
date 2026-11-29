@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source includes the iPhone viewport sizing fix, `c8ae591e030cd2e35c9565a0d48b0bc0129ecd2c`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source includes the phone controls, landmark footprints, poker and Circle 0 update, `9200232594b8818cd8dd509ee76663ecc2f31f73`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Phone controls, landmark footprints, poker and Circle 0
+
+- Published `9200232594b8818cd8dd509ee76663ecc2f31f73` on 2026-11-29. Core, all 12 browser jobs, release aggregate and Pages publication passed. A delayed dialogue interrupted the first hosted arrival check. The same-source hosted rerun passed all six checks, including offline download and cold reopen. [Actions 46246364071](https://github.com/caseyschindler123/Brasswake/actions/runs/46246364071)
+- Verified public source and independently downloaded HTML at 10:25:37 UTC. SHA-256 `19040423b7c25f474823d012edab518900fccc11f0e432b52a52c302f21afafd`. Separate public checks completed the arrival and dojo lesson, opened the Tallyport card room and poker table, inserted a table name and entered repeated letters in battle SQL. Phone testing used browser emulation.
+- Inspected native-size overlays of all 24 façades and cutaways. The floor alpha matched its registered mask on fully solid and fully transparent pixels. Hidden rear edges are authored continuations. Phone traversal checked all 24 entrances and 32 stair routes. The [closed plan](plans/2026-11-29-landmark-footprints-and-table-controls.md) records the workflow and test repairs.
 
 ## iPhone viewport sizing
 

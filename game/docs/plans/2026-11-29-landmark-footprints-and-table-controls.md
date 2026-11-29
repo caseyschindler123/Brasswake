@@ -1,6 +1,6 @@
 # Build plan for iPhone input, landmark footprints and poker
 
-**Status — approved, implemented locally, and in verification.** This plan supersedes the proposal to open the native keyboard by tapping the SQL editor. The implementation is complex because landmark rendering, physical collision, routing and saved positions must agree on the new boundary.
+**Status — complete and verified on the public build.** This plan supersedes the proposal to open the native keyboard by tapping the SQL editor. The implementation is complex because landmark rendering, physical collision, routing and saved positions must agree on the new boundary.
 
 ## Findings
 
@@ -55,3 +55,5 @@ The first full CI attempt used source `5270c11`. It identified two test issues. 
 The first candidate also exposed a route blocked by a bench near Tallyport’s second dojo student. The bench now sits along the east wall and a new joystick check reaches the lesson through the cleared approach. The 32 MiB cache check now enters the landmarks to allocate their interior canvases, and it passed on all three browser profiles.
 
 A local thief journey cleared the previously blocked dojo and earned all five readiness concepts. Its trace then showed a nearby herder intercepting a click intended for Tamsin at the separate fishing choice. The journey now targets the visible guide label and checks the speaker before using the original Skip it and progression assertions. The WebKit rescue stress check passed a focused rerun with its existing frame delay and deadline.
+
+The released source is `9200232594b8818cd8dd509ee76663ecc2f31f73`. Core, the full browser matrix, Pages and six hosted checks passed. Independent public checks completed the arrival and dojo lesson and opened the poker and battle SQL interfaces. Device coverage was emulated. The [release record](../RELEASE_HISTORY.md#phone-controls-landmark-footprints-poker-and-circle-0) holds the Actions and HTML verification details.
