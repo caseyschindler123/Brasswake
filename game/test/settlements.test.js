@@ -88,7 +88,7 @@ test('terrain uses joined masonry and irregular narrow shoulders without changin
   let points;
   const g={beginPath(){points=[];},moveTo(x,y){points.push([x,y]);},lineTo(x,y){points.push([x,y]);},
     closePath(){},fill(){paths.push(points);},stroke(){marks.push(points);},fillRect(...rect){marks.push(rect);},save(){},restore(){}};
-  TerrainEdges.paint(m,g,0,0,w,48,true);
+  TerrainEdges.paint(m,g,0,0,w,48);
   assert.deepEqual(m.t,before);
   assert.ok(m.solid.every(n=>n===0));
   assert.ok(paths.some(p=>p.some(([x,y])=>x===48&&y===48)&&p.some(([x,y])=>x>48&&y>48)),'mitered outer block');
@@ -96,4 +96,35 @@ test('terrain uses joined masonry and irregular narrow shoulders without changin
   assert.ok(paths.some(p=>p.length===10),'irregular shoulder contour');
   assert.ok(marks.some(a=>a.length===4&&a[1]===144&&a[2]===48),'center soil is compacted as a continuous color wash');
   assert.ok(marks.some(p=>p.length===2),'small grass growth along the shoulder');
+});
+
+test('paved waterfronts show a retaining face and coping on every exposed side', () => {
+  const w=4,m={w,h:w,t:new Uint8Array(w*w).fill(4),reg:new Uint8Array(w*w)};
+  m.t[5]=3;m.t[6]=3;
+  const paths=[],faces=[];
+  let points;
+  const g={beginPath(){points=[];},moveTo(x,y){points.push([x,y]);},lineTo(x,y){points.push([x,y]);},
+    closePath(){},fill(){paths.push(points);},save(){},restore(){},transform(){},
+    drawImage(...args){faces.push(args.slice(5));}};
+  TerrainEdges.paint(m,g,0,0,w,48,{width:96,height:72});
+  assert.equal(TerrainEdges.kind(3,4),'quay');
+  assert.equal(faces.length,6,'the join between two paving tiles gets no wall face');
+  assert.equal(faces.filter(([,y])=>y===-48*.36).length,2,'south edges show the taller face');
+  assert.ok(paths.some(path=>path.some(([x,y])=>y>96&&x>48&&x<144)),'contact shadow lands on the water');
+});
+
+test('timber rims finish exposed water sides and landings without drawing across the deck', () => {
+  const w=4,m={w,h:w,t:new Uint8Array(w*w).fill(4),reg:new Uint8Array(w*w),solid:new Uint8Array(w*w)};
+  m.t[5]=6;m.t[6]=6;m.t[7]=0;
+  const before=m.t.slice(),paths=[];
+  let points;
+  const g={beginPath(){points=[];},moveTo(x,y){points.push([x,y]);},lineTo(x,y){points.push([x,y]);},
+    closePath(){},fill(){paths.push(points);}};
+  TerrainEdges.paint(m,g,0,0,w,48);
+  assert.deepEqual(m.t,before);
+  assert.deepEqual([...m.solid],new Array(w*w).fill(0));
+  assert.ok(paths.some(path=>path.every(([x])=>x>=137)&&path.some(([x,y])=>x===144&&y>54&&y<90)),'end board across the landing');
+  assert.ok(paths.some(path=>path.some(([x,y])=>x<48&&y>54&&y<90)),'outer edge shadows the water');
+  assert.ok(!paths.some(path=>path.every(([x])=>Math.abs(x-96)<8)
+    &&path.some(([,y])=>y<60)&&path.some(([,y])=>y>84)),'no transverse strip between deck tiles');
 });

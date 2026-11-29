@@ -1242,6 +1242,7 @@
   // every tile's soft kind: 0 open ground, 1 tall grass, 2 under trees, 3 among the mountains, 4 sand, 5 trail, 6 shallow water, 7 deep water, 8 ploughed. Paving and planks keep a kind for what lies under them.
   function groundKinds(m) {
     const n = m.w * m.h, W = m.w, gk = m.gk = new Uint8Array(n), gc = m.gc = new Uint8Array(n), near = WaterDepth.shallows(m);
+    m.shoreField = WaterDepth.shoreField(m);
     const none = gcl('none'); for (let i = 0; i < n; i++) { const k = m.t[i], b = m.b[i]; gc[i] = k === 3 ? gcl(b === 8 ? 'marble' : 'cobble') : k === 6 ? gcl('planks') : none; gk[i] = k === 3 && m.surface && m.surface[i] === 1 ? 7 : k === 4 ? (near[i] ? 6 : 7) : k === 5 ? 4 : k === 2 ? 5 : k === 9 ? 3 : k === 6 ? 7 : k < 2 ? (m.fo && m.fo[i] ? 2 : k) : 0; }
     for (const f of m.fields || []) for (let y = f[1]; y < f[1] + f[3]; y++) for (let x = f[0]; x < f[0] + f[2]; x++) { const i = y * W + x; if (m.t[i] < 2) gk[i] = 8; }
     m.gct = new Int16Array(12 * 16).fill(-1);
@@ -1257,7 +1258,8 @@
     for (let py = 0; py < S; py++) for (let px = 0; px < S; px++) { const wx = (X0 - 2) * GM + px, wy = (Y0 - 2) * GM + py, A = GM * .22, B = GM * .1, C = GM * 2.8;   // edges wander at most about half a tile from where the ground is blocked
       const dx = (vn(wx / (GM * 2.3), wy / (GM * 2.3), 11) - .5) * 2 * A + (vn(wx / (GM * .9), wy / (GM * .9), 12) - .5) * 2 * B, dy = (vn(wx / (GM * 2.3), wy / (GM * 2.3), 13) - .5) * 2 * A + (vn(wx / (GM * .9), wy / (GM * .9), 14) - .5) * 2 * B;
       const i = ti(Math.floor((wx + .5 + dx) / GM), Math.floor((wy + .5 + dy) / GM)), j = ti(Math.floor((wx + .5 + dx * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 15) - .5) * 2 * C) / GM), Math.floor((wy + .5 + dy * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 16) - .5) * 2 * C) / GM));
-      const c = gclass(m, m.b[j] || m.b[i], m.gk[i]), o = Math.round(GCL[c].rank * 2) * 64 + c; raw[py * S + px] = o; if (!seen[o]) { seen[o] = 1; cls.push(o); } }
+      const ground=m.gk[i]===6?7:m.gk[i];
+      const c = gclass(m, m.b[j] || m.b[i], ground), o = Math.round(GCL[c].rank * 2) * 64 + c; raw[py * S + px] = o; if (!seen[o]) { seen[o] = 1; cls.push(o); } }
     const hard = {}; for (let y = Y0; y < Y0 + CS; y++) for (let x = X0; x < X0 + CS; x++) { if (x >= W || y >= H) continue; const c = m.gc[y * W + x]; if (GCL[c].hard) hard[c] = 1; }
     cls.sort((a, b) => a - b); const fillOf = o => { const C = GCL[o & 63]; return C.name === 'lava' ? pat(colOf(m.pal[5], 4), 4, 84) : gpat(C.name); };
     for (const o of cls) if (!fillOf(o)) return false; for (const c in hard) if (!gpat(GCL[c].name)) return false;
@@ -1275,11 +1277,19 @@
           for (let k = 0; k < 4; k++) { const k2 = (k + 1) & 3; if (v[k] >= 0) pts.push(cx[k], cy[k]); if ((v[k] >= 0) !== (v[k2] >= 0)) { const t = v[k] / (v[k] - v[k2]); pts.push(cx[k] + (cx[k2] - cx[k]) * t, cy[k] + (cy[k2] - cy[k]) * t); } }
           if (pts.length < 6) continue; P.moveTo(ox + pts[0] * step, oy + pts[1] * step); for (let k = 2; k < pts.length; k += 2) P.lineTo(ox + pts[k] * step, oy + pts[k + 1] * step); P.closePath(); any = true; n++; } }
       return any ? P : null; };
+    let coastPending=GCL[cls[0]&63].name==='deep';
+    const coast=()=>{
+      if(!coastPending)return;
+      coastPending=false;
+      TerrainEdges.paintShore(m,g,X0,Y0,CS,TS,gpat('shallow'));
+    };
     cls.forEach((o, k) => { const C = GCL[o & 63], fs = fillOf(o);
+      if(C.name!=='deep')coast();
       const fill=()=>{g.fillStyle=fs;g.fillRect(x0,y0,full,full);if(C.tint){g.fillStyle=C.tint;g.fillRect(x0,y0,full,full);}};
       if(!k){fill();return;}
       field(o);TerrainEdges.blend(g,trace,fill);
     });
+    coast();
     // broad light and shade, so a repeating texture never reads as a repeat
     for (let ly = Math.floor((Y0 - 6) / 6); ly <= Math.floor((Y0 + CS + 6) / 6); ly++) for (let lx = Math.floor((X0 - 6) / 6); lx <= Math.floor((X0 + CS + 6) / 6); lx++) { const h1 = hash(lx, ly, 61), px = (lx * 6 + hash(lx, ly, 62) * 6) * TS, py = (ly * 6 + hash(lx, ly, 63) * 6) * TS, r = (3 + hash(lx, ly, 64) * 2.6) * TS, a = .05 + hash(lx, ly, 65) * .06, gr = g.createRadialGradient(px, py, 0, px, py, r);
       gr.addColorStop(0, h1 < .5 ? `rgba(16,28,12,${a})` : `rgba(255,248,206,${a})`); gr.addColorStop(1, h1 < .5 ? 'rgba(16,28,12,0)' : 'rgba(255,248,206,0)'); g.fillStyle = gr; g.fillRect(x0, y0, full, full); }
@@ -1324,7 +1334,7 @@
       g.strokeStyle = sh(base, 1.4); g.lineWidth = 1.6; g.beginPath(); g.moveTo(px + sk, by - hh); g.lineTo(px - w * .25, by - hh * .46); g.stroke();
       if (b.cap || hh > 124) { const c0 = by - hh, ch = hh * .34; g.fillStyle = '#f6f9fa'; g.beginPath(); g.moveTo(px + sk, c0); g.lineTo(px + sk - w * .19, c0 + ch); g.lineTo(px + sk - w * .08, c0 + ch * .78); g.lineTo(px + sk, c0 + ch * 1.05); g.lineTo(px + sk + w * .08, c0 + ch * .74); g.lineTo(px + sk + w * .17, c0 + ch); g.fill(); g.fillStyle = 'rgba(120,140,160,.35)'; g.beginPath(); g.moveTo(px + sk, c0); g.lineTo(px + sk + w * .17, c0 + ch); g.lineTo(px + sk + w * .08, c0 + ch * .74); g.lineTo(px + sk, c0 + ch * 1.05); g.fill(); } }
     worldPaintSurface(m, g, X0, Y0);
-    TerrainEdges.paint(m,g,X0,Y0,CS,TS,tx);
+    TerrainEdges.paint(m,g,X0,Y0,CS,TS,worldPiece('seawall'));
     return c;
   }
   function trim() { if (map.chunks.size < 70) return; const pcx = P.x / CS | 0, pcy = P.y / CS | 0; for (const [k, c] of map.chunks) { const x = k % 1000, y = k / 1000 | 0; if (Math.abs(x - pcx) > 5 || Math.abs(y - pcy) > 6) { c.width = c.height = 0; map.chunks.delete(k); } } }

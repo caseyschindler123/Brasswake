@@ -11,7 +11,11 @@ const TerrainEdges=(()=>{
       g.save();g.globalAlpha*=alpha;g.clip(path);fill();g.restore();
     }
   }
-  function kind(tile,neighbor){return tile===3&&natural.has(neighbor)?'stone':tile===2&&natural.has(neighbor)?'earth':null;}
+  function kind(tile,neighbor){
+    if(tile===6&&neighbor>=0&&neighbor!==6)return 'timber';
+    if(tile===3&&neighbor===4)return 'quay';
+    return tile===3&&natural.has(neighbor)?'stone':tile===2&&natural.has(neighbor)?'earth':null;
+  }
   function noise(x,y,n){
     return ((Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(n,83492791))>>>0)%997/997;
   }
@@ -36,14 +40,55 @@ const TerrainEdges=(()=>{
     {offset:[0,1],sides:[2,3],diagonal:[-1,1]},
   ];
   const ends=[[3,1],[0,2],[3,1],[0,2]];
-  function paving(g,x,y,size,neighbors,at,r){
-    const edge=neighbors.map(tile=>kind(3,tile)==='stone'), depth=size*.148;
+  function timber(g,x,y,size,neighbors){
+    const edge=neighbors.map(tile=>kind(6,tile)==='timber');
+    const width=size*.13;
+    for(let side=0;side<4;side++){
+      if(!edge[side])continue;
+      const [first,last]=ends[side],point=frame(x,y,size,side);
+      const lo=edge[first]?width:0,hi=edge[last]?size-width:size;
+      const water=neighbors[side]===4;
+      strip(g,point,lo,hi,water?-.04*size:0,width+size*.023,'rgba(40,27,18,.55)');
+      strip(g,point,lo,hi,0,width,water?'rgba(137,96,56,.70)':'rgba(157,112,65,.65)');
+      strip(g,point,lo,hi,width*.70,width*.91,'rgba(230,185,119,.35)');
+      for(const along of [lo+size*.095,hi-size*.095])
+        strip(g,point,along,along+size*.029,width*.30,width*.55,'rgba(44,31,21,.55)');
+    }
+    for(const {offset:[ox,oy],sides:[a,b],diagonal:[dx,dy]} of corners){
+      if(!edge[a]||!edge[b])continue;
+      const point=(u,v)=>[(x+ox)*size-dx*u,(y+oy)*size-dy*v];
+      polygon(g,[[0,0],[width,0],[width,width],[0,width]].map(([u,v])=>point(u,v)),'rgba(106,70,41,.83)');
+      polygon(g,[[0,0],[width,width],[width,width*.82]].map(([u,v])=>point(u,v)),'rgba(224,169,110,.38)');
+    }
+  }
+  function quayFace(g,x,y,size,side,point,art){
+    const drop=size*[.055,.16,.36,.16][side];
+    strip(g,point,0,size,-drop-size*.045,0,'rgba(16,35,38,.30)');
+    if(art){
+      const [dx,dy]=directions[side], along=dx?y:x;
+      const corner=point(0,0);
+      g.save();
+      // The surface cap stays in plan view. Show only the foreshortened
+      // masonry on the sides and the full retaining face toward the viewer.
+      g.transform(dx?0:1,dx?1:0,-dx,-dy,...corner);
+      for(let run=0;run<size;){
+        const sourceX=(along*size+run)%art.width, span=Math.min(size-run,art.width-sourceX);
+        g.drawImage(art,sourceX,0,span,art.height,run,-drop,span,drop);
+        run+=span;
+      }
+      g.restore();
+    }else strip(g,point,0,size,-drop,0,'rgba(91,84,69,.92)');
+    strip(g,point,0,size,-drop,-drop*.60,'rgba(28,47,43,.28)');
+  }
+  function paving(g,x,y,size,neighbors,at,r,wall){
+    const edge=neighbors.map(tile=>kind(3,tile)), depth=size*.148;
     const mortar='rgba(57,48,39,.67)', lip=r===8?'#ddd0b4a6':r===5?'#b88d72a6':'#c5b291a6';
     const stone=r===8?'#b1a488d9':r===5?'#7c6256df':r===7?'#969a96db':'#a08f73db';
     for (let side=0;side<4;side++) {
       if(!edge[side])continue;
       const [first,last]=ends[side],point=frame(x,y,size,side);
       const lo=edge[first]?depth:0,hi=edge[last]?size-depth:size;
+      if(edge[side]==='quay')quayFace(g,x,y,size,side,point,wall);
       strip(g,point,lo,hi,-size*.017,depth+size*.025,mortar);
       strip(g,point,lo,hi,0,depth,stone);
       strip(g,point,lo,hi,(side===0||side===3)?0:depth*.79,(side===0||side===3)?depth*.21:depth,lip);
@@ -51,7 +96,7 @@ const TerrainEdges=(()=>{
         strip(g,point,along,along+size*.018,0,depth,mortar);
     }
     for (const {offset:[ox,oy],sides:[a,b],diagonal:[dx,dy]} of corners) {
-      const convex=edge[a]&&edge[b], recess=neighbors[a]===3&&neighbors[b]===3&&natural.has(at(x+dx,y+dy));
+      const convex=edge[a]&&edge[b], recess=neighbors[a]===3&&neighbors[b]===3&&kind(3,at(x+dx,y+dy));
       if(!convex&&!recess)continue;
       const point=(u,v)=>[(x+ox)*size-dx*u,(y+oy)*size-dy*v];
       if(convex){
@@ -120,18 +165,53 @@ const TerrainEdges=(()=>{
       }
     }
   }
-  function paint(m,g,x0,y0,count,size){
+  function paint(m,g,x0,y0,count,size,wall){
     if(m.dungeon||m.hall||m.venue||m.ship)return;
     const at=(x,y)=>x>=0&&x<m.w&&y>=0&&y<m.h?m.t[y*m.w+x]:-1;
     for(let y=Math.max(0,y0-1);y<Math.min(m.h,y0+count+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x0+count+1);x++){
-      const i=y*m.w+x,tile=m.t[i];if(tile!==2&&tile!==3&&tile!==9)continue;
+      const i=y*m.w+x,tile=m.t[i];if(tile!==2&&tile!==3&&tile!==6&&tile!==9)continue;
       if(m.venueRoofs?.has(i))continue;
       const neighbors=directions.map(([dx,dy])=>at(x+dx,y+dy));
-      if(tile===3)paving(g,x,y,size,neighbors,at,m.reg[i]);
+      if(tile===3)paving(g,x,y,size,neighbors,at,m.reg[i],wall);
       else if(tile===2)wornEarth(g,x,y,size,neighbors,m.pal?.[m.b?.[i]]);
+      else if(tile===6)timber(g,x,y,size,neighbors);
       else mountainFace(g,x,y,size,neighbors,m.reg[i]);
     }
   }
-  return {kind,paint,blend};
+
+  let shoreCache;
+  function paintShore(m,g,x0,y0,count,size,pattern){
+    if(!m.shoreField||!pattern)return;
+    const left=Math.max(0,x0-2),right=Math.min(m.w,x0+count+2);
+    let hasShore=false;
+    for(let y=Math.max(0,y0-2);y<Math.min(m.h,y0+count+2)&&!hasShore;y++)
+      hasShore=m.shoreField.subarray(y*m.w+left,y*m.w+right).some(Boolean);
+    if(!hasShore)return;
+    const scale=4, side=(count+2)*scale, pixels=count*size;
+    if(!shoreCache||shoreCache.side!==side||shoreCache.pixels!==pixels){
+      const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height}).getContext('2d');
+      const stencil=canvas(side,side),layer=canvas(pixels,pixels);
+      shoreCache={side,pixels,stencil,layer,image:stencil.createImageData(side,side)};
+    }
+    const {stencil,layer,image}=shoreCache;
+    for(let y=0;y<side;y++)for(let x=0;x<side;x++){
+      const a=WaterDepth.sample(m.shoreField,m.w,m.h,x0-1+(x+.5)/scale,y0-1+(y+.5)/scale);
+      image.data[(y*side+x)*4+3]=a;
+    }
+    stencil.putImageData(image,0,0);
+    layer.clearRect(0,0,pixels,pixels);
+    layer.save();
+    layer.translate(-x0*size,-y0*size);
+    layer.fillStyle=pattern;
+    layer.fillRect(x0*size,y0*size,pixels,pixels);
+    layer.restore();
+    layer.save();
+    layer.imageSmoothingEnabled=true;
+    layer.globalCompositeOperation='destination-in';
+    layer.drawImage(stencil.canvas,-size,-size,pixels+2*size,pixels+2*size);
+    layer.restore();
+    g.drawImage(layer.canvas,x0*size,y0*size);
+  }
+  return {kind,paint,blend,paintShore};
 })();
 if(typeof module!=='undefined')module.exports=TerrainEdges;

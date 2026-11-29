@@ -553,5 +553,9 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
     await frame.waitForTimeout(650); // Capture the water after the scene fade clears.
     await screenshot(page, info, `venue-deep-harbor-${basin.r}`);
   }
+  await stage(frame,[351,896]);
+  await drive(frame,[[351,895],[351,894]]);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual([351,894]);
+  await screenshot(page,info,'venue-bridge-and-natural-shore');
   expect(errors).toEqual([]);
 });

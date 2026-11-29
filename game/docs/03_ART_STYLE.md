@@ -333,6 +333,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- On November 29, 2026, Casey approved fitted timber edges on surface bridges, a continuous fade along natural shores, and finished stone waterfronts in all eight towns. The candidate uses rims and end boards on exposed plank decks, retaining faces and coping where stone paving meets water, and distance-based blending at natural banks. Publication is pending.
+
 - 2026-11-29: Paint both faces of the seven surface openings with matching local landmarks. Give the 18 floor links their own shared paintings and each keeper a landmark sized for the playing camera. Pack expedition paintings independently. [Seven-dungeon plan](plans/2026-11-29-seven-dungeon-overhaul.md)
 
 - 2026-11-29: Casey restored existing named-NPC dialogue paintings and chose text-only speech for speakers without one. Exposed blocking mountain edges use a shaded rock face along the collision edge to distinguish them from passable trails. [Build plan](plans/2026-11-29-startup-combat-and-dialogue-polish.md)

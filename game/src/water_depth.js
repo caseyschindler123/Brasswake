@@ -1,19 +1,58 @@
 /* Piers and quay walls do not turn a working harbour into a shallow beach. */
 const WaterDepth = (() => {
-  function shallows(map) {
-    const { w, h, t } = map, near = new Uint8Array(w * h);
+  const coastDirections = [[-1,0],[1,0],[0,-1],[0,1]];
+  const fadeWidth = 4;
+
+  function coast(map, visit) {
+    const { w, h, t } = map;
     const natural = i => (t[i] < 2 || t[i] === 5 || t[i] === 9) && !(map.surface && map.surface[i]);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x;
-      if (!natural(i) || !((x && t[i - 1] === 4) || (x + 1 < w && t[i + 1] === 4) ||
-          (y && t[i - w] === 4) || (y + 1 < h && t[i + w] === 4))) continue;
+      if (!natural(i) || !((x && t[i-1]===4) || (x+1<w && t[i+1]===4)
+        || (y && t[i-w]===4) || (y+1<h && t[i+w]===4))) continue;
+      const edges = coastDirections.filter(([dx,dy]) => x+dx>=0 && x+dx<w && y+dy>=0 && y+dy<h && t[(y+dy)*w+x+dx]===4);
+      if (edges.length) visit(x,y,edges);
+    }
+  }
+
+  function shallows(map) {
+    const { w, h, t } = map, near = new Uint8Array(w * h);
+    coast(map,(x,y)=>{
       for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
         const xx = x + dx, yy = y + dy;
         if (xx >= 0 && yy >= 0 && xx < w && yy < h && t[yy * w + xx] === 4) near[yy * w + xx] = 1;
       }
-    }
+    });
     return near;
   }
-  return { shallows };
+
+  function shoreField(map) {
+    const {w,h}=map, field=new Uint8Array(w*h);
+    coast(map,(x,y,edges)=>{
+      for(const [dx,dy] of edges){
+        const edgeX=x+.5+dx*.5,edgeY=y+.5+dy*.5;
+        for(let yy=Math.max(0,y-fadeWidth);yy<=Math.min(h-1,y+fadeWidth);yy++)
+          for(let xx=Math.max(0,x-fadeWidth);xx<=Math.min(w-1,x+fadeWidth);xx++){
+            const offsetX=Math.abs(xx+.5-edgeX),offsetY=Math.abs(yy+.5-edgeY);
+            const distance=Math.hypot(dx?offsetX:Math.max(0,offsetX-.5),dy?offsetY:Math.max(0,offsetY-.5));
+            // Land-side samples help the filter reach full opacity at the waterline.
+            const coverage=xx===x&&yy===y?1:Math.max(0,1-distance/fadeWidth);
+            const opacity=Math.round(255*coverage*coverage*(3-2*coverage));
+            const i=yy*w+xx;
+            field[i]=Math.max(field[i],opacity);
+          }
+      }
+    });
+    return field;
+  }
+
+  function sample(field,w,h,x,y){
+    const x0=Math.floor(x-.5),y0=Math.floor(y-.5),u=x-.5-x0,v=y-.5-y0;
+    const at=(xx,yy)=>field[Math.max(0,Math.min(h-1,yy))*w+Math.max(0,Math.min(w-1,xx))];
+    const north=at(x0,y0)*(1-u)+at(x0+1,y0)*u;
+    const south=at(x0,y0+1)*(1-u)+at(x0+1,y0+1)*u;
+    return north*(1-v)+south*v;
+  }
+  return { shallows, shoreField, sample };
 })();
 if (typeof module !== 'undefined') module.exports = WaterDepth;
