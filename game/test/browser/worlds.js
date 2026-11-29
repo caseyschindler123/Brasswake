@@ -12,18 +12,24 @@ test('free creation controls change the real turning and walking preview and per
   const errors=observeErrors(page);await page.goto('/index.html?visual_test=1');await ready(page);
   await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="3"]').click();
   const styles=page.getByRole('combobox',{name:'Hair style',exact:true});
-  await expect(styles.locator('option')).toHaveText(['Ponytail','Long']);
+  await expect(styles.locator('option')).toHaveText(['Ponytail','Long','Low braid']);
   await expect(styles).toHaveValue('ponytail');
   const preview=page.locator('#cr-preview');
   const picture=()=>preview.evaluate(c=>c.toDataURL());
   await expect.poll(()=>preview.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0))).toBe(true);
   const tied=await picture();
+  await styles.selectOption('braid');
+  await expect.poll(picture).not.toBe(tied);
+  const braid=await picture();
   await styles.selectOption('long');
+  await expect.poll(picture).not.toBe(braid);
   await expect.poll(picture).not.toBe(tied);
   await page.getByRole('combobox',{name:'Body',exact:true}).selectOption('0');
   await page.getByRole('combobox',{name:'Build',exact:true}).selectOption('2');
-  await page.getByRole('combobox',{name:'Skin tone',exact:true}).selectOption('4');
-  await expect(styles.locator('option')).toHaveText(['Shoulder-length','Short']);
+  const skinTone=page.getByRole('combobox',{name:'Skin tone',exact:true});
+  await expect(skinTone.locator('option')).toHaveText(['Standard','Dark','Light']);
+  await skinTone.selectOption('dark');
+  await expect(styles.locator('option')).toHaveText(['Shoulder-length','Short','Shaggy']);
   await expect(styles).toHaveValue('shoulder');
   const colours=page.getByRole('combobox',{name:'Hair colour',exact:true});
   await expect(colours.locator('option')).toHaveCount(7);
@@ -33,19 +39,22 @@ test('free creation controls change the real turning and walking preview and per
   const shoulder=await picture();
   await styles.selectOption('short');
   await expect.poll(picture).not.toBe(shoulder);
+  const short=await picture();
+  await styles.selectOption('shaggy');
+  await expect.poll(picture).not.toBe(short);
   const original=await picture();
   await colours.selectOption('2');
   await expect.poll(()=>preview.evaluate(c=>c.toDataURL())).not.toBe(original);
   const tones=[];
-  for(let tone=0;tone<5;tone++){
-    const before=await preview.evaluate(c=>c.toDataURL());await page.getByRole('combobox',{name:'Skin tone',exact:true}).selectOption(String(tone));
+  for(const tone of ['standard','light','dark']){
+    const before=await preview.evaluate(c=>c.toDataURL());await skinTone.selectOption(tone);
     await expect.poll(()=>preview.evaluate(c=>c.toDataURL())).not.toBe(before);
     tones.push(await preview.evaluate(c=>c.toDataURL()));
   }
-  expect(new Set(tones).size).toBe(5);
+  expect(new Set(tones).size).toBe(3);
   const gallery=await page.context().newPage();
   await gallery.setContent(`<html><body style="margin:0;background:#eee2c4;color:#33261b;font:16px Georgia;display:grid;grid-template-columns:repeat(2,1fr)">${tones.map((src,i)=>`<figure style="margin:8px"><img style="width:100%" src="${src}"><figcaption>Skin tone ${i+1}</figcaption></figure>`).join('')}</body></html>`);
-  const tonesPath=info.outputPath('five-skin-tones.png');await gallery.screenshot({path:tonesPath,fullPage:true});await info.attach('five-skin-tones',{path:tonesPath,contentType:'image/png'});await gallery.close();
+  const tonesPath=info.outputPath('skin-tones.png');await gallery.screenshot({path:tonesPath,fullPage:true});await info.attach('skin-tones',{path:tonesPath,contentType:'image/png'});await gallery.close();
   const front=await preview.evaluate(c=>c.toDataURL());
   await page.getByRole('button',{name:'Turn right',exact:true}).click();
   await expect.poll(()=>preview.evaluate(c=>c.toDataURL())).not.toBe(front);
@@ -54,10 +63,16 @@ test('free creation controls change the real turning and walking preview and per
   expect(await preview.evaluate(c=>c.toDataURL())).not.toBe(walking);
   await page.locator('[data-a=crwalk]').click();await screenshot(page,info,'world-character-creation');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+  if(info.project.name==='phone-chromium'){
+    const landscape=page.viewportSize();
+    await page.setViewportSize({width:390,height:720});
+    await screenshot(page,info,'world-character-creation-portrait');
+    await page.setViewportSize(landscape);
+  }
   await page.locator('[data-a=begin]').click();
-  expect(await page.evaluate(()=>({app:__bw.S.app,gold:__bw.S.gold}))).toMatchObject({gold:30,app:{body:0,build:2,skin:4,hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'short'}});
+  expect(await page.evaluate(()=>({app:__bw.S.app,gold:__bw.S.gold}))).toMatchObject({gold:30,app:{body:0,build:2,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'shaggy'}});
   await require('./intro-helper').returnToCharacters(page);await page.reload();await ready(page);await page.locator('[data-a=playslot]').click();
-  expect(await page.evaluate(()=>__bw.S.app)).toMatchObject({body:0,build:2,skin:4,hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'short'});expect(errors).toEqual([]);
+  expect(await page.evaluate(()=>__bw.S.app)).toMatchObject({body:0,build:2,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'shaggy'});expect(errors).toEqual([]);
 });
 
 test('legacy five-slot migration and world changes keep households rewards banks and stories isolated across import and reload',async({page},info)=>{

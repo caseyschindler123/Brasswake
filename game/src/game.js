@@ -1406,7 +1406,7 @@
     if (S.path && (homesMoved || errandsMoved || (saved && (saved[0] !== S.pos[0] || saved[1] !== S.pos[1])))) save();
   }
   function bootScene() { if (!sceneUp) { Scene.init($('#stage'), HOST); sceneUp = true; soundUp(); Scene.showBlocked(S.showb); } $('#st-load').hidden = true; applyGifts(); restoreAccountScene(true); if (gOn()) gEnter(true, true); document.body.classList.toggle('ui', !!(ART && ArtData.ui)); if (!$('#title').hidden) Scene.pause(); }
-  const SKINN=['Fair','Light','Tan','Brown','Deep brown'];
+
   const ART = typeof ArtData !== 'undefined', LOOK0 = { warrior: 0, thief: 2, mage: 4, crafter: 6 };
   let portraitId=0;
   function portraitHTML(entity,className=''){
@@ -1484,7 +1484,7 @@
   function playSlot(i) { if (!A.slots[i]||startupBusy) return; if (i !== A.cur) { save(); discardEncounter(); A.cur = i; loadCur(); DG = null; Q = null; F = null; CE = null; S.pos = S.pos || null; $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; sel = S.region; save(); if (sceneUp) { restoreAccountScene(); Scene.refresh(); } } enterPreparedScene(()=>{hideTitle();render();renderHud();}); }
   let creationFrame=0;
   function stopCreationPreview(){cancelAnimationFrame(creationFrame);creationFrame=0;}
-  function creationAppearance(){const L=CR.app;return {build:L.build,combo:L.body*5+(CR.path==='mage'?2:1),skin:L.skin,hair:L.body?9:5,hairstyle:L.hairstyle,hc:HAIRC[L.hc],beard:-1,hat:-1,cloth:null,metal:null,wpn:-1,wkind:'',shield:-1,style:'swing'};}
+  function creationAppearance(){const L=CR.app;return {build:L.build,combo:L.body*5+(CR.path==='mage'?2:1),skin:L.skin,skinTone:PaintedCharacterView.skinTone(L.skinTone,L.skin),hair:L.body?9:5,hairstyle:L.hairstyle,hc:HAIRC[L.hc],beard:-1,hat:-1,cloth:null,metal:null,wpn:-1,wkind:'',shield:-1,style:'swing'};}
   function startCreationPreview(){
     stopCreationPreview();
     const paint=t=>{const cv=$('#cr-preview');if(!CR||!cv||$('#title').hidden)return; if(Scene.previewHuman)Scene.previewHuman(cv,creationAppearance(),CR.direction||0,CR.moving?t:null);creationFrame=requestAnimationFrame(paint);};
@@ -1495,10 +1495,11 @@
     CR.app=CR.app||{body:CR.look==null?0:CR.look%2,build:0,skin:1,hc:1,hat:-1,wear:0,dye:0};
     const firstArrival=A.main<0||!A.slots[A.main],L=CR.app;
     L.hairstyle=PaintedTwoBody.hairstyle(L.body,L.hairstyle);
+    L.skinTone=PaintedCharacterView.skinTone(L.skinTone,L.skin);
     const select=(key,label,choices)=>`<label><span>${label}</span><select data-create="${key}" aria-label="${label}">${choices.map(([v,n])=>`<option value="${v}"${L[key]===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
     showTitle(`<div class="cr"><p class="eyebrow">World ${A.world+1} · ${firstArrival?'Main character':'Supporting character'}</p><h2>Who were you back home?</h2><p class="cr-note">People had started to talk about you. Pick what you were known for.</p>${firstArrival?'<p class="cr-note">You’ll give your name when someone asks aboard the ship.</p>':`<label class="cr-name"><span>Name</span><input id="cr-name" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name" value="${esc(CR.name||'')}"></label>`}
       <div class="cr-paths">${PATHS.map(p=>`<div class="cr-path${CR.path===p.id?' on':''}"><b>${p.name}</b><small>${Object.keys(p.sk).map(k=>rpgName(k)+' '+p.sk[k]).join(' · ')}</small><div class="looks">${[0,1].map(i=>`<button data-a="pick" data-id="${p.id}" data-look="${LOOK0[p.id]+i}" aria-pressed="${CR.path===p.id&&L.body===i}" aria-label="${p.name}, ${i?'Woman':'Man'}">${ART?portraitHTML({npcLook:{...creationAppearance(),combo:i*5+(p.id==='mage'?2:1),hair:i?9:5,hairstyle:PaintedTwoBody.hairstyle(i),build:0}}):`<span class="nolook">${i?'Woman':'Man'}</span>`}</button>`).join('')}</div></div>`).join('')}</div>
-      <h3>Your appearance</h3><p class="cr-note">All creation choices are free. Turn and walk to see your character from every side.</p><div class="cr-appearance"><div class="cr-preview"><canvas id="cr-preview" width="240" height="240" aria-label="Your moving character preview"></canvas><div class="row"><button class="btn sm quiet" data-a="crturn" data-dir="-1" aria-label="Turn left">↶ Turn</button><button class="btn sm quiet" data-a="crwalk" aria-pressed="${!!CR.moving}">${CR.moving?'Stand':'Walk'}</button><button class="btn sm quiet" data-a="crturn" data-dir="1" aria-label="Turn right">Turn ↷</button></div></div><div class="cr-controls">${select('body','Body',[[0,'Man'],[1,'Woman']])}${select('build','Build',CharacterProfiles.labels.map((n,i)=>[i,n]))}${select('skin','Skin tone',SKINN.map((n,i)=>[i,n]))}${select('hairstyle','Hair style',PaintedTwoBody.hairstyles(L.body))}${select('hc','Hair colour',HAIRCN.map((n,i)=>[i,n]))}</div></div>
+      <h3>Your appearance</h3><p class="cr-note">All creation choices are free. Turn and walk to see your character from every side.</p><div class="cr-appearance"><div class="cr-preview"><canvas id="cr-preview" width="240" height="240" aria-label="Your moving character preview"></canvas><div class="row"><button class="btn sm quiet" data-a="crturn" data-dir="-1" aria-label="Turn left">↶ Turn</button><button class="btn sm quiet" data-a="crwalk" aria-pressed="${!!CR.moving}">${CR.moving?'Stand':'Walk'}</button><button class="btn sm quiet" data-a="crturn" data-dir="1" aria-label="Turn right">Turn ↷</button></div></div><div class="cr-controls">${select('body','Body',[[0,'Man'],[1,'Woman']])}${select('build','Build',CharacterProfiles.labels.map((n,i)=>[i,n]))}${select('skinTone','Skin tone',PaintedCharacterView.skinTones)}${select('hairstyle','Hair style',PaintedTwoBody.hairstyles(L.body))}${select('hc','Hair colour',HAIRCN.map((n,i)=>[i,n]))}</div></div>
       <p class="cr-note">You can learn any skill later by using it, and buy or find any page. Twenty skills share ${CAP} points. Your starting path leaves every skill available.</p><div class="row end"><button class="btn quiet" data-a="totitle">Back</button><button class="btn solid" data-a="begin"${CR.look==null?' disabled':''}>Begin</button></div></div>`,'creating');
     startCreationPreview();
   }
@@ -2444,7 +2445,7 @@
     let wi = -1, wk = '', st = 'swing';
     if (wp) { const V = wp.v != null && WV.find(x => x.v === wp.v); if (V) { wi = V.v; wk = V.k; st = V.s; } else { const ix = (WN[wp.w] || []).findIndex(n => wp.name.indexOf(n) >= 0); wi = (WPN[wp.w] || WPN.swords)[Math.min(3, ix < 0 ? g(wp) : ix)]; wk = wp.w === 'magery' ? 'staff' : wp.w === 'archery' ? 'bow' : wi === 2 ? 'long' : wi === 14 || wi === 15 ? 'dagger' : 'sword'; st = wp.w === 'magery' ? 'cast' : wp.w === 'swords' ? 'swing' : 'thrust'; } }
     const wg = L.wglow && spec(L.wglow), hat = hd ? HATK(hd.name) : -1;
-    return { combo: L.body * 5 + outfit + 1, build:L.build,armorGear:/Knight/.test(armorName)?'armor-knights-plate':null,skin: L.skin ?? 1, cloth: sp ? sp.base : DYES[L.dye] || null, fx: sp && sp.k ? { k: sp.k, c: sp.c || null, soft: sp.soft || 0 } : null, metal,armorMaterial:EquipmentRules.materialOf(arm),headMaterial:EquipmentRules.materialOf(hd),handMaterial:EquipmentRules.materialOf(hn),footMaterial:EquipmentRules.materialOf(ft),cloakMaterial:EquipmentRules.materialOf(cl||re),gear:PaintedGear.resolve({weapon:wp,shield:sh,head:hd,hands:hn,feet:ft,cloak:cl,ring:ri,charm:ch,relic:re,wpn:wi,hat}),weaponMaterial:EquipmentRules.materialOf(wp),shieldMaterial:EquipmentRules.materialOf(sh),hc: HAIRC[L.hc] || HAIRC[1], hair:L.body?9:5,beard:-1,hairstyle:PaintedTwoBody.hairstyle(L.body,L.hairstyle),hat,
+    return { combo: L.body * 5 + outfit + 1, build:L.build,armorGear:/Knight/.test(armorName)?'armor-knights-plate':null,skin: L.skin ?? 1, skinTone:PaintedCharacterView.skinTone(L.skinTone,L.skin), cloth: sp ? sp.base : DYES[L.dye] || null, fx: sp && sp.k ? { k: sp.k, c: sp.c || null, soft: sp.soft || 0 } : null, metal,armorMaterial:EquipmentRules.materialOf(arm),headMaterial:EquipmentRules.materialOf(hd),handMaterial:EquipmentRules.materialOf(hn),footMaterial:EquipmentRules.materialOf(ft),cloakMaterial:EquipmentRules.materialOf(cl||re),gear:PaintedGear.resolve({weapon:wp,shield:sh,head:hd,hands:hn,feet:ft,cloak:cl,ring:ri,charm:ch,relic:re,wpn:wi,hat}),weaponMaterial:EquipmentRules.materialOf(wp),shieldMaterial:EquipmentRules.materialOf(sh),hc: HAIRC[L.hc] || HAIRC[1], hair:L.body?9:5,beard:-1,hairstyle:PaintedTwoBody.hairstyle(L.body,L.hairstyle),hat,
       wpn: wi, wkind: wk, style: st, glow: wg ? wg.c || '#e0d8ff' : wp?.equipment?.enchantment?({embers:'#e89143',power:'#83b8dd',slaying:'#d2d8c2',focus:'#b49bd4',precision:'#a8b77c'}[wp.equipment.enchantment.id]||null):null, shield: sh ? (sh.off != null ? sh.off : SHD[Math.min(3, g(sh))]) : -1, gl: hn && /Thief/.test(hn.name) ? 1 : 0 };
   }
   let APPK = '', APPV = null; const app = () => { const a = appNow(), k = JSON.stringify(a); if (k !== APPK) { APPK = k; APPV = a; } return APPV; };
@@ -2812,8 +2813,8 @@
 
   document.addEventListener('change',e=>{
     const key=e.target.dataset?.create;
-    if(!CR||!['body','build','skin','hc','hairstyle'].includes(key))return;
-    CR.app[key]=key==='hairstyle'?PaintedTwoBody.hairstyle(CR.app.body,e.target.value):+e.target.value;
+    if(!CR||!['body','build','skinTone','hc','hairstyle'].includes(key))return;
+    CR.app[key]=key==='hairstyle'?PaintedTwoBody.hairstyle(CR.app.body,e.target.value):key==='skinTone'?PaintedCharacterView.skinTone(e.target.value,CR.app.skin):+e.target.value;
     if(key!=='body')return;
     if(CR.path)CR.look=LOOK0[CR.path]+CR.app.body;
     const name=$('#cr-name');

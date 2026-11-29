@@ -13,13 +13,15 @@ const PaintedTwoBody = (() => {
   const opposite = {SW:'SE',W:'E',NW:'NE'};
   const heads = ['m-curly', 'f-ponytail'];
   const HAIRSTYLES = [
-    [['shoulder', 'Shoulder-length'], ['short', 'Short']],
-    [['ponytail', 'Ponytail'], ['long', 'Long']],
+    [['shoulder', 'Shoulder-length'], ['short', 'Short'], ['shaggy', 'Shaggy']],
+    [['ponytail', 'Ponytail'], ['long', 'Long'], ['braid', 'Low braid']],
   ];
   const hairstyles = body => HAIRSTYLES[body] || [];
   const hairstyle = (body, style) => hairstyles(body).find(([id]) => id === style)?.[0] ?? hairstyles(body)[0]?.[0];
   function styleBank(art, appearance) {
-    return art?.cuts?.[hairstyle(Number(appearance.combo > 5), appearance.hairstyle)];
+    const style = hairstyle(Number(appearance.combo > 5), appearance.hairstyle);
+    const base = style === 'shaggy' ? 'short' : style === 'braid' ? 'ponytail' : style;
+    return art?.cuts?.[base];
   }
   const fittedState = state => Boolean(pitches[state]) || state === 'idle' || state === 'sit';
 

@@ -85,7 +85,7 @@ There is no framework and no bundler. Plain browser JavaScript modules are writt
 | `src/progression.js`, `src/sneaking.js`, `src/skill_crafting.js` | Pure twenty-skill/attribute cap transactions, resource/combat helpers, temporary concealment rules and optional profession/lock rules. Loaded before game.js; CommonJS exports support focused regression tests. |
 | `src/equipment_rules.js`, `src/equipment_screen.js`, `src/equipment_view.js` | Candidate pure material/workmanship/magic generation, non-destructive item migration, quoted enchanting and shared rounded combat comparison; live item screens and material tinting over existing painted pixels. |
 | `src/mounts.js`, `src/mount_view.js`, `src/artmount.js` | Candidate pure ownership/context/speed transactions and generated painted directional horse with customized rider composition. Scene retains swept movement/collision authority. |
-| `src/artpaintedcuts.js` | Generated wardrobe and action pages hold whole painted figures for the four selectable hairstyles. Optional `app.hairstyle` selects a body-specific cut. Older saves retain their palettes and select the body default when the field is absent. |
+| `src/artpaintedcuts.js`, `src/artfittedhair.js`, `src/artfittedheadwear.js` | Whole-figure wardrobe/action pages and registered strand and headwear atlases. Optional `app.hairstyle` selects a body-specific cut. Optional `app.skinTone` selects Standard, Dark or Light. Older saves derive the preset from numeric `app.skin` and use the body default when the cut is absent. |
 | `src/deletion_rules.js` | Candidate two-stage target-bound deletion tickets. Character UID permits a backup of the same target without invalidating verification. |
 | `src/character_worlds.js` | Pure three-world canonical saves, household isolation and legacy normalization. |
 | `src/movement.js`, `src/actor_rig.js` | Swept continuous manual motion over tile collision; immutable-source skull calibration, canonical walking heads in running frames, restored contact/flight offsets and distance-paced gait. |
@@ -279,6 +279,8 @@ Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded s
 ## Decision log
 
 - 2026-11-29: The Bilge Vaults uses explicit terrain, station, crossing and encounter anchors with the existing dungeon runtime contract. Layout revisions are selected per region. Bilge advances to 3 and resets its own stale tile discovery and active coordinates, retaining stable claims, lore, creatures and corpse loot. Other dungeon revisions remain 2.
+
+- 2026-11-29 — The fitted appearance candidate retains character v8, adds optional `app.skinTone` and extends `app.hairstyle` with two IDs. The authored skull anchors control all headwear views and crown compression. Two packed atlases supply registered strands and quarter-view equipment. [Fitted appearance plan](plans/2026-11-28-fitted-character-appearance.md)
 
 - 2026-11-29: Give the 24 painted town landmarks one native-coordinate boundary for rendering, physical movement and route validation. Keep stable doorway addresses and existing save IDs.
 

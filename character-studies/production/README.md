@@ -6,6 +6,8 @@ The color and finish-mask bands share each packed page. Cloth dye, leather and m
 
 The hairstyle rebuild retains the original short hair and ponytail figures and adds shoulder-length and loose long figures. New paintings include the hair, neckline and clothing contact in each full pose. The renderer selects the body page and applies hair, skin and clothing colors through material masks. Frontal portraits derive from the complete dolls.
 
+The shaggy cut and low braid use an extracted strand sheet with five world views and a separate frontal doll fit for each cut. The existing full painted pose supplies the face and body. A separate atlas holds the seven headwear shapes in both diagonal views. Sides, back, front and paper dolls retain their measured fittings. The shared head anchor sets size and position, and the crown fit controls which hair edges compress under enclosing items.
+
 The fishing cast opens a query sheet. Production and gathering interactions also use their existing query interfaces. World workers that carry a book, hammer or staff keep those existing attachments. The production pass adds no new world interaction states.
 
 ## Rebuild and inspect
@@ -19,6 +21,13 @@ python character-studies/production/pack-hairstyles.py character-studies/product
 python character-studies/production/pack-action-finishes.py
 node arttools/check_packed_art.js
 python character-studies/production/movement.py work/painted-character-review E
+```
+
+For the fitted hair and headwear atlases, supply the archived files named in [the hair receipt](../../arttools/fitted_hair_sources.json) and [the headwear receipt](../../arttools/fitted_headwear_sources.json). After installing the game's Playwright Chromium browser, use the commands below to compare the atlas files and generated indexes to the tracked versions. Omit `--check` when intentionally installing a revised, reviewed atlas.
+
+```sh
+node arttools/fitted_hair_pack.cjs <source-archive> --check
+node arttools/fitted_headwear_pack.cjs <source-archive> --check
 ```
 
 Substitute `SE`, `NE`, `N`, `S`, `W`, `SW` or `NW` for the last argument to capture that heading. The strict pack requires all outfit families, movement cells, everyday poses and dolls. The install writes the runtime index, WebP pages and the packed-art manifest. The initial pack adds approximately 4.6 MB of compressed art and keeps the fitted source and composed-frame cache limits. [Equipment coverage by stable ID](equipment-coverage.json) is regenerated with `node character-studies/production/inventory.cjs`.

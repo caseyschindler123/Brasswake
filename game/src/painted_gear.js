@@ -2,6 +2,7 @@
 const PaintedGear = (() => {
   const canonical = value => (value || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]/g, '');
   const assets = () => typeof ArtData !== 'undefined' && ArtData.paintedGear;
+  const fittedHeadwear = () => typeof ArtData !== 'undefined' && ArtData.fittedHeadwear;
   const legacyMain = {
     swords: [0, 1, 1, 2], fencing: [14, 15, 0, 1],
     archery: [25, 26, 26, 27], magery: [9, 8, 10, 12],
@@ -74,13 +75,19 @@ const PaintedGear = (() => {
   function preload() {
     if (!assets() || typeof Image === 'undefined') return Promise.resolve(false);
     if (atlas) return atlas.promise;
-    const record = {image: new Image(), ready: false};
+    const record = {images: new Map(), ready: false};
     atlas = record;
-    record.promise = new Promise(done => {
-      record.image.onload = () => { record.ready = true; done(true); };
-      record.image.onerror = () => { atlas = null; done(false); };
+    const files = [assets().file, fittedHeadwear()?.file].filter(Boolean);
+    record.promise = Promise.all(files.map(file => new Promise(resolve => {
+      const image = new Image();
+      image.onload = () => { record.images.set(file, image); resolve(true); };
+      image.onerror = () => resolve(false);
+      image.src = 'art/' + file;
+    }))).then(results => {
+      record.ready = results.every(Boolean);
+      if (!record.ready && atlas === record) atlas = null;
+      return record.ready;
     });
-    record.image.src = 'art/' + assets().file;
     return record.promise;
   }
   function ready() {
@@ -94,20 +101,23 @@ const PaintedGear = (() => {
     cache.set(key,value);
     return value;
   }
-  function sample(g, id, material, cloth) {
+  function sample(g, id, material, cloth, view) {
     const sprite = assets()?.entries[id];
     if (!sprite || !ready()) return false;
-    const [x,y,w,h] = sprite.rect;
+    const fitted = view && fittedHeadwear()?.entries[id]?.[view];
+    if (view && !fitted) return false;
+    const original = atlas.images.get(fitted ? fittedHeadwear().file : assets().file);
+    const [x,y,w,h] = fitted?.rect || sprite.rect;
     const pale = rgb(material?.palette?.light), mid = rgb(material?.palette?.mid), dark = rgb(material?.palette?.shadow);
     const dye = material?.family === 'cloth' ? rgb(cloth) : null;
-    if (!mid || !dark || !pale) return {image: atlas.image, rect:[x,y,w,h], sprite};
-    const key = [id,material.id,cloth].join('|');
+    if (!mid || !dark || !pale) return {image:original, rect:[x,y,w,h], sprite};
+    const key = [id,view,material.id,cloth].join('|');
     if (imageCache.has(key)) return imageCache.get(key);
     const image = g.canvas.ownerDocument.createElement('canvas');
     image.width = w;
     image.height = h;
     const ctx = image.getContext('2d',{willReadFrequently:true});
-    ctx.drawImage(atlas.image,x,y,w,h,0,0,w,h);
+    ctx.drawImage(original,x,y,w,h,0,0,w,h);
     const pixels = ctx.getImageData(0,0,w,h), data = pixels.data;
     for (let i=0; i<data.length; i+=4) {
       if (!data[i+3]) continue;
@@ -153,6 +163,14 @@ const PaintedGear = (() => {
   function appearanceGear(appearance) {
     return appearance.gear || resolve({wpn:appearance.wpn,hat:appearance.hat,shieldIndex:appearance.shield});
   }
+  const crownFits = {
+    'head-0': {width:.47, depth:.77},
+    'head-1': {width:.50, depth:1.13},
+    'head-2': {width:.48, depth:.65},
+    'head-3': {width:.55, depth:1.04},
+    'head-4': {width:.53, depth:.62},
+  };
+  const crownFit = a => crownFits[appearanceGear(a).head];
   function withHead(g,appearance,frame,{direction=0,paper=false}={},paint) {
     const head = appearanceGear(appearance).head;
     const fit = Number(head?.slice(-1)), anchor=frame.head;
@@ -185,6 +203,7 @@ const PaintedGear = (() => {
     const view = paper || direction === 0 ? '' : direction === 4 ? '-back' : '-side';
     const material = a.headMaterial || ([3,4].includes(Number(id.slice(-1))) && a.cloth
       && typeof EquipmentRules!=='undefined' ? EquipmentRules.MATERIALS.wool : null);
+    if (!paper && drawQuarterHeadwear(g, id, frame, direction, material, a.cloth)) return;
     const part = sample(g,id+view,material,a.cloth);
     if (!part) return;
     const [top,x,width] = frame.head, w = width*shape.width, h=w*part.rect[3]/part.rect[2];
@@ -195,6 +214,24 @@ const PaintedGear = (() => {
     g.scale(mirror,1);
     g.drawImage(part.image,...part.rect,-w/2,width*shape.y,w,h);
     g.restore();
+  }
+  function drawQuarterHeadwear(g, id, frame, direction, material, cloth) {
+    const view = direction === 1 || direction === 7 ? 'frontQuarter'
+      : direction === 3 || direction === 5 ? 'rearQuarter' : null;
+    const fit = view && frame.head && fittedHeadwear()?.entries[id]?.[view];
+    if (!fit) return false;
+    const part = sample(g, id, material, cloth, view);
+    if (!part) return false;
+    const [top, x, headWidth] = frame.head;
+    const width = headWidth * fit.span;
+    const height = width * part.rect[3] / part.rect[2] * fit.heightScale;
+    g.save();
+    g.translate(x, top);
+    g.rotate(frame.angle || 0);
+    g.scale(direction < 4 ? -1 : 1, 1);
+    g.drawImage(part.image, ...part.rect, headWidth * fit.dx - width / 2, headWidth * fit.dy, width, height);
+    g.restore();
+    return true;
   }
   const unit = (x,y) => {const d=Math.hypot(x,y)||1;return[x/d,y/d];};
   const offset = (point,x,y) => [point[0]+x,point[1]+y];
@@ -344,6 +381,7 @@ const PaintedGear = (() => {
           kind==='hands' && a.gear.hands || kind==='laurel' && a.gear.head ||
           ['neck','monocle','pin'].includes(kind) && !face) continue;
       const collar=sockets.collar?.p || sockets.torso?.p, waist=sockets.waist?.p;
+      if (kind==='laurel' && !paper && drawQuarterHeadwear(g, id, frame, direction)) continue;
       const palm=sockets.leftPalm?.p, part=sample(g,id);
       if (!part) continue;
       const span=entry.length*width, h=part.rect[2]>part.rect[3] ? span*part.rect[3]/part.rect[2] : span;
@@ -383,6 +421,6 @@ const PaintedGear = (() => {
     if (layer==='front') drawHead(g,a,frame,0,true);
     return true;
   }
-  return {resolve,itemId,preload,ready,drawWorld,drawPaper,withHead,drawIcon,icon};
+  return {resolve,itemId,preload,ready,drawWorld,drawPaper,withHead,crownFit,drawIcon,icon};
 })();
 if (typeof module !== 'undefined') module.exports = PaintedGear;

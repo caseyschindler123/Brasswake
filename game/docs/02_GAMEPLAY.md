@@ -260,9 +260,9 @@ Optional surface treasure and dungeon caches offer Lockpicking with disarming or
 
 Rough value per kill: about 22 gold in circle 1 and about 69 in circle 8, counting the sale value of drops.
 
-### Hairstyles
+### Character appearance
 
-The four hairstyles share outfit families, gear fittings, builds and color palettes. Saved characters retain their gear, skin and hair colors. The standard hairstyle is shoulder-length for men and ponytail for women when a save has no current selection.
+The fitted appearance candidate adds Shaggy for men and Low braid for women. Creation offers three cuts per body, seven hair colors, and Standard, Dark and Light skin tones. The default remains shoulder-length for men and ponytail for women. Existing saves retain equipment, clothing dyes and hair color. The numeric skin from earlier saves selects the closest new preset, with the untouched source complexion as Standard.
 
 ## 8. Items
 
@@ -429,6 +429,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 ## Decision log
 
 - 2026-11-29: Bilge now leads the dungeon redesign as a complete three-floor slice. The authored approach, cargo record, working quays and hearing court express what the harbor was used for. Keep existing progression and payouts, and use landscape as the supported touch play orientation.
+
+- 2026-11-29 — The fitted appearance candidate gives players six haircuts and three skin tones. Towns weight the three skin tones directly. Brackwater favors Dark, Kell and Highwatch favor Light and blond hair, and Aldermoot has an even mix. NPCs use both body defaults. Named residents keep their authored appearance between scenes and older residents can have gray or white hair. [Fitted appearance plan](plans/2026-11-28-fitted-character-appearance.md)
 
 - 2026-11-29: Common surface Harbor Gulls and Shore Crabs use Circle 0 questions with one named column or an occasional whole table, even with advanced attacks. Their physical combat and loot still use the regional tier.
 

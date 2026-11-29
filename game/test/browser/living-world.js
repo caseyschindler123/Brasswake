@@ -202,7 +202,31 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
         const s=await readySprite(worn),plainSprite=await readySprite(control);
         for(const direction of [0,6,7]){
           const read=(running,k)=>{
-            const dressed=(running?s.r8:s.w8)[direction][k],plain=(running?plainSprite.r8:plainSprite.w8)[direction][k];
+            let dressed,gearWidth=0;
+            if(gear.hat>=0){
+              // Record the actual fitted item draw separately from the
+              // underlying hair pixels removed by compression.
+              const draw=PaintedGear.drawWorld;
+              PaintedGear.drawWorld=(context,appearance,fit,options)=>{
+                draw(context,appearance,fit,options);
+                if(options.layer!=='front')return;
+                const item=document.createElement('canvas');item.width=context.canvas.width;item.height=context.canvas.height;
+                const g=item.getContext('2d',{willReadFrequently:true});
+                draw(g,appearance,fit,options);
+                const pixels=g.getImageData(0,0,item.width,item.height).data;
+                let left=item.width,right=-1;
+                for(let i=3;i<pixels.length;i+=4)if(pixels[i]>16){
+                  const x=(i-3)/4%item.width;
+                  left=Math.min(left,x);right=Math.max(right,x);
+                }
+                gearWidth=Math.max(0,right-left+1);
+              };
+              try{
+                dressed=debug.npcFrame({...worn,key:['fitting',combo,hairstyle,gear.hat].join('|')},
+                  {row:running?5:0,source:direction,frame:k});
+              } finally { PaintedGear.drawWorld=draw; }
+            } else dressed=(running?s.r8:s.w8)[direction][k];
+            const plain=(running?plainSprite.r8:plainSprite.w8)[direction][k];
             const canvases=[dressed,plain].map(im=>{
               const c=document.createElement('canvas');c.width=c.height=64;
               const g=c.getContext('2d',{willReadFrequently:true});
@@ -210,17 +234,16 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
               return g.getImageData(0,0,64,64).data;
             });
             const unit=dressed.anchor[2],end=22+Math.ceil(unit*1.10),top=22+Math.ceil(unit*.48);
-            let left=64,right=0,crown=0,ink=0;
+            let crown=0,ink=0;
             for(let y=0;y<end;y++)for(let x=0;x<64;x++){
               const i=(y*64+x)*4,a=canvases[0],b=canvases[1];
               const difference=[0,1,2,3].reduce((sum,c)=>sum+Math.abs(a[i+c]-b[i+c]),0);
-              if(difference>16){left=Math.min(left,x);right=Math.max(right,x);}
               if(y>=22&&y<top&&Math.abs(x-32)<unit){
                 if(a[i+3]>100)ink++;
                 if(difference>16&&a[i+3]>100&&b[i+3]>100)crown++;
               }
             }
-            return {width:right-left,crown,ink,unit,integrated:dressed.integratedHair};
+            return {width:gearWidth,crown,ink,unit,integrated:dressed.integratedHair};
           };
           const walk=read(false,16),run=s.r8[direction].map((_,k)=>read(true,k));
           // Equipped gear has a rigid footprint. The painted hair can move,

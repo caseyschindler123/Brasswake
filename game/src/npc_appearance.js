@@ -9,18 +9,20 @@ const NpcAppearance = (() => {
   const SKIN = [
     [1.03, 1.05, 1.08], [1, 1, 1], [.84, .81, .77], [.65, .58, .51], [.49, .41, .35],
   ];
-  // Skin weights are light to deep. Adult hair weights are black, brown, auburn and blonde.
+  // Entries are the weights for Light, Standard and Dark. Adult hair weights
+  // are black, brown, auburn and blond.
+  const TOWN_SKIN = [0, 1, 3];
   // Each town has a local mix while named characters keep one authored palette across scenes.
   const TOWN_PALETTES = [
     null,
-    [[3, 5, 6, 4, 3], [5, 7, 3, 3]],    // Tallyport
-    [[1, 2, 4, 9, 10], [8, 7, 3, 1]],   // Brackwater
-    [[4, 7, 6, 3, 2], [2, 6, 5, 4]],    // Haverly
-    [[3, 5, 7, 5, 3], [4, 7, 4, 3]],    // Four Fords
-    [[2, 4, 7, 7, 4], [6, 7, 4, 2]],    // Cinderwick
-    [[7, 8, 5, 3, 2], [3, 5, 3, 9]],    // Kell
-    [[9, 9, 4, 2, 1], [2, 4, 2, 12]],   // Highwatch
-    [[5, 5, 5, 5, 5], [5, 5, 5, 5]],    // Aldermoot
+    [[4, 11, 7], [5, 7, 3, 3]],    // Tallyport
+    [[2, 6, 19], [8, 7, 3, 1]],    // Brackwater
+    [[6, 13, 5], [2, 6, 5, 4]],    // Haverly
+    [[5, 12, 8], [4, 7, 4, 3]],    // Four Fords
+    [[3, 11, 11], [6, 7, 4, 2]],   // Cinderwick
+    [[15, 8, 5], [3, 5, 3, 9]],    // Kell
+    [[18, 6, 3], [2, 4, 2, 12]],   // Highwatch
+    [[8, 8, 8], [5, 5, 5, 5]],     // Aldermoot
   ];
   function weightedIndex(weights, seed) {
     let roll = seed % weights.reduce((total, weight) => total + weight, 0);
@@ -158,14 +160,14 @@ const NpcAppearance = (() => {
     let parts = named(e.name) || encounter(e);
     if (!parts && e.fs >= 12 && e.fs <= 35) {
       const index = e.fs - 12;
-      parts = [STUDENT_OUTFITS[index], STUDENT_COLOUR[index], seed(3) % 3, UNIFORM[(index / 3) | 0]];
+      parts = [STUDENT_OUTFITS[index], STUDENT_COLOUR[index], TOWN_SKIN[seed(3) % 3], UNIFORM[(index / 3) | 0]];
     }
     if (!parts) {
       const body = seed(0) % 2, role = ROLES[e.role] || ROLES[e.kind] || {};
       const [skinWeights, hairWeights] = TOWN_PALETTES[e.r] || TOWN_PALETTES[8];
       const older = seed(6) % 6 === 0;
       const colour = older ? 4 + seed(7) % 2 : weightedIndex(hairWeights, seed(3));
-      const skin = weightedIndex(skinWeights, seed(4));
+      const skin = TOWN_SKIN[weightedIndex(skinWeights, seed(4))];
       parts = [body * 5 + (role.outfit || 1 + seed(1) % 3), colour, skin,
         role.color || CLOTH[seed(5) % CLOTH.length],
         role.hat ?? (seed(8) % 9 === 0 ? 0 : -1), role.gear];
@@ -173,7 +175,10 @@ const NpcAppearance = (() => {
     const [combo,colour,skin,cloth,hat=-1,carried,shield=-1,metal=null] = parts;
     const [wpn, wkind, style] = EQUIPMENT[carried] || [-1, '', 'swing'];
     const profile=profiles.npc(e);
-    return {combo,build:profile.build,height:profile.height,hair:combo>5?9:5,hc:HAIR[colour],skin,cloth,beard:-1,hat,wpn,wkind,style,shield,metal};
+    const view = typeof PaintedCharacterView === 'undefined' ? require('./painted_character_view') : PaintedCharacterView;
+    const woman = combo > 5;
+    const hairstyle = woman ? 'ponytail' : 'shoulder';
+    return {combo,build:profile.build,height:profile.height,hair:woman?9:5,hairstyle,hc:HAIR[colour],skin,skinTone:view.skinTone(null, skin),cloth,beard:-1,hat,wpn,wkind,style,shield,metal};
   }
 
   // Screen coordinates, clockwise from south through west. The legacy cardinal

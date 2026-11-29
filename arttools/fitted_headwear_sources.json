@@ -1,0 +1,219 @@
+{
+  "version": 1,
+  "viewOrder": [
+    "frontQuarter",
+    "rearQuarter"
+  ],
+  "items": {
+    "head-0": {
+      "name": "Leather Cap",
+      "band": false,
+      "views": [
+        {
+          "file": "exec-08b5aa84-eda4-4ed9-9dc7-3fb1495cfbb1.png",
+          "sha256": "93b62bd3374a551016a2702fa0f463d4cff2e6d70e5284f00b857e7afe8b4ce6",
+          "cell": 0,
+          "placement": [
+            0.05,
+            -0.1,
+            1.13,
+            0.89
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Leather Cap, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Close leather crown, cross-seam, stitched low band, two narrow tabs with only the nearest fully visible. Let the face opening remain genuinely transparent. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        },
+        {
+          "file": "exec-08b5aa84-eda4-4ed9-9dc7-3fb1495cfbb1.png",
+          "sha256": "93b62bd3374a551016a2702fa0f463d4cff2e6d70e5284f00b857e7afe8b4ce6",
+          "cell": 1,
+          "placement": [
+            0.02,
+            -0.09,
+            1.18,
+            0.92
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Leather Cap, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Close leather crown, cross-seam, stitched low band, two narrow tabs with only the nearest fully visible. Let the face opening remain genuinely transparent. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        }
+      ]
+    },
+    "head-1": {
+      "name": "Mail Coif",
+      "band": false,
+      "views": [
+        {
+          "file": "exec-493ccb12-211f-464d-959c-7d368fa6112a.png",
+          "sha256": "c87d7b328b727f018daaec4dbf3fd0728331131751d65ee16baac8fc4ef9aa93",
+          "cell": 0,
+          "placement": [
+            0.02,
+            -0.09,
+            1.52,
+            1.03
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Mail Coif, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Coherent fine interlocking gray mail, realistic face opening, soft mantle at shoulders, consistent ring scale. Face opening genuinely transparent. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        },
+        {
+          "file": "exec-493ccb12-211f-464d-959c-7d368fa6112a.png",
+          "sha256": "c87d7b328b727f018daaec4dbf3fd0728331131751d65ee16baac8fc4ef9aa93",
+          "cell": 1,
+          "placement": [
+            0.03,
+            -0.04,
+            1.55,
+            0.95
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Mail Coif, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Coherent fine interlocking gray mail, realistic face opening, soft mantle at shoulders, consistent ring scale. Face opening genuinely transparent. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        }
+      ]
+    },
+    "head-2": {
+      "name": "Steel Helm",
+      "band": false,
+      "views": [
+        {
+          "file": "exec-9872cc3b-9da8-4436-8121-815e023634ee.png",
+          "sha256": "c6de2de8de5ded7047ce29737357248afed72a7ba9791c4a0e6236bb0f2c7bea",
+          "cell": null,
+          "placement": [
+            0.07,
+            -0.13,
+            1.22,
+            0.93
+          ],
+          "prompt": "Use case: stylized-concept. Paint one isolated Brasswake medieval Steel Helm for equipping on a 2D character sprite. Image 1 is the exact equipment design reference. A 35-degree raised camera looks at the FRONT THREE QUARTER, front of the helmet facing diagonally toward the viewer and screen right. Single steel bowl, narrow riveted nose-to-nape center band, narrow brow band, near cheek plate and partly visible far cheek plate, short rear neck guard. Soft upper-left daylight on dark hand-weathered steel. Keep the front face opening fully transparent between brow and cheek plates, with no head, internal plate, cloth or manufactured stand in the hole. One centered object only. Every pixel outside the metal must be truly transparent. No shadow or matte, no gradients behind the object, no halo, no glow, no haze, no backdrop, no grass, no ground, no text, no borders, no watermark. Compose with generous clear transparent space on every side. Transparent RGBA cutout ready for a sprite atlas."
+        },
+        {
+          "file": "exec-59ff142f-b9c2-45ab-8c4b-2f91bc8306bd.png",
+          "sha256": "7e2369c8bc2d22d45fe04a1df009df31e266bd6b509208a59a0818cfcc54f2e3",
+          "cell": null,
+          "placement": [
+            0.015,
+            -0.08,
+            1.25,
+            0.9
+          ],
+          "prompt": "Use case: stylized-concept. Isolated Brasswake 2D world equipment painting. Image 1 establishes the camera only: right-facing REAR THREE-QUARTER, hair at back visible left of the near right ear, looking diagonally away from viewer, near ear and right cheek at image right. Camera looks down 35 degrees. Image 2 establishes the exact helmet construction and material only. Paint only that same open-faced medieval steel helmet from the camera angle of Image 1. The back and near side of the helmet both appear with the rear of the dome on the left. Show the broad back nape guard and one near right cheekplate on the right receding into depth. Far cheek plate hidden. Tiny face opening on right edge is actually transparent below brow, no inner head, no closed visor, no eye slit. One low raised seam on the dome, hammered subdued weathered steel, full separate rounded rear guard, rivet band and same practical trim as the reference. Avoid a pure side view and avoid a front quarter view. One centered object with an uninterrupted genuine transparent margin. Even daylight upper left, no ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, border or watermark."
+        }
+      ]
+    },
+    "head-3": {
+      "name": "Cloth Hood",
+      "band": false,
+      "views": [
+        {
+          "file": "exec-ce33f8c3-a4c4-488e-a1f4-9d91aafd79ee.png",
+          "sha256": "e3a9b522a110e2f122e8fb7b08ee2280f399402c3db3ec5055d1043e28650344",
+          "cell": 0,
+          "placement": [
+            0.1,
+            -0.16,
+            1.47,
+            1.02
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Cloth Hood, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Muted natural gray cloth, same softly pointed crown, folds around the neck, genuine clear alpha opening within front rim so the face can show. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        },
+        {
+          "file": "exec-ce33f8c3-a4c4-488e-a1f4-9d91aafd79ee.png",
+          "sha256": "e3a9b522a110e2f122e8fb7b08ee2280f399402c3db3ec5055d1043e28650344",
+          "cell": 1,
+          "placement": [
+            0.025,
+            -0.16,
+            1.6,
+            0.94
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Cloth Hood, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Muted natural gray cloth, same softly pointed crown, folds around the neck, genuine clear alpha opening within front rim so the face can show. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        }
+      ]
+    },
+    "head-4": {
+      "name": "Wizard’s Hat",
+      "band": false,
+      "views": [
+        {
+          "file": "exec-55d30a6b-e901-4dea-84d8-aea02af036f4.png",
+          "sha256": "5b84a6ca29909745335245b7fcd74f89d8c0d9f925513c1614d2a48df9f2f5a8",
+          "cell": 0,
+          "placement": [
+            0.04,
+            -1.28,
+            2.19,
+            0.94
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Wizard’s Hat, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Same subdued charcoal violet hat, bent tip, worn broad brim, leather band and small buckle on the forehead side only. Band remains oriented correctly in rear view. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        },
+        {
+          "file": "exec-55d30a6b-e901-4dea-84d8-aea02af036f4.png",
+          "sha256": "5b84a6ca29909745335245b7fcd74f89d8c0d9f925513c1614d2a48df9f2f5a8",
+          "cell": 1,
+          "placement": [
+            0.02,
+            -1.23,
+            2.15,
+            0.94
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Wizard’s Hat, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Same subdued charcoal violet hat, bent tip, worn broad brim, leather band and small buckle on the forehead side only. Band remains oriented correctly in rear view. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        }
+      ]
+    },
+    "head-5": {
+      "name": "Silver Circlet",
+      "band": true,
+      "views": [
+        {
+          "file": "exec-473924df-9c05-4bcf-8042-5192d1607ba6.png",
+          "sha256": "c540bfae27a4f650cc25bf997782434e88e8b555fd26e3243d77b8b79c202e11",
+          "cell": 0,
+          "placement": [
+            0.04,
+            0.41,
+            1.035,
+            0.76
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Silver Circlet, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Same very narrow aged silver leaf-filigree band, one blue cabochon centered above forehead. Leave negative space transparent. In the rear view the gemstone faces away, with mostly plain thin shaft behind the crown. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        },
+        {
+          "file": "exec-473924df-9c05-4bcf-8042-5192d1607ba6.png",
+          "sha256": "c540bfae27a4f650cc25bf997782434e88e8b555fd26e3243d77b8b79c202e11",
+          "cell": 1,
+          "placement": [
+            0.02,
+            0.39,
+            1.035,
+            0.74
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Silver Circlet, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Same very narrow aged silver leaf-filigree band, one blue cabochon centered above forehead. Leave negative space transparent. In the rear view the gemstone faces away, with mostly plain thin shaft behind the crown. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        }
+      ]
+    },
+    "dojo-8": {
+      "name": "Gale’s Laurel",
+      "band": true,
+      "views": [
+        {
+          "file": "exec-31295a99-865a-45df-9ba1-50865fcf9ba9.png",
+          "sha256": "7097940e9e3eb1aad4f81e52ffdfe1872f35654110ef26aa3b9686a5c025b85d",
+          "cell": 0,
+          "placement": [
+            0.045,
+            0.2,
+            1.045,
+            0.76
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Gale’s Laurel, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Preserve the existing narrow stem hoop and muted sage and brass olive-like leaves. Leaves lie low along the forehead and crown. Leave entire inside of ring alpha-clear. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        },
+        {
+          "file": "exec-31295a99-865a-45df-9ba1-50865fcf9ba9.png",
+          "sha256": "7097940e9e3eb1aad4f81e52ffdfe1872f35654110ef26aa3b9686a5c025b85d",
+          "cell": 1,
+          "placement": [
+            0.02,
+            0.3,
+            1.045,
+            0.74
+          ],
+          "prompt": "Use case: stylized-concept. Paint two isolated directional equipment sprites for Brasswake, a realistically proportioned painted medieval fantasy game. Image 1 shows the existing Gale’s Laurel, the reference for exact silhouette, decoration and material. Return exactly two identically scaled figures on one horizontal 2-column sheet, left a right-facing FRONT THREE-QUARTER view (front opening toward viewer and right), right a right-facing REAR THREE-QUARTER view (back toward viewer, near right side still visible). Both views use a 35-degree downward orthographic camera and the same soft daylight from the upper left. Correct view-dependent occlusion, physically fit a realistic adult skull. Preserve the existing narrow stem hoop and muted sage and brass olive-like leaves. Leaves lie low along the forehead and crown. Leave entire inside of ring alpha-clear. Paint equipment alone without a person, head or display stand. Fully transparent RGBA with ample blank gap between items and no visible ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. No text, borders or watermarks."
+        }
+      ]
+    }
+  }
+}

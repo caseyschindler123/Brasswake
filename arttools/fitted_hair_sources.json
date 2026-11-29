@@ -1,0 +1,181 @@
+{
+  "version": 1,
+  "sources": {
+    "shaggy-heading-strands.png": "8fdb9c14a97250ba1ce9e992c1fd5e08a7706070ba412ff5337fbe933913bfa7",
+    "braid-heading-strands.png": "5c640a6e9f7e6c01ab5c074d48f85bad88e1a1d784f09054c3f84970431d6ae8",
+    "shaggy-hair-layer.png": "38e9660bb4090271c1cdd0c7a97c5c35bc6f4a93b3d83300c83584c8c8755c89",
+    "braid-hair-layer.png": "1eb03223f24265aa6e23e3be4dfab9ab498bdefa61c1dd6396a223296cf78c2d"
+  },
+  "styles": {
+    "shaggy": {
+      "source": "shaggy-heading-strands.png",
+      "headings": {
+        "S": {
+          "area": [
+            0,
+            0,
+            448,
+            448
+          ],
+          "head": [
+            226,
+            124,
+            140
+          ]
+        },
+        "SE": {
+          "area": [
+            448,
+            0,
+            448,
+            448
+          ],
+          "head": [
+            670,
+            77,
+            111
+          ]
+        },
+        "E": {
+          "area": [
+            0,
+            448,
+            448,
+            448
+          ],
+          "head": [
+            217,
+            526,
+            100
+          ]
+        },
+        "N": {
+          "area": [
+            448,
+            448,
+            448,
+            448
+          ],
+          "head": [
+            670,
+            580,
+            139
+          ]
+        },
+        "NE": {
+          "file": "shaggy-hair-layer.png",
+          "area": [
+            448,
+            0,
+            448,
+            448
+          ],
+          "head": [
+            720,
+            99,
+            114
+          ]
+        },
+        "paper": {
+          "file": "shaggy-hair-layer.png",
+          "area": [
+            0,
+            0,
+            448,
+            448
+          ],
+          "head": [
+            194,
+            31,
+            185
+          ]
+        }
+      }
+    },
+    "braid": {
+      "source": "braid-heading-strands.png",
+      "headings": {
+        "S": {
+          "area": [
+            0,
+            0,
+            448,
+            448
+          ],
+          "head": [
+            231,
+            126,
+            123
+          ]
+        },
+        "SE": {
+          "area": [
+            448,
+            0,
+            448,
+            448
+          ],
+          "head": [
+            678,
+            72,
+            106
+          ]
+        },
+        "E": {
+          "area": [
+            0,
+            448,
+            448,
+            448
+          ],
+          "head": [
+            235,
+            522,
+            92
+          ]
+        },
+        "N": {
+          "area": [
+            448,
+            448,
+            448,
+            448
+          ],
+          "head": [
+            681,
+            594,
+            127
+          ]
+        },
+        "NE": {
+          "file": "braid-hair-layer.png",
+          "area": [
+            448,
+            0,
+            448,
+            448
+          ],
+          "head": [
+            712,
+            101,
+            110
+          ]
+        },
+        "paper": {
+          "file": "braid-hair-layer.png",
+          "area": [
+            0,
+            0,
+            448,
+            448
+          ],
+          "head": [
+            222,
+            39,
+            163
+          ]
+        }
+      }
+    }
+  }
+}

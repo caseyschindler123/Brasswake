@@ -94,15 +94,6 @@ function stableFixture(page) {
   });
 }
 
-async function actor(page, point) {
-  const canvas = page.locator('#stage canvas.over');
-  const offset = await page.evaluate(([x, y]) => {
-    const { cam, zoom } = Scene.debug();
-    return { x: (x * 16 + 8 - cam.x) * zoom, y: (y * 16 + 4 - cam.y) * zoom };
-  }, point);
-  await canvas.click({ position: offset });
-}
-
 async function approachStable(page, fixture) {
   await stage(page, fixture.far);
   await drivePath(page, fixture.route, false);
@@ -217,11 +208,11 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
     const [id] = Dev.spawn({ monster: 'b102' });
     const [x, y] = Scene.pos();
     const entity = Scene.find(e => e.id === id);
-    return { xy: [entity.x, entity.y],
+    return { id,
       approach: Math.abs(entity.x - x) + Math.abs(entity.y - y) > 1 ? [[entity.x, y]] : [] };
   });
   await drivePath(page, encounter.approach, false);
-  await actor(page, encounter.xy);
+  await page.locator(`#combat-nameplates [data-creature-id="${encounter.id}"]`).click();
   await expect(page.locator('#combat-bar')).toBeVisible();
   await expect(page.locator('#combat-bar [data-id="basic.magery"]')).toBeEnabled();
   await page.locator('#combat-bar [data-id="basic.magery"]').click();

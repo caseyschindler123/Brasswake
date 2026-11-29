@@ -2,6 +2,163 @@ const fs=require('node:fs/promises');
 const {test,expect}=require('@playwright/test');
 const {open}=require('./dev-helper');
 const {observeErrors,screenshot}=require('./flow');
+
+test('diagonal headwear uses its fitted quarter in all four running directions',async({page},info)=>{
+  const errors=observeErrors(page);
+  await open(page);
+  const result=await page.evaluate(async()=>{
+    Scene.pause();
+    const make=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+    const board=make(784,920), pen=board.getContext('2d');
+    pen.fillStyle='#e6d9c5';
+    pen.fillRect(0,0,board.width,board.height);
+    pen.font='13px sans-serif';
+    const current=__bw.HOST.app();
+    const fixture=Scene.debug();
+    const rows=['head-0','head-1','head-2','head-3','head-4','head-5','dojo-8'];
+    const directions=[7,1,5,3];
+    const original=CanvasRenderingContext2D.prototype.drawImage;
+    const used=[];
+    CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
+      if(source instanceof HTMLImageElement && source.src.endsWith('/paintedgear/fitted-quarters.png')) used.push(args.slice(0,4));
+      return Reflect.apply(original,this,[source,...args]);
+    };
+    const checks=[];
+    try {
+      if(!await PaintedGear.preload()) throw Error('Headwear atlas failed to load');
+      for(const [row,id] of rows.entries()) {
+        for(const [body,combo] of [1,6].entries()) {
+          for(const [column,direction] of directions.entries()) {
+            const gear=id==='dojo-8'?{...PaintedGear.resolve(),relic:id}:{...PaintedGear.resolve(),head:id};
+            const appearance={...current,combo,gear,hat:-1,wpn:-1,wkind:'',shield:-1,headMaterial:null,cloth:null,
+              armorMaterial:null,hairstyle:body?'ponytail':'short',key:['quarter',combo,id,direction].join('|')};
+            const pose={row:5,source:direction,frame:3};
+            const rectangle=ArtData.fittedHeadwear.entries[id][column<2?'frontQuarter':'rearQuarter'].rect;
+            const start=used.length, deadline=performance.now()+8000;
+            let image;
+            do{
+              image=fixture.npcFrame(appearance,pose);
+              if(image?.gait==='run'&&!image.pendingParts)break;
+              await new Promise(requestAnimationFrame);
+            }while(performance.now()<deadline);
+            const match=used.slice(start).some(rect=>rect.every((value,i)=>value===rectangle[i]));
+            checks.push({id,body,direction,ready:image?.gait==='run'&&!image.pendingParts,match});
+            if(!image)continue;
+            const x=(body*4+column)*98+49,y=row*130+103, scale=1.4;
+            pen.drawImage(image,x-image.originX*scale,y-image.originY*scale,image.width*scale,image.height*scale);
+          }
+        }
+        pen.fillStyle='#332b23';
+        pen.fillText(ArtData.paintedGear.entries[id].name,5,row*130+119);
+      }
+    } finally { CanvasRenderingContext2D.prototype.drawImage=original; }
+    return {checks,board:board.toDataURL()};
+  });
+  expect(result.checks).toHaveLength(56);
+  expect(result.checks.filter(check=>!check.ready||!check.match)).toEqual([]);
+  const output=info.outputPath('fitted-quarter-headwear.png');
+  await fs.writeFile(output,Buffer.from(result.board.split(',')[1],'base64'));
+  await info.attach('fitted-quarter-headwear',{path:output,contentType:'image/png'});
+  expect(errors).toEqual([]);
+});
+
+test('all six haircuts retain their face and fitted headwear on the paper doll and side gaits',async({page},info)=>{
+  const errors=observeErrors(page);
+  await open(page);
+  const result=await page.evaluate(async()=>{
+    Scene.pause();
+    if(!await PaintedGear.preload())throw Error('Headwear did not load');
+    const create=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
+    const cellWidth=152, rowHeight=172, board=create(cellWidth*8,rowHeight*6);
+    const frame=Scene.debug(), pen=board.getContext('2d'), doll=create(300,450);
+    const ctx=doll.getContext('2d',{willReadFrequently:true});
+    const options=[['Bare',{}],['Leather Cap',{head:'head-0'}],['Mail Coif',{head:'head-1'}],['Steel Helm',{head:'head-2'}],
+      ['Cloth Hood',{head:'head-3'}],['Wizard’s Hat',{head:'head-4'}],['Silver Circlet',{head:'head-5'}],['Gale’s Laurel',{relic:'dojo-8'}]];
+    const hues=[
+      ['#1a1412','#5c4a3e'],['#2e1c10','#8f5e34'],['#3c1608','#c4602c'],['#5c4418','#ecd08a'],
+      ['#3e3e3e','#cfcfcf'],['#8c8c8c','#ffffff'],['#4a2c14','#bc8c56'],
+    ];
+    const initial={...__bw.HOST.app(),wpn:-1,shield:-1,hat:-1,fx:null,cloth:null};
+    document.body.append(doll);doll.hidden=true;
+    pen.fillStyle='#e8e1d2';pen.fillRect(0,0,board.width,board.height);
+    pen.font='14px sans-serif';pen.fillStyle='#332b23';
+    const combinations=[];
+    let views=0;
+    for(const [body,combo]of [5,10].entries()){
+      for(const [look,[hairstyle,styleLabel]]of PaintedTwoBody.hairstyles(body).entries()){
+        const y=(body*3+look)*rowHeight;
+        const base={...initial,combo,hairstyle,build:look,hc:hues[5],skinTone:body?'light':'dark'};
+        for(const [item,[name,gear]]of options.entries()){
+          const a={...base,gear,key:[combo,hairstyle,name].join('|')};
+          const deadline=performance.now()+6500;
+          let drawn=Scene.drawDoll(doll,a);
+          while(!drawn&&performance.now()<deadline){
+            await new Promise(requestAnimationFrame);
+            drawn=Scene.drawDoll(doll,a);
+          }
+          if(!drawn)throw Error('Missing doll for '+a.key);
+          const [top,x,width]=frame.paintedDollFitting(a).head;
+          const chin=ctx.getImageData(Math.round(x),Math.round(top+width*1.28),1,1).data;
+          if(chin[3]<180)throw Error('Missing jaw for '+a.key);
+          pen.fillText(name,item*cellWidth+8,y+19);
+          pen.drawImage(doll,x-49,Math.max(0,top-26),98,118,item*cellWidth+35,y+19,82,98);
+          for(const [index,[row,gait]]of [[0,'walk'],[5,'run']].entries()){
+            const end=performance.now()+6500;
+            let image;
+            do {
+              image=frame.npcFrame(a,{row,source:6,frame:3});
+              if(image?.gait===gait&&!image.pendingParts)break;
+              await new Promise(requestAnimationFrame);
+            }while(performance.now()<end);
+            if(image?.gait!==gait||!image.integratedHair||image.pendingParts)throw Error('Missing '+gait+' for '+a.key);
+            const z=1.15, px=item*cellWidth+30+index*75;
+            pen.drawImage(image,px-image.originX*z,y+151-image.originY*z,image.width*z,image.height*z);
+            views++;
+          }
+          combinations.push(a.key);
+        }
+        pen.fillText(styleLabel,8,y+167);
+        const dyes=[];
+        for(const [tone]of PaintedCharacterView.skinTones){
+          for(const hc of hues){
+            const a={...base,gear:{},skinTone:tone,hc};
+            if(!Scene.drawDoll(doll,a))throw Error('Tinted doll did not draw');
+            const [top,x,width]=frame.paintedDollFitting(a).head;
+            dyes.push(Array.from(ctx.getImageData(Math.round(x-width*.4),Math.round(top+width*.2),Math.round(width*.8),Math.round(width*1.15)).data).join(','));
+          }
+        }
+        if(new Set(dyes).size!==21)throw Error('Missing a distinct skin/hair palette for '+hairstyle);
+      }
+    }
+    const fitted={...initial,combo:10,hairstyle:'braid',build:2,skinTone:'light',hc:hues[0]};
+    const capture=(item,extras={})=>{
+      const a={...fitted,gear:PaintedGear.resolve({head:item,...extras}),headMaterial:EquipmentRules.materialOf(item)};
+      if(!Scene.drawDoll(doll,a))throw Error('Named headwear doll did not draw');
+      return [a.gear,doll.toDataURL()];
+    };
+    for(const [name,gilded,id]of [['Steel Helm','Gilded Helm','head-2'],['Silver Circlet','Gilded Circlet','head-5']]){
+      const [,source]=capture({name,slot:'head'});
+      const [gear,gold]=capture({name:gilded,slot:'head'});
+      if(gear.head!==id||source===gold)throw Error('Missing gilded fitting for '+name);
+    }
+    const [,bare]=capture(null);
+    const [monocle,lens]=capture(null,{charm:{id:'u_b1',name:"Examiner's Monocle",slot:'charm',unique:true}});
+    if(monocle.charm!=='relic-u_b1'||lens===bare)throw Error('Examiner’s Monocle did not fit the face');
+    const helm={name:'Steel Helm',slot:'head'};
+    const [,uncovered]=capture(helm);
+    const [,covered]=capture(helm,{relic:{ic:'dz8'}});
+    if(uncovered!==covered)throw Error('The laurel drew through an equipped helmet');
+    doll.remove();
+    return {combinations,views,board:board.toDataURL()};
+  });
+  expect(new Set(result.combinations).size).toBe(48);
+  expect(result.views).toBe(96);
+  const output=info.outputPath('all-cuts-headwear-fit.png');
+  await fs.writeFile(output,Buffer.from(result.board.split(',')[1],'base64'));
+  await info.attach('all-cuts-headwear-fit',{path:output,contentType:'image/png'});
+  expect(errors).toEqual([]);
+});
+
 test('appearance · facial attachments and five visibly distinct material finishes retain real equipped figures',async({page},info)=>{
  const errors=observeErrors(page);await open(page);
  const result=await page.evaluate(async()=>{

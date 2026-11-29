@@ -4992,6 +4992,15 @@
     ]
   },
   {
+    "path": "art/painted-cuts/fitted-strands.png",
+    "size": 526351,
+    "sha256": "ae147b77226e022b901598b6ef550cfe303305fe7deeec0bee9bfbfcc329dddd",
+    "dimensions": [
+      1104,
+      368
+    ]
+  },
+  {
     "path": "art/painted-cuts/long/action-block-0.webp",
     "size": 498210,
     "sha256": "0a73e86a2e608d2b0b855c64144ad8c4392585506da073105e7b4117bd04a7ac"
@@ -16762,6 +16771,15 @@
     "dimensions": [
       1024,
       1737
+    ]
+  },
+  {
+    "path": "art/paintedgear/fitted-quarters.png",
+    "size": 289274,
+    "sha256": "bbfec07ed88d7be62216a3749527cbfdb41a9950bfa4fea8f6c3c501ea22bee3",
+    "dimensions": [
+      938,
+      268
     ]
   },
   {

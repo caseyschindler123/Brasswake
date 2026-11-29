@@ -61,6 +61,7 @@
     if(!AD?.painted||!a)return [];
     const states=['idle','walk','run'],body=paintedBody(a);
     const files=AD.twoBodyMovement?PaintedTwoBody.sourceFiles(AD.twoBodyMovement,a,states):states.map(state=>body?.states[state]?.file);
+    if (AD.fittedHair?.entries[a.hairstyle]) files.push(AD.fittedHair.file);
     for(const slot of PaintedCharacterView.slotSources(a))for(const state of states)files.push(paintedSlotBank(slot).states[state]?.file);
     return files;
   }
@@ -172,10 +173,44 @@
     const c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(IMG[file].im,...frame.r,0,0,c.width,c.height);const color=g.getImageData(0,0,c.width,c.height).data;g.clearRect(0,0,c.width,c.height);g.drawImage(IMG[file].im,...frame.m,0,0,c.width,c.height);const mask=g.getImageData(0,0,c.width,c.height).data;c.width=c.height=0;const d={color,mask};PAINTED_PIXELS.set(frame,d);if(PAINTED_PIXELS.size>PAINTED_PIXEL_LIMIT)PAINTED_PIXELS.delete(PAINTED_PIXELS.keys().next().value);return d;}
   function paintedSlotBank(slot){return slot.bank||AD.painted.combos[slot.index];}
   function paintedLayerLook(a,layer){return layer.material?{...a,armorMaterial:layer.material,metal:null}:a;}
-  function paintedLayer(file,frame,a,only,face){
+  function fittedHairAsset(a) {
+    return AD.fittedHair?.entries[a.hairstyle] ? paintedAsset(AD.fittedHair.file) : null;
+  }
+  function paintFittedStrands(data, mask, a, face, paper, keepTail) {
+    const bank = AD.fittedHair?.entries[a.hairstyle];
+    if (!face || !bank) return;
+    const direction = face.direction;
+    const heading = paper ? 'paper' : ['S','SE','E','NE','N','NE','E','SE'][direction];
+    const fit = bank[heading];
+    const source = fittedHairAsset(a);
+    if (!fit || !source?.ok) return;
+    const canvas = mk(data.width, data.height);
+    const ctx = canvas.getContext('2d', {willReadFrequently:true});
+    ctx.imageSmoothingQuality = 'high';
+    ctx.translate(face.x, face.y);
+    ctx.rotate(face.angle || 0);
+    if (!paper && direction >= 1 && direction <= 3) ctx.scale(-1, 1);
+    const width = face.width;
+    ctx.drawImage(source.im, ...fit.rect, fit.offset[0]*width, fit.offset[1]*width, fit.span*width, fit.height*width);
+    const strands=ctx.getImageData(0,0,canvas.width,canvas.height);
+    if (keepTail && a.hairstyle === 'braid') {
+      const tail=ctx.createImageData(canvas.width,canvas.height);
+      PaintedCharacterView.replaceHair(data.data,strands.data,mask,a,face,tail.data);
+      ctx.putImageData(tail,0,0);
+      return canvas;
+    }
+    PaintedCharacterView.replaceHair(data.data,strands.data,mask,a,face);
+    canvas.width=canvas.height=0;
+  }
+  function paintedLayer(file,frame,a,only,face,paper=false,keepTail=false){
     const raw=paintedPixels(file,frame),c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d'),data=g.createImageData(c.width,c.height);
     data.data.set(raw.color);
     PaintedCharacterView.tintPixels(data.data,raw.mask,a,true,face);
+    if (only == null) {
+      const tail=paintFittedStrands(data,raw.mask,a,face,paper,keepTail);
+      if(tail)c.fittedTail=tail;
+      PaintedCharacterView.compressHair(data.data,raw.mask,face,PaintedGear.crownFit(a));
+    }
     if(only!=null)for(let i=0;i<data.data.length;i+=4)
       if(PaintedCharacterView.component(raw.mask,i)!==only)data.data[i+3]=0;
     g.putImageData(data,0,0);
@@ -244,7 +279,11 @@
     if(!frame.integratedHair)return null;
     const [top,cx,width]=frame.head,[x,y]=frame.offset||[0,0],[,,rowWidth]=frame.r;
     const localX=frame.mirror?rowWidth-(cx-x):cx-x;
-    return {x:localX,y:top-y,width,direction:frame.mirror?(8-direction)%8:direction,rowWidth,angle:frame.angle};
+    const point = socket => socket?.p && [frame.mirror ? rowWidth - (socket.p[0] - x) : socket.p[0] - x, socket.p[1] - y];
+    const sockets = frame.sockets;
+    const palms = [sockets?.leftPalm, sockets?.rightPalm].filter(socket => socket?.p && socket.visible !== false).map(point);
+    return {x:localX,y:top-y,width,direction:frame.mirror?(8-direction)%8:direction,rowWidth,angle:frame.angle,
+      palms, collar:point(sockets?.collar), torso:point(sockets?.torso)};
   }
   function actionGarment(a,file,frame,figure,painted,finish){
     const [,,w,h]=frame.r,crop=mk(w,h),g=crop.getContext('2d'),image=g.createImageData(w,h);
@@ -262,7 +301,7 @@
       pixels[i+3]=color[i+3];
     }
     PaintedCharacterView.paintAction(pixels,mask,finish);
-    PaintedCharacterView.tintPixels(pixels,mask,a);
+    PaintedCharacterView.tintPixels(pixels,mask,{...a, skinTone:'standard'});
     g.putImageData(image,0,0);
     return crop;
   }
@@ -275,6 +314,8 @@
       :PaintedTwoBody.motion(art,a,state,sr,fitIndex,legacy);
     if(!authored)return null;
     const file=authored.file,outfit=PaintedTwoBody.outfit(a),garment=action&&outfit!=='tunic';
+    const hair = fittedHairAsset(a);
+    if (hair && !hair.ok) return null;
     if(!paintedAsset(file).ok||garment&&!paintedAsset(bank.file).ok){
       if(state==='idle')return null;
       const waiting=paintedFrame(a,-1,0,sr);
@@ -287,8 +328,9 @@
     });
     const readyLayers=layers.filter(l=>l.ready);
     const pose=authored,frame=PaintedTwoBody.widen(pose,a.build,art.origin[0]);
-    const finish=ArtActionFinishes[outfit];
-    const raw=paintedPixels(file,pose),bodyImage=paintedLayer(file,pose,a,null,integratedFace(pose,sr));
+    const finish=ArtActionFinishes[outfit],rear=[3,4,5].includes(sr);
+    const keepTail=rear&&(garment||readyLayers.some(layer=>layer.id===10));
+    const raw=paintedPixels(file,pose),bodyImage=paintedLayer(file,pose,a,null,integratedFace(pose,sr),false,keepTail);
     const actionClothes=garment?actionGarment(a,bank.file,legacy,pose,raw,finish):null;
     const c=mk(H.width,H.height),g=c.getContext('2d'),gearOptions={direction:sr,state,phase:k/Math.max(1,poses.length-1)};
     PaintedGear.drawWorld(g,a,frame,{...gearOptions,layer:'back'});
@@ -300,7 +342,6 @@
       const image=paintedLayer(layer.file,layer.frame,paintedLayerLook(a,layer),layer.id);
       paintedSlot(g,image,layer.frame,pose,layer.id,layer.frame.offset);image.width=image.height=0;
     };
-    const rear=[3,4,5].includes(sr);
     const drawBody=()=>{
       drawIntegratedFigure(g,bodyImage,pose,frame,...pose.offset);
       if(actionClothes)drawIntegratedFigure(g,actionClothes,pose,frame,...legacy.offset);
@@ -309,6 +350,11 @@
     if(!rear)drawCloak();
     drawBody();
     if(rear)drawCloak();
+    const tail=bodyImage.fittedTail;
+    if(tail){
+      drawIntegratedFigure(g,tail,pose,frame,...pose.offset);
+      tail.width=tail.height=0;
+    }
     PaintedGear.drawWorld(g,a,frame,{...gearOptions,layer:'front'});
     // The right fingers wrap the handle; shields retain their solid front face.
     for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book'?['leftPalm']:[])){if(!frame.sockets?.[side]||frame.sockets[side].visible===false)continue;const hand=frame.sockets[side].p;g.save();g.beginPath();g.arc(...hand,2.1,0,Math.PI*2);g.clip();drawBody();g.restore();}
@@ -602,13 +648,14 @@
     const layers=PaintedCharacterView.slotSources(a).map(slot=>({...slot,pd:paintedSlotBank(slot).doll,entry:paintedAsset(paintedSlotBank(slot).doll.file)}));
     const pd=paintedDollFitting(a,legacy);
     const entry=paintedAsset(pd.file),fitted=PaintedTwoBody.widen(pd,a.build,150);
-    if(!entry.ok||layers.some(l=>!l.entry.ok)||!PaintedGear.ready()){
+    const hair=fittedHairAsset(a);
+    if(!entry.ok||hair&&!hair.ok||layers.some(l=>!l.entry.ok)||!PaintedGear.ready()){
       if(DOLL_PAINT.get(cv)?.a===a)return false;const request={a};DOLL_PAINT.set(cv,request);
-      Promise.all([entry.p,...layers.map(l=>l.entry.p),PaintedGear.preload()]).then(ok=>{if(ok.every(Boolean)&&cv.isConnected&&DOLL_PAINT.get(cv)===request){DOLL_PAINT.delete(cv);drawPaintedDoll(cv,a);}});return false;
+      Promise.all([entry.p,...(hair?[hair.p]:[]),...layers.map(l=>l.entry.p),PaintedGear.preload()]).then(ok=>{if(ok.every(Boolean)&&cv.isConnected&&DOLL_PAINT.get(cv)===request){DOLL_PAINT.delete(cv);drawPaintedDoll(cv,a);}});return false;
     }
-    DOLL_PAINT.delete(cv);const key=[pd.file,CharacterProfiles.index(a),a.cloth,a.skin,a.hc,a.metal,a.armorMaterial?.id,a.handMaterial?.id,a.footMaterial?.id,a.cloakMaterial?.id,a.gear?.hands,a.gear?.feet,a.gear?.cloak,!!a.fx].join('|');let image=PAINTED_DOLLS.get(key);
+    DOLL_PAINT.delete(cv);const key=[pd.file,CharacterProfiles.index(a),a.hairstyle,a.cloth,a.skin,a.skinTone,a.hc,a.metal,a.armorMaterial?.id,a.handMaterial?.id,a.footMaterial?.id,a.cloakMaterial?.id,a.gear?.hands,a.gear?.feet,a.gear?.cloak,PaintedGear.crownFit(a)?.depth,!!a.fx].join('|');let image=PAINTED_DOLLS.get(key);
     if(!image){
-      image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame=pd,base=paintedLayer(pd.file,frame,a,null,integratedFace(frame,0));
+      image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame=pd,base=paintedLayer(pd.file,frame,a,null,integratedFace(frame,0),true);
       for(const layer of layers){
         const im=paintedLayer(layer.pd.file,frame,paintedLayerLook(a,layer),layer.id);
         if(layer.id!==10)fitPaintedSlot(base,pd,im,layer.pd,layer.id,[0,0]);
@@ -650,13 +697,14 @@
   const HUMAN_PORTRAITS=new Map();
   function humanPortrait(look){
     const appearance={...look,wpn:-1,shield:-1,fx:null,
-      gear:{head:look.gear?.head||PaintedGear.resolve({hat:look.hat}).head}};
+      gear:{head:look.gear?.head||PaintedGear.resolve({hat:look.hat}).head,relic:look.gear?.relic}};
     const key=JSON.stringify(appearance);
     if(HUMAN_PORTRAITS.has(key))return HUMAN_PORTRAITS.get(key);
     const task=(async()=>{
       const fit=paintedDollFitting(appearance);
       if(!fit)return '';
-      const ready=await Promise.all([paintedAsset(fit.file).p,PaintedGear.preload()]);
+      const hair=fittedHairAsset(appearance);
+      const ready=await Promise.all([paintedAsset(fit.file).p,PaintedGear.preload(),...(hair?[hair.p]:[])]);
       if(!ready.every(Boolean))return '';
       const doll=mk(300,450);
       if(!drawPaintedDoll(doll,appearance))return '';

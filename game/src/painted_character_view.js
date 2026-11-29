@@ -1,6 +1,58 @@
 /* Semantic finish masks retain painted detail when dye/material colors change. */
 const PaintedCharacterView = (() => {
   const skin=[[1.03,1.05,1.08],[1,1,1],[.84,.81,.77],[.65,.58,.51],[.49,.41,.35]];
+  const skinTones = Object.freeze([
+    Object.freeze(['standard', 'Standard']),
+    Object.freeze(['dark', 'Dark']),
+    Object.freeze(['light', 'Light']),
+  ]);
+  // Numeric 1 was the default and left the source painting unchanged.
+  const legacySkinTones = ['light', 'standard', 'standard', 'dark', 'dark'];
+  const validSkinTone = tone => skinTones.some(([id]) => id === tone);
+  function skinTone(tone, legacy) {
+    if (validSkinTone(tone)) return tone;
+    return Number.isInteger(legacy) ? legacySkinTones[legacy] || 'standard' : 'standard';
+  }
+  const shadeStops = [0, 70, 110, 155, 205, 245, 255];
+  const skinRamps = {
+    dark: [[25, 13, 11], [79, 42, 31], [119, 68, 49], [156, 98, 72], [194, 133, 104], [231, 174, 146], [245, 194, 166]],
+    light: [[43, 23, 20], [113, 73, 61], [161, 111, 92], [211, 157, 133], [242, 199, 174], [253, 230, 214], [255, 238, 225]],
+  };
+  const luminance = (red, green, blue) => red * .2126 + green * .7152 + blue * .0722;
+  const clamp = value => Math.max(0, Math.min(1, value));
+  function shadeTable(positions, colors) {
+    return Array.from({length:256}, (_, shade) => {
+      if (shade >= positions.at(-1)) return colors.at(-1);
+      const end = Math.max(1, positions.findIndex(stop => stop >= shade));
+      const start = end - 1;
+      const amount = (shade - positions[start]) / (positions[end] - positions[start]);
+      return colors[start].map((channel, index) => channel + (colors[end][index] - channel) * amount);
+    });
+  }
+  const skinTables = Object.fromEntries(Object.entries(skinRamps).map(([tone, colors]) =>
+    [tone, shadeTable(shadeStops, colors)]));
+  const hairStops = [0, 36, 64, 98, 147, 210];
+  const hairRamps = {
+    '#1a1412|#5c4a3e': [[17, 15, 15], [27, 24, 23], [42, 37, 34], [65, 57, 50], [104, 94, 82], [154, 144, 128]],
+    '#3c1608|#c4602c': [[21, 11, 8], [54, 24, 14], [91, 38, 21], [133, 60, 34], [176, 92, 61], [224, 154, 110]],
+    '#5c4418|#ecd08a': [[56, 44, 34], [86, 68, 50], [128, 104, 76], [180, 155, 112], [218, 196, 153], [239, 222, 187]],
+    '#3e3e3e|#cfcfcf': [[33, 31, 29], [65, 62, 58], [108, 105, 100], [154, 151, 144], [199, 197, 191], [234, 233, 227]],
+    '#8c8c8c|#ffffff': [[47, 46, 44], [95, 91, 86], [149, 146, 139], [191, 190, 182], [229, 226, 217], [250, 249, 243]],
+    '#4a2c14|#bc8c56': [[26, 18, 13], [62, 43, 29], [100, 73, 50], [145, 106, 73], [187, 145, 111], [226, 190, 153]],
+  };
+  const hairTables = Object.fromEntries(Object.entries(hairRamps).map(([key, colors]) =>
+    [key, shadeTable(hairStops, colors)]));
+  function tintSkin(pixels, offset, table) {
+    const red = pixels[offset], green = pixels[offset + 1], blue = pixels[offset + 2];
+    // Preserve neutral eye highlights, cool edges and the dark hairline.
+    const strength = Math.min(clamp((red - green - 8) / 13), clamp((green - blue - 3) / 13));
+    if (!strength) return;
+    const mapped = table[Math.round(luminance(red, green, blue))];
+    for (let channel = 0; channel < 3; channel++) {
+      const source = pixels[offset + channel];
+      pixels[offset + channel] = source + (mapped[channel] - source) * strength;
+    }
+  }
   const rgb=hex=>[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)),valid=hex=>typeof hex==='string'&&/^#[0-9a-f]{6}$/i.test(hex);
   const mix=(a,b,t)=>a.map((n,i)=>n+(b[i]-n)*t),hex=a=>'#'+a.map(n=>Math.round(n).toString(16).padStart(2,'0')).join('');
   const ramps=new Map();
@@ -29,11 +81,66 @@ const PaintedCharacterView = (() => {
   }
   function paintedHair(colors) {
     if (!Array.isArray(colors) || colors.length!==2 || !colors.every(valid) || colors[0]==='#2e1c10'&&colors[1]==='#8f5e34') return null;
-    return colors.map(rgb);
+    const table = hairTables[colors.join('|').toLowerCase()];
+    return table ? {table} : {colors: colors.map(rgb)};
   }
-  function tintHair(pixels,i,colors) {
+  function tintHair(pixels,i,{table,colors}) {
+    if (table) {
+      const shade = Math.round(pixels[i] * .299 + pixels[i + 1] * .587 + pixels[i + 2] * .114);
+      const mapped = table[shade];
+      for (let channel = 0; channel < 3; channel++) pixels[i + channel] = mapped[channel];
+      return;
+    }
     const shade=Math.max(0,Math.min(1,(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722-22)/126));
     for(let c=0;c<3;c++) pixels[i+c]=pixels[i+c]*.18+(colors[0][c]+(colors[1][c]-colors[0][c])*shade)*.82;
+  }
+  function replaceHair(pixels, strands, masks, appearance, face, foreground) {
+    const tint = paintedHair(appearance.hc);
+    const protectedFace = facePixels(face);
+    const braid = appearance.hairstyle === 'braid';
+    const rear = [3,4,5].includes(face.direction);
+    const rearward = face.direction >= 5 ? -1 : 1;
+    const [cos, sin] = [Math.cos(face.angle || 0), Math.sin(face.angle || 0)];
+    for (let i = 0; i < pixels.length; i += 4) {
+      const coverage = strands[i + 3] / 255;
+      if (!coverage || protectedFace?.(i/4)) continue;
+      const material = Math.round(masks[i]/24);
+      const part = component(masks,i);
+      const oldHair = material === 10 && part === 7;
+      const row = Math.floor(i / 4 / face.rowWidth) + .5 - face.y;
+      const across = i / 4 % face.rowWidth + .5 - face.x;
+      const x = (across * cos + row * sin) / face.width;
+      const y = (row * cos - across * sin) / face.width;
+      const nape = y > .84 && (rear ? Math.abs(x) < .72 : x * rearward > .16);
+      const bareEdge = pixels[i + 3] < 240 && (y < .99 || braid && nape);
+      const braidOverCollar = braid && rear && nape && material >= 1 && material <= 3 && ![8,9,10].includes(part);
+      if (!oldHair && !bareEdge && !braidOverCollar) continue;
+      if (tint) tintHair(strands, i, tint);
+      if (foreground && nape) {
+        foreground.set(strands.subarray(i, i + 4), i);
+        continue;
+      }
+      const alpha = coverage + pixels[i + 3] / 255 * (1 - coverage);
+      for (let c = 0; c < 3; c++) pixels[i+c] += (strands[i+c] - pixels[i+c]) * coverage / alpha;
+      pixels[i + 3] = Math.round(alpha * 255);
+    }
+  }
+  function compressHair(pixels, masks, face, fit) {
+    if (!face || !fit) return;
+    const cos = Math.cos(face.angle || 0), sin = Math.sin(face.angle || 0);
+    const protectedFace = facePixels(face);
+    for (let i = 0; i < pixels.length; i += 4) {
+      if (!pixels[i + 3] || protectedFace?.(i/4)) continue;
+      const material = Math.round(masks[i] / 24);
+      if (masks[i + 3] >= 64 && (material !== 10 || component(masks,i) !== 7)) continue;
+      const across = i / 4 % face.rowWidth + .5 - face.x;
+      const row = Math.floor(i / 4 / face.rowWidth) + .5 - face.y;
+      const x = (across * cos + row * sin) / face.width;
+      const y = (row * cos - across * sin) / face.width;
+      const width = fit.width + clamp(y / fit.depth) * .13;
+      const pressure = clamp((Math.abs(x) - width) / .09) * clamp((fit.depth - y) / .29);
+      pixels[i + 3] *= 1 - pressure;
+    }
   }
   function facePixels(region){
     if(!region||region.direction===4)return null;
@@ -48,11 +155,46 @@ const PaintedCharacterView = (() => {
       return dx*dx+dy*dy<1;
     };
   }
+  function skinPixels(region, outfit) {
+    if (!region?.palms) return null;
+    const {x,y,width,rowWidth,direction,palms,collar,torso} = region;
+    const profile = direction === 2 || direction === 6;
+    const frontal = direction === 0 || direction === 4;
+    const clothSleeves = outfit === 0 || outfit === 2;
+    const shoulder = (torso?.[1] ?? y + width * 1.7);
+    const wrist = Math.max(...palms.map(([, py]) => py));
+    return index => {
+      const px = index % rowWidth + .5, py = Math.floor(index / rowWidth) + .5;
+      const offset = Math.abs(px - x), down = py - y;
+      const neck = down > width * .25 && py < (collar?.[1] ?? y + width * 1.45) + width * .27;
+      if (neck && offset < width * (profile ? .54 : .57)) return true;
+      if (outfit > 2) return false;
+      for (const [ax, ay] of palms) {
+        const dx = px - ax, dy = py - ay;
+        if (dx * dx + dy * dy < width * width * .23) return true;
+        if (!clothSleeves || dy < -width * 1.85 || dy > 0) continue;
+        const handOutside = Math.abs(ax - x) > width * (frontal ? 1.26 : 1);
+        if (handOutside && Math.abs(dx) < width * .43 && offset > width * (frontal ? 1.16 : .83)) return true;
+      }
+      // The upper arm in a short-sleeved frontal pose sits outside the tunic.
+      const outer = py < shoulder + width * .82 ? .98 : .88;
+      return frontal && clothSleeves && py > shoulder + width * .22 && py < wrist + width * .17 &&
+        offset > width * outer;
+    };
+  }
   function tintPixels(pixels,masks,a,dyeHair=true,face=null){
     if(pixels.length!==masks.length)throw Error('Painted color/mask dimensions differ');
     const hair=dyeHair?paintedHair(a.hc):null,faceArea=facePixels(face);
-    const outfit=(a.combo-1)%5,mat=a.armorMaterial,cloth=ramp(a.cloth?dye(a.cloth):mat?.family==='cloth'?mat.palette:null),leather=ramp(mat?.family==='leather'?mat.palette:null),metal=ramp(mat?.family==='metal'?mat.palette:a.metal?dye(a.metal):null),gloves=ramp(a.handMaterial?.palette),boots=ramp(a.footMaterial?.palette),skinTone=skin[a.skin]||skin[1];
-    for(let i=0;i<pixels.length;i+=4){if(!pixels[i+3]||masks[i+3]<64)continue;const id=faceArea?.(i/4)?4:Math.round(masks[i]/24),part=component(masks,i);if(id===10&&part===7&&hair){tintHair(pixels,i,hair);continue;}if(part===11&&pixels[i]-pixels[i+2]>28&&pixels[i]>pixels[i+1])continue;if(id===4||id===8&&!gloves&&outfit<3){for(let c=0;c<3;c++)pixels[i+c]*=skinTone[c];continue;}const colors=id===1?cloth:id===2?leather:id===3?metal:id===8?gloves||(outfit===4?metal:null):id===9||id===6&&part===9?boots||(outfit===4?metal:null):null;if(!colors)continue;
+    const outfit=(a.combo-1)%5,mat=a.armorMaterial,cloth=ramp(a.cloth?dye(a.cloth):mat?.family==='cloth'?mat.palette:null),leather=ramp(mat?.family==='leather'?mat.palette:null),metal=ramp(mat?.family==='metal'?mat.palette:a.metal?dye(a.metal):null),gloves=ramp(a.handMaterial?.palette),boots=ramp(a.footMaterial?.palette);
+    const tone = validSkinTone(a.skinTone) ? a.skinTone : null;
+    const table = tone && tone !== 'standard' ? skinTables[tone] : null;
+    const legacy = skin[a.skin] || skin[1];
+    const skinArea = table ? skinPixels(face, outfit) : null;
+    for(let i=0;i<pixels.length;i+=4){if(!pixels[i+3]||masks[i+3]<64)continue;const inFace=faceArea?.(i/4),id=inFace?4:Math.round(masks[i]/24),part=component(masks,i);if(id===10&&part===7&&hair){tintHair(pixels,i,hair);continue;}if(part===11&&pixels[i]-pixels[i+2]>28&&pixels[i]>pixels[i+1])continue;if(id===4||id===8&&!gloves&&outfit<3){
+      if (table && (inFace || skinArea?.(i/4) || !skinArea && !face)) tintSkin(pixels, i, table);
+      else if (!tone) for(let c=0;c<3;c++)pixels[i+c]*=legacy[c];
+      continue;
+    }const colors=id===1?cloth:id===2?leather:id===3?metal:id===8?gloves||(outfit===4?metal:null):id===9||id===6&&part===9?boots||(outfit===4?metal:null):null;if(!colors)continue;
       const light=Math.max(0,Math.min(255,Math.round(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722))),mapped=colors[light];for(let c=0;c<3;c++)pixels[i+c]=pixels[i+c]*.08+mapped[c]*.92;
     }return pixels;
   }
@@ -72,6 +214,6 @@ const PaintedCharacterView = (() => {
       let fit=scale;for(const x of [bounds[0],bounds[2]])for(const y of [bounds[1],bounds[3]]){const dx=((x-grip[0])*c-(y-grip[1])*s)*(flip?-1:1),dy=(x-grip[0])*s+(y-grip[1])*c;fit=Math.min(fit,dx>0?(293-hand[0])/dx:dx<0?(hand[0]-7)/-dx:Infinity,dy>0?(443-hand[1])/dy:dy<0?(hand[1]-7)/-dy:Infinity);}return{flip,scale:Math.max(0,fit)};
     });return candidates[0].scale>=scale?candidates[0]:candidates.sort((a,b)=>b.scale-a.scale)[0];
   }
-  return{tintPixels,paintAction,state,sourceDirection,slotSources,component,fitCarry,dyePalette:dye};
+  return{tintPixels,replaceHair,compressHair,paintAction,state,sourceDirection,slotSources,component,fitCarry,dyePalette:dye,skinTone,skinTones};
 })();
 if(typeof module!=='undefined')module.exports=PaintedCharacterView;

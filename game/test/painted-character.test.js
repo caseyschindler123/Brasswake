@@ -50,6 +50,20 @@ test('gray hair changes strands while the face follows only the selected skin pa
   assert.deepEqual(gray.slice(at(13,11),at(13,11)+4),brown.slice(at(13,11),at(13,11)+4));
 });
 
+test('three complexion ramps retain the default and isolate tint from clothing and neutral eye highlights', () => {
+  assert.deepEqual([0, 1, 2, 3, 4].map(legacy => View.skinTone(null, legacy)),
+    ['light', 'standard', 'standard', 'dark', 'dark']);
+  assert.equal(View.skinTone('dark', 1), 'dark');
+  assert.equal(View.skinTone('__proto__', null), 'standard');
+  const color = new Uint8ClampedArray([178, 122, 89, 231, 215, 214, 207, 255, 178, 122, 89, 231]);
+  const mask = new Uint8ClampedArray([96, 0, 0, 255, 96, 0, 0, 255, 24, 0, 0, 255]);
+  const painted = tone => View.tintPixels(color.slice(), mask, {combo: 1, skin: 4, skinTone: tone});
+  assert.deepEqual(painted('standard'), color);
+  const dark = painted('dark'), light = painted('light');
+  assert.ok(dark[0] < color[0] && light[0] > color[0]);
+  for (const result of [dark, light]) assert.deepEqual(result.slice(3), color.slice(3));
+});
+
 test('equipment selects complete coordinated action poses',()=>{
   assert.equal(View.state({wkind:'crossbow',wpn:27},13),'crossbow');assert.equal(View.state({wkind:'bow'},13),'bow');assert.equal(View.state({wkind:'book'},16),'book');
   assert.equal(View.state({wkind:'long'},10),'swingtwo');assert.equal(View.state({wkind:'staff'},13),'thrusttwo');

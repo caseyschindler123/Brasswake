@@ -20,7 +20,8 @@ test('regional extras are deterministic and repeated job labels vary by placemen
   const looks = extras.map(NPC.describe);
   assert.deepEqual(extras.map(NPC.describe), looks);
   assert.ok(new Set(looks.map(l => JSON.stringify(l))).size >= 30);
-  assert.equal(new Set(looks.map(l => l.skin)).size, 5);
+  assert.equal(new Set(looks.map(l => l.skinTone)).size, 3);
+  assert.ok(looks.every(l => l.hairstyle === (l.combo > 5 ? 'ponytail' : 'shoulder')));
   assert.equal(new Set(looks.map(l => l.cloth)).size, 8);
   assert.equal(new Set(looks.map(l => l.hc.join(','))).size, 6);
   assert.equal(new Set(looks.map(l => (l.combo - 1) % 5)).size, 3);
@@ -37,7 +38,7 @@ test('all towns retain a mix of palettes with stable island, northern and capita
   const counts = Object.fromEntries(regions.map(r => {
     const looks = residents(r);
     return [r, {
-      tones: Array.from({ length: 5 }, (_, tone) => looks.filter(l => l.skin === tone).length),
+      tones: ['light', 'standard', 'dark'].map(tone => looks.filter(l => l.skinTone === tone).length),
       blonde: looks.filter(l => l.hc[1] === colours.blonde).length,
       olderHair: looks.filter(l => [colours.grey, colours.white].includes(l.hc[1])).length,
       clothing: new Set(looks.map(l => l.cloth)).size,
@@ -48,9 +49,9 @@ test('all towns retain a mix of palettes with stable island, northern and capita
     assert.ok(values.olderHair > 35);
     assert.equal(values.clothing, 8);
   }
-  assert.ok(counts[2].tones[3] + counts[2].tones[4] > 230);
+  assert.ok(counts[2].tones[2] > 230);
   for (const r of [6, 7]) {
-    assert.ok(counts[r].tones[0] + counts[r].tones[1] > 195);
+    assert.ok(counts[r].tones[0] > 195);
     assert.ok(counts[r].blonde > counts[8].blonde);
   }
   assert.ok(Math.max(...counts[8].tones) - Math.min(...counts[8].tones) < 53);
@@ -59,6 +60,7 @@ test('all towns retain a mix of palettes with stable island, northern and capita
     const visiting = NPC.describe({ name, kind: 'npc', r: 7 });
     assert.deepEqual(local.hc, visiting.hc);
     assert.equal(local.skin, visiting.skin);
+    assert.equal(local.skinTone, visiting.skinTone);
     assert.ok([colours.grey, colours.white].includes(local.hc[1]));
   }
 });

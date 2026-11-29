@@ -81,12 +81,12 @@ test('painted release · representative equipment and battle attachments survive
  await page.locator('#view .pclose').click();await screenshot(page,info,'painted-release-world');expect(errors).toEqual([]);
 });
 
-test('painted release · all four hairstyles render the six outfits and equipped actions',async({page},info)=>{
+test('painted release · all six hairstyles render the six outfits and equipped actions',async({page},info)=>{
  const errors=observeErrors(page);await open(page);
  const result=await page.evaluate(async()=>{
   Scene.pause();await PaintedGear.preload();
   const view=Scene.debug(),create=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
-  const board=create(1080,1960),g=board.getContext('2d');
+  const board=create(1080,2940),g=board.getContext('2d');
   g.fillStyle='#e8e1d2';g.fillRect(0,0,board.width,board.height);
   const base={...__bw.HOST.app(),build:0,skin:1,hc:['#2e1c10','#8f5e34'],glow:null,hat:-1,shield:-1,fx:null};
   const item={wpn:1,hands:{name:'Leather Gloves'},feet:{name:'Riding Boots'},cloak:{name:'Travelling Cloak'}};
@@ -100,7 +100,7 @@ test('painted release · all four hairstyles render the six outfits and equipped
       gear:PaintedGear.resolve(col===2?item:{wpn:1}),wpn:1,wkind:'sword',cloth:col===1?'#384369':null,
       armorMaterial:col===4?EquipmentRules.MATERIALS.tempered:null,armorGear:col===5?'armor-knights-plate':null};
     appearance.key=JSON.stringify(appearance);
-    const x=col*180,y=(actor*2+look)*490;
+    const x=col*180,y=(actor*3+look)*490;
     const doll=create(300,450);doll.hidden=true;document.body.append(doll);
     const deadline=performance.now()+6000;
     while(!Scene.drawDoll(doll,appearance)&&performance.now()<deadline)await new Promise(requestAnimationFrame);
@@ -128,6 +128,20 @@ test('painted release · all four hairstyles render the six outfits and equipped
         await new Promise(requestAnimationFrame);
       } while(performance.now()<deadline);
       if(image?.gait!==state||!image.paintedTwoBody||!image.integratedHair||image.pendingParts)throw Error('Missing '+hairstyle+' '+label+' '+state);
+      if(hairstyle==='braid'&&col===2&&state==='run'){
+        const control={...appearance,hairstyle:'ponytail',key:appearance.key+'-cloak-control'};
+        const ponytail=view.npcFrame(control,{row,source,frame});
+        if(!ponytail?.paintedTwoBody||ponytail.pendingParts)throw Error('Missing ponytail cloak control');
+        const nape=sprite=>{
+          const cell=create(48,48),ctx=cell.getContext('2d');
+          const [top,center,span]=sprite.anchor;
+          ctx.drawImage(sprite,24-center,4-top);
+          return ctx.getImageData(18,4+Math.floor(span*1.15),12,Math.ceil(span*.77)).data;
+        };
+        const braided=nape(image),tied=nape(ponytail);
+        if(!braided.some((channel,i)=>Math.abs(channel-tied[i])>14))
+          throw Error('The rear cloak hid the low braid');
+      }
       const anchorX=x+40+(j>2?86:0),anchorY=y+100+(j>2?190+(j-3)*96:j*96);
       if(row===23)g.drawImage(stool,...stoolRect,anchorX-17,anchorY-31,33,39);
       g.drawImage(image,anchorX-image.originX,anchorY-image.originY);checked++;
@@ -136,7 +150,7 @@ test('painted release · all four hairstyles render the six outfits and equipped
   const limits=view.npcCache();
   return {checked,dyedLeather,limits,image:board.toDataURL()};
  });
- expect(result.checked).toBe(144);
+ expect(result.checked).toBe(216);
  expect(result.dyedLeather).toBe(2);
  expect(result.limits.assetBytes).toBeLessThanOrEqual(result.limits.assetLimit);
  expect(result.limits.frames).toBeLessThanOrEqual(result.limits.limit);
