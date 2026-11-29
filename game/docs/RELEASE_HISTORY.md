@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the fitted character appearance build at `13259036d6ccf227bc0be88f9423c3192fb08aa8`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the startup, combat and dialogue follow-up at `9bad574e68753f4625f5d6f4c7b422afeda4a817`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Startup, combat and dialogue
+
+- Published `9bad574e68753f4625f5d6f4c7b422afeda4a817` on 2026-11-29. The lightweight loading screen precedes game download. The picker shows immediate world selection and a thin preparation bar. Attack and Spark run to a valid position, and only boss fights change the area soundtrack. Battle Help provides readable SQL reference. Mountain edges signal blocked terrain, and authored dialogue portraits appear for supported speakers. [Actions 46290355790](https://github.com/caseyschindler123/Brasswake/actions/runs/46290355790) · [Closed plan](plans/2026-11-29-startup-combat-and-dialogue-polish.md)
+- Exact-commit core, all twelve browser jobs, the aggregate gate, Pages and all six hosted checks passed. Independent verification at 18:39:02 UTC matched the source, HTML SHA-256 `d71d36f4003793d05349df18c849e2d094bf6917b6fb452a8bec887cc5c0ee89` and the runtime script hash. The public startup check held back the runtime and then SQL, verified the loading view and world tap, and entered the arrival. Opened the public captures and affected local compact phone and desktop captures. Phone checks used browser emulation.
 
 ## Fitted character appearance
 
