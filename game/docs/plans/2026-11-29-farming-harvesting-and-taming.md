@@ -30,13 +30,17 @@ A smallholder can tend every tile personally. As the farm expands, the household
 
 Each town has a rentable farmers' market stand in its main square. A household can operate one stand in each town at the same time. Each has its own daily rent, stock and sales record. Before renting, show the town's rent, the going price for each crop and seed, and an estimate of how many units shoppers usually buy in a market day.
 
-1. **Stock the stand.** Bring crops and seeds to the square and choose how many of each to put on the shelf. Those units move out of the character's bag. Seeds kept for planting and food packed for taming stay with the player.
+1. **Stock and price the stand.** Bring crops and seeds to the square. For each listing, choose the quantity and set the asking price in gold per unit. A sprig and its seeds have separate prices, and each town remembers its own listings. Stock moves out of the character's bag. Restocking keeps the asking price. Repricing applies to future sales at this stand.
 2. **Let shoppers buy.** Purchases occur over the paid day while any character in the household is playing, including while the farmer is out of town. Each purchase removes the units sold from that stand and credits the household the displayed sale price per unit. An empty shelf earns nothing until restocked.
 3. **Return and restock.** At the stand, show units sold, units left, gold earned, and rent paid since the last visit. The player can bring another load, withdraw unsold goods or close the stand. A pack pony gives a large harvest a practical route to market.
 
 **Proposed rental rule.** Use the farmhand workday clock for rent and sales. Opening pays for the first day. Show the next day's rent and let the player turn renewal off. If the next day is unpaid, sales pause and the stock remains available to reclaim or sell after reopening. Time away from the game advances neither charges nor sales.
 
 ### Balancing rent and wages against actual sales
+
+Each town has a local reference price for each crop and seed. Where a plant grows abundantly, shoppers can usually get it cheaply. Where it grows rarely and buyers want it, they will pay more. Use the species' regional availability and local demand to set that reference. For example, dusk clover from the Brackwater wetlands could fetch a premium in dry Cinderwick. The same sprig at the same asking price could therefore sell sooner in Cinderwick.
+
+Within one town, raising an item's asking price slows its expected sales. Lowering the price helps it move faster, up to the number of local buyers. When the player edits a price, show the local going rate and an estimated sales pace at the new price. The player can compare towns before deciding where to take a rare harvest.
 
 Use units shoppers buy over a full crop cycle to set the wage. Account for days spent growing, failed harvests, seeds kept for replanting, and local demand. A worker should be affordable from the extra goods their plots can regularly bring to market. Adding a stand in a second town makes sense when sales there can cover its own rent. Test this first with ordinary crops so the business can support itself before the player finds a rare seed.
 
@@ -47,7 +51,7 @@ Use units shoppers buy over a full crop cycle to set the wage. Account for days 
 | Farmer working alone | 5 | 20 | 5 | 8 | 0 | 7 |
 | Farmer plus one hand | 10 | 40 | 10 | 8 | 12 | 10 |
 
-At a margin of 3 gold per bundle, the hand needs four additional sales per day to cover their wage. The fifth adds 3 gold to household profit. If the stand already sells all ten bundles customers want, another hand can grow stock for a second town, but the player must first judge whether those extra sales will pay its rent. Set the actual prices, demand, worker capacity and wages together after playing through several harvests.
+At 4 gold per bundle, four additional sales cover the hand's wage and the fifth adds 3 gold to household profit. Suppose the farmer raises the price to 6 gold and buyers take only five bundles a day. The staffed stand now earns 30 gold in sales and clears 5 after the growing cost of the units sold, rent and wages. The other five bundles remain on the shelf. Playtest local reference prices, sales rates, capacity and wages together over several harvests.
 
 ## Seed rarity, food and magical crops
 
@@ -120,7 +124,7 @@ The creature guide gives the food and its seed sources even if it is the only bo
 | --- | --- |
 | 1. First harvest | Buy a tile, till it, sow and water oats, then leave the shoots unweeded and see their growth pause. Weed the plot, let the oats ripen and harvest through SQL. Sell or share the grain. |
 | First hired hand | Assign the oat row to a paid farmhand and go looking for a pony. Return to see the chores completed. Switch characters and reload during the paid day to check the wage was charged once. Let funds run short on the next shift and finish a waiting chore by hand. |
-| First market day | Rent a stand, list both oats and spare seeds, and leave town. Return after a shelf sells out, reconcile units sold with household gold, and restock it yourself. Switch characters and reload to verify each sale and rent charge is counted once. Open a second town's stand and let its lease lapse. Reclaim its unsold stock while the first stand continues trading. |
+| First market day | Rent a stand, list oats and spare seeds at separate prices, and leave town. Return after a shelf sells out, reconcile sales with household gold, and restock it. In a second town where oats are scarcer, compare the going rate. Raise the oat price at that stand and check that expected sales slow there while the first stand's price and the seed listing stay the same. Switch characters and reload to verify prices persist and each sale and rent charge is counted once. Let the second lease lapse and reclaim its stock while the first stand keeps trading. |
 | 2. First tame | Buy the one-stall stable, reserve oats, find a pony, complete the SQL tame and ride it home. Buy a second stall, fill it, release one animal and verify the freed space and retained discovery. |
 | 3. First field expedition | Buy the books, select the hart, follow its food entry and find a clover patch within the highlighted range. Harvest the clover once, use the sprig to tame the hart and bring its seeds home. Follow the crawler route for another seed, grow clover at home and return for the hart. |
 | 4. Long-term profession | Expand the farm and stable, add regional animals and seed sources, and grow an ultra-rare specimen. Use the sample for its dye, magical ability or equipment blessing, then plant its seeds. Fail a harvest on a hazardous rare species and verify that poison can cause death. |
