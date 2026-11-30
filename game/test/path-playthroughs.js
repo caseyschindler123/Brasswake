@@ -16,6 +16,7 @@ const economy=args.economy, until=Number(args.until||8);
 const placeCottage=args['place-cottage']==='true';
 const spender=args.spender==='true';
 const mastery=args.mastery==='true';
+const veteran=args.veteran==='true';
 const paired=args.paired==='true';
 const earnedCheckpoint=args.checkpoint?JSON.parse(fs.readFileSync(args.checkpoint,'utf8')):null;
 const recovery=args.recovery||'every-fight';
@@ -23,7 +24,8 @@ if(economy&&(!['lean','ordinary','exhaustive'].includes(economy)||!Number.isInte
   throw Error('Use --economy=lean, ordinary or exhaustive and --until=1 through 8');
 if(!['every-fight','as-needed'].includes(recovery))throw Error('Use --recovery=every-fight or as-needed');
 if(mastery&&(economy!=='ordinary'||until!==8||placeCottage))throw Error('Mastery requires the full ordinary route');
-if(paired&&(!economy||spender||mastery))throw Error('Paired samples use one economy route with no separate spender or mastery flag');
+if(veteran&&(economy!=='ordinary'||until!==8||placeCottage||mastery))throw Error('Veteran comparisons require the full ordinary route');
+if(paired&&(!economy||spender||mastery||veteran))throw Error('Paired samples use one economy route with no separate endgame or spender flag');
 if(earnedCheckpoint&&(!economy||paths.length!==1))throw Error('An earned checkpoint requires one economy path');
 if(!/^[a-z0-9-]+$/i.test(label)||!Number.isSafeInteger(mistakeEvery)||mistakeEvery<0||mistakeEvery===1)throw Error('Use a simple output label and mistake-every 0 or >=2');
 const work=path.join(auditRoot,label);
@@ -80,6 +82,7 @@ async function main(){
       const errors=[];page.on('pageerror',e=>errors.push(String(e)));
       const checkpoints=[];let report;
       try {
+        if(mastery||veteran)await page.exposeFunction('auditCheckpoint',progress=>console.log(JSON.stringify({sample,...progress})));
         if(opening)await context.addInitScript(account=>{
           if(sessionStorage.getItem('brasswake.replay.start'))return;
           sessionStorage.setItem('brasswake.replay.start','1');
@@ -104,7 +107,7 @@ async function main(){
         await page.addScriptTag({content:driverSource});await page.evaluate(options=>installPathAudit(options),{path:role,seed,mistakeEvery});
         checkpoints.push({label:earnedCheckpoint?'guided day':'campaign start',...await page.evaluate(()=>PathAudit.start())});
         if(economy){
-          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until,placeCottage,recovery,spender:spend,mastery});
+          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until,placeCottage,recovery,spender:spend,mastery,veteran});
           report.errors=errors;
           assert.deepEqual(errors,[]);
           if(placeCottage){
@@ -127,6 +130,12 @@ async function main(){
             assert.deepEqual(report.ladder.map(row=>row.close.skill),[105,110,115,120]);
             for(const row of report.ladder)console.log(JSON.stringify({role,seed,cap:row.cap,
               examinerAttempts:row.examinerAttempts,fights:row.hunts.length,queries:row.close.queries-row.opening.queries}));
+          }
+          if(veteran){
+            assert.equal(report.veteranRounds.length,24);
+            assert.ok(report.veteranRounds.every(round=>round.hunts.length===3&&round.hunts.every(h=>h.ok)));
+            for(const run of report.veteranRounds)console.log(JSON.stringify({role,seed,region:run.r,visit:run.visit,
+              goldPerMinute:Math.round(run.netGoldPerMinute),falls:run.close.falls-run.opening.falls}));
           }
         }else{
         for(let r=1;r<=8;r++) {

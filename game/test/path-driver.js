@@ -107,7 +107,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     B.SH.healer(healer);const band=document.querySelector('[data-a=buybandages]');if(band)for(let n=0;n<3&&B.S.bandages<10&&B.S.gold>=Number(band.dataset.c);n++){const before=snapshot();act('buybandages',{c:band.dataset.c});record('buy-bandages',before);}
     dismiss();Scene.pause();
   }
-  function closeFight() {
+  function closeFight(keepGear=false) {
     if(!B.F)return;
     const dead=B.S.hp<=0,body=B.F.body;
     if(body){
@@ -129,7 +129,8 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         counters.bodyRecoveryShortcuts=(counters.bodyRecoveryShortcuts||0)+1;
       }
     }
-    equip();Scene.pause();
+    if(!keepGear)equip();
+    Scene.pause();
   }
   // Campaign travel/approach is compressed; recovery and enemy attacks use real
   // active-world time. Never advance clocks or refill resources from this helper.
@@ -143,7 +144,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     Scene.hop(...at);
     counters.encounterApproachShortcuts=(counters.encounterApproachShortcuts||0)+1;
   }
-  async function fight(e,{boss=false,utilitySample=false,active=false,accelerated=false,restBelow=1}={}) {
+  async function fight(e,{boss=false,utilitySample=false,active=false,accelerated=false,restBelow=1,keepGear=false}={}) {
     if(!e)throw Error('Missing campaign combat target');
     if(!active&&!B.Combat.active())rest(restBelow);
     const start=snapshot(),events=log.length,priorExaminerWins=B.S.examinerWins?.[e.r]||0;
@@ -200,7 +201,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     const alreadyRecorded=log.slice(events).filter(tx=>!tx.summary).reduce((gold,tx)=>gold+tx.deltaGold,0);
     const settlement=finish.gold-start.gold-alreadyRecorded;
     if(settlement&&finish.stats.falls>start.stats.falls)record('combat-death-settlement',start,{deltaGold:settlement});
-    closeFight();return won;
+    closeFight(keepGear);return won;
   }
   function locks(r) {
     for(const e of Scene.ents().filter(e=>e.kind==='cache'&&e.r===r&&!B.S.cache[e.cid]).slice(0,2)) {
@@ -396,7 +397,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     record('campaign-upgrade',before,{id:item.id,price:expected,equipped:Object.values(B.S.eq).includes(item.id)});
     dismiss();
   }
-  async function economyJourney({route,until,placeCottage=false,recovery='every-fight',spender=false,mastery=false}) {
+  async function economyJourney({route,until,placeCottage=false,recovery='every-fight',spender=false,mastery=false,veteran=false}) {
     const discipline={warrior:'swords',mage:'magery',thief:'fencing'}[path];
     const liquidation={lean:.25,ordinary:.5,exhaustive:.75}[route];
     if(!liquidation)throw Error('Unknown economy route '+route);
@@ -410,7 +411,8 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     Date.now=()=>Math.max(epoch,time())+elapsed;
     async function hunt(foe, phase){
       const before=ledger(), opponent=Dungeons.combatProfile(foe), at=log.length;
-      const ok=await fight(foe,{boss:foe.kind==='boss',accelerated:true,restBelow});
+      const replay=phase!=='veteran-comparison';
+      const ok=await fight(foe,{boss:foe.kind==='boss',accelerated:replay,keepGear:!replay,restBelow});
       const after=ledger(), transactions=log.slice(at);
       return {phase,ok,opponent:opponent.id||foe.name,circle:opponent.circle,special:opponent.special,before,after,
         expenses:transactions.filter(x=>x.kind==='paid-rest').reduce((n,x)=>n-x.deltaGold,0)};
@@ -419,6 +421,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
       if((B.S.sk[discipline]||0)!==100)throw Error('Mastery replay requires an earned skill of 100');
       const milestones=[];
       for(const [cap,source,huntingRegion] of [[105,5,1],[110,7,3],[115,8,5],[120,8,8]]){
+        await window.auditCheckpoint?.({attemptingCap:cap});
         const scrollIndex=()=>B.S.pscr?.findIndex(s=>s.cap===cap&&s.id===discipline)??-1;
         travel(source);
         let examinerAttempts=0;
@@ -451,8 +454,40 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         const close=ledger();
         if(close.skill!==cap)throw Error('Mastery hunt fell short at '+close.skill+' of '+cap);
         milestones.push({cap,source,huntingRegion,examinerAttempts,opening,close,hunts});
+        await window.auditCheckpoint?.({earnedCap:cap,excursions:examinerAttempts,hunts:hunts.length,queries:close.queries-opening.queries});
       }
       return milestones;
+    }
+    async function veteranCircuit(){
+      if((B.S.sk[discipline]||0)<100)throw Error('Veteran comparisons require an earned skill of 100');
+      const rounds=[];
+      const existingGear=new Set(B.S.inv.map(i=>i.id));
+      const equipment=copy(B.S.eq);
+      for(let r=1;r<=8;r++){
+        travel(r);
+        for(let visit=0;visit<3;visit++){
+          const clock=performance.now(), opening=ledger(), from=log.length;
+          supplies(r,3);
+          elapsed+=DungeonProgress.IMPORTANT_RESPAWN;
+          B.DP.enter(r);B.DP.floor(3);
+          const types=new Set(), hunts=[];
+          for(const target of Scene.ents().filter(e=>e.kind==='mon'&&!e.lieutenant&&Dungeons.combatProfile(e).circle===8)){
+            if(types.has(target.species))continue;
+            types.add(target.species);
+            hunts.push(await hunt(target,'veteran-comparison'));
+            if(!B.DG||types.size===3)break;
+          }
+          if(B.DG)B.DP.exit();
+          liquidate(r,1,existingGear);
+          if(Object.entries(B.S.eq).some(([slot,id])=>equipment[slot]&&equipment[slot]!==id))
+            throw Error('Veteran comparison changed a worn item');
+          const close=ledger(), elapsedMs=performance.now()-clock, transactions=log.slice(from);
+          rounds.push({r,visit,opening,close,elapsedMs,netGoldPerMinute:(close.balance-opening.balance)*60000/elapsedMs,
+            hunts,transactions});
+        }
+        await window.auditCheckpoint?.({veteranRegion:r});
+      }
+      return rounds;
     }
     try {
       for(let r=1;r<=until;r++){
@@ -547,14 +582,16 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         const reconciled=running-opening.balance;
         rows.push({r,opening,firstClear,close,hunts,transactions,reconciled,
           unexplained:close.balance-opening.balance-reconciled});
+        await window.auditCheckpoint?.({region:r,balance:close.balance,skill:close.skill});
         if(placeCottage&&close.balance>=5000){
           cottage=buyCottage(r);
           break;
         }
       }
       const ladder=mastery?await masteryJourney():null;
+      const veteranRounds=veteran?await veteranCircuit():null;
       return {mode:'compressed economy journey',path,seed,route,recovery,start,rows,final:snapshot(),warnings,
-        firstAffordable,cottage,purchases,ladder};
+        firstAffordable,cottage,purchases,ladder,veteranRounds};
     } finally {Date.now=time;}
   }
   window.PathAudit={act,answer,equip,rest,travel,contract,shopping,supplies,fight,locks,prepareTheft,steal,prepareStrike,strikePendingTarget,escapeRoute,returnRoute,fallbackStrike,continueApproach,resolveIntercept,snapshot,log,warnings,counters,check,skillControls,controlMode,controlTarget,learnBackstab,

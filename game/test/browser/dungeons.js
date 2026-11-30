@@ -233,7 +233,15 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
   let setup;
   try{
     setup=await f.evaluate(()=>{
-      const e=Scene.find(e=>e.kind==='mon'&&e.inst.role==='armored');
+      const {map}=Scene.debug();
+      const approach=e=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
+        .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+      const e=Scene.find(e=>e.kind==='mon'&&e.species==='d11'&&approach(e));
+      if(!e)throw Error('No hostile Bilge Scavenger with a clear attack lane');
+      for(const actor of map.ents){
+        actor.wander=0;
+        if(actor!==e)actor.agg=0;
+      }
       const hook={swing:Scene.FX.swing,random:Math.random,attempts:[]};window.__dungeonDeathStrike=hook;
       Scene.FX.swing=function(from,to,...rest){
         const result=hook.swing.call(this,from,to,...rest);
@@ -247,13 +255,13 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
         }
         return result;
       };
-      Scene.hop(e.x+1,e.y);return {id:e.id,x:e.x,y:e.y,back:__bw.DG.back};
+      Scene.hop(...approach(e));return {id:e.id,x:e.x,y:e.y,back:__bw.DG.back};
     });
     await f.waitForTimeout(450);await dismiss(f);
     if(!await f.locator('#fight').isVisible())await canvasClick(f,setup.x,setup.y);
     // Enemy attacks advance in live world time; death no longer requires a
     // submitted player action to trigger the opponent's response round.
-    await f.waitForFunction(()=>__bw.F?.kick===true,null,{timeout:15000});
+    await f.waitForFunction(()=>__bw.F?.kick===true,null,{polling:100,timeout:15000});
     expect(await f.evaluate(()=>__bw.F.ent.id)).toBe(setup.id);
     const attempts=await f.evaluate(()=>window.__dungeonDeathStrike.attempts);
     expect(attempts.length).toBeGreaterThan(0);
