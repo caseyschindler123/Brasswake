@@ -28,17 +28,20 @@ test('developer panel exposes the same commands with an isolated ready character
 });
 module.exports={open};
 
-test('creature loot follows species through real victories and collection',async({page},info)=>{
+test('natural wildlife and hostile rewards survive real victories and collection',async({page},info)=>{
   test.setTimeout(120000);
   const errors=observeErrors(page);await open(page);
-  for(const scenario of ['gull','wolf-leader','bandit','dungeon-rat']){
+  let leaderPurse;
+  for(const scenario of ['gull','wolf-leader','wolf-repeat','bandit','dungeon-rat']){
     await page.evaluate(async scenario=>{
-      await Dev.reset(17);__bw.A.cmds=Object.fromEntries(Object.keys(Content.CMDS).map(k=>[k,2]));__bw.S.pages.h1=1;Dev.skills({swords:100,tactics:100,anatomy:100});Dev.attributes({str:100,dex:100,int:25});Dev.resources({hp:Progression.maxHp(__bw.S)});Dev.grant({weapon:'swords',rarity:'legendary',tier:8});
+      if(scenario!=='wolf-repeat'){
+        await Dev.reset(17);__bw.A.cmds=Object.fromEntries(Object.keys(Content.CMDS).map(k=>[k,2]));__bw.S.pages.h1=1;Dev.skills({swords:100,tactics:100,anatomy:100});Dev.attributes({str:100,dex:100,int:25});Dev.resources({hp:Progression.maxHp(__bw.S)});Dev.grant({weapon:'swords',rarity:'legendary',tier:8});
+      }
       if(scenario==='dungeon-rat'){
         Dev.teleport({region:1,dungeon:0});const e=Scene.find(e=>e.species==='d11'&&e.kind==='mon');if(!e)throw Error('Missing dungeon rat');window.lootTarget=e;__bw.DP.fight(e);
       }else{
         const id=Dev.spawn({monster:scenario==='gull'?'b102':scenario==='bandit'?'b401':'b403'})[0];
-        if(scenario==='wolf-leader'){const e=Scene.find(e=>e.id===id);Object.assign(e.inst,{lk:'l24',lead:1,lair:'loot-regression',elite:true});}
+        if(scenario.startsWith('wolf-')){const e=Scene.find(e=>e.id===id);Object.assign(e.inst,{lk:'l24',lead:1,lair:'loot-regression',elite:true});}
         window.lootTarget=Scene.find(e=>e.id===id);Dev.battle(id);
       }
       const e=window.lootTarget,m=Scene.debug().map;const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));if(!at)throw Error('No clear loot-test approach');Scene.hop(...at);__bw.Combat.selectTarget(e);
@@ -58,16 +61,23 @@ test('creature loot follows species through real victories and collection',async
     }
     expect(await page.evaluate(()=>!!__bw.F.body)).toBe(true);
     const result=await page.evaluate(()=>({loot:__bw.F.body.loot,gold:__bw.S.gold,meat:__bw.S.meat||0,hide:__bw.S.mats.hide||0}));
-    if(scenario==='bandit')expect(result.loot.gold).toBeGreaterThan(0);
-    else{expect(result.loot.gold).toBe(0);expect(result.loot.items).toEqual([]);expect(result.loot.scrolls).toEqual([]);expect(result.loot.mats).toEqual({});expect(result.loot.sigils).toBeUndefined();}
-    if(scenario==='gull'){expect(result.loot.meat).toBeGreaterThan(0);expect(result.loot.hide).toBeUndefined();}
-    if(scenario==='wolf-leader')expect(result.loot.hide).toBe(3);
+    if(scenario==='gull'){
+      expect(result.loot).toMatchObject({gold:0,items:[],scrolls:[],mats:{}});
+      expect(result.loot.sigils).toBeUndefined();expect(result.loot.hide).toBeUndefined();
+      expect(result.loot.meat).toBeGreaterThan(0);
+    }else{
+      expect(result.loot.gold).toBeGreaterThan(0);
+      expect(result.loot.items).toHaveLength(scenario==='wolf-leader'?2:1);
+    }
+    if(scenario.startsWith('wolf-'))expect(result.loot.hide).toBe(3);
+    if(scenario==='wolf-leader')leaderPurse=result.loot.gold;
+    if(scenario==='wolf-repeat')expect(result.loot.gold).toBeLessThan(leaderPurse);
     if(scenario==='dungeon-rat')expect(result.loot.hide).toBe(1);
     await page.locator('[data-a=floot]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
     await expect(page.locator('[data-a=lootall]')).toBeVisible();await expect(page.locator('#toast > div')).toHaveCount(0);await screenshot(page,info,'creature-loot-'+scenario);
     await page.locator('[data-a=lootall]').click();
     const after=await page.evaluate(()=>({gold:__bw.S.gold,meat:__bw.S.meat||0,hide:__bw.S.mats.hide||0}));
-    if(scenario==='bandit')expect(after.gold-result.gold).toBeGreaterThan(0);else expect(after.gold-result.gold).toBe(0);
+    if(scenario==='gull')expect(after.gold-result.gold).toBe(0);else expect(after.gold-result.gold).toBeGreaterThan(0);
     expect(after.meat-result.meat).toBe(result.loot.meat||0);expect(after.hide-result.hide).toBe(result.loot.hide||0);
   }
   expect(errors).toEqual([]);

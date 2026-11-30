@@ -1,6 +1,41 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors}=require('./flow');
 const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,interact,engage}=require('./dungeon-helper');
+const {drivePath}=require('./movement');
+
+test('the White Hart telegraphs a charge from outside contact and the player can sidestep',async({page},info)=>{
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=dungeon');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const boss=await frame.evaluate(()=>{
+    __bw.DP.exit();__bw.DP.enter(7);__bw.DP.floor(3);
+    const {map}=Scene.debug(),hart=map.ents.find(e=>e.deepBoss);
+    for(const e of map.ents)if(e!==hart){e.agg=0;e.wander=0;}
+    const directions=[[0,-1],[-1,0],[1,0],[0,1]];
+    const choices=directions.flatMap(([dx,dy])=>[-1,1].map(side=>{
+      const at=[hart.x+3*dx,hart.y+3*dy];
+      const escape=[1,2].map(n=>[at[0]+side*n*dy,at[1]-side*n*dx]);
+      const cells=[...[1,2,3].map(n=>[hart.x+n*dx,hart.y+n*dy]),...escape];
+      return {at,escape,clear:cells.every(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x))};
+    }));
+    const spot=choices.find(choice=>choice.clear);
+    Scene.hop(...spot.at);Scene.resume();
+    return {id:hart.id,escape:spot.escape,beyondContact:Scene.debug().interactionDistance(hart)===Infinity};
+  });
+  expect(boss.beyondContact).toBe(true);
+  await dismiss(frame);
+  await frame.locator(`.creature-plate[data-creature-id="${boss.id}"]`).click();
+  await frame.evaluate(id=>Scene.combatEngage(Scene.find(e=>e.id===id)),boss.id);
+  await expect(frame.locator('#combat-target')).toContainText('The hart lowers its antlers. Step out of the lane.');
+  await screenshot(page,info,'white-hart-charge-tell');
+  const hp=await frame.evaluate(()=>__bw.S.hp);
+  await drivePath(frame,boss.escape,true);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(boss.escape.at(-1));
+  await frame.waitForFunction(id=>Scene.find(e=>e.id===id).combat.round>0,boss.id);
+  expect(await frame.evaluate(()=>__bw.S.hp)).toBe(hp);
+  expect(errors).toEqual([]);
+});
 
 test('spatial dungeon revisions expose physical cover and transparent water on every floor',async({page},info)=>{
   test.setTimeout(120000);

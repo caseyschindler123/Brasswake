@@ -8,7 +8,7 @@ const net=require('node:net');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const {drivePath}=require('./browser/movement');
-const {walk,canvasClick,liveFight}=require('./browser/dungeon-helper');
+const {walk,liveFight}=require('./browser/dungeon-helper');
 const {visit,speech}=require('./browser/first-day-helper');
 const game=path.resolve(__dirname,'..'),auditRoot=path.resolve(game,'../work/path-audit');
 const args=Object.fromEntries(process.argv.slice(2).map(x=>{const [k,...v]=x.replace(/^--/,'').split('=');return[k,v.join('=')];}));
@@ -70,20 +70,31 @@ async function walkToCottage(page,r){
   await page.locator('#sheet .sheet-x').click();
   await dismiss();
   await page.evaluate(()=>document.body.focus());
-  const plot=await page.evaluate(r=>{
-    const [cx,cy]=Scene.towns()[r],{world:map}=Scene.debug();
-    for(let radius=24;radius<70;radius++)for(let dy=-radius;dy<=radius;dy+=3)for(const dx of [-radius,radius]){
-      const x=cx+dx,y=cy+dy,at=[x+1,y+4],cell=at[1]*map.w+at[0];
-      if(map.seen[cell]&&!map.solid[cell]&&!map.occ.has(cell)&&!Scene.homeFits(x,y,3,2))return {x,y,at};
+  const tried=[];
+  const placement=page.locator('#placebar [data-a=placego]');
+  let plot;
+  for(let attempt=0;attempt<4;attempt++){
+    const candidate=await page.evaluate(({r,tried})=>{
+      const [cx,cy]=Scene.towns()[r],{world:map}=Scene.debug();
+      const threats=map.ents.filter(e=>e.agg&&!e.dead&&!e.dying&&e.r===r);
+      for(let radius=24;radius<70;radius++)for(let dy=-radius;dy<=radius;dy+=3)for(const dx of [-radius,radius]){
+        const x=cx+dx,y=cy+dy,at=[x+1,y+4],cell=at[1]*map.w+at[0];
+        if(tried.some(p=>p.x===x&&p.y===y)||threats.some(e=>Math.abs(e.x-x)+Math.abs(e.y-y)<8))continue;
+        if(map.seen[cell]&&!map.solid[cell]&&!map.occ.has(cell)&&!Scene.homeFits(x,y,3,2))return {x,y,at};
+      }
+      throw Error('No clear roadside plot near the banker');
+    },{r,tried});
+    await walk(page,candidate.at,stats,false);
+    await page.locator('#nav [data-t=bag]').click();await dismiss();
+    await page.locator(`[data-a=bagdeed][data-k="${before.deeds}"]`).click();
+    await page.locator('[data-a=placedeed]').click();
+    if(await placement.isEnabled()){
+      await placement.click();await dismiss();plot=candidate;break;
     }
-    throw Error('No clear roadside plot near the banker');
-  },r);
-  await walk(page,plot.at,stats,false);
-  await page.locator('#nav [data-t=bag]').click();await dismiss();
-  await page.locator(`[data-a=bagdeed][data-k="${before.deeds}"]`).click();
-  await page.locator('[data-a=placedeed]').click();
-  await expect(page.locator('#placebar [data-a=placego]')).toBeEnabled();
-  await page.locator('#placebar [data-a=placego]').click();await dismiss();
+    tried.push(candidate);
+    await page.locator('#placebar [data-a=placecancel]').click();
+  }
+  assert.ok(plot,'an earned deed can be set down on a clear roadside plot');
   const after=await page.evaluate(()=>({gold:__bw.S.gold,bank:__bw.S.bank.gold,deeds:__bw.S.deeds.length,
     homes:__bw.S.homes.length,home:__bw.S.homes.at(-1)}));
   assert.equal(after.deeds,before.deeds);
@@ -92,12 +103,14 @@ async function walkToCottage(page,r){
   return {r,home:after.home,before,after,stats:{steps:stats.steps,fights:stats.fights,queries:stats.queries}};
 }
 async function openCottage(page,home){
-  const door=await page.evaluate(id=>Scene.homeDoor(id),home.id);
+  const door=await page.evaluate(id=>{
+    const entry=Scene.find(e=>e.hid===id);
+    return entry&&[entry.x,entry.y];
+  },home.id);
   assert.ok(door,'placed cottage has an entrance');
   await walk(page,door,{steps:0,fights:0,queries:0,solveVisibleFight:liveFight});
   const context=page.locator('#ctx').filter({hasText:home.name});
-  if(await context.isVisible())await context.click();
-  else await canvasClick(page,...door);
+  await context.click();
   await expect(page.locator('#sheet-body')).toContainText('Log cottage',{ignoreCase:true});
   await expect(page.locator('#sheet-body')).toContainText('Chest');
 }
@@ -177,15 +190,24 @@ async function main(){
             assert.ok(report.cottage,'earn and place the cottage within the itinerary');
             await page.screenshot({path:path.join(work,`${sample}-earned-cottage.png`)});
             const home=report.cottage.home;
+            let deposit;
             if(nativeHousing){
               await openCottage(page,home);
+              await page.locator('#sheet summary',{hasText:'Put something in'}).click();
+              const store=page.locator('[data-a=hput]').first();
+              deposit=await store.getAttribute('data-id');
+              await store.click();
+              await expect(page.locator(`[data-a=htake][data-id="${deposit}"]`)).toBeVisible();
               await page.screenshot({path:path.join(work,`${sample}-earned-cottage-interior.png`)});
             }
             await page.reload();
             await page.locator('#artload').waitFor({state:'hidden',timeout:45000});
             await page.locator('[data-a=playslot]').first().click();
             await page.waitForFunction(({id,x,y})=>Scene.find(e=>e.hid===id)&&__bw.S.homes.some(h=>h.id===id&&h.x===x&&h.y===y),home,{polling:100,timeout:45000});
-            if(nativeHousing)await openCottage(page,home);
+            if(nativeHousing){
+              await openCottage(page,home);
+              await expect(page.locator(`[data-a=htake][data-id="${deposit}"]`)).toBeVisible();
+            }
           }else assert.equal(report.rows.length,until);
           for(const row of report.rows){
             const sales=row.transactions.filter(t=>t.kind==='campaign-sale');

@@ -37,10 +37,15 @@ async function holdTravelKey(page, key, ms, label) {
 
 async function townChartPosition(page) {
   const town = page.getByRole('button', { name: 'Town', exact: true });
+  const map = page.locator('#minimap');
   for (let attempt = 0; attempt < 6 && !await town.isVisible(); attempt++) {
     await dismissTravelTalk(page);
-    // A delayed Tamsin line can hide the map between closing speech and the tap.
-    await page.locator('#minimap:visible, #say-text:visible').first().click();
+    try {
+      await map.click({timeout:1500});
+    } catch (error) {
+      // Tamsin can speak after the tap starts and hide the map control.
+      if (!await page.locator('#say-text').isVisible() && !await town.isVisible()) throw error;
+    }
   }
   await expect(town).toBeVisible();
   await dismissTravelTalk(page);

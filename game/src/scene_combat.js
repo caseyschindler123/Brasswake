@@ -186,7 +186,8 @@
       }else e.returning=false;
       if(s.phase==='chase'||s.phase==='return'){
         if(s.phase==='chase'&&visible&&e.tx==null)faceActor(e,P.fx-e.fx,P.fy-e.fy);
-        const canAttack=s.phase==='chase'&&d<=p.range&&visible&&detectable&&(p.ranged||interactionDistance(e)<Infinity);
+        const needsContact=!p.ranged&&p.range<=LiveCombat.RULES.meleeRange;
+        const canAttack=s.phase==='chase'&&d<=p.range&&visible&&detectable&&(!needsContact||interactionDistance(e)<Infinity);
         const oldWindup=s.windup, pattern=s.config.opponent?.pattern;
         if(LiveCombat.advanceEnemy(s,dt,{canAttack},p)&&LiveCombat.hitsPattern(pattern,[e.fx,e.fy],s.aim,[P.fx,P.fy]))
           host.combatHit?.(e,s);
