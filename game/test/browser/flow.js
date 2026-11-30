@@ -104,6 +104,13 @@ async function playerFlow(page, info) {
   await page.locator('[data-a="doimport"]').click();
   await expect(page.locator('#sheet')).toBeHidden();
   await expect(page.locator('#hud')).toContainText('Release Tester');
+  // Import can select town music on a later audio tick, after an earlier networkidle event.
+  // Let the restored scene actually start its theme before intentionally unloading it.
+  if (await page.evaluate(() => Sound.pref().mu && Sound.state() === 'running')) {
+    await expect.poll(() => page.evaluate(() => Sound.status())).toMatchObject({
+      playing: 'm_tallyport', loading: [],
+    });
+  }
   await page.waitForLoadState('networkidle');
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
