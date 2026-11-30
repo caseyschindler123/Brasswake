@@ -14,6 +14,7 @@ function readyLiveAction(beginner){
   if(view.resources.hp<=0)return {dead:true};
   if(__bw.F?.over)return {over:true};
   if(!view.recovery.ready)return false;
+  if(!beginner&&!view.target&&__bw.F?.live&&__bw.F.st==='after')return {disengaged:true};
   // Enemy hits can change resources while recovery advances. Choose from
   // the current descriptors only after the shared recovery has completed.
   const {hp,maxHp,mana,stamina}=view.resources,attack=view.actions[0];
@@ -63,6 +64,10 @@ async function liveFight(f,stats,answer,limit=60){
           choice=await handle.jsonValue();await handle.dispose();
           if(choice.over)break;
           if(choice.dead)throw Error('Dungeon traversal character died');
+          if(choice.disengaged){
+            stats.disengagements=(stats.disengagements||0)+1;
+            return;
+          }
           if(choice.select){
             await f.locator(`.creature-plate[data-creature-id="${choice.select}"]`).click({timeout:Math.max(1,deadline-Date.now())});
             stats.targetsChanged=(stats.targetsChanged||0)+1;
@@ -344,6 +349,7 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
   throw Error('Too many walking steps: '+JSON.stringify(diagnostic));
 }
 async function interact(f,id,stats,recovering=false,beforeClick){
+  const coveredSides=new Set();
   for(let attempt=0;attempt<20;attempt++){
     const e=await walk(f,id,stats,true,recovering);
     if(await f.locator('#fight').isVisible()){
@@ -352,7 +358,29 @@ async function interact(f,id,stats,recovering=false,beforeClick){
     }
     if(beforeClick)await beforeClick();
     const plate=f.locator('.creature-plate[data-creature-id="'+id+'"]');
-    if(await plate.isVisible())await plate.click();else await canvasClick(f,e.x,e.y);
+    const name=await f.evaluate(id=>Scene.find(e=>e.id===id)?.name,id);
+    const context=f.locator('#ctx');
+    if(await plate.isVisible())await plate.click();
+    else if(name&&await context.isVisible()&&(await context.innerText()).endsWith(name))await context.click();
+    else{
+      const camera=await f.evaluate(({x,y})=>{
+        const {cam,zoom}=Scene.debug(),canvas=document.querySelector('#stage canvas.over'),rect=canvas.getBoundingClientRect();
+        const point=[rect.left+(x*16+8-cam.x)*zoom,rect.top+(y*16+8-cam.y)*zoom];
+        return {open:document.elementFromPoint(...point)===canvas,from:Scene.pos()};
+      },e);
+      if(!camera.open){
+        coveredSides.add(camera.from.join(','));
+        const alternate=await f.evaluate(({e,blocked})=>{
+          const {map}=Scene.debug();
+          return [[1,0],[0,1],[-1,0],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
+            .find(([x,y])=>x>=0&&y>=0&&x<map.w&&y<map.h&&!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&!blocked.includes(x+','+y));
+        },{e,blocked:[...coveredSides]});
+        if(!alternate)throw Error('All visible approaches are covered for '+id);
+        await walk(f,alternate,stats,false,recovering);
+        continue;
+      }
+      await canvasClick(f,e.x,e.y);
+    }
     await f.waitForTimeout(150);
     if(await f.locator('#fight').isVisible()){
       if(await f.evaluate(id=>__bw.F?.ent?.id===id,id))return e;

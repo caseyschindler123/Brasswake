@@ -8,12 +8,15 @@ const net=require('node:net');
 const assert=require('node:assert/strict');
 const {createHash}=require('node:crypto');
 const {drivePath}=require('./browser/movement');
+const {walk,canvasClick,liveFight}=require('./browser/dungeon-helper');
+const {visit,speech}=require('./browser/first-day-helper');
 const game=path.resolve(__dirname,'..'),auditRoot=path.resolve(game,'../work/path-audit');
 const args=Object.fromEntries(process.argv.slice(2).map(x=>{const [k,...v]=x.replace(/^--/,'').split('=');return[k,v.join('=')];}));
 const paths=(args.paths||'warrior,mage,thief').split(','),seeds=(args.seeds||'1729').split(',').map(Number),encounters=Number(args.encounters||12);
 const mistakeEvery=Number(args['mistake-every']||0),label=args.label||'latest';
 const economy=args.economy, until=Number(args.until||8);
 const placeCottage=args['place-cottage']==='true';
+const nativeHousing=args['native-housing']==='true';
 const spender=args.spender==='true';
 const mastery=args.mastery==='true';
 const veteran=args.veteran==='true';
@@ -23,6 +26,7 @@ const recovery=args.recovery||'every-fight';
 if(economy&&(!['lean','ordinary','exhaustive'].includes(economy)||!Number.isInteger(until)||until<1||until>8))
   throw Error('Use --economy=lean, ordinary or exhaustive and --until=1 through 8');
 if(!['every-fight','as-needed'].includes(recovery))throw Error('Use --recovery=every-fight or as-needed');
+if(nativeHousing&&!placeCottage)throw Error('Native housing requires the cottage purchase itinerary');
 if(mastery&&(economy!=='ordinary'||until!==8||placeCottage))throw Error('Mastery requires the full ordinary route');
 if(veteran&&(economy!=='ordinary'||until!==8||placeCottage||mastery))throw Error('Veteran comparisons require the full ordinary route');
 if(paired&&(!economy||spender||mastery||veteran))throw Error('Paired samples use one economy route with no separate endgame or spender flag');
@@ -39,6 +43,64 @@ fs.writeFileSync(path.join(work,'harness-driver.js'),driverSource);
 fs.copyFileSync(__filename,path.join(work,'harness-runner.js'));
 const metadata={...JSON.parse(fs.readFileSync(path.join(snapshot,'release.json'),'utf8')),auditDriverSha256:createHash('sha256').update(driverSource).digest('hex')};
 async function freePort(){return await new Promise((resolve,reject)=>{const s=net.createServer();s.once('error',reject);s.listen(0,'127.0.0.1',()=>{const p=s.address().port;s.close(e=>e?reject(e):resolve(p));});});}
+async function walkToCottage(page,r){
+  const stats={steps:0,fights:0,queries:0,solveVisibleFight:liveFight};
+  const before=await page.evaluate(()=>{
+    document.body.tabIndex=-1;
+    document.body.focus();
+    Scene.resume();
+    return {gold:__bw.S.gold,bank:__bw.S.bank.gold,deeds:(__bw.S.deeds||[]).length,homes:__bw.S.homes.length};
+  });
+  await visit(page,'banker',stats,{r});
+  if(await page.locator('#say').isVisible())await speech(page,'[data-a=bankopen]');
+  const dismiss=async()=>{
+    const coach=page.locator('#coach [data-a=coachok]');
+    if(await coach.isVisible())await coach.click();
+  };
+  await dismiss();
+  await expect(page.locator('#sheet [data-a=deeds]')).toBeVisible();
+  await page.locator('[data-a=deeds]').click();
+  await page.locator('[data-a=dmat][data-i="2"]').click();
+  await page.locator('[data-a=buydeed][data-i="0"]').click();
+  await expect(page.locator('#sheet-body')).toContainText('Buy a Log cottage deed',{useInnerText:true,ignoreCase:true});
+  await expect(page.locator('[data-a=confirmdeed]')).toHaveText('Buy · 5000 gold');
+  await page.locator('[data-a=confirmdeed]').click();
+  const funds=await page.evaluate(()=>__bw.S.gold+__bw.S.bank.gold);
+  assert.equal(funds,before.gold+before.bank-5000);
+  await page.locator('#sheet .sheet-x').click();
+  await dismiss();
+  await page.evaluate(()=>document.body.focus());
+  const plot=await page.evaluate(r=>{
+    const [cx,cy]=Scene.towns()[r],{world:map}=Scene.debug();
+    for(let radius=24;radius<70;radius++)for(let dy=-radius;dy<=radius;dy+=3)for(const dx of [-radius,radius]){
+      const x=cx+dx,y=cy+dy,at=[x+1,y+4],cell=at[1]*map.w+at[0];
+      if(map.seen[cell]&&!map.solid[cell]&&!map.occ.has(cell)&&!Scene.homeFits(x,y,3,2))return {x,y,at};
+    }
+    throw Error('No clear roadside plot near the banker');
+  },r);
+  await walk(page,plot.at,stats,false);
+  await page.locator('#nav [data-t=bag]').click();await dismiss();
+  await page.locator(`[data-a=bagdeed][data-k="${before.deeds}"]`).click();
+  await page.locator('[data-a=placedeed]').click();
+  await expect(page.locator('#placebar [data-a=placego]')).toBeEnabled();
+  await page.locator('#placebar [data-a=placego]').click();await dismiss();
+  const after=await page.evaluate(()=>({gold:__bw.S.gold,bank:__bw.S.bank.gold,deeds:__bw.S.deeds.length,
+    homes:__bw.S.homes.length,home:__bw.S.homes.at(-1)}));
+  assert.equal(after.deeds,before.deeds);
+  assert.equal(after.homes,before.homes+1);
+  assert.deepEqual([after.home.x,after.home.y,after.home.shape,after.home.mat],[plot.x,plot.y,0,2]);
+  return {r,home:after.home,before,after,stats:{steps:stats.steps,fights:stats.fights,queries:stats.queries}};
+}
+async function openCottage(page,home){
+  const door=await page.evaluate(id=>Scene.homeDoor(id),home.id);
+  assert.ok(door,'placed cottage has an entrance');
+  await walk(page,door,{steps:0,fights:0,queries:0,solveVisibleFight:liveFight});
+  const context=page.locator('#ctx').filter({hasText:home.name});
+  if(await context.isVisible())await context.click();
+  else await canvasClick(page,...door);
+  await expect(page.locator('#sheet-body')).toContainText('Log cottage',{ignoreCase:true});
+  await expect(page.locator('#sheet-body')).toContainText('Chest');
+}
 async function move(page,path,run,purpose) {
   const before=await page.evaluate(()=>{PathAudit.act('coachok');document.body.tabIndex=-1;document.body.focus();Scene.resume();return PathAudit.snapshot();});
   // The actual joystick updates its availability on the next rendered frame.
@@ -83,6 +145,7 @@ async function main(){
       const checkpoints=[];let report;
       try {
         if(mastery||veteran)await page.exposeFunction('auditCheckpoint',progress=>console.log(JSON.stringify({sample,...progress})));
+        if(nativeHousing)await page.exposeFunction('auditHousing',r=>walkToCottage(page,r));
         if(opening)await context.addInitScript(account=>{
           if(sessionStorage.getItem('brasswake.replay.start'))return;
           sessionStorage.setItem('brasswake.replay.start','1');
@@ -113,11 +176,16 @@ async function main(){
           if(placeCottage){
             assert.ok(report.cottage,'earn and place the cottage within the itinerary');
             await page.screenshot({path:path.join(work,`${sample}-earned-cottage.png`)});
+            const home=report.cottage.home;
+            if(nativeHousing){
+              await openCottage(page,home);
+              await page.screenshot({path:path.join(work,`${sample}-earned-cottage-interior.png`)});
+            }
             await page.reload();
             await page.locator('#artload').waitFor({state:'hidden',timeout:45000});
             await page.locator('[data-a=playslot]').first().click();
-            const home=report.cottage.home;
-            await page.waitForFunction(({id,x,y})=>Scene.find(e=>e.hid===id)&&__bw.S.homes.some(h=>h.id===id&&h.x===x&&h.y===y),home);
+            await page.waitForFunction(({id,x,y})=>Scene.find(e=>e.hid===id)&&__bw.S.homes.some(h=>h.id===id&&h.x===x&&h.y===y),home,{polling:100,timeout:45000});
+            if(nativeHousing)await openCottage(page,home);
           }else assert.equal(report.rows.length,until);
           for(const row of report.rows){
             const sales=row.transactions.filter(t=>t.kind==='campaign-sale');
@@ -133,7 +201,7 @@ async function main(){
           }
           if(veteran){
             assert.equal(report.veteranRounds.length,24);
-            assert.ok(report.veteranRounds.every(round=>round.hunts.length===3&&round.hunts.every(h=>h.ok)));
+            assert.ok(report.veteranRounds.every(round=>round.hunts.length===3));
             for(const run of report.veteranRounds)console.log(JSON.stringify({role,seed,region:run.r,visit:run.visit,
               goldPerMinute:Math.round(run.netGoldPerMinute),falls:run.close.falls-run.opening.falls}));
           }

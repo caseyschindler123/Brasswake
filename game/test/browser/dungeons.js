@@ -281,8 +281,14 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
   const dropped=await f.evaluate(()=>({pending:!!__bw.S.deathPending,dungeon:__bw.S.dungeon,gold:__bw.S.gold,body:[__bw.S.remains.x,__bw.S.remains.y]}));
   expect(dropped).toEqual({pending:true,dungeon:null,gold:0,body:setup.back});
   await screenshot(page,info,'dungeon-death-before-reload');
-  async function reload(){await page.waitForLoadState('networkidle');
-  await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});await page.locator('[data-a=playslot]').first().click();f=page.mainFrame();await f.waitForFunction(()=>!!Scene.debug().map);}
+  async function reload(){
+    await page.waitForLoadState('networkidle');
+    await page.goto('/index.html?visual_test=1');
+    await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+    await page.locator('[data-a=playslot]').first().click();
+    f=page.mainFrame();
+    await f.waitForFunction(()=>!!Scene.debug().map&&!Scene.debug().map.pending,null,{polling:100,timeout:45000});
+  }
   await reload();expect(await f.evaluate(()=>Scene.inDungeon())).toBe(false);expect(await f.evaluate(()=>__bw.S.hp)).toBeGreaterThan(0);
   await f.evaluate(back=>{window.__bwFast=true;Scene.warp(...back);},setup.back);
   const stairs=await f.evaluate(()=>{const e=Scene.find(e=>e.kind==='stairs'&&e.r===1);return[e.x,e.y];});

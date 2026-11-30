@@ -12,6 +12,51 @@ async function surface(page) {
 
 const at = frame => frame.evaluate(() => Scene.pos());
 
+test('a stale tab cannot confirm its own copy of a deed quote',async({page,context})=>{
+  const original=await surface(page);
+  const opening=await original.evaluate(()=>{
+    __bw.S.gold=0;
+    __bw.S.bank.gold=10000;
+    __bw.S.deeds=[];
+    __bw.save();
+    return __bw.A.cur;
+  });
+  async function quote(frame){
+    await frame.evaluate(()=>{
+      const banker=Scene.find(e=>e.kind==='banker'&&e.r===1),{world:m}=Scene.debug();
+      const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[banker.x+x,banker.y+y])
+        .find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));
+      Scene.warp(...at);
+      __bw.setCE(banker);
+      __bw.SH.banker(banker);
+    });
+    const coach=frame.locator('#coach [data-a=coachok]');
+    if(await coach.isVisible())await coach.click();
+    await frame.locator('[data-a=deeds]').click();
+    await frame.locator('[data-a=dmat][data-i="2"]').click();
+    await frame.locator('[data-a=buydeed][data-i="0"]').click();
+    return frame.locator('[data-a=confirmdeed]');
+  }
+  const stale=await quote(original);
+  const newest=await context.newPage();
+  await newest.goto('/index.html?visual_test=1');
+  await expect(newest.locator('#artload')).toBeHidden({timeout:45000});
+  await newest.locator(`[data-a=playslot][data-i="${opening}"]`).click();
+  await newest.waitForFunction(()=>!!Scene.debug().map,null,{polling:100,timeout:45000});
+  await (await quote(newest.mainFrame())).click();
+  await expect.poll(()=>newest.evaluate(()=>({gold:__bw.S.bank.gold,deeds:__bw.S.deeds.length})))
+    .toEqual({gold:5000,deeds:1});
+  await page.bringToFront();
+  await stale.click();
+  await expect(original.locator('#toast')).toContainText('A newer save is open');
+  const saved=await original.evaluate(()=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v9')), world=account.worlds[account.world];
+    const slot=world.slots[world.cur];
+    return {gold:slot.bank.gold,deeds:slot.deeds};
+  });
+  expect(saved).toEqual({gold:5000,deeds:[{shape:0,mat:2}]});
+});
+
 test('banker quotes and debits all 30 deeds, with one purchase per confirmation',async({page},info)=>{
   test.setTimeout(180000);
   const errors=observeErrors(page),frame=await surface(page);

@@ -31,6 +31,10 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   }
   function seeded(fn) { const prior=Math.random;try{Math.random=random;return fn();}finally{Math.random=prior;} }
   function dismiss() { act('coachok');act('closesheet'); }
+  function settleStory(){
+    for(let i=0;i<12&&document.querySelector('[data-a=sbeat]')?.getClientRects().length;i++)act('sbeat');
+    if(document.querySelector('[data-a=stay]')?.getClientRects().length)act('stay');
+  }
   function record(kind,before,extra={}) {
     check(before);counters[kind]=(counters[kind]||0)+1;
     const after=snapshot();
@@ -121,6 +125,10 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     }else act('fdone');
     dismiss();
     if(dead) {
+      if(keepGear&&B.S.remains&&!Scene.find(e=>e.mine)){
+        const {x,y}=B.S.remains;
+        Scene.hop(x,y);
+      }
       const remains=Scene.find(e=>e.mine);
       if(remains){
         const before=snapshot();
@@ -134,12 +142,15 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   }
   // Campaign travel/approach is compressed; recovery and enemy attacks use real
   // active-world time. Never advance clocks or refill resources from this helper.
-  function approach(e){
-    if(Scene.combatFacts(e)?.melee)return;
+  function clearApproach(e){
     const {map}=Scene.debug();
-    const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
+    return [[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
       .filter(([x,y])=>x>0&&y>0&&x<map.w&&y<map.h&&!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&map.t[y*map.w+x]!==4)
       .sort(([ax,ay],[bx,by])=>Math.hypot(ax-e.fx,ay-e.fy)-Math.hypot(bx-e.fx,by-e.fy))[0];
+  }
+  function approach(e){
+    if(Scene.combatFacts(e)?.melee)return;
+    const at=clearApproach(e);
     if(!at)throw Error('No clear campaign approach to '+e.name);
     Scene.hop(...at);
     counters.encounterApproachShortcuts=(counters.encounterApproachShortcuts||0)+1;
@@ -157,7 +168,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
       if(!B.Combat.active())B.Combat.setSupply(B.S.tonics>0?'draught':'bandage');
       seeded(()=>boss?B.START.boss():B.START.monster(e));
     }
-    for(let i=0;i<12&&document.querySelector('[data-a=sbeat]');i++)act('sbeat');
+    settleStory();
     dismiss();Scene.resume();let n=0;
     while(B.S.hp>0&&!e.dead&&!B.F?.over&&n<60) {
       if(B.F?.live&&B.F.st==='after')B.Combat.cancel();
@@ -176,6 +187,12 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
       }
       while(!B.Combat.snapshot().recovery.ready&&!B.F?.over&&B.S.hp>0) {
         if(performance.now()>deadline)throw Error('Live campaign recovery did not finish');
+        if(B.Combat.snapshot().worldPaused){
+          settleStory();
+          act('coachok');
+          const sheet=document.querySelector('#sheet');
+          if(!sheet.hidden)act('closesheet');
+        }
         await new Promise(resolve=>requestAnimationFrame(resolve));
       }
       if(B.F?.over||B.S.hp<=0||e.dead)break;
@@ -468,19 +485,21 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         for(let visit=0;visit<3;visit++){
           const clock=performance.now(), opening=ledger(), from=log.length;
           supplies(r,3);
+          rest();
           elapsed+=DungeonProgress.IMPORTANT_RESPAWN;
           B.DP.enter(r);B.DP.floor(3);
           const types=new Set(), hunts=[];
-          for(const target of Scene.ents().filter(e=>e.kind==='mon'&&!e.lieutenant&&Dungeons.combatProfile(e).circle===8)){
-            if(types.has(target.species))continue;
+          while(types.size<3){
+            const target=Scene.ents().find(e=>e.kind==='mon'&&!e.dead&&!e.lieutenant&&!types.has(e.species)&&Dungeons.combatProfile(e).circle===8);
+            if(!target)break;
             types.add(target.species);
             hunts.push(await hunt(target,'veteran-comparison'));
-            if(!B.DG||types.size===3)break;
+            if(Object.entries(equipment).some(([slot,id])=>B.S.eq[slot]!==id))
+              throw Error('Veteran comparison did not restore the same worn items after a fall in Circle '+r);
+            if(!B.DG&&types.size<3){B.DP.enter(r);B.DP.floor(3);}
           }
           if(B.DG)B.DP.exit();
           liquidate(r,1,existingGear);
-          if(Object.entries(B.S.eq).some(([slot,id])=>equipment[slot]&&equipment[slot]!==id))
-            throw Error('Veteran comparison changed a worn item');
           const close=ledger(), elapsedMs=performance.now()-clock, transactions=log.slice(from);
           rounds.push({r,visit,opening,close,elapsedMs,netGoldPerMinute:(close.balance-opening.balance)*60000/elapsedMs,
             hunts,transactions});
@@ -498,7 +517,8 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         const rumor=Content.RUMORS.find(item=>item.r===r);
         if(route!=='lean'&&rumor){seeded(()=>B.START.rumor({id:rumor.id}));if(B.Q)answer('campaign-rumor');}
         supplies(r,3);
-        for(const e of Scene.ents().filter(e=>e.kind==='mon'&&e.r===r&&!e.dead&&!e.inst.elite&&Dungeons.combatProfile(e).circle===r).slice(0,4))
+        const nearby=Scene.ents().filter(e=>e.kind==='mon'&&e.r===r&&!e.dead&&!e.inst.elite&&Dungeons.combatProfile(e).circle===r&&clearApproach(e));
+        for(const e of nearby.slice(0,4))
           hunts.push(await hunt(e,'surface'));
         liquidate(r,liquidation,quoted);
         B.DP.enter(r);
@@ -584,7 +604,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
           unexplained:close.balance-opening.balance-reconciled});
         await window.auditCheckpoint?.({region:r,balance:close.balance,skill:close.skill});
         if(placeCottage&&close.balance>=5000){
-          cottage=buyCottage(r);
+          cottage=window.auditHousing?await window.auditHousing(r):buyCottage(r);
           break;
         }
       }
