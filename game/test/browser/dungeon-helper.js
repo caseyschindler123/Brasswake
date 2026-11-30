@@ -20,7 +20,21 @@ function readyLiveAction(beginner){
   const supply=view.actions.find(a=>a.id==='supply'),recover=view.actions.find(a=>a.id==='recover');
   const hurt=beginner?hp<=maxHp-30:hp<maxHp*.7;
   const low=mana<attack.mana||stamina<(attack.stamina||0);
-  const choice=hurt&&supply.eligible?supply:low&&recover.eligible?recover:attack;
+  if(!beginner&&!attack.eligible&&!(hurt&&supply.eligible)&&!(low&&recover.eligible)){
+    const ids=new Set([...document.querySelectorAll('.creature-plate[data-creature-id][aria-pressed="false"]')].map(b=>b.dataset.creatureId));
+    const alternate=Scene.ents().filter(e=>ids.has(e.id)).map(e=>Scene.combatFacts(e))
+      .filter(f=>f?.visible&&!f.returning&&f.distance<=attack.range)
+      .sort((a,b)=>Number(b.phase==='chase')-Number(a.phase==='chase')||a.distance-b.distance)[0];
+    if(alternate)return {select:alternate.id};
+    if(view.target?.returning){
+      const {map,P}=Scene.debug(),[tx,ty]=view.target.position;
+      const step=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[P.x+x,P.y+y])
+        .filter(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&Math.hypot(x-tx,y-ty)>Math.hypot(P.x-tx,P.y-ty))
+        .sort(([ax,ay],[bx,by])=>Math.hypot(bx-tx,by-ty)-Math.hypot(ax-tx,ay-ty))[0];
+      if(step)return {step};
+    }
+  }
+  const choice=hurt&&supply.eligible?supply:(low||!beginner&&!attack.eligible)&&recover.eligible?recover:attack;
   if(!choice.ready)return false;
   // The real action bar renders on its own cadence after recovery reaches 0.
   // Wait for its enabled state too; observing the model must not bypass ARIA.
@@ -49,6 +63,16 @@ async function liveFight(f,stats,answer,limit=60){
           choice=await handle.jsonValue();await handle.dispose();
           if(choice.over)break;
           if(choice.dead)throw Error('Dungeon traversal character died');
+          if(choice.select){
+            await f.locator(`.creature-plate[data-creature-id="${choice.select}"]`).click({timeout:Math.max(1,deadline-Date.now())});
+            stats.targetsChanged=(stats.targetsChanged||0)+1;
+            continue;
+          }
+          if(choice.step){
+            await drivePath(f,[choice.step],false);
+            stats.combatRetreats=(stats.combatRetreats||0)+1;
+            continue;
+          }
           const button=f.locator(`#combat-bar [data-a=combatbegin][data-id="${choice.action}"]`);
           // Re-read if an enemy hit invalidates this choice before the click.
           const enabled=await button.isEnabled(),ready=await f.evaluate(id=>__bw.Combat.descriptor(id)?.ready,choice.action);

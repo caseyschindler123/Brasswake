@@ -66,6 +66,11 @@ test('ordinary hostile purse and gear rolls are independent at exact surface and
   assert.equal(Dungeons.combatProfile({...enemy('b102'),agg:1}).hostile,false);
   assert.equal(Dungeons.combatProfile(enemy('b202')).hostile,true);
 });
+test('early Circles add two gold to the base purse without changing dungeon and elite multipliers',()=>{
+  const surface=Array.from({length:8},(_,i)=>Loot.hostileRoll(i+1,false,false,()=>.5).gold);
+  assert.deepEqual(surface,[12,18,22,28,34,40,46,52]);
+  assert.ok(Math.abs(Loot.hostileRoll(2,true,true,()=>.5).gold-50.4)<1e-10);
+});
 test('seeded hostile samples match purse, gear and conditional slot rates in both environments',()=>{
   for(const dungeon of [false,true]){
     let seed=13087, gold=0, gear=0, weapons=0, both=0;

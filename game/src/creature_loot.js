@@ -35,7 +35,8 @@ const CreatureLoot = (() => {
   function hostileRoll(circle, dungeon, special, random = Math.random) {
     const goldHit=special||random()<.65;
     const equipmentHit=random()<(special?.5:dungeon?.2:.12);
-    const gold=goldHit?(6*circle+4)*(dungeon?1.4:1)*(special?2:1)*(.8+.4*random()):0;
+    const purse=6*circle+4+(circle<=2?2:0);
+    const gold=goldHit?purse*(dungeon?1.4:1)*(special?2:1)*(.8+.4*random()):0;
     const slot=equipmentHit ? random()<.4?'weapon':defensiveSlots[Math.floor(random()*defensiveSlots.length)] : null;
     return {gold,slot};
   }

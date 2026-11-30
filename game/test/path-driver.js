@@ -135,8 +135,10 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   // active-world time. Never advance clocks or refill resources from this helper.
   function approach(e){
     if(Scene.combatFacts(e)?.melee)return;
-    const {map}=Scene.debug(),at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
-      .find(([x,y])=>x>0&&y>0&&x<map.w&&y<map.h&&!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&map.t[y*map.w+x]!==4);
+    const {map}=Scene.debug();
+    const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
+      .filter(([x,y])=>x>0&&y>0&&x<map.w&&y<map.h&&!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&map.t[y*map.w+x]!==4)
+      .sort(([ax,ay],[bx,by])=>Math.hypot(ax-e.fx,ay-e.fy)-Math.hypot(bx-e.fx,by-e.fy))[0];
     if(!at)throw Error('No clear campaign approach to '+e.name);
     Scene.hop(...at);
     counters.encounterApproachShortcuts=(counters.encounterApproachShortcuts||0)+1;
@@ -144,7 +146,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   async function fight(e,{boss=false,utilitySample=false,active=false,accelerated=false,restBelow=1}={}) {
     if(!e)throw Error('Missing campaign combat target');
     if(!active&&!B.Combat.active())rest(restBelow);
-    const start=snapshot(),events=log.length;
+    const start=snapshot(),events=log.length,priorExaminerWins=B.S.examinerWins?.[e.r]||0;
     B.setCE(e);
     if(active)boss=B.F?.kind==='boss'||e.kind==='boss';
     else {
@@ -193,7 +195,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
       answer(choice.id.startsWith('basic.')||choice.target==='enemy'?'attack':'combat-'+choice.effect);n++;
     }
     if(!B.F?.over&&!e.dead&&B.S.hp>0){warnings.push('Combat stalled after 60 actions: '+e.name);throw Error(warnings.at(-1));}
-    const won=boss?!!B.S.boss[e.r]:e.dead||B.F?.foe?.hp<=0;
+    const won=boss?(B.S.examinerWins?.[e.r]||0)>priorExaminerWins:e.dead||B.F?.foe?.hp<=0;
     const finish=record(boss?'examiner':'encounter',start,{summary:true,won,actions:n,title:e.name});
     const alreadyRecorded=log.slice(events).filter(tx=>!tx.summary).reduce((gold,tx)=>gold+tx.deltaGold,0);
     const settlement=finish.gold-start.gold-alreadyRecorded;
@@ -393,7 +395,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     record('campaign-upgrade',before,{id:item.id,price:expected,equipped:Object.values(B.S.eq).includes(item.id)});
     dismiss();
   }
-  async function economyJourney({route,until,placeCottage=false,recovery='every-fight',spender=false}) {
+  async function economyJourney({route,until,placeCottage=false,recovery='every-fight',spender=false,mastery=false}) {
     const discipline={warrior:'swords',mage:'magery',thief:'fencing'}[path];
     const liquidation={lean:.25,ordinary:.5,exhaustive:.75}[route];
     if(!liquidation)throw Error('Unknown economy route '+route);
@@ -411,6 +413,45 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
       const after=ledger(), transactions=log.slice(at);
       return {phase,ok,opponent:opponent.id||foe.name,circle:opponent.circle,special:opponent.special,before,after,
         expenses:transactions.filter(x=>x.kind==='paid-rest').reduce((n,x)=>n-x.deltaGold,0)};
+    }
+    async function masteryJourney(){
+      if((B.S.sk[discipline]||0)!==100)throw Error('Mastery replay requires an earned skill of 100');
+      const milestones=[];
+      for(const [cap,source,huntingRegion] of [[105,5,1],[110,7,3],[115,8,5],[120,8,8]]){
+        const scrollIndex=()=>B.S.pscr?.findIndex(s=>s.cap===cap&&s.id===discipline)??-1;
+        travel(source);
+        let examinerAttempts=0;
+        while(scrollIndex()<0&&examinerAttempts<240){
+          supplies(source,4);
+          const examiner=Scene.find(e=>e.kind==='boss'&&e.r===source);
+          if(!examiner)throw Error('Missing Examiner for mastery cap '+cap);
+          await hunt(examiner,'earned-scroll');
+          examinerAttempts++;
+        }
+        const scroll=scrollIndex();
+        if(scroll<0)throw Error('Missing earned '+cap+' scroll after '+examinerAttempts+' battles');
+        const before=snapshot();
+        act('readp',{i:String(scroll)});
+        if(Progression.skillCap(B.S,discipline)!==cap)throw Error('Earned mastery scroll failed to apply');
+        record('mastery-scroll-used',before,{discipline,cap,source,examinerAttempts});
+        travel(huntingRegion);
+        const opening=ledger(), hunts=[];
+        B.DP.enter(huntingRegion);
+        for(let visit=0;visit<110&&(B.S.sk[discipline]||0)<cap;visit++){
+          elapsed+=DungeonProgress.IMPORTANT_RESPAWN;
+          if(!B.DG){supplies(huntingRegion,4);B.DP.enter(huntingRegion);}
+          B.DP.floor(3);
+          for(const foe of Scene.ents().filter(e=>['mon','keeper'].includes(e.kind)&&!e.dead&&Dungeons.combatProfile(e).ceiling===cap)){
+            if(!B.DG||(B.S.sk[discipline]||0)>=cap)break;
+            hunts.push(await hunt(foe,'mastery'));
+          }
+        }
+        if(B.DG)B.DP.exit();
+        const close=ledger();
+        if(close.skill!==cap)throw Error('Mastery hunt fell short at '+close.skill+' of '+cap);
+        milestones.push({cap,source,huntingRegion,examinerAttempts,opening,close,hunts});
+      }
+      return milestones;
     }
     try {
       for(let r=1;r<=until;r++){
@@ -505,7 +546,8 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
           break;
         }
       }
-      return {mode:'compressed economy journey',path,seed,route,recovery,start,rows,final:snapshot(),warnings,cottage,purchases};
+      const ladder=mastery?await masteryJourney():null;
+      return {mode:'compressed economy journey',path,seed,route,recovery,start,rows,final:snapshot(),warnings,cottage,purchases,ladder};
     } finally {Date.now=time;}
   }
   window.PathAudit={act,answer,equip,rest,travel,contract,shopping,supplies,fight,locks,prepareTheft,steal,prepareStrike,strikePendingTarget,escapeRoute,returnRoute,fallbackStrike,continueApproach,resolveIntercept,snapshot,log,warnings,counters,check,skillControls,controlMode,controlTarget,learnBackstab,

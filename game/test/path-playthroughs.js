@@ -15,10 +15,12 @@ const mistakeEvery=Number(args['mistake-every']||0),label=args.label||'latest';
 const economy=args.economy, until=Number(args.until||8);
 const placeCottage=args['place-cottage']==='true';
 const spender=args.spender==='true';
+const mastery=args.mastery==='true';
 const recovery=args.recovery||'every-fight';
 if(economy&&(!['lean','ordinary','exhaustive'].includes(economy)||!Number.isInteger(until)||until<1||until>8))
   throw Error('Use --economy=lean, ordinary or exhaustive and --until=1 through 8');
 if(!['every-fight','as-needed'].includes(recovery))throw Error('Use --recovery=every-fight or as-needed');
+if(mastery&&(economy!=='ordinary'||until!==8||placeCottage))throw Error('Mastery requires the full ordinary route');
 if(!/^[a-z0-9-]+$/i.test(label)||!Number.isSafeInteger(mistakeEvery)||mistakeEvery<0||mistakeEvery===1)throw Error('Use a simple output label and mistake-every 0 or >=2');
 const work=path.join(auditRoot,label);
 if(paths.some(p=>!['warrior','mage','thief'].includes(p))||seeds.some(s=>!Number.isSafeInteger(s)||s<1)||!Number.isSafeInteger(encounters)||encounters<1||encounters>50)throw Error('Use valid paths, positive seeds and 1–50 encounters per Circle');
@@ -79,7 +81,7 @@ async function main(){
         await page.addScriptTag({content:driverSource});await page.evaluate(options=>installPathAudit(options),{path:role,seed,mistakeEvery});
         checkpoints.push({label:'fresh',...await page.evaluate(()=>PathAudit.start())});
         if(economy){
-          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until,placeCottage,recovery,spender});
+          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until,placeCottage,recovery,spender,mastery});
           report.errors=errors;
           assert.deepEqual(errors,[]);
           if(placeCottage){
@@ -97,6 +99,11 @@ async function main(){
             const receipts=sales.reduce((n,t)=>n+t.quote,0);
             assert.equal(row.unexplained,0,'all spendable gold is reconciled');
             console.log(JSON.stringify({role,seed,r:row.r,first:row.firstClear,close:row.close,sales:receipts}));
+          }
+          if(mastery){
+            assert.deepEqual(report.ladder.map(row=>row.close.skill),[105,110,115,120]);
+            for(const row of report.ladder)console.log(JSON.stringify({role,seed,cap:row.cap,
+              examinerAttempts:row.examinerAttempts,fights:row.hunts.length,queries:row.close.queries-row.opening.queries}));
           }
         }else{
         for(let r=1;r<=8;r++) {

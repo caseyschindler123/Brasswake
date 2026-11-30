@@ -165,7 +165,7 @@ const Dungeons = (() => {
     ["The Root-Eater","k4","brute","Soil falls from the roots. Retreat across the next bridge."],
     ["The Foundry Master","k5","caster","The ladle glows. Fall back along the cold casting lane."],
     ["The Glass Surveyor","d62","caster","A prism lights up. Break sight behind an unlit pillar."],
-    ["The White Hart of Winter","a4","skirmisher","The hart lowers its antlers. Step out of the lane."],
+    ["The White Hart of Winter","a35","skirmisher","The hart lowers its antlers. Step out of the lane."],
   ];
   const storyFloors = [0,0,1,1,2,2,2,3];
   const lairCircles = [4,4,4,2,2,3,3,2,3,4,6,7,5,8,6,3,6,6,6,6,2,7,7,7,8,8,8,8,3,7,4,8];
