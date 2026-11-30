@@ -478,9 +478,14 @@ test('regional adventurers ride, fight, settle a death and replace the fallen li
   await page.evaluate(()=>{
     const {hunter,a,foes,rt,x,y}=hunt, foe=foes[1];
     Scene.hallMove(hunter,x+1,y);Scene.hallMove(foe,x+2,y);
-    a.at=[x+1,y];a.hunt=30;a.hp=2;a.mana=0;
+    Scene.endChase(foe);
+    // The previous hunt may already have advanced to the return leg.
+    a.at=[x+1,y];a.leg=1;a.wait=0;a.returning=false;
+    a.hunt=30;a.hp=2;a.mana=0;
+    rt.path=null;
     rt.look.hp=6;
-    hunter.rest=0;hunter.quarry=foe;foe.npcHunter=hunter;foe.busy=0;
+    hunter.rest=0;hunter.toCollect=null;hunter.quarry=foe;
+    foe.npcHunter=hunter;foe.busy=0;foe.returning=false;
     hunter.nextHit=40;hunter.nextCounter=0;
   });
   await page.waitForFunction(()=>hunt.hunter.dead);
