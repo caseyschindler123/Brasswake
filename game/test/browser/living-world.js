@@ -357,6 +357,81 @@ test('living world · natural materials blend across shoulders and remain contin
   const path=info.outputPath('terrain-material-blends.png');await fs.writeFile(path,Buffer.from(result.image.split(',')[1],'base64'));await info.attach('terrain-material-blends',{path,contentType:'image/png'});expect(errors).toEqual([]);
 });
 
+test('shoreline fades stay continuous at chunk joins when shallow art arrives late',async({page},info)=>{
+  const errors=observeErrors(page);
+  let releaseShallow;
+  const shallowGate=new Promise(resolve=>{releaseShallow=resolve;});
+  await page.route('**/art/g/shallow.webp',async route=>{
+    await shallowGate;
+    await route.continue();
+  });
+  try{
+    await page.goto('/index.html?visual_test=1',{waitUntil:'domcontentloaded'});
+    await page.waitForFunction(()=>typeof Scene!=='undefined'&&['deep','beach','lush','rock'].every(name=>Scene.debug().gpat(name)));
+    const pending=await page.evaluate(()=>{
+      const {CS,TS,groundKinds,paintGround}=Scene.debug();
+      const setup=coastAt=>{
+        const w=40,h=40,t=new Uint8Array(w*h);
+        for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+          const coast=coastAt(y);
+          t[y*w+x]=x<coast?4:x<coast+3?5:y<16?1:9;
+        }
+        const m={w,h,t,b:new Uint8Array(w*h).fill(1),pal:[null,{liquid:'water'}]};
+        groundKinds(m);
+        return (x,y)=>{
+          const canvas=document.createElement('canvas');
+          canvas.width=canvas.height=CS*TS;
+          const context=canvas.getContext('2d');
+          context.translate(-x*TS,-y*TS);
+          return {canvas,context,ready:paintGround(m,context,x,y)};
+        };
+      };
+      const render=setup(y=>12+Math.floor(y/8));
+      const coast=render(8,8);
+      // At the inland join only one chunk sees the beach in its padding.
+      window.shorelineJoinFixture={render,renderInland:setup(()=>9),CS,TS};
+      return {coastReady:coast.ready,alpha:coast.context.getImageData(0,0,1,1).data[3],inlandReady:render(24,8).ready};
+    });
+    expect(pending).toEqual({coastReady:false,alpha:0,inlandReady:true});
+  }finally{releaseShallow();}
+
+  await page.waitForFunction(()=>!!Scene.debug().gpat('shallow'));
+  const result=await page.evaluate(()=>{
+    const {render,renderInland,CS,TS}=window.shorelineJoinFixture;
+    const size=CS*TS;
+    function joins(draw){
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=size*2;
+      const context=canvas.getContext('2d');
+      for(const y of [8,16])for(const x of [8,16]){
+        const chunk=draw(x,y);
+        if(!chunk.ready)throw Error('Coastal chunk still missing art');
+        context.drawImage(chunk.canvas,(x-8)*TS,(y-8)*TS);
+      }
+      // Render the same world pixels with the joins inside a single chunk.
+      const reference=draw(12,12);
+      const actual=context.getImageData(4*TS,4*TS,size,size).data;
+      const wanted=reference.context.getImageData(0,0,size,size).data;
+      let difference=0,holes=0;
+      for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+        if(Math.abs(x-size/2)>4&&Math.abs(y-size/2)>4)continue;
+        const i=(y*size+x)*4;
+        if(actual[i+3]!==255)holes++;
+        for(let c=0;c<3;c++)difference=Math.max(difference,Math.abs(actual[i+c]-wanted[i+c]));
+      }
+      return {difference,holes,canvas};
+    }
+    const coastal=joins(render),inland=joins(renderInland);
+    return {differences:[coastal.difference,inland.difference],holes:coastal.holes+inland.holes,image:coastal.canvas.toDataURL()};
+  });
+  const capture=info.outputPath('shoreline-chunk-joins.png');
+  await fs.writeFile(capture,Buffer.from(result.image.split(',')[1],'base64'));
+  await info.attach('shoreline-chunk-joins',{path:capture,contentType:'image/png'});
+  expect(result.holes).toBe(0);
+  for(const difference of result.differences)expect(difference,JSON.stringify(result.differences)).toBeLessThanOrEqual(2);
+  expect(errors).toEqual([]);
+});
+
 test('roaming adventurers ride, run, fight both ways and expose one theft attempt',async({page},info)=>{
   const errors=observeErrors(page);
   await require('./dev-helper').open(page);

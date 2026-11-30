@@ -1351,7 +1351,7 @@
   function gclass(m, b, k) { b = b || 1; let c = m.gct[b * 16 + k]; if (c >= 0) return c; const G = GB[b] || GB[1], TN = GTINT[b] || {}, lava = m.pal[b].liquid === 'lava';
     c = k === 6 || k === 7 ? (lava ? gcl('lava') : gcl(k === 6 ? 'shallow' : 'deep', TN.w)) : k === 4 ? gcl(G[4], TN.g) : k === 5 ? gcl('trail') : k === 3 ? gcl(G[3], TN.m, 1) : k === 8 ? gcl('field') : gcl(G[k], TN.g); return m.gct[b * 16 + k] = c; }
   const vn = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
-  const GM = 4, BEACH_GRASS = new Set(['dry','meadow','lush','forest']);
+  const GM = 4, GRASS_MATERIALS = new Set(['dry','meadow','lush','forest']);
   function paintGround(m, g, X0, Y0) {
     // returns false, having drawn nothing, if any texture this chunk needs has not arrived
     const W = m.w, H = m.h, N = CS + 4, S = N * GM, raw = new Int16Array(S * S), seen = {}, cls = [], ti = (x, y) => Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
@@ -1364,8 +1364,13 @@
     const hard = {}; for (let y = Y0; y < Y0 + CS; y++) for (let x = X0; x < X0 + CS; x++) { if (x >= W || y >= H) continue; const c = m.gc[y * W + x]; if (GCL[c].hard) hard[c] = 1; }
     cls.sort((a, b) => a - b); const fillOf = o => { const C = GCL[o & 63]; return C.name === 'lava' ? pat(colOf(m.pal[5], 4), 4, 84) : gpat(C.name); };
     for (const o of cls) if (!fillOf(o)) return false; for (const c in hard) if (!gpat(GCL[c].name)) return false;
+    const coastalWater=GCL[cls[0]&63].name==='deep'&&TerrainEdges.shoreIntersects(m,X0,Y0,CS);
+    const shallow=coastalWater?gpat('shallow'):null;
+    // A chunk marked complete is cached. Treat shallows as required art even
+    // though their opacity comes from the shoreline field, not a ground kind.
+    if(coastalWater&&!shallow)return false;
     // Blur the material coverage. Most edges use contour clips through it.
-    // Grass near sand uses that same coverage as a continuous texture mask.
+    // Grass always uses the same continuous mask across adjacent chunks.
     const x0 = X0 * TS, y0 = Y0 * TS, full = CS * TS, step = TS / GM, ox = (X0 - 2) * TS + step / 2, oy = (Y0 - 2) * TS + step / 2, RB = 2, A = new Float32Array(S * S), Tm = new Float32Array(S * S), F = new Float32Array(S * S);
     const field = o => { for (let i = 0; i < S * S; i++) A[i] = raw[i] >= o ? 1 : 0;
       for (let y = 0; y < S; y++) { let acc = 0; const r0 = y * S; for (let x = 0; x < RB; x++) acc += A[r0 + x]; for (let x = 0; x < S; x++) { if (x + RB < S) acc += A[r0 + x + RB]; if (x - RB - 1 >= 0) acc -= A[r0 + x - RB - 1]; Tm[r0 + x] = acc; } }
@@ -1378,12 +1383,11 @@
           for (let k = 0; k < 4; k++) { const k2 = (k + 1) & 3; if (v[k] >= 0) pts.push(cx[k], cy[k]); if ((v[k] >= 0) !== (v[k2] >= 0)) { const t = v[k] / (v[k] - v[k2]); pts.push(cx[k] + (cx[k2] - cx[k]) * t, cy[k] + (cy[k2] - cy[k]) * t); } }
           if (pts.length < 6) continue; P.moveTo(ox + pts[0] * step, oy + pts[1] * step); for (let k = 2; k < pts.length; k += 2) P.lineTo(ox + pts[k] * step, oy + pts[k + 1] * step); P.closePath(); any = true; n++; } }
       return any ? P : null; };
-    const hasBeach=cls.some(o=>GCL[o&63].name==='beach');
-    let coastPending=GCL[cls[0]&63].name==='deep';
+    let coastPending=coastalWater;
     const coast=()=>{
       if(!coastPending)return;
       coastPending=false;
-      TerrainEdges.paintShore(m,g,X0,Y0,CS,TS,gpat('shallow'));
+      TerrainEdges.paintShore(m,g,X0,Y0,CS,TS,shallow);
     };
     cls.forEach((o, k) => { const C = GCL[o & 63], fs = fillOf(o);
       if(C.name!=='deep')coast();
@@ -1397,13 +1401,14 @@
       };
       if(!k){fill();return;}
       field(o);
-      if(hasBeach&&BEACH_GRASS.has(C.name)){
-        TerrainEdges.paintMask(g,X0,Y0,CS,TS,GM,(x,y)=>{
+      const continuous=GRASS_MATERIALS.has(C.name)
+        ? ()=>TerrainEdges.paintMask(g,X0,Y0,CS,TS,GM,(x,y)=>{
           // The shared stencil uses one tile of padding. The field has two.
           const coverage=Math.max(0,Math.min(1,F[(y+GM)*S+x+GM]+.5));
           return 255*coverage*coverage*(3-2*coverage);
-        },fill);
-      }else TerrainEdges.blend(g,trace,fill);
+        },fill)
+        : null;
+      TerrainEdges.blend(g,trace,fill,continuous);
     });
     coast();
     // broad light and shade, so a repeating texture never reads as a repeat

@@ -5,7 +5,16 @@ const TerrainEdges=(()=>{
   // Nested coverage bands blend the real material textures with source-over
   // drawing. No filters or temporary composite canvases are needed on WebKit.
   const feather=[[-.32,.08],[-.16,.2173913043],[0,.375],[.16,.6],[.32,1]];
-  function blend(g,trace,fill){
+  function blend(g,trace,fill,continuous){
+    if(continuous){
+      continuous();
+      // Keep opaque interiors in the same direct texture pass as a chunk's base.
+      const solid=trace(.5);
+      if(solid){
+        g.save();g.clip(solid);fill();g.restore();
+      }
+      return;
+    }
     for(const [threshold,alpha]of feather){
       const path=trace(threshold);if(!path)continue;
       g.save();g.globalAlpha*=alpha;g.clip(path);fill();g.restore();
@@ -205,13 +214,15 @@ const TerrainEdges=(()=>{
     g.drawImage(layer.canvas,x0*size,y0*size);
   }
 
-  function paintShore(m,g,x0,y0,count,size,pattern){
-    if(!m.shoreField||!pattern)return;
+  function shoreIntersects(m,x0,y0,count){
+    if(!m.shoreField)return false;
     const left=Math.max(0,x0-2),right=Math.min(m.w,x0+count+2);
-    let hasShore=false;
-    for(let y=Math.max(0,y0-2);y<Math.min(m.h,y0+count+2)&&!hasShore;y++)
-      hasShore=m.shoreField.subarray(y*m.w+left,y*m.w+right).some(Boolean);
-    if(!hasShore)return;
+    for(let y=Math.max(0,y0-2);y<Math.min(m.h,y0+count+2);y++)
+      if(m.shoreField.subarray(y*m.w+left,y*m.w+right).some(Boolean))return true;
+    return false;
+  }
+
+  function paintShore(m,g,x0,y0,count,size,pattern){
     const scale=4, pixels=count*size;
     paintMask(g,x0,y0,count,size,scale,
       (x,y)=>WaterDepth.sample(m.shoreField,m.w,m.h,x0-1+(x+.5)/scale,y0-1+(y+.5)/scale),
@@ -220,6 +231,6 @@ const TerrainEdges=(()=>{
         layer.fillRect(x0*size,y0*size,pixels,pixels);
       });
   }
-  return {kind,paint,blend,paintMask,paintShore};
+  return {kind,paint,blend,paintMask,shoreIntersects,paintShore};
 })();
 if(typeof module!=='undefined')module.exports=TerrainEdges;
