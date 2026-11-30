@@ -53,3 +53,20 @@ test('a respawn keeps its normal delay and cannot occupy a protected tile', () =
   f.map.keep[10 * f.map.w + 10] = 0;
   f.advance(1); assert.equal(f.map.ents.length, 1);
 });
+
+for (const node of [false, true]) test((node ? 'resource' : 'creature') + ' respawn keeps an otherwise open building doorstep clear', () => {
+  const f = fixture(node), doorstep = f.terr.y * f.map.w + f.terr.x;
+  f.map.solid[doorstep] = 0;
+  f.map.doorApproaches = new Set([doorstep]);
+  f.advance(.05);
+  assert.equal(f.map.occ.has(doorstep), false);
+  assert.equal(f.map.respawn.length, 1);
+
+  // The same request can retry on open grass while the entrance remains reserved.
+  f.terr.x++;
+  f.map.solid[doorstep + 1] = 0;
+  f.advance(1);
+  assert.equal(f.map.occ.get(doorstep + 1)?.kind, node ? 'node' : 'mon');
+  assert.equal(f.map.occ.has(doorstep), false);
+  assert.equal(f.map.respawn.length, 0);
+});

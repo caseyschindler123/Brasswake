@@ -412,6 +412,7 @@ test('building canvases stay within 32 MiB after visiting every modular building
 async function frontDoor(frame, r, name) {
   return frame.evaluate(({ r, name }) => {
     const { world: m } = Scene.debug();
+    const candidates = [];
     for (const b of m.blds.filter(b => b.r === r && b.name === name && b.modular && b.enter)) {
       const point = ({ x, y }) => [b.x + x, b.y + y];
       const free = ([x, y]) => {
@@ -420,15 +421,20 @@ async function frontDoor(frame, r, name) {
       };
       for (const d of b.plan.doors.filter(d => d.side === 'south')) {
         const door = point(d), inside = point(d.inside), outside = point(d.outside);
-        const neighbour = [-1, 1].map(dx => ({ edge: point({ x: d.x + dx, y: d.y }),
+        const jambs = [-1, 1].map(dx => ({ edge: point({ x: d.x + dx, y: d.y }),
           approach: point({ x: d.outside.x + dx, y: d.outside.y }),
-        })).find(({ edge: [x, y], approach }) => m.solid[y * m.w + x] && free(approach));
+        }));
+        const neighbour = jambs.find(({ edge: [x, y], approach }) => m.solid[y * m.w + x] && free(approach));
         if (neighbour && [door, inside, outside].every(free)) {
           return { id: b.plan.id, door, inside, outside, neighbour, facing: [d.facing.x, d.facing.y] };
         }
+        candidates.push([door, inside, outside, ...jambs.flatMap(j => [j.edge, j.approach])].map(([x, y]) => {
+          const i = y * m.w + x;
+          return { x, y, seen: m.seen[i], terrain: m.t[i], solid: m.solid[i], occupant: m.occ.get(i)?.name };
+        }));
       }
     }
-    throw new Error(`No reachable front entrance to ${name} in region ${r}`);
+    throw new Error(`No reachable front entrance to ${name} in region ${r}: ${JSON.stringify(candidates)}`);
   }, { r, name });
 }
 
@@ -441,6 +447,11 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
         violations.push([b.name, b.x, b.y, 'entrance']);
       for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++)
         if (world.t[y * world.w + x] === 4) violations.push([b.name, x, y, 'shoreline']);
+    }
+    for (const i of world.doorApproaches) {
+      const occupant = world.occ.get(i);
+      if (occupant?.kind === 'node' || occupant?.kind === 'mon')
+        violations.push([occupant.name, i % world.w, Math.floor(i / world.w), 'wild spawn on entrance']);
     }
     for(const id of ['service:1:shop:277:988','service:2:civic:717:1029','service:3:civic:563:742','service:4:civic:345:659','service:5:civic:59:508','service:7:civic:628:166']){
       if(world.cartography.named.get(id)?.door.side!=='south')violations.push([id,'saved destination']);

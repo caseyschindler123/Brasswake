@@ -527,6 +527,9 @@ test('venues · every fishing ripple is offshore and the guided pier casts from 
   });
   expect(result).toMatchObject({count:73,unsafe:[],tile:6});
   await stage(frame,result.at);
+  // Changing locations fades the scene in before it accepts world taps.
+  // Wait for the actual casting interaction at the pier before tapping the water.
+  await expect(frame.getByRole('button',{name:'Fish: End of the pier',exact:true})).toBeVisible();
   await screenshot(page,info,'offshore-pier-ripple');
   const tap=await frame.evaluate(pool=>{
     const {cam,zoom}=Scene.debug();

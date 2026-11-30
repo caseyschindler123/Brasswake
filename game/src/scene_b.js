@@ -1271,7 +1271,18 @@
     return m;
   }
   function reach(m, sx, sy) { const seen = new Uint8Array(m.w * m.h), qu = new Int32Array(m.w * m.h); let h = 0, tl = 0; qu[tl++] = sy * m.w + sx; seen[qu[0]] = 1; while (h < tl) { const k = qu[h++], x = k % m.w, y = k / m.w | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue; const nk = ny * m.w + nx; if (seen[nk] || m.solid[nk]) continue; seen[nk] = 1; qu[tl++] = nk; } } return seen; }
-  function freeNear(m, t, rad) { for (let i = 0; i < 60; i++) { const x = t.x + Math.round((Math.random() * 2 - 1) * rad), y = t.y + Math.round((Math.random() * 2 - 1) * rad), k = y * m.w + x; if (x < 2 || y < 2 || x >= m.w - 2 || y >= m.h - 2 || !m.seen[k] || m.solid[k] || m.keep[k] || m.t[k] > 1 || m.occ.has(k)) continue; if (P && Math.hypot(x - P.x, y - P.y) < 5) continue; return [x, y]; } return null; }
+  function freeNear(m, t, rad) {
+    for (let i = 0; i < 60; i++) {
+      const x = t.x + Math.round((Math.random() * 2 - 1) * rad);
+      const y = t.y + Math.round((Math.random() * 2 - 1) * rad);
+      const k = y * m.w + x;
+      if (x < 2 || y < 2 || x >= m.w - 2 || y >= m.h - 2 || !m.seen[k] || m.solid[k] ||
+          m.keep[k] || m.t[k] > 1 || m.occ.has(k) || m.doorApproaches?.has(k)) continue;
+      if (P && Math.hypot(x - P.x, y - P.y) < 5) continue;
+      return [x, y];
+    }
+    return null;
+  }
   function spawnMon(m, t) { const p = freeNear(m, t, t.rad || 7); if (!p) return false; const inst = host.spawn(t.tpl); if (t.lair) { inst.lk = t.lk; inst.nm = host.lairName(t.lk); inst.c = t.c; inst.lair = t.lair; inst.lead = t.lead; inst.elite = !!t.lead; } addEnt(m, { kind: 'mon', x: p[0], y: p[1], r: t.r, inst, terr: t, agg: t.agg, name: host.monName(inst), spr: monSprite(inst.lk || inst.tpl), big: t.lead && (t.lk === 'l14' || t.lk === 'l12' || t.lk === 'l11'), wander: 1, home: [t.x, t.y], range: (t.rad || 7) + 2, alert: 0, t: Math.random() * 3 }); return true; }
   function spawnNode(m, t) { const p = freeNear(m, t, (t.rad || 7) + 4); if (!p) return false; addEnt(m, { kind: 'node', x: p[0], y: p[1], r: t.r, terr: t, name: host.matName(t.r), sub: 'Gather', ok: 'node' }); return true; }
   function advanceRespawns(dt) {
@@ -1604,7 +1615,7 @@
           const gx = e.goal[0] - e.x, gy = e.goal[1] - e.y, rest = () => { e.goal = null; e.run = 0; e.t = fly ? .3 + Math.random() * 1.4 : SLOW[tp] ? 1.5 + Math.random() * 3 : .7 + Math.random() * 3.2; };
           if ((!gx && !gy) || e.steps > 16) rest();
           else { const opts = towardsSteps(gx,gy); let went = false; if (e.run) for (const v of ACTOR_STEPS) if (v[0] * (P.x - e.x) + v[1] * (P.y - e.y) <= 0) opts.push(v);   // bolting prey goes round whatever is in its way
-            for (const [sx, sy] of opts) { if (!sx && !sy) continue; const nx = e.x + sx, ny = e.y + sy; if (!npcStepClear(e,sx,sy) || map.keep[ny * map.w + nx] || Math.hypot(nx - e.home[0], ny - e.home[1]) > e.range + (e.run ? 5 : 0)) continue; faceActor(e,sx,sy); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.steps++; e.t = 0; went = true; break; }
+            for (const [sx, sy] of opts) { if (!sx && !sy) continue; const nx = e.x + sx, ny = e.y + sy; if (!npcStepClear(e,sx,sy) || map.keep[ny * map.w + nx] || map.doorApproaches?.has(ny * map.w + nx) || Math.hypot(nx - e.home[0], ny - e.home[1]) > e.range + (e.run ? 5 : 0)) continue; faceActor(e,sx,sy); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.steps++; e.t = 0; went = true; break; }
             if (!went) rest(); } }
         else {
           e.t = 1.2 + Math.random() * 3.5;
@@ -1615,7 +1626,7 @@
           const allowed=e.yard
             ? nx>=e.yard[0] && ny>=e.yard[1] && nx<=e.yard[2] && ny<=e.yard[3]
             : e.kind==='rival' || !map.keep[ny*map.w+nx];
-          if(allowed && Math.hypot(nx-e.home[0],ny-e.home[1])<=e.range && npcStepClear(e,dx,dy)){
+          if(allowed && !map.doorApproaches?.has(ny*map.w+nx) && Math.hypot(nx-e.home[0],ny-e.home[1])<=e.range && npcStepClear(e,dx,dy)){
             faceActor(e,dx,dy); sit(map,e,nx,ny); e.tx=nx; e.ty=ny;
           }
         }
