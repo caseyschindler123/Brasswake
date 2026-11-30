@@ -52,7 +52,7 @@ async function townChartPosition(page) {
   if (await town.getAttribute('aria-pressed') !== 'true') await town.click();
   await dismissTravelTalk(page);
   const position = await page.locator('.cmap-frame .me[title="You are here"]').evaluate(marker => {
-    const [width, height] = marker.parentElement.style.aspectRatio.split('/').map(Number);
+    const [width, height] = marker.closest('.cmap-frame').style.aspectRatio.split('/').map(Number);
     return [marker.style.left, marker.style.top].map((percent, axis) =>
       Math.round(parseFloat(percent) * (axis ? height : width) / 100));
   });
