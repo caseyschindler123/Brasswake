@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the inventory weapon bonus release at `9cd47cdd06f701395a49e2ca93449983b8112c3d`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the shoreline grass fade at `fcc03511b460eb9314c7c81681dd76ffebc00cdc`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Shoreline grass fade
+
+- Published `fcc03511b460eb9314c7c81681dd76ffebc00cdc` on 2026-11-30 after the inventory weapon release. The terrain renderer now uses a continuous texture mask where grass meets sand. At 09:46:31 UTC, independent verification matched the served commit, bundled script and HTML SHA-256 `7e0984eed7c95aae2bc4cf7e0419137ad6f65b4ea7b1d8625ae115ff3a8fb62a`. [Actions 46377110006](https://github.com/caseyschindler123/Brasswake/actions/runs/46377110006)
+- Core, all twelve browser jobs, the release gate, Pages publication and four hosted checks passed. Opened the shoreline captures from desktop and emulated phone CI. The same-source hosted retry left the Actions run red on rescue-to-dojo and offline download. The rescue-to-dojo scenario then passed unchanged on the public game. The first offline attempt received HTTP 503 for a background image. A later request returned the image with the manifest hash. An independent player flow used the in-game retry to complete the public download, opened the game with the network disabled, ran SQL and restored the saved Magery target from a backup. Local game tests were skipped at Casey’s request.
 
 ## Inventory weapon bonuses
 
