@@ -217,11 +217,27 @@
     const berth = path.boarding && chart.named.get(chartFerryId(path.boarding.route, path.boarding.side));
     return { ...path, target: dest, nextName: berth ? berth.name : dest.name };
   }
-  function cartographyRoute(destId, position) {
+  function cartographyRoute(destId, position, discovery) {
     if (!world || !world.cartography || (!position && (map !== world || !P))) return null;
-    const chart = world.cartography, dest = chart.named.get(destId);
+    const chart = world.cartography, dest = chart.named.get(destId) || chartDiscovery(discovery);
     if (!dest) return null;
     return chartPlan(dest, position || [P.x, P.y], chart.ferryLinks);
+  }
+
+  function chartDiscovery(site) {
+    if (!site) return null;
+    const home = world.blds.find(b => b.home && 'owned-' + b.home.id === site.id);
+    const door = home?.plan?.doors[0];
+    const [x, y] = home ? [home.x + (door?.outside.x ?? (home.w >> 1)), home.y + (door?.outside.y ?? home.h)] : [site.x,site.y];
+    // Prefer the entrance or a nearby walkable approach to the recorded place.
+    for (let distance = 0; distance <= 8; distance++) for (let dy = -distance; dy <= distance; dy++) {
+      const dx = distance - Math.abs(dy);
+      for (const xx of dx ? [x-dx,x+dx] : [x]) {
+        if (chartRouteOpen(world,xx,y+dy) && world.seen[(y+dy)*world.w+xx])
+          return {...site, at:[xx,y+dy]};
+      }
+    }
+    return null;
   }
   function cartographySign(e) {
     if (!world || !e || e.kind !== 'roadsign' || !world.ents.includes(e)) return [];
@@ -237,7 +253,7 @@
     return out;
   }
 
-  function cartographyGuide(destId, position) {
+  function cartographyGuide(destId, position, discovery) {
     if (!destId || map !== world || !P || !world.cartography) return null;
     const chart = world.cartography, start = position || [P.x, P.y], key = start[1] * world.w + start[0];
     let cache = chart.guide;
@@ -245,7 +261,7 @@
     if (!Number.isInteger(cursor) || (cache.route.path[cursor + 1] && !chartRouteOpen(world, ...cache.route.path[cursor + 1]))) {
       // A temporarily sealed passage must not start a full-world search each frame.
       if (cache && cache.id === destId && cache.failedAt === key && Date.now() < cache.retryAt) return null;
-      const route = cartographyRoute(destId, start), indices = new Map();
+      const route = cartographyRoute(destId, start, discovery), indices = new Map();
       cache = chart.guide = { id: destId, route, indices };
       if (!route) { cache.failedAt = key; cache.retryAt = Date.now() + 3000; return null; }
       route.path.forEach(([x, y], i) => indices.set(y * world.w + x, i));
@@ -264,9 +280,41 @@
       distance: remaining, boarding, target: route.target, arrived: remaining === 0 && !boarding };
   }
 
+  const dungeonChart = () => map?.dungeonFloor ? map : null;
+  function dungeonChartGuide() {
+    const floor = dungeonChart(), site = floor?.chartWaypoint, e = site?.entity;
+    if (!site || !P) return null;
+    if (e && (e.hidden || e.dead || !floor.ents.includes(e))) {
+      floor.chartWaypoint = floor.chartRoute = null;
+      return null;
+    }
+    const {w,h,discovered} = floor, start = [P.x,P.y], x = e?.x ?? site.x, y = e?.y ?? site.y;
+    const open = (xx,yy) => !!discovered[yy*w+xx] && !playerBlocked(xx,yy,true);
+    const key = [P.x,P.y,x,y].join(':');
+    let cache = floor.chartRoute;
+    const now = performance.now();
+    if (!cache || cache.key !== key || cache.until < now) {
+      floor.chartNavigator ||= Navigation.create(w,h,open,playerMovementClear);
+      const faces = e ? InteractionRules.faces(e) || [[x,y]] : [];
+      const goals = e ? faces.flatMap(([xx,yy])=>chartSteps.map(([dx,dy])=>[xx+dx,yy+dy])) : [[x,y]];
+      let path = null;
+      for (const goal of goals) {
+        const route = floor.chartNavigator.route(start,goal);
+        if (route && (!path || route.path.length < path.length)) path = route.path;
+      }
+      cache = floor.chartRoute = {key, until:now+500, path};
+    }
+    const path = cache.path;
+    if (!path) return {id:site.id,name:site.name,waiting:true};
+    if (path.length === 1) { floor.chartWaypoint = floor.chartRoute = null; return null; }
+    return {id:site.id,name:site.name,at:path[1],distance:path.length-1};
+  }
+
   function cartographyDrawGuide(o,now) {
-    if (locked || map !== world || !host.waypoint || !P) return;
-    const step=host.waypoint(), chart=world.cartography;
+    const floor = dungeonChart();
+    if (locked || !P || (!floor && (map !== world || !host.waypoint))) return;
+    const chart = floor || world.cartography;
+    const step = floor ? dungeonChartGuide() : host.waypoint();
     if(!step || step.arrived){chart.compass=null;return;}
     const id=step.target?.id || step.id;
     if(chart.compass?.id!==id)chart.compass={id};

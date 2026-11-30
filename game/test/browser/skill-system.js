@@ -300,10 +300,13 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   const before = await f.evaluate(() => __bw.S.stamina);
   const committed = await submit(f, 'F', { roll: .02 });
   expect(committed.stamina).toBe(before - 7);
-  const result = await f.evaluate(() => ({ foe: __bw.F.foe.hp, tactics: __bw.S.sk.tactics }));
+  const result = await f.evaluate(() => ({foe:__bw.F.foe.hp,
+    tactics:__bw.S.sk.tactics, tacticsFraction:__bw.S.combatFractions.tactics}));
   expect(result.foe).toBeLessThan(1200);
   await expect(f.locator('#combat-result')).toContainText('Cross Cut dealt ' + (1200 - result.foe) + ' damage.');
-  expect(result.tactics).toBeGreaterThan(34);
+  expect(result.tactics).toBe(34);
+  expect(result.tacticsFraction).toBeGreaterThan(0);
+  expect(result.tacticsFraction).toBeLessThan(.1);
 
   await withRoll(f, .02, async () => {
     const hp = await f.evaluate(() => {
@@ -376,11 +379,11 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
   await beginCombat(f, 'recover');
   const before = await f.evaluate(() => {
     __bw.S.stamina = 5;
-    return { mana: __bw.S.mana, stamina: __bw.S.stamina };
+    return { mana: __bw.S.mana, stamina: __bw.S.stamina, meditation:__bw.S.sk.meditation };
   });
   const recovered = await submit(f, 'F', { roll: .02 });
   const meditation = await f.evaluate(() => __bw.S.sk.meditation);
-  expect(recovered.mana).toBe(before.mana + Math.round(8 + meditation * .2 + 80 * .08));
+  expect(recovered.mana).toBe(before.mana + Math.round(8 + before.meditation * .2 + 80 * .08));
   expect(recovered.stamina).toBe(before.stamina + 12);
   await expect(f.locator('#combat-result')).toContainText('Recovered ' + (recovered.mana - before.mana) + ' mana and 12 stamina.');
   expect(meditation).toBeGreaterThan(35);
@@ -429,10 +432,13 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
 
   await beginCombat(f, 'basic.magery');
   await submit(f, 'F', { roll: .02 });
-  const cast = await f.evaluate(() => ({ mana: __bw.S.mana, foe: __bw.F.foe.hp, eval: __bw.S.sk.eval }));
+  const cast = await f.evaluate(() => ({mana:__bw.S.mana,foe:__bw.F.foe.hp,
+    eval:__bw.S.sk.eval,evalFraction:__bw.S.combatFractions.eval}));
   expect(cast.mana).toBe(costs.mana - costs.spark);
   expect(cast.foe).toBeLessThan(1200);
-  expect(cast.eval).toBeGreaterThan(30);
+  expect(cast.eval).toBe(30);
+  expect(cast.evalFraction).toBeGreaterThan(0);
+  expect(cast.evalFraction).toBeLessThan(.1);
   expect(errors).toEqual([]);
 });
 
@@ -622,7 +628,9 @@ test('skill system · movement pauses during boss SQL and resumes with live purs
   await expect(f.locator('#fight')).toBeHidden();
   expect(await f.evaluate(() => ({ round: __bw.F.round, paused: Boolean(__bw.Combat.snapshot().worldPaused) })))
     .toEqual({ round: 1, paused: false });
-  expect(await f.evaluate(() => __bw.S.sk.swords)).toBeGreaterThan(initial.swords);
+  expect(await f.evaluate(() => ({swords:__bw.S.sk.swords, used:__bw.S.combatLives['examiner:1'].used})))
+    .toEqual({swords:initial.swords, used:expect.any(Number)});
+  expect(await f.evaluate(() => __bw.S.combatLives['examiner:1'].used)).toBeGreaterThan(0);
   await withRoll(f, .02, async () => f.waitForFunction(hp => __bw.S.hp < hp, initial.hp));
 
   await page.keyboard.down(initial.key);
@@ -647,6 +655,8 @@ async function theftTarget(f, elite) {
     for(const target of Scene.ents().filter(e=>e.kind==='mon'&&e.r===1&&!e.inst.lair&&e.inst.tpl[0]==='b'&&CreatureLoot.carries(e))) {
       target.testTheftCandidate=true;
       target.inst.elite=elite;
+      target.combat=undefined;
+      target.combatConfig=undefined;
     }
     __bw.S.pages={h1:1};
     Object.assign(__bw.S.sk,{stealing:40,hiding:40,swords:100,fencing:100});
@@ -708,7 +718,7 @@ for(const prize of [false,true]) {
         const target=window.__theftTarget;
         return {dead:target.dead,gold:target.loot.gold,mats:target.loot.mats[1],sigils:target.loot.sigils,items:target.loot.items.length};
       });
-      expect(corpse).toEqual({dead:1,gold:16,mats:3,sigils:1,items:1});
+      expect(corpse).toEqual({dead:1,gold:expect.closeTo(19.2,8),mats:3,sigils:1,items:1});
       await action(f,'floot').click();
       await expect(f.locator('#sheet')).toContainText('Brass Sigil');
       await coach(f);
@@ -720,7 +730,7 @@ for(const prize of [false,true]) {
       // Expire the real timer. Force one unavailable placement, then reopen
       // exactly the same ground; the live queue must retain and retry its slot.
       await f.evaluate(()=>{
-        const { map } = Scene.debug(), terr = window.__theftTarget.terr;
+        const { map } = Scene.debug(), target=window.__theftTarget, terr=target.terr;
         const [townX, townY] = Scene.towns()[1], minimum = (terr.rad || 7) * Math.SQRT2 + 5;
         const tiles = Array.from({ length: 21 * 21 }, (_, i) => [townX + i % 21 - 10, townY + Math.floor(i / 21) - 10]);
         const safe = tiles.find(([x, y]) => {
@@ -737,13 +747,24 @@ for(const prize of [false,true]) {
           if (x<0 || y<0 || x>=map.w || y>=map.h) continue;
           const i=y*map.w+x; __respawnBlocked.push([i,map.keep[i]]); map.keep[i]=1;
         }
-        map.respawn.find(entry => entry.terr === terr).t = 0;
+        const request=map.respawn.find(entry=>entry.terr===terr&&entry.slot===target.slot);
+        const arrival=__bw.S.combatLives[target.lifeKey].respawnAt;
+        window.__respawnClock=Date.now;
+        const offset=arrival-Date.now()+1;
+        Date.now=()=>window.__respawnClock()+offset;
+        request.t=0;
       });
       try {
         await f.waitForFunction(()=>Scene.debug().map.respawn.some(entry=>entry.terr===window.__theftTarget.terr&&entry.t>0));
         expect(await f.evaluate(()=>Scene.ents().some(e=>e.kind==='mon'&&e.terr===window.__theftTarget.terr&&!window.__beforeRespawn.has(e)))).toBe(false);
       } finally {
-        await f.evaluate(()=>{const {map}=Scene.debug();for(const [i,value] of __respawnBlocked)map.keep[i]=value;delete window.__respawnBlocked;});
+        await f.evaluate(()=>{
+          const {map}=Scene.debug();
+          for(const [i,value] of __respawnBlocked)map.keep[i]=value;
+          Date.now=window.__respawnClock;
+          delete window.__respawnClock;
+          delete window.__respawnBlocked;
+        });
       }
       await f.waitForFunction(()=>Scene.ents().some(e=>e.kind==='mon'&&e.terr===window.__theftTarget.terr&&!window.__beforeRespawn.has(e)));
       await f.evaluate(()=>{

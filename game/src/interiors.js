@@ -36,6 +36,12 @@ const Interiors = (() => {
     ],
   };
   const stable = { w: 12, h: 8, stalls: [[2,2],[5,2],[8,2]] };
+  const dojo = {
+    props: [[2,1,'rack'],[5,1,'barrel'],[8,1,'gong'],[10,1,'mats'],[4,2,'cup']],
+    fittings: [['!venue_training_mat',5.1,4.9],['!venue_training_mat',7.55,4.9],['bench',9.45,5.85]],
+    gallery: [['shelf',2,1],['shelf',4,1],['rtable',5,3],['bench',3,3],['bench',7,3],['chest',2,5]],
+    attendants: ['Nell Sayer','Merrin Fen','Ada Fell','Emlyn Stone','Tavi Holt','Ione Vale','Kit Rime','Mina Reed'],
+  };
   // Reserve the original street parcels so doorways and neighbouring businesses
   // stay at their saved addresses. Only the painted foundation is a building.
   const landmarks = {
@@ -110,6 +116,6 @@ const Interiors = (() => {
       || !Array.isArray(data.back) || data.back.length !== 2 || !coord(data.back[0],768) || !coord(data.back[1],1152)) return null;
     return { v:1, id:data.id, r:data.r, f:data.f, x:data.x, y:data.y, back:data.back.slice() };
   }
-  return { civic, civicLines, districts, timber, trim, casino, stable, roomUses, diagram, frontage, landmarkPlan, upper, normalizeProgress };
+  return { civic, civicLines, districts, timber, trim, casino, stable, dojo, roomUses, diagram, frontage, landmarkPlan, upper, normalizeProgress };
 })();
 if (typeof module !== 'undefined') module.exports = Interiors;

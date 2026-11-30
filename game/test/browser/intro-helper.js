@@ -4,6 +4,7 @@ const {drivePath}=require('./movement');
 async function nameAboard(page,name){
   // The repeatable controls below are the same choices exposed to players.
   const rescue=page.locator('[data-a=boatskiprescue]');
+  await expect(rescue.or(page.locator('#boat-name')).first()).toBeVisible();
   if(await rescue.isVisible())await rescue.click();
   await expect(page.locator('#boat-name')).toBeVisible();
   await page.locator('#boat-name').fill(name);

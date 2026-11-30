@@ -81,6 +81,16 @@ const LiveCombat = (() => {
     }
     return false;
   }
+  function hitsPattern(pattern, origin, aim, target) {
+    if(!pattern||!aim||pattern==='line-of-sight')return true;
+    const [ax,ay]=[aim[0]-origin[0],aim[1]-origin[1]], [tx,ty]=[target[0]-origin[0],target[1]-origin[1]];
+    if(pattern==='emergence')return Math.hypot(target[0]-aim[0],target[1]-aim[1])<1.45;
+    const length=Math.hypot(ax,ay);
+    if(length<.01)return Math.hypot(tx,ty)<1;
+    const along=(tx*ax+ty*ay)/length, across=Math.abs(tx*ay-ty*ax)/length;
+    if(pattern==='front')return along>0&&across<1.05;
+    return along>0&&across<(pattern==='charge'?.8:1.25);
+  }
   function interrupt(state, seconds = 1) {
     if (state.controlImmune > 0) return false;
     state.windup = 0; state.cooldown = Math.max(state.cooldown, clamp(seconds, .3, 1.8));
@@ -130,6 +140,6 @@ const LiveCombat = (() => {
     }
     return null;
   }
-  return { RULES, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, interrupt, clearLine, pathStep, heading, distance };
+  return { RULES, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LiveCombat;

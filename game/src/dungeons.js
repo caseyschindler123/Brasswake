@@ -99,6 +99,119 @@ const Dungeons = (() => {
     species[id] = { id, art: id, name, role, scale, tpl: `b${i + 1}03`, description: 'Guards the vault and its lost table.' };
   });
 
+  const floorRosters = [
+    ['b101 b103 d11'.split(' '), 'l04 b104 d12'.split(' '), 'wreck-diver bell-wraith drowned-bailiff'.split(' '), 'anchor-crab wreck-siren keelbreaker'.split(' ')],
+    ['b205 b202 b201'.split(' '), 'd21 l09 d22'.split(' '), 'mire-crocodile l08 root-strangler'.split(' '), 'flood-eel weir-hydra drowned-colossus'.split(' ')],
+    ['b302 tomb-beetle b304'.split(' '), 'l16 d31 d32'.split(' '), 'cairn-hound oathbound-knight l15'.split(' '), 'marrow-stalker funeral-bellringer ossuary-giant'.split(' ')],
+    ['d41 burrow-bat b403'.split(' '), 'l10 b404 d42'.split(' '), 'blind-burrower silk-hunter l11'.split(' '), 'spore-shepherd hollowback root-dragon'.split(' ')],
+    ['cinder-mouse b502 b503'.split(' '), 'b504 d51 rivet-thrower'.split(' '), 'd52 bellows-drake iron-ram'.split(' '), 'crucible-tender iron-mantis walking-furnace'.split(' ')],
+    ['cave-moth quartz-beetle d61'.split(' '), 'b601 b602 chime-bat'.split(' '), 'd62 b603 b604'.split(' '), 'echo-hunter prism-weaver geode-wyrm'.split(' ')],
+    ['snow-rat b702 l21'.split(' '), 'd71 b704 d72'.split(' '), 'shelf-stalker l23 l12'.split(' '), 'whiteout-stalker glacier-seer rime-mammoth'.split(' ')],
+    ['bookworm paper-moth d82'.split(' '), 'l29 d81 l31'.split(' '), 'l30 redactor b804'.split(' '), 'brass-bailiff charter-wraith iron-librarian'.split(' ')],
+  ];
+  const authoredSpecies = [
+    ["wreck-diver","Wreck Diver","l04","skirmisher",0.82,5],
+    ["bell-wraith","Bell Wraith","b404","caster",0.86,6],
+    ["drowned-bailiff","Drowned Bailiff","d12","armored",1,7],
+    ["anchor-crab","Anchor Crab","b103","armored",0.95,8],
+    ["wreck-siren","Wreck Siren","d62","caster",0.96,8,105],
+    ["keelbreaker","Keelbreaker Leviathan","l14","brute",1.5,8],
+    ["mire-crocodile","Mire Crocodile","a15","skirmisher",0.93,5],
+    ["root-strangler","Root Strangler","d41","brute",1.15,6],
+    ["flood-eel","Flood Eel","b202","skirmisher",0.85,8],
+    ["weir-hydra","Weir Hydra","l14","brute",1.4,8,105],
+    ["drowned-colossus","Drowned Colossus","b604","armored",1.35,8],
+    ["tomb-beetle","Tomb Beetle","b503","armored",0.5,2],
+    ["cairn-hound","Cairn Hound","d51","skirmisher",0.88,5],
+    ["oathbound-knight","Oathbound Knight","d31","armored",0.95,6],
+    ["marrow-stalker","Marrow Stalker","l16","skirmisher",0.9,8],
+    ["funeral-bellringer","Funeral Bellringer","d32","caster",0.96,8,110],
+    ["ossuary-giant","Ossuary Giant","l12","brute",1.4,8],
+    ["burrow-bat","Burrow Bat","a29","skirmisher",0.55,2],
+    ["blind-burrower","Blind Burrower","d41","armored",1.05,5],
+    ["silk-hunter","Silk Hunter","l10","skirmisher",0.95,6],
+    ["spore-shepherd","Spore Shepherd","d22","caster",0.89,8],
+    ["hollowback","Hollowback Centipede","d41","armored",1.24,8,110],
+    ["root-dragon","Root Dragon","l13","brute",1.4,8],
+    ["cinder-mouse","Cinder Mouse","b101","skirmisher",0.32,1],
+    ["rivet-thrower","Rivet Thrower","l26","skirmisher",0.93,4],
+    ["bellows-drake","Bellows Drake","l13","caster",1.11,5],
+    ["iron-ram","Iron Ram","b501","armored",1.22,6],
+    ["crucible-tender","Crucible Tender","d52","caster",0.93,8],
+    ["iron-mantis","Iron Mantis","d41","skirmisher",1.1,8,115],
+    ["walking-furnace","Walking Furnace","k5","brute",1.5,8],
+    ["cave-moth","Cave Moth","b502","skirmisher",0.42,1],
+    ["quartz-beetle","Quartz Beetle","b503","armored",0.52,2],
+    ["chime-bat","Chime Bat","a29","skirmisher",0.58,4],
+    ["echo-hunter","Echo Hunter","b601","skirmisher",0.95,8],
+    ["prism-weaver","Prism Weaver","d62","caster",1,8,115],
+    ["geode-wyrm","Geode Wyrm","k4","brute",1.4,8],
+    ["snow-rat","Snow Rat","b101","skirmisher",0.32,1],
+    ["shelf-stalker","Shelf Stalker","l22","skirmisher",0.9,7],
+    ["whiteout-stalker","Whiteout Stalker","b704","skirmisher",0.96,8],
+    ["glacier-seer","Glacier Seer","k6","caster",1.12,8,120],
+    ["rime-mammoth","Rime Mammoth","l12","brute",1.5,8],
+    ["bookworm","Bookworm","b202","skirmisher",0.4,1],
+    ["paper-moth","Paper Moth","b502","caster",0.48,2],
+    ["redactor","Redactor","d82","caster",1,7],
+    ["brass-bailiff","Brass Bailiff","l28","armored",1.22,8],
+    ["charter-wraith","Charter Wraith","b802","caster",1.02,8,120],
+    ["iron-librarian","Iron Librarian","d81","brute",1.26,8],
+  ];
+  const deepBosses = [
+    ["Admiral of the Wrecks","d12","caster","The admiral rings the bell. Get behind the keel or interrupt him."],
+    ["Keeper of the Black Weir","d22","brute","The sluice arm rises. Move to the bank or behind a pier."],
+    ["The Pallbearer","d31","brute","The Pallbearer lifts the bier. Leave the aisle in front of it."],
+    ["The Root-Eater","k4","brute","Soil falls from the roots. Retreat across the next bridge."],
+    ["The Foundry Master","k5","caster","The ladle glows. Fall back along the cold casting lane."],
+    ["The Glass Surveyor","d62","caster","A prism lights up. Break sight behind an unlit pillar."],
+    ["The White Hart of Winter","a35","skirmisher","The hart lowers its antlers. Step out of the lane."],
+  ];
+  const storyFloors = [0,0,1,1,2,2,2,3];
+  const lairCircles = [4,4,4,2,2,3,3,2,3,4,6,7,5,8,6,3,6,6,6,6,2,7,7,7,8,8,8,8,3,7,4,8];
+  const circles = {
+    d11:1, d12:3, l04:2, b104:1, d21:3, l09:3, d22:4,
+    l08:2, d31:3, d32:4, l16:3, l15:6, d41:1, d42:4,
+    l10:4, l11:6, b502:2, b503:3, b504:3, d51:4, d52:5,
+    d61:2, b601:3, b602:4, d62:6, d71:4, b704:3, d72:4,
+    l21:2, l23:7, l12:7, d82:2, l29:3, d81:4, l31:4,
+    l30:7, b804:8, b702:2,
+  };
+  function addSpecies(id,name,art,role,scale,circle,ceiling,extra={}) {
+    species[id] = {id,name,art,role,scale,circle,ceiling,tpl:'b'+Math.max(1,circle)+'01',...extra};
+  }
+  for (const row of authoredSpecies) addSpecies(...row);
+  addSpecies('l09','Giant Leech','l09','skirmisher',.7,3);
+  addSpecies('l12','Frost Giant','l12','brute',1.48,7);
+  addSpecies('l31','Archivist Guard','l31','armored',.83,4);
+  addSpecies('cellar-rat','Cellar Rat','b101','skirmisher',.32,1,undefined,{starter:true});
+  const bossPatterns=['lane','lane','front','emergence','lane','line-of-sight','charge','lane'];
+  deepBosses.forEach(([name,art,role,tell],i)=>{
+    addSpecies('deep'+(i+1),name,art,role,1.15,8,105+5*Math.floor(i/2),{tell,pattern:bossPatterns[i],mult:2.4});
+  });
+  species.k8.ceiling=120;
+  species.k8.tell='The Archivist raises its seal. Move out of the aisle before it strikes.';
+  species.k8.pattern=bossPatterns[7];
+
+  function combatProfile(enemy) {
+    const inst=enemy?.inst || {}, id=enemy?.species || inst.lk || inst.art || inst.tpl || '';
+    const record=species[id] || {};
+    const examiner=enemy?.kind==='boss', keeper=/^k[1-8]$/.test(id);
+    const wildlife=/^a\d+/.test(id);
+    const harmless=!examiner&&(wildlife||id==='b102'||id==='b103');
+    const fallbackCircle = /^b[1-8]0\d/.test(id) ? Number(id[1])
+      : /^l\d+/.test(id) ? lairCircles[Number(id.slice(1))-1] : 1;
+    const circle=harmless ? 0 : examiner ? enemy.r : record.circle ?? circles[id] ?? (keeper ? Number(id[1]) : fallbackCircle);
+    const role=record.role || (examiner?'caster':'');
+    const special=examiner||keeper||enemy?.deepBoss||enemy?.lieutenant||!!inst.elite;
+    const adjustment=examiner?14:record.mult||keeper?6:role==='brute'?4:role==='armored'?2:role==='caster'?1:0;
+    const diff=harmless?4:Math.min(100,8+12*(circle-1)+adjustment);
+    const mult=examiner?3.5:keeper?2.4:record.mult||({armored:1.35,caster:.95,brute:1.6,skirmisher:1.1}[role]||1);
+    const known=record.id||examiner||/^b[1-8]0[1-4]$/.test(id)||id==='b205'||/^l(?:0[1-9]|[12][0-9]|3[0-2])$/.test(id);
+    return {id,circle,sql:circle,ceiling:record.ceiling,diff,mult,role,special:!!special,hostile:!harmless&&!!known,
+      tell:record.tell,pattern:record.pattern,animal:harmless,fixedHealth:record.starter||wildlife?18:harmless?58:null};
+  }
+
   // Uppercase rooms form the stairs route in alphabetical order. Lowercase
   // rooms have explicit links. The first w-link is the gated shortcut, z is
   // reached through a hidden door, and the optional v room extends y.
@@ -213,11 +326,21 @@ const Dungeons = (() => {
 
   const dungeons = definitions.map(([name, levels], i) => {
     const r=i+1;
-    return {r,name,theme:themes[r],species:rosters[r],keeper:'k'+r,
+    if(levels.length===3)levels.push({...levels[2],name:Expeditions.plan(r,3).title});
+    const storyFloor=storyFloors[i];
+    levels.forEach((spec,f)=>{
+      if(f<3&&f!==storyFloor){
+        const id='seal'+r+'-'+f, baseId=rosters[r][f===1?0:1], base=species[baseId];
+        const circle=Math.max(1,Math.min(8,r+f-storyFloor));
+        addSpecies(id,spec.lieutenant,base.art,base.role,base.scale,circle,undefined,{seal:true,mult:1.8});
+      }
+    });
+    return {r,name,theme:themes[r],species:rosters[r],keeper:'k'+r,storyFloor,deepBoss:r===8?'k8':'deep'+r,
+      floorRosters:floorRosters[i],
       floors:levels.map((level,f)=>{
         const plan=Expeditions.plan(r,f);
         const [w,h]=plan?Expeditions.size(plan):Layouts.size(r,f)||[W,H];
-        return {...level,r,f,w,h,revision:plan?4:Layouts.revision(r)};
+        return {...level,r,f,w,h,revision:5};
       })};
   });
   const docket = {
@@ -231,12 +354,41 @@ const Dungeons = (() => {
   const arrivalAt=(spec,code)=>{
     const g=geometry(spec);
     if(code==='A')return [g.up.x,g.up.y+2];
-    const R=g.byId[code];const [x,y]=g.authored?.terminal||[R.cx,R.cy];return [x+1,y+2];
+    const room=g.byId[code], [x,y]=legacyDeparture(spec,g,room), width=spec.r===1?spec.w:W;
+    return room.cells.map(i=>[i%width,Math.floor(i/width)])
+      .filter(([xx,yy])=>g.tiles[yy*width+xx]===FLOOR&&Math.abs(xx-x)+Math.abs(yy-y)===3)
+      .sort(([ax,ay],[bx,by])=>Math.hypot(ax-x-1,ay-y-2)-Math.hypot(bx-x-1,by-y-2))[0]||[x,y+1];
   };
+  function legacyDeparture(spec,g,end) {
+    const terminal=g.authored?.terminal||[end.cx,end.cy];
+    if(spec.r!==1||spec.f!==get(spec.r).storyFloor)return terminal;
+    const support=(x,y)=>[-2,-1,0].every(dy=>[-1,0,1].every(dx=>g.tiles[(y+dy)*spec.w+x+dx]===FLOOR));
+    return end.cells.map(i=>[i%spec.w,Math.floor(i/spec.w)])
+      .filter(([x,y])=>support(x,y)&&Math.abs(x-terminal[0])+Math.abs(y-terminal[1])>=3)
+      .sort(([ax,ay],[bx,by])=>Math.hypot(ax-terminal[0]-4,ay-terminal[1]-3)-Math.hypot(bx-terminal[0]-4,by-terminal[1]-3))[0];
+  }
   const position=(room,dx=0,dy=0)=>[room.cx+dx,room.cy+dy];
+  const oldFinal = r => r<=4?2:3;
+  const storyId = r => 'r'+r+'f'+oldFinal(r)+'-keeper';
+  function objectiveTemplates(dungeon, f) {
+    const {r,storyFloor,keeper,deepBoss}=dungeon, result=[];
+    const mob=(id, data)=>{
+      const sp=species[id];
+      return {kind:'keeper',species:id,tpl:sp.tpl,role:sp.role,name:sp.name,...data};
+    };
+    if(f===storyFloor) {
+      result.push(mob(keeper,{id:storyId(r),storyKeeper:true,lieutenant:f<3,deepBoss:f===3}));
+      result.push({id:'r'+r+'f'+oldFinal(r)+'-table',kind:'ltable',name:'Sealed scroll'});
+    }
+    if(f===3){
+      if(f!==storyFloor)result.push(mob(deepBoss,{id:'r'+r+'-deep-boss',deepBoss:true}));
+      result.push({id:'r'+r+'f'+oldFinal(r)+'-vault',kind:'chest',name:'Vault chest'});
+    }
+    return result;
+  }
 
   function buildLegacy(r, f = 0) {
-    const dungeon=get(r),source=floor(r,f);if(!source)return undefined;
+    const dungeon=get(r),source=floor(r,f);if(!source||(r<=4&&f===3))return undefined;
     const spec=r===1?source:{...source,w:W,h:H};
     const {theme}=dungeon,{w,h}=spec,g=geometry(spec),{tiles,rooms,byId,route,routeLinks,links,up,landingAdded}=g,entities=[];
     const codes=route.concat([...'wxyzv'].filter(code=>byId[code]));
@@ -262,12 +414,13 @@ const Dungeons = (() => {
       to: f - 1, arrival: previous ? arrivalAt(previous, previousRoute[previousRoute.length - 1]) : null, room: first.id, support:up.support, side:up.side
     });
     if (next) {
-      anchor('down', 'dtravel', terminal, `Stairs to ${next.name}`, { to: f + 1, arrival: arrivalAt(next, 'A'), room: end.id });
-    } else {
-      const keeper = species[dungeon.keeper];
-      anchor('keeper', 'keeper', terminal, keeper.name, { species: keeper.id, tpl: keeper.tpl, role: keeper.role, room: end.id });
-      anchor('vault', 'chest', [terminal[0]+2,terminal[1]-3], 'Vault chest', { room: end.id });
-      anchor('table', 'ltable', [terminal[0]-2,terminal[1]-3], 'Sealed scroll', { room: end.id });
+      const portal=r===1&&f===2?Expeditions.connection(r,3,'front'):undefined;
+      const departure=legacyDeparture(spec,g,end);
+      anchor('down', 'dtravel', departure, `Stairs to ${next.name}`, { to: f + 1, arrival: Expeditions.plan(r,f+1)?Expeditions.entry(r,f+1):arrivalAt(next, 'A'), room: end.id,portal });
+    }
+    for(const objective of objectiveTemplates(dungeon,f)){
+      const point=objective.kind==='keeper'?terminal:[terminal[0]+(objective.kind==='chest'?2:-2),terminal[1]-3];
+      anchor(objective.kind,objective.kind,point,objective.name,{...objective,room:end.id});
     }
 
     const gateLink = links.find(link=>link.kind==='return'), gateCenter = gateLink.point;
@@ -287,7 +440,7 @@ const Dungeons = (() => {
       const sp = species[id];
       anchor(key, 'dmon', point, sp.name, { species: id, tpl: sp.tpl, role: sp.role, room: room.id, lieutenant: false, ...data });
     };
-    const roster = dungeon.species;
+    const roster = dungeon.floorRosters[f];
     const encounterPoint=(room,id,side)=>{
       const incoming=links.find(l=>l.kind==='main'&&l.to===room.id),origin=incoming&&byId[incoming.from]||first;
       const dx=room.cx-origin.cx,dy=room.cy-origin.cy,v=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1];
@@ -296,8 +449,8 @@ const Dungeons = (() => {
     };
     route.slice(1).forEach((code, i) => {
       const room = byId[code];
-      const primary = +spec.territory[i + 1], secondary = +spec.territory[i];
-      const territory=g.authored&&!next&&room===end?byId.F:room;
+      const primary = (i+1)%roster.length, secondary = i%roster.length;
+      const territory=g.authored&&room===end?byId.F:room;
       mob(`${code}-1`, encounterPoint(territory,roster[primary],-1), territory, roster[primary]);
       mob(`${code}-2`, encounterPoint(territory,roster[secondary],1), territory, roster[secondary]);
     });
@@ -305,16 +458,16 @@ const Dungeons = (() => {
       const room = byId[code];
       mob(`${code}-1`, position(room, -3, 2), room, roster[(i + 2 + f) % roster.length]);
     });
-    if (next) {
+    if (next&&f!==dungeon.storyFloor) {
       const leaderRoom = byId[route[route.length - 2]];
-      mob('lieutenant', g.authored?.lieutenant||position(leaderRoom, -1, 2), leaderRoom, roster[f === 1 ? 0 : 1], { name: spec.lieutenant, lieutenant: true });
+      mob('lieutenant', g.authored?.lieutenant||position(leaderRoom, -1, 2), leaderRoom, 'seal'+r+'-'+f, { lieutenant: true });
     }
     if (r === 1 && f === 0) {
-      mob('tutorial-guard', position(first, -2, -1), first, 'b101', { name: 'Cellar Rat', tutorial: true });
+      mob('tutorial-guard', position(first, -2, -1), first, 'cellar-rat', {tutorial:true});
       anchor('tutorial-chest', 'dcache', position(first, -3, -3), 'Starter chest', { room: first.id, tutorial: true });
     }
 
-    return { ...g, w, h, entry, entities, theme, name: spec.name, dungeon: dungeon.name, r, f };
+    return { ...g, w, h, entry, entities, theme, name: spec.name, dungeon: dungeon.name, r, f,revision:spec.revision };
   }
 
   const roomAt=(layout,x,y)=>{
@@ -331,35 +484,31 @@ const Dungeons = (() => {
       const sp=species[id];
       add(key,'dmon',sp.name,{species:id,tpl:sp.tpl,role:sp.role,lieutenant:false,...data});
     };
-    if(!next){
-      const sp=species[dungeon.keeper];
-      add('keeper','keeper',sp.name,{species:sp.id,tpl:sp.tpl,role:sp.role});
-      add('vault','chest','Vault chest');
-      add('table','ltable','Sealed scroll');
-    }
+    entries.push(...objectiveTemplates(dungeon,f).map(e=>({r,f,...e})));
     add('gate','dgate',theme.gate,{type:theme.id});
     add('lever','dlever',theme.control,{target:'r'+r+'f'+f+'-gate',type:theme.id});
     add('secret','dsecret',theme.secret,{type:theme.id});
     add('cache','dcache',theme.cache);
     add('lore','dlore','Local note',{text:spec.note});
-    const roster=dungeon.species,route=routeOf(spec);
+    const roster=dungeon.floorRosters[f],route=routeOf(spec);
     route.slice(1).forEach((code,i)=>{
-      makeMob(code+'-1',roster[Number(spec.territory[i+1])]);
-      makeMob(code+'-2',roster[Number(spec.territory[i])]);
+      makeMob(code+'-1',roster[(i+1)%roster.length]);
+      makeMob(code+'-2',roster[i%roster.length]);
     });
     [...'wxyzv'].filter(code=>spec.diagram.some(row=>row.includes(code))).forEach((code,i)=>{
       makeMob(code+'-1',roster[(i+2+f)%roster.length]);
     });
-    if(next)makeMob('lieutenant',roster[f===1?0:1],{name:spec.lieutenant,lieutenant:true});
+    if(next&&f!==dungeon.storyFloor)makeMob('lieutenant','seal'+r+'-'+f,{lieutenant:true});
     return entries;
   }
   function build(r,f=0){
     const spec=floor(r,f);
     if(!spec)return undefined;
     if(!Expeditions.plan(r,f))return buildLegacy(r,f);
-    return Expeditions.build(spec,get(r),expeditionCatalog(r,f));
+    const previous=r===1?floor(r,2):null;
+    return {...Expeditions.build(spec,get(r),expeditionCatalog(r,f),previous&&arrivalAt(previous,routeOf(previous).at(-1))),revision:spec.revision};
   }
-  return { get, floor, build, roomAt, REVISION:4, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
+  return { get, floor, build, roomAt, REVISION:5, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, combatProfile, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
     ...(typeof module!=='undefined'?{legacyBuild:buildLegacy}:{}) };
 })();
 

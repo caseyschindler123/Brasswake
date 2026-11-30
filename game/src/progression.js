@@ -23,6 +23,8 @@ const Progression = (() => {
   const statTotal = s => value(stats.reduce((n,id) => n + units(s.attr[id]), 0));
   const skillCap = (s,id) => [105,110,115,120].includes(s.pcap?.[id]) ? s.pcap[id] : 100;
   const target = (s,id,stat=false) => finite((stat ? s.attrTargets : s.skillTargets)?.[id], stat ? STAT_MAX : skillCap(s,id));
+  const combatEntries = Object.freeze([0, 40, 53, 62, 70, 78, 85, 91, 96]);
+  const combatCeilings = Object.freeze([10, 53, 62, 70, 78, 85, 91, 96, 100]);
   function normalize(s) {
     s.bandages = s.bandages == null ? 4 : Math.max(0,Math.min(999,Math.floor(Number(s.bandages)||0)));
     s.sk = s.sk && typeof s.sk === 'object' ? s.sk : {};
@@ -40,7 +42,9 @@ const Progression = (() => {
       const tk=stat?'attrTargets':'skillTargets', ts=s[tk]||{}; s[tk]=Object.fromEntries(allowed.filter(id=>Number.isFinite(ts[id])).map(id=>[id,value(Math.max(units(stat?STAT_MIN:0),Math.min(units(stat?STAT_MAX:skillCap(s,id)),units(ts[id]))))]));
     }
     s.mana=Math.max(0,Math.min(maxMana(s),finite(s.mana,maxMana(s)))); s.stamina=Math.max(0,Math.min(maxStamina(s),finite(s.stamina,maxStamina(s))));
-    s.hp=Math.max(0,Math.min(maxHp(s),finite(s.hp,maxHp(s)))); s.progression=1; return s;
+    s.hp=Math.max(0,Math.min(maxHp(s),finite(s.hp,maxHp(s))));
+    s.combatFractions=Object.fromEntries(ids.filter(id=>finite(s.combatFractions?.[id])>0&&s.combatFractions[id]<.1).map(id=>[id,s.combatFractions[id]]));
+    s.progression=1; return s;
   }
   const normalizeAccount = a => {if(a&&Array.isArray(a.slots))a.slots=a.slots.map(s=>s?normalize(s):null);return a;};
   const equippedStat=(s,key)=>Array.from(new Set(Object.values(s.eq||{}))).reduce((sum,id)=>sum+Math.max(0,finite((s.inv||[]).find(it=>it.id===id)?.stats?.[key])),0);
@@ -78,11 +82,51 @@ const Progression = (() => {
   function gain(s,id,diff,quality,options={}) {
     if(!ids.includes(id)||!(quality>0)||mode(s,id)!=='up')return null;
     const random=options.random||Math.random,v=s.sk[id]||0,cp=skillCap(s,id),room=available(s,id);
+    if(v>=options.ceiling)return {id,before:v,after:v,capped:true,losses:[]};
     if(options.attributes!==false)trainAttribute(s,id,quality,random);
     if(v>=cp||!room)return {id,before:v,after:v,capped:true,losses:[]};
-    let g=2.4*Math.max(.2,1-Math.abs(v-finite(diff,v))/45)*(v<30?1.6:1)*(v>=100?.01:Math.min(1,Math.max(.015,Math.pow((100-v)/60,2.2))))*quality*(1+Math.max(0,finite(options.learn))/100)*(options.study?2:1)*(options.rest?1.25:1);
-    g=Math.min(g,room,cp-v);const tenths=Math.floor(g*10)+(random()<(g*10)%1?1:0);
+    let g=baseGain(v,diff)*quality*gainBoost(options);
+    g=Math.min(g,room,cp-v,finite(options.ceiling,cp)-v);const tenths=Math.floor(g*10)+(random()<(g*10)%1?1:0);
     return tenths>0?change(s,id,value(tenths)):null;
+  }
+  const baseGain = (v,diff) => 2.4*Math.max(.2,1-Math.abs(v-finite(diff,v))/45)*(v<30?1.6:1)
+    *(v>=100?.01:Math.min(1,Math.max(.015,Math.pow((100-v)/60,2.2))));
+  const gainBoost = options => (1+Math.max(0,finite(options.learn))/100)*(options.study?2:1)*(options.rest?1.25:1);
+  function combatRate(skill, opponent, startingSkill = skill) {
+    if(skill<40)return .6*baseGain(Math.min(startingSkill,39.9),opponent.diff);
+    if(skill>=100)return 1/[50,60,75,100][Math.floor((skill-100)/5)];
+    const circle=opponent.circle;
+    return .6*(combatCeilings[circle]-combatEntries[circle])/(circle<=4?78:98);
+  }
+  function combatGain(s,id,opponent,share,quality,options={}) {
+    if(!ids.includes(id)||!(share>0)||!(quality>0)||mode(s,id)!=='up')return null;
+    const before=s.sk[id]||0, room=available(s,id);
+    const ceiling=Math.min(before+room, opponent.ceiling??combatCeilings[opponent.circle]);
+    if(before>=ceiling)return {id,before,after:before,capped:true,losses:[]};
+    if(options.attributes!==false)trainAttribute(s,id,quality,options.random);
+    const ledger=s.combatFractions ||= {};
+    let earned=before+(ledger[id]||0);
+    let work=share*quality*(opponent.special?2:1)*gainBoost(options);
+    const milestones=[40,100,105,110,115,120];
+    while(work>1e-9&&earned<ceiling-1e-9){
+      const rate=combatRate(earned,opponent,options.startingSkill);
+      const next=Math.min(ceiling,milestones.find(point=>point>earned));
+      const step=Math.min(work,(next-earned)/rate);
+      earned=Math.min(next,earned+step*rate);
+      work-=step;
+    }
+    const gainTenths=Math.floor((earned-before+1e-9)*10);
+    const remainder=earned-before-value(gainTenths);
+    if(remainder>1e-9&&earned<ceiling-1e-9)ledger[id]=remainder;
+    else delete ledger[id];
+    return gainTenths>0?change(s,id,value(gainTenths)):null;
+  }
+  function usefulDamage(life, maximum, before, hit) {
+    if(!(hit>0&&before>0&&maximum>0))return 0;
+    if(!(life.maximum>0))life.maximum=maximum;
+    const useful=Math.max(0,Math.min(before,hit,life.maximum-(life.used||0)));
+    life.used=(life.used||0)+useful;
+    return useful/life.maximum;
   }
   function training(s,id,n) {
     let v=s.sk[id]||0,cost=0,points=0;const room=available(s,id);
@@ -98,6 +142,6 @@ const Progression = (() => {
   const ward = s => Math.min(.45,.15+(s.sk.inscription||0)*.0025);
   const recover = s => {const old=s.mana;s.mana=Math.min(maxMana(s),s.mana+Math.round(8+(s.sk.meditation||0)*.2+s.attr.int*.08));s.stamina=Math.min(maxStamina(s),s.stamina+12);return s.mana-old;};
   const castCost = circle => 3+Math.max(1,Math.min(8,circle))*2;
-  return {CAP,STAT_CAP,STAT_MIN,STAT_MAX,skills,ids,stats,presets,affinity,normalize,normalizeAccount,mode,total,statTotal,skillCap,target,setMode,setTarget,available,change,gain,training,trainAttribute,maxHp,maxMana,maxStamina,physicalFactor,spellFactor,resistFactor,parryChance,bandage,ward,recover,castCost};
+  return {CAP,STAT_CAP,STAT_MIN,STAT_MAX,skills,ids,stats,presets,affinity,normalize,normalizeAccount,mode,total,statTotal,skillCap,target,setMode,setTarget,available,change,gain,combatGain,combatRate,combatEntries,combatCeilings,usefulDamage,training,trainAttribute,maxHp,maxMana,maxStamina,physicalFactor,spellFactor,resistFactor,parryChance,bandage,ward,recover,castCost};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Progression;

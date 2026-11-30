@@ -256,6 +256,10 @@ table.res .nul { color: var(--dim); font-style: italic; }
 #stage canvas.game { image-rendering: pixelated; image-rendering: crisp-edges; }
 #stage canvas.over { width: 100%; height: 100%; }
 #combat-nameplates { position:absolute; inset:0; z-index:2; pointer-events:none; }
+#npc-nameplates { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
+.npc-nameplate { position:absolute; transform:translate(-50%,-100%); padding:3px 6px; border:1px solid #8e7653; border-radius:4px; background:#15191be8; color:#fff2d6; text-align:center; white-space:nowrap; font:600 13px/1.03 var(--body); }
+.npc-nameplate small { display:block; margin-top:2px; color:#dbc398; font-size:11px; }
+#app:has(#fight:not([hidden]),#enc:not([hidden]),#coach:not([hidden])) #npc-nameplates { display:none; }
 .creature-plate { position:absolute; left:0; top:0; height:26px; padding:0 4px; border:1px solid #e4d1a5; border-radius:5px; background:#1a1712d9; color:#fff2d8; font:700 14px/1 var(--body); text-align:center; white-space:nowrap; pointer-events:auto; touch-action:manipulation; }
 .creature-plate[aria-pressed=true] { background:#a73c34c2; border-color:#ffc1ad; }
 .creature-circle { display:inline-grid; place-items:center; min-width:19px; height:19px; margin-right:4px; padding:0 2px; vertical-align:middle; border:1px solid currentColor; border-radius:50%; background:#191710; color:#dfd8c4; font:700 10px/1 var(--body); }
@@ -574,7 +578,7 @@ details.book summary small { font: 400 12px var(--mono); color: var(--dim); marg
 .wmap .me { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: #fff; border: 3px solid var(--wax); box-shadow: 0 0 0 2px rgba(0, 0, 0, .4); pointer-events: none; }
 .cmap-frame { background: #000; isolation: isolate; }
 .cmap-local { width:min(100%, max(300px, calc(100dvh - 76px))); align-self:center; }
-.cmap-frame:not(.cmap-region) { width: min(100%, calc(66.6667vh - 220px)); align-self: center; }
+.cmap-frame:not(.cmap-region) { width:min(100%, max(175px, calc(66.6667vh - 220px))); align-self:center; }
 .cmap-frame .ferry-routes { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .cmap-dot { position: absolute; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: #e4c475; border: 1px solid #322218; pointer-events: none; }
 .cmap-dot.town { width: 11px; height: 11px; margin: -5.5px; background: #f8ebbe; }
@@ -1239,6 +1243,40 @@ body.ui .cmap-mode .btn { padding-inline:0; }
   justify-self:center; align-self:start;
   width:min(100%,calc((100cqh - 2px) * var(--chart-ratio)));
 }
+.cmap-viewport { position:absolute; inset:0; overflow:auto; scrollbar-width:none; touch-action:pan-x pan-y; user-select:none; }
+.cmap-frame[data-zoom]:not([data-zoom="0"]) .cmap-viewport { cursor:grab; }
+.cmap-viewport::-webkit-scrollbar { display:none; }
+.cmap-layer { position:relative; width:calc(100% * var(--cmap-scale,1)); height:calc(100% * var(--cmap-scale,1)); }
+.cmap-layer img { width:100%; height:100%; user-select:none; }
+.cmap-frame.cmap-sketch { border:0; border-radius:0; }
+.cmap-sketch .cmap-layer svg { height:100%; }
+.cmap-frame.dungeon-map { width:min(100%, calc(63dvh * var(--chart-ratio))); align-self:center; margin:0; }
+.cmap-dot.dtravel { background:#88d3ed; }
+.cmap-dot.keeper, .cmap-dot.lieutenant { background:#f38d75; }
+.cmap-dot.room { background:#f4ecd5; }
+.cmap-frame .cmap-dot { color:inherit; padding:0; pointer-events:auto; }
+.cmap-dot::after { content:""; position:absolute; inset:-5px; }
+.cmap-frame [aria-expanded="true"], .cmap-frame [data-a="cmapmark"]:focus-visible { z-index:8; outline:2px solid #fff2b9; outline-offset:2px; }
+.cmap-zoom { position:absolute; z-index:9; right:5px; top:5px; display:grid; gap:3px; }
+.cmap-zoom button, .cmap-popover-close { width:34px; height:34px; border:1px solid #9f8052; border-radius:4px; color:#fff0d1; background:#302820; font:700 20px/1 var(--body); }
+.cmap-zoom button:disabled { opacity:.5; }
+.cmap-popover { position:absolute; z-index:10; left:5px; bottom:5px; width:min(255px,calc(100% - 48px)); padding:7px 8px; border:1px solid #967347; border-radius:5px; background:#fcf0d3; color:#302820; box-shadow:0 2px 8px #0008; overflow-wrap:anywhere; }
+.cmap-popover.at-top { bottom:auto; top:5px; }
+.cmap-popover > div:first-child { padding-right:27px; }
+.cmap-popover b, .cmap-popover small { display:block; line-height:1.1; }
+.cmap-popover small { margin-top:2px; color:#665747; }
+.cmap-popover-close { position:absolute; right:4px; top:4px; width:26px; height:26px; }
+.cmap-popover-actions { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; }
+.cmap-popover-actions .btn { min-height:31px; }
+.cmap-filters { display:grid; grid-template-columns:minmax(0,1fr) minmax(82px, auto); gap:6px; }
+.cmap-filters :is(input,select) { min-width:0; min-height:40px; padding:5px 7px; border:1px solid var(--rule); border-radius:5px; background:#fff8e7; color:#302820; font:600 16px/1.1 var(--body); }
+.cmap-directory .goods.cmap-destinations li.good:not([hidden]) { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px; padding:3px 4px; }
+.cmap-directory .cmap-destinations li[hidden], .cmap-popover[hidden] { display:none; }
+.cmap-directory .cmap-destinations li small { font-size:12px; }
+.cmap-directory .cmap-dest-actions { flex-wrap:nowrap; gap:3px; }
+.cmap-directory .cmap-dest-actions .btn { min-height:38px; }
+body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:13px; }
+.cmap-region-notes { color:var(--dim); font-size:14px; }
 #view:not([hidden]) ~ #coach { right:80px; }
 .hide-assignment { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 11px; border:1px solid #b99b62; border-radius:6px; background:#fff4db; }
 #character-settings { display:grid; gap:16px; }

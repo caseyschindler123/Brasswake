@@ -5,7 +5,16 @@ const TerrainEdges=(()=>{
   // Nested coverage bands blend the real material textures with source-over
   // drawing. No filters or temporary composite canvases are needed on WebKit.
   const feather=[[-.32,.08],[-.16,.2173913043],[0,.375],[.16,.6],[.32,1]];
-  function blend(g,trace,fill){
+  function blend(g,trace,fill,continuous){
+    if(continuous){
+      continuous();
+      // Keep opaque interiors in the same direct texture pass as a chunk's base.
+      const solid=trace(.5);
+      if(solid){
+        g.save();g.clip(solid);fill();g.restore();
+      }
+      return;
+    }
     for(const [threshold,alpha]of feather){
       const path=trace(threshold);if(!path)continue;
       g.save();g.globalAlpha*=alpha;g.clip(path);fill();g.restore();
@@ -182,14 +191,35 @@ const TerrainEdges=(()=>{
   let maskCache;
   function paintMask(g,x0,y0,count,size,scale,opacity,fill){
     const side=(count+2)*scale, pixels=count*size;
-    if(!maskCache||maskCache.side!==side||maskCache.pixels!==pixels){
-      const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height}).getContext('2d');
-      const stencil=canvas(side,side),layer=canvas(pixels,pixels);
-      maskCache={side,pixels,stencil,layer,image:stencil.createImageData(side,side)};
+    if(!maskCache||maskCache.side!==side||maskCache.pixels!==pixels||maskCache.size!==size||maskCache.scale!==scale){
+      const canvas=()=>Object.assign(document.createElement('canvas'),{width:pixels,height:pixels}).getContext('2d');
+      const stencil=canvas(),layer=canvas(),indices=new Uint16Array(pixels),weights=new Float64Array(pixels);
+      const denominator=2*size;
+      // Sample between stencil cell centres. Integer offsets give neighboring
+      // chunks the same weight at the same world pixel on every browser.
+      for(let i=0;i<pixels;i++){
+        const offset=(2*i+1)*scale+(2*scale-1)*size;
+        indices[i]=Math.floor(offset/denominator);
+        weights[i]=(offset%denominator)/denominator;
+      }
+      maskCache={side,pixels,size,scale,stencil,layer,image:stencil.createImageData(pixels,pixels),
+        samples:new Uint8ClampedArray(side),rows:new Float64Array(side*pixels),indices,weights};
     }
-    const {stencil,layer,image}=maskCache;
-    for(let y=0;y<side;y++)for(let x=0;x<side;x++){
-      image.data[(y*side+x)*4+3]=opacity(x,y);
+    const {stencil,layer,image,samples,rows,indices,weights}=maskCache;
+    for(let y=0;y<side;y++){
+      for(let x=0;x<side;x++)samples[x]=opacity(x,y);
+      const row=y*pixels;
+      for(let x=0;x<pixels;x++){
+        const i=indices[x];
+        rows[row+x]=samples[i]+(samples[i+1]-samples[i])*weights[x];
+      }
+    }
+    for(let y=0,channel=3;y<pixels;y++){
+      const row=indices[y]*pixels;
+      for(let x=0;x<pixels;x++,channel+=4){
+        const top=rows[row+x];
+        image.data[channel]=top+(rows[row+pixels+x]-top)*weights[y];
+      }
     }
     stencil.putImageData(image,0,0);
     layer.clearRect(0,0,pixels,pixels);
@@ -198,20 +228,21 @@ const TerrainEdges=(()=>{
     fill(layer);
     layer.restore();
     layer.save();
-    layer.imageSmoothingEnabled=true;
     layer.globalCompositeOperation='destination-in';
-    layer.drawImage(stencil.canvas,-size,-size,pixels+2*size,pixels+2*size);
+    layer.drawImage(stencil.canvas,0,0);
     layer.restore();
     g.drawImage(layer.canvas,x0*size,y0*size);
   }
 
-  function paintShore(m,g,x0,y0,count,size,pattern){
-    if(!m.shoreField||!pattern)return;
+  function shoreIntersects(m,x0,y0,count){
+    if(!m.shoreField)return false;
     const left=Math.max(0,x0-2),right=Math.min(m.w,x0+count+2);
-    let hasShore=false;
-    for(let y=Math.max(0,y0-2);y<Math.min(m.h,y0+count+2)&&!hasShore;y++)
-      hasShore=m.shoreField.subarray(y*m.w+left,y*m.w+right).some(Boolean);
-    if(!hasShore)return;
+    for(let y=Math.max(0,y0-2);y<Math.min(m.h,y0+count+2);y++)
+      if(m.shoreField.subarray(y*m.w+left,y*m.w+right).some(Boolean))return true;
+    return false;
+  }
+
+  function paintShore(m,g,x0,y0,count,size,pattern){
     const scale=4, pixels=count*size;
     paintMask(g,x0,y0,count,size,scale,
       (x,y)=>WaterDepth.sample(m.shoreField,m.w,m.h,x0-1+(x+.5)/scale,y0-1+(y+.5)/scale),
@@ -220,6 +251,6 @@ const TerrainEdges=(()=>{
         layer.fillRect(x0*size,y0*size,pixels,pixels);
       });
   }
-  return {kind,paint,blend,paintMask,paintShore};
+  return {kind,paint,blend,paintMask,shoreIntersects,paintShore};
 })();
 if(typeof module!=='undefined')module.exports=TerrainEdges;

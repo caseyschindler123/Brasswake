@@ -1,6 +1,41 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors}=require('./flow');
 const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,interact,engage}=require('./dungeon-helper');
+const {drivePath}=require('./movement');
+
+test('the White Hart telegraphs a charge from outside contact and the player can sidestep',async({page},info)=>{
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=dungeon');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const boss=await frame.evaluate(()=>{
+    __bw.DP.exit();__bw.DP.enter(7);__bw.DP.floor(3);
+    const {map}=Scene.debug(),hart=map.ents.find(e=>e.deepBoss);
+    for(const e of map.ents)if(e!==hart){e.agg=0;e.wander=0;}
+    const directions=[[0,-1],[-1,0],[1,0],[0,1]];
+    const choices=directions.flatMap(([dx,dy])=>[-1,1].map(side=>{
+      const at=[hart.x+3*dx,hart.y+3*dy];
+      const escape=[1,2].map(n=>[at[0]+side*n*dy,at[1]-side*n*dx]);
+      const cells=[...[1,2,3].map(n=>[hart.x+n*dx,hart.y+n*dy]),...escape];
+      return {at,escape,clear:cells.every(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x))};
+    }));
+    const spot=choices.find(choice=>choice.clear);
+    Scene.hop(...spot.at);Scene.resume();
+    return {id:hart.id,escape:spot.escape,beyondContact:Scene.debug().interactionDistance(hart)===Infinity};
+  });
+  expect(boss.beyondContact).toBe(true);
+  await dismiss(frame);
+  await frame.locator(`.creature-plate[data-creature-id="${boss.id}"]`).click();
+  await frame.evaluate(id=>Scene.combatEngage(Scene.find(e=>e.id===id)),boss.id);
+  await expect(frame.locator('#combat-target')).toContainText('The hart lowers its antlers. Step out of the lane.');
+  await screenshot(page,info,'white-hart-charge-tell');
+  const hp=await frame.evaluate(()=>__bw.S.hp);
+  await drivePath(frame,boss.escape,true);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(boss.escape.at(-1));
+  await frame.waitForFunction(id=>Scene.find(e=>e.id===id).combat.round>0,boss.id);
+  expect(await frame.evaluate(()=>__bw.S.hp)).toBe(hp);
+  expect(errors).toEqual([]);
+});
 
 test('spatial dungeon revisions expose physical cover and transparent water on every floor',async({page},info)=>{
   test.setTimeout(120000);
@@ -26,7 +61,7 @@ test('spatial dungeon revisions expose physical cover and transparent water on e
         Scene.hop(...at);
         return {r,f,closed,opened,masks,revision:__bw.S.dungeon.layout,cover:m.layout.cover.length};
       },{r,f});
-      expect(result).toEqual({r,f,closed:true,opened:true,masks:true,revision:r===1?3:4,cover:expect.any(Number)});
+      expect(result).toEqual({r,f,closed:true,opened:true,masks:true,revision:5,cover:expect.any(Number)});
       if(r!==7||f!==2)expect(result.cover).toBeGreaterThan(0);
       if(f===count-1){await frame.waitForFunction(()=>!Scene.debug().map.pending);await frame.waitForTimeout(600);await screenshot(page,info,'spatial-dungeon-'+r);}
     }
@@ -59,8 +94,90 @@ test('an old-layout expedition restores at its same-floor landing and keeps earn
       gate:p.gates['r1f1-gate'],note:p.lore['r1f1-lore'],seal:p.seals[0],claimed:p.claimed.vault,keeper:p.keeper,
       other:__bw.DP.progress(2).seen[0],seen:Scene.debug().map.discovered.reduce((n,v)=>n+v,0),body:body&&{at:[body.x,body.y],gold:body.loot.gold}};
   },seed.enemy);
-  expect(restored).toMatchObject({layout:3,f:1,at:seed.entry,gold:123,bank:345,gate:true,note:true,seal:true,claimed:true,keeper:true,other:'b1:_B',body:{at:seed.at,gold:19}});
+  expect(restored).toMatchObject({layout:5,f:1,at:seed.entry,gold:123,bank:345,gate:true,note:true,seal:true,claimed:true,keeper:true,other:'b1:_B',body:{at:seed.at,gold:19}});
   expect(restored.seen).toBeGreaterThan(0);expect(restored.seen).toBeLessThan(seed.size/10);
+});
+test('the same dungeon life preserves useful HP through reload and a partial corpse claim',async({page},info)=>{
+  test.setTimeout(90000);
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=dungeon');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
+  let f=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const id=await f.evaluate(()=>{
+    __bw.S.sk.swords=52.9;
+    const weapon=__bw.makeItem('common',1,'weapon','swords');
+    __bw.S.inv.push(weapon);__bw.S.eq.weapon=weapon.id;
+    const m=Scene.debug().map;
+    for(const creature of m.ents){creature.agg=0;creature.wander=0;}
+    for(const e of m.ents.filter(e=>e.kind==='mon'&&e.species==='d11')){
+      const at=[[e.x+1,e.y],[e.x-1,e.y],[e.x,e.y+1],[e.x,e.y-1]]
+        .find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));
+      if(!at)continue;
+      Scene.hop(...at);__bw.DP.fight(e);__bw.save();return e.id;
+    }
+    throw Error('No reachable Circle I scavenger');
+  });
+  let promptCaptured=false;
+  const commit=async()=>{
+    await dismiss(f);
+    await f.locator('#combat-bar [data-id="basic.swords"]').click();
+    await expect(f.locator('#fight #sql')).toBeVisible();
+    await dismiss(f);
+    await f.locator('#fight #sql').fill(await f.evaluate(()=>__bw.F.task.sql));
+    if(!promptCaptured){
+      await screenshot(page,info,'training-sql-prompt');
+      promptCaptured=true;
+    }
+    await f.evaluate(()=>{window.trainingRandom=Math.random;Math.random=()=>.01;});
+    try{await f.locator('#fight #kb [data-fn=run]').click();}
+    finally{await f.evaluate(()=>Math.random=window.trainingRandom);}
+  };
+  await commit();
+  const wounded=await f.evaluate(id=>({used:__bw.S.combatLives['d:'+id].used,maximum:__bw.F.foe.max,dead:!!__bw.F.over}),id);
+  expect(wounded.dead).toBe(false);expect(wounded.used).toBeGreaterThan(0);expect(wounded.used).toBeLessThan(wounded.maximum);
+  await screenshot(page,info,'training-useful-hit');
+  const reopen=async()=>{
+    const saved=await f.evaluate(()=>{
+      const account=JSON.parse(localStorage.getItem('brasswake.acct.v9')), world=account.worlds[account.world];
+      return world.slots[world.cur].dungeon;
+    });
+    expect(saved).toMatchObject({r:1,f:0});
+    await page.goto('/index.html?visual_test=1');f=page.mainFrame();
+    await expect(f.locator('#artload')).toBeHidden({timeout:45000});
+    await f.locator('[data-a=playslot]').first().click();
+    await f.waitForFunction(()=>!!window.__bw?.DG&&Scene.inDungeonMap(),null,{polling:100,timeout:45000});
+  };
+  await reopen();
+  expect(await f.evaluate(id=>__bw.S.combatLives['d:'+id].used,id)).toBe(wounded.used);
+  for(let attempts=0;attempts<10;attempts++){
+    const status=await f.evaluate(id=>{
+      if(__bw.F?.over)return true;
+      if(__bw.F?.live)__bw.Combat.cancel();
+      __bw.Combat.selectTarget(Scene.find(e=>e.id===id));
+      return false;
+    },id);
+    if(status)break;
+    await f.waitForFunction(()=>__bw.Combat.snapshot().recovery.ready);
+    await commit();
+  }
+  const victory=await f.evaluate(id=>({skill:__bw.S.sk.swords,used:__bw.S.combatLives['d:'+id].used,body:__bw.F?.body?.id}),id);
+  expect(victory).toEqual({skill:53,used:wounded.maximum,body:id});
+  await f.locator('[data-a=floot]').click();await dismiss(f);
+  const cash=f.locator('.lootbox [aria-label="Gold"]');
+  await expect(cash).toBeVisible();await cash.click();
+  const balance=await f.evaluate(()=>__bw.S.gold);
+  expect(await f.evaluate(id=>__bw.DP.current().bodies[id].loot.gold,id)).toBe(0);
+  await reopen();
+  const rest=await f.evaluate(id=>{
+    const body=Scene.find(e=>e.id===id&&e.kind==='corpse');
+    const items=body.loot.items.map(it=>it.id);
+    __bw.SH.corpse(body);return items;
+  },id);
+  expect(rest).toHaveLength(1);
+  await f.locator('[data-a=lootall]').click();
+  expect(await f.evaluate(item=>({balance:__bw.S.gold,owned:__bw.S.inv.filter(it=>it.id===item).length}),rest[0]))
+    .toEqual({balance,owned:1});
+  expect(errors).toEqual([]);
 });
 test('version six accounts migrate without losing their character or bank',async({page})=>{
   await page.goto('/__visual?scene=tallyport');
@@ -151,7 +268,15 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
   let setup;
   try{
     setup=await f.evaluate(()=>{
-      const e=Scene.find(e=>e.kind==='mon'&&e.inst.role==='armored');
+      const {map}=Scene.debug();
+      const approach=e=>[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
+        .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+      const e=Scene.find(e=>e.kind==='mon'&&e.species==='d11'&&approach(e));
+      if(!e)throw Error('No hostile Bilge Scavenger with a clear attack lane');
+      for(const actor of map.ents){
+        actor.wander=0;
+        if(actor!==e)actor.agg=0;
+      }
       const hook={swing:Scene.FX.swing,random:Math.random,attempts:[]};window.__dungeonDeathStrike=hook;
       Scene.FX.swing=function(from,to,...rest){
         const result=hook.swing.call(this,from,to,...rest);
@@ -165,13 +290,13 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
         }
         return result;
       };
-      Scene.hop(e.x+1,e.y);return {id:e.id,x:e.x,y:e.y,back:__bw.DG.back};
+      Scene.hop(...approach(e));return {id:e.id,x:e.x,y:e.y,back:__bw.DG.back};
     });
     await f.waitForTimeout(450);await dismiss(f);
     if(!await f.locator('#fight').isVisible())await canvasClick(f,setup.x,setup.y);
     // Enemy attacks advance in live world time; death no longer requires a
     // submitted player action to trigger the opponent's response round.
-    await f.waitForFunction(()=>__bw.F?.kick===true,null,{timeout:15000});
+    await f.waitForFunction(()=>__bw.F?.kick===true,null,{polling:100,timeout:15000});
     expect(await f.evaluate(()=>__bw.F.ent.id)).toBe(setup.id);
     const attempts=await f.evaluate(()=>window.__dungeonDeathStrike.attempts);
     expect(attempts.length).toBeGreaterThan(0);
@@ -191,8 +316,14 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
   const dropped=await f.evaluate(()=>({pending:!!__bw.S.deathPending,dungeon:__bw.S.dungeon,gold:__bw.S.gold,body:[__bw.S.remains.x,__bw.S.remains.y]}));
   expect(dropped).toEqual({pending:true,dungeon:null,gold:0,body:setup.back});
   await screenshot(page,info,'dungeon-death-before-reload');
-  async function reload(){await page.waitForLoadState('networkidle');
-  await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});await page.locator('[data-a=playslot]').first().click();f=page.mainFrame();await f.waitForFunction(()=>!!Scene.debug().map);}
+  async function reload(){
+    await page.waitForLoadState('networkidle');
+    await page.goto('/index.html?visual_test=1');
+    await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+    await page.locator('[data-a=playslot]').first().click();
+    f=page.mainFrame();
+    await f.waitForFunction(()=>!!Scene.debug().map&&!Scene.debug().map.pending,null,{polling:100,timeout:45000});
+  }
   await reload();expect(await f.evaluate(()=>Scene.inDungeon())).toBe(false);expect(await f.evaluate(()=>__bw.S.hp)).toBeGreaterThan(0);
   await f.evaluate(back=>{window.__bwFast=true;Scene.warp(...back);},setup.back);
   const stairs=await f.evaluate(()=>{const e=Scene.find(e=>e.kind==='stairs'&&e.r===1);return[e.x,e.y];});
@@ -250,7 +381,7 @@ for(let r=1;r<=8;r++){
     await assertTexture(f);
     for(let floor=0;floor<count;floor++){
       expect(await f.evaluate(()=>__bw.DG.f)).toBe(floor);
-      const entities=await f.evaluate(()=>Scene.debug().map.ents.map(e=>({id:e.id,kind:e.kind,record:e.record,lieutenant:!!e.lieutenant})));
+      const entities=await f.evaluate(()=>Scene.debug().map.ents.map(e=>({id:e.id,kind:e.kind,record:e.record,lieutenant:!!e.lieutenant,storyKeeper:!!e.storyKeeper,deepBoss:!!e.deepBoss})));
       const up=await f.evaluate(()=>Scene.find(e=>e.kind==='dtravel'&&e.to<__bw.DG.f).id);
       await assertPortalArt(f,up,r,'up');
       if(floor===0)await capturePortal(f,page,info,'dungeon-'+r+'-entrance');
@@ -280,8 +411,15 @@ for(let r=1;r<=8;r++){
       await expect(f.locator('#sheet')).toContainText('A hidden cache');await closeSheet(f);
       if(floor===0){await f.locator('#minimap').click();await expect(f.locator('.dungeon-map img')).toBeVisible();await expect(f.locator('#coach')).toBeHidden();await screenshot(page,info,'dungeon-'+r+'-map');await f.locator('[data-a=tab][data-t=world]').filter({hasText:'Return to dungeon'}).click();}
       await screenshot(page,info,'dungeon-'+r+'-floor-'+(floor+1));
-      const lieutenant=entities.find(e=>e.lieutenant);
-      if(lieutenant)await engage(f,lieutenant.id,stats);
+      const objective=entities.find(e=>e.lieutenant||e.storyKeeper||e.deepBoss);
+      if(objective)await engage(f,objective.id,stats);
+      if(objective?.deepBoss)await screenshot(page,info,'dungeon-'+r+'-deep-boss');
+      const table=entities.find(e=>e.kind==='ltable');
+      if(table){
+        await interact(f,table.id,stats);await closeSheet(f);
+        while(await f.locator('[data-a=sbeat]').isVisible())await f.locator('[data-a=sbeat]').click();
+        expect(await f.evaluate(r=>!!__bw.S.tabs[r],r)).toBe(true);
+      }
       stats.floors.push(floor+1);
       console.log('Dungeon '+r+' floor '+(floor+1)+' explored; '+stats.fights+' fights, '+stats.queries+' queries.');
       if(floor<count-1){
@@ -293,13 +431,9 @@ for(let r=1;r<=8;r++){
         await f.locator('[data-a=dtravel]').click();
         await f.waitForFunction(expected=>__bw.DG.f===expected,floor+1);
       }else{
-        const keeper=entities.find(e=>e.kind==='keeper');await engage(f,keeper.id,stats);
         const chest=entities.find(e=>e.kind==='chest');await interact(f,chest.id,stats);
         await expect(f.locator('#sheet')).toContainText('The vault chest');await screenshot(page,info,'dungeon-'+r+'-vault');await closeSheet(f);
         const gold=await f.evaluate(()=>__bw.S.gold);await interact(f,chest.id,stats);expect(await f.evaluate(()=>__bw.S.gold)).toBe(gold);
-        const table=entities.find(e=>e.kind==='ltable');await interact(f,table.id,stats);await closeSheet(f);
-        while(await f.locator('[data-a=sbeat]').isVisible())await f.locator('[data-a=sbeat]').click();
-        expect(await f.evaluate(r=>!!__bw.S.tabs[r],r)).toBe(true);
       }
     }
     // A reload must preserve the final floor, discoveries and claimed vault.
@@ -327,7 +461,8 @@ for(let r=1;r<=8;r++){
     expect(await f.evaluate(()=>__bw.S.dungeon)).toBeNull();
     expect(await f.evaluate(()=>__bw.S.stats.dungeons)).toBe(1);
     await screenshot(page,info,'dungeon-'+r+'-returned');
-    await f.locator('#ctx').click();await f.locator('[data-a=start][data-k=dungeon]').click();
+    await f.locator('#ctx').click();await f.locator('[data-a=start][data-k=dungeon][data-floor="3"]').click();
+    expect(await f.evaluate(()=>__bw.DG.f)).toBe(3);
     expect(await f.evaluate(()=>__bw.DP.current().claimed.vault)).toBe(true);
     stats.elapsedMs=Date.now()-start;
     await info.attach(expedition?'expedition-evidence':'component-evidence',{body:JSON.stringify(stats,null,2),contentType:'application/json'});

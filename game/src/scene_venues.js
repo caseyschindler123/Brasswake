@@ -210,7 +210,7 @@
     if(!candidates.length)throw Error('No stair run for '+b.name);
     const {x,y}=candidates[0], wx=b.x+x, wy=b.y+y;
     const v={id,type,r:b.r,name,building:b,floor,stair:{x:wx,y:wy},street:[wx,wy+floor],landing:[wx,wy-floor]};
-    if(floor===1)b.storeyLift=VENUE_STOREY_HEIGHT;
+    if(floor===1&&!b.townLandmark)b.storeyLift=VENUE_STOREY_HEIGHT;
     m.venues.set(id,v);
     m.venueStairs.set(wy*m.w+wx,v);
   }
@@ -339,6 +339,7 @@
       venueGroundStair(m,bySlot('healer'),'healer','Recovery ward');
       venueGroundStair(m,civic,'civic',civicSpec.room);
       venueGroundStair(m,bySlot('bank'),'bank','Records cellar',-1);
+      venueGroundStair(m,bySlot('dojo'),'dojo','Study gallery');
     }
     townRepairEntrances(m);
     m.venueRoofs = new Map();
@@ -445,13 +446,14 @@
     actor.tx=actor.ty=null;
   }
   function dojoFurnishings(m,b){
-    venueFit(b,[['!venue_training_mat',5.25,4.8],['!venue_training_mat',7.65,4.8]]);
-    for(const [x,y,key,solid] of [[4,2,'rack',1],[8,2,'gong',1],[5,2,'cup',1],[11,3,'bench',1],[11,4,'bench',1],[4,1,'barrel',1],[8,1,'mats',1]]){
+    venueFit(b,Interiors.dojo.fittings);
+    for(const [x,y,key] of Interiors.dojo.props){
       const [xx,yy]=dojoAt(b,x,y);
       if(!Buildings.walkable(b.plan,xx-b.x,yy-b.y))continue;
-      m.props.push({x:xx,y:yy,kind:'dj_'+key,r:b.r,solid,venueId:b.plan.id});
-      if(solid)m.solid[yy*m.w+xx]=1;
+      m.props.push({x:xx,y:yy,kind:'dj_'+key,r:b.r,solid:1,venueId:b.plan.id});
+      m.solid[yy*m.w+xx]=1;
     }
+    m.solid[(b.y+5)*m.w+b.x+9]=1;
     const add=actor=>{
       const [x,y]=dojoAt(b,actor.x,actor.y);
       addEnt(m,{...actor,x,y,r:b.r,venueId:b.plan.id});
@@ -497,7 +499,7 @@
       solid: new Uint8Array(n), keep: new Uint8Array(n), o: new Uint8Array(n), occ: new Map(), pal: [],
       chunks: new Map(), ents: [], props: [], blds: [], lights: [], terr: [], dungeon: false };
     m.pal[r] = Object.assign({}, BIO[r], { amb: 0, fx: null, liquid: 'none' });
-    const b = { x:0,y:0,w,h,r,slot:'upper',by:h*T-1,belowGround:mother.floor<0 };
+    const b = { x:0,y:0,w,h,r,slot:'upper',by:h*T-1,belowGround:mother.floor<0,townLandmark:type==='dojo'?'dojo':undefined };
     worldBuilding(m, b, { id: mother.id + '-upper', name: mother.name, diagram: spec.diagram, doors: spec.doors, foundation:mother.building.foundation });
     b.indoor = true; b.inside = true; b.fa = 0; b.room.fl = 'floor'; m.blds.push(b);
     for (let i=0; i<n; i++) m.solid[i] = b.plan.tiles[i] === Buildings.FLOOR ? 0 : 1;
@@ -514,26 +516,29 @@
     }
     m.entry=[landing[0]-building.x,landing[1]-building.y];
     m.solid[(stair.y-building.y)*w+stair.x-building.x]=1;
-    const attendant = type === 'healer' ? 'Ward attendant' : type === 'tavern' ? 'Inn attendant' : 'Records clerk';
+    const attendant = type === 'dojo' ? Interiors.dojo.attendants[r-1] : type === 'healer' ? 'Ward attendant' : type === 'tavern' ? 'Inn attendant' : 'Records clerk';
     const venueLine = type === 'bank' ? 'I keep the records down here. The teller can help you upstairs.'
       : type === 'healer' ? 'The clean wraps are by the beds. The healer sees new patients downstairs.'
       : type === 'tavern' ? 'The keeper serves supper downstairs. It’s quieter up here once the guests settle in.'
-        : 'I keep the records for ' + mother.building.name + ' here. The stairs lead back to the public hall.';
+        : type === 'dojo' ? 'Students leave their lesson notes here. I keep them in order so you can look up anything you missed downstairs.'
+          : 'I keep the records for ' + mother.building.name + ' here. The stairs lead back to the public hall.';
     m.reserved=protectedCells;
-    const staff = venueRoomSpot(m,[w-2,2]);
-    if (staff) addEnt(m,{ kind:'folk', x:staff[0],y:staff[1],r,name:attendant,sub:mother.name,venueLine,
+    const staff = venueRoomSpot(m,type==='dojo'?[8,2]:[w-2,2]);
+    if (staff) addEnt(m,{ kind:'folk', x:staff[0],y:staff[1],r,name:attendant,sub:mother.name,job:type==='dojo'?'Dojo scribe':undefined,dojoStudy:type==='dojo',venueLine,
       spr:folkSprite(AD && AD.chars.extra.tavern,attendant + r) });
     const furnishings = [];
     const pieces = type === 'tavern' ? ['bed','bed','chest','rtable','stool'] : type === 'healer' ? ['bed','bed','cupboard']
       : type==='bank'?['shelf','shelf','strongbox','rtable']: [...Interiors.civic[r].fittings,'shelf','bench'];
     const positions = [[1,1],[w-2,1],[w-2,h-2],[2,h-3],[3,h-2]];
-    pieces.forEach((piece,i)=>{
-      const at=venueRoomSpot(m,positions[i]);
+    const layout = type === 'dojo' ? Interiors.dojo.gallery : pieces.map((piece,i)=>[piece,...positions[i]]);
+    layout.forEach(([piece,x,y])=>{
+      const at=venueRoomSpot(m,[x,y]);
       if (!at) return;
       m.solid[at[1]*w+at[0]]=1;
       furnishings.push([piece,at[0]+.5,at[1]+.9]);
     });
     if (type==='healer') furnishings.push(['!venue_medicine',w-1.6,1.45]);
+    if (type==='dojo') furnishings.push(['!venue_training_mat',5.2,4.6],['!venue_records',5.4,3.6]);
     venueFit(b,furnishings);
     for(const e of m.ents){e.x+=building.x;e.fx=e.x;e.y+=building.y;e.fy=e.y;e.venueFloor=mother;}
     return m;

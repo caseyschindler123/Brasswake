@@ -23,6 +23,7 @@
   const Cloud = { ref: null, state: 'device', busy: false, dirty: false, timer: 0 };
   /* Three independent worlds share geography; each world has one main and four supporting characters. */
   const AKEY = 'brasswake.acct.v9', NSLOT = CharacterWorlds.slots;
+  let deviceSnapshot;
   const freshA = CharacterWorlds.fresh;
   let A = null;
   const deviceSave = {ok:null, at:0};
@@ -32,10 +33,20 @@
   const isMain = () => !!A && A.cur >= 0 && A.cur === A.main, mainName = () => (A && A.main >= 0 && A.slots[A.main] && A.slots[A.main].name) || 'your main character';
   const linkS = s => { s.homes = A.homes; s.codex = A.codex; return s; }, slotOut = s => { const o = Object.assign({}, s); delete o.homes; delete o.codex; return o; };
   function purgeOld() { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.indexOf('brasswake.save') === 0) localStorage.removeItem(k); } } catch (e) { } }
-  function loadA() { try { const t = localStorage.getItem(AKEY) || localStorage.getItem('brasswake.acct.v8') || localStorage.getItem('brasswake.acct.v7') || localStorage.getItem('brasswake.acct.v6'); return t ? CharacterWorlds.normalize(JSON.parse(t)) : null; } catch (e) { return null; } }
+  function loadA() { try { deviceSnapshot=localStorage.getItem(AKEY); const t = deviceSnapshot || localStorage.getItem('brasswake.acct.v8') || localStorage.getItem('brasswake.acct.v7') || localStorage.getItem('brasswake.acct.v6'); return t ? CharacterWorlds.normalize(JSON.parse(t)) : null; } catch (e) { return null; } }
+  function staleDevice() {
+    try { return deviceSnapshot!==undefined&&localStorage.getItem(AKEY)!==deviceSnapshot; }
+    catch (_) { return false; }
+  }
+  function commitDevice() {
+    const data=JSON.stringify(A);
+    localStorage.setItem(AKEY,data);
+    deviceSnapshot=data;
+  }
   function loadCur() { resetTactics();for(const w of A.worlds){WorldProgress.migrateAccount(w);equipmentTree(w.homes);w.slots=w.slots.map(c=>c?migrate(c):null);} S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){clearInterval(GSAY);Scene.guideOff();} }
   function syncA() { const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
   function save() {
+    if(staleDevice()){deviceSave.ok=false;drawSaveStatus();return false;}
     if(sceneUp&&sceneOwner===S){
       if(S?.horse)S.horse=Mounts.enforceContext(S.horse,mountContext());
       if(DG&&Scene.inDungeon())DP.snapshot();
@@ -44,7 +55,7 @@
     if(A.cur>=0&&S?.path){S.rev++;S.at=now();}
     syncA();
     A.rev++;A.at=now();
-    try{localStorage.setItem(AKEY,JSON.stringify(A));deviceSave.ok=true;deviceSave.at=A.at;}
+    try{commitDevice();deviceSave.ok=true;deviceSave.at=A.at;}
     catch(_){deviceSave.ok=false;}
     drawSaveStatus();
     if(Cloud.ref){Cloud.dirty=true;clearTimeout(Cloud.timer);Cloud.timer=setTimeout(flush,2500);}
@@ -87,7 +98,7 @@
           Q = null; F = null; DG = null;
           $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false;
           if (sceneUp && $('#title').hidden) restoreEntryScene();
-          syncA(); try { localStorage.setItem(AKEY, JSON.stringify(A)); } catch (e) { }
+          syncA(); try { if(!staleDevice())commitDevice(); } catch (e) { }
           toast('Loaded your saved game'); if (!$('#title').hidden) title();
         }
       }
@@ -263,16 +274,33 @@
   let LB = null;
   function lootParts(o) { const L = []; if (!o) return L; if (o.gold) L.push({ k: 'gold', n: Math.round(o.gold), ic: 'coin', nm: 'Gold' }); for (const t in (o.mats || {})) if (o.mats[t]) L.push({ k: 'mat', t, n: o.mats[t], ic: 'mat' + t, nm: matName(t) }); if (o.sigils) L.push({ k: 'sigils', n: o.sigils, ic: 'sigil', nm: 'Brass Sigil' }); if (o.meat) L.push({ k: 'meat', n: o.meat, ic: 'meat', nm: 'Meat' }); if (o.hide) L.push({ k: 'hide', n: o.hide, ic: 'hide', nm: 'Hide' }); if (o.runes) L.push({ k: 'runes', n: o.runes, ic: 'trune', nm: 'Teleport rune', rar: 'epic' }); if (o.bless) L.push({ k: 'bless', n: o.bless, ic: 'deed', nm: 'Bless deed', rar: 'epic' }); if (o.gscr) L.push({ k: 'gscr', n: o.gscr, ic: 'scroll', nm: 'Scroll of Study', rar: 'rare' }); (o.pscr || []).forEach(x => L.push({ k: 'pscr', x, ic: 'scroll', nm: pscrName(x), rar: x.cap >= 115 ? 'legendary' : 'epic' }));
     for (const id in (o.food || {})) L.push({ k: 'food', id, n: o.food[id], ic: FOOD[id][2], nm: FOOD[id][0] }); (o.items || []).forEach(it => L.push({ k: 'item', it, ic: it.ic, nm: it.name, rar: it.rarity })); (o.scrolls || []).forEach(id => { const p = pageById(id); if (p) L.push({ k: 'scroll', id, ic: 'scroll', nm: p.name, rar: p.rare ? 'epic' : 'uncommon' }); }); return L; }
-  function lootOpen(e) { if (!e || e.kind !== 'corpse') return; const L = lootParts(e.loot); if (!L.length) { toast(e.empty ? 'Picked clean' : 'Nothing on it'); if (!e.empty) Scene.emptied(e); return; } LB = { e, L, nm: e.name.replace(', dead', '') }; coach('loot'); lootDraw(); }
+  function lootOpen(e) { if (!e || e.kind !== 'corpse') return; const L = lootParts(e.loot); if (!L.length) { toast(e.empty ? 'Picked clean' : 'Nothing on it'); if (!e.empty) Scene.emptied(e); if(gid()==='loot'&&!e.mine)gDone('loot'); return; } LB = { e, L, nm: e.name.replace(', dead', '') }; coach('loot'); lootDraw(); }
   function lootDraw() { if (!LB) return; sheet(`<div class="lootbox"><div class="lb-head"><b>${esc(LB.nm)}</b>${qm('loot')}</div><div class="lb-grid">${LB.L.map((p, i) => p.taken ? '<span class="lb-cell gone"></span>' : `<button class="lb-cell${p.rar ? ' rar-' + p.rar : ''}" data-a="lootone" data-i="${i}" aria-label="${esc(p.nm)}">${ico(p.ic, p.n != null && p.k !== 'item' && p.k !== 'scroll' ? p.n : null)}<small>${esc(p.nm)}</small></button>`).join('')}</div><div class="row end"><button class="btn solid" data-a="lootall">Take all</button></div></div>`); }
-  function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken) return null; const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
+  function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
+    if(e.kind!=='corpse'||!(e.decay>0)||(e.bodyKey&&!S.surfaceBodies?.[e.bodyKey]))return null;
     if (p.k === 'gold') { one.gold = o.gold; one.raw = !!e.mine; o.gold = 0; } else if (p.k === 'mat') { one.mats[p.t] = o.mats[p.t]; o.mats[p.t] = 0; } else if (p.k === 'sigils') { one.sigils = o.sigils; o.sigils = 0; } else if (p.k === 'meat') { one.meat = o.meat; o.meat = 0; } else if (p.k === 'hide') { one.hide = o.hide; o.hide = 0; } else if (p.k === 'runes') { one.runes = o.runes; o.runes = 0; } else if (p.k === 'bless') { one.bless = o.bless; o.bless = 0; } else if (p.k === 'gscr') { one.gscr = o.gscr; o.gscr = 0; } else if (p.k === 'pscr') { one.pscr = [p.x]; o.pscr = o.pscr.filter(x => x !== p.x); }
-    else if (p.k === 'food') { one.food = { [p.id]: o.food[p.id] }; delete o.food[p.id]; } else if (p.k === 'item') { one.items = [p.it]; o.items = o.items.filter(x => x !== p.it); } else if (p.k === 'scroll') { one.scrolls = [p.id]; o.scrolls = o.scrolls.filter(x => x !== p.id); }
+    else if (p.k === 'food') { one.food = { [p.id]: o.food[p.id] }; delete o.food[p.id]; } else if (p.k === 'item'&&o.items?.includes(p.it)) { one.items = [p.it]; o.items.splice(o.items.indexOf(p.it),1); } else if (p.k === 'scroll'&&o.scrolls?.includes(p.id)) { one.scrolls = [p.id]; o.scrolls.splice(o.scrolls.indexOf(p.id),1); }
     p.taken = true; const g = grant(one); if (!quiet) { const bits = bitsOf(g).concat(g.items.map(x => x.name + (x.sold ? ` (bag full: sold for ${x.sold})` : '')), g.scrolls.map(x => 'Scroll: ' + x.name)); toast(bits.join(' · ')); } return g; }
   function lootDone() { if (!LB) return; if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50); if (LB.e.mine) { if (LB.L.every(p => p.taken)) S.remains = null; save(); } if (LB.L.every(p => p.taken)) { Scene.FX.treasure(LB.e.x, LB.e.y); Scene.emptied(LB.e); LB = null; closeSheet(); } else lootDraw(); save(); renderHud(); }
+  function lootAll() {
+    if(!LB)return;
+    const all={gold:0,mats:{},items:[],scrolls:[],food:{},sigils:0,meat:0,hide:0,runes:0};
+    LB.L.forEach((_,i)=>{
+      const grant=lootTake(i,true);
+      if(!grant)return;
+      for(const key of ['gold','sigils','meat','hide','runes'])all[key]+=grant[key];
+      for(const key of ['mats','food'])
+        for(const [id,count] of Object.entries(grant[key]))all[key][id]=(all[key][id]||0)+count;
+      all.items.push(...grant.items);
+      all.scrolls.push(...grant.scrolls);
+    });
+    toast(bitsOf(all).concat(all.items.map(x=>x.name),all.scrolls.map(x=>'Scroll: '+x.name)).join(' · '));
+    lootDone();
+    return all;
+  }
   function toast(msg) { const d = document.createElement('div'), m = String(msg).match(/^(\+\d+) gold(?: · |$)/); if (m) { d.className = 'reward-gold'; d.innerHTML = ico('goldstack'); d.appendChild(document.createTextNode(String(msg))); } else d.textContent = msg; d.setAttribute('role', 'status'); $('#toast').appendChild(d); setTimeout(() => d.remove(), 3600); }
   function sheet(html) { closeSay(); $('#sheet-body').innerHTML = html; $('#sheet').hidden = false; $('.sheet-card').scrollTop = 0; }
-  const closeSheet = () => { pendingSale=null; $('#sheet').hidden = true; closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); };
+  const closeSheet = () => { pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); };
   const fmt = v => v === null || v === undefined ? '<span class="nul">NULL</span>' : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toFixed(4))) : esc(v);
   function tableHTML(res, max = 30) { if (!res || !res.cols.length) return ''; const rows = res.rows.slice(0, max); return `<div class="tw"><table class="res"><thead><tr>${res.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td${typeof v === 'number' ? ' class="num"' : ''}>${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="cap2">${res.rows.length} row${res.rows.length === 1 ? '' : 's'}${res.rows.length > max ? `, first ${max} shown` : ''}</p>`; }
   const coin = n => `<span class="coin"></span>${n}`;
@@ -862,17 +890,102 @@
   /* ---------- on the map: fights, thefts and duels. A panel along the bottom, one question at a time. ---------- */
   let F = null, CE = null, DG = null;
   function livePaused(){return startupPending||!ready||!S?.path||document.hidden||!!Q||!!DU||!!SB||tab!=='world'||!$('#title').hidden||!$('#sheet').hidden||!$('#say').hidden||!$('#enc').hidden||!$('#coach').hidden||!!F&&(!F.live||F.st==='prompt'||!!F.busy||!!F.over);}
-  const encounterTier=e=>e.inst?.tpl?.[0]==='a'?1:e.inst?.c>0?e.inst.c:e.r??here();
-  const encounterCircle=e=>LiveCombat.sqlCircle(e,encounterTier(e));
+  const encounterCircle=e=>Dungeons.combatProfile(e).sql;
+  function combatLife(e) {
+    if(!e)return null;
+    const key=e.lifeKey || (e.inst?.dungeon ? 'd:'+e.id : e.kind==='boss' ? 'examiner:'+e.r : '');
+    if (!key) return e.practiceLife ||= {};
+    const lives=S.combatLives ||= {};
+    const generation=e.inst?.dungeon ? DP.current()?.kills[e.id]||0
+      : e.kind==='boss' ? S.examinerWins?.[e.r]||0 : e.lifeGeneration||0;
+    if(lives[key]?.generation!==generation)lives[key]={generation};
+    return lives[key];
+  }
+  function creditCombatHit(f,id,quality,before,damage,gains,attribute=true) {
+    if(!(damage>0&&before>0)||!f?.ent)return;
+    const life=combatLife(f.ent), opponent=f.opponent||Dungeons.combatProfile(f.ent);
+    const work=Progression.usefulDamage(life,f.foe.max,before,damage);
+    if(!id||!work||!quality)return;
+    const trained=id==='magery'?['magery','eval']:[id,'tactics','anatomy'];
+    const starting=life.starting ||= {};
+    const opts={random:rnd,learn:learnPct(),study:gainBoost(),rest:(S.rest||0)>now()};
+    for (const skill of trained){
+      const primary=skill===id;
+      starting[skill] ??= rv(skill);
+      const gain=Progression.combatGain(S,skill,opponent,work,quality*(primary?1:.35),{...opts,attributes:primary&&attribute,startingSkill:starting[skill]});
+      if(gain&&!gains.some(old=>old.id===skill&&old.capped&&gain.capped))gains.push(gain);
+    }
+  }
+  function practiceDefense(e,skill,quality,gains) {
+    if(!e||!skill||!(quality>0))return;
+    const profile=Dungeons.combatProfile(e);
+    const gain=Progression.gain(S,skill,profile.diff,.35*.6*quality,{random:rnd,learn:learnPct(),study:gainBoost(),rest:(S.rest||0)>now(),attributes:false,ceiling:profile.ceiling??Progression.combatCeilings[profile.circle]});
+    if(gain)gains.push(gain);
+  }
+  function surfaceLife(key) {
+    const lives=S.combatLives ||= {};
+    const life=lives[key];
+    if(life?.respawnAt>now())return {generation:life.generation,delay:(life.respawnAt-now())/1000};
+    if(life?.respawnAt)lives[key]={generation:life.generation+1};
+    return {generation:lives[key]?.generation||0,delay:0,pocketsEmpty:!!lives[key]?.pocketsEmpty};
+  }
+  function storeSurfaceBody(e,seconds) {
+    const life=combatLife(e);
+    life.respawnAt=now()+seconds*1000;
+    const bodies=S.surfaceBodies ||= {};
+    e.bodyKey=e.lifeKey+':'+e.lifeGeneration;
+    bodies[e.bodyKey]={x:e.x,y:e.y,r:e.r,name:e.name,inst:e.inst,loot:e.loot,until:now()+300000};
+  }
+  function monsterSpoils(f,luckValue) {
+    const {ent,inst,opponent}=f, t=f.r, st=f.act==='steal', dungeon=f.kind==='dungeon', special=!!opponent?.special;
+    const carrier=CreatureLoot.carries(ent);
+    const o=CreatureLoot.filter({gold:0,mats:{[t]:special?3:1},items:[],scrolls:[]},ent,rnd);
+    if(st){
+      o.gold=(12*t+8)*(inst.elite?2:1)*(.8+.4*rnd())*(f.prize==='prize'?.5:1);
+      o.mats[t]*=2;
+      if(inst.elite){
+        o.sigils=1;
+        if(rnd()<.015)o.bless=1;
+        if(rnd()<.06)o.gscr=1;
+      }
+      if(f.prize==='prize')o.items.push(f.prizeItem||makeItem(rollRarity(luckValue,inst.elite?1:0),t));
+      return o;
+    }
+    if(opponent?.hostile){
+      const roll=CreatureLoot.hostileRoll(t,dungeon,special,rnd);
+      o.gold=roll.gold;
+      if(roll.slot)o.items.push(makeItem(rollRarity(luckValue,special?1:0),t,roll.slot));
+    }
+    if(special&&opponent?.hostile){
+      o.sigils=1;
+      if(rnd()<.015)o.bless=1;
+      if(rnd()<.06)o.gscr=1;
+    }
+    if(inst?.lead){
+      const claims=S.lairday ||= {};
+      const day=dayKey(), tier=Math.max(1,inst.c||t);
+      if(claims[inst.lair]!==day){
+        claims[inst.lair]=day;
+        o.gold+=40*tier;
+        o.items.push(makeItem(rollRarity(luckValue,2),tier));
+        if(rnd()<.2)o.gscr=1;
+        if(tier>=6&&rnd()<.05)o.pscr=[makePscr(tier)];
+        if(rnd()<(inst.lk==='l14'?.5:.12+tier*.02))o.runes=1;
+      }
+    }
+    if(carrier){
+      if(f.live&&t>=5&&rnd()<.003)o.scrolls.push('tech:'+pick(Techniques.catalog.filter(d=>d.rare)).id);
+      maybeDye(f.keeper?.3:dungeon?.04:.015+luckValue/4000);
+    }
+    return o;
+  }
   function liveEncounter(e){
-    const inst=e.inst||{},animal=inst.tpl?.[0]==='a',r=encounterTier(e),boss=e.kind==='boss'?BOSSES[r-1]:null;
-    const dungeon=!!inst.dungeon||['guard','keeper'].includes(e.kind),role=e.role||Dungeons.species?.[e.species]?.role||'',keeper=e.kind==='keeper';
-    const diff=animal?4:Math.min(100,diffOf(r,!!inst.elite||e.lieutenant||keeper,!!boss)+(dungeon?(DG?.f||0)*2+(keeper?6:0):0));
-    const mult=boss?3.5:keeper?2.4:e.lieutenant?1.8:inst.elite?2:({armored:1.35,caster:.95,brute:1.6,skirmisher:1.1}[role]||1);
-    const foe=animal?{hp:18,max:18,diff,swings:1}:mkFoe(r,diff,mult,!!boss);
-    if(gOn()&&(gid()==='fight'||e.tutorial))foe.hp=foe.max=18;
-    return {kind:boss?'boss':dungeon?'dungeon':'monster',act:'fight',r,diff,ent:e,inst,sig:inst.tpl,title:e.name||inst.nm||'Creature',boss,
-      animal,keeper:keeper?1:0,drole:role,noHint:!!boss||!!inst.elite||!!e.lieutenant||keeper,foe,tutorialSafe:!!e.tutorial};
+    const inst=e.inst||{},opponent=Dungeons.combatProfile(e),r=Math.max(1,opponent.circle),boss=e.kind==='boss'?BOSSES[r-1]:null;
+    const dungeon=!!inst.dungeon||['guard','keeper'].includes(e.kind),keeper=e.kind==='keeper';
+    const {animal,diff,mult,role,fixedHealth}=opponent;
+    const foe=fixedHealth?{hp:fixedHealth,max:fixedHealth,diff,swings:1}:mkFoe(r,diff,mult,!!boss);
+    return {kind:boss?'boss':dungeon?'dungeon':'monster',act:'fight',r,diff,ent:e,inst,opponent,sig:inst.tpl,title:e.name||inst.nm||'Creature',boss,
+      animal,keeper:keeper?1:0,drole:role,noHint:opponent.special,foe,tutorialSafe:!!e.tutorial};
   }
   function retireLiveFight(){
     if(!F?.live)return;const old=F;F=null;if(old.ent)Scene.FX.free(old.ent);
@@ -897,10 +1010,12 @@
       if(circle>8)return prepareLearning(AdvancedSQL.next(circle,rid()));
       if((S.tut<2||gOn())&&circle===1)return tutTask();
       if(cfg.boss&&circle===cfg.r)return prepareLearning(Object.assign({kind:'read',r:circle,title:cfg.title},cfg.boss.phases[(e?.combat?.queries||0)%cfg.boss.phases.length](RNG(rid()))));
-      const tpl=circle===cfg.r&&cfg.sig?cfg.sig:pick(BOUNTIES.filter(b=>b.r===circle)).id;
+    const tpl=BOUNTIES.some(b=>b.id===cfg.sig&&b.r===circle)?cfg.sig:pick(BOUNTIES.filter(b=>b.r===circle)).id;
       return prepareLearning(Learning.next(learningState(),{circle,seed:rid()})||makeTask({tpl,seed:rid()}));
     },
     practice:(id,diff,q,list,support=false)=>{const g=gain(id,diff,q,support);if(g)list.push(g);},
+    credit:creditCombatHit,
+    defensivePractice:(e,skill,quality)=>{const gains=[];practiceDefense(e,skill,quality,gains);if(gains.length)save();},
     engage:e=>Scene.combatEngage(e),reveal:()=>{Sneaking.reveal(CONCEAL);AMBUSH=null;},push:(e,n)=>Scene.combatPush(e,n),
     recover:()=>Progression.recover(S),bandage:()=>Progression.bandage(S),heal,
     attack:(d,e,q,f)=>{
@@ -917,9 +1032,13 @@
     settled:e=>{if(e?.combat&&e.inst?.dungeon){e.battleRound=e.combat.round;/* Stable entity retains wounds until its ordinary death/reset. */}},
     enemyDamage:(e,es,accuracy,defended,intent,practiceQuality=0)=>{
       const spell=es.profile.magic,shield=!!itemById(S.eq.shield);Scene.FX.swing(e,'me',spell?'spell':es.profile.ranged?'archery':'hit');
-      if(practiceQuality>0){const gs=[];supportGains(spell?['resisting']:shield?['parrying']:[],es.config.diff,practiceQuality,gs);}
       if(rnd()*100>=accuracy){Scene.FX.hit('me','miss','#cfd6d8');return 0;}
-      if(!spell&&shield&&rnd()<Progression.parryChance(S)){Scene.FX.hit('me','blocked','#9be0da');return 0;}
+      const parried=!spell&&shield&&rnd()<Progression.parryChance(S);
+      if(practiceQuality>0&&(parried||defended>0)){
+        const gs=[];practiceDefense(e,spell?'resisting':shield?'parrying':null,practiceQuality,gs);
+        if(gs.length){save();toast(gs.filter(g=>g.after>g.before).map(g=>rpgName(g.id)+' +'+(g.after-g.before).toFixed(1)).join(' · '));}
+      }
+      if(parried){Scene.FX.hit('me','blocked','#9be0da');return 0;}
       const protection=(1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),spell)/100)*(spell?Progression.resistFactor(S):1)*(1-defended);
       const damage=Math.max(1,Math.round((rint(3,6)+2*es.config.r+(es.config.boss?2:0))*intent.damage*protection));
       S.hp=Math.max(0,S.hp-damage);if(intent.manaDrain)S.mana=Math.max(0,S.mana-intent.manaDrain);
@@ -927,11 +1046,18 @@
     },
     defeat:(e,es)=>{retireLiveFight();openF({...es.config,live:true,ent:e,st:'after',instant:true,pline:'The enemy landed a lethal attack.',foe:{hp:es.hp,max:es.max,diff:es.config.diff},res:{grade:'wrong'},queryPower:0});loseF({grade:'wrong'},[]);},
     victory:(res,gains)=>{winF(res,gains);},
+    effectVictory:(e,es,gains)=>{
+      if(e.dead||staleDevice())return;
+      retireLiveFight();
+      openF({...es.config,live:true,ent:e,st:'after',instant:true,foe:{hp:0,max:es.max,diff:es.config.diff}});
+      winF({grade:'correct'},gains);
+    },
     finish:(note,gains)=>{if(!F)return;F.after=`<p>${esc(note)}</p>${gainLine(gains)}<div class="row end"><button class="btn solid" data-a="livecontinue">Continue moving</button></div>`;if(F.ent)Scene.FX.free(F.ent);Scene.FX.lock(false);Scene.FX.bars([]);drawF();renderHud();},
   });
   const combatUiState=()=>Combat.snapshot();
   function runLiveSQL(){
     if(!ready||!F?.live||F.st!=='prompt'||F.busy)return;
+    if(staleDevice())return toast('A newer save is open. Reload before continuing.');
     const eligible=Combat.commitEligibility();if(!eligible.ok)return toast(eligible.reason);
     const sql=$('#fight #sql')?.value||'';if(!sql.trim())return toast('Write a query first.');
     const res=Engine.grade(F.task,sql);S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine);
@@ -999,7 +1125,6 @@
     if(cfg.act==='fight'&&!cfg.live&&!cfg.legacy&&cfg.ent&&['mon','boss','guard','keeper'].includes(cfg.ent.kind))return Combat.prepare(cfg);
     if(S.horse?.mounted){S.horse=Mounts.dismount(S.horse);}
     closeSay();closeSheet();
-    if(cfg.act==='fight'&&cfg.foe&&gOn()&&(gid()==='fight'||cfg.ent&&cfg.ent.tutorial)){cfg.foe.hp=cfg.foe.max=18;cfg.tutorialSafe=true;}
     const ambush=AMBUSH&&AMBUSH.e===cfg.ent&&AMBUSH.owner===S?AMBUSH:backstabReason(cfg.ent)===null?{e:cfg.ent,owner:S,at:Scene.pos()}:null;AMBUSH=null;
     F=Object.assign({st:'choose',round:0,busy:false,hint:0,hints:[],tries:0,chips:'',after:'',ambush},cfg);
     if(F.act==='fight'&&F.foe){F.engaged=!!(cfg.forced||F.ent&&(F.ent.forced||F.ent.engaged||F.ent.chase>0));if(F.engaged&&F.ent)F.ent.engaged=true;const old=!F.live&&Backstab.recall(WOUNDS,F.ent,S,F.kind,F.foe.max,Scene.tacticalTime());if(old){F.foe.hp=old.hp;F.round=old.round;}else if(!F.live&&F.engaged&&Number.isInteger(F.ent.battleRound))F.round=F.ent.battleRound;F.startRound=F.round;}
@@ -1187,13 +1312,16 @@
     let drained=false;
     for(let r=0;r<rounds;r++)for(let i=0;i<swings;i++)steps.push(()=>{
       if(f.hp<=0||S.hp<=0)return false;
-      if(!F.defenseTrained&&q>0){F.defenseTrained=true;if(magic)supportGains(['resisting'],F.diff,q,gl);else if(shield)supportGains(['parrying'],F.diff,q,gl);}
       Scene.FX.swing(e,'me',magic?'spell':'hit');
       const opening=context.opening?-15:0;
       const chance=Math.max(10,Math.min(95,BattleRules.enemyHit(rv(context.skill||bestWeapon()),f.diff,intent.accuracy)+(F.maneuverIncoming||0)+opening));
       if(rnd()*100>=chance){chip('miss','miss',F.title);return;}
-      if(!magic&&shield&&rnd()<Progression.parryChance(S)){chip('hit','blocked');Scene.FX.hit('me','block','#9be0da');return;}
+      const parried=!magic&&shield&&rnd()<Progression.parryChance(S);
       const defended=F.defense&&F.defense.left>0?(magic?F.defense.magic:F.defense.physical):0;
+      if(!F.defenseTrained&&(parried||defended>0)&&q>0){
+        F.defenseTrained=true;practiceDefense(e,magic?'resisting':shield?'parrying':null,q,gl);
+      }
+      if(parried){chip('hit','blocked');Scene.FX.hit('me','block','#9be0da');return;}
     const protection=(1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),magic)/100)*(magic?Progression.resistFactor(S):1)*(1-defended);
       const d=Math.max(1,Math.round((rint(3,6)+2*F.r+(F.boss?2:0))*intent.damage*protection));
       S.hp=Math.max(0,S.hp-d);chip('ouch','−'+d);Scene.FX.hit('me','−'+d,'#f08070');
@@ -1210,6 +1338,7 @@
   }
   function resolveF(res) {
     if(F?.live)return Combat.resolve(F,res);
+    if(staleDevice())return toast('A newer save is open. Reload before continuing.');
     const q=F.act==='fight'?(res.quality??queryQuality(res)):queryQuality(res),gl=[]; F.defenseTrained=false;
     if(F.act==='steal'){Sneaking.reveal(CONCEAL);renderHud();}
     if(F.act!=='fight') {const sid=F.act==='steal'?'stealing':bestWeapon(),o=odds(rv(sid)+(F.bonus||0),F.diff,res.grade,res.share),g=gain(sid,F.diff,q);if(g)gl.push(g);F.pline=`${o.p}% chance`;F.st='after';F.busy=true;drawF();const encounter=F,owner=S,win=rnd()*100<o.p,end=()=>{if(F!==encounter||S!==owner)return;F.busy=false;chip(win?'hit':'ouch',win?'success':'failed','You');win?winF(res,gl):loseF(res,gl);};return FAST()?end():setTimeout(end,500);}
@@ -1220,15 +1349,14 @@
     if(utility) {
       const effect=F.queryPower;
       const id=utility==='bandage'?'healing':utility==='recover'?'meditation':utility==='study'?(spell?'eval':'anatomy'):utility==='guard'?(itemById(S.eq.shield)?'parrying':'tactics'):'magery';
-      if(utility!=='draught'){const g=gain(id,F.diff,quality);if(g)gl.push(g);}
       let note='The query gives no useful result.';
       if(utility==='bandage')S.bandages--;
       if(effect>0){
         if(utility==='guard'){const g=BattleRules.guard({shield:!!itemById(S.eq.shield),parrying:rv('parrying'),tactics:rv('tactics')});F.defense={physical:g.physical*effect,magic:g.magic*effect,left:2,label:'Guard'};note='You guard this response and your next exchange.';}
-        if(utility==='bandage'){const n=heal(Progression.bandage(S)*effect);supportGains(['anatomy'],F.diff,quality,gl);note=`Bandaged ${n} health. One bandage used.`;}
-        if(utility==='recover'){const before=S.mana,st=S.stamina;Progression.recover(S);S.mana=before+Math.round((S.mana-before)*effect);S.stamina=st+Math.round((S.stamina-st)*effect);note=`Recovered ${S.mana-before} mana and ${S.stamina-st} stamina.`;}
-        if(utility==='ward'){const ward=BattleRules.ward(rv('inscription'))*effect;F.defense={physical:ward,magic:ward,left:2,label:'Ward'};supportGains(['inscription'],F.diff,quality,gl);note=`Ward reduces this response and your next by ${Math.round(ward*100)}%.`;}
-        if(utility==='healspell'){const n=heal((8+rv('magery')*.4)*effect);note=`The spell restores ${n} health.`;}
+        if(utility==='bandage'){const n=heal(Progression.bandage(S)*effect);const g=n>0&&gain(id,F.diff,quality);if(g)gl.push(g);if(n>0)supportGains(['anatomy'],F.diff,quality,gl);note=`Bandaged ${n} health. One bandage used.`;}
+        if(utility==='recover'){const before=S.mana,st=S.stamina;Progression.recover(S);S.mana=before+Math.round((S.mana-before)*effect);S.stamina=st+Math.round((S.stamina-st)*effect);const g=(S.mana>before||S.stamina>st)&&gain(id,F.diff,quality);if(g)gl.push(g);note=`Recovered ${S.mana-before} mana and ${S.stamina-st} stamina.`;}
+        if(utility==='ward'){const ward=BattleRules.ward(rv('inscription'))*effect;F.defense={physical:ward,magic:ward,left:2,label:'Ward'};note=`Ward reduces this response and your next by ${Math.round(ward*100)}%.`;}
+        if(utility==='healspell'){const n=heal((8+rv('magery')*.4)*effect),g=n>0&&gain(id,F.diff,quality);if(g)gl.push(g);note=`The spell restores ${n} health.`;}
         if(utility==='study'){const focus=BattleRules.study(rv(id));F.focus=Math.round(focus.accuracy*effect);F.focusPower=1+(focus.power-1)*effect;F.pierce=effect;note=`${magicFoe()?'This foe attacks with magic.':'This foe attacks physically.'} Your next attack gains ${F.focus} accuracy, ${Math.round((F.focusPower-1)*100)}% damage and armor penetration.`;}
         if(utility==='draught'){S.tonics--;const n=heal(30);note=`Drank a Healing Draught: +${n} health.`;}
       }
@@ -1236,8 +1364,8 @@
     }
     const stance=F.backstab?'backstab':F.stance||'strike',move=BattleRules.maneuver(stance,rv('tactics'));
     if(!spell){const cost=F.backstab?Backstab.STAMINA:move.stamina;if(S.stamina<cost)return;S.stamina-=cost;F.maneuverIncoming=move.incomingAccuracy;}
-    const attackSkill=rv(sid),attackFactor=spell?Progression.spellFactor(S):Progression.physicalFactor(S),W=WEAP[sid],o0=odds(attackSkill,F.diff,'correct'),o=Math.max(2,Math.min(95,o0.p-(F.hint===1?HPEN:0)+(F.focus||0)+(!spell?move.accuracy:0))),g=gain(sid,F.diff,quality);
-    if(g)gl.push(g);supportGains(spell?['eval']:['tactics','anatomy'],F.diff,quality,gl);
+    const attackSkill=rv(sid),attackFactor=spell?Progression.spellFactor(S):Progression.physicalFactor(S),W=WEAP[sid],o0=odds(attackSkill,F.diff,'correct'),o=Math.max(2,Math.min(95,o0.p-(F.hint===1?HPEN:0)+(F.focus||0)+(!spell?move.accuracy:0)));
+    let creditedAttribute=false;
     const intent=F.intent||nextEnemyIntent(),armor=F.drole==='armored'?.8:1,physicalArmor=1-(1-armor*intent.physicalArmor)*(1-(F.pierce||0));
     const strike=EquipmentRules.attack({weapon:itemById(S.eq.weapon),skillId:sid,skill:attackSkill,damageBonus:bonus('xp'),accuracy:o,range:W.dmg,swings:F.backstab?Backstab.THRUSTS:W.swings+(p.rare&&p.book==='arms'?1:0),pageCircle:p.c,targetCircle:F.r,queryPower:F.queryPower,attributeFactor:attackFactor,physicalFactor:spell?1:physicalArmor*move.power,studyFactor:F.focusPower||1,ambushFactor:F.backstab?1+(Backstab.factor(rv('stealth'))-1)*quality:1,target:EquipmentRules.creatureProfile(F.title)});
     F.focus=0;F.focusPower=1;F.pierce=0;
@@ -1246,7 +1374,12 @@
     for(let i=0;i<n&&F.queryPower>0;i++)steps.push(()=>{
       if(f.hp<=0||S.hp<=0)return false;
       Scene.FX.swing('me',e,spell?'spell':sid,spell?Effects.spell(p.c,p.rare):null);
-      if(rnd()*100<strike.accuracy){const d=strike.damage(rint(W.dmg[0],W.dmg[1]));f.hp-=d;chip('hit',d);Scene.FX.hit(e,d,'#ffe9a0');}
+      if(rnd()*100<strike.accuracy){
+        const d=Math.min(f.hp,strike.damage(rint(W.dmg[0],W.dmg[1])));
+        creditCombatHit(F,sid,quality,f.hp,d,gl,!creditedAttribute);
+        creditedAttribute ||= d>0;
+        f.hp-=d;chip('hit',d);Scene.FX.hit(e,d,'#ffe9a0');
+      }
       else{chip('miss','miss');Scene.FX.hit(e,'miss','#cfd6d8');}
       barsF();refreshCombatStatus();
     });
@@ -1254,25 +1387,23 @@
   }
 
   function winF(res, gl) {
+    if(!F||F.over||F.ent?.dead||staleDevice())return;
     if(F.act==='fight'&&F.ent){Backstab.forget(WOUNDS,F.ent);Scene.endChase(F.ent);}
     if (F && F.act === 'fight') Sound.sfx('win');
     if (gift('mend') && F.act === 'fight') heal(maxHp() * .2);
     const t = F.r, lk = luck(), k = F.kind; let o = { gold: 0, mats: {}, items: [], scrolls: [] }, head, note = '', band = '', body = false;
-    if (k === 'monster' || k === 'dungeon') { const st = F.act === 'steal', el = !!(F.inst && F.inst.elite), dn = k === 'dungeon'; if (st) S.stats.steals++; else S.stats.kills++;
-      if (!CreatureLoot.carries(F.ent)) { o.mats[t] = 1 + (el ? 2 : 0); } else {
-      o.gold = (st ? 12 * t + 8 : 6 * t + 4) * (el ? 2 : 1) * (dn ? 1.4 : 1) * (.8 + rnd() * .4); o.mats[t] = (1 + (el ? 2 : 0)) * (st ? 2 : 1); if (el) { o.sigils = 1; if (rnd() < .015) o.bless = 1; if (rnd() < .06) o.gscr = 1; }
-      if ((!st && (el || rnd() < (dn ? .5 : .35))) || (st && F.prize==='prize')) o.items.push(st&&F.prizeItem?F.prizeItem:makeItem(rollRarity(lk, el ? 1 : 0), t));
-      if (F.inst && F.inst.lead && !st) { S.lairday = S.lairday || {}; if (S.lairday[F.inst.lair] !== dayKey()) { S.lairday[F.inst.lair] = dayKey(); o.gold += 40 * t; o.items.push(makeItem(rollRarity(lk, 2), t)); if (rnd() < .2) o.gscr = 1; if (t >= 6 && rnd() < .05) o.pscr = [makePscr(t)]; if (rnd() < (F.inst.lk === 'l14' ? .5 : .12 + t * .02)) o.runes = 1; } }
-      }
-      if(!st&&F.live&&CreatureLoot.carries(F.ent)&&t>=5&&rnd()<.003){const rare=pick(Techniques.catalog.filter(d=>d.rare));o.scrolls.push('tech:'+rare.id);}
-      o = CreatureLoot.filter(o, F.ent, rnd);
-      if (!st && CreatureLoot.carries(F.ent)) maybeDye(F.keeper ? .3 : dn ? .04 : .015 + luck() / 4000);
-      if(st&&F.prize==='prize')o.gold=Math.round(o.gold*.5); head = st ? 'Clean lift' : F.title + ' falls';
+    if (k === 'monster' || k === 'dungeon') {
+      const st=F.act==='steal',dn=k==='dungeon';
+      if(st?F.ent.pocketsEmpty:dn&&!DP.victory(F.ent))return closeF();
+      if(st)S.stats.steals++;else S.stats.kills++;
+      o=monsterSpoils(F,lk);
+      head=st?'Clean lift':F.title+' falls';
       if (st) {
         // Surface respawns create new entities even though the live creature's alert can clear.
         F.ent.pocketsEmpty = true;
+        combatLife(F.ent).pocketsEmpty=true;
         F.ent.alert = 6;
-      } else { if(dn)DP.victory(F.ent); Scene.corpse(F.ent, o); body = true; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === F.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } F.body = F.ent; F.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (gid() === 'fight') { S.gd++; gEnter(true); } } }
+      } else { Scene.corpse(F.ent, o); body = true; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === F.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } F.body = F.ent; F.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (gid() === 'fight') { S.gd++; gEnter(true); } } }
     else if (k === 'adventurer') {
       const prize=F.prize==='prize';
       o.gold=prize?Math.round(F.ent.purse/2):F.ent.purse;
@@ -1283,7 +1414,7 @@
     }
     else if (k === 'rival') { const v = S.rival[t];
       if (F.act === 'steal') { o.gold = F.prize==='prize'?Math.round(v.gold/2):v.gold; if(F.prize==='prize')o.items.push(v.item); o.sigils = 1; o.scrolls.push('h' + t + 'r'); S.stats.steals++; head = F.prize==='prize'?'Prize lifted':'Purse lifted'; note = `${F.title} will not notice until morning.`; } else { o.gold = Math.round(v.gold / 2); head = 'Duel won'; note = `${F.title} pays the wager and leaves town for a while.`; } v.taken = true; v.away = 4; }
-    else { const first = !S.boss[t], b = F.boss; S.boss[t] = S.boss[t] || now(); S.stats.kills++; o.gold = (60 * t + 40) * (first ? 1 : .4); o.sigils = first ? 2 : 1; o.items.push(first ? uniq(b.drop) : makeItem(rollRarity(lk, 2), t)); if (rnd() < (first ? .3 : .08)) o.bless = 1; if (t >= 5 && rnd() < (first ? .6 : .15)) o.pscr = [makePscr(t)]; if (rnd() < .5) o.gscr = 1; head = first ? `The mark of the ${CIRCLE[t]} Circle` : b.name + ' yields again'; note = b.win; if (t === 8 && first) S.won = now(); }
+    else { const first = !S.boss[t], b = F.boss; S.boss[t] = S.boss[t] || now(); (S.examinerWins ||= {})[t]=(S.examinerWins[t]||0)+1; S.stats.kills++; o.gold = (60 * t + 40) * (first ? 1 : .4); o.sigils = first ? 2 : 1; o.items.push(first ? uniq(b.drop) : makeItem(rollRarity(lk, 2), t)); if (rnd() < (first ? .3 : .08)) o.bless = 1; if (t >= 5 && rnd() < (first ? .6 : .15)) o.pscr = [makePscr(t)]; if (rnd() < .5) o.gscr = 1; head = first ? `The mark of the ${CIRCLE[t]} Circle` : b.name + ' yields again'; note = b.win; if (t === 8 && first) S.won = now(); }
     S.hp=Math.min(S.hp,maxHp()); S.mana=Math.min(S.mana,Progression.maxMana(S)); S.stamina=Math.min(S.stamina,maxStamina()); const g = grant(body ? {} : o); F.over = true; tick(); save(); renderHud(); barsF();
     F.after = `<h3 class="won">${esc(head)}</h3>${note ? `<p class="story">${esc(note)}</p>` : ''}${body ? '' : spoilsHTML(g)}${gainLine(gl)}<div class="row end">${body ? `<button class="btn quiet" data-a="fdone">Leave it</button><button class="btn solid${S.tut <= 2 ? ' pulse' : ''}" data-a="floot">Loot</button>` : '<button class="btn solid" data-a="fdone">Continue</button>'}</div>`; F.st = 'after'; drawF();
   }
@@ -1320,7 +1451,7 @@
     sheet(`${ART ? '<img class="title-art" alt="" src="art/t/J03.jpg">' : ''}<p class="eyebrow">The Trials are won</p><h2>Tallyport’s champion</h2><p class="story">The council enters your eighth mark and restores Tallyport’s seat. Odalys had worried about sending another pupil into danger. As the clerk reads out your name, she gets to her feet in the gallery and claps.</p><p class="story">${S.archive ? 'Petra presents Ilva’s independent removal log and the restored records in public. Faced with the evidence, the council orders the archive opened to inspection. Maren insists that the admission be entered in the minutes, where everyone can read it.' : 'Tallyport has a voice on the council again. If you want to follow Ilva’s investigation, you can still look for the records she left behind.'}</p><p>${jr >= 8 ? 'You have all eight pages of Ilva’s journal.' : `You have found ${jr} of the 8 pages of Ilva’s journal. The rest are still out along the road.`}</p><p>You have passed examinations in reading, filtering, grouping, joining, and changing records. You can revisit the lessons whenever you need a reminder. Learning continues after the Trials.</p><div class="kv"><span>Queries run</span><span>${S.stats.q}</span><span>Skills at Grandmaster</span><span>${gm} of ${RPG.length}</span><span>Named rares found</span><span>${cx} of ${UNIQUES.length}</span></div><p class="cap2">The world stays open.</p><div class="row end"><button class="btn solid" data-a="closesheet">Carry on</button></div>`);
   }
   function bossCard(e) {
-    const t = e.r, b = BOSSES[t - 1], d = diffOf(t, false, true), lack = t === 8 ? [1, 2, 3, 4, 5, 6, 7].filter(k => !S.boss[k]).length : 0, pt=portraitHTML(e,'card-port'); closeSay(); Scene.pause(); $('#nav').hidden = true; const el = $('#enc'); el.hidden = false; el.className = 'bcard';
+    const t = e.r, b = BOSSES[t - 1], d = Dungeons.combatProfile(e).diff, lack = t === 8 ? [1, 2, 3, 4, 5, 6, 7].filter(k => !S.boss[k]).length : 0, pt=portraitHTML(e,'card-port'); closeSay(); Scene.pause(); $('#nav').hidden = true; const el = $('#enc'); el.hidden = false; el.className = 'bcard';
     el.innerHTML = `<div class="card-bg" style="background-image:url(${Scene.backdrop(t)})"></div><div class="card-in">${pt}<p class="eyebrow">${esc(b.epithet)}</p><h1>${esc(b.name)}</h1><p class="story">${esc(b.intro)}</p><p class="cap2">${Combat.enemy(e).hp} health · difficulty ${d} · no hints · the examiner sets every question</p>${lack ? `<p class="cap2">The council will hear you once you have the other seven marks. You still need ${lack}.</p>` : ''}<div class="row end"><button class="btn quiet" data-a="cardno">Not yet</button><button class="btn solid" data-a="start" data-k="boss"${lack ? ' disabled' : ''}>${S.boss[t] ? 'Stand again' : 'Stand the examination'}</button></div></div>`;
   }
   const closeCard = () => { $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; };
@@ -1334,7 +1465,7 @@
     contract: d => { const c = CONTRACTS.find(x => x.id === d.id); openQ({ kind: 'contract', id: c.id, r: c.r, task: c, title: c.title, lesson: c.lesson || null, first: !!c.lesson && !S.done[c.id] && !S.seen[c.id] }); if (c.lesson) { S.seen[c.id] = 1; cmdTeach(c.id); if (c.id === 'c101') cmdTeach('intro'); } },
     round: d => { const inst = rounds().tasks[+d.i]; if (inst.done) return; const t = makeTask(inst); openQ({ kind: 'rounds', r: t.r, inst, task: t, title: 'Daily drill · ' + t.title }); },
     rumor: d => { const r = RUMORS.find(x => x.id === d.id); openQ({ kind: 'rumor', id: r.id, r: r.r, drop: r.drop, task: Object.assign({ kind: 'read' }, r), title: 'Rumor · ' + r.title, noHint: true }); },
-    monster: (e, amb) => { if(e.inst && e.inst.dungeon)return DP.fight(e); const inst = e.inst, animal = inst.tpl[0] === 'a', t = encounterTier(e), diff = animal ? 4 : diffOf(t, inst.elite); if (inst.lair) { S.lairs = S.lairs || {}; S.lairs[inst.lair] = 1; } openF({ kind: 'monster', act: 'fight', r: t, inst, ent: e, diff, animal, sig: animal ? null : inst.tpl, title: inst.nm || ((inst.elite ? 'Gilded ' : '') + MONSTERS[inst.tpl][0]), lead: !!inst.lead, noHint: !!inst.elite, foe: animal ? { hp: 18, max: 18, diff, swings: 1 } : mkFoe(t, diff, inst.elite ? 2 : 1), coach: '' }); },
+    monster: e => { if(e.inst?.dungeon)return DP.fight(e); if(e.inst?.lair)(S.lairs ||= {})[e.inst.lair]=1; openF(liveEncounter(e)); },
     adventurer: () => {
       const e = CE, page = bestPage('shadow');
       if (!page || e?.kind !== 'adventurer' || e.pocketsEmpty || (!e.unseen && !CONCEAL.hidden)) return;
@@ -1351,8 +1482,10 @@
     rival: d => { const e = CE, t = e.r, R = RIVALS[t - 1], v = rival(t); if (v.away > 0) return; const diff = diffOf(t, true), st = d.m !== 'duel', sh = bestPage('shadow'); if (st && !sh) return toast('You own no page from the Book of Shadows'); if (d.m === 'sneak' && !sneak(diff)) return;
       const c = st ? Math.min(sh.c, t) : t, b = pick(BOUNTIES.filter(x => x.r === c && !/^b80[123]/.test(x.id))), bonus2 = st ? 10 + (sh.rare ? 15 : 0) - 12 * Math.max(0, t - sh.c) : 0;
       openF({ kind: 'rival', act: st ? 'steal' : 'duel', st: 'prompt', r: t, diff, ent: e, title: R.name, noHint: true, page: st ? sh : null, verb: st ? 'Steal' : 'Answer', kc: c, bonus: bonus2, task: makeTask({ tpl: b.id, seed: seeded(b.id) }), oddsLine: `${odds(rv(st ? 'stealing' : bestWeapon()) + bonus2, diff, 'correct').p}% if correct · one try` }); },
-    boss: () => { const e = CE;if(!e||e.kind!=='boss')return;const denied=bossAccess(e);if(denied)return toast(denied);const t=e.r,b=BOSSES[t-1],diff=diffOf(t,false,true);closeCard();openF({kind:'boss',act:'fight',boss:b,r:t,diff,ent:e,title:b.name,noHint:true,foe:mkFoe(t,diff,3.5,true),tasks:n=>Object.assign({kind:'read',title:b.name},b.phases[n%b.phases.length](RNG(rid())))}); },
-    dungeon: () => DP.enter(CE.r),
+    boss: () => { const e = CE;if(!e||e.kind!=='boss')return;const denied=bossAccess(e);if(denied)return toast(denied);const cfg=liveEncounter(e),b=cfg.boss;closeCard();openF({...cfg,title:b.name,tasks:n=>Object.assign({kind:'read',title:b.name},b.phases[n%b.phases.length](RNG(rid())))}); },
+    dungeon: (d={}) => {
+      if(CE?.kind==='stairs'&&(d.floor==null||liveService('stairs')))DP.enter(CE.r,false,Number(d.floor));
+    },
     guard: e => DP.fight(e),
     keeper: e => DP.fight(e),
     chest: e => DP.reward(e),
@@ -1402,7 +1535,13 @@
       const meta=button.querySelector('.action-meta'),text=a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?(a.sqlCircle===0?'Circle 0 SQL':'+'+a.sqlOffset+' SQL'):a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
       if(meta.textContent!==text)meta.textContent=text;
     });
-    if(!target.hidden){const t=view.target,status=Scene.approaching(t.id)?'Running into range…':t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>`;if(target.innerHTML!==html)target.innerHTML=html;}
+    if(!target.hidden){
+      const t=view.target;
+      const status=t.windup&&t.tell?t.tell:Scene.approaching(t.id)?'Running into range…':t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');
+      const ceiling=t.ceiling??Progression.combatCeilings[t.sqlCircle];
+      const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>${ceiling!=null?`<small>Trains skills below ${ceiling}</small>`:''}`;
+      if(target.innerHTML!==html)target.innerHTML=html;
+    }
     if(!result.hidden){const html=`<div class="combat-outcome"><b>${GRADE_N[F.res?.grade]||'Action resolved'}</b><div class="swings">${F.chips||esc(F.pline||'')}</div><button class="btn sm quiet" data-a="combatdetails">Details</button></div>`;if(result.innerHTML!==html)result.innerHTML=html;}
   }
   function combatIcon(action){
@@ -1668,14 +1807,7 @@
   const wait = () => `<p class="loading">${engineErr ? esc(engineErr) : 'The Ledger is opening…'}</p>`;
 
   function vDungeonMap() {
-    const m=Scene.debug().map,p=DP.current(),at=Scene.pos(),def=Dungeons.get(DG.r);
-    const rooms=m.layout.rooms.filter(R=>m.discovered[R.cy*m.w+R.cx]);
-    const places=m.ents.filter(e=>e.kind!=='corpse'&&m.discovered[e.y*m.w+e.x]&&(['dtravel','dcache','chest','ltable','keeper','dlever','dsecret'].includes(e.kind)||e.lieutenant));
-    return `<section class="place"><p class="eyebrow">${esc(def.name)} · Floor ${DG.f+1} of ${def.floors.length}</p><h1>${esc(m.layout.name)}</h1></section>
-      <div class="dungeon-map"><img alt="Explored passages on this dungeon floor" src="${m.mini.toDataURL()}"><i class="me" style="left:${100*at[0]/m.w}%;top:${100*at[1]/m.h}%"></i></div>
-      <div class="card"><p class="eyebrow">Your expedition</p><p>${esc(objective())}</p><p class="cap2">White marks your position. Blue marks stairs; gold marks discoveries. Unexplored passages are dark.</p><div class="row"><button class="btn solid" data-a="tab" data-t="world">Return to dungeon</button></div></div>
-      <div class="card"><h2>Floors</h2><ul class="tale plain">${def.floors.map((floor,i)=>`<li>${i+1}. ${esc(floor.name)} <small>${i===DG.f?'You are here':p.seen[i]?'Visited':'Unexplored'}${p.seals[i]?' · seal recovered':''}</small></li>`).join('')}</ul></div>
-      <div class="card"><h2>Discovered places</h2>${places.length?`<ul class="tale plain">${places.map(e=>`<li>${esc(e.name)} <small>${Math.round(Math.hypot(e.x-at[0],e.y-at[1]))} paces ${compass({x:at[0],y:at[1]},e)}</small></li>`).join('')}</ul>`:'<p>Walk farther to map the passages.</p>'}<p class="cap2">${rooms.length} of ${m.layout.rooms.length} chambers mapped.</p></div>`;
+    return CMap.dungeon(Scene.dungeonChart(),DP.current(),Scene.pos(),Dungeons.get(DG.r),objective());
   }
   const CMap = CartographyScreen.create({
     state: () => S, account: () => A, scene: Scene, region, esc, sheet, save:()=>{if(S?.path)save();}, toast, render,
@@ -1690,13 +1822,14 @@
     const homes = (S.homes || []).length ? `<div class="card"><h2>Your homes</h2><ul class="goods">${S.homes.map(h => `<li class="good">${ico('deed')}<div><b>${esc(h.name)}</b><small>${esc(region(h.r).name)}</small></div>${h.pad ? `<button class="btn sm" data-a="tphome" data-h="${h.id}">Teleport</button>` : '<small>no pad</small>'}</li>`).join('')}</ul></div>` : '';
     const errands = Object.values(S.er.a || {});
     const jobs = errands.length ? `<div class="card"><h2>Errands</h2><ul class="tale plain">${errands.map(a => `<li>${esc(a.what)} <small>${esc(a.from)} · ${errandProg(a)} · ${a.gold} gold</small><button class="btn sm quiet" data-a="erdrop" data-id="${a.id}">Drop</button></li>`).join('')}</ul></div>` : '';
-    if(boatActive())return `<section class="place"><p class="eyebrow">Tamsin's sketch</p><h1>Your map</h1></section>${boatChart()}<p>The Marigold is approaching Tallyport. This is a rough coastal sketch, not your explored land map. Once ashore, walking records nearby terrain and discovered places. Surveys add detail; travel rights are earned separately.</p><p class="cap2">Legend: brass dot · Tallyport; white boat · the Marigold; dashed line · our approach. The unmarked coast is yours to explore.</p>`;
-    return CMap.map() + `<button class="btn sm quiet" data-a="sketch">Tamsin's sketch</button>` + '<p class="cap2">Legend: white dot · you; brass marks · discoveries; dark ground · not yet charted. Tap a destination in the list to set a waypoint.</p>' + jobs + homes;
+    if(boatActive())return `<section class="place"><p class="eyebrow">Tamsin's sketch</p><h1>Your map</h1></section>${boatChart(true)}<p>The Marigold is approaching Tallyport. This is a rough coastal sketch, not your explored land map. Once ashore, walking records nearby terrain and discovered places. Surveys add detail; travel rights are earned separately.</p><p class="cap2">Legend: brass dot · Tallyport; white boat · the Marigold; dashed line · our approach. The unmarked coast is yours to explore.</p>`;
+    return CMap.map() + `<button class="btn sm quiet" data-a="sketch">Tamsin's sketch</button>` + '<p class="cap2">The white dot marks you. Tap a place on the map or in the directory to set a waypoint.</p>' + jobs + homes;
   }
   let sketchCache = '';
-  function boatChart() {
+  function boatChart(zoom = false) {
     if(!sketchCache){const paths=[];for(let y=720;y<=1120;y+=4){let start=-1;for(let x=120;x<=744;x+=4){const land=x<744&&Geography.land(x,y);if(land&&start<0)start=x;if(!land&&start>=0){paths.push(`M${start},${y}h${x-start}v4H${start}z`);start=-1;}}}sketchCache=paths.join('');}
-    return `<figure class="boat-chart"><svg viewBox="120 720 620 400" role="img" aria-label="A rough sketch of the southern coast, the Marigold offshore, and Tallyport"><rect x="120" y="720" width="620" height="400" fill="#d9cfaa"/><path d="${sketchCache}" fill="#b4a275"/><path d="M205 1000 Q230 950 320 930" fill="none" stroke="#5c7580" stroke-width="3" stroke-dasharray="8 7"/><path d="M196 1005l9-24 9 24z" fill="#fff9df" stroke="#4b5d66" stroke-width="2"/><circle cx="320" cy="930" r="6" fill="#8f5b13"/><text x="332" y="920" fill="#352e20" font-size="20">Tallyport</text><text x="150" y="1040" fill="#354e5c" font-size="18">Marigold</text><text x="400" y="810" fill="#645c43" font-size="18">Uncharted inland</text><text x="155" y="755" fill="#4b5d66" font-size="16">N ↑</text></svg><figcaption>Tamsin's incomplete coastal chart</figcaption></figure>`;
+    const sketch=`<svg viewBox="120 720 620 400" role="img" aria-label="A rough sketch of the southern coast, the Marigold offshore, and Tallyport"><rect x="120" y="720" width="620" height="400" fill="#d9cfaa"/><path d="${sketchCache}" fill="#b4a275"/><path d="M205 1000 Q230 950 320 930" fill="none" stroke="#5c7580" stroke-width="3" stroke-dasharray="8 7"/><path d="M196 1005l9-24 9 24z" fill="#fff9df" stroke="#4b5d66" stroke-width="2"/><circle cx="320" cy="930" r="6" fill="#8f5b13"/><text x="332" y="920" fill="#352e20" font-size="20">Tallyport</text><text x="150" y="1040" fill="#354e5c" font-size="18">Marigold</text><text x="400" y="810" fill="#645c43" font-size="18">Uncharted inland</text><text x="155" y="755" fill="#4b5d66" font-size="16">N ↑</text></svg>`;
+    return `<figure class="boat-chart">${zoom?CMap.zoomChart(sketch,620,400,'sketch','cmap-region cmap-sketch'):sketch}<figcaption>Tamsin's incomplete coastal chart</figcaption></figure>`;
   }
 
   /* ---------- speech box: along the bottom of the world, one line at a time, choices at the end ---------- */
@@ -1982,7 +2115,7 @@
     if (!S.path) return 'Choose your path';
     if(gid()==='chest'&&DP.current()?.claimed.tutorialKey)return 'Guardian defeated · open the starter chest';
     if (gOn()) return S.met['1.0'] && !S.seen['intro.practice'] && gid()==='odalys' ? 'Practise your first ability with Odalys in the dojo' : GD[S.gd].ob;
-    if(DG){const p=DP.current(),missing=DungeonProgress.missing(p,Dungeons.get(DG.r).floors.length);return 'Floor '+(DG.f+1)+' · '+(p.claimed.vault?'Vault collected · explore or leave':missing.length?missing.length+' floor seals to recover':!p.keeper?'Find and defeat the keeper':'Open the vault chest');}
+    if(DG){const p=DP.current(),missing=DungeonProgress.missing(p,Dungeons.get(DG.r).floors.length);return 'Floor '+(DG.f+1)+' · '+(p.claimed.vault?'Vault collected · explore or leave':missing.length?missing.length+' floor seals to recover':!p.deepBoss?'Find and defeat the vault boss':'Open the vault chest');}
     const t = S.region, left = totalIn(t) - doneIn(t);
     if (!S.boss[t] && doneIn(t) * 2 >= totalIn(t) && (t < 8 || Object.keys(S.boss).length >= 7)) return `Stand before ${BOSSES[t - 1].name}`;
     if (left) return `${region(t).name}: ${doneIn(t)} of ${totalIn(t)} exercises`;
@@ -2310,25 +2443,67 @@
   function theDoor() { storyCards([{ bg: 'J11', t: 'On ' + Deep.RETURN_ON + ', forty days after the Marigold found you, the light appears beyond Tallyport’s harbour wall. Tamsin helps lower a rowboat. Odalys waits beside Ilva while you decide what to take.' },
     { bg: 'J11', who: 'Ilva Thorne', pt: 'ilva', t: '"The records give us one light for each rescue, so I don’t know if you’ll see one again after this. Sit with us if you need a moment. I stayed because I wanted a life with the people I’d met. I want you to be able to choose the life you want, too."', opts: [{ t: 'Row out to the light', a: 'gohome' }, { t: 'Stay in Brasswake', a: 'stay' }] }]); }
   /* ---------- houses: deeds from any banker, placed in the wilds, painted, with a chest, a bed and a shelf ---------- */
-  let DM = 0, PL = null; const lc = t => /^[A-Z]-/.test(t) ? t : t[0].toLowerCase() + t.slice(1);
-  const hPrice = (sh, mt) => Math.round(HOUSES[sh][3] * HMAT[mt][1] / 10) * 10, hName = (sh, mt) => HMAT[mt][0].toLowerCase() + ' ' + lc(HOUSES[sh][0]);
+  let DM = 0, PL = null, deedQuote = null, deedPlacementOffer = null, deedQuoteSerial = 0;
+  const lc = t => /^[A-Z]-/.test(t) ? t : t[0].toLowerCase() + t.slice(1);
+  const hPrice = (sh, mt) => WorldServices.deedPrice(HOUSES[sh][3], HMAT[mt][1]);
+  const hName = (sh, mt) => HMAT[mt][0].toLowerCase() + ' ' + lc(HOUSES[sh][0]);
   const funds = () => S.gold + ((S.bank && S.bank.gold) || 0), pay = n => { const a = Math.min(S.gold, n); S.gold -= a; S.bank.gold -= n - a; };
+  const deedMaterials = e => e?.kind === 'banker' ? HMAT.map((_, i) => i) : marketSpecialty(e)?.materials || [];
+  const deedVendor = () => deedMaterials(CE).length && liveService(CE.kind);
   function deedsSheet() {
-    const specialty = marketSpecialty(CE), materials = specialty && specialty.materials || HMAT.map((_, i) => i);
+    deedQuote = null;
+    if (!deedVendor()) return;
+    const specialty = marketSpecialty(CE), materials = deedMaterials(CE);
     if (!materials.includes(DM)) DM = materials[0];
     const mats = materials.map(i => `<button class="btn sm${i === DM ? ' solid' : ' quiet'}" data-a="dmat" data-i="${i}">${HMAT[i][0]}</button>`).join('');
     sheet(`<p class="eyebrow">Deeds · paid from your purse, then your account</p><h2>Homes for sale</h2><p class="cap2">You have ${funds()} gold. Buy a deed, walk somewhere open outside town, and set it down from your bag.</p><div class="row">${mats}</div>
-      <ul class="goods">${HOUSES.map((h, i) => { const c = hPrice(i, DM); return `<li class="good">${ico('deed')}<div><b>${HMAT[DM][0]} ${lc(h[0])}</b><small>${h[1]} × ${h[2]} · chest holds ${h[4]}</small></div><button class="btn sm" data-a="buydeed" data-i="${i}"${funds() >= c ? '' : ' disabled'}>${c} gold</button></li>`; }).join('')}</ul>
+      <ul class="goods">${HOUSES.map((h, i) => { const c = hPrice(i, DM); return `<li class="good">${ico('deed')}<div><b>${HMAT[DM][0]} ${lc(h[0])}</b><small>${h[1]} × ${h[2]} · chest holds ${h[4]}</small></div><button class="btn sm" data-a="buydeed" data-i="${i}" data-mat="${DM}"${funds() >= c ? '' : ' disabled'}>${c} gold</button></li>`; }).join('')}</ul>
       <div class="row end"><button class="btn sm quiet" data-a="${specialty ? 'talk' : 'bankback'}">${specialty ? 'Back to the stall' : 'Back to your account'}</button></div>`); }
+  function quoteDeed({i, mat}) {
+    const shape = Number(i), material = Number(mat);
+    if (!deedVendor() || !HOUSES[shape] || material !== DM || !deedMaterials(CE).includes(material)) return;
+    const cost = hPrice(shape, material);
+    if (funds() < cost) return toast(`You need ${cost - funds()} more gold.`);
+    const token = String(++deedQuoteSerial);
+    const purse = Math.min(S.gold, cost);
+    deedQuote = { token, shape, material, cost, purse, owner:S, vendor:CE, world:A.world };
+    sheet(`<h2>Buy a ${esc(hName(shape, material))} deed</h2><p>${purse} gold from your purse and ${cost - purse} gold from your account.</p><div class="row end"><button class="btn quiet" data-a="deeds">Back</button><button class="btn solid" data-a="confirmdeed" data-token="${token}">Buy · ${cost} gold</button></div>`);
+  }
+  function confirmDeed(token) {
+    const quote = deedQuote;
+    if (!quote || quote.token !== token || !$('#sheet-body [data-a="confirmdeed"]')) return;
+    if(staleDevice())return toast('A newer save is open. Reload before continuing.');
+    deedQuote = null;
+    const {shape, material, cost, purse, owner, vendor, world} = quote;
+    if (owner !== S || world !== A.world || vendor !== CE || !deedVendor() || DM !== material
+      || !deedMaterials(CE).includes(material) || hPrice(shape, material) !== cost) return;
+    if (funds() < cost) return toast(`You need ${cost - funds()} more gold.`);
+    if(Math.min(S.gold,cost)!==purse)return quoteDeed({i:shape,mat:material});
+    pay(cost);
+    (S.deeds ||= []).push({ shape, mat:material });
+    save(); renderHud();
+    toast(`Bought: ${hName(shape, material)} deed. It is in your bag.`);
+    deedsSheet();
+  }
   function placeBar() { let el = $('#placebar'); if (!PL) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'placebar'; el.className = 'placebar'; document.body.appendChild(el); }
     const g = Scene.ghostNow(), why = g && g.why, msg = { town: 'Too close to a town.', ground: 'The ground there is not clear.', path: 'You could not reach the door.', edge: 'Too close to the edge of the map.', you: 'You are standing there.', inside: 'Houses go outdoors.' }[why] || 'Tap the map to move it. The small square is the door.';
     el.innerHTML = `<b>${esc(HMAT[PL.mat][0])} ${esc(lc(HOUSES[PL.shape][0]))}</b><span>${why ? esc(msg) : 'Clear ground. ' + esc(msg)}</span><div class="row"><button class="btn sm quiet" data-a="placecancel">Cancel</button><button class="btn sm solid" data-a="placego"${why ? ' disabled' : ''}>Build here</button></div>`; }
-  function startPlace(k) { const d = S.deeds[k]; if (!d) return; if (Scene.inDungeon()) return toast('Houses go outdoors.'); PL = { k, shape: d.shape, mat: d.mat }; closeSheet(); tab = 'world'; render(); Scene.ghost({ w: HOUSES[d.shape][1], h: HOUSES[d.shape][2] }); placeBar(); }
+  function startPlace(token) {
+    const offer=deedPlacementOffer;
+    if(!offer||offer.token!==token||offer.owner!==S||offer.world!==A.world||!S.deeds?.includes(offer.deed))return;
+    const deed=offer.deed;
+    if(!HOUSES[deed.shape]||!HMAT[deed.mat])return;
+    if (Scene.inDungeon()) return toast('Houses go outdoors.');
+    PL = { deed, owner:S, world:A.world, shape:deed.shape, mat:deed.mat };
+    closeSheet(); tab = 'world'; render();
+    Scene.ghost({ w: HOUSES[deed.shape][1], h: HOUSES[deed.shape][2] }); placeBar();
+  }
   function homeById(id) { return (S.homes || []).find(h => h.id === id); }
   function homeSheet(h) { if (!h) return; const H = HOUSES[h.shape], wn = PAINT.wall.find(p => p[1] === h.wall), rn = PAINT.roof.find(p => p[1] === h.roof), worn = new Set(Object.values(S.eq || {})), free = S.inv.filter(it => !worn.has(it.id));
     const row = (it, a, lab) => `<li class="good">${ico(it.ic)}<div><b class="r-${it.rarity || 'common'}">${esc(it.name)}</b><small>${esc(it.slot || '')}</small></div><button class="btn sm" data-a="${a}" data-id="${it.id}" data-h="${h.id}">${lab}</button></li>`;
     const sw = (kind, list, cur) => `<div class="swatches">${list.map(p => `<button class="sw${p[1] === cur ? ' on' : ''}" style="background:${p[1]}" data-a="paint" data-h="${h.id}" data-k="${kind}" data-c="${p[1]}" aria-label="${esc(p[0])}"></button>`).join('')}</div>`;
-    const troph = Object.keys(S.boss).map(r => BOSSES[r - 1].name).concat(Object.keys(S.lairday || {}).map(id => (LAIRS.find(L => L.id === id) || {}).name).filter(Boolean));
+    const troph = Object.keys(S.boss).map(r => BOSSES[r - 1].name)
+      .concat(Object.keys(S.lairday || {}).map(id => LAIRS.find(L => L.id === id)?.name).filter(Boolean),Object.values(S.dungeonTrophies||{}));
     sheet(`<p class="eyebrow">${esc(region(h.r).name)} · ${esc(hName(h.shape, h.mat))}</p><h2>${esc(h.name)}</h2>
       <div class="row"><button class="btn sm" data-a="hbed" data-h="${h.id}"${S.hp < maxHp() ? '' : ' disabled'}>Sleep in the bed</button>${h.pad ? '<span class="pill ok">Teleport pad</span>' : `<button class="btn sm" data-a="hpad" data-h="${h.id}"${S.runes > 0 ? '' : ' disabled'}>Install a teleport pad (1 rune, you have ${S.runes || 0})</button>`}</div>
       <section class="sec"><h2>Chest <small>${h.chest.length} / ${hCap(h)}</small></h2><p class="cap2">Things in here stay put when you die.</p>${h.chest.length ? `<ul class="goods">${h.chest.map(it => row(it, 'htake', 'Take')).join('')}</ul>` : ''}${free.length ? `<details class="lesson"><summary>Put something in</summary><div class="lb"><ul class="goods">${free.map(it => row(it, 'hput', 'Store')).join('')}</ul></div></details>` : ''}</section>
@@ -2372,7 +2547,7 @@
       dlg(e, line, [next && { t: next.title, n: `exercise · ${15 * t + 10} gold`, a: 'offer', d: { id: next.id } }, e.i === 0 && { t: 'Pages for sale', n: `${CIRCLE[t]} Circle`, a: 'pages' }, nd && { t: 'Past exercises', n: nd + ' done', a: 'jobs' }, e.i !== 1 && { t: 'Ilva Thorne', a: 'ask', d: { k: 'story' } }, { t: 'This place', a: 'ask', d: { k: 'place' } }, bye]);
     },
     shipcargo(e){boatCargo(e);},
-    folk(e) { if(e.shipPerson)return boatTalk(e); if (gid() === 'folk') return dlg(e, '"Tamsin said you’d be coming ashore today. I’m glad you’re up and about. Ask around the docks if you need a hand. Half of us have been hauled out of the water at least once."', [bye]); if(e.venueLine)return dlg(e,e.venueLine,[bye]); dlg(e, pick(TALK.bark.concat(TALK.hint, Object.keys(S.boss).length ? TALK.marked : [])), [bye]); },
+    folk(e) { if(e.shipPerson)return boatTalk(e); if(e.dojoStudy)return dlg(e,e.venueLine,[{t:'Review lessons',a:'dojostudy'},bye]); if (gid() === 'folk') return dlg(e, '"Tamsin said you’d be coming ashore today. I’m glad you’re up and about. Ask around the docks if you need a hand. Half of us have been hauled out of the water at least once."', [bye]); if(e.venueLine)return dlg(e,e.venueLine,[bye]); dlg(e, pick(TALK.bark.concat(TALK.hint, Object.keys(S.boss).length ? TALK.marked : [])), [bye]); },
     corpse(e) { lootOpen(e); },
     camp() {if(activePursuit())return toast('Lose your pursuer before resting.'); if (now() - (S.campT || 0) < 120e3 || S.hp >= maxHp()) return toast(S.hp >= maxHp() ? 'The fire is warm. You are already rested.' : 'You have only just rested here.'); S.campT = now(); const n = heal(maxHp() * .5); save(); renderHud(); toast(`You rest by the fire: +${n} health`); },
     peddler(e) { const c = 8 * e.r, m = 3 * e.r; shopSheet(e, TALK.way[e.x % 3], [{ ic: 'draught', name: 'Healing Draught', meta: 'Restores 30 health, in or out of a fight', price: c + ' gold', a: 'buytonic', d: { c }, off: S.gold < c }, { ic: 'ration', name: 'Trail ration', meta: 'Eat it from your bag: +15 health', price: m + ' gold', a: 'buymeat', d: { c: m }, off: S.gold < m }], '<button class="btn sm quiet" data-a="sellcommon">Sell goods</button>'); },
@@ -2440,7 +2615,17 @@
       dlg(e, TALK.rival[t - 1], [{ t: 'Duel', n: `win ${Math.round(v.gold / 2)} gold · ${odds(rv(bestWeapon()), d, 'correct').p}% if correct`, a: 'start', d: { k: 'rival', m: 'duel' } }, so, bye], lootHTML(v.item) + (np ? scrollHTML(pageById(pid)) : '') + `<p class="cap2">Carries ${v.gold} gold.</p>`);
     },
     boss(e) { if (!isMain()) return dlg(e, `"I test the one on the Trials roll. The registrar can tell you what ${mainName()} needs for the next examination."`, [bye]); bossCard(e); },
-    stairs(e) { dlg(e, DUNGEONS[e.r - 1].blurb, [{ t: e.portal?.action||'Descend', n: Dungeons.get(e.r).floors.length + ' floors · hunting grounds, secrets and a vault', a: 'start', d: { k: 'dungeon' } }, { t: 'Leave', a: 'closesheet' }]); },
+    stairs(e) {
+      const dungeon=Dungeons.get(e.r), progress=DP.progress(e.r);
+      const entries=dungeon.floors.filter(f=>f.f>0&&progress.arrivals[f.f]&&!gOn()).map(f=>({
+        t:'Return to '+f.name,n:'Floor '+(f.f+1),a:'start',d:{k:'dungeon',floor:f.f}
+      }));
+      const story=haveT(e.r)?'You have recovered the lost table.':Dungeons.species[dungeon.keeper].name+' guards the lost table on floor '+(dungeon.storyFloor+1)+'.';
+      const seals=Object.keys(progress.seals).length;
+      dlg(e,DUNGEONS[e.r-1].blurb,[
+        {t:e.portal?.action||'Descend',n:'Enter on floor 1',a:'start',d:{k:'dungeon'}}, ...entries, bye
+      ],`<p class="cap2">${esc(story)} ${seals} of 3 seals for the deep vault.</p>`);
+    },
     mon(e) { if (gid()==='odalys' && S.met['1.0'] && !S.seen['intro.practice']) return dlg({name:'Your next lesson'}, '"Try your first ability on Odalys’s training dummy before you face a creature. She’s in the dojo northeast of the square. Tamsin will be waiting outside."', [bye]); if (!ready) return toast(engineErr || 'The Ledger is still opening'); START.monster(e); },
     node(e) { const t = e.r; S.mats[t] = have(t) + 1; Scene.kill(e); save(); toast(`+1 ${MATS[t]}`); },
     dojo() { if(ready)toast('Walk through the doorway to enter the dojo.'); }, hallexit(e) { if(e&&e.shipExit)return boatLand(false); },
@@ -2482,6 +2667,14 @@
   const HOST = {
     combatUi:()=>renderCombatUI(),
     combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),combatSelect:(e,auto)=>Combat.selectTarget(e,auto),combatSelected:e=>Combat.selected(e),combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>Combat.reset(e),
+    surfaceLife,surfaceBody:storeSurfaceBody,
+    wildBodies(){
+      const bodies=S.surfaceBodies ||= {};
+      for(const [key,body] of Object.entries(bodies))if(!(body?.until>now()))delete bodies[key];
+      return Object.entries(bodies);
+    },
+    wildDamage(e,state,damage){creditCombatHit({...state.config,ent:e},null,0,state.hp,damage,[]);},
+    wildSettled:save,
     encounterCircle, dojoWin:()=>Techniques.highestDojoWin(S),
     orientationBlocked: () => phonePortrait.matches,
     inputBlocked: () => startupPending || phonePortrait.matches || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !$('#say').hidden || !$('#enc').hidden || !$('#coach').hidden || !$('#title').hidden,
@@ -2735,7 +2928,7 @@
     sheet(`<h2>Review this sale</h2><p>You are selling to ${esc(vendor.name)}. Only the goods listed below will be sold.</p><ul class="tale plain">${items.map(it=>`<li>${esc(it.name)} · ${worth(it)} gold</li>`).join('')}${hides?`<li>Hides ×${hides} · ${hides*3} gold</li>`:''}${scroll?`<li>${esc(scroll.name)} scroll ×1 · ${20*scroll.c} gold</li>`:''}</ul><p>Total: ${gold} gold.</p><button class="btn solid" data-a="sellconfirm">Sell for ${gold} gold</button><button class="btn quiet" data-a="sellcommon">Choose different goods</button><button class="btn quiet" data-a="closesheet">Keep my items</button>`);
   }
   function confirmCommonSale() {
-    const sale=pendingSale;pendingSale=null;if(!sale||sale.owner!==S||sale.world!==A.world||CE!==sale.vendor||!saleVendor(sale.vendor))return;
+    const sale=pendingSale;pendingSale=null;if(!sale||sale.owner!==S||sale.world!==A.world||CE!==sale.vendor||!saleVendor(sale.vendor)||staleDevice())return;
     const worn=new Set(Object.values(S.eq)),items=S.inv.filter(it=>sale.ids.includes(it.id)&&!it.unique&&!worn.has(it.id)),scroll=sale.scroll&&pageById(sale.scroll);
     if(sale.scroll&&(!scroll||!owned(scroll.id)||!S.scr[scroll.id]))return saleChoices();
     if(items.length!==sale.ids.length||have('hide')<sale.hides||items.reduce((n,it)=>n+worth(it),0)+sale.hides*3+(scroll?20*scroll.c:0)!==sale.gold)return saleChoices();
@@ -2762,6 +2955,7 @@
     sketch: () => sheet(`<h2>Tamsin's sketch</h2>${boatChart()}<p>This rough chart helped you find Tallyport. Your Map records the ground and landmarks you actually discover. It does not grant a survey or fast travel.</p>`),
     learninghub: d => learningHub(+d.r||here()), learnspecialist:d=>specialistMenu(+d.r,d.id), learnconcept:d=>learnConcept(d), learnpractice:d=>learningPractice(d), learnshow:()=>learningHelp(true), learnnext:()=>{if(Q?.kind==='learning'){if(Q.boutDone)Q.practiceScore=[0,0];learningPractice({r:Q.r,spec:Q.specialist,continue:true});}},
     sub: d => { sub = d.s; render(); }, lsub: d => { lsub = d.s; render(); }, sel: d => { sel = +d.r; render(); },
+    dojostudy() { lsub = 'grimoire'; ACT.tab({t:'ledger'}); },
     ferryboard: boardFerry,
     travel: d => CMap.actions.cmaptravel({ id: 'town' + (+d.r) }),
     journal: () => { retireCombatResult();if(!F)SH.journal(); }, act: () => Scene.act(), talk: () => CE && SH[CE.kind](CE), shop: () => CE && SH.stallkeep(CE), chat: () => { const e = CE; if (!e) return; closeSheet(); dlg(e, pick(e.kind === 'tavern' ? GOSSIP.concat(TALK.hint) : TALK.bark.concat(TALK.hint)), [{ t: 'Back to the goods', a: 'talk' }, bye]); },
@@ -2836,17 +3030,28 @@
       if(KB.list==='help')kbDraw();
       fitPanel();
     },
-    lootone: d => { lootTake(+d.i); lootDone(); }, lootall: () => { const all = { gold: 0, mats: {}, items: [], scrolls: [], food: {}, sigils: 0, meat: 0, hide: 0 }; LB.L.forEach((p, i) => { const g = lootTake(i, true); if (!g) return; all.gold += g.gold; for (const k in g.mats) all.mats[k] = (all.mats[k] || 0) + g.mats[k]; for (const k in g.food) all.food[k] = (all.food[k] || 0) + g.food[k]; all.sigils += g.sigils; all.meat += g.meat; all.hide += g.hide; all.runes = (all.runes || 0) + (g.runes || 0); all.items.push(...g.items); all.scrolls.push(...g.scrolls); }); toast(bitsOf(all).concat(all.items.map(x => x.name), all.scrolls.map(x => 'Scroll: ' + x.name)).join(' · ')); lootDone(); }, lootclose: () => { LB = null; closeSheet(); },
+    lootone: d => { lootTake(+d.i); lootDone(); }, lootall:lootAll, lootclose: () => { LB = null; closeSheet(); },
     coachok: () => { $('#coach').hidden = true; }, why: d => { const el = $('#coach'); el.innerHTML = `<p>${esc(HELP[d.id] || '')}</p><button class="btn sm solid" data-a="coachok">Got it</button>`; el.hidden = false; },
     sbeat: () => storyNext(), letter: () => ilvaLetter(), truth: d => trOpen(d.id), trclose: () => { const end = TR && TR.T.id === 't12' && S.tw.t12; trClose(); if (end) theDoor(); },
     dpeek: d => { const t = Deep.TABLES[+d.i]; if (!t || !haveT(+d.i)) return; const r = deepDb().read(`SELECT * FROM ${t.name} LIMIT 8`); sheet(`<h2>${t.name}</h2><p class="cap2">${esc(t.note)} First eight rows.</p>${tableHTML(r, 8)}<div class="row end"><button class="btn sm quiet" data-a="closesheet">Close</button></div>`); },
     ltable: () => {}, gohome: () => { S.ending = 'home'; save(); STY = null; storyCards([{ bg: 'J11', t: 'You row toward the light. Tamsin lifts a lantern on the harbour wall and keeps it raised until you can no longer see her. When the light clears, you recognise the shore of your homeland.' }, { t: 'You are home. Thank you for playing Brasswake. Your save is still here: you can keep playing as if you stayed.' }], () => render()); },
     stay: () => { S.ending = 'stay'; save(); STY = null; storyCards([{ bg: 'J11', t: 'You tell Ilva you’re staying. The two of you watch from the harbour wall until the light fades. Tamsin has saved you a place at breakfast aboard the Marigold. Tomorrow you can decide what you want to do next.' }], () => render()); },
     deeds: () => deedsSheet(), dmat: d => { DM = +d.i; deedsSheet(); }, bankback: () => bankSheet(),
-    buydeed: d => { const i = +d.i, c = hPrice(i, DM); if (funds() < c) return; pay(c); (S.deeds = S.deeds || []).push({ shape: i, mat: DM }); save(); renderHud(); toast(`Bought: ${hName(i, DM)} deed. It is in your bag.`); deedsSheet(); },
-    placedeed: d => startPlace(+d.k), placecancel: () => { PL = null; Scene.ghost(null); placeBar(); },
-    placego: () => { const g = Scene.ghostNow(); if (!PL || !g) return; g.why = Scene.homeFits(g.x, g.y, g.w, g.h); if (g.why) return placeBar(); const n = (S.homes || []).length + 1, p = Scene.pos(), h = { id: 'h' + Date.now().toString(36), shape: PL.shape, mat: PL.mat, x: g.x, y: g.y, w: g.w, h: g.h, r: Scene.region(), wall: PAINT.wall[0][1], roof: PAINT.roof[0][1], pad: 0, chest: [], name: n === 1 ? 'Your home' : 'Home ' + n };
-      S.deeds.splice(PL.k, 1); (S.homes = S.homes || []).push(h); Scene.addHome(h); PL = null; Scene.ghost(null); placeBar(); save(); toast('Built. Tap the door to go in.'); },
+    buydeed: quoteDeed, confirmdeed: d => confirmDeed(d.token),
+    placedeed: d => startPlace(d.token), placecancel: () => { PL = null; Scene.ghost(null); placeBar(); },
+    placego: () => {
+      const g = Scene.ghostNow();
+      if (!PL || !g) return;
+      if(staleDevice())return toast('A newer save is open. Reload before continuing.');
+      const index = S.deeds?.indexOf(PL.deed) ?? -1;
+      if (PL.owner !== S || PL.world !== A.world || index < 0) return ACT.placecancel();
+      g.why = Scene.homeFits(g.x, g.y, g.w, g.h);
+      if (g.why) return placeBar();
+      const n = S.homes.length + 1;
+      const h = { id: 'h' + Date.now().toString(36) + '-' + rid().toString(36), shape: PL.shape, mat: PL.mat, x: g.x, y: g.y, w: g.w, h: g.h, r: Scene.region(), wall: PAINT.wall[0][1], roof: PAINT.roof[0][1], pad: 0, chest: [], name: n === 1 ? 'Your home' : 'Home ' + n };
+      S.deeds.splice(index, 1); S.homes.push(h); Scene.addHome(h);
+      ACT.placecancel(); save(); toast('Built. Tap the door to go in.');
+    },
     paint: d => { const h = homeById(d.h); if (!h || h[d.k] === d.c) return; if (funds() < PAINT_C) return toast(`A coat of paint costs ${PAINT_C} gold`); pay(PAINT_C); h[d.k] = d.c; Scene.dropHome(h.id); Scene.addHome(h); CMap.restore(); save(); homeSheet(h); },
     hbed: d => {if(activePursuit())return toast('Lose your pursuer before resting.'); const h = homeById(d.h); heal(maxHp()); S.mana=Progression.maxMana(S);S.stamina=maxStamina(); if (h && h.fbed) S.rest = Date.now() + 60 * 60000; save(); renderHud(); toast(h && h.fbed ? 'You sleep well. Full health, and well rested for an hour.' : 'You sleep. Full health.'); homeSheet(h); },
     hup: d => { const h = homeById(d.h); if (!h) return; const k = d.k, c = k === 'xch' ? xchC(h) : k === 'fbed' ? BED_C : GARDEN_C; if (funds() < c || (k === 'xch' && (h.xch || 0) >= 4) || (k !== 'xch' && h[k])) return; pay(c); if (k === 'xch') h.xch = (h.xch || 0) + 1; else h[k] = 1; save(); renderHud(); toast('Done. ' + (k === 'xch' ? 'Another chest.' : k === 'fbed' ? 'A feather bed.' : 'A garden out back.')); homeSheet(h); },
@@ -2905,9 +3110,11 @@
     sellcommon: () => saleChoices(), sellpick:d=>previewCommonSale(d.id), sellallcommon:()=>previewCommonSale(), sellconfirm:()=>confirmCommonSale(),
     bagslot: d => bagSlotContents(d.k),
     bagdeed: d => {
-      const deed=(S.deeds||[])[+d.k];if(!deed)return;
+      const deed=S.deeds?.[+d.k];if(!deed||!HOUSES[deed.shape]||!HMAT[deed.mat])return;
       const [shape,width,height]=HOUSES[deed.shape];
-      sheet(`<h2>${esc(HMAT[deed.mat][0]+' '+lc(shape))}</h2><p>${width} × ${height}</p><button class="btn solid" data-a="placedeed" data-k="${+d.k}">Set it down</button>`);
+      const token=String(++deedQuoteSerial);
+      deedPlacementOffer={token,deed,owner:S,world:A.world};
+      sheet(`<h2>${esc(HMAT[deed.mat][0]+' '+lc(shape))}</h2><p>${width} × ${height}</p><button class="btn solid" data-a="placedeed" data-token="${token}">Set it down</button>`);
     },
     bagdye: d => {const dye=spec(d.k);if(dye&&(S.dyeU||[]).includes(dye.id))sheet(`<h2>${esc(dye.n)} dye</h2><p>Collected.</p>`);},
     bagrare: d => {
@@ -2964,6 +3171,7 @@
   // Compare the raw finger position with the native click on menu actions.
   let menuTouch = null;
   const menuRegion = '#title, #view, #sheet, #nav';
+  CMap.bindInput();
   function touchedAction(touch) {
     return document.elementFromPoint(touch.clientX, touch.clientY)?.closest('[data-a]') || null;
   }

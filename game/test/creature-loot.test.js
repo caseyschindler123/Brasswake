@@ -51,7 +51,39 @@ test('constructs yield material, carriers keep their rewards, unknown creatures 
 test('every Circle retains an eligible source for its rare Arms page', () => {
   for (let r=1;r<=8;r++) {
     const surface = Content.BOUNTIES.some(b => b.r === r && Loot.carries(enemy(b.id)));
-    const dungeon = Dungeons.get(r).floors.some((_, f) => Dungeons.build(r,f).entities.some(e => e.lieutenant && Loot.carries(e)));
+    const dungeon = Dungeons.get(r).floors.some((_, f) => Dungeons.build(r,f).entities.some(e => Dungeons.combatProfile(e).circle===r&&Loot.carries(e)));
     assert.ok(surface || dungeon, 'No carrier can drop the rare Arms page for Circle ' + r);
+  }
+});
+test('ordinary hostile purse and gear rolls are independent at exact surface and dungeon thresholds',()=>{
+  const roll=(dungeon,gold,gear)=>{const values=[gold,gear,.5,0,0];return Loot.hostileRoll(4,dungeon,false,()=>values.shift());};
+  assert.deepEqual(roll(false,.65,.12),{gold:0,slot:null});
+  assert.deepEqual(roll(false,.6499,.12),{gold:28,slot:null});
+  assert.deepEqual(roll(false,.65,.1199),{gold:0,slot:'armor'});
+  assert.deepEqual(roll(false,.6499,.1199),{gold:28,slot:'weapon'});
+  assert.equal(roll(true,.66,.1999).slot,'armor');
+  assert.equal(roll(true,.66,.2).slot,null);
+  assert.equal(Dungeons.combatProfile({...enemy('b102'),agg:1}).hostile,false);
+  assert.equal(Dungeons.combatProfile(enemy('b202')).hostile,true);
+});
+test('early Circles add two gold to the base purse without changing dungeon and elite multipliers',()=>{
+  const surface=Array.from({length:8},(_,i)=>Loot.hostileRoll(i+1,false,false,()=>.5).gold);
+  assert.deepEqual(surface,[12,18,22,28,34,40,46,52]);
+  assert.ok(Math.abs(Loot.hostileRoll(2,true,true,()=>.5).gold-50.4)<1e-10);
+});
+test('seeded hostile samples match purse, gear and conditional slot rates in both environments',()=>{
+  for(const dungeon of [false,true]){
+    let seed=13087, gold=0, gear=0, weapons=0, both=0;
+    const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+    const trials=20000, expected=dungeon?.2:.12;
+    for(let i=0;i<trials;i++){
+      const result=Loot.hostileRoll(4,dungeon,false,random);
+      gold+=+!!result.gold;gear+=+!!result.slot;weapons+=+(result.slot==='weapon');
+      both+=+(!!result.gold&&!!result.slot);
+    }
+    assert.ok(Math.abs(gold/trials-.65)<.01);
+    assert.ok(Math.abs(gear/trials-expected)<.01);
+    assert.ok(Math.abs(both/trials-.65*expected)<.01);
+    assert.ok(Math.abs(weapons/gear-.4)<.02);
   }
 });

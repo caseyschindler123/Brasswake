@@ -309,6 +309,11 @@ test('Grand Market specialists sell their own goods at existing prices', async (
   const open = specialty => frame.evaluate(index => {
     __bw.ACT.closesheet();
     const e = Scene.find(n => n.kind === 'specialist' && n.specialty === index);
+    const {map}=Scene.debug();
+    const approach=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+    if(!approach)throw Error('No clear stall approach for '+e.name);
+    Scene.warp(...approach);
     __bw.HOST.interact(e);
   }, specialty);
   const shops = await frame.evaluate(() => {

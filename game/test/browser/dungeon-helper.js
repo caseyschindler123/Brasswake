@@ -14,13 +14,28 @@ function readyLiveAction(beginner){
   if(view.resources.hp<=0)return {dead:true};
   if(__bw.F?.over)return {over:true};
   if(!view.recovery.ready)return false;
+  if(!beginner&&!view.target&&__bw.F?.live&&__bw.F.st==='after')return {disengaged:true};
   // Enemy hits can change resources while recovery advances. Choose from
   // the current descriptors only after the shared recovery has completed.
   const {hp,maxHp,mana,stamina}=view.resources,attack=view.actions[0];
   const supply=view.actions.find(a=>a.id==='supply'),recover=view.actions.find(a=>a.id==='recover');
   const hurt=beginner?hp<=maxHp-30:hp<maxHp*.7;
   const low=mana<attack.mana||stamina<(attack.stamina||0);
-  const choice=hurt&&supply.eligible?supply:low&&recover.eligible?recover:attack;
+  if(!beginner&&!attack.eligible&&!(hurt&&supply.eligible)&&!(low&&recover.eligible)){
+    const ids=new Set([...document.querySelectorAll('.creature-plate[data-creature-id][aria-pressed="false"]')].map(b=>b.dataset.creatureId));
+    const alternate=Scene.ents().filter(e=>ids.has(e.id)).map(e=>Scene.combatFacts(e))
+      .filter(f=>f?.visible&&!f.returning&&f.distance<=attack.range)
+      .sort((a,b)=>Number(b.phase==='chase')-Number(a.phase==='chase')||a.distance-b.distance)[0];
+    if(alternate)return {select:alternate.id};
+    if(view.target?.returning){
+      const {map,P}=Scene.debug(),[tx,ty]=view.target.position;
+      const step=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[P.x+x,P.y+y])
+        .filter(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&Math.hypot(x-tx,y-ty)>Math.hypot(P.x-tx,P.y-ty))
+        .sort(([ax,ay],[bx,by])=>Math.hypot(bx-tx,by-ty)-Math.hypot(ax-tx,ay-ty))[0];
+      if(step)return {step};
+    }
+  }
+  const choice=hurt&&supply.eligible?supply:(low||!beginner&&!attack.eligible)&&recover.eligible?recover:attack;
   if(!choice.ready)return false;
   // The real action bar renders on its own cadence after recovery reaches 0.
   // Wait for its enabled state too; observing the model must not bypass ARIA.
@@ -32,6 +47,7 @@ async function liveFight(f,stats,answer,limit=60){
   await dismiss(f);
   const target=await f.evaluate(()=>__bw.F?.ent?.id||__bw.F?.body?.id||__bw.Combat.snapshot().target?.id);
   expect(target,'a selected live opponent').toBeTruthy();
+  const committedTargets=new Set();
   for(let n=0;n<limit;n++){
     await dismiss(f);
     const state=await f.evaluate(()=>({over:!!__bw.F?.over,dead:__bw.S.hp<=0,prompt:__bw.F?.live&&__bw.F.st==='prompt',
@@ -48,6 +64,20 @@ async function liveFight(f,stats,answer,limit=60){
           choice=await handle.jsonValue();await handle.dispose();
           if(choice.over)break;
           if(choice.dead)throw Error('Dungeon traversal character died');
+          if(choice.disengaged){
+            stats.disengagements=(stats.disengagements||0)+1;
+            return;
+          }
+          if(choice.select){
+            await f.locator(`.creature-plate[data-creature-id="${choice.select}"]`).click({timeout:Math.max(1,deadline-Date.now())});
+            stats.targetsChanged=(stats.targetsChanged||0)+1;
+            continue;
+          }
+          if(choice.step){
+            await drivePath(f,[choice.step],false);
+            stats.combatRetreats=(stats.combatRetreats||0)+1;
+            continue;
+          }
           const button=f.locator(`#combat-bar [data-a=combatbegin][data-id="${choice.action}"]`);
           // Re-read if an enemy hit invalidates this choice before the click.
           const enabled=await button.isEnabled(),ready=await f.evaluate(id=>__bw.Combat.descriptor(id)?.ready,choice.action);
@@ -74,12 +104,19 @@ async function liveFight(f,stats,answer,limit=60){
       if(await f.evaluate(()=>!!__bw.F?.over))break;
     }
     await expect(f.locator('#fight #sql')).toBeVisible();
+    const committed=await f.evaluate(()=>__bw.F.definition?.target==='enemy'&&__bw.F.ent?.id);
+    if(committed)committedTargets.add(committed);
     const sql=answer?answer(await f.locator('#fight .ask').innerText()):await f.evaluate(()=>__bw.F.task.sql);
     await f.locator('#fight #sql').fill(sql);await f.locator('#fight #kb [data-fn=run]').click();stats.queries++;
     await f.waitForFunction(()=>__bw.F&&!__bw.F.busy);
   }
   expect(await f.evaluate(()=>!!__bw.F?.over),'a real live victory within the bounded query budget').toBe(true);
-  expect(await f.evaluate(id=>__bw.F?.body?.id===id&&__bw.F.foe.hp<=0&&!!__bw.F.body.dead,target)).toBe(true);
+  const body=await f.evaluate(()=>{
+    const e=__bw.F?.body;
+    return e&&{id:e.id,dead:!!e.dead,hp:__bw.F.foe.hp,recorded:__bw.DG?!!__bw.DP.current()?.kills[e.id]:!!__bw.S.surfaceBodies?.[e.bodyKey]};
+  });
+  expect(body).toMatchObject({dead:true,hp:0,recorded:true});
+  expect(committedTargets.size?committedTargets.has(body.id):body.id===target,'the defeated target received a committed attack').toBe(true);
   stats.fights=(stats.fights||0)+1;
   await f.locator('[data-a=floot]').click();await dismiss(f);
   const take=f.locator('[data-a=lootall]');if(await take.isVisible())await take.click();
@@ -150,12 +187,12 @@ async function assertTexture(f) {
 async function assertPortalArt(f, target, r, direction) {
   const args={target,r,direction};
   await f.waitForFunction(({target,r})=>Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.obj?.source,args);
-  if(r>1){
+  if(await f.evaluate(({target,r})=>!!Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.portal,args)){
     await f.waitForFunction(({target,r})=>Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.obj?.expeditionFile,args);
     const facts=await f.evaluate(({target,r})=>{
       const e=Scene.find(e=>e.r===r&&(e.id===target||e.kind===target));
       const {map}=Scene.debug(),{portal,obj}=e;
-      const expected='dun/expeditions/'+r+'-'+(portal.surface?portal.face:'link-'+portal.index)+'.webp';
+      const expected='dun/expeditions/'+(portal.artRegion||r)+'-'+(portal.surface?portal.face:'link-'+(portal.artIndex||portal.index))+'.webp';
       return {
         paired:!!portal.pair&&['front','back'].includes(portal.face),
         art:obj.expeditionFile===expected&&(portal.surface||obj.expeditionStyle===portal.style&&obj.flip===(portal.face==='back')),
@@ -312,6 +349,7 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
   throw Error('Too many walking steps: '+JSON.stringify(diagnostic));
 }
 async function interact(f,id,stats,recovering=false,beforeClick){
+  const coveredSides=new Set();
   for(let attempt=0;attempt<20;attempt++){
     const e=await walk(f,id,stats,true,recovering);
     if(await f.locator('#fight').isVisible()){
@@ -320,7 +358,29 @@ async function interact(f,id,stats,recovering=false,beforeClick){
     }
     if(beforeClick)await beforeClick();
     const plate=f.locator('.creature-plate[data-creature-id="'+id+'"]');
-    if(await plate.isVisible())await plate.click();else await canvasClick(f,e.x,e.y);
+    const name=await f.evaluate(id=>Scene.find(e=>e.id===id)?.name,id);
+    const context=f.locator('#ctx');
+    if(await plate.isVisible())await plate.click();
+    else if(name&&await context.isVisible()&&(await context.innerText()).endsWith(name))await context.click();
+    else{
+      const camera=await f.evaluate(({x,y})=>{
+        const {cam,zoom}=Scene.debug(),canvas=document.querySelector('#stage canvas.over'),rect=canvas.getBoundingClientRect();
+        const point=[rect.left+(x*16+8-cam.x)*zoom,rect.top+(y*16+8-cam.y)*zoom];
+        return {open:document.elementFromPoint(...point)===canvas,from:Scene.pos()};
+      },e);
+      if(!camera.open){
+        coveredSides.add(camera.from.join(','));
+        const alternate=await f.evaluate(({e,blocked})=>{
+          const {map}=Scene.debug();
+          return [[1,0],[0,1],[-1,0],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy])
+            .find(([x,y])=>x>=0&&y>=0&&x<map.w&&y<map.h&&!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&!blocked.includes(x+','+y));
+        },{e,blocked:[...coveredSides]});
+        if(!alternate)throw Error('All visible approaches are covered for '+id);
+        await walk(f,alternate,stats,false,recovering);
+        continue;
+      }
+      await canvasClick(f,e.x,e.y);
+    }
     await f.waitForTimeout(150);
     if(await f.locator('#fight').isVisible()){
       if(await f.evaluate(id=>__bw.F?.ent?.id===id,id))return e;
@@ -335,11 +395,17 @@ async function interact(f,id,stats,recovering=false,beforeClick){
   throw Error('Repeated ambushes prevented reaching '+id);
 }
 async function engage(f,id,stats,recovering=false){
-  const status=await f.evaluate(id=>{const e=Scene.find(e=>e.id===id&&!e.dead&&!e.dying)||Scene.find(e=>e.id===id);return {kind:e?.kind,killed:!!__bw.DP.current()?.kills[id]};},id);
-  if(status.killed&&(!status.kind||status.kind==='corpse'))return;
-  await interact(f,id,stats,recovering);
-  if(await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,id))await win(f,stats);
-  else expect(await f.evaluate(id=>!!__bw.DP.current().kills[id],id)).toBe(true);
+  const defeated=()=>f.evaluate(id=>{
+    const target=Scene.find(e=>e.id===id);
+    if(target&&!target.dead&&!target.dying)return false;
+    return __bw.DG?!!__bw.DP.current()?.kills[id]:target?.kind==='corpse'&&!!target.dead;
+  },id);
+  for(let fight=0;fight<12;fight++){
+    if(await defeated())return;
+    await interact(f,id,stats,recovering);
+    if(await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,id))await win(f,stats);
+  }
+  expect(await defeated(),'the intended dungeon objective was defeated').toBe(true);
 }
 
 

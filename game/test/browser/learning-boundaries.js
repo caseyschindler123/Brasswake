@@ -405,7 +405,17 @@ test('first-day boundaries · paid skill training shows the before, after and ga
 test('first-day boundaries · battle gains stay visible after an exchange and victory',async({page},info)=>{
   await openDev(page);
   await expect(page.locator('#toast [role=status]')).toHaveCount(0);
-  await page.evaluate(()=>{Dev.skills({swords:40});const ids=Dev.spawn({monster:'b102'});Dev.battle(ids[0]);const e=Scene.find(e=>e.id===ids[0]);e.combat.hp=e.combat.max=10000;e.combat.profile.attackTime=100;});
+  await page.evaluate(()=>{
+    Dev.skills({swords:40});
+    const weapon=__bw.makeItem('common',1,'weapon','swords');
+    weapon.stats={};
+    __bw.S.inv.push(weapon);__bw.S.eq.weapon=weapon.id;
+    __bw.S.boost=Date.now()+60000;
+    const [id]=Dev.spawn({monster:'b101'});Dev.battle(id);
+    const e=Scene.find(e=>e.id===id);
+    e.combat.hp=e.combat.max=50;
+    e.combat.cooldown=100;
+  });
   const submit=async()=>{
     await page.waitForFunction(()=>__bw.Combat.descriptor('basic.swords').ready);
     await page.locator('#combat-bar [data-id="basic.swords"]').click();
@@ -424,7 +434,6 @@ test('first-day boundaries · battle gains stay visible after an exchange and vi
   await submit();
   await screenshot(page,info,'battle-exchange-skill-gain');
   await page.locator('#sheet .sheet-x').click();
-  await page.evaluate(()=>{__bw.F.ent.combat.hp=1;});
   await submit();
   expect(await page.evaluate(()=>__bw.F.over)).toBeTruthy();
   await screenshot(page,info,'battle-victory-skill-gain');

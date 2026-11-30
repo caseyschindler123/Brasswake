@@ -571,8 +571,8 @@ const Content = (() => {
   };
   const DUNGEONS = [
     { r: 1, name: 'The Bilge Vaults', blurb: 'Floodgates divide the old harbor cellars from a court beneath them. Corin Hale died trying to reach the ships register kept there by the Drowned Knight.' },
-    { r: 2, name: 'The Sunken Sluice', blurb: 'An abandoned lockhouse opens into water channels and an old reservoir. The Reed Guardian keeps the voyages register in the vault below.' },
-    { r: 3, name: 'The Old Barrows', blurb: 'Burial halls wind beneath the hills. The Barrow King guards the town rolls in the old court.' },
+    { r: 2, name: 'The Sunken Sluice', blurb: 'An abandoned lockhouse opens into water channels and an old reservoir. The Reed Guardian keeps the voyages register in the gatehouse.' },
+    { r: 3, name: 'The Old Barrows', blurb: 'Burial halls wind beneath the hills. The Barrow King guards the town rolls in Kings’ Passage.' },
     { r: 4, name: 'The Tanglewarren', blurb: 'The passages fork under the woods and meet again below the farmland. The Tunnel Wyrm guards the lost crew lists.' },
     { r: 5, name: 'Slagdeep', blurb: 'The old furnaces and vent tunnels descend to the crucible. The Slag Golem keeps the storm records there.' },
     { r: 6, name: 'The Crystal Vaults', blurb: 'Crystal caverns surround mirror wells and a chamber deep beneath them. The Crystal Sentinel guards the register of strangers.' },
@@ -800,7 +800,7 @@ const Content = (() => {
     { id: 'L8a', r: 8, name: 'The Brass Barracks', mob: [['l25', 3], ['l26', 2], ['l27', 1]], lead: 'l28', props: ['wallbroken', 'wallbroken', 'rack', 'lbanner'], hab: 'any' },
     { id: 'L8b', r: 8, name: 'The Archive Wardens', mob: [['l29', 2], ['l30', 2], ['l31', 2]], lead: 'l32', props: ['wallbroken', 'altar', 'cage'], hab: 'any' }];
   // houses a player can buy from any banker: [name, width, depth in tiles, base price, chest slots]. Art order is material * 10 + shape.
-  const HOUSES = [['Cottage', 3, 2, 300, 10], ['Porch cottage', 3, 3, 500, 12], ['Two-storey house', 3, 3, 800, 16], ['L-shaped house', 4, 3, 1100, 18], ['Longhouse', 5, 2, 1300, 20], ['Round tower', 2, 2, 1600, 14], ['Tower house', 4, 3, 2200, 24], ['Workshop', 4, 3, 2600, 24], ['Keep', 4, 4, 4500, 32], ['Manor', 6, 4, 7000, 40]];
+  const HOUSES = [['Cottage', 3, 2, 5000, 10], ['Porch cottage', 3, 3, 8000, 12], ['Two-storey house', 3, 3, 12000, 16], ['L-shaped house', 4, 3, 16000, 18], ['Longhouse', 5, 2, 20000, 20], ['Round tower', 2, 2, 23000, 14], ['Tower house', 4, 3, 27000, 24], ['Workshop', 4, 3, 30000, 24], ['Keep', 4, 4, 56000, 32], ['Manor', 6, 4, 80000, 40]];
   const HMAT = [['Stone', 1.5], ['Timber', 1.25], ['Log', 1]];
   const PAINT = { wall: [['Whitewash', '#ece6d6'], ['Cream', '#e6d3a3'], ['Ochre', '#c99a4a'], ['Rose', '#c98a80'], ['Brick red', '#9a4a3a'], ['Sage', '#9aab86'], ['Sky', '#9ab4c8'], ['Slate', '#7c8590'], ['Umber', '#7a5a42'], ['Charcoal', '#4a4646']], roof: [['Slate grey', '#6a6e74'], ['Clay red', '#a8523a'], ['Thatch', '#b0904e'], ['Moss green', '#5c7448'], ['Sea blue', '#3f6688'], ['Plum', '#6a4660'], ['Copper', '#4f8f80'], ['Black', '#2e2c2c'], ['Sand', '#c8b07a'], ['Rust', '#8a4a2a']] };
   /* Commands panel unlocks: a lesson (contract id, or 'intro') adds these panel labels once opened; the first correct query that uses any of them marks the lesson learned */

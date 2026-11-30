@@ -227,6 +227,69 @@ test('cartography · personal map puts Town, Region and World beside a full-heig
   expect(errors).toEqual([]);
 });
 
+test('cartography · zoomed markers set waypoints and the destination directory filters and sorts', async ({page}, info) => {
+  const frame=await adventure(page), errors=observeErrors(page);
+  const id=await frame.evaluate(()=>{
+    __bw.S.cartography.maps[1]=true;
+    const dojo=Scene.cartographyCatalogue().find(site=>site.r===1&&site.type==='dojo');
+    (__bw.S.services||={})[dojo.id]=true;
+    return dojo.id;
+  });
+  if(!info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  await openTab(frame,'map');
+  await frame.getByRole('button',{name:'Town',exact:true}).click();
+  const chart=frame.locator('#view .cmap-frame'), viewport=chart.locator('.cmap-viewport');
+  const image=chart.locator('img'), originalWidth=(await image.boundingBox()).width;
+  await chart.getByRole('button',{name:'Zoom in'}).click();
+  await expect.poll(async()=>Math.round((await image.boundingBox()).width/originalWidth*10)).toBe(15);
+  await expect.poll(()=>viewport.evaluate(n=>n.scrollLeft)).toBeGreaterThan(0);
+  const dojo=chart.locator(`.cmap-service[data-id="${id}"]`);
+  await expect(dojo).toHaveCount(1);
+  await dojo.scrollIntoViewIfNeeded();
+  if(info.project.use.hasTouch)await dojo.tap();else await dojo.click();
+  const card=chart.locator('.cmap-popover');
+  await expect(card).toContainText(await dojo.getAttribute('aria-label'));
+  await card.getByRole('button',{name:'Set waypoint',exact:true}).click();
+  await expect(card.getByRole('button',{name:'Waypoint set'})).toBeDisabled();
+  await expect(dojo).toHaveClass(/waypoint/);
+  expect(await frame.evaluate(()=>__bw.S.cartography.waypoint?.id)).toBe(id);
+  await screenshot(page,info,'map-zoom-and-waypoint');
+  const search=frame.getByRole('searchbox',{name:'Search destinations'}), sort=frame.getByLabel('Sort destinations');
+  const rows=frame.locator('.cmap-directory li:not([hidden])');
+  await search.fill('dojo');
+  await expect(rows).toHaveCount(1);
+  await search.fill('zz-no-match');
+  await expect(frame.getByText('No destinations match.')).toBeVisible();
+  await search.fill('');
+  await sort.selectOption('reverse');
+  const names=await rows.evaluateAll(results=>results.map(row=>row.dataset.name));
+  expect(names.length).toBeGreaterThan(2);
+  expect(names).toEqual([...names].sort((a,b)=>b.localeCompare(a)));
+  await sort.selectOption('type');
+  const types=await rows.evaluateAll(results=>results.map(row=>row.dataset.type));
+  expect(types).toEqual([...types].sort((a,b)=>a.localeCompare(b)));
+  await screenshot(page,info,'map-destination-directory');
+  if(!info.project.use.hasTouch){
+    await page.setViewportSize({width:1280,height:800});
+    await chart.scrollIntoViewIfNeeded();
+    await screenshot(page,info,'map-zoom-and-waypoint-desktop');
+  }
+  const recorded=await frame.evaluate(()=>{
+    const publicIds=new Set(Scene.cartographyCatalogue().map(site=>site.id));
+    const spot=Scene.sites().find(site=>site.r===1&&site.kind==='poi'&&!publicIds.has(site.id));
+    if(!spot)throw Error('Missing a recorded landmark fixture');
+    (__bw.S.poi||={})[spot.id]=1;
+    return spot.id;
+  });
+  await frame.getByRole('button',{name:'Region',exact:true}).click();
+  const recordedWaypoint=frame.locator(`.cmap-directory [data-a=cmapwaypoint][data-id="${recorded}"]`);
+  await recordedWaypoint.click();
+  await frame.locator('#view .pclose').click();
+  const route=await frame.evaluate(()=>__bw.CMap.guide());
+  expect(route).toMatchObject({target:{id:recorded},at:[expect.any(Number),expect.any(Number)]});
+  expect(errors).toEqual([]);
+});
+
 test('cartography · local charts resolve roof outlines and protect undiscovered ground', async ({ page }, info) => {
   const errors=observeErrors(page), frame=await adventure(page);
   const sample=await frame.evaluate(()=>{
@@ -271,7 +334,7 @@ test('cartography · local charts resolve roof outlines and protect undiscovered
   expect(errors).toEqual([]);
 });
 
-test('cartography · the dungeon minimap resolves surveyed walls and stairs', async ({page},info)=>{
+test('cartography · the dungeon map reveals surveyed stairs and routes on the current floor', async ({page},info)=>{
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
@@ -301,6 +364,37 @@ test('cartography · the dungeon minimap resolves surveyed walls and stairs', as
   });
   expect(hiddenMarkers).toBe(0);
   await frame.locator('#minimap').screenshot({path:info.outputPath('detailed-dungeon-minimap.png')});
+  if(!info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  const stairs=await frame.evaluate(()=>{
+    const m=Scene.dungeonChart(), e=m.ents.find(e=>e.kind==='dtravel'&&m.discovered[e.y*m.w+e.x]);
+    const open=(x,y)=>m.discovered[y*m.w+x]&&!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x);
+    const nav=Navigation.create(m.w,m.h,open);
+    const starts=Array.from(m.discovered.entries()).filter(([i,seen])=>seen&&open(i%m.w,Math.floor(i/m.w)));
+    const ends=(InteractionRules.faces(e)||[[e.x,e.y]]).flatMap(([x,y])=>[[x+1,y],[x-1,y],[x,y+1],[x,y-1]]);
+    const start=starts.map(([i])=>[i%m.w,Math.floor(i/m.w)]).find(at=>
+      Math.abs(e.x-at[0])+Math.abs(e.y-at[1])>=5&&ends.some(goal=>nav.route(at,goal)));
+    if(!start)throw Error('No surveyed route to '+e.name);
+    for(const actor of m.ents){actor.agg=0;actor.wander=0;}
+    Scene.hop(...start);
+    return {id:e.id,name:e.name};
+  });
+  await openTab(frame,'map');
+  const chart=frame.locator('.dungeon-map'), pin=chart.locator(`[data-a=cmapmark][data-id="${stairs.id}"]`);
+  await chart.getByRole('button',{name:'Zoom in'}).click();
+  await expect(chart).toHaveAttribute('data-zoom','1');
+  await pin.scrollIntoViewIfNeeded();
+  if(info.project.use.hasTouch)await pin.tap();else await pin.click();
+  const card=chart.getByRole('group',{name:'Selected map place'});
+  await expect(card).toContainText(stairs.name);
+  await card.getByRole('button',{name:'Set waypoint'}).click();
+  await expect(pin).toHaveClass(/waypoint/);
+  await screenshot(page,info,'zoomed-dungeon-floor-waypoint');
+  await frame.getByRole('button',{name:'Return to dungeon'}).click();
+  const step=await frame.evaluate(()=>{
+    const step=Scene.dungeonChartGuide(), floor=Scene.dungeonChart();
+    return {step, known:step?.at && !!floor.discovered[step.at[1]*floor.w+step.at[0]], surface:__bw.S.cartography.waypoint};
+  });
+  expect(step).toMatchObject({step:{id:stairs.id,name:stairs.name,at:[expect.any(Number),expect.any(Number)]},known:true,surface:null});
 });
 
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {

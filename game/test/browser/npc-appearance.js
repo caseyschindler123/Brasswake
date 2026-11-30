@@ -7,6 +7,60 @@ async function scene(page, name) {
   return page.frames().find(frame => frame.url().includes('visual_test=1'));
 }
 
+test('nearby NPC nameplates expire and a tap reveals the name and job again', async ({page},info) => {
+  if(!info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page), frame=await scene(page,'tallyport');
+  const npc=await frame.evaluate(()=>{
+    const e=Scene.find(a=>a.kind==='npc'&&a.r===1&&a.i===0);
+    const {map}=Scene.debug();
+    const lane=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>
+      [4,3,2,1].map(n=>[e.x+dx*n,e.y+dy*n])).find(path=>path.every(([x,y])=>{
+      const i=y*map.w+x;
+      return !map.solid[i]&&map.t[i]!==4&&!map.occ.has(i);
+    }));
+    if(!lane)throw Error('No clear approach to '+e.name);
+    Scene.hop(...lane[0]);
+    return {name:e.name, job:e.sub, path:lane.slice(1)};
+  });
+  await frame.waitForFunction(()=>!Scene.debug().map.pending);
+  await frame.evaluate(name=>{
+    const layer=document.querySelector('#npc-nameplates');
+    window.npcLabelTiming=new Promise(resolve=>{
+      let started;
+      const observer=new MutationObserver(()=>{
+        const present=[...layer.querySelectorAll('b')].some(label=>label.textContent===name);
+        if(present)started??=performance.now();
+        else if(started){observer.disconnect();resolve(performance.now()-started);}
+      });
+      observer.observe(layer,{childList:true});
+    });
+  },npc.name);
+  const plate=frame.locator('.npc-nameplate').filter({hasText:npc.name});
+  await expect(plate).toHaveCount(0);
+  await require('./movement').drivePath(frame,npc.path,false);
+  await expect(plate).toBeVisible();
+  await expect(plate.locator('b')).toHaveText(npc.name);
+  await expect(plate.locator('small')).toHaveText(npc.job);
+  await screenshot(page,info,'npc-name-and-job');
+  await expect(plate).toHaveCount(0,{timeout:6500});
+  const duration=await frame.evaluate(()=>window.npcLabelTiming);
+  expect(duration).toBeGreaterThan(4500);
+  expect(duration).toBeLessThan(5500);
+  const point=await frame.evaluate(name=>{
+    const e=Scene.find(a=>a.name===name), {cam,zoom}=Scene.debug();
+    return {x:(e.fx*16+8-cam.x)*zoom,y:(e.fy*16+4-cam.y)*zoom};
+  },npc.name);
+  const canvas=frame.locator('#stage canvas.over');
+  if(info.project.use.hasTouch)await canvas.tap({position:point});else await canvas.click({position:point});
+  await expect(plate).toBeVisible();
+  await expect(frame.locator('#say')).toBeVisible();
+  if(!info.project.use.hasTouch){
+    await page.setViewportSize({width:1280,height:800});
+    await screenshot(page,info,'npc-name-and-job-desktop');
+  }
+  expect(errors).toEqual([]);
+});
+
 test('directional NPCs walk, differ in appearance, and turn to the player', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await scene(page, 'tallyport');
   const town = await frame.evaluate(() => {
@@ -268,7 +322,9 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
       const pose=npcPose({...e,tx:null,npcFacing:6,ff,ffPose:null});
       return npcFrame(e.npcLook,pose)?.gait===PaintedCharacterView.state(e.npcLook,pose.row);
     })) &&
-      map.blds.some(b => b.plan.id === 'dojo-1' && b.view?.furniture.length === 2);
+      map.blds.some(b => b.townLandmark === 'dojo' && b.r === 1 &&
+        b.furniture.filter(f => f.p === 'venue_training_mat').length === 2 &&
+        b.view?.furniture.filter(f => f.sortY === 0).length === 2);
   });
   const poses = await frame.evaluate(() => {
     const e = Scene.find(e => e.kind === 'student' && e.spar), { npcPose, npcFrame } = Scene.debug();
@@ -310,8 +366,8 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
   const order = await frame.evaluate(() => {
     const d = Scene.debug();
     d.draw();
-    const room = d.map.blds.find(b => b.plan.id === 'dojo-1');
-    const mats = room.view.furniture.map(f => f.image);
+    const room = d.map.blds.find(b => b.townLandmark === 'dojo' && b.r === 1);
+    const mats = room.view.furniture.filter(f => f.sortY === 0).map(f => f.image);
     const fighters = Scene.ents().filter(e => e.spar).flatMap(e => {
       const pose=d.npcPose(e);
       if (pose.row<10||pose.row>=19) return [d.npcFrame(e.npcLook,pose)];

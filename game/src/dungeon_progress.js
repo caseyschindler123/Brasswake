@@ -69,25 +69,46 @@ const DungeonProgress = (() => {
     if (!s.dungeons || typeof s.dungeons !== 'object') s.dungeons = {};
     let p = s.dungeons[r];
     if (!p || p.v !== VERSION) p = s.dungeons[r] = { v: VERSION, day, seen: {}, gates: {}, lore: {}, kills: {}, seals: {}, claimed: {}, keeper: false };
-    for (const k of ['seen', 'gates', 'lore', 'kills', 'seals', 'claimed']) if (!p[k] || typeof p[k] !== 'object') p[k] = {};
-    if (p.day !== day) { p.day = day; p.seals = {}; p.claimed = {}; p.keeper = false; }
+    for (const k of ['seen', 'gates', 'lore', 'kills', 'seals', 'claimed', 'arrivals']) if (!p[k] || typeof p[k] !== 'object') p[k] = {};
+    if(p.storyKeeper==null||p.layout<5&&!p.storyKeeper)p.storyKeeper=!!(p.keeper||s.vault?.[r]);
+    if (p.day !== day) { p.day = day; p.seals = {}; p.claimed = {}; p.keeper = false; p.deepBoss = false; }
     return p;
   }
   function alive(p, e, now) { return !p.kills[e.id] || now - p.kills[e.id] >= (e.lieutenant || e.kind === 'keeper' ? IMPORTANT_RESPAWN : RESPAWN); }
-  function defeat(p, e, now) { p.kills[e.id] = now; if (e.lieutenant) p.seals[e.floor] = true; if (e.kind === 'keeper') p.keeper = true; }
+  function defeat(p, e, now) {
+    if (!alive(p,e,now)) return false;
+    p.kills[e.id] = now;
+    if(e.lieutenant)p.seals[e.floor]=true;
+    if(e.storyKeeper)p.storyKeeper=p.keeper=true;
+    if(e.deepBoss)p.deepBoss=true;
+    return true;
+  }
   function missing(p, floors) { return Array.from({ length: floors - 1 }, (_, i) => i).filter(i => !p.seals[i]); }
-  function canVault(p, floors) { return p.keeper && missing(p, floors).length === 0; }
+  function canVault(p, floors) { return !!p.deepBoss && missing(p, floors).length === 0; }
   function claim(p, id) { if (p.claimed[id]) return false; p.claimed[id] = true; return true; }
   // Layout revisions are independent of the account/character save envelope.
   // Stable reward/encounter keys survive; tile addresses cannot cross revisions.
   function revise(p, layouts, revision, now = Date.now()) {
     if(p.layout===revision)return false;
-    p.seen={};
+    const oldLayout=p.layout;
+    for(const [floor,saved] of Object.entries(p.seen||{}))
+      if(+floor>0&&(Array.isArray(saved)?saved.length:typeof saved==='string'&&saved.length>SEEN_PREFIX.length))
+        (p.arrivals ||= {})[floor]=true;
+    if(!(revision===5&&(oldLayout===3&&layouts[0]?.r===1||oldLayout===4&&layouts[0]?.r!==1)))p.seen={};
     const anchors=new Map(layouts.flatMap(m=>m.entities.filter(e=>e.kind==='dmon'||e.kind==='keeper').map(e=>[e.id,e])));
+    if(revision===5&&oldLayout===4&&p.keeper){
+      const previousKeeper=[...anchors.values()].find(e=>e.storyKeeper&&e.deepBoss);
+      if(previousKeeper&&p.kills[previousKeeper.id])p.deepBoss=true;
+    }
     for(const [id,body]of Object.entries(p.bodies||{})){
       const anchor=anchors.get(id);
-      if(!anchor||!body||!(body.until>now))delete p.bodies[id];
-      else {body.x=anchor.x;body.y=anchor.y;}
+      if(!body||!(body.until>now)){delete p.bodies[id];continue;}
+      if(anchor){body.x=anchor.x;body.y=anchor.y;body.floor=anchor.f;continue;}
+      const retired=/^r\d+f(\d+)-lieutenant$/.exec(id), layout=retired&&layouts[Number(retired[1])];
+      if(revision===5&&layout){
+        [body.x,body.y]=[layout.entry[0]+1,layout.entry[1]];
+        body.floor=layout.f;body.orphan=true;
+      }else delete p.bodies[id];
     }
     p.layout=revision;
     return true;

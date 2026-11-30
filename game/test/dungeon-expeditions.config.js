@@ -25,7 +25,7 @@ module.exports = defineConfig({
   workers,
   outputDir: path.join(game, 'test-results-expeditions'),
   reporter: [['list'], ['json', { outputFile: path.join(work, 'dungeon-expedition-report.json') }]],
-  use: { ...base.use, baseURL },
+  use: { ...base.use, baseURL, trace: { mode: 'retain-on-failure', screenshots: false } },
   webServer: {
     ...base.webServer,
     cwd: game,

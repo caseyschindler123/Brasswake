@@ -1,7 +1,13 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const Content = require('../src/quests');
-const { specialists, ferryDestination } = require('../src/world_services');
+const { specialists, ferryDestination, deedPrice } = require('../src/world_services');
+
+test('the banker rounds scaled deed quotes to the nearest ten gold',()=>{
+  assert.deepEqual(Content.HMAT.map(([,multiplier])=>deedPrice(Content.HOUSES[0][3],multiplier)),[7500,6250,5000]);
+  assert.equal(deedPrice(5010,1.25),6260);
+  assert.equal(deedPrice(5020,1.25),6280);
+});
 
 test('each Grand Market specialist offers a distinct set of supported goods', () => {
   assert.deepEqual(specialists.map(s => s.name), [

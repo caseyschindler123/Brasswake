@@ -2,14 +2,16 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../src/dungeon_progress');
 const Dungeons = require('../src/dungeons');
-test('seals and keeper gate a vault; repeat claims cannot pay twice', () => {
+test('three seals and the deep boss gate a vault; story and repeats are separate', () => {
   const s={},p=P.ensure(s,1,'day1');
   P.defeat(p,{id:'a',lieutenant:true,floor:0},1000);
-  assert.equal(P.canVault(p,3),false);
+  assert.equal(P.canVault(p,4),false);
   P.defeat(p,{id:'b',lieutenant:true,floor:1},1000);
-  assert.equal(P.canVault(p,3),false);
-  P.defeat(p,{id:'keeper',kind:'keeper'},1000);
-  assert.equal(P.canVault(p,3),true);
+  P.defeat(p,{id:'keeper',kind:'keeper',storyKeeper:true,lieutenant:true,floor:2},1000);
+  assert.equal(p.storyKeeper,true);
+  assert.equal(P.canVault(p,4),false);
+  P.defeat(p,{id:'boss',kind:'keeper',deepBoss:true},1000);
+  assert.equal(P.canVault(p,4),true);
   assert.equal(P.claim(p,'vault'),true);assert.equal(P.claim(p,'vault'),false);
 });
 test('a new day resets rewards and seals while retaining discoveries and doors',()=>{
@@ -131,4 +133,16 @@ test('layout revisions retain earned progress and relocate live corpse loot exac
   p.seen[1]='b1:B';p.bodies[enemy.id].x++;
   assert.equal(P.revise(p,layouts,Dungeons.revision(1),500),false);
   assert.equal(p.seen[1],'b1:B');assert.equal(p.bodies[enemy.id].x,enemy.x+1,'same-revision corpse position remains settled');
+});
+
+test('a same-day Archivist defeat survives revision 5 and a prior day cannot reopen its vault',()=>{
+  for(const [region,day] of [[2,'today'],[8,'today'],[8,'tomorrow']]){
+    const layouts=Dungeons.get(region).floors.map(f=>Dungeons.build(region,f.f));
+    const keeper=layouts.flatMap(layout=>layout.entities).find(e=>e.storyKeeper);
+    const s={dungeons:{[region]:{v:1,layout:4,day:'today',keeper:true,kills:{[keeper.id]:100},seals:{0:true,1:true,2:true}}}};
+    const p=P.ensure(s,region,day);
+    P.revise(p,layouts,5,500);
+    assert.equal(p.storyKeeper,true);
+    assert.equal(P.canVault(p,4),region===8&&day==='today');
+  }
 });

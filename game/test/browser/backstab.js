@@ -64,7 +64,7 @@ async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing =
     s.hp = __bw.maxHp();
     if (kind === 'keeper') {
       __bw.DP.enter(1);
-      __bw.DP.floor(Dungeons.get(1).floors.length - 1);
+      __bw.DP.floor(Dungeons.get(1).storyFloor);
     }
     const map = Scene.debug().map;
     for (const actor of map.ents) {
@@ -79,7 +79,7 @@ async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing =
       (kind !== 'mon' || e.inst.tpl[0] === 'b' && !e.inst.lair));
     if (!target) throw Error('Missing ' + kind);
     if (kind === 'mon') target.inst.elite = elite;
-    const bounds = kind === 'keeper' ? map.layout.rooms.find(r => r.id === target.room) : null;
+    const bounds = kind === 'keeper' ? {x:1,y:1,w:map.w-2,h:map.h-2} : null;
     const town = Scene.towns()[region];
     const [x0, x1, y0, y1] = bounds
       ? [bounds.x, bounds.x + bounds.w, bounds.y, bounds.y + bounds.h]

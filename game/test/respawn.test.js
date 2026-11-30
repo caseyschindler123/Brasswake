@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../src/scene_b.js'), 'utf8');
+const Dungeons = require('../src/dungeons');
 
 function functionText(name) {
   const start = source.indexOf('  function ' + name + '(');
@@ -23,9 +24,9 @@ function fixture(node = false) {
   let samples = 0;
   const math = Object.create(Math); math.random = () => { samples++; return .5; };
   const addEnt = (m, e) => { m.ents.push(e); m.occ.set(e.y * m.w + e.x, e); return e; };
-  const advance = new Function('map', 'P', 'host', 'Math', 'addEnt', 'monSprite',
-    ['freeNear', 'spawnMon', 'spawnNode', 'advanceRespawns'].map(functionText).join('\n') + '\nreturn advanceRespawns;')(
-      map, { x: 1, y: 1 }, host, math, addEnt, () => null);
+  const advance = new Function('map', 'P', 'host', 'Math', 'addEnt', 'monSprite', 'Dungeons',
+    ['freeNear', 'wildLife', 'spawnMon', 'spawnNode', 'advanceRespawns'].map(functionText).join('\n') + '\nreturn advanceRespawns;')(
+      map, { x: 1, y: 1 }, host, math, addEnt, () => null, Dungeons);
   return { map, terr, advance, samples: () => samples };
 }
 

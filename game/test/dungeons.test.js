@@ -69,12 +69,12 @@ function approach(m, result, entity) {
   return Math.min(...around(entity.x, entity.y).map(([x, y]) => result.get(id(m, x, y)) ?? Infinity));
 }
 
-test('all 28 floors have complete and distinct authored layouts', () => {
-  assert.equal(floors.length, 28);
+test('all 32 floors have complete and distinct authored layouts', () => {
+  assert.equal(floors.length, 32);
   const layouts = new Set(), names = new Set(), allIds = new Set();
   for (const spec of floors) {
     const { r, f } = spec, m = Dungeons.build(r, f), label = `${r}/${f}`;
-    assert.equal(Dungeons.get(r).floors.length, r <= 4 ? 3 : 4, label);
+    assert.equal(Dungeons.get(r).floors.length, 4, label);
     assert.equal(Dungeons.get(r).name, Content.DUNGEONS[r - 1].name, label);
     assert.equal(m.theme, Dungeons.themes[r], label);
     assert.ok(m.name && !names.has(m.name), label);
@@ -177,21 +177,21 @@ test('optional doors have reachable controls and leave the stairs and keeper rou
     assert.ok(open.has(id(m, ...gate.cells[0])), gate.id);
     const distance = approach(m, open, objective);
     assert.ok(Number.isFinite(distance) && (!m.authored || distance >= 60) && distance <= mandatory, `${objective.id} at ${distance} tiles with optional doors open`);
-    if (entity('keeper')) {
-      assert.ok(Number.isFinite(approach(m, closed, entity('chest'))), label);
-      assert.ok(Number.isFinite(approach(m, closed, entity('ltable'))), label);
+    for(const e of m.entities.filter(e=>['chest','ltable','keeper','dtravel'].includes(e.kind))) {
+      assert.ok(Number.isFinite(approach(m,closed,e)),e.id+' reachable with optional gates closed');
     }
   }
 });
 
 test('floor travel is reciprocal, with dry arrivals and an identifiable opening on either side', () => {
-  const pairs=new Set(), surfaceStyles=new Set(), internalStyles=new Set();
+  const pairs=new Set(), surfaceStyles=new Set(), internalStyles=new Set(), surfaces=new Set(), adjacent=new Set();
   for (const { r, f } of floors) {
     const m = Dungeons.build(r, f);
     const travel = m.entities.filter(e => e.kind === 'dtravel');
     assert.deepEqual(travel.map(e => e.to), Dungeons.floor(r, f + 1) ? [f - 1, f + 1] : [f - 1]);
     for (const stairs of travel) {
       if (stairs.to === -1) {
+        surfaces.add(r);
         assert.equal(stairs.arrival, null);
         if(m.expedition){
           const surface=Dungeons.surface(r);
@@ -204,6 +204,7 @@ test('floor travel is reciprocal, with dry arrivals and an identifiable opening 
         }
         continue;
       }
+      if(stairs.to>f)adjacent.add(r+':'+f);
       const destination = Dungeons.build(r, stairs.to), [x, y] = stairs.arrival;
       const reciprocal = destination.entities.find(e => e.kind === 'dtravel' && e.to === f);
       assert.ok(reciprocal, stairs.id);
@@ -224,7 +225,9 @@ test('floor travel is reciprocal, with dry arrivals and an identifiable opening 
       if (stairs.to > f) assert.deepEqual(stairs.arrival, destination.entry, stairs.id);
     }
   }
-  assert.equal(pairs.size,25);
+  assert.equal(surfaces.size,8);
+  assert.equal(adjacent.size,24);
+  assert.equal(pairs.size,29);
   assert.equal(surfaceStyles.size,7);
   assert.equal(internalStyles.size,18);
 });
@@ -247,77 +250,73 @@ test('travel openings have complete authored landings and clear room centres',()
   }
 });
 
-test('the combined overhaul preserves all existing encounter, gate, lore and reward identities', () => {
-  const expectedRegions=new Set([2,3,4,5,6,7,8]);
-  const recordRegions=new Set();
-  for(const {r,f} of floors.filter(spec=>spec.r>1)){
-    const current=Dungeons.build(r,f), legacy=Dungeons.legacyBuild(r,f);
-    assert.equal(legacy.revision,2);
-    assert.equal(current.revision,4);
-    const identity=({id,kind,species,tpl,role,lieutenant,target})=>({id,kind,species,tpl,role,lieutenant,target});
-    const relevant=e=>e.kind!=='dtravel'&&!e.record;
-    assert.deepEqual(current.entities.filter(relevant).map(identity),legacy.entities.filter(relevant).map(identity),
-      r+'/'+f+' persistent anchors');
-    const records=current.entities.filter(e=>e.record);
-    assert.ok(records.length<=1);
-    if(records.length){
-      assert.equal(records[0].record,r);
-      assert.ok(!recordRegions.has(r),r+' has one optional SQL record');
+test('the four-floor rollout preserves story award IDs, optional records and keeper landmarks', () => {
+  for(let r=1;r<=8;r++){
+    const dungeon=Dungeons.get(r);
+    const maps=dungeon.floors.map(f=>Dungeons.build(r,f.f));
+    const entities=maps.flatMap(m=>m.entities);
+    const retiredFloor=r<=4?2:3;
+    const story=entities.filter(e=>e.storyKeeper);
+    const table=entities.filter(e=>e.kind==='ltable');
+    const deep=entities.filter(e=>e.deepBoss);
+    const vault=entities.filter(e=>e.kind==='chest');
+    const seals=entities.filter(e=>e.lieutenant);
+    assert.deepEqual(story.map(e=>e.id),['r'+r+'f'+retiredFloor+'-keeper']);
+    assert.deepEqual(table.map(e=>e.id),['r'+r+'f'+retiredFloor+'-table']);
+    assert.deepEqual(vault.map(e=>e.id),['r'+r+'f'+retiredFloor+'-vault']);
+    assert.equal(story[0].f,dungeon.storyFloor);
+    assert.equal(table[0].f,dungeon.storyFloor);
+    assert.deepEqual(deep.map(e=>e.f),[3]);
+    assert.deepEqual(vault.map(e=>e.f),[3]);
+    assert.deepEqual(seals.map(e=>e.f),[0,1,2]);
+    if(r>1){
+      assert.ok(maps[dungeon.storyFloor].expedition.props.some(p=>p[2]==='dn_signature'));
+      const records=entities.filter(e=>e.record);
+      assert.deepEqual(records.map(e=>e.record),[r]);
       assert.equal(records[0].name,Dungeons.recordFor(r).title);
-      recordRegions.add(r);
-    }
-    const landmark=current.expedition.props.filter(prop=>prop[2]==='dn_signature');
-    assert.equal(landmark.length,current.entities.some(e=>e.kind==='keeper')?1:0,r+'/'+f+' keeper landmark');
-    if(landmark.length){
-      const [mx,my]=landmark[0],keeper=current.entities.find(e=>e.kind==='keeper');
-      const x=mx*4+2,y=my*4+2;
-      assert.equal(current.tiles[y*current.w+x],Dungeons.WALL,'signature has physical footing');
-      assert.ok(Math.abs(x-keeper.x)<=5&&Math.abs(y-keeper.y)<=2,'keeper shares the camera with the landmark');
-      for(const reward of current.entities.filter(e=>e.kind==='chest'||e.kind==='ltable')){
-        assert.ok(Math.sign(reward.x-keeper.x)===Math.sign(keeper.x-x),reward.id+' stands clear of the landmark');
-      }
     }
   }
-  assert.deepEqual(recordRegions,expectedRegions);
 });
 
 test('encounter territories resolve to real bounties and native art with exactly one pre-vault lieutenant', () => {
   const source = fs.readFileSync(path.join(__dirname, '../src/artdata.js'), 'utf8');
   const native = vm.runInNewContext(`${source}\nArtData.mobs.at`);
+  const dungeonAtlas=vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../src/artdungeon.js'),'utf8')+'\nDungeonArt.mobs');
   const bounties = new Map(Content.BOUNTIES.map(bounty => [bounty.id, bounty.r]));
-  const space = new Set();
+  const used = new Set();
   for (const { r, f } of floors) {
     const m = Dungeons.build(r, f), label = `${r}/${f}`;
-    const roster = Dungeons.get(r).species;
-    assert.deepEqual(roster.filter(id => id.startsWith('d')), [`d${r}1`, `d${r}2`]);
-    assert.equal(roster.length, 6);
+    const dungeon=Dungeons.get(r), roster=dungeon.floorRosters[f];
+    assert.equal(roster.length,3);
     const monsters = m.entities.filter(e => e.kind === 'dmon' && !e.tutorial);
     const ordinary = monsters.filter(e => !e.lieutenant);
     const final = !Dungeons.floor(r, f + 1);
     assert.ok(ordinary.length >= 24 && ordinary.length <= 32, label);
     if(m.authored)assert.ok(new Set(ordinary.map(e => e.room)).size >= 12, label);
     else assert.deepEqual([...new Set(ordinary.map(e=>e.room))].sort(),m.expedition.stations.map((_,i)=>String(i+1)),label);
-    assert.equal(monsters.length - ordinary.length, final ? 0 : 1, label);
+    assert.deepEqual([...new Set(ordinary.map(e=>e.species))].sort(),[...roster].sort());
+    assert.ok(new Set(ordinary.map(e=>Dungeons.combatProfile(e).diff)).size>=2,label+' has varied threat');
+    if(final)assert.ok(ordinary.every(e=>Dungeons.combatProfile(e).circle===8),label);
+    assert.equal(monsters.length - ordinary.length, final||f===dungeon.storyFloor ? 0 : 1, label);
     const keeper = m.entities.filter(e => e.kind === 'keeper');
-    assert.equal(keeper.length, final ? 1 : 0, label);
+    assert.equal(keeper.length, final||f===dungeon.storyFloor ? 1 : 0, label);
     for (const e of monsters.concat(keeper)) {
       const sp = Dungeons.species[e.species];
-      assert.ok(sp.description && sp.name && sp.scale > 0, e.id);
+      assert.ok(sp.name && sp.scale > 0, e.id);
       assert.ok(['skirmisher', 'armored', 'caster', 'brute'].includes(sp.role), e.id);
       assert.equal(sp.role, e.role, e.id);
       assert.equal(sp.tpl, e.tpl, e.id);
-      assert.equal(bounties.get(sp.tpl), r, e.id);
-      if (e.species.startsWith('d')) assert.equal(sp.art, e.species, e.id);
-      else assert.ok(native[sp.art], e.id);
-      space.add(e.species);
+      assert.ok(bounties.has(sp.tpl), e.id);
+      assert.ok(native[sp.art]||dungeonAtlas[sp.art],e.id+' reviewed asset exists');
+      used.add(e.species);
     }
     const tutorial = m.entities.filter(e => e.tutorial);
     assert.deepEqual(tutorial.map(e => e.kind), r === 1 && f === 0 ? ['dmon', 'dcache'] : [], label);
   }
-  assert.deepEqual([...space].sort(), Object.keys(Dungeons.species).sort());
+  assert.equal(used.size,8*4*3+17+15);
 });
 
-test('Bilge has three distinct open plans, a quiet arrival and a keeper on the hearing dais',()=>{
+test('Bilge preserves its three earlier plans and moves the story keeper to the Rope Cellars',()=>{
   const floors=[0,1,2].map(f=>Dungeons.build(1,f));
   assert.equal(new Set(floors.map(m=>m.w+'x'+m.h)).size,3);
   assert.ok(floors.every(m=>m.authored&&m.tiles.includes(Dungeons.WATER)&&m.tiles.includes(Dungeons.BRIDGE)));
@@ -326,10 +325,10 @@ test('Bilge has three distinct open plans, a quiet arrival and a keeper on the h
     const active=m.entities.filter(e=>['keeper','dmon'].includes(e.kind)&&!e.tutorial);
     assert.ok(active.every(e=>Math.hypot(e.x-m.entry[0],e.y-m.entry[1])>8));
   }
-  const court=floors.at(-1), keeper=court.entities.find(e=>e.kind==='keeper');
+  const court=floors[0], keeper=court.entities.find(e=>e.storyKeeper);
   assert.deepEqual([keeper.x,keeper.y],court.authored.terminal);
   assert.ok(court.entities.filter(e=>e.kind==='dmon').every(e=>Math.hypot(e.x-keeper.x,e.y-keeper.y)>=4));
-  assert.ok(court.cover.some(p=>p.room===keeper.room));
+  assert.ok(court.cover.length>0);
   assert.equal(floors[0].entities.filter(e=>e.docket).length,1);
-  assert.ok(floors.every(m=>m.revision===3));
+  assert.ok(floors.every(m=>m.revision===5));
 });

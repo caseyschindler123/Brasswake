@@ -337,6 +337,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- November 29, 2026. Keep the same grass fade on both sides of a terrain chunk boundary. Wait for shallow-water art before caching a painted shoreline chunk so the fade appears on first approach.
 - November 29, 2026. Use a continuous texture fade where shoreline grass meets sand so the transition reads as a natural shore.
 - 2026-11-29: Use a matched ImageGen ascent and floor opening for town interiors, including both views of each bank cellar.
 - 2026-11-29 — Give every creature a basic travel animation in each heading. Species with authored walk sheets retain their painted phases. Directional still paintings articulate their visible feet, wings or trailing body, with fitted joints and equipment anchors.

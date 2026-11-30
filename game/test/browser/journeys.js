@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const fs=require('node:fs');
 const {screenshot,observeErrors}=require('./flow');
 const {speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer}=require('./first-day-helper');
 
@@ -31,4 +32,13 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   await expect(page.locator('#enc')).toContainText('Your first ability');expect(await page.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(true);await screenshot(page,info,'safe-first-ability');
   await finishGuidedDay(page,info,stats,path==='mage',path==='thief');
   expect(stats.steps).toBeGreaterThan(10);expect(errors).toEqual([]);
+  if(process.env.BW_EARNED_GUIDED_SAVE==='1'){
+    const account=await page.evaluate(()=>{
+      if(!__bw.save())throw Error('Could not persist the earned checkpoint');
+      return JSON.stringify(__bw.A);
+    });
+    const checkpoint=info.outputPath('earned-guided-checkpoint.json');
+    fs.writeFileSync(checkpoint,account);
+    await info.attach('earned-guided-checkpoint',{path:checkpoint,contentType:'application/json'});
+  }
 });

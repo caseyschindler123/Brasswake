@@ -12,6 +12,152 @@ async function surface(page) {
 
 const at = frame => frame.evaluate(() => Scene.pos());
 
+test('a stale tab cannot confirm its own copy of a deed quote',async({page,context})=>{
+  const original=await surface(page);
+  const opening=await original.evaluate(()=>{
+    __bw.S.gold=0;
+    __bw.S.bank.gold=10000;
+    __bw.S.deeds=[];
+    __bw.save();
+    return __bw.A.cur;
+  });
+  async function quote(frame){
+    await frame.evaluate(()=>{
+      const banker=Scene.find(e=>e.kind==='banker'&&e.r===1),{world:m}=Scene.debug();
+      const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[banker.x+x,banker.y+y])
+        .find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));
+      Scene.warp(...at);
+      __bw.setCE(banker);
+      __bw.SH.banker(banker);
+    });
+    const coach=frame.locator('#coach [data-a=coachok]');
+    if(await coach.isVisible())await coach.click();
+    await frame.locator('[data-a=deeds]').click();
+    await frame.locator('[data-a=dmat][data-i="2"]').click();
+    await frame.locator('[data-a=buydeed][data-i="0"]').click();
+    return frame.locator('[data-a=confirmdeed]');
+  }
+  const stale=await quote(original);
+  const newest=await context.newPage();
+  await newest.goto('/index.html?visual_test=1');
+  await expect(newest.locator('#artload')).toBeHidden({timeout:45000});
+  await newest.locator(`[data-a=playslot][data-i="${opening}"]`).click();
+  await newest.waitForFunction(()=>!!Scene.debug().map,null,{polling:100,timeout:45000});
+  await (await quote(newest.mainFrame())).click();
+  await expect.poll(()=>newest.evaluate(()=>({gold:__bw.S.bank.gold,deeds:__bw.S.deeds.length})))
+    .toEqual({gold:5000,deeds:1});
+  await page.bringToFront();
+  await stale.click();
+  await expect(original.locator('#toast')).toContainText('A newer save is open');
+  const saved=await original.evaluate(()=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v9')), world=account.worlds[account.world];
+    const slot=world.slots[world.cur];
+    return {gold:slot.bank.gold,deeds:slot.deeds};
+  });
+  expect(saved).toEqual({gold:5000,deeds:[{shape:0,mat:2}]});
+});
+
+test('banker quotes and debits all 30 deeds, with one purchase per confirmation',async({page},info)=>{
+  test.setTimeout(180000);
+  const errors=observeErrors(page),frame=await surface(page);
+  await frame.evaluate(()=>{
+    const banker=Scene.find(e=>e.kind==='banker'&&e.r===1);
+    const {world:m}=Scene.debug();
+    const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[banker.x+x,banker.y+y])
+      .find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));
+    Scene.warp(...at);__bw.setCE(banker);__bw.SH.banker(banker);
+  });
+  const coach=frame.locator('#coach [data-a=coachok]');
+  if(await coach.isVisible())await coach.click();
+  await frame.locator('#sheet [data-a=deeds]').click();
+  const expected=[
+    [7500,12000,18000,24000,30000,34500,40500,45000,84000,120000],
+    [6250,10000,15000,20000,25000,28750,33750,37500,70000,100000],
+    [5000,8000,12000,16000,20000,23000,27000,30000,56000,80000]
+  ];
+  await expect(frame.locator('[data-a=buydeed][data-i="0"]')).toBeDisabled();
+  await screenshot(page,info,'banker-deed-insufficient-funds');
+  await frame.evaluate(()=>{__bw.S.gold=200;__bw.S.bank.gold=4_000_000;__bw.ACT.deeds();});
+  for(let material=0;material<expected.length;material++){
+    await frame.locator(`[data-a=dmat][data-i="${material}"]`).click();
+    for(let shape=0;shape<expected[material].length;shape++){
+      const cost=expected[material][shape];
+      const row=frame.locator(`[data-a=buydeed][data-i="${shape}"]`);
+      await expect(row).toHaveText(cost+' gold');
+      const before=await frame.evaluate(()=>__bw.S.gold+__bw.S.bank.gold);
+      await row.click();
+      const button=frame.locator('[data-a=confirmdeed]');
+      await expect(button).toHaveText('Buy · '+cost+' gold');
+      const token=await button.getAttribute('data-token');
+      if(material===0&&shape===0){
+        await screenshot(page,info,'banker-split-deed-confirmation');
+        if(info.project.name.startsWith('phone-')){
+          const landscape=page.viewportSize();
+          await page.setViewportSize({width:390,height:720});
+          await expect(frame.locator('#rotate-device')).toBeVisible();
+          await screenshot(page,info,'banker-confirmation-portrait-390x720');
+          await page.setViewportSize(landscape);
+          await expect(frame.locator('#rotate-device')).toBeHidden();
+          await expect(button).toHaveAttribute('data-token',token);
+        }
+      }
+      await button.click();
+      await frame.evaluate(token=>__bw.ACT.confirmdeed({token}),token);
+      const after=await frame.evaluate(()=>({
+        purse:__bw.S.gold,bank:__bw.S.bank.gold,deed:__bw.S.deeds.at(-1),
+        count:__bw.S.deeds.length
+      }));
+      expect(after).toEqual({purse:0,bank:before-cost,deed:{shape,mat:material},count:10*material+shape+1});
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
+test('a paid legacy deed places one home with no second debit and survives reload',async({page},info)=>{
+  const errors=observeErrors(page),frame=await surface(page);
+  const plot=await frame.evaluate(()=>{
+    const bank=__bw.S.bank, world=__bw.A.world;
+    __bw.S.gold=0;bank.gold=0;__bw.S.deeds=[{shape:0,mat:2},{shape:0,mat:2}];
+    __bw.save();
+    const [cx,cy]=Scene.towns()[1],{world:map}=Scene.debug();
+    for(let radius=24;radius<70;radius++)for(let dy=-radius;dy<=radius;dy+=3)for(const dx of [-radius,radius]){
+      const x=cx+dx,y=cy+dy,at=[x+1,y+4],cell=at[1]*map.w+at[0];
+      if(!map.seen[cell]||map.solid[cell]||map.occ.has(cell))continue;
+      if(!Scene.homeFits(x,y,3,2))return {x,y,at,world,before:__bw.S.homes.length};
+    }
+    throw Error('No dry cottage site near Tallyport');
+  });
+  await frame.locator('#nav [data-t=bag]').click();
+  const coach=frame.locator('#coach [data-a=coachok]');if(await coach.isVisible())await coach.click();
+  await frame.locator('[data-a=bagdeed]').first().click();await frame.locator('[data-a=placedeed]').click();
+  await expect(frame.locator('#placebar')).toBeVisible();
+  await frame.evaluate(()=>Scene.ghost({x:1,y:1,w:3,h:2}));
+  await frame.evaluate(()=>__bw.ACT.placego());
+  expect(await frame.evaluate(()=>__bw.S.deeds.length)).toBe(2);
+  await frame.locator('#placebar [data-a=placecancel]').click();
+  await frame.evaluate(p=>Scene.warp(...p.at),plot);
+  await frame.locator('#nav [data-t=bag]').click();
+  await frame.locator('[data-a=bagdeed]').first().click();await frame.locator('[data-a=placedeed]').click();
+  const confirm=frame.locator('#placebar [data-a=placego]');
+  await expect(confirm).toBeEnabled();await confirm.click();
+  await frame.evaluate(()=>__bw.ACT.placego());
+  const home=await frame.evaluate(()=>({deeds:__bw.S.deeds.length,homes:__bw.S.homes.length,
+    gold:__bw.S.gold+__bw.S.bank.gold,house:__bw.S.homes.at(-1)}));
+  expect(home).toMatchObject({deeds:1,homes:plot.before+1,gold:0,house:{x:plot.x,y:plot.y,shape:0,mat:2}});
+  const saved=await frame.evaluate(id=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    return account.worlds[account.world].homes.find(h=>h.id===id);
+  },home.house.id);
+  expect(saved).toMatchObject(home.house);
+  await screenshot(page,info,'legacy-log-cottage-placed');
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').first().click();
+  await page.waitForFunction(id=>!!Scene.find(e=>e.hid===id),home.house.id,{polling:100,timeout:45000});
+  expect(await page.evaluate(id=>__bw.S.homes.find(h=>h.id===id),home.house.id)).toMatchObject(home.house);
+  expect(errors).toEqual([]);
+});
+
 test('regional architecture reuses connected painted components without changing structural masks',async({page})=>{
   const errors=observeErrors(page),frame=await surface(page);
   const results=await frame.evaluate(async()=>{
