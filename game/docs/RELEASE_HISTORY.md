@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the world readability release at `dbc0f3b371a5b3a0ee2113dbf2ce4bc97202e2ad`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the inventory weapon bonus release at `9cd47cdd06f701395a49e2ca93449983b8112c3d`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Inventory weapon bonuses
+
+- Published `9cd47cdd06f701395a49e2ca93449983b8112c3d` on 2026-11-30 UTC. The Bag shows creature-specific damage percentages directly. At 08:49 UTC the served commit, bundled script and HTML SHA-256 `dbf3167e6937df84dbfed3938d738f94b3cfc43491dddc320470b43ff19a9086` matched. Opening a staged axe in the public Bag showed “+7% damage to undead.” Phone checks used browser emulation. [Actions 46376317876](https://github.com/caseyschindler123/Brasswake/actions/runs/46376317876)
+- Core, all twelve browser jobs, the release gate, Pages publication and five hosted checks passed. The Actions run ended red when Pages returned HTTP 503 for a glove image during the offline download. A later public request returned HTTP 200 with the manifest hash. A fresh independent run interrupted the download at 80%, resumed through the normal player control and passed the unchanged hosted offline scenario, including cold reopen, SQL play and save restoration.
 
 ## World readability, creature movement and cartography
 
