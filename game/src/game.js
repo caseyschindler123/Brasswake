@@ -282,6 +282,22 @@
     else if (p.k === 'food') { one.food = { [p.id]: o.food[p.id] }; delete o.food[p.id]; } else if (p.k === 'item'&&o.items?.includes(p.it)) { one.items = [p.it]; o.items.splice(o.items.indexOf(p.it),1); } else if (p.k === 'scroll'&&o.scrolls?.includes(p.id)) { one.scrolls = [p.id]; o.scrolls.splice(o.scrolls.indexOf(p.id),1); }
     p.taken = true; const g = grant(one); if (!quiet) { const bits = bitsOf(g).concat(g.items.map(x => x.name + (x.sold ? ` (bag full: sold for ${x.sold})` : '')), g.scrolls.map(x => 'Scroll: ' + x.name)); toast(bits.join(' · ')); } return g; }
   function lootDone() { if (!LB) return; if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50); if (LB.e.mine) { if (LB.L.every(p => p.taken)) S.remains = null; save(); } if (LB.L.every(p => p.taken)) { Scene.FX.treasure(LB.e.x, LB.e.y); Scene.emptied(LB.e); LB = null; closeSheet(); } else lootDraw(); save(); renderHud(); }
+  function lootAll() {
+    if(!LB)return;
+    const all={gold:0,mats:{},items:[],scrolls:[],food:{},sigils:0,meat:0,hide:0,runes:0};
+    LB.L.forEach((_,i)=>{
+      const grant=lootTake(i,true);
+      if(!grant)return;
+      for(const key of ['gold','sigils','meat','hide','runes'])all[key]+=grant[key];
+      for(const key of ['mats','food'])
+        for(const [id,count] of Object.entries(grant[key]))all[key][id]=(all[key][id]||0)+count;
+      all.items.push(...grant.items);
+      all.scrolls.push(...grant.scrolls);
+    });
+    toast(bitsOf(all).concat(all.items.map(x=>x.name),all.scrolls.map(x=>'Scroll: '+x.name)).join(' · '));
+    lootDone();
+    return all;
+  }
   function toast(msg) { const d = document.createElement('div'), m = String(msg).match(/^(\+\d+) gold(?: · |$)/); if (m) { d.className = 'reward-gold'; d.innerHTML = ico('goldstack'); d.appendChild(document.createTextNode(String(msg))); } else d.textContent = msg; d.setAttribute('role', 'status'); $('#toast').appendChild(d); setTimeout(() => d.remove(), 3600); }
   function sheet(html) { closeSay(); $('#sheet-body').innerHTML = html; $('#sheet').hidden = false; $('.sheet-card').scrollTop = 0; }
   const closeSheet = () => { pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); };
@@ -3014,7 +3030,7 @@
       if(KB.list==='help')kbDraw();
       fitPanel();
     },
-    lootone: d => { lootTake(+d.i); lootDone(); }, lootall: () => { if(!LB)return; const all = { gold: 0, mats: {}, items: [], scrolls: [], food: {}, sigils: 0, meat: 0, hide: 0 }; LB.L.forEach((p, i) => { const g = lootTake(i, true); if (!g) return; all.gold += g.gold; for (const k in g.mats) all.mats[k] = (all.mats[k] || 0) + g.mats[k]; for (const k in g.food) all.food[k] = (all.food[k] || 0) + g.food[k]; all.sigils += g.sigils; all.meat += g.meat; all.hide += g.hide; all.runes = (all.runes || 0) + (g.runes || 0); all.items.push(...g.items); all.scrolls.push(...g.scrolls); }); toast(bitsOf(all).concat(all.items.map(x => x.name), all.scrolls.map(x => 'Scroll: ' + x.name)).join(' · ')); lootDone(); }, lootclose: () => { LB = null; closeSheet(); },
+    lootone: d => { lootTake(+d.i); lootDone(); }, lootall:lootAll, lootclose: () => { LB = null; closeSheet(); },
     coachok: () => { $('#coach').hidden = true; }, why: d => { const el = $('#coach'); el.innerHTML = `<p>${esc(HELP[d.id] || '')}</p><button class="btn sm solid" data-a="coachok">Got it</button>`; el.hidden = false; },
     sbeat: () => storyNext(), letter: () => ilvaLetter(), truth: d => trOpen(d.id), trclose: () => { const end = TR && TR.T.id === 't12' && S.tw.t12; trClose(); if (end) theDoor(); },
     dpeek: d => { const t = Deep.TABLES[+d.i]; if (!t || !haveT(+d.i)) return; const r = deepDb().read(`SELECT * FROM ${t.name} LIMIT 8`); sheet(`<h2>${t.name}</h2><p class="cap2">${esc(t.note)} First eight rows.</p>${tableHTML(r, 8)}<div class="row end"><button class="btn sm quiet" data-a="closesheet">Close</button></div>`); },

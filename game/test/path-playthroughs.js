@@ -14,8 +14,11 @@ const paths=(args.paths||'warrior,mage,thief').split(','),seeds=(args.seeds||'17
 const mistakeEvery=Number(args['mistake-every']||0),label=args.label||'latest';
 const economy=args.economy, until=Number(args.until||8);
 const placeCottage=args['place-cottage']==='true';
+const spender=args.spender==='true';
+const recovery=args.recovery||'every-fight';
 if(economy&&(!['lean','ordinary','exhaustive'].includes(economy)||!Number.isInteger(until)||until<1||until>8))
   throw Error('Use --economy=lean, ordinary or exhaustive and --until=1 through 8');
+if(!['every-fight','as-needed'].includes(recovery))throw Error('Use --recovery=every-fight or as-needed');
 if(!/^[a-z0-9-]+$/i.test(label)||!Number.isSafeInteger(mistakeEvery)||mistakeEvery<0||mistakeEvery===1)throw Error('Use a simple output label and mistake-every 0 or >=2');
 const work=path.join(auditRoot,label);
 if(paths.some(p=>!['warrior','mage','thief'].includes(p))||seeds.some(s=>!Number.isSafeInteger(s)||s<1)||!Number.isSafeInteger(encounters)||encounters<1||encounters>50)throw Error('Use valid paths, positive seeds and 1–50 encounters per Circle');
@@ -76,7 +79,7 @@ async function main(){
         await page.addScriptTag({content:driverSource});await page.evaluate(options=>installPathAudit(options),{path:role,seed,mistakeEvery});
         checkpoints.push({label:'fresh',...await page.evaluate(()=>PathAudit.start())});
         if(economy){
-          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until,placeCottage});
+          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until,placeCottage,recovery,spender});
           report.errors=errors;
           assert.deepEqual(errors,[]);
           if(placeCottage){
@@ -92,6 +95,7 @@ async function main(){
             const sales=row.transactions.filter(t=>t.kind==='campaign-sale');
             assert.ok(sales.every(t=>t.deltaGold===t.quote),'all included sales are paid');
             const receipts=sales.reduce((n,t)=>n+t.quote,0);
+            assert.equal(row.unexplained,0,'all spendable gold is reconciled');
             console.log(JSON.stringify({role,seed,r:row.r,first:row.firstClear,close:row.close,sales:receipts}));
           }
         }else{

@@ -434,7 +434,7 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 - 2026-11-29: Show creature-specific weapon bonuses directly in item details so players can read them without selecting a target.
 
-- 2026-11-29 — Planned one release for all 32 floors, combat progression, hostile loot and the campaign to a placed home. The proposal assigns mastery opponents to four training ceilings from 105 to 120. An earned-scroll playthrough and repeat-hunt balance checks are pending before publication. [Build and test plan](plans/2026-11-29-combat-progression-loot-and-homeownership.md)
+- 2026-11-29 — The four-floor release candidate uses fixed opponent Circles, separate story and vault objectives, and useful HP for combat practice. Existing deeds redeem at their recorded shape and material. Publication awaits the earned-scroll playthrough, campaign affordability and repeat-hunt checks. [Build and test plan](plans/2026-11-29-combat-progression-loot-and-homeownership.md)
 
 - 2026-11-29: Casey set the build handoff at an owned, placed house. The profession build owns household funding, farm time, tile purchase and saves, creature seed-drop integration and the player journey from first planting to mounted tame. [Standalone profession plan](plans/2026-11-29-farm-professions-technical-spec.md)
 

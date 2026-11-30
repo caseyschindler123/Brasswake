@@ -284,6 +284,8 @@ Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded s
 
 ## Decision log
 
+- 2026-11-29 — The pending dungeon revision 5 candidate keeps earned claims by their existing identifiers and reopens a moved creature’s retained corpse on safe ground. Dungeon and surface combat practice use a durable allowance keyed to a creature’s life. Deed confirmation and placement validate the active save and recheck ownership before committing.
+
 - 2026-11-30 — Revision 5 separates story completion from daily dungeon objectives. Optional character fields track useful HP, training fractions, wildlife respawns and corpse contents. Existing account-v9 and character-v8 readers retain the save envelope. The combat and economy plan owns the migration and release checks.
 
 - 2026-11-29: Persist the selected landmark survey per world. Existing browser engines produced different landmark types from the same legacy seed. Recording the choice keeps a returning player's landmark rewards and destinations consistent after a transfer.

@@ -82,11 +82,16 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     }
     throw Error('No reachable Circle I scavenger');
   });
+  let promptCaptured=false;
   const commit=async()=>{
     await dismiss(f);
     await f.locator('#combat-bar [data-id="basic.swords"]').click();
     await expect(f.locator('#fight #sql')).toBeVisible();
     await f.locator('#fight #sql').fill(await f.evaluate(()=>__bw.F.task.sql));
+    if(!promptCaptured){
+      await screenshot(page,info,'training-sql-prompt');
+      promptCaptured=true;
+    }
     await f.evaluate(()=>{window.trainingRandom=Math.random;Math.random=()=>.01;});
     try{await f.locator('#fight #kb [data-fn=run]').click();}
     finally{await f.evaluate(()=>Math.random=window.trainingRandom);}
@@ -96,10 +101,15 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   expect(wounded.dead).toBe(false);expect(wounded.used).toBeGreaterThan(0);expect(wounded.used).toBeLessThan(wounded.maximum);
   await screenshot(page,info,'training-useful-hit');
   const reopen=async()=>{
+    const saved=await f.evaluate(()=>{
+      const account=JSON.parse(localStorage.getItem('brasswake.acct.v9')), world=account.worlds[account.world];
+      return world.slots[world.cur].dungeon;
+    });
+    expect(saved).toMatchObject({r:1,f:0});
     await page.goto('/index.html?visual_test=1');f=page.mainFrame();
     await expect(f.locator('#artload')).toBeHidden({timeout:45000});
     await f.locator('[data-a=playslot]').first().click();
-    await f.waitForFunction(()=>!!__bw.DG);
+    await f.waitForFunction(()=>!!window.__bw?.DG&&Scene.inDungeonMap(),null,{polling:100,timeout:45000});
   };
   await reopen();
   expect(await f.evaluate(id=>__bw.S.combatLives['d:'+id].used,id)).toBe(wounded.used);

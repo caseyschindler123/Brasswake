@@ -99,11 +99,16 @@ test('a paid legacy deed places one home with no second debit and survives reloa
   const home=await frame.evaluate(()=>({deeds:__bw.S.deeds.length,homes:__bw.S.homes.length,
     gold:__bw.S.gold+__bw.S.bank.gold,house:__bw.S.homes.at(-1)}));
   expect(home).toMatchObject({deeds:1,homes:plot.before+1,gold:0,house:{x:plot.x,y:plot.y,shape:0,mat:2}});
+  const saved=await frame.evaluate(id=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    return account.worlds[account.world].homes.find(h=>h.id===id);
+  },home.house.id);
+  expect(saved).toMatchObject(home.house);
   await screenshot(page,info,'legacy-log-cottage-placed');
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=playslot]').first().click();
-  await page.waitForFunction(id=>Scene.find(e=>e.hid===id),home.house.id);
+  await page.waitForFunction(id=>!!Scene.find(e=>e.hid===id),home.house.id,{polling:100,timeout:45000});
   expect(await page.evaluate(id=>__bw.S.homes.find(h=>h.id===id),home.house.id)).toMatchObject(home.house);
   expect(errors).toEqual([]);
 });
