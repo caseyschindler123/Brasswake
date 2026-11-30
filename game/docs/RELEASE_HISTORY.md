@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the shoreline grass fade at `fcc03511b460eb9314c7c81681dd76ffebc00cdc`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the four-floor dungeon and campaign economy release at `3047ba2f18cad4e7357d1d7b31cfdade68952d42`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Four-floor dungeons, campaign economy and homeownership
+
+- Published `3047ba2f18cad4e7357d1d7b31cfdade68952d42` on 2026-11-30. All eight dungeons have four floors, fixed opponents, story tables and daily deep vaults. The release adds the revised combat practice, hostile loot and deed prices, alongside chart controls, dojo galleries, timed NPC labels and continuous shorelines. Core and all 885 browser checks passed in both runs. At 18:00:55 UTC the live commit, bundled script and HTML SHA-256 `536e3a07ac31ed34a4cbd3b5b9afa723dc2737e24d25336c4d2bdd002b59e93d` were verified. The downloaded Actions artifact produced the same HTML hash. [Prepublication Actions 46458654727](https://github.com/caseyschindler123/Brasswake/actions/runs/46458654727) · [Publication Actions 46468986006](https://github.com/caseyschindler123/Brasswake/actions/runs/46468986006)
+- Pages published and five automated hosted cases passed. The Actions run reports failure because Pages returned HTTP 503 for an offline asset. That image later matched its manifest hash. Independent public verification completed the 3,108-file pack with the in-game retry, then checked a cold offline restart, asset hashes, SQL, backup and restore. Seven additional hosted checks covered the dungeon stairs, one daily vault payout, bank debit, house contents, map controls, a restored dojo gallery and shoreline movement. [Closed plan](plans/2026-11-29-combat-progression-loot-and-homeownership.md)
 
 ## Shoreline grass fade
 

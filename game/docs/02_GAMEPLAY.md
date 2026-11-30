@@ -436,11 +436,9 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 - 2026-11-30: Casey requested zoomable charts with direct marker waypoints and a compact searchable directory, timed overhead NPC identification, and dojo interiors that follow their exterior designs. Dojos use ground-floor training zones and a study gallery above.
 
-- 2026-11-30 — The coordinated dungeon and economy build uses fixed species profiles, one useful-health allowance per creature life, separate story and daily vault rewards, and confirmed deed quotes. [Build and test plan](plans/2026-11-29-combat-progression-loot-and-homeownership.md)
+- 2026-11-30 — The four-floor dungeon and economy release uses fixed species profiles, one useful-health allowance per creature life, and separate story and daily vault rewards. The banker confirms the deed quote, and previously paid deeds redeem at their recorded shape and material. [Build and test plan](plans/2026-11-29-combat-progression-loot-and-homeownership.md)
 
 - 2026-11-29: Show creature-specific weapon bonuses directly in item details so players can read them without selecting a target.
-
-- 2026-11-29 — The four-floor release candidate uses fixed opponent Circles, separate story and vault objectives, and useful HP for combat practice. Existing deeds redeem at their recorded shape and material. Publication awaits the earned-scroll playthrough, campaign affordability and repeat-hunt checks. [Build and test plan](plans/2026-11-29-combat-progression-loot-and-homeownership.md)
 
 - 2026-11-29: Casey set the build handoff at an owned, placed house. The profession build owns household funding, farm time, tile purchase and saves, creature seed-drop integration and the player journey from first planting to mounted tame. [Standalone profession plan](plans/2026-11-29-farm-professions-technical-spec.md)
 
