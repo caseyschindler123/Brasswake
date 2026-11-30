@@ -300,24 +300,59 @@ test('living world · natural materials blend across shoulders and remain contin
   const result=await f.evaluate(()=>{
     Scene.pause();const d=Scene.debug(),size=d.CS*d.TS,results=[],gallery=document.createElement('canvas');gallery.width=size;gallery.height=3*size/3;const gg=gallery.getContext('2d');
     for(const [index,[left,right]]of [[0,5],[0,3],[6,7]].entries()){
-      const m={w:48,h:32,pal:d.world.pal,t:new Uint8Array(48*32),b:new Uint8Array(48*32).fill(1),reg:new Uint8Array(48*32).fill(1),fields:[]};d.groundKinds(m);
-      for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)m.gk[y*m.w+x]=x<16?left:right;
+      const water=left===6,shore=14;
+      const m={w:48,h:32,pal:d.world.pal,t:new Uint8Array(48*32),b:new Uint8Array(48*32).fill(1),reg:new Uint8Array(48*32).fill(1),fields:[]};
+      if(water)for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)m.t[y*m.w+x]=x<shore?5:4;
+      d.groundKinds(m);
+      if(!water)for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)m.gk[y*m.w+x]=x<16?left:right;
       const render=x=>{const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.translate(-x*d.TS,0);if(!d.paintGround(m,g,x,0))throw Error('Missing material');return c;};
       const smooth=render(12),a=render(8),b=render(16),blend=TerrainEdges.blend;
-      let hard;try{TerrainEdges.blend=(g,trace,fill)=>{g.save();g.clip(trace());fill();g.restore();};hard=render(12);}finally{TerrainEdges.blend=blend;}
-      const p=smooth.getContext('2d').getImageData(0,0,size,size).data,q=hard.getContext('2d').getImageData(0,0,size,size).data;
+      const pixels=c=>c.getContext('2d').getImageData(0,0,size,size).data;
+      let hard,pale;
+      if(water){
+        // Bracket the rendered fade using the same scene and its two
+        // full-coverage textures. The chunk join runs through the fade.
+        m.shoreField=new Uint8Array(m.w*m.h);
+        hard=render(12);
+        m.shoreField.fill(255);
+        pale=pixels(render(12));
+      }else{
+        try{TerrainEdges.blend=(g,trace,fill)=>{g.save();g.clip(trace());fill();g.restore();};hard=render(12);}finally{TerrainEdges.blend=blend;}
+      }
+      const p=pixels(smooth),q=pixels(hard);
       let mixed=0,far=0,seam=0,holes=0;
       const aa=a.getContext('2d').getImageData(size-4,0,4,size).data,bb=b.getContext('2d').getImageData(0,0,4,size).data;
       for(let y=8;y<size-8;y++)for(let x=0;x<size;x++){
         const i=(y*size+x)*4,changed=p[i]!==q[i]||p[i+1]!==q[i+1]||p[i+2]!==q[i+2];
-        if(changed){if(Math.abs(x-size/2)<d.TS*1.5)mixed++;else far++;}if(p[i+3]!==255)holes++;
+        if(changed&&water){
+          const worldX=12+x/d.TS;
+          if(worldX>=19)far++;
+          else if(worldX>=shore&&(p[i]!==pale[i]||p[i+1]!==pale[i+1]||p[i+2]!==pale[i+2]))mixed++;
+        }
+        if(changed&&!water){if(Math.abs(x-size/2)<d.TS*1.5)mixed++;else far++;}
+        if(p[i+3]!==255)holes++;
         if(x>=size/2-4&&x<size/2+4){const edge=x<size/2?aa:bb,j=(y*4+(x-size/2+4)%4)*4;for(let channel=0;channel<4;channel++)seam=Math.max(seam,Math.abs(p[i+channel]-edge[j+channel]));}
       }
-      results.push({left,right,mixed,far,seam,holes});gg.drawImage(smooth,0,index*size/3,size,size/3);
+      const levels=water?[15,15.5,16,16.5,17,17.5].map(worldX=>{
+        const x=Math.round((worldX-12)*d.TS);
+        let weight=0,coverage=0;
+        for(let y=8;y<size-8;y++)for(let channel=0;channel<3;channel++){
+          const i=(y*size+x)*4+channel,delta=pale[i]-q[i];
+          if(Math.abs(delta)<12)continue;
+          weight+=delta*delta;
+          coverage+=(p[i]-q[i])*delta;
+        }
+        return coverage/(weight||1);
+      }):null;
+      results.push({left,right,mixed,far,seam,holes,levels});gg.drawImage(smooth,0,index*size/3,size,size/3);
     }
     return {results,image:gallery.toDataURL()};
   });
   for(const r of result.results){expect(r.mixed,JSON.stringify(r)).toBeGreaterThan(500);expect(r.far,JSON.stringify(r)).toBe(0);expect(r.seam,JSON.stringify(r)).toBeLessThanOrEqual(2);expect(r.holes,JSON.stringify(r)).toBe(0);}
+  const {levels}=result.results.find(r=>r.levels);
+  expect(levels[0]).toBeGreaterThan(.7);
+  expect(levels.at(-1)).toBeLessThan(.15);
+  for(let i=1;i<levels.length;i++)expect(levels[i-1]-levels[i],JSON.stringify(levels)).toBeGreaterThan(.04);
   const path=info.outputPath('terrain-material-blends.png');await fs.writeFile(path,Buffer.from(result.image.split(',')[1],'base64'));await info.attach('terrain-material-blends',{path,contentType:'image/png'});expect(errors).toEqual([]);
 });
 
