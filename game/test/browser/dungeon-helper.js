@@ -396,8 +396,9 @@ async function interact(f,id,stats,recovering=false,beforeClick){
 }
 async function engage(f,id,stats,recovering=false){
   const defeated=()=>f.evaluate(id=>{
-    const living=Scene.find(e=>e.id===id&&!e.dead&&!e.dying);
-    return !living&&!!__bw.DP.current()?.kills[id];
+    const target=Scene.find(e=>e.id===id);
+    if(target&&!target.dead&&!target.dying)return false;
+    return __bw.DG?!!__bw.DP.current()?.kills[id]:target?.kind==='corpse'&&!!target.dead;
   },id);
   for(let fight=0;fight<12;fight++){
     if(await defeated())return;
