@@ -3,6 +3,13 @@
   const chartDry = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.h
     && !m.solid[y * m.w + x] && m.t[y * m.w + x] !== 4;
   const chartOpen = (m, x, y) => chartDry(m, x, y) && !m.occ.has(y * m.w + x);
+  // A passing resident can occupy a square for just one animation tick.
+  // Route around fixed scenery and staff, and let the player pass moving traffic.
+  function chartRouteOpen(m,x,y) {
+    if(!chartDry(m,x,y))return false;
+    const at=m.occ.get(y*m.w+x);
+    return !at || !!(at.wander || at.tx!=null || at.returning || at.chase>0 || at.kind==='adventurer');
+  }
   const chartFerryId = (id, side) => 'ferry:' + id + ':' + side;
 
   function cartographyShops(m) {
@@ -149,7 +156,7 @@
     }
     const ferryLinks = m.ferries.map(ferry => ({ id: ferry.id,
       from: named.get(chartFerryId(ferry.id, 'from')).at, to: named.get(chartFerryId(ferry.id, 'to')).at }));
-    m.cartography = { destinations, named, ferryLinks, navigator: Navigation.create(m.w, m.h, (x, y) => chartOpen(m, x, y), (x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny)) };
+    m.cartography = { destinations, named, ferryLinks, navigator: Navigation.create(m.w, m.h, (x, y) => chartRouteOpen(m, x, y), (x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny)) };
     function sign(r, x, y, ids, radius, name, predicate = roads) {
       const at = nearest(x, y, radius, (xx, yy) => predicate(xx, yy) &&
         !m.ents.some(e => e.x === xx && e.y === yy) && !m.props.some(p => p.x === xx && p.y === yy));
@@ -224,7 +231,7 @@
     const chart = world.cartography, start = position || [P.x, P.y], key = start[1] * world.w + start[0];
     let cache = chart.guide;
     let cursor = cache && cache.id === destId && cache.indices.get(key);
-    if (!Number.isInteger(cursor) || (cache.route.path[cursor + 1] && !chartOpen(world, ...cache.route.path[cursor + 1]))) {
+    if (!Number.isInteger(cursor) || (cache.route.path[cursor + 1] && !chartRouteOpen(world, ...cache.route.path[cursor + 1]))) {
       // A temporarily sealed passage must not start a full-world search each frame.
       if (cache && cache.id === destId && cache.failedAt === key && Date.now() < cache.retryAt) return null;
       const route = cartographyRoute(destId, start), indices = new Map();
@@ -246,28 +253,42 @@
       distance: remaining, boarding, target: route.target, arrived: remaining === 0 && !boarding };
   }
 
-  function cartographyDrawGuide(o, ox0, oy0, z) {
+  function cartographyDrawGuide(o,now) {
     if (locked || map !== world || !host.waypoint || !P) return;
-    const step = host.waypoint();
-    if (!step || step.arrived || !step.at) return;
-    const dx = step.at[0] - P.fx, dy = step.at[1] - P.fy;
-    const pX = (P.fx * T + 8 - ox0) * z, pY = (P.fy * T + 8 - oy0) * z;
-    const lo = 16 * dpr, right = ov.width - lo, top = 86 * dpr, bottom = ov.height - 128 * dpr;
-    const ax = dx ? (dx > 0 ? right - pX : lo - pX) / dx : Infinity;
-    const ay = dy ? (dy > 0 ? bottom - pY : top - pY) / dy : Infinity;
-    const length = Math.max(0, Math.min(ax, ay));
-    if (!Number.isFinite(length)) return;
+    const step=host.waypoint(), chart=world.cartography;
+    if(!step || step.arrived){chart.compass=null;return;}
+    const id=step.target?.id || step.id;
+    if(chart.compass?.id!==id)chart.compass={id};
+    const compass=chart.compass;
+    if(step.at) {
+      const dx=step.at[0]-P.fx,dy=step.at[1]-P.fy;
+      if(Math.hypot(dx,dy)>.05){
+        const aim=Math.atan2(dy,dx);
+        if(compass.angle==null || now-compass.time>500)compass.angle=aim;
+        else{
+          const delta=aim-compass.angle;
+          const turn=Math.atan2(Math.sin(delta),Math.cos(delta));
+          compass.angle+=turn*(1-Math.exp(-Math.max(0,now-compass.time)/85));
+        }
+      }
+    }
+    compass.time=now;
+    // Keep the bearing next to the distance. Only its needle turns at corners.
+    const width=Math.min(264*dpr,ov.width-24*dpr);
+    const left=(ov.width-width)/2, y=ov.height-111*dpr, needle=left+15*dpr;
     o.save();
-    o.translate(clamp(pX + dx * length, lo, right), clamp(pY + dy * length, top, bottom));
-    o.rotate(Math.atan2(dy, dx)); o.scale(dpr, dpr);
-    o.beginPath(); o.moveTo(8, 0); o.lineTo(-6, -6); o.lineTo(-3, 0); o.lineTo(-6, 6); o.closePath();
-    o.fillStyle = '#a5e5f4'; o.strokeStyle = '#173942'; o.lineWidth = 2.5; o.stroke(); o.fill(); o.restore();
-    o.save(); o.font = `600 ${12 * dpr}px 'Alegreya Sans',sans-serif`; o.textAlign = 'center';
-    const label = step.distance ? step.name + ' · ' + step.distance + ' tiles' : step.name;
-    const width = Math.min(o.measureText(label).width + 16 * dpr, ov.width - 32 * dpr);
-    const x = ov.width / 2, y = ov.height - 112 * dpr;
-    o.fillStyle = 'rgba(12,36,42,.9)'; o.fillRect(x - width / 2, y - 14 * dpr, width, 20 * dpr);
-    o.fillStyle = '#d1eff3'; o.fillText(label, x, y, width - 10 * dpr); o.restore();
+    o.fillStyle='rgba(12,36,42,.92)';o.fillRect(left,y-13*dpr,width,26*dpr);
+    o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;o.textAlign='center';
+    const label=step.waiting?'Finding route · '+step.name:step.distance?step.name+' · '+step.distance+' tiles':step.name;
+    o.fillStyle='#d1eff3';o.fillText(label,left+(width+22*dpr)/2,y+4*dpr,width-35*dpr);
+    o.translate(needle,y);o.scale(dpr,dpr);
+    o.lineWidth=2;o.strokeStyle='#173942';o.fillStyle='#a5e5f4';o.beginPath();
+    if(step.waiting || compass.angle==null)o.arc(0,0,3,0,Math.PI*2);
+    else{
+      o.rotate(compass.angle);
+      o.moveTo(8,0);o.lineTo(-6,-5.5);o.lineTo(-3,0);o.lineTo(-6,5.5);o.closePath();
+    }
+    o.stroke();o.fill();o.restore();
   }
 
   function cartographyBounds(r) {

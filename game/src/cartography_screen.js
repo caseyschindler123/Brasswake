@@ -85,7 +85,7 @@ const CartographyScreen = (() => {
 
     function guide() {
       const cart = current();
-      if (!cart || !cart.waypoint || !surface() || blocked()) return null;
+      if (!cart || !cart.waypoint || !surface() || adapter.guidancePaused()) return null;
       const leg = scene.cartographyGuide(cart.waypoint.id);
       if (leg && leg.arrived) {
         const site = destination(cart.waypoint.id);
@@ -94,7 +94,9 @@ const CartographyScreen = (() => {
         if (site) toast('Reached ' + site.name + '.');
         return null;
       }
-      return leg;
+      if(leg)return leg;
+      const site=destination(cart.waypoint.id);
+      return site ? {id:site.id,name:site.name,waiting:true} : null;
     }
 
     function visible(site, cart, preview = 0) {
@@ -163,7 +165,7 @@ const CartographyScreen = (() => {
       const routes = !r && !preview ? scene.ferries().filter(leg => leg.path && leg.path.length > 1 &&
         ['from', 'to'].every(side => ferries.some(p => p.id === `ferry:${leg.id}:${side}`))) : [];
       const paths = routes.length ? `<svg class="ferry-routes" aria-hidden="true" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${routes.map(leg => `<polyline data-route="${esc(leg.id)}" points="${leg.path.map(p => p.join(',')).join(' ')}" fill="none" stroke="#b8d6de" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`).join('')}</svg>` : '';
-      return `<div class="wmap cmap-frame${r ? ' cmap-region' : ''}${town?' cmap-local':''}" style="aspect-ratio:${w}/${h}">${url ? `<img alt="${r ? esc(name(r)) + ' chart' : 'Chart of Brasswake'}" src="${url}">` : ''}${paths}${marks.join('')}${here}</div>`;
+      return `<div class="wmap cmap-frame${r ? ' cmap-region' : ''}${town?' cmap-local':''}" style="aspect-ratio:${w}/${h};--chart-ratio:${w/h}">${url ? `<img alt="${r ? esc(name(r)) + (town ? ' town chart' : ' regional chart') : 'Chart of Brasswake'}" src="${url}">` : ''}${paths}${marks.join('')}${here}</div>`;
     }
 
     function waypointsHTML(cart) {
@@ -209,9 +211,13 @@ const CartographyScreen = (() => {
       const discoveries = recordedLandmarks(all), listing = known.filter(p => p.r === r);
       const projected = worldView ? known.concat(discoveries) : listing.concat(discoveries.filter(p => p.r === r));
       const details = region(r), owned = C.ownsMap(cart, r);
-      return `<section class="place"><p class="eyebrow">World map</p><h1>${worldView ? 'Brasswake' : esc(details.name)}</h1></section>
-        <div class="row cmap-mode"><button class="btn sm ${!worldView&&!townView ? 'solid' : 'quiet'}" data-a="cmapview" data-mode="region" aria-pressed="${!worldView&&!townView}">Region</button><button class="btn sm ${townView?'solid':'quiet'}" data-a="cmapview" data-mode="town" aria-pressed="${townView}">Town</button><button class="btn sm ${worldView ? 'solid' : 'quiet'}" data-a="cmapview" data-mode="world" aria-pressed="${worldView}">World</button></div>
-        ${!worldView && selectable.length > 1 ? regionButtons(selectable, r) : ''}${chartImage(worldView ? 0 : r, cart, projected,{town:townView})}
+      const view = worldView ? 'world' : townView ? 'town' : 'region';
+      const modes = [['town','Town'],['region','Region'],['world','World']].map(([id,label]) =>
+        `<button class="btn sm ${id===view?'solid':'quiet'}" data-a="cmapview" data-mode="${id}" aria-pressed="${id===view}">${label}</button>`).join('');
+      return `<section class="cmap-reader" aria-label="Personal map">
+        <nav class="cmap-mode" aria-label="Map views">${modes}${worldView ? '' : `<small class="cmap-place">${esc(details.name)}</small>`}</nav>
+        ${chartImage(worldView ? 0 : r, cart, projected,{town:townView})}</section>
+        ${!worldView && selectable.length > 1 ? regionButtons(selectable, r) : ''}
         ${waypointsHTML(cart)}<div class="card"><p class="eyebrow">${details.circle ? esc(details.circle) + ' Circle · ' : ''}${esc(details.sub)}</p><h3>${esc(details.name)}${r === 8 ? ' · Capital' : ''}</h3><p>${esc(details.blurb)}</p>
         <div class="kv"><span>Teaches</span><span>${esc(details.teaches)}</span></div><p class="cap2">${owned ? 'Your regional map shows the surveyed ground in muted colours. Travel is available within the region while you are there.' : 'Walking charts the terrain around you. The cartographer’s shop has a regional survey.'}</p>
         ${ferryList(r, known)}<h4>Destinations</h4>${destinationsHTML(listing, cart, 'regional')}
@@ -309,9 +315,16 @@ const CartographyScreen = (() => {
       toast('Arrived at ' + site.name + '.');
     }
 
+    function changePersonalMap() {
+      render();
+      const view = document.getElementById('view');
+      view.scrollTop = 0;
+      view.querySelector('.cmap-mode [aria-pressed=true]')?.focus({preventScroll:true});
+    }
+
     const actions = {
       cmapservice(d){const site=destination(d.id);if(site&&visible(site,current()))toast(site.name+' · '+ServicePlaces.types[site.type].name);},
-      cmapview(d) { if (!mapOpen()) return; worldView = d.mode === 'world'; townView=d.mode==='town'; render(); },
+      cmapview(d) { if (!mapOpen()) return; worldView = d.mode === 'world'; townView=d.mode==='town'; changePersonalMap(); },
       cmapregion(d) {
         const r = +d.r;
         if (!C.price(r)) return;
@@ -324,7 +337,7 @@ const CartographyScreen = (() => {
         if (!mapOpen() || !(r === state().region || C.ownsMap(cart, r) || catalogue().some(p => p.r === r && visible(p, cart)))) return;
         selected = r;
         worldView = false;
-        render();
+        changePersonalMap();
       },
       cmapwaypoint(d) {
         const cart = current(), site = destination(d.id);

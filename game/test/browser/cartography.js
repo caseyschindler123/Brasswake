@@ -160,6 +160,73 @@ async function showWorldMap(frame) {
 
 const black = [0, 0, 0, 255];
 
+test('cartography · personal map puts Town, Region and World beside a full-height chart', async ({page},info)=>{
+  const frame=await adventure(page),errors=observeErrors(page);
+  await frame.evaluate(()=>{
+    Object.assign(__bw.S.cartography.maps, {1:true,2:true});
+    for(const site of Scene.cartographyCatalogue().filter(site=>site.r===1&&site.kind==='service'))
+      (__bw.S.services||={})[site.id]=true;
+  });
+  await openTab(frame,'map');
+  const map=frame.getByRole('region',{name:'Personal map'}),nav=map.getByRole('navigation',{name:'Map views'});
+  const close=frame.locator('#view').getByRole('button',{name:'Close',exact:true});
+  await expect(nav.getByRole('button',{name:'Region',exact:true})).toHaveAttribute('aria-pressed','true');
+  for(const [name,alt] of [['Town','Tallyport town chart'],['World','Chart of Brasswake'],['Region','Tallyport regional chart']]) {
+    const button=nav.getByRole('button',{name,exact:true});
+    await button.focus();
+    await button.press('Enter');
+    await expect(button).toBeFocused();
+    await expect(nav.locator('button[aria-pressed=true]')).toHaveCount(1);
+    await expect(map.getByRole('heading')).toHaveCount(0);
+    await expect(button).toHaveAttribute('aria-pressed','true');
+    await expect(map.getByRole('img',{name:alt,exact:true})).toBeVisible();
+    const layout=await map.evaluate(map=>{
+      const panel=map.closest('#view').getBoundingClientRect(),chart=map.querySelector('.cmap-frame').getBoundingClientRect();
+      const rail=map.querySelector('nav').getBoundingClientRect();
+      return {inset:chart.top-panel.top,bottom:panel.bottom-chart.bottom,railGap:chart.left-rail.right,
+        visible:chart.height/panel.height,overflow:map.scrollWidth-map.clientWidth};
+    });
+    expect(layout.inset).toBeLessThan(20);
+    expect(layout.bottom).toBeGreaterThanOrEqual(-1);
+    expect(layout.railGap).toBeGreaterThanOrEqual(5);
+    expect(layout.overflow).toBeLessThanOrEqual(1);
+    expect(layout.visible).toBeGreaterThan(.72);
+    if(name==='World') {
+      await expect(nav.locator('.cmap-place')).toHaveCount(0);
+      const labelsAboveMarks=await map.locator('.cmap-town').evaluateAll(pins=>pins.every(pin=>{
+        const label=pin.querySelector('span').getBoundingClientRect();
+        return pin.contains(document.elementFromPoint(label.x+label.width/2,label.y+label.height/2));
+      }));
+      expect(labelsAboveMarks).toBe(true);
+    }
+    await screenshot(page,info,'personal-map-'+name.toLowerCase());
+  }
+  await frame.locator('#view .cmap-regions [data-r="2"]').click();
+  await expect(map.getByRole('img',{name:'Brackwater regional chart'})).toBeVisible();
+  await expect.poll(()=>frame.locator('#view').evaluate(node=>node.scrollTop)).toBe(0);
+  if(info.project.use.hasTouch) {
+    await page.setViewportSize({width:390,height:720});
+    await expect(frame.locator('#rotate-device')).toBeVisible();
+    await screenshot(page,info,'personal-map-portrait');
+    await page.setViewportSize({width:844,height:390});
+  } else {
+    await page.setViewportSize({width:390,height:720});
+    const compact=await map.evaluate(map=>{
+      const panel=map.closest('#view');
+      const right=Math.max(...[...map.querySelectorAll('nav button')].map(button=>button.getBoundingClientRect().right));
+      return {overflow:panel.scrollWidth-panel.clientWidth,rail:right,
+        chart:map.querySelector('.cmap-frame').getBoundingClientRect().left};
+    });
+    expect(compact.overflow).toBeLessThanOrEqual(1);
+    expect(compact.chart).toBeGreaterThan(compact.rail);
+    await screenshot(page,info,'personal-map-narrow');
+  }
+  await close.click();
+  await expect(frame.locator('#minimap')).toBeVisible();
+  await expect(frame.locator('#view')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('cartography · local charts resolve roof outlines and protect undiscovered ground', async ({ page }, info) => {
   const errors=observeErrors(page), frame=await adventure(page);
   const sample=await frame.evaluate(()=>{
@@ -624,5 +691,118 @@ test('cartography · a waypoint leads to a real ferry and completes after the is
   await nativeStep(frame, final[1]);
   await expect.poll(() => frame.evaluate(() => __bw.S.cartography.waypoint)).toBeNull();
   expect(await frame.evaluate(() => __bw.CMap.guide())).toBeNull();
+  expect(errors).toEqual([]);
+});
+
+test('cartography · the Map Room waypoint stays visible and turns in place on the walk outside',async({page},info)=>{
+  const errors=observeErrors(page),frame=await adventure(page);
+  await standBy(frame,'cartographer',{r:1},true);
+  await action(frame,'cmapchart','#sheet').click();
+  await frame.locator('#sheet [data-a=cmapwaypoint][data-id=stairs1]').click();
+  await expect(frame.locator('#sheet')).toBeHidden();
+  const path=await frame.evaluate(()=>{
+    const {world}=Scene.debug(),room=world.blds.find(b=>b.cartographer && b.r===1);
+    const path=Scene.cartographyRoute('stairs1').path;
+    const exit=path.findIndex(([x,y])=>x<room.x || x>=room.x+room.w || y<room.y || y>=room.y+room.h);
+    if(exit<1)throw Error('Route must start inside the Map Room and leave it');
+    // Scope arrow position, angle and label to a single completed overlay pass.
+    const ctx=document.querySelector('#stage canvas.over').getContext('2d');
+    const previous={fill:ctx.fill,fillText:ctx.fillText,clearRect:ctx.clearRect},samples=[];
+    let sample;
+    ctx.clearRect=function(...args){
+      const p=Scene.debug().P;
+      sample={at:[p.fx,p.fy],time:performance.now()};
+      samples.push(sample);
+      return previous.clearRect.call(this,...args);
+    };
+    ctx.fill=function(...args){
+      if(sample && this.fillStyle==='#a5e5f4'){
+        const m=this.getTransform(),scale=Math.hypot(m.a,m.b);
+        sample.arrow={x:m.e/scale,y:m.f/scale,angle:Math.atan2(m.b,m.a)};
+        const step=__bw.CMap.guide();
+        if(step?.at)sample.aim=Math.atan2(step.at[1]-sample.at[1],step.at[0]-sample.at[0]);
+      }
+      return previous.fill.call(this,...args);
+    };
+    ctx.fillText=function(text,x,y,...args){
+      if(sample && this.fillStyle==='#d1eff3')sample.label=String(text);
+      return previous.fillText.call(this,text,x,y,...args);
+    };
+    window.waypointTrace={samples,restore(){Object.assign(ctx,previous);}};
+    return path.slice(0,exit+4);
+  });
+  async function captureGuide(name){
+    await screenshot(page,info,name);
+    const {x,y}=await frame.evaluate(()=>waypointTrace.samples.findLast(s=>s.arrow).arrow);
+    const bounds=await frame.locator('#stage canvas.over').boundingBox();
+    const image=PNG.sync.read(await page.screenshot({clip:{
+      x:Math.round(bounds.x+x)-10,y:Math.round(bounds.y+y)-10,width:21,height:21
+    }}));
+    let cyan=0;
+    for(let i=0;i<image.data.length;i+=4){
+      const [r,g,b]=image.data.subarray(i,i+3);
+      if(Math.abs(r-165)<8 && Math.abs(g-229)<8 && Math.abs(b-244)<8)cyan++;
+    }
+    expect(cyan,'Cyan compass ink remains visible above the composited game HUD').toBeGreaterThan(5);
+  }
+  await frame.waitForFunction(()=>waypointTrace.samples.some(s=>s.arrow && s.label));
+  await captureGuide('waypoint-inside-map-room');
+  try{
+    await drivePath(frame,path,false);
+    await expect.poll(()=>position(frame)).toEqual(path.at(-1));
+    expect(await frame.evaluate(()=>Scene.outdoors())).toBe(true);
+    await captureGuide('waypoint-outside-map-room');
+    const samples=await frame.evaluate(()=>waypointTrace.samples.filter(s=>s.time>waypointTrace.samples.find(s=>s.arrow).time));
+    const arrows=samples.map(s=>s.arrow).filter(Boolean);
+    const range=values=>Math.max(...values)-Math.min(...values);
+    expect(arrows.length).toBeGreaterThan(12);
+    expect(samples.every(s=>s.arrow && s.label?.includes('Bilge Vaults')),'Every drawn movement frame retains the waypoint and name').toBe(true);
+    const drift=Math.hypot(range(arrows.map(a=>a.x)),range(arrows.map(a=>a.y)));
+    expect(drift,'Compass anchor drift in CSS pixels across the Map Room door and corners').toBeLessThan(1);
+    const arc=(a,b)=>Math.atan2(Math.sin(a-b),Math.cos(a-b));
+    const turns=samples.slice(1).filter((s,i)=>{
+      const last=samples[i];
+      return s.time-last.time<250 && Math.abs(arc(s.aim,last.arrow.angle))>.25;
+    });
+    expect(turns.length,'Route needs a real turn').toBeGreaterThan(1);
+    expect(turns.some(s=>Math.abs(arc(s.arrow.angle,s.aim))>.07),'The needle paints intermediate headings').toBe(true);
+    for(const s of turns){
+      const previous=samples[samples.indexOf(s)-1].arrow.angle;
+      expect(Math.abs(arc(s.aim,s.arrow.angle))).toBeLessThanOrEqual(Math.abs(arc(s.aim,previous))+.02);
+      expect(arc(s.arrow.angle,previous)*arc(s.aim,previous)).toBeGreaterThanOrEqual(-.02);
+    }
+    const traffic=await frame.evaluate(()=>{
+      const {world}=Scene.debug(),path=Scene.cartographyRoute('stairs1').path;
+      const [x,y]=path[1],cell=y*world.w+x,cache=world.cartography.guide;
+      // Simulate the one-frame reservation a walking resident makes when crossing a path.
+      if(world.occ.has(cell))throw Error('Route fixture must start clear');
+      world.occ.set(cell,{kind:'resident',wander:2,tx:x,ty:y});
+      try{
+        const g=__bw.CMap.guide();
+        return {same:cache===world.cartography.guide,ready:!!g?.at && !g.waiting};
+      }finally{world.occ.delete(cell);}
+    });
+    expect(traffic).toEqual({same:true,ready:true});
+    await frame.evaluate(()=>{
+      const {world}=Scene.debug(),[x,y]=Scene.pos();
+      const ring=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].map(([i,j])=>j*world.w+i);
+      const saved=ring.map(i=>world.solid[i]);
+      ring.forEach(i=>{world.solid[i]=1;});
+      waypointTrace.reopen=()=>ring.forEach((i,n)=>{world.solid[i]=saved[n];});
+    });
+    await frame.waitForFunction(()=>waypointTrace.samples.at(-1)?.label?.includes('Finding route') && waypointTrace.samples.at(-1)?.arrow);
+    expect(await frame.evaluate(()=>__bw.S.cartography.waypoint)).toEqual({id:'stairs1'});
+    await captureGuide('waypoint-waiting-for-route');
+    await frame.evaluate(()=>waypointTrace.reopen());
+    await frame.waitForFunction(()=>waypointTrace.samples.at(-1)?.label?.includes('tiles') && waypointTrace.samples.at(-1)?.arrow);
+  }finally{await frame.evaluate(()=>{waypointTrace.reopen?.();waypointTrace.restore();});}
+  if(info.project.name==='phone-chromium'){
+    await page.setViewportSize({width:390,height:720});
+    await expect(frame.locator('#rotate-device')).toBeVisible();
+    await screenshot(page,info,'waypoint-portrait-rotation');
+    await page.setViewportSize({width:844,height:390});
+    await expect(frame.locator('#rotate-device')).toBeHidden();
+    expect(await frame.evaluate(()=>__bw.S.cartography.waypoint)).toEqual({id:'stairs1'});
+  }
   expect(errors).toEqual([]);
 });

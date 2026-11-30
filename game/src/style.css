@@ -583,8 +583,8 @@ details.book summary small { font: 400 12px var(--mono); color: var(--dim); marg
 .cmap-dot.home { background: #92c578; }
 .cmap-dot.errand { width: 10px; height: 10px; margin: -5px; background: #e7bd49; box-shadow: 0 0 0 2px #fff0c1; }
 .cmap-dot.waypoint { box-shadow: 0 0 0 3px #36cbe0; }
-.cmap-mode, .cmap-regions { flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-.cmap-mode .btn, .cmap-regions .btn { min-height: 40px; }
+.cmap-regions { flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.cmap-regions .btn { min-height: 40px; }
 .goods.cmap-destinations li.good, .goods.cmap-shop li.good, .goods.cmap-house li.good { display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
 .goods.cmap-destinations li.good > div:first-child { flex: none; width: 100%; min-width: 0; }
 .goods.cmap-destinations li.good > .cmap-dest-actions { flex-direction: row; justify-content: flex-end; }
@@ -1222,6 +1222,23 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
 .view-close { position:sticky; top:0; height:0; z-index:5; flex:none; }
 .view-close .pclose { top:0; }
 #view:has(.view-close) { gap:12px; }
+#view:has(.cmap-reader) { container-type:size; padding:8px 10px 12px; }
+#view:has(.cmap-reader) > .view-close { margin-bottom:-12px; pointer-events:none; }
+#view:has(.cmap-reader) .pclose { left:0; right:auto; pointer-events:auto; }
+.cmap-reader {
+  display:grid; grid-template-columns:clamp(82px,12%,124px) minmax(0,1fr);
+  gap:12px; align-items:start; flex:none;
+}
+.cmap-mode { display:grid; grid-template-columns:minmax(0,1fr); align-content:start; gap:6px; padding-top:48px; }
+.cmap-mode .btn { min-width:0; min-height:44px; }
+body.ui .cmap-mode .btn { padding-inline:0; }
+.cmap-place { margin:5px 0 0; color:var(--dim); font:600 15px/1.2 var(--body); overflow-wrap:anywhere; }
+.cmap-reader .cmap-town { z-index:6; }
+.cmap-reader .me { z-index:7; }
+.cmap-reader .cmap-frame {
+  justify-self:center; align-self:start;
+  width:min(100%,calc((100cqh - 2px) * var(--chart-ratio)));
+}
 #view:not([hidden]) ~ #coach { right:80px; }
 .hide-assignment { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 11px; border:1px solid #b99b62; border-radius:6px; background:#fff4db; }
 #character-settings { display:grid; gap:16px; }

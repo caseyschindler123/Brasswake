@@ -1682,6 +1682,7 @@
     world: () => { tab = 'world'; render(); }, close: closeSheet, homes: () => S.homes || [],
     houseSize: h => [HOUSES[h.shape][1], HOUSES[h.shape][2]], entity: () => CE,
     blocked: () => !!(Q || F || DU || DG || gOn() || PL || (sceneUp && Scene.find(e => e.chase > 0))),
+    guidancePaused: () => !!(Q || F || DU || DG || gOn() || PL),
     activeMap: () => tab === 'map', sheetOpen: () => !$('#sheet').hidden, afterTravel: surfaceBodies
   });
   function vMap() {
