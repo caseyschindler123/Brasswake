@@ -461,6 +461,9 @@ test('roaming adventurers notice a frontal theft and fine a thief caught during 
       for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){
         const x=p.camp.x+dx,y=p.camp.y+dy;
         if(![-1,0,1].every(d=>{const i=y*map.w+x+d;return map.seen[i]&&!map.solid[i]&&!map.occ.has(i)&&!map.keep[i];}))continue;
+        // The context action must face the adventurer, even when another rat spawned nearby.
+        const thief = {fx:x+1, fy:y};
+        if(map.ents.some(e=>e!==a && e!==foe && InteractionRules.distance(thief,e,map)<=1))continue;
         Scene.hallMove(a,x,y);Scene.hallMove(foe,x-1,y);Scene.hop(x+1,y);
         a.rest=a.t=90;a.npcFacing=6;a.dir='s';a.quarry=null;
         __bw.S.pages.h1=1;__bw.S.path='thief';
