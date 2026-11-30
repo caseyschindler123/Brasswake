@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the roaming adventurers release at `bfb47df1f4ec563204f367733d08fa3d7330fcaf`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the waterfront release at `9c0fbb384824f1fbf0d22c6ac5bec413afa3c2ef`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Timber crossings and shoreline edges
+
+- Published `9c0fbb384824f1fbf0d22c6ac5bec413afa3c2ef` on 2026-11-30 UTC after the roaming adventurers release. Exposed planks have timber rims and end boards, natural shallows blend into deeper water, and paved waterfronts have stone coping and retaining faces. The visual review covered all eight towns, including paved waterfronts in Tallyport, Kell and Aldermoot. [Actions 46347798120](https://github.com/caseyschindler123/Brasswake/actions/runs/46347798120)
+- Exact-commit core, all twelve browser jobs, the release gate, Pages and all six hosted checks passed. The previous candidate's shoreline fixture omitted the natural bank that drives the fade. The corrected fixture verifies intermediate opacities, continuity across chunk boundaries, and deep water away from shore.
+- Independent verification at 04:55:02 UTC matched the served source, HTML SHA-256 `ddd5347c5913406708b94be22d01dcbedbae585b5df945c1a5d7e1532f263c92` and bundled script hash. A new hosted character walked across the Tallyport-area bridge after being staged nearby. Opened hosted captures of the crossing and quay and reviewed local desktop and phone captures. Phone checks used browser emulation.
 
 ## Roaming adventurers
 

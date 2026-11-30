@@ -301,7 +301,7 @@ The new-only `arttools/prologue_prompts.json` supplies one authorized built-in i
 
 ## Living places and actor readability
 
-Buildings and dungeon masonry use the regional component system above. Service plaques share their symbols with discovered map destinations. Natural ground feathers through nested source-over texture masks. Constructed paving ends in fitted masonry courses with joined corners and restrained relief; dirt paths have compacted wear and irregular grassy shoulders without footprint stamps. Subdued smoke follows fitted chimneys. Dungeon props remain in supporting wall recesses, with low-contrast room-scale floor details; visible-only drips/ripples/motes preserve readability.
+Buildings and dungeon masonry use the regional component system above. Service plaques share their symbols with discovered map destinations. Natural ground feathers through nested source-over texture masks. Shoreline masks fade shallow textures into deep water by distance from natural land. Constructed paving ends in fitted masonry courses with joined corners and restrained relief. On the waterfront, the seawall texture forms a retaining face under the beveled coping. Timber rims and end boards finish exposed plank decks. Dirt paths have compacted wear and irregular grassy shoulders without footprint stamps. Subdued smoke follows fitted chimneys. Dungeon props remain in supporting wall recesses, with low-contrast room-scale floor details. Visible-only drips, ripples and motes preserve readability.
 
 The earlier eight-pose painted sources remain immutable historical references. The painted candidate above supersedes the anatomical bake below; the latter remains an immutable historical source. Actor separation uses ground shadows and a very thin, low-opacity dark edge; Casey rejected the stronger early outline. Twelve-pixel overhead names follow rendered head/silhouette geometry. Real-iPhone visual approval remains external.
 
@@ -333,7 +333,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
-- On November 29, 2026, Casey approved fitted timber edges on surface bridges, a continuous fade along natural shores, and finished stone waterfronts in all eight towns. The candidate uses rims and end boards on exposed plank decks, retaining faces and coping where stone paving meets water, and distance-based blending at natural banks. Publication is pending.
+- On November 29, 2026, Casey approved fitted timber edges on surface bridges, a continuous fade along natural shores, and finished edges where stone paving meets water. Shared terrain rules apply these finishes throughout the surface world. Visual review covered all eight towns. [Verified waterfront release](RELEASE_HISTORY.md#timber-crossings-and-shoreline-edges)
 
 - 2026-11-29: Paint both faces of the seven surface openings with matching local landmarks. Give the 18 floor links their own shared paintings and each keeper a landmark sized for the playing camera. Pack expedition paintings independently. [Seven-dungeon plan](plans/2026-11-29-seven-dungeon-overhaul.md)
 
