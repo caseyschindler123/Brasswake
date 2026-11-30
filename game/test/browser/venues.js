@@ -535,7 +535,8 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
       expect(gallery).toMatchObject({stairs:region, sameFoundation:true, scribe:expect.any(String), masterVisible:false});
       expect(gallery.upper).toBe(gallery.ground);
       if(region===1){
-        await drive(frame,[[v.landing[0]-1,v.landing[1]]]);
+        const [x,y]=v.landing;
+        await drive(frame,[[x-1,y],[x-2,y],[x-2,y-1]]);
         await expect(frame.locator('.npc-nameplate').filter({hasText:gallery.scribe})).toContainText('Dojo scribe');
         await screenshot(page,info,'dojo-study-gallery');
         if(!info.project.use.hasTouch){
@@ -543,10 +544,15 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
           await screenshot(page,info,'dojo-study-gallery-narrow');
           await page.setViewportSize({width:1280,height:800});
         }
+        await expect(frame.locator('#ctx')).toContainText(gallery.scribe);
+        await frame.locator('#ctx').click();
+        await frame.getByRole('button',{name:'Review lessons'}).click();
+        await expect(frame.getByRole('button',{name:'Lessons',exact:true})).toHaveAttribute('aria-pressed','true');
+        await frame.locator('#view .pclose').click();
         const saved=await frame.evaluate(()=>Scene.venueState());
         expect(await frame.evaluate(state=>Scene.restoreVenue(state),saved)).toBe(true);
         expect(await frame.evaluate(()=>Scene.venueState())).toEqual(saved);
-        await drive(frame,[v.landing]);
+        await drive(frame,[[x-2,y],[x-1,y],v.landing]);
       }
     }
     await drive(frame,[v.step,v.ground]);

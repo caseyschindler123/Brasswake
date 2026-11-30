@@ -524,7 +524,7 @@
           : 'I keep the records for ' + mother.building.name + ' here. The stairs lead back to the public hall.';
     m.reserved=protectedCells;
     const staff = venueRoomSpot(m,type==='dojo'?[8,2]:[w-2,2]);
-    if (staff) addEnt(m,{ kind:'folk', x:staff[0],y:staff[1],r,name:attendant,sub:mother.name,job:type==='dojo'?'Dojo scribe':undefined,venueLine,
+    if (staff) addEnt(m,{ kind:'folk', x:staff[0],y:staff[1],r,name:attendant,sub:mother.name,job:type==='dojo'?'Dojo scribe':undefined,dojoStudy:type==='dojo',venueLine,
       spr:folkSprite(AD && AD.chars.extra.tavern,attendant + r) });
     const furnishings = [];
     const pieces = type === 'tavern' ? ['bed','bed','chest','rtable','stool'] : type === 'healer' ? ['bed','bed','cupboard']

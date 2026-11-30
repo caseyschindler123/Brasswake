@@ -334,7 +334,7 @@ test('cartography · local charts resolve roof outlines and protect undiscovered
   expect(errors).toEqual([]);
 });
 
-test('cartography · the dungeon minimap resolves surveyed walls and stairs', async ({page},info)=>{
+test('cartography · the dungeon map reveals surveyed stairs and routes on the current floor', async ({page},info)=>{
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
@@ -364,6 +364,37 @@ test('cartography · the dungeon minimap resolves surveyed walls and stairs', as
   });
   expect(hiddenMarkers).toBe(0);
   await frame.locator('#minimap').screenshot({path:info.outputPath('detailed-dungeon-minimap.png')});
+  if(!info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  const stairs=await frame.evaluate(()=>{
+    const m=Scene.dungeonChart(), e=m.ents.find(e=>e.kind==='dtravel'&&m.discovered[e.y*m.w+e.x]);
+    const open=(x,y)=>m.discovered[y*m.w+x]&&!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x);
+    const nav=Navigation.create(m.w,m.h,open);
+    const starts=Array.from(m.discovered.entries()).filter(([i,seen])=>seen&&open(i%m.w,Math.floor(i/m.w)));
+    const ends=(InteractionRules.faces(e)||[[e.x,e.y]]).flatMap(([x,y])=>[[x+1,y],[x-1,y],[x,y+1],[x,y-1]]);
+    const start=starts.map(([i])=>[i%m.w,Math.floor(i/m.w)]).find(at=>
+      Math.abs(e.x-at[0])+Math.abs(e.y-at[1])>=5&&ends.some(goal=>nav.route(at,goal)));
+    if(!start)throw Error('No surveyed route to '+e.name);
+    for(const actor of m.ents){actor.agg=0;actor.wander=0;}
+    Scene.hop(...start);
+    return {id:e.id,name:e.name};
+  });
+  await openTab(frame,'map');
+  const chart=frame.locator('.dungeon-map'), pin=chart.locator(`[data-a=cmapmark][data-id="${stairs.id}"]`);
+  await chart.getByRole('button',{name:'Zoom in'}).click();
+  await expect(chart).toHaveAttribute('data-zoom','1');
+  await pin.scrollIntoViewIfNeeded();
+  if(info.project.use.hasTouch)await pin.tap();else await pin.click();
+  const card=chart.getByRole('group',{name:'Selected map place'});
+  await expect(card).toContainText(stairs.name);
+  await card.getByRole('button',{name:'Set waypoint'}).click();
+  await expect(pin).toHaveClass(/waypoint/);
+  await screenshot(page,info,'zoomed-dungeon-floor-waypoint');
+  await frame.getByRole('button',{name:'Return to dungeon'}).click();
+  const step=await frame.evaluate(()=>{
+    const step=Scene.dungeonChartGuide(), floor=Scene.dungeonChart();
+    return {step, known:step?.at && !!floor.discovered[step.at[1]*floor.w+step.at[0]], surface:__bw.S.cartography.waypoint};
+  });
+  expect(step).toMatchObject({step:{id:stairs.id,name:stairs.name,at:[expect.any(Number),expect.any(Number)]},known:true,surface:null});
 });
 
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {

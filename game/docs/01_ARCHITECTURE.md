@@ -284,7 +284,7 @@ Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded s
 
 ## Decision log
 
-- 2026-11-30 — Dojo galleries reuse their painted building's foundation, the connected venue stairs and the existing version-1 interior reference. Personal map waypoints continue to save stable destination IDs, including IDs for recorded discoveries and homes.
+- 2026-11-30 — Dojo galleries reuse their painted building's foundation, the connected venue stairs and the existing version-1 interior reference. Surface waypoints save stable destination IDs. A dungeon waypoint lives on the active floor and routes over its surveyed tiles.
 
 - 2026-11-29 — The pending dungeon revision 5 candidate keeps earned claims by their existing identifiers and reopens a moved creature’s retained corpse on safe ground. Dungeon and surface combat practice use a durable allowance keyed to a creature’s life. Deed confirmation and placement validate the active save and recheck ownership before committing.
 

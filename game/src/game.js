@@ -1807,14 +1807,7 @@
   const wait = () => `<p class="loading">${engineErr ? esc(engineErr) : 'The Ledger is opening…'}</p>`;
 
   function vDungeonMap() {
-    const m=Scene.debug().map,p=DP.current(),at=Scene.pos(),def=Dungeons.get(DG.r);
-    const rooms=m.layout.rooms.filter(R=>m.discovered[R.cy*m.w+R.cx]);
-    const places=m.ents.filter(e=>e.kind!=='corpse'&&m.discovered[e.y*m.w+e.x]&&(['dtravel','dcache','chest','ltable','keeper','dlever','dsecret'].includes(e.kind)||e.lieutenant));
-    return `<section class="place"><p class="eyebrow">${esc(def.name)} · Floor ${DG.f+1} of ${def.floors.length}</p><h1>${esc(m.layout.name)}</h1></section>
-      <div class="dungeon-map"><img alt="Explored passages on this dungeon floor" src="${m.mini.toDataURL()}"><i class="me" style="left:${100*at[0]/m.w}%;top:${100*at[1]/m.h}%"></i></div>
-      <div class="card"><p class="eyebrow">Your expedition</p><p>${esc(objective())}</p><p class="cap2">White marks your position. Blue marks stairs; gold marks discoveries. Unexplored passages are dark.</p><div class="row"><button class="btn solid" data-a="tab" data-t="world">Return to dungeon</button></div></div>
-      <div class="card"><h2>Floors</h2><ul class="tale plain">${def.floors.map((floor,i)=>`<li>${i+1}. ${esc(floor.name)} <small>${i===DG.f?'You are here':p.seen[i]?'Visited':'Unexplored'}${p.seals[i]?' · seal recovered':''}</small></li>`).join('')}</ul></div>
-      <div class="card"><h2>Discovered places</h2>${places.length?`<ul class="tale plain">${places.map(e=>`<li>${esc(e.name)} <small>${Math.round(Math.hypot(e.x-at[0],e.y-at[1]))} paces ${compass({x:at[0],y:at[1]},e)}</small></li>`).join('')}</ul>`:'<p>Walk farther to map the passages.</p>'}<p class="cap2">${rooms.length} of ${m.layout.rooms.length} chambers mapped.</p></div>`;
+    return CMap.dungeon(Scene.dungeonChart(),DP.current(),Scene.pos(),Dungeons.get(DG.r),objective());
   }
   const CMap = CartographyScreen.create({
     state: () => S, account: () => A, scene: Scene, region, esc, sheet, save:()=>{if(S?.path)save();}, toast, render,
@@ -1829,13 +1822,14 @@
     const homes = (S.homes || []).length ? `<div class="card"><h2>Your homes</h2><ul class="goods">${S.homes.map(h => `<li class="good">${ico('deed')}<div><b>${esc(h.name)}</b><small>${esc(region(h.r).name)}</small></div>${h.pad ? `<button class="btn sm" data-a="tphome" data-h="${h.id}">Teleport</button>` : '<small>no pad</small>'}</li>`).join('')}</ul></div>` : '';
     const errands = Object.values(S.er.a || {});
     const jobs = errands.length ? `<div class="card"><h2>Errands</h2><ul class="tale plain">${errands.map(a => `<li>${esc(a.what)} <small>${esc(a.from)} · ${errandProg(a)} · ${a.gold} gold</small><button class="btn sm quiet" data-a="erdrop" data-id="${a.id}">Drop</button></li>`).join('')}</ul></div>` : '';
-    if(boatActive())return `<section class="place"><p class="eyebrow">Tamsin's sketch</p><h1>Your map</h1></section>${boatChart()}<p>The Marigold is approaching Tallyport. This is a rough coastal sketch, not your explored land map. Once ashore, walking records nearby terrain and discovered places. Surveys add detail; travel rights are earned separately.</p><p class="cap2">Legend: brass dot · Tallyport; white boat · the Marigold; dashed line · our approach. The unmarked coast is yours to explore.</p>`;
-    return CMap.map() + `<button class="btn sm quiet" data-a="sketch">Tamsin's sketch</button>` + '<p class="cap2">Legend: white dot · you; brass marks · discoveries; dark ground · not yet charted. Tap a destination in the list to set a waypoint.</p>' + jobs + homes;
+    if(boatActive())return `<section class="place"><p class="eyebrow">Tamsin's sketch</p><h1>Your map</h1></section>${boatChart(true)}<p>The Marigold is approaching Tallyport. This is a rough coastal sketch, not your explored land map. Once ashore, walking records nearby terrain and discovered places. Surveys add detail; travel rights are earned separately.</p><p class="cap2">Legend: brass dot · Tallyport; white boat · the Marigold; dashed line · our approach. The unmarked coast is yours to explore.</p>`;
+    return CMap.map() + `<button class="btn sm quiet" data-a="sketch">Tamsin's sketch</button>` + '<p class="cap2">The white dot marks you. Tap a place on the map or in the directory to set a waypoint.</p>' + jobs + homes;
   }
   let sketchCache = '';
-  function boatChart() {
+  function boatChart(zoom = false) {
     if(!sketchCache){const paths=[];for(let y=720;y<=1120;y+=4){let start=-1;for(let x=120;x<=744;x+=4){const land=x<744&&Geography.land(x,y);if(land&&start<0)start=x;if(!land&&start>=0){paths.push(`M${start},${y}h${x-start}v4H${start}z`);start=-1;}}}sketchCache=paths.join('');}
-    return `<figure class="boat-chart"><svg viewBox="120 720 620 400" role="img" aria-label="A rough sketch of the southern coast, the Marigold offshore, and Tallyport"><rect x="120" y="720" width="620" height="400" fill="#d9cfaa"/><path d="${sketchCache}" fill="#b4a275"/><path d="M205 1000 Q230 950 320 930" fill="none" stroke="#5c7580" stroke-width="3" stroke-dasharray="8 7"/><path d="M196 1005l9-24 9 24z" fill="#fff9df" stroke="#4b5d66" stroke-width="2"/><circle cx="320" cy="930" r="6" fill="#8f5b13"/><text x="332" y="920" fill="#352e20" font-size="20">Tallyport</text><text x="150" y="1040" fill="#354e5c" font-size="18">Marigold</text><text x="400" y="810" fill="#645c43" font-size="18">Uncharted inland</text><text x="155" y="755" fill="#4b5d66" font-size="16">N ↑</text></svg><figcaption>Tamsin's incomplete coastal chart</figcaption></figure>`;
+    const sketch=`<svg viewBox="120 720 620 400" role="img" aria-label="A rough sketch of the southern coast, the Marigold offshore, and Tallyport"><rect x="120" y="720" width="620" height="400" fill="#d9cfaa"/><path d="${sketchCache}" fill="#b4a275"/><path d="M205 1000 Q230 950 320 930" fill="none" stroke="#5c7580" stroke-width="3" stroke-dasharray="8 7"/><path d="M196 1005l9-24 9 24z" fill="#fff9df" stroke="#4b5d66" stroke-width="2"/><circle cx="320" cy="930" r="6" fill="#8f5b13"/><text x="332" y="920" fill="#352e20" font-size="20">Tallyport</text><text x="150" y="1040" fill="#354e5c" font-size="18">Marigold</text><text x="400" y="810" fill="#645c43" font-size="18">Uncharted inland</text><text x="155" y="755" fill="#4b5d66" font-size="16">N ↑</text></svg>`;
+    return `<figure class="boat-chart">${zoom?CMap.zoomChart(sketch,620,400,'sketch','cmap-region cmap-sketch'):sketch}<figcaption>Tamsin's incomplete coastal chart</figcaption></figure>`;
   }
 
   /* ---------- speech box: along the bottom of the world, one line at a time, choices at the end ---------- */
@@ -2553,7 +2547,7 @@
       dlg(e, line, [next && { t: next.title, n: `exercise · ${15 * t + 10} gold`, a: 'offer', d: { id: next.id } }, e.i === 0 && { t: 'Pages for sale', n: `${CIRCLE[t]} Circle`, a: 'pages' }, nd && { t: 'Past exercises', n: nd + ' done', a: 'jobs' }, e.i !== 1 && { t: 'Ilva Thorne', a: 'ask', d: { k: 'story' } }, { t: 'This place', a: 'ask', d: { k: 'place' } }, bye]);
     },
     shipcargo(e){boatCargo(e);},
-    folk(e) { if(e.shipPerson)return boatTalk(e); if (gid() === 'folk') return dlg(e, '"Tamsin said you’d be coming ashore today. I’m glad you’re up and about. Ask around the docks if you need a hand. Half of us have been hauled out of the water at least once."', [bye]); if(e.venueLine)return dlg(e,e.venueLine,[bye]); dlg(e, pick(TALK.bark.concat(TALK.hint, Object.keys(S.boss).length ? TALK.marked : [])), [bye]); },
+    folk(e) { if(e.shipPerson)return boatTalk(e); if(e.dojoStudy)return dlg(e,e.venueLine,[{t:'Review lessons',a:'dojostudy'},bye]); if (gid() === 'folk') return dlg(e, '"Tamsin said you’d be coming ashore today. I’m glad you’re up and about. Ask around the docks if you need a hand. Half of us have been hauled out of the water at least once."', [bye]); if(e.venueLine)return dlg(e,e.venueLine,[bye]); dlg(e, pick(TALK.bark.concat(TALK.hint, Object.keys(S.boss).length ? TALK.marked : [])), [bye]); },
     corpse(e) { lootOpen(e); },
     camp() {if(activePursuit())return toast('Lose your pursuer before resting.'); if (now() - (S.campT || 0) < 120e3 || S.hp >= maxHp()) return toast(S.hp >= maxHp() ? 'The fire is warm. You are already rested.' : 'You have only just rested here.'); S.campT = now(); const n = heal(maxHp() * .5); save(); renderHud(); toast(`You rest by the fire: +${n} health`); },
     peddler(e) { const c = 8 * e.r, m = 3 * e.r; shopSheet(e, TALK.way[e.x % 3], [{ ic: 'draught', name: 'Healing Draught', meta: 'Restores 30 health, in or out of a fight', price: c + ' gold', a: 'buytonic', d: { c }, off: S.gold < c }, { ic: 'ration', name: 'Trail ration', meta: 'Eat it from your bag: +15 health', price: m + ' gold', a: 'buymeat', d: { c: m }, off: S.gold < m }], '<button class="btn sm quiet" data-a="sellcommon">Sell goods</button>'); },
@@ -2961,6 +2955,7 @@
     sketch: () => sheet(`<h2>Tamsin's sketch</h2>${boatChart()}<p>This rough chart helped you find Tallyport. Your Map records the ground and landmarks you actually discover. It does not grant a survey or fast travel.</p>`),
     learninghub: d => learningHub(+d.r||here()), learnspecialist:d=>specialistMenu(+d.r,d.id), learnconcept:d=>learnConcept(d), learnpractice:d=>learningPractice(d), learnshow:()=>learningHelp(true), learnnext:()=>{if(Q?.kind==='learning'){if(Q.boutDone)Q.practiceScore=[0,0];learningPractice({r:Q.r,spec:Q.specialist,continue:true});}},
     sub: d => { sub = d.s; render(); }, lsub: d => { lsub = d.s; render(); }, sel: d => { sel = +d.r; render(); },
+    dojostudy() { lsub = 'grimoire'; ACT.tab({t:'ledger'}); },
     ferryboard: boardFerry,
     travel: d => CMap.actions.cmaptravel({ id: 'town' + (+d.r) }),
     journal: () => { retireCombatResult();if(!F)SH.journal(); }, act: () => Scene.act(), talk: () => CE && SH[CE.kind](CE), shop: () => CE && SH.stallkeep(CE), chat: () => { const e = CE; if (!e) return; closeSheet(); dlg(e, pick(e.kind === 'tavern' ? GOSSIP.concat(TALK.hint) : TALK.bark.concat(TALK.hint)), [{ t: 'Back to the goods', a: 'talk' }, bye]); },
@@ -3176,6 +3171,7 @@
   // Compare the raw finger position with the native click on menu actions.
   let menuTouch = null;
   const menuRegion = '#title, #view, #sheet, #nav';
+  CMap.bindInput();
   function touchedAction(touch) {
     return document.elementFromPoint(touch.clientX, touch.clientY)?.closest('[data-a]') || null;
   }

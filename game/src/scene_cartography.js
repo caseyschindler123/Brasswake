@@ -280,9 +280,41 @@
       distance: remaining, boarding, target: route.target, arrived: remaining === 0 && !boarding };
   }
 
+  const dungeonChart = () => map?.dungeonFloor ? map : null;
+  function dungeonChartGuide() {
+    const floor = dungeonChart(), site = floor?.chartWaypoint, e = site?.entity;
+    if (!site || !P) return null;
+    if (e && (e.hidden || e.dead || !floor.ents.includes(e))) {
+      floor.chartWaypoint = floor.chartRoute = null;
+      return null;
+    }
+    const {w,h,discovered} = floor, start = [P.x,P.y], x = e?.x ?? site.x, y = e?.y ?? site.y;
+    const open = (xx,yy) => !!discovered[yy*w+xx] && !playerBlocked(xx,yy,true);
+    const key = [P.x,P.y,x,y].join(':');
+    let cache = floor.chartRoute;
+    const now = performance.now();
+    if (!cache || cache.key !== key || cache.until < now) {
+      floor.chartNavigator ||= Navigation.create(w,h,open,playerMovementClear);
+      const faces = e ? InteractionRules.faces(e) || [[x,y]] : [];
+      const goals = e ? faces.flatMap(([xx,yy])=>chartSteps.map(([dx,dy])=>[xx+dx,yy+dy])) : [[x,y]];
+      let path = null;
+      for (const goal of goals) {
+        const route = floor.chartNavigator.route(start,goal);
+        if (route && (!path || route.path.length < path.length)) path = route.path;
+      }
+      cache = floor.chartRoute = {key, until:now+500, path};
+    }
+    const path = cache.path;
+    if (!path) return {id:site.id,name:site.name,waiting:true};
+    if (path.length === 1) { floor.chartWaypoint = floor.chartRoute = null; return null; }
+    return {id:site.id,name:site.name,at:path[1],distance:path.length-1};
+  }
+
   function cartographyDrawGuide(o,now) {
-    if (locked || map !== world || !host.waypoint || !P) return;
-    const step=host.waypoint(), chart=world.cartography;
+    const floor = dungeonChart();
+    if (locked || !P || (!floor && (map !== world || !host.waypoint))) return;
+    const chart = floor || world.cartography;
+    const step = floor ? dungeonChartGuide() : host.waypoint();
     if(!step || step.arrived){chart.compass=null;return;}
     const id=step.target?.id || step.id;
     if(chart.compass?.id!==id)chart.compass={id};
