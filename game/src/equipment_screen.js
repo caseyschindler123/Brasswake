@@ -1,16 +1,10 @@
 /* Item details, build comparisons, and workbench enchantment actions. */
 const EquipmentScreen = (() => {
   const G = EquipmentRules;
-  const targets = Object.freeze({
-    neutral: { label: 'Ordinary', fireFactor: 1, slaying: false },
-    undead: { ...G.creatureProfile('Barrow Ghoul'), label: 'Undead' },
-    frost: { ...G.creatureProfile('Frost Harpy'), label: 'Frost' },
-    fire: { ...G.creatureProfile('Ember Moth'), label: 'Fire' },
-  });
   const labels = Object.freeze({
     dmg: ['weapon damage', '%'], def: ['defence', '%'], xp: ['damage', '%'], gold: ['gold', '%'],
     learn: ['skill gain', '%'], luck: ['luck', '%'], deft: ['deftness', '%'], embers: ['fire damage', '%'],
-    slaying: ['damage against undead', '%'], precision: ['points to hit', ''], focus: ['mana saved', ''],
+    slaying: ['damage to undead', '%'], precision: ['points to hit', ''], focus: ['mana saved', ''],
     warding: ['magical defence', '%'], vitality: ['maximum health', ''], quieting: ['points to hide', ''],
     endurance: ['maximum stamina', ''],
   });
@@ -22,12 +16,10 @@ const EquipmentScreen = (() => {
 
   function create(host) {
     const esc = value => host.escape(String(value ?? ''));
-    const selected = new WeakMap();
     let quoteSerial = 0;
     let session = null;
     const statText = stats => Object.entries(stats).map(([key, amount]) => esc(stat(key, amount))).join(' · ') || '0';
     const bonus = key => host.bonus(key) || 0;
-    const targetKey = item => selected.get(host.state())?.get(item.id) || 'neutral';
     const skillName = id => host.skillName ? host.skillName(id) : host.defs[id].n;
     const accuracy = (skill, difficulty) => host.accuracy ? host.accuracy(skill, difficulty) :
       Math.round(Math.max(35, Math.min(95, 50 + 2 * (skill - difficulty))));
@@ -70,8 +62,6 @@ const EquipmentScreen = (() => {
       const currentSkill = book === 'spell' ? 'magery' : arms.includes(worn?.w) ? worn.w : unarmed;
       const circle = host.circle();
       const difficulty = host.difficulty();
-      const key = targetKey(item);
-      const foe = targets[key];
       const factor = book === 'spell' ? host.spellFactor() : host.physicalFactor();
       const getAttack = (weapon, skillId) => {
         const skill = host.skill(skillId);
@@ -79,7 +69,7 @@ const EquipmentScreen = (() => {
         const damageBonus = bonus('xp') - (worn?.stats?.xp || 0) + (weapon?.stats?.xp || 0);
         const result=G.attack({ weapon, skillId, skill, damageBonus, accuracy: accuracy(skill, difficulty),
           range: definition.dmg, swings: definition.swings,
-          pageCircle: 1, targetCircle: 1, queryPower: 1, attributeFactor: factor,target: foe });
+          pageCircle: 1, targetCircle: 1, queryPower: 1, attributeFactor: factor });
         result.seconds=LiveCombat.recovery(Techniques.basic(skillId).recovery,skillId,host.state().attr.dex).total;
         result.dps=result.expectedDamage/result.seconds;return result;
       };
@@ -91,39 +81,22 @@ const EquipmentScreen = (() => {
       const change = amount < .00001 ? 'Same damage per second · 0.0 DPS change' : before.dps === 0 ?
         `▲ +${number(amount)} DPS from zero` :
         `${delta > 0 ? '▲' : '▼'} ${number(amount / before.dps * 100)}% ${delta > 0 ? 'more' : 'less'} damage per second · ${delta > 0 ? '+' : '−'}${number(amount)} DPS`;
-      const choices = Object.entries(targets).map(([id, target]) => `<button class="btn sm ${key === id ? 'solid' : 'quiet'}" style="min-height:44px" data-a="comparetarget" data-id="${esc(item.id)}" data-target="${id}" aria-pressed="${key === id}">${target.label}</button>`);
       return `<section class="sec" data-equipment-comparison><h3>Combat comparison</h3>` +
         `<p class="cap2">${esc(page.name)} · Circle ${circle} foe · ${esc(skillName(currentSkill))} → ${esc(skillName(item.w))}</p>` +
         `<p data-equipment-strength><b>${change}</b></p>` +
         `<div class="kv">${row('Expected damage per query', number(before.expectedDamage), number(next.expectedDamage))}` +
         `${row('Combat DPS', number(before.dps), number(next.dps))}${row('Chance per strike', `${number(before.accuracy)}%`, `${number(next.accuracy)}%`)}` +
         `${row('Strikes per query', before.swings, next.swings)}</div>` +
-        `<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px" role="group" aria-label="Compare against">${choices.join('')}</div>` +
-        '<p class="cap2">Your worn weapon comes first. This assumes stationary basic attacks, correct SQL without hints, and active recovery time against an unarmoured foe. SQL pauses the world. Slaying helps against undead. Embers deals more fire damage to frost creatures and less to fire creatures.</p></section>';
+        '<p class="cap2">Your worn weapon comes first. This assumes stationary basic attacks, correct SQL without hints, and active recovery time against an ordinary, unarmoured foe. SQL pauses the world.</p></section>';
     }
 
     function details(item) {
       const service = host.service();
       const enchant = service?.valid && G.availableEnchantments(item).length ? `<div class="row end"><button class="btn sm quiet" data-a="enchitem" data-id="${esc(item.id)}">Enchant this item</button></div>` : '';
-      return gearBreakdown(item) + weaponComparison(item) + armorComparison(item) + enchant;
-    }
-
-    function target({ id, target: key }) {
-      const state = host.state();
-      const item = host.item(id);
-      if (!state || item?.slot !== 'weapon' || !Object.hasOwn(targets, key)) return false;
-      const entries = selected.get(state) || new Map();
-      entries.set(id, key);
-      if (entries.size > 60) entries.delete(entries.keys().next().value);
-      selected.set(state, entries);
-      const card = typeof document !== 'undefined' && document.querySelector('#sheet .sheet-card');
-      const scrollTop = card ? card.scrollTop : 0;
-      host.showItem(id);
-      if (card) {
-        card.scrollTop = scrollTop;
-        card.querySelector(`[data-a="comparetarget"][data-target="${key}"]`)?.focus({ preventScroll: true });
-      }
-      return true;
+      const embers = item.stats?.embers;
+      const fireBonus = item.slot === 'weapon' && embers ?
+        `<p class="cap2">+${embers * G.creatureProfile('Frost Harpy').fireFactor}% fire damage to frost creatures and +${embers * G.creatureProfile('Ember Moth').fireFactor}% to fire creatures.</p>` : '';
+      return fireBonus + gearBreakdown(item) + weaponComparison(item) + armorComparison(item) + enchant;
     }
 
     const reason = (quote) => ({
@@ -193,7 +166,7 @@ const EquipmentScreen = (() => {
       return true;
     }
 
-    return Object.freeze({ details, openEnchant, enchant, target });
+    return Object.freeze({ details, openEnchant, enchant });
   }
 
   return Object.freeze({ create });

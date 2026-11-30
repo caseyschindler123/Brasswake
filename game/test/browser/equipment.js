@@ -57,7 +57,11 @@ test('equipment details compare the worn build and enchanting spends the quoted 
       EquipmentRules.applyEnchantment(generated, 'slaying', { circle: 1, gold: 35, mats: { 1: 2 } }).item;
     __bw.S.inv[__bw.S.inv.findIndex(item => item.id === weapon.id)] = weapon;
     const armor = Dev.grant({ slot: 'armor', equip: false });
-    return { weapon, armor, enchantment: 'power' };
+    const blade = Dev.grant({ weapon: 'swords', equip: false });
+    const fiery = blade.equipment.enchantment?.id === 'embers' ? blade :
+      EquipmentRules.applyEnchantment(blade, 'embers', { circle: 1, gold: 35, mats: { 1: 2 } }).item;
+    __bw.S.inv[__bw.S.inv.findIndex(item => item.id === blade.id)] = fiery;
+    return { weapon, fiery, armor, enchantment: 'power' };
   });
   const sheet = page.locator('#sheet');
   const selectItem = async id => page.locator(`#view [data-a=item][data-id="${id}"]`).click();
@@ -75,16 +79,17 @@ test('equipment details compare the worn build and enchanting spends the quoted 
   await expect(comparison).toContainText('SQL pauses the world.');
   const strength = comparison.locator('[data-equipment-strength]');
   await expect(strength).toContainText(/(?:\d+\.\d% (?:more|less)|Same) damage per second · (?:[+−])?\d+\.\d DPS/);
-  const expectedDamage = comparison.getByText('Expected damage per query', { exact: true }).locator('xpath=following-sibling::span[1]');
-  const ordinary = Number((await expectedDamage.textContent()).split('→')[1]);
-  const undead = comparison.getByRole('button', { name: 'Undead' });
-  await undead.scrollIntoViewIfNeeded();
-  await undead.click();
-  await expect(undead).toHaveAttribute('aria-pressed', 'true');
-  await expect(undead).toBeInViewport();
-  expect(Number((await expectedDamage.textContent()).split('→')[1])).toBeGreaterThan(ordinary);
+  await expect(sheet.locator('.loot .stats')).toContainText(`+${fixture.weapon.stats.slaying}% damage to undead`);
+  await expect(comparison.getByRole('button')).toHaveCount(0);
+  await expect(comparison).toContainText('ordinary, unarmoured foe');
   await comparison.evaluate(section => section.scrollIntoView({ block: 'start' }));
   await screenshot(page, info, 'equipment-comparison');
+  await sheet.getByRole('button', { name: 'Close' }).click();
+  await selectItem(fixture.fiery.id);
+  const fire = fixture.fiery.stats.embers;
+  await expect(sheet).toContainText(`+${fire * 1.5}% fire damage to frost creatures and +${fire * 0.5}% to fire creatures.`);
+  await expect(sheet).not.toContainText('damage to undead');
+  await screenshot(page, info, 'equipment-embers');
   await sheet.getByRole('button', { name: 'Close' }).click();
   await selectItem(fixture.armor.id);
   await expect(sheet.locator('[data-equipment-mitigation]')).toContainText(/Physical damage\s*\d+% → \d+%/);
