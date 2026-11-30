@@ -535,8 +535,16 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
       expect(gallery).toMatchObject({stairs:region, sameFoundation:true, scribe:expect.any(String), masterVisible:false});
       expect(gallery.upper).toBe(gallery.ground);
       if(region===1){
-        const [x,y]=v.landing;
-        await drive(frame,[[x-1,y],[x-2,y],[x-2,y-1]]);
+        const approach=await frame.evaluate(()=>{
+          const {building:b,room}=Scene.debug().P.venueFloor;
+          const scribe=room.ents.find(e=>e.dojoStudy), x=scribe.x-b.x, y=scribe.y-b.y;
+          const nav=Navigation.create(b.w,b.h,(xx,yy)=>!room.solid[yy*b.w+xx]&&!room.occ.has(yy*b.w+xx),
+            (x,y,nx,ny)=>LandmarkFootprints.footClear(b.foundation,x,y,nx,ny,Movement.radius,true));
+          const paths=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].map(at=>nav.route(room.entry,at)?.path).filter(Boolean);
+          return paths.sort((a,b)=>a.length-b.length)[0]?.slice(1).map(([xx,yy])=>[b.x+xx,b.y+yy]);
+        });
+        expect(approach).toBeTruthy();
+        await drive(frame,approach);
         await expect(frame.locator('.npc-nameplate').filter({hasText:gallery.scribe})).toContainText('Dojo scribe');
         await screenshot(page,info,'dojo-study-gallery');
         if(!info.project.use.hasTouch){
@@ -552,7 +560,7 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
         const saved=await frame.evaluate(()=>Scene.venueState());
         expect(await frame.evaluate(state=>Scene.restoreVenue(state),saved)).toBe(true);
         expect(await frame.evaluate(()=>Scene.venueState())).toEqual(saved);
-        await drive(frame,[[x-2,y],[x-1,y],v.landing]);
+        await drive(frame,[...approach.slice(0,-1).reverse(),v.landing]);
       }
     }
     await drive(frame,[v.step,v.ground]);
