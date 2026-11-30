@@ -263,6 +263,7 @@
     e.mounted=false;
     const available=foe=>foe?.kind==='mon'&&!foe.dead&&foe.dying==null&&!foe.tutorial&&!foe.lieutenant&&!foe.deepBoss&&
       !foe.inst?.lair&&!foe.busy&&!foe.engaged&&!foe.returning&&!foe.chase&&!host.combatSelected?.(foe)&&
+      foe.combat?.phase!=='chase'&&!(foe.combat?.bleedTime>0)&&
       (!foe.npcHunter||foe.npcHunter===e)&&adventurerRisk(look,foe)&&
       (a.scene?walkDistance(pointOf(foe),stop.at)<18:foe.terr===stop.target);
     let foe=e.quarry;

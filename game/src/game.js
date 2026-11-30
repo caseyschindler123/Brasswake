@@ -1123,6 +1123,8 @@
   phonePortrait.addEventListener('change',syncOrientation);
   syncOrientation();
   function openF(cfg) {
+    const claim=CombatController.claimReason(cfg.ent);
+    if(claim){toast(claim);return false;}
     if(cfg.act==='fight'&&!cfg.live&&!cfg.legacy&&cfg.ent&&['mon','boss','guard','keeper'].includes(cfg.ent.kind))return Combat.prepare(cfg);
     if(S.horse?.mounted){S.horse=Mounts.dismount(S.horse);}
     closeSay();closeSheet();
@@ -1273,6 +1275,8 @@
   }
   function runF() {
     if(F?.live)return runLiveSQL();
+    const claim=CombatController.claimReason(F?.ent);
+    if(claim)return toast(claim);
     if (!ready || !F || F.st !== 'prompt' || F.busy) return; const sql = $('#sql').value; if (!sql.trim()) return toast('Write a query first');
     if(F.backstab&&(!F.ambush||F.ambush.owner!==S||!F.ambush.at.every((v,i)=>v===Scene.pos()[i])||backstabReason(F.ent,true))){F.backstab=false;F.st='choose';toast('The opening is gone. Hide and approach from behind again.');drawF();return;}
     if(F.act==='fight'&&F.page.book==='spell'&&!['guard','recover','bandage','study','draught'].includes(F.utility)&&S.mana<castingCost(F.page.c)&&!(S.prepared>0)){F.st='choose';toast('Not enough mana. Meditate, use a prepared scroll, or choose another ability.');drawF();return;}
@@ -1392,7 +1396,7 @@
   }
 
   function winF(res, gl) {
-    if(!F||F.over||F.ent?.dead||staleDevice())return;
+    if(!F||F.over||F.ent?.dead||F.ent?.npcHunter||staleDevice())return;
     if(F.act==='fight'&&F.ent){Backstab.forget(WOUNDS,F.ent);Scene.endChase(F.ent);}
     if (F && F.act === 'fight') Sound.sfx('win');
     if (gift('mend') && F.act === 'fight') heal(maxHp() * .2);
@@ -2686,7 +2690,7 @@
   const BRASS = '#f3c95a';
   const HOST = {
     combatUi:()=>renderCombatUI(),
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),combatSelect:(e,auto)=>Combat.selectTarget(e,auto),combatSelected:e=>Combat.selected(e),combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>Combat.reset(e),
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),combatSelect:(e,auto)=>Combat.selectTarget(e,auto),combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>Combat.reset(e),
     surfaceLife,surfaceBody:storeSurfaceBody,
     wildBodies(){
       const bodies=S.surfaceBodies ||= {};

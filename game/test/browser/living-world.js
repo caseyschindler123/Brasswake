@@ -577,3 +577,39 @@ test('regional adventurer takes reciprocal stairs with the same equipment, wound
   },before.id)).toEqual({name:before.name,gear:before.gear,hp:42,bag:[{key:'hide',n:2}]});
   expect(errors).toEqual([]);
 });
+
+test('regional adventurer and hero cannot share a monster target',async({page})=>{
+  const errors=observeErrors(page);
+  await stageRegionalHunt(page);
+  const mark=await page.evaluate(()=>{
+    const {hunter,a,foes,rt,x,y}=hunt,foe=foes[0];
+    foe.npcHunter=null;
+    Scene.hallMove(hunter,x+2,y);
+    a.at=[x+2,y];a.leg=1;a.wait=0;a.hunt=40;
+    hunter.rest=0;hunter.quarry=null;rt.path=null;
+    if(!Scene.combatTarget(foe.id))throw Error('Could not select the hero’s target');
+    if(!Scene.combatEngage(foe))throw Error('Could not engage the hero’s target');
+    return {id:foe.id,hp:foe.combat.hp,start:__bw.A.adventurers.clock};
+  });
+  await page.waitForFunction(start=>__bw.A.adventurers.clock>=start+2,mark.start);
+  expect(await page.evaluate(()=>({
+    npcOwner:!!hunt.foes[0].npcHunter,hp:hunt.foes[0].combat.hp,
+    playerOwns:__bw.Combat.selected(hunt.foes[0])
+  }))).toEqual({npcOwner:false,hp:mark.hp,playerOwns:true});
+  await page.evaluate(()=>{
+    const [creature,other]=hunt.foes;
+    Scene.endChase(creature);
+    creature.combat.phase='idle';creature.returning=false;
+    other.agg=0;
+    Scene.combatTarget(other.id);
+  });
+  await page.waitForFunction(()=>hunt.foes[0].npcHunter===hunt.hunter);
+  const creaturePlate=page.locator(`button[data-creature-id="${mark.id}"]`);
+  await expect(creaturePlate).toBeVisible();
+  await creaturePlate.click();
+  await expect(page.locator('#toast')).toContainText('An adventurer is already fighting this creature.');
+  expect(await page.evaluate(()=>({
+    marked:__bw.Combat.selected(hunt.foes[0]),npcOwns:hunt.foes[0].npcHunter===hunt.hunter,open:!!__bw.F
+  }))).toEqual({marked:false,npcOwns:true,open:false});
+  expect(errors).toEqual([]);
+});

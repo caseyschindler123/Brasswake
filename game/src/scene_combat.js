@@ -127,10 +127,10 @@
   function combatTarget(value) {
     const e=typeof value==='string'?map?.ents.find(x=>x.id===value):value;
     if(!combatFacts(e))return false;
-    if(host.combatSelect)host.combatSelect(e);
-    return true;
+    return host.combatSelect?.(e)??false;
   }
   function combatEngage(e) {
+    if(e?.npcHunter)return false;
     const state=combatState(e);if(!state||!LiveCombat.engage(state))return false;
     e.pursuitAnchor=e.pursuitAnchor||e.home?.slice()||[e.x,e.y];e.engaged=true;e.chase=LiveCombat.RULES.loseDelay+100/LiveCombat.RULES.aggroDecay;e.alert=4;e.calm=0;e.busy=0;e.lastSeen=[P.fx,P.fy];
     return true;
@@ -167,14 +167,14 @@
     if(paused)return;
     host.combatTick?.(dt,!!(P.moving||P.path.length));
     for(const e of map.ents){
-      if(!combatEntity(e))continue;
+      if(!combatEntity(e)||e.npcHunter)continue;
       const s=combatState(e);if(!s)continue;
       const p=s.profile,anchor=e.pursuitAnchor||e.home||[e.x,e.y],d=LiveCombat.distance(P,e),visible=clearSight(e.fx,e.fy,P.fx,P.fy),oldPhase=s.phase;
       const facing=(P.fx-e.fx)*(DIRV[e.dir]?.[0]??0)+(P.fy-e.fy)*(DIRV[e.dir]?.[1]??1)>0;
       const concealed=!!host.visibility?.().hidden;
       const detectable=s.phase==='chase'?!concealed||(host.detects?host.detects(d,facing,true):true):(host.detects?host.detects(d,facing,!!e.agg):true);
       LiveCombat.awareness(s,dt,{distance:d,homeDistance:Math.hypot(e.fx-anchor[0],e.fy-anchor[1]),visible,detectable,
-        aggressive:!!e.agg&&host.aggro()&&(!e.npcHunter||host.combatSelected?.(e)),safe:!!host.safeGround?.(e)},p);
+        aggressive:!!e.agg&&host.aggro(),safe:!!host.safeGround?.(e)},p);
       if(s.phase==='chase'){
         e.engaged=true;e.chase=1;e.alert=4;e.hunt=true;
         if(oldPhase!=='chase'){e.pursuitAnchor=anchor.slice();host.noticed?.();host.combatSelect?.(e,true);}

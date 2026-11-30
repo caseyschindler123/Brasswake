@@ -1,11 +1,12 @@
 /* Gameplay adapter: presentation consumes snapshots; all mutations revalidate here. */
 const CombatController = (() => {
+  const claimReason=e=>e?.npcHunter?'An adventurer is already fighting this creature.':'';
   function create(h) {
     let owner=null,target=null,cooldown=LiveCombat.recovery(),protection=null,prepared=null,serial=0,defensePractice=0;
     const preparations=new Map();let assistance={hint:0,shown:0,fixed:0};
     const state=()=>h.state();
     const sync=()=>{if(owner!==state()){owner=state();target=null;cooldown=LiveCombat.recovery();protection=null;prepared=null;defensePractice=0;preparations.clear();assistance={hint:0,shown:0,fixed:0};Techniques.normalize(state());}else if(!state().techniques)Techniques.normalize(state());};
-    const active=()=>h.entities().some(e=>!e.dead&&e.combat?.phase==='chase'&&e.combat.hp>0);
+    const active=()=>h.entities().some(e=>!e.dead&&!e.npcHunter&&e.combat?.phase==='chase'&&e.combat.hp>0);
     const weapon=()=>h.weapon()?.w||'swords', equippedWeapon=()=>h.weapon()?.w||null;
     const matchingBasic=d=>!d.id.startsWith('basic.')||weapon()===d.discipline;
     function enemy(e,cfg) {
@@ -24,6 +25,7 @@ const CombatController = (() => {
     }
     function prepare(cfg) {
       sync();const e=cfg.ent;if(!e)return false;
+      if(claimReason(e)){h.message(claimReason(e));return false;}
       const s=enemy(e,cfg);s.config={...cfg,foe:{...cfg.foe,hp:s.hp,max:s.max}};
       if(cfg.boss)e.combatAuthorized=true;
       target=e;h.resume();h.changed();return true;
@@ -31,6 +33,7 @@ const CombatController = (() => {
     function selectTarget(value,automatic=false) {
       sync();const e=typeof value==='string'?h.entities().find(e=>e.id===value):value;
       if(!e||!h.facts(e)||e.dead)return false;
+      if(claimReason(e)){if(!automatic)h.message(claimReason(e));return false;}
       if(automatic&&validTarget(target))return true;
       if(h.fight()?.live&&h.fight().st==='prompt')return false;
       target=e;enemy(e);h.changed();return true;
@@ -43,7 +46,7 @@ const CombatController = (() => {
       if(id==='hide')return {id,name:h.hidden?.()?'Reveal':'Hide',discipline:'support',target:'self',effect:'hide',mana:0,stamina:0,sqlOffset:0,range:0,recovery:2};
       return id?.startsWith('basic.')?Techniques.basic(id.slice(6)):Techniques.get(id);
     };
-    function validTarget(e){const facts=e&&h.facts(e);return !!facts&&facts.distance<=LiveCombat.RULES.trackRange&&!e.dead&&enemy(e).hp>0;}
+    function validTarget(e){const facts=e&&!e.npcHunter&&h.facts(e);return !!facts&&facts.distance<=LiveCombat.RULES.trackRange&&!e.dead&&enemy(e).hp>0;}
     const targetCircle = e => {
       const config=enemy(e).config;
       return config.opponent?.sql??LiveCombat.sqlCircle(e,config.r);
@@ -132,7 +135,9 @@ const CombatController = (() => {
       const s=state();s.stamina=Math.min(h.maxStamina(),s.stamina+dt*LiveCombat.RULES.staminaRecovery);
     }
     function resolve(f,res) {
-      const s=state(),d=f.definition,e=f.ent,es=e&&enemy(e),q=f.queryPower||0,quality=f.shown?0:(res.quality??0)*(f.hint?.6:1),gains=[];
+      const s=state(),d=f.definition,e=f.ent;
+      if(d.target==='enemy'&&claimReason(e)){f.round--;f.st='prompt';h.message(claimReason(e));return;}
+      const es=e&&enemy(e),q=f.queryPower||0,quality=f.shown?0:(res.quality??0)*(f.hint?.6:1),gains=[];
       const mana=h.manaCost(d.mana||0);
       if(s.stamina<(d.stamina||0)||s.mana<mana&&!(s.prepared>0&&d.discipline==='magery')){f.round--;f.st='prompt';h.message('The action is no longer affordable.');return;}
       if(d.discipline==='magery'&&s.prepared>0&&(f.scroll||s.mana<mana)){s.prepared--;f.scroll=false;}else s.mana-=mana;
@@ -173,7 +178,7 @@ const CombatController = (() => {
       h.finish(note,gains);h.save();h.changed();
     }
     function hit(e,es) {
-      if(h.paused()||state().hp<=0)return;
+      if(h.paused()||state().hp<=0||e.npcHunter)return;
       const s=state(),p=es.profile,intent=BattleRules.intent({role:es.config.drole,boss:!!es.config.boss,magic:p.magic,circle:es.config.r},es.round-1);
       if(intent.swings===0){h.changed();return;}
       const skill=s.sk[weapon()]||0,accuracy=BattleRules.enemyHit(skill,es.config.diff,intent.accuracy);
@@ -206,11 +211,12 @@ const CombatController = (() => {
       if(es.hp<=0&&source&&h.effectVictory)h.effectVictory(e,es,gains);
       else h.save();
     }
-    function bleed(e,amount){const es=enemy(e);if(es?.hp>0)damageOverTime(e,es,amount,es.bleedSource);}
+    function bleed(e,amount){if(e?.npcHunter)return;const es=enemy(e);if(es?.hp>0)damageOverTime(e,es,amount,es.bleedSource);}
     function reset(e){if(e.combat)Object.assign(e.combat,LiveCombat.enemy(),{phase:e.combat.phase,queries:0,hp:e.combat.max});h.settled(e);}
     function commitEligibility(){
       const f=h.fight(),d=f?.definition,s=state();if(!f?.live||!d)return {ok:false,reason:'No live action is prepared.'};
       let reason=matchingBasic(d)?'':'Equip the matching weapon.';const facts=f.ent&&h.facts(f.ent);
+      if(!reason&&d.target==='enemy')reason=claimReason(f.ent);
       if(!reason&&d.target==='enemy'&&(!facts||f.ent.combat?.hp<=0))reason='The target is no longer available.';
       if(!reason&&d.target==='enemy'&&facts.returning)reason='This creature is returning to its territory.';
       if(!reason&&d.target==='enemy'&&(!facts.lineOfFire||facts.distance>d.range))reason='The target is out of reach or behind an obstacle.';
@@ -235,6 +241,6 @@ const CombatController = (() => {
     }
     return {snapshot,begin,request,cancel,equip,setSupply,selectTarget,selected:e=>owner===state()&&target===e,prepare,enemy,tick,resolve,hit,bleed,reset,active,descriptor,utilityCommitted,commitEligibility};
   }
-  return {create};
+  return {create,claimReason};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=CombatController;

@@ -111,3 +111,25 @@ test('defensive practice is budgeted once per useful committed SQL action, inclu
 test('full return clears encounter effects and phases while retaining return attack exclusion',()=>{
   const x=setup(),es=x.e.combat;Object.assign(es,{phase:'return',hp:1,queries:4,round:7,bleed:4,bleedTime:3,slow:.4,slowTime:3,controlImmune:4,exposed:2,windup:.5});x.c.reset(x.e);assert.equal(es.phase,'return');assert.equal(es.hp,es.max);for(const k of ['queries','round','bleed','bleedTime','slow','slowTime','controlImmune','exposed','windup'])assert.equal(es[k],0,k);
 });
+
+test('an adventurer-owned creature rejects selection, prepared actions and lingering player damage',()=>{
+  const x=setup(), claim='An adventurer is already fighting this creature.';
+  assert.equal(x.c.begin('basic.magery'),true);
+  const f=x.f, before=x.e.combat.hp;
+  const hunter={name:'Iris Hale'};
+  x.e.npcHunter=hunter;
+  assert.deepEqual(x.c.commitEligibility(),{ok:false,reason:claim});
+  f.queryPower=1;f.round=1;f.st='after';
+  x.c.resolve(f,{quality:1});
+  assert.equal(f.round,0);
+  assert.equal(f.st,'prompt');
+  assert.equal(x.s.mana,100);
+  x.c.bleed(x.e,8);
+  assert.equal(x.e.combat.hp,before);
+  assert.equal(x.c.cancel(),true);
+  assert.equal(x.c.selectTarget(x.e),false);
+  assert.equal(x.c.prepare({...x.e.combat.config,ent:x.e}),false);
+  x.e.npcHunter=null;
+  assert.equal(x.c.selectTarget(x.e),true);
+  assert.equal(x.c.begin('basic.magery'),true);
+});
