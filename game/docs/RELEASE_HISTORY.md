@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the town visibility release at `42d0ba75bdc0fa630836d279eb5eb47d2be498ff`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the roaming adventurers release at `bfb47df1f4ec563204f367733d08fa3d7330fcaf`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Roaming adventurers
+
+- Published `bfb47df1f4ec563204f367733d08fa3d7330fcaf` on 2026-11-30 UTC. The roaming hunters and theft interactions landed in `10f1974`. The release check now waits for the restored town theme before deliberately reloading. [Actions 46335388072](https://github.com/caseyschindler123/Brasswake/actions/runs/46335388072)
+- CI passed core, all twelve browser shards, the publication gate and all six hosted checks. At 02:49 UTC it verified the served commit and HTML SHA-256 `d437282a0a0c1e71c2229a53c9be02f243ed05b834fcfb0b7c5091943b4d8b25`. An independent staged encounter on Pages showed Nell Reed riding and fighting a Harbor Gull. A newly created thief tried for her equipment and was caught. Both lethal outcomes and a successful theft were covered by the browser regression. Phone checks used emulation.
 
 ## Tree visibility, town entrances and building signs
 
