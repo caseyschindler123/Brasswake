@@ -382,18 +382,58 @@ test('a wild creature walks each of its eight headings through open ground',asyn
     },{...setup,direction,dx,dy},{timeout:5000});
   }
   await screenshot(page,info,'shore-crab-diagonal-stride');
+  // Follow the authored crab walk for a complete step. Its atlas contains
+  // four independent drawings, separate from the painted creature gaits.
+  await page.evaluate(({id,plot})=>{
+    const e=Scene.find(p=>p.id===id),context=document.querySelector('#stage canvas.game').getContext('2d');
+    const drawImage=context.drawImage,seen=new Set();
+    if(e.spr.s.length!==4)throw Error('Shore crab walk atlas did not load');
+    context.drawImage=function(image,...args){
+      if(e.tx!=null && e.dir==='s' && e.spr.s.includes(image))seen.add(image);
+      return drawImage.call(this,image,...args);
+    };
+    window.crabStride={seen,restore:()=>{context.drawImage=drawImage;}};
+    Scene.hallMove(e,...plot);
+    Object.assign(e,{goal:[plot[0]+1,plot[1]],steps:0,t:0,walk:0});
+  },setup);
+  try{await page.waitForFunction(()=>crabStride.seen.size>=2,null,{timeout:6000});}
+  finally{await page.evaluate(()=>crabStride.restore());}
   expect(errors).toEqual([]);
 });
 
-for (const [id,kind] of [['s1','stock'], ['d11','dungeon']]) {
-  test('painted creature bearings, ground contact and body taps · '+kind,async({page},info)=>{
-    const errors=observeErrors(page);
-    await open(page);
-    const name=await page.evaluate(({id,kind})=>{
+async function placePaintedCreature(page,id,kind) {
+    return page.evaluate(({id,kind})=>{
       if(kind==='dungeon')Dev.teleport({region:1,dungeon:0});
+      if(kind==='flier')Dev.teleport({region:6});
       const {map}=Scene.debug();
-      const e=map.ents.find(a=>kind==='stock'?a.kind==='stock'&&a.tpl===id:a.kind==='mon'&&a.inst?.art===id);
+      let e=map.ents.find(a=>kind==='stock'?a.kind==='stock'&&a.tpl===id:a.kind==='mon'&&(a.inst?.art||a.inst?.tpl)===id);
+      if(!e && kind==='flier'){
+        // Wild species selection is seeded and a cave may have no bat today.
+        e=map.ents.find(a=>a.kind==='mon' && a.r===6);
+        if(e)Object.assign(e,{inst:{tpl:id},name:Content.MONSTERS[id][0],sv:-1});
+      }
       if(!e)throw Error('Missing resident '+id);
+      if(kind==='flier'){
+        // A large cave mushroom can cover the bat completely. Stage this
+        // disposable encounter on a clear part of the same region's floor.
+        const clear=(x,y)=>{
+          const i=y*map.w+x;
+          return map.reg[i]===6 && !map.keep[i] && !map.solid[i] && !map.occ.has(i) && map.t[i]!==4;
+        };
+        let spot;
+        for(let radius=1;radius<=32&&!spot;radius++)for(let dy=-radius;dy<=radius&&!spot;dy++)for(let dx=-radius;dx<=radius&&!spot;dx++){
+          if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
+          const x=e.x+dx,y=e.y+dy;
+          if(!clear(x,y)||!clear(x-1,y)||!clear(x+1,y))continue;
+          if(map.props.some(p=>Math.abs(p.x-x)<=4 && p.y>=y-1 && p.y<=y+7))continue;
+          let canopy=false;
+          for(let v=-1;v<=6&&!canopy;v++)for(let u=-3;u<=3;u++)
+            if(map.o[(y+v)*map.w+x+u]>0 && map.o[(y+v)*map.w+x+u]<4)canopy=true;
+          if(!canopy)spot=[x,y];
+        }
+        if(!spot)throw Error('No open cave clearing for the bat');
+        Scene.hallMove(e,...spot);
+      }
       for(const a of map.ents) {
         a.busy=1; a.agg=0;
         if(a!==e && Math.hypot(a.x-e.x,a.y-e.y)<6)a.hidden=true;
@@ -408,6 +448,13 @@ for (const [id,kind] of [['s1','stock'], ['d11','dungeon']]) {
       window.bearingSubject=e;
       return e.name;
     },{id,kind});
+}
+
+for (const [id,kind] of [['s1','stock'], ['d11','dungeon']]) {
+  test('painted creature bearings, ground contact and body taps · '+kind,async({page},info)=>{
+    const errors=observeErrors(page);
+    await open(page);
+    const name=await placePaintedCreature(page,id,kind);
     await page.waitForFunction(()=>{
       const e=window.bearingSubject;
       const scene=Scene.debug();
@@ -486,6 +533,170 @@ for (const [id,kind] of [['s1','stock'], ['d11','dungeon']]) {
     else await page.mouse.click(result.tap.x,result.tap.y);
     if(kind==='stock')await expect(page.locator('#toast')).toContainText('cow goes back');
     else await expect(page.getByRole('button',{name:new RegExp(name+', Circle')})).toHaveAttribute('aria-pressed','true');
+    expect(errors).toEqual([]);
+  });
+}
+
+for(const [id,kind] of [['s1','stock'],['d11','dungeon'],['a29','flier']]) {
+  test('painted creature stride moves its limbs across eight bearings · '+kind,async({page},info)=>{
+    const errors=observeErrors(page);
+    await open(page);
+    await placePaintedCreature(page,id,kind);
+    await page.waitForFunction(()=>{
+      const scene=Scene.debug(),world=document.querySelector('#stage canvas.game').getContext('2d');
+      if(scene.map.pending || !bearingSubject.spr?.ul || !bearingSubject.rendered?.creature ||
+        !scene.labels.some(label=>label.e===bearingSubject))return false;
+      // The staged transition can keep painting over an already loaded actor.
+      // Capture only after the full-screen fade pass has cleared.
+      const original=world.fillRect;
+      let fading=false;
+      world.fillRect=function(x,y,w,h){
+        if(x===0 && y===0 && w*3>=world.canvas.width-3 && h*3>=world.canvas.height-3 &&
+          (this.fillStyle==='#050709' || /^rgba?\(5,\s*7,\s*9[,)]/.test(this.fillStyle)))fading=true;
+        return original.call(this,x,y,w,h);
+      };
+      try{scene.draw();}finally{world.fillRect=original;}
+      return !fading;
+    });
+    const result=await page.evaluate(({id,kind})=>{
+      const e=bearingSubject,stage=document.querySelector('#stage canvas.game'),world=stage.getContext('2d');
+      const {cam,draw}=Scene.debug(),keys=['f','dl','l','ul','b','ur','s','dr'];
+      const card=106,board=document.createElement('canvas');
+      board.width=card*6;board.height=(card+18)*4;
+      const gallery=board.getContext('2d'),rows=[];
+      const stride=CreatureMotion.stride(id);
+      const data=image=>image.getContext('2d').getImageData(0,0,image.width,image.height).data;
+      function changedPixel(first,second,p) {
+        if(Math.max(first[p+3],second[p+3])<=45)return false;
+        for(let c=0;c<4;c++)if(Math.abs(first[p+c]-second[p+c])>18)return true;
+        return false;
+      }
+      function drawFrame(image) {
+        const original=world.drawImage;
+        let location=null;
+        world.drawImage=function(actor,...args){
+          if(actor===image && this.getTransform().a>0)location=args;
+          return original.call(this,actor,...args);
+        };
+        try{draw();}finally{world.drawImage=original;}
+        if(!location)throw Error('Game did not paint '+id+' '+e.dir+' at distance '+e.wd);
+        return {location,foot:e.rendered.bottom};
+      }
+      for(const [i,key] of keys.entries()) {
+        const base=e.spr[key][0],neutral=data(base),bounds={x:base.width,y:base.height,r:0,b:0};
+        for(let y=0;y<base.height;y++)for(let x=0;x<base.width;x++)if(neutral[(y*base.width+x)*4+3]>45){
+          bounds.x=Math.min(x,bounds.x);bounds.y=Math.min(y,bounds.y);
+          bounds.r=Math.max(x,bounds.r);bounds.b=Math.max(y,bounds.b);
+        }
+        e.dir=key;e.tx=null;e.wd=0;
+        const rest=drawFrame(base),frames=[],contacts=[];
+        if(kind==='flier' && key==='f'){
+          const rect=rest.location.map(n=>Math.round(n*3)),visible=world.getImageData(...rect).data;
+          e.hidden=true;
+          let behind;
+          try{draw();behind=world.getImageData(...rect).data;}finally{e.hidden=false;}
+          let expected=0,painted=0;
+          for(let y=0;y<rect[3];y++)for(let x=0;x<rect[2];x++){
+            const u=Math.floor(x*base.width/rect[2]),v=Math.floor(y*base.height/rect[3]);
+            if(neutral[(v*base.width+u)*4+3]<160)continue;
+            expected++;
+            const p=(y*rect[2]+x)*4;
+            if([0,1,2].some(c=>Math.abs(visible[p+c]-behind[p+c])>10))painted++;
+          }
+          if(painted<expected*.66)throw Error('Scenery obscures the wings in the contact sheet');
+        }
+        // Hold the world coordinates fixed to compare just the artwork at the two footfalls.
+        for(const [column,phase] of [0,.25,.75].entries()) {
+          e.tx=phase?e.x:null;e.wd=stride*phase;
+          const frame=phase?CreatureMotion.frame(id,key,base,e.wd):base;
+          if(frame.width!==base.width || frame.height!==base.height)throw Error('Stride changed the ground registration');
+          frames.push(frame);
+          contacts.push(drawFrame(frame));
+          const x=(i%2*3+column)*card,y=Math.floor(i/2)*(card+18);
+          gallery.drawImage(stage,(e.fx*16+8-cam.x)*3-card/2,(e.fy*16+15-cam.y)*3-card+12,card,card,x,y,card,card);
+          gallery.fillStyle='#242924';gallery.fillRect(x,y+card,card,18);
+          gallery.fillStyle='white';gallery.font='12px sans-serif';gallery.textAlign='center';
+          gallery.fillText(['S','SW','W','NW','N','NE','E','SE'][i]+' '+['rest','A','B'][column],x+card/2,y+card+13);
+        }
+        const a=data(frames[1]),b=data(frames[2]);
+        // The two profile paintings place the hook grip on opposite sides of the canvas.
+        const grip=id==='d11'?({l:[16,43],s:[56,41]})[key]:null;
+        let changes=0,limbs=0,headPixels=0,headChanges=0,gripChanges=0;
+        for(let y=0;y<base.height;y++)for(let x=0;x<base.width;x++){
+          const p=(y*base.width+x)*4;
+          const across=changedPixel(a,b,p),changed=changedPixel(a,neutral,p)||changedPixel(b,neutral,p);
+          const u=(x-bounds.x)/(bounds.r-bounds.x),v=(y-bounds.y)/(bounds.b-bounds.y);
+          if(across){
+            changes++;
+            if(kind==='flier'?Math.abs(u-.5)>.20:v>.61)limbs++;
+          }
+          if(v<.24 && neutral[p+3]>100){headPixels++;if(changed)headChanges++;}
+          if(grip && Math.abs(x-grip[0])<=2 && Math.abs(y-grip[1])<=2 && changed)gripChanges++;
+        }
+        e.tx=null;e.wd=stride*1.67;
+        const idle=drawFrame(base);
+        rows.push({key,changes,limbs,headPixels,headChanges,gripChanges,foot:contacts.map(c=>c.foot-rest.foot),
+          idle:JSON.stringify(idle)===JSON.stringify(rest),phases:new Set(frames.map(f=>f.toDataURL())).size});
+      }
+      const e0=[e.x,e.y],{map,P}=Scene.debug();
+      const next=[['s',1,0],['l',-1,0],['b',0,-1],['f',0,1]].find(([,dx,dy])=>{
+        const x=e.x+dx,y=e.y+dy,idx=y*map.w+x;
+        return !map.solid[idx] && !map.occ.has(idx) && map.t[idx]!==4 && (P.x!==x || P.y!==y);
+      });
+      if(!next)throw Error('No free step for '+e.name);
+      const [dir,dx,dy]=next;
+      Scene.hallMove(e,e.x+dx,e.y+dy);
+      Object.assign(e,{fx:e0[0],fy:e0[1],tx:e.x,ty:e.y,dir,wd:0,wander:1,t:50,busy:0,agg:0});
+      // Observe real movement updates without writing its distance again. Match the
+      // rendered frame at its timestamp and reject a clock that advances while still.
+      const original=world.drawImage,observed=new Set(),base=e.spr[dir][0];
+      world.drawImage=function(image,...args){
+        if(image!==base && e.tx!=null && e.wd>0 && Math.abs(e.wd-Math.hypot(e.fx-e0[0],e.fy-e0[1]))<.001 &&
+          (image instanceof HTMLCanvasElement) && image.width===base.width && image.height===base.height &&
+          image===CreatureMotion.frame(id,dir,base,e.wd))observed.add(image);
+        return original.call(this,image,...args);
+      };
+      window.gaitTrace={observed,restore:()=>{world.drawImage=original;}};
+      return {rows,image:board.toDataURL()};
+    },{id,kind});
+    try{await page.waitForFunction(()=>gaitTrace.observed.size>=2,null,{timeout:8000});}
+    finally{await page.evaluate(()=>gaitTrace.restore());}
+    const idle=await page.evaluate(async()=>{
+      const e=bearingSubject;
+      Scene.hallMove(e,e.x,e.y);e.busy=1;
+      const start=performance.now(),distance=e.wd,positions=new Set(),world=document.querySelector('#stage canvas.game').getContext('2d');
+      const {cam}=Scene.debug();
+      const original=world.drawImage;
+      world.drawImage=function(image,...args){
+        if(image===e.spr[e.dir][0]){
+          // Other residents can use this same cached frame. Convert its actual
+          // drawing origin back to world coordinates and isolate our subject.
+          const x=Math.round((args[0]+args[2]/2)*3)+Math.round(cam.x*3);
+          const y=Math.round((args[1]+args[3])*3)+Math.round(cam.y*3);
+          if(Math.abs(x-(e.fx*16+8)*3)<12 && Math.abs(y-(e.fy*16+16)*3)<12)positions.add(x+','+y);
+        }
+        return original.call(this,image,...args);
+      };
+      try{
+        do { await new Promise(requestAnimationFrame); } while(performance.now()-start<750);
+      }finally{world.drawImage=original;}
+      return {poses:positions.size,stationary:e.wd===distance};
+    });
+    expect(idle).toEqual({poses:1,stationary:true});
+    const file=info.outputPath(id+'-gait.png');
+    await require('node:fs/promises').writeFile(file,Buffer.from(result.image.split(',')[1],'base64'));
+    await info.attach(id+'-gait',{path:file,contentType:'image/png'});
+    for(const row of result.rows){
+      const label=id+' '+row.key;
+      expect(row.phases,label).toBe(3);
+      expect(row.changes,label).toBeGreaterThan(16);
+      expect(row.limbs,label).toBeGreaterThan(row.changes*(kind==='flier'?.35:.58));
+      expect(row.headPixels,label).toBeGreaterThan(6);
+      expect(row.headChanges,label).toBeLessThan(row.headPixels*.15);
+      expect(row.gripChanges,label).toBe(0);
+      expect(row.idle,label).toBe(true);
+      if(kind!=='flier')expect(Math.max(...row.foot.map(Math.abs)),label).toBeLessThanOrEqual(1);
+    }
     expect(errors).toEqual([]);
   });
 }

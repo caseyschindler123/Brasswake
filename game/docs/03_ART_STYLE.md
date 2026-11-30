@@ -81,7 +81,7 @@ World frames compose lazily through bounded caches and generated ground/head/han
 
 ## Creatures
 
-Existing four-direction walk sheets keep their painted gait phases, with a foreshortened side profile on diagonal steps. The directional creature atlases add five native paintings for creatures previously drawn from a single image. Opposite headings mirror where the silhouette allows it. Nineteen creatures with handed weapons or other asymmetric equipment have three independent right-facing paintings. The sheets preserve the original foot or flight baseline across headings. Surface and dungeon actors load the relevant atlas on first visibility. The reproducible source and placement records are in `arttools/creature_facings_inputs.json` and `arttools/creature_facings.py`.
+Existing four-direction walk sheets keep their painted gait phases, with a foreshortened side profile on diagonal steps. The directional creature atlases add five native paintings for creatures previously drawn from a single image. Opposite headings mirror where the silhouette allows it. Nineteen creatures with handed weapons or other asymmetric equipment have three independent right-facing paintings. The sheets preserve the original foot or flight baseline across headings. Each of the 86 species in these atlases has a short movement cycle in all eight bearings. Footed creatures alternate their visible contacts, while hoppers tuck, the bat folds its wings, and the wraith and swimming creatures move their trailing cloth, body or tentacles. Phase follows actual distance travelled. Heads, held items and tap targets stay registered. Surface and dungeon actors load the relevant atlas on first visibility and cache the articulated frames within a 12 MiB budget. The reproducible source and placement records are in `arttools/creature_facings_inputs.json` and `arttools/creature_facings.py`.
 
 - **Layout:** a 2×2 grid. Full body, three-quarter side view facing left. Realistic and painted in bright daylight colours. They can look dangerous but not gory or frightening.
 - **Fallen versions** (N) sit in the same grid positions as their living sheet. **Walk sheets** (Q) are optional.
@@ -249,7 +249,7 @@ Released and verified at `639f24e`; see the closed [rollout plan](plans/2026-11-
 
 The approved modular finish now covers all eight regional families: Tallyport plaster/oak/clay, Brackwater weathered timber/reed, Haverly warm carved sandstone, Four Fords brick/oak/thatch, Cinderwick basalt/copper, Kell cave masonry/slate, Highwatch stone/timber/snow-edged slate and Aldermoot pale carved masonry/bronze. Shared geometry constructs walls, convex/recessed corners, directional eaves, roofs, fitted caps/terminals/valleys and matching upper storeys. Entrances use regional carved surrounds; no canopy covers their leaf. Mounted service plaques use regional wood and a recognizable symbol shared with the map. Chimneys sample the roof height and overlap its painted lip.
 
-Indoor storey stairs reuse the regional painted ascent/descent pieces, fitted proportionally within 32×32 and 34×24 logical bounds and anchored at their existing interaction points. Late source readiness replaces the fallback; travel, landing occupancy and saves remain unchanged.
+Indoor storey stairs show the same timber flight from either end. The lower landing shows the raised rails and ascending treads. The upper landing shows a stone-rimmed opening and treads dropping below the floor. Both views register to the physical stair and its existing landing.
 
 Town/civic/dojo and landmark footprints use the shared layered renderer. Small countryside structures and owned homes flatten the same component renderer into cached facades; they do not substitute a whole-building illustration. Country facades participate in the existing 32 MiB building budget. Owned homes preserve material choice, recolouring, the L-shaped option and rounded tower silhouette; their existing logical footprint and legacy clearance policy remain authoritative. Authored civic plans and roles remain; their old fixed building illustrations are replaced by the shared regional roof construction.
 
@@ -338,6 +338,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 ## Decision log
 
 - 2026-11-29: Use a matched ImageGen ascent and floor opening for town interiors, including both views of each bank cellar.
+- 2026-11-29 — Give every creature a basic travel animation in each heading. Species with authored walk sheets retain their painted phases. Directional still paintings articulate their visible feet, wings or trailing body, with fitted joints and equipment anchors.
 
 - On November 29, 2026, Casey approved fitted timber edges on surface bridges, a continuous fade along natural shores, and finished edges where stone paving meets water. Shared terrain rules apply these finishes throughout the surface world. Visual review covered all eight towns. [Verified waterfront release](RELEASE_HISTORY.md#timber-crossings-and-shoreline-edges)
 

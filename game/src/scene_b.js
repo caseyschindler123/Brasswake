@@ -1737,13 +1737,15 @@
       const sourceFacesRight = !s.left && (!left || !s.l);
       const tilt = e.dir?.[0] === 'd' ? .25 : -.25;
       const im = horse || (diagonal && !s[e.dir] && s.art ?
-        projectCreatureProfile(actorImage,sourceFacesRight ? tilt : -tilt) : actorImage);
+        projectCreatureProfile(actorImage,sourceFacesRight ? tilt : -tilt) :
+        moving && s.gaitId ? CreatureMotion.frame(s.gaitId,direction,actorImage,e.wd) : actorImage);
       if (e.dead) { const da = artDead(e.inst ? (e.inst.art || e.inst.tpl) : e.tpl); if (da) { const ds = s.msc || 1; list.push([by - 8, da, bx - lw(da) * ds / 2, by - lh(da) * ds + 3, false, ds, 0, e.dying != null ? Math.max(0, e.dying) : 1]); return; } const di = (s.s || s.f)[0]; list.push([by - 8, di, bx - lw(di) * sc / 2, by - lh(di) * sc + 1, false, sc, 0, e.dying != null ? Math.max(0, e.dying) : 1, 1]); return; }
       const flip = horse ? false : me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : s.left ? (DIRV[direction]?.[0] > 0 && !e.flip) : ((left && !s.l) || e.flip), bob = horse ? 0 : s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
       const px=bx-(im.originX!=null?im.originX/K:lw(im)/2)*sc,
         py=by-(im.originY!=null?im.originY/K:lh(im))*sc+(s.art?1:2+(s.beast?3*sc:0))+(s.one&&moving?-bob:bob);
       if(creature || e.kind === 'stock'){
-        const {left,right,top,bottom}=actorBounds(im), factor=sc/(im.hr?K:1);
+        // A lifted foot or folded wing does not move the tap target or nameplate.
+        const {left,right,top,bottom}=actorBounds(s.gaitId && !horse ? actorImage : im), factor=sc/(im.hr?K:1);
         const lo=flip?im.width-right:left, hi=flip?im.width-left:right;
         e.rendered={creature:true,headX:px+(lo+hi)/2*factor,topY:py+top*factor,left:px+lo*factor,right:px+hi*factor,bottom:py+bottom*factor};
       }

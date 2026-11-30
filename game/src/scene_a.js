@@ -72,7 +72,7 @@ const Scene = (() => {
     const sprite = {
       f:[front],dl:[frontLeft],l:[left],ul:[backLeft],b:[back],
       ur:[backRight || flipC(backLeft)],s:[right || flipC(left)],dr:[frontRight || flipC(frontLeft)],
-      art:1,bob:1,msc:scale,big:AD?.mobs?.big?.[id]
+      art:1,gaitId:id,msc:scale,big:AD?.mobs?.big?.[id]
     };
     creatureTurns.set(id,sprite);
     return sprite;
