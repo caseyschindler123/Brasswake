@@ -6,6 +6,8 @@ This build owns combat progression, ordinary gold and equipment drops, deed pric
 
 Combat implementation is complex because the shared award contract spans multiple paths. Combat and deed implementation and verification remain pending.
 
+The [combat economy and homeownership build and test plan](2026-11-29-combat-progression-loot-and-homeownership.md) is the implementation reference for this scope. It reconciles the four-floor proposal with the regional income model and owns the release checks.
+
 ## 1. Combat progression and hostile loot
 
 1. Trace each award from a submitted SQL action through damage, skill gain, corpse creation and collection. Cover live combat, legacy callers, repeated and multi-hit attacks, NPC participation, defense/support and encounter restoration. Separate the foe's actual training Circle from the region it occupies and the SQL Circle of the move. [Combat controller](../../src/combat_controller.js) · [Progression rules](../../src/progression.js)
