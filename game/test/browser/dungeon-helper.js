@@ -23,7 +23,7 @@ function readyLiveAction(beginner){
   const low=mana<attack.mana||stamina<(attack.stamina||0);
   if(!beginner&&!attack.eligible&&!(hurt&&supply.eligible)&&!(low&&recover.eligible)){
     const ids=new Set([...document.querySelectorAll('.creature-plate[data-creature-id][aria-pressed="false"]')].map(b=>b.dataset.creatureId));
-    const alternate=Scene.ents().filter(e=>ids.has(e.id)).map(e=>Scene.combatFacts(e))
+    const alternate=Scene.ents().filter(e=>ids.has(e.id)&&!e.npcHunter).map(e=>Scene.combatFacts(e))
       .filter(f=>f?.visible&&!f.returning&&f.distance<=attack.range)
       .sort((a,b)=>Number(b.phase==='chase')-Number(a.phase==='chase')||a.distance-b.distance)[0];
     if(alternate)return {select:alternate.id};
@@ -36,12 +36,12 @@ function readyLiveAction(beginner){
     }
   }
   const choice=hurt&&supply.eligible?supply:(low||!beginner&&!attack.eligible)&&recover.eligible?recover:attack;
-  if(!choice.ready)return false;
+  if(!choice.ready&&!choice.canApproach)return false;
   // The real action bar renders on its own cadence after recovery reaches 0.
   // Wait for its enabled state too; observing the model must not bypass ARIA.
   const button=document.querySelector(`#combat-bar [data-a=combatbegin][data-id="${choice.id}"]`);
   if(!button||button.disabled||button.getAttribute('aria-disabled')==='true')return false;
-  return {action:choice.id,resources:view.resources,target:view.target};
+  return {action:choice.id,approach:choice.canApproach,resources:view.resources,target:view.target};
 }
 async function liveFight(f,stats,answer,limit=60){
   await dismiss(f);
@@ -80,10 +80,14 @@ async function liveFight(f,stats,answer,limit=60){
           }
           const button=f.locator(`#combat-bar [data-a=combatbegin][data-id="${choice.action}"]`);
           // Re-read if an enemy hit invalidates this choice before the click.
-          const enabled=await button.isEnabled(),ready=await f.evaluate(id=>__bw.Combat.descriptor(id)?.ready,choice.action);
+          const enabled=await button.isEnabled(),ready=await f.evaluate(id=>{
+            const d=__bw.Combat.descriptor(id);return !!(d?.ready||d?.canApproach);
+          },choice.action);
           attempts.push({elapsed:15000-(deadline-Date.now()),action:choice.action,enabled,ready});
           if(!enabled||!ready)continue;
           await button.click({timeout:Math.max(1,deadline-Date.now())});
+          if(choice.approach)await f.waitForFunction(id=>!Scene.approaching(id)||__bw.F?.st==='prompt',
+            choice.target.id,{timeout:Math.max(1,deadline-Date.now())});
           prepared=await f.evaluate(()=>!!__bw.F?.live&&__bw.F.st==='prompt');
           if(prepared)break;
         }

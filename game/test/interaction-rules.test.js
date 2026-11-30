@@ -36,6 +36,16 @@ test('an open fractional diagonal works and either blocked side prevents corner 
   assert.ok(inReach(actor(4, 3), npc, map));
 });
 
+test('a guide shares the endpoint with a resident while walls and other targets still block', () => {
+  const map = grid(), hero = actor(4, 5), guide = actor(5, 5, { kind:'guide' });
+  const tile = 5 * map.w + 5;
+  map.occ.set(tile, actor(5, 5, { kind:'folk', npcLook:{} }));
+  assert.ok(inReach(hero, guide, map));
+  assert.equal(inReach(hero, {...guide,kind:'npc'}, map), false);
+  map.solid[tile] = 1;
+  assert.equal(inReach(hero, guide, map), false);
+});
+
 test('ferry and cartography prompts honor their direct approach guards with continuous reach', () => {
   const map = grid();
   for (const kind of ['ferry', 'cartographer']) {

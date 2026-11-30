@@ -1546,6 +1546,12 @@
       if (host.ghostMoved) host.ghostMoved(GHOST);
       return;
     }
+    if(GUIDE&&host.guideActive?.()&&Number.isFinite(interactionDistance(GUIDE))){
+      const feet=Math.hypot(GUIDE.fx+.5-wx,GUIDE.fy+.2-wy)<.85;
+      const name=labelTargets.find(target=>target.e===GUIDE);
+      const label=name&&Math.abs(px-name.x)<=name.width/2&&py>=name.y-12&&py<=name.y+3;
+      if(feet||label)return interactNear(GUIDE);
+    }
     if (inspectServiceSign(px, py)) return;
     let label = null;
     for (let i = labelTargets.length - 1; i >= 0; i--) {

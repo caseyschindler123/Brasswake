@@ -613,3 +613,33 @@ test('regional adventurer and hero cannot share a monster target',async({page})=
   }))).toEqual({marked:false,npcOwns:true,open:false});
   expect(errors).toEqual([]);
 });
+
+test('the active guide stays tappable when a town resident overlaps her',async({page})=>{
+  const errors=observeErrors(page);
+  await require('./dev-helper').open(page);
+  await page.evaluate(()=>Dev.teleport({region:1}));
+  const spot=await page.evaluate(()=>{
+    const {map}=Scene.debug(), resident=map.ents.find(e=>e.kind==='folk'&&e.r===1);
+    const [x,y]=Scene.pos();
+    const offset=[[1,0],[-1,0],[0,1],[0,-1]].find(([dx,dy])=>
+      !map.solid[(y+dy)*map.w+x+dx]&&!map.occ.has((y+dy)*map.w+x+dx));
+    if(!resident||!offset)throw Error('Missing clear guide interaction setup');
+    const at=[x+offset[0],y+offset[1]], guide=Scene.guidePut(...at);
+    if(!guide)throw Error('Missing Tamsin');
+    __bw.S.gd=11;
+    resident.wander=0;
+    Scene.hallMove(guide,...at);
+    Scene.hallMove(resident,...at);
+    return at;
+  });
+  await page.waitForFunction(()=>!Scene.debug().map.pending);
+  await expect(page.locator('#ctx')).toBeVisible();
+  const click=await page.evaluate(([x,y])=>{
+    const {cam,zoom}=Scene.debug();
+    const box=document.querySelector('#stage').getBoundingClientRect();
+    return {x:box.left+(x*16+8-cam.x)*zoom,y:box.top+(y*16+8-cam.y)*zoom};
+  },spot);
+  await page.mouse.click(click.x,click.y);
+  await expect(page.locator('#say:not([hidden]) .say-name b')).toHaveText('Tamsin');
+  expect(errors).toEqual([]);
+});

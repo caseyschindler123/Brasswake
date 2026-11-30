@@ -50,18 +50,21 @@ const InteractionRules = (() => {
       if (tiles > 1 || (entity.kind === 'ferry' && tiles === 0)) return Infinity;
     }
     let nearest = Infinity;
-    const obstructs = (x, y, fixture) => {
+    const obstructs = (x, y, fixture, endpoint) => {
       if (x < 0 || y < 0 || x >= map.w || y >= map.h) return true;
       const i = y * map.w + x;
       const {solid,occupant}=collision?collision(x,y):{solid:map.solid[i],occupant:map.occ.get(i)};
       const fixtureSurface = fixture && (entity.kind !== 'fish' || map.t[i] === 4);
-      return (!fixtureSurface && !!solid) || (!!occupant && occupant !== entity);
+      // The guide has no collision footprint, so another person may stop
+      // on her tile while the player is within talking distance.
+      const sharedGuideTile=endpoint&&entity.kind==='guide'&&!!occupant?.npcLook;
+      return (!fixtureSurface && !!solid) || (!!occupant && occupant !== entity && !sharedGuideTile);
     };
     const check = (x, y, fixture) => {
       const d = Math.hypot(x - player.fx, y - player.fy);
       if (d > reach || d >= nearest) return;
       if (clearContact(player.fx, player.fy, x, y,
-        (a, b, endpoint) => obstructs(a, b, endpoint && fixture))) nearest = d;
+        (a, b, endpoint) => obstructs(a, b, endpoint && fixture, endpoint))) nearest = d;
     };
     check(entity.fx, entity.fy, false);
     for (const [x, y] of faces(entity) || []) check(x, y, true);
