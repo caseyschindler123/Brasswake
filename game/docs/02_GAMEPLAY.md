@@ -421,7 +421,7 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 ## 13. Planned, not built
 
 - **Combat progression, economy and household farming.** The build plan sets the combat gain rate at 60% of the original heavy-grind proposal and gives each enemy Circle a hard training ceiling. Existing encounters provide repeat practice. Hostile creatures can drop gold and equipment. New deed prices start at 5,000 gold for a log cottage and reach 120,000 for a stone manor. [Full build plan](plans/2026-11-29-farming-harvesting-and-taming.md)
-  - Proposed dungeon floors draw from distinct rosters with fixed enemy difficulty. Story keepers guard the regional lost tables, and three seals plus a deep boss earn the daily vault. The house affordability model distinguishes story-clear cash from deep-vault income. [Combat economy and homeownership plan](plans/2026-11-29-combat-progression-loot-and-homeownership.md)
+  - The planned release covers four floors in each of eight dungeons. Each floor has a distinct roster, and every creature has fixed difficulty. Defeating a regional story keeper unlocks its lost table. Three seals and the deepest boss unlock the daily vault. The campaign ledger tracks story-clear cash, repeat hunting and deep-vault income through the first house purchase. [Combat economy and homeownership plan](plans/2026-11-29-combat-progression-loot-and-homeownership.md)
   - Households develop land by the tile, grow food and magical plants, and expand a stable one stall at a time. Supporting characters can specialize in Farming, SQL-based Harvesting and Animal Taming. One successful harvest gives seeds and a sample. Every resolved harvest consumes the plant. Failure on certain rare plants can inflict lethal poison. Two illustrated field books connect regional wildlife, required food and seed sources.
   - Cultivated plants require care while growing. The household can hire farmhands for a daily wage to tend assigned plots.
   - Each town square offers a farmers' market stand for a daily rent. Players set a unit price for each crop and seed at each stand, and restock as shoppers buy. Higher asking prices slow sales. Towns can sustain higher prices for plants that are scarce in their region. Expected sales after growing costs and rent guide farmhand wages.
@@ -447,7 +447,7 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 - 2026-11-29: Show creature-specific weapon bonuses directly in item details so players can read them without selecting a target.
 
-- 2026-11-29 — Planned fixed opponent difficulty across dungeon depths, regional story keepers and separate deep-vault rewards. The combat economy build ends at a placed home. Post-100 opponent eligibility remains a release decision. [Build and test plan](plans/2026-11-29-combat-progression-loot-and-homeownership.md)
+- 2026-11-29 — Planned one release for all 32 floors, combat progression, hostile loot and the campaign to a placed home. The proposal assigns mastery opponents to four training ceilings from 105 to 120. An earned-scroll playthrough and repeat-hunt balance checks are pending before publication. [Build and test plan](plans/2026-11-29-combat-progression-loot-and-homeownership.md)
 
 - 2026-11-29: Casey set the build handoff at an owned, placed house. The profession build owns household funding, farm time, tile purchase and saves, creature seed-drop integration and the player journey from first planting to mounted tame. [Standalone profession plan](plans/2026-11-29-farm-professions-technical-spec.md)
 
