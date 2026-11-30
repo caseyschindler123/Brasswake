@@ -1573,11 +1573,7 @@
       if (d < closest) { closest = d; best = e; }
     }
     if(best&&combatEntity(best)&&host.combatEnabled?.()&&sight(best))return combatTarget(best);
-    if (best && npcIdentity(best)) {
-      const now = performance.now(), shown = (npcLabelTimes.get(best) || 0) > now;
-      showNpcLabel(best, now);
-      if (!shown) return;
-    }
+    if (best && npcIdentity(best)) showNpcLabel(best, performance.now());
     if (!label && !best && inspectServiceSign(px, py, false)) return;
     // A distant label can overlap the visible body of a reachable fixture.
     if (best && (!label || Number.isFinite(interactionDistance(best)))) interactNear(best);

@@ -53,7 +53,7 @@ test('nearby NPC nameplates expire and a tap reveals the name and job again', as
   const canvas=frame.locator('#stage canvas.over');
   if(info.project.use.hasTouch)await canvas.tap({position:point});else await canvas.click({position:point});
   await expect(plate).toBeVisible();
-  await expect(frame.locator('#say')).toBeHidden();
+  await expect(frame.locator('#say')).toBeVisible();
   if(!info.project.use.hasTouch){
     await page.setViewportSize({width:1280,height:800});
     await screenshot(page,info,'npc-name-and-job-desktop');

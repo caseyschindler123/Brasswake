@@ -259,7 +259,7 @@ table.res .nul { color: var(--dim); font-style: italic; }
 #npc-nameplates { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; }
 .npc-nameplate { position:absolute; transform:translate(-50%,-100%); padding:3px 6px; border:1px solid #8e7653; border-radius:4px; background:#15191be8; color:#fff2d6; text-align:center; white-space:nowrap; font:600 13px/1.03 var(--body); }
 .npc-nameplate small { display:block; margin-top:2px; color:#dbc398; font-size:11px; }
-#app:has(#fight:not([hidden]),#enc:not([hidden]),#sheet:not([hidden]),#say:not([hidden]),#coach:not([hidden])) #npc-nameplates { display:none; }
+#app:has(#fight:not([hidden]),#enc:not([hidden]),#coach:not([hidden])) #npc-nameplates { display:none; }
 .creature-plate { position:absolute; left:0; top:0; height:26px; padding:0 4px; border:1px solid #e4d1a5; border-radius:5px; background:#1a1712d9; color:#fff2d8; font:700 14px/1 var(--body); text-align:center; white-space:nowrap; pointer-events:auto; touch-action:manipulation; }
 .creature-plate[aria-pressed=true] { background:#a73c34c2; border-color:#ffc1ad; }
 .creature-circle { display:inline-grid; place-items:center; min-width:19px; height:19px; margin-right:4px; padding:0 2px; vertical-align:middle; border:1px solid currentColor; border-radius:50%; background:#191710; color:#dfd8c4; font:700 10px/1 var(--body); }
