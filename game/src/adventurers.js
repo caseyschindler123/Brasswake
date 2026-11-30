@@ -106,11 +106,14 @@ const Adventurers = (() => {
     const look = describe(a), slot = a.id % perRegion;
     const destination = neighbors.length && roll(a,61) < .15 ? neighbors[Math.floor(roll(a,37)*neighbors.length)] : look.region;
     const selection = roll(a,15);
-    if (look.tier === 0 && (a.trip === 0 ? slot < 2 : selection < .31)) return {destination,kind:'town'};
-    if (a.trip === 0 ? slot < 4 : selection < .45) return {destination,kind:'explore'};
-    if (a.trip === 0 ? [4,5,7,8].includes(slot) : selection < .74) return {destination,kind:'field'};
+    if (look.tier === 0 && (a.trip === 0 ? slot < 2 : selection < .28)) return {destination,kind:'town'};
+    if (a.trip === 0 ? slot === 2 : selection < [.42,.45,.35,.20][look.tier]) return {destination,kind:'explore'};
+    if (a.trip === 0 ? [4,5,7,8].includes(slot) : selection < [.55,.74,.6,.36][look.tier]) return {destination,kind:'field'};
     const chance = roll(a,27);
-    const floor = look.tier === 3 && chance < .43 ? 3 : look.tier >= 2 && chance < .65 ? 2 :
+    const grandmaster = (look.region-1)*2 + slot-14;
+    // Rotate three initial deep outings among the sixteen Grandmasters.
+    const deep = a.trip === 0 ? (grandmaster*5+a.seed*3)%16<3 : chance<.36;
+    const floor = look.tier === 3 && deep ? 3 : look.tier >= 2 && chance < .65 ? 2 :
       look.tier >= 1 && chance < .80 ? 1 : 0;
     return {destination,kind:'dungeon',floor};
   }

@@ -135,6 +135,16 @@ test('regional adventurers retain distinct lives, cargo and pursuit across a wor
   }
   assert.ok(foreign/visits>.12&&foreign/visits<.18);
 
+  for(let seed=1;seed<=3;seed++){
+    const opening=A.normalize(null,seed).people;
+    const visits=opening.map(a=>({plan:A.outing(a,[]),tier:A.describe(a).tier}));
+    const shallow=visits.filter(v=>v.plan.floor===0);
+    const deep=visits.filter(v=>v.plan.floor===3);
+    assert.equal(shallow.filter(v=>v.tier===0).length,16);
+    assert.ok(shallow.filter(v=>v.tier===0).length>shallow.length/2);
+    assert.ok(deep.length>=2&&deep.length<=4);
+  }
+
   const actor=actors[0];
   actor.at=[22,29];actor.scene=3;actor.hp=57;
   A.receive(actor,{gold:17,hide:2,mats:{2:1}});

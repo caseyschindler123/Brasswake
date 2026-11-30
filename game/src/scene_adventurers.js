@@ -202,7 +202,8 @@
       return;
     }
     if(stop.action==='hunt'){
-      a.hunt=a.hunt||19+Adventurers.roll(a,50)*22;
+      const beginnerFloor=stop.scene&&Adventurers.depth(stop.scene)===0&&rt.look.tier===0;
+      a.hunt=a.hunt||(beginnerFloor?39:19)+Adventurers.roll(a,50)*22;
       return;
     }
     if(stop.action==='sell'){
@@ -538,7 +539,7 @@
       const start=[home.square[0]+Math.round(Math.cos(angle)*5),home.square[1]+Math.round(Math.sin(angle)*5)];
       a.at=adventurerPoint(world,start,4,(x,y)=>!chartRouteOpen(world,x,y))||home.square.slice();
       // Some people are already out on their first trip when this world opens.
-      if(!a.life&&[6,7,8,10,12,14,15].includes(slot)){
+      if(!a.life&&[3,6,7,8,10,12,14,15].includes(slot)){
         const index=rt.route.findIndex(s=>s.action==='hunt');
         if(index>=0){
           const first=rt.route[index];
