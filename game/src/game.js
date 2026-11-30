@@ -943,7 +943,12 @@
     if(st){
       o.gold=(12*t+8)*(inst.elite?2:1)*(.8+.4*rnd())*(f.prize==='prize'?.5:1);
       o.mats[t]*=2;
-      if(f.prize==='prize')o.items.push(f.prizeItem||makeItem(rollRarity(luckValue),t));
+      if(inst.elite){
+        o.sigils=1;
+        if(rnd()<.015)o.bless=1;
+        if(rnd()<.06)o.gscr=1;
+      }
+      if(f.prize==='prize')o.items.push(f.prizeItem||makeItem(rollRarity(luckValue,inst.elite?1:0),t));
       return o;
     }
     if(opponent?.hostile){

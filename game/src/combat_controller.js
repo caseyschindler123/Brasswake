@@ -151,7 +151,7 @@ const CombatController = (() => {
       }else if(d.target==='self'){
         if(q>0){
           if(d.effect==='heal'){const healed=h.heal((8+(s.sk.magery||0)*.4)*q);if(healed>0)h.practice(skill,f.diff,quality,gains);note=`Restored ${healed} health.`;}
-          else {const strength=Math.min(.7,.25+(d.power||10)*.01+(d.effect==='ward'?(s.sk.inscription||0)*.002:0));protection={left:5,physical:strength*q,magic:(d.effect==='ward'?strength:.15)*q,riposte:d.effect==='riposte'?(d.power||10)/20*q:0,skill,quality,ward:d.effect==='ward'};note='Protection holds for five seconds of active combat.';}
+          else {const strength=Math.min(.7,.25+(d.power||10)*.01+(d.effect==='ward'?(s.sk.inscription||0)*.002:0));protection={left:5,physical:strength*q,magic:(d.effect==='ward'?strength:.15)*q,riposte:d.effect==='riposte'?(d.power||10)/20*q:0,skill,quality,practice:quality,ward:d.effect==='ward'};note='Protection holds for five seconds of active combat.';}
         }
       }else if(es&&q>0){
         const strike=h.attack(d,e,q,f),landed=Math.min(es.hp,strike.damage);f.strikes=strike.hits||[];
@@ -179,11 +179,18 @@ const CombatController = (() => {
       const skill=s.sk[weapon()]||0,accuracy=BattleRules.enemyHit(skill,es.config.diff,intent.accuracy);
       const blocked=protection?(p.magic?protection.magic:protection.physical):0;
       const defense=protection;
-      const damage=h.enemyDamage(e,es,accuracy,blocked,intent,defense?.quality||defensePractice);defensePractice=0;
+      const damage=h.enemyDamage(e,es,accuracy,blocked,intent,defense?.practice||defensePractice);defensePractice=0;
+      if(defense)defense.practice=0;
       if(damage>0&&defense){
-        if(defense.riposte&&s.hp>0)damageOverTime(e,es,Math.max(1,Math.round(damage*.6*defense.riposte)),defense);
-        if(defense.ward)h.defensivePractice?.(e,'inscription',defense.quality);
-        protection=null;
+        if(defense.riposte&&s.hp>0){
+          const counter=Math.max(1,Math.round(damage*.6*defense.riposte));
+          defense.riposte=0;
+          damageOverTime(e,es,counter,defense);
+        }
+        if(defense.ward){
+          defense.ward=false;
+          h.defensivePractice?.(e,'inscription',defense.quality);
+        }
       }
       h.changed();if(s.hp<=0)h.defeat(e,es);
     }

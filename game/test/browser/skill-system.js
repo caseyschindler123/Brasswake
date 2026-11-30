@@ -300,10 +300,13 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   const before = await f.evaluate(() => __bw.S.stamina);
   const committed = await submit(f, 'F', { roll: .02 });
   expect(committed.stamina).toBe(before - 7);
-  const result = await f.evaluate(() => ({ foe: __bw.F.foe.hp, tactics: __bw.S.sk.tactics }));
+  const result = await f.evaluate(() => ({foe:__bw.F.foe.hp,
+    tactics:__bw.S.sk.tactics, tacticsFraction:__bw.S.combatFractions.tactics}));
   expect(result.foe).toBeLessThan(1200);
   await expect(f.locator('#combat-result')).toContainText('Cross Cut dealt ' + (1200 - result.foe) + ' damage.');
-  expect(result.tactics).toBeGreaterThan(34);
+  expect(result.tactics).toBe(34);
+  expect(result.tacticsFraction).toBeGreaterThan(0);
+  expect(result.tacticsFraction).toBeLessThan(.1);
 
   await withRoll(f, .02, async () => {
     const hp = await f.evaluate(() => {
@@ -376,11 +379,11 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
   await beginCombat(f, 'recover');
   const before = await f.evaluate(() => {
     __bw.S.stamina = 5;
-    return { mana: __bw.S.mana, stamina: __bw.S.stamina };
+    return { mana: __bw.S.mana, stamina: __bw.S.stamina, meditation:__bw.S.sk.meditation };
   });
   const recovered = await submit(f, 'F', { roll: .02 });
   const meditation = await f.evaluate(() => __bw.S.sk.meditation);
-  expect(recovered.mana).toBe(before.mana + Math.round(8 + meditation * .2 + 80 * .08));
+  expect(recovered.mana).toBe(before.mana + Math.round(8 + before.meditation * .2 + 80 * .08));
   expect(recovered.stamina).toBe(before.stamina + 12);
   await expect(f.locator('#combat-result')).toContainText('Recovered ' + (recovered.mana - before.mana) + ' mana and 12 stamina.');
   expect(meditation).toBeGreaterThan(35);
@@ -622,7 +625,9 @@ test('skill system · movement pauses during boss SQL and resumes with live purs
   await expect(f.locator('#fight')).toBeHidden();
   expect(await f.evaluate(() => ({ round: __bw.F.round, paused: Boolean(__bw.Combat.snapshot().worldPaused) })))
     .toEqual({ round: 1, paused: false });
-  expect(await f.evaluate(() => __bw.S.sk.swords)).toBeGreaterThan(initial.swords);
+  expect(await f.evaluate(() => ({swords:__bw.S.sk.swords, used:__bw.S.combatLives['examiner:1'].used})))
+    .toEqual({swords:initial.swords, used:expect.any(Number)});
+  expect(await f.evaluate(() => __bw.S.combatLives['examiner:1'].used)).toBeGreaterThan(0);
   await withRoll(f, .02, async () => f.waitForFunction(hp => __bw.S.hp < hp, initial.hp));
 
   await page.keyboard.down(initial.key);
