@@ -1486,6 +1486,37 @@
   let labelTargets = [];
   const visibleTarget = e => !P?.venueSteps && (P?.venueFloor||null)===(e.venueFloor||null) && !e.hidden && e.dying == null && !venueHiddenEntity(e);
   const interactionAvailable = () => inputAvailable() && fade <= .3;
+  const npcLabelDuration = 5000;
+  let npcLabelLayer, npcLabelTimes = new WeakMap(), nearbyNpcs = new Set();
+  const npcLabels = new Map();
+  const npcIdentity = e => !e.dead && !e.empty && !combatEntity(e) && NpcAppearance.isHuman(e);
+  const npcJob = e => e.job || (e.shipPerson || ['npc','home','guide','master','odalys'].includes(e.kind) ? e.sub : null) ||
+    ({student:'Student', adventurer:'Adventurer'}[e.kind]);
+  function showNpcLabel(e, now) {
+    npcLabelTimes.set(e, now + npcLabelDuration);
+  }
+  function renderNpcLabel(e, x, y, now) {
+    let plate = npcLabels.get(e);
+    if (!plate) {
+      const label = document.createElement('div');
+      label.className = 'npc-nameplate';
+      const name = document.createElement('b'), job = npcJob(e);
+      name.textContent = e.name;
+      label.append(name);
+      if (job && job !== e.name) {
+        const title = document.createElement('small');
+        title.textContent = job;
+        label.append(title);
+      }
+      npcLabelLayer.append(label);
+      plate = {label, width:label.offsetWidth, height:label.offsetHeight};
+      npcLabels.set(e, plate);
+    }
+    const {label, width, height} = plate;
+    label.style.left = clamp(x, 6 + width/2, ov.width/dpr - 6 - width/2) + 'px';
+    label.style.top = Math.max(height + 5, y) + 'px';
+    label.style.opacity = Math.min(1, (npcLabelTimes.get(e) - now) / 300);
+  }
 
   function interactionDistance(e) {
     if (!visibleTarget(e) || e.empty) return Infinity;
@@ -1536,10 +1567,17 @@
         const {left,right,topY,bottom}=e.rendered;
         if(wx*T>=left&&wx*T<=right&&wy*T>=topY&&wy*T<=bottom)d=Math.min(d,.65);
       }
+      if (npcIdentity(e) && e.rendered && Math.abs(wx*T-e.rendered.headX)<7 &&
+          wy*T>=e.rendered.topY && wy<=e.fy+.85) d=Math.min(d,.55);
       for (const [x, y] of InteractionRules.faces(e) || []) d = Math.min(d, Math.hypot(x + .5 - wx, y + .5 - wy));
       if (d < closest) { closest = d; best = e; }
     }
     if(best&&combatEntity(best)&&host.combatEnabled?.()&&sight(best))return combatTarget(best);
+    if (best && npcIdentity(best)) {
+      const now = performance.now(), shown = (npcLabelTimes.get(best) || 0) > now;
+      showNpcLabel(best, now);
+      if (!shown) return;
+    }
     if (!label && !best && inspectServiceSign(px, py, false)) return;
     // A distant label can overlap the visible body of a reachable fixture.
     if (best && (!label || Number.isFinite(interactionDistance(best)))) interactNear(best);
@@ -1750,6 +1788,7 @@
     livingDraw(g,ox0,oy0,now);
     landscapeGround(g,ox0,oy0,x0,y0,x1,y1);
     const list = [];
+    const vFloor=revealedVenue(), lift=venueLift();
     const plantActors=map===world?landscapeActors():[];
     for (let y = y0; y <= Math.min(map.h - 1, y1 + 8); y++) for (let x = Math.max(0, x0 - 7); x <= Math.min(map.w - 1, x1 + 7); x++) {
       const i=y*map.w+x,o=map.o[i];if(!o)continue;
@@ -1763,7 +1802,7 @@
       if(o<4&&map.pal[r].tree==='shroom'&&(x+y)%2===0)vl.push({x:x+.5,y:y-.5,r:22,c:3});
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
-    for (const o of map.props) { if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, py = o.y * T + (o.hang ? 14 : 15) - s.ay * sc; if (px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + lh(s.c) * sc < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
+    for (const o of map.props) { if (vFloor && o.venueId === vFloor.id) continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, py = o.y * T + (o.hang ? 14 : 15) - s.ay * sc; if (px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + lh(s.c) * sc < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
       const fades=o.fade&&actorX>=px&&actorX<=px+lw(s.c)*sc&&actorY>=py&&actorY<o.y*T+10;
       list.push([o.y * T + 15, s.c, px, py, false, o.sc || 0,0,fades ? .34 : 1]); }
     if (map.ranges) for (const o of map.ranges) { if (o.x + o.w < x0 || o.x > x1 + 1 || o.y < y0 || o.y - o.h > y1 + 1) continue; const im = rangeImg(o.k); if (im) list.push([o.y * T - 1, im, o.x * T, (o.y - o.h) * T, o.flip, o.w * T / im.width]); }
@@ -1772,7 +1811,6 @@
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
       list.push([o.by, s.c, o.x * T - (s.ax || 0), o.by - s.ay + 1, false, s.k, 0, o.enter ? o.fa : undefined]); }
     venueFloorLayers(g,list,ox0,oy0);
-    const vFloor=revealedVenue(), lift=venueLift();
     const fr=(now/260|0)%2,heroDepth=worldHeroSort(P.fy*T+15)+(vFloor?1000:0);
     const ent = (e, me) => {
       const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38);
@@ -1865,12 +1903,30 @@
       g.imageSmoothingEnabled = true; g.drawImage(L, 0, 0); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; for (const l of ls) { const x = l.x * T - ox0, y = l.y * T - oy0, gr = g.createRadialGradient(x, y, 0, x, y, l.r * .7); gr.addColorStop(0, l.c === 2 ? `rgba(255,120,40,${amb * .34})` : l.c === 3 ? `rgba(150,110,220,${amb * .28})` : `rgba(255,190,90,${amb * .3})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - l.r, y - l.r, l.r * 2, l.r * 2); } g.globalCompositeOperation = 'source-over'; }
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
-    const o = ox, z = zoom * dpr, plates=[], dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
+    const o = ox, z = zoom * dpr, plates=[], closeNpcs=new Set(), drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
     const top = e => e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
     for (const e of visibleActors) { if (e.hidden || e.dying != null || e.kind==='dojo'&&currentDojo() || venueHiddenEntity(e)) continue; const sx = ((e.rendered?e.rendered.headX:e.fx*T+8)-ox0)*z, sy = top(e); if (sx < -50 || sy < -30 || sx > ov.width + 50 || sy > ov.height) continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
       if (mark) { o.font = `700 ${15 * dpr}px Georgia, serif`; o.fillStyle = '#0a0c0e'; o.fillText(mark[0], sx + dpr, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr + dpr); o.fillStyle = mark[1]; o.fillText(mark[0], sx, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr); o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`; }
       const selected = !locked && host.combatSelected?.(e);
       const plate = !locked && (selected || d < 5) && combatEntity(e) && sight(e);
+      if (npcIdentity(e)) {
+        if (!locked && visibleTarget(e)) {
+          if (d < 2.6 || (d < 3.1 && nearbyNpcs.has(e))) {
+            closeNpcs.add(e);
+            if (!nearbyNpcs.has(e)) showNpcLabel(e, now);
+          }
+          if ((npcLabelTimes.get(e) || 0) > now) {
+            const y = serviceLabelY(sx, sy - (mark ? 16 : 5) * dpr, 110 * dpr, z);
+            renderNpcLabel(e, sx/dpr, y/dpr, now);
+            drawnNpcs.add(e);
+          }
+        }
+        if (e.kind === 'rival' && e.alert > 0 && host.thief() && !locked) {
+          o.fillStyle = '#e06a50';
+          o.fillText('sees you', sx, sy - 34 * dpr);
+        }
+        continue;
+      }
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && !bars.some(b => b.e === e)) {
         let y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
         const txt = (e.agg&&!e.dead?'⚠ ':'')+(e.inst && e.inst.elite ? 'Gilded ' : '') + e.name;
@@ -1893,6 +1949,8 @@
         if (!locked&&!plate) labelTargets.push({ e, x: sx / dpr, y: y / dpr, width: width / dpr, plate:false });
         if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; o.fillText('sees you', sx, y - (plate ? 20 : 12) * dpr); }
       } }
+    nearbyNpcs = closeNpcs;
+    for (const [e,{label}] of npcLabels) if (!drawnNpcs.has(e)) { label.remove(); npcLabels.delete(e); }
     renderCombatPlates(interactionAvailable()?plates:[]);
     for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = ((e.rendered?e.rendered.headX:e.fx*T+8)-ox0)*z, sy = (b.e === 'me' ? (P.fy * T - 14 - oy0) * z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.strokeText(b.name, sx, sy - 4 * dpr); o.fillStyle = '#ece5d0'; o.fillText(b.name, sx, sy - 4 * dpr); } }
     // the guided start: a bouncing arrow over the next thing to do, or at the screen edge pointing toward it
@@ -1970,6 +2028,7 @@
     miniCanvas = el.querySelector('#minimap canvas');
     miniContext = miniCanvas?.getContext('2d');
     combatPlateLayer=document.createElement('div');combatPlateLayer.id='combat-nameplates';el.append(combatPlateLayer);
+    npcLabelLayer=document.createElement('div');npcLabelLayer.id='npc-nameplates';el.append(npcLabelLayer);
     initSceneControls(el);
     el.addEventListener('pointerdown', e => {
       if (e.button !== 0 || (e.target !== ov && e.target !== cv)) return;
@@ -1978,7 +2037,7 @@
     });
     window.addEventListener('resize', size);
   }
-  function place(x, y) { near = null; labelTargets = []; renderCombatPlates([]); if (map && (playerBlocked(x,y)||!landmarkStepClear(map,x,y,x,y))) { let best = null; for (let rr = 1; rr < 16 && !best; rr++) for (let dy = -rr; dy <= rr && !best; dy++) for (let dx = -rr; dx <= rr; dx++) { const i = (y + dy) * map.w + x + dx; if (!playerBlocked(x+dx,y+dy) && landmarkStepClear(map,x+dx,y+dy,x+dx,y+dy) && (!map.seen || map.seen[i])) { best = [x + dx, y + dy]; break; } } if (best) { x = best[0]; y = best[1]; } }   // the world can gain a building where a saved game left the hero
+  function place(x, y) { near = null; labelTargets = []; renderCombatPlates([]); npcLabelTimes = new WeakMap(); nearbyNpcs.clear(); npcLabels.clear(); npcLabelLayer?.replaceChildren(); if (map && (playerBlocked(x,y)||!landmarkStepClear(map,x,y,x,y))) { let best = null; for (let rr = 1; rr < 16 && !best; rr++) for (let dy = -rr; dy <= rr && !best; dy++) for (let dx = -rr; dx <= rr; dx++) { const i = (y + dy) * map.w + x + dx; if (!playerBlocked(x+dx,y+dy) && landmarkStepClear(map,x+dx,y+dy,x+dx,y+dy) && (!map.seen || map.seen[i])) { best = [x + dx, y + dy]; break; } } if (best) { x = best[0]; y = best[1]; } }   // the world can gain a building where a saved game left the hero
     P = { x, y, fx: x, fy: y, dir: 'f', path: [], walk: 0, wd: 0, spr: heroArt() }; }
   let flies = [], flyT = 0, SHOWB = false;
   function go(m, x, y) { if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} map = m; place(x, y); updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; flies = []; anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' · Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }

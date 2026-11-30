@@ -456,12 +456,12 @@ test('venues · a physical stair restores its upper room and returns to the same
   expect(errors).toEqual([]);
 });
 
-for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-in landmarks and four connected floors',async({page},info)=>{
+for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-in landmarks and five connected floors',async({page},info)=>{
   test.setTimeout(120000);
   const errors=observeErrors(page),frame=await surface(page);
   const town=await frame.evaluate(r=>{
     const {world}=Scene.debug(),routes=Scene.venues().filter(v=>v.r===r).map(v=>({
-      id:v.id,floor:v.floor,ground:v.street,step:[v.stair.x,v.stair.y],landing:v.landing
+      id:v.id,type:v.type,floor:v.floor,ground:v.street,step:[v.stair.x,v.stair.y],landing:v.landing
     }));
     const rooms=world.blds.filter(b=>b.r===r&&b.townLandmark).map(b=>{
       const d=b.plan.doors[0], px=b.x+d.outside.x,py=b.y+d.outside.y;
@@ -472,7 +472,7 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
     return {routes,rooms};
   },region);
   expect(town.rooms.map(b=>b.kind).sort()).toEqual(['bank','casino','dojo']);
-  expect(town.routes.map(b=>b.floor).sort()).toEqual([-1,1,1,1]);
+  expect(town.routes.map(b=>b.floor).sort()).toEqual([-1,1,1,1,1]);
   for(const b of town.rooms){
     expect(b.access,b.name+' approach from town').toBe(true);
     await walkAgainstFront(frame,b);
@@ -496,7 +496,23 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
     await drive(frame,[b.unit[1],b.unit[0]]);
   }
   for(const [i,v] of town.routes.entries()){
-    await stage(frame,v.ground);
+    if(v.type==='dojo'){
+      const room=town.rooms.find(b=>b.id===v.id);
+      await stage(frame,room.unit[0]);
+      await drive(frame,room.unit.slice(1));
+      const path=await frame.evaluate(({id,ground})=>{
+        const {world}=Scene.debug(), {building:b,stair}=world.venues.get(id);
+        const local=([x,y])=>[x-b.x,y-b.y];
+        const floor=Navigation.create(b.w,b.h,(x,y)=>{
+          const wx=b.x+x,wy=b.y+y,index=wy*world.w+wx;
+          return (wx!==stair.x||wy!==stair.y)&&Buildings.walkable(b.plan,x,y)&&!world.solid[index]&&!world.occ.has(index);
+        },(x,y,nx,ny)=>LandmarkFootprints.footClear(b.foundation,x,y,nx,ny,Movement.radius,false));
+        return floor.route(local(Scene.pos()),local(ground),[])?.path.slice(1).map(([x,y])=>[b.x+x,b.y+y]);
+      },v);
+      expect(path).toBeTruthy();
+      await drive(frame,path);
+      if(region===1)await screenshot(page,info,'dojo-training-hall');
+    } else await stage(frame,v.ground);
     if(v.floor<0&&region===1){
       await frame.waitForFunction(id=>Scene.debug().world.venues.get(id).building.fa===0,v.id);
       await screenshot(page,info,'bank-stair-from-above');
@@ -505,6 +521,34 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
     expect(await frame.evaluate(()=>Scene.venueState())).toMatchObject({id:v.id,f:v.floor,back:v.ground});
     expect(await frame.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
     if(v.floor<0)await screenshot(page,info,'bank-cellar-'+region);
+    if(v.type==='dojo'){
+      const gallery = await frame.evaluate(() => {
+        const { P } = Scene.debug(), { building, room } = P.venueFloor;
+        const upper = room.blds[0];
+        return {
+          stairs: Scene.inHall(), ground: building.plan.roof.join(''), upper: upper.plan.roof.join(''),
+          sameFoundation: upper.foundation === building.foundation,
+          scribe: Scene.ents().find(e => e.job === 'Dojo scribe')?.name,
+          masterVisible: Scene.ents().some(e => e.kind === 'master'),
+        };
+      });
+      expect(gallery).toMatchObject({stairs:region, sameFoundation:true, scribe:expect.any(String), masterVisible:false});
+      expect(gallery.upper).toBe(gallery.ground);
+      if(region===1){
+        await drive(frame,[[v.landing[0]-1,v.landing[1]]]);
+        await expect(frame.locator('.npc-nameplate').filter({hasText:gallery.scribe})).toContainText('Dojo scribe');
+        await screenshot(page,info,'dojo-study-gallery');
+        if(!info.project.use.hasTouch){
+          await page.setViewportSize({width:390,height:720});
+          await screenshot(page,info,'dojo-study-gallery-narrow');
+          await page.setViewportSize({width:1280,height:800});
+        }
+        const saved=await frame.evaluate(()=>Scene.venueState());
+        expect(await frame.evaluate(state=>Scene.restoreVenue(state),saved)).toBe(true);
+        expect(await frame.evaluate(()=>Scene.venueState())).toEqual(saved);
+        await drive(frame,[v.landing]);
+      }
+    }
     await drive(frame,[v.step,v.ground]);
     expect(await frame.evaluate(()=>Scene.venueState())).toBeNull();
   }

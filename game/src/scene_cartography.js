@@ -217,11 +217,27 @@
     const berth = path.boarding && chart.named.get(chartFerryId(path.boarding.route, path.boarding.side));
     return { ...path, target: dest, nextName: berth ? berth.name : dest.name };
   }
-  function cartographyRoute(destId, position) {
+  function cartographyRoute(destId, position, discovery) {
     if (!world || !world.cartography || (!position && (map !== world || !P))) return null;
-    const chart = world.cartography, dest = chart.named.get(destId);
+    const chart = world.cartography, dest = chart.named.get(destId) || chartDiscovery(discovery);
     if (!dest) return null;
     return chartPlan(dest, position || [P.x, P.y], chart.ferryLinks);
+  }
+
+  function chartDiscovery(site) {
+    if (!site) return null;
+    const home = world.blds.find(b => b.home && 'owned-' + b.home.id === site.id);
+    const door = home?.plan?.doors[0];
+    const [x, y] = home ? [home.x + (door?.outside.x ?? (home.w >> 1)), home.y + (door?.outside.y ?? home.h)] : [site.x,site.y];
+    // Prefer the entrance or a nearby walkable approach to the recorded place.
+    for (let distance = 0; distance <= 8; distance++) for (let dy = -distance; dy <= distance; dy++) {
+      const dx = distance - Math.abs(dy);
+      for (const xx of dx ? [x-dx,x+dx] : [x]) {
+        if (chartRouteOpen(world,xx,y+dy) && world.seen[(y+dy)*world.w+xx])
+          return {...site, at:[xx,y+dy]};
+      }
+    }
+    return null;
   }
   function cartographySign(e) {
     if (!world || !e || e.kind !== 'roadsign' || !world.ents.includes(e)) return [];
@@ -237,7 +253,7 @@
     return out;
   }
 
-  function cartographyGuide(destId, position) {
+  function cartographyGuide(destId, position, discovery) {
     if (!destId || map !== world || !P || !world.cartography) return null;
     const chart = world.cartography, start = position || [P.x, P.y], key = start[1] * world.w + start[0];
     let cache = chart.guide;
@@ -245,7 +261,7 @@
     if (!Number.isInteger(cursor) || (cache.route.path[cursor + 1] && !chartRouteOpen(world, ...cache.route.path[cursor + 1]))) {
       // A temporarily sealed passage must not start a full-world search each frame.
       if (cache && cache.id === destId && cache.failedAt === key && Date.now() < cache.retryAt) return null;
-      const route = cartographyRoute(destId, start), indices = new Map();
+      const route = cartographyRoute(destId, start, discovery), indices = new Map();
       cache = chart.guide = { id: destId, route, indices };
       if (!route) { cache.failedAt = key; cache.retryAt = Date.now() + 3000; return null; }
       route.path.forEach(([x, y], i) => indices.set(y * world.w + x, i));
