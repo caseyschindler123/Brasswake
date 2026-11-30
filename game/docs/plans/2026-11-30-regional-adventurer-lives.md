@@ -1,0 +1,60 @@
+# Regional adventurers, routes and livelihoods
+
+2026-11-30 · Proposed gameplay and implementation plan. Population numbers and balance targets below are starting values for playtesting. Implementation and release are pending.
+
+## What the player should see
+
+On a trip from Tallyport, the player can pass a novice looking for tracks at Gull Shallows, meet a wounded warrior returning to town, and later see that same warrior sell her hides. In the Bilge Vaults, newer adventurers frequent the first floor. A rare mage who ventures into the Keel Graveyard has the skills and equipment to survive there. The player can follow any of them across a doorway or staircase and recognize the same person, gear, injuries and belongings on the other side.
+
+Today there are 32 named camp patrols. They stay near their camp, fight when the player is close and carry a generated theft reward. The [four-floor release](../RELEASE_HISTORY.md#four-floor-dungeons-campaign-economy-and-homeownership) gives each of the eight dungeons four authored rosters, ordinary species with fixed combat profiles, a story encounter and a daily deep vault. Build on those distinctions.
+
+## Population and skill
+
+Start with **128 named adventurers per world**, 16 with each region as their home. The three save worlds each have an independent population. Retain the 32 existing names as members of the 128. Stagger starting activities and departure times so a newly opened world already has arrivals, departures and people out in the field.
+
+| Primary combat skill at introduction | Per home region | Whole world | Typical activity and deepest eligible destination |
+|---|---:|---:|---|
+| Beginner, 30–54 | 7 | 56 | Town errands, outdoor exploration and easy hunts. Floor 1 when an ordinary opponent is suitable. |
+| Practiced, 55–79 | 4 | 32 | Longer regional circuits and ordinary hunts on floors 1–2. |
+| Veteran, 80–99 | 3 | 24 | Tougher hunts, especially floors 2–3. Crosses easier floors on the way in and out. |
+| Grandmaster and above, 100–120 | 2 | 16 | Eligible for floor 4. Chooses among deep opponents according to actual skill, current health, supplies and equipment. |
+
+These bands describe NPC experience. Keep the game's existing titles and skill values for display. Give each person a primary skill, relevant supporting skills, a recognizable outfit and a home town. In the first release individuals keep their authored skill level across trips. This preserves an enduring beginner population while wounds, holdings and destinations change. Leave lifetime skill growth for a separate balance decision.
+
+Aim for **about one quarter of living adventurers in town, three eighths outdoors and three eighths in dungeons** over a representative period of active world time. Among dungeon hunters, start with a **50% / 28% / 16% / 6%** time distribution across floors 1–4. That works out to roughly 24, 13, 8 and 3 people across all eight dungeons at an average instant. Floor 4 should feel inhabited occasionally. A player should be able to make a deep trip alone. Count time spent hunting or exploring separately from experts passing through floor 1.
+
+Favor home by choosing **about 85% of new outings in the home region** over time. Most remaining trips go to a reachable neighboring region. A traveler can visit farther regions by an existing ferry route when there is a reason and a way home. Health, cargo and available routes take precedence over a regional target. Give some individuals a preference for exploring and others for well-known grounds. Spend town time at the square, inn, shop, bank or stable, including some outings that never leave town.
+
+## Trips the player can follow
+
+1. **Choose an outing.** From the current stop, weigh familiar destinations, personal interests, recent visits, distance, local crowding, health and bag space. Some days an explorer visits a lookout, follows a road or walks a loop between landmarks and comes home empty-handed.
+2. **Travel physically.** Connect town doors, outdoor landmarks, hunting grounds, ferry terminals, dungeon entrances and reciprocal stair landings. Select a route between stops and use the scene's movement and collision rules for the visible legs. Dismount before indoor or dungeon travel. Replan around temporary blockages, yield at doors, and return to a reachable stop if a route closes. Preserve the player's ability to tap services and use stairs.
+3. **Choose a fight.** First filter by maximum eligible floor, then check the actual ordinary species on that floor via `Dungeons.combatProfile`, health, gear, range and a viable retreat. A low-skill explorer can avoid combat or turn back. A wounded expert can leave floor 4 early. Keep monsters at their authored strength. Protect the guided cellar, player-selected opponents, lieutenants, keepers, deep bosses, seals, story tables and vault claims. NPC stair access cannot unlock a route for a player.
+4. **Make roles legible.** Start with warriors and mages at multiple skill levels in every region. Warriors close with a weapon and armor appropriate to their means. Mages use a staff or book, seek line of sight, spend mana and fall back when pressed. Mix silhouettes, colors, weapon sets and mounts within both roles using shipped art. Render the equipment each NPC actually wears. A beginner and a master can both wear a robe. Their choice of opponent and use of cover should help tell them apart.
+5. **Carry something home.** Claim a defeated ordinary creature's eligible drops once, using the existing species loot rules. Put the items in the hunter's bag. A full pack, low health or depleted supplies triggers a return. At a suitable vendor, sell eligible cargo at the existing buyback valuation. At the bank, deposit surplus while keeping travel money. Shops and banks must be visited for these transactions. A combat kill alone cannot create sale proceeds.
+6. **Give theft consequences.** Preserve the Shadows approach and one resolved attempt per adventurer life. Offer the carried purse or an eligible item actually in the bag, respecting existing theft penalties and failure costs. Keep worn gear and banked goods outside the theft pool. If a thief takes the last hide outside the shop, the hunter has no hide to sell. Handle defeat the same way: settle carried property once, preserve banked property according to the chosen life policy, and schedule a replacement from the same home and skill cohort. Proposed default: a replacement gets a fresh identity and starter kit; the deceased's private bank is retired. Release the old item's ownership before making it lootable.
+
+## State ownership and simulation
+
+Store one versioned roster in each world using [character_worlds.js](../../src/character_worlds.js). Characters in that world meet the same people. Keep existing player expeditions, discoveries, daily claims and quest progress per character. Migrate an existing account by seeding the roster once; retire the old camp spawner in the same transition. Give each adventurer a stable ID and life number, plus role, skills, equipment, route and leg progress, health/resources, cargo, purse, bank balance, theft state and the last resolved event. Save IDs and quantities. Rebuild paths and sprites when needed.
+
+Use active world time for travel. **Onscreen**, simulate actual steps, strikes, resource use, drops and transactions. **Elsewhere in the active world**, advance scheduled arrivals and bounded encounters only when due. **While the game is closed**, pause the world for the first release. Persist progress before changing floors, entering town, switching characters and exporting. When the player arrives mid-trip, place the same traveler on the appropriate walkable leg, or beside the last reachable stop if the map changed.
+
+Player dungeon copies have different defeated monsters and gate progress. Share the traveler and their bag across those copies. Bind visible combat to a currently available ordinary creature life in the active character's scene. If that creature is missing or already claimed, choose another or leave. Resolve an abstract offscreen fight against a separate regional encounter budget. It cannot kill a monster in an inactive character's expedition. On a scene handoff, finish or suspend the existing encounter before permitting another resolution. NPC damage uses the same finite useful-health allowance as all other damage and earns the player no combat practice or quest credit.
+
+Make loot, theft, sale, banking and death atomic with the actor's route event. Record a bounded event identifier with the completed transition. A reload, duplicate click, world switch or second tab acting on an old save must not pay twice. Define stale-writer handling before turning on shared balances. Reuse [surface navigation](../../src/navigation.js), [dungeon floor content](../../src/dungeons.js), [dungeon progress](../../src/dungeon_progress.js), [creature loot](../../src/creature_loot.js) and [NPC appearances](../../src/npc_appearance.js). Keep reusable trip decisions out of the rendering loop in [scene_living.js](../../src/scene_living.js).
+
+## Build order and acceptance
+
+| Milestone | Work and observable exit check |
+|---|---|
+| 1. Roster and saved ownership | Implement deterministic regional seeding, migration, save limits and event ownership. Older saves, import/export and world switching produce exactly 128 unique live or awaiting-replacement slots per world. A purchase or theft seen by a second character survives reload and stays inside its world. |
+| 2. Follow two Tallyport travelers | Use one warrior and one mage from the roster. Follow a complete trip from the square through two outdoor destinations and back to town. See mounts, different gear, different fight decisions, retreats and an exploration-only outing. Follow the same actor through a scene change. |
+| 3. Cargo, shop, bank and theft | Follow a real drop into a pack, a sale into a purse and a deposit into a bank. Repeat after stealing the drop, getting caught and dying on the return route. Assert quantities, ownership and gold after each step and after save/restore. |
+| 4. Four-floor dungeon pilot | Run a beginner and a Grandmaster through the Bilge entrance. Verify first-floor hunts, expert transit, physical stairs, retreat and floor-4 combat. Interrupt a fight by leaving, switching characters and returning. Verify NPC damage, player practice, corpses, seals and daily rewards individually. |
+| 5. Regional rollout | Author service stops and reachable circuits for all eight regions and all 32 floors. Enable the complete roster and occasional visitors. Test home bias, crowded markets, blocked routes, ferry returns, house placement and unobstructed story approaches. |
+| 6. Density, performance and release | Run seeded multi-day simulations and ordinary player walks. Compare town, road, wilderness and floor counts, beginner share, time to first sighting, time between sightings and crowding. Measure active actors, frame times, path searches, save bytes and catch-up time against the current build on the same devices. Tune trip weights before increasing roster size. Inspect desktop and landscape-phone captures, check the 390×720 orientation flow, then run the mapped release gates and verify a hosted thief outing. |
+
+For the population audit, sample several seeds and travel periods across every region. Require that beginners make up the largest group **hunting on floor 1**, only the strongest cohort hunts on floor 4, and each successive floor has fewer hunters in the aggregate. Record the median and 90th-percentile time to see an adventurer on the Tallyport road, a route in a second region and a deep-floor visit. Set final sighting and crowding targets from those timed walks. A headcount alone cannot tell us whether the world feels busy.
+
+The first playable milestone for review is the Tallyport circuit through sale and theft. The full feature is ready when the same behaviors work across all eight regions, the four-floor difficulty gradient is visible in play, and time away or a reload cannot duplicate a person or their belongings.

@@ -410,6 +410,8 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
+- **Regional adventurers.** The proposed roster has 128 named adventurers across eight home regions. Experience, profession and equipment shape their routes through towns, wilderness and four dungeon floors. Hunters can carry loot back to a shop or bank. [Implementation plan](plans/2026-11-30-regional-adventurer-lives.md)
+
 - **Household professions.** The planned profession build begins with an owned, placed home. [Standalone profession plan](plans/2026-11-29-farm-professions-technical-spec.md)
   - Households develop land by the tile, grow food and magical plants, and expand a stable one stall at a time. Supporting characters can specialize in Farming, SQL-based Harvesting and Animal Taming. One successful harvest gives seeds and a sample. Every resolved harvest consumes the plant. Failure on certain rare plants can inflict lethal poison. Two illustrated field books connect regional wildlife, required food and seed sources.
   - Cultivated plants require care while growing. The household can hire farmhands for a daily wage to tend assigned plots.
