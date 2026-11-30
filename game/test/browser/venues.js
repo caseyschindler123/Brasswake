@@ -200,6 +200,7 @@ test('venues · civic layouts have real open space and preserve existing roads a
         path.some(([x, y]) => world.t[y * world.w + x] === 2);
     });
     return { civic, capital, roads, streets, clearRoads, stairs: registry.length, upperRooms:registry.filter(v=>v.floor===1).length, cellars:registry.filter(v=>v.floor===-1).length, distinctStairs: new Set(registry.map(v => v.id)).size,
+      dojoGalleries:registry.filter(v=>v.type==='dojo'&&v.floor===1).map(v=>v.r).sort(),
       dungeons: Scene.cartographyCatalogue().filter(d => d.kind === 'stairs').map(d => d.id),
       ferries: Scene.ferries().map(f => f.id) };
   });
@@ -211,9 +212,10 @@ test('venues · civic layouts have real open space and preserve existing roads a
   expect(facts.capital).toBeLessThanOrEqual(80);
   expect(facts.roads).toEqual([[1, 4], [1, 3], [3, 4], [3, 6], [4, 8], [4, 6], [6, 7], [6, 8], [7, 8]]);
   expect(facts.clearRoads).toEqual([true, true]);
-  expect(facts.stairs).toBe(32);
-  expect(facts.upperRooms).toBe(24);
+  expect(facts.stairs).toBe(40);
+  expect(facts.upperRooms).toBe(32);
   expect(facts.cellars).toBe(8);
+  expect(facts.dojoGalleries).toEqual([1,2,3,4,5,6,7,8]);
   expect(facts.distinctStairs).toBe(facts.stairs);
   expect(facts.dungeons).toEqual(Array.from({ length: 8 }, (_, i) => 'stairs' + (i + 1)));
   expect(facts.ferries).toEqual(['tallyport-brackwater', 'brackwater-haverly', 'four-fords-cinderwick', 'cinderwick-aldermoot']);
@@ -331,7 +333,7 @@ test('venues · a returning player can walk from a former dojo floor tile to the
   expect(await frame.evaluate(()=>Scene.inHall())).toBe(1);
 });
 
-test('venues · the second beginner student has an open teaching approach beside the east benches',async({page},info)=>{
+test('venues · the second beginner student has an open teaching approach beside the dojo stair',async({page},info)=>{
   const frame=await surface(page);
   const start=await frame.evaluate(()=>{
     __bw.S.gd=3;
@@ -345,11 +347,11 @@ test('venues · the second beginner student has an open teaching approach beside
     const {world}=Scene.debug(),b=world.blds.find(o=>o.r===1&&o.townLandmark==='dojo');
     const student=world.ents.find(e=>e.venueId===b.plan.id&&e.kind==='student'&&e.i===1);
     const approach=[student.x,student.y+1],index=approach[1]*world.w+approach[0];
-    return {student:[student.x-b.x,student.y-b.y],benches:world.props.filter(p=>p.venueId===b.plan.id&&p.kind==='dj_bench').map(p=>[p.x-b.x,p.y-b.y]),
+    return {student:[student.x-b.x,student.y-b.y],benches:b.furniture.filter(p=>p.p==='f1_bench').map(p=>[Math.floor(p.x),Math.floor(p.y)]),
       open:!world.solid[index]&&!world.occ.has(index),route:world.cartography.navigator.route(Scene.pos(),approach,[])?.path};
   });
   expect(layout.student).toEqual([10,3]);
-  expect(layout.benches).toEqual([[11,3],[11,4]]);
+  expect(layout.benches).toEqual([[9,5]]);
   expect(layout.open).toBe(true);
   expect(layout.route?.length).toBeGreaterThan(1);
   const {visit}=require('./first-day-helper');
