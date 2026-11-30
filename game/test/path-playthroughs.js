@@ -12,6 +12,9 @@ const game=path.resolve(__dirname,'..'),auditRoot=path.resolve(game,'../work/pat
 const args=Object.fromEntries(process.argv.slice(2).map(x=>{const [k,...v]=x.replace(/^--/,'').split('=');return[k,v.join('=')];}));
 const paths=(args.paths||'warrior,mage,thief').split(','),seeds=(args.seeds||'1729').split(',').map(Number),encounters=Number(args.encounters||12);
 const mistakeEvery=Number(args['mistake-every']||0),label=args.label||'latest';
+const economy=args.economy, until=Number(args.until||8);
+if(economy&&(!['lean','ordinary','exhaustive'].includes(economy)||!Number.isInteger(until)||until<1||until>8))
+  throw Error('Use --economy=lean, ordinary or exhaustive and --until=1 through 8');
 if(!/^[a-z0-9-]+$/i.test(label)||!Number.isSafeInteger(mistakeEvery)||mistakeEvery<0||mistakeEvery===1)throw Error('Use a simple output label and mistake-every 0 or >=2');
 const work=path.join(auditRoot,label);
 if(paths.some(p=>!['warrior','mage','thief'].includes(p))||seeds.some(s=>!Number.isSafeInteger(s)||s<1)||!Number.isSafeInteger(encounters)||encounters<1||encounters>50)throw Error('Use valid paths, positive seeds and 1–50 encounters per Circle');
@@ -71,6 +74,18 @@ async function main(){
         await page.waitForFunction(()=>window.__bw&&Scene.debug().map);
         await page.addScriptTag({content:driverSource});await page.evaluate(options=>installPathAudit(options),{path:role,seed,mistakeEvery});
         checkpoints.push({label:'fresh',...await page.evaluate(()=>PathAudit.start())});
+        if(economy){
+          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until});
+          report.errors=errors;
+          assert.deepEqual(errors,[]);
+          assert.equal(report.rows.length,until);
+          for(const row of report.rows){
+            const sales=row.transactions.filter(t=>t.kind==='campaign-sale');
+            assert.ok(sales.every(t=>t.deltaGold===t.quote),'all included sales are paid');
+            const receipts=sales.reduce((n,t)=>n+t.quote,0);
+            console.log(JSON.stringify({role,seed,r:row.r,first:row.firstClear,close:row.close,sales:receipts}));
+          }
+        }else{
         for(let r=1;r<=8;r++) {
           console.log(`${role} seed ${seed}: Circle ${r}`);
           await page.evaluate(r=>{const P=PathAudit;P.travel(r);for(const c of Content.CONTRACTS.filter(c=>c.r===r&&!__bw.S.done[c.id]))P.contract(c.id);P.shopping(r);P.locks(r);},r);
@@ -118,13 +133,14 @@ async function main(){
         report.persistence={exportImportReload:true,checked:Object.keys(persisted)};report.earnedSaveCode=controls;
         await page.locator('#nav [data-t=hero]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await page.screenshot({path:path.join(work,`${role}-${seed}-restored-controls.png`)});
         assert.deepEqual(errors,[]);
-      }catch(error){report=await page.evaluate(()=>window.PathAudit?.report()).catch(()=>({}));report.failure=String(error.stack||error);report.checkpoints=checkpoints;report.errors=errors;console.error(role+': '+error.message);await page.screenshot({path:path.join(work,role+'-'+seed+'-failure.png')}).catch(()=>{});}
-      report.metadata=metadata;report.shortcuts=['guided start skipped through its normal button','regional travel and encounter approach compressed','reference SQL automatically entered','combat animation completed immediately'];
+        }
+      }catch(error){report=await page.evaluate(()=>window.PathAudit?.report()).catch(()=>null)||{};report.failure=String(error.stack||error);report.checkpoints=checkpoints;report.errors=errors;console.error(role+': '+error.message);await page.screenshot({path:path.join(work,role+'-'+seed+'-failure.png')}).catch(()=>{});}
+      report.metadata=metadata;report.shortcuts=['guided start skipped through its normal button','regional travel and encounter approach compressed','reference SQL automatically entered','combat animation completed immediately',...(economy?['enemy replies and recovery accelerated','respawn clock advanced between hunts']:[])];
       fs.writeFileSync(path.join(work,`${role}-${seed}.json`),JSON.stringify(report,null,2)+'\n');results.push({path:role,seed,marks:report.final?.marks,queries:report.final?.stats?.q,failure:report.failure,warnings:report.warnings});
       console.log(JSON.stringify(results.at(-1)));await context.close();
     }
     fs.writeFileSync(path.join(work,'campaign-summary.json'),JSON.stringify({metadata,results},null,2)+'\n');
-    if(results.some(r=>r.failure||r.marks!==8))process.exitCode=1;
+    if(results.some(r=>r.failure||!economy&&r.marks!==8))process.exitCode=1;
   }finally{if(browser)await browser.close();server.kill();}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

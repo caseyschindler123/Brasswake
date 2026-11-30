@@ -136,7 +136,8 @@ test('living world · enhanced dungeon depth remains readable at phone and deskt
 });
 test('living world · returning to characters retires house placement and dojo keeps the town location',async({page})=>{
   const errors=observeErrors(page),f=await scene(page);
-  await f.evaluate(()=>{__bw.S.deeds=[{shape:0,mat:0}];__bw.ACT.placedeed({k:'0'});});
+  await f.evaluate(()=>{__bw.S.deeds=[{shape:0,mat:0}];__bw.ACT.bagdeed({k:'0'});});
+  await f.locator('[data-a=placedeed]').click();
   await expect(f.locator('#placebar')).toBeVisible();expect(await f.evaluate(()=>!!Scene.ghostNow())).toBe(true);
   await f.locator('#nav [data-t=hero]').click();const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await f.locator('[data-a=charactersettings]').click();await f.locator('[data-a=reset]').click();
   await expect(f.locator('#placebar')).toHaveCount(0);expect(await f.evaluate(()=>Scene.ghostNow())).toBeNull();

@@ -187,10 +187,13 @@
       if(s.phase==='chase'||s.phase==='return'){
         if(s.phase==='chase'&&visible&&e.tx==null)faceActor(e,P.fx-e.fx,P.fy-e.fy);
         const canAttack=s.phase==='chase'&&d<=p.range&&visible&&detectable&&(p.ranged||interactionDistance(e)<Infinity);
-        if(LiveCombat.advanceEnemy(s,dt,{canAttack},p))host.combatHit?.(e,s);
+        const oldWindup=s.windup, pattern=s.config.opponent?.pattern;
+        if(LiveCombat.advanceEnemy(s,dt,{canAttack},p)&&LiveCombat.hitsPattern(pattern,[e.fx,e.fy],s.aim,[P.fx,P.fy]))
+          host.combatHit?.(e,s);
+        if(!oldWindup&&s.windup&&pattern)s.aim=[P.fx,P.fy];
         if(host.combatRunning?.()===false)break;
         if(s.bleed>0&&s.bleedTime>0){s.bleedTick=(s.bleedTick||0)+dt;if(s.bleedTick>=1){s.bleedTick-=1;host.combatBleed?.(e,s.bleed);if(e.dead)continue;}}
-        if(e.tx==null){
+        if(e.tx==null&&!(pattern&&s.windup)){
           e.livePathWait=Math.max(0,(e.livePathWait||0)-dt);
           if(!e.livePathWait){
             const target=s.phase==='return'?anchor:e.lastSeen||[P.fx,P.fy];

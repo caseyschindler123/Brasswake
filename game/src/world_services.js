@@ -27,7 +27,8 @@ const WorldServices = (() => {
     return side === 'from' ? crossing.to : crossing.from;
   }
 
-  return { specialists, ferryDestination };
+  const deedPrice = (logPrice, materialMultiplier) => 10 * Math.round(logPrice * materialMultiplier / 10);
+  return { specialists, ferryDestination, deedPrice };
 })();
 
 if (typeof module !== 'undefined') module.exports = WorldServices;

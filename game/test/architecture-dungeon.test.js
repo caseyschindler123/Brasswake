@@ -62,9 +62,10 @@ test('painted stairs select an adult-scale ascent or descent in Bilge and legacy
     h.art.set(r+':dungeon_face',face);h.art.set(r+':dungeon_coping',coping);
     const surface = h.dungeonTravelArt({kind: 'stairs', r});
     assert.equal(surface.source, down);
-    for (const {f} of Dungeons.get(r).floors) {
+    const formerDepth=r<=4?3:4;
+    for (const {f} of Dungeons.get(r).floors.slice(0,formerDepth)) {
       const {tiles, w, entities} = Dungeons.legacyBuild(r, f);
-      for (const anchor of entities.filter(e => e.kind === 'dtravel')) {
+      for (const anchor of entities.filter(e => e.kind === 'dtravel'&&e.to<formerDepth)) {
         const ascending = anchor.to < f;
         const sprite = h.dungeonTravelArt({...anchor, floor: f});
         assert.equal(sprite.source, ascending ? up : down);
@@ -183,7 +184,7 @@ test('reciprocal interior portals use matching construction and distinct approac
 
 test('legacy dungeon torches follow exposed wall faces around rounded corners and avoid ascent openings',()=>{
   const h=harness();let checked=0;
-  for(let r=1;r<=8;r++)for(const {f} of Dungeons.get(r).floors){
+  for(let r=1;r<=8;r++)for(const {f} of Dungeons.get(r).floors.slice(0,r<=4?3:4)){
     const layout=Dungeons.legacyBuild(r,f);
     for(const room of layout.rooms)for(const {x,y} of h.dungeonTorchSites(layout,room)){
       assert.equal(layout.tiles[y*layout.w+x],Dungeons.WALL);assert.equal(layout.tiles[(y+1)*layout.w+x],Dungeons.FLOOR);
@@ -260,7 +261,7 @@ test('legacy far-wall purpose props stay in their supporting masonry across reti
   const h = harness();
   let northDisplays = 0;
   for (let r = 1; r <= 8; r++) {
-    for (const {f} of Dungeons.get(r).floors) {
+    for (const {f} of Dungeons.get(r).floors.slice(0,r<=4?3:4)) {
       const layout = Dungeons.legacyBuild(r, f);
       if(layout.authored)continue;
       const displays = h.dungeonDress(layout,r).filter(p => p.wallDisplay);

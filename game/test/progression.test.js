@@ -5,6 +5,57 @@ const P = require('../src/progression');
 const hero = (fields = {}) => P.normalize({ path: 'warrior', ...fields });
 const capped = { swords: 100, fencing: 100, archery: 100, magery: 100, smith: 100, healing: 100, fishing: 100 };
 
+test('all eight combat bands reproduce the first-clear and repeat benchmarks at useful HP',()=>{
+  const firstClear=[43,55.0,63.8,71.8,79.6,86.3,92.1,96.9];
+  for(let circle=1;circle<=8;circle++){
+    const s=hero({sk:{swords:P.combatEntries[circle]}});
+    const foe={circle,diff:8+12*(circle-1)}, late=circle>=5;
+    const fight=special=>P.combatGain(s,'swords',{...foe,special},1,1,{attributes:false});
+    for(let n=0;n<(late?34:26);n++)fight(false);
+    fight(true);fight(true);
+    assert.equal(s.sk.swords,firstClear[circle-1],String(circle));
+    for(let n=0;n<(late?106:84);n++)fight(false);
+    for(let n=0;n<(late?10:8);n++)fight(true);
+    assert.equal(s.sk.swords,P.combatCeilings[circle]);
+    assert.equal(fight(false).capped,true);
+  }
+});
+
+test('limited useful HP belongs to the physical life and survives a save and heal',()=>{
+  const life={};
+  assert.equal(P.usefulDamage(life,100,10,60),.1);
+  const restored=JSON.parse(JSON.stringify(life));
+  assert.equal(P.usefulDamage(restored,100,100,65),.65);
+  assert.equal(P.usefulDamage(restored,100,100,35),.25);
+  assert.equal(P.usefulDamage(restored,100,100,5),0);
+  assert.equal(P.usefulDamage({},100,100,50),.5);
+  const s=hero({sk:{swords:100,fencing:5}});
+  const foe={circle:1,diff:8};
+  assert.equal(P.combatGain(s,'swords',foe,1,1,{random:()=>assert.fail('ceiling must precede RNG')}).capped,true);
+  assert.equal(P.combatGain(s,'fencing',foe,0,1),null);
+  assert.equal(P.combatGain(s,'fencing',foe,1,0),null);
+  assert.ok(P.combatGain(s,'fencing',foe,1,1,{attributes:false}).after>5);
+});
+
+test('mastery uses the current bracket, real opponent ceiling and the earned scroll cap',()=>{
+  const ordinary={circle:8,diff:92};
+  const s=hero({sk:{swords:99}});
+  for(let i=0;i<40;i++)P.combatGain(s,'swords',ordinary,1,1,{attributes:false});
+  assert.equal(s.sk.swords,99.9);
+  P.combatGain(s,'swords',ordinary,1,1,{attributes:false});
+  assert.equal(s.sk.swords,100);
+  for(const [ceiling,lives] of [[105,250],[110,300],[115,375],[120,500]]){
+    const mastery={...ordinary,ceiling};
+    assert.equal(P.combatGain(s,'swords',mastery,1,1,{attributes:false}).capped,true);
+    s.pcap.swords=ceiling;
+    for(let i=0;i<lives-1;i++)P.combatGain(s,'swords',mastery,1,1,{attributes:false});
+    assert.equal(s.sk.swords,ceiling-.1);
+    P.combatGain(s,'swords',mastery,1,1,{attributes:false});
+    assert.equal(s.sk.swords,ceiling);
+    assert.equal(P.combatGain(s,'swords',mastery,1,1,{attributes:false}).capped,true);
+  }
+});
+
 test('skills use integer tenths at ordinary, expanded and shared caps', () => {
   assert.equal(new Set(P.ids).size, 20);
   for (const id of ['eval', 'meditation', 'inscription', 'resisting', 'tactics', 'anatomy', 'parrying', 'stealth', 'lockpicking']) {

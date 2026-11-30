@@ -240,7 +240,10 @@
     FX.swing(attacker, defender, 'hit');
     FX.hit(defender, '−' + damage, '#e8be8a');
     if (defender === hunter) hunter.vigor -= damage;
-    else state.hp = Math.max(0, state.hp - damage);
+    else {
+      host.wildDamage?.(foe,state,damage);
+      state.hp = Math.max(0, state.hp - damage);
+    }
     hunter.t = 1.05;
     foe.t = 1.5;
     hunter.counter = !hunter.counter;
@@ -251,6 +254,7 @@
       hunter.rest = 7;
       if (hunter.dead) patrol.wait = 180;
     }
+    if(defender===foe)host.wildSettled?.();
   }
 
   function stepAdventurers(dt) {

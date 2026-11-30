@@ -5,16 +5,121 @@ const DungeonExpeditions = (() => {
     typeof DungeonPlansForge === 'undefined' ? require('./dungeon_plans_forge.js') : DungeonPlansForge,
     typeof DungeonPlansHalls === 'undefined' ? require('./dungeon_plans_halls.js') : DungeonPlansHalls);
   const SCALE = 4, DRY = 1, CROSSING = 4;
+  const deep = {
+    1: {
+      title:'Keel Graveyard',
+      map:[
+        '#######################',
+        '#######################',
+        '##.#...###########...##',
+        '##.A....######.......##',
+        '##...1.2..3......v.c.##',
+        '##..XXXX....~...XXX..##',
+        '##...XXXX.g.~.XX.....##',
+        '##.....XX...=........##',
+        '##.....~~..4~.....7..##',
+        '##....~~~~~.s.XXX....##',
+        '##....~~~~....5....B.##',
+        '##...l..~~~......6...##',
+        '##.............########',
+        '#######################',
+        '#######################',
+      ],
+      stations:["Broken keel","Capstan walk","Starboard ribs","Dry crossing","Anchor pit","Gun deck","Bell platform"], props:[[5,4,'dock_1',1],[7,5,'dock_5',1.8],[8,6,'dock_3',1.2],[11,8,'torch',1],[15,6,'dock_6',2],[16,9,'torch',1],[18,10,'dock_2',1.6],[20,10,'dn_landmark',1.3]],
+      gateName:'Keel gangway', leverName:'Capstan brake', cacheName:'Chart cupboard',
+      secretName:'Look for the painted mark', noteName:'Hunting note', note:'The bell gives the broadside away. Cross behind the keel.',
+      entryName:'Upper landing', endName:'Bell platform approach'
+    },
+    2: {
+      title:'Black Weir',
+      map:[
+        '##########################',
+        '##########################',
+        '##........################',
+        '##.#..######............##',
+        '##.A...............c.v..##',
+        '##.......~~3..~~~~......##',
+        '##...1...~~~..4~~.X.....##',
+        '##......2.~~=~~~~5X.....##',
+        '##.........~~=~~~=....8.##',
+        '##..........g...........##',
+        '##........~~~~=~~~~~....##',
+        '##......s.~~~~~=~~~...B.##',
+        '##...l....~~~~~...6..7..##',
+        '##.#######..............##',
+        '##.##########...........##',
+        '##########################',
+        '##########################',
+      ],
+      stations:["Upper bank","Intake footbridge","East pier","Spillway island","South channel","Bypass gate","Lower bank","Weir platform"], props:[[5,6,'dock_3',1.4],[9,6,'dn_landmark',1.7],[13,6,'dock_8',1.4],[18,6,'dn_landmark',1.8],[11,12,'dock_6',1.4],[20,11,'torch',1],[23,11,'dn_decoration',1.6]],
+      gateName:'Maintenance sluice', leverName:'Sluice lever', cacheName:'Flood records',
+      secretName:'Look for the painted mark', noteName:'Hunting note', note:'When the arm rises, take the bank or step behind a pier.',
+      entryName:'Upper landing', endName:'Weir platform approach'
+    },
+    3: {
+      title:'Ossuary',
+      map:[
+        '######################',
+        '######################',
+        '##......##########..##',
+        '##.#....########....##',
+        '##.A.1..............##',
+        '##...XXX..l.......c.##',
+        '##.....XX.X.X...7...##',
+        '##...2.X..X.X6......##',
+        '##..XXX..=....XXXX..##',
+        '##.......~.!........##',
+        '##..XXX..4....XX8...##',
+        '##......X....X......##',
+        '##....3.X..5.....B..##',
+        '##......s.XX..g.....##',
+        '##.####.........v...##',
+        '##.########.........##',
+        '######################',
+        '######################',
+      ],
+      stations:["Burial steps","West aisle","Candle wall","Central aisle","Wreath court","East aisle","Lower pillar","Bier court"], props:[[5,4,'torch',1],[7,5,'dn_decoration',1.25],[10,7,'dn_landmark',1.8],[13,7,'torch',1],[16,8,'dn_decoration',1.3],[8,11,'dn_landmark',1.5],[17,11,'torch',1],[18,12,'dn_decoration',1.6]],
+      gateName:'Processional gate', leverName:'Bronze latch', cacheName:'Burial gifts',
+      secretName:'Look for the painted mark', noteName:'Hunting note', note:'Take a side aisle when the Pallbearer lifts the bier.',
+      entryName:'Upper landing', endName:'Bier court approach'
+    },
+    4: {
+      title:'Taproot Chasm',
+      map:[
+        '###########################',
+        '###########################',
+        '##..#....##############..##',
+        '##..A........##########..##',
+        '##......2...XXXX.....c...##',
+        '##...1..~~=~4............##',
+        '##...~~~~~=~~XX..6.......##',
+        '##...~~~~.3.XXX..........##',
+        '##..........Xg..~=~.7....##',
+        '##......~~=.~~~.~~~~...B.##',
+        '##....l......!..~~~X..8..##',
+        '##......s......5...X.....##',
+        '##...###.............v...##',
+        '##...######.......#########',
+        '###########################',
+        '###########################',
+      ],
+      stations:["Hanging roots","Upper bridge","Mushroom shelf","Split trunk","Burrow rim","Lower bridge","Root island","Nesting bank"], props:[[5,5,'torch',1],[8,5,'dn_landmark',1.8],[13,6,'dn_decoration',1.6],[13,7,'dn_landmark',1.6],[20,8,'torch',1],[19,10,'dn_decoration',1.4],[23,9,'dn_landmark',1.6]],
+      gateName:'Root-braid crossing', leverName:'Twisted root latch', cacheName:'Wrapped cache',
+      secretName:'Look for the painted mark', noteName:'Hunting note', note:'Falling soil marks the place where the Root-Eater will emerge.',
+      entryName:'Upper landing', endName:'Nesting bank approach'
+    },
+  };
   const travel = {
-    2: [['sluice', 'Culvert gate', 'Pass through the grate'], ['service', 'Wheel-house service door', 'Use the service door'], ['overflow', 'Overflow arch', 'Follow the overflow passage']],
-    3: [['crypt', 'Burial mound door', 'Pass through the crypt door'], ['procession', 'Processional stair', 'Take the processional stair'], ['screen', 'Bronze funerary screen', 'Pass through the bronze screen']],
-    4: [['roots', 'Split elm mouth', 'Pass through the split roots'], ['trunk', 'Hollow trunk', 'Follow the hollow trunk'], ['throat', 'Wyrm-scored passage', 'Follow the limestone throat']],
+    1: [null, null, null, ['service','Hatch beneath the court','Climb through the hatch']],
+    2: [['sluice', 'Culvert gate', 'Pass through the grate'], ['service', 'Wheel-house service door', 'Use the service door'], ['overflow', 'Overflow arch', 'Follow the overflow passage'], ['overflow','Black Weir arch','Follow the bank steps']],
+    3: [['crypt', 'Burial mound door', 'Pass through the crypt door'], ['procession', 'Processional stair', 'Take the processional stair'], ['screen', 'Bronze funerary screen', 'Pass through the bronze screen'], ['procession','Ossuary steps','Take the burial steps']],
+    4: [['roots', 'Split elm mouth', 'Pass through the split roots'], ['trunk', 'Hollow trunk', 'Follow the hollow trunk'], ['throat', 'Wyrm-scored passage', 'Follow the limestone throat'], ['trunk','Taproot opening','Follow the roots down']],
     5: [['freight', 'Foundry freight door', 'Use the freight door'], ['lift', 'Chain freight lift', 'Ride the freight lift'], ['hatch', 'Riveted inspection hatch', 'Use the inspection hatch'], ['crucible', 'Crucible lift', 'Ride the crucible lift']],
     6: [['fissure', 'Shale fissure', 'Pass through the fissure'], ['rungs', 'Survey chimney', 'Use the iron rungs'], ['quartz', 'Split quartz arch', 'Take the wet steps'], ['ring', 'Brass-ringed cleft', 'Follow the shale cleft']],
     7: [['snowshed', 'Snow-shed door', 'Pass through the snow shed'], ['winch', 'Bucket stair', 'Take the bucket stair'], ['windbreak', 'Windbreak gate', 'Pass through the windbreak'], ['storm', 'Timber storm door', 'Use the storm door']],
     8: [['bronze', 'Bronze records door', 'Use the records door'], ['records', 'Staff records grille', 'Take the staff stair'], ['permit', 'Wire-glass permit door', 'Pass through the permit door'], ['charter', 'Charter-vault door', 'Use the charter door']]
   };
-  const plan = (r, f) => plans[r]?.[f];
+  const plan = (r, f) => plans[r]?.[f] || (f === 3 ? deep[r] : undefined);
   const records = {
     2: ['Lockkeeper’s work list', {work:['bank','status','mark']}, "CREATE TABLE work(bank,status,mark); INSERT INTO work VALUES ('west','closed','Split pole'),('east','ready','Net post'),('east','inspection due','Three notches');", "SELECT mark FROM work WHERE bank='east' AND status='inspection due'", 'Find the east-bank crossing whose inspection is due.', 'Three notches', 'The crossing is marked with three notches. Look for the same mark beside the cache route.'],
     3: ['Burial roll', {burials:['company','grave']}, "CREATE TABLE burials(company,grave); INSERT INTO burials VALUES ('Stag','S1'),('Stag','S2'),('Bear','B1'),('Bear','B2'),('Bear','B3');", 'SELECT company, COUNT(*) FROM burials GROUP BY company', 'Both companies were allotted three graves. Count the recorded graves per company to see which is missing one.', 'Stag', 'The Stag company has two recorded graves. Look for a stag carving by the unmarked grave.'],
@@ -40,16 +145,18 @@ const DungeonExpeditions = (() => {
   };
   function connection(r, index, face) {
     const [style, label, action] = travel[r][index];
-    return { pair: 'r' + r + '-opening-' + index, index, style, label, action, face, surface: index === 0 };
+    const reused=index===3&&r<=4;
+    return {pair:'r'+r+'-opening-'+index,index,style,label,action,face,surface:index===0,
+      artRegion:r===1?2:r,artIndex:reused?2:index};
   }
-  const surface = r => travel[r] ? connection(r, 0, 'front') : null;
-  function travelAt(r, f, side, names) {
+  const surface = r => travel[r]?.[0] ? connection(r, 0, 'front') : null;
+  function travelAt(r, f, side, names, bilgeReturn) {
     const upper = side === 'up', index = upper ? f : f + 1;
     const markerKey = upper ? 'A' : 'B';
     const [x, cy] = marker(plan(r, f), markerKey);
     const portal = connection(r, index, upper ? 'back' : 'front');
     const to = upper ? f - 1 : f + 1;
-    const arrival = to < 0 ? null : marker(plan(r, to), upper ? 'B' : 'A');
+    const arrival = to < 0 ? null : r===1&&to===2 ? bilgeReturn : marker(plan(r, to), upper ? 'B' : 'A');
     const name = to < 0 ? 'Exit to the surface' : portal.label + ' to ' + names[to];
     return { id: 'r' + r + 'f' + f + '-' + side, kind: 'dtravel', x, y: cy - 2,
       r, f, name, room: markerKey, to, arrival, portal };
@@ -93,11 +200,11 @@ const DungeonExpeditions = (() => {
       revision:4, expedition:p, entry:marker(p,'A'), landingAdded:[]};
   }
 
-  function build(spec, dungeon, templates) {
+  function build(spec, dungeon, templates, bilgeReturn) {
     const {r,f} = spec, p=plan(r,f), m=compile(p), {rooms,w,tiles,roomIndex}=m;
     const names=dungeon.floors.map(item=>item.name);
     const final=f===names.length-1;
-    const entities=[travelAt(r,f,'up',names)];
+    const entities=[travelAt(r,f,'up',names,bilgeReturn)];
     if (!final) entities.push(travelAt(r,f,'down',names));
     const taken=new Set([m.entry,marker(p,'B'),...entities.map(e=>[e.x,e.y])].map(([x,y])=>y*w+x));
     const occupied=(x,y)=>taken.has(y*w+x);
@@ -143,7 +250,9 @@ const DungeonExpeditions = (() => {
         add(e,choose([terminal[0]+rewardSide*(chest?5:7),terminal[1]+(chest?-2:3)],end));
         continue;
       }
-      const point=byKind[e.kind]&&marker(p,byKind[e.kind]);
+      const point=e.kind==='keeper'&&!final
+        ?choose([terminal[0]+4,terminal[1]+3],end)
+        :byKind[e.kind]&&marker(p,byKind[e.kind]);
       if(!point)continue;
       const extra={name:namesByKind[e.kind]||e.name};
       if(e.kind==='dgate') Object.assign(extra,{cells:gateCells,gateAxis});
@@ -161,12 +270,24 @@ const DungeonExpeditions = (() => {
       const station=stations[i%stations.length], [dx,dy]=spread[Math.floor(i/stations.length)%spread.length];
       add(e,choose([station.cx+dx,station.cy+dy],station),{room:station.id});
     });
-    for(const e of templates.filter(e=>e.lieutenant)){
+    for(const e of templates.filter(e=>e.kind==='dmon'&&e.lieutenant)){
       const station=stations.at(-1);
       add(e,choose([station.cx,station.cy],station),{room:station.id});
     }
-    return {...m,entities,theme:dungeon.theme,dungeon:dungeon.name,name:spec.name,r,f};
+    const keeper=entities.find(e=>e.storyKeeper);
+    const props=p.props.slice();
+    if(keeper&&!landmark){
+      const walls=[];
+      for(let y=0;y<p.map.length;y++)for(let x=0;x<p.map[y].length;x++)
+        if('#X'.includes(p.map[y][x]))walls.push([x,y]);
+      walls.sort(([ax,ay],[bx,by])=>
+        Math.hypot(ax*SCALE+2-keeper.x,ay*SCALE+2-keeper.y)-Math.hypot(bx*SCALE+2-keeper.x,by*SCALE+2-keeper.y));
+      const [x,y]=walls[0];
+      props.push([x,y,'dn_signature',1.6]);
+    }
+    return {...m,expedition:{...p,props},entities,theme:dungeon.theme,dungeon:dungeon.name,name:spec.name,r,f};
   }
-  return {plan,size,build,surface,recordFor};
+  const entry = (r,f) => marker(plan(r,f),'A');
+  return {plan,size,build,surface,recordFor,entry,connection};
 })();
 if(typeof module!=='undefined')module.exports=DungeonExpeditions;

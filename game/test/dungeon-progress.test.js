@@ -2,14 +2,16 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const P = require('../src/dungeon_progress');
 const Dungeons = require('../src/dungeons');
-test('seals and keeper gate a vault; repeat claims cannot pay twice', () => {
+test('three seals and the deep boss gate a vault; story and repeats are separate', () => {
   const s={},p=P.ensure(s,1,'day1');
   P.defeat(p,{id:'a',lieutenant:true,floor:0},1000);
-  assert.equal(P.canVault(p,3),false);
+  assert.equal(P.canVault(p,4),false);
   P.defeat(p,{id:'b',lieutenant:true,floor:1},1000);
-  assert.equal(P.canVault(p,3),false);
-  P.defeat(p,{id:'keeper',kind:'keeper'},1000);
-  assert.equal(P.canVault(p,3),true);
+  P.defeat(p,{id:'keeper',kind:'keeper',storyKeeper:true,lieutenant:true,floor:2},1000);
+  assert.equal(p.storyKeeper,true);
+  assert.equal(P.canVault(p,4),false);
+  P.defeat(p,{id:'boss',kind:'keeper',deepBoss:true},1000);
+  assert.equal(P.canVault(p,4),true);
   assert.equal(P.claim(p,'vault'),true);assert.equal(P.claim(p,'vault'),false);
 });
 test('a new day resets rewards and seals while retaining discoveries and doors',()=>{

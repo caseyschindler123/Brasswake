@@ -35,11 +35,17 @@ test('creature nameplates stay selectable and players cross occupied actor cells
   await page.evaluate(()=>{Techniques.teach(__bw.S,2);});
   await expect(gull.locator('.creature-circle')).toHaveAttribute('data-readiness','below');
   await page.evaluate(()=>{Scene.find(e=>e.name==='Lane Gull').inst.c=3;});
-  const higher=page.getByRole('button',{name:'Lane Gull, Circle III',exact:true});
+  await expect(gull.locator('.creature-circle')).toHaveAttribute('data-readiness','below');
+  await page.evaluate(()=>{
+    const e=Scene.find(e=>e.name==='Lane Gull');e.name='Lane Gremlin';e.inst.tpl='b301';
+  });
+  const higher=page.getByRole('button',{name:'Lane Gremlin, Circle III',exact:true});
   await expect(higher.locator('.creature-circle')).toHaveAttribute('data-readiness','above');
   expect(await page.evaluate(()=>__bw.Combat.snapshot().target)).toBeNull();
   await screenshot(page,info,'landscape-higher-circle');
-  await page.evaluate(()=>{delete Scene.find(e=>e.name==='Lane Gull').inst.c;});
+  await page.evaluate(()=>{
+    const e=Scene.find(e=>e.name==='Lane Gremlin');e.name='Lane Gull';e.inst.tpl='b102';delete e.inst.c;
+  });
   const sized=await page.evaluate(()=>{
     const {P,world}=Scene.debug(),gull=world.ents.find(e=>e.name==='Lane Gull');
     const image=P.spr.idle8[0][0],pixels=image.getContext('2d').getImageData(0,0,image.width,image.height).data;

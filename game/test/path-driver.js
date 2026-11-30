@@ -2,6 +2,7 @@
 window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   if (location.hostname !== 'localhost' || !window.__bw) throw Error('Path audit requires the local test server');
   const B = window.__bw, log = [], counters = {}, warnings = [];
+  const economyRows=[];
   let randomState = seed >>> 0, offensiveQueries=0;
   const random = () => {
     randomState |= 0; randomState = randomState + 0x6D2B79F5 | 0;
@@ -109,7 +110,13 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   function closeFight() {
     if(!B.F)return;
     const dead=B.S.hp<=0,body=B.F.body;
-    if(body){act('floot');act('lootall');}else act('fdone');
+    if(body){
+      const before=snapshot(),loot=body.loot||{};
+      const offered=(loot.items||[]).map(it=>({id:it.id,rarity:it.rarity}));
+      const purse=Math.round(loot.gold||0);
+      act('floot');act('lootall');
+      record('corpse-collection',before,{life:body.bodyKey||body.id,purse,offered,kept:offered.filter(it=>B.S.inv.some(item=>item.id===it.id))});
+    }else act('fdone');
     dismiss();
     if(dead) {
       const remains=Scene.find(e=>e.mine);if(remains){B.setCE(remains);B.SH.corpse(remains);act('lootall');dismiss();counters.bodyRecoveryShortcuts=(counters.bodyRecoveryShortcuts||0)+1;}
@@ -118,7 +125,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   }
   // Campaign travel/approach is compressed; recovery and enemy attacks use real
   // active-world time. Never advance clocks or refill resources from this helper.
-  async function fight(e,{boss=false,utilitySample=false,active=false}={}) {
+  async function fight(e,{boss=false,utilitySample=false,active=false,accelerated=false}={}) {
     if(!e)throw Error('Missing campaign combat target');
     if(!active&&!B.Combat.active())rest();const start=snapshot();B.setCE(e);
     if(active)boss=B.F?.kind==='boss'||e.kind==='boss';
@@ -135,6 +142,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
       if(!B.Combat.active())B.Combat.setSupply(B.S.tonics>0?'draught':'bandage');
       seeded(()=>boss?B.START.boss():B.START.monster(e));
     }
+    for(let i=0;i<12&&document.querySelector('[data-a=sbeat]');i++)act('sbeat');
     dismiss();Scene.resume();let n=0;
     while(B.S.hp>0&&!e.dead&&!B.F?.over&&n<60) {
       if(B.F?.live&&B.F.st==='after')B.Combat.cancel();
@@ -143,6 +151,14 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         answer(B.F.actionId==='backstab'?'backstab':'attack');n++;continue;
       }
       const deadline=performance.now()+15000;
+      if(accelerated&&!B.Combat.snapshot().recovery.ready) {
+        const enemy=e.combat;
+        if(enemy?.phase==='chase'){
+          enemy.round++;
+          if(Scene.combatFacts(e)?.distance<=enemy.profile.range)seeded(()=>B.Combat.hit(e,enemy));
+        }
+        B.Combat.tick(10,false);
+      }
       while(!B.Combat.snapshot().recovery.ready&&!B.F?.over&&B.S.hp>0) {
         if(performance.now()>deadline)throw Error('Live campaign recovery did not finish');
         await new Promise(resolve=>requestAnimationFrame(resolve));
@@ -156,12 +172,15 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         choice=view.actions.find(a=>a.id==='recover'&&a.ready);
       if(!choice&&utilitySample&&n===0)choice=slots.find(a=>a.target==='self');
       if(!choice)choice=slots.find(a=>a.target==='enemy')||(basic?.ready?basic:null);
-      if(!choice?.ready)throw Error('No ready campaign action: '+(basic?.reason||'target/loadout unavailable'));
+      if(!choice?.ready){
+        const panels=['fight','say','sheet','coach','enc','title'].filter(id=>!document.getElementById(id).hidden);
+        throw Error('No ready campaign action against '+e.name+': '+(basic?.reason||'target/loadout unavailable')+' · open panels '+panels.join(', '));
+      }
       if(!seeded(()=>B.Combat.begin(choice.id)))throw Error('Campaign action rejected: '+choice.id);
       answer(choice.id.startsWith('basic.')||choice.target==='enemy'?'attack':'combat-'+choice.effect);n++;
     }
     if(!B.F?.over&&!e.dead&&B.S.hp>0){warnings.push('Combat stalled after 60 actions: '+e.name);throw Error(warnings.at(-1));}
-    const won=boss?!!B.S.boss[e.r]:B.F?.foe?.hp<=0;
+    const won=boss?!!B.S.boss[e.r]:e.dead||B.F?.foe?.hp<=0;
     record(boss?'examiner':'encounter',start,{won,actions:n,title:e.name});closeFight();return won;
   }
   function locks(r) {
@@ -271,9 +290,124 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     if((B.S.sk.stealth||0)>=10&&Progression.mode(B.S,'stealth')!=='lock')throw Error('Paid training ignored stop target');
     controlTarget('stealth',null);controlMode('stealth','up');dismiss();Scene.pause();
   }
+  function vendor(r,kind) {
+    const entity=Scene.find(e=>e.kind===kind&&e.r===r);
+    if(!entity)throw Error('No '+kind+' in region '+r);
+    const m=Scene.debug().map;
+    const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[entity.x+x,entity.y+y])
+      .find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));
+    if(!at)throw Error('No approach to '+entity.name);
+    Scene.hop(...at);B.setCE(entity);
+    return entity;
+  }
+  function liquidate(r, fraction, offered) {
+    vendor(r,'stallkeep');
+    const items=B.S.inv.filter(it=>!it.unique&&!Object.values(B.S.eq).includes(it.id)&&!offered.has(it.id));
+    for(const it of items)offered.add(it.id);
+    for(const it of items.slice(0,Math.round(fraction*items.length))){
+      const before=snapshot();
+      act('sellpick',{id:it.id});
+      const button=document.querySelector('[data-a=sellconfirm]');
+      const quote=Number(button?.textContent.match(/\d+/)?.[0]);
+      if(!quote)throw Error('No sale quote for '+it.id);
+      act('sellconfirm');
+      if(B.S.gold-before.gold!==quote||B.S.inv.some(x=>x.id===it.id))throw Error('Sale receipt mismatched '+it.id);
+      record('campaign-sale',before,{id:it.id,quote,rarity:it.rarity});
+    }
+    dismiss();
+  }
+  async function economyJourney({route,until}) {
+    const discipline={warrior:'swords',mage:'magery',thief:'fencing'}[path];
+    const liquidation={lean:.25,ordinary:.5,exhaustive:.75}[route];
+    if(!liquidation)throw Error('Unknown economy route '+route);
+    const rows=economyRows, quoted=new Set(), start=snapshot();
+    const balance=()=>B.S.gold+B.S.bank.gold;
+    const ledger=()=>({balance:balance(),kills:B.S.stats.kills,falls:B.S.stats.falls,queries:B.S.stats.q,skill:B.S.sk[discipline]||0});
+    const time=Date.now, epoch=time();
+    let elapsed=0;
+    Date.now=()=>Math.max(epoch,time())+elapsed;
+    async function hunt(foe, phase){
+      const before=ledger(), opponent=Dungeons.combatProfile(foe), at=log.length;
+      const ok=await fight(foe,{boss:foe.kind==='boss',accelerated:true});
+      const after=ledger(), transactions=log.slice(at);
+      return {phase,ok,opponent:opponent.id,circle:opponent.circle,special:opponent.special,before,after,
+        expenses:transactions.filter(x=>x.kind==='paid-rest').reduce((n,x)=>n-x.deltaGold,0)};
+    }
+    try {
+      for(let r=1;r<=until;r++){
+        travel(r);
+        const opening=ledger(), journal=log.length, hunts=[], dungeon=Dungeons.get(r), ceiling=Progression.combatCeilings[r];
+        const budget=route==='exhaustive'?Infinity:Math.ceil(Content.CONTRACTS.filter(c=>c.r===r).length*.75);
+        for(const c of Content.CONTRACTS.filter(c=>c.r===r).slice(0,budget))if(!B.S.done[c.id])contract(c.id);
+        const rumor=Content.RUMORS.find(item=>item.r===r);
+        if(route!=='lean'&&rumor){seeded(()=>B.START.rumor({id:rumor.id}));if(B.Q)answer('campaign-rumor');}
+        supplies(r,3);
+        for(const e of Scene.ents().filter(e=>e.kind==='mon'&&e.r===r&&!e.dead&&!e.inst.elite&&Dungeons.combatProfile(e).circle===r).slice(0,4))
+          hunts.push(await hunt(e,'surface'));
+        liquidate(r,liquidation,quoted);
+        B.DP.enter(r);
+        for(let f=0;f<=dungeon.storyFloor;f++){
+          if(f)B.DP.travel(Scene.find(e=>e.kind==='dtravel'&&e.to===f).id);
+          const ordinary=Scene.ents().filter(e=>e.kind==='mon'&&!e.lieutenant&&Dungeons.combatProfile(e).circle===r);
+          const quota=f===dungeon.storyFloor?(r<5?22:30):route==='exhaustive'?6:0;
+          for(const target of ordinary.slice(0,quota)){
+            hunts.push(await hunt(target,'story'));
+            if(!B.DG)break;
+          }
+          if(!B.DG)break;
+          const keeper=Scene.find(e=>e.storyKeeper&&!e.dead);
+          if(keeper){
+            hunts.push(await hunt(keeper,'keeper'));
+            const table=Scene.find(e=>e.kind==='ltable');
+            if(B.DG&&table){
+              B.DP.table(table);
+              for(let i=0;i<12&&document.querySelector('[data-a=sbeat]');i++)act('sbeat');
+              dismiss();
+            }
+          }
+          const cache=Scene.find(e=>e.kind==='dcache');
+          if(cache&&(route==='exhaustive'||route==='ordinary'&&f===dungeon.storyFloor)){
+            const before=snapshot();
+            B.DP.reward(cache);
+            for(let i=0;i<12&&document.querySelector('[data-a=lockwork]');i++){
+              act('lockwork',{kind:'force'});answer('campaign-cache-attempt');
+              if(!B.DP.current().claimed[cache.id])B.DP.reward(cache);
+            }
+            record('campaign-cache',before,{id:cache.id});
+            dismiss();
+          }
+        }
+        if(B.DG)B.DP.exit();
+        const examiner=Scene.find(e=>e.kind==='boss'&&e.r===r);
+        if(examiner&&r===8&&Object.keys(B.S.boss).length<7)warnings.push('The Council still requires the earlier marks.');
+        else if(examiner)hunts.push(await hunt(examiner,'examiner'));
+        liquidate(r,liquidation,quoted);
+        const firstClear=ledger();
+        if(route!=='lean'){
+          B.DP.enter(r,false,dungeon.storyFloor);
+          for(let attempts=0;attempts<12&&(B.S.sk[discipline]||0)<ceiling;attempts++){
+            elapsed+=DungeonProgress.IMPORTANT_RESPAWN;
+            if(!B.DG)B.DP.enter(r,false,dungeon.storyFloor);
+            B.DP.floor(dungeon.storyFloor);
+            const choices=Scene.ents().filter(e=>['mon','keeper'].includes(e.kind)&&!e.dead&&Dungeons.combatProfile(e).circle===r);
+            for(const e of choices){
+              if((B.S.sk[discipline]||0)>=ceiling||!B.DG)break;
+              hunts.push(await hunt(e,'repeat'));
+            }
+          }
+          if(B.DG)B.DP.exit();
+          liquidate(r,liquidation,quoted);
+        }
+        const close=ledger();
+        rows.push({r,opening,firstClear,close,hunts,transactions:log.slice(journal)});
+      }
+      return {mode:'compressed economy journey',path,seed,route,start,rows,final:snapshot(),warnings};
+    } finally {Date.now=time;}
+  }
   window.PathAudit={act,answer,equip,rest,travel,contract,shopping,supplies,fight,locks,prepareTheft,steal,prepareStrike,strikePendingTarget,escapeRoute,returnRoute,fallbackStrike,continueApproach,resolveIntercept,snapshot,log,warnings,counters,check,skillControls,controlMode,controlTarget,learnBackstab,
     movement:(before,purpose)=>record(purpose,before,{position:Scene.pos(),concealed:B.CONCEAL.hidden,steps:B.CONCEAL.steps}),
-    report:()=>({path,seed,mistakeEvery,final:snapshot(),counters,warnings,log}),
+    report:()=>({path,seed,mistakeEvery,final:snapshot(),counters,warnings,log,rows:economyRows}),
+    economyJourney,
     enemies:r=>Scene.ents().filter(e=>e.kind==='mon'&&e.r===r&&!e.dead&&!e.dying&&e.inst?.tpl?.startsWith('b')),
     checkpoint:label=>({label,...snapshot()}),
     start(){window.__bwFast=true;Sound.setMu(false);Sound.setFx(false);dismiss();Scene.pause();check();return snapshot();}

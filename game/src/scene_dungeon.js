@@ -132,7 +132,7 @@
       if(art)e.objectScale=Math.min(1,(portal.face==='front'?278:194)/art.c.height);
       return art;
     }
-    const painting=portal.index&&expeditionPainting(r,'link-'+portal.index);
+    const painting=portal.index&&expeditionPainting(portal.artRegion||r,'link-'+(portal.artIndex||portal.index));
     if(painting){
       e.objectScale=Math.min(1,190/painting.c.height);
       return {...painting,expeditionStyle:portal.style,flip:portal.face==='back'};
@@ -280,6 +280,12 @@
     }
     if(!layout.authored&&!layout.expedition)m.props.push(...dungeonDress(layout,r));
     if(r===6&&f===2&&!layout.expedition)dressMirrorWells(m);
+    for(const [id,body] of Object.entries(p.bodies||{})){
+      if(!body.orphan||body.floor!==f||!(body.until>Date.now()))continue;
+      const former=Dungeons.species[Dungeons.get(r).species[f===1?0:1]];
+      addEnt(m,{...body,id,r,kind:'corpse',name:'Seal bearer, dead',spr:dungeonMob(former.art)||monSprite(former.art),
+        sub:'Body',dead:1,solid:0,decay:(body.until-Date.now())/1000});
+    }
     dungeonApply(m,p);return m;
   }
   function dressExpedition(m){
@@ -348,7 +354,8 @@
   }
   function dungeonSpawn(m,source,tutorial) {
     const sp=Dungeons.species[source.species]||{},art=sp.art||source.species||'k'+m.r,keeper=source.kind==='keeper';
-    const e=Object.assign({},source,{r:m.r,floor:m.f,kind:keeper?'keeper':source.tutorial&&tutorial?'guard':'mon',sub:keeper?'Vault keeper':source.lieutenant?'Floor lieutenant':sp.description||sp.desc||'Dungeon creature',inst:{dungeon:1,tpl:sp.tpl||'b'+m.r+'01',art,role:source.role||sp.role||'skirmisher',elite:!!source.lieutenant},spr:dungeonMob(art)||monSprite(art),home:[source.x,source.y],range:source.lieutenant||keeper?2:4,wander:keeper||source.tutorial?0:1,t:2+Math.random()*4,agg:!keeper&&!source.tutorial&&!source.lieutenant?1:0,dir:'l'});
+    const profile=Dungeons.combatProfile(source);
+    const e=Object.assign({},source,{r:m.r,floor:m.f,kind:keeper?'keeper':source.tutorial&&tutorial?'guard':'mon',sub:source.deepBoss?'Vault boss':keeper?'Story keeper':source.lieutenant?'Seal bearer':sp.description||sp.desc||'Dungeon creature',inst:{dungeon:1,tpl:sp.tpl||'b'+m.r+'01',art,role:source.role||sp.role||'skirmisher',elite:!!source.lieutenant},spr:dungeonMob(art)||monSprite(art),home:[source.x,source.y],range:source.lieutenant||keeper?2:4,wander:keeper||source.tutorial?0:1,t:2+Math.random()*4,agg:!keeper&&!source.tutorial&&!source.lieutenant&&profile.hostile?1:0,dir:'l'});
     if(m.occ.has(e.y*m.w+e.x))return false;
     addEnt(m,e);return true;
   }

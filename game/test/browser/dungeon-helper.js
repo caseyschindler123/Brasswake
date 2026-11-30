@@ -32,6 +32,7 @@ async function liveFight(f,stats,answer,limit=60){
   await dismiss(f);
   const target=await f.evaluate(()=>__bw.F?.ent?.id||__bw.F?.body?.id||__bw.Combat.snapshot().target?.id);
   expect(target,'a selected live opponent').toBeTruthy();
+  const committedTargets=new Set();
   for(let n=0;n<limit;n++){
     await dismiss(f);
     const state=await f.evaluate(()=>({over:!!__bw.F?.over,dead:__bw.S.hp<=0,prompt:__bw.F?.live&&__bw.F.st==='prompt',
@@ -74,12 +75,19 @@ async function liveFight(f,stats,answer,limit=60){
       if(await f.evaluate(()=>!!__bw.F?.over))break;
     }
     await expect(f.locator('#fight #sql')).toBeVisible();
+    const committed=await f.evaluate(()=>__bw.F.definition?.target==='enemy'&&__bw.F.ent?.id);
+    if(committed)committedTargets.add(committed);
     const sql=answer?answer(await f.locator('#fight .ask').innerText()):await f.evaluate(()=>__bw.F.task.sql);
     await f.locator('#fight #sql').fill(sql);await f.locator('#fight #kb [data-fn=run]').click();stats.queries++;
     await f.waitForFunction(()=>__bw.F&&!__bw.F.busy);
   }
   expect(await f.evaluate(()=>!!__bw.F?.over),'a real live victory within the bounded query budget').toBe(true);
-  expect(await f.evaluate(id=>__bw.F?.body?.id===id&&__bw.F.foe.hp<=0&&!!__bw.F.body.dead,target)).toBe(true);
+  const body=await f.evaluate(()=>{
+    const e=__bw.F?.body;
+    return e&&{id:e.id,dead:!!e.dead,hp:__bw.F.foe.hp,recorded:__bw.DG?!!__bw.DP.current()?.kills[e.id]:!!__bw.S.surfaceBodies?.[e.bodyKey]};
+  });
+  expect(body).toMatchObject({dead:true,hp:0,recorded:true});
+  expect(committedTargets.size?committedTargets.has(body.id):body.id===target,'the defeated target received a committed attack').toBe(true);
   stats.fights=(stats.fights||0)+1;
   await f.locator('[data-a=floot]').click();await dismiss(f);
   const take=f.locator('[data-a=lootall]');if(await take.isVisible())await take.click();
@@ -150,12 +158,12 @@ async function assertTexture(f) {
 async function assertPortalArt(f, target, r, direction) {
   const args={target,r,direction};
   await f.waitForFunction(({target,r})=>Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.obj?.source,args);
-  if(r>1){
+  if(await f.evaluate(({target,r})=>!!Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.portal,args)){
     await f.waitForFunction(({target,r})=>Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.obj?.expeditionFile,args);
     const facts=await f.evaluate(({target,r})=>{
       const e=Scene.find(e=>e.r===r&&(e.id===target||e.kind===target));
       const {map}=Scene.debug(),{portal,obj}=e;
-      const expected='dun/expeditions/'+r+'-'+(portal.surface?portal.face:'link-'+portal.index)+'.webp';
+      const expected='dun/expeditions/'+(portal.artRegion||r)+'-'+(portal.surface?portal.face:'link-'+(portal.artIndex||portal.index))+'.webp';
       return {
         paired:!!portal.pair&&['front','back'].includes(portal.face),
         art:obj.expeditionFile===expected&&(portal.surface||obj.expeditionStyle===portal.style&&obj.flip===(portal.face==='back')),
@@ -335,11 +343,16 @@ async function interact(f,id,stats,recovering=false,beforeClick){
   throw Error('Repeated ambushes prevented reaching '+id);
 }
 async function engage(f,id,stats,recovering=false){
-  const status=await f.evaluate(id=>{const e=Scene.find(e=>e.id===id&&!e.dead&&!e.dying)||Scene.find(e=>e.id===id);return {kind:e?.kind,killed:!!__bw.DP.current()?.kills[id]};},id);
-  if(status.killed&&(!status.kind||status.kind==='corpse'))return;
-  await interact(f,id,stats,recovering);
-  if(await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,id))await win(f,stats);
-  else expect(await f.evaluate(id=>!!__bw.DP.current().kills[id],id)).toBe(true);
+  const defeated=()=>f.evaluate(id=>{
+    const living=Scene.find(e=>e.id===id&&!e.dead&&!e.dying);
+    return !living&&!!__bw.DP.current()?.kills[id];
+  },id);
+  for(let fight=0;fight<12;fight++){
+    if(await defeated())return;
+    await interact(f,id,stats,recovering);
+    if(await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,id))await win(f,stats);
+  }
+  expect(await defeated(),'the intended dungeon objective was defeated').toBe(true);
 }
 
 

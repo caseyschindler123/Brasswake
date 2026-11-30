@@ -1262,7 +1262,16 @@
       m.keep[ix(...casting.at)]=1;
     }
     // Wild populations arrive after fixed terrain and casting steps are settled.
-    for (const t of m.terr) for (let k = 0; k < t.n; k++) spawnMon(m, t);
+    for (const t of m.terr) for (let slot = 0; slot < t.n; slot++) {
+      const life=wildLife(t,slot);
+      if(life.delay||!spawnMon(m,t,slot,life))
+        (m.respawn ||= []).push({t:life.delay||1,node:false,terr:t,slot});
+    }
+    for (const [bodyKey,body] of host.wildBodies?.()||[]) {
+      const {x,y,inst}=body;
+      if(!inst||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=m.w||y>=m.h)continue;
+      addEnt(m,{...body,bodyKey,kind:'corpse',dead:1,solid:0,sub:'Body',spr:monSprite(inst.lk||inst.tpl),decay:(body.until-Date.now())/1000});
+    }
     for (const t of m.terr) if (!t.stray) spawnNode(m, t);
     cartographySetup(m,reachable);
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
@@ -1285,14 +1294,29 @@
     }
     return null;
   }
-  function spawnMon(m, t) { const p = freeNear(m, t, t.rad || 7); if (!p) return false; const inst = host.spawn(t.tpl); if (t.lair) { inst.lk = t.lk; inst.nm = host.lairName(t.lk); inst.c = t.c; inst.lair = t.lair; inst.lead = t.lead; inst.elite = !!t.lead; } addEnt(m, { kind: 'mon', x: p[0], y: p[1], r: t.r, inst, terr: t, agg: t.agg, name: host.monName(inst), spr: monSprite(inst.lk || inst.tpl), big: t.lead && (t.lk === 'l14' || t.lk === 'l12' || t.lk === 'l11'), wander: 1, home: [t.x, t.y], range: (t.rad || 7) + 2, alert: 0, t: Math.random() * 3 }); return true; }
+  function wildLife(t,slot) {
+    const lifeKey=['wild',t.r,t.x,t.y,t.lair||'',t.lk||t.tpl,+!!t.lead,slot].join(':');
+    return {lifeKey,...(host.surfaceLife?.(lifeKey)||{generation:0,delay:0})};
+  }
+  function spawnMon(m,t,slot,life=wildLife(t,slot)) {
+    if(life.delay)return false;
+    const p=freeNear(m,t,t.rad||7);
+    if(!p)return false;
+    const inst=host.spawn(t.tpl);
+    if(t.lair)Object.assign(inst,{lk:t.lk,nm:host.lairName(t.lk),c:t.c,lair:t.lair,lead:t.lead,elite:!!t.lead});
+    addEnt(m,{kind:'mon',x:p[0],y:p[1],r:t.r,inst,terr:t,slot,lifeKey:life.lifeKey,lifeGeneration:life.generation,
+      pocketsEmpty:!!life.pocketsEmpty,agg:t.agg&&Dungeons.combatProfile({inst}).hostile,name:host.monName(inst),
+      spr:monSprite(inst.lk||inst.tpl),big:t.lead&&['l14','l12','l11'].includes(t.lk),wander:1,
+      home:[t.x,t.y],range:(t.rad||7)+2,alert:0,t:Math.random()*3});
+    return true;
+  }
   function spawnNode(m, t) { const p = freeNear(m, t, (t.rad || 7) + 4); if (!p) return false; addEnt(m, { kind: 'node', x: p[0], y: p[1], r: t.r, terr: t, name: host.matName(t.r), sub: 'Gather', ok: 'node' }); return true; }
   function advanceRespawns(dt) {
     if (!map.respawn) return;
     map.respawn = map.respawn.filter(o => {
       o.t -= dt;
       if (o.t > 0) return true;
-      if (o.node ? spawnNode(map, o.terr) : spawnMon(map, o.terr)) return false;
+      if (o.node ? spawnNode(map, o.terr) : spawnMon(map, o.terr,o.slot)) return false;
       // A crowded area or an unlucky bounded search must not lose its slot.
       o.t = 1;
       return true;
@@ -2006,9 +2030,21 @@
     if (rc) { if (!IMG['hm.webp']) img('hm.webp'); const a = artRect('hm.webp', rc); if (a) { const c = tintHome(a.c, h.wall, h.roof), k = Math.min(1, (o.w + .7) * T / lw(c)); s = { c, k, ax: (lw(c) * k - o.w * T) / 2, ay: lh(c) * k - 3 }; } }
     if (!s) s = building(o.w, o.h, { wall: h.wall, roof: h.roof }, 7 + h.shape * 31 + h.mat, null, '-');
     return HOMEC[key] = s; }
+  function houseGround(m,x,y,w,h,occupants,player){
+    if(!Number.isInteger(x)||!Number.isInteger(y))return 'edge';
+    for(let yy=y-5;yy<=y+h+1;yy++)for(let xx=x-1;xx<=x+w;xx++){
+      if(xx<2||yy<2||xx>=m.w-2||yy>=m.h-2)return 'edge';
+      if(Geography.inTown(xx,yy,4))return 'town';
+      const i=yy*m.w+xx;
+      if(m.solid[i]||m.keep[i]||m.t[i]>1||!m.seen[i]||occupants&&m.occ.has(i))return 'ground';
+      if(player&&P?.x===xx&&P.y===yy)return 'you';
+    }
+    return null;
+  }
   function homeFits(x, y, w, h) { const m = world; if (!m) return 'nomap'; if (map !== world) return 'inside';
     for (const [xx, yy] of [[x - 2, y - 2], [x + w + 2, y - 2], [x - 2, y + h + 2], [x + w + 2, y + h + 2]]) if (Geography.inTown(xx, yy, 3) || m.districts.some(d => xx >= d.box[0] && xx <= d.box[2] && yy >= d.box[1] && yy <= d.box[3])) return 'town';
-    for (let yy = y - 1; yy <= y + h + 1; yy++) for (let xx = x - 1; xx <= x + w; xx++) { if (xx < 2 || yy < 2 || xx >= m.w - 2 || yy >= m.h - 2) return 'edge'; const i = yy * m.w + xx; if (m.solid[i] || m.keep[i] || m.t[i] > 1 || m.occ.has(i)) return 'ground'; if (P && P.x === xx && P.y === yy) return 'you'; }
+    const blocked=houseGround(m,x,y,w,h,true,true);
+    if(blocked)return blocked;
     for (const b of m.blds) if (x < b.x + b.w + 2 && x + w + 2 > b.x && y < b.y + b.h + 2 && y + h + 2 > b.y) return 'ground';
     const dx = x + (w >> 1), dy = y + h; if (!P) return null; const solid0 = m.solid.slice(); for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) m.solid[yy * m.w + xx] = 1; const seen = reach(m, P.x, P.y); m.solid.set(solid0); return seen[dy * m.w + dx] ? null : 'path'; }
   function addHome(h) { const m = world; if (!m || m.blds.some(b => b.home && b.home.id === h.id)) return; const { x, y, w, h: hh } = h; for (let yy = y; yy < y + hh; yy++) for (let xx = x; xx < x + w; xx++) m.solid[yy * m.w + xx] = 1; const r = m.reg[y * m.w + x] || 1;
@@ -2023,15 +2059,7 @@
     clearHomes(); let changed = false;
     for (const h of Array.isArray(homes) ? homes : []) {
       if (!h || typeof h !== 'object' || !Number.isInteger(h.w) || !Number.isInteger(h.h) || h.w < 1 || h.w > 6 || h.h < 1 || h.h > 4) continue;
-      const valid = (x, y, occupants = false) => {
-        if (!Number.isInteger(x) || !Number.isInteger(y) || !(h.w > 0 && h.w <= 6 && h.h > 0 && h.h <= 4)) return false;
-        for (let yy = y - 5; yy <= y + h.h + 1; yy++) for (let xx = x - 1; xx <= x + h.w; xx++) {
-          if (xx < 2 || yy < 2 || xx >= WW - 2 || yy >= WH - 2 || Geography.inTown(xx, yy, 4)) return false;
-          const i = yy * WW + xx;
-          if (world.solid[i] || world.keep[i] || world.t[i] > 1 || (occupants && world.occ.has(i)) || !world.seen[i]) return false;
-        }
-        return true;
-      };
+      const valid=(x,y,occupants=false)=>!houseGround(world,x,y,h.w,h.h,occupants,false);
       if (!valid(h.x, h.y)) {
         const r = Number.isInteger(h.r) && h.r >= 1 && h.r <= 8 ? h.r : Geography.region(h.x, h.y) || 1;
         const t = TOWN[r], origin = Number.isInteger(h.x) && Number.isInteger(h.y) && h.x >= 0 && h.x < WW && h.y >= 0 && h.y < WH ? [h.x,h.y] : t;
@@ -2084,7 +2112,13 @@
   }
   function guideOff() { const m = world; if (!m || !GUIDE) return; const k = GUIDE.y * m.w + GUIDE.x; if (m.occ.get(k) === GUIDE) m.occ.delete(k); const i = m.ents.indexOf(GUIDE); if (i >= 0) m.ents.splice(i, 1); GUIDE = null; }
   function remains(x, y, loot, secs, name) { if (!map) return null; const e = { kind: 'corpse', x, y, fx: x, fy: y, r: map.dungeon ? map.r : (map.reg[y * map.w + x] || 1), dead: 1, mine: 1, name: name || 'Your body', sub: 'What you were carrying', loot, decay: secs, spr: heroArt(), solid: 0 }; map.ents.push(e); return e; }
-  function corpse(e, loot) { if (!map || !e) return; slashes.push({ x: e.x, y: e.y, t: 0, row: 3, f: 1, d: .55, rise: .3 }); { const o = e.y * map.w + e.x; if (map.occ.get(o) === e) map.occ.delete(o); } e.solid = 0; e.kind = 'corpse'; e.dead = 1; e.fallenAt=performance.now();e.wander = 0; e.busy = 0; e.alert = 0; e.agg = 0; e.hunt = 0; e.tx = null; e.fx = e.x; e.fy = e.y; e.loot = loot; e.decay = 300; e.sub = 'Body'; e.name += ', dead'; e.flash = 0; e.ax = e.ay = 0; if (e.terr) (map.respawn = map.respawn || []).push({ t: respT(e.terr), node: false, terr: e.terr }); }
+  function corpse(e, loot) { if (!map || !e || e.dead) return; slashes.push({ x: e.x, y: e.y, t: 0, row: 3, f: 1, d: .55, rise: .3 }); { const o = e.y * map.w + e.x; if (map.occ.get(o) === e) map.occ.delete(o); } e.solid = 0; e.kind = 'corpse'; e.dead = 1; e.fallenAt=performance.now();e.wander = 0; e.busy = 0; e.alert = 0; e.agg = 0; e.hunt = 0; e.tx = null; e.fx = e.x; e.fy = e.y; e.loot = loot; e.decay = 300; e.sub = 'Body'; e.name += ', dead'; e.flash = 0; e.ax = e.ay = 0;
+    if(e.terr){
+      const delay=respT(e.terr);
+      (map.respawn ||= []).push({t:delay,node:false,terr:e.terr,slot:e.slot});
+      if(e.lifeKey)host.surfaceBody?.(e,delay);
+    }
+  }
   function refresh() { if (!map) return; if(map.dungeonFloor && host.dungeonState)dungeonApply(map,host.dungeonState()); if (P) P.spr = heroArt(); for (const e of map.ents) if (e.kind === 'cache' && e.ok === 'chest' && host.cacheOpen(e.cid)) { e.ok = 'chestopen'; e.obj = null; e.sv = -1; } const c = map.ents.find(e => e.kind === 'chest'); if (c && host.chestOpen()) { c.ok = 'chestopen'; c.obj = spr('chestopen', c.r); c.sub = 'Open'; } }
   function resume() { size(); if (!map || running) { if (map) draw(); return; } running = true; last = performance.now(); if (!raf) raf = requestAnimationFrame(loop); }
   function pause() { running = false; clearSceneControls(); }

@@ -5,9 +5,15 @@ const CreatureLoot = (() => {
   assign('carrier', 'b104 b201 b301 b401 b402 b803 l01 l02 l03 l04 l05 l06 l07 l08 l12 l15 l16 l17 l18 l19 l20 l30 l31 l32 d12 d22 d31 d32 d52 d62 d72 k1 k3 k7');
   assign('material', 'b304 b404 b501 b502 b503 b504 b602 b603 b604 b702 b703 b704 b801 b802 b804 l25 l26 l27 l28 d51 d61 d81 d82 k2 k5 k6 k8');
   assign('hide', 'b101 b601 l29 a4 a11 a14 a18 a20 a25 a27 a32 a33 a40 d11 l23');
+  assign('hide','cellar-rat');
   assign('meat', 'b102 b103 b205 b303 b701 a1 a5 a8 a10 a12 a13 a15 a16 a19 a21 a22 a23 a24 a26 a34 a36 a37 a38 a39');
   assign('game', 'b403 a2 a3 a6 a7 a09 a17 a28 a35 l13 l14 l21 l22 l24 d21 d71 k4');
   assign('none', 'b202 b203 b204 b302 a29 a30 a31 l09 l10 l11 d41 d42');
+  assign('carrier','wreck-diver drowned-bailiff oathbound-knight marrow-stalker funeral-bellringer rivet-thrower crucible-tender prism-weaver brass-bailiff iron-librarian deep1 deep3 deep5 seal1-1 seal1-2 seal2-2 seal3-0 seal3-2 seal5-0 seal5-1 seal6-1 seal7-1 seal8-0 seal8-1 seal8-2');
+  assign('material','bell-wraith wreck-siren drowned-colossus spore-shepherd iron-ram walking-furnace echo-hunter geode-wyrm whiteout-stalker glacier-seer redactor charter-wraith deep2 deep6 seal2-1 seal6-0');
+  assign('hide','cairn-hound ossuary-giant mire-crocodile bellows-drake root-dragon shelf-stalker rime-mammoth deep7 seal7-0');
+  assign('meat','snow-rat cinder-mouse anchor-crab flood-eel');
+  assign('none','root-strangler tomb-beetle burrow-bat blind-burrower silk-hunter hollowback iron-mantis cave-moth quartz-beetle chime-bat bookworm paper-moth deep4 weir-hydra keelbreaker seal4-0 seal4-2');
   // Hawks and harpies yield meat; leeches, insects and spiders have no useful
   // resource in the current inventory. New species default to no carried goods.
   function identity(enemy) {
@@ -25,6 +31,14 @@ const CreatureLoot = (() => {
     if (kind === 'hide' || kind === 'game') out.hide = n;
     return out;
   }
-  return { profiles: Object.freeze(profiles), identity, profile, carries, filter };
+  const defensiveSlots=['armor','shield','head','hands','feet','cloak'];
+  function hostileRoll(circle, dungeon, special, random = Math.random) {
+    const goldHit=special||random()<.65;
+    const equipmentHit=random()<(special?.5:dungeon?.2:.12);
+    const gold=goldHit?(6*circle+4)*(dungeon?1.4:1)*(special?2:1)*(.8+.4*random()):0;
+    const slot=equipmentHit ? random()<.4?'weapon':defensiveSlots[Math.floor(random()*defensiveSlots.length)] : null;
+    return {gold,slot};
+  }
+  return { profiles: Object.freeze(profiles), identity, profile, carries, filter, hostileRoll };
 })();
 if (typeof module !== 'undefined') module.exports = CreatureLoot;
