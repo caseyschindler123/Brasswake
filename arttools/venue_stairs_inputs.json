@@ -1,0 +1,33 @@
+{
+  "source": "exec-a747db8e-b274-4db6-aa1c-1b9bde98c352.png",
+  "sha256": "7b9126b08f24176ca5f26e6236108efafa20c64c4cd72fc760056cd8abafa0cf",
+  "generator": "Built-in ImageGen",
+  "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. A single production sprite atlas on real transparent background, two separate tall sprites side by side in equal-width cells, evenly spaced. A matching timber-and-stone interior stair flight seen from the two levels. Orthographic RPG raised camera from south looking north at 35 degrees, horizontal step edges, no isometric rotation. LEFT: ascent from below; broad visible light worn oak riser noses, seven treads ascending from bottom/front to a clearly raised small landing at top/back, solid tapered fitted stringers and low thin timber banister both sides, top landing level supported high above the feet. RIGHT: descent viewed from the upper floor. Thick flush rectangular stone floor lip with a walk-in opening at the top/north edge, stairs descending toward bottom/south into an inset dark opening. Wide top tread at top, diminishing timber treads and cooler deeper shadow as they descend towards bottom within the shaft. No elevated structure on this sprite. Near cutaway rim at bottom. Each a narrow 1-person straight staircase without turns; no people or lettering, no arrows, no surrounding rooms. Painted late-medieval naturalistic Ultima Online style, muted honey oak and fieldstone, subtle well-worn edges; legible distinct silhouettes and values at 32px wide. Full objects in frame with clear transparent separation. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+  "pillow": "12.0.0",
+  "views": {
+    "ascent": {
+      "crop": [
+        20,
+        10,
+        639,
+        1162
+      ],
+      "size": [
+        93,
+        198
+      ]
+    },
+    "descent": {
+      "crop": [
+        680,
+        126,
+        1312,
+        1148
+      ],
+      "size": [
+        87,
+        72
+      ]
+    }
+  }
+}

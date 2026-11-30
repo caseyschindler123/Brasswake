@@ -177,7 +177,7 @@ test('venues · civic layouts have real open space and preserve existing roads a
         .find(([x, y]) => !world.occ.has(y * world.w + x));
       return { shape: p.shape, open: open.length, court: p.tiles.includes(Buildings.COURT),
         freeAndOpen: open.every(i => !world.solid[(b.y + Math.floor(i / b.w)) * world.w + b.x + i % b.w] && !p.roof[i]),
-        doors: p.doors.length, yard };
+        doors: p.doors.map(d=>d.side), yard };
     });
     const capitalBounds = Geography.city(8);
     const capital = world.blds.filter(b => b.x >= capitalBounds[0] && b.y >= capitalBounds[1] &&
@@ -203,9 +203,9 @@ test('venues · civic layouts have real open space and preserve existing roads a
       dungeons: Scene.cartographyCatalogue().filter(d => d.kind === 'stairs').map(d => d.id),
       ferries: Scene.ferries().map(f => f.id) };
   });
-  expect(facts.civic[0]).toMatchObject({ shape: 'L', court: false, freeAndOpen: true, doors: 2 });
-  expect(facts.civic[1]).toMatchObject({ shape: 'courtyard', court: true, freeAndOpen: true, doors: 2 });
-  expect(facts.civic[2]).toMatchObject({ court: false, freeAndOpen: true, doors: 2 });
+  expect(facts.civic[0]).toMatchObject({ shape: 'L', court: false, freeAndOpen: true, doors: ['south'] });
+  expect(facts.civic[1]).toMatchObject({ shape: 'courtyard', court: true, freeAndOpen: true, doors: ['south'] });
+  expect(facts.civic[2]).toMatchObject({ court: false, freeAndOpen: true, doors: ['south'] });
   for (const b of facts.civic) expect(b.open).toBeGreaterThan(4);
   expect(facts.capital).toBeGreaterThanOrEqual(60);
   expect(facts.capital).toBeLessThanOrEqual(80);
@@ -497,6 +497,10 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
   }
   for(const [i,v] of town.routes.entries()){
     await stage(frame,v.ground);
+    if(v.floor<0&&region===1){
+      await frame.waitForFunction(id=>Scene.debug().world.venues.get(id).building.fa===0,v.id);
+      await screenshot(page,info,'bank-stair-from-above');
+    }
     await drive(frame,[v.step,v.landing]);
     expect(await frame.evaluate(()=>Scene.venueState())).toMatchObject({id:v.id,f:v.floor,back:v.ground});
     expect(await frame.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
@@ -505,6 +509,31 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
     expect(await frame.evaluate(()=>Scene.venueState())).toBeNull();
   }
   expect(errors).toEqual([]);
+});
+
+test('venues · every fishing ripple is offshore and the guided pier casts from the dock',async({page},info)=>{
+  const frame=await surface(page);
+  const result=await frame.evaluate(()=>{
+    const {world}=Scene.debug(),fish=world.ents.filter(e=>e.kind==='fish');
+    const unsafe=fish.filter(e=>{
+      const {x,y}=e.pool;
+      for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
+        if(world.t[(Math.floor(y)+oy)*world.w+Math.floor(x)+ox]!==4)return true;
+      }
+      return !world.cartography.named.get(e.fid)?.at;
+    });
+    const pier=fish.find(e=>e.fid==='f1-pier'),at=world.cartography.named.get(pier.fid).at;
+    return {count:fish.length,unsafe:unsafe.map(e=>e.fid),at,tile:world.t[at[1]*world.w+at[0]],pool:pier.pool};
+  });
+  expect(result).toMatchObject({count:73,unsafe:[],tile:6});
+  await stage(frame,result.at);
+  await screenshot(page,info,'offshore-pier-ripple');
+  const tap=await frame.evaluate(pool=>{
+    const {cam,zoom}=Scene.debug();
+    return {x:(pool.x*16-cam.x)*zoom,y:(pool.y*16-cam.y)*zoom};
+  },result.pool);
+  await frame.locator('#stage canvas.over').click({position:tap});
+  await expect(frame.locator('[data-a="cast"]').first()).toBeVisible();
 });
 
 test('venues · rendered harbor basins are deep while neighboring natural coast is shallow', async ({ page }, info) => {

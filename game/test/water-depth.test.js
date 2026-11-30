@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { shallows, shoreField, sample } = require('../src/water_depth');
+const { shallows, shoreField, sample, fishingPool } = require('../src/water_depth');
 test('natural banks have a narrow shallow fringe while open water remains deep', () => {
   const map = { w: 12, h: 10, t: new Uint8Array(120).fill(4) };
   for (let y = 0; y < 10; y++) map.t[y * 12] = 5;
@@ -32,4 +32,12 @@ test('the painted depth changes continuously across the natural shallow boundary
   assert.ok(values[12]>0);
   assert.equal(sample(field,w,h,5.5,5.2),0);
   assert.equal(shallows(map)[5*w+3],0,'the wider visual fade preserves the existing shallow tiles');
+});
+
+test('casting uses connected water far enough offshore for every animation frame',()=>{
+  const map={w:10,h:10,t:new Uint8Array(100)};
+  for(let y=0;y<10;y++)for(let x=4;x<10;x++)map.t[y*10+x]=4;
+  assert.deepEqual(fishingPool(map,4,5),{x:5.5,y:5.5});
+  map.t[52]=4;
+  assert.equal(fishingPool(map,2,5),null,'a separate inlet cannot cast across the bank');
 });

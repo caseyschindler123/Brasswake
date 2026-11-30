@@ -2,14 +2,47 @@
 // The active-world facade is deliberately absent from serialized saves.
 const CharacterWorlds = (() => {
   const version = 9, count = 3, slots = 5;
-  const shared = ['cur', 'main', 'slots', 'homes', 'codex', 'paid', 'djp', 'cmds', 'learning', 'atlas', 'wv'];
+  const shared = ['cur', 'main', 'slots', 'homes', 'codex', 'paid', 'djp', 'cmds', 'learning', 'atlas', 'wv', 'landmarkSurvey'];
   const learning = typeof Learning !== 'undefined' ? Learning : typeof require === 'function' ? require('./learning') : null;
   const record = value => value && typeof value === 'object' && !Array.isArray(value);
+  const content = typeof Content !== 'undefined' ? Content : require('./quests');
+  // A dated drink records a well. A marked guide destination, or a named
+  // errand, can identify a returning survey even when importing on a new device.
+  function legacySurvey(slots) {
+    const scores = [0,0];
+    function compare(id, matches) {
+      if(typeof id!=='string')return;
+      const match = /^p([1-8])-([0-7])$/.exec(id);
+      if (!match) return;
+      content.landmarkSurveys.forEach((survey,i)=>{
+        if(matches(survey[+match[1]-1].kinds[+match[2]]))scores[i]++;
+      });
+    }
+    for(const slot of slots.filter(Boolean)){
+      for(const [id,claim] of Object.entries(slot.poi||{})){
+        if(typeof claim==='string'&&/^\d{4}-\d{1,2}-\d{1,2}$/.test(claim))compare(id,k=>k==='well');
+        else if(claim===1)compare(id,k=>!['well','graves'].includes(k));
+      }
+      compare(slot.cartography?.waypoint?.id,k=>k==='well'||k==='graves');
+      for(const job of Object.values(slot.er?.a||{})){
+        if(job?.type==='find'&&typeof job.who==='string')compare(job.at,k=>
+          content.PLACES[k][0].toLowerCase().replace(/^(a|an|the) /,'')===job.who.toLowerCase().replace(/^(a|an|the) /,''));
+      }
+    }
+    if(scores[0]!==scores[1])return scores[0]>scores[1]?1:2;
+    // Only ambiguous, unversioned saves need the original region-one draw.
+    let seed=1647634745;
+    const kinds=['stones','statue','graves','camp','wagon','dig','cairn','hollow','well'];
+    kinds.sort(()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296-.5;});
+    return kinds[2]==='graves'?2:1;
+  }
   const clone = value => JSON.parse(JSON.stringify(value));
-  const freshWorld = () => ({cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}});
+  const freshWorld = () => ({landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}});
   function normalizeWorld(value) {
     const source = record(value) ? value : {}, world = freshWorld();
     world.slots = Array.from({length:slots}, (_, index) => record(source.slots?.[index]) ? clone(source.slots[index]) : null);
+    if(source.landmarkSurvey===1||source.landmarkSurvey===2)world.landmarkSurvey=source.landmarkSurvey;
+    else if(world.slots.some(Boolean))world.landmarkSurvey=legacySurvey(world.slots);
     for (const key of ['codex','paid','djp','cmds']) if (record(source[key])) world[key] = clone(source[key]);
     // Older account readers retain additive character fields but drop new
     // world keys. Recover the newest bounded learning mirror without losing

@@ -4,6 +4,7 @@
   let world = null, curReg = 1, curB = 1, curT = null, tcheck = 0, inset = 0, locked = false, ambNow = 0, anims = [], floats = [], slashes = [], shots = [], bars = [];
   let viewportInsets={top:0,right:0,bottom:0,left:0},viewportFocus=null;
   let miniCanvas, miniContext;
+  const miniMarkerColors={mon:'#e06a50',guard:'#e06a50',boss:'#ff5a3a',stairs:'#a98be6',chest:'#a98be6',page:'#f3c95a',corpse:'#f3c95a',camp:'#ff9a4a'};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   Object.assign(ART, { s1: ['wolf', '#8a5a3a'], s2: ['bird', '#b0703a'], s3: ['wolf', '#e0a0a0'], s4: ['wolf', '#7a4a2a'], s5: ['wolf', '#2a2a2a'], s6: ['bird', '#f0f0f0'], s7: ['bird', '#1a1a1a'], s8: ['wolf', '#8a8a8a'], a1: ['rat', '#9a7a5a'], a2: ['wolf', '#b08a5a'], a3: ['wolf', '#4a3a32'], a4: ['wolf', '#c9703a'], a5: ['bird', '#8a5a3a'], a6: ['wolf', '#d8d4c8'], a7: ['wolf', '#e6e0d0'], a8: ['rat', '#f0f0f0'] });
   const FB = { bank: 'guild', work: 'shop', house: 'healer', cottage: 'house', hall: 'tavern', casino: 'hall', farm: 'house', barn: 'work', mill: 'hall', cottage2: 'cottage', shack: 'cottage', cabin: 'house', hut: 'cottage', way: 'tavern', tower: 'guild', ruin: 'work', shrine: 'healer', stable: 'work', adobe: 'house', lodge: 'house', stilt: 'cottage', mine: 'work' };
@@ -486,10 +487,10 @@
   const HUMAN_MIRRORS=new WeakMap();
   function mirroredHuman(c){let mirror=HUMAN_MIRRORS.get(c);if(!mirror){mirror=flipC(c);HUMAN_MIRRORS.set(c,mirror);}return mirror;}
   let npcBodyScratch, npcHeadScratch, drawingNpcFrames = false;
-  const CARDINAL_D8 = { f: 0, l: 2, b: 4, s: 6 };
+  const FACING_D8 = { f: 0, dl: 1, l: 2, ul: 3, b: 4, ur: 5, s: 6, dr: 7 };
   function npcPose(e) {
     const moving = e.tx != null;
-    const still = venueIdleFacing(e,e.npcFacing ?? (e.fs == null || !e.ff ? CARDINAL_D8[e.dir] || 0 : e.flip ? 2 : 6));
+    const still = venueIdleFacing(e,e.npcFacing ?? (e.fs == null || !e.ff ? FACING_D8[e.dir] || 0 : e.flip ? 2 : 6));
     const direction = moving ? NpcAppearance.direction(e.tx - e.fx, e.ty - e.fy, still) : still;
     if (moving) e.npcFacing = direction;e.gaitProfile=paintedProfile(e.npcLook);
     const [source, flip] = AD.painted?.directions===8?[direction,0]:DSRC[direction];
@@ -798,11 +799,31 @@
     for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++)if(pixels[(y*image.width+x)*4+3]>45){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
     bounds={left,right,top,bottom};ACTOR_BOUNDS.set(image,bounds);return bounds;
   }
+  // In the oblique town projection, the long axis of a diagonal profile
+  // recedes into the ground plane while the legs and posts remain upright.
+  const projectedProfiles = new WeakMap();
+  function projectCreatureProfile(image, slope) {
+    let poses = projectedProfiles.get(image);
+    if (!poses) projectedProfiles.set(image, poses = new Map());
+    if (poses.has(slope)) return poses.get(slope);
+    const pad = Math.ceil(image.width * Math.abs(slope) / 2);
+    const canvas = mk(image.width,image.height + 2 * pad);
+    const ctx = canvas.getContext('2d');
+    const center = image.width / 2;
+    ctx.translate(center,pad);
+    ctx.transform(.82,slope,0,1,0,0);
+    ctx.drawImage(image,-center,0);
+    canvas.hr = image.hr;
+    canvas.originX = center;
+    canvas.originY = image.height + pad;
+    poses.set(slope,canvas);
+    return canvas;
+  }
   const CREATURE_SCALES=new WeakMap();
   const CREATURE_MIN_HEIGHT=14;
   function readableCreatureScale(sprite, scale) {
     if(CREATURE_SCALES.has(sprite))return CREATURE_SCALES.get(sprite);
-    const frames=new Set([sprite.f,sprite.l,sprite.s,sprite.b].flat().filter(Boolean));
+    const frames=new Set([sprite.f,sprite.dl,sprite.l,sprite.ul,sprite.b,sprite.ur,sprite.s,sprite.dr].flat().filter(Boolean));
     const heights=[...frames].map(frame=>{
       const {top,bottom}=actorBounds(frame);
       return (bottom-top+1)/(frame.hr?K:1);
@@ -883,7 +904,17 @@
     return o.ra = { v: artVer, fl, wl, sd, fr }; }
   // Fade the building in or out as the hero crosses its footprint.
   function roomFade(o, dt) { if(o.indoor){o.inside=true;o.fa=0;return 0;} const inside = !!(P && (map === world || o.indoor) && buildingContainsPlayer(o)); if (!o.modular && o.inside != null && inside !== o.inside) emit('door', inside ? 'opening' : 'closing'); o.inside = inside; o.fa += ((inside ? 0 : 1) - o.fa) * Math.min(1, dt * 7); if (Math.abs(o.fa - (inside ? 0 : 1)) < .01) o.fa = inside ? 0 : 1; return o.fa; }
-  function dress(e) { e.sv = artVer; if (e.wk || e.ak) { e.spr = (e.wk && artWalk(e.wk)) || (e.ak && artFolk(e.ak)) || e.spr; if (e.hop && e.spr && !e.spr.l) e.spr.one = 1; } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst && e.inst.dungeon || e.kind === 'keeper') e.spr = monSprite(e.inst && (e.inst.art || e.inst.lk || e.inst.tpl) || 'k' + e.r); else if (e.kind === 'stock') e.spr = monSprite(e.tpl); else if (e.kind === 'guard') e.spr = monSprite(e.tpl); else if (e.kind === 'boss') e.spr = bossSprite(e.r); if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark'); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
+  function dress(e) {
+    e.sv = artVer;
+    if (e.wk || e.ak) {
+      e.spr = (e.wk && artWalk(e.wk)) || (e.ak && artFolk(e.ak)) || e.spr;
+      if (e.hop && e.spr && !e.spr.l) e.spr.one = 1;
+    } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst?.dungeon || e.kind === 'keeper') {
+      e.spr = monSprite(e.inst?.art || e.inst?.lk || e.inst?.tpl || 'k'+e.r,true);
+    } else if (e.kind === 'stock' || e.kind === 'guard') {
+      e.spr = monSprite(e.tpl,true);
+    } else if (e.kind === 'boss') e.spr = bossSprite(e.r,true);
+    if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark'); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
   // rings spreading on the water where the fish are
   const RIP = []; function ripple(t) { if (!RIP.length) for (let f = 0; f < 6; f++) { const c = mk(22, 12), g = c.getContext('2d'); g.strokeStyle = `rgba(255,255,255,${.75 - f * .11})`; g.lineWidth = 1; g.beginPath(); g.ellipse(11, 6, 2 + f * 1.7, 1 + f * .9, 0, 0, 6.283); g.stroke(); if (f < 3) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(10, 5, 2, 1); } RIP.push(c); } return RIP[Math.floor(t / 170) % 6]; }
   const need = r => { if (AD && r >= 1 && r <= 8) packs(r).forEach(name=>img(name)); };
@@ -928,7 +959,6 @@
     worldPrepareGround(m);
     const rect = (x0, y0, x1, y1, k, pad = 1) => { for (let y = y0 - pad; y <= y1 + pad; y++) for (let x = x0 - pad; x <= x1 + pad; x++) if (inb(x, y)) { const i = ix(x, y); m.keep[i] = 1; if (m.t[i] === 9) { m.solid[i] = 0; m.t[i] = 0; if (m.b[i] !== 10) m.b[i] = 11; } if (m.o[i]) { m.o[i] = 0; m.solid[i] = 0; } if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { if (m.t[i] === 4) { m.solid[i] = 0; m.t[i] = 6; } else if (!(k === 2 && (m.t[i] === 3 || m.t[i] === 6))) m.t[i] = k; } } };
     const road = (a, b2) => worldRoad(m, a, b2, rect);
-    const wet = (x0, y0, w, h) => { for (let y = y0 - 1; y <= y0 + h; y++) for (let x = x0 - 1; x <= x0 + w; x++) if (!inb(x, y) || m.t[ix(x, y)] === 4 || m.t[ix(x, y)] === 6) return true; return false; };
     const protectedEntrances=new Set();
     m.townForecourts=[];
     const put = (x, y, kind, r, o) => { if(protectedEntrances.has(ix(x,y)))return; m.props.push(Object.assign({ x, y, kind, r, solid: 1 }, o)); m.keep[ix(x, y)] = 1; if (!o || o.solid !== 0) m.solid[ix(x, y)] = 1; };
@@ -944,7 +974,7 @@
         || m.townForecourts.some(a=>venueOverlapsForecourt(a,x,y,w,h));
       const hasApproach=(x,y,w,h)=>{
         const yy=y+h, xx=x+Math.floor(w/2);
-        if(wet(x,y,w,h)||overlapsBuilding(x,y,w,h)||m.solid[ix(xx,yy)]&&!m.o[ix(xx,yy)])return false;
+        if(!dryBuildingParcel(m,x,y,w,h)||overlapsBuilding(x,y,w,h)||m.solid[ix(xx,yy)]&&!m.o[ix(xx,yy)])return false;
         for(let ty=y;ty<y+h;ty++)for(let tx=x;tx<x+w;tx++){
           const i=ix(tx,ty);
           const square=Math.abs(tx-cx)<=7&&ty>=cy-4&&ty<=cy+5;
@@ -962,20 +992,20 @@
         }
         return null;
       };
-      const bld = (x, y, w, h, slot, sign, en, options) => {
+      const bld = (x, y, w, h, slot, sign, options) => {
         const legacyId='building-'+r+'-'+x+'-'+y;
         const service=['guild','tavern','work','shop','healer'].includes(slot);
         const serviceId=service?'service:'+r+':'+slot+':'+x+':'+y:null;
-        const parts=options||{id:legacyId,doors:en?['south','east']:['south']};
-        const leavesLandmarksClear=(x,y)=>{
+        const parts=options||{id:legacyId};
+        const leavesFrontsClear=(x,y)=>{
           const candidate={x,y,w,h,slot,r,by:(y+h)*T-1};
           candidate.plan=worldBuildingPlan(candidate,parts);
-          return m.blds.every(b=>!b.foundation||b.r!==r||b.plan.doors.every(d=>!townEntranceBlocker(b,d,[candidate])));
+          return townBuildingFits(candidate,m.blds);
         };
-        if(!options&&(overlapsBuilding(x,y,w,h,0)||service&&wet(x,y,w,h)||!leavesLandmarksClear(x,y))){
-          const parcel=findParcel(w,h,[x-cx,y-cy],[],leavesLandmarksClear);if(!parcel)return;[x,y]=parcel;
+        if(!options&&(overlapsBuilding(x,y,w,h,0)||!dryBuildingParcel(m,x,y,w,h)||!leavesFrontsClear(x,y))){
+          const parcel=findParcel(w,h,[x-cx,y-cy],[],leavesFrontsClear);if(!parcel)return;[x,y]=parcel;
         }
-        if(wet(x,y,w,h))return;
+        if(!dryBuildingParcel(m,x,y,w,h))return;
         if(!options?.foundation)rect(x,y,x+w-1,y+h-1,2,1);
         const ob={x,y,w,h,slot,sign,r,by:(y+h)*T-1,townCore:true,serviceId};m.blds.push(ob);
         worldBuilding(m,ob,parts);
@@ -987,7 +1017,7 @@
         const {w,h,parcelDepth,preferred,alternatives,diagram,foundation}=Interiors.landmarkPlan(slot,r);
         const at=findParcel(w,parcelDepth,preferred,alternatives);
         if(!at)throw new Error('No landmark parcel for '+slot+' in '+host.regionName(r));
-        const b=bld(at[0],at[1]+parcelDepth-h,w,h,slot,null,true,{id:slot+'-'+r,doors:['south'],diagram,foundation});
+        const b=bld(at[0],at[1]+parcelDepth-h,w,h,slot,null,{id:slot+'-'+r,doors:['south'],diagram,foundation});
         b.parcelY=at[1];
         b.townLandmark=slot;
         const forecourt={x:b.x,y:b.y+b.h,w:b.w,h:5,r};
@@ -1006,8 +1036,8 @@
           m.spots['dojo'+r]=door;
         }
       }
-      bld(cx - 9, cy - 10, 7, 5, 'guild', '#c9a23a'); /* The larger card room is placed by venueSetup. */ bld(cx - 17, cy - 8, 7, 7, 'tavern', '#8a3a2a', 1); bld(cx - 23, cy - 5, 5, 4, 'house');
-      bld(cx + 10, cy - 5, 6, 4, 'work', '#8f949c'); bld(cx + 17, cy - 6, 6, 5, 'shop', null, 1); bld(cx - 15, cy + 5, 7, 5, 'healer'); bld(cx - 22, cy + 5, 5, 4, 'cottage'); bld(cx + 17, cy + 5, 5, 4, 'cottage');
+      bld(cx - 9, cy - 10, 7, 5, 'guild', '#c9a23a'); /* The larger card room is placed by venueSetup. */ bld(cx - 17, cy - 8, 7, 7, 'tavern', '#8a3a2a'); bld(cx - 23, cy - 5, 5, 4, 'house');
+      bld(cx + 10, cy - 5, 6, 4, 'work', '#8f949c'); bld(cx + 17, cy - 6, 6, 5, 'shop'); bld(cx - 15, cy + 5, 7, 5, 'healer'); bld(cx - 22, cy + 5, 5, 4, 'cottage'); bld(cx + 17, cy + 5, 5, 4, 'cottage');
       bld(cx - 7, cy - 18, 5, 4, 'cottage'); bld(cx + 4, cy - 18, 5, 4, 'house');
       for (const [dx, dy] of [[-8, -5], [8, -5], [-8, 6], [8, 6], [-15, -1], [15, -1], [-21, 2], [21, 2], [-1, -13], [2, 13], [-12, 12], [12, 12]]) lamp(cx + dx, cy + dy, r);
       put(cx - 3, cy + 3, 'well', r); if (r === 1) for (const [x, y] of [[cx - 15, cy - 1], [cx - 17, cy + 2], [cx - 19, cy - 1]]) if (m.t[ix(x, y)] !== 4 && !m.solid[ix(x, y)]) put(x, y, 'crate', r);
@@ -1123,7 +1153,8 @@
           m.sites.push({ id: hid, kind: 'home', role, name: nm, x: x + 2, y: y + 3, r });
         });
         // places to find: eight small ones, and a tower, a shrine and a ruin
-        const kinds = ['stones', 'statue', 'graves', 'camp', 'wagon', 'dig', 'cairn', 'hollow', 'well'].sort(() => g() - .5).slice(0, 8);
+        const {kinds,seed}=host.landmarkSurvey(r);
+        sd=seed;
         kinds.forEach((pk, k) => { const p = spot(r, 3, 3, 28, 140, 20, pk === 'hollow' ? c => c.forest : null, true); if (!p) return; const P0 = host.place(pk), pid = 'p' + r + '-' + k; claim(p[0], p[1], 3, 3); EE('poi', p[0] + 1, p[1] + 1, r, { name: P0[0], sub: P0[1], pk, pid, ok: 'pi_' + pk }); m.sites.push({ id: pid, kind: 'poi', pk, name: P0[0], x: p[0] + 1, y: p[1] + 1, r }); });
         [['tower', 3, 4], ['shrine', 3, 3], ['ruin', 4, 3]].forEach(([pk, w, h], k) => { const p = spot(r, w + 2, h + 2, 40, 138, 26, pk === 'tower' ? c => c.rock - c.forest : null, true); if (!p) return; const P0 = host.place(pk), pid = 'p' + r + '-' + pk; claim(p[0], p[1], w + 2, h + 2); house(p[0] + 1, p[1], w, h, pk, r); EE('poi', p[0] + 1 + (w >> 1), p[1] + h, r, { name: P0[0], sub: P0[1], pk, pid, ok: 'pi_sign' }); m.sites.push({ id: pid, kind: 'poi', pk, name: P0[0], x: p[0] + 1 + (w >> 1), y: p[1] + h, r }); });
         // fishing water: a patch of shallows with reachable ground beside it
@@ -1198,6 +1229,39 @@
       const fx = m.spots.pierfish[0]; if (inb(fx, py + 1) && m.t[ix(fx, py + 1)] === 4 && !m.occ.has(ix(fx, py))) { EE('fish', fx, py + 1, 1, { name: 'End of the pier', sub: 'Fish', fid: 'f1-pier' }); m.sites.push({ id: 'f1-pier', kind: 'fish', name: 'End of the pier', x: fx, y: py + 1, r: 1 }); m.spots.pierfish = [fx, py + 1]; } }
     bilgeEntrance(m,m.ents.find(e=>e.kind==='stairs'&&e.r===1));
     for(const e of m.ents.filter(e=>e.kind==='stairs'&&e.portal))expeditionEntrance(m,e);
+    // Preserve the shore contact and saved site identity while giving the full
+    // animation a clear patch of water. Move unusable tiny pools deterministically.
+    const waters = m.ents.filter(e=>e.kind==='fish');
+    for(const e of waters){
+      const usable=(x,y)=>{
+        if(x<2||y<2||x>=m.w-2||y>=m.h-2||m.t[ix(x,y)]!==4||m.reg[ix(x,y)]!==e.r)return null;
+        const occupant=m.occ.get(ix(x,y));
+        if(occupant&&occupant!==e)return null;
+        // A roaming animal or a respawning resource must not move a saved fishing
+        // site when the same world opens again.
+        if(!D4.some(([dx,dy])=>{
+          const a=x+dx,b=y+dy,i=ix(a,b),neighbor=m.occ.get(i);
+          return m.seen[i]&&chartDry(m,a,b)&&(!neighbor||neighbor.wander||neighbor.kind==='node');
+        }))return null;
+        return WaterDepth.fishingPool(m,x,y);
+      };
+      e.pool=usable(e.x,e.y);
+      for(let radius=1;!e.pool&&radius<Math.max(m.w,m.h);radius++){
+        for(let dy=-radius;dy<=radius&&!e.pool;dy++){
+          const span=radius-Math.abs(dy);
+          for(const dx of span?[-span,span]:[0]){
+            const x=e.x+dx,y=e.y+dy,pool=usable(x,y);
+            if(!pool||waters.some(other=>other!==e&&Math.hypot(other.x-x,other.y-y)<16))continue;
+            sit(m,e,x,y);
+            Object.assign(e,{fx:x,fy:y,pool});
+            Object.assign(m.sites.find(s=>s.id===e.fid),{x,y});
+            if(e.fid==='f1-pier')m.spots.pierfish=[x,y];
+            break;
+          }
+        }
+      }
+      if(!e.pool)throw Error('No offshore casting water for '+e.fid);
+    }
     cartographySetup(m);
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     delete m.roadScratch;
@@ -1408,8 +1472,9 @@
     if (label && Number.isFinite(interactionDistance(label))) return interactNear(label);
     let best = null, closest = 1.1;
     for (const e of sceneEntities()) {
-      if (!visibleTarget(e) || Math.abs(e.fx - wx) > 4 || Math.abs(e.fy - wy) > 4) continue;
-      let d = Math.hypot(e.fx + .5 - wx, e.fy + (e.big ? -.2 : .2) - wy);
+      if (!visibleTarget(e) || Math.abs((e.pool?.x??e.fx) - wx) > 4 || Math.abs((e.pool?.y??e.fy) - wy) > 4) continue;
+      let d = e.pool ? Math.hypot(e.pool.x-wx,e.pool.y-wy)
+        : Math.hypot(e.fx + .5 - wx, e.fy + (e.big ? -.2 : .2) - wy);
       if(e.rendered?.creature){
         const {left,right,topY,bottom}=e.rendered;
         if(wx*T>=left&&wx*T<=right&&wy*T>=topY&&wy*T<=bottom)d=Math.min(d,.65);
@@ -1440,14 +1505,29 @@
   }
   const setOf = t => { const o = {}; t.split(' ').forEach(k => { o[k] = 1; }); return o; }, PREY = setOf('a1 a2 a4 a5 a6 a7 a8'), FLY = setOf('b102 b204 b303 b304 b402 b404 b502 b602 b603 b701 b702 b704 b802 b803'), SLOW = setOf('b202 b302 b801 b501 b604 b804');
   const D8 = (dx, dy) => [[3, 4, 5], [2, 0, 6], [1, 0, 7]][Math.sign(dy) + 1][Math.sign(dx) + 1] ?? 0;   // 0 S, 1 SW, 2 W, 3 NW, 4 N, 5 NE, 6 E, 7 SE
-  const WALK = ActorRig.speed(false), RUN = ActorRig.speed(true), WALK_SCALE=ActorRig.paceScale(false), RUN_SCALE=ActorRig.paceScale(true), DIRV = { f: [0, 1], b: [0, -1], s: [1, 0], l: [-1, 0] }, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], dirOf = (dx, dy) => dx > 0 ? 's' : dx < 0 ? 'l' : dy > 0 ? 'f' : 'b';
-  const HUMAN_STEPS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
+  const WALK = ActorRig.speed(false), RUN = ActorRig.speed(true), WALK_SCALE=ActorRig.paceScale(false), RUN_SCALE=ActorRig.paceScale(true), DIRV = { f: [0,1], dl: [-1,1], l: [-1,0], ul: [-1,-1], b: [0,-1], ur: [1,-1], s: [1,0], dr: [1,1] }, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], dirOf = (dx, dy) => dx > 0 ? 's' : dx < 0 ? 'l' : dy > 0 ? 'f' : 'b';
+  const ACTOR_STEPS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
   const heroOverlaps=(x,y)=>!!P&&!revealedVenue()&&Math.abs(P.fx-x)<.5+Movement.radius&&Math.abs(P.fy-y)<.5+Movement.radius;
-  const npcStepClear = (e,dx,dy) => !heroOverlaps(e.x+dx,e.y+dy) && !blocked(e.x+dx,e.y+dy) && (!dx||!dy||(!blocked(e.x+dx,e.y)&&!blocked(e.x,e.y+dy)));
+  const creatureEdgeClear = (x,y,nx,ny) => landmarkStepClear(map,x,y,nx,ny);
+  function npcStepClear(e,dx,dy) {
+    const nx=e.x+dx, ny=e.y+dy;
+    if (blocked(nx,ny,e)||heroOverlaps(nx,ny)) return false;
+    if (dx && dy && (blocked(nx,e.y)||blocked(e.x,ny)||heroOverlaps(nx,e.y)||heroOverlaps(e.x,ny))) return false;
+    return creatureEdgeClear(e.x,e.y,nx,ny);
+  }
+  function faceActor(e,dx,dy) {
+    e.dir = LiveCombat.heading(dx,dy,e.dir);
+    if (e.npcLook) e.npcFacing = FACING_D8[e.dir];
+  }
+  function towardsSteps(dx,dy) {
+    const x = Math.sign(dx), y = Math.sign(dy);
+    const axes = Math.abs(dx) >= Math.abs(dy) ? [[x,0],[0,y]] : [[0,y],[x,0]];
+    return x && y ? [[x,y],...axes] : axes;
+  }
   function clearSight(ax,ay,bx,by) {return LiveCombat.clearLine(ax,ay,bx,by,combatOpaque);}
   const CHASE_SECONDS=20,CHASE_LEAD=1.3,CHASE_LEASH=8,HIDE_OBSERVATION=6.5;
   const hostile = e => ['mon','rival','boss','guard','keeper'].includes(e.kind);
-  const behind = e => !!(e&&P)&&Backstab.rear(P.fx-e.fx,P.fy-e.fy,e.npcLook?npcPose(e).direction:(CARDINAL_D8[e.dir]??0));
+  const behind = e => !!(e&&P)&&Backstab.rear(P.fx-e.fx,P.fy-e.fy,e.npcLook?npcPose(e).direction:(FACING_D8[e.dir]??0));
   const sight = e => !!(e&&P)&&!P.venueFloor&&!P.venueSteps&&clearSight(e.fx,e.fy,P.fx,P.fy);
   const observed = () => !!(map&&P)&&map.ents.some(e=>hostile(e)&&!e.dead&&!e.dying&&(e.alert>0||e.chase>0)&&Math.hypot(e.fx-P.fx,e.fy-P.fy)<HIDE_OBSERVATION&&sight(e));
   function endChase(e) {
@@ -1513,20 +1593,20 @@
         if (e.hunt && interactionAvailable() && d <= InteractionRules.reach && interactionDistance(e) < Infinity) {
           e.hunt = 0; e.engaged = true; e.calm = 0; host.ambush(e); break;
         }
-        if (e.hunt && e.tx == null) { const target=e.chase>0&&e.lastSeen?e.lastSeen:[P.x,P.y];if(e.chase>0&&!sight(e)&&e.x===target[0]&&e.y===target[1]){endChase(e);continue;}const ddx = target[0] - e.x, ddy = target[1] - e.y, st = Math.abs(ddx) >= Math.abs(ddy) ? [[Math.sign(ddx), 0], [0, Math.sign(ddy)]] : [[0, Math.sign(ddy)], [Math.sign(ddx), 0]]; for (const [sx, sy] of st) { if ((!sx && !sy) || blocked(e.x + sx, e.y + sy) || heroOverlaps(e.x+sx,e.y+sy)) continue; e.dir = dirOf(sx, sy); sit(map, e, e.x + sx, e.y + sy); e.tx = e.x; e.ty = e.y; break; } e.t = 1; continue; } }
-      if(e.returning&&e.tx==null&&!locked&&e.t<=0){const [ax,ay]=e.pursuitAnchor;if(e.x===ax&&e.y===ay)e.returning=false;else{const next=Backstab.returnStep([e.x,e.y],[ax,ay],(x,y)=>!blocked(x,y)&&!heroOverlaps(x,y));e.t=next ? .15 : 1;if(next){e.dir=dirOf(next[0]-e.x,next[1]-e.y);sit(map,e,...next);e.tx=e.x;e.ty=e.y;}}}
+        if (e.hunt && e.tx == null) { const target=e.chase>0&&e.lastSeen?e.lastSeen:[P.x,P.y];if(e.chase>0&&!sight(e)&&e.x===target[0]&&e.y===target[1]){endChase(e);continue;}const ddx = target[0] - e.x, ddy = target[1] - e.y, st = towardsSteps(ddx,ddy); for (const [sx, sy] of st) { if ((!sx && !sy) || !npcStepClear(e,sx,sy)) continue; faceActor(e,sx,sy); sit(map, e, e.x + sx, e.y + sy); e.tx = e.x; e.ty = e.y; break; } e.t = 1; continue; } }
+      if(e.returning&&e.tx==null&&!locked&&e.t<=0){const [ax,ay]=e.pursuitAnchor;if(e.x===ax&&e.y===ay)e.returning=false;else{const next=Backstab.returnStep([e.x,e.y],[ax,ay],(x,y)=>!blocked(x,y,e)&&!heroOverlaps(x,y),512,{diagonals:true,edgeClear:creatureEdgeClear});e.t=next ? .15 : 1;if(next){faceActor(e,next[0]-e.x,next[1]-e.y);sit(map,e,...next);e.tx=e.x;e.ty=e.y;}}}
       if (e.tx != null) { const dx = e.tx - e.fx, dy = e.ty - e.fy, dd = Math.hypot(dx, dy), npcRun = !(e.wander >= 2) && !!(e.hunt&&e.chase>0||!e.hunt&&e.run), sp = (e.wander >= 2 ? 1.4 : e.hunt && e.chase > 0 ? (FLY[e.inst && e.inst.tpl] ? 4.0 : SLOW[e.inst && e.inst.tpl] ? 1.9 : 3.6) : e.hunt ? 2.0 : e.run ? 2.4 : e.kind === 'mon' ? (FLY[e.inst.tpl] ? 1.6 : SLOW[e.inst.tpl] ? .5 : .9) : 1.1) * (npcRun?RUN_SCALE:WALK_SCALE) * dt; advanceGait(e,Math.min(sp,dd),npcRun); e.walk = (e.walk || 0) + dt * 7 * (npcRun?RUN_SCALE:WALK_SCALE); if (dd <= sp) { e.fx = e.tx; e.fy = e.ty; e.tx = null; } else { e.fx += dx / dd * sp; e.fy += dy / dd * sp; } }
       else if (e.wander && !e.returning && e.t <= 0 && d > 1.6) { if(livingNpcStep(e,dt))continue;
-        if (e.wander >= 2) { const choices=e.npcLook?HUMAN_STEPS:D4; let v = e.mv && Math.random() < .8 ? e.mv : choices[Math.random() * choices.length | 0]; const nx = e.x + v[0], ny = e.y + v[1], tt = nx >= 0 && ny >= 0 && nx < map.w && ny < map.h ? map.t[ny * map.w + nx] : 9; if ((tt === 2 || tt === 3 || (e.wander === 3 && tt === 6)) && npcStepClear(e,v[0],v[1]) && !(map.doorApproaches && map.doorApproaches.has(ny * map.w + nx)) && !heroOverlaps(nx,ny) && (e.roam ? nx >= e.roam[0] && ny >= e.roam[1] && nx <= e.roam[2] && ny <= e.roam[3] : e.wander === 3 || Math.hypot(nx - TOWN[e.r][0], ny - TOWN[e.r][1]) < 26)) { e.mv = v; e.dir = dirOf(v[0], v[1]); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.t = Math.random() < .12 ? 1 + Math.random() * 4 : 0; } else { e.mv = null; e.t = .2 + Math.random() * .8; } }
+        if (e.wander >= 2) { const choices=e.npcLook?ACTOR_STEPS:D4; let v = e.mv && Math.random() < .8 ? e.mv : choices[Math.random() * choices.length | 0]; const nx = e.x + v[0], ny = e.y + v[1], tt = nx >= 0 && ny >= 0 && nx < map.w && ny < map.h ? map.t[ny * map.w + nx] : 9; if ((tt === 2 || tt === 3 || (e.wander === 3 && tt === 6)) && npcStepClear(e,v[0],v[1]) && !(map.doorApproaches && map.doorApproaches.has(ny * map.w + nx)) && !heroOverlaps(nx,ny) && (e.roam ? nx >= e.roam[0] && ny >= e.roam[1] && nx <= e.roam[2] && ny <= e.roam[3] : e.wander === 3 || Math.hypot(nx - TOWN[e.r][0], ny - TOWN[e.r][1]) < 26)) { e.mv = v; e.dir = dirOf(v[0], v[1]); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.t = Math.random() < .12 ? 1 + Math.random() * 4 : 0; } else { e.mv = null; e.t = .2 + Math.random() * .8; } }
         else if (e.kind === 'mon') {   // creatures roam their ground: pick a spot, walk to it, rest, go again. Prey bolts when you come close, then tires.
           const tp = e.inst.tpl, fly = FLY[tp]; if (PREY[tp] && d < 4.4 && !(e.tired > 0)) { e.goal = [e.x + Math.round((e.x - P.x) / d * 5), e.y + Math.round((e.y - P.y) / d * 5)]; e.steps = 0; e.run = 1; e.tired = 4.5; }
           if (!e.goal) { const a = Math.random() * 6.283, rr = 2 + Math.random() * e.range * (fly ? .95 : .65); e.goal = [Math.round(e.home[0] + Math.cos(a) * rr), Math.round(e.home[1] + Math.sin(a) * rr)]; e.steps = 0; e.run = 0; }
           const gx = e.goal[0] - e.x, gy = e.goal[1] - e.y, rest = () => { e.goal = null; e.run = 0; e.t = fly ? .3 + Math.random() * 1.4 : SLOW[tp] ? 1.5 + Math.random() * 3 : .7 + Math.random() * 3.2; };
           if ((!gx && !gy) || e.steps > 16) rest();
-          else { const opts = Math.abs(gx) >= Math.abs(gy) ? [[Math.sign(gx), 0], [0, Math.sign(gy)]] : [[0, Math.sign(gy)], [Math.sign(gx), 0]]; let went = false; if (e.run) for (const v of D4) if (v[0] * (P.x - e.x) + v[1] * (P.y - e.y) <= 0) opts.push(v);   // bolting prey goes round whatever is in its way
-            for (const [sx, sy] of opts) { if (!sx && !sy) continue; const nx = e.x + sx, ny = e.y + sy; if (blocked(nx, ny) || heroOverlaps(nx,ny) || map.keep[ny * map.w + nx] || Math.hypot(nx - e.home[0], ny - e.home[1]) > e.range + (e.run ? 5 : 0)) continue; e.dir = dirOf(sx, sy); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.steps++; e.t = 0; went = true; break; }
+          else { const opts = towardsSteps(gx,gy); let went = false; if (e.run) for (const v of ACTOR_STEPS) if (v[0] * (P.x - e.x) + v[1] * (P.y - e.y) <= 0) opts.push(v);   // bolting prey goes round whatever is in its way
+            for (const [sx, sy] of opts) { if (!sx && !sy) continue; const nx = e.x + sx, ny = e.y + sy; if (!npcStepClear(e,sx,sy) || map.keep[ny * map.w + nx] || Math.hypot(nx - e.home[0], ny - e.home[1]) > e.range + (e.run ? 5 : 0)) continue; faceActor(e,sx,sy); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.steps++; e.t = 0; went = true; break; }
             if (!went) rest(); } }
-        else { e.t = 1.2 + Math.random() * 3.5; const choices=e.npcLook?HUMAN_STEPS:D4, [dx, dy] = choices[Math.random() * choices.length | 0], nx = e.x + dx, ny = e.y + dy; e.dir = dirOf(dx, dy); if (npcStepClear(e,dx,dy) && !heroOverlaps(nx,ny) && Math.hypot(nx - e.home[0], ny - e.home[1]) <= e.range && (e.kind === 'rival' || !map.keep[ny * map.w + nx])) { sit(map, e, nx, ny); e.tx = nx; e.ty = ny; } } } }
+        else { e.t = 1.2 + Math.random() * 3.5; const choices=e.npcLook||e.kind==='stock'?ACTOR_STEPS:D4, [dx, dy] = choices[Math.random() * choices.length | 0], nx = e.x + dx, ny = e.y + dy; if (npcStepClear(e,dx,dy) && Math.hypot(nx - e.home[0], ny - e.home[1]) <= e.range && (e.kind === 'rival' || !map.keep[ny * map.w + nx])) { faceActor(e,dx,dy); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; } } } }
     if (map.ents.some(e => e.dying != null && e.dying <= 0)) map.ents = map.ents.filter(e => !(e.dying != null && e.dying <= 0));
     near = contextTarget();
     if(map.dungeonFloor && (map.respawnCheck=(map.respawnCheck||0)-dt)<=0){map.respawnCheck=1;dungeonRespawn(map);}
@@ -1624,18 +1704,45 @@
     const vFloor=revealedVenue(), lift=venueLift();
     const fr=(now/260|0)%2,heroDepth=worldHeroSort(P.fy*T+15)+(vFloor?1000:0);
     const ent = (e, me) => {
-      const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38); if (e.kind === 'fish') { if (AD && AD.fx2) { const tt = now + e.x * 400 + e.y * 130, cyc = tt % 6400, jump = cyc > 5800, a2 = artFx2(jump ? 1 : 0, jump ? Math.min(3, (cyc - 5800) / 150 | 0) : (tt / 240 | 0) % 4); if (a2) { const k = jump ? .62 : .55; list.push([by - 30, a2, bx - lw(a2) * k / 2, by - 8 - lh(a2) * k / 2 - (jump ? 3 : 0), false, k]); return; } } const rp = ripple(now + e.x * 400); list.push([by - 30, rp, bx - rp.width / 2, by - 13]); return; } if (e.obj?.c) { const sc=e.objectScale||1; list.push([by, e.obj.c, bx - e.obj.ax*sc, by - e.obj.ay*sc + 1, !!e.obj.flip, sc]); return; }
+      const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38);
+      if(e.kind==='fish'){
+        const x=e.pool.x*T,y=e.pool.y*T,tt=now+e.x*400+e.y*130;
+        const cycle=tt%6400,jump=cycle>5800;
+        const frame=jump?Math.min(3,Math.floor((cycle-5800)/150)):Math.floor(tt/240)%4;
+        const art=AD?.fx2&&artFx2(jump?1:0,frame);
+        const image=art||ripple(tt),scale=art ? (jump ? .62 : .55) : 1;
+        list.push([y-24,image,x-lw(image)*scale/2,y-lh(image)*scale/2-(jump?3:0),false,scale]);
+        e.rendered={headX:x,topY:y-10};
+        return;
+      }
+      if (e.obj?.c) { const sc=e.objectScale||1; list.push([by, e.obj.c, bx - e.obj.ax*sc, by - e.obj.ay*sc + 1, !!e.obj.flip, sc]); return; }
       const depth=me?heroDepth:e.venueFloor?e.fy*T+1015:actorFootprint(e)&&Math.abs(e.fx-P.fx)<.65&&Math.abs(e.fy-P.fy)<.65?Math.min(by,heroDepth-.25):by;
       if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list);return;}
       if (e.fs != null) { const c = fsCut(e.fs, e.ff | 0); if (c) list.push([depth, c, bx - lw(c) / 2 + (e.ox || 0), by - lh(c) + 2, !!e.flip]); else if (e.spr) list.push([depth, (e.spr.f || e.spr)[0], bx - 8, by - 15]); return; }
       if (!e.spr) return;
-      const s = e.spr, moving = me ? (P.moving||P.path.length) && !locked : e.tx != null, left = e.dir === 'l', fl = me && s.w8 && !(P.atk > 0) ? (P.run && moving && s.r8 ? s.r8 : s.w8)[P.d8 || 0] : me && P.dg && s[P.dg] && !(P.atk > 0) ? s[P.dg] : left && s.l ? s.l : s[left ? 's' : (e.dir || 'f')], f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[P.d8||0]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[P.d8||0]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : me && !moving && s.idle8 ? s.idle8[P.d8 || 0][0] : me && moving && s.moveFrame ? s.moveFrame(P.d8||0,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f], im = me && baseImage && host.mounted&&host.mounted()?MountView.frame((s.idle8?s.idle8[P.d8||0][0]:null)||baseImage,{direction:P.d8||0,distance:P.wd||0,moving,running:P.run})||baseImage:me && baseImage && map.ship && map.ship.phase === 'rescue' && map.ship.time < 3.7 ? shipWaterFrame(baseImage) : baseImage, baseScale = e.big && !s.art ? 2 : s.msc || 1, creature=combatEntity(e), sc=creature?readableCreatureScale(s,baseScale):baseScale;
-      if(!im)return;
+      const s = e.spr, moving = me ? (P.moving || P.path.length) && !locked : e.tx != null;
+      const direction = e.dir || 'f', left = DIRV[direction]?.[0] < 0;
+      const diagonal = !me && direction.length === 2;
+      const ordinaryRow = s[direction] || (left && s.l ? s.l : s.s);
+      let fl = ordinaryRow;
+      if (me && !(P.atk > 0)) {
+        if (s.w8) fl = (P.run && moving && s.r8 ? s.r8 : s.w8)[P.d8 || 0];
+        else if (P.dg && s[P.dg]) fl = s[P.dg];
+      }
+      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[P.d8||0]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[P.d8||0]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : me && !moving && s.idle8 ? s.idle8[P.d8 || 0][0] : me && moving && s.moveFrame ? s.moveFrame(P.d8||0,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f], actorImage = me && baseImage && host.mounted&&host.mounted()?MountView.frame((s.idle8?s.idle8[P.d8||0][0]:null)||baseImage,{direction:P.d8||0,distance:P.wd||0,moving,running:P.run})||baseImage:me && baseImage && map.ship && map.ship.phase === 'rescue' && map.ship.time < 3.7 ? shipWaterFrame(baseImage) : baseImage, baseScale = e.big && !s.art ? 2 : s.msc || 1, creature=combatEntity(e), sc=creature?readableCreatureScale(s,baseScale):baseScale;
+      if(!actorImage)return;
+      const horse = e.kind === 'stock' && e.tpl === 's4' && MountView.horse({
+        direction:FACING_D8[e.dir], distance:e.wd, moving
+      });
+      const sourceFacesRight = !s.left && (!left || !s.l);
+      const tilt = e.dir?.[0] === 'd' ? .25 : -.25;
+      const im = horse || (diagonal && !s[e.dir] && s.art ?
+        projectCreatureProfile(actorImage,sourceFacesRight ? tilt : -tilt) : actorImage);
       if (e.dead) { const da = artDead(e.inst ? (e.inst.art || e.inst.tpl) : e.tpl); if (da) { const ds = s.msc || 1; list.push([by - 8, da, bx - lw(da) * ds / 2, by - lh(da) * ds + 3, false, ds, 0, e.dying != null ? Math.max(0, e.dying) : 1]); return; } const di = (s.s || s.f)[0]; list.push([by - 8, di, bx - lw(di) * sc / 2, by - lh(di) * sc + 1, false, sc, 0, e.dying != null ? Math.max(0, e.dying) : 1, 1]); return; }
-      const flip = me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : s.left ? (e.dir === 's' && !e.flip) : ((left && !s.l) || e.flip), bob = s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
+      const flip = horse ? false : me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : s.left ? (DIRV[direction]?.[0] > 0 && !e.flip) : ((left && !s.l) || e.flip), bob = horse ? 0 : s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
       const px=bx-(im.originX!=null?im.originX/K:lw(im)/2)*sc,
         py=by-(im.originY!=null?im.originY/K:lh(im))*sc+(s.art?1:2+(s.beast?3*sc:0))+(s.one&&moving?-bob:bob);
-      if(creature){
+      if(creature || e.kind === 'stock'){
         const {left,right,top,bottom}=actorBounds(im), factor=sc/(im.hr?K:1);
         const lo=flip?im.width-right:left, hi=flip?im.width-left:right;
         e.rendered={creature:true,headX:px+(lo+hi)/2*factor,topY:py+top*factor,left:px+lo*factor,right:px+hi*factor,bottom:py+bottom*factor};
@@ -1734,16 +1841,33 @@
       const sx0 = clamp(P.x-MS/2,0,Math.max(0,map.w-MS)), sy0 = clamp(P.y-MS/2,0,Math.max(0,map.h-MS));
       const mw = Math.min(MS,map.w), mh = Math.min(MS,map.h), mx=(MS-mw)*ms/2, my=(MS-mh)*ms/2;
       const cd = map===world && host.cartography ? host.cartography() : null;
-      const chart = cd ? cartographyMap(cd.mask,cd.maps,0,cd.revision) : map.mini;
-      o.imageSmoothingEnabled = false;
+      o.imageSmoothingEnabled = true;
       o.fillStyle = '#0a0c0e';
       o.fillRect(0,0,miniCanvas.width,miniCanvas.height);
-      o.drawImage(chart,sx0,sy0,mw,mh,mx,my,mw*ms,mh*ms);
-      for (const e of map.ents) { if (cd && !Cartography.exploredAt(cd.mask,e.x,e.y) && !cd.maps[e.r]) continue; if (e.x < sx0 || e.y < sy0 || e.x >= sx0 + mw || e.y >= sy0 + mh) continue; const c = e.kind === 'mon' || e.kind === 'guard' ? '#e06a50' : e.kind === 'npc' ? (host.mark(e) ? '#f3c95a' : '#d8d0c0') : e.kind === 'boss' ? '#ff5a3a' : e.kind === 'stairs' || e.kind === 'chest' ? '#a98be6' : e.kind === 'page' || e.kind === 'corpse' ? '#f3c95a' : e.kind === 'cache' && e.ok === 'chest' ? '#a98be6' : e.kind === 'camp' ? '#ff9a4a' : e.kind === 'node' ? host.hue(e.r) : null; if (!c) continue; o.fillStyle = c; o.fillRect(mx + (e.fx - sx0) * ms, my + (e.fy - sy0) * ms, 2 * dpr, 2 * dpr); }
+      if(cd) {
+        // Keep walking frames on the same sheet until the view crosses an eight-tile band.
+        const left=Math.floor(sx0/8)*8, top=Math.floor(sy0/8)*8;
+        const bounds=[left,top,Math.min(map.w,left+mw+8),Math.min(map.h,top+mh+8)];
+        const scale=Math.ceil(ms),chart=localChart(bounds,scale,cd.mask,cd.maps,cd.revision,'miniDetail');
+        o.drawImage(chart,(sx0-left)*scale,(sy0-top)*scale,mw*scale,mh*scale,mx,my,mw*ms,mh*ms);
+      } else {
+        const scale=map.mini.width/map.w;
+        o.drawImage(map.mini,sx0*scale,sy0*scale,mw*scale,mh*scale,mx,my,mw*ms,mh*ms);
+      }
+      for (const e of map.ents) {
+        if (e.x<sx0 || e.y<sy0 || e.x>=sx0+mw || e.y>=sy0+mh) continue;
+        if (map.dungeonFloor && !map.discovered[e.y*map.w+e.x]) continue;
+        if (cd && !cd.maps[e.r] && !Cartography.exploredAt(cd.mask,e.x,e.y)) continue;
+        const color = e.kind==='npc' ? (host.mark(e)?'#f3c95a':'#d8d0c0') : e.kind==='node' ? host.hue(e.r)
+          : e.kind==='cache'&&e.ok==='chest' ? '#a98be6' : miniMarkerColors[e.kind];
+        if (!color) continue;
+        o.fillStyle=color;o.beginPath();o.arc(mx+(e.fx+.5-sx0)*ms,my+(e.fy+.5-sy0)*ms,ms*.62,0,2*Math.PI);o.fill();
+      }
       serviceMini(o,mx,my,sx0,sy0,ms,mw,mh);
-      const marker = 6;
-      o.fillStyle = '#fff'; o.fillRect(clamp(mx + (P.fx - sx0) * ms - 2, mx, mx + mw * ms - marker),
-        clamp(my + (P.fy - sy0) * ms - 2, my, my + mh * ms - marker), marker, marker); }
+      const radius=ms*1.55;
+      o.beginPath();o.arc(clamp(mx+(P.fx+.5-sx0)*ms,mx+radius,mx+mw*ms-radius),
+        clamp(my+(P.fy+.5-sy0)*ms,my+radius,my+mh*ms-radius),radius,0,2*Math.PI);
+      o.fillStyle='#fff9e5';o.fill();o.strokeStyle='#462f24';o.lineWidth=ms*.65;o.stroke(); }
     drawLocation(o);
     // Short landscape screens already have the location label in the corner.
     if (banner && !viewportInsets.right && (ov.height/dpr>=400||ov.width<=ov.height)) {
@@ -1952,7 +2076,7 @@
   const FX = {
     heal() { if (map && P) { emit('heal'); slashes.push({ x: P.fx, y: P.fy - .5, t: 0, row: 3, f: 0, d: .9, rise: .8 }); } }, treasure(x, y) { if (map) { emit('coins'); slashes.push({ x, y: y - .4, t: 0, row: 3, f: 3, d: .8, rise: .6 }); } },
     lock(v) { locked = !!v; clearSceneControls(); }, inset(px) { inset = px || 0; }, viewport(edges={},target=null){let changed=viewportFocus!==target;for(const key of ['top','right','bottom','left']){const value=Math.max(0,Number(edges[key])||0);changed=changed||value!==viewportInsets[key];viewportInsets[key]=value;}viewportFocus=target;size();if(changed&&!running&&map&&P)draw();}, bars(b) { bars = b || []; },
-    face(e) { const dx = e.x - P.x, dy = e.y - P.y; P.dg = null; P.d8 = D8(Math.sign(dx), Math.sign(dy)); P.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 's' : 'l') : (dy > 0 ? 'f' : 'b'); e.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 'l' : 's') : (dy > 0 ? 'b' : 'f'); if (e.npcLook) e.npcFacing = NpcAppearance.direction(-dx, -dy, e.npcFacing); e.busy = 1; e.tx = null; e.fx = e.x; e.fy = e.y; },
+    face(e) { const dx = e.x - P.x, dy = e.y - P.y; P.dg = null; P.d8 = D8(Math.sign(dx), Math.sign(dy)); P.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 's' : 'l') : (dy > 0 ? 'f' : 'b'); faceActor(e,-dx,-dy); e.busy = 1; e.tx = null; e.fx = e.x; e.fy = e.y; },
     free(e) { if (e) e.busy = 0; },
     swing(a, b, kind, style) {
       const A = who(a), B = who(b); if (!A || !B) return; if (a === 'me'){P.atkDuration=AD?.painted?.actions===12 ? .5 : .3;P.atk=P.atkDuration;}else if(AD?.painted&&A.npcLook){const row=kind==='spell'?16:({swing:10,thrust:13,cast:16}[A.npcLook.style]||10);A.attack={row,duration:500,until:performance.now()+500};const bank=paintedBody(A.npcLook).states[PaintedCharacterView.state(A.npcLook,row)];paintedAsset(bank.file);}
@@ -1993,7 +2117,7 @@
       if(item)return [item[2],item[3],lw(item[1]),lh(item[1])];
       return null;
     },
-    cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, cartographyAtlas, cartographyInsideHome, cartographySign,
+    cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:AD.painted?PAINTED_PIXELS.size:HUMAN_PIXELS.size, materialLimit:AD.painted?PAINTED_PIXEL_LIMIT:HUMAN_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},

@@ -65,15 +65,10 @@ const Backstab = (() => {
   }
 
   // Short, bounded return paths keep a guardian from sticking behind a pillar.
-  function returnStep(start, anchor, free, limit = 512) {
-    if(start[0]===anchor[0]&&start[1]===anchor[1])return null;
-    const queue=[{at:start,first:null}],seen=new Set([start.join(',')]);
-    for(let i=0;i<queue.length&&i<limit;i++) {
-      const {at,first}=queue[i];
-      const next=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[at[0]+dx,at[1]+dy]);
-      next.sort((a,b)=>Math.abs(a[0]-anchor[0])+Math.abs(a[1]-anchor[1])-Math.abs(b[0]-anchor[0])-Math.abs(b[1]-anchor[1]));
-      for(const p of next){const key=p.join(',');if(seen.has(key)||Math.abs(p[0]-anchor[0])+Math.abs(p[1]-anchor[1])>20||!free(...p))continue;const step=first||p;if(p[0]===anchor[0]&&p[1]===anchor[1])return step;seen.add(key);queue.push({at:p,first:step});}
-    }return null;
+  function returnStep(start, anchor, free, limit = 512, options = {}) {
+    const paths = typeof LiveCombat === 'undefined' ? require('./live_combat') : LiveCombat;
+    const blocked = (x,y) => Math.abs(x-anchor[0])+Math.abs(y-anchor[1])>20 || !free(x,y);
+    return paths.pathStep(start,anchor,blocked,{...options,range:0,maxNodes:limit});
   }
 
   return { MIN_STEALTH, STAMINA, THRUSTS, MEMORY_MS, factor, rear, readiness, memory, remember, recall, forget, returnStep };

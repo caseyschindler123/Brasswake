@@ -338,4 +338,156 @@ test('live combat: live enemy damage retains death recovery and corpse belonging
   await page.evaluate(()=>Math.random=window.testRandom);await page.locator('[data-a=fdone]').click();expect(await page.evaluate(()=>__bw.S.hp)).toBe(await page.evaluate(()=>__bw.maxHp()));expect(await page.evaluate(()=>__bw.S.deathPending)).toBeNull();expect(errors).toEqual([]);
 });
 
+test('a wild creature walks each of its eight headings through open ground',async({page},info)=>{
+  const errors=observeErrors(page);
+  await open(page);
+  const setup=await page.evaluate(()=>{
+    const {map}=Scene.debug();
+    const clear=(x,y)=>{
+      const i=y*map.w+x;
+      return map.seen[i] && !map.keep[i] && !map.solid[i] && !map.occ.has(i) && map.t[i]!==4;
+    };
+    // Freeze neighbours in the disposable scene so a wandering rat or hunter
+    // cannot occupy a flank between successive bearings.
+    for(const actor of map.ents){actor.busy=1;actor.agg=0;}
+    let plot;
+    for(const camp of map.terr){
+      if(camp.r!==1)continue;
+      for(let dy=-8;dy<=8&&!plot;dy++)for(let dx=-8;dx<=8&&!plot;dx++){
+        const x=camp.x+dx,y=camp.y+dy;
+        if(!clear(x-4,y))continue;
+        if([-2,-1,0,1,2,3].some(oy=>[-2,-1,0,1,2].some(ox=>map.fo[(y+oy)*map.w+x+ox])))continue;
+        if([-1,0,1].every(oy=>[-1,0,1].every(ox=>clear(x+ox,y+oy))))plot=[x,y];
+      }
+      if(plot)break;
+    }
+    if(!plot)throw Error('No reachable wild clearing for the gait check');
+    Scene.hop(plot[0]-4,plot[1]);
+    const [id]=Dev.spawn({monster:'b103'}),e=Scene.find(p=>p.id===id);
+    Object.assign(e,{home:plot,range:6,t:50,agg:0,busy:0,sv:-1,steps:0,run:0});
+    Scene.hallMove(e,...plot);
+    return {plot,id};
+  });
+  const bearings=[['f',0,1],['dl',-1,1],['l',-1,0],['ul',-1,-1],['b',0,-1],['ur',1,-1],['s',1,0],['dr',1,1]];
+  for(const [direction,dx,dy] of bearings) {
+    await page.evaluate(({id,plot,dx,dy})=>{
+      const e=Scene.find(p=>p.id===id);
+      Scene.hallMove(e,...plot);
+      Object.assign(e,{goal:[plot[0]+dx,plot[1]+dy],steps:0,wander:1,t:0});
+    },{...setup,dx,dy});
+    await page.waitForFunction(({id,plot,direction,dx,dy})=>{
+      const e=Scene.find(p=>p.id===id);
+      return e.dir===direction && e.x===plot[0]+dx && e.y===plot[1]+dy &&
+        Math.sign(e.fx-plot[0])===dx && Math.sign(e.fy-plot[1])===dy && e.rendered?.creature;
+    },{...setup,direction,dx,dy},{timeout:5000});
+  }
+  await screenshot(page,info,'shore-crab-diagonal-stride');
+  expect(errors).toEqual([]);
+});
+
+for (const [id,kind] of [['s1','stock'], ['d11','dungeon']]) {
+  test('painted creature bearings, ground contact and body taps · '+kind,async({page},info)=>{
+    const errors=observeErrors(page);
+    await open(page);
+    const name=await page.evaluate(({id,kind})=>{
+      if(kind==='dungeon')Dev.teleport({region:1,dungeon:0});
+      const {map}=Scene.debug();
+      const e=map.ents.find(a=>kind==='stock'?a.kind==='stock'&&a.tpl===id:a.kind==='mon'&&a.inst?.art===id);
+      if(!e)throw Error('Missing resident '+id);
+      for(const a of map.ents) {
+        a.busy=1; a.agg=0;
+        if(a!==e && Math.hypot(a.x-e.x,a.y-e.y)<6)a.hidden=true;
+      }
+      const approach=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>{
+        const i=y*map.w+x;
+        return !map.solid[i] && !map.occ.has(i) && map.t[i]!==4;
+      });
+      if(!approach)throw Error('No approach for '+e.name);
+      Scene.hallMove(e,e.x,e.y);
+      Scene.hop(...approach);
+      window.bearingSubject=e;
+      return e.name;
+    },{id,kind});
+    await page.waitForFunction(()=>{
+      const e=window.bearingSubject;
+      const scene=Scene.debug();
+      return e.spr?.ul && e.rendered && scene.labels.some(label=>label.e===e) &&
+        (e.kind!=='stock' || scene.interactionTarget===e);
+    });
+    const result=await page.evaluate(async id=>{
+      const e=window.bearingSubject,source=document.querySelector('#stage canvas.game');
+      const {draw,cam,zoom}=Scene.debug();
+      const keys=['f','dl','l','ul','b','ur','s','dr'];
+      const frames=keys.map(key=>e.spr[key][0]);
+      const fingerprint=image=>image.toDataURL();
+      const entry=CreatureFacingArt.at[id],atlas=new Image();
+      atlas.src='art/'+entry.file;
+      await atlas.decode();
+      const native=entry.views.map(([x,y,w,h],index)=>{
+        const cell=document.createElement('canvas');cell.width=w;cell.height=h;
+        cell.getContext('2d').drawImage(atlas,x,y,w,h,0,0,w,h);
+        return fingerprint(cell)===fingerprint(frames[index]);
+      });
+      const matchMirror=(left,right)=>{
+        const copy=document.createElement('canvas');copy.width=left.width;copy.height=left.height;
+        const ctx=copy.getContext('2d');ctx.translate(copy.width,0);ctx.scale(-1,1);ctx.drawImage(left,0,0);
+        return fingerprint(copy)===fingerprint(right);
+      };
+      const montage=document.createElement('canvas'),tile=116;
+      montage.width=tile*4;montage.height=(tile+20)*2;
+      const gallery=montage.getContext('2d'),sceneContext=source.getContext('2d'),poses=[];
+      let tap;
+      for(const [i,key] of keys.entries()) {
+        e.dir=key;
+        const image=frames[i],originalDraw=sceneContext.drawImage;
+        let painted=false;
+        sceneContext.drawImage=function(sourceImage,...args){
+          // A reflected world transform would swap an armed creature's hands
+          // even if the renderer chose the correct source painting.
+          if(sourceImage===image && this.getTransform().a>0)painted=true;
+          return originalDraw.call(this,sourceImage,...args);
+        };
+        try {draw();} finally {sceneContext.drawImage=originalDraw;}
+        const pixels=image.getContext('2d').getImageData(0,0,image.width,image.height).data;
+        let low=image.height,high=-1;
+        for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++)if(pixels[(y*image.width+x)*4+3]>45){
+          low=Math.min(low,y);high=Math.max(high,y);
+        }
+        const body=e.rendered,height=body.bottom-body.topY;
+        const label=Scene.debug().labels.find(label=>label.e===e);
+        const stage=document.querySelector('#stage').getBoundingClientRect();
+        tap={x:stage.left+(body.headX-cam.x)*zoom,y:stage.top+((body.topY+body.bottom)/2-cam.y)*zoom};
+        const x=i%4*tile,y=Math.floor(i/4)*(tile+20);
+        const groundX=(e.fx*16+8-cam.x)*3,groundY=(e.fy*16+15-cam.y)*3;
+        gallery.drawImage(source,groundX-tile/2,groundY-tile+16,tile,tile,x,y,tile,tile);
+        gallery.fillStyle='#242924';gallery.fillRect(x,y+tile,tile,20);
+        gallery.fillStyle='white';gallery.font='14px sans-serif';gallery.textAlign='center';
+        gallery.fillText(['S','SW','W','NW','N','NE','E','SE'][i],x+tile/2,y+tile+15);
+        poses.push({painted,scale:height/(high-low),height,foot:body.bottom-e.fy*16,label:!!label});
+      }
+      const mirrored=[[1,7],[2,6],[3,5]].map(([a,b])=>matchMirror(frames[a],frames[b]));
+      return {native,mirrored,unique:new Set(frames.map(fingerprint)).size,poses,tap,image:montage.toDataURL()};
+    },id);
+    expect(result.unique).toBe(8);
+    expect(result.native).toEqual(Array(kind==='stock'?5:8).fill(true));
+    expect(result.mirrored).toEqual(Array(3).fill(kind==='stock'));
+    for(const pose of result.poses){
+      expect(pose.painted).toBe(true);
+      expect(pose.label).toBe(true);
+      expect(pose.scale).toBeCloseTo(result.poses[0].scale,5);
+      expect(Math.abs(pose.foot-result.poses[0].foot)).toBeLessThan(2);
+      if(kind==='dungeon')expect(pose.height).toBeGreaterThanOrEqual(13.5);
+    }
+    const png=Buffer.from(result.image.split(',')[1],'base64');
+    const file=info.outputPath(id+'-eight-views.png');
+    await require('node:fs/promises').writeFile(file,png);
+    await info.attach(id+'-eight-views',{path:file,contentType:'image/png'});
+    if(info.project.use.hasTouch)await page.touchscreen.tap(result.tap.x,result.tap.y);
+    else await page.mouse.click(result.tap.x,result.tap.y);
+    if(kind==='stock')await expect(page.locator('#toast')).toContainText('cow goes back');
+    else await expect(page.getByRole('button',{name:new RegExp(name+', Circle')})).toHaveAttribute('aria-pressed','true');
+    expect(errors).toEqual([]);
+  });
+}
+
 module.exports={open,ready,run};

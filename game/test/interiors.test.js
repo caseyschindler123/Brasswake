@@ -40,7 +40,7 @@ function fixture() {
   const world = { w:80, h:80, venues:new Map(), venueStairs:new Map(), ents:[], occ:new Map(), solid:new Uint8Array(6400) };
   let time=0;
   const sounds=[];
-  const api = { world, map:world, P:{x:1,y:1,fx:1,fy:1}, Buildings, Interiors, LandmarkFootprints, Movement, T:16, K:3, mk:canvas, AD:null,document:{createElement:()=>canvas(0,0)},
+  const api = { world, map:world, IMG:{}, have:name=>!!api.IMG[name], lh:im=>im.height/3,lw:im=>im.width/3, P:{x:1,y:1,fx:1,fy:1}, Buildings, Interiors, LandmarkFootprints, Movement, T:16, K:3, mk:canvas, AD:null,document:{createElement:()=>canvas(0,0)},
     BIO:Object.fromEntries(regions.map(r=>[r,{}])), chartSteps:neighbors,
     performance:{ now:()=>time }, clamp:(n,a,b)=>Math.max(a,Math.min(b,n)), emit:s=>sounds.push(s),
     folkSprite:()=>null, architecturePiece:()=>null, worldPiece:()=>null, host:{regionName:r=>'Region '+r},
@@ -83,43 +83,35 @@ function groundVenue(api,methods,r,type) {
   return api.world.venues.get(plan.id);
 }
 
-test('painted side stairs meet the feet of the player at both landings', () => {
+test('painted stairs register an open shaft above and a full flight below at both landings', () => {
   const {api,methods}=fixture();
-  assert.equal(methods.venueStairArt(1,false),null);
-  api.architecturePiece=()=>canvas(265,44);
-  api.worldPiece=()=>canvas(96,96);
-  for(const r of regions){
-    for(const type of ['tavern','bank']){
-      const v=groundVenue(api,methods,r,type),cellar=v.floor<0;
-      const art=methods.venueStairArt(r,cellar),flight=methods.venueFlight(v);
-      assert.equal(art.hr,1);
-      assert.ok(art.width/3>16 && art.height/3>54);
-      assert.equal(methods.venueStairArt(r,cellar),art);
-      assert.equal(flight.center,v.stair.x*16+8);
-      api.P.venueSteps=v;
-      api.P.fy=v.street[1]-.5*v.floor;
-      assert.equal(methods.venueLift(),0);
-      assert.equal(api.P.fy*16+15,cellar?flight.top:flight.bottom);
-      api.P.fy=v.landing[1]+.5*v.floor;
-      assert.equal(methods.venueLift(),38*v.floor);
-      assert.equal(api.P.fy*16+15-methods.venueLift(),cellar?flight.bottom:flight.top);
-    }
-  }
-});
-
-test('bank foundations conceal lower treads until the records cellar is revealed',()=>{
-  const {api,methods}=fixture();
-  api.architecturePiece=()=>canvas(265,44);
-  api.worldPiece=()=>canvas(96,96);
-  for(const r of regions){
-    const v=groundVenue(api,methods,r,'bank'),b=v.building;
+  assert.equal(methods.venueStairArt(false),null);
+  const ascent=canvas(93,198),descent=canvas(87,72);
+  api.IMG={'venues/ascent.webp':{im:ascent},'venues/descent.webp':{im:descent}};
+  for(const r of regions)for(const type of ['tavern','bank']){
+    const v=groundVenue(api,methods,r,type),b=v.building,cellar=v.floor<0;
+    const flight=methods.venueFlight(v);
     b.inside=true;
-    const ground=[];methods.venueStairLayers(b,ground);
-    const [,art,,top]=ground[0];
-    assert.ok(top+art.height/3<=(b.y+b.h)*16);
-    api.P.venueFloor=v;
-    const cellar=[];methods.venueStairLayers(b,cellar);
-    assert.equal(cellar[0][1],methods.venueStairArt(r,true));
+    for(const atRoom of [false,true]){
+      api.P.venueFloor=atRoom?v:null;
+      const above=cellar?!atRoom:atRoom;
+      const layers=[];methods.venueStairLayers(b,layers);
+      const [,art,x,y]=layers[0];
+      assert.equal(art,above?descent:ascent);
+      assert.equal(x+art.width/6,flight.center);
+      if(above){
+        assert.ok(y<=flight.top && y+art.height/3>flight.top);
+        if(cellar)assert.ok(y+art.height/3<=(b.y+b.h)*16);
+      }else assert.equal(y+art.height/3,flight.bottom+1);
+    }
+    api.P.venueSteps=v;
+    api.P.fy=v.street[1]-.5*v.floor;
+    assert.equal(methods.venueLift(),0);
+    assert.equal(api.P.fy*16+15,cellar?flight.top:flight.bottom);
+    api.P.fy=v.landing[1]+.5*v.floor;
+    assert.equal(methods.venueLift(),38*v.floor);
+    assert.equal(api.P.fy*16+15-methods.venueLift(),cellar?flight.bottom:flight.top);
+    api.P.venueSteps=null;
     api.P.venueFloor=null;
   }
 });

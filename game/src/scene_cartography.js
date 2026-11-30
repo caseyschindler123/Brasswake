@@ -351,6 +351,153 @@
     return cache.canvas;
   }
 
+  // Local charts are drawn in world-tile coordinates. Only the visible town
+  // or a small padded neighbourhood of the walker gets a high-resolution image.
+  function localChartTerrain(m, bounds, scale) {
+    const [left, top, right, bottom] = bounds, w = right-left, h = bottom-top;
+    const image = mk(w*scale,h*scale), g = image.getContext('2d');
+    const wash = mk(w,h), ground = wash.getContext('2d');
+    const colour = (i,t) => {
+      if (t===4) return m.b[i]===5?'#ac7057':m.shoreField?.[i]>64?'#91b7af':'#6d9da5';
+      if (t===9) return '#a8a99a';
+      if (t===5) return '#e2cfaa';
+      if (m.fo[i]) return '#a8b394';
+      return m.b[i]===10?'#dce1d5':m.b[i]===9?'#ddcd9b':'#c6c9a9';
+    };
+    for (let y=top;y<bottom;y++) for (let x=left;x<right;x++) {
+      const i=y*m.w+x;
+      ground.fillStyle=colour(i,m.t[i]); ground.fillRect(x-left,y-top,1,1);
+    }
+    g.scale(scale,scale); g.translate(-left,-top);
+    g.drawImage(wash,left,top,w,h);
+    const paths = new Map();
+    const path = key => {
+      if (!paths.has(key)) paths.set(key,new Path2D());
+      return paths.get(key);
+    };
+    const line=(p,x,y,xx,yy)=>{p.moveTo(x,y);p.lineTo(xx,yy);};
+    for (let y=top;y<bottom;y++) for (let x=left;x<right;x++) {
+      const i=y*m.w+x,t=m.t[i];
+      // Trace the waterline midway between the surveyed cell centres. Quays
+      // and timber landings have straight retaining edges drawn separately.
+      if(x+1<m.w&&y+1<m.h) {
+        const corners=[t,m.t[i+1],m.t[i+m.w+1],m.t[i+m.w]];
+        if(corners.includes(4)&&corners.some(k=>k!==4)&&corners.every(k=>k<2||k===4||k===5||k===9)) {
+          const mid=[[x+1,y+.5],[x+1.5,y+1],[x+1,y+1.5],[x+.5,y+1]],cross=[];
+          for(let k=0;k<4;k++)if((corners[k]===4)!==(corners[(k+1)%4]===4))cross.push(mid[k]);
+          for(let k=0;k<cross.length;k+=2)line(path('coast'),...cross[k],...cross[k+1]);
+        }
+      }
+      if (t===2||t===3||t===6) {
+        path(t).rect(x,y,1,1);
+        const perimeter=path('edge'+t);
+        if (!x||m.t[i-1]!==t) line(perimeter,x,y,x,y+1);
+        if (!y||m.t[i-m.w]!==t) line(perimeter,x,y,x+1,y);
+        if (x+1===m.w||m.t[i+1]!==t) line(perimeter,x+1,y,x+1,y+1);
+        if (y+1===m.h||m.t[i+m.w]!==t) line(perimeter,x,y+1,x+1,y+1);
+        if(t===6) line(path('planks'),x,y+.5,x+1,y+.5);
+      } else if(t===4 && x%4===(y%2)*2 && y%3===0) {
+        const waves=path('waves');waves.moveTo(x+.12,y+.55);waves.quadraticCurveTo(x+.48,y+.72,x+.85,y+.48);
+      } else if(t===9 && (x+y)%3===0) {
+        const hill=path('hills');hill.moveTo(x-.3,y+.9);hill.lineTo(x+.45,y-.15);hill.lineTo(x+1.15,y+.9);
+      } else if(m.fo[i] && x%2===y%2 && t<2) {
+        const trees=path('trees');trees.moveTo(x+.1,y+.68);trees.lineTo(x+.45,y+.08);trees.lineTo(x+.8,y+.68);
+      }
+    }
+    for (const [key,fill,edge] of [[2,'#e6d6ae','#ae9e79'],[3,'#d7cebc','#aba08b'],[6,'#bd9a70','#735a44']]) {
+      if(!paths.has(key)) continue;
+      g.fillStyle=fill;g.fill(paths.get(key));g.strokeStyle=edge;g.lineWidth=.15;g.stroke(paths.get('edge'+key));
+    }
+    for (const [key,ink] of [['planks','#9c7a59'],['waves','#b6cebf'],['trees','#758b70'],['hills','#808575']]) {
+      if(!paths.has(key)) continue;
+      g.strokeStyle=ink;g.lineWidth=.14;g.stroke(paths.get(key));
+    }
+    if(paths.has('coast')) {
+      g.lineCap='round';g.strokeStyle='#d7d6b3';g.lineWidth=.40;g.stroke(paths.get('coast'));
+      g.strokeStyle='#657e78';g.lineWidth=.12;g.stroke(paths.get('coast'));
+    }
+    for(const b of m.blds) {
+      if(b.x+b.w<=left||b.x>=right||b.y+b.h<=top||b.y>=bottom)continue;
+      g.save();g.translate(b.x,b.y);
+      const roof=new Path2D(),edge=new Path2D();
+      if(b.foundation) {
+        const points=b.foundation.points;roof.moveTo(...points[0]);
+        for(const pt of points.slice(1)) roof.lineTo(...pt);
+        roof.closePath();edge.addPath(roof);
+      } else if(b.plan) {
+        for(let y=0;y<b.h;y++) for(let x=0;x<b.w;x++) if(b.plan.roof[y*b.w+x]) roof.rect(x,y,1,1);
+        for(const e of b.plan.roofEdges) line(edge,e.x0,e.y0,e.x1,e.y1);
+      } else {roof.rect(0,0,b.w,b.h);edge.rect(0,0,b.w,b.h);}
+      g.fillStyle=b.slot==='bank'?'#8f9287':b.slot==='dojo'?'#987452':b.slot==='civic'?'#8d8674':'#ad795d';g.fill(roof);
+      g.save();g.clip(roof);
+      const ridge=b.h*.48;
+      g.fillStyle='rgba(255,235,192,.27)';g.fillRect(0,0,b.w,ridge);
+      const hatch=new Path2D(),seams=new Path2D();
+      if(b.slot==='dojo') {
+        const rx=b.w*.39,ry=b.h*.37;
+        for(const tier of [1,.68,.34]) {
+          seams.moveTo(b.w/2+rx*tier,b.h/2);
+          seams.ellipse(b.w/2,b.h/2,rx*tier,ry*tier,0,0,2*Math.PI);
+          seams.closePath();
+        }
+      } else {
+        const hip=Math.min(b.w*.32,b.h*.4);
+        line(seams,hip,ridge,b.w-hip,ridge);
+        for(const xx of [0,b.w]) {
+          const end=xx?b.w-hip:hip;
+          line(seams,xx,0,end,ridge);line(seams,xx,b.h,end,ridge);
+        }
+        for(let y=.48;y<b.h;y+=.54)line(hatch,0,y,b.w,y);
+      }
+      g.strokeStyle='rgba(78,49,38,.23)';g.lineWidth=.08;g.stroke(hatch);
+      g.strokeStyle='rgba(255,237,186,.68)';g.lineWidth=.23;g.stroke(seams);
+      g.strokeStyle='#775d48';g.lineWidth=.11;g.stroke(seams);
+      g.restore();
+      g.lineWidth=.26;g.lineJoin='round';g.strokeStyle='#654737';g.stroke(edge);
+      for(const door of b.plan?.doors||[]) {
+        const x=door.x+.5+door.facing.x*.45,y=door.y+.5+door.facing.y*.45;
+        g.beginPath();g.arc(x,y,.37,0,2*Math.PI);g.fillStyle='#fff0b2';g.fill();
+      }
+      g.restore();
+    }
+    return image;
+  }
+
+  function localChart(bounds, scale, mask, maps, revision, kind) {
+    const chart=world.cartography, [left,top,right,bottom]=bounds;
+    const lastBuilding=world.blds.at(-1);
+    let cache=chart[kind];
+    if(!cache||cache.scale!==scale||cache.lastBuilding!==lastBuilding||cache.buildingCount!==world.blds.length||bounds.some((v,i)=>v!==cache.bounds[i])) {
+      const terrain=localChartTerrain(world,bounds,scale);
+      cache=chart[kind]={bounds,scale,lastBuilding,buildingCount:world.blds.length,terrain,image:mk(terrain.width,terrain.height)};
+    }
+    let rights=0;
+    for(let r=1;r<=8;r++) if(maps[r])rights|=1<<r;
+    if(cache.mask===mask&&cache.revision===revision&&cache.rights===rights)return cache.image;
+    const g=cache.image.getContext('2d');
+    g.drawImage(cache.terrain,0,0);
+    const fog=new Path2D(),survey=new Path2D();
+    for(let y=top;y<bottom;y++) {
+      let start=left,last=0;
+      for(let x=left;x<=right;x++) {
+        const shade=x===right||Cartography.exploredAt(mask,x,y)?0:(rights & (1<<world.reg[y*world.w+x]))?1:2;
+        if(shade===last)continue;
+        if(last)(last===2?fog:survey).rect(start-left,y-top,x-start,1);
+        start=x;last=shade;
+      }
+    }
+    g.save();g.scale(scale,scale);g.fillStyle='rgba(48,54,58,.50)';g.fill(survey);
+    g.fillStyle='#000';g.fill(fog);g.restore();
+    Object.assign(cache,{mask,revision,rights,url:null});
+    return cache.image;
+  }
+
+  function townChart(bounds, mask, maps, revision) {
+    const scale=Math.max(1,Math.min(14,Math.floor(1440/Math.max(bounds[2]-bounds[0],bounds[3]-bounds[1]))));
+    const image=localChart(bounds,scale,mask,maps,revision,'townDetail');
+    return world.cartography.townDetail.url ||= image.toDataURL();
+  }
+
   function cartographyInsideHome(home) {
     if (!home || !world || map !== world || !P) return false;
     const house = world.blds.find(b => b.home && b.home.id === home.id && b.atlasFloor);

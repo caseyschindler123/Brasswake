@@ -104,20 +104,32 @@ const LiveCombat = (() => {
     }
     return true;
   }
-  function pathStep(from, to, blocked, { range = 1.2, maxNodes = 1400, visible = () => true, edgeClear } = {}) {
+  const cardinals = [[1,0],[-1,0],[0,1],[0,-1]];
+  const neighbours = [...cardinals,[1,1],[-1,1],[1,-1],[-1,-1]];
+  const headings = ['f','dl','l','ul','b','ur','s','dr'];
+
+  function heading(dx, dy, previous = 'f') {
+    if (!dx && !dy) return previous;
+    const angle = Math.atan2(-dx, dy);
+    return headings[(Math.round(angle * 4 / Math.PI) + 8) % 8];
+  }
+
+  function pathStep(from, to, blocked, { range = 1.2, maxNodes = 1400, visible = () => true, edgeClear, diagonals = false } = {}) {
     const start = from.map(Math.round), end = to.map(Math.round), queue = [[...start, null]], seen = new Set([start.join(',')]);
     for (let i = 0; i < queue.length && i < maxNodes; i++) {
       const [x, y, first] = queue[i];
       if (Math.hypot(x - end[0], y - end[1]) <= range && visible(x, y)) return first;
-      const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]].sort((a,b) => Math.hypot(x+a[0]-end[0],y+a[1]-end[1])-Math.hypot(x+b[0]-end[0],y+b[1]-end[1]));
+      const steps = (diagonals ? neighbours : cardinals).slice().sort((a,b) => Math.hypot(x+a[0]-end[0],y+a[1]-end[1])-Math.hypot(x+b[0]-end[0],y+b[1]-end[1]));
       for (const [dx,dy] of steps) {
         const nx=x+dx,ny=y+dy,key=nx+','+ny;
-        if (seen.has(key) || blocked(nx,ny) || edgeClear&&!edgeClear(x,y,nx,ny)) continue;
+        if (seen.has(key) || blocked(nx,ny)) continue;
+        if (dx && dy && (blocked(nx,y) || blocked(x,ny))) continue;
+        if (edgeClear && !edgeClear(x,y,nx,ny)) continue;
         seen.add(key);queue.push([nx,ny,first || [nx,ny]]);
       }
     }
     return null;
   }
-  return { RULES, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, interrupt, clearLine, pathStep, distance };
+  return { RULES, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, interrupt, clearLine, pathStep, heading, distance };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LiveCombat;

@@ -155,7 +155,7 @@
     return true;
   }
   function combatMove(e,next,dt,speed) {
-    if(e.tx==null&&next){const [nx,ny]=next;if(!blocked(nx,ny,e)&&!heroOverlaps(nx,ny)){e.dir=dirOf(nx-e.x,ny-e.y);sit(map,e,nx,ny);e.tx=nx;e.ty=ny;}}
+    if(e.tx==null&&next){const [nx,ny]=next;if(npcStepClear(e,nx-e.x,ny-e.y)){faceActor(e,nx-e.x,ny-e.y);sit(map,e,nx,ny);e.tx=nx;e.ty=ny;}}
     if(e.tx==null)return;
     const dx=e.tx-e.fx,dy=e.ty-e.fy,d=Math.hypot(dx,dy),step=Math.min(d,speed*dt);
     advanceGait(e,step,true);e.walk=(e.walk||0)+step*2;
@@ -185,7 +185,7 @@
         e.returning=true;
       }else e.returning=false;
       if(s.phase==='chase'||s.phase==='return'){
-        if(s.phase==='chase'&&visible){e.dir=dirOf(P.fx-e.fx,P.fy-e.fy);if(e.npcLook)e.npcFacing=NpcAppearance.direction(P.fx-e.fx,P.fy-e.fy,e.npcFacing);}
+        if(s.phase==='chase'&&visible&&e.tx==null)faceActor(e,P.fx-e.fx,P.fy-e.fy);
         const canAttack=s.phase==='chase'&&d<=p.range&&visible&&detectable&&(p.ranged||interactionDistance(e)<Infinity);
         if(LiveCombat.advanceEnemy(s,dt,{canAttack},p))host.combatHit?.(e,s);
         if(host.combatRunning?.()===false)break;
@@ -197,7 +197,7 @@
             e.livePathWait=.3;
             if(s.phase==='return'||!canAttack){
               const next=LiveCombat.pathStep([e.x,e.y],target,(x,y)=>blocked(x,y,e)||heroOverlaps(x,y),{
-                range:s.phase==='return'?.4:p.range,maxNodes:1400,
+                range:s.phase==='return'?.4:p.range,maxNodes:1400,diagonals:true,edgeClear:creatureEdgeClear,
                 visible:s.phase==='return'?()=>true:(x,y)=>clearSight(x,y,target[0],target[1])});
               if(next)combatMove(e,next,dt,p.speed*(1-s.slow));
             }

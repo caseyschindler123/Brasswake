@@ -409,34 +409,48 @@ test('building canvases stay within 32 MiB after visiting every modular building
   expect(errors).toEqual([]);
 });
 
-async function sideDoor(frame, r, slot, side) {
-  return frame.evaluate(({ r, slot, side }) => {
+async function frontDoor(frame, r, name) {
+  return frame.evaluate(({ r, name }) => {
     const { world: m } = Scene.debug();
-    for (const b of m.blds.filter(b => b.r === r && b.slot === slot && b.modular && b.enter)) {
+    for (const b of m.blds.filter(b => b.r === r && b.name === name && b.modular && b.enter)) {
       const point = ({ x, y }) => [b.x + x, b.y + y];
       const free = ([x, y]) => {
         const i = y * m.w + x;
         return m.seen[i] && !m.solid[i] && !m.occ.has(i) && m.t[i] !== 4;
       };
-      for (const d of b.plan.doors.filter(d => d.side === side)) {
+      for (const d of b.plan.doors.filter(d => d.side === 'south')) {
         const door = point(d), inside = point(d.inside), outside = point(d.outside);
-        const neighbour = [-1, 1].map(dy => ({ edge: point({ x: d.x, y: d.y + dy }),
-          approach: point({ x: d.outside.x, y: d.outside.y + dy }),
+        const neighbour = [-1, 1].map(dx => ({ edge: point({ x: d.x + dx, y: d.y }),
+          approach: point({ x: d.outside.x + dx, y: d.outside.y }),
         })).find(({ edge: [x, y], approach }) => m.solid[y * m.w + x] && free(approach));
         if (neighbour && [door, inside, outside].every(free)) {
           return { id: b.plan.id, door, inside, outside, neighbour, facing: [d.facing.x, d.facing.y] };
         }
       }
     }
-    throw new Error(`No reachable ${side} entrance to a ${slot} in region ${r}`);
-  }, { r, slot, side });
+    throw new Error(`No reachable front entrance to ${name} in region ${r}`);
+  }, { r, name });
 }
 
-test('side entrances use the same walls and cutaway as a walkable courtyard inn', async ({ page }, info) => {
+test('front entrances through waterfront and courtyard buildings have solid jambs and walk-in cutaways', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await surface(page);
-  const west = await sideDoor(frame, 1, 'warehouse', 'west');
-  const east = await sideDoor(frame, 8, 'inn', 'east');
-  for (const { id, door, inside, outside, facing, neighbour } of [west, east]) {
+  const invalid = await frame.evaluate(() => {
+    const { world } = Scene.debug(), violations = [];
+    for (const b of world.blds) {
+      if (b.plan?.doors.some(d => d.side !== 'south') || b.enter && !b.plan?.doors.length)
+        violations.push([b.name, b.x, b.y, 'entrance']);
+      for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++)
+        if (world.t[y * world.w + x] === 4) violations.push([b.name, x, y, 'shoreline']);
+    }
+    for(const id of ['service:1:shop:277:988','service:2:civic:717:1029','service:3:civic:563:742','service:4:civic:345:659','service:5:civic:59:508','service:7:civic:628:166']){
+      if(world.cartography.named.get(id)?.door.side!=='south')violations.push([id,'saved destination']);
+    }
+    return violations;
+  });
+  expect(invalid).toEqual([]);
+  const office = await frontDoor(frame, 1, 'Harbour Office');
+  const inn = await frontDoor(frame, 8, 'The Capital Inn');
+  for (const { id, door, inside, outside, facing, neighbour } of [office, inn]) {
     const entering = facing.map(n => -n);
     await stage(frame, neighbour.approach);
     await press(frame, entering, neighbour.approach);
@@ -444,7 +458,7 @@ test('side entrances use the same walls and cutaway as a walkable courtyard inn'
     await press(frame, entering, door);
     await press(frame, entering, inside);
     await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && b.inside && b.fa === 0), id);
-    await screenshot(page, info, id === west.id ? 'warehouse-west-cutaway' : 'capital-inn-east-cutaway');
+    await screenshot(page, info, id === office.id ? 'harbour-office-front-cutaway' : 'capital-inn-front-cutaway');
     await press(frame, facing, door);
     await press(frame, facing, outside);
     await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && !b.inside && b.fa === 1), id);
@@ -462,13 +476,13 @@ test('side entrances use the same walls and cutaway as a walkable courtyard inn'
       };
     }
     throw new Error('Capital inn has no open courtyard inside its roof field');
-  }, east.id);
+  }, inn.id);
   expect(court.opacity).toEqual([255, 0, 255]);
   expect(court.blocked).toBe(false);
   await stage(frame, court.covered);
-  await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && b.inside && b.fa === 0), east.id);
+  await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && b.inside && b.fa === 0), inn.id);
   await press(frame, [1, 0], court.yard);
-  await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && !b.inside && b.fa === 1), east.id);
+  await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && !b.inside && b.fa === 1), inn.id);
   const depth = await frame.evaluate(id => {
     Scene.pause();
     const d = Scene.debug(), b = d.map.blds.find(b => b.plan?.id === id), order = [];
@@ -483,7 +497,7 @@ test('side entrances use the same walls and cutaway as a walkable courtyard inn'
     };
     try { d.draw(); } finally { context.drawImage = original; Scene.resume(); }
     return order;
-  }, east.id);
+  }, inn.id);
   expect(depth).toContain('furniture');
   expect(depth.indexOf('roof')).toBeGreaterThan(depth.lastIndexOf('furniture'));
   expect(depth.indexOf('hero')).toBeGreaterThan(depth.indexOf('roof'));

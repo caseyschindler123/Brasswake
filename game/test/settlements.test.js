@@ -31,6 +31,18 @@ test('every regional casino frontage has three distinct stations with reachable 
   }
 });
 
+test('water or a pier under a foundation or its margin rejects the parcel before terrain stamping', () => {
+  const src=fs.readFileSync(require.resolve('../src/scene_world'),'utf8');
+  const place=vm.runInNewContext(src+'\nworldGrownBuilding',{BuildingCache:{create(){}}});
+  const m={w:16,h:16,t:new Uint8Array(256)};
+  for(const terrain of [4,6])for(const [x,y] of [[4,4],[3,3],[6,8],[9,9]]){
+    m.t.fill(0);
+    m.t[y*m.w+x]=terrain;
+    assert.equal(place(m,4,4,5,5,'shop',1),null);
+    assert.equal(m.t[y*m.w+x],terrain);
+  }
+});
+
 test('when a town has no eligible nearby plot, a dry edge parcel supplies the same venue without moving fixed sites', () => {
   const w=320,h=320,r=7,n=w*h;
   const m={w,h,t:new Uint8Array(n).fill(9),reg:new Uint8Array(n).fill(r),solid:new Uint8Array(n),o:new Uint8Array(n),

@@ -145,14 +145,14 @@ const CartographyScreen = (() => {
       const bounds = town&&center?[Math.max(0,center[0]-reach),Math.max(0,center[1]-reach),Math.min(C.width,center[0]+reach),Math.min(C.height,center[1]+reach)]:r&&scene.cartographyBounds(r)||[0,0,C.width,C.height];
       if(town&&center)for(const p of sites)if(p.r===r&&p.kind==='service'&&['casino','stable'].includes(p.type)){bounds[0]=Math.max(0,Math.min(bounds[0],p.x-7));bounds[1]=Math.max(0,Math.min(bounds[1],p.y-7));bounds[2]=Math.min(C.width,Math.max(bounds[2],p.x+8));bounds[3]=Math.min(C.height,Math.max(bounds[3],p.y+8));}
       const [x, y, x1, y1] = bounds, w = x1 - x, h = y1 - y;
-      const url = raster(bounds, preview, cart);
+      const url = town&&scene.pos()?scene.townChart(bounds,mask,cart.maps,revision):raster(bounds, preview, cart);
       const at = (px, py) => `left:${100 * (px - x) / w}%;top:${100 * (py - y) / h}%`;
       const within = (px, py) => px >= x && px < x1 && py >= y && py < y1;
       const coordinate = site => at(site.x, site.y);
       const marks = sites.filter(p => within(p.x, p.y)).map(p => {
         const label = esc(p.name + (p.kind === 'town' && p.r === 8 ? ' · Capital' : '')), style = coordinate(p);
         const waypoint = cart.waypoint && cart.waypoint.id === p.id ? ' waypoint' : '';
-        if(p.kind==='service')return `<button class="cmap-service${town?'':' compact'}${waypoint}" style="${style}" data-a="cmapservice" data-id="${esc(p.id)}" aria-label="${label}" title="${label}">${ServicePlaces.html(p.type)}</button>`;
+        if(p.kind==='service')return `<button class="cmap-service${town?'':' compact'}${waypoint}" style="${style}" data-a="cmapservice" data-id="${esc(p.id)}" aria-label="${label}" title="${label}">${ServicePlaces.html(p.type)}${town?`<span>${esc(ServicePlaces.types[p.type].name)}</span>`:''}</button>`;
         if (p.kind === 'town' && !r && mode === 'map') return `<button class="pin cmap-town${waypoint}" style="${style}" data-a="cmapregion" data-r="${p.r}" aria-label="${label}"><b>${p.r}</b><span>${label}</span></button>`;
         if (p.kind === 'town' && !r && mode === 'atlas') return `<button class="pin cmap-town${waypoint}" style="${style}" data-a="cmapregion" data-mode="atlas" data-ticket="${ticket}" data-r="${p.r}" aria-label="${label}"><b>${p.r}</b><span>${label}</span></button>`;
         return `<i class="cmap-dot ${p.kind}${waypoint}" style="${style}" title="${label}" aria-hidden="true"></i>`;
@@ -163,7 +163,7 @@ const CartographyScreen = (() => {
       const routes = !r && !preview ? scene.ferries().filter(leg => leg.path && leg.path.length > 1 &&
         ['from', 'to'].every(side => ferries.some(p => p.id === `ferry:${leg.id}:${side}`))) : [];
       const paths = routes.length ? `<svg class="ferry-routes" aria-hidden="true" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${routes.map(leg => `<polyline data-route="${esc(leg.id)}" points="${leg.path.map(p => p.join(',')).join(' ')}" fill="none" stroke="#b8d6de" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`).join('')}</svg>` : '';
-      return `<div class="wmap cmap-frame${r ? ' cmap-region' : ''}" style="aspect-ratio:${w}/${h}">${url ? `<img alt="${r ? esc(name(r)) + ' chart' : 'Chart of Brasswake'}" src="${url}">` : ''}${paths}${marks.join('')}${here}</div>`;
+      return `<div class="wmap cmap-frame${r ? ' cmap-region' : ''}${town?' cmap-local':''}" style="aspect-ratio:${w}/${h}">${url ? `<img alt="${r ? esc(name(r)) + ' chart' : 'Chart of Brasswake'}" src="${url}">` : ''}${paths}${marks.join('')}${here}</div>`;
     }
 
     function waypointsHTML(cart) {

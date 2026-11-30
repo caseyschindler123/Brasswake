@@ -141,9 +141,12 @@
   function venueCivic(m, r) {
     if (r === 8) return m.blds.find(b => b.r === r && b.slot === 'palace');
     const {name,shape,w,h} = Interiors.civic[r];
-    return venueParcel(m,r,'civic',w,h,{name,shape:shape === 'court' ? 'courtyard' : shape === 'L' ? 'L' : 'rect',
+    // Discovery and saved waypoints retain the original surveyed address when a hall moves.
+    const addresses=['314:901','717:1029','563:742','345:659','59:508','580:408','628:166'];
+    const serviceId='service:'+r+':civic:'+addresses[r-1];
+    return venueParcel(m,r,'civic',w,h,{name,serviceId,shape:shape === 'court' ? 'courtyard' : shape === 'L' ? 'L' : 'rect',
       diagram:shape === 'gallery' ? Interiors.diagram(w,h,[[0,h-2,3,2],[w-3,h-2,3,2]]) : undefined,
-      id:'civic-'+r, doors:['south',r % 2 ? 'west' : 'east']});
+      id:'civic-'+r});
   }
 
   function venueCasino(m, r, title, original) {
@@ -277,13 +280,6 @@
         if (!(b.slot in titles)) continue;
         const original = b.plan;
         const doors = original ? original.doors.map(d => d.side) : ['south'];
-        if (r === 1 && b.slot === 'guild') {
-          // Odalys receives new arrivals at the south entrance. Leave that
-          // meeting in place and give visitors a clear entrance from the east.
-          const south = original.doors.find(d => d.side === 'south');
-          const actor = south && m.occ.get((b.y + south.outside.y) * m.w + b.x + south.outside.x);
-          if (actor && actor.kind === 'npc' && actor.i === 0) doors.push('east');
-        }
         const diagram = Interiors.frontage(b.slot, b.w, b.h, r);
         if (!b.townLandmark && (diagram || !b.modular)) worldBuilding(m, b, { id: original && original.id,
           name: titles[b.slot], doors, diagram });
@@ -349,8 +345,21 @@
     m.doorApproaches = new Set();
     m.publicVenueDistrict = new Set();
     for (const b of m.blds) if (b.modular && b.enter) {
-      for (const door of b.plan.doors) for (const p of [door.outside, door, door.inside])
-        m.doorApproaches.add((b.y + p.y) * m.w + b.x + p.x);
+      for (const door of b.plan.doors) {
+        for (const p of [door.outside, door, door.inside])
+          m.doorApproaches.add((b.y + p.y) * m.w + b.x + p.x);
+        // A broad tree crown can hide the whole front door from the street
+        // even when its trunk stands several walkable tiles away.
+        const x=b.x+door.outside.x,y=b.y+door.outside.y;
+        for(let yy=y;yy<y+6;yy++)for(let xx=x-3;xx<=x+3;xx++){
+          const i=yy*m.w+xx;
+          if(m.o[i]>=1&&m.o[i]<=3){
+            m.o[i]=0;
+            m.solid[i]=0;
+            m.fo[i]=0;
+          }
+        }
+      }
       for (let y = 0; y < b.h; y++) for (let x = 0; x < b.w; x++)
         if (b.plan.roof[y * b.w + x]) m.venueRoofs.set((b.y + y) * m.w + b.x + x, b);
       if (b.stalls || b.slot === 'casino' || b.townLandmark) {
@@ -597,17 +606,7 @@
     if(!v)return;
     const b=v.building, upper=venueRoom(v).blds[0], view=worldView(upper);
     const x=b.x*T,y=b.y*T-v.floor*VENUE_STOREY_HEIGHT;
-    if(v.floor>0){
-      const opening=venueFlight(v);
-      const left=x-ox,top=y-oy,wellTop=opening.top-oy;
-      g.save();
-      g.beginPath();
-      g.rect(left,top,b.w*T,b.h*T);
-      g.rect(opening.center-10-ox,wellTop,20,Math.max(0,(v.street[1]+1)*T-VENUE_STOREY_HEIGHT-oy-wellTop));
-      g.clip('evenodd');
-      g.drawImage(view.floor,left,top,b.w*T,b.h*T);
-      g.restore();
-    }else g.drawImage(view.floor,x-ox,y-oy,b.w*T,b.h*T);
+    g.drawImage(view.floor,x-ox,y-oy,b.w*T,b.h*T);
     for(const a of view.walls.concat(view.furniture)){
       list.push([b.y*T+a.sortY+1000,a.image,x+a.x,y+a.y,false,1,0,a.front?.16:1]);
     }
@@ -617,77 +616,29 @@
     return {center:v.stair.x*T+T/2,bottom:low,top:low-T-VENUE_STOREY_HEIGHT};
   }
 
-  const venueFlightArt = new Map();
-  function venueStairArt(r,cellar){
-    const tread=worldPiece(cellar?'plaza':'floor'+r), facing=architecturePiece(r,'foundation');
-    if(!tread||!facing)return null;
-    const key=r+'/'+cellar;
-    if(venueFlightArt.has(key))return venueFlightArt.get(key);
-    const width=31,height=T+VENUE_STOREY_HEIGHT+16;
-    const image=mk(width*K,height*K),g=image.getContext('2d');
-    image.hr=1;
-    g.scale(K,K);
-    g.imageSmoothingEnabled=true;
-    const steps=7,top=10,depth=T/steps,rise=VENUE_STOREY_HEIGHT/steps,span=depth+rise;
-    const lowest=top+steps*span,left=4,right=26;
-    const texture=(source,x,y,w,h,offset)=>{
-      const sy=Math.floor(source.height*offset);
-      g.drawImage(source,2,sy,source.width-4,Math.max(1,Math.floor(source.height*.33)),x,y,w,h);
-    };
-    const line=(color,weight,points)=>{
-      g.strokeStyle=color;g.lineWidth=weight;g.lineCap='round';g.lineJoin='round';
-      g.beginPath();g.moveTo(...points[0]);
-      for(const point of points.slice(1))g.lineTo(...point);
-      g.stroke();
-    };
-    const shaft=g.createLinearGradient(0,top,0,lowest);
-    shaft.addColorStop(0,'#211d1b');shaft.addColorStop(.7,'#342c28');shaft.addColorStop(1,'#564536');
-    g.fillStyle=shaft;
-    g.fillRect(left-1,top,right-left+4,lowest-top);
-    for(let i=0;i<steps;i++){
-      const y=top+i*span,grain=(i*17%31)/50;
-      texture(tread,left,y,right-left,depth+.3,grain);
-      texture(facing,left,y+depth,right-left,rise,grain);
-      const shade=(cellar?i:steps-i)/(steps*3);
-      g.fillStyle=`rgba(32,22,17,${shade+.28})`;g.fillRect(left,y+depth,right-left,rise);
-      g.fillStyle='rgba(255,231,173,.32)';g.fillRect(left,y+depth-.7,right-left,.8);
-      g.fillStyle='rgba(28,19,15,.6)';g.fillRect(left,y+span-.85,right-left,.9);
-    }
-    const timber=cellar?'#8b7b6a':Interiors.timber[r];
-    line('#2a221e',3,[[right+1,top],[right+1,lowest-1]]);
-    line(timber,1,[[right+.6,top],[right+.6,lowest-1]]);
-    for(const y of [top,top+span*4,lowest]){
-      line('#33261e',2.1,[[left-.4,y],[left-.4,y-8]]);
-      line(timber,.9,[[left-.8,y-.5],[left-.8,y-8]]);
-    }
-    line('#2d211a',2.4,[[left-.4,top-8],[left-.4,lowest-8]]);
-    line(timber,1,[[left-.75,top-8],[left-.75,lowest-8]]);
-    venueFlightArt.set(key,image);
-    return image;
+  function venueStairArt(descending){
+    const name=descending?'venues/descent.webp':'venues/ascent.webp';
+    if(!have(name))return null;
+    const art=IMG[name].im;
+    art.hr=1;
+    return art;
   }
 
   function venueStairLayers(b,list){
     const v=world?.venues?.get(b.plan.id);
     if(!v||(!b.inside&&revealedVenue()!==v))return;
-    let art=venueStairArt(v.r,v.floor<0);
+    const viewingRoom=revealedVenue()===v;
+    const above=v.floor>0?viewingRoom:!viewingRoom;
+    const {center,top,bottom}=venueFlight(v);
+    // Standing above the stair, the opening occupies floor space. During
+    // traversal the exposed full flight follows the hero's change in height.
+    const opening=above&&!P.venueSteps;
+    const art=venueStairArt(opening);
     if(!art)return;
-    const {center,top}=venueFlight(v),y=top-10,lowerRoom=revealedVenue()===v;
-    // From the teller's floor the front foundation conceals the lower treads.
-    // Reveal their full descent once the player is below the street.
-    if(v.floor<0&&!lowerRoom){
-      const height=Math.min(art.height,Math.round(((b.y+b.h)*T-y)*K));
-      if(height<=0)return;
-      if(height<art.height){
-        if(b.stairCut?.source!==art||b.stairCut.height!==height){
-          const image=mk(art.width,height);image.hr=1;
-          image.getContext('2d').drawImage(art,0,0);
-          b.stairCut={source:art,height,image};
-        }
-        art=b.stairCut.image;
-      }
-    }
-    const depth=Math.min(v.street[1],v.landing[1])*T+7+(lowerRoom?1000:0);
-    list.push([depth,art,center-15,y]);
+    const height=lh(art),width=lw(art);
+    const y=opening?top-3:bottom-height+1;
+    const depth=Math.min(v.street[1],v.landing[1])*T+7+(viewingRoom?1000:0);
+    list.push([depth,art,center-width/2,y]);
   }
 
   const venueArt = new Map();

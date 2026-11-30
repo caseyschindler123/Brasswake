@@ -49,15 +49,38 @@ const Scene = (() => {
   const have = name => !!(AD && IMG[name] && IMG[name].ok), packs = r => [...(AD?.painted?[]:['chars.webp']), 'mobs.webp', 'boss.webp', 'oc.webp', 'b' + r + '.webp', 'o' + r + '.webp', ...['dojo','bank','casino'].flatMap(type=>{
     const {file,open}=LandmarkArt[type+'-'+r];
     return open?[file,open]:[file];
-  }), VenueArt.image, 'kit/k1.webp'];
+  }), VenueArt.image, 'venues/ascent.webp', 'venues/descent.webp', 'kit/k1.webp'];
   function cut(name, x, y, w, h) { const key = name + ':' + x + ',' + y; if (ACUT[key]) return ACUT[key]; const c = mk(w, h); c.getContext('2d').drawImage(IMG[name].im, x, y, w, h, 0, 0, w, h); c.hr = 1; return ACUT[key] = c; }
   const lw = im => im.hr ? im.width / K : im.width, lh = im => im.hr ? im.height / K : im.height;   // art is stored at canvas resolution
   function artHero(look) { if (!have('chars.webp')) return null; const C = AD.chars, row = i => [0, 1, 2, 3].map(f => cut('chars.webp', (i * 4 + f) * C.cw, look * C.ch, C.cw, C.ch)); return { f: row(0), l: row(1), s: row(2), b: row(3), art: 1 }; }
   function artFolk(k) { const C = AD && AD.chars, q = C && C.npc[k]; if (!q || !have('chars.webp')) return null; const c = cut('chars.webp', q[0] * C.cw, q[1] * C.ch, C.cw, C.ch); return { f: [c], b: [c], s: [c], art: 1 }; }
   // creature art is packed to fill its cell, so a gull and a troll come out the same size; this scales each to a person (1 = a grown man)
   const MSC = {b101: 0.32,  b102: 0.38,  b103: 0.34,  b104: 0.5,  b201: 0.62,  b202: 0.38,  b203: 0.32,  b204: 0.38,  b205: 0.32,  b301: 0.54,  b302: 0.34,  b303: 0.42,  b304: 0.38,  b401: 0.83,  b402: 0.83,  b403: 0.59,  b404: 0.75,  b501: 1.12,  b502: 0.42,  b503: 0.42,  b504: 0.58,  b601: 0.83,  b602: 0.83,  b603: 0.88,  b604: 1.17,  b701: 0.83,  b702: 0.42,  b703: 0.96,  b704: 0.83,  b801: 0.51,  b802: 0.88,  b803: 0.38,  b804: 1.08,  a1: 0.32,  a2: 0.79,  a3: 0.51,  a4: 0.42,  a5: 0.32,  a6: 0.54,  a7: 0.5,  a8: 0.32,  l01: 0.83,  l02: 0.83,  l03: 0.92,  l04: 0.83,  l05: 0.88,  l06: 0.83,  l07: 0.92,  l08: 0.83,  l09: 0.68,  l10: 0.85,  l11: 1.18,  l12: 1.5,  l13: 1.42,  l14: 1.6,  l15: 0.93,  l16: 0.83,  k1: 0.88,  k2: 1.0,  k3: 0.92,  k4: 1.5,  k5: 1.33,  k6: 1.17,  k7: 1.08,  k8: 1.0, a09: 0.6, a10: 0.5, a11: 0.35, a12: 0.3, a13: 0.6, a14: 0.4, a15: 0.3, a16: 0.3, a17: 0.6, a18: 0.4, a19: 0.3, a20: 0.3, a21: 0.3, a22: 0.35, a23: 0.4, a24: 0.3, a25: 0.3, a26: 0.35, a27: 0.35, a28: 0.6, a29: 0.3, a30: 0.3, a31: 0.3, a32: 0.3, a33: 0.45, a34: 0.3, a35: 1.0, a36: 0.3, a37: 0.3, a38: 0.5, a39: 0.5, a40: 0.4, l17: 0.6, l18: 0.6, l19: 1.2, l20: 1.4, l21: 0.7, l22: 0.55, l23: 1.3, l24: 0.9, l25: 0.95, l26: 0.95, l27: 1.2, l28: 1.15, l29: 0.6, l30: 0.83, l31: 0.83, l32: 0.83, w01: 0.8, w02: 0.8, w03: 0.75, w04: 1.0, w05: 0.7, w06: 0.6, w07: 1.3, w08: 0.7, b206: 0.38, b405: 0.4, b505: 0.5, b506: 0.5, b507: 0.6, b805: 0.5, b105: 0.38, b605: 0.35};
-  function artMob(k) { const dn = dungeonMob(k); if (dn) return dn; const M = AD && AD.mobs, q = M && M.at[k], wk = M && M.walk ? M.walk[k] : null;
+  const creatureTurns = new Map();
+  function paintedCreatureTurns(id,scale,requestTurns) {
+    if (typeof CreatureFacingArt === 'undefined') return null;
+    const entry = CreatureFacingArt.at[id];
+    if (!entry) return null;
+    if (creatureTurns.has(id)) return creatureTurns.get(id);
+    // World creation also calls monSprite for offscreen actors. Start the
+    // atlas request when dress encounters a visible representative.
+    if (!have(entry.file)) {
+      if (requestTurns) img(entry.file);
+      return null;
+    }
+    const [front,frontLeft,left,backLeft,back,backRight,right,frontRight] = entry.views.map(rect=>cut(entry.file,...rect));
+    const sprite = {
+      f:[front],dl:[frontLeft],l:[left],ul:[backLeft],b:[back],
+      ur:[backRight || flipC(backLeft)],s:[right || flipC(left)],dr:[frontRight || flipC(frontLeft)],
+      art:1,bob:1,msc:scale,big:AD?.mobs?.big?.[id]
+    };
+    creatureTurns.set(id,sprite);
+    return sprite;
+  }
+  function artMob(k,requestTurns) { const dn = dungeonMob(k,requestTurns); if (dn) return dn; const M = AD && AD.mobs, q = M && M.at[k], wk = M && M.walk ? M.walk[k] : null;
     if (wk != null) { if (!IMG['mobwalk.webp']) img('mobwalk.webp'); if (have('mobwalk.webp')) { const row = i => [0, 1, 2, 3].map(f => cut('mobwalk.webp', (i * 4 + f) * M.ww, wk * M.wh, M.ww, M.wh)); return { f: row(0), l: row(1), s: row(2), b: row(3), art: 1, big: M.big[k], msc: MSC[k] || 1 }; } }   // a walk sheet, once one is packed: four directions, four frames
+    const turns = paintedCreatureTurns(k,MSC[k] || 1,requestTurns);
+    if (turns) return turns;
     if (!q) return null; const boss = k[1] === 'o', n = boss ? 'boss.webp' : 'mobs.webp'; if (!have(n)) return null; const c = boss ? cut(n, q[0] * M.bw, q[1] * M.bh, M.bw, M.bh) : cut(n, q[0] * M.cw, q[1] * M.ch, M.cw, M.ch); return { f: [c], b: [c], s: [c], art: 1, left: 1, bob: 1, big: M.big[k], msc: boss ? 1 : MSC[k] || 1 }; }
   function artDead(k) { const M = AD && AD.mobs, q = M && M.dead ? M.dead[k] : null; if (!q) return null; if (!IMG['dead.webp']) img('dead.webp'); return have('dead.webp') ? cut('dead.webp', q[0] * M.cw, q[1] * M.ch, M.cw, M.ch) : null; }   // the fallen version of a creature
   function artFx(row, f) { const X = AD && AD.fx; if (!X) return null; if (!IMG['fx.webp']) img('fx.webp'); return have('fx.webp') ? cut('fx.webp', f * X.cell, row * X.cell, X.cell, X.cell) : null; }   // row 0 slash, 1 impact, 2 bolt, 3 heal, dust, hit flash, treasure
@@ -151,8 +174,8 @@ const Scene = (() => {
   }
   const imp = col => hum({ skin: col, hair: sh(col, .6), top: '#3a3028', legs: '#2a2420' }), bandit = col => hum({ skin: '#a88a70', hair: '#2a2420', top: col, legs: '#2a2622', hood: sh(col, .8), cloak: sh(col, .7) });
   const LFB = { l01: 'b401', l02: 'b401', l03: 'b401', l04: 'b401', l05: 'b401', l06: 'b401', l07: 'b401', l08: 'b402', l09: 'b202', l10: 'b504', l11: 'b504', l12: 'b501', l13: 'b303', l14: 'boss5', l15: 'b601', l16: 'b601', k1: 'b104', k2: 'b204', k3: 'b304', k4: 'b404', k5: 'b504', k6: 'b604', k7: 'b704', k8: 'b804', l17: 'b401', l18: 'b401', l19: 'b501', l20: 'b501', l21: 'b303', l22: 'b303', l23: 'b501', l24: 'b303', l25: 'b601', l26: 'b401', l27: 'b601', l28: 'b601', l29: 'b303', l30: 'b402', l31: 'b401', l32: 'b402' };   // lair creatures until their own pictures arrive
-  function monSprite(tpl) { const art = artMob(tpl); if (art) return art; if (LFB[tpl]) return monSprite(LFB[tpl]); const a = ART[tpl] || ['rat', '#666']; return a[0] === 'imp' ? imp(a[1]) : a[0] === 'bandit' ? bandit(a[1]) : beast(a[0], a[1]); }
-  function bossSprite(r) { const art = artMob('boss' + r); if (art) return art; const a = BOSSART[r]; return a[0] === 'hum' ? hum(a[1]) : beast(a[0], a[1], true); }
+  function monSprite(tpl,requestTurns=false) { const art = artMob(tpl,requestTurns); if (art) return art; if (LFB[tpl]) return monSprite(LFB[tpl],requestTurns); const a = ART[tpl] || ['rat', '#666']; return a[0] === 'imp' ? imp(a[1]) : a[0] === 'bandit' ? bandit(a[1]) : beast(a[0], a[1]); }
+  function bossSprite(r,requestTurns=false) { const art = artMob('boss' + r,requestTurns); if (art) return art; const a = BOSSART[r]; return a[0] === 'hum' ? hum(a[1]) : beast(a[0], a[1], true); }
   function lookOf(name, extra) { const r = rng([...name].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)), pk = a => a[Math.floor(r() * a.length)]; return Object.assign({ skin: pk(['#c2a084', '#a8846a', '#8a6a52', '#d0b090', '#6a4e3c']), hair: pk(['#2a2420', '#4a3a2a', '#6a5a4a', '#8a8a8a', '#3a2a1c', '#7a4a2a']), top: pk(['#5a4a3a', '#4a5a4a', '#5a3a3a', '#3a4a5a', '#6a6048', '#4a4458', '#6a5a2a']), legs: pk(['#2e2a26', '#3a3228', '#2a2e34', '#40382c']), beard: r() < .3 ? pk(['#4a3a2a', '#8a8a8a', '#2a2420']) : null, hat: r() < .22 ? pk(['#3a3228', '#4a3a2a', '#2a2e34']) : null, apron: r() < .2 ? '#8a7a5a' : null }, extra || {}); }
   const HERO = { null: { top: '#5a5246', legs: '#33302a' }, warrior: { top: '#6a6f78', legs: '#33363c', cloak: '#4a2a2a', shield: 1 }, thief: { top: '#2e3230', legs: '#24262a', hood: '#262a28', cloak: '#1e2220' }, crafter: { top: '#6a4a32', legs: '#3a3228', apron: '#8a7a5a' }, mage: { top: '#3a4266', legs: '#2a2e44', cloak: '#2e3454', hood: '#343a5c' } };
   const heroSprite = () => artHero(host.look()) || hum(Object.assign({ skin: '#b8967a', hair: '#3a2e24' }, HERO[host.role()] || HERO.null));

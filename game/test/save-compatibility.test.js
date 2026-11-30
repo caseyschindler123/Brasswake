@@ -35,7 +35,7 @@ function runtime(storage, revision) {
   let timerId = 0, itemId = 99;
   const quiet = () => {};
   const context = vm.createContext({
-    ...(!revision?{Learning:require('../src/learning')}:{}),
+    ...(!revision?{Learning:require('../src/learning'), Content:require('../src/quests')}:{}),
     localStorage: {
       getItem: name => storage.get(name) ?? null,
       setItem: (name, value) => storage.set(name, value),

@@ -170,6 +170,8 @@ The shell includes a standalone manifest, viewport-fit, an opaque status backing
 
 ## State and saves
 
+Each world stores an optional `landmarkSurvey` to keep landmark identities stable across town layout changes. Fresh worlds use one fixed survey. For an older world, discovery records, active errands and waypoints can identify the published survey. If that evidence is ambiguous the loader uses the legacy ordering of the current engine, then saves the selection. Older cross-engine saves do not always contain enough evidence to recover the original engine's choice. The account and character envelope versions are unchanged.
+
 The character record supports an optional zero-based `hideSlot`. Technique IDs stay in the existing four-entry array so existing loadouts retain their order. Live combat uses `S.techniques.v=1` with a one-time `legacyMigrated` marker, learned IDs, four ordered equipped IDs, dojo completion and the selected supply type. Knowledge stays per character. Lowered skill disables use without deleting knowledge or rearranging slots. The account and character stay at v9 and v8 respectively. Existing compatibility checks cover older-reader autosaves of Technique state, possessions and SQL learning. Runtime recovery, preparation drafts, awareness, living wounds and effect timers remain session state. See the [live combat and Techniques plan](plans/2026-11-27-live-combat-and-techniques.md).
 
 - **Account `A`** (version 9, localStorage `brasswake.acct.v9`, existing cloud account document) serializes `v`, `rev`, `at`, selected `world`, and exactly three `worlds`.
@@ -281,6 +283,8 @@ The renderer uses a frontal 300×450 paper doll at the established 48 pixels/met
 Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded state sources at 48 MiB, paper-doll bodies at 24 and rendered frontal portraits at 48. State files load lazily, and a pending action temporarily retains the ready idle figure. Mirrors and frame-end retirement remain bounded. Individually authored named NPC builds and heights live in `CharacterProfiles`. Other residents use explicit role profiles.
 
 ## Decision log
+
+- 2026-11-29: Persist the selected landmark survey per world. Existing browser engines produced different landmark types from the same legacy seed. Recording the choice keeps a returning player's landmark rewards and destinations consistent after a transfer.
 
 - 2026-11-29: Casey approved one release for regions 2–8. A travel pair uses the same recognizable opening from both sides with dungeon-specific actions and safe reciprocal landings. Give those 25 floors layout revision 4 and keep stable reward and encounter IDs. Implementation and release evidence are tracked in the [seven-dungeon plan](plans/2026-11-29-seven-dungeon-overhaul.md).
 

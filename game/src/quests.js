@@ -737,6 +737,31 @@ const Content = (() => {
     shrine: ['A wayside shrine', 'Rest', 'Travellers have left candles under the little roof that shelters the statue. There’s room to sit beside them.', 'heal'],
     ruin: ['A ruined tower', 'Search', 'Half the wall has fallen, but there’s still a way down into the cellar.', 'loot'],
   };
+  // Published regional surveys. The original random-comparator sort assigned
+  // different persistent IDs in Chromium and WebKit. Store both the identities
+  // and the placement stream immediately after each historical draw.
+  const landmarkSurveys = [
+    [
+      [2885730534, 'wagon camp statue graves well hollow cairn stones'],
+      [2156013169, 'stones dig hollow wagon well camp graves statue'],
+      [3260453400, 'camp well dig statue cairn wagon stones graves'],
+      [3790752908, 'wagon dig well stones camp graves statue hollow'],
+      [2178661863, 'statue graves hollow camp wagon stones dig cairn'],
+      [2938557199, 'stones statue camp graves hollow cairn wagon dig'],
+      [3918971631, 'hollow graves wagon dig camp cairn well stones'],
+      [3443190546, 'statue stones dig wagon well camp cairn graves'],
+    ],
+    [
+      [2885730534, 'wagon camp graves statue well hollow cairn stones'],
+      [2156013169, 'stones dig hollow wagon well camp statue graves'],
+      [3260453400, 'graves wagon well dig camp statue stones hollow'],
+      [3795219887, 'graves statue hollow cairn wagon camp stones dig'],
+      [4261053933, 'hollow dig well wagon camp graves statue stones'],
+      [3436967659, 'camp stones cairn hollow well statue graves wagon'],
+      [3361297089, 'hollow dig graves stones wagon camp cairn statue'],
+      [2530965599, 'stones statue camp graves hollow wagon well cairn'],
+    ],
+  ].map(rows=>rows.map(([seed,names])=>({seed,kinds:names.split(' ')})));
   const TALES = ['"For the crew of the Brass Anchor, who went to sea on the twenty-eighth of December and did not return."', '"For a clerk of Tallyport, who kept our books for fifty years and read every name aloud."', '"For a stranger found at sea. We hoped someone would come looking and see this stone."'];
   // the water: two common fish, a good one and a rare one for each region, then what else comes up on a line
   const FISH = [['Harbor Sprat', 'Dock Perch', 'Sea Bass', 'Brass-scaled Wrasse'], ['Mud Minnow', 'Reed Perch', 'Marsh Pike', 'Ghost Eel'], ['Stream Dace', 'Golden Rudd', 'Fell Trout', 'Sun Carp'], ['River Roach', 'Ferry Bream', 'Great Pike', 'Old Whiskers'], ['Ash Loach', 'Cinder Perch', 'Furnace Trout', 'Ember Koi'], ['Blind Cavefish', 'Pale Loach', 'Lantern Eel', 'Glimmerfin'], ['Ice Smelt', 'Snow Char', 'Frost Salmon', 'Glacier Ghostfish'], ['Ink Minnow', 'Paper Carp', 'Scholar’s Sturgeon', 'The Footnote']];
@@ -787,6 +812,6 @@ const Content = (() => {
     c604: ['EXISTS ('], c606: ['WITH'], c701: ['OVER ('], c702: ['PARTITION BY'], c703: ['ROW_NUMBER()', 'RANK()', 'DENSE_RANK()'], c705: ['LAG(', 'LEAD('], c709: ['ROWS BETWEEN', 'UNBOUNDED PRECEDING', 'CURRENT ROW'],
     c801: ['INSERT INTO', 'VALUES ('], c802: ['UPDATE', 'SET'], c804: ['DELETE FROM'], c805: ['CREATE TABLE'], c807: ['UNION', 'UNION ALL'], c809: ['CREATE VIEW'], c810: ['CREATE INDEX']
   };
-  return { CMDS, HOUSES, HMAT, PAINT, LAIRS, LAIRMON, SKILLS, REGIONS, CONTRACTS: C, BOUNTIES: B, BOSSES, RUMORS, UNIQUES: U, REPN, LT, MATS, MONSTERS, WILD, DUNGEONS, RIVALS, ROLES, RECIPES, HUES, FOLK, TAVERNS, SAY, GOSSIP, CIRCLE, JOURNAL, BOOKS, PAGES, FOLKN, HAB, HUNT, TALK, FOOD, SETTLE, HOMES, ROAMERS, FIRST, STOCK, STOCKSAY, PLACES, TALES, FISH, JUNK, CASTS, FISHNEED, ERR, LOST };
+  return { CMDS, HOUSES, HMAT, PAINT, LAIRS, LAIRMON, SKILLS, REGIONS, CONTRACTS: C, BOUNTIES: B, BOSSES, RUMORS, UNIQUES: U, REPN, LT, MATS, MONSTERS, WILD, DUNGEONS, RIVALS, ROLES, RECIPES, HUES, FOLK, TAVERNS, SAY, GOSSIP, CIRCLE, JOURNAL, BOOKS, PAGES, FOLKN, HAB, HUNT, TALK, FOOD, SETTLE, HOMES, ROAMERS, FIRST, STOCK, STOCKSAY, PLACES, landmarkSurveys, TALES, FISH, JUNK, CASTS, FISHNEED, ERR, LOST };
 })();
 if (typeof module !== 'undefined') module.exports = Content;

@@ -10,7 +10,7 @@ const MountView = (() => {
   ];
   const lifts = [1, 0, -1, -2, 1, 0, -1, -2];
   const riderRise = 58;
-  const standingFrames = new WeakMap();
+  const horseFrames = new WeakMap();
   const riderFrames = new WeakMap();
   let image;
 
@@ -62,17 +62,18 @@ const MountView = (() => {
     g.restore();
   }
 
-  function standing(direction) {
+  function horse(options) {
     if (!ready()) return null;
-    const position = pose({ direction });
-    let frames = standingFrames.get(image);
-    if (!frames) standingFrames.set(image, frames = []);
-    if (!frames[position.facing]) {
+    const position = pose(options);
+    let frames = horseFrames.get(image);
+    if (!frames) horseFrames.set(image, frames = []);
+    const key = position.facing * (MountArt.frames + 1) + position.column;
+    if (!frames[key]) {
       const canvas = newFrame();
       horseLayer(canvas.getContext('2d'), position, 0);
-      frames[position.facing] = canvas;
+      frames[key] = canvas;
     }
-    return frames[position.facing];
+    return frames[key];
   }
 
   function shadow(g, x, y, facing) {
@@ -149,6 +150,6 @@ const MountView = (() => {
     return canvas;
   }
 
-  return { preload, pose, standing, frame };
+  return { preload, pose, standing: direction => horse({ direction }), horse, frame };
 })();
 if (typeof module !== 'undefined') module.exports = MountView;

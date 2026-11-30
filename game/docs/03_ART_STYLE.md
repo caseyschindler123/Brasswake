@@ -32,6 +32,8 @@ Every prompt starts with the global style line kept in `art_prompts.json`:
 - **Colours the game recolours stay neutral.** Dyeable cloth is plain off-white. Metal is plain steel grey. House walls are pale off-white and roofs mid grey. Grips are natural brown leather or wood, never coloured. The game tints these areas.
 - **References:** a section with `need_ref` uses a reference image for style, size and camera. When a second reference only shows style, the prompt says not to copy its person or gear.
 
+Town stairs use two registered paintings of one flight. From below, raised timber rails and visible risers lead to the upper landing. From above, a flush stone lip surrounds steps descending into shadow. The same landing coordinates drive floor transitions and saved positions. The source receipt and packing script are in `arttools/venue_stairs_inputs.json` and `arttools/venue_stairs.py`.
+
 ## Curating world-object artwork
 
 Every recognizable world object must look like finished Brasswake artwork. This includes horse stalls, gates, rails, furniture, gaming tables, chairs, troughs and other building fittings. Select a suitable accepted painted asset or create a properly authored asset that matches the established raised camera, realistic proportions, materials, lighting, detail and scale. New art is not accepted merely because generation succeeded.
@@ -78,6 +80,8 @@ Human services, teachers, rivals, Tamsin, residents, travellers and dojo fighter
 World frames compose lazily through bounded caches and generated ground/head/hand slots. Stationary staff turn toward the player. Human wandering may use diagonals when both cardinal clearances permit. Seated residents use an authored seated pose, and dojo mats sort behind fighters. Inspect native contact sheets plus actual 390×720 and desktop scenes; captured screenshots must be opened. Browser emulation cannot establish physical-iPhone approval.
 
 ## Creatures
+
+Existing four-direction walk sheets keep their painted gait phases, with a foreshortened side profile on diagonal steps. The directional creature atlases add five native paintings for creatures previously drawn from a single image. Opposite headings mirror where the silhouette allows it. Nineteen creatures with handed weapons or other asymmetric equipment have three independent right-facing paintings. The sheets preserve the original foot or flight baseline across headings. Surface and dungeon actors load the relevant atlas on first visibility. The reproducible source and placement records are in `arttools/creature_facings_inputs.json` and `arttools/creature_facings.py`.
 
 - **Layout:** a 2×2 grid. Full body, three-quarter side view facing left. Realistic and painted in bright daylight colours. They can look dangerous but not gory or frightening.
 - **Fallen versions** (N) sit in the same grid positions as their living sheet. **Walk sheets** (Q) are optional.
@@ -332,6 +336,8 @@ The stable and casino fittings use a new curated painted sheet, packed by `artto
 Casey requested complete generated paperdoll heads whose hair and beard are painted together. The final selection is a smaller curated set of complete styles for each body, with skin/hair colour choices retained and legacy appearances mapped to a close style. This replaces independent hair/beard selection in the paperdoll. Production follows a same-face proof, transparent isolated heads/neck, fixed skull landmarks, source receipts and reproducible packing. Headwear stays separately fitted. Existing tiny directional actors use matching curated hair/beard recipes and their calibrated attachments. The twenty-four selected heads are packed into two 1152×768 transparent atlases by `arttools/head_art.py`; `head_art_inputs.json` and `head_art_prompts.json` preserve exact source hashes, prompts, crops and skull landmarks, and `src/artheads.js` is generated. `HeadPortraits` uses bounded tinted complete-head canvases with one coherent face/hair/beard image; no beard or hairstyle bitmap is placed separately on the large paperdoll. The original generated horse/head filenames and receipts are archived in `C:/Users/caseys/source/SQL Game/brasswake_equipment_towns_2026_11_25/`. Replay with the pinned art environment and that directory as `--raw-dir`. Opened same-face, palette, full-body/collar, hat and material captures at 390×720 and 1280×800; source replays were byte-identical. Published source and verification evidence are in [release history](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) and the closed coordinated plan.
 
 ## Decision log
+
+- 2026-11-29: Use a matched ImageGen ascent and floor opening for town interiors, including both views of each bank cellar.
 
 - On November 29, 2026, Casey approved fitted timber edges on surface bridges, a continuous fade along natural shores, and finished edges where stone paving meets water. Shared terrain rules apply these finishes throughout the surface world. Visual review covered all eight towns. [Verified waterfront release](RELEASE_HISTORY.md#timber-crossings-and-shoreline-edges)
 

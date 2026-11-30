@@ -468,6 +468,204 @@
     ]
   },
   {
+    "path": "art/creatures/facing-00.webp",
+    "size": 59234,
+    "sha256": "17201c82d90c03c0bbcad8e14731ad07a4a337b64a73dc77db3b20aa10703f65",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-01.webp",
+    "size": 108598,
+    "sha256": "8f57e9ba002be9cb29cdccdaedbeed279551b5cefc5b6a47446fd7dd97d51835",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-02.webp",
+    "size": 119986,
+    "sha256": "ed60f43bc0842210d40497d746d53bc4026d29f25acec62eac8e67bb56116f30",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-03.webp",
+    "size": 117412,
+    "sha256": "0b072b5c684d09c2dcce2417f7bd06eb3654304b2a739013e1565806a51324f7",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-04.webp",
+    "size": 121998,
+    "sha256": "d487f049386e3ea60df0c5d01f223696c391b4ff073d4f7dea0125d658000616",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-05.webp",
+    "size": 122862,
+    "sha256": "d29037f8359bbf7aede9689f9e7deb5e72e96e2044761f636b8578788f48a168",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-06.webp",
+    "size": 108420,
+    "sha256": "ebb543811bbff2679b3538864b24ddd112599146772b288440bfd0aa31597ab0",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-07.webp",
+    "size": 100672,
+    "sha256": "fe33a1fd0159ff954d7996a51964805e58e7913b93bd15fcc1ddf4000405e957",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-08.webp",
+    "size": 113224,
+    "sha256": "59fbe04d3f6229c5ae358ea6648275f68514def2f2de6d85eccf67da0e1ef828",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-09.webp",
+    "size": 144678,
+    "sha256": "988ada6f200a2a5befb8abfd81873af4ca75ed59986a3bbd2b8961ed1c444f80",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-10.webp",
+    "size": 160440,
+    "sha256": "b0ac2a053b37e8a8cc2009a9b85e24120f050cf4ced22d2c3034c6fdfaf2c549",
+    "dimensions": [
+      500,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-11.webp",
+    "size": 702344,
+    "sha256": "8ad591788e65d4c6846045f7d43a853695aa0b7cad066ccf3915ca3e206a7442",
+    "dimensions": [
+      1568,
+      704
+    ]
+  },
+  {
+    "path": "art/creatures/facing-12.webp",
+    "size": 611362,
+    "sha256": "b6f3139eea98b9011a828dc346ffcd987f8ae63748c5a6746dd2353d6a32394c",
+    "dimensions": [
+      1568,
+      503
+    ]
+  },
+  {
+    "path": "art/creatures/facing-13.webp",
+    "size": 160052,
+    "sha256": "8d04e9ac696c602e3d52070ea34cfc680265b9999858bb84f822bc4e772fa980",
+    "dimensions": [
+      608,
+      277
+    ]
+  },
+  {
+    "path": "art/creatures/facing-14.webp",
+    "size": 143950,
+    "sha256": "e664a866a897cb69b4ba50070a0dade6a49d7fe1fe2d61d9a277c9ab2f8d2a0e",
+    "dimensions": [
+      420,
+      279
+    ]
+  },
+  {
+    "path": "art/creatures/facing-15.webp",
+    "size": 211080,
+    "sha256": "9693e1509c299e1d11ae4a224d863b8af830414b813fdc3ee64f76597809c241",
+    "dimensions": [
+      800,
+      318
+    ]
+  },
+  {
+    "path": "art/creatures/facing-16.webp",
+    "size": 182140,
+    "sha256": "06feb4a8e069acf30af3890e2b5c7c6010acbfba82d2066b1a1cdb858c2f83fe",
+    "dimensions": [
+      800,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-17.webp",
+    "size": 211764,
+    "sha256": "ac9f077d58bbc6d108a53e663638df3e77153fba9bc93bef8efd59ec56561439",
+    "dimensions": [
+      800,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-18.webp",
+    "size": 175800,
+    "sha256": "cd8e42e474740a40f6920372646df66cdc4ce62e85022f0529d52a041a5df7d1",
+    "dimensions": [
+      800,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-19.webp",
+    "size": 174548,
+    "sha256": "73e994bb9f45bcbf8d0357cafa2bf665f8c9728ec8d2796ff11af9c460ed5cad",
+    "dimensions": [
+      800,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-20.webp",
+    "size": 141228,
+    "sha256": "04b436b089923f192ebdc21f53c7d34a1ccc6ee16e015c24138016b05acd6453",
+    "dimensions": [
+      800,
+      352
+    ]
+  },
+  {
+    "path": "art/creatures/facing-21.webp",
+    "size": 28658,
+    "sha256": "e1add1f301affeaf182a244afb3993feb4c329ae5281c76d90c121812cf0abaa",
+    "dimensions": [
+      500,
+      176
+    ]
+  },
+  {
     "path": "art/dead.webp",
     "size": 529118,
     "sha256": "b70eb02b2bd255ddfd8b570c45e5f2c563e5f6283348be704fba524579f40da9",
@@ -17739,6 +17937,24 @@
     "dimensions": [
       160,
       156
+    ]
+  },
+  {
+    "path": "art/venues/ascent.webp",
+    "size": 28132,
+    "sha256": "9798e8b04365871a619dd53d4296d1a4bc5aef7dc353a7730062eecd5faa2a8f",
+    "dimensions": [
+      93,
+      198
+    ]
+  },
+  {
+    "path": "art/venues/descent.webp",
+    "size": 10724,
+    "sha256": "09400c19b66970ba89732de65c35250076e7e64837698ed073bc14bc5854a6f7",
+    "dimensions": [
+      87,
+      72
     ]
   },
   {

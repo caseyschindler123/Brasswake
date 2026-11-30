@@ -99,6 +99,7 @@
       }
     }
     o.name = options.name || o.name || o.slot;
+    if(options.serviceId)o.serviceId=options.serviceId;
     o.landmark = options.landmark || null;
     o.enter = closed ? 0 : 1;
     o.fa = 1;
@@ -191,7 +192,7 @@
     for(const b of buildings)for(const d of b.plan?.doors||[]){
       const obstacle=townEntranceBlocker(b,d,buildings);
       const at=(b.y+d.outside.y)*m.w+b.x+d.outside.x;
-      if(obstacle||m.solid[at])blocked.push({b,d,obstacle});
+      if(obstacle||m.solid[at]||[d,d.outside,d.inside].some(p=>{const e=m.occ.get((b.y+p.y)*m.w+b.x+p.x);return e&&!e.wander;}))blocked.push({b,d,obstacle});
     }
     return blocked;
   }
@@ -202,30 +203,22 @@
       const current=b.plan.doors.findIndex(door=>door.side===d.side&&door.offset===d.offset);
       if(current<0)continue;
       const specs=b.plan.doors.map(({side,offset})=>({side,offset}));
-      const sides=[...new Set([d.side,'south','east','west','north'])];
-      for(const side of sides){
-        const length=side==='south'||side==='north'?b.w:b.h;
-        const middle=side===d.side?d.offset:Math.floor(length/2);
-        const offsets=Array.from({length:length-2},(_,i)=>i+1).sort((a,c)=>Math.abs(a-middle)-Math.abs(c-middle));
-        let found=false;
-        for(const offset of offsets){
-          specs[current]={side,offset};
-          let plan;
-          try{plan=worldBuildingPlan(b,{id:b.plan.id,shape:b.plan.shape,diagram:b.diagram,doors:specs});}
-          catch(error){if(!error.message.startsWith('No straight wall'))throw error;continue;}
-          const next=plan.doors[current],at=p=>(b.y+p.y)*m.w+b.x+p.x;
-          if(!m.seen[at(next.outside)]||!chartOpen(m,b.x+next.outside.x,b.y+next.outside.y)
-            ||m.solid[at(next.inside)]||m.occ.has(at(next))||m.occ.has(at(d))
-            ||townEntranceBlocker(b,next,m.blds))continue;
-          m.solid[at(d)]=1;
-          m.solid[at(next)]=0;
-          b.plan=plan;
-          b.doorMotion=null;
-          venueStreet(m,b);
-          found=true;
-          break;
-        }
-        if(found)break;
+      const offsets=Array.from({length:b.w-2},(_,i)=>i+1).sort((a,c)=>Math.abs(a-d.offset)-Math.abs(c-d.offset));
+      for(const offset of offsets){
+        specs[current]={side:'south',offset};
+        let plan;
+        try{plan=worldBuildingPlan(b,{id:b.plan.id,shape:b.plan.shape,diagram:b.diagram,doors:specs});}
+        catch(error){if(!error.message.startsWith('No straight wall'))throw error;continue;}
+        const next=plan.doors[current],at=p=>(b.y+p.y)*m.w+b.x+p.x;
+        if(!m.seen[at(next.outside)]||!chartOpen(m,b.x+next.outside.x,b.y+next.outside.y)
+          ||m.solid[at(next.inside)]||m.occ.has(at(next.inside))||m.occ.has(at(next))||m.occ.has(at(d))
+          ||townEntranceBlocker(b,next,m.blds))continue;
+        m.solid[at(d)]=1;
+        m.solid[at(next)]=0;
+        b.plan=plan;
+        b.doorMotion=null;
+        venueStreet(m,b);
+        break;
       }
     }
   }
@@ -392,8 +385,18 @@
     }
     return result;
   }
+  // Test the terrain before construction paints the parcel. The extra tile keeps
+  // the visible shoreline outside the foundation and its street landing.
+  function dryBuildingParcel(m,x,y,w,h){
+    if(x<1||y<1||x+w>=m.w||y+h>=m.h)return false;
+    for(let yy=y-1;yy<=y+h;yy++)for(let xx=x-1;xx<=x+w;xx++){
+      const tile=m.t[yy*m.w+xx];
+      if(tile===4||tile===6)return false;
+    }
+    return true;
+  }
   function worldGrownBuilding(m, x, y, w, h, slot, r, options = {}) {
-    if (x < 2 || y < 2 || x + w >= m.w - 2 || y + h >= m.h - 2) return null;
+    if (!dryBuildingParcel(m,x,y,w,h)) return null;
     if(m.townForecourts?.some(a=>venueOverlapsForecourt(a,x,y,w,h)))return null;
     if (m.blds.some(b => x < b.x + b.w + 2 && x + w + 2 > b.x && y < b.y + b.h + 2 && y + h + 2 > b.y)) return null;
     if (m.ents.some(e => e.x >= x - 1 && e.x <= x + w && e.y >= y - 1 && e.y <= y + h)) return null;
@@ -415,29 +418,28 @@
     for (const x of [-76, -31, -1, 29, 76]) stamp(x, -63, x + 2, 63);
     for (const y of [-61, -29, 21, 61]) stamp(-77, y, 77, y + 2);
     const palace = worldGrownBuilding(m, cx - 17, cy - 57, 32, 17, 'palace', r,
-      { name: 'Council Palace', landmark: 'land_palace', doors: ['south', 'east'] });
+      { name: 'Council Palace', landmark: 'land_palace' });
     if (palace) m.spots.palace = [palace.x + palace.plan.doors[0].outside.x, palace.y + palace.plan.doors[0].outside.y];
     worldGrownBuilding(m, cx + 43, cy - 55, 21, 16, 'temple', r,
-      { name: 'Temple & Gardens', landmark: 'land_temple', doors: ['south', 'west'] });
+      { name: 'Temple & Gardens', landmark: 'land_temple' });
     worldGrownBuilding(m, cx - 23, cy + 30, 17, 15, 'inn', r,
-      { name: 'The Capital Inn', shape: 'courtyard', doors: ['south', 'east'] });
+      { name: 'The Capital Inn', shape: 'courtyard' });
     worldGrownBuilding(m, cx - 68, cy + 30, 16, 12, 'warehouse', r,
-      { name: 'Merchants’ Warehouse', shape: 'L', doors: ['south', 'west'] });
+      { name: 'Merchants’ Warehouse', shape: 'L' });
     let serial = 0;
     const rows = [-55, -42, -16, 4, 29, 48], cols = [-70, -55, -40, -23, -7, 10, 33, 49, 64];
     for (const dy of rows) for (const dx of cols) {
       if (dx > -29 && dx < 29 && dy > -28 && dy < 24) continue;
       const w = 8 + (serial % 3), h = 8 + (serial % 2), shape = serial % 5 === 0 ? 'L' : 'rect';
       const o = worldGrownBuilding(m, cx + dx, cy + dy, w, h, serial % 4 === 0 ? 'shop' : 'house', r,
-        { name: serial % 4 === 0 ? 'City Workshop' : 'Aldermoot Townhouse', shape,
-          doors: serial % 3 === 0 ? ['south', 'west'] : ['south'] });
+        { name: serial % 4 === 0 ? 'City Workshop' : 'Aldermoot Townhouse', shape });
       if (o) serial++;
     }
     // A second line of narrow houses makes blocks, rather than isolated buildings in a field.
     for (let y = cy - 55; y < cy + 56 && m.blds.filter(b => b.r === 8).length < 68; y += 11) {
       for (let x = cx - 69; x < cx + 70; x += 12) {
         if (Math.abs(x - cx) < 29 && y > cy - 28 && y < cy + 24) continue;
-        worldGrownBuilding(m, x, y, 7, 7, 'house', r, { name: 'Aldermoot Townhouse', doors: ['south'] });
+        worldGrownBuilding(m, x, y, 7, 7, 'house', r, { name: 'Aldermoot Townhouse' });
       }
     }
     // Fill a few remaining parcels with narrow houses while retaining the main avenues.
@@ -447,7 +449,7 @@
       if ([-76,-31,-1,29,76].some(dx => x <= cx + dx + 3 && x + w >= cx + dx - 1)
         || [-61,-29,21,61].some(dy => y <= cy + dy + 3 && y + h >= cy + dy - 1)) continue;
       if (worldGrownBuilding(m, x, y, w, h, 'house', r,
-        { name: 'Aldermoot Townhouse', doors: cityCount % 2 ? ['south'] : ['south','east'] })) cityCount++;
+        { name: 'Aldermoot Townhouse' })) cityCount++;
     }
     // The wall remains a physical boundary; all road and harbour gates are actual gaps.
     const gate = (x, y) => Math.abs(x - cx) <= 3 || Math.abs(y - cy) <= 3
@@ -502,11 +504,14 @@
       const x = r === 1 ? 294 : 250, y = r === 1 ? 914 : 269;
       for (let i = 0; i < 12; i++) prop(x + (i % 2) * 3, y + i * 5, 'dock_' + (i % 14), r, .7);
     }
-    for (const [x, y, w, h, slot, options] of [
-      [302, 953, 13, 9, 'warehouse', { name: 'Marigold Stores', shape: 'L', doors: ['south', 'west'] }],
-      [302, 970, 12, 9, 'warehouse', { name: 'Harbour Warehouse', doors: ['south', 'west'] }],
-      [277, 988, 11, 8, 'shop', { name: 'Harbour Office', doors: ['north', 'east'] }]
-    ]) worldGrownBuilding(m, x, y, w, h, slot, 1, options);
+    // Surveyed dry lots beside the basin retain the historic building IDs.
+    for (const [x,y,w,h,slot,options] of [
+      [300,953,13,9,'warehouse',{id:'building-1-302-953',name:'Marigold Stores',shape:'L'}],
+      [320,970,12,9,'warehouse',{id:'building-1-302-970',name:'Harbour Warehouse'}],
+      [284,989,11,8,'shop',{id:'building-1-277-988',serviceId:'service:1:shop:277:988',name:'Harbour Office'}]
+    ]) {
+      if(!worldGrownBuilding(m,x,y,w,h,slot,1,options))throw Error('No dry front entrance for '+options.name);
+    }
     m.spots.marigold = [288, 931];
     EE('landmark', 292, 931, 1, { name: 'The Marigold', sub: 'Merchant ship', place: 'marigold', ok: 'sign' });
     for (const [i, x, y] of [[0, 291, 937], [1, 284, 938]]) EE('folk', x, y, 1, {

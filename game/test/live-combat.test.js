@@ -46,3 +46,19 @@ test('pursuit finds a route around a wall instead of walking into it',()=>{
   assert.deepEqual(LiveCombat.pathStep([1,1],[4,1],blocked),[1,2]);
   assert.equal(LiveCombat.pathStep([1,1],[4,1],()=>true),null);
 });
+
+test('creature pursuit and return take all eight bearings on open ground and seal both diagonal flanks',()=>{
+  const bearings=['f','dl','l','ul','b','ur','s','dr'];
+  const directions=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]];
+  directions.forEach(([dx,dy],i)=>{
+    const target=[dx*3,dy*3], options={range:0,diagonals:true};
+    assert.equal(LiveCombat.heading(dx,dy),bearings[i]);
+    assert.deepEqual(LiveCombat.pathStep([0,0],target,()=>false,options),[dx,dy]);
+    if(dx && dy)for(const flank of [[dx,0],[0,dy]]){
+      const block=(x,y)=>x===flank[0] && y===flank[1];
+      assert.notDeepEqual(LiveCombat.pathStep([0,0],target,block,options),[dx,dy]);
+    }
+  });
+  assert.equal(LiveCombat.heading(1,.01),'s');
+  assert.equal(LiveCombat.heading(0,0,'ul'),'ul');
+});

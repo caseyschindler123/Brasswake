@@ -234,8 +234,7 @@
     if (!state) return;
     const attacker = hunter.counter ? foe : hunter, defender = hunter.counter ? hunter : foe;
     const dx = defender.x - attacker.x, dy = defender.y - attacker.y;
-    attacker.dir = dirOf(dx, dy);
-    attacker.npcFacing = D8(dx, dy);
+    faceActor(attacker,dx,dy);
     const strength = (7 + 2 * patrol.camp.r) * (attacker === foe && foe.inst.elite ? 1.6 : 1);
     const damage = Math.round(strength * (.75 + Math.random() * .6));
     FX.swing(attacker, defender, 'hit');

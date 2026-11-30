@@ -1,0 +1,4793 @@
+{
+  "generator": "Built-in ImageGen",
+  "pillow": "12.0.0",
+  "directions": [
+    "S",
+    "SW",
+    "W",
+    "NW",
+    "N"
+  ],
+  "sheets": {
+    "00": {
+      "source": "raw-00.png",
+      "sha256": "8c484fd6907b124e6b103578deb9f3ea18b7865b4ec2b6f7e333d5ab5270e7e5",
+      "reference": "ref-00.png",
+      "reference_sha256": "f9a7bb262a3feddbe742c1de34d0162ed7a2cf7a48d8c4834e7f845cd33211da",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 red-brown and white horned cow, 2 small warm brown hen, 3 light pink pig, 4 black and white working sheepdog. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-00.webp",
+      "rows": [
+        {
+          "id": "s1",
+          "name": "Cow",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            704,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              87,
+              65,
+              192,
+              273
+            ],
+            [
+              331,
+              75,
+              504,
+              272
+            ],
+            [
+              567,
+              76,
+              827,
+              264
+            ],
+            [
+              895,
+              41,
+              1072,
+              278
+            ],
+            [
+              1216,
+              44,
+              1314,
+              275
+            ]
+          ]
+        },
+        {
+          "id": "s2",
+          "name": "Hen",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            704,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              100,
+              369,
+              178,
+              521
+            ],
+            [
+              364,
+              377,
+              485,
+              520
+            ],
+            [
+              629,
+              378,
+              775,
+              519
+            ],
+            [
+              934,
+              364,
+              1036,
+              515
+            ],
+            [
+              1225,
+              359,
+              1307,
+              515
+            ]
+          ]
+        },
+        {
+          "id": "s3",
+          "name": "Pig",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            704,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              88,
+              626,
+              191,
+              796
+            ],
+            [
+              330,
+              627,
+              505,
+              795
+            ],
+            [
+              567,
+              638,
+              815,
+              788
+            ],
+            [
+              898,
+              616,
+              1074,
+              810
+            ],
+            [
+              1217,
+              616,
+              1314,
+              806
+            ]
+          ]
+        },
+        {
+          "id": "s5",
+          "name": "Sheepdog",
+          "atlas": "mobs.webp",
+          "rect": [
+            500,
+            704,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              96,
+              907,
+              182,
+              1076
+            ],
+            [
+              331,
+              918,
+              507,
+              1076
+            ],
+            [
+              570,
+              926,
+              826,
+              1065
+            ],
+            [
+              900,
+              890,
+              1061,
+              1084
+            ],
+            [
+              1224,
+              892,
+              1305,
+              1092
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-9d7b5a92-7804-4864-a83a-a7b82c01dc6c.png"
+    },
+    "01": {
+      "source": "raw-01.png",
+      "sha256": "10e935780cd01132c103b830deeae08fa84feea6181bc409dbfca0ba0bd50779",
+      "reference": "ref-01.png",
+      "reference_sha256": "c0d94a70b748054dc405f2e03e7457c508f72660c9009bc69ca1f4ace7131746",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Harbour Seal, 2 Pelican, 3 Dock Cat, 4 Oystercatcher. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-01.webp",
+      "rows": [
+        {
+          "id": "a09",
+          "name": "Harbour Seal",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            792,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              38,
+              77,
+              225,
+              248
+            ],
+            [
+              290,
+              79,
+              523,
+              258
+            ],
+            [
+              546,
+              88,
+              845,
+              258
+            ],
+            [
+              886,
+              67,
+              1108,
+              265
+            ],
+            [
+              1176,
+              65,
+              1365,
+              265
+            ]
+          ]
+        },
+        {
+          "id": "a10",
+          "name": "Pelican",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            792,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              67,
+              305,
+              196,
+              550
+            ],
+            [
+              306,
+              311,
+              503,
+              553
+            ],
+            [
+              548,
+              320,
+              795,
+              547
+            ],
+            [
+              895,
+              305,
+              1066,
+              547
+            ],
+            [
+              1213,
+              304,
+              1339,
+              554
+            ]
+          ]
+        },
+        {
+          "id": "a11",
+          "name": "Dock Cat",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            792,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              67,
+              602,
+              192,
+              795
+            ],
+            [
+              292,
+              613,
+              513,
+              790
+            ],
+            [
+              557,
+              625,
+              854,
+              774
+            ],
+            [
+              899,
+              608,
+              1109,
+              800
+            ],
+            [
+              1210,
+              600,
+              1333,
+              812
+            ]
+          ]
+        },
+        {
+          "id": "a12",
+          "name": "Oystercatcher",
+          "atlas": "mobs.webp",
+          "rect": [
+            400,
+            792,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              71,
+              855,
+              194,
+              1076
+            ],
+            [
+              286,
+              864,
+              502,
+              1073
+            ],
+            [
+              535,
+              869,
+              824,
+              1077
+            ],
+            [
+              891,
+              855,
+              1085,
+              1073
+            ],
+            [
+              1210,
+              855,
+              1331,
+              1071
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-5c4f564c-eab3-4bee-bb06-d4acd997e279.png"
+    },
+    "02": {
+      "source": "raw-02.png",
+      "sha256": "18a3a642c4c3dd18598a3a698613a3c107400f992adbf8eec783d77cfac27742",
+      "reference": "ref-02.png",
+      "reference_sha256": "2339e43032396d9f5ed84f0ca721c2581b820f47ae646a5858aeb0c731f068dd",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Grey Heron, 2 River Otter, 3 Bullfrog, 4 Mallard. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-02.webp",
+      "rows": [
+        {
+          "id": "a13",
+          "name": "Grey Heron",
+          "atlas": "mobs.webp",
+          "rect": [
+            500,
+            792,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              95,
+              23,
+              192,
+              273
+            ],
+            [
+              320,
+              36,
+              498,
+              276
+            ],
+            [
+              576,
+              37,
+              796,
+              275
+            ],
+            [
+              909,
+              30,
+              1049,
+              275
+            ],
+            [
+              1212,
+              23,
+              1307,
+              271
+            ]
+          ]
+        },
+        {
+          "id": "a14",
+          "name": "River Otter",
+          "atlas": "mobs.webp",
+          "rect": [
+            600,
+            792,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              84,
+              338,
+              201,
+              524
+            ],
+            [
+              306,
+              343,
+              543,
+              521
+            ],
+            [
+              554,
+              351,
+              842,
+              524
+            ],
+            [
+              894,
+              330,
+              1075,
+              552
+            ],
+            [
+              1207,
+              321,
+              1309,
+              556
+            ]
+          ]
+        },
+        {
+          "id": "a15",
+          "name": "Bullfrog",
+          "atlas": "mobs.webp",
+          "rect": [
+            700,
+            792,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              38,
+              627,
+              246,
+              785
+            ],
+            [
+              319,
+              623,
+              530,
+              793
+            ],
+            [
+              583,
+              617,
+              816,
+              793
+            ],
+            [
+              894,
+              607,
+              1083,
+              780
+            ],
+            [
+              1162,
+              609,
+              1356,
+              777
+            ]
+          ]
+        },
+        {
+          "id": "a16",
+          "name": "Mallard",
+          "atlas": "mobs.webp",
+          "rect": [
+            0,
+            880,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              82,
+              866,
+              204,
+              1085
+            ],
+            [
+              318,
+              874,
+              525,
+              1087
+            ],
+            [
+              574,
+              880,
+              829,
+              1095
+            ],
+            [
+              907,
+              870,
+              1084,
+              1083
+            ],
+            [
+              1198,
+              867,
+              1321,
+              1081
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-bfdaa692-d5e3-4e77-a37d-e4deebfeac49.png"
+    },
+    "03": {
+      "source": "raw-03.png",
+      "sha256": "e64749b615a4c1b4815e43e0f78be67def0cb03b1a7baac84680dd37fbcd8fab",
+      "reference": "ref-03.png",
+      "reference_sha256": "7697568bc29eb9381d83321740f352823ade57609b2af9ecd1a1d0a2275f1fb3",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Hill Ram, 2 Badger, 3 Grey Partridge, 4 Stoat. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-03.webp",
+      "rows": [
+        {
+          "id": "a17",
+          "name": "Hill Ram",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            880,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              72,
+              60,
+              199,
+              273
+            ],
+            [
+              318,
+              67,
+              483,
+              276
+            ],
+            [
+              561,
+              66,
+              814,
+              269
+            ],
+            [
+              899,
+              59,
+              1073,
+              282
+            ],
+            [
+              1191,
+              59,
+              1304,
+              282
+            ]
+          ]
+        },
+        {
+          "id": "a18",
+          "name": "Badger",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            880,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              73,
+              326,
+              198,
+              517
+            ],
+            [
+              304,
+              335,
+              506,
+              518
+            ],
+            [
+              550,
+              351,
+              827,
+              501
+            ],
+            [
+              897,
+              326,
+              1086,
+              522
+            ],
+            [
+              1187,
+              325,
+              1315,
+              528
+            ]
+          ]
+        },
+        {
+          "id": "a19",
+          "name": "Grey Partridge",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            880,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              76,
+              593,
+              193,
+              788
+            ],
+            [
+              321,
+              595,
+              488,
+              781
+            ],
+            [
+              573,
+              594,
+              789,
+              787
+            ],
+            [
+              906,
+              580,
+              1064,
+              776
+            ],
+            [
+              1195,
+              580,
+              1308,
+              788
+            ]
+          ]
+        },
+        {
+          "id": "a20",
+          "name": "Stoat",
+          "atlas": "mobs.webp",
+          "rect": [
+            400,
+            880,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              93,
+              868,
+              187,
+              1053
+            ],
+            [
+              317,
+              878,
+              505,
+              1042
+            ],
+            [
+              562,
+              877,
+              841,
+              1036
+            ],
+            [
+              917,
+              855,
+              1087,
+              1062
+            ],
+            [
+              1208,
+              855,
+              1292,
+              1080
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-e74a4d4b-2dbf-4909-88ad-72f61b05797a.png"
+    },
+    "04": {
+      "source": "raw-04.png",
+      "sha256": "66921ff709f9afbd1080a23bff618e3576fc7e59b6e251f2506210c5f8996fa6",
+      "reference": "ref-04.png",
+      "reference_sha256": "38738441c4d1928f088a9d07785a7de416cc9d59af96657b3994d50b7b2eb164",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Hedgehog, 2 Barn Owl, 3 Greylag Goose, 4 Brown Hare. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-04.webp",
+      "rows": [
+        {
+          "id": "a21",
+          "name": "Hedgehog",
+          "atlas": "mobs.webp",
+          "rect": [
+            500,
+            880,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              72,
+              72,
+              220,
+              244
+            ],
+            [
+              325,
+              73,
+              511,
+              247
+            ],
+            [
+              567,
+              80,
+              809,
+              243
+            ],
+            [
+              886,
+              72,
+              1068,
+              248
+            ],
+            [
+              1179,
+              69,
+              1327,
+              250
+            ]
+          ]
+        },
+        {
+          "id": "a22",
+          "name": "Barn Owl",
+          "atlas": "mobs.webp",
+          "rect": [
+            600,
+            880,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              88,
+              324,
+              204,
+              520
+            ],
+            [
+              348,
+              321,
+              516,
+              525
+            ],
+            [
+              607,
+              325,
+              806,
+              524
+            ],
+            [
+              913,
+              314,
+              1072,
+              523
+            ],
+            [
+              1201,
+              308,
+              1315,
+              535
+            ]
+          ]
+        },
+        {
+          "id": "a23",
+          "name": "Greylag Goose",
+          "atlas": "mobs.webp",
+          "rect": [
+            700,
+            880,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              84,
+              579,
+              207,
+              801
+            ],
+            [
+              334,
+              579,
+              518,
+              807
+            ],
+            [
+              576,
+              581,
+              815,
+              810
+            ],
+            [
+              900,
+              570,
+              1076,
+              801
+            ],
+            [
+              1204,
+              564,
+              1315,
+              805
+            ]
+          ]
+        },
+        {
+          "id": "a24",
+          "name": "Brown Hare",
+          "atlas": "mobs.webp",
+          "rect": [
+            0,
+            968,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              94,
+              856,
+              198,
+              1088
+            ],
+            [
+              353,
+              852,
+              491,
+              1085
+            ],
+            [
+              603,
+              853,
+              791,
+              1080
+            ],
+            [
+              915,
+              848,
+              1050,
+              1080
+            ],
+            [
+              1205,
+              849,
+              1305,
+              1084
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-26d37e45-ecb2-42f1-9d7c-febf10613679.png"
+    },
+    "05": {
+      "source": "raw-05.png",
+      "sha256": "e5b2459a6856dd08e5994c7c78f9c60bf19b4a9779e9f55c91471b06498d7ca2",
+      "reference": "ref-05.png",
+      "reference_sha256": "8b401aac80c226e850fdf706f5861e201f646c1a539eafaf3b6b67931e9de383",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Fire Salamander, 2 Raven, 3 Rock Lizard, 4 Mouflon. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-05.webp",
+      "rows": [
+        {
+          "id": "a25",
+          "name": "Fire Salamander",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            968,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              56,
+              41,
+              230,
+              247
+            ],
+            [
+              314,
+              50,
+              515,
+              249
+            ],
+            [
+              569,
+              63,
+              827,
+              241
+            ],
+            [
+              887,
+              48,
+              1097,
+              234
+            ],
+            [
+              1182,
+              40,
+              1343,
+              251
+            ]
+          ]
+        },
+        {
+          "id": "a26",
+          "name": "Raven",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            968,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              85,
+              324,
+              206,
+              520
+            ],
+            [
+              322,
+              324,
+              531,
+              517
+            ],
+            [
+              571,
+              327,
+              828,
+              515
+            ],
+            [
+              899,
+              313,
+              1085,
+              524
+            ],
+            [
+              1212,
+              303,
+              1318,
+              532
+            ]
+          ]
+        },
+        {
+          "id": "a27",
+          "name": "Rock Lizard",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            968,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              49,
+              587,
+              242,
+              791
+            ],
+            [
+              314,
+              620,
+              530,
+              792
+            ],
+            [
+              566,
+              631,
+              837,
+              778
+            ],
+            [
+              882,
+              589,
+              1106,
+              786
+            ],
+            [
+              1180,
+              576,
+              1345,
+              809
+            ]
+          ]
+        },
+        {
+          "id": "a28",
+          "name": "Mouflon",
+          "atlas": "mobs.webp",
+          "rect": [
+            400,
+            968,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              78,
+              863,
+              213,
+              1097
+            ],
+            [
+              322,
+              862,
+              506,
+              1097
+            ],
+            [
+              561,
+              863,
+              821,
+              1087
+            ],
+            [
+              892,
+              848,
+              1075,
+              1101
+            ],
+            [
+              1199,
+              851,
+              1328,
+              1102
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-fe900f31-9cd4-4dcf-b73e-ca8771301627.png"
+    },
+    "06": {
+      "source": "raw-06.png",
+      "sha256": "093d9be3b79c4c91cfcbb92d40a46fa700744af33e9c560cc14f58e87dbf1063",
+      "reference": "ref-06.png",
+      "reference_sha256": "5ec2be1aedbedb5f604dc6db7ced5c4408e3b9c48bc73cbf4d93cc9a0fbdf92c",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Horseshoe Bat, 2 Olm, 3 Cave Cricket, 4 Cave Mole. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-06.webp",
+      "rows": [
+        {
+          "id": "a29",
+          "name": "Horseshoe Bat",
+          "atlas": "mobs.webp",
+          "rect": [
+            500,
+            968,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              62,
+              67,
+              235,
+              253
+            ],
+            [
+              334,
+              65,
+              515,
+              256
+            ],
+            [
+              582,
+              76,
+              798,
+              255
+            ],
+            [
+              893,
+              53,
+              1078,
+              267
+            ],
+            [
+              1180,
+              52,
+              1335,
+              259
+            ]
+          ]
+        },
+        {
+          "id": "a30",
+          "name": "Olm",
+          "atlas": "mobs.webp",
+          "rect": [
+            600,
+            968,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              88,
+              314,
+              212,
+              533
+            ],
+            [
+              315,
+              321,
+              523,
+              517
+            ],
+            [
+              567,
+              360,
+              825,
+              487
+            ],
+            [
+              899,
+              338,
+              1093,
+              514
+            ],
+            [
+              1207,
+              318,
+              1312,
+              532
+            ]
+          ]
+        },
+        {
+          "id": "a31",
+          "name": "Cave Cricket",
+          "atlas": "mobs.webp",
+          "rect": [
+            700,
+            968,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              80,
+              635,
+              215,
+              786
+            ],
+            [
+              327,
+              625,
+              513,
+              785
+            ],
+            [
+              571,
+              634,
+              812,
+              783
+            ],
+            [
+              894,
+              640,
+              1076,
+              801
+            ],
+            [
+              1189,
+              599,
+              1332,
+              801
+            ]
+          ]
+        },
+        {
+          "id": "a32",
+          "name": "Cave Mole",
+          "atlas": "mobs.webp",
+          "rect": [
+            0,
+            1056,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              81,
+              896,
+              215,
+              1056
+            ],
+            [
+              306,
+              902,
+              524,
+              1055
+            ],
+            [
+              565,
+              913,
+              819,
+              1038
+            ],
+            [
+              890,
+              894,
+              1069,
+              1057
+            ],
+            [
+              1187,
+              877,
+              1331,
+              1080
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-64f500ad-dee7-4aa4-aebf-8ea7e449465c.png"
+    },
+    "07": {
+      "source": "raw-07.png",
+      "sha256": "a65d7483d35e7a1d64e343c39aa048af65b4cfe1fd0d0680205d5024c6f1378f",
+      "reference": "ref-07.png",
+      "reference_sha256": "730b4ad3e45706806a9830a3caf7111e99c75c0cfaa05f919e49d654f0106c87",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Arctic Fox, 2 Snow Hare, 3 Elk, 4 Ptarmigan. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-07.webp",
+      "rows": [
+        {
+          "id": "a33",
+          "name": "Arctic Fox",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            1056,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              78,
+              44,
+              187,
+              249
+            ],
+            [
+              306,
+              46,
+              503,
+              251
+            ],
+            [
+              559,
+              46,
+              826,
+              244
+            ],
+            [
+              879,
+              30,
+              1083,
+              261
+            ],
+            [
+              1202,
+              28,
+              1299,
+              272
+            ]
+          ]
+        },
+        {
+          "id": "a34",
+          "name": "Snow Hare",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            1056,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              87,
+              306,
+              183,
+              518
+            ],
+            [
+              343,
+              304,
+              468,
+              517
+            ],
+            [
+              599,
+              306,
+              761,
+              515
+            ],
+            [
+              913,
+              299,
+              1031,
+              513
+            ],
+            [
+              1209,
+              301,
+              1311,
+              518
+            ]
+          ]
+        },
+        {
+          "id": "a35",
+          "name": "Elk",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            1056,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              64,
+              566,
+              205,
+              821
+            ],
+            [
+              291,
+              563,
+              496,
+              819
+            ],
+            [
+              558,
+              565,
+              813,
+              813
+            ],
+            [
+              878,
+              561,
+              1058,
+              828
+            ],
+            [
+              1169,
+              561,
+              1339,
+              824
+            ]
+          ]
+        },
+        {
+          "id": "a36",
+          "name": "Ptarmigan",
+          "atlas": "mobs.webp",
+          "rect": [
+            400,
+            1056,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              73,
+              870,
+              192,
+              1077
+            ],
+            [
+              314,
+              869,
+              499,
+              1077
+            ],
+            [
+              571,
+              868,
+              798,
+              1076
+            ],
+            [
+              892,
+              865,
+              1068,
+              1073
+            ],
+            [
+              1195,
+              865,
+              1314,
+              1079
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-8c74d880-b914-4102-8223-0bc0d6cf71ca.png"
+    },
+    "08": {
+      "source": "raw-08.png",
+      "sha256": "22f69c83571d2e844edb7c978ed594fcf0923e3e419cf1318a527fb0c71f3354",
+      "reference": "ref-08.png",
+      "reference_sha256": "f04a4821007079a8aadaf00b3242f12756ef39384d608b99083f9e574a8464dd",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 White Pigeon, 2 Peacock, 3 Swan, 4 Stray Terrier. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-08.webp",
+      "rows": [
+        {
+          "id": "a37",
+          "name": "White Pigeon",
+          "atlas": "mobs.webp",
+          "rect": [
+            500,
+            1056,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              97,
+              52,
+              205,
+              245
+            ],
+            [
+              341,
+              56,
+              520,
+              245
+            ],
+            [
+              594,
+              60,
+              806,
+              245
+            ],
+            [
+              921,
+              48,
+              1050,
+              251
+            ],
+            [
+              1200,
+              44,
+              1302,
+              252
+            ]
+          ]
+        },
+        {
+          "id": "a38",
+          "name": "Peacock",
+          "atlas": "mobs.webp",
+          "rect": [
+            600,
+            1056,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              80,
+              310,
+              219,
+              542
+            ],
+            [
+              335,
+              312,
+              532,
+              534
+            ],
+            [
+              580,
+              313,
+              822,
+              530
+            ],
+            [
+              901,
+              305,
+              1077,
+              543
+            ],
+            [
+              1188,
+              303,
+              1324,
+              548
+            ]
+          ]
+        },
+        {
+          "id": "a39",
+          "name": "Swan",
+          "atlas": "mobs.webp",
+          "rect": [
+            700,
+            1056,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              86,
+              598,
+              219,
+              815
+            ],
+            [
+              334,
+              601,
+              515,
+              816
+            ],
+            [
+              580,
+              603,
+              814,
+              819
+            ],
+            [
+              910,
+              585,
+              1076,
+              806
+            ],
+            [
+              1187,
+              581,
+              1322,
+              807
+            ]
+          ]
+        },
+        {
+          "id": "a40",
+          "name": "Stray Terrier",
+          "atlas": "mobs.webp",
+          "rect": [
+            0,
+            1144,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              101,
+              885,
+              199,
+              1095
+            ],
+            [
+              319,
+              887,
+              512,
+              1097
+            ],
+            [
+              564,
+              880,
+              807,
+              1089
+            ],
+            [
+              897,
+              867,
+              1068,
+              1103
+            ],
+            [
+              1213,
+              866,
+              1303,
+              1101
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-5d3f2b47-7b8a-4ee5-a649-f8bdb9376b97.png"
+    },
+    "09": {
+      "source": "raw-09.png",
+      "sha256": "0f330d3d4e73c37e4f55acade28a89e9587728f5e0b087d552cefebb6ae4cdff",
+      "reference": "ref-09.png",
+      "reference_sha256": "39fc94e2cd49c54b6246bc51bb897f14c3c33341d3e500ed256a28af741aed78",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Name-Tag Parrot, 2 Shortlist Magpie, 3 Looking-Glass Twins, 4 Stopgap Tinker. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-09.webp",
+      "rows": [
+        {
+          "id": "b105",
+          "name": "Name-Tag Parrot",
+          "atlas": "mobs.webp",
+          "rect": [
+            700,
+            1408,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              72,
+              56,
+              200,
+              264
+            ],
+            [
+              332,
+              57,
+              508,
+              267
+            ],
+            [
+              571,
+              60,
+              814,
+              259
+            ],
+            [
+              896,
+              54,
+              1059,
+              274
+            ],
+            [
+              1193,
+              48,
+              1309,
+              280
+            ]
+          ]
+        },
+        {
+          "id": "b206",
+          "name": "Shortlist Magpie",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            1408,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              70,
+              331,
+              199,
+              532
+            ],
+            [
+              319,
+              335,
+              511,
+              530
+            ],
+            [
+              556,
+              338,
+              815,
+              528
+            ],
+            [
+              895,
+              330,
+              1067,
+              537
+            ],
+            [
+              1196,
+              321,
+              1309,
+              549
+            ]
+          ]
+        },
+        {
+          "id": "b405",
+          "name": "Looking-Glass Twins",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            1408,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              43,
+              609,
+              230,
+              787
+            ],
+            [
+              304,
+              608,
+              537,
+              785
+            ],
+            [
+              561,
+              611,
+              815,
+              784
+            ],
+            [
+              872,
+              605,
+              1081,
+              796
+            ],
+            [
+              1168,
+              603,
+              1346,
+              799
+            ]
+          ]
+        },
+        {
+          "id": "b505",
+          "name": "Stopgap Tinker",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            1408,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              44,
+              870,
+              211,
+              1078
+            ],
+            [
+              322,
+              871,
+              500,
+              1079
+            ],
+            [
+              602,
+              868,
+              792,
+              1073
+            ],
+            [
+              883,
+              867,
+              1070,
+              1069
+            ],
+            [
+              1182,
+              865,
+              1361,
+              1068
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-80689758-0d5e-43a9-b80c-c0552e753e59.png"
+    },
+    "11": {
+      "source": "raw-11.png",
+      "sha256": "1888245a440f8c13bcbc976c3477cc360f7d64e0d9d24c6e7f2bb255d2db5194",
+      "reference": "ref-11.png",
+      "reference_sha256": "62e33a686d3d02444dd0f935c131a94c32a162afe6ec8d932fae840f53d50c72",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 The Marsh Wraith, 2 The Fell Hydra, 3 The River Kraken, 4 The Brass Warden. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-11.webp",
+      "rows": [
+        {
+          "id": "boss2",
+          "name": "The Marsh Wraith",
+          "atlas": "boss.webp",
+          "rect": [
+            196,
+            0,
+            196,
+            176
+          ],
+          "crops": [
+            [
+              67,
+              20,
+              224,
+              270
+            ],
+            [
+              316,
+              27,
+              534,
+              257
+            ],
+            [
+              585,
+              32,
+              823,
+              259
+            ],
+            [
+              887,
+              26,
+              1095,
+              258
+            ],
+            [
+              1178,
+              17,
+              1333,
+              262
+            ]
+          ]
+        },
+        {
+          "id": "boss3",
+          "name": "The Fell Hydra",
+          "atlas": "boss.webp",
+          "rect": [
+            392,
+            0,
+            196,
+            176
+          ],
+          "crops": [
+            [
+              61,
+              290,
+              230,
+              524
+            ],
+            [
+              313,
+              295,
+              519,
+              526
+            ],
+            [
+              565,
+              291,
+              823,
+              525
+            ],
+            [
+              873,
+              288,
+              1082,
+              522
+            ],
+            [
+              1173,
+              287,
+              1343,
+              526
+            ]
+          ]
+        },
+        {
+          "id": "boss4",
+          "name": "The River Kraken",
+          "atlas": "boss.webp",
+          "rect": [
+            588,
+            0,
+            196,
+            176
+          ],
+          "crops": [
+            [
+              25,
+              566,
+              262,
+              784
+            ],
+            [
+              301,
+              573,
+              535,
+              789
+            ],
+            [
+              566,
+              575,
+              821,
+              776
+            ],
+            [
+              859,
+              566,
+              1098,
+              771
+            ],
+            [
+              1145,
+              572,
+              1377,
+              782
+            ]
+          ]
+        },
+        {
+          "id": "boss5",
+          "name": "The Brass Warden",
+          "atlas": "boss.webp",
+          "rect": [
+            0,
+            176,
+            196,
+            176
+          ],
+          "crops": [
+            [
+              44,
+              808,
+              228,
+              1085
+            ],
+            [
+              297,
+              808,
+              504,
+              1084
+            ],
+            [
+              595,
+              808,
+              746,
+              1090
+            ],
+            [
+              905,
+              808,
+              1046,
+              1089
+            ],
+            [
+              1171,
+              808,
+              1364,
+              1080
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-b7f9db94-489e-4bb1-a62e-34a4de79876b.png"
+    },
+    "12": {
+      "source": "raw-12.png",
+      "sha256": "b34c9c463e8a0320557e81bf54afada3f0e9f9e582d44af8367652b5c5bfd91d",
+      "reference": "ref-12.png",
+      "reference_sha256": "60524ef0eabe93368e2f8beffbd03c5ab1b8de0971f6ec0f8371c66d77cc63ad",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 The Lich of Kell, 2 The Frost Sphinx, 3 Bilge Scavenger, 4 Barnacle Guard. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-12.webp",
+      "rows": [
+        {
+          "id": "boss6",
+          "name": "The Lich of Kell",
+          "atlas": "boss.webp",
+          "rect": [
+            196,
+            176,
+            196,
+            176
+          ],
+          "crops": [
+            [
+              22,
+              16,
+              262,
+              267
+            ],
+            [
+              303,
+              18,
+              545,
+              270
+            ],
+            [
+              580,
+              18,
+              821,
+              269
+            ],
+            [
+              870,
+              17,
+              1090,
+              264
+            ],
+            [
+              1140,
+              14,
+              1371,
+              266
+            ]
+          ]
+        },
+        {
+          "id": "boss7",
+          "name": "The Frost Sphinx",
+          "atlas": "boss.webp",
+          "rect": [
+            392,
+            176,
+            196,
+            176
+          ],
+          "crops": [
+            [
+              38,
+              302,
+              245,
+              551
+            ],
+            [
+              312,
+              305,
+              543,
+              545
+            ],
+            [
+              596,
+              308,
+              833,
+              543
+            ],
+            [
+              892,
+              302,
+              1100,
+              552
+            ],
+            [
+              1154,
+              302,
+              1361,
+              559
+            ]
+          ]
+        },
+        {
+          "id": "d11",
+          "name": "Bilge Scavenger",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            888,
+            2,
+            84,
+            67
+          ],
+          "crops": [
+            [
+              67,
+              616,
+              214,
+              778
+            ],
+            [
+              316,
+              619,
+              527,
+              774
+            ],
+            [
+              579,
+              626,
+              822,
+              776
+            ],
+            [
+              898,
+              620,
+              1077,
+              784
+            ],
+            [
+              1198,
+              619,
+              1314,
+              794
+            ]
+          ]
+        },
+        {
+          "id": "d12",
+          "name": "Barnacle Guard",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            2,
+            2,
+            77,
+            84
+          ],
+          "crops": [
+            [
+              43,
+              852,
+              218,
+              1104
+            ],
+            [
+              313,
+              852,
+              502,
+              1100
+            ],
+            [
+              583,
+              853,
+              765,
+              1103
+            ],
+            [
+              900,
+              852,
+              1044,
+              1100
+            ],
+            [
+              1175,
+              852,
+              1327,
+              1097
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-cd70b0a9-c537-4d7c-8b6c-8099867846c0.png"
+    },
+    "10": {
+      "source": "raw-10.png",
+      "sha256": "a2358f93a41aefdcb6a6a73c0ed4594644496013bc866ccd846c7ceca885f825",
+      "reference": "ref-10.png",
+      "reference_sha256": "69895a9d76f0dc11ab81562956aecab8d5ad753a9fd703932e9118c878df432a",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Trimming Mantis, 2 Zero Tortoise, 3 Borrowed-Shell Hermit, 4 Table-Builder Beaver. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-10.webp",
+      "rows": [
+        {
+          "id": "b506",
+          "name": "Trimming Mantis",
+          "atlas": "mobs.webp",
+          "rect": [
+            400,
+            1408,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              59,
+              48,
+              238,
+              256
+            ],
+            [
+              330,
+              52,
+              519,
+              246
+            ],
+            [
+              589,
+              70,
+              816,
+              248
+            ],
+            [
+              914,
+              38,
+              1078,
+              255
+            ],
+            [
+              1180,
+              52,
+              1328,
+              251
+            ]
+          ]
+        },
+        {
+          "id": "b507",
+          "name": "Zero Tortoise",
+          "atlas": "mobs.webp",
+          "rect": [
+            500,
+            1408,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              75,
+              319,
+              222,
+              525
+            ],
+            [
+              350,
+              315,
+              530,
+              524
+            ],
+            [
+              585,
+              324,
+              812,
+              516
+            ],
+            [
+              890,
+              310,
+              1057,
+              526
+            ],
+            [
+              1178,
+              316,
+              1327,
+              518
+            ]
+          ]
+        },
+        {
+          "id": "b605",
+          "name": "Borrowed-Shell Hermit",
+          "atlas": "mobs.webp",
+          "rect": [
+            0,
+            1496,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              45,
+              599,
+              252,
+              787
+            ],
+            [
+              322,
+              600,
+              543,
+              793
+            ],
+            [
+              588,
+              615,
+              809,
+              785
+            ],
+            [
+              888,
+              606,
+              1081,
+              791
+            ],
+            [
+              1160,
+              606,
+              1344,
+              780
+            ]
+          ]
+        },
+        {
+          "id": "b805",
+          "name": "Table-Builder Beaver",
+          "atlas": "mobs.webp",
+          "rect": [
+            600,
+            1408,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              67,
+              864,
+              232,
+              1080
+            ],
+            [
+              311,
+              872,
+              543,
+              1081
+            ],
+            [
+              581,
+              874,
+              828,
+              1073
+            ],
+            [
+              880,
+              861,
+              1082,
+              1087
+            ],
+            [
+              1179,
+              864,
+              1331,
+              1095
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-127a433c-6a4c-4f2c-a559-0afa05753b8e.png"
+    },
+    "13": {
+      "source": "raw-13.png",
+      "sha256": "202d987a1abec5dc5e0a4e9a4c37ba76ea8ff0c69706a89f7e7773e400cc48aa",
+      "reference": "ref-13.png",
+      "reference_sha256": "d649952beaca4904b56712dfcdc57e364398cb332fd925f93fe33ecd08ce3515",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Sluice Stalker, 2 Barrow Soldier, 3 Grave Tender, 4 Root Crawler. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-13.webp",
+      "rows": [
+        {
+          "id": "d21",
+          "name": "Sluice Stalker",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            90,
+            90,
+            84,
+            57
+          ],
+          "crops": [
+            [
+              61,
+              28,
+              220,
+              219
+            ],
+            [
+              314,
+              40,
+              517,
+              222
+            ],
+            [
+              570,
+              63,
+              836,
+              222
+            ],
+            [
+              892,
+              38,
+              1096,
+              234
+            ],
+            [
+              1177,
+              27,
+              1347,
+              238
+            ]
+          ]
+        },
+        {
+          "id": "d31",
+          "name": "Barrow Soldier",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            167,
+            2,
+            76,
+            84
+          ],
+          "crops": [
+            [
+              59,
+              282,
+              227,
+              531
+            ],
+            [
+              302,
+              286,
+              507,
+              530
+            ],
+            [
+              585,
+              287,
+              765,
+              527
+            ],
+            [
+              910,
+              283,
+              1080,
+              529
+            ],
+            [
+              1184,
+              281,
+              1346,
+              530
+            ]
+          ]
+        },
+        {
+          "id": "d32",
+          "name": "Grave Tender",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            247,
+            2,
+            61,
+            84
+          ],
+          "crops": [
+            [
+              77,
+              565,
+              228,
+              826
+            ],
+            [
+              348,
+              564,
+              518,
+              825
+            ],
+            [
+              636,
+              571,
+              775,
+              831
+            ],
+            [
+              914,
+              565,
+              1056,
+              828
+            ],
+            [
+              1186,
+              572,
+              1330,
+              827
+            ]
+          ]
+        },
+        {
+          "id": "d41",
+          "name": "Root Crawler",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            266,
+            90,
+            84,
+            52
+          ],
+          "crops": [
+            [
+              69,
+              877,
+              219,
+              1084
+            ],
+            [
+              281,
+              893,
+              523,
+              1048
+            ],
+            [
+              561,
+              923,
+              835,
+              1040
+            ],
+            [
+              866,
+              878,
+              1109,
+              1068
+            ],
+            [
+              1185,
+              886,
+              1337,
+              1082
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-2105215f-3fd1-4dee-be4f-c4939b9882d9.png"
+    },
+    "14": {
+      "source": "raw-14.png",
+      "sha256": "bfdd1ac039ff35d50ae28bc6e4f1c3cc73d2911afea0aed9fa48e433014f5dff",
+      "reference": "ref-14.png",
+      "reference_sha256": "8d140df660bfeb1b3c61797c8c104fa407ea144a7993713afdd15e84421ccd41",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Silk Widow, 2 Furnace Hound, 3 Shardling, 4 Rime Wolf. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-14.webp",
+      "rows": [
+        {
+          "id": "d42",
+          "name": "Silk Widow",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            712,
+            2,
+            84,
+            72
+          ],
+          "crops": [
+            [
+              51,
+              64,
+              242,
+              245
+            ],
+            [
+              320,
+              67,
+              528,
+              244
+            ],
+            [
+              595,
+              73,
+              803,
+              233
+            ],
+            [
+              874,
+              71,
+              1086,
+              244
+            ],
+            [
+              1171,
+              71,
+              1359,
+              228
+            ]
+          ]
+        },
+        {
+          "id": "d51",
+          "name": "Furnace Hound",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            800,
+            2,
+            84,
+            69
+          ],
+          "crops": [
+            [
+              94,
+              333,
+              205,
+              525
+            ],
+            [
+              329,
+              331,
+              525,
+              523
+            ],
+            [
+              577,
+              336,
+              837,
+              516
+            ],
+            [
+              895,
+              317,
+              1085,
+              531
+            ],
+            [
+              1205,
+              312,
+              1316,
+              535
+            ]
+          ]
+        },
+        {
+          "id": "d61",
+          "name": "Shardling",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            536,
+            2,
+            84,
+            81
+          ],
+          "crops": [
+            [
+              54,
+              598,
+              245,
+              807
+            ],
+            [
+              326,
+              598,
+              524,
+              803
+            ],
+            [
+              603,
+              606,
+              793,
+              802
+            ],
+            [
+              881,
+              609,
+              1069,
+              800
+            ],
+            [
+              1163,
+              600,
+              1358,
+              799
+            ]
+          ]
+        },
+        {
+          "id": "d71",
+          "name": "Rime Wolf",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            178,
+            90,
+            84,
+            57
+          ],
+          "crops": [
+            [
+              92,
+              876,
+              200,
+              1070
+            ],
+            [
+              323,
+              886,
+              521,
+              1068
+            ],
+            [
+              561,
+              898,
+              836,
+              1056
+            ],
+            [
+              884,
+              871,
+              1078,
+              1080
+            ],
+            [
+              1200,
+              864,
+              1312,
+              1079
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-84866a26-b8ca-4b13-a4af-d321496915f1.png"
+    },
+    "15": {
+      "source": "raw-15.png",
+      "sha256": "3c6d9dabb28956938a5e746ee8097dddf28e29b7d6e474230c8cdf4ac6c34dbd",
+      "reference": "ref-15.png",
+      "reference_sha256": "3478fc1901d46641328c793a90af1066f3768bde9d2f634a7d492c6fb10bac51",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Index Automaton, 2 Ink Familiar, 3 The Drowned Knight, 4 The Reed Guardian. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-15.webp",
+      "rows": [
+        {
+          "id": "d81",
+          "name": "Index Automaton",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            624,
+            2,
+            84,
+            78
+          ],
+          "crops": [
+            [
+              43,
+              53,
+              252,
+              260
+            ],
+            [
+              302,
+              53,
+              513,
+              265
+            ],
+            [
+              597,
+              55,
+              763,
+              264
+            ],
+            [
+              897,
+              55,
+              1045,
+              259
+            ],
+            [
+              1155,
+              53,
+              1353,
+              260
+            ]
+          ]
+        },
+        {
+          "id": "d82",
+          "name": "Ink Familiar",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            2,
+            90,
+            84,
+            64
+          ],
+          "crops": [
+            [
+              70,
+              329,
+              242,
+              492
+            ],
+            [
+              331,
+              329,
+              526,
+              491
+            ],
+            [
+              575,
+              336,
+              828,
+              491
+            ],
+            [
+              884,
+              337,
+              1071,
+              500
+            ],
+            [
+              1149,
+              328,
+              1329,
+              504
+            ]
+          ]
+        },
+        {
+          "id": "k1",
+          "name": "The Drowned Knight",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            616,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              69,
+              566,
+              238,
+              794
+            ],
+            [
+              314,
+              568,
+              542,
+              798
+            ],
+            [
+              609,
+              566,
+              792,
+              801
+            ],
+            [
+              896,
+              561,
+              1052,
+              793
+            ],
+            [
+              1159,
+              566,
+              1327,
+              801
+            ]
+          ]
+        },
+        {
+          "id": "k2",
+          "name": "The Reed Guardian",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            616,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              71,
+              847,
+              223,
+              1068
+            ],
+            [
+              344,
+              846,
+              517,
+              1073
+            ],
+            [
+              643,
+              842,
+              783,
+              1072
+            ],
+            [
+              914,
+              837,
+              1037,
+              1068
+            ],
+            [
+              1171,
+              844,
+              1324,
+              1072
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-d58d6905-5b90-4d1d-9e4e-d5da0f1d6223.png"
+    },
+    "16": {
+      "source": "raw-16.png",
+      "sha256": "c6fda2288b538933752fdef8b703db0f0efed12ebb893d66e54af6eba88f1150",
+      "reference": "ref-16.png",
+      "reference_sha256": "fa70882d7785daff438bf75fa139cbc802a23bac6ff6aa21032e63e54b21f431",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 The Barrow King, 2 The Tunnel Wyrm, 3 The Slag Golem, 4 The Crystal Sentinel. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-16.webp",
+      "rows": [
+        {
+          "id": "k3",
+          "name": "The Barrow King",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            616,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              75,
+              41,
+              204,
+              267
+            ],
+            [
+              308,
+              47,
+              499,
+              261
+            ],
+            [
+              570,
+              55,
+              805,
+              265
+            ],
+            [
+              899,
+              35,
+              1063,
+              261
+            ],
+            [
+              1184,
+              32,
+              1320,
+              261
+            ]
+          ]
+        },
+        {
+          "id": "k4",
+          "name": "The Tunnel Wyrm",
+          "atlas": "mobs.webp",
+          "rect": [
+            400,
+            616,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              34,
+              308,
+              227,
+              531
+            ],
+            [
+              312,
+              316,
+              536,
+              525
+            ],
+            [
+              567,
+              316,
+              823,
+              510
+            ],
+            [
+              893,
+              307,
+              1075,
+              534
+            ],
+            [
+              1159,
+              303,
+              1365,
+              511
+            ]
+          ]
+        },
+        {
+          "id": "k5",
+          "name": "The Slag Golem",
+          "atlas": "mobs.webp",
+          "rect": [
+            500,
+            616,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              40,
+              567,
+              246,
+              803
+            ],
+            [
+              307,
+              566,
+              522,
+              801
+            ],
+            [
+              603,
+              567,
+              794,
+              797
+            ],
+            [
+              875,
+              565,
+              1074,
+              798
+            ],
+            [
+              1149,
+              566,
+              1363,
+              798
+            ]
+          ]
+        },
+        {
+          "id": "k6",
+          "name": "The Crystal Sentinel",
+          "atlas": "mobs.webp",
+          "rect": [
+            600,
+            616,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              69,
+              833,
+              224,
+              1090
+            ],
+            [
+              347,
+              833,
+              492,
+              1092
+            ],
+            [
+              632,
+              830,
+              735,
+              1092
+            ],
+            [
+              899,
+              830,
+              1031,
+              1095
+            ],
+            [
+              1180,
+              830,
+              1336,
+              1089
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-205c593d-f436-4f9a-8878-c00f7210de63.png"
+    },
+    "18": {
+      "source": "raw-18.png",
+      "sha256": "bf1b9b5a84e5d21176318f17bcf165596db4b0e1ce76d7b4d8373e4ef7213bb6",
+      "reference": "ref-18.png",
+      "reference_sha256": "4a0943c9535950bd87e6b684a2e092d2c870a49e6a85909b64b54145ad141862",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Rock Troll, 2 Troll Warchief, 3 Winter Wolf, 4 Snow Lynx. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-18.webp",
+      "rows": [
+        {
+          "id": "l19",
+          "name": "Rock Troll",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            1144,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              47,
+              40,
+              248,
+              258
+            ],
+            [
+              320,
+              42,
+              520,
+              260
+            ],
+            [
+              591,
+              42,
+              771,
+              262
+            ],
+            [
+              872,
+              33,
+              1056,
+              262
+            ],
+            [
+              1152,
+              31,
+              1356,
+              261
+            ]
+          ]
+        },
+        {
+          "id": "l20",
+          "name": "Troll Warchief",
+          "atlas": "mobs.webp",
+          "rect": [
+            400,
+            1144,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              38,
+              316,
+              247,
+              538
+            ],
+            [
+              296,
+              319,
+              519,
+              541
+            ],
+            [
+              589,
+              319,
+              783,
+              546
+            ],
+            [
+              883,
+              316,
+              1059,
+              545
+            ],
+            [
+              1158,
+              312,
+              1354,
+              544
+            ]
+          ]
+        },
+        {
+          "id": "l21",
+          "name": "Winter Wolf",
+          "atlas": "mobs.webp",
+          "rect": [
+            500,
+            1144,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              93,
+              593,
+              202,
+              804
+            ],
+            [
+              315,
+              603,
+              523,
+              804
+            ],
+            [
+              554,
+              605,
+              841,
+              780
+            ],
+            [
+              885,
+              594,
+              1079,
+              800
+            ],
+            [
+              1204,
+              584,
+              1308,
+              806
+            ]
+          ]
+        },
+        {
+          "id": "l22",
+          "name": "Snow Lynx",
+          "atlas": "mobs.webp",
+          "rect": [
+            600,
+            1144,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              86,
+              870,
+              207,
+              1078
+            ],
+            [
+              308,
+              882,
+              517,
+              1074
+            ],
+            [
+              557,
+              896,
+              832,
+              1049
+            ],
+            [
+              891,
+              856,
+              1065,
+              1090
+            ],
+            [
+              1204,
+              864,
+              1307,
+              1088
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-09038f7e-531f-43bc-ba10-c411a7c494aa.png"
+    },
+    "17": {
+      "source": "raw-17.png",
+      "sha256": "d91f8acf7a2510720abf921b21daa0ddabbc45449fde2f01a90ef6aa41a14fb3",
+      "reference": "ref-17.png",
+      "reference_sha256": "5271c7603b264556ad6f4a8dce069466b32b74f0d24de49f38bc88516a8bb4e3",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 The Frost Warden, 2 The Clockwork Archivist, 3 Goblin Miner, 4 Goblin Slinger. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-17.webp",
+      "rows": [
+        {
+          "id": "k7",
+          "name": "The Frost Warden",
+          "atlas": "mobs.webp",
+          "rect": [
+            700,
+            616,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              68,
+              16,
+              213,
+              259
+            ],
+            [
+              328,
+              15,
+              515,
+              263
+            ],
+            [
+              601,
+              15,
+              788,
+              263
+            ],
+            [
+              900,
+              9,
+              1043,
+              259
+            ],
+            [
+              1185,
+              9,
+              1328,
+              270
+            ]
+          ]
+        },
+        {
+          "id": "k8",
+          "name": "The Clockwork Archivist",
+          "atlas": "mobs.webp",
+          "rect": [
+            0,
+            704,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              45,
+              288,
+              250,
+              540
+            ],
+            [
+              330,
+              296,
+              507,
+              545
+            ],
+            [
+              614,
+              296,
+              751,
+              545
+            ],
+            [
+              875,
+              293,
+              1056,
+              538
+            ],
+            [
+              1152,
+              291,
+              1357,
+              538
+            ]
+          ]
+        },
+        {
+          "id": "l17",
+          "name": "Goblin Miner",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            1144,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              70,
+              582,
+              207,
+              813
+            ],
+            [
+              328,
+              577,
+              480,
+              812
+            ],
+            [
+              619,
+              578,
+              748,
+              816
+            ],
+            [
+              915,
+              591,
+              1033,
+              811
+            ],
+            [
+              1198,
+              586,
+              1334,
+              808
+            ]
+          ]
+        },
+        {
+          "id": "l18",
+          "name": "Goblin Slinger",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            1144,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              56,
+              857,
+              235,
+              1089
+            ],
+            [
+              342,
+              857,
+              502,
+              1098
+            ],
+            [
+              604,
+              859,
+              771,
+              1103
+            ],
+            [
+              880,
+              863,
+              1039,
+              1096
+            ],
+            [
+              1167,
+              860,
+              1347,
+              1095
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-e91c24bb-917a-405a-af79-ca002a8658b9.png"
+    },
+    "19": {
+      "source": "raw-19.png",
+      "sha256": "a628799a03498949442d2335572dff2654f98acc4d62d21ce57c5ff73ea6d0d7",
+      "reference": "ref-19.png",
+      "reference_sha256": "4bfef76ea7f95168686e752998b7e688b014c02ea399248fd4e75c3701d91011",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Yeti, 2 Great White Wolf, 3 Animated Armor, 4 Brass Crossbow Automaton. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-19.webp",
+      "rows": [
+        {
+          "id": "l23",
+          "name": "Yeti",
+          "atlas": "mobs.webp",
+          "rect": [
+            700,
+            1144,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              48,
+              58,
+              248,
+              268
+            ],
+            [
+              309,
+              58,
+              513,
+              268
+            ],
+            [
+              580,
+              58,
+              788,
+              268
+            ],
+            [
+              878,
+              56,
+              1077,
+              270
+            ],
+            [
+              1147,
+              58,
+              1347,
+              271
+            ]
+          ]
+        },
+        {
+          "id": "l24",
+          "name": "Great White Wolf",
+          "atlas": "mobs.webp",
+          "rect": [
+            0,
+            1232,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              85,
+              325,
+              208,
+              530
+            ],
+            [
+              313,
+              335,
+              506,
+              531
+            ],
+            [
+              561,
+              342,
+              822,
+              525
+            ],
+            [
+              880,
+              325,
+              1070,
+              525
+            ],
+            [
+              1204,
+              320,
+              1305,
+              530
+            ]
+          ]
+        },
+        {
+          "id": "l25",
+          "name": "Animated Armor",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            1232,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              67,
+              571,
+              219,
+              810
+            ],
+            [
+              320,
+              569,
+              485,
+              807
+            ],
+            [
+              635,
+              566,
+              745,
+              808
+            ],
+            [
+              922,
+              562,
+              1040,
+              814
+            ],
+            [
+              1187,
+              563,
+              1331,
+              810
+            ]
+          ]
+        },
+        {
+          "id": "l26",
+          "name": "Brass Crossbow Automaton",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            1232,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              76,
+              862,
+              214,
+              1078
+            ],
+            [
+              306,
+              863,
+              507,
+              1075
+            ],
+            [
+              565,
+              863,
+              808,
+              1082
+            ],
+            [
+              878,
+              864,
+              1069,
+              1083
+            ],
+            [
+              1192,
+              861,
+              1331,
+              1079
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-07d57d81-535d-40f5-88fb-f3445ac2d6f1.png"
+    },
+    "20": {
+      "source": "raw-20.png",
+      "sha256": "53f2043d7ed0da3183d46f276aa5e70c7a4dbffc96be73edd2b3f63035088ac3",
+      "reference": "ref-20.png",
+      "reference_sha256": "6320344cc54b1234a9f08a3880627ba73a561196c06f8a7e42ccdfe05af5733c",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:4 on fully transparent background. EXACTLY 4 equally high rows of 5 equally wide cells, 20 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Marble Sentinel, 2 Brass Marshal, 3 Ink Hound, 4 Duck. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-20.webp",
+      "rows": [
+        {
+          "id": "l27",
+          "name": "Marble Sentinel",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            1232,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              57,
+              36,
+              233,
+              265
+            ],
+            [
+              313,
+              39,
+              502,
+              266
+            ],
+            [
+              584,
+              36,
+              739,
+              267
+            ],
+            [
+              891,
+              29,
+              1031,
+              268
+            ],
+            [
+              1167,
+              29,
+              1340,
+              264
+            ]
+          ]
+        },
+        {
+          "id": "l28",
+          "name": "Brass Marshal",
+          "atlas": "mobs.webp",
+          "rect": [
+            400,
+            1232,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              76,
+              308,
+              242,
+              542
+            ],
+            [
+              338,
+              307,
+              520,
+              543
+            ],
+            [
+              623,
+              309,
+              775,
+              543
+            ],
+            [
+              897,
+              306,
+              1037,
+              543
+            ],
+            [
+              1159,
+              303,
+              1325,
+              540
+            ]
+          ]
+        },
+        {
+          "id": "l29",
+          "name": "Ink Hound",
+          "atlas": "mobs.webp",
+          "rect": [
+            500,
+            1232,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              99,
+              589,
+              210,
+              803
+            ],
+            [
+              323,
+              594,
+              521,
+              807
+            ],
+            [
+              557,
+              594,
+              828,
+              802
+            ],
+            [
+              880,
+              589,
+              1060,
+              808
+            ],
+            [
+              1207,
+              590,
+              1290,
+              809
+            ]
+          ]
+        },
+        {
+          "id": "s6",
+          "name": "Duck",
+          "atlas": "mobs.webp",
+          "rect": [
+            600,
+            704,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              105,
+              895,
+              199,
+              1055
+            ],
+            [
+              342,
+              897,
+              500,
+              1060
+            ],
+            [
+              598,
+              897,
+              779,
+              1061
+            ],
+            [
+              914,
+              890,
+              1026,
+              1061
+            ],
+            [
+              1206,
+              890,
+              1295,
+              1054
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-863c2aca-af85-4d3e-b378-30d8f8b6ea48.png"
+    },
+    "21": {
+      "source": "raw-21.png",
+      "sha256": "97f1b824561a486103a5cdd39c099d269a0ff8ea2d1008f2888d96489391ca54",
+      "reference": "ref-21.png",
+      "reference_sha256": "ec0eb21503eac4187ac245680f18f28347f73ec9d291daf83518995b0c5ec330",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Paint a professionally registered directional sprite atlas, landscape aspect 5:2 on fully transparent background. EXACTLY 2 equally high rows of 5 equally wide cells, 10 isolated full-body sprites. Each row is ONE creature, redrawn turning in place, using the matching row in the reference for exact species, coloration, materials, anatomy, and style. Reference shows just one pose per row. Camera fixed above and slightly in FRONT, 35deg downward, orthographic, realistic painterly late medieval RPG style. Preserve the animal's full feet, tail, ears and wings. In each row: column 1 FACES THE VIEWER, muzzle at screen bottom and visible chest, symmetric frontal; column 2 faces forward and LEFT, muzzle bottom-left, both chest and left-facing profile visible; column 3 LEFT facing pure side profile with muzzle at screen left; column 4 faces AWAY and LEFT, muzzle points top-left, show rump and back of head, principally a rear 3/4 pose; column 5 BACK directly to viewer, rump closest at bottom, back of head at top, no face visible. Exactly the same specimen in all five columns, each entirely inside its own cell with ample clear gutter. Put each creature at cell centre at consistent native scale across headings. Rows from top down: 1 Crow, 2 Donkey. No labels, no grids, no scenery, no baseline. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "atlas": "creatures/facing-21.webp",
+      "rows": [
+        {
+          "id": "s7",
+          "name": "Crow",
+          "atlas": "mobs.webp",
+          "rect": [
+            700,
+            704,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              154,
+              88,
+              271,
+              304
+            ],
+            [
+              507,
+              81,
+              726,
+              305
+            ],
+            [
+              853,
+              81,
+              1131,
+              303
+            ],
+            [
+              1284,
+              70,
+              1484,
+              302
+            ],
+            [
+              1712,
+              71,
+              1835,
+              312
+            ]
+          ]
+        },
+        {
+          "id": "s8",
+          "name": "Donkey",
+          "atlas": "mobs.webp",
+          "rect": [
+            0,
+            792,
+            100,
+            88
+          ],
+          "crops": [
+            [
+              135,
+              422,
+              291,
+              737
+            ],
+            [
+              506,
+              426,
+              716,
+              736
+            ],
+            [
+              822,
+              427,
+              1152,
+              732
+            ],
+            [
+              1266,
+              408,
+              1483,
+              747
+            ],
+            [
+              1693,
+              404,
+              1857,
+              749
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-957458e4-49be-48a5-8572-9a9416e5d47a.png"
+    }
+  },
+  "originalAtlases": {
+    "boss.webp": "ccf8634cf1a4faba1029f5aa48e4fd7ec27ede0a9a3a6e080123a74819be49e2",
+    "dun/mobs.webp": "03364d65947679deaf6e5a0ad850ea4e8b5442b75b5a6e75fa65e7e1bd66595b",
+    "mobs.webp": "883b4f845c570ea8a57eeaffbc7c05fb067dbd75c4054c371c5497fb9d3394f5"
+  },
+  "rightSheets": {
+    "00": {
+      "source": "right-raw-00.png",
+      "sha256": "af921eb48b7b9ae22b46c7debb22de2bd110f1f8a9996152c0eca6b7f41d0907",
+      "reference": "right-ref-00.png",
+      "reference_sha256": "8c264f29bc6332e28e0fe62a4b2ddfaa04ddbd688702a4066ae66be6daf276b3",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Registered flat sprite atlas on transparency. Exactly 4 parallel evenly spaced rows and 3 columns, 12 isolated full body monsters total. Orthographic raised camera fixed from SOUTH, high 35-degree downward view. Each row exactly matches one creature in the supplied vertical reference. The same individual and exact body shape, held weapon hand, colors, pose, clothing materials and proportions repeat in that row, turning to face RIGHT by three different headings. Column 1 show rear three-quarter facing upper RIGHT, back and rightward pointed head clearly visible. Column 2 perfectly side-on profile facing directly RIGHT. Column 3 front three-quarter facing lower RIGHT, face and chest clearly visible; nose always points right in every column. These are true redrawn anatomical views, preserve asymmetric details and correct hand. Rows top to bottom: 1 The Brass Warden with built-in bell weapon on its anatomical right forearm; 2 The Lich of Kell with blue staff in its anatomical left hand; 3 Bilge Scavenger with hook in right hand; 4 Barnacle Guard with sword in right hand, shield in left. Clean fine painted late-medieval RPG art comparable to Ultima Online, each silhouette complete and centered in its own equally sized cell with wide clear gaps between subjects, full weapons, horns and feet in frame. No text, frames or cell outlines. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "rows": [
+        {
+          "id": "boss5",
+          "name": "The Brass Warden",
+          "atlas": "boss.webp",
+          "rect": [
+            0,
+            176,
+            196,
+            176
+          ],
+          "equipment": "built-in bell weapon on its anatomical right forearm",
+          "crops": [
+            [
+              160,
+              11,
+              386,
+              286
+            ],
+            [
+              588,
+              11,
+              761,
+              283
+            ],
+            [
+              992,
+              11,
+              1177,
+              285
+            ]
+          ]
+        },
+        {
+          "id": "boss6",
+          "name": "The Lich of Kell",
+          "atlas": "boss.webp",
+          "rect": [
+            196,
+            176,
+            196,
+            176
+          ],
+          "equipment": "blue staff in its anatomical left hand",
+          "crops": [
+            [
+              123,
+              302,
+              391,
+              573
+            ],
+            [
+              523,
+              301,
+              768,
+              579
+            ],
+            [
+              937,
+              304,
+              1231,
+              578
+            ]
+          ]
+        },
+        {
+          "id": "d11",
+          "name": "Bilge Scavenger",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            888,
+            2,
+            84,
+            67
+          ],
+          "equipment": "hook in right hand",
+          "crops": [
+            [
+              125,
+              611,
+              388,
+              823
+            ],
+            [
+              519,
+              609,
+              770,
+              829
+            ],
+            [
+              963,
+              610,
+              1199,
+              830
+            ]
+          ]
+        },
+        {
+          "id": "d12",
+          "name": "Barnacle Guard",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            2,
+            2,
+            77,
+            84
+          ],
+          "equipment": "sword in right hand, shield in left",
+          "crops": [
+            [
+              127,
+              854,
+              377,
+              1159
+            ],
+            [
+              552,
+              854,
+              783,
+              1164
+            ],
+            [
+              954,
+              854,
+              1205,
+              1158
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-0aad8d05-07b5-4a30-b6bf-f588345640c8.png"
+    },
+    "01": {
+      "source": "right-raw-01.png",
+      "sha256": "4d87c6b7030d9a4ede580eead78d3bcd9ac2dd3ebcad628b4797769b6cf3ebb5",
+      "reference": "right-ref-01.png",
+      "reference_sha256": "61ce50d74ccd18447a28a720437b738f228550293705775010cefcb5fdce31ea",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Registered flat sprite atlas on transparency. Exactly 4 parallel evenly spaced rows and 3 columns, 12 isolated full body monsters total. Orthographic raised camera fixed from SOUTH, high 35-degree downward view. Each row exactly matches one creature in the supplied vertical reference. The same individual and exact body shape, held weapon hand, colors, pose, clothing materials and proportions repeat in that row, turning to face RIGHT by three different headings. Column 1 show rear three-quarter facing upper RIGHT, back and rightward pointed head clearly visible. Column 2 perfectly side-on profile facing directly RIGHT. Column 3 front three-quarter facing lower RIGHT, face and chest clearly visible; nose always points right in every column. These are true redrawn anatomical views, preserve asymmetric details and correct hand. Rows top to bottom: 1 Barrow Soldier with sword in right hand, shield in left; 2 Grave Tender with tall staff in right hand; 3 Index Automaton with two-handed spear, preserve hand positions; 4 The Drowned Knight with anchor weapon on right side. Clean fine painted late-medieval RPG art comparable to Ultima Online, each silhouette complete and centered in its own equally sized cell with wide clear gaps between subjects, full weapons, horns and feet in frame. No text, frames or cell outlines. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "rows": [
+        {
+          "id": "d31",
+          "name": "Barrow Soldier",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            167,
+            2,
+            76,
+            84
+          ],
+          "equipment": "sword in right hand, shield in left",
+          "crops": [
+            [
+              136,
+              8,
+              374,
+              275
+            ],
+            [
+              581,
+              6,
+              778,
+              277
+            ],
+            [
+              950,
+              8,
+              1201,
+              285
+            ]
+          ]
+        },
+        {
+          "id": "d32",
+          "name": "Grave Tender",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            247,
+            2,
+            61,
+            84
+          ],
+          "equipment": "tall staff in right hand",
+          "crops": [
+            [
+              138,
+              294,
+              337,
+              569
+            ],
+            [
+              550,
+              296,
+              703,
+              571
+            ],
+            [
+              993,
+              296,
+              1191,
+              574
+            ]
+          ]
+        },
+        {
+          "id": "d81",
+          "name": "Index Automaton",
+          "atlas": "dun/mobs.webp",
+          "rect": [
+            624,
+            2,
+            84,
+            78
+          ],
+          "equipment": "two-handed spear, preserve hand positions",
+          "crops": [
+            [
+              133,
+              598,
+              390,
+              840
+            ],
+            [
+              559,
+              597,
+              823,
+              840
+            ],
+            [
+              946,
+              598,
+              1204,
+              843
+            ]
+          ]
+        },
+        {
+          "id": "k1",
+          "name": "The Drowned Knight",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            616,
+            100,
+            88
+          ],
+          "equipment": "anchor weapon on right side",
+          "crops": [
+            [
+              113,
+              871,
+              374,
+              1147
+            ],
+            [
+              558,
+              869,
+              744,
+              1149
+            ],
+            [
+              949,
+              871,
+              1223,
+              1150
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-66c0014f-1815-4472-bcf8-b60f49ff60d1.png"
+    },
+    "02": {
+      "source": "right-raw-02.png",
+      "sha256": "e31e31b3b16799b499543f24d7c616ffdf9ab7ea7051dd3680136fd89665da1c",
+      "reference": "right-ref-02.png",
+      "reference_sha256": "ed522501a6de484b4904db6a19845de1381f636c519f9dba97c265b0883dafab",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Registered flat sprite atlas on transparency. Exactly 4 parallel evenly spaced rows and 3 columns, 12 isolated full body monsters total. Orthographic raised camera fixed from SOUTH, high 35-degree downward view. Each row exactly matches one creature in the supplied vertical reference. The same individual and exact body shape, held weapon hand, colors, pose, clothing materials and proportions repeat in that row, turning to face RIGHT by three different headings. Column 1 show rear three-quarter facing upper RIGHT, back and rightward pointed head clearly visible. Column 2 perfectly side-on profile facing directly RIGHT. Column 3 front three-quarter facing lower RIGHT, face and chest clearly visible; nose always points right in every column. These are true redrawn anatomical views, preserve asymmetric details and correct hand. Rows top to bottom: 1 The Reed Guardian with reed staff in right hand; 2 The Barrow King with sword in right hand; 3 The Frost Warden with ice spear in right hand; 4 The Clockwork Archivist with separate coloured writing tools and book in its several hands. Clean fine painted late-medieval RPG art comparable to Ultima Online, each silhouette complete and centered in its own equally sized cell with wide clear gaps between subjects, full weapons, horns and feet in frame. No text, frames or cell outlines. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "rows": [
+        {
+          "id": "k2",
+          "name": "The Reed Guardian",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            616,
+            100,
+            88
+          ],
+          "equipment": "reed staff in right hand",
+          "crops": [
+            [
+              79,
+              14,
+              303,
+              320
+            ],
+            [
+              435,
+              7,
+              653,
+              324
+            ],
+            [
+              782,
+              6,
+              1027,
+              325
+            ]
+          ]
+        },
+        {
+          "id": "k3",
+          "name": "The Barrow King",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            616,
+            100,
+            88
+          ],
+          "equipment": "sword in right hand",
+          "crops": [
+            [
+              54,
+              373,
+              338,
+              665
+            ],
+            [
+              404,
+              372,
+              688,
+              668
+            ],
+            [
+              756,
+              372,
+              1050,
+              665
+            ]
+          ]
+        },
+        {
+          "id": "k7",
+          "name": "The Frost Warden",
+          "atlas": "mobs.webp",
+          "rect": [
+            700,
+            616,
+            100,
+            88
+          ],
+          "equipment": "ice spear in right hand",
+          "crops": [
+            [
+              36,
+              699,
+              307,
+              1025
+            ],
+            [
+              413,
+              697,
+              647,
+              1027
+            ],
+            [
+              791,
+              697,
+              1046,
+              1029
+            ]
+          ]
+        },
+        {
+          "id": "k8",
+          "name": "The Clockwork Archivist",
+          "atlas": "mobs.webp",
+          "rect": [
+            0,
+            704,
+            100,
+            88
+          ],
+          "equipment": "separate coloured writing tools and book in its several hands",
+          "crops": [
+            [
+              72,
+              1068,
+              304,
+              1382
+            ],
+            [
+              464,
+              1074,
+              632,
+              1389
+            ],
+            [
+              770,
+              1068,
+              1032,
+              1390
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-8c71a5cf-1fa1-4680-a996-525af9d6886b.png"
+    },
+    "03": {
+      "source": "right-raw-03.png",
+      "sha256": "d6bfcf99723801c6874d39ce9e04e338b16cc94c7b6d67feac3d6ba5efa7fad9",
+      "reference": "right-ref-03.png",
+      "reference_sha256": "587531547e820d3d4b0f0bda83186ee6ae948ec80f43d3f8b2a7b8e20ff1eff1",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Registered flat sprite atlas on transparency. Exactly 4 parallel evenly spaced rows and 3 columns, 12 isolated full body monsters total. Orthographic raised camera fixed from SOUTH, high 35-degree downward view. Each row exactly matches one creature in the supplied vertical reference. The same individual and exact body shape, held weapon hand, colors, pose, clothing materials and proportions repeat in that row, turning to face RIGHT by three different headings. Column 1 show rear three-quarter facing upper RIGHT, back and rightward pointed head clearly visible. Column 2 perfectly side-on profile facing directly RIGHT. Column 3 front three-quarter facing lower RIGHT, face and chest clearly visible; nose always points right in every column. These are true redrawn anatomical views, preserve asymmetric details and correct hand. Rows top to bottom: 1 Goblin Miner with pickaxe on its shoulder held by right hand; 2 Goblin Slinger with sling held overhead in right hand; 3 Troll Warchief with heavy mace in right hand; 4 Animated Armor with axe in right hand. Clean fine painted late-medieval RPG art comparable to Ultima Online, each silhouette complete and centered in its own equally sized cell with wide clear gaps between subjects, full weapons, horns and feet in frame. No text, frames or cell outlines. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "rows": [
+        {
+          "id": "l17",
+          "name": "Goblin Miner",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            1144,
+            100,
+            88
+          ],
+          "equipment": "pickaxe on its shoulder held by right hand",
+          "crops": [
+            [
+              97,
+              14,
+              307,
+              324
+            ],
+            [
+              455,
+              16,
+              635,
+              330
+            ],
+            [
+              804,
+              12,
+              1017,
+              324
+            ]
+          ]
+        },
+        {
+          "id": "l18",
+          "name": "Goblin Slinger",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            1144,
+            100,
+            88
+          ],
+          "equipment": "sling held overhead in right hand",
+          "crops": [
+            [
+              78,
+              386,
+              282,
+              671
+            ],
+            [
+              464,
+              389,
+              626,
+              682
+            ],
+            [
+              796,
+              389,
+              1024,
+              674
+            ]
+          ]
+        },
+        {
+          "id": "l20",
+          "name": "Troll Warchief",
+          "atlas": "mobs.webp",
+          "rect": [
+            400,
+            1144,
+            100,
+            88
+          ],
+          "equipment": "heavy mace in right hand",
+          "crops": [
+            [
+              48,
+              720,
+              341,
+              1050
+            ],
+            [
+              437,
+              724,
+              646,
+              1056
+            ],
+            [
+              733,
+              722,
+              1050,
+              1050
+            ]
+          ]
+        },
+        {
+          "id": "l25",
+          "name": "Animated Armor",
+          "atlas": "mobs.webp",
+          "rect": [
+            100,
+            1232,
+            100,
+            88
+          ],
+          "equipment": "axe in right hand",
+          "crops": [
+            [
+              78,
+              1094,
+              301,
+              1415
+            ],
+            [
+              464,
+              1096,
+              652,
+              1417
+            ],
+            [
+              769,
+              1093,
+              1027,
+              1409
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-f2f4b719-edbf-4662-9283-6c5e11b60a8b.png"
+    },
+    "04": {
+      "source": "right-raw-04.png",
+      "sha256": "d097bea634c77770644d2816c04522327cc4a16f6f037cc7c3db72f33e017689",
+      "reference": "right-ref-04.png",
+      "reference_sha256": "fc4580c63ecac269825ceee791e774a5633dd623c659af1a632a89865c5bf1a3",
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Registered flat sprite atlas on transparency. Exactly 3 parallel evenly spaced rows and 3 columns, 9 isolated full body monsters total. Orthographic raised camera fixed from SOUTH, high 35-degree downward view. Each row exactly matches one creature in the supplied vertical reference. The same individual and exact body shape, held weapon hand, colors, pose, clothing materials and proportions repeat in that row, turning to face RIGHT by three different headings. Column 1 show rear three-quarter facing upper RIGHT, back and rightward pointed head clearly visible. Column 2 perfectly side-on profile facing directly RIGHT. Column 3 front three-quarter facing lower RIGHT, face and chest clearly visible; nose always points right in every column. These are true redrawn anatomical views, preserve asymmetric details and correct hand. Rows top to bottom: 1 Brass Crossbow Automaton with crossbow held with the same trigger and support hands; 2 Marble Sentinel with sword in right hand; 3 Brass Marshal with sceptre or mace in right hand and cloak pinned over left shoulder. Clean fine painted late-medieval RPG art comparable to Ultima Online, each silhouette complete and centered in its own equally sized cell with wide clear gaps between subjects, full weapons, horns and feet in frame. No text, frames or cell outlines. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+      "rows": [
+        {
+          "id": "l26",
+          "name": "Brass Crossbow Automaton",
+          "atlas": "mobs.webp",
+          "rect": [
+            200,
+            1232,
+            100,
+            88
+          ],
+          "equipment": "crossbow held with the same trigger and support hands",
+          "crops": [
+            [
+              160,
+              12,
+              416,
+              312
+            ],
+            [
+              677,
+              10,
+              909,
+              316
+            ],
+            [
+              1163,
+              10,
+              1373,
+              322
+            ]
+          ]
+        },
+        {
+          "id": "l27",
+          "name": "Marble Sentinel",
+          "atlas": "mobs.webp",
+          "rect": [
+            300,
+            1232,
+            100,
+            88
+          ],
+          "equipment": "sword in right hand",
+          "crops": [
+            [
+              151,
+              339,
+              401,
+              646
+            ],
+            [
+              669,
+              340,
+              902,
+              651
+            ],
+            [
+              1134,
+              341,
+              1354,
+              651
+            ]
+          ]
+        },
+        {
+          "id": "l28",
+          "name": "Brass Marshal",
+          "atlas": "mobs.webp",
+          "rect": [
+            400,
+            1232,
+            100,
+            88
+          ],
+          "equipment": "sceptre or mace in right hand and cloak pinned over left shoulder",
+          "crops": [
+            [
+              122,
+              669,
+              366,
+              1001
+            ],
+            [
+              641,
+              669,
+              842,
+              1002
+            ],
+            [
+              1162,
+              669,
+              1394,
+              1005
+            ]
+          ]
+        }
+      ],
+      "generationFilename": "exec-4c9b8e5a-5f41-48a2-9533-294aab1c5e9e.png"
+    }
+  },
+  "rightDirections": [
+    "NE",
+    "E",
+    "SE"
+  ],
+  "southeastCorrections": [
+    {
+      "source": "se-raw.png",
+      "sha256": "352ab9a5e72a5ccce5b8561fb579ffaa883339205b3b3db39093f178f458d71a",
+      "references": {
+        "se-identity.png": "5b239c70424ccae3c21e5429676f254c9541dcc9ad9425a9966091757d260eb4",
+        "se-pose.png": "52b6c40f2efc2b395dbe386c01142a121ec7cd333985c76f840ddc46b53fbdf4"
+      },
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Redraw the 12 subjects using a portrait sheet of THREE columns and FOUR rows, evenly spaced, each centered and entirely within its own cell. Exactly one full-body creature per cell. The two references use the SAME layout. Take colours, identity, anatomy, equipment and specific weapon hands from the COLOUR frontal reference, then TURN all twelve creatures toward the viewer and screen RIGHT as shown by the grey pose guide. All faces and chests belong in a SOUTH-EAST three-quarter pose, looking down-right, never left. Use the grey reference for body orientation ONLY. Its gear is reversed; actively place weapons into the anatomical hand from the colored reference. An anatomical RIGHT hand is on screen LEFT in the frontal source; when turning right it is the NEAR hand, clearly visible. A left-hand shield is carried on the FAR arm. Row 1: brown Bilge rat with a gold curved hook on the near RIGHT hand, face right; green Barnacle Guard sword in RIGHT near hand, shield far LEFT arm; rusted Barrow Soldier sword in RIGHT near hand, shield far LEFT. Row 2: hooded Grave Tender with right-hand staff on near hand; gold Index Automaton spear gripped by both hands; Drowned Knight with rusted anchor in right near hand. Row 3: reed Guardian with reed staff in right near hand; crowned Barrow King sword in near right hand; blue Frost Warden holding ice spear near right hand. Row 4: Clockwork Archivist keep red blade on anatomical right, blue blade and book on left; Troll Warchief heavy mace in near right hand; Animated Armor axe in near right hand. Same fixed elevated orthographic south camera, feet grounded, readable miniature painted silhouettes. Preserve clean gaps all around. Real alpha transparency throughout. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.\n",
+      "rows": [
+        {
+          "id": "d11",
+          "crop": [
+            34,
+            67,
+            312,
+            334
+          ]
+        },
+        {
+          "id": "d12",
+          "crop": [
+            439,
+            25,
+            634,
+            338
+          ]
+        },
+        {
+          "id": "d31",
+          "crop": [
+            803,
+            26,
+            980,
+            338
+          ]
+        },
+        {
+          "id": "d32",
+          "crop": [
+            53,
+            362,
+            295,
+            691
+          ]
+        },
+        {
+          "id": "d81",
+          "crop": [
+            396,
+            381,
+            715,
+            691
+          ]
+        },
+        {
+          "id": "k1",
+          "crop": [
+            775,
+            379,
+            1052,
+            691
+          ]
+        },
+        {
+          "id": "k2",
+          "crop": [
+            58,
+            717,
+            290,
+            1055
+          ]
+        },
+        {
+          "id": "k3",
+          "crop": [
+            394,
+            727,
+            693,
+            1052
+          ]
+        },
+        {
+          "id": "k7",
+          "crop": [
+            767,
+            718,
+            1032,
+            1051
+          ]
+        },
+        {
+          "id": "k8",
+          "crop": [
+            48,
+            1082,
+            308,
+            1414
+          ]
+        },
+        {
+          "id": "l20",
+          "crop": [
+            394,
+            1088,
+            730,
+            1416
+          ]
+        },
+        {
+          "id": "l25",
+          "crop": [
+            779,
+            1099,
+            1021,
+            1419
+          ]
+        }
+      ],
+      "generationFilename": "exec-69c508f3-3494-4881-91bd-2506aeba3fba.png"
+    },
+    {
+      "source": "se-hands-raw.png",
+      "sha256": "0ff1461bae63b32905368601078fbcae841e8bab6980a1f3cb3fb9fe2cf530f5",
+      "references": {
+        "se-hands.png": "096c0cbbb40e958643e31b72e99cf6e7c226e1e986fc63f91d6cb73d74e16f48",
+        "se-hands-guide.png": "86f8fe2eeb91999115be6b5b530a2306f737cd6c00d9580b5caa13cfc3064c70"
+      },
+      "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Localized correction to this exact four-cell 2x2 transparent atlas. All heads, torsos and stances already face the correct lower-right heading; preserve positions, rendering and facing. Ref 2 red rings precisely identify the fists that MUST receive the objects. Redraw the hands and weapon positions ONLY: the hands on the RIGHT OF EACH IMAGE that currently carry the weapons must be EMPTY. Move every weapon to the currently EMPTY fist marked with a red circle on the LEFT SIDE OF EACH CREATURE. Top left: move the reed staff to the foreground hand by the left thigh, from that hand it extends upward at the far LEFT of the picture. Top right: the ice spear moves to the large nearer fist on the left of the picture, tip up and to picture LEFT. Bottom left: put the entire mace into the huge leftmost fist and let it hang on the LEFT SIDE of the orc, with a wholly empty far hand on picture right. Bottom right: attach axe in the leftmost fist of the armor, axe blade extended to the LEFT of the breastplate. These characters continue to face the right. Do not flip their stance or change gaze. Show each weapon entirely outside the LEFT edge of its owner's body with a correct gripping fist. The vacated right side has no weapon shaft, hammer or staff. Delete all red circles in the result, isolate each creature fully. Nothing else changes. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.\n",
+      "rows": [
+        {
+          "id": "k2",
+          "crop": [
+            114,
+            4,
+            441,
+            591
+          ]
+        },
+        {
+          "id": "k7",
+          "crop": [
+            721,
+            30,
+            1082,
+            592
+          ]
+        },
+        {
+          "id": "l20",
+          "crop": [
+            5,
+            669,
+            501,
+            1207
+          ]
+        },
+        {
+          "id": "l25",
+          "crop": [
+            650,
+            719,
+            1067,
+            1219
+          ]
+        }
+      ],
+      "generationFilename": "exec-e6165f0e-c53a-4973-8ce4-1ca62a975578.png"
+    }
+  ]
+}

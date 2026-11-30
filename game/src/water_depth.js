@@ -53,6 +53,28 @@ const WaterDepth = (() => {
     const south=at(x0,y0+1)*(1-u)+at(x0+1,y0+1)*u;
     return north*(1-v)+south*v;
   }
-  return { shallows, shoreField, sample };
+  // The logical fishing tile stays in casting reach. Look only through connected
+  // water for a painted spot with a full tile of water around its centre.
+  function fishingPool(map, x, y) {
+    const wet = (a,b) => a>=0 && b>=0 && a<map.w && b<map.h && map.t[b*map.w+a]===4;
+    const queue=[[x,y]], visited=new Set([y*map.w+x]);
+    if(!wet(x,y))return null;
+    for(let i=0;i<queue.length;i++){
+      const [cx,cy]=queue[i];
+      let clear=true;
+      for(let sy=cy-1;sy<=cy+1;sy++)for(let sx=cx-1;sx<=cx+1;sx++)
+        if(!wet(sx,sy))clear=false;
+      if(clear)return {x:cx+.5,y:cy+.5};
+      for(const [dx,dy] of coastDirections){
+        const nx=cx+dx,ny=cy+dy,key=ny*map.w+nx;
+        if(Math.hypot(nx-x,ny-y)>4 || !wet(nx,ny) || visited.has(key))continue;
+        visited.add(key);
+        queue.push([nx,ny]);
+      }
+    }
+    return null;
+  }
+
+  return { shallows, shoreField, sample, fishingPool };
 })();
 if (typeof module !== 'undefined') module.exports = WaterDepth;

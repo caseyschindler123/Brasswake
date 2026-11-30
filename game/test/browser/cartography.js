@@ -160,6 +160,82 @@ async function showWorldMap(frame) {
 
 const black = [0, 0, 0, 255];
 
+test('cartography · local charts resolve roof outlines and protect undiscovered ground', async ({ page }, info) => {
+  const errors=observeErrors(page), frame=await adventure(page);
+  const sample=await frame.evaluate(()=>{
+    const dojo=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo');
+    const bounds=[dojo.x,dojo.y,dojo.x+dojo.w,dojo.y+dojo.h];
+    const mask=Cartography.createMask();
+    const hidden=Scene.townChart(bounds,mask,{},0);
+    const surveyed=Scene.townChart(bounds,mask,{1:true},0);
+    Cartography.reveal(mask,dojo.x+6,dojo.y+4);
+    const explored=Scene.townChart(bounds,mask,{},1);
+    const {mask:actual}=__bw.CMap.visual();
+    for(const [x,y] of [[320,930],[305,933],[335,920]])Cartography.reveal(actual,x,y);
+    __bw.S.cartography.maps[1]=true;
+    for(const s of Scene.cartographyCatalogue().filter(s=>s.kind==='service'&&s.r===1)) {
+      (__bw.S.services||={})[s.id]=true;
+    }
+    return {hidden,surveyed,explored,w:dojo.w,h:dojo.h};
+  });
+  const png=url=>PNG.sync.read(Buffer.from(url.split(',')[1],'base64'));
+  const hidden=png(sample.hidden),surveyed=png(sample.surveyed),explored=png(sample.explored);
+  expect(hidden.width/sample.w).toBeGreaterThanOrEqual(8);
+  expect(hidden.height/sample.h).toBe(hidden.width/sample.w);
+  // Sample the northern corner outside the dojo's curved footprint and the roof centre.
+  const rgb=(image,x,y)=>[...image.data.subarray(4*(y*image.width+x),4*(y*image.width+x)+3)];
+  expect(rgb(hidden,1,1)).toEqual([0,0,0]);
+  const cx=Math.floor(hidden.width/2),cy=Math.floor(hidden.height/2);
+  expect(rgb(hidden,cx,cy)).toEqual([0,0,0]);
+  expect(rgb(explored,1,1)).not.toEqual(rgb(explored,cx,cy));
+  expect(rgb(surveyed,cx,cy)).not.toEqual([0,0,0]);
+  expect(rgb(surveyed,cx,cy).reduce((a,b)=>a+b)).toBeLessThan(rgb(explored,cx,cy).reduce((a,b)=>a+b));
+  await frame.locator('#minimap').screenshot({path:info.outputPath('detailed-minimap.png')});
+  await openTab(frame,'map');
+  await frame.getByRole('button',{name:'Town',exact:true}).click();
+  const chart=frame.locator('.cmap-frame');
+  await expect(chart.locator('.cmap-service svg').first()).toBeVisible();
+  await chart.screenshot({path:info.outputPath('detailed-town-chart.png')});
+  if(info.project.use.hasTouch) {
+    await page.setViewportSize({width:390,height:720});
+    await expect(frame.locator('#rotate-device')).toBeVisible();
+    await screenshot(page,info,'town-chart-portrait');
+  }
+  expect(errors).toEqual([]);
+});
+
+test('cartography · the dungeon minimap resolves surveyed walls and stairs', async ({page},info)=>{
+  await page.goto('/__visual?scene=dungeon');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const detail=await frame.evaluate(()=>{
+    const m=Scene.debug().map,stairs=m.ents.find(e=>e.kind==='dtravel'&&m.discovered[e.y*m.w+e.x]);
+    if(!stairs)throw Error('Missing surveyed entrance');
+    return {factor:m.mini.width/m.w,unseen:m.discovered.indexOf(0),width:m.w,x:stairs.x,y:stairs.y,src:m.mini.toDataURL()};
+  });
+  const png=PNG.sync.read(Buffer.from(detail.src.split(',')[1],'base64'));
+  expect(detail.factor).toBeGreaterThanOrEqual(4);
+  const pixel=(x,y)=>[...png.data.subarray(4*(y*png.width+x),4*(y*png.width+x)+3)].join(',');
+  const px=detail.unseen%detail.width,py=Math.floor(detail.unseen/detail.width);
+  expect(pixel(px*detail.factor,py*detail.factor)).toBe('9,13,19');
+  const inks=new Set();
+  for(let yy=0;yy<detail.factor;yy++)for(let xx=0;xx<detail.factor;xx++)inks.add(pixel(detail.x*detail.factor+xx,detail.y*detail.factor+yy));
+  expect(inks.size).toBeGreaterThan(2);
+  const hiddenMarkers=await frame.evaluate(()=>{
+    const {map:m,P}=Scene.debug(),mini=document.querySelector('#minimap canvas');
+    const pixels=mini.getContext('2d').getImageData(0,0,mini.width,mini.height).data,span=44;
+    const left=Math.min(Math.max(0,P.x-span/2),m.w-span),top=Math.min(Math.max(0,P.y-span/2),m.h-span);
+    let leaks=0;
+    for(let yy=0;yy<mini.height;yy++)for(let xx=0;xx<mini.width;xx++){
+      const x=left+Math.floor(xx*span/mini.width),y=top+Math.floor(yy*span/mini.height),i=4*(yy*mini.width+xx);
+      if(!m.discovered[y*m.w+x]&&pixels[i]>195&&pixels[i+1]<135&&pixels[i+2]<95)leaks++;
+    }
+    return leaks;
+  });
+  expect(hiddenMarkers).toBe(0);
+  await frame.locator('#minimap').screenshot({path:info.outputPath('detailed-dungeon-minimap.png')});
+});
+
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await adventure(page);
   const { start, route, newlyRevealed, far } = await frame.evaluate(() => {

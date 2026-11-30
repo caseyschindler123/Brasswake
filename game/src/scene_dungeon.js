@@ -72,8 +72,10 @@
     m.lights.push({x:x+2.5,y:y+.3,r:40,c:2,fl:1});
   }
 
-  function dungeonMob(k) {
+  function dungeonMob(k,requestTurns=false) {
     if (typeof DungeonArt === 'undefined' || !DungeonArt.mobs[k]) return null;
+    const turns = paintedCreatureTurns(k,Dungeons.species[k].scale || 1,requestTurns);
+    if (turns) return turns;
     const name = DungeonArt.creatures, q = DungeonArt.mobs[k]; img(name);
     if (!have(name)) return null;
     const c = cut(name, q[0], q[1], q[2], q[3]);
@@ -237,7 +239,7 @@
   function genDungeon(r, options) {
     const opt = options && !Array.isArray(options) ? options : {}, f=opt.floor||0, layout=Dungeons.build(r,f), theme=layout.theme;
     const w=layout.w,h=layout.h,p=opt.progress||{seen:{},gates:{},claimed:{},kills:{}}, b=Object.assign({},BIO[r],{dw:theme.wall,df:theme.floor,g:theme.floor,G:theme.alternate,amb:.17,fx:r===5?'ember':r===7?'snow':'mote',liquid:r===5?'lava':'none'});
-    const m={r,f,w,h,t:new Uint8Array(w*h),dt:layout.tiles,opaque:layout.opaque.slice(),b:new Uint8Array(w*h).fill(r),reg:new Uint8Array(w*h).fill(r),solid:new Uint8Array(w*h),o:new Uint8Array(w*h),keep:new Uint8Array(w*h),blds:[],props:[],ents:[],lights:[],pal:[],dungeon:true,dungeonFloor:true,tutorial:!!opt.tutorial,occ:new Map(),chunks:new Map(),terr:[],layout,progress:p,discovered:new Uint8Array(w*h),entry:layout.entry,mini:mk(w,h),spawnDefs:[]};
+    const m={r,f,w,h,t:new Uint8Array(w*h),dt:layout.tiles,opaque:layout.opaque.slice(),b:new Uint8Array(w*h).fill(r),reg:new Uint8Array(w*h).fill(r),solid:new Uint8Array(w*h),o:new Uint8Array(w*h),keep:new Uint8Array(w*h),blds:[],props:[],ents:[],lights:[],pal:[],dungeon:true,dungeonFloor:true,tutorial:!!opt.tutorial,occ:new Map(),chunks:new Map(),terr:[],layout,progress:p,discovered:new Uint8Array(w*h),entry:layout.entry,mini:mk(w*6,h*6),spawnDefs:[]};
     m.pal[r]=b;
     for(let i=0;i<w*h;i++){m.t[i]=[8,7,4,4,6][m.dt[i]];m.solid[i]=m.dt[i]===0||m.dt[i]===2||m.dt[i]===3?1:0;}
     m.discovered= DungeonProgress.unpackSeen(p.seen&&p.seen[f],w*h);
@@ -370,9 +372,31 @@
     for(let yy=Math.max(0,y-8);yy<=Math.min(m.h-1,y+8);yy++)for(let xx=Math.max(0,x-8);xx<=Math.min(m.w-1,x+8);xx++){
       const i=yy*m.w+xx;if(Math.hypot(xx-x,yy-y)>8)continue;m.discovered[i]=1;
     }
+    g.save();g.scale(m.mini.width/m.w,m.mini.height/m.h);
     g.fillStyle='#090d13';g.fillRect(0,0,m.w,m.h);
-    for(let i=0;i<m.discovered.length;i++)if(m.discovered[i]){g.fillStyle=m.solid[i]?'#29333c':m.dt[i]===4?'#ae9161':'#a5aaa5';g.fillRect(i%m.w,Math.floor(i/m.w),1,1);}
-    for(const e of m.ents)if(m.discovered[e.y*m.w+e.x]&&['dtravel','chest','dcache','keeper','dlever','dsecret'].includes(e.kind)){g.fillStyle=e.kind==='dtravel'?'#88d3ed':e.kind==='keeper'?'#f38d75':'#e3b656';g.fillRect(e.x,e.y,2,2);}
+    const palette=['#303941','#bab9a5','#52879a','#a37955','#b69766'],walls=new Path2D();
+    for(let i=0;i<m.discovered.length;i++)if(m.discovered[i]){
+      const xx=i%m.w,yy=Math.floor(i/m.w),tile=m.dt[i];
+      g.fillStyle=m.solid[i]&&tile===Dungeons.FLOOR?palette[0]:palette[tile];
+      g.fillRect(xx,yy,1,1);
+      if(tile===Dungeons.BRIDGE){g.fillStyle='#856848';g.fillRect(xx,yy+.45,1,.13);}
+      if(tile!==Dungeons.WALL){
+        if(xx&&m.discovered[i-1]&&m.dt[i-1]===Dungeons.WALL){walls.moveTo(xx,yy);walls.lineTo(xx,yy+1);}
+        if(yy&&m.discovered[i-m.w]&&m.dt[i-m.w]===Dungeons.WALL){walls.moveTo(xx,yy);walls.lineTo(xx+1,yy);}
+        if(xx+1<m.w&&m.discovered[i+1]&&m.dt[i+1]===Dungeons.WALL){walls.moveTo(xx+1,yy);walls.lineTo(xx+1,yy+1);}
+        if(yy+1<m.h&&m.discovered[i+m.w]&&m.dt[i+m.w]===Dungeons.WALL){walls.moveTo(xx,yy+1);walls.lineTo(xx+1,yy+1);}
+      }
+    }
+    g.strokeStyle='#e7dac3';g.lineWidth=.24;g.stroke(walls);
+    for(const e of m.ents)if(!e.hidden&&m.discovered[e.y*m.w+e.x]&&['dtravel','chest','dcache','keeper','dlever','dsecret'].includes(e.kind)){
+      const cx=e.x+.5,cy=e.y+.5;
+      g.fillStyle=e.kind==='dtravel'?'#88d3ed':e.kind==='keeper'?'#f38d75':'#e3b656';
+      g.beginPath();g.arc(cx,cy,1.1,0,2*Math.PI);g.fill();g.strokeStyle='#26333b';g.lineWidth=.24;g.stroke();
+      if(e.kind==='dtravel'){
+        g.beginPath();g.moveTo(cx-.58,cy+.48);g.lineTo(cx-.1,cy+.48);g.lineTo(cx-.1,cy);g.lineTo(cx+.35,cy);g.lineTo(cx+.35,cy-.48);g.lineTo(cx+.64,cy-.48);g.stroke();
+      }
+    }
+    g.restore();
   }
   function dungeonRespawn(m) {
     if(!m.dungeonFloor)return;

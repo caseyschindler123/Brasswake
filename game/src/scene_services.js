@@ -99,7 +99,7 @@
     if(map!==world||!world.cartography)return;const saved=host.services?host.services():{};
     for(const p of world.cartography.destinations){
       if(p.kind!=='service'||!saved[p.id]||p.x<sx||p.y<sy||p.x>=sx+mw||p.y>=sy+mh)continue;
-      const x=mx+(p.x-sx)*ms,y=my+(p.y-sy)*ms,size=10*dpr;
+      const x=mx+(p.x+.5-sx)*ms,y=my+(p.y+.5-sy)*ms,size=ms*4.6;
       o.fillStyle='#efe0b6';o.fillRect(x-size/2-1,y-size/2-1,size+2,size+2);o.strokeStyle='#27312c';ServicePlaces.paint(o,p.type,x-size/2,y-size/2,size);
     }
   }

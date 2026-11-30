@@ -20,6 +20,33 @@ test('three worlds independently own five character slots and shared reward stat
   assert.equal(Worlds.select(a,3),false);assert.equal(a.world,0);
 });
 
+test('the numbered landmark IDs remain tied to the published survey in each legacy layout',()=>{
+  const {createHash}=require('node:crypto');
+  const {landmarkSurveys}=require('../src/quests');
+  // Measured on the hosted bfb47df bundle in Chromium and WebKit respectively.
+  const published=['01361231e37427d8a78d09ca032263ca3cc2a5b5f1a6a2849d8e06139697bcd8',
+    '30de2f9122d496ea7b928f1adff2389dd9b3a901edfbaf1cf15e0150e68465fb'];
+  landmarkSurveys.forEach((survey,i)=>{
+    const catalogue=survey.flatMap(({kinds},r)=>kinds.map((kind,k)=>'p'+(r+1)+'-'+k+'='+kind)).sort();
+    assert.equal(catalogue.length,64);
+    assert.equal(createHash('sha256').update(catalogue.join('|')).digest('hex'),published[i]);
+  });
+});
+
+test('landmark surveys survive old claims, waypoints, errands and cross-device copies',()=>{
+  const load=slot=>Worlds.normalize({v:9,worlds:[{slots:[slot]}]});
+  const oldWell=load({poi:{'p7-6':'2026-11-29'}});
+  const oldWaypoint=load({cartography:{waypoint:{id:'p1-2'}}});
+  const oldErrand=load({er:{a:{job:{type:'find',at:'p1-2',who:'the old graves'}}}});
+  assert.equal(Worlds.fresh().landmarkSurvey,1);
+  assert.equal(oldWell.landmarkSurvey,1);
+  assert.equal(oldWaypoint.landmarkSurvey,2);
+  assert.equal(oldErrand.landmarkSurvey,2);
+  assert.equal(Worlds.normalize(JSON.parse(JSON.stringify(oldWaypoint))).landmarkSurvey,2);
+  Worlds.select(oldWaypoint,1);
+  assert.equal(oldWaypoint.landmarkSurvey,1);
+});
+
 test('legacy accounts retain every character, bank, main and household in world one',()=>{
   for(const version of [6,7,8]){
     const legacy={v:version,rev:24,at:61,cur:4,main:2,wv:3,
