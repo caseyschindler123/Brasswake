@@ -179,31 +179,23 @@ const TerrainEdges=(()=>{
     }
   }
 
-  let shoreCache;
-  function paintShore(m,g,x0,y0,count,size,pattern){
-    if(!m.shoreField||!pattern)return;
-    const left=Math.max(0,x0-2),right=Math.min(m.w,x0+count+2);
-    let hasShore=false;
-    for(let y=Math.max(0,y0-2);y<Math.min(m.h,y0+count+2)&&!hasShore;y++)
-      hasShore=m.shoreField.subarray(y*m.w+left,y*m.w+right).some(Boolean);
-    if(!hasShore)return;
-    const scale=4, side=(count+2)*scale, pixels=count*size;
-    if(!shoreCache||shoreCache.side!==side||shoreCache.pixels!==pixels){
+  let maskCache;
+  function paintMask(g,x0,y0,count,size,scale,opacity,fill){
+    const side=(count+2)*scale, pixels=count*size;
+    if(!maskCache||maskCache.side!==side||maskCache.pixels!==pixels){
       const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height}).getContext('2d');
       const stencil=canvas(side,side),layer=canvas(pixels,pixels);
-      shoreCache={side,pixels,stencil,layer,image:stencil.createImageData(side,side)};
+      maskCache={side,pixels,stencil,layer,image:stencil.createImageData(side,side)};
     }
-    const {stencil,layer,image}=shoreCache;
+    const {stencil,layer,image}=maskCache;
     for(let y=0;y<side;y++)for(let x=0;x<side;x++){
-      const a=WaterDepth.sample(m.shoreField,m.w,m.h,x0-1+(x+.5)/scale,y0-1+(y+.5)/scale);
-      image.data[(y*side+x)*4+3]=a;
+      image.data[(y*side+x)*4+3]=opacity(x,y);
     }
     stencil.putImageData(image,0,0);
     layer.clearRect(0,0,pixels,pixels);
     layer.save();
     layer.translate(-x0*size,-y0*size);
-    layer.fillStyle=pattern;
-    layer.fillRect(x0*size,y0*size,pixels,pixels);
+    fill(layer);
     layer.restore();
     layer.save();
     layer.imageSmoothingEnabled=true;
@@ -212,6 +204,22 @@ const TerrainEdges=(()=>{
     layer.restore();
     g.drawImage(layer.canvas,x0*size,y0*size);
   }
-  return {kind,paint,blend,paintShore};
+
+  function paintShore(m,g,x0,y0,count,size,pattern){
+    if(!m.shoreField||!pattern)return;
+    const left=Math.max(0,x0-2),right=Math.min(m.w,x0+count+2);
+    let hasShore=false;
+    for(let y=Math.max(0,y0-2);y<Math.min(m.h,y0+count+2)&&!hasShore;y++)
+      hasShore=m.shoreField.subarray(y*m.w+left,y*m.w+right).some(Boolean);
+    if(!hasShore)return;
+    const scale=4, pixels=count*size;
+    paintMask(g,x0,y0,count,size,scale,
+      (x,y)=>WaterDepth.sample(m.shoreField,m.w,m.h,x0-1+(x+.5)/scale,y0-1+(y+.5)/scale),
+      layer=>{
+        layer.fillStyle=pattern;
+        layer.fillRect(x0*size,y0*size,pixels,pixels);
+      });
+  }
+  return {kind,paint,blend,paintMask,paintShore};
 })();
 if(typeof module!=='undefined')module.exports=TerrainEdges;

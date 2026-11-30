@@ -305,7 +305,7 @@ The new-only `arttools/prologue_prompts.json` supplies one authorized built-in i
 
 ## Living places and actor readability
 
-Buildings and dungeon masonry use the regional component system above. Service plaques share their symbols with discovered map destinations. Natural ground feathers through nested source-over texture masks. Shoreline masks fade shallow textures into deep water by distance from natural land. Constructed paving ends in fitted masonry courses with joined corners and restrained relief. On the waterfront, the seawall texture forms a retaining face under the beveled coping. Timber rims and end boards finish exposed plank decks. Dirt paths have compacted wear and irregular grassy shoulders without footprint stamps. Subdued smoke follows fitted chimneys. Dungeon props remain in supporting wall recesses, with low-contrast room-scale floor details. Visible-only drips, ripples and motes preserve readability.
+Buildings and dungeon masonry use the regional component system above. Service plaques share their symbols with discovered map destinations. Natural ground feathers through texture masks. At natural shorelines, grass fades continuously into sand, and shallows fade into deep water by distance from the bank. Constructed paving ends in fitted masonry courses with joined corners and restrained relief. On the waterfront, the seawall texture forms a retaining face under the beveled coping. Timber rims and end boards finish exposed plank decks. Dirt paths have compacted wear and irregular grassy shoulders without footprint stamps. Subdued smoke follows fitted chimneys. Dungeon props remain in supporting wall recesses, with low-contrast room-scale floor details. Visible-only drips, ripples and motes preserve readability.
 
 The earlier eight-pose painted sources remain immutable historical references. The painted candidate above supersedes the anatomical bake below; the latter remains an immutable historical source. Actor separation uses ground shadows and a very thin, low-opacity dark edge; Casey rejected the stronger early outline. Twelve-pixel overhead names follow rendered head/silhouette geometry. Real-iPhone visual approval remains external.
 
@@ -337,6 +337,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- November 29, 2026. Use a continuous texture fade where shoreline grass meets sand so the transition reads as a natural shore.
 - 2026-11-29: Use a matched ImageGen ascent and floor opening for town interiors, including both views of each bank cellar.
 - 2026-11-29 — Give every creature a basic travel animation in each heading. Species with authored walk sheets retain their painted phases. Directional still paintings articulate their visible feet, wings or trailing body, with fitted joints and equipment anchors.
 
