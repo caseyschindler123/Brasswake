@@ -87,6 +87,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     await dismiss(f);
     await f.locator('#combat-bar [data-id="basic.swords"]').click();
     await expect(f.locator('#fight #sql')).toBeVisible();
+    await dismiss(f);
     await f.locator('#fight #sql').fill(await f.evaluate(()=>__bw.F.task.sql));
     if(!promptCaptured){
       await screenshot(page,info,'training-sql-prompt');

@@ -368,6 +368,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     const home=B.S.homes.at(-1);
     if(B.S.homes.length!==homeCount+1||B.S.deeds.length!==deeds||home.x!==plot.x||home.y!==plot.y)
       throw Error('Purchased cottage failed to place');
+    dismiss();
     return {r,home,before,after:snapshot()};
   }
   function spendCampaignGold(r, purchased){
@@ -405,7 +406,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     const ledger=()=>({balance:balance(),gold:B.S.gold,bank:B.S.bank.gold,kills:B.S.stats.kills,falls:B.S.stats.falls,
       bandages:B.S.bandages,tonics:B.S.tonics,queries:B.S.stats.q,skill:B.S.sk[discipline]||0});
     const time=Date.now, epoch=time();
-    let elapsed=0, cottage=null;
+    let elapsed=0, cottage=null, firstAffordable=null;
     Date.now=()=>Math.max(epoch,time())+elapsed;
     async function hunt(foe, phase){
       const before=ledger(), opponent=Dungeons.combatProfile(foe), at=log.length;
@@ -538,7 +539,12 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
           if(spender)spendCampaignGold(r,purchases);
         }
         const close=ledger(), transactions=log.slice(journal), paid=transactions.filter(tx=>!tx.summary);
-        const reconciled=paid.reduce((total,tx)=>total+tx.deltaGold+tx.deltaBank,0);
+        let running=opening.balance;
+        for(const transaction of paid){
+          running+=transaction.deltaGold+transaction.deltaBank;
+          if(!firstAffordable&&running>=5000)firstAffordable={r,balance:running,transaction};
+        }
+        const reconciled=running-opening.balance;
         rows.push({r,opening,firstClear,close,hunts,transactions,reconciled,
           unexplained:close.balance-opening.balance-reconciled});
         if(placeCottage&&close.balance>=5000){
@@ -547,7 +553,8 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         }
       }
       const ladder=mastery?await masteryJourney():null;
-      return {mode:'compressed economy journey',path,seed,route,recovery,start,rows,final:snapshot(),warnings,cottage,purchases,ladder};
+      return {mode:'compressed economy journey',path,seed,route,recovery,start,rows,final:snapshot(),warnings,
+        firstAffordable,cottage,purchases,ladder};
     } finally {Date.now=time;}
   }
   window.PathAudit={act,answer,equip,rest,travel,contract,shopping,supplies,fight,locks,prepareTheft,steal,prepareStrike,strikePendingTarget,escapeRoute,returnRoute,fallbackStrike,continueApproach,resolveIntercept,snapshot,log,warnings,counters,check,skillControls,controlMode,controlTarget,learnBackstab,

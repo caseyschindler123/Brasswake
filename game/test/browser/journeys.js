@@ -31,4 +31,11 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   await expect(page.locator('#enc')).toContainText('Your first ability');expect(await page.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(true);await screenshot(page,info,'safe-first-ability');
   await finishGuidedDay(page,info,stats,path==='mage',path==='thief');
   expect(stats.steps).toBeGreaterThan(10);expect(errors).toEqual([]);
+  if(process.env.BW_EARNED_GUIDED_SAVE==='1'){
+    const account=await page.evaluate(()=>{
+      __bw.save();
+      return localStorage.getItem('brasswake.acct.v9');
+    });
+    await info.attach('earned-guided-checkpoint.json',{body:account,contentType:'application/json'});
+  }
 });

@@ -96,6 +96,10 @@ const DungeonProgress = (() => {
         (p.arrivals ||= {})[floor]=true;
     if(!(revision===5&&(oldLayout===3&&layouts[0]?.r===1||oldLayout===4&&layouts[0]?.r!==1)))p.seen={};
     const anchors=new Map(layouts.flatMap(m=>m.entities.filter(e=>e.kind==='dmon'||e.kind==='keeper').map(e=>[e.id,e])));
+    if(revision===5&&oldLayout===4&&p.keeper){
+      const previousKeeper=[...anchors.values()].find(e=>e.storyKeeper&&e.deepBoss);
+      if(previousKeeper&&p.kills[previousKeeper.id])p.deepBoss=true;
+    }
     for(const [id,body]of Object.entries(p.bodies||{})){
       const anchor=anchors.get(id);
       if(!body||!(body.until>now)){delete p.bodies[id];continue;}

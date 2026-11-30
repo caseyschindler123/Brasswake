@@ -16,11 +16,15 @@ const economy=args.economy, until=Number(args.until||8);
 const placeCottage=args['place-cottage']==='true';
 const spender=args.spender==='true';
 const mastery=args.mastery==='true';
+const paired=args.paired==='true';
+const earnedCheckpoint=args.checkpoint?JSON.parse(fs.readFileSync(args.checkpoint,'utf8')):null;
 const recovery=args.recovery||'every-fight';
 if(economy&&(!['lean','ordinary','exhaustive'].includes(economy)||!Number.isInteger(until)||until<1||until>8))
   throw Error('Use --economy=lean, ordinary or exhaustive and --until=1 through 8');
 if(!['every-fight','as-needed'].includes(recovery))throw Error('Use --recovery=every-fight or as-needed');
 if(mastery&&(economy!=='ordinary'||until!==8||placeCottage))throw Error('Mastery requires the full ordinary route');
+if(paired&&(!economy||spender||mastery))throw Error('Paired samples use one economy route with no separate spender or mastery flag');
+if(earnedCheckpoint&&(!economy||paths.length!==1))throw Error('An earned checkpoint requires one economy path');
 if(!/^[a-z0-9-]+$/i.test(label)||!Number.isSafeInteger(mistakeEvery)||mistakeEvery<0||mistakeEvery===1)throw Error('Use a simple output label and mistake-every 0 or >=2');
 const work=path.join(auditRoot,label);
 if(paths.some(p=>!['warrior','mage','thief'].includes(p))||seeds.some(s=>!Number.isSafeInteger(s)||s<1)||!Number.isSafeInteger(encounters)||encounters<1||encounters>50)throw Error('Use valid paths, positive seeds and 1–50 encounters per Circle');
@@ -68,25 +72,44 @@ async function main(){
   try {
     await new Promise((resolve,reject)=>{const t=setTimeout(()=>reject(Error('Fixture startup timeout')),15000);server.stdout.once('data',()=>{clearTimeout(t);resolve();});server.once('error',reject);});
     browser=await chromium.launch({headless:true});
-    const results=[];
-    for(const seed of seeds)for(const role of paths){
+    const results=[],sharedStarts=new Map();
+    for(const seed of seeds)for(const role of paths)for(const spend of paired?[false,true]:[spender]){
       const context=await browser.newContext({viewport:{width:844,height:390},isMobile:true,hasTouch:true});const page=await context.newPage();
+      const pairKey=`${role}-${seed}`, sample=paired?pairKey+(spend?'-spender':'-saver'):pairKey;
+      const opening=earnedCheckpoint||sharedStarts.get(pairKey);
       const errors=[];page.on('pageerror',e=>errors.push(String(e)));
       const checkpoints=[];let report;
       try {
+        if(opening)await context.addInitScript(account=>{
+          if(sessionStorage.getItem('brasswake.replay.start'))return;
+          sessionStorage.setItem('brasswake.replay.start','1');
+          localStorage.setItem('brasswake.acct.v9',JSON.stringify(account));
+        },opening);
         await page.goto(base+'/index.html?visual_test=1');await page.locator('#artload').waitFor({state:'hidden',timeout:45000});await page.locator('#st-load').waitFor({state:'hidden',timeout:45000});
-        await page.locator('[data-a=newslot]').first().click();await page.locator(`[data-a=pick][data-id=${role}]`).first().click();await page.locator('[data-a=begin]').click();
-        await require('./browser/intro-helper').skipArrival(page,role+' audit');
-        await page.waitForFunction(()=>window.__bw&&Scene.debug().map);
+        if(opening){
+          const slot=opening.worlds[opening.world].cur;
+          assert.equal(opening.worlds[opening.world].slots[slot].path,role);
+          await page.locator(`[data-a=playslot][data-i="${slot}"]`).click();
+        }else{
+          await page.locator('[data-a=newslot]').first().click();
+          await page.locator(`[data-a=pick][data-id=${role}]`).first().click();
+          await page.locator('[data-a=begin]').click();
+          await require('./browser/intro-helper').skipArrival(page,role+' audit');
+        }
+        await page.waitForFunction(()=>window.__bw?.S.path&&Scene.debug().map);
+        if(paired&&!opening)sharedStarts.set(pairKey,await page.evaluate(()=>{
+          __bw.save();
+          return JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+        }));
         await page.addScriptTag({content:driverSource});await page.evaluate(options=>installPathAudit(options),{path:role,seed,mistakeEvery});
-        checkpoints.push({label:'fresh',...await page.evaluate(()=>PathAudit.start())});
+        checkpoints.push({label:earnedCheckpoint?'guided day':'campaign start',...await page.evaluate(()=>PathAudit.start())});
         if(economy){
-          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until,placeCottage,recovery,spender,mastery});
+          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until,placeCottage,recovery,spender:spend,mastery});
           report.errors=errors;
           assert.deepEqual(errors,[]);
           if(placeCottage){
             assert.ok(report.cottage,'earn and place the cottage within the itinerary');
-            await page.screenshot({path:path.join(work,`${role}-${seed}-earned-cottage.png`)});
+            await page.screenshot({path:path.join(work,`${sample}-earned-cottage.png`)});
             await page.reload();
             await page.locator('#artload').waitFor({state:'hidden',timeout:45000});
             await page.locator('[data-a=playslot]').first().click();
@@ -98,7 +121,7 @@ async function main(){
             assert.ok(sales.every(t=>t.deltaGold===t.quote),'all included sales are paid');
             const receipts=sales.reduce((n,t)=>n+t.quote,0);
             assert.equal(row.unexplained,0,'all spendable gold is reconciled');
-            console.log(JSON.stringify({role,seed,r:row.r,first:row.firstClear,close:row.close,sales:receipts}));
+            console.log(JSON.stringify({role,seed,spend,r:row.r,first:row.firstClear,close:row.close,sales:receipts}));
           }
           if(mastery){
             assert.deepEqual(report.ladder.map(row=>row.close.skill),[105,110,115,120]);
@@ -154,9 +177,9 @@ async function main(){
         await page.locator('#nav [data-t=hero]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await page.screenshot({path:path.join(work,`${role}-${seed}-restored-controls.png`)});
         assert.deepEqual(errors,[]);
         }
-      }catch(error){report=await page.evaluate(()=>window.PathAudit?.report()).catch(()=>null)||{};report.failure=String(error.stack||error);report.checkpoints=checkpoints;report.errors=errors;console.error(role+': '+error.message);await page.screenshot({path:path.join(work,role+'-'+seed+'-failure.png')}).catch(()=>{});}
-      report.metadata=metadata;report.shortcuts=['guided start skipped through its normal button','regional travel and encounter approach compressed','reference SQL automatically entered','combat animation completed immediately',...(economy?['enemy replies and recovery accelerated','respawn clock advanced between hunts']:[])];
-      fs.writeFileSync(path.join(work,`${role}-${seed}.json`),JSON.stringify(report,null,2)+'\n');results.push({path:role,seed,marks:report.final?.marks,queries:report.final?.stats?.q,failure:report.failure,warnings:report.warnings});
+      }catch(error){report=await page.evaluate(()=>window.PathAudit?.report()).catch(()=>null)||{};report.failure=String(error.stack||error);report.checkpoints=checkpoints;report.errors=errors;console.error(sample+': '+error.message);await page.screenshot({path:path.join(work,sample+'-failure.png')}).catch(()=>{});}
+      report.metadata=metadata;report.shortcuts=[earnedCheckpoint?'resumed at the earned guided day checkpoint':'guided start skipped through its normal button','regional travel and encounter approach compressed','reference SQL automatically entered','combat animation completed immediately',...(economy?['enemy replies and recovery accelerated','respawn clock advanced between hunts']:[])];
+      fs.writeFileSync(path.join(work,`${sample}.json`),JSON.stringify(report,null,2)+'\n');results.push({path:role,seed,spend,marks:report.final?.marks,queries:report.final?.stats?.q,failure:report.failure,warnings:report.warnings});
       console.log(JSON.stringify(results.at(-1)));await context.close();
     }
     fs.writeFileSync(path.join(work,'campaign-summary.json'),JSON.stringify({metadata,results},null,2)+'\n');
