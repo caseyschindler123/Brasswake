@@ -1,5 +1,6 @@
   /* Painted vegetation uses its own stable presentation data; collision stays authoritative. */
   const LANDSCAPE_IMAGES=new Map();
+  const LANDSCAPE_TRUNKS=new WeakMap();
   const landscapeReduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
   function landscapePiece(r,key) {
     if(typeof LandscapeArt==='undefined')return null;
@@ -66,7 +67,29 @@
     const {w,h}=plant,shear=Landscape.wind(plant,now/1000,landscapeReduced&&landscapeReduced.matches);
     g.save();g.globalAlpha=al==null?1:al;g.translate(x,y);
     g.transform(1,0,shear,1,-shear*plant.originY,0);
-    if(flip){g.translate(w,0);g.scale(-1,1);}g.drawImage(im,0,0,w,h);g.restore();g.globalAlpha=1;
+    if(flip){g.translate(w,0);g.scale(-1,1);}
+    g.drawImage(im,0,0,w,h);
+    if(al<1){
+      const ax=(flip?w-plant.originX:plant.originX)*im.width/w,ay=plant.originY*im.height/h;
+      let trunk=LANDSCAPE_TRUNKS.get(im);
+      if(!trunk){
+        trunk=mk(im.width,im.height);
+        const mask=trunk.getContext('2d');
+        mask.drawImage(im,0,0);
+        mask.globalCompositeOperation='destination-in';
+        mask.translate(ax,ay-8*K);
+        mask.scale(13*K,24*K);
+        const feather=mask.createRadialGradient(0,0,.45,0,0,1);
+        feather.addColorStop(0,'#fff');
+        feather.addColorStop(1,'rgba(255,255,255,0)');
+        mask.fillStyle=feather;
+        mask.fillRect(-1,-1,2,2);
+        LANDSCAPE_TRUNKS.set(im,trunk);
+      }
+      g.globalAlpha=1;
+      g.drawImage(trunk,0,0,w,h);
+    }
+    g.restore();g.globalAlpha=1;
   }
   function landscapeBird(list,o,foot,now) {
     if(!o.bird||landscapeReduced&&landscapeReduced.matches)return;

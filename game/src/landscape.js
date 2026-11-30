@@ -120,7 +120,13 @@ const Landscape = (() => {
     return Math.sin(seconds*.75-o.x*.055-o.y*.035)*.005+Math.sin(seconds*1.3+o.phase)*.002;
   }
   function alpha(bounds,actors) {
-    return actors.some(a=>a.x>bounds.x+2&&a.x<bounds.x+bounds.w-2&&a.y>bounds.y+2&&a.y<bounds.y+bounds.h-6&&a.foot<bounds.foot-3)?.16:1;
+    let coverage=0;
+    for(const a of actors){
+      const overlap=Math.min(a.x-bounds.x-2,bounds.x+bounds.w-2-a.x,a.y-bounds.y-2,
+        bounds.y+bounds.h-6-a.y,bounds.foot-3-a.foot);
+      coverage=Math.max(coverage,Math.min(1,overlap/7));
+    }
+    return coverage===1?.16:1-.84*coverage*coverage*(3-2*coverage);
   }
   return {families,CHUNK,MAX_CHUNK,hash,family,tree,build,visible,wind,alpha};
 })();

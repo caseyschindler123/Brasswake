@@ -20,7 +20,9 @@ test('diagonal headwear uses its fitted quarter in all four running directions',
     const original=CanvasRenderingContext2D.prototype.drawImage;
     const used=[];
     CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
-      if(source instanceof HTMLImageElement && source.src.endsWith('/paintedgear/fitted-quarters.png')) used.push(args.slice(0,4));
+      if(source instanceof HTMLImageElement && source.src.includes('/painted-identities/')) {
+        used.push({file:new URL(source.src).pathname.split('/').at(-1),rect:args.slice(0,4)});
+      }
       return Reflect.apply(original,this,[source,...args]);
     };
     const checks=[];
@@ -30,10 +32,13 @@ test('diagonal headwear uses its fitted quarter in all four running directions',
         for(const [body,combo] of [1,6].entries()) {
           for(const [column,direction] of directions.entries()) {
             const gear=id==='dojo-8'?{...PaintedGear.resolve(),relic:id}:{...PaintedGear.resolve(),head:id};
-            const appearance={...current,combo,gear,hat:-1,wpn:-1,wkind:'',shield:-1,headMaterial:null,cloth:null,
+            const appearance={...current,combo,gear,hat:-1,wpn:-1,wkind:'',shield:-1,headMaterial:null,cloth:null,skinTone:'standard',
               armorMaterial:null,hairstyle:body?'ponytail':'short',key:['quarter',combo,id,direction].join('|')};
             const pose={row:5,source:direction,frame:3};
-            const rectangle=ArtData.fittedHeadwear.entries[id][column<2?'frontQuarter':'rearQuarter'].rect;
+            const profile=body?'woman-standard':'man-standard';
+            const view=column<2?'southeast':'northeast';
+            const key=[profile,view,id].join('-');
+            const rectangle=ArtData.fittedIdentities.items[key].slice(0,4);
             const start=used.length, deadline=performance.now()+8000;
             let image;
             do{
@@ -41,7 +46,7 @@ test('diagonal headwear uses its fitted quarter in all four running directions',
               if(image?.gait==='run'&&!image.pendingParts)break;
               await new Promise(requestAnimationFrame);
             }while(performance.now()<deadline);
-            const match=used.slice(start).some(rect=>rect.every((value,i)=>value===rectangle[i]));
+            const match=used.slice(start).some(({file,rect})=>file===profile+'.webp'&&rect.every((value,i)=>value===rectangle[i]));
             checks.push({id,body,direction,ready:image?.gait==='run'&&!image.pendingParts,match});
             if(!image)continue;
             const x=(body*4+column)*98+49,y=row*130+103, scale=1.4;
@@ -62,16 +67,39 @@ test('diagonal headwear uses its fitted quarter in all four running directions',
   expect(errors).toEqual([]);
 });
 
-test('all six haircuts retain their face and fitted headwear on the paper doll and side gaits',async({page},info)=>{
+test('all haircuts retain their face and fitted headwear on the paper doll and side gaits',async({page},info)=>{
   const errors=observeErrors(page);
   await open(page);
   const result=await page.evaluate(async()=>{
     Scene.pause();
     if(!await PaintedGear.preload())throw Error('Headwear did not load');
     const create=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
-    const cellWidth=152, rowHeight=172, board=create(cellWidth*8,rowHeight*6);
+    const styleCounts=[0,1].map(body=>PaintedTwoBody.hairstyles(body).length);
+    const cellWidth=152, rowHeight=172, board=create(cellWidth*8,rowHeight*(styleCounts[0]+styleCounts[1]));
     const frame=Scene.debug(), pen=board.getContext('2d'), doll=create(300,450);
     const ctx=doll.getContext('2d',{willReadFrequently:true});
+    const art=ArtData.fittedIdentities;
+    const frontMask=async(profile,style,mode)=>{
+      const image=new Image();image.src='art/'+art.pages[profile];await image.decode();
+      const key=profile+'-doll';
+      const [x,y,w,h,dx,dy,fw,fh]=art.items[key+'-'+style+'-'+mode];
+      const cell=create(192,176), g=cell.getContext('2d',{willReadFrequently:true});
+      g.drawImage(image,x,y,w,h,dx,dy,fw,fh);
+      const [cx,cy]=art.registration[key].crown;
+      const count=(ox,oy,width,height)=>g.getImageData(cx+ox,cy+oy,width,height).data
+        .filter((value,index)=>index%4===3&&value>100).length;
+      return {left:count(-35,20,18,25),right:count(16,20,18,25),face:count(-8,33,16,26)};
+    };
+    for(const profile of ['woman-standard','woman-light'])for(const style of ['loose','braid']){
+      const {left,right,face}=await frontMask(profile,style,'free');
+      if(Math.min(left,right)<25||Math.min(left,right)<.65*Math.max(left,right)||face!==0)
+        throw Error('The frontal hairline leaves a gap or crosses the face for '+profile+' '+style);
+    }
+    for(const profile of ['man-dark','woman-dark']){
+      const free=await frontMask(profile,'loose','free'), covered=await frontMask(profile,'loose','compressed');
+      if(covered.left+covered.right>.45*(free.left+free.right))
+        throw Error('Frontal Afro protrudes past the enclosing headwear for '+profile);
+    }
     const options=[['Bare',{}],['Leather Cap',{head:'head-0'}],['Mail Coif',{head:'head-1'}],['Steel Helm',{head:'head-2'}],
       ['Cloth Hood',{head:'head-3'}],['Wizard’s Hat',{head:'head-4'}],['Silver Circlet',{head:'head-5'}],['Gale’s Laurel',{relic:'dojo-8'}]];
     const hues=[
@@ -86,8 +114,8 @@ test('all six haircuts retain their face and fitted headwear on the paper doll a
     let views=0;
     for(const [body,combo]of [5,10].entries()){
       for(const [look,[hairstyle,styleLabel]]of PaintedTwoBody.hairstyles(body).entries()){
-        const y=(body*3+look)*rowHeight;
-        const base={...initial,combo,hairstyle,build:look,hc:hues[5],skinTone:body?'light':'dark'};
+        const y=((body?styleCounts[0]:0)+look)*rowHeight;
+        const base={...initial,combo,hairstyle,build:look%3,hc:hues[5],skinTone:body?'light':'dark'};
         for(const [item,[name,gear]]of options.entries()){
           const a={...base,gear,key:[combo,hairstyle,name].join('|')};
           const deadline=performance.now()+6500;
@@ -122,7 +150,13 @@ test('all six haircuts retain their face and fitted headwear on the paper doll a
         for(const [tone]of PaintedCharacterView.skinTones){
           for(const hc of hues){
             const a={...base,gear:{},skinTone:tone,hc};
-            if(!Scene.drawDoll(doll,a))throw Error('Tinted doll did not draw');
+            const until=performance.now()+6500;
+            let drawn=Scene.drawDoll(doll,a);
+            while(!drawn&&performance.now()<until){
+              await new Promise(requestAnimationFrame);
+              drawn=Scene.drawDoll(doll,a);
+            }
+            if(!drawn)throw Error('Tinted doll did not draw for '+tone);
             const [top,x,width]=frame.paintedDollFitting(a).head;
             dyes.push(Array.from(ctx.getImageData(Math.round(x-width*.4),Math.round(top+width*.2),Math.round(width*.8),Math.round(width*1.15)).data).join(','));
           }
@@ -151,8 +185,8 @@ test('all six haircuts retain their face and fitted headwear on the paper doll a
     doll.remove();
     return {combinations,views,board:board.toDataURL()};
   });
-  expect(new Set(result.combinations).size).toBe(48);
-  expect(result.views).toBe(96);
+  expect(new Set(result.combinations).size).toBe(56);
+  expect(result.views).toBe(112);
   const output=info.outputPath('all-cuts-headwear-fit.png');
   await fs.writeFile(output,Buffer.from(result.board.split(',')[1],'base64'));
   await info.attach('all-cuts-headwear-fit',{path:output,contentType:'image/png'});

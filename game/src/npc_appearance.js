@@ -109,6 +109,7 @@ const NpcAppearance = (() => {
     l32:[2, 5, 1, '#4f5579', 3, 'book'],
   };
   const ROLES = {
+    adventurer: { gear: 'sword' },
     banker: { outfit: 2, color: '#486557', hat: 0 },
     tavern: { outfit: 3, color: '#b39a70' },
     registrar: { outfit: 2, color: '#555776', gear: 'book' },
@@ -128,7 +129,7 @@ const NpcAppearance = (() => {
   const HUMAN = new Set([
     'npc', 'folk', 'banker', 'tavern', 'registrar', 'stallkeep', 'healer', 'shopkeep', 'casino', 'rival',
     'home', 'peddler', 'ferry', 'specialist', 'guide', 'master', 'student', 'sorrel', 'traveler', 'odalys',
-    'foe', 'cartographer', 'stablekeep', 'venuefolk',
+    'foe', 'cartographer', 'stablekeep', 'venuefolk', 'adventurer',
   ]);
   function encounter(e){
     if(!['mon','guard','corpse'].includes(e.kind))return null;
@@ -158,11 +159,13 @@ const NpcAppearance = (() => {
     const identity = stableIdentity(e);
     const seed = index => hash(identity + ':' + index);
     let parts = named(e.name) || encounter(e);
+    let generated = false;
     if (!parts && e.fs >= 12 && e.fs <= 35) {
       const index = e.fs - 12;
       parts = [STUDENT_OUTFITS[index], STUDENT_COLOUR[index], TOWN_SKIN[seed(3) % 3], UNIFORM[(index / 3) | 0]];
     }
     if (!parts) {
+      generated = true;
       const body = seed(0) % 2, role = ROLES[e.role] || ROLES[e.kind] || {};
       const [skinWeights, hairWeights] = TOWN_PALETTES[e.r] || TOWN_PALETTES[8];
       const older = seed(6) % 6 === 0;
@@ -177,7 +180,8 @@ const NpcAppearance = (() => {
     const profile=profiles.npc(e);
     const view = typeof PaintedCharacterView === 'undefined' ? require('./painted_character_view') : PaintedCharacterView;
     const woman = combo > 5;
-    const hairstyle = woman ? 'ponytail' : 'shoulder';
+    const alternate = generated && seed(9) % 3 === 0;
+    const hairstyle = woman ? (alternate ? 'long' : 'ponytail') : (alternate ? 'gathered' : 'shoulder');
     return {combo,build:profile.build,height:profile.height,hair:woman?9:5,hairstyle,hc:HAIR[colour],skin,skinTone:view.skinTone(null, skin),cloth,beard:-1,hat,wpn,wkind,style,shield,metal};
   }
 

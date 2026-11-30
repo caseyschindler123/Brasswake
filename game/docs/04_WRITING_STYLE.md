@@ -1,6 +1,6 @@
 # Brasswake writing rules
 
-Last updated 2026-11-27. Keep `game/STYLE.md` byte-for-byte identical to this file. The [story bible](/game/docs/STORY_BIBLE.md) owns continuity, character briefs, and what each scene can assume. The [coverage register](/game/docs/STORY_COVERAGE.md) records the content families reviewed in the current pass. Repository-root links work from both copies.
+Last updated 2026-11-29. Keep `game/STYLE.md` byte-for-byte identical to this file. The [story bible](/game/docs/STORY_BIBLE.md) owns continuity, character briefs, and what each scene can assume. The [coverage register](/game/docs/STORY_COVERAGE.md) records the content families reviewed in the current pass. Repository-root links work from both copies.
 
 ## Write a connected thought
 
@@ -38,6 +38,16 @@ Phone presentation should wrap, scroll or divide a passage at a complete thought
 - Base returning lines on actual state. A note after a recorded win can mention that win. A new arrival has heard no unplayed conversation. If a branch lacks enough information for a personal callback, write an honest neutral line.
 - Break longer phone dialogue at a complete thought or a shift in the conversation. Let the player read the information they need before showing the choice that depends on it. There is no fixed limit on words or sentences. Prefer a short second beat to a chopped or overstuffed first one.
 
+## Menus and controls
+
+Design for learning by use. Give each recurring action a consistent icon and location, with enough room to tap it on a phone. Give icon-only controls accessible names. When a symbol is unfamiliar, add a short label or first-use cue.
+
+Let players try reversible choices and see the result. For example, a helmet thumbnail can preview the helmet on the character. A button labeled **Equip** tells the player how to commit. The helmet appearing in its slot shows that the action succeeded.
+
+Show costs and lasting consequences before the player commits. A barber preview can pair the appearance with **Apply · 30 gold**. If the player is short, **Need 4 more gold** explains the blocked action where they can see it.
+
+Review the phone layout from a new player's perspective. Can they tell what they can do, what it costs, and what changed? Cut lines that repeat the controls. If a routine action needs a sentence of directions, revisit its icon, placement or feedback. Give SQL lessons and dialogue the space they need.
+
 ## Instructions and SQL
 
 Use the labels the player can see. If a button says **Run**, tell the player to tap **Run**. A sign, heading, item caption or brief status such as "Saved" can be short when the context makes its meaning clear. Dialogue, narration, quest premises, task instructions, lessons and explanatory feedback follow the natural-prose rules above. A task instruction should state the action: "Show the names and cities of [tier]-tier customers in the [region] region" gives the player more direction than "[Tier]-tier customers in the [region] region." Feedback says what happened, where to look, or what the player can do next. Give actual numbers for rewards and healing when the game knows them.
@@ -63,6 +73,8 @@ During the prose pass, restore omitted grammar wherever brevity has made a line 
 Bly's request identifies both records and why he is comparing them. When the result comes back, he can check the missing invoices against delivery slips. The player gets a reason to learn the join before seeing its syntax.
 
 ## Decision log
+
+- 2026-11-29. Casey chose images and icons as the default for menus so players can learn recurring actions through use. Keep visible text for decisions, consequences and teaching.
 
 - 2026-11-28: Casey chose explicit SQL concepts for query lessons, readiness and help. Use combat techniques for learned moves and skill for character proficiency.
 

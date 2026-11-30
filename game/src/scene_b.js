@@ -57,11 +57,17 @@
   function paintedAsset(file){const entry=img(file);if(!entry.ok&&!PAINTED_LOADING.has(file)){PAINTED_LOADING.add(file);entry.p.then(ok=>{PAINTED_LOADING.delete(file);if(ok)paintedAsset(file);});}if(entry.ok){PAINTED_ASSETS.delete(file);PAINTED_ASSETS.set(file,entry.im.width*entry.im.height*4);let bytes=[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0);for(const [old,size]of PAINTED_ASSETS){if(bytes<=PAINTED_ASSET_LIMIT)break;if(old===file)continue;PAINTED_ASSETS.delete(old);delete IMG[old];bytes-=size;}}return entry;}
   const paintedProfile=a=>a?Math.floor((a.combo-1)/5)*3+(Number.isInteger(a.build)&&a.build>=0&&a.build<3?a.build:0):undefined;
   function paintedBody(a){const index=CharacterProfiles.index(a),base=AD.painted?.combos[index],profile=base?.sex*3+base?.build;return AD.painted?.slots?.[profile]?.armor?.[a.armorGear]||base;}
+  function fittedBodyLook(appearance){
+    if (!PaintedIdentity.file(appearance)) return appearance;
+    return {...appearance,hairstyle:appearance.combo>5?'ponytail':'short'};
+  }
   function actorSourceFiles(a){
     if(!AD?.painted||!a)return [];
     const states=['idle','walk','run'],body=paintedBody(a);
-    const files=AD.twoBodyMovement?PaintedTwoBody.sourceFiles(AD.twoBodyMovement,a,states):states.map(state=>body?.states[state]?.file);
-    if (AD.fittedHair?.entries[a.hairstyle]) files.push(AD.fittedHair.file);
+    const files=AD.twoBodyMovement?PaintedTwoBody.sourceFiles(AD.twoBodyMovement,fittedBodyLook(a),states):states.map(state=>body?.states[state]?.file);
+    const identity = PaintedIdentity.file(a);
+    if (identity) files.push(identity);
+    else if (AD.fittedHair?.entries[a.hairstyle]) files.push(AD.fittedHair.file);
     for(const slot of PaintedCharacterView.slotSources(a))for(const state of states)files.push(paintedSlotBank(slot).states[state]?.file);
     return files;
   }
@@ -202,11 +208,13 @@
     PaintedCharacterView.replaceHair(data.data,strands.data,mask,a,face);
     canvas.width=canvas.height=0;
   }
-  function paintedLayer(file,frame,a,only,face,paper=false,keepTail=false){
+  function paintedLayer(file,frame,a,only,face,paper=false,keepTail=false,identity=null){
     const raw=paintedPixels(file,frame),c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d'),data=g.createImageData(c.width,c.height);
     data.data.set(raw.color);
-    PaintedCharacterView.tintPixels(data.data,raw.mask,a,true,face);
-    if (only == null) {
+    PaintedCharacterView.tintPixels(data.data,raw.mask,a,!identity,face);
+    if (only == null && face && identity) {
+      PaintedIdentity.clearBakedHead(data.data,raw.mask,face,identity);
+    } else if (only == null) {
       const tail=paintFittedStrands(data,raw.mask,a,face,paper,keepTail);
       if(tail)c.fittedTail=tail;
       PaintedCharacterView.compressHair(data.data,raw.mask,face,PaintedGear.crownFit(a));
@@ -307,15 +315,17 @@
   }
   function paintedFrame(a,row,k,sr,fitIndex=0){
     const H=AD.painted,art=AD.twoBodyMovement,state=PaintedCharacterView.state(a,row);
-    const action=PaintedTwoBody.actionSource(art,a,state,sr,k);
+    const bodyLook=fittedBodyLook(a),action=PaintedTwoBody.actionSource(art,bodyLook,state,sr,k);
     const body=paintedBody(action?{...a,build:0}:a),bank=body.states[state];
     const source=PaintedCharacterView.sourceDirection(sr,H),poses=bank.frames[source],legacy=poses[k%poses.length];
     const authored=action?PaintedTwoBody.actionPose(action,legacy)
-      :PaintedTwoBody.motion(art,a,state,sr,fitIndex,legacy);
+      :PaintedTwoBody.motion(art,bodyLook,state,sr,fitIndex,legacy);
     if(!authored)return null;
     const file=authored.file,outfit=PaintedTwoBody.outfit(a),garment=action&&outfit!=='tunic';
-    const hair = fittedHairAsset(a);
-    if (hair && !hair.ok) return null;
+    const identityFile = PaintedIdentity.file(a);
+    const identityImage = identityFile ? paintedAsset(identityFile) : null;
+    const hair = identityImage ? null : fittedHairAsset(a);
+    if (identityImage && !identityImage.ok || hair && !hair.ok) return null;
     if(!paintedAsset(file).ok||garment&&!paintedAsset(bank.file).ok){
       if(state==='idle')return null;
       const waiting=paintedFrame(a,-1,0,sr);
@@ -327,10 +337,12 @@
       return {...slot,file:b.file,frame:b.frames[source][k%b.frames[source].length],ready:paintedAsset(b.file).ok};
     });
     const readyLayers=layers.filter(l=>l.ready);
-    const pose=authored,frame=PaintedTwoBody.widen(pose,a.build,art.origin[0]);
+    const pose=authored,frame={...PaintedTwoBody.widen(pose,a.build,art.origin[0])};
+    const identity=PaintedIdentity.fit(a,frame,sr,false,identityImage?.im);
+    if(identity) frame.identity=identity;
     const finish=ArtActionFinishes[outfit],rear=[3,4,5].includes(sr);
     const keepTail=rear&&(garment||readyLayers.some(layer=>layer.id===10));
-    const raw=paintedPixels(file,pose),bodyImage=paintedLayer(file,pose,a,null,integratedFace(pose,sr),false,keepTail);
+    const raw=paintedPixels(file,pose),bodyImage=paintedLayer(file,pose,a,null,integratedFace(pose,sr),false,keepTail,identity);
     const actionClothes=garment?actionGarment(a,bank.file,legacy,pose,raw,finish):null;
     const c=mk(H.width,H.height),g=c.getContext('2d'),gearOptions={direction:sr,state,phase:k/Math.max(1,poses.length-1)};
     PaintedGear.drawWorld(g,a,frame,{...gearOptions,layer:'back'});
@@ -348,6 +360,7 @@
     };
     const drawCloak=()=>drawFittedBody(g,frame,()=>readyLayers.filter(l=>l.id===10).forEach(drawLayer));
     if(!rear)drawCloak();
+    if(identity) PaintedIdentity.drawFace(g,identity,a,gearOptions.phase,true);
     drawBody();
     if(rear)drawCloak();
     const tail=bodyImage.fittedTail;
@@ -355,6 +368,7 @@
       drawIntegratedFigure(g,tail,pose,frame,...pose.offset);
       tail.width=tail.height=0;
     }
+    if(identity) PaintedIdentity.drawFace(g,identity,a,gearOptions.phase);
     PaintedGear.drawWorld(g,a,frame,{...gearOptions,layer:'front'});
     // The right fingers wrap the handle; shields retain their solid front face.
     for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book'?['leftPalm']:[])){if(!frame.sockets?.[side]||frame.sockets[side].visible===false)continue;const hand=frame.sockets[side].p;g.save();g.beginPath();g.arc(...hand,2.1,0,Math.PI*2);g.clip();drawBody();g.restore();}
@@ -533,13 +547,22 @@
   }
   function releaseHumanFrame(canvas){const mirror=HUMAN_MIRRORS.get(canvas);if(mirror){if(mirror.mask)mirror.mask.width=mirror.mask.height=0;mirror.width=mirror.height=0;}if(canvas.mask)canvas.mask.width=canvas.mask.height=0;canvas.width=canvas.height=0;}
   function npcDraw(e, bx, by, sort, list) {
-    const pose = npcPose(e), sourceImage = npcFrame(e.npcLook, pose), image=!AD.painted&&e.venueSeated&&sourceImage?venueSeatedFrame(sourceImage):sourceImage;
+    const pose = npcPose(e);
+    const riding = e.mounted && !e.dead && !e.quarry;
+    const sourceImage = npcFrame(e.npcLook, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose);
+    const horse = riding && MountView.frame(sourceImage,{direction:pose.direction,distance:e.wd||0,moving:e.tx!=null,running:true});
+    const image = horse || (!AD.painted&&e.venueSeated&&sourceImage?venueSeatedFrame(sourceImage):sourceImage);
     if (!image) return false;
     const { scale, flip, lean } = pose;
     const bounds=actorBounds(image),anchor=image.anchor||ActorRig.pose(AD.body,e.npcLook.combo,pose.row,pose.frame,bodyProfiles(e.npcLook.combo)).anchor;
     const px=bx-(image.originX==null?image.width/2:flip?image.width-image.originX:image.originX)/K*scale+(e.ox||0)+lean,py=by-(image.originY??image.height)/K*scale+1;
     e.rendered={headX:px+(flip?image.width-anchor[1]:anchor[1])*scale/K,topY:py+bounds.top*scale/K};
-    list.push([sort-1,humanShadow(),bx-6,by-1]);
+    if (e.kind === 'adventurer') {
+      e.rendered.leftX = px + bounds.left * scale / K;
+      e.rendered.rightX = px + bounds.right * scale / K;
+      e.rendered.bottomY = py + bounds.bottom * scale / K;
+    }
+    if (!horse) list.push([sort-1,humanShadow(),bx-6,by-1]);
     list.push([sort, image, px, py, flip, scale, e.flash > 0 ? 1 : 0]);
     return true;
   }
@@ -620,7 +643,7 @@
   const DOLL_PAINT = new WeakMap();
   const PAINTED_DOLLS=new Map();
   function paintedDollFitting(a,legacy=paintedBody(a)?.doll){
-    return PaintedTwoBody.doll(AD.twoBodyMovement,a,legacy);
+    return PaintedTwoBody.doll(AD.twoBodyMovement,fittedBodyLook(a),legacy);
   }
   function visibleDollFitting(a){
     const source=paintedDollFitting(a);
@@ -647,15 +670,18 @@
     const body=paintedBody(a),legacy=body?.doll;if(!legacy)return false;
     const layers=PaintedCharacterView.slotSources(a).map(slot=>({...slot,pd:paintedSlotBank(slot).doll,entry:paintedAsset(paintedSlotBank(slot).doll.file)}));
     const pd=paintedDollFitting(a,legacy);
-    const entry=paintedAsset(pd.file),fitted=PaintedTwoBody.widen(pd,a.build,150);
-    const hair=fittedHairAsset(a);
+    const entry=paintedAsset(pd.file),fitted={...PaintedTwoBody.widen(pd,a.build,150)};
+    const profileFile=PaintedIdentity.file(a);
+    const hair=profileFile ? paintedAsset(profileFile) : fittedHairAsset(a);
     if(!entry.ok||hair&&!hair.ok||layers.some(l=>!l.entry.ok)||!PaintedGear.ready()){
       if(DOLL_PAINT.get(cv)?.a===a)return false;const request={a};DOLL_PAINT.set(cv,request);
       Promise.all([entry.p,...(hair?[hair.p]:[]),...layers.map(l=>l.entry.p),PaintedGear.preload()]).then(ok=>{if(ok.every(Boolean)&&cv.isConnected&&DOLL_PAINT.get(cv)===request){DOLL_PAINT.delete(cv);drawPaintedDoll(cv,a);}});return false;
     }
+    const identity=profileFile ? PaintedIdentity.fit(a,fitted,0,true,hair?.im) : null;
+    if(identity) fitted.identity=identity;
     DOLL_PAINT.delete(cv);const key=[pd.file,CharacterProfiles.index(a),a.hairstyle,a.cloth,a.skin,a.skinTone,a.hc,a.metal,a.armorMaterial?.id,a.handMaterial?.id,a.footMaterial?.id,a.cloakMaterial?.id,a.gear?.hands,a.gear?.feet,a.gear?.cloak,PaintedGear.crownFit(a)?.depth,!!a.fx].join('|');let image=PAINTED_DOLLS.get(key);
     if(!image){
-      image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame=pd,base=paintedLayer(pd.file,frame,a,null,integratedFace(frame,0),true);
+      image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame=pd,base=paintedLayer(pd.file,frame,a,null,integratedFace(frame,0),true,false,identity);
       for(const layer of layers){
         const im=paintedLayer(layer.pd.file,frame,paintedLayerLook(a,layer),layer.id);
         if(layer.id!==10)fitPaintedSlot(base,pd,im,layer.pd,layer.id,[0,0]);
@@ -683,6 +709,7 @@
     const g=cv.getContext('2d'),scale=Math.min(cv.width/300,cv.height/450);g.clearRect(0,0,cv.width,cv.height);g.save();g.translate((cv.width-300*scale)/2,(cv.height-450*scale)/2);g.scale(scale,scale);
     PaintedGear.drawPaper(g,a,fitted,{layer:'back'});
     g.drawImage(image,0,0);
+    if(identity) PaintedIdentity.drawFace(g,identity,a);
     if(a.fx&&image.mask)dollFx(g,a.fx,image.mask,0,0,300,450,false,performance.now());
     PaintedGear.drawPaper(g,a,fitted,{layer:'front'});
     for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book'?['leftPalm']:[])){
@@ -703,7 +730,8 @@
     const task=(async()=>{
       const fit=paintedDollFitting(appearance);
       if(!fit)return '';
-      const hair=fittedHairAsset(appearance);
+      const profileFile=PaintedIdentity.file(appearance);
+      const hair=profileFile ? paintedAsset(profileFile) : fittedHairAsset(appearance);
       const ready=await Promise.all([paintedAsset(fit.file).p,PaintedGear.preload(),...(hair?[hair.p]:[])]);
       if(!ready.every(Boolean))return '';
       const doll=mk(300,450);
@@ -924,12 +952,13 @@
         }
         return true;
       };
-      const findParcel=(w,h,preferred,alternatives=[])=>{
-        const first=[preferred,...alternatives].find(([dx,dy])=>hasApproach(cx+dx,cy+dy,w,h));
+      const findParcel=(w,h,preferred,alternatives=[],fits=()=>true)=>{
+        const available=(dx,dy)=>hasApproach(cx+dx,cy+dy,w,h)&&fits(cx+dx,cy+dy);
+        const first=[preferred,...alternatives].find(([dx,dy])=>available(dx,dy));
         if(first)return [cx+first[0],cy+first[1]];
         const [dx,dy]=preferred;
         for(let radius=1;radius<=45;radius++)for(let y=dy-radius;y<=dy+radius;y++)for(const x of [...new Set([dx-(radius-Math.abs(y-dy)),dx+(radius-Math.abs(y-dy))])]){
-          if(hasApproach(cx+x,cy+y,w,h))return [cx+x,cy+y];
+          if(available(x,y))return [cx+x,cy+y];
         }
         return null;
       };
@@ -937,13 +966,19 @@
         const legacyId='building-'+r+'-'+x+'-'+y;
         const service=['guild','tavern','work','shop','healer'].includes(slot);
         const serviceId=service?'service:'+r+':'+slot+':'+x+':'+y:null;
-        if(!options&&(overlapsBuilding(x,y,w,h,0)||service&&wet(x,y,w,h))){
-          const parcel=findParcel(w,h,[x-cx,y-cy]);if(!parcel)return;[x,y]=parcel;
+        const parts=options||{id:legacyId,doors:en?['south','east']:['south']};
+        const leavesLandmarksClear=(x,y)=>{
+          const candidate={x,y,w,h,slot,r,by:(y+h)*T-1};
+          candidate.plan=worldBuildingPlan(candidate,parts);
+          return m.blds.every(b=>!b.foundation||b.r!==r||b.plan.doors.every(d=>!townEntranceBlocker(b,d,[candidate])));
+        };
+        if(!options&&(overlapsBuilding(x,y,w,h,0)||service&&wet(x,y,w,h)||!leavesLandmarksClear(x,y))){
+          const parcel=findParcel(w,h,[x-cx,y-cy],[],leavesLandmarksClear);if(!parcel)return;[x,y]=parcel;
         }
         if(wet(x,y,w,h))return;
         if(!options?.foundation)rect(x,y,x+w-1,y+h-1,2,1);
         const ob={x,y,w,h,slot,sign,r,by:(y+h)*T-1,townCore:true,serviceId};m.blds.push(ob);
-        worldBuilding(m,ob,options||{id:legacyId,doors:en?['south','east']:['south']});
+        worldBuilding(m,ob,parts);
         for(const d of ob.plan.doors)for(let run=0;run<=2;run++)protectedEntrances.add(ix(x+d.x+d.facing.x*run,y+d.y+d.facing.y*run));
         m.lights.push({x:x+.9,y:y+h-.6,r:20,c:1},{x:x+w-.9,y:y+h-.6,r:20,c:1});
         return ob;
@@ -1168,6 +1203,7 @@
     delete m.roadScratch;
     groundKinds(m);
     m.landscape=Landscape.build(m);
+    placeAdventurers(m);
     return m;
   }
   function reach(m, sx, sy) { const seen = new Uint8Array(m.w * m.h), qu = new Int32Array(m.w * m.h); let h = 0, tl = 0; qu[tl++] = sy * m.w + sx; seen[qu[0]] = 1; while (h < tl) { const k = qu[h++], x = k % m.w, y = k / m.w | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue; const nk = ny * m.w + nx; if (seen[nk] || m.solid[nk]) continue; seen[nk] = 1; qu[tl++] = nk; } } return seen; }
@@ -1349,6 +1385,7 @@
       if (host.ghostMoved) host.ghostMoved(GHOST);
       return;
     }
+    if (inspectServiceSign(px, py)) return;
     let label = null;
     for (let i = labelTargets.length - 1; i >= 0; i--) {
       const { e, x, y, width, plate } = labelTargets[i];
@@ -1359,7 +1396,6 @@
     }
     if(label&&combatEntity(label)&&host.combatEnabled?.()&&sight(label))return combatTarget(label);
     if (label && Number.isFinite(interactionDistance(label))) return interactNear(label);
-    if (!label && inspectServiceSign(px, py)) return;
     let best = null, closest = 1.1;
     for (const e of sceneEntities()) {
       if (!visibleTarget(e) || Math.abs(e.fx - wx) > 4 || Math.abs(e.fy - wy) > 4) continue;
@@ -1372,6 +1408,7 @@
       if (d < closest) { closest = d; best = e; }
     }
     if(best&&combatEntity(best)&&host.combatEnabled?.()&&sight(best))return combatTarget(best);
+    if (!label && !best && inspectServiceSign(px, py, false)) return;
     // A distant label can overlap the visible body of a reachable fixture.
     if (best && (!label || Number.isFinite(interactionDistance(best)))) interactNear(best);
     else if (label) interactNear(label);
@@ -1387,7 +1424,8 @@
     P.dir = Math.abs(dx) >= Math.abs(dy) ? dirOf(dx, 0) : dirOf(0, dy);
     P.d8 = D8(dx, dy);
     if (e.kind === 'mon' || e.kind === 'rival') e.unseen = !e.alert;
-    if (e.npcLook && e.tx == null && !(host.visibility&&host.visibility().hidden)) e.npcFacing = NpcAppearance.direction(P.fx - e.fx, P.fy - e.fy, e.npcFacing);
+    if (e.kind === 'adventurer') e.unseen = !!e.quarry || behind(e);
+    if (e.kind !== 'adventurer' && e.npcLook && e.tx == null && !(host.visibility&&host.visibility().hidden)) e.npcFacing = NpcAppearance.direction(P.fx - e.fx, P.fy - e.fy, e.npcFacing);
     host.interact(e);
   }
   const setOf = t => { const o = {}; t.split(' ').forEach(k => { o[k] = 1; }); return o; }, PREY = setOf('a1 a2 a4 a5 a6 a7 a8'), FLY = setOf('b102 b204 b303 b304 b402 b404 b502 b602 b603 b701 b702 b704 b802 b803'), SLOW = setOf('b202 b302 b801 b501 b604 b804');
@@ -1457,7 +1495,8 @@
     updateDojo();
     guideStep(dt);
     combatStep(dt);
-    for (const e of map.ents) { if(e.hidden)continue;if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
+    stepAdventurers(dt);
+    for (const e of map.ents) { if(e.hidden || e.kind==='adventurer')continue;if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
       const safeGround=hostile(e)&&host.safeGround&&host.safeGround(e);if(safeGround&&(e.chase>0||e.engaged))endChase(e);
       if (hostile(e) && !host.combatEnabled?.() && !locked && !safeGround && (host.chasing()||host.aggro())) { const v = DIRV[e.dir] || [0, 1], facing = (P.fx - e.fx) * v[0] + (P.fy - e.fy) * v[1] > 0; if (clearSight(e.fx,e.fy,P.fx,P.fy) && (host.detects ? host.detects(d,facing,e.agg) : (d < 3.2 && facing) || (e.agg && d < 6.5))) {e.alert = 4;if(host.noticed)host.noticed();} else if(host.visibility && host.visibility().hidden) {endChase(e);} else if (e.alert > 0) e.alert = Math.max(0, e.alert - dt); if (e.calm > 0) e.calm -= dt;
         if(e.pursuitAnchor && ['boss','guard','keeper'].includes(e.kind) && Math.hypot(e.x-e.pursuitAnchor[0],e.y-e.pursuitAnchor[1])>=CHASE_LEASH)endChase(e);if(e.chase>0){if(sight(e)&&d<16)e.lastSeen=[P.x,P.y];else e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if (e.wait > 0) e.wait -= dt; e.hunt = !(e.wait > 0) && (e.chase > 0 && d < 16 && !locked && host.chasing()) || (e.agg && e.alert > 0 && !(e.calm > 0) && d < 8 && sight(e) && !locked && host.aggro());
@@ -1643,7 +1682,7 @@
       const selected = !locked && host.combatSelected?.(e);
       const plate = !locked && (selected || d < 5) && combatEntity(e) && sight(e);
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && !bars.some(b => b.e === e)) {
-        const y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
+        let y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
         const txt = (e.agg&&!e.dead?'⚠ ':'')+(e.inst && e.inst.elite ? 'Gilded ' : '') + e.name;
         let width = o.measureText(txt).width + 6 * dpr;
         if (plate) {
@@ -1654,6 +1693,7 @@
           plates.push({e,text:txt,number:numeral,readiness,d,selected,x:sx/dpr,y:y/dpr-5,width:Math.ceil(width/dpr)});
           o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
         } else {
+          y=serviceLabelY(sx,y,width,z);
           o.lineWidth = 3 * dpr;
           o.strokeStyle = 'rgba(8,10,12,.85)';
           o.strokeText(txt, sx, y);
@@ -1937,6 +1977,12 @@
     venueState, restoreVenue, venueGround:()=> (P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     inInterior: () => !!(P?.venueFloor||P?.venueSteps), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
     traveling: () => !!(P && (P.moving||P.path.length)),
+    townEntranceAudit: () => world ? townEntrances(world) : [],
+    serviceSignBounds: id => {
+      const item=serviceFrame?.list.find(layer=>layer[12]?.id===id);
+      if(item)return [item[2],item[3],lw(item[1]),lh(item[1])];
+      return null;
+    },
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, cartographyAtlas, cartographyInsideHome, cartographySign,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:AD.painted?PAINTED_PIXELS.size:HUMAN_PIXELS.size, materialLimit:AD.painted?PAINTED_PIXEL_LIMIT:HUMAN_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,

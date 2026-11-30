@@ -5812,6 +5812,60 @@
     "sha256": "ee6184b54bf1a39ddbffc754c8c9b6259991b21dba7bcf50e03764e41e14af94"
   },
   {
+    "path": "art/painted-identities/man-dark.webp",
+    "size": 303806,
+    "sha256": "e3af4536de4ed3db12a2e018de96a54e1f12eeea3871718118bb8e918f6b4bcf",
+    "dimensions": [
+      768,
+      561
+    ]
+  },
+  {
+    "path": "art/painted-identities/man-light.webp",
+    "size": 283278,
+    "sha256": "856b406b180215f92ea1420ddbcfe721f5785f487b0672567d120fc46b3f76ab",
+    "dimensions": [
+      768,
+      629
+    ]
+  },
+  {
+    "path": "art/painted-identities/man-standard.webp",
+    "size": 313234,
+    "sha256": "537d803a1f7e88b0ddea35154aeb1a9c464dcab88b9f2a45682bde74e1099e0c",
+    "dimensions": [
+      768,
+      589
+    ]
+  },
+  {
+    "path": "art/painted-identities/woman-dark.webp",
+    "size": 267644,
+    "sha256": "f67daaab1fcad6656e9408d11d973699d58bbe046460ba3ffec6265e19852080",
+    "dimensions": [
+      768,
+      504
+    ]
+  },
+  {
+    "path": "art/painted-identities/woman-light.webp",
+    "size": 275492,
+    "sha256": "2dce4d1dfe68b069ce3116d0e53cb6dc017a8bab8d2e1dd671371adf0304db7b",
+    "dimensions": [
+      768,
+      569
+    ]
+  },
+  {
+    "path": "art/painted-identities/woman-standard.webp",
+    "size": 320178,
+    "sha256": "005bab693847bc09daa90514a052a1a781ca274685552b5dde483836617c3cf2",
+    "dimensions": [
+      768,
+      607
+    ]
+  },
+  {
     "path": "art/painted-release/body-0-armor-armor-knights-plate-block.webp",
     "size": 232088,
     "sha256": "710f7ed5819d8664de6c075898220d6ed8d3954d0a1d4eb430aa2f70cc2234fb"

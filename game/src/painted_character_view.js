@@ -94,6 +94,13 @@ const PaintedCharacterView = (() => {
     const shade=Math.max(0,Math.min(1,(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722-22)/126));
     for(let c=0;c<3;c++) pixels[i+c]=pixels[i+c]*.18+(colors[0][c]+(colors[1][c]-colors[0][c])*shade)*.82;
   }
+  function tintStrands(pixels, colors) {
+    const dye = paintedHair(colors);
+    if (!dye) return;
+    for (let index = 0; index < pixels.length; index += 4) {
+      if (pixels[index+3]) tintHair(pixels,index,dye);
+    }
+  }
   function replaceHair(pixels, strands, masks, appearance, face, foreground) {
     const tint = paintedHair(appearance.hc);
     const protectedFace = facePixels(face);
@@ -214,6 +221,6 @@ const PaintedCharacterView = (() => {
       let fit=scale;for(const x of [bounds[0],bounds[2]])for(const y of [bounds[1],bounds[3]]){const dx=((x-grip[0])*c-(y-grip[1])*s)*(flip?-1:1),dy=(x-grip[0])*s+(y-grip[1])*c;fit=Math.min(fit,dx>0?(293-hand[0])/dx:dx<0?(hand[0]-7)/-dx:Infinity,dy>0?(443-hand[1])/dy:dy<0?(hand[1]-7)/-dy:Infinity);}return{flip,scale:Math.max(0,fit)};
     });return candidates[0].scale>=scale?candidates[0]:candidates.sort((a,b)=>b.scale-a.scale)[0];
   }
-  return{tintPixels,replaceHair,compressHair,paintAction,state,sourceDirection,slotSources,component,fitCarry,dyePalette:dye,skinTone,skinTones};
+  return{tintPixels,tintStrands,replaceHair,compressHair,paintAction,state,sourceDirection,slotSources,component,fitCarry,dyePalette:dye,skinTone,skinTones};
 })();
 if(typeof module!=='undefined')module.exports=PaintedCharacterView;

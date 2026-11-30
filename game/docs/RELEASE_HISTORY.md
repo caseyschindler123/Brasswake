@@ -1,8 +1,19 @@
 # Verified release history
 
-Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the startup, combat and dialogue follow-up at `9bad574e68753f4625f5d6f4c7b422afeda4a817`.
+Dates below are UTC. Earlier entries were reconciled on 2026-11-23 from existing receipts and successful Actions runs; their evidence was not rerun during that documentation cleanup. New release entries identify checks performed for that release. The latest confirmed hosted source is the town visibility release at `42d0ba75bdc0fa630836d279eb5eb47d2be498ff`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Tree visibility, town entrances and building signs
+
+- Published `42d0ba75bdc0fa630836d279eb5eb47d2be498ff` on 2026-11-29. Tree canopies fade over actors and entrances while roots and lower trunks stay visible. All eight towns protect their entrances from foreground buildings. Tallyport's Map Room is seven tiles east of its former lot, with a clear street approach beside the dojo. Mounted signs share the map symbols and open only where visible. [Actions 46309652677](https://github.com/caseyschindler123/Brasswake/actions/runs/46309652677) · [Closed plan](plans/2026-11-29-trees-entrances-and-building-signs.md)
+- Exact-commit core, all 12 browser jobs, the release gate, Pages and all six hosted checks passed. The first hosted attempt timed out on a map tap during the rescue-to-dojo flow. The same-source deploy-job recheck passed. Independent verification at 21:50:41 UTC matched the source and HTML SHA-256 `b807c97a9939693274eb524e999ddef4c9a410bd9b2de591d68d88db07a62ecc`. A hosted player walked from the eastern street to the Map Room, read the sign, entered and exited. The local audit covered 222 doors. Opened phone and desktop captures. Mobile checks used browser emulation.
+
+## Seven-dungeon overhaul
+
+- Published `d1e4affb0025ccfd5419dddeca9af396d59dfcc2` on 2026-11-29 across the 25 floors of the Sunken Sluice, Old Barrows, Tanglewarren, Slagdeep, Crystal Vaults, Ice Halls and Sealed Stacks. The release adds seven paired surface openings, 18 themed floor links, seven keeper landmarks and seven optional SQL records. Layout revision 4 preserves earned rewards and live loot and resumes old saves at safe landings. [Actions 46301077213](https://github.com/caseyschindler123/Brasswake/actions/runs/46301077213) · [Closed plan](plans/2026-11-29-seven-dungeon-overhaul.md)
+- Exact-commit core, all 12 browser jobs, the release gate, Pages and all six hosted checks passed. Independent verification at 20:49:34 UTC matched the served source, HTML SHA-256 `de151a1350305dcbf02a19a554a57659c38c72616807a9dc918af5a06b876655` and all 39 new WebPs. The public playthroughs used the Sluice and Tanglewarren surface openings, their returns, and both ends of the Sluice service door.
+- Floor-component tests covered all 25 redesigned floors, all seven optional SQL records and keeper rewards. All seven movement-driven expeditions passed across candidate builds with prepared characters. Hosted verification passed on the third same-source check. Earlier attempts encountered a delayed arrival action, a canceled soundtrack request and an interrupted offline download. Desktop and landscape captures were reviewed. Mobile coverage used browser emulation. Physical phone performance and first-time recognition remain unmeasured.
 
 ## Startup, combat and dialogue
 

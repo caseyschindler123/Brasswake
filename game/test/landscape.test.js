@@ -84,6 +84,7 @@ test('foreground foliage reveals actors inside its bounds and retains full opaci
   assert.equal(Landscape.alpha(b,[{x:40,y:40,foot:65}]),.16);
   assert.equal(Landscape.alpha(b,[{x:40,y:40,foot:95}]),1);
   assert.equal(Landscape.alpha(b,[{x:90,y:40,foot:65}]),1);
+  assert.ok(Landscape.alpha(b,[{x:5,y:40,foot:65}])>.16);
 });
 
 test('wild species follow the ground biome across political borders, including snow and desert',()=>{
@@ -97,7 +98,10 @@ function renderer(){
   const state={Landscape,Map,T:16,K:3,matchMedia:()=>({matches:false}),IMG:{},
     LandscapeArt:{files:['landscape/test.webp'],at:{1:{tree2:[2,2,180,240],detail0:[190,2,48,54]}},anchors:{1:{tree2:[124,238],detail0:[23,53]}}},
     img:n=>{state.IMG[n]={ok:false};},have:n=>state.IMG[n]?.ok,
-    cut:(n,x,y,w,h)=>({width:w,height:h,hr:1}),lw:c=>c.width/3,lh:c=>c.height/3};
+    cut:(n,x,y,w,h)=>({width:w,height:h,hr:1}),lw:c=>c.width/3,lh:c=>c.height/3,
+    mk:(width,height)=>({width,height,getContext:()=>({
+      drawImage(){},translate(){},scale(){},fillRect(){},createRadialGradient:()=>({addColorStop(){}})
+    })})};
   vm.createContext(state);vm.runInContext(fs.readFileSync(require.resolve('../src/scene_landscape.js'),'utf8')+
     ';globalThis.api={landscapePiece,landscapeEntry,landscapePaint,landscapeLayers,landscapeActors};',state);return state;
 }
@@ -112,11 +116,12 @@ test('foreground reveal includes nearby usable entrances and world objects while
 test('late vegetation loads never cache a missing frame, and wind keeps the trunk foot fixed',()=>{
   const s=renderer();assert.equal(s.api.landscapePiece(1,'tree2'),null);s.IMG['landscape/test.webp'].ok=true;
   const piece=s.api.landscapePiece(1,'tree2');assert.ok(piece);assert.equal(s.api.landscapePiece(1,'tree2'),piece);
-  const transforms=[],g={save(){},restore(){},translate(){},transform(...a){transforms.push(a);},drawImage(){}};
+  const transforms=[],alphas=[],g={save(){},restore(){},translate(){},transform(...a){transforms.push(a);},drawImage(){alphas.push(this.globalAlpha);}};
   const t={...Landscape.tree(50,60,1),stage:2,key:'tree2',r:1};
   const entry=s.api.landscapeEntry(t,975,[],1000),plant=entry[10];
   assert.equal(entry[2]+plant.originX,t.x*16+8);assert.equal(entry[3]+plant.originY,975);
   s.api.landscapePaint(g,piece.c,0,0,false,.38,plant,1000);
+  assert.deepEqual(alphas,[.38,1],'the trunk retains a full-opacity layer over the faded foliage');
   const [a,b,c,d,tx,ty]=transforms[0];assert.equal(c*plant.originY+tx,0);assert.equal(d*plant.originY+ty,plant.originY);assert.equal(g.globalAlpha,1);
   const mirrored=s.api.landscapeEntry({...t,flip:!t.flip,width:1.08},975,[],1000);
   assert.equal(mirrored[2]+mirrored[10].originX,t.x*16+8);assert.equal(mirrored[3]+mirrored[10].originY,975);

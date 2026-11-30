@@ -15,6 +15,8 @@ test('painted release · townspeople, ship crew and human encounters use the fit
   Scene.pause();
   const view=Scene.debug();
   const town=view.world.ents.filter(e=>['npc','stablekeep','venuefolk','ferry','banker','rival'].includes(e.kind));
+  const roster=view.world.ents.filter(entity=>NpcAppearance.isHuman(entity));
+  const unresolved=roster.filter(entity=>!entity.npcLook||!PaintedIdentity.file(entity.npcLook)).map(entity=>entity.name);
   const names=['Ilse Fenn','Tam Osk','Varrick Stone','Road Bandit','Smuggler'];
   const actors=names.map(name=>view.world.ents.find(e=>e.name===name));
   const check=async(e)=>{
@@ -38,10 +40,12 @@ test('painted release · townspeople, ship crew and human encounters use the fit
   Scene.enterShip('character-audit','walk');
   const crew=Scene.ents().filter(e=>e.shipPerson);
   for(const member of crew)await check(member);
-  return {town:town.length,missing:town.filter(e=>!e.npcLook).map(e=>e.name),crew:crew.length,portraits:new Set(portraits).size};
+  return {town:town.length,missing:town.filter(e=>!e.npcLook).map(e=>e.name),
+   roster:roster.length,unresolved,crew:crew.length,portraits:new Set(portraits).size};
  });
  expect(result.town).toBeGreaterThan(100);
- expect(result).toMatchObject({missing:[],crew:3,portraits:6});
+ expect(result.roster).toBeGreaterThan(500);
+ expect(result).toMatchObject({missing:[],unresolved:[],crew:3,portraits:6});
  expect([...speakerArt]).toEqual(['/art/p/G14_2.webp']);
  expect([...retired]).toEqual([]);
  expect(errors).toEqual([]);
@@ -83,12 +87,13 @@ test('painted release · representative equipment and battle attachments survive
  await page.locator('#view .pclose').click();await screenshot(page,info,'painted-release-world');expect(errors).toEqual([]);
 });
 
-test('painted release · all six hairstyles render the six outfits and equipped actions',async({page},info)=>{
+test('painted release · all hairstyles render the six outfits and equipped actions',async({page},info)=>{
  const errors=observeErrors(page);await open(page);
  const result=await page.evaluate(async()=>{
   Scene.pause();await PaintedGear.preload();
   const view=Scene.debug(),create=(width,height)=>Object.assign(document.createElement('canvas'),{width,height});
-  const board=create(1080,2940),g=board.getContext('2d');
+  const styleCounts=[0,1].map(body=>PaintedTwoBody.hairstyles(body).length);
+  const board=create(1080,(styleCounts[0]+styleCounts[1])*490),g=board.getContext('2d');
   g.fillStyle='#e8e1d2';g.fillRect(0,0,board.width,board.height);
   const base={...__bw.HOST.app(),build:0,skin:1,hc:['#2e1c10','#8f5e34'],glow:null,hat:-1,shield:-1,fx:null};
   const item={wpn:1,hands:{name:'Leather Gloves'},feet:{name:'Riding Boots'},cloak:{name:'Travelling Cloak'}};
@@ -102,7 +107,7 @@ test('painted release · all six hairstyles render the six outfits and equipped 
       gear:PaintedGear.resolve(col===2?item:{wpn:1}),wpn:1,wkind:'sword',cloth:col===1?'#384369':null,
       armorMaterial:col===4?EquipmentRules.MATERIALS.tempered:null,armorGear:col===5?'armor-knights-plate':null};
     appearance.key=JSON.stringify(appearance);
-    const x=col*180,y=(actor*3+look)*490;
+    const x=col*180,y=((actor?styleCounts[0]:0)+look)*490;
     const doll=create(300,450);doll.hidden=true;document.body.append(doll);
     const deadline=performance.now()+6000;
     while(!Scene.drawDoll(doll,appearance)&&performance.now()<deadline)await new Promise(requestAnimationFrame);
@@ -152,7 +157,7 @@ test('painted release · all six hairstyles render the six outfits and equipped 
   const limits=view.npcCache();
   return {checked,dyedLeather,limits,image:board.toDataURL()};
  });
- expect(result.checked).toBe(216);
+ expect(result.checked).toBe(252);
  expect(result.dyedLeather).toBe(2);
  expect(result.limits.assetBytes).toBeLessThanOrEqual(result.limits.assetLimit);
  expect(result.limits.frames).toBeLessThanOrEqual(result.limits.limit);

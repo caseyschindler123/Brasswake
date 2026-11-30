@@ -320,3 +320,134 @@ test('living world · natural materials blend across shoulders and remain contin
   for(const r of result.results){expect(r.mixed,JSON.stringify(r)).toBeGreaterThan(500);expect(r.far,JSON.stringify(r)).toBe(0);expect(r.seam,JSON.stringify(r)).toBeLessThanOrEqual(2);expect(r.holes,JSON.stringify(r)).toBe(0);}
   const path=info.outputPath('terrain-material-blends.png');await fs.writeFile(path,Buffer.from(result.image.split(',')[1],'base64'));await info.attach('terrain-material-blends',{path,contentType:'image/png'});expect(errors).toEqual([]);
 });
+
+test('roaming adventurers ride, run, fight both ways and expose one theft attempt',async({page},info)=>{
+  const errors=observeErrors(page);
+  await require('./dev-helper').open(page);
+  const setup=await page.evaluate(()=>{
+    const {map:m}=Scene.debug();
+    const regions=new Set(m.patrols.filter(p=>p.actor?.mounted).map(p=>p.camp.r));
+    const walkers=new Set(m.patrols.filter(p=>p.actor&&!p.actor.mounted).map(p=>p.camp.r));
+    for(const e of m.ents) if(e.kind==='mon') e.agg=e.wander=0;
+    for(const p of m.patrols){
+      const a=p.actor,c=p.camp;
+      if(c.r!==1||!a?.mounted)continue;
+      const monsters=m.ents.filter(e=>e.kind==='mon'&&e.terr===c);
+      if(monsters.length<2)continue;
+      for(let y=c.y-7;y<=c.y+7;y++)for(let x=c.x-7;x<=c.x+7;x++){
+        const cells=[[-1,0],[0,0],[1,0],[2,0],[3,0],[4,0],[2,1],[1,1],[0,1]];
+        if(!cells.every(([dx,dy])=>{
+          const i=(y+dy)*m.w+x+dx;
+          return m.seen[i]&&!m.solid[i]&&!m.keep[i]&&!m.occ.has(i)&&!m.o[i];
+        }))continue;
+        Scene.hop(x+1,y+1);
+        Scene.hallMove(a,x,y);
+        a.patrolGoal=[x+2,y];a.rest=90;
+        Scene.hallMove(monsters[0],x+4,y);
+        window.hunt={a,p,monsters,x,y};
+        __bw.S.pages.h1=1;__bw.S.path='thief';
+        return {regions:regions.size,walkers:walkers.size,kills:__bw.S.stats.kills};
+      }
+    }
+    throw Error('No clear hunting lane');
+  });
+  expect(setup.regions).toBe(8);expect(setup.walkers).toBe(8);
+  await page.waitForFunction(()=>hunt.a.wd>1&&hunt.a.rendered&&MountView.preload().naturalWidth);
+  await screenshot(page,info,'mounted-adventurer');
+  await page.evaluate(()=>{
+    const {a,monsters}=hunt;
+    for(const other of monsters.slice(1))other.busy=1;
+    a.rest=0;a.t=0;
+    Scene.combatFacts(monsters[0]);monsters[0].combat.hp=30;
+  });
+  await page.waitForFunction(()=>hunt.monsters[0].combat.hp<30&&!hunt.monsters[0].dead);
+  await screenshot(page,info,'adventurer-in-battle');
+  await page.waitForFunction(()=>hunt.monsters[0].dead,null,{timeout:20000});
+  const name=await page.evaluate(()=>{
+    const {a,x,y}=hunt;
+    a.rest=90;a.t=90;Scene.hallMove(a,x+1,y);a.npcFacing=4;a.dir='b';
+    Scene.hop(x+1,y+1);
+    return a.name;
+  });
+  await expect(page.locator('#ctx')).toContainText(name);
+  await page.locator('#ctx').click();
+  const steal=page.locator('#say [data-k="adventurer"]');
+  await expect(steal).toBeEnabled();await steal.click();
+  await page.locator('#fight [data-id=prize]').click();
+  await screenshot(page,info,'adventurer-theft');
+  const theft=await page.evaluate(()=>({sql:__bw.F.task.sql,id:__bw.F.prizeItem.id,steals:__bw.S.stats.steals}));
+  await page.locator('#fight #sql').fill(theft.sql);
+  await page.evaluate(()=>{window.huntRandom=Math.random;Math.random=()=>.01;});
+  await page.locator('#kb [data-fn=run]').click();
+  await expect(page.locator('#f-after')).toContainText('Prize lifted');
+  await page.evaluate(()=>{Math.random=window.huntRandom;});
+  await page.locator('[data-a=fdone]').click();
+  expect(await page.evaluate(id=>__bw.S.inv.some(i=>i.id===id),theft.id)).toBe(true);
+  expect(await page.evaluate(()=>__bw.S.stats.steals)).toBe(theft.steals+1);
+  await page.locator('#ctx').click();await expect(steal).toBeDisabled();
+  await page.locator('#say [data-a=closesheet]').click();
+  await page.evaluate(()=>{
+    const {a,x,y,monsters}=hunt;
+    monsters[1].busy=0;Scene.hallMove(monsters[1],x+2,y);
+    a.quarry=monsters[1];a.t=a.rest=0;a.vigor=1;
+    Scene.combatFacts(monsters[1]);monsters[1].combat.hp=monsters[1].combat.max;
+  });
+  await page.waitForFunction(()=>hunt.a.dead);
+  expect(await page.evaluate(()=>({
+    fallen:hunt.a.kind,monsterAlive:!hunt.monsters[1].dead,kills:__bw.S.stats.kills,
+    clear:Scene.debug().map.occ.get(hunt.a.y*Scene.debug().map.w+hunt.a.x)!==hunt.a
+  }))).toEqual({fallen:'corpse',monsterAlive:true,kills:setup.kills,clear:true});
+  await page.evaluate(()=>{
+    const {p,a}=hunt;
+    if(p.wait<170||p.wait>180||p.actor!==a)throw Error('Missing adventurer respawn delay');
+    p.wait=0;
+  });
+  await page.waitForFunction(()=>hunt.p.actor!==hunt.a);
+  expect(await page.evaluate(()=>!!hunt.p.actor.pocketsEmpty)).toBe(false);
+  if(info.project.name==='phone-chromium'){
+    await page.setViewportSize({width:390,height:720});
+    await expect(page.locator('#rotate-device')).toBeVisible();
+    await screenshot(page,info,'adventurers-phone-portrait');
+  }
+  expect(errors).toEqual([]);
+});
+
+test('roaming adventurers notice a frontal theft and fine a thief caught during a hunt',async({page})=>{
+  const errors=observeErrors(page);
+  await require('./dev-helper').open(page);
+  const initial=await page.evaluate(()=>{
+    const {map}=Scene.debug();
+    for(const e of map.ents)if(e.kind==='mon')e.agg=e.wander=0;
+    for(const p of map.patrols){
+      const a=p.actor;
+      if(!a||a.mounted||a.r!==1)continue;
+      const foe=map.ents.find(e=>e.kind==='mon'&&e.terr===p.camp);
+      if(!foe)continue;
+      for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){
+        const x=p.camp.x+dx,y=p.camp.y+dy;
+        if(![-1,0,1].every(d=>{const i=y*map.w+x+d;return map.seen[i]&&!map.solid[i]&&!map.occ.has(i)&&!map.keep[i];}))continue;
+        Scene.hallMove(a,x,y);Scene.hallMove(foe,x-1,y);Scene.hop(x+1,y);
+        a.rest=a.t=90;a.npcFacing=6;a.dir='s';a.quarry=null;
+        __bw.S.pages.h1=1;__bw.S.path='thief';
+        window.theftMark={a,foe};
+        return {name:a.name,gold:__bw.S.gold,steals:__bw.S.stats.steals};
+      }
+    }
+    throw Error('Missing approachable trail');
+  });
+  await expect(page.locator('#ctx')).toContainText(initial.name);
+  await page.locator('#ctx').click();
+  const steal=page.locator('#say [data-k="adventurer"]');
+  await expect(steal).toBeDisabled();
+  await page.locator('#say [data-a=closesheet]').click();
+  await page.evaluate(()=>{theftMark.a.quarry=theftMark.foe;});
+  await page.locator('#ctx').click();await expect(steal).toBeEnabled();await steal.click();
+  await page.locator('#fight #sql').fill('SELECT -99 AS wrong');
+  await page.evaluate(()=>{window.theftRandom=Math.random;Math.random=()=>.99;});
+  await page.locator('#kb [data-fn=run]').click();
+  await expect(page.locator('#f-after')).toContainText('Caught');
+  await page.evaluate(()=>{Math.random=window.theftRandom;});
+  expect(await page.evaluate(()=>({gold:__bw.S.gold,steals:__bw.S.stats.steals,spent:theftMark.a.pocketsEmpty})))
+    .toEqual({gold:Math.max(0,initial.gold-5),steals:initial.steals,spent:true});
+  expect(errors).toEqual([]);
+});
