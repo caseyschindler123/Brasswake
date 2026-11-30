@@ -322,7 +322,9 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
       const pose=npcPose({...e,tx:null,npcFacing:6,ff,ffPose:null});
       return npcFrame(e.npcLook,pose)?.gait===PaintedCharacterView.state(e.npcLook,pose.row);
     })) &&
-      map.blds.some(b => b.plan.id === 'dojo-1' && b.view?.furniture.length === 2);
+      map.blds.some(b => b.townLandmark === 'dojo' && b.r === 1 &&
+        b.furniture.filter(f => f.p === 'venue_training_mat').length === 2 &&
+        b.view?.furniture.filter(f => f.sortY === 0).length === 2);
   });
   const poses = await frame.evaluate(() => {
     const e = Scene.find(e => e.kind === 'student' && e.spar), { npcPose, npcFrame } = Scene.debug();
@@ -364,8 +366,8 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
   const order = await frame.evaluate(() => {
     const d = Scene.debug();
     d.draw();
-    const room = d.map.blds.find(b => b.plan.id === 'dojo-1');
-    const mats = room.view.furniture.map(f => f.image);
+    const room = d.map.blds.find(b => b.townLandmark === 'dojo' && b.r === 1);
+    const mats = room.view.furniture.filter(f => f.sortY === 0).map(f => f.image);
     const fighters = Scene.ents().filter(e => e.spar).flatMap(e => {
       const pose=d.npcPose(e);
       if (pose.row<10||pose.row>=19) return [d.npcFrame(e.npcLook,pose)];
