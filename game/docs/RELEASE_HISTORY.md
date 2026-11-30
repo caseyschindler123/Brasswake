@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the waterfront release at `9c0fbb384824f1fbf0d22c6ac5bec413afa3c2ef`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the world readability release at `dbc0f3b371a5b3a0ee2113dbf2ce4bc97202e2ad`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## World readability, creature movement and cartography
+
+- Published `dbc0f3b371a5b3a0ee2113dbf2ce4bc97202e2ad` on 2026-11-30 at 06:47 UTC. Indoor stairs have separate ascent and descent art. Creatures move and animate in eight directions. Buildings have dry footprints and front doors, fishing ripples stay offshore, and the higher-resolution charts have a left-side selector and a fixed waypoint indicator. [Actions 46362387252](https://github.com/caseyschindler123/Brasswake/actions/runs/46362387252)
+- Core, all twelve browser jobs, the release gate and Pages publication passed. Five of six hosted checks passed in Actions. The sixth stopped when Pages returned HTTP 503 for an existing glove image during the offline download. The same URL later returned HTTP 200 with the manifest hash. A fresh public download completed all 3,108 files (357,748,667 bytes) without a retry. With the network disabled, the game reopened, verified the glove image, and exported and restored a character save. A second public run interrupted the connection after 70% of the download and then passed the existing hosted offline scenario unchanged, including SQL play, saving and backup restoration.
+- Independent public verification matched the served commit, HTML SHA-256 `35f53aef3d0494a152167a3d1ddc3f3463ca65c0c2ad225f57c1c3cc9addb6dc`, bundled script and 24 art files. Tallyport’s Town chart rendered at 1176 × 1176. A newly created character set a waypoint in the Map Room and walked outside. The indicator stayed in place across 194 frames while turning about 90 degrees. A farm cow showed three walking poses, all 73 fishing sites had offshore water and a dry casting step, and tapping the pier ripple opened fishing. Characters were staged near the locations. Phone coverage used browser emulation.
 
 ## Timber crossings and shoreline edges
 

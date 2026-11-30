@@ -1,5 +1,9 @@
 # World readability and movement
 
+**Released November 30, 2026 UTC.** The published game and requested player flows were independently verified at `dbc0f3b`. The release record covers the hosted checks, offline download recovery and mobile testing limits. [Release history](../RELEASE_HISTORY.md#world-readability-creature-movement-and-cartography)
+
+## Implementation record
+
 Started November 29, 2026 from main 333ac59 with the bridge publisher active. One integrated release after reconciling its final revision. Complex because shared pursuit, building collision, persistent positions and discovery routes have to agree.
 
 1. Require visible south entrances and dry sites throughout world construction. Verify reachable services, stable identities and safe recovery in existing saves. Keep fish interactions reachable while all painted ripples remain offshore.
