@@ -75,7 +75,8 @@ test('every built dungeon portal works from each of its three landing cells', ()
       const layout = Dungeons.build(region, floor), map = grid(layout.w, layout.h);
       map.solid = layout.tiles.map(tile => tile === Dungeons.WALL || tile === Dungeons.WATER || tile === Dungeons.HAZARD);
       const portals=layout.entities.filter(e=>e.kind==='dtravel'&&(e.support||e.portal));
-      assert.equal(portals.length,region===1||!Dungeons.floor(region,floor+1)?1:2);
+      const builtPortalCount=floor===3||(region===1&&floor<2)?1:2;
+      assert.equal(portals.length,builtPortalCount,`${region}/${floor}`);
       for(const portal of portals){
         const fixture=actor(portal.x,portal.y,portal);
         map.occ.set(portal.y*map.w+portal.x,fixture);

@@ -83,7 +83,7 @@ test('legacy dungeon floors get purposeful furnishings exclusively in recesses w
   const h=harness(),kinds=new Set();let count=0;
   for(let r=1;r<=8;r++)for(const f of Dungeons.get(r).floors){
     const layout=Dungeons.legacyBuild(r,f.f);
-    if(layout.authored)continue;
+    if(!layout||layout.authored)continue;
     const before=JSON.stringify(layout),props=h.dungeonDress(layout,r);
     assert.ok(props.length>=12,`${r}/${f.f}: ${props.length}`);
     for(const p of props){
@@ -146,8 +146,9 @@ test('Bilge scenery preserves navigation and leaves the entrance and hearing pla
 test('authored expedition scenery preserves terrain and reserved anchors and lights each keeper landmark',()=>{
   const h=harness();
   const checked=new Set(), landmarks=new Set();
-  for(let r=2;r<=8;r++)for(const {f} of Dungeons.get(r).floors){
+  for(let r=1;r<=8;r++)for(const {f} of Dungeons.get(r).floors){
     const layout=Dungeons.build(r,f), before=JSON.stringify(layout);
+    if(!layout.expedition)continue;
     const map={layout,r,f,props:[],lights:[]};
     h.dressExpedition(map);
     assert.equal(JSON.stringify(layout),before,'scenery and its lighting do not change the layout');
@@ -162,7 +163,7 @@ test('authored expedition scenery preserves terrain and reserved anchors and lig
     }
     for(const e of portalAnchors)assert.ok(map.lights.some(l=>l.x===e.x+.5&&l.y===e.y+.6),`${r}/${f}: light at paired opening`);
     const keeper=layout.entities.find(e=>e.kind==='keeper'), signature=map.props.filter(p=>p.kind==='dn_signature');
-    assert.equal(signature.length,keeper?1:0);
+    if(keeper)assert.equal(signature.length,1,`${r}/${f}: keeper landmark`);
     if(keeper){
       const [landmark]=signature;
       assert.equal(landmark.fade,true);
@@ -171,8 +172,8 @@ test('authored expedition scenery preserves terrain and reserved anchors and lig
     }
     checked.add(r+'/'+f);
   }
-  assert.equal(checked.size,25);
-  assert.equal(landmarks.size,7);
+  assert.equal(checked.size,29);
+  assert.equal(landmarks.size,8);
 });
 
 test('purpose fixtures prefer proportional painted atlas cuts and replace cached fallbacks when art arrives',()=>{

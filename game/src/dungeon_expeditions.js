@@ -1,4 +1,4 @@
-/* Regional masks and paired travel records for the 25 redesigned floors. */
+/* Regional masks and paired travel records for the authored floors. */
 const DungeonExpeditions = (() => {
   const plans = Object.assign({},
     typeof DungeonPlansMarsh === 'undefined' ? require('./dungeon_plans_marsh.js') : DungeonPlansMarsh,
@@ -103,7 +103,7 @@ const DungeonExpeditions = (() => {
         '###########################',
         '###########################',
       ],
-      stations:["Hanging roots","Upper bridge","Mushroom shelf","Split trunk","Burrow rim","Lower bridge","Root island","Nesting bank"], props:[[5,5,'torch',1],[8,5,'dn_landmark',1.8],[13,6,'dn_decoration',1.6],[13,7,'dn_landmark',1.6],[20,8,'torch',1],[19,10,'dn_decoration',1.4],[23,9,'dn_landmark',1.6]],
+      stations:["Hanging roots","Upper bridge","Mushroom shelf","Split trunk","Burrow rim","Lower bridge","Root island","Nesting bank"], props:[[5,5,'torch',1],[8,5,'dn_landmark',1.8],[13,6,'dn_decoration',1.6],[13,7,'dn_landmark',1.6],[20,8,'torch',1],[19,10,'dn_decoration',1.4],[24,8,'dn_landmark',1.6]],
       gateName:'Root-braid crossing', leverName:'Twisted root latch', cacheName:'Wrapped cache',
       secretName:'Look for the painted mark', noteName:'Hunting note', note:'Falling soil marks the place where the Root-Eater will emerge.',
       entryName:'Upper landing', endName:'Nesting bank approach'
@@ -274,7 +274,7 @@ const DungeonExpeditions = (() => {
       const station=stations.at(-1);
       add(e,choose([station.cx,station.cy],station),{room:station.id});
     }
-    const keeper=entities.find(e=>e.storyKeeper);
+    const keeper=entities.find(e=>e.kind==='keeper');
     const props=p.props.slice();
     if(keeper&&!landmark){
       const walls=[];

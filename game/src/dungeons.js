@@ -388,7 +388,7 @@ const Dungeons = (() => {
   }
 
   function buildLegacy(r, f = 0) {
-    const dungeon=get(r),source=floor(r,f);if(!source)return undefined;
+    const dungeon=get(r),source=floor(r,f);if(!source||(r<=4&&f===3))return undefined;
     const spec=r===1?source:{...source,w:W,h:H};
     const {theme}=dungeon,{w,h}=spec,g=geometry(spec),{tiles,rooms,byId,route,routeLinks,links,up,landingAdded}=g,entities=[];
     const codes=route.concat([...'wxyzv'].filter(code=>byId[code]));
