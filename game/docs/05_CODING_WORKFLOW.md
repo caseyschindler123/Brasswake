@@ -1,12 +1,14 @@
 # Automatic coding and release workflow
 
-Last updated: 2026-11-27. Scope-based testing and local development scenarios are implemented. The [implementation plan](plans/2026-11-25-scope-based-testing-and-dev-mode.md) records evidence and limitations. Current code owns executable behavior; historical decisions below describe earlier gates.
+Last updated: 2026-11-30. Scope-based testing and local development scenarios are implemented. The [implementation plan](plans/2026-11-25-scope-based-testing-and-dev-mode.md) records evidence and limitations. Current code owns executable behavior; historical decisions below describe earlier gates.
 
 ## Classify and scope
 
 Default to **simple** for understood fixes, presentation, isolated features and routine tooling. Choose **complex** only for a named consequential risk or unresolved design decision, such as a save migration or release-authority change. Keep a plan for complex implementation; Casey's override takes effect immediately. Planning and verification are independent.
 
-Before editing, inspect status and relevant instructions. Briefly state the changed behavior, risk, checks and stop condition. Preserve unrelated work. A requested plan does not itself authorize implementing it; explicit local-only/no-deploy/stop requests take precedence. No routine approval is needed for authorized reversible work or automatic game releases.
+Treat ideas, questions, investigations and requests for recommendations as read-only. Start implementation only on Casey's explicit instruction to build, fix or change the requested scope. Agreement with a proposal is feedback. A request to update docs or save a plan authorizes that artifact only.
+
+Before editing, inspect status and relevant instructions. Briefly state the changed behavior, risk, checks and stop condition. Preserve unrelated work. Authorized implementation includes applicable verification and automatic game release. Explicit local-only, hold-deployment or stop requests take precedence.
 
 ## Scope-based criteria
 
@@ -87,7 +89,19 @@ Call setup commands while no fight/query is active; use `reset(seed)` before pre
 
 ## Commit, CI and publication
 
-Finish the intended diff and scope review before pushing. Commit only intended files and push main without force unless Casey requested local-only. Concurrent tasks use isolated checkouts/ports and one game publisher. Documentation-only pushes skip Pages; tooling/test-only changes validate without publishing unchanged output.
+Finish the intended diff and scope review before pushing. Commit only intended files. Honor local-only and deployment holds, and use fast-forward updates to `main`. Documentation-only pushes skip Pages. Tooling/test-only changes validate without publishing unchanged game output.
+
+### Current coordination
+
+- Give each independent implementation task its own checkout, branch and any needed dev-server ports. Coordinate integration when tasks touch the same files or shared contracts. Unrelated work can continue while a game release runs.
+- Before advancing `main`, check the latest `origin/main`, the main-branch Actions runs and any known release handoffs. A solo task agent can serve as release owner. When tasks run concurrently, use the existing release owner or agree on one among the agents. That owner coordinates updates to `main` and keeps a game release under single ownership through hosted verification or a recorded blocker.
+- When handing off changes, record the branch and commit, scope, checks, and dependencies or conflicts in a pull request or the existing shared release record. The task agent follows through with the release owner until a live-verified release includes its changes. Diagnose and retry recoverable failures, and record a concrete blocker when release requires external access or a decision.
+
+### Planned GitHub release queue
+
+The automated queue is planned. Once implemented, release-ready tasks will submit their pull requests automatically. One automated publisher will advance `main`, may batch compatible changes, and will wait for exact-commit CI and hosted verification before advancing `main` again. Each pull request will retain its release status and the verified release commit that includes it, or a visible failure to resolve. The current agent-led coordination applies until the queue ships.
+
+### Verification and release records
 
 CI verifies the live baseline, executes selected core/build and browser checks in all required profiles with zero retries, and enforces the aggregate. Nightly/manual full validation never publishes by default; explicit manual publication requires full checks on main. Preserve the fresh baseline/ancestry guard, cumulative unpublished game coverage and exact hosted commit/HTML checks. A stale/divergent candidate cannot publish.
 
@@ -100,6 +114,8 @@ For releases, monitor the exact commit through deployment/live verification; a g
 Report classification, outcome, actual checks, commit/local status, applicable deployment status and material limitations. No routine cost attribution. Discuss costs only when requested or needed for paid-action approval; existing paid-image/settings approval boundaries remain unchanged. Never expose credentials, overwrite unrelated work, force-push or bypass sandbox controls. Delegate only bounded independent work when the benefit warrants it; prefer one agent for coupled/simple work.
 
 ## Decision log
+
+- 2026-11-30. Casey set investigation and recommendations as the default for ideas and questions. An explicit build, fix or change request starts implementation and includes the applicable release. Use isolated task branches and one release owner under the current workflow. A durable GitHub release queue with automatic handoff and per-task release status is planned.
 
 - 2026-11-28: Keep the full Playwright action trace and checkpoint images for complete profession journeys. Disable continuous frame images within those journey traces after the WebKit thief journey reached its final checkpoint at the time limit. Coverage, assertions and deadlines stay the same.
 

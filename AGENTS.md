@@ -1,6 +1,10 @@
 # Brasswake coding workflow
 
-Apply this workflow automatically to every implementation task in this repository. No skill invocation is needed. Discussion and read-only questions do not trigger implementation or deployment.
+## Investigate by default
+
+Treat ideas, questions, investigation requests and requests for recommendations as read-only. Inspect the project as needed and report findings or recommendations. Agreement with a proposal is feedback. Start implementation only when Casey explicitly asks to build, fix or change something, or directly instructs you to proceed with a specific implementation. A request to update documentation or save a plan authorizes that artifact only.
+
+Apply the workflow below to explicitly authorized implementation. No skill invocation is needed.
 
 ## Start every implementation task
 
@@ -25,7 +29,7 @@ Apply this workflow automatically to every implementation task in this repositor
 - For player-facing or rendering changes, extend browser coverage as needed and actually open the relevant generated screenshots. Browser assertions and screenshot capture do not replace visual inspection. Check at 390×720 and desktop dimensions; WebKit emulation does not establish that a real iPhone was tested.
 - Update the owning master doc and dated Decision log when documented behavior, a lasting decision or a current/planned description changes. Routine fixes that restore documented behavior need no master-doc or decision-log entry. Mark unshipped features as planned. Never edit `game/dist/` or generated art coordinates by hand.
 - After game releases, keep a concise tracked record of released commit, Actions link, verification date, available HTML hash and limitations; close a plan only when one exists. Reconcile affected descriptions without duplicating the release narrative in every doc. Documentation-only closure needs no redeployment. Honor local-only requests; otherwise commit/push closure. Ignored receipts are supplementary.
-- Unless Casey requests local-only work, commit only intended files and push to `main` without force. Tooling/test-only changes validate without deploying unchanged game output. Nightly full checks and manual validation do not publish by default; manual publication requires explicit full checks on main. For a game release, monitor the GitHub Actions run for that exact commit and verify the published commit and HTML hash. Verify the live player flow when game changes require UI testing. Documentation-only work is complete after its applicable checks; it does not require deployment. See the workflow document for commands and failure handling.
+- Unless Casey requests local-only work, commit only intended files and follow the main-branch and release coordination rules in [the coding workflow](game/docs/05_CODING_WORKFLOW.md#commit-ci-and-publication). Independent implementation tasks use separate checkouts, branches and any needed local ports. One release owner advances `main` during a game release. Each task agent owns follow-through through verified publication, including any handoff to that owner. For a game release, verify the exact GitHub Actions commit and the published commit and HTML hash. Verify the live player flow when game changes require UI testing. Documentation changes need their applicable checks and commit/push only. Tooling/test-only changes validate without deploying unchanged game output.
 - Report the classification, outcome, checks actually run, commit or local-only status, deployment result when applicable, and limitations. Do not add routine cost attribution to completion reports. A requested game release with pending or failed deployment is not complete.
 
 ## Boundaries
@@ -39,5 +43,5 @@ The main agent chooses whether delegation earns its cost. Prefer one agent for s
 - Before spawning, define the deliverable, owned files, relevant context, and stopping condition. Give narrow context instead of full history when practical. Do not duplicate an investigation already completed.
 - Choose among models actually available in the session. When model overrides are supported, use `gpt-6.2-sol` at low/medium effort for routine searches, straightforward scoped edits, and checklist reviews. Use a more capable model or higher effort only for demonstrated architectural uncertainty, difficult debugging, or substantial correctness risk. Do not invent pricing or claim exact savings.
 - Start with one worker; add another only for independent work whose benefit exceeds coordination overhead. Avoid overlapping file ownership. Workers do not spawn further agents unless the main agent explicitly assigns that structure.
-- Review and integrate worker results; the main agent owns classification, acceptance criteria, the final diff, and deployment. Reuse results, stop redundant workers, and avoid repeated full-suite runs after a passing unchanged result.
+- Review and integrate worker results. The main agent owns classification, acceptance criteria, the final diff and release follow-through under the single-publisher rule. Reuse results, stop redundant workers, and avoid repeated full-suite runs after a passing unchanged result.
 - Read and report only the context needed. Summarize routine logs, use focused tests during development, and run the release gate only when the change requires it. UI tests and screenshots are required only when they provide relevant evidence. Report delegation briefly when used; no per-task token-budget negotiation is needed unless Casey asks.
