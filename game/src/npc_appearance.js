@@ -109,6 +109,7 @@ const NpcAppearance = (() => {
     l32:[2, 5, 1, '#4f5579', 3, 'book'],
   };
   const ROLES = {
+    adventurer: { gear: 'sword' },
     banker: { outfit: 2, color: '#486557', hat: 0 },
     tavern: { outfit: 3, color: '#b39a70' },
     registrar: { outfit: 2, color: '#555776', gear: 'book' },
@@ -128,7 +129,7 @@ const NpcAppearance = (() => {
   const HUMAN = new Set([
     'npc', 'folk', 'banker', 'tavern', 'registrar', 'stallkeep', 'healer', 'shopkeep', 'casino', 'rival',
     'home', 'peddler', 'ferry', 'specialist', 'guide', 'master', 'student', 'sorrel', 'traveler', 'odalys',
-    'foe', 'cartographer', 'stablekeep', 'venuefolk',
+    'foe', 'cartographer', 'stablekeep', 'venuefolk', 'adventurer',
   ]);
   function encounter(e){
     if(!['mon','guard','corpse'].includes(e.kind))return null;

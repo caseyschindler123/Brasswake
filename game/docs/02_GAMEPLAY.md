@@ -70,6 +70,7 @@ Town placement checks the visible door and its ground approach against foregroun
   - The countryside retains all 56 homesteads, 56 roaming people, 88 points of interest, 16 lairs and 73 fishing sites (including the guided pier). Stable IDs preserve discovery, rewards and errand targets. Find/delivery directions and target names update to the actual moved sites without resetting progress.
   - **Regional wildlife** (`WILD` in quests.js, `host.wild`): each region has four wildlife creatures tagged by habitat (coast, water, open, forest). Every other animal spawn picks from the region's list for its habitat, in place of the common animals.
   - Lairs L6b, L7b, L8a and L8b have their own creature sets: the Troll Hollow, the Winter Den, the Brass Barracks and the Archive Wardens.
+- **Roaming adventurers (implemented, pending publication).** Hunting grounds outside all eight towns have named adventurers. Some ride between encounters and dismount to fight. Nearby adventurers exchange blows with ordinary camp monsters. Both can die. A surviving adventurer carries wounds into the next encounter. The monster keeps its ordinary respawn timer, and a fallen adventurer is replaced after three minutes of active surface play. Watching awards no player kill, quest credit or loot. Adventurers leave the guided hunt, lairs and player-selected enemies alone. A character with a Shadows page can approach from behind, Hide first, or take advantage of a distracted hunter. The purse holds 8 + 10 gold per regional Circle. Choosing the equipment prize gives half the purse gold and applies the usual 15-point Stealing penalty. Getting caught costs up to five gold per Circle. Either outcome uses up the attempt for that adventurer.
 - **Respawn** (`respT`):
   - camps 150–300 s
   - lair guards 480 s
@@ -434,6 +435,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-11-29: Add mounted and on-foot hunters to ordinary surface encounters. Their battles can kill either participant, and a thief can risk one attempt at their belongings.
 
 - On November 29, 2026, Casey approved keeping the Tallyport dojo in place where the Map Room can get a clear street entrance. The placement rule protects doorways in all eight towns, and tree fades and signage reflect obstacles and services that players can see.
 

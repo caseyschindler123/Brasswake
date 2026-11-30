@@ -547,13 +547,22 @@
   }
   function releaseHumanFrame(canvas){const mirror=HUMAN_MIRRORS.get(canvas);if(mirror){if(mirror.mask)mirror.mask.width=mirror.mask.height=0;mirror.width=mirror.height=0;}if(canvas.mask)canvas.mask.width=canvas.mask.height=0;canvas.width=canvas.height=0;}
   function npcDraw(e, bx, by, sort, list) {
-    const pose = npcPose(e), sourceImage = npcFrame(e.npcLook, pose), image=!AD.painted&&e.venueSeated&&sourceImage?venueSeatedFrame(sourceImage):sourceImage;
+    const pose = npcPose(e);
+    const riding = e.mounted && !e.dead && !e.quarry;
+    const sourceImage = npcFrame(e.npcLook, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose);
+    const horse = riding && MountView.frame(sourceImage,{direction:pose.direction,distance:e.wd||0,moving:e.tx!=null,running:true});
+    const image = horse || (!AD.painted&&e.venueSeated&&sourceImage?venueSeatedFrame(sourceImage):sourceImage);
     if (!image) return false;
     const { scale, flip, lean } = pose;
     const bounds=actorBounds(image),anchor=image.anchor||ActorRig.pose(AD.body,e.npcLook.combo,pose.row,pose.frame,bodyProfiles(e.npcLook.combo)).anchor;
     const px=bx-(image.originX==null?image.width/2:flip?image.width-image.originX:image.originX)/K*scale+(e.ox||0)+lean,py=by-(image.originY??image.height)/K*scale+1;
     e.rendered={headX:px+(flip?image.width-anchor[1]:anchor[1])*scale/K,topY:py+bounds.top*scale/K};
-    list.push([sort-1,humanShadow(),bx-6,by-1]);
+    if (e.kind === 'adventurer') {
+      e.rendered.leftX = px + bounds.left * scale / K;
+      e.rendered.rightX = px + bounds.right * scale / K;
+      e.rendered.bottomY = py + bounds.bottom * scale / K;
+    }
+    if (!horse) list.push([sort-1,humanShadow(),bx-6,by-1]);
     list.push([sort, image, px, py, flip, scale, e.flash > 0 ? 1 : 0]);
     return true;
   }
@@ -1194,6 +1203,7 @@
     delete m.roadScratch;
     groundKinds(m);
     m.landscape=Landscape.build(m);
+    placeAdventurers(m);
     return m;
   }
   function reach(m, sx, sy) { const seen = new Uint8Array(m.w * m.h), qu = new Int32Array(m.w * m.h); let h = 0, tl = 0; qu[tl++] = sy * m.w + sx; seen[qu[0]] = 1; while (h < tl) { const k = qu[h++], x = k % m.w, y = k / m.w | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue; const nk = ny * m.w + nx; if (seen[nk] || m.solid[nk]) continue; seen[nk] = 1; qu[tl++] = nk; } } return seen; }
@@ -1414,7 +1424,8 @@
     P.dir = Math.abs(dx) >= Math.abs(dy) ? dirOf(dx, 0) : dirOf(0, dy);
     P.d8 = D8(dx, dy);
     if (e.kind === 'mon' || e.kind === 'rival') e.unseen = !e.alert;
-    if (e.npcLook && e.tx == null && !(host.visibility&&host.visibility().hidden)) e.npcFacing = NpcAppearance.direction(P.fx - e.fx, P.fy - e.fy, e.npcFacing);
+    if (e.kind === 'adventurer') e.unseen = !!e.quarry || behind(e);
+    if (e.kind !== 'adventurer' && e.npcLook && e.tx == null && !(host.visibility&&host.visibility().hidden)) e.npcFacing = NpcAppearance.direction(P.fx - e.fx, P.fy - e.fy, e.npcFacing);
     host.interact(e);
   }
   const setOf = t => { const o = {}; t.split(' ').forEach(k => { o[k] = 1; }); return o; }, PREY = setOf('a1 a2 a4 a5 a6 a7 a8'), FLY = setOf('b102 b204 b303 b304 b402 b404 b502 b602 b603 b701 b702 b704 b802 b803'), SLOW = setOf('b202 b302 b801 b501 b604 b804');
@@ -1484,7 +1495,8 @@
     updateDojo();
     guideStep(dt);
     combatStep(dt);
-    for (const e of map.ents) { if(e.hidden)continue;if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
+    stepAdventurers(dt);
+    for (const e of map.ents) { if(e.hidden || e.kind==='adventurer')continue;if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
       const safeGround=hostile(e)&&host.safeGround&&host.safeGround(e);if(safeGround&&(e.chase>0||e.engaged))endChase(e);
       if (hostile(e) && !host.combatEnabled?.() && !locked && !safeGround && (host.chasing()||host.aggro())) { const v = DIRV[e.dir] || [0, 1], facing = (P.fx - e.fx) * v[0] + (P.fy - e.fy) * v[1] > 0; if (clearSight(e.fx,e.fy,P.fx,P.fy) && (host.detects ? host.detects(d,facing,e.agg) : (d < 3.2 && facing) || (e.agg && d < 6.5))) {e.alert = 4;if(host.noticed)host.noticed();} else if(host.visibility && host.visibility().hidden) {endChase(e);} else if (e.alert > 0) e.alert = Math.max(0, e.alert - dt); if (e.calm > 0) e.calm -= dt;
         if(e.pursuitAnchor && ['boss','guard','keeper'].includes(e.kind) && Math.hypot(e.x-e.pursuitAnchor[0],e.y-e.pursuitAnchor[1])>=CHASE_LEASH)endChase(e);if(e.chase>0){if(sight(e)&&d<16)e.lastSeen=[P.x,P.y];else e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if (e.wait > 0) e.wait -= dt; e.hunt = !(e.wait > 0) && (e.chase > 0 && d < 16 && !locked && host.chasing()) || (e.agg && e.alert > 0 && !(e.calm > 0) && d < 8 && sight(e) && !locked && host.aggro());

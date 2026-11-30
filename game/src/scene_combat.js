@@ -7,11 +7,15 @@
     const width=ov.width/dpr,height=ov.height/dpr,placed=[];
     const stage=plates.length?wrap.getBoundingClientRect():null;
     const chrome=stage?Array.from(document.querySelectorAll('#top, #combat-bar, #combat-target, #movement-joystick, #minimap, #ctx'),el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
-    const reserved=[];
+    const reserved=[], adventurers=[];
     if(stage){
       const ox=Math.round(cam.x*K)/K,oy=Math.round(cam.y*K)/K;
       for(const {e,x,y,width} of labelTargets){
         reserved.push([x-width/2,y-12,x+width/2,y+3]);
+        if(e.kind==='adventurer' && e.rendered) {
+          const r=e.rendered;
+          adventurers.push([(r.leftX-ox)*zoom,(r.topY-oy)*zoom,(r.rightX-ox)*zoom,(r.bottomY-oy)*zoom]);
+        }
         if(actorFootprint(e))continue;
         // Protect the world tap points for fixtures beside a creature.
         for(const [px,py] of InteractionRules.faces(e)||[[e.fx,e.fy]]){
@@ -24,10 +28,11 @@
     plates.sort((a,b)=>Number(b.selected)-Number(a.selected)||a.d-b.d);
     for(const plate of plates){
       const x=clamp(plate.x,8+plate.width/2,width-8-plate.width/2);
-      const y=[0,-30,30,-60,60,-90,90].map(offset=>plate.y+offset).find(y=>y>=16&&y<=height-16&&
+      const candidates=[0,-30,30,-60,60,-90,90].map(offset=>plate.y+offset).filter(y=>y>=16&&y<=height-16&&
         !chrome.some(r=>overlaps(x+stage.left,y+stage.top,plate.width,26,r.left,r.top,r.right,r.bottom))&&
         !reserved.some(rect=>overlaps(x,y,plate.width,26,...rect))&&
         !placed.some(p=>overlaps(x,y,plate.width,26,p.x-p.width/2,p.y-13,p.x+p.width/2,p.y+13)));
+      const y=candidates.find(cy=>!adventurers.some(rect=>overlaps(x,cy,plate.width,26,...rect))) ?? candidates[0];
       if(y==null)continue;
       const {e}=plate;
       let button=combatPlates.get(e);
