@@ -64,6 +64,24 @@ const path = require('node:path');
 const vm = require('node:vm');
 const sceneFragment = fs.readFileSync(path.join(__dirname, '../src/scene_cartography.js'), 'utf8');
 
+test('a fishing bank remains chartable under passing wildlife and respawning resources', () => {
+  const w=10, h=10, m={w,h,t:new Uint8Array(w*h).fill(4),solid:new Uint8Array(w*h),
+    reg:new Uint8Array(w*h).fill(6),occ:new Map()};
+  for(let x=1;x<=4;x++)m.t[5*w+x]=0;
+  const towns={1:[1,2],2:[1,2],5:[1,2]};
+  const bank=vm.runInNewContext(sceneFragment+'\n(m => chartFishingBank(m,5,5,6,chartReachable(m)))',{TOWN:towns});
+  const at=5*w+4;
+  for(const occupant of [null,{kind:'mon',wander:1},{kind:'node'}]){
+    if(occupant)m.occ.set(at,occupant);
+    assert.deepEqual(Array.from(bank(m)),[4,5]);
+  }
+  m.occ.set(at,{kind:'peddler'});
+  assert.equal(bank(m),null,'a permanently staffed square cannot serve as the only casting step');
+  m.occ.clear();
+  m.solid[5*w+3]=1;
+  assert.equal(bank(m),null,'the bank must be reachable from a settlement');
+});
+
 function canvas(width, height) {
   const pixels = new Uint8ClampedArray(width * height * 4);
   const ctx = {

@@ -20,6 +20,9 @@ test('visible rescue clears the mast at reduced frame throughput',async({page},i
 });
 
 test('visible rescue clears the mast when frames arrive in 120 ms bursts',async({page},info)=>{
+  // The deliberately throttled voyage includes every onboarding stop and nine
+  // captures. Individual motion, contact and UI waits keep their own deadlines.
+  test.setTimeout(90000);
   await page.addInitScript(()=>{
     const native=window.requestAnimationFrame.bind(window);
     window.requestAnimationFrame=callback=>native(()=>{

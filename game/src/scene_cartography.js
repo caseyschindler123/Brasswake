@@ -93,8 +93,19 @@
     return seen;
   }
 
-  function cartographySetup(m) {
-    const reachable = chartReachable(m);
+  // Use permanent reachability for a saved casting step, even if someone is passing through.
+  function chartFishingBank(m, x, y, r, reachable) {
+    let alternate = null;
+    for (const [dx, dy] of chartSteps) {
+      const a = x + dx, b = y + dy, i = b * m.w + a;
+      if (!chartDry(m, a, b) || !reachable[i]) continue;
+      if (m.reg[i] === r) return [a, b];
+      if (!alternate) alternate = [a, b];
+    }
+    return alternate;
+  }
+
+  function cartographySetup(m, reachable) {
     m.seen = worldReach(m);
     const destinations = [], named = new Map();
     const accessible = (x, y) => chartOpen(m, x, y) && !!reachable[y * m.w + x];
@@ -138,7 +149,7 @@
       if (e.kind === 'fish') {
         const number = Number(e.fid.split('-')[1]);
         const name = Number.isInteger(number) ? host.regionName(r) + ' fishing water ' + (number + 1) : e.name;
-        destination(e.fid, r, e.kind, name, site, approach(e));
+        destination(e.fid, r, e.kind, name, site, e.castAt);
       }
       if (e.kind === 'ferry') {
         const route = m.ferries.find(f => f.id === e.route), other = route[e.side === 'from' ? 'to' : 'from'];

@@ -1183,8 +1183,6 @@
     const mini = mk(WW, WH), g = mini.getContext('2d'), im = g.createImageData(WW, WH), d = im.data;
     for (let i = 0; i < n; i++) { const b = m.pal[m.b[i]], k = m.t[i], c = hex([b.g, b.G, b.d, b.p, b.w, b.s, '#6b5238', b.df, '#3a3a40', b.mt][k]), f = k === 9 ? (hash(i % WW, i / WW | 0, 5) < .5 ? .72 : (b.cap ? 1.5 : .95)) : k < 2 ? (m.fo[i] ? .62 : .85) : 1; d[i * 4] = Math.min(255, c[0] * f); d[i * 4 + 1] = Math.min(255, c[1] * f); d[i * 4 + 2] = Math.min(255, c[2] * f); d[i * 4 + 3] = 255; }
     g.putImageData(im, 0, 0); g.fillStyle = '#5a3a2a'; for (const b of m.blds) g.fillRect(b.x, b.y, b.w, b.h); m.mini = mini;
-    for (const t of m.terr) for (let k = 0; k < t.n; k++) spawnMon(m, t);
-    for (const t of m.terr) if (!t.stray) spawnNode(m, t);
     // whole mountain ranges, once they are in the pack: the largest that fits goes down first, each standing on mountain ground only, so nothing walkable hides behind one
     let cov = null; m.ranges = [];
     if (AD && AD.ranges) { const RG = AD.ranges, hasR = k => !!RG[k]; cov = new Uint8Array(n);
@@ -1231,38 +1229,42 @@
     for(const e of m.ents.filter(e=>e.kind==='stairs'&&e.portal))expeditionEntrance(m,e);
     // Preserve the shore contact and saved site identity while giving the full
     // animation a clear patch of water. Move unusable tiny pools deterministically.
+    const reachable = chartReachable(m);
     const waters = m.ents.filter(e=>e.kind==='fish');
     for(const e of waters){
       const usable=(x,y)=>{
         if(x<2||y<2||x>=m.w-2||y>=m.h-2||m.t[ix(x,y)]!==4||m.reg[ix(x,y)]!==e.r)return null;
         const occupant=m.occ.get(ix(x,y));
         if(occupant&&occupant!==e)return null;
-        // A roaming animal or a respawning resource must not move a saved fishing
-        // site when the same world opens again.
-        if(!D4.some(([dx,dy])=>{
-          const a=x+dx,b=y+dy,i=ix(a,b),neighbor=m.occ.get(i);
-          return m.seen[i]&&chartDry(m,a,b)&&(!neighbor||neighbor.wander||neighbor.kind==='node');
-        }))return null;
-        return WaterDepth.fishingPool(m,x,y);
+        const at=chartFishingBank(m,x,y,e.r,reachable);
+        const pool=at&&WaterDepth.fishingPool(m,x,y);
+        return pool ? {at,pool} : null;
       };
-      e.pool=usable(e.x,e.y);
-      for(let radius=1;!e.pool&&radius<Math.max(m.w,m.h);radius++){
-        for(let dy=-radius;dy<=radius&&!e.pool;dy++){
+      let casting=usable(e.x,e.y);
+      for(let radius=1;!casting&&radius<Math.max(m.w,m.h);radius++){
+        for(let dy=-radius;dy<=radius&&!casting;dy++){
           const span=radius-Math.abs(dy);
           for(const dx of span?[-span,span]:[0]){
-            const x=e.x+dx,y=e.y+dy,pool=usable(x,y);
-            if(!pool||waters.some(other=>other!==e&&Math.hypot(other.x-x,other.y-y)<16))continue;
+            const x=e.x+dx,y=e.y+dy,next=usable(x,y);
+            if(!next||waters.some(other=>other!==e&&Math.hypot(other.x-x,other.y-y)<16))continue;
             sit(m,e,x,y);
-            Object.assign(e,{fx:x,fy:y,pool});
+            Object.assign(e,{fx:x,fy:y});
+            casting=next;
             Object.assign(m.sites.find(s=>s.id===e.fid),{x,y});
             if(e.fid==='f1-pier')m.spots.pierfish=[x,y];
             break;
           }
         }
       }
-      if(!e.pool)throw Error('No offshore casting water for '+e.fid);
+      if(!casting)throw Error('No offshore casting water for '+e.fid);
+      e.pool=casting.pool;
+      e.castAt=casting.at;
+      m.keep[ix(...casting.at)]=1;
     }
-    cartographySetup(m);
+    // Wild populations arrive after fixed terrain and casting steps are settled.
+    for (const t of m.terr) for (let k = 0; k < t.n; k++) spawnMon(m, t);
+    for (const t of m.terr) if (!t.stray) spawnNode(m, t);
+    cartographySetup(m,reachable);
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     delete m.roadScratch;
     groundKinds(m);

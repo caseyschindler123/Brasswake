@@ -515,15 +515,22 @@ test('venues · every fishing ripple is offshore and the guided pier casts from 
   const frame=await surface(page);
   const result=await frame.evaluate(()=>{
     const {world}=Scene.debug(),fish=world.ents.filter(e=>e.kind==='fish');
-    const unsafe=fish.filter(e=>{
+    const unsafe=[];
+    for(const e of fish){
       const {x,y}=e.pool;
       for(let oy=-1;oy<=1;oy++)for(let ox=-1;ox<=1;ox++){
-        if(world.t[(Math.floor(y)+oy)*world.w+Math.floor(x)+ox]!==4)return true;
+        if(world.t[(Math.floor(y)+oy)*world.w+Math.floor(x)+ox]!==4)
+          unsafe.push([e.fid,'ripple on land',ox,oy]);
       }
-      return !world.cartography.named.get(e.fid)?.at;
-    });
+      const at=world.cartography.named.get(e.fid)?.at;
+      if(!at){unsafe.push([e.fid,'missing chart destination']);continue;}
+      const [bx,by]=at,i=by*world.w+bx;
+      if(bx!==e.castAt[0]||by!==e.castAt[1]||Math.abs(bx-e.x)+Math.abs(by-e.y)!==1||
+        !world.seen[i]||world.solid[i]||world.t[i]===4||!world.keep[i]||world.occ.get(i)?.kind==='node')
+        unsafe.push([e.fid,'invalid casting step',at,world.occ.get(i)?.kind]);
+    }
     const pier=fish.find(e=>e.fid==='f1-pier'),at=world.cartography.named.get(pier.fid).at;
-    return {count:fish.length,unsafe:unsafe.map(e=>e.fid),at,tile:world.t[at[1]*world.w+at[0]],pool:pier.pool};
+    return {count:fish.length,unsafe,at,tile:world.t[at[1]*world.w+at[0]],pool:pier.pool};
   });
   expect(result).toMatchObject({count:73,unsafe:[],tile:6});
   await stage(frame,result.at);
