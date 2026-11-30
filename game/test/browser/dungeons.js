@@ -125,7 +125,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   const rest=await f.evaluate(id=>{
     const body=Scene.find(e=>e.id===id&&e.kind==='corpse');
     const items=body.loot.items.map(it=>it.id);
-    __bw.HOST.corpse(body);return items;
+    __bw.SH.corpse(body);return items;
   },id);
   expect(rest).toHaveLength(1);
   await f.locator('[data-a=lootall]').click();

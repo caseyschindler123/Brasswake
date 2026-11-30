@@ -3,14 +3,17 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '../src/scene_b.js'), 'utf8');
+const groundStart = source.indexOf('  function houseGround(');
+const groundEnd = source.indexOf('\n  function ', groundStart + 1);
 const start = source.indexOf('  function restoreHomes(');
 const end = source.indexOf('\n  function homeDoor(', start);
 assert.ok(start >= 0 && end > start);
-const restoreSource = source.slice(start, end);
+assert.ok(groundStart >= 0 && groundEnd > groundStart);
+const restoreSource = source.slice(groundStart, groundEnd) + '\n' + source.slice(start, end);
 
 function fixture([x, y]) {
   const w = 64, h = 64;
-  const world = { solid: new Uint8Array(w * h).fill(1), keep: new Uint8Array(w * h),
+  const world = { w, h, solid: new Uint8Array(w * h).fill(1), keep: new Uint8Array(w * h),
     t: new Uint8Array(w * h), seen: new Uint8Array(w * h).fill(1), occ: new Map() };
   // There is exactly one footprint with the required roof clearance and door.
   for (let yy = y - 5; yy <= y + 4; yy++) for (let xx = x - 1; xx <= x + 4; xx++) world.solid[yy * w + xx] = 0;

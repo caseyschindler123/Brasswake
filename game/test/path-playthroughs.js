@@ -13,6 +13,7 @@ const args=Object.fromEntries(process.argv.slice(2).map(x=>{const [k,...v]=x.rep
 const paths=(args.paths||'warrior,mage,thief').split(','),seeds=(args.seeds||'1729').split(',').map(Number),encounters=Number(args.encounters||12);
 const mistakeEvery=Number(args['mistake-every']||0),label=args.label||'latest';
 const economy=args.economy, until=Number(args.until||8);
+const placeCottage=args['place-cottage']==='true';
 if(economy&&(!['lean','ordinary','exhaustive'].includes(economy)||!Number.isInteger(until)||until<1||until>8))
   throw Error('Use --economy=lean, ordinary or exhaustive and --until=1 through 8');
 if(!/^[a-z0-9-]+$/i.test(label)||!Number.isSafeInteger(mistakeEvery)||mistakeEvery<0||mistakeEvery===1)throw Error('Use a simple output label and mistake-every 0 or >=2');
@@ -75,10 +76,18 @@ async function main(){
         await page.addScriptTag({content:driverSource});await page.evaluate(options=>installPathAudit(options),{path:role,seed,mistakeEvery});
         checkpoints.push({label:'fresh',...await page.evaluate(()=>PathAudit.start())});
         if(economy){
-          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until});
+          report=await page.evaluate(options=>PathAudit.economyJourney(options),{route:economy,until,placeCottage});
           report.errors=errors;
           assert.deepEqual(errors,[]);
-          assert.equal(report.rows.length,until);
+          if(placeCottage){
+            assert.ok(report.cottage,'earn and place the cottage within the itinerary');
+            await page.screenshot({path:path.join(work,`${role}-${seed}-earned-cottage.png`)});
+            await page.reload();
+            await page.locator('#artload').waitFor({state:'hidden',timeout:45000});
+            await page.locator('[data-a=playslot]').first().click();
+            const home=report.cottage.home;
+            await page.waitForFunction(({id,x,y})=>Scene.find(e=>e.hid===id)&&__bw.S.homes.some(h=>h.id===id&&h.x===x&&h.y===y),home);
+          }else assert.equal(report.rows.length,until);
           for(const row of report.rows){
             const sales=row.transactions.filter(t=>t.kind==='campaign-sale');
             assert.ok(sales.every(t=>t.deltaGold===t.quote),'all included sales are paid');

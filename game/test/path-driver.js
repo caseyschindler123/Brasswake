@@ -12,7 +12,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   };
   const copy = x => JSON.parse(JSON.stringify(x));
   const snapshot = () => ({ path: B.S.path, sk: copy(B.S.sk), attr: copy(B.S.attr),
-    hp: B.S.hp, mana: B.S.mana, stamina: B.S.stamina, bandages:B.S.bandages,tonics:B.S.tonics,gold: B.S.gold,
+    hp: B.S.hp, mana: B.S.mana, stamina: B.S.stamina, bandages:B.S.bandages,tonics:B.S.tonics,gold: B.S.gold,bank:B.S.bank.gold,
     modes: copy(B.S.skillModes), statModes: copy(B.S.attrModes), targets: copy(B.S.skillTargets),
     statTargets: copy(B.S.attrTargets), stats: copy(B.S.stats), marks: Object.keys(B.S.boss).length,
     pages: Object.keys(B.S.pages), equipment: Object.fromEntries(Object.entries(B.S.eq).map(([k,id])=>[k,B.S.inv.find(i=>i.id===id)])),
@@ -34,7 +34,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   function record(kind,before,extra={}) {
     check(before);counters[kind]=(counters[kind]||0)+1;
     const after=snapshot();
-    log.push({kind,r:B.S.region,q:after.stats.q,deltaGold:after.gold-before.gold,
+    log.push({kind,r:B.S.region,q:after.stats.q,deltaGold:after.gold-before.gold,deltaBank:after.bank-before.bank,
       gains:Object.fromEntries(Progression.ids.map(id=>[id,+( (after.sk[id]||0)-(before.sk[id]||0)).toFixed(1)]).filter(([,v])=>v)),
       attrs:Object.fromEntries(Progression.stats.map(id=>[id,+(after.attr[id]-before.attr[id]).toFixed(1)]).filter(([,v])=>v)),
       hp:after.hp,mana:after.mana,stamina:after.stamina,...extra});
@@ -316,21 +316,57 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     }
     dismiss();
   }
-  async function economyJourney({route,until}) {
+  function buyCottage(r){
+    const bank=vendor(r,'banker'), before=snapshot(), deeds=B.S.deeds?.length||0;
+    B.SH.banker(bank);
+    act('deeds');
+    act('dmat',{i:'2'});
+    const quote=document.querySelector('[data-a=buydeed][data-i="0"][data-mat="2"]');
+    if(!quote||quote.disabled)throw Error('Cottage quote unavailable with earned funds');
+    act('buydeed',quote.dataset);
+    const confirm=document.querySelector('[data-a=confirmdeed]');
+    if(!confirm)throw Error('Missing cottage confirmation');
+    act('confirmdeed',confirm.dataset);
+    if(B.S.deeds.length!==deeds+1||B.S.gold+B.S.bank.gold!==before.gold+before.bank-5000)
+      throw Error('Cottage payment did not reconcile');
+    record('campaign-cottage',before,{price:5000});
+    dismiss();
+    const [cx,cy]=Scene.towns()[r], {world:map}=Scene.debug();
+    let plot;
+    for(let radius=24;!plot&&radius<70;radius++)for(let dy=-radius;!plot&&dy<=radius;dy+=3)for(const dx of [-radius,radius]){
+      const x=cx+dx,y=cy+dy,at=[x+1,y+4],cell=at[1]*map.w+at[0];
+      if(map.seen[cell]&&!map.solid[cell]&&!map.occ.has(cell)&&!Scene.homeFits(x,y,3,2)){plot={x,y,at};break;}
+    }
+    if(!plot)throw Error('No cottage site near the campaign banker');
+    Scene.warp(...plot.at);
+    act('tab',{t:'bag'});act('coachok');
+    const deed=document.querySelector(`[data-a=bagdeed][data-k="${deeds}"]`);
+    if(!deed)throw Error('Purchased cottage missing from bag');
+    act('bagdeed',deed.dataset);
+    act('placedeed',document.querySelector('[data-a=placedeed]').dataset);
+    const homeCount=B.S.homes.length;
+    act('placego');
+    const home=B.S.homes.at(-1);
+    if(B.S.homes.length!==homeCount+1||B.S.deeds.length!==deeds||home.x!==plot.x||home.y!==plot.y)
+      throw Error('Purchased cottage failed to place');
+    return {r,home,before,after:snapshot()};
+  }
+  async function economyJourney({route,until,placeCottage=false}) {
     const discipline={warrior:'swords',mage:'magery',thief:'fencing'}[path];
     const liquidation={lean:.25,ordinary:.5,exhaustive:.75}[route];
     if(!liquidation)throw Error('Unknown economy route '+route);
     const rows=economyRows, quoted=new Set(), start=snapshot();
     const balance=()=>B.S.gold+B.S.bank.gold;
-    const ledger=()=>({balance:balance(),kills:B.S.stats.kills,falls:B.S.stats.falls,queries:B.S.stats.q,skill:B.S.sk[discipline]||0});
+    const ledger=()=>({balance:balance(),gold:B.S.gold,bank:B.S.bank.gold,kills:B.S.stats.kills,falls:B.S.stats.falls,
+      bandages:B.S.bandages,tonics:B.S.tonics,queries:B.S.stats.q,skill:B.S.sk[discipline]||0});
     const time=Date.now, epoch=time();
-    let elapsed=0;
+    let elapsed=0, cottage=null;
     Date.now=()=>Math.max(epoch,time())+elapsed;
     async function hunt(foe, phase){
       const before=ledger(), opponent=Dungeons.combatProfile(foe), at=log.length;
       const ok=await fight(foe,{boss:foe.kind==='boss',accelerated:true});
       const after=ledger(), transactions=log.slice(at);
-      return {phase,ok,opponent:opponent.id,circle:opponent.circle,special:opponent.special,before,after,
+      return {phase,ok,opponent:opponent.id||foe.name,circle:opponent.circle,special:opponent.special,before,after,
         expenses:transactions.filter(x=>x.kind==='paid-rest').reduce((n,x)=>n-x.deltaGold,0)};
     }
     try {
@@ -346,6 +382,18 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
           hunts.push(await hunt(e,'surface'));
         liquidate(r,liquidation,quoted);
         B.DP.enter(r);
+        if(r===1){
+          const guardian=Scene.find(e=>['mon','guard'].includes(e.kind)&&e.tutorial&&!e.dead);
+          if(guardian)hunts.push(await hunt(guardian,'starter'));
+          const chest=Scene.find(e=>e.kind==='chest'&&e.tutorial);
+          if(chest){
+            const before=snapshot();
+            seeded(()=>B.DP.reward(chest));
+            if(!B.DP.current().claimed.tutorial)throw Error('Missing earned starter chest');
+            record('campaign-starter',before,{id:chest.id});
+            dismiss();
+          }
+        }
         for(let f=0;f<=dungeon.storyFloor;f++){
           if(f)B.DP.travel(Scene.find(e=>e.kind==='dtravel'&&e.to===f).id);
           const ordinary=Scene.ents().filter(e=>e.kind==='mon'&&!e.lieutenant&&Dungeons.combatProfile(e).circle===r);
@@ -400,8 +448,12 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         }
         const close=ledger();
         rows.push({r,opening,firstClear,close,hunts,transactions:log.slice(journal)});
+        if(placeCottage&&close.balance>=5000){
+          cottage=buyCottage(r);
+          break;
+        }
       }
-      return {mode:'compressed economy journey',path,seed,route,start,rows,final:snapshot(),warnings};
+      return {mode:'compressed economy journey',path,seed,route,start,rows,final:snapshot(),warnings,cottage};
     } finally {Date.now=time;}
   }
   window.PathAudit={act,answer,equip,rest,travel,contract,shopping,supplies,fight,locks,prepareTheft,steal,prepareStrike,strikePendingTarget,escapeRoute,returnRoute,fallbackStrike,continueApproach,resolveIntercept,snapshot,log,warnings,counters,check,skillControls,controlMode,controlTarget,learnBackstab,

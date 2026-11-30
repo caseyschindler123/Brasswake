@@ -1,7 +1,7 @@
   /* Dungeon maps share Scene's movement/rendering boundary and use editable data. */
   function dungeonArt(kind, r) {
     if(kind.startsWith('bilge_'))return bilgeArchitecture(kind.slice(6));
-    if(kind==='signature')return expeditionPainting(r,'keeper');
+    if(kind==='signature')return r===1?worldProp('market_17'):expeditionPainting(r,'keeper');
     if(kind.startsWith('fixture_'))return dungeonFixture(kind.slice(8),r);
     if (typeof DungeonArt === 'undefined') return null;
     const rc = DungeonArt.props[r + '-' + kind];
