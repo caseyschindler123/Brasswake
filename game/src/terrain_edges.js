@@ -191,14 +191,35 @@ const TerrainEdges=(()=>{
   let maskCache;
   function paintMask(g,x0,y0,count,size,scale,opacity,fill){
     const side=(count+2)*scale, pixels=count*size;
-    if(!maskCache||maskCache.side!==side||maskCache.pixels!==pixels){
-      const canvas=(width,height)=>Object.assign(document.createElement('canvas'),{width,height}).getContext('2d');
-      const stencil=canvas(side,side),layer=canvas(pixels,pixels);
-      maskCache={side,pixels,stencil,layer,image:stencil.createImageData(side,side)};
+    if(!maskCache||maskCache.side!==side||maskCache.pixels!==pixels||maskCache.size!==size||maskCache.scale!==scale){
+      const canvas=()=>Object.assign(document.createElement('canvas'),{width:pixels,height:pixels}).getContext('2d');
+      const stencil=canvas(),layer=canvas(),indices=new Uint16Array(pixels),weights=new Float64Array(pixels);
+      const denominator=2*size;
+      // Sample between stencil cell centres. Integer offsets give neighboring
+      // chunks the same weight at the same world pixel on every browser.
+      for(let i=0;i<pixels;i++){
+        const offset=(2*i+1)*scale+(2*scale-1)*size;
+        indices[i]=Math.floor(offset/denominator);
+        weights[i]=(offset%denominator)/denominator;
+      }
+      maskCache={side,pixels,size,scale,stencil,layer,image:stencil.createImageData(pixels,pixels),
+        samples:new Uint8ClampedArray(side),rows:new Float64Array(side*pixels),indices,weights};
     }
-    const {stencil,layer,image}=maskCache;
-    for(let y=0;y<side;y++)for(let x=0;x<side;x++){
-      image.data[(y*side+x)*4+3]=opacity(x,y);
+    const {stencil,layer,image,samples,rows,indices,weights}=maskCache;
+    for(let y=0;y<side;y++){
+      for(let x=0;x<side;x++)samples[x]=opacity(x,y);
+      const row=y*pixels;
+      for(let x=0;x<pixels;x++){
+        const i=indices[x];
+        rows[row+x]=samples[i]+(samples[i+1]-samples[i])*weights[x];
+      }
+    }
+    for(let y=0,channel=3;y<pixels;y++){
+      const row=indices[y]*pixels;
+      for(let x=0;x<pixels;x++,channel+=4){
+        const top=rows[row+x];
+        image.data[channel]=top+(rows[row+pixels+x]-top)*weights[y];
+      }
     }
     stencil.putImageData(image,0,0);
     layer.clearRect(0,0,pixels,pixels);
@@ -207,9 +228,8 @@ const TerrainEdges=(()=>{
     fill(layer);
     layer.restore();
     layer.save();
-    layer.imageSmoothingEnabled=true;
     layer.globalCompositeOperation='destination-in';
-    layer.drawImage(stencil.canvas,-size,-size,pixels+2*size,pixels+2*size);
+    layer.drawImage(stencil.canvas,0,0);
     layer.restore();
     g.drawImage(layer.canvas,x0*size,y0*size);
   }
