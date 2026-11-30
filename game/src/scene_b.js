@@ -1149,7 +1149,7 @@
           const ak = CF[role === 'fisher' && k % 2 ? 'fisher2' : role] || (pool.length ? pool[(r * 11 + k * 7 + 3) % pool.length] : null); EE('home', x + 2, y + 3, r, { name: nm, sub: R.n, hid, role, ak, pt: FACE[role], spr: folkSprite(ak, nm) });
           (YARD[role] || []).forEach((q2, j) => prop(x + YPOS[j][0], y + YPOS[j][1], q2[0], r, q2[1]));
           if (b !== 9 && b !== 10 && b !== 5 && b !== 6) { if (role === 'farmer' || role === 'miller') m.fields.push([x + 5, y + 4, 5, 3]); else if (role === 'herbalist' || role === 'beekeeper' || role === 'hermit') m.fields.push([x + 5, y + 4, 4, 2]); }   // a ploughed patch under the crops
-          R.stock.forEach((t0, j) => { const t = stockTpl(t0), sx = x + 4 + j * 2, sy = y + 6; if (!t || m.solid[ix(sx, sy)] || m.occ.has(ix(sx, sy))) return; EE('stock', sx, sy, r, { name: host.stockName(t0), tpl: t, st: t0, spr: monSprite(t), wander: 1, home: [x + 5, y + 5], range: 4, t: g() * 3 }); });
+          R.stock.forEach((t0, j) => { const t = stockTpl(t0), sx = x + 4 + j * 2, sy = y + 6; if (!t || m.solid[ix(sx, sy)] || m.occ.has(ix(sx, sy))) return; EE('stock', sx, sy, r, { name: host.stockName(t0), tpl: t, st: t0, spr: monSprite(t), wander: 1, home: [x + 5, y + 5], range: 4, yard: [x, y + 4, x + 10, y + 7], t: g() * 3 }); });
           m.sites.push({ id: hid, kind: 'home', role, name: nm, x: x + 2, y: y + 3, r });
         });
         // places to find: eight small ones, and a tower, a shrine and a ruin
@@ -1606,7 +1606,21 @@
           else { const opts = towardsSteps(gx,gy); let went = false; if (e.run) for (const v of ACTOR_STEPS) if (v[0] * (P.x - e.x) + v[1] * (P.y - e.y) <= 0) opts.push(v);   // bolting prey goes round whatever is in its way
             for (const [sx, sy] of opts) { if (!sx && !sy) continue; const nx = e.x + sx, ny = e.y + sy; if (!npcStepClear(e,sx,sy) || map.keep[ny * map.w + nx] || Math.hypot(nx - e.home[0], ny - e.home[1]) > e.range + (e.run ? 5 : 0)) continue; faceActor(e,sx,sy); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.steps++; e.t = 0; went = true; break; }
             if (!went) rest(); } }
-        else { e.t = 1.2 + Math.random() * 3.5; const choices=e.npcLook||e.kind==='stock'?ACTOR_STEPS:D4, [dx, dy] = choices[Math.random() * choices.length | 0], nx = e.x + dx, ny = e.y + dy; if (npcStepClear(e,dx,dy) && Math.hypot(nx - e.home[0], ny - e.home[1]) <= e.range && (e.kind === 'rival' || !map.keep[ny * map.w + nx])) { faceActor(e,dx,dy); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; } } } }
+        else {
+          e.t = 1.2 + Math.random() * 3.5;
+          const choices=e.npcLook || e.kind==='stock' ? ACTOR_STEPS : D4;
+          const [dx,dy]=choices[Math.random()*choices.length|0], nx=e.x+dx, ny=e.y+dy;
+          // A claim protects a homestead from world placement. Its animals
+          // can graze in the open yard south of the door and outbuildings.
+          const allowed=e.yard
+            ? nx>=e.yard[0] && ny>=e.yard[1] && nx<=e.yard[2] && ny<=e.yard[3]
+            : e.kind==='rival' || !map.keep[ny*map.w+nx];
+          if(allowed && Math.hypot(nx-e.home[0],ny-e.home[1])<=e.range && npcStepClear(e,dx,dy)){
+            faceActor(e,dx,dy); sit(map,e,nx,ny); e.tx=nx; e.ty=ny;
+          }
+        }
+      }
+    }
     if (map.ents.some(e => e.dying != null && e.dying <= 0)) map.ents = map.ents.filter(e => !(e.dying != null && e.dying <= 0));
     near = contextTarget();
     if(map.dungeonFloor && (map.respawnCheck=(map.respawnCheck||0)-dt)<=0){map.respawnCheck=1;dungeonRespawn(map);}

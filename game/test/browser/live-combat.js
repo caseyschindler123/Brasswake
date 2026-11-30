@@ -401,6 +401,37 @@ test('a wild creature walks each of its eight headings through open ground',asyn
   expect(errors).toEqual([]);
 });
 
+test('farm stock can choose its own steps inside a reserved homestead yard',async({page})=>{
+  await open(page);
+  const where=await page.evaluate(()=>{
+    const m=Scene.debug().world,cow=m.ents.find(e=>e.r===1 && e.kind==='stock' && e.tpl==='s1');
+    const at=Scene.safePosition([cow.x+4,cow.y+1],cow.r);
+    Scene.hop(...at);
+    window.pastureCow=cow;
+    return {claimed:!!m.keep[cow.y*m.w+cow.x],yard:cow.yard};
+  });
+  expect(where.claimed).toBe(true);
+  expect(where.yard).toHaveLength(4);
+  const trip=await page.evaluate(()=>new Promise(resolve=>{
+    const cow=window.pastureCow,m=Scene.debug().world,origin=cow.wd||0;
+    const [left,top,right,bottom]=cow.yard,deadline=performance.now()+12000;
+    const visited=new Set(),outside=new Set();
+    function observe(){
+      visited.add(cow.x+','+cow.y);
+      if(cow.x<left || cow.x>right || cow.y<top || cow.y>bottom || m.solid[cow.y*m.w+cow.x])outside.add(cow.x+','+cow.y);
+      // Shorten the pauses between decisions. The animal chooses each step.
+      cow.t=Math.min(cow.t,.08);
+      if((cow.wd||0)-origin>2 || performance.now()>deadline)
+        resolve({travel:(cow.wd||0)-origin,visited:visited.size,outside:[...outside]});
+      else requestAnimationFrame(observe);
+    }
+    observe();
+  }));
+  expect(trip.outside).toEqual([]);
+  expect(trip.travel).toBeGreaterThan(2);
+  expect(trip.visited).toBeGreaterThan(1);
+});
+
 async function placePaintedCreature(page,id,kind) {
     return page.evaluate(({id,kind})=>{
       if(kind==='dungeon')Dev.teleport({region:1,dungeon:0});

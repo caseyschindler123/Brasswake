@@ -80,7 +80,7 @@ Enterable buildings open on the south façade. Placement reserves dry ground aro
 - **Corpses:** unlooted ones stay 300 s and looted ones 90 s. Your own body lasts 10 minutes.
 - **Creature size** (`MSC` in scene_a.js, 1 = a grown man): rodents and birds about 0.3–0.45, wolves 0.6, people 0.83 (normalised), golems 1.1–1.2, frost giant 1.5, dragon 1.6 (capped).
 
-Surface wildlife, farm animals and dungeon creatures can move and face all eight directions. A diagonal step needs clearance on both sides of the corner. Pursuing and returning creatures travel at their movement speed in tiles per second. Facing also determines which side counts as behind the creature. Creatures visibly step, hop, flap or undulate as they travel. They settle into the resting pose for their current heading when movement stops.
+Surface wildlife, farm animals and dungeon creatures can move and face all eight directions. Livestock graze in the open part of their homestead yard. A diagonal step needs clearance on both sides of the corner. Pursuing and returning creatures travel at their movement speed in tiles per second. Facing also determines which side counts as behind the creature. Creatures visibly step, hop, flap or undulate as they travel. They settle into the resting pose for their current heading when movement stops.
 
 ### Cartography, manual movement and lived-in towns
 
