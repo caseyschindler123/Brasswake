@@ -444,6 +444,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 ## Decision log
 
+- 2026-11-29: Casey set the build handoff at an owned, placed house. The profession build owns household funding, farm time, tile purchase and saves, creature seed-drop integration and the player journey from first planting to mounted tame. [Standalone profession plan](plans/2026-11-29-farm-professions-technical-spec.md)
+
 - 2026-11-29 — Removed the personal chart heading and moved its view controls to the left to recover chart height. The routed waypoint now turns in a fixed position next to its distance. Surface foot traffic leaves the compass visible.
 
 - 2026-11-29: Casey requested front-facing entrances, dry foundations, offshore fishing ripples, more detailed local maps and eight-direction creature mobility in a single release. Fishing sites retain their discovery and catch identities.

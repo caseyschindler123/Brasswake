@@ -1,10 +1,10 @@
-# Stages 1–3: combat progression, the economy and farm land
+# Combat progression, the economy and house purchase
 
 **November 29, 2026 · Planned · Implementation and release pending**
 
-This chat owns the work from a new character's first fight through a household's purchase of its first empty farm tile. The farming agent owns stages 4–8, starting with sowing that tile. The [combined build plan](2026-11-29-farming-harvesting-and-taming.md) owns the balance assumptions, regional income model and profession design. This document owns implementation order, integration contracts and acceptance for stages 1–3.
+This build owns combat progression, ordinary gold and equipment drops, deed pricing, house purchase and placement. Its handoff is an owned, placed home in the selected world. The [standalone profession plan](2026-11-29-farm-professions-technical-spec.md) owns all farm interfaces and seed integration. The [combined design](2026-11-29-farming-harvesting-and-taming.md) records regional balance assumptions.
 
-The planning change is simple. Implementation is complex because combat awards share a progression contract across paths, and household land and funds must survive migration, character switching, retries and offline saves. All three stages below are pending.
+Combat implementation is complex because the shared award contract spans multiple paths. Combat and deed implementation and verification remain pending.
 
 ## 1. Combat progression and hostile loot
 
@@ -29,24 +29,10 @@ Implement the new prices at both the banker's quote and purchase. The log bases 
 
 **Exit checks.** Verify all 30 shape/material quotes, insufficient funds, a stale or repeated purchase, and redemption of an old deed with a new price. Replay lean, ordinary and exhaustive paths through all eight regions. Record first-clear and repeat income separately, gold actually received, resale receipts, unsold gear, supplies, insurance and major purchases. Include a zero-start weapon user and a mixed-answer run. Reference cumulative balances on the modeled ordinary route are 2,515 after Tallyport, 5,921 after Brackwater, 10,258 after Haverly and 54,534 after Aldermoot. A saver can buy the cottage in Brackwater. A 650-gold horse and two rare upgrades at 192 and 224 gold leave about 4,855 there. Treat these as calibration points, and investigate material differences before adjusting prices. Track crafting, maps and resale as balance findings for separate decisions.
 
-## 3. Household saves, funds and purchasable farm land
+## Placed-home handoff and release
 
-Start this interface work early so the farming agent can develop against it while the combat balance is measured. Reuse the world's canonical household owner and each home's stable ID. The current housing purchase helper draws from the active character's carried and banked gold; shared home ownership alone does not establish a shared farm balance. Trace legacy household gold through normal save and import paths before choosing how it is represented. [World ownership and normalization](../../src/character_worlds.js) · [Architecture](../01_ARCHITECTURE.md)
+Demonstrate purchase and placement of a cottage, reload and reopen the same home by ID on a supporting character. Record its world, stable home identity, storage and the implementing commit. Preserve existing home, chest, paid garden, bank, deed and personal horse behavior. Verify normal combat loot and collection around any shared defeat-path edits.
 
-| Interface delivered by this chat | Behavior a stages 4–8 caller can rely on |
-| --- | --- |
-| World and parcel identity | Address a parcel by world and home ID, and a tile by a stable parcel-local coordinate. The main character and supporters in that world see the same purchase. A relocated home retains its parcel. |
-| Tile quote and purchase | A placed, owned home unlocks adjoining tiles. Quote the next tile from the whole household's purchased count: 12 gold for the first, 24 each for 2–4, 48 each for 5–8, then 80 each. On purchase validate ownership, adjacency, accessibility, current price and funds. Debit and create one empty tile in one transaction. A second tap cannot buy it again. |
-| Household funds and inventory | Provide one route for querying, funding, debiting and crediting the household balance. If legacy saves contain only personal funds, initialize the shared balance at zero and offer an explicit transfer. Never pool or duplicate character banks on import. Reuse inventory ownership and quantity checks so later callers can transfer stock and money together exactly once. |
-| Active clock and extension data | Expose accumulated active household play time and its 12-minute workday. Character switching continues the same clock. SQL, menus, background time and a closed game pause it. Give the farming agent stable storage points for crop instances, work shifts, stands, books and stable occupants; that agent owns their contents and behavior. |
-| Seed-drop integration | Provide a single optional extension at resolved creature defeat, keyed by world, encounter life and species. The farming agent supplies seed eligibility, rarity counters and awards. Preserve the recorded result through collection and reload. |
+Casey's November 29 ownership update assigns the household wallet, clock, migration, farm land and creature seed-roll integration to the [standalone profession build and test plan](2026-11-29-farm-professions-technical-spec.md). That plan carries the original 20-gold funding and 12-gold land fixture. Existing placed homes can enter its first milestone independently of the combat balance rollout.
 
-Connect the parcel to the home panel and world entrance. If adjoining world cells are obstructed, use a reachable growable parcel tied to the home. Keep roads, doorways, existing buildings and protected terrain accessible. Pass the selected world, home and tile to the stage 4 caller. At handoff the player can inspect and buy the first empty tile.
-
-**Exit checks.** Import an older world with a home, paid garden, filled chest, unused deed, horse and personal bank balances. Buy a tile; retry the purchase; switch characters and worlds; save offline; export, import and reload. Verify one debit, one owned tile, the correct funds owner and stable parcel identity. For a concrete fixture, deposit 20 gold and buy the first tile for 12. The supporting farmer should see the same tile and 8 gold after a purchase retry and reload. An unrelated world should retain its original balance and land. Test a blocked footprint, a second house crossing a price band, an insufficient balance and a stale quote. Verify that advance, pause and reload produce a single clock interval. Record actual schema/API names, save version, migration fixtures and supplying commit in this plan for the farming agent.
-
-## Verification, handoff and release
-
-- **First handoff:** record the proposed world, tile, funds, clock and defeat-event contracts here as soon as implementation begins. The table above defines their intended behavior. Confirm the concrete interfaces and example fixtures on their implementing commit before integrating dependent work.
-- **Final handoff:** demonstrate a new character buying a deed, placing the cottage, funding the household and buying the first tile. A supporting farmer can reopen that tile and start stage 4. Stages 4–8 own sowing, crop care, payroll, sales, field guides, seed tables, taming and stable occupancy.
-- **Release:** run focused progression, loot, save and housing regressions and the mapped browser and campaign checks. Open the 390×720 and desktop captures for combat feedback, deed quotes and land purchase. Coordinate one publisher per game release, monitor the exact-commit Actions run, verify hosted commit, HTML hash and affected player flows, and record the evidence and limitations. [Repository workflow](../05_CODING_WORKFLOW.md)
+Run the affected progression, loot, deed and campaign checks. Open 390×720 and desktop captures for combat feedback, deed quotes and home placement. Coordinate one publisher per game release, monitor exact-commit Actions, verify hosted commit, HTML hash and affected flows, and record evidence and limitations. [Repository workflow](../05_CODING_WORKFLOW.md)
