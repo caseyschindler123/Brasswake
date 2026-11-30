@@ -21,7 +21,7 @@
   }
   function landscapeActors() {
     const actors=[{x:P.fx*T+8,y:P.fy*T-3,foot:P.fy*T+15}];
-    for(const e of map.ents)if(!e.hidden&&!e.dead&&e.fx!=null&&Math.hypot(e.fx-P.fx,e.fy-P.fy)<7&&['mon','npc','folk','rival','guard','boss','banker','guide','shopkeep','healer','stallkeep','specialist','home','poi','stairs','page','camp','cache','chest','node','ferry','landmark','cartographer'].includes(e.kind))
+    for(const e of map.ents)if(!e.hidden&&!e.dead&&e.fx!=null&&Math.hypot(e.fx-P.fx,e.fy-P.fy)<7&&['mon','npc','adventurer','folk','rival','guard','boss','banker','guide','shopkeep','healer','stallkeep','specialist','home','poi','stairs','page','camp','cache','chest','node','ferry','landmark','cartographer'].includes(e.kind))
       actors.push({x:e.fx*T+8,y:e.fy*T-3,foot:e.fy*T+15});
     for(const b of map.blds||[])if(b.plan)for(const d of b.plan.doors){
       const x=b.x+d.x,y=b.y+d.y;if(Math.hypot(x-P.fx,y-P.fy)<7)actors.push({x:x*T+8,y:y*T-6,foot:y*T+15});

@@ -174,7 +174,7 @@
       const concealed=!!host.visibility?.().hidden;
       const detectable=s.phase==='chase'?!concealed||(host.detects?host.detects(d,facing,true):true):(host.detects?host.detects(d,facing,!!e.agg):true);
       LiveCombat.awareness(s,dt,{distance:d,homeDistance:Math.hypot(e.fx-anchor[0],e.fy-anchor[1]),visible,detectable,
-        aggressive:!!e.agg&&host.aggro(),safe:!!host.safeGround?.(e)},p);
+        aggressive:!!e.agg&&host.aggro()&&(!e.npcHunter||host.combatSelected?.(e)),safe:!!host.safeGround?.(e)},p);
       if(s.phase==='chase'){
         e.engaged=true;e.chase=1;e.alert=4;e.hunt=true;
         if(oldPhase!=='chase'){e.pursuitAnchor=anchor.slice();host.noticed?.();host.combatSelect?.(e,true);}

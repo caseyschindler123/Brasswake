@@ -87,6 +87,7 @@ There is no framework and no bundler. Plain browser JavaScript modules are writt
 | `src/mounts.js`, `src/mount_view.js`, `src/artmount.js` | Candidate pure ownership/context/speed transactions and generated painted directional horse with customized rider composition. Scene retains swept movement/collision authority. |
 | `src/artpaintedcuts.js`, `src/artfittedhair.js`, `src/artfittedheadwear.js` | Whole-figure wardrobe/action pages and registered strand and headwear atlases. Optional `app.hairstyle` selects a body-specific cut. Optional `app.skinTone` selects Standard, Dark or Light. Older saves derive the preset from numeric `app.skin` and use the body default when the cut is absent. |
 | `src/deletion_rules.js` | Candidate two-stage target-bound deletion tickets. Character UID permits a backup of the same target without invalidating verification. |
+| `src/adventurers.js`, `src/scene_adventurers.js` | Versioned regional roster and economy, physical route and combat adapter, active-world offscreen simulation. |
 | `src/character_worlds.js` | Pure three-world canonical saves, household isolation and legacy normalization. |
 | `src/movement.js`, `src/actor_rig.js` | Swept continuous manual motion over tile collision; immutable-source skull calibration, canonical walking heads in running frames, restored contact/flight offsets and distance-paced gait. |
 | `src/terrain_edges.js`, `src/service_places.js`, `src/scene_services.js`, `src/scene_living.js` | Cached source-over material feathering and worn terrain edging, common sign/map symbol catalogue, visited services, fitted entrance decoration, purposeful generic residents and visible-only ambience. |
@@ -283,6 +284,8 @@ The renderer uses a frontal 300×450 paper doll at the established 48 pixels/met
 Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded state sources at 48 MiB, paper-doll bodies at 24 and rendered frontal portraits at 48. State files load lazily, and a pending action temporarily retains the ready idle figure. Mirrors and frame-end retirement remain bounded. Individually authored named NPC builds and heights live in `CharacterProfiles`. Other residents use explicit role profiles.
 
 ## Decision log
+
+- 2026-11-30: Persist an optional adventurer roster v1 in each account-v9 world. NPC travel position, injury, cargo and pursuit survive saves. Character-specific dungeon progress still owns the monsters in that expedition. Preserve account-v9 compatibility with previously shipped readers.
 
 - 2026-11-30 — Dojo galleries reuse their painted building's foundation, the connected venue stairs and the existing version-1 interior reference. Surface waypoints save stable destination IDs. A dungeon waypoint lives on the active floor and routes over its surveyed tiles.
 

@@ -140,6 +140,7 @@ const NpcAppearance = (() => {
   const named = name => Object.prototype.hasOwnProperty.call(NAMED, name) && NAMED[name];
 
   function stableIdentity(e) {
+    if(e.adventurer)return ['adventurer',e.adventurer.id,e.adventurer.life].join('|');
     if (named(e.name) || (e.fs >= 12 && e.fs <= 35)) return e.name;
     // Repeated occupation labels identify distinct extras by their original placements.
     const place = e.hid || e.venueId || e.route || (e.kind === 'folk' || e.kind === 'peddler' ? [e.x, e.y].join(',') : '');
@@ -167,13 +168,13 @@ const NpcAppearance = (() => {
     if (!parts) {
       generated = true;
       const body = seed(0) % 2, role = ROLES[e.role] || ROLES[e.kind] || {};
-      const [skinWeights, hairWeights] = TOWN_PALETTES[e.r] || TOWN_PALETTES[8];
+      const [skinWeights, hairWeights] = TOWN_PALETTES[e.adventurer?.region||e.r] || TOWN_PALETTES[8];
       const older = seed(6) % 6 === 0;
       const colour = older ? 4 + seed(7) % 2 : weightedIndex(hairWeights, seed(3));
       const skin = TOWN_SKIN[weightedIndex(skinWeights, seed(4))];
-      parts = [body * 5 + (role.outfit || 1 + seed(1) % 3), colour, skin,
+      parts = [body * 5 + (e.outfit || role.outfit || 1 + seed(1) % 3), colour, skin,
         role.color || CLOTH[seed(5) % CLOTH.length],
-        role.hat ?? (seed(8) % 9 === 0 ? 0 : -1), role.gear];
+        role.hat ?? (seed(8) % 9 === 0 ? 0 : -1), e.carried || role.gear];
     }
     const [combo,colour,skin,cloth,hat=-1,carried,shield=-1,metal=null] = parts;
     const [wpn, wkind, style] = EQUIPMENT[carried] || [-1, '', 'swing'];

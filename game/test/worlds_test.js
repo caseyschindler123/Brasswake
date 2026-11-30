@@ -105,3 +105,52 @@ test('fifteen fully explored characters and bounded learning mirrors fit device 
   assert.deepEqual(restored.worlds[2].slots[4].learningSnapshot,learning);
   assert.ok(P.unpackSeen(restored.worlds[2].slots[4].dungeons[8].seen[3],124*109).every(v=>v===1));
 });
+
+test('regional adventurers retain distinct lives, cargo and pursuit across a world save', () => {
+  const A=require('../src/adventurers');
+  const worlds=require('../src/character_worlds');
+  const legacy=worlds.fresh();
+  legacy.v=9;
+  const account=worlds.normalize(JSON.parse(JSON.stringify(legacy)));
+  account.adventurers=A.normalize(null,1);
+  assert.equal(account.adventurers.v,1);
+  const actors=account.adventurers.people;
+  assert.equal(new Set(actors.map(a=>A.describe(a).name)).size,128);
+  for(let region=1;region<=8;region++){
+    const looks=actors.map(A.describe).filter(a=>a.region===region);
+    assert.deepEqual([0,1,2,3].map(tier=>looks.filter(a=>a.tier===tier).length),[7,4,3,2]);
+    assert.ok(looks.some(a=>a.mage));
+    assert.ok(looks.some(a=>!a.mage&&a.mounted));
+  }
+  const appearance=require('../src/npc_appearance');
+  const travelerLook=A.describe(actors[0]);
+  const entity={kind:'adventurer',name:travelerLook.name,adventurer:actors[0],
+    outfit:travelerLook.outfit,carried:travelerLook.gear};
+  assert.deepEqual(appearance.describe({...entity,r:1}),appearance.describe({...entity,r:4}));
+  let visits=0, foreign=0;
+  for(const actor of actors)for(let trip=0;trip<30;trip++){
+    const plan=A.outing({...actor,trip},[actor.region%8+1]), look=A.describe(actor);
+    visits++; if(plan.destination!==actor.region)foreign++;
+    if(plan.kind==='dungeon') assert.ok(plan.floor<=look.tier);
+  }
+  assert.ok(foreign/visits>.12&&foreign/visits<.18);
+
+  const actor=actors[0];
+  actor.at=[22,29];actor.scene=3;actor.hp=57;
+  A.receive(actor,{gold:17,hide:2,mats:{2:1}});
+  const hide=actor.bag.find(g=>g.key==='hide');
+  assert.deepEqual(A.lift(actor,hide),{gold:17,hide:2});
+  assert.equal(A.lift(actor,hide),null);
+  assert.equal(A.sell(actor,()=>20),0);
+  assert.deepEqual(A.deposit(actor),{gold:8,stacks:1});
+  A.pursue(actor,'thief-uid',42);
+  const restored=worlds.normalize(JSON.parse(JSON.stringify(account)));
+  const traveler=restored.adventurers.people[0];
+  assert.deepEqual(traveler.pursuit,{uid:'thief-uid',until:192});
+  assert.deepEqual(traveler.at,[22,29]);assert.equal(traveler.scene,3);
+  assert.deepEqual(traveler.stored,{2:1});
+  assert.deepEqual(A.remains(traveler),{gold:8,items:[],mats:{},hide:0,meat:0});
+  assert.equal(traveler.bank,8);assert.equal(traveler.hp,57);
+  assert.equal(worlds.select(restored,1),true);
+  assert.equal(restored.adventurers,undefined);
+});

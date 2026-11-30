@@ -432,89 +432,65 @@ test('shoreline fades stay continuous at chunk joins when shallow art arrives la
   expect(errors).toEqual([]);
 });
 
-test('roaming adventurers ride, run, fight both ways and expose one theft attempt',async({page},info)=>{
-  const errors=observeErrors(page);
+async function stageRegionalHunt(page) {
   await require('./dev-helper').open(page);
-  const setup=await page.evaluate(()=>{
-    const {map:m}=Scene.debug();
-    const regions=new Set(m.patrols.filter(p=>p.actor?.mounted).map(p=>p.camp.r));
-    const walkers=new Set(m.patrols.filter(p=>p.actor&&!p.actor.mounted).map(p=>p.camp.r));
-    for(const e of m.ents) if(e.kind==='mon') e.agg=e.wander=0;
-    for(const p of m.patrols){
-      const a=p.actor,c=p.camp;
-      if(c.r!==1||!a?.mounted)continue;
-      const monsters=m.ents.filter(e=>e.kind==='mon'&&e.terr===c);
-      if(monsters.length<2)continue;
-      for(let y=c.y-7;y<=c.y+7;y++)for(let x=c.x-7;x<=c.x+7;x++){
-        const cells=[[-1,0],[0,0],[1,0],[2,0],[3,0],[4,0],[2,1],[1,1],[0,1]];
-        if(!cells.every(([dx,dy])=>{
-          const i=(y+dy)*m.w+x+dx;
-          return m.seen[i]&&!m.solid[i]&&!m.keep[i]&&!m.occ.has(i)&&!m.o[i];
-        }))continue;
+  await page.evaluate(()=>Dev.teleport({region:1}));
+  await page.waitForFunction(()=>Scene.debug().adventurers?.actors.get(4)?.rendered);
+  return page.evaluate(()=>{
+    const {map:m,adventurers:view}=Scene.debug(), hunter=view.actors.get(4), a=hunter.adventurer;
+    for(const e of m.ents)if(e.kind==='mon')e.agg=e.wander=0;
+    for(const camp of m.terr.filter(c=>c.r===1&&c.name!=='The Green')){
+      const foes=m.ents.filter(e=>e.kind==='mon'&&e.terr===camp&&Dungeons.combatProfile(e).hostile);
+      if(foes.length<2)continue;
+      for(let y=camp.y-6;y<=camp.y+6;y++)for(let x=camp.x-6;x<=camp.x+6;x++){
+        const lane=[[0,0],[1,0],[2,0],[3,0],[4,0],[2,1],[1,1],[0,1]];
+        if(!lane.every(([dx,dy])=>!m.solid[(y+dy)*m.w+x+dx]&&!m.occ.has((y+dy)*m.w+x+dx)))continue;
         Scene.hop(x+1,y+1);
-        Scene.hallMove(a,x,y);
-        a.patrolGoal=[x+2,y];a.rest=90;
-        Scene.hallMove(monsters[0],x+4,y);
-        window.hunt={a,p,monsters,x,y};
-        __bw.S.pages.h1=1;__bw.S.path='thief';
-        return {regions:regions.size,walkers:walkers.size,kills:__bw.S.stats.kills};
+        Scene.hallMove(hunter,x,y);
+        Scene.hallMove(foes[0],x+4,y);
+        foes[0].npcHunter=hunter;
+        for(const foe of foes.slice(1))foe.busy=1;
+        const rt=view.runtime.get(a.id), leader=Scene.towns()[1];
+        a.at=[x,y];a.leg=0;a.hunt=0;a.wait=0;
+        rt.path=null;
+        rt.route=[{scene:0,at:[x+3,y],action:'pass'},{scene:0,at:[x+3,y],action:'hunt',target:camp},
+          {scene:0,at:leader,action:'rest'}];
+        Scene.combatFacts(foes[0]);
+        foes[0].combat.hp=30;
+        __bw.S.pages.h1=1;
+        __bw.S.path='thief';
+        window.hunt={hunter,a,foes,rt,x,y};
+        return {name:hunter.name,kills:__bw.S.stats.kills};
       }
     }
-    throw Error('No clear hunting lane');
+    throw Error('Missing clear regional hunting lane');
   });
-  expect(setup.regions).toBe(8);expect(setup.walkers).toBe(8);
-  await page.waitForFunction(()=>hunt.a.wd>1&&hunt.a.rendered&&MountView.preload().naturalWidth);
+}
+
+test('regional adventurers ride, fight, settle a death and replace the fallen life',async({page},info)=>{
+  const errors=observeErrors(page);
+  const start=await stageRegionalHunt(page);
+  await page.waitForFunction(()=>hunt.hunter.wd>.05&&hunt.hunter.mounted&&hunt.hunter.rendered);
   await screenshot(page,info,'mounted-adventurer');
-  await page.evaluate(()=>{
-    const {a,monsters}=hunt;
-    for(const other of monsters.slice(1))other.busy=1;
-    a.rest=0;a.t=0;
-    Scene.combatFacts(monsters[0]);monsters[0].combat.hp=30;
-  });
-  await page.waitForFunction(()=>hunt.monsters[0].combat.hp<30&&!hunt.monsters[0].dead);
+  await page.waitForFunction(()=>hunt.foes[0].combat.hp<30);
   await screenshot(page,info,'adventurer-in-battle');
-  await page.waitForFunction(()=>hunt.monsters[0].dead,null,{timeout:20000});
-  const name=await page.evaluate(()=>{
-    const {a,x,y}=hunt;
-    a.rest=90;a.t=90;Scene.hallMove(a,x+1,y);a.npcFacing=4;a.dir='b';
-    Scene.hop(x+1,y+1);
-    return a.name;
-  });
-  await expect(page.locator('#ctx')).toContainText(name);
-  await page.locator('#ctx').click();
-  const steal=page.locator('#say [data-k="adventurer"]');
-  await expect(steal).toBeEnabled();await steal.click();
-  await page.locator('#fight [data-id=prize]').click();
-  await screenshot(page,info,'adventurer-theft');
-  const theft=await page.evaluate(()=>({sql:__bw.F.task.sql,id:__bw.F.prizeItem.id,steals:__bw.S.stats.steals}));
-  await page.locator('#fight #sql').fill(theft.sql);
-  await page.evaluate(()=>{window.huntRandom=Math.random;Math.random=()=>.01;});
-  await page.locator('#kb [data-fn=run]').click();
-  await expect(page.locator('#f-after')).toContainText('Prize lifted');
-  await page.evaluate(()=>{Math.random=window.huntRandom;});
-  await page.locator('[data-a=fdone]').click();
-  expect(await page.evaluate(id=>__bw.S.inv.some(i=>i.id===id),theft.id)).toBe(true);
-  expect(await page.evaluate(()=>__bw.S.stats.steals)).toBe(theft.steals+1);
-  await page.locator('#ctx').click();await expect(steal).toBeDisabled();
-  await page.locator('#say [data-a=closesheet]').click();
+  await page.waitForFunction(()=>hunt.foes[0].dead&&hunt.a.event?.kind==='collected');
   await page.evaluate(()=>{
-    const {a,x,y,monsters}=hunt;
-    monsters[1].busy=0;Scene.hallMove(monsters[1],x+2,y);
-    a.quarry=monsters[1];a.t=a.rest=0;a.vigor=1;
-    Scene.combatFacts(monsters[1]);monsters[1].combat.hp=monsters[1].combat.max;
+    const {hunter,a,foes,rt,x,y}=hunt, foe=foes[1];
+    Scene.hallMove(hunter,x+1,y);Scene.hallMove(foe,x+2,y);
+    a.at=[x+1,y];a.hunt=30;a.hp=2;a.mana=0;
+    rt.look.hp=6;
+    hunter.rest=0;hunter.quarry=foe;foe.npcHunter=hunter;foe.busy=0;
+    hunter.nextHit=40;hunter.nextCounter=0;
   });
-  await page.waitForFunction(()=>hunt.a.dead);
+  await page.waitForFunction(()=>hunt.hunter.dead);
   expect(await page.evaluate(()=>({
-    fallen:hunt.a.kind,monsterAlive:!hunt.monsters[1].dead,kills:__bw.S.stats.kills,
-    clear:Scene.debug().map.occ.get(hunt.a.y*Scene.debug().map.w+hunt.a.x)!==hunt.a
-  }))).toEqual({fallen:'corpse',monsterAlive:true,kills:setup.kills,clear:true});
-  await page.evaluate(()=>{
-    const {p,a}=hunt;
-    if(p.wait<170||p.wait>180||p.actor!==a)throw Error('Missing adventurer respawn delay');
-    p.wait=0;
-  });
-  await page.waitForFunction(()=>hunt.p.actor!==hunt.a);
-  expect(await page.evaluate(()=>!!hunt.p.actor.pocketsEmpty)).toBe(false);
+    fallen:hunt.hunter.kind,monsterAlive:!hunt.foes[1].dead,kills:__bw.S.stats.kills,
+    gold:hunt.hunter.loot.gold,spent:hunt.a.wait>170
+  }))).toEqual({fallen:'corpse',monsterAlive:true,kills:start.kills,gold:await page.evaluate(()=>hunt.a.purse),spent:true});
+  await page.evaluate(()=>{hunt.a.wait=0;});
+  await page.waitForFunction(()=>__bw.A.adventurers.people[hunt.a.id].life===hunt.a.life+1);
+  expect(await page.evaluate(()=>__bw.A.adventurers.people[hunt.a.id].theft)).toBeFalsy();
   if(info.project.name==='phone-chromium'){
     await page.setViewportSize({width:390,height:720});
     await expect(page.locator('#rotate-device')).toBeVisible();
@@ -523,45 +499,81 @@ test('roaming adventurers ride, run, fight both ways and expose one theft attemp
   expect(errors).toEqual([]);
 });
 
-test('roaming adventurers notice a frontal theft and fine a thief caught during a hunt',async({page})=>{
+for(const catches of [false,true])test('regional adventurer '+(catches?'catches the thief':'loses real cargo')+' and gives chase',async({page},info)=>{
   const errors=observeErrors(page);
-  await require('./dev-helper').open(page);
+  await stageRegionalHunt(page);
   const initial=await page.evaluate(()=>{
-    const {map}=Scene.debug();
-    for(const e of map.ents)if(e.kind==='mon')e.agg=e.wander=0;
-    for(const p of map.patrols){
-      const a=p.actor;
-      if(!a||a.mounted||a.r!==1)continue;
-      const foe=map.ents.find(e=>e.kind==='mon'&&e.terr===p.camp);
-      if(!foe)continue;
-      for(let dy=-6;dy<=6;dy++)for(let dx=-6;dx<=6;dx++){
-        const x=p.camp.x+dx,y=p.camp.y+dy;
-        if(![-1,0,1].every(d=>{const i=y*map.w+x+d;return map.seen[i]&&!map.solid[i]&&!map.occ.has(i)&&!map.keep[i];}))continue;
-        // The context action must face the adventurer, even when another rat spawned nearby.
-        const thief = {fx:x+1, fy:y};
-        if(map.ents.some(e=>e!==a && e!==foe && InteractionRules.distance(thief,e,map)<=1))continue;
-        Scene.hallMove(a,x,y);Scene.hallMove(foe,x-1,y);Scene.hop(x+1,y);
-        a.rest=a.t=90;a.npcFacing=6;a.dir='s';a.quarry=null;
-        __bw.S.pages.h1=1;__bw.S.path='thief';
-        window.theftMark={a,foe};
-        return {name:a.name,gold:__bw.S.gold,steals:__bw.S.stats.steals};
-      }
-    }
-    throw Error('Missing approachable trail');
+    const {hunter,a,foes,x,y}=hunt;
+    Scene.hallMove(hunter,x+1,y);
+    Scene.hop(x+1,y+1);
+    a.at=[x+1,y];a.hunt=30;hunter.rest=100;hunter.quarry=null;
+    hunter.npcFacing=0;hunter.dir='f';
+    a.bag=[{key:'hide',n:2}];a.purse=20;
+    foes[0].busy=1;
+    __bw.S.gold=40;
+    return {name:hunter.name,gold:__bw.S.gold,steals:__bw.S.stats.steals,hides:__bw.S.mats.hide||0,hp:__bw.S.hp};
   });
   await expect(page.locator('#ctx')).toContainText(initial.name);
   await page.locator('#ctx').click();
-  const steal=page.locator('#say [data-k="adventurer"]');
+  const steal=page.locator('#say [data-k=adventurer]');
   await expect(steal).toBeDisabled();
   await page.locator('#say [data-a=closesheet]').click();
-  await page.evaluate(()=>{theftMark.a.quarry=theftMark.foe;});
-  await page.locator('#ctx').click();await expect(steal).toBeEnabled();await steal.click();
-  await page.locator('#fight #sql').fill('SELECT -99 AS wrong');
-  await page.evaluate(()=>{window.theftRandom=Math.random;Math.random=()=>.99;});
+  await page.evaluate(()=>{hunt.hunter.quarry=hunt.foes[0];});
+  await page.locator('#ctx').click();
+  await expect(steal).toBeEnabled();
+  await steal.click();
+  if(!catches)await page.locator('#fight [data-id=prize]').click();
+  await screenshot(page,info,catches?'caught-adventurer-setup':'carried-hide-theft');
+  await page.locator('#fight #sql').fill(catches?'SELECT -99 AS wrong':await page.evaluate(()=>__bw.F.task.sql));
+  await page.evaluate(catches=>{window.theftRandom=Math.random;Math.random=()=>catches?.99:.01;},catches);
   await page.locator('#kb [data-fn=run]').click();
-  await expect(page.locator('#f-after')).toContainText('Caught');
+  await expect(page.locator('#f-after')).toContainText(catches?'Caught':'Prize lifted');
   await page.evaluate(()=>{Math.random=window.theftRandom;});
-  expect(await page.evaluate(()=>({gold:__bw.S.gold,steals:__bw.S.stats.steals,spent:theftMark.a.pocketsEmpty})))
-    .toEqual({gold:Math.max(0,initial.gold-5),steals:initial.steals,spent:true});
+  expect(await page.evaluate(()=>({
+    gold:__bw.S.gold,steals:__bw.S.stats.steals,hides:__bw.S.mats.hide||0,spent:hunt.a.theft,
+    cargo:hunt.a.bag.length,target:hunt.a.pursuit?.uid===__bw.S.uid
+  }))).toEqual({gold:initial.gold+(catches?-5:10),steals:initial.steals+(catches?0:1),
+    hides:initial.hides+(catches?0:2),spent:true,cargo:catches?1:0,target:true});
+  await page.locator('[data-a=fdone]').click();
+  await page.waitForFunction(hp=>hunt.hunter.npcRun&&__bw.S.hp<hp,initial.hp);
+  await screenshot(page,info,'adventurer-retaliation');
+  await page.evaluate(()=>{hunt.a.pursuit.until=__bw.A.adventurers.clock;});
+  await page.waitForFunction(()=>!hunt.a.pursuit&&!hunt.hunter.npcRun&&hunt.a.returning);
+  expect(errors).toEqual([]);
+});
+
+test('regional adventurer takes reciprocal stairs with the same equipment, wounds and cargo',async({page})=>{
+  const errors=observeErrors(page);
+  await require('./dev-helper').open(page);
+  await page.evaluate(()=>Dev.teleport({region:1,dungeon:0}));
+  await page.waitForFunction(()=>Scene.debug().adventurers?.map===Scene.debug().map&&Scene.debug().adventurers.runtime.has(13));
+  const before=await page.evaluate(()=>{
+    const {map:m,adventurers:view}=Scene.debug(), portal=m.ents.find(e=>e.kind==='dtravel'&&e.to===1);
+    const hunter=view.roster.people[13], rt=view.runtime.get(hunter.id);
+    if(!rt)throw Error('Adventurer route has not initialized');
+    for(const e of m.ents)if(e.kind==='mon')e.agg=e.wander=0;
+    Scene.hop(portal.x,portal.y+2);
+    hunter.scene=1;hunter.leg=0;hunter.at=[portal.x+1,portal.y+1];
+    hunter.wait=0;hunter.hunt=0;hunter.hp=42;hunter.bag=[{key:'hide',n:2}];
+    rt.path=null;
+    rt.route=[{scene:1,at:[portal.x,portal.y+1],action:'stairs',portal,next:2},
+      {scene:2,at:portal.arrival,action:'look'}];
+    return {id:hunter.id,name:rt.look.name,gear:rt.look.gear,approach:[portal.x,portal.y+1],portal:portal.id};
+  });
+  await page.waitForFunction(id=>__bw.A.adventurers.people[id].event?.kind==='stairs',before.id);
+  await require('./movement').drivePath(page,[before.approach],false);
+  const tap=await page.evaluate(id=>{
+    const {map,cam,zoom,interactionDistance}=Scene.debug(), portal=map.ents.find(e=>e.id===id);
+    if(!Number.isFinite(interactionDistance(portal)))throw Error('Player cannot reach staircase');
+    const box=document.querySelector('#stage').getBoundingClientRect();
+    return {x:box.left+(portal.x*16+8-cam.x)*zoom,y:box.top+(portal.y*16+3-cam.y)*zoom};
+  },before.portal);
+  await page.mouse.click(tap.x,tap.y);
+  await page.locator('#say [data-a=dtravel]').click();
+  await page.waitForFunction(id=>Scene.debug().map.f===1&&Scene.debug().adventurers?.actors.get(id)?.rendered,before.id);
+  expect(await page.evaluate(id=>{
+    const e=Scene.debug().adventurers.actors.get(id);
+    return {name:e.name,gear:e.carried,hp:e.adventurer.hp,bag:e.adventurer.bag};
+  },before.id)).toEqual({name:before.name,gear:before.gear,hp:42,bag:[{key:'hide',n:2}]});
   expect(errors).toEqual([]);
 });
