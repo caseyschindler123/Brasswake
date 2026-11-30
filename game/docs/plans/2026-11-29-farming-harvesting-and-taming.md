@@ -248,6 +248,8 @@ When implementation is separately authorized, check success and failure on both 
 
 ## Implementation sequence and release checks
 
+The [stages 1–3 delivery plan](2026-11-29-combat-economy-and-farm-land.md) covers combat progression, deed pricing and the household land interfaces supplied to the farming agent.
+
 **Future implementation classification: complex.** The shared combat-gain contract affects every existing path, and the new household records must survive older saves, offline play, character switching and exports. A payout replayed after reload could duplicate rare seed or charge rent twice. Carry this plan forward as the implementation checklist when the build is authorized. All milestones below are pending.
 
 | Order | Deliverable and dependencies | Exit check |
