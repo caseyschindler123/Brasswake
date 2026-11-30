@@ -232,37 +232,48 @@ test('appearance · facial attachments and five visibly distinct material finish
 });
 
 
-for(let sex=0;sex<2;sex++)for(let build=0;build<3;build++)test(`painted fit · ${sex?'woman':'man'} · ${['average','muscular','heavy'][build]} · full wardrobe and actions`,async({page},info)=>{
+// Keep the complete wardrobe audit bounded on slower browser runners.
+const wardrobeBatches=[
+ {label:'tunic, robe and leather',start:0,count:3},
+ {label:'mail and plate',start:3,count:2},
+];
+for(let sex=0;sex<2;sex++)for(let build=0;build<3;build++)for(const batch of wardrobeBatches)test(`painted fit · ${sex?'woman':'man'} · ${['average','muscular','heavy'][build]} · ${batch.label} and actions`,async({page},info)=>{
  const errors=observeErrors(page);await open(page);
  // Audit offscreen character frames without the unrelated world animation competing for rendering work.
  await page.evaluate(()=>Scene.pause());
- const result=await page.evaluate(async({sex,build})=>{
-  const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}),plate=make(800,1800),g=plate.getContext('2d'),failures=[];
-  g.fillStyle='#eadbbd';g.fillRect(0,0,plate.width,plate.height);g.font='13px sans-serif';
+ const capture=info.project.name!=='phone-webkit';
+ const result=await page.evaluate(async({sex,build,capture,batch})=>{
+  const make=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h});
+  const plate=capture?make(batch.count*160,1800):null, g=plate?.getContext('2d'), failures=[];
+  const {npcFrame}=Scene.debug();
+  if(g){g.fillStyle='#eadbbd';g.fillRect(0,0,plate.width,plate.height);g.font='13px sans-serif';}
   const base={...__bw.HOST.app(),gear:null,build,hair:sex?9:5,beard:-1,hat:-1,wpn:-1,shield:-1,glow:null,fx:null,cloth:null,metal:null,armorMaterial:null,handMaterial:null,footMaterial:null,weaponMaterial:null,shieldMaterial:null};
   const cases=[['idle',-1],['walk',0],['run',5],['sit',23],['swing',10,0,'sword'],['swingtwo',10,2,'long'],['thrust',13,14,'dagger'],['thrusttwo',13,7,'long'],['bow',13,25,'bow'],['crossbow',13,27,'crossbow'],['cast',16,9,'staff'],['book',16,24,'book'],['block',22,0,'sword',20],['hit',20,0,'sword'],['fall',19,0,'sword']];
   let checked=0;
-  for(let outfit=0;outfit<5;outfit++){
+  for(let column=0;column<batch.count;column++){
+   const outfit=batch.start+column;
    const appearance={...base,combo:sex*5+outfit+1},c=make(300,450);c.style.display='none';document.body.append(c);const end=performance.now()+5000;let ready=false;
    while(!(ready=Scene.drawDoll(c,appearance))&&performance.now()<end)await new Promise(requestAnimationFrame);
-   if(!ready)throw Error('Doll failed to load');g.fillStyle='#302a21';g.fillText(['Tunic','Robe','Leather','Mail','Plate'][outfit],outfit*160+5,16);g.drawImage(c,outfit*160+5,20,150,225);c.remove();
+   if(!ready)throw Error('Doll failed to load');
+   if(g){g.fillStyle='#302a21';g.fillText(['Tunic','Robe','Leather','Mail','Plate'][outfit],column*160+5,16);g.drawImage(c,column*160+5,20,150,225);}
+   c.remove();
    for(const [j,[state,row,wpn=-1,wkind='',shield=-1]]of cases.entries()){
     const a={...appearance,wpn,wkind,shield,style:row===16?'cast':row===13?'thrust':'swing',gear:PaintedGear.resolve({wpn,shieldIndex:shield})};a.key=JSON.stringify(a);
     const pose={row,source:0,frame:0},deadline=performance.now()+5000;let im;
-    while(((im=Scene.debug().npcFrame(a,pose))?.gait!==state||im?.pendingParts)&&performance.now()<deadline)await new Promise(requestAnimationFrame);
+    while(((im=npcFrame(a,pose))?.gait!==state||im?.pendingParts)&&performance.now()<deadline)await new Promise(requestAnimationFrame);
     if(im?.gait!==state)throw Error('State failed to load: '+state);
     const n=['walk','run'].includes(state)?24:['idle','sit'].includes(state)?1:ArtData.painted.actions;
     for(let source=0;source<ArtData.painted.directions;source++)for(let k=0;k<n;k++){
-     const image=Scene.debug().npcFrame(a,{source,row,frame:k});checked++;
+     const image=npcFrame(a,{source,row,frame:k});checked++;
      if(!image||image.gait!==state||image.gaitFrame!==k||image.width<=0||image.width>=256||image.height<=0||image.height>=256||!image.anchor.every(Number.isFinite)||(['walk','run'].includes(state)&&image.feet.length!==2))failures.push({outfit,state,source,k});
-     if([0,2,4].includes(source)&&k===Math.floor((n-1)/2)){const x=outfit*160+[0,2,4].indexOf(source)*53+26,y=250+j*100+90;g.drawImage(image,x-image.originX,y-image.originY);}
+     if(g&&[0,2,4].includes(source)&&k===Math.floor((n-1)/2)){const x=column*160+[0,2,4].indexOf(source)*53+26,y=250+j*100+90;g.drawImage(image,x-image.originX,y-image.originY);}
     }
-    g.fillStyle='#302a21';g.fillText(state,outfit*160+3,262+j*100);
+    if(g){g.fillStyle='#302a21';g.fillText(state,column*160+3,262+j*100);}
    }
   }
-  return{failures,checked,image:plate.toDataURL()};
- },{sex,build});
- expect(result.failures).toEqual([]);expect(result.checked).toBe(7280);
- if(info.project.name!=='phone-webkit'){const file=info.outputPath('painted-fit.png');await fs.writeFile(file,Buffer.from(result.image.split(',')[1],'base64'));await info.attach('painted-fit',{path:file,contentType:'image/png'});}
+  return{failures,checked,image:plate?.toDataURL()};
+ },{sex,build,capture,batch});
+ expect(result.failures).toEqual([]);expect(result.checked).toBe(1456*batch.count);
+ if(capture){const file=info.outputPath('painted-fit.png');await fs.writeFile(file,Buffer.from(result.image.split(',')[1],'base64'));await info.attach('painted-fit',{path:file,contentType:'image/png'});}
  expect(errors).toEqual([]);
 });
