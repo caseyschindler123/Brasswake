@@ -412,6 +412,8 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
+- **Regional hunting and combat progression.** Town cartographers will recommend local wilderness and dungeon hunts from the character’s active discipline, SQL readiness and goals, with optional waypoints. Open exploration, ranked live dojo battles, regional keeper difficulty, earned equipment and source-specific rares should give players several ways to train toward the Council and optional mastery hunts. [Build plan](plans/2026-12-01-hunting-progression-and-cartographers.md) · [Pre-build continuity and economy audit](plans/2026-12-01-hunting-continuity-audit.md)
+
 - **Household professions.** The planned profession build begins with an owned, placed home. [Standalone profession plan](plans/2026-11-29-farm-professions-technical-spec.md)
   - Households develop land by the tile, grow food and magical plants, and expand a stable one stall at a time. Supporting characters can specialize in Farming, SQL-based Harvesting and Animal Taming. One successful harvest gives seeds and a sample. Every resolved harvest consumes the plant. Failure on certain rare plants can inflict lethal poison. Two illustrated field books connect regional wildlife, required food and seed sources.
   - Cultivated plants require care while growing. The household can hire farmhands for a daily wage to tend assigned plots.
@@ -435,6 +437,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-12-01. Plan regional difficulty around earned fighting skill. Keep dungeon descents open, use roughly 95 as a Council balance target, and extend optional deep hunting toward 120 using the existing SQL curriculum. Measure skill, spendable gold, gear affordability and return-trip survival together before implementing new rates.
 
 - 2026-12-01. Casey chose one fixed conversation panel for all world speakers. Long passages and sets of replies can be paged without scrolling the speech. Steal belongs on the same action bar as Attack.
 
