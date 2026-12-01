@@ -195,6 +195,8 @@ The character record supports an optional zero-based `hideSlot`. Technique IDs s
 
 ## Build, test, publish
 
+The [battle balance study](../test/balance/README.md) runs the live combat controller and scene pursuit on a seeded, open-ground test arena. `npm run test:balance` runs matched warrior, archer and mage encounters. `-- --suite=full` adds the creature roster, skill ceilings, gear and action coverage, healing budgets, grades, two-hour hunts and economy checks. A separate read-only workflow exercises new content and retains study artifacts. Design targets and SQL duration assumptions are editable inputs to the study.
+
 Current commands, selected core groups and behavior-based criteria live in [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md). The [scope-based implementation](plans/2026-11-25-scope-based-testing-and-dev-mode.md) separates registration/scenarios and side-effect-free helpers, provides direct disposable Dev commands and selects affected captures. Unknown/shared behavior remains full; exact extraction proof preserves the verified original scenario/helper bodies.
 
 For isolated battle/gear/building iteration, prepare the situation with Dev commands and exercise the real behavior. For appearance, use direct scene captures or a Dev equipment/building preview; for calculations, start with pure runtime-rule tests. Use normal player/save/audio/offline routes when that setup or persistence is the behavior being verified. The [environment-use guide](05_CODING_WORKFLOW.md#choose-the-development-environment) is authoritative; local Dev setup never proves earned progression, ordinary movement, audio playback, physical entrances or deployment.
@@ -285,6 +287,8 @@ The renderer uses a frontal 300×450 paper doll at the established 48 pixels/met
 Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded state sources at 48 MiB, paper-doll bodies at 24 and rendered frontal portraits at 48. State files load lazily, and a pending action temporarily retains the ready idle figure. Mirrors and frame-end retirement remain bounded. Individually authored named NPC builds and heights live in `CharacterProfiles`. Other residents use explicit role profiles.
 
 ## Decision log
+
+- 2026-12-01 — Added a reusable test-only battle study with distinct encounter difficulty and target-based balance grades. Casey requested measured healing, SQL-inclusive time and sustained hunting risk before deciding on any tuning.
 
 - 2026-11-30 playtest. The phone shell validates visual viewport measurements against the current layout during rotation. The scene observes its actual stage size so touch controls and painting use the same rectangle.
 
