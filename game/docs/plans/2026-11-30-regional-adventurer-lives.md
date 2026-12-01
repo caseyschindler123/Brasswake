@@ -1,12 +1,12 @@
 # Regional adventurers, routes and livelihoods
 
-2026-11-30 · Proposed local build and playtest plan. Population and balance figures are starting values. Implementation and local playtesting are in progress. Deployment follows local acceptance and exact-commit verification.
+2026-11-30 · Closed after publication of `264fc00`. Population and balance figures in the plan describe the initial tuning. [Regional adventurer release](../RELEASE_HISTORY.md#regional-adventurers)
 
 ## What the player should see
 
 On a trip from Tallyport, the player can pass a novice looking for tracks at Gull Shallows, meet a wounded warrior returning to town, and later see that same warrior sell her hides. In the Bilge Vaults, newer adventurers frequent the first floor. A rare mage who ventures into the Keel Graveyard has the skills and equipment to survive there. The player can follow any of them across a doorway or staircase and recognize the same person, gear, injuries and belongings on the other side.
 
-Today there are 32 named camp patrols. They stay near their camp, fight when the player is close and carry a generated theft reward. The [four-floor release](../RELEASE_HISTORY.md#four-floor-dungeons-campaign-economy-and-homeownership) gives each of the eight dungeons four authored rosters, ordinary species with fixed combat profiles, a story encounter and a daily deep vault. Build on those distinctions.
+The previous build had 32 named camp patrols. They stayed near their camp, fought when the player was close and carried a generated theft reward. The [four-floor release](../RELEASE_HISTORY.md#four-floor-dungeons-campaign-economy-and-homeownership) gave each of the eight dungeons four authored rosters, ordinary species with fixed combat profiles, a story encounter and a daily deep vault. The regional adventurer build keeps those distinctions.
 
 ## Population and skill
 
@@ -83,4 +83,5 @@ Use a dedicated local checkout, a local game server and disposable saves. Codex 
 - The first whole-world sample showed up to ten Grandmasters on floor 4 early in a fresh save. The tuned opening sends three Grandmasters down there and starts 16 beginners on floor-1 routes. Later outings use experience-weighted choices, and beginners search longer on floor 1.
 - Combat ownership has checks in both directions. The player’s target retains its health while the nearby adventurer looks for prey. After the adventurer takes over a free creature, a player tap cannot select it, and prepared or lingering attacks cannot damage it.
 - The earlier workflow exposed two guided-day interaction paths. Tamsin remains tappable when a resident stands on her tile. The mage fixture uses the enabled attack control to walk back into range after a creature returns. Both retain the full guided-day requirements.
-- Publication and exact hosted verification are pending.
+- A separate desktop playtest saw Iris Hale sprint after the thief and land a hit. After staging the player far enough away to escape, the chase ended after 150 seconds of active gameplay without adjusting the deadline. The regional route audit also found all 26 directed town-to-town links.
+- The exact-commit core and all twelve browser jobs passed. Pages served the expected source and hashes. A fresh character followed Iris Hale through Tallyport on Pages. The independent offline download, cold reopen and save restore passed with a longer wait. Sighting intervals were not measured across all regions. Phone checks used browser emulation.

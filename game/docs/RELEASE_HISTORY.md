@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the four-floor dungeon and campaign economy release at `3047ba2f18cad4e7357d1d7b31cfdade68952d42`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the regional adventurer release at `264fc00f7bc6ff1a2c5d17968f8effa7621cdf76`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Regional adventurers
+
+- Published `264fc00f7bc6ff1a2c5d17968f8effa7621cdf76` on 2026-11-30. Worlds have 128 named regional adventurers who travel, hunt, return with loot, sell it and bank the proceeds. Theft provokes a sprinting pursuit for up to 150 seconds of active play. Adventurers and players respect each other's creature claims. Exact-commit core checks, all twelve browser jobs, the aggregate gate, Pages publication and five hosted checks passed. At 02:57:57 UTC on 2026-12-01 an independent public check matched the served commit, bundled script and HTML SHA-256 `e82250b34c35f27a178419f548332c50e4993ac04b464e8b36a3bfb6df421a96`. [Publication Actions 46510222022](https://github.com/caseyschindler123/Brasswake/actions/runs/46510222022)
+- Local playtests followed an unforced hunt through the Tallyport sale and bank deposit, a hunter through a dungeon staircase, and a Grandmaster into a floor-4 fight. A fresh character followed Iris Hale through Tallyport on the public game. Browser tests covered fatal encounters, replacement, theft, pursuit and both directions of creature ownership. Phone checks used browser emulation.
+- The Actions run reports failure because the hosted copy reported “Download incomplete.” A focused recheck reached 212 of 358 MB at the two-minute cutoff. An independent public run with a longer wait downloaded all 3,108 files without an in-game retry. With the network disabled, it reopened the game in a new tab, verified a cached artwork hash, and exported and restored a character save. [Build and playtest record](plans/2026-11-30-regional-adventurer-lives.md)
 
 ## Four-floor dungeons, campaign economy and homeownership
 
