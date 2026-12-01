@@ -40,7 +40,7 @@
   function serviceLayerCovers(layer,x,y){
     const [,im,px,py,flip,scale,,opacity,rotation]=layer;
     if(!im||opacity<.5||rotation)return false;
-    const w=lw(im)*(scale||1),h=lh(im)*(scale||1);
+    const w=lw(im)*(scale||1),h=layer.drawnHeight??lh(im)*(scale||1);
     const dx=(x-px)/w,dy=(y-py)/h;
     if(dx<0||dx>=1||dy<0||dy>=1)return false;
     serviceSample||=mk(1,1).getContext('2d',{willReadFrequently:true});
