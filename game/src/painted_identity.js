@@ -16,6 +16,7 @@ const PaintedIdentity = (() => {
   function style(appearance) {
     const cut = appearance.hairstyle;
     if (cut === 'gathered' || cut === 'ponytail') return 'gathered';
+    if (cut === 'bald') return 'bald';
     if (cut === 'shaggy' || cut === 'short' || cut === 'braid') return cut;
     return appearance.combo > 5 && !cut ? 'gathered' : 'loose';
   }
@@ -85,6 +86,7 @@ const PaintedIdentity = (() => {
     const covered = headwear && !openHeadwear.has(headwear);
     const name = fit.style + (covered ? '-compressed' : '-free');
     if (!behind) draw(g, fit, layer(fit,'identity'));
+    if (fit.style === 'bald') return false;
     const hair = tintedHair(g,fit,name,appearance.hc);
     if (!fit.profileView || !hair) return draw(g,fit,hair);
     // The near shoulder covers the loose ends in profile. Keep the crown and

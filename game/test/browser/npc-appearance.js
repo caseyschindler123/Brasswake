@@ -154,7 +154,8 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
       const b = image.getContext('2d').getImageData(x, y, w, h).data;
       return a.reduce((n, value, i) => n + Math.abs(value - b[i]), 0);
     };
-    const tone = aligned(await readyPose({ ...look, skinTone:'dark', key: 'tone-sample' }, south));
+    const alternateTone = look.skinTone==='dark' ? 'standard' : 'dark';
+    const tone = aligned(await readyPose({ ...look, skinTone:alternateTone, key: 'tone-sample' }, south));
     const silverHair = aligned(await readyPose({ ...look, hc:['#8c8c8c','#ffffff'], key:'hair-colour-sample' }, south));
     const clothReference=aligned(await readyPose(tunic,south));
     const cloth = aligned(await readyPose({ ...tunic,cloth: '#5592ba', key: 'cloth-sample' }, south));

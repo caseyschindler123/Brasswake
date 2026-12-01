@@ -16,7 +16,7 @@ const NpcAppearance = (() => {
   const TOWN_PALETTES = [
     null,
     [[4, 11, 7], [5, 7, 3, 3]],    // Tallyport
-    [[2, 6, 19], [8, 7, 3, 1]],    // Brackwater
+    [[1, 2, 27], [8, 7, 3, 1]],    // Brackwater
     [[6, 13, 5], [2, 6, 5, 4]],    // Haverly
     [[5, 12, 8], [4, 7, 4, 3]],    // Four Fords
     [[3, 11, 11], [6, 7, 4, 2]],   // Cinderwick
@@ -30,24 +30,24 @@ const NpcAppearance = (() => {
   }
   // Outfit, hair colour, skin, cloth, hat, carried equipment.
   const NAMED = {
-    'Tamsin': [6, 1, 2, '#48677b'],
+    'Tamsin': [6, 1, 3, '#48677b'],
     'Bram Tull': [1, 4, 2, '#4d5b69', 0],
     'Ilva Thorne': [7, 5, 1, '#61697b'],
-    'Odalys Brine': [8, 4, 2, '#a69075'],
+    'Odalys Brine': [8, 4, 3, '#a69075'],
     'Pim Underhill': [3, 1, 0, '#a08563', 0],
-    'Wex Carrow': [4, 4, 2, '#405b7e', 0],
+    'Wex Carrow': [4, 4, 3, '#405b7e', 0],
     'Ilse Fenn': [6, 1, 3, '#59794c'],
-    'Hob Sedge': [1, 1, 0, '#997655'],
+    'Hob Sedge': [1, 1, 3, '#997655'],
     'Tam Osk': [1, 4, 4, '#92804f', 0, 'staff'],
     'Maud Tallow': [6, 4, 1, '#80544f'],
     'Abbot Fenwright': [2, 0, 2, '#b08938', -1, 'book'],
     'Tessaly Roe': [6, 2, 0, '#4c6587'],
     'Tobin Ash': [3, 1, 2, '#8e7155'],
-    'Corwin Dale': [1, 2, 1, '#8e6254'],
+    'Corwin Dale': [1, 2, 3, '#8e6254'],
     'Bly Hobb': [8, 1, 2, '#aa6a48', 0],
     'Brannoch Reeve': [3, 0, 3, '#787c71'],
     'Ysolt Karn': [8, 2, 1, '#bc824f', -1, 'hammer'],
-    'Sefa Lund': [6, 1, 1, '#59754d'],
+    'Sefa Lund': [6, 1, 3, '#59754d'],
     'Nym Sable': [2, 5, 0, '#7b6856', -1, 'book'],
     'Orrin Dusk': [3, 3, 1, '#807477'],
     'Marrow Pike': [2, 1, 2, '#7d6553', 3],
@@ -55,10 +55,10 @@ const NpcAppearance = (() => {
     'Calla Vane': [7, 1, 1, '#465fb1', 3],
     'Hale Verity': [1, 3, 1, '#577559'],
     'Bryn Okoro': [2, 0, 4, '#425a85', -1, 'book'],
-    'Lune Farrow': [6, 2, 0, '#68857d'],
+    'Lune Farrow': [6, 2, 3, '#68857d'],
     'Petra Voss': [7, 4, 1, '#8c6390', -1, 'book'],
     'Dregan Vosk': [3, 0, 2, '#a55848', 0, 'dagger'],
-    'Sister Calloway': [7, 1, 0, '#8c8e97', 3, 'book'],
+    'Sister Calloway': [7, 1, 3, '#8c8e97', 3, 'book'],
     'Old Pell Marrow': [2, 5, 1, '#677752', -1, 'staff'],
     'Jessamy Crane': [9, 3, 0, '#516ba4', 0, 'sword'],
     'Master Ilgrave': [4, 3, 1, '#5a5480', -1, 'sword'],
@@ -67,19 +67,30 @@ const NpcAppearance = (() => {
     'Scrivener Hale Quarto': [2, 0, 1, '#814457', 4, 'book'],
     'Varrick Stone': [2, 4, 1, '#737b84', -1, 'book'],
     'The Council': [2, 5, 1, '#79504f', -1, 'book'],
-    'Hesper Coyle': [6, 4, 2, '#455675'],
+    'Hesper Coyle': [6, 4, 3, '#455675'],
     'Pell Rushing': [1, 4, 3, '#7f8a60', 0, 'staff'],
-    'Sela Marrow': [7, 0, 2, '#b78643'],
+    'Sela Marrow': [7, 0, 3, '#b78643'],
     'Gus Harrow': [1, 4, 2, '#a9584f', -1, 'staff'],
     'Ness Corrigan': [8, 0, 1, '#88624f'],
     'Aurel Dunn': [2, 4, 0, '#74727d', -1, 'staff'],
     'Signe Vale': [9, 5, 0, '#c1b09d', -1, 'sword'],
     'Oswin Gale': [2, 5, 1, '#a28a60', -1, 'staff'],
-    'Sorrel Ashby': [6, 2, 1, '#667753', -1, 'sword'],
+    'Sorrel Ashby': [6, 2, 3, '#667753', -1, 'sword'],
     'Brick Dorran': [3, 0, 2, '#586786'],
     'Granny Wick': [7, 5, 1, '#984f4b', -1, 'staff'],
     'Pip Lowell': [1, 1, 0, '#a4967e'],
   };
+  const NAMED_HAIR = {
+    'Brick Dorran':'bald', 'Abbot Fenwright':'bald', 'Pip Lowell':'short',
+    'Bo Kettering':'short', 'Davy Pruitt':'short', 'Lew Cattail':'short',
+    'Tad Mossop':'short', 'Hob Sedge':'short', 'Edmund Sallow':'short',
+    'Dunstan Cole':'short', 'Hale Verity':'short', 'Jory Long':'shaggy',
+    'Ash Mott':'short', 'Percy Nib':'short', 'Bryn Okoro':'short',
+    'Clara Penn':'ponytail', 'Tilde Rask':'braid', 'Ines Marlowe':'braid',
+    'Lune Farrow':'long', 'Sela Marrow':'braid', 'Sorrel Ashby':'long',
+  };
+  // Brackwater students retain their home-town casting while travelling.
+  const STUDENT_SKIN = {'Fen Abbot':3, 'Lew Cattail':3};
   // The portrait sequence corresponds to the 24 students, three in each town.
   const STUDENT_OUTFITS = [1,6,1,6,1,1,6,1,6,1,6,1,6,1,6,1,6,1,6,1,6,1,6,1];
   const STUDENT_COLOUR = [1,0,3,1,0,3,1,3,2,3,1,1,2,0,1,3,5,1,3,1,1,1,0,1];
@@ -163,7 +174,7 @@ const NpcAppearance = (() => {
     let generated = false;
     if (!parts && e.fs >= 12 && e.fs <= 35) {
       const index = e.fs - 12;
-      parts = [STUDENT_OUTFITS[index], STUDENT_COLOUR[index], TOWN_SKIN[seed(3) % 3], UNIFORM[(index / 3) | 0]];
+      parts = [STUDENT_OUTFITS[index], STUDENT_COLOUR[index], STUDENT_SKIN[e.name] ?? TOWN_SKIN[seed(3) % 3], UNIFORM[(index / 3) | 0]];
     }
     if (!parts) {
       generated = true;
@@ -182,8 +193,9 @@ const NpcAppearance = (() => {
     const view = typeof PaintedCharacterView === 'undefined' ? require('./painted_character_view') : PaintedCharacterView;
     const woman = combo > 5;
     const alternate = generated && seed(9) % 3 === 0;
-    const hairstyle = woman ? (alternate ? 'long' : 'ponytail') : (alternate ? 'gathered' : 'shoulder');
-    return {combo,build:profile.build,height:profile.height,hair:woman?9:5,hairstyle,hc:HAIR[colour],skin,skinTone:view.skinTone(null, skin),cloth,beard:-1,hat,wpn,wkind,style,shield,metal};
+    const hairstyle = NAMED_HAIR[e.name] || (woman ? (alternate ? 'long' : 'ponytail') : (alternate ? 'gathered' : 'shoulder'));
+    const wardrobe = e.name === 'Sorrel Ashby' ? {gear:{cloak:'cloak-travelling',weapon:'w'+wpn}} : {};
+    return {...wardrobe,combo,build:profile.build,height:profile.height,hair:woman?9:5,hairstyle,hc:HAIR[colour],skin,skinTone:view.skinTone(null, skin),cloth,beard:-1,hat,wpn,wkind,style,shield,metal};
   }
 
   // Screen coordinates, clockwise from south through west. The legacy cardinal

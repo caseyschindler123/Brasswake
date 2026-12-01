@@ -722,7 +722,7 @@
   const HUMAN_PORTRAITS=new Map();
   function humanPortrait(look){
     const appearance={...look,wpn:-1,shield:-1,fx:null,
-      gear:{head:look.gear?.head||PaintedGear.resolve({hat:look.hat}).head,relic:look.gear?.relic}};
+      gear:{head:look.gear?.head||PaintedGear.resolve({hat:look.hat}).head,relic:look.gear?.relic,cloak:look.gear?.cloak}};
     const key=JSON.stringify(appearance);
     if(HUMAN_PORTRAITS.has(key))return HUMAN_PORTRAITS.get(key);
     const task=(async()=>{
@@ -730,7 +730,8 @@
       if(!fit)return '';
       const profileFile=PaintedIdentity.file(appearance);
       const hair=profileFile ? paintedAsset(profileFile) : fittedHairAsset(appearance);
-      const ready=await Promise.all([paintedAsset(fit.file).p,PaintedGear.preload(),...(hair?[hair.p]:[])]);
+      const ready=await Promise.all([paintedAsset(fit.file).p,PaintedGear.preload(),...(hair?[hair.p]:[]),
+        ...PaintedCharacterView.slotSources(appearance).map(slot=>paintedAsset(paintedSlotBank(slot).doll.file).p)]);
       if(!ready.every(Boolean))return '';
       const doll=mk(300,450);
       if(!drawPaintedDoll(doll,appearance))return '';

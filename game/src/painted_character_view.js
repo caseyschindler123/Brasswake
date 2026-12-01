@@ -189,6 +189,25 @@ const PaintedCharacterView = (() => {
         offset > width * outer;
     };
   }
+  // The neutral tunic and robe masks sometimes classify warm fabric flecks as skin.
+  // Only bridge holes bracketed by cloth on the torso below the neckline.
+  function wovenTorso(mask,region,outfit){
+    if(!region?.torso || outfit>1)return null;
+    const {rowWidth,width,torso,collar}=region;
+    const reach=Math.max(1,Math.min(7,Math.ceil(width*.17)));
+    const isCloth=p=>mask[p*4+3]>=64 && Math.round(mask[p*4]/24)===1;
+    return p=>{
+      const x=p%rowWidth,y=Math.floor(p/rowWidth);
+      if(y<collar[1] || y>torso[1]+width*2.8 || Math.abs(x-torso[0])>width*1.38)return false;
+      let left=false,right=false,above=false,below=false;
+      for(let n=1;n<=reach;n++){
+        left ||= x>=n && isCloth(p-n);right ||= x+n<rowWidth && isCloth(p+n);
+        above ||= isCloth(p-n*rowWidth);below ||= isCloth(p+n*rowWidth);
+        if(left && right || above && below)return true;
+      }
+      return false;
+    };
+  }
   function tintPixels(pixels,masks,a,dyeHair=true,face=null){
     if(pixels.length!==masks.length)throw Error('Painted color/mask dimensions differ');
     const hair=dyeHair?paintedHair(a.hc):null,faceArea=facePixels(face);
@@ -196,8 +215,12 @@ const PaintedCharacterView = (() => {
     const tone = validSkinTone(a.skinTone) ? a.skinTone : null;
     const table = tone && tone !== 'standard' ? skinTables[tone] : null;
     const legacy = skin[a.skin] || skin[1];
-    const skinArea = table ? skinPixels(face, outfit) : null;
-    for(let i=0;i<pixels.length;i+=4){if(!pixels[i+3]||masks[i+3]<64)continue;const inFace=faceArea?.(i/4),id=inFace?4:Math.round(masks[i]/24),part=component(masks,i);if(id===10&&part===7&&hair){tintHair(pixels,i,hair);continue;}if(part===11&&pixels[i]-pixels[i+2]>28&&pixels[i]>pixels[i+1])continue;if(id===4||id===8&&!gloves&&outfit<3){
+    const clothHoles = cloth && wovenTorso(masks,face,outfit);
+    const skinArea = table || clothHoles ? skinPixels(face, outfit) : null;
+    for(let i=0;i<pixels.length;i+=4){if(!pixels[i+3]||masks[i+3]<64)continue;const inFace=faceArea?.(i/4),part=component(masks,i);
+      let id=inFace?4:Math.round(masks[i]/24);
+      if(id===4 && !inFace && clothHoles && !skinArea?.(i/4) && clothHoles(i/4))id=1;
+      if(id===10&&part===7&&hair){tintHair(pixels,i,hair);continue;}if(part===11&&pixels[i]-pixels[i+2]>28&&pixels[i]>pixels[i+1])continue;if(id===4||id===8&&!gloves&&outfit<3){
       if (table && (inFace || skinArea?.(i/4) || !skinArea && !face)) tintSkin(pixels, i, table);
       else if (!tone) for(let c=0;c<3;c++)pixels[i+c]*=legacy[c];
       continue;

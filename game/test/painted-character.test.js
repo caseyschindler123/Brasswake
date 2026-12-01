@@ -1,6 +1,18 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const Profiles=require('../src/character_profiles'),NPC=require('../src/npc_appearance'),View=require('../src/painted_character_view');
 const TwoBody=require('../src/painted_two_body');
+
+test('shirt dye fills mislabelled weave while protecting the exposed neck',()=>{
+  const w=30,h=48,mask=new Uint8ClampedArray(w*h*4),base=new Uint8ClampedArray(w*h*4);
+  for(let i=0;i<base.length;i+=4){base.set([157,134,110,255],i);mask.set([24,0,24,255],i);}
+  const cloth=4*(30*w+15),neck=4*(12*w+15);
+  for(const i of [cloth,neck])mask.set([96,0,96,255],i);
+  const region={x:15,y:4,width:8,rowWidth:w,direction:0,collar:[15,17],torso:[15,22],palms:[[2,38],[28,38]]};
+  const rgb=(pixels,i)=>Array.from(pixels.subarray(i,i+3));
+  const dyed=View.tintPixels(base.slice(),mask,{combo:1,cloth:'#315c83',skinTone:'standard'},false,region);
+  assert.deepEqual(rgb(dyed,cloth),rgb(dyed,cloth+4));
+  assert.deepEqual(rgb(dyed,neck),rgb(base,neck));
+});
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name)),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 
