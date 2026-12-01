@@ -69,7 +69,10 @@
     const identity = PaintedIdentity.file(a);
     if (identity) files.push(identity);
     else if (AD.fittedHair?.entries[a.hairstyle]) files.push(AD.fittedHair.file);
-    for(const slot of PaintedCharacterView.slotSources(a))for(const state of states)files.push(paintedSlotBank(slot).states[state]?.file);
+    for(const slot of PaintedCharacterView.slotSources(a)){
+      if(PaintedCape.isFitted(slot))files.push(PaintedCape.file);
+      else for(const state of states)files.push(paintedSlotBank(slot).states[state]?.file);
+    }
     return files;
   }
   function warmScene(appearance,progress){
@@ -176,9 +179,20 @@
   // The offline anatomical bake stores material/shade pixels. Recolouring a
   // cropped visible frame preserves skin, leather and anti-aliased coverage.
   const PAINTED_PIXELS=new Map(),PAINTED_PIXEL_LIMIT=32;
-  function paintedPixels(file,frame){if(PAINTED_PIXELS.has(frame)){const d=PAINTED_PIXELS.get(frame);PAINTED_PIXELS.delete(frame);PAINTED_PIXELS.set(frame,d);return d;}
-    const c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(IMG[file].im,...frame.r,0,0,c.width,c.height);const color=g.getImageData(0,0,c.width,c.height).data;g.clearRect(0,0,c.width,c.height);g.drawImage(IMG[file].im,...frame.m,0,0,c.width,c.height);const mask=g.getImageData(0,0,c.width,c.height).data;c.width=c.height=0;const d={color,mask};PAINTED_PIXELS.set(frame,d);if(PAINTED_PIXELS.size>PAINTED_PIXEL_LIMIT)PAINTED_PIXELS.delete(PAINTED_PIXELS.keys().next().value);return d;}
+  function paintedPixels(file,frame){const key=[file,...frame.r,...frame.m].join("|");if(PAINTED_PIXELS.has(key)){const d=PAINTED_PIXELS.get(key);PAINTED_PIXELS.delete(key);PAINTED_PIXELS.set(key,d);return d;}
+    const c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(IMG[file].im,...frame.r,0,0,c.width,c.height);const color=g.getImageData(0,0,c.width,c.height).data;g.clearRect(0,0,c.width,c.height);g.drawImage(IMG[file].im,...frame.m,0,0,c.width,c.height);const mask=g.getImageData(0,0,c.width,c.height).data;c.width=c.height=0;const packed=AD.bodyMaterials?.[file]?.[frame.r[0]+","+frame.r[1]];const materials=PaintedCharacterView.decodeMaterials(packed,color.length/4);const d={color,mask,materials};PAINTED_PIXELS.set(key,d);if(PAINTED_PIXELS.size>PAINTED_PIXEL_LIMIT)PAINTED_PIXELS.delete(PAINTED_PIXELS.keys().next().value);return d;}
   function paintedSlotBank(slot){return slot.bank||AD.painted.combos[slot.index];}
+  const CAPE_TEXTURES=new Map();
+  function fittedCapeTexture(a) {
+    const material=a.cloakMaterial;
+    const key=JSON.stringify([a.cloth,material?.palette]);
+    if(CAPE_TEXTURES.has(key))return CAPE_TEXTURES.get(key);
+    const look={...a,cloth:material?.palette?null:a.cloth,armorMaterial:material};
+    const image=paintedLayer(PaintedCape.file,PaintedCape.frame,look,10);
+    if(CAPE_TEXTURES.size>=12)CAPE_TEXTURES.delete(CAPE_TEXTURES.keys().next().value);
+    CAPE_TEXTURES.set(key,image);
+    return image;
+  }
   function paintedLayerLook(a,layer){return layer.material?{...a,armorMaterial:layer.material,metal:null}:a;}
   function fittedHairAsset(a) {
     return AD.fittedHair?.entries[a.hairstyle] ? paintedAsset(AD.fittedHair.file) : null;
@@ -212,7 +226,7 @@
   function paintedLayer(file,frame,a,only,face,paper=false,keepTail=false,identity=null){
     const raw=paintedPixels(file,frame),c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d'),data=g.createImageData(c.width,c.height);
     data.data.set(raw.color);
-    PaintedCharacterView.tintPixels(data.data,raw.mask,a,!identity,face);
+    PaintedCharacterView.tintPixels(data.data,raw.mask,a,!identity,face,only==null?raw.materials:null);
     if (only == null && face && identity) {
       PaintedIdentity.clearBakedHead(data.data,raw.mask,face,identity);
     } else if (only == null) {
@@ -334,6 +348,7 @@
       return waiting;
     }
     const layers=PaintedCharacterView.slotSources(a).map(slot=>{
+      if(PaintedCape.isFitted(slot))return {...slot,fullCape:true,ready:paintedAsset(PaintedCape.file).ok};
       const b=paintedSlotBank(slot).states[state];
       return {...slot,file:b.file,frame:b.frames[source][k%b.frames[source].length],ready:paintedAsset(b.file).ok};
     });
@@ -352,6 +367,7 @@
       fitPaintedSlot(bodyImage,pose,image,layer.frame,layer.id,layer.frame.offset);image.width=image.height=0;
     }
     const drawLayer=layer=>{
+      if(layer.fullCape){PaintedCape.draw(g,fittedCapeTexture(a),pose,sr,state,gearOptions.phase);return;}
       const image=paintedLayer(layer.file,layer.frame,paintedLayerLook(a,layer),layer.id);
       paintedSlot(g,image,layer.frame,pose,layer.id,layer.frame.offset);image.width=image.height=0;
     };
@@ -360,7 +376,8 @@
       if(actionClothes)drawIntegratedFigure(g,actionClothes,pose,frame,...legacy.offset);
     };
     const drawCloak=()=>drawFittedBody(g,frame,()=>readyLayers.filter(l=>l.id===10).forEach(drawLayer));
-    if(!rear)drawCloak();
+    const solidCape=readyLayers.some(layer=>layer.fullCape);
+    if(!rear&&!solidCape)drawCloak();
     if(identity) PaintedIdentity.drawFace(g,identity,a,gearOptions.phase,true);
     drawBody();
     if(rear)drawCloak();
@@ -373,9 +390,12 @@
     PaintedGear.drawWorld(g,a,frame,{...gearOptions,layer:'front'});
     // The right fingers wrap the handle; shields retain their solid front face.
     for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book'?['leftPalm']:[])){if(!frame.sockets?.[side]||frame.sockets[side].visible===false)continue;const hand=frame.sockets[side].p;g.save();g.beginPath();g.arc(...hand,2.1,0,Math.PI*2);g.clip();drawBody();g.restore();}
+    if(!rear&&solidCape){
+      g.save();g.globalCompositeOperation='destination-over';drawCloak();g.restore();
+    }
     const bounds=actorBounds(c),left=Math.max(0,bounds.left-1),top=Math.max(0,bounds.top-1),out=mk(bounds.right-left+2,bounds.bottom-top+2);out.getContext('2d').drawImage(c,-left,-top);out.hr=out.human=1;
     const origin=frame.origin||H.origin;out.originX=origin[0]-left;out.originY=origin[1]-top;out.anchor=[frame.head[0]-top,frame.head[1]-left,frame.head[2]];out.gait=state;out.gaitFrame=k;out.paintedTwoBody=true;out.integratedHair=pose.integratedHair;out.supports=(frame.supports||[]).map(([x,y])=>[x-left,y-top]);out.flight=frame.flight;out.feet=(frame.feet||[]).map(([x,y,floor,height])=>[x-left,y-top,floor-top,height]);
-    if(a.fx){const [,,w,h]=frame.r,m=mk(w,h),mg=m.getContext('2d'),md=mg.createImageData(w,h);for(let i=0;i<raw.mask.length;i+=4)if(Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);md.data[i]=md.data[i+1]=md.data[i+2]=v;md.data[i+3]=raw.color[i+3];}mg.putImageData(md,0,0);out.mask=mk(out.width,out.height);const effect=out.mask.getContext('2d');effect.translate(-left,-top);drawFittedBody(effect,frame,()=>{effect.translate(frame.offset[0],frame.offset[1]);if(frame.mirror){effect.translate(m.width,0);effect.scale(-1,1);}effect.drawImage(m,0,0);});out.mask.hr=1;m.width=m.height=0;}
+    if(a.fx){const [,,w,h]=frame.r,m=mk(w,h),mg=m.getContext('2d'),md=mg.createImageData(w,h);for(let i=0;i<raw.mask.length;i+=4)if(raw.materials?.[i/4] ? raw.materials[i/4]===1 : Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);md.data[i]=md.data[i+1]=md.data[i+2]=v;md.data[i+3]=raw.color[i+3];}mg.putImageData(md,0,0);out.mask=mk(out.width,out.height);const effect=out.mask.getContext('2d');effect.translate(-left,-top);drawFittedBody(effect,frame,()=>{effect.translate(frame.offset[0],frame.offset[1]);if(frame.mirror){effect.translate(m.width,0);effect.scale(-1,1);}effect.drawImage(m,0,0);});out.mask.hr=1;m.width=m.height=0;}
     out.pendingParts=layers.some(l=>!l.ready);
     if(actionClothes)actionClothes.width=actionClothes.height=0;
     c.width=c.height=bodyImage.width=bodyImage.height=0;return out;
@@ -666,7 +686,8 @@
   }
   function drawPaintedDoll(cv,a){
     const body=paintedBody(a),legacy=body?.doll;if(!legacy)return false;
-    const layers=PaintedCharacterView.slotSources(a).map(slot=>({...slot,pd:paintedSlotBank(slot).doll,entry:paintedAsset(paintedSlotBank(slot).doll.file)}));
+    const layers=PaintedCharacterView.slotSources(a).map(slot=>({...slot,pd:paintedSlotBank(slot).doll,
+      fullCape:PaintedCape.isFitted(slot),entry:paintedAsset(PaintedCape.isFitted(slot)?PaintedCape.file:paintedSlotBank(slot).doll.file)}));
     const pd=paintedDollFitting(a,legacy);
     const entry=paintedAsset(pd.file),fitted={...PaintedTwoBody.widen(pd,a.build,150)};
     const profileFile=PaintedIdentity.file(a);
@@ -681,6 +702,7 @@
     if(!image){
       image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame=pd,base=paintedLayer(pd.file,frame,a,null,integratedFace(frame,0),true,false,identity);
       for(const layer of layers){
+        if(layer.fullCape){PaintedCape.draw(q,fittedCapeTexture(a),pd,0,'idle',0,true);continue;}
         const im=paintedLayer(layer.pd.file,frame,paintedLayerLook(a,layer),layer.id);
         if(layer.id!==10)fitPaintedSlot(base,pd,im,layer.pd,layer.id,[0,0]);
         else paintedSlot(q,im,layer.pd,pd,layer.id,[0,0]);
@@ -688,7 +710,7 @@
       }
       q.drawImage(base,0,0);
       base.width=base.height=0;
-      if(a.fx){const raw=paintedPixels(pd.file,frame),m=mk(300,450),mg=m.getContext('2d'),d=mg.createImageData(300,450);for(let i=0;i<d.data.length;i+=4)if(Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=raw.color[i+3];}mg.putImageData(d,0,0);image.mask=m;}
+      if(a.fx){const raw=paintedPixels(pd.file,frame),m=mk(300,450),mg=m.getContext('2d'),d=mg.createImageData(300,450);for(let i=0;i<d.data.length;i+=4)if(raw.materials?.[i/4] ? raw.materials[i/4]===1 : Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=raw.color[i+3];}mg.putImageData(d,0,0);image.mask=m;}
       if(fitted.bodyScale){
         const surface=mk(300,450),g=surface.getContext('2d');
         drawIntegratedFigure(g,image,pd,fitted,0,0);
@@ -731,7 +753,7 @@
       const profileFile=PaintedIdentity.file(appearance);
       const hair=profileFile ? paintedAsset(profileFile) : fittedHairAsset(appearance);
       const ready=await Promise.all([paintedAsset(fit.file).p,PaintedGear.preload(),...(hair?[hair.p]:[]),
-        ...PaintedCharacterView.slotSources(appearance).map(slot=>paintedAsset(paintedSlotBank(slot).doll.file).p)]);
+        ...PaintedCharacterView.slotSources(appearance).map(slot=>paintedAsset(PaintedCape.isFitted(slot)?PaintedCape.file:paintedSlotBank(slot).doll.file).p)]);
       if(!ready.every(Boolean))return '';
       const doll=mk(300,450);
       if(!drawPaintedDoll(doll,appearance))return '';

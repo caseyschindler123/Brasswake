@@ -360,6 +360,44 @@ test('named dialogue and story portraits follow the person across legacy picture
   await expect(frame.locator('.tt-pt')).toHaveAttribute('src',ilva);
 });
 
+test('Sorrel’s travelling cape sits behind the front figure and covers the rear torso',async({page})=>{
+  const frame=await scene(page,'tallyport');
+  const pairs=await frame.evaluate(async()=>{
+    const look=NpcAppearance.describe({kind:'sorrel',name:'Sorrel Ashby'});
+    const worn={...look,key:'cape-regression-on'};
+    const bare={...look,gear:{...look.gear,cloak:null},key:'cape-regression-off'};
+    async function pixels(actor,source) {
+      const pose={source,row:5,frame:2,progress:.26};
+      for(let n=0;n<150;n++){
+        const image=Scene.debug().npcFrame(actor,pose);
+        if(!image||image.pendingParts){await new Promise(ok=>setTimeout(ok,15));continue;}
+        const canvas=document.createElement('canvas');canvas.width=canvas.height=160;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(image,80-Math.round(image.originX),115-Math.round(image.originY));
+        return ctx.getImageData(0,0,160,160).data;
+      }
+      throw Error('Missing travelling cape pose '+source);
+    }
+    const pairs=[];
+    for(const heading of [0,6,4]){
+      const original=await pixels(bare,heading),equipped=await pixels(worn,heading);
+      let solidChanged=0,added=0,torsoChanged=0;
+      for(let i=0;i<original.length;i+=4){
+        const difference=[0,1,2].some(c=>Math.abs(original[i+c]-equipped[i+c])>4);
+        if(original[i+3]===255 && difference)solidChanged++;
+        if(original[i+3]>220 && difference)torsoChanged++;
+        if(original[i+3]<8 && equipped[i+3]>128)added++;
+      }
+      pairs.push({solidChanged,added,torsoChanged});
+    }
+    return pairs;
+  });
+  expect(pairs.every(p=>p.added>0)).toBe(true);
+  expect(pairs[0].solidChanged).toBe(0);
+  expect(pairs[1].solidChanged).toBe(0);
+  expect(pairs[2].torsoChanged).toBeGreaterThan(50);
+});
+
 test('world conversations page long speech and leave every reply reachable in a fixed panel',async({page},info)=>{
   const frame=await scene(page,'tallyport'), panel=frame.locator('.conversation-panel'), words=panel.locator('#say-text');
   const story=await frame.evaluate(()=>{

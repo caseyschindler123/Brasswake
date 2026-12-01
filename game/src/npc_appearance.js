@@ -30,10 +30,10 @@ const NpcAppearance = (() => {
   }
   // Outfit, hair colour, skin, cloth, hat, carried equipment.
   const NAMED = {
-    'Tamsin': [6, 1, 3, '#48677b'],
+    'Tamsin': [6, 1, 0, '#48677b'],
     'Bram Tull': [1, 4, 2, '#4d5b69', 0],
     'Ilva Thorne': [7, 5, 1, '#61697b'],
-    'Odalys Brine': [8, 4, 3, '#a69075'],
+    'Odalys Brine': [8, 4, 0, '#a69075'],
     'Pim Underhill': [3, 1, 0, '#a08563', 0],
     'Wex Carrow': [4, 4, 3, '#405b7e', 0],
     'Ilse Fenn': [6, 1, 3, '#59794c'],
@@ -67,7 +67,7 @@ const NpcAppearance = (() => {
     'Scrivener Hale Quarto': [2, 0, 1, '#814457', 4, 'book'],
     'Varrick Stone': [2, 4, 1, '#737b84', -1, 'book'],
     'The Council': [2, 5, 1, '#79504f', -1, 'book'],
-    'Hesper Coyle': [6, 4, 3, '#455675'],
+    'Hesper Coyle': [6, 4, 0, '#455675'],
     'Pell Rushing': [1, 4, 3, '#7f8a60', 0, 'staff'],
     'Sela Marrow': [7, 0, 3, '#b78643'],
     'Gus Harrow': [1, 4, 2, '#a9584f', -1, 'staff'],
@@ -81,7 +81,7 @@ const NpcAppearance = (() => {
     'Pip Lowell': [1, 1, 0, '#a4967e'],
   };
   const NAMED_HAIR = {
-    'Brick Dorran':'bald', 'Abbot Fenwright':'bald', 'Pip Lowell':'short',
+    'Brick Dorran':'bald', 'Abbot Fenwright':'bald', 'Pip Lowell':'short', 'Pim Underhill':'short',
     'Bo Kettering':'short', 'Davy Pruitt':'short', 'Lew Cattail':'short',
     'Tad Mossop':'short', 'Hob Sedge':'short', 'Edmund Sallow':'short',
     'Dunstan Cole':'short', 'Hale Verity':'short', 'Jory Long':'shaggy',

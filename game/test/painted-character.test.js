@@ -16,6 +16,36 @@ test('shirt dye fills mislabelled weave while protecting the exposed neck',()=>{
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name)),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 
+test('registered dye and complexion masks cover the whole outfit and protect the split hem',()=>{
+  const ctx=vm.createContext({ArtData:{},atob});
+  for(const name of ['artpaintedtwo','artbodymaterials'])vm.runInContext(read('game/src/'+name+'.js').toString(),ctx);
+  const art=ctx.ArtData.twoBodyMovement, atlas=ctx.ArtData.bodyMaterials;
+  let count=0;
+  for(const family of ['tunic','robe','leather','mail']){
+    const frames=[...Object.values(art.banks[family]),...Object.values(art.static[family]).flatMap(Object.values),...art.dolls[family]];
+    for(const f of frames){
+      const [x,y,w,h]=f.r;
+      const matte=View.decodeMaterials(atlas[f.file][x+','+y],w*h);
+      assert.ok(matte.includes(2),f.file+' needs exposed skin');
+      if(family!=='mail')assert.ok(matte.includes(1),f.file+' needs fabric');
+      count++;
+    }
+  }
+  assert.equal(count,600);
+  const f=art.dolls.tunic[1],m=View.decodeMaterials(atlas[f.file]['0,0'],300*450);
+  for(const [x,y,id] of [[151,151,1],[151,212,1],[102,208,2],[200,202,2],[151,246,3],[130,185,3]]){
+    assert.equal(m[y*300+x],id,'woman tunic at '+[x,y]);
+  }
+  const neutral=new Uint8ClampedArray([158,154,150,255,158,154,150,255,158,154,150,255]);
+  const stale=new Uint8ClampedArray([96,0,96,255,24,0,24,255,24,0,24,255]);
+  const recolor=(tone,cloth)=>View.tintPixels(neutral.slice(),stale,{combo:1,skinTone:tone,cloth},false,null,Uint8Array.of(1,2,3));
+  const blue=recolor('dark','#315c83'),red=recolor('dark','#aa4336'),light=recolor('light','#315c83');
+  assert.notDeepEqual(blue.slice(0,3),red.slice(0,3));
+  assert.deepEqual(blue.slice(4,8),red.slice(4,8));
+  assert.notDeepEqual(blue.slice(4,7),light.slice(4,7));
+  assert.deepEqual(blue.slice(8),neutral.slice(8));
+});
+
 test('every saved appearance resolves its six head views, two hair states and fitted items', () => {
   const context=vm.createContext({ArtData:{},PaintedCharacterView:View});
   for (const file of ['artfittedidentities.js','artpaintedtwo.js','painted_identity.js']) {

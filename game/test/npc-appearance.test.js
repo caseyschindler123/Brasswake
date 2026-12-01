@@ -16,6 +16,10 @@ test('Brackwater named cast keeps its complexion away from home', () => {
 });
 
 test('named characters retain one look across scenes and across world rebuilds', () => {
+  for(const name of ['Tamsin','Hesper Coyle','Odalys Brine']){
+    assert.equal(NPC.describe({kind:'npc',name}).skinTone,'light',name);
+  }
+  assert.equal(NPC.describe({kind:'npc',name:'Pim Underhill'}).hairstyle,'short');
   const odalys = { kind: 'npc', name: 'Odalys Brine', r: 1, x: 28, y: 42 };
   assert.deepEqual(NPC.describe(odalys), NPC.describe({ ...odalys, kind: 'odalys', fs: 36, x: 6, y: 6 }));
   const looks = Content.FOLK.flat().map(([name], i) => NPC.describe({ kind: 'npc', name, r: (i / 3 | 0) + 1 }));
