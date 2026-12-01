@@ -113,7 +113,7 @@ test('business signs inspect the rendered premises, accept a 44 px target and le
   assert.equal(ServicePlaces.typeFor({slot:'stable'}),null,'private farm shelters are not horse shops');
 });
 
-test('terrain uses joined masonry and irregular narrow shoulders without changing physical terrain', () => {
+test('terrain uses joined masonry and leaves paths and rock to the material painter', () => {
   const w=5, m={w,h:w,t:new Uint8Array(w*w),reg:new Uint8Array(w*w).fill(1),solid:new Uint8Array(w*w)};
   for(const [x,y,t] of [[1,1,3],[2,1,3],[1,2,3],[1,3,2],[2,3,2],[3,3,2],[4,3,2]])m.t[y*w+x]=t;
   const before=m.t.slice(), paths=[], marks=[];
@@ -125,9 +125,11 @@ test('terrain uses joined masonry and irregular narrow shoulders without changin
   assert.ok(m.solid.every(n=>n===0));
   assert.ok(paths.some(p=>p.some(([x,y])=>x===48&&y===48)&&p.some(([x,y])=>x>48&&y>48)),'mitered outer block');
   assert.ok(paths.some(p=>p.some(([x,y])=>x===96&&y===48)&&p.some(([x,y])=>x>96&&y===48)),'masonry continues past the tile seam');
-  assert.ok(paths.some(p=>p.length===10),'irregular shoulder contour');
-  assert.ok(marks.some(a=>a.length===4&&a[1]===144&&a[2]===48),'center soil is compacted as a continuous color wash');
-  assert.ok(marks.some(p=>p.length===2),'small grass growth along the shoulder');
+  const masonry=paths.slice();
+  m.t.fill(0);m.t[6]=2;m.t[12]=9;
+  TerrainEdges.paint(m,g,0,0,w,48);
+  assert.deepEqual(paths,masonry,'flat rock and dirt paths have no perimeter polygons');
+  assert.deepEqual(marks,[],'dirt and rock have no tile wash or drawn grass stripe');
 });
 
 test('paved waterfronts show a retaining face and coping on every exposed side', () => {

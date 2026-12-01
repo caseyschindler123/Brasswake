@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
+const { drivePath } = require('./movement');
 const worldRequests=new WeakMap();
 
 async function world(page) {
@@ -15,6 +16,13 @@ async function world(page) {
 async function dismissCoach(frame) {
   const dismiss = frame.locator('[data-a=coachok]');
   if (await dismiss.isVisible()) await dismiss.click();
+}
+
+async function focusMovement(frame) {
+  await frame.locator('body').evaluate(body=>{
+    body.tabIndex=-1;
+    body.focus({preventScroll:true});
+  });
 }
 
 async function openMap(frame) {
@@ -58,7 +66,8 @@ test('mountain passes remain walkable beside the rock face in two regions',async
     const point=await frame.evaluate(region=>{
       const {world:m}=Scene.debug(),[tx,ty]=Scene.towns()[region];
       const i=(x,y)=>y*m.w+x;
-      const trail=(x,y)=>m.reg[i(x,y)]===region&&m.seen[i(x,y)]&&!m.solid[i(x,y)]&&m.t[i(x,y)]<4&&!m.occ.has(i(x,y));
+      const trail=(x,y)=>m.reg[i(x,y)]===region&&m.seen[i(x,y)]&&!m.solid[i(x,y)]
+        &&(m.t[i(x,y)]<4||m.t[i(x,y)]===9)&&!m.occ.has(i(x,y));
       const rock=(x,y)=>m.t[i(x,y)]===9&&m.solid[i(x,y)];
       let nearest=null,distance=Infinity;
       for(let y=3;y<m.h-3;y++)for(let x=3;x<m.w-3;x++){
@@ -70,11 +79,12 @@ test('mountain passes remain walkable beside the rock face in two regions',async
       Scene.load(nearest,region);
       return nearest;
     },region);
+    await focusMovement(frame);
     await page.keyboard.down('ArrowUp');
     try{await page.waitForTimeout(600);}finally{await page.keyboard.up('ArrowUp');}
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(point);
     const adjacent=[point[0]+1,point[1]];
-    await require('./movement').drivePath(frame,[adjacent]);
+    await drivePath(frame,[adjacent]);
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(adjacent);
     await page.keyboard.down('ArrowUp');
     await page.keyboard.down('ArrowRight');
@@ -84,7 +94,7 @@ test('mountain passes remain walkable beside the rock face in two regions',async
       return {tile:m.t[i],solid:m.solid[i]};
     });
     expect(ground.solid).toBe(0);
-    expect(ground.tile).toBeLessThan(4);
+    expect(ground.tile<4||ground.tile===9).toBe(true);
     await screenshot(page,info,'mountain-pass-'+region);
     if(region===5){
       await frame.evaluate(()=>Scene.showBlocked(true));
@@ -94,6 +104,76 @@ test('mountain passes remain walkable beside the rock face in two regions',async
   };
   await hike(5);
   await hike(7);
+  expect(errors).toEqual([]);
+});
+
+test('exposed flat rock carries walking routes while a painted rock face stops the player',async({page},info)=>{
+  const errors=observeErrors(page),frame=await world(page);
+  await dismissCoach(frame);
+  const fixtures=await frame.evaluate(()=>{
+    const {world:m}=Scene.debug(),[tx,ty]=Scene.towns()[1];
+    const index=([x,y])=>y*m.w+x;
+    const clear=at=>m.seen[index(at)]&&!m.solid[index(at)]&&!m.occ.has(index(at));
+    const tile=at=>m.t[index(at)];
+    const dirs=[[-1,0,'ArrowRight'],[1,0,'ArrowLeft'],[0,-1,'ArrowDown'],[0,1,'ArrowUp']];
+    const offset=([x,y],dx,dy,d=1)=>[x+dx*d,y+dy*d];
+    const choose=(best,next)=>!best||Math.hypot(next.start[0]-tx,next.start[1]-ty)<Math.hypot(best.start[0]-tx,best.start[1]-ty)?next:best;
+    let lane=null;
+    for(let y=ty-100;y<ty+100;y++)for(let x=tx-100;x<tx+100;x++){
+      const start=[x,y];if(!clear(start)||tile(start)>1||m.reg[index(start)]!==1)continue;
+      for(const [dx,dy] of dirs){
+        const rock=[1,2,3].map(d=>offset(start,dx,dy,d));
+        if(!rock.every(at=>clear(at)&&tile(at)===9))continue;
+        lane=choose(lane,{start,rock});
+      }
+    }
+    if(!lane)throw Error('Missing straight route from grass onto three flat-rock cells');
+    const end=lane.rock.at(-1);
+    const route=m.cartography.navigator.route(lane.start,end);
+    const saved=Scene.safePosition(end,1);
+    const footings={};
+    const add=(kind,at,dx,dy,key)=>{
+      const goal=offset(at,dx,dy),start=offset(at,dx,dy,2);
+      if(m.reg[index(start)]!==1||!m.solid[index(at)]||tile(at)!==9||!clear(goal)||!clear(start))return;
+      const route=m.cartography.navigator.route(goal,at);
+      footings[kind]=choose(footings[kind],{at,start,goal,key,route});
+    };
+    for(const p of m.props){
+      if(!p.solid||p.kind!=='sc_cliff'&&p.kind!=='sc_boulders')continue;
+      for(const [dx,dy,key] of dirs)add(p.kind,[p.x,p.y],dx,dy,key);
+    }
+    // This earlier foothold was under two overlapping mountain paintings.
+    const original=[372,918],at=[368,918],start=[365,918],goal=[367,918];
+    const exposed=[start,[366,918],goal];
+    if(tile(original)!==9||!m.solid[index(original)]||tile(at)!==9||!m.solid[index(at)])
+      throw Error('A painted mountain cell in the original range fixture became walkable');
+    if(!exposed.every(clear))throw Error('The exposed approach to the original range fixture is blocked');
+    footings.range={at,start,goal,key:'ArrowRight',route:m.cartography.navigator.route(goal,original)};
+    if(!footings.sc_boulders||!footings.sc_cliff||!footings.range)throw Error('Missing approachable raised-rock fixtures');
+    for(const e of m.ents)if(e.inst){e.agg=0;e.alert=0;}
+    Scene.load(lane.start,1);
+    return {lane,route,saved,footings};
+  });
+  expect(fixtures.route.path).toEqual([fixtures.lane.start,...fixtures.lane.rock]);
+  const end=fixtures.lane.rock.at(-1);
+  expect(fixtures.saved).toEqual(end);
+  await drivePath(frame,fixtures.lane.rock);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(end);
+  await screenshot(page,info,'walking-flat-rock');
+  for(const [kind,{at,start,goal,key,route}] of Object.entries(fixtures.footings)){
+    expect(route).toBeNull();
+    await frame.evaluate(start=>Scene.load(start,1),start);
+    await drivePath(frame,[goal],false);
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(goal);
+    const distance=()=>frame.evaluate(([x,y])=>{const p=Scene.debug().P;return Math.hypot(x-p.fx,y-p.fy);},at);
+    const before=await distance();
+    await focusMovement(frame);
+    await page.keyboard.down(key);
+    try{await page.waitForTimeout(800);}finally{await page.keyboard.up(key);}
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(goal);
+    expect(await distance()).toBeLessThan(before-.08);
+    await screenshot(page,info,'raised-rock-'+kind);
+  }
   expect(errors).toEqual([]);
 });
 

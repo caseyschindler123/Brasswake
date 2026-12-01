@@ -930,6 +930,157 @@
     return e;
   };
 
+  // Each packed rock painting has a 32 × 32 silhouette sampled from its alpha channel.
+  // A bit marks a band where the mean opacity is at least 144/255.
+  const ROCK_PROFILE_SIZE=32;
+  const ROCK_PROFILES = {
+    range1: [
+      0x00010000,0x00010000,0x00038000,0x0007c000,0x000fe000,0x011ff280,0x03bfff80,0x03ffffc0,
+      0x07ffffe0,0x0ffffff0,0x1ffffff8,0x3ffffffc,0x7ffffffe,0x7ffffffe,0x7ffffffe,0x7ffffffe,
+      0x7fffffff,0x7fffffff,0xfffffffe,0x7ffffffe,0x7ffffffe,0x3ffffffe,0x3ffffffc,0x3ffffffc,
+      0x7ffffffe,0x7ffffffe,0x3ffffff8,0x3ffffff8,0x1fffffb8,0x00ffbf80,0x00fd8f00,0x00080600
+    ],
+    range2: [
+      0x00000020,0x08000020,0x0e000060,0x0f0001f0,0x0f000bf0,0x1f800ff8,0x1fd01ff8,0x3ff43ffc,
+      0x7ffe3ffc,0x7ffe3ffe,0xfffe7ffe,0xffffffff,0xffffffff,0xffffffff,0xffffffff,0xffffffff,
+      0xffffffff,0xffffffff,0xffffffff,0xffffffff,0x7fffffff,0x7ffffffe,0x7ffffffe,0xfffffffe,
+      0xffffffff,0xfffffffc,0xfffffffe,0xffffe7fe,0xdff8e5fe,0x1760c0fe,0x06000038,0x00000000
+    ],
+    range3: [
+      0x00000000,0x00010000,0x00038000,0x00038000,0x0007c000,0x0007c000,0x000ff000,0x001ff000,
+      0x003ff800,0x007fff80,0x00ffff80,0x07ffffc0,0x07fffff0,0x0ffffff0,0x1ffffff8,0x3ffffffc,
+      0x3ffffffe,0x7fffffff,0xffffffff,0xfffffffe,0xfffffffe,0x7ffffffe,0x7ffffffe,0x7fffffff,
+      0xfffffffc,0x7ffffffc,0x7ffffff8,0x3fffffe0,0x07ffffe0,0x01ffffc0,0x003ffc00,0x00019800
+    ],
+    range4: [
+      0x00000200,0x00000200,0x00100700,0x00380f80,0x003c3f80,0x007f7fe0,0x01fffff0,0x07fffff8,
+      0x07fffffe,0x1ffffffe,0x3ffffffe,0x7fffffff,0x7ffffffe,0x7fffffff,0x7fffffff,0xffffffff,
+      0x7ffffffe,0x7fffffff,0xffffffff,0xfffffffe,0x7ffffffe,0xfffffffe,0xfffffffe,0x7ffffffe,
+      0x3ffffffc,0x2ffffefc,0x1fffff6a,0x1dbfff80,0x1d3ff780,0x007ff800,0x001f3800,0x00010000
+    ],
+    range5: [
+      0x00000000,0x00018000,0x0003c000,0x002ff800,0x007ffe00,0x01ffff00,0x07ffffc0,0x0fffffe0,
+      0x0ffffff0,0x3ffffffe,0x7ffffffc,0x7ffffffe,0x7fffffff,0xfffffffe,0x7ffffffc,0x7ffffffc,
+      0x7ffffffe,0xfffffffe,0x7ffffffe,0x7fffffff,0x7ffffffe,0xfffffffc,0x1ffffffe,0x3fffffff,
+      0x7ffffffe,0x1ffffffe,0x3ffffff0,0x3ffffff8,0x17fffff8,0x07ffff80,0x00df9f80,0x00180400
+    ],
+    range6: [
+      0x00400000,0x00e00030,0x00f00470,0x03fc0ff8,0x0ffffffc,0x3ffffffe,0x7fffffff,0x7fffffff,
+      0xffffffff,0xffffffff,0xffffffff,0xffffffff,0xffffffff,0xfffffffe,0xfffffffe,0x7ffffffe,
+      0xfffffffe,0xffffffff,0x7ffffffe,0x7ffffffe,0x7ffffffe,0x7ffffffe,0x1ffffffe,0x1fffffff,
+      0x3ffffffc,0x1ffffff8,0x1ffffff8,0x03feff30,0x0238ff00,0x00307c00,0x00207800,0x00002000
+    ],
+    range7: [
+      0x00000000,0x00200000,0x00200000,0x00380000,0x007c2000,0x007ef000,0x00fffa00,0x01ffff00,
+      0x03ffffc0,0x0fffffe0,0x07ffffe0,0x07fffff8,0x0ffffffc,0x1ffffffe,0x3ffffffc,0x7ffffffc,
+      0x7ffffff8,0x3ffffff8,0x7ffffffe,0x3ffffffe,0x3ffffff8,0x7ffffffc,0x5ffffffc,0x3ffffff8,
+      0x7fffff38,0x0fbfff80,0x031fff20,0x003f1f00,0x007e1800,0x000d0400,0x00000000,0x00000000
+    ],
+    range8: [
+      0x00018000,0x00038000,0x0007c000,0x000fe100,0x001fe380,0x077fffc0,0x07ffffc0,0x0fffffe0,
+      0x1ffffff0,0x3ffffff8,0x7ffffff8,0xfffffff0,0x7ffffff8,0x7ffffffc,0x7ffffffe,0x7fffffff,
+      0x7ffffffe,0x7ffffffe,0x7ffffffe,0xfffffffe,0x7ffffffc,0x3ffffffe,0x3fffffff,0x3ffffffc,
+      0x7ffffffc,0x7ffffffc,0x7fffffe0,0x0ffffc60,0x01fff800,0x00dff000,0x000fe000,0x00008000
+    ],
+    range9: [
+      0x00004000,0x00006000,0x0019e000,0x007df880,0x007ffd80,0x007fff80,0x00ffffc0,0x01ffffd0,
+      0x05fffff0,0x0ffffff8,0x0ffffff8,0x0bfffffc,0x1ffffffe,0x3ffffffe,0x7ffffffe,0x7ffffffe,
+      0xfffffffe,0xfffffffe,0x7ffffffe,0xfffffffe,0x7ffffffc,0x3ffffffc,0x3ffffffe,0x3ffffffe,
+      0x3ffffffc,0x3ffffffc,0x3f7ffff0,0x3f7ffff0,0x007f7fe0,0x007e7fc0,0x00703c00,0x00200000
+    ],
+    range10: [
+      0x00020000,0x00060000,0x001f3000,0x003ff000,0x003ff980,0x00fffff0,0x03fffff8,0x0ffffffc,
+      0x1ffffffe,0x3ffffffe,0x3ffffffe,0xfffffffe,0x7fffffff,0x3ffffffe,0x7fffffff,0x3ffffffe,
+      0x7fffffff,0xfffffffc,0xfffffffe,0x7ffffffe,0x3ffffffe,0x7ffffff0,0xfffffff8,0xfffffffc,
+      0x6ffffffe,0x3ffffffe,0x7ffffffe,0x3bfefffc,0x07fcfff8,0x01fc27f0,0x01f805f0,0x00400040
+    ],
+    peak0: [
+      0x00010000,0x00030000,0x00038000,0x000fc000,0x000fc000,0x001fc000,0x001ff000,0x003ff000,
+      0x003ff800,0x003ffc00,0x00fffc00,0x00fffe00,0x00fffe00,0x01fffe00,0x01ffff00,0x03ffff80,
+      0x03ffffe0,0x03ffffe0,0x07fffff8,0x07fffff8,0x0ffffffc,0x1ffffffc,0x1ffffffe,0x3ffffffe,
+      0x7fffffff,0xfffffffe,0x7ffffffe,0x7ffffff0,0x1ffffff0,0x0ffffff0,0x0ffff800,0x00630000
+    ],
+    peak1: [
+      0x00004000,0x0000e000,0x0001e000,0x0001e000,0x0003f000,0x000ff000,0x001ffc00,0x003ffc00,
+      0x003ffe00,0x003ffe00,0x007fff00,0x00ffff00,0x03ffff00,0x03ffff80,0x07ffff80,0x07ffffc0,
+      0x07ffffc0,0x0fffffe0,0x0ffffff0,0x1ffffff8,0x1ffffff8,0x1ffffffc,0x3ffffffc,0x7ffffffe,
+      0xfffffffc,0xfffffffe,0xfffffffe,0x7fffffff,0x3ffffffc,0x0ffffff0,0x03ffffe0,0x000001c0
+    ],
+    peak2: [
+      0x00000000,0x00180000,0x00180000,0x00180000,0x001c0000,0x003e0000,0x003f0000,0x003f0000,
+      0x003f8000,0x007f8000,0x007f8000,0x007fe000,0x007fe000,0x00ffe000,0x01fff000,0x01fff400,
+      0x03fffe00,0x03fffe80,0x03ffff80,0x07ffffc0,0x0fffffc0,0x0fffffc0,0x0fffffe0,0x1fffffe0,
+      0x1ffffff8,0x3ffffffc,0x7ffffffe,0x7ffffffe,0x7ffffffe,0x043ffffc,0x0017ffc0,0x00018000
+    ],
+    snowpeak0: [
+      0x00010000,0x0003c000,0x0003e000,0x0003f000,0x0007f000,0x001ff000,0x001ff800,0x003ffc00,
+      0x007ffe00,0x00fffe00,0x00ffff00,0x01ffff80,0x07ffffc0,0x07ffffc0,0x0ffffff0,0x1ffffff0,
+      0x3ffffff0,0x7ffffff8,0x7ffffffc,0x7ffffffc,0x7ffffffe,0xfffffffe,0x3ffffffc,0x3ffffffe,
+      0x7fffffff,0x7ffffffe,0x1ffffffc,0x0fffffe0,0x03ffffc0,0x01fffe00,0x01fff800,0x00308000
+    ],
+    snowpeak1: [
+      0x00080000,0x000c0000,0x001e0000,0x003f0000,0x003fc000,0x007fe000,0x007ff000,0x00fff900,
+      0x00fffb00,0x01ffff80,0x03ffffc0,0x03ffffc0,0x07ffffe0,0x0ffffff0,0x0ffffff0,0x0ffffff0,
+      0x1ffffff8,0x1ffffff8,0x1ffffffc,0x3ffffffc,0x7ffffffc,0xfffffffe,0x7ffffffe,0x3fffffff,
+      0x7ffffffe,0x1ffffffc,0x07fffff8,0x07ffff80,0x07ffff80,0x007ffe00,0x003fc000,0x000c0000
+    ],
+    ridge0: [
+      0x06000000,0x0f000000,0x0fc00000,0x0fe00000,0x1ff80000,0x3ffe0000,0x7fff0000,0x7fffe000,
+      0x7ffffe00,0x7fffff00,0x7fffffc0,0x7fffffe0,0x7ffffff0,0xfffffff8,0x7ffffffc,0x3ffffffe,
+      0x0ffffffe,0x1fffffff,0x0ffffffe,0x0ffffff8,0x03fffff8,0x03fffffc,0x03fffffc,0x01ffffe0,
+      0x00ffffe0,0x000fffe0,0x000fffc0,0x0003ff00,0x0003ff00,0x00007800,0x00007000,0x00006000
+    ],
+    ridge1: [
+      0x00200000,0x00fc0000,0x03fe0000,0x1ffe0000,0x1fff8000,0x1fffc000,0x1fffe000,0x1fffe000,
+      0x3ffff800,0x7ffffc00,0x7ffffe00,0x7ffffff0,0xfffffff0,0xfffffff0,0x7ffffff0,0x3ffffffc,
+      0x7ffffffe,0x7fffffff,0x7fffffff,0x3ffffffe,0x3fffffff,0x2ffffffc,0x07fffff8,0x07fffffe,
+      0x07fffffe,0x07fffffc,0x03fffff0,0x00ffffe0,0x007fffe0,0x007ffc00,0x001fe000,0x0001c000
+    ],
+    cliff: [
+      0x000001f0,0x00003ffc,0x0007fffc,0x003ffffc,0x01fffffc,0x1ffffffc,0x7ffffffc,0x7ffffffe,
+      0x7ffffffe,0x7ffffffe,0x7ffffffe,0x7ffffffe,0x7ffffffe,0x7ffffffe,0xfffffffe,0xfffffffe,
+      0xfffffffe,0xfffffffc,0x7ffffffe,0x7fffffff,0x7ffffffe,0x7ffffffe,0x7ffffff8,0x7ffffffc,
+      0x7ffffff0,0x7ffffff0,0x7fffffe0,0x7fffffc0,0x7fffff00,0x7ffff000,0x7ffd8000,0x18c80000
+    ],
+    arch: [
+      0x00000700,0x00003fe0,0x007e7ff0,0x00fffff0,0x0ffffff8,0x1ffffff8,0x1ffffff8,0x1ffffff0,
+      0x3ffffff0,0x7ffffff0,0xfff83ff0,0xfff00ff8,0x7fe00ff8,0x7fc00ff8,0x7fc007f8,0x7fe007f8,
+      0x7fe00ff8,0x7fe00ffc,0x7fe00ffc,0x7ff00ffc,0x7ff00ffe,0x7ff00ffe,0x7ff81ffe,0x7ffc3fff,
+      0x7ffc7fff,0x7ffc7fff,0xfffc1ffe,0xfff00ff8,0x7ff00fd8,0x7fc00780,0x7fc00000,0x06000000
+    ],
+    boulders: [
+      0x00300000,0x00fe0000,0x00ff8000,0x01ffe000,0x01ffe000,0x03fff000,0x03fff800,0x03fffc00,
+      0x0ffffe00,0x0ffffe00,0x1fffff80,0x3fffffe0,0x3fffffe0,0x3fffffe0,0x3ffffff8,0x3ffffff8,
+      0x3ffffffc,0x7ffffffe,0x3ffffffe,0x1ffffffe,0x1fffffff,0x7ffffffc,0x7ffffffe,0xfffffffe,
+      0x7ffffff8,0x3ffffff0,0x7ffffff0,0x3fffffe0,0x3fffffc0,0x00fffe00,0x007ffe00,0x002c0000
+    ],
+  };
+  function stampRockSilhouette(m,left,top,width,height,profile,flip=false){
+    let count=0;
+    const covers=(column,v)=>v>=0&&v<1&&((profile[Math.floor(v*ROCK_PROFILE_SIZE)]>>>column)&1);
+    for(let y=Math.max(0,Math.floor(top));y<Math.min(m.h,Math.ceil(top+height));y++){
+      for(let x=Math.max(0,Math.floor(left));x<Math.min(m.w,Math.ceil(left+width));x++){
+        const i=y*m.w+x,u=(x+.5-left)/width;
+        if(m.keep[i]||m.solid[i]||u<0||u>=1)continue;
+        const column=Math.floor(u*ROCK_PROFILE_SIZE);
+        const bit=flip?ROCK_PROFILE_SIZE-1-column:column;
+        if(!covers(bit,(y+.5-top)/height)&&!covers(bit,(y+15/16-top)/height))continue;
+        m.solid[i]=1;
+        count++;
+      }
+    }
+    return count;
+  }
+  function stampScenicRock(m,x,y,kind,art,scale){
+    const profile=ROCK_PROFILES[kind];
+    if(profile){
+      const width=art[2]*scale/(K*T),height=art[3]*scale/(K*T);
+      if(stampRockSilhouette(m,x+.5-width/2,y+(15+scale)/T-height,width,height,profile))return;
+    }
+    // The pine trunk and small isolated pieces use their single ground anchor.
+    m.solid[y*m.w+x]=1;
+  }
+
   function genWorld() {
     const n = WW * WH, m = { w: WW, h: WH, t: new Uint8Array(n), b: new Uint8Array(n), reg: new Uint8Array(n), solid: new Uint8Array(n), o: new Uint8Array(n), keep: new Uint8Array(n), blds: [], props: [], ents: [], lights: [], pal: [], dungeon: false, occ: new Map(), terr: [], chunks: new Map(), spots: {} };
     const X2 = { dw: '#8f8a80', df: '#77736c', mt: '#8d8a84' };
@@ -1086,7 +1237,8 @@
     worldHarbourDecor(m, put, EE, road);
     delete m.roadParcels;
     for(let r=1;r<=8;r++)townEdges(m,r,put);
-    // trees, rocks, flowers: what grows depends on the ground
+    // Keep rock reserved through site generation so existing deterministic placements stay put.
+    // Trees, rocks and flowers depend on the ground.
     for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) { const i = ix(x, y), tt = m.t[i]; if (tt === 4 || tt === 8 || tt === 9) { m.solid[i] = 1; continue; } if (m.keep[i] || tt > 1) continue; const b = m.b[i], bio = m.pal[b], u = q();
       if (b === 9) { if (u < .022) { m.o[i] = 4 + (x & 1); m.solid[i] = 1; } else if (u < .028) m.o[i] = 10; else if (u < .036) { m.o[i] = 6; m.solid[i] = 1; } continue; }
       if (b === 11) { if (u < .07) { m.o[i] = 4 + (x & 1); m.solid[i] = 1; } else if (u < .1) { m.o[i] = 1 + ((x * 7 + y * 3) % 3); m.solid[i] = 1; } else if (u < .12) { m.o[i] = 6; m.solid[i] = 1; } continue; }
@@ -1207,24 +1359,42 @@
     const mini = mk(WW, WH), g = mini.getContext('2d'), im = g.createImageData(WW, WH), d = im.data;
     for (let i = 0; i < n; i++) { const b = m.pal[m.b[i]], k = m.t[i], c = hex([b.g, b.G, b.d, b.p, b.w, b.s, '#6b5238', b.df, '#3a3a40', b.mt][k]), f = k === 9 ? (hash(i % WW, i / WW | 0, 5) < .5 ? .72 : (b.cap ? 1.5 : .95)) : k < 2 ? (m.fo[i] ? .62 : .85) : 1; d[i * 4] = Math.min(255, c[0] * f); d[i * 4 + 1] = Math.min(255, c[1] * f); d[i * 4 + 2] = Math.min(255, c[2] * f); d[i * 4 + 3] = 255; }
     g.putImageData(im, 0, 0); g.fillStyle = '#5a3a2a'; for (const b of m.blds) g.fillRect(b.x, b.y, b.w, b.h); m.mini = mini;
-    // whole mountain ranges, once they are in the pack: the largest that fits goes down first, each standing on mountain ground only, so nothing walkable hides behind one
+    // Open flat rock after site placement. Raised art stamps its measured silhouette.
+    for(let i=0;i<n;i++)if(m.t[i]===9&&!m.keep[i])m.solid[i]=0;
+    // Keep separate rocky paintings from overlapping at their original packed size.
     let cov = null; m.ranges = [];
     if (AD && AD.ranges) { const RG = AD.ranges, hasR = k => !!RG[k]; cov = new Uint8Array(n);
       const setOf = (b, small) => { const a = b === 7 || b === 10 ? [4] : b === 5 ? [7] : b === 9 ? [8] : b === 3 ? [9, 9, 8] : b === 11 ? [10, 1, 3, 10] : small ? [10, 1, 10, 3] : [1, 2, 3, 5, 6]; const ok = a.filter(hasR); return ok.length ? ok : Object.keys(RG).map(Number); };
       for (const w of [40, 34, 26, 20, 15]) for (let y = 3; y < WH - 3; y++) for (let x = 3; x + w < WW - 3; x++) { const i = ix(x, y); if (m.t[i] !== 9 || cov[i] || m.t[i + w - 1] !== 9 || cov[i + w - 1]) continue;
-        const set = setOf(m.b[ix(x + (w >> 1), y)], w <= 11), k = set[Math.floor(hash(x, y, 71) * set.length)], sw = w, hh = sw * RG[k][1] / RG[k][0], d = Math.max(2, Math.ceil(hh - .4)); if (y + d >= WH - 3) continue;   // the picture stands wholly on blocked ground
-        let ok = m.t[ix(x, y + d - 1)] === 9 && m.t[ix(x + w - 1, y + d - 1)] === 9; for (let yy = y; yy < y + d && ok; yy++) for (let xx = x; xx < x + w; xx++) { const j = ix(xx, yy); if (m.t[j] !== 9 || cov[j]) { ok = false; break; } } if (!ok) continue;
-        for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) cov[ix(xx, yy)] = 1; m.ranges.push({ x, y: y + d, w: sw, h: hh, k, flip: hash(x, y, 72) < .5 ? 1 : 0 }); } }
+        const set = setOf(m.b[ix(x + (w >> 1), y)], w <= 11), k = set[Math.floor(hash(x, y, 71) * set.length)], sw = w, hh = sw * RG[k][1] / RG[k][0], d = Math.max(2, Math.ceil(hh - .4)); if (y + d >= WH - 3) continue;   // the full painting fits on rocky terrain
+        let ok = m.t[ix(x, y + d - 1)] === 9 && m.t[ix(x + w - 1, y + d - 1)] === 9; for (let yy = y; yy < y + d && ok; yy++) for (let xx = x; xx < x + w; xx++) { const j = ix(xx, yy); if (m.t[j] !== 9 || m.keep[j] || cov[j]) { ok = false; break; } } if (!ok) continue;
+        for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) cov[ix(xx, yy)] = 1;
+        const range={x,y:y+d,w:sw,h:hh,k,flip:hash(x,y,72)<.5?1:0};
+        stampRockSilhouette(m,x,range.y-hh,sw,hh,ROCK_PROFILES['range'+k],range.flip);
+        m.ranges.push(range);
+      }
+    }
     // mountain and desert scenery, placed only once its art is in the pack. It uses its own random stream, so nothing else in the world moves.
-    if (AD && AD.scen) { let sd = 77123; const g = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; }, SN = AD.scen, pkc = new Uint8Array(n), add = (x, y, k, solid, sc) => { if (!SN[k]) return; m.props.push({ x, y, kind: 'sc_' + k, r: m.reg[ix(x, y)] || 1, solid: solid ? 1 : 0, sc: sc || 0 }); if (solid) m.solid[ix(x, y)] = 1; };
+    if (AD && AD.scen) { let sd = 77123; const g = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; }, SN = AD.scen, pkc = new Uint8Array(n);
+      const add = (x, y, k, solid, sc) => {
+        if (!SN[k]) return;
+        const i=ix(x,y),rock=m.t[i]===9;
+        if(rock){stampScenicRock(m,x,y,k,SN[k],sc||1);solid=1;}
+        else if(solid)m.solid[i]=1;
+        m.props.push({x,y,kind:'sc_'+k,r:m.reg[i]||1,solid:solid?1:0,sc:sc||0});
+      };
       const LOW = ['ridge0', 'ridge1', 'cliff', 'boulders', 'pine', 'arch', 'boulders'], DES = ['cactus0', 'cactus1', 'cactus2', 'sandstone0', 'sandstone1', 'palm0', 'palm1', 'dune', 'thorn', 'dbones', 'pot', 'oasis'];
       for (let y = 8; y < WH - 8; y += 3) for (let x = 8; x < WW - 8; x += 3) { const xx = x + (g() * 3 | 0), yy = y + (g() * 3 | 0), i = ix(xx, yy), u = g(), v = g(); if (m.keep[i]) continue;
-        if (m.t[i] === 9) { if (cov && cov[i]) continue; let inner = true; for (let dy = -2; dy <= 2 && inner; dy += 2) for (let dx = -2; dx <= 2; dx += 2) if (m.t[ix(xx + dx, yy + dy)] !== 9) { inner = false; break; }
+        if (m.t[i] === 9) { if ((cov && cov[i]) || m.solid[i]) continue; let inner = true; for (let dy = -2; dy <= 2 && inner; dy += 2) for (let dx = -2; dx <= 2; dx += 2) if (m.t[ix(xx + dx, yy + dy)] !== 9) { inner = false; break; }
           if (pkc[i]) continue;
           if (inner ? u < (cov ? .7 : .42) : u < (cov ? .5 : .14)) { const k = inner ? (m.b[i] === 10 || m.reg[i] === 7 ? 'snowpeak' + (v * 2 | 0) : 'peak' + (v * 3 | 0)) : LOW[v * LOW.length | 0]; if (!inner || !SN[k]) { add(xx, yy, k); continue; }
             let sc = 0, x0 = 0, x1 = 0, y0 = 0; for (const s0 of [2.2, 1.7, 1.3]) { const wt = Math.ceil(SN[k][2] / 3 / 16 * s0), ht = Math.ceil(SN[k][3] / 3 / 16 * s0); x0 = xx - (wt >> 1); x1 = x0 + wt - 1; y0 = yy - ht + 1; let ok = x0 > 2 && y0 > 2 && x1 < WW - 3; for (let ty = y0; ty <= yy && ok; ty++) for (let tx = x0; tx <= x1; tx++) { const j = ix(tx, ty); if (m.t[j] !== 9 || (cov && cov[j]) || pkc[j]) { ok = false; break; } } if (ok) { sc = s0; break; } }
             if (!sc) { add(xx, yy, k); continue; } for (let ty = y0; ty <= yy; ty++) for (let tx = x0; tx <= x1; tx++) pkc[ix(tx, ty)] = 1; add(xx, yy, k, 0, sc); } }
         else if (m.b[i] === 9 && m.t[i] !== 2 && m.t[i] !== 3 && m.t[i] !== 4 && !m.solid[i] && !m.o[i] && !m.occ.has(i) && u < .05) { const k = DES[v * (v < .55 ? 7 : DES.length) | 0]; add(xx, yy, k, /cactus|sandstone|palm/.test(k)); } } }
+    // If the pack has no full ranges, the chunk renderer draws peaks at these anchors.
+    if(!m.ranges.length)for(let i=0;i<n;i++){
+      if(m.t[i]===9&&!m.keep[i]&&hash(i%WW,Math.floor(i/WW),91)<=.64)m.solid[i]=1;
+    }
     // small things that only exist as drawn art: set about the farms, waters and camps once the pack has them. Their own random stream again.
     if (AD && AD.places) { let sd = 4411; const g = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; }, PL = AD.places;
       const deco = (x, y, k, r, solid, wet) => { if (!PL[k] || !inb(x, y) || x < 3 || y < 3 || x > WW - 4 || y > WH - 4) return false; const i = ix(x, y); if (m.occ.has(i) || m.props.some(p => p.x === x && p.y === y)) return false; if (wet ? m.t[i] !== 4 : (m.solid[i] || m.t[i] > 5 || m.t[i] === 2 || m.t[i] === 3 || m.t[i] === 4)) return false;
@@ -1357,7 +1527,7 @@
   const RANK = [5, 6, 3, 1, 0, 2, 1, 1, 9];
   /* ---------- painted ground. Every tile has a kind (meadow, trail, shallow water...). Soft kinds are laid one over another through masks whose
      edges wander, so a shore or a path never follows the tile grid; paving and planks stay square. Used once the textures are in the pack. ---------- */
-  const GCL = [], GIX = {}, GRANK = { deep: 0, shallow: 1, lava: 1, beach: 3, desert: 4, marsh: 4, trail: 5, rock: 6, volcanic: 6, cave: 6, frozen: 6, snow: 6, dry: 6, meadow: 6, lush: 7, forest: 8, field: 9, cobble: 20, marble: 20, planks: 20, none: 30 };
+  const GCL = [], GIX = {}, GRANK = { deep: 0, shallow: 1, lava: 1, beach: 3, black_sand: 3, shingle: 3, tidal: 3, desert: 4, marsh: 4, trail: 5, rock: 6, volcanic: 6, cave: 6, frozen: 6, snow: 6, dry: 6, meadow: 6, lush: 7, forest: 8, field: 9, cobble: 20, marble: 20, planks: 20, none: 30 };
   const gcl = (name, tint, mt) => { const key = name + '|' + (tint || '') + (mt ? '|m' : ''); let i = GIX[key]; if (i == null) { i = GIX[key] = GCL.length; GCL.push({ name, tint: tint || '', mt: !!mt, rank: GRANK[name] + (mt ? .5 : 0), hard: GRANK[name] === 20 }); } return i; };
   //            open ground, tall grass, under trees, among the mountains, sand
   const GB = { 1: ['meadow', 'lush', 'forest', 'rock', 'beach'], 2: ['lush', 'marsh', 'forest', 'rock', 'marsh'], 3: ['dry', 'meadow', 'forest', 'rock', 'beach'], 4: ['meadow', 'lush', 'forest', 'rock', 'beach'], 5: ['volcanic', 'volcanic', 'volcanic', 'volcanic', 'rock'], 6: ['cave', 'cave', 'cave', 'rock', 'rock'],
@@ -1368,13 +1538,15 @@
     const n = m.w * m.h, W = m.w, gk = m.gk = new Uint8Array(n), gc = m.gc = new Uint8Array(n), near = WaterDepth.shallows(m);
     m.shoreField = WaterDepth.shoreField(m);
     const none = gcl('none'); for (let i = 0; i < n; i++) { const k = m.t[i], b = m.b[i]; gc[i] = k === 3 ? gcl(b === 8 ? 'marble' : 'cobble') : k === 6 ? gcl('planks') : none; gk[i] = k === 3 && m.surface && m.surface[i] === 1 ? 7 : k === 4 ? (near[i] ? 6 : 7) : k === 5 ? 4 : k === 2 ? 5 : k === 9 ? 3 : k === 6 ? 7 : k < 2 ? (m.fo && m.fo[i] ? 2 : k) : 0; }
+    // Regional shore artwork belongs to the soft material pass. Roads can replace an older shore cell.
+    if(m.surface)for(let i=0;i<n;i++)if(m.t[i]===5 && m.surface[i]>=4 && m.surface[i]<=6)gk[i]=m.surface[i]+5;
     for (const f of m.fields || []) for (let y = f[1]; y < f[1] + f[3]; y++) for (let x = f[0]; x < f[0] + f[2]; x++) { const i = y * W + x; if (m.t[i] < 2) gk[i] = 8; }
     m.gct = new Int16Array(12 * 16).fill(-1);
   }
   function gclass(m, b, k) { b = b || 1; let c = m.gct[b * 16 + k]; if (c >= 0) return c; const G = GB[b] || GB[1], TN = GTINT[b] || {}, lava = m.pal[b].liquid === 'lava';
-    c = k === 6 || k === 7 ? (lava ? gcl('lava') : gcl(k === 6 ? 'shallow' : 'deep', TN.w)) : k === 4 ? gcl(G[4], TN.g) : k === 5 ? gcl('trail') : k === 3 ? gcl(G[3], TN.m, 1) : k === 8 ? gcl('field') : gcl(G[k], TN.g); return m.gct[b * 16 + k] = c; }
+    c = k >= 9 ? gcl(WORLD_SURFACE[k-5]) : k === 6 || k === 7 ? (lava ? gcl('lava') : gcl(k === 6 ? 'shallow' : 'deep', TN.w)) : k === 4 ? gcl(G[4], TN.g) : k === 5 ? gcl('trail') : k === 3 ? gcl(G[3], TN.m, 1) : k === 8 ? gcl('field') : gcl(G[k], TN.g); return m.gct[b * 16 + k] = c; }
   const vn = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
-  const GM = 4, MASKED_GROUND_MATERIALS = new Set(['dry','meadow','lush','forest','rock','beach']);
+  const GM = 4, MASKED_GROUND_MATERIALS = new Set(['dry','meadow','lush','forest','rock','beach','trail','black_sand','shingle','tidal','desert','marsh','snow','frozen','cave','volcanic']);
   function paintGround(m, g, X0, Y0) {
     // returns false, having drawn nothing, if any texture this chunk needs has not arrived
     const W = m.w, H = m.h, N = CS + 4, S = N * GM, raw = new Int16Array(S * S), seen = {}, cls = [], ti = (x, y) => Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
@@ -1392,7 +1564,7 @@
     // A chunk marked complete is cached. Treat shallows as required art even
     // though their opacity comes from the shoreline field, not a ground kind.
     if(coastalWater&&!shallow)return false;
-    // Blur the material coverage. Grass, rock and beach use the same
+    // Blur the material coverage. Natural ground uses the same
     // continuous mask on both sides of a chunk join.
     const x0 = X0 * TS, y0 = Y0 * TS, full = CS * TS, step = TS / GM, ox = (X0 - 2) * TS + step / 2, oy = (Y0 - 2) * TS + step / 2, RB = 2, A = new Float32Array(S * S), Tm = new Float32Array(S * S), F = new Float32Array(S * S);
     const field = o => { for (let i = 0; i < S * S; i++) A[i] = raw[i] >= o ? 1 : 0;
@@ -1447,7 +1619,14 @@
     const c = mk(CS * TS, CS * TS), g = c.getContext('2d'), X0 = cX * CS, Y0 = cY * CS, tk = (x, y) => x < 0 || y < 0 || x >= m.w || y >= m.h ? -1 : m.t[y * m.w + x], bid = (x, y) => m.b[y * m.w + x];
     const R = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x, y, w, h); }, El = (x, y, rx, ry, k) => { g.fillStyle = k; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }, rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); };
     g.fillStyle = '#20303a'; g.fillRect(0, 0, c.width, c.height); g.translate(-X0 * TS, -Y0 * TS);
-    let tx = false; if (!m.dungeon && m.gc && AD && AD.ground) { g.save(); try { tx = paintGround(m, g, X0, Y0); } catch (e) { tx = false; } g.restore(); } c.tx = tx ? 1 : 0; c.gv = gVer;
+    let tx = false;
+    if (!m.dungeon && m.gc && AD && AD.ground) {
+      g.save();
+      try { tx = paintGround(m, g, X0, Y0); }
+      catch { c.retryAt = performance.now() + 1000; }
+      g.restore();
+    }
+    c.tx = tx ? 1 : 0; c.gv = gVer;
     if (m.dungeonFloor) { dungeonPaint(m,g,X0,Y0); tx=true; }
     if (!tx) for (let y = Y0 - 1; y <= Y0 + CS; y++) for (let x = X0 - 1; x <= X0 + CS; x++) { const k = tk(x, y); if (k < 0) continue; const bi = bid(x, y); g.fillStyle = pat(colOf(m.pal[bi], k), k, bi * 16 + k); g.fillRect(x * TS, y * TS, TS, TS); }
     if (!tx) for (let y = Y0 - 1; y <= Y0 + CS; y++) for (let x = X0 - 1; x <= X0 + CS; x++) { const k = tk(x, y); if (k < 0 || k >= 6) continue; const me = bid(x, y), q = rng(x * 7919 + y * 104729 + 7), lava = m.pal[me].liquid === 'lava';
@@ -1804,7 +1983,7 @@
     let budget = fade >= 1 ? 99 : 1;
     if (map.ship) { shipBackdrop(g, ox0, oy0, now); budget = -1e9; }
     else if (map.paint) { if (!IMG[map.paint]) img(map.paint); if (have(map.paint)) g.drawImage(IMG[map.paint].im, -ox0, -oy0, map.w * T, map.h * T); else { g.fillStyle = '#6b4a2e'; g.fillRect(-ox0, -oy0, map.w * T, map.h * T); } budget = -1e9; }
-    if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) { const key = cY * 1000 + cX; let ch = map.chunks.get(key); if (!ch) { if (budget-- <= 0) { g.fillStyle = colOf(map.pal[map.b[Math.min(map.h - 1, cY * CS + 4) * map.w + Math.min(map.w - 1, cX * CS + 4)]], 0); g.fillRect(cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); continue; } ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } else if (!ch.tx && ch.gv !== gVer && !map.dungeon && budget > 0) { budget--; ch.width = ch.height = 0; ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); }
+    if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) { const key = cY * 1000 + cX; let ch = map.chunks.get(key); if (!ch) { if (budget-- <= 0) { g.fillStyle = colOf(map.pal[map.b[Math.min(map.h - 1, cY * CS + 4) * map.w + Math.min(map.w - 1, cX * CS + 4)]], 0); g.fillRect(cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); continue; } ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } else if (!ch.tx && !map.dungeon && budget > 0 && (ch.gv !== gVer || performance.now() >= ch.retryAt)) { budget--; ch.width = ch.height = 0; ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); }
     if (budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } trim(); }
     const ph = now / 520 | 0, vl = [];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * map.w + x; if (map.t[i] !== 4) continue; const b = map.pal[map.b[i]], lava = b.liquid === 'lava'; if (lava && x % 3 === 2 && y % 3 === 2) vl.push({ x: x + .5, y: y + .5, r: 34, c: 2 }); for (let k = 0; k < 3; k++) { const hx = hash(x * 3 + k, y, ph) * 13 | 0, hy = hash(x, y * 3 + k, ph + 7) * 15 | 0; g.fillStyle = lava ? (k ? '#f0a03a' : '#ffe08a') : (b.fx === 'snow' ? 'rgba(255,255,255,.5)' : 'rgba(190,220,225,.34)'); g.fillRect(x * T + hx - ox0, y * T + hy - oy0, lava ? 2 : 3, 1); } }

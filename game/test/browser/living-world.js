@@ -297,15 +297,25 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
 
 test('living world · natural materials blend across shoulders and remain continuous at chunk seams',async({page},info)=>{
   const errors=observeErrors(page),f=await scene(page);
-  await f.waitForFunction(()=>['meadow','trail','rock','shallow','deep'].every(name=>!!Scene.debug().gpat(name)));
+  await f.waitForFunction(()=>['meadow','trail','rock','shallow','deep','shingle','black_sand'].every(name=>!!Scene.debug().gpat(name)));
   const result=await f.evaluate(()=>{
-    Scene.pause();const d=Scene.debug(),size=d.CS*d.TS,results=[],gallery=document.createElement('canvas');gallery.width=size;gallery.height=3*size/3;const gg=gallery.getContext('2d');
-    for(const [index,[left,right]]of [[0,5],[0,3],[6,7]].entries()){
+    Scene.pause();const d=Scene.debug(),size=d.CS*d.TS,results=[],gallery=document.createElement('canvas');
+    const pairs=[[0,5],[0,3],[6,7],[7,9],[7,10]];
+    gallery.width=size;gallery.height=pairs.length*size/3;const gg=gallery.getContext('2d');
+    for(const [index,[left,right]]of pairs.entries()){
       const water=left===6,shore=14;
       const m={w:48,h:32,pal:d.world.pal,t:new Uint8Array(48*32),b:new Uint8Array(48*32).fill(1),reg:new Uint8Array(48*32).fill(1),fields:[]};
       if(water)for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)m.t[y*m.w+x]=x<shore?5:4;
+      if(right>=9){
+        m.surface=new Uint8Array(m.w*m.h);
+        for(let i=0;i<m.t.length;i++){
+          m.t[i]=i%m.w<16?4:5;
+          m.surface[i]=m.t[i]===5?right-5:0;
+        }
+      }
       d.groundKinds(m);
-      if(!water)for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)m.gk[y*m.w+x]=x<16?left:right;
+      if(right>=9 && d.GCL[d.gclass(m,1,m.gk[16])].name!==(right===9?'black_sand':'shingle'))throw Error('Regional beach lost its own texture');
+      if(!water&&right<9)for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++)m.gk[y*m.w+x]=x<16?left:right;
       const render=x=>{const c=document.createElement('canvas');c.width=c.height=size;const g=c.getContext('2d');g.translate(-x*d.TS,0);if(!d.paintGround(m,g,x,0))throw Error('Missing material');return c;};
       const smooth=render(12),a=render(8),b=render(16),blend=TerrainEdges.blend;
       const pixels=c=>c.getContext('2d').getImageData(0,0,size,size).data;
@@ -430,6 +440,51 @@ test('shoreline fades stay continuous at chunk joins when shallow art arrives la
   expect(result.holes).toBe(0);
   for(const difference of result.differences)expect(difference,JSON.stringify(result.differences)).toBeLessThanOrEqual(2);
   expect(errors).toEqual([]);
+});
+
+test('outdoor ground retains its blends when an intermediate canvas draw is lost',async({page})=>{
+  const f=await scene(page);
+  await f.waitForFunction(()=>['deep','shallow','beach','dry','meadow','lush','forest','rock','trail','desert'].every(name=>Scene.debug().gpat(name)));
+  const mismatches=await f.evaluate(()=>{
+    Scene.pause();
+    const {world,CS,TS,paintGround}=Scene.debug(),side=CS*TS;
+    // The three reported scenes include grass, a trail, beach, rock and a biome boundary.
+    const points=[[479,925],[454,929],[495,920]];
+    function render([x,y]){
+      const canvas=Object.assign(document.createElement('canvas'),{width:side,height:side});
+      const ctx=canvas.getContext('2d');
+      const left=Math.floor(x/CS)*CS,top=Math.floor(y/CS)*CS;
+      ctx.translate(-left*TS,-top*TS);
+      if(!paintGround(world,ctx,left,top))throw Error('Reported ground is missing art');
+      return ctx.getImageData(0,0,side,side).data;
+    }
+    const reference=points.map(render);
+    const proto=CanvasRenderingContext2D.prototype,draw=proto.drawImage,masked=new WeakSet();
+    try{
+      proto.drawImage=function(image,...args){
+        if(this.globalCompositeOperation==='destination-in')masked.add(this.canvas);
+        if(!masked.has(image))return draw.call(this,image,...args);
+      };
+      return points.map((p,index)=>render(p).some((v,i)=>v!==reference[index][i]));
+    }finally{proto.drawImage=draw;}
+  });
+  expect(mismatches).toEqual([false,false,false]);
+  const key=await f.evaluate(()=>{
+    const {world,CS}=Scene.debug(),x=479,y=925;
+    const left=Math.floor(x/CS)*CS,top=Math.floor(y/CS)*CS,key=top/CS*1000+left/CS;
+    const paint=TerrainEdges.paintMask;
+    TerrainEdges.paintMask=function(g,x0,y0,...rest){
+      if(x0===left&&y0===top)throw Error('Interrupted ground paint');
+      return paint(g,x0,y0,...rest);
+    };
+    window.restoreGroundPaint=()=>{TerrainEdges.paintMask=paint;};
+    world.chunks.delete(key);
+    Scene.resume();Scene.hop(x,y);
+    return key;
+  });
+  await f.waitForFunction(key=>!!Scene.debug().world.chunks.get(key)?.retryAt,key);
+  await f.evaluate(()=>window.restoreGroundPaint());
+  await f.waitForFunction(key=>!!Scene.debug().world.chunks.get(key)?.tx,key);
 });
 
 async function stageRegionalHunt(page) {

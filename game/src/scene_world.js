@@ -293,7 +293,9 @@
   function worldPaintSurface(m, g, x0, y0) {
     if (!m.surface) return;
     for (let y = y0; y < Math.min(m.h, y0 + CS); y++) for (let x = x0; x < Math.min(m.w, x0 + CS); x++) {
-      const key = WORLD_SURFACE[m.surface[y * m.w + x]], image = key && worldPiece(key);
+      const surface=m.surface[y*m.w+x];
+      if(surface>=4)continue; // Loose shore materials already fade into the ground.
+      const key = WORLD_SURFACE[surface], image = key && worldPiece(key);
       if (!image) continue;
       const sx = x * TS % image.width, sy = y * TS % image.height;
       for (let yy = 0; yy < TS;) {

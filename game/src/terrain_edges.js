@@ -23,7 +23,7 @@ const TerrainEdges=(()=>{
   function kind(tile,neighbor){
     if(tile===6&&neighbor>=0&&neighbor!==6)return 'timber';
     if(tile===3&&neighbor===4)return 'quay';
-    return tile===3&&natural.has(neighbor)?'stone':tile===2&&natural.has(neighbor)?'earth':null;
+    return tile===3&&natural.has(neighbor)?'stone':null;
   }
   function noise(x,y,n){
     return ((Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(n,83492791))>>>0)%997/997;
@@ -118,73 +118,15 @@ const TerrainEdges=(()=>{
       }
     }
   }
-  function wornEarth(g,x,y,size,neighbors,palette){
-    g.fillStyle='rgba(229,194,132,.12)';g.fillRect(x*size,y*size,size,size);
-    for(let side=0;side<4;side++){
-      if(kind(2,neighbors[side])!=='earth')continue;
-      const point=frame(x,y,size,side), points=[];
-      const [dx,dy]=directions[side];
-      for(let i=0;i<=7;i++){
-        const along=size*i/7;
-        const wx=(x+(dx>0?1:0))*7+(dx?0:i),wy=(y+(dy>0?1:0))*7+(dy?0:i);
-        const reach=size*(.1+.16*noise(wx,wy,26));
-        points.push([along,reach]);
-      }
-      const shoulder = (distance,fraction,color) => polygon(g,[point(0,distance),point(size,distance),
-        ...points.slice().reverse().map(([along,reach])=>point(along,reach*fraction))],color);
-      shoulder(-size*.042,1.42,'rgba(104,81,51,.18)');
-      shoulder(-size*.06,.82,'rgba(79,74,47,.24)');
-      g.save();g.globalAlpha=.33;
-      shoulder(-size*.08,.55,palette?.G || '#727144');
-      g.restore();
-      for(let i=1;i<7;i++){
-        const [along,reach]=points[i],n=noise(x*7+i,y,side+44);
-        if(n<.34)continue;
-        const fore=point(along,reach*.36),tip=point(along+size*.025,reach*.66+size*.025);
-        g.lineWidth=Math.max(.5,size*.016);g.strokeStyle=n<.65?'rgba(70,70,38,.38)':'rgba(165,153,91,.43)';
-        g.beginPath();g.moveTo(...fore);g.lineTo(...tip);g.stroke();
-      }
-    }
-  }
-  function mountainFace(g,x,y,size,neighbors,region){
-    const breaks=[0,.16,.38,.61,.83,1];
-    const cold=region===7||region===8;
-    for(let side=0;side<directions.length;side++){
-      const neighbor=neighbors[side];
-      if(neighbor<0||neighbor===4||neighbor===8||neighbor===9)continue;
-      const point=frame(x,y,size,side);
-      const samples=breaks.map(part=>{
-        const along=part*size;
-        const [wx,wy]=point(along,0).map(pixel=>Math.round(pixel/size*32));
-        return {along,top:size*(.16+.22*noise(wx,wy,41)),toe:size*.078*noise(wx,wy,53)};
-      });
-      const rim=samples.map(({along,top})=>point(along,top));
-      const foot=samples.map(({along,toe})=>point(along,toe));
-      const bright=side===0||side===3;
-      polygon(g,foot.concat(rim.slice().reverse()),cold?'#303b42a6':'#39302bb3');
-      for(let i=0;i<rim.length-1;i++){
-        const here=samples[i],next=samples[i+1],rise=point((here.along+next.along)*.5,(here.top+next.top)*.40);
-        polygon(g,[rim[i],rim[i+1],rise,foot[i]],bright?'#c4b9a75c':'#b3a19245');
-        polygon(g,[rise,rim[i+1],foot[i+1]],'#120f0f38');
-        if(noise(x,y,side*7+i+74)>.48){
-          g.beginPath();g.moveTo(...rim[i+1]);g.lineTo(...rise);g.lineTo(...foot[i+1]);
-          g.lineWidth=Math.max(.7,size*.019);
-          g.strokeStyle='#18171954';g.stroke();
-        }
-      }
-    }
-  }
   function paint(m,g,x0,y0,count,size,wall){
     if(m.dungeon||m.hall||m.venue||m.ship)return;
     const at=(x,y)=>x>=0&&x<m.w&&y>=0&&y<m.h?m.t[y*m.w+x]:-1;
     for(let y=Math.max(0,y0-1);y<Math.min(m.h,y0+count+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x0+count+1);x++){
-      const i=y*m.w+x,tile=m.t[i];if(tile!==2&&tile!==3&&tile!==6&&tile!==9)continue;
+      const i=y*m.w+x,tile=m.t[i];if(tile!==3&&tile!==6)continue;
       if(m.venueRoofs?.has(i))continue;
       const neighbors=directions.map(([dx,dy])=>at(x+dx,y+dy));
       if(tile===3)paving(g,x,y,size,neighbors,at,m.reg[i],wall);
-      else if(tile===2)wornEarth(g,x,y,size,neighbors,m.pal?.[m.b?.[i]]);
-      else if(tile===6)timber(g,x,y,size,neighbors);
-      else mountainFace(g,x,y,size,neighbors,m.reg[i]);
+      else timber(g,x,y,size,neighbors);
     }
   }
 
@@ -192,8 +134,9 @@ const TerrainEdges=(()=>{
   function paintMask(g,x0,y0,count,size,scale,opacity,fill){
     const side=(count+2)*scale, pixels=count*size;
     if(!maskCache||maskCache.side!==side||maskCache.pixels!==pixels||maskCache.size!==size||maskCache.scale!==scale){
-      const canvas=()=>Object.assign(document.createElement('canvas'),{width:pixels,height:pixels}).getContext('2d');
-      const stencil=canvas(),layer=canvas(),indices=new Uint16Array(pixels),weights=new Float64Array(pixels);
+      const canvas=Object.assign(document.createElement('canvas'),{width:pixels,height:pixels});
+      const layer=canvas.getContext('2d',{willReadFrequently:true});
+      const indices=new Uint16Array(pixels),weights=new Float64Array(pixels);
       const denominator=2*size;
       // Sample between stencil cell centres. Integer offsets give neighboring
       // chunks the same weight at the same world pixel on every browser.
@@ -202,36 +145,48 @@ const TerrainEdges=(()=>{
         indices[i]=Math.floor(offset/denominator);
         weights[i]=(offset%denominator)/denominator;
       }
-      maskCache={side,pixels,size,scale,stencil,layer,image:stencil.createImageData(pixels,pixels),
+      maskCache={side,pixels,size,scale,layer,
         samples:new Uint8ClampedArray(side),rows:new Float64Array(side*pixels),indices,weights};
     }
-    const {stencil,layer,image,samples,rows,indices,weights}=maskCache;
+    const {layer,samples,rows,indices,weights}=maskCache;
+    if(!layer || layer.isContextLost?.() || g.isContextLost?.()){
+      maskCache=null;
+      throw Error('Terrain canvas is unavailable');
+    }
+    let low=255,high=0;
     for(let y=0;y<side;y++){
-      for(let x=0;x<side;x++)samples[x]=opacity(x,y);
+      for(let x=0;x<side;x++){
+        samples[x]=opacity(x,y);
+        low=Math.min(low,samples[x]);
+        high=Math.max(high,samples[x]);
+      }
       const row=y*pixels;
       for(let x=0;x<pixels;x++){
         const i=indices[x];
         rows[row+x]=samples[i]+(samples[i+1]-samples[i])*weights[x];
       }
     }
-    for(let y=0,channel=3;y<pixels;y++){
-      const row=indices[y]*pixels;
-      for(let x=0;x<pixels;x++,channel+=4){
-        const top=rows[row+x];
-        image.data[channel]=top+(rows[row+pixels+x]-top)*weights[y];
-      }
-    }
-    stencil.putImageData(image,0,0);
-    layer.clearRect(0,0,pixels,pixels);
+    if(!high)return;
+    if(low===255){fill(g);return;}
+    // Ground textures and the chunk base are opaque. Blend their pixels in
+    // the chunk itself so a dropped intermediate canvas draw cannot leave
+    // only the polygonal interiors in a chunk marked ready.
     layer.save();
     layer.translate(-x0*size,-y0*size);
     fill(layer);
     layer.restore();
-    layer.save();
-    layer.globalCompositeOperation='destination-in';
-    layer.drawImage(stencil.canvas,0,0);
-    layer.restore();
-    g.drawImage(layer.canvas,x0*size,y0*size);
+    const src=layer.getImageData(0,0,pixels,pixels).data;
+    const chunk=g.getImageData(0,0,pixels,pixels),dst=chunk.data;
+    for(let y=0,i=0;y<pixels;y++){
+      const row=indices[y]*pixels;
+      for(let x=0;x<pixels;x++,i+=4){
+        const top=rows[row+x];
+        const alpha=(top+(rows[row+pixels+x]-top)*weights[y])/255;
+        if(!alpha)continue;
+        for(let c=i;c<i+3;c++)dst[c]+=(src[c]-dst[c])*alpha;
+      }
+    }
+    g.putImageData(chunk,0,0);
   }
 
   function shoreIntersects(m,x0,y0,count){
