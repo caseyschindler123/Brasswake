@@ -32,8 +32,23 @@ async function status(version, clientId) {
 }
 async function network(url) {
   const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 30000);
-  try { const r = await fetch(url, {cache:'no-store', signal:controller.signal}); if (!r.ok || r.redirected) throw new Error('network'); const body=await r.arrayBuffer(),headers=new Headers(r.headers);headers.delete('Content-Encoding');headers.set('Content-Length',String(body.byteLength));return new Response(body,{status:r.status,headers}); }
-  finally { clearTimeout(timer); }
+  try {
+    const options = {cache:'no-store', signal:controller.signal};
+    let response = await fetch(url, options);
+    // A Pages edge can briefly return a gateway error for a single sound or
+    // sprite in a pack. Retry that file within the original 30-second budget.
+    for (const delay of [300, 1000]) {
+      if (response.redirected || ![502,503,504].includes(response.status)) break;
+      await response.body?.cancel();
+      await new Promise(resolve => setTimeout(resolve, delay));
+      response = await fetch(url, options);
+    }
+    if (!response.ok || response.redirected) throw new Error('network');
+    const body = await response.arrayBuffer(), headers = new Headers(response.headers);
+    headers.delete('Content-Encoding');
+    headers.set('Content-Length', String(body.byteLength));
+    return new Response(body,{status:response.status,headers});
+  } finally { clearTimeout(timer); }
 }
 async function manifest() { return validate(await (await network(new URL('offline-manifest.json', ROOT).href)).json()); }
 async function digest(buffer) { return [...new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))].map(b=>b.toString(16).padStart(2,'0')).join(''); }

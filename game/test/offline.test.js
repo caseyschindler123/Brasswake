@@ -8,6 +8,7 @@ const source=fs.readFileSync(path.join(__dirname,'../src/service-worker.js'),'ut
 function harness(){
   const root='https://example.test/Brasswake/', handlers={}, stores=new Map(),remote=new Map(), requests=[];
   let offline=false,fail='',quota=false;
+  const responses = new Map();
   const clients=[{id:'first',url:root},{id:'second',url:root}];
   const caches={
     has:async name=>stores.has(name), keys:async()=>[...stores.keys()],delete:async name=>stores.delete(name),
@@ -26,10 +27,10 @@ function harness(){
     remote.set(root+'offline-manifest.json',JSON.stringify(current));return current;
   }
   const context=vm.createContext({URL,Request,Response,Headers,Set,Map,Promise,Uint8Array,AbortController,crypto:webcrypto,setTimeout,clearTimeout,caches,
-    fetch:async request=>{const url=typeof request==='string'?request:request.url;requests.push(url);if(offline||url.endsWith(fail||'__nothing__'))throw Error('network');return new Response(remote.get(url)||'Not found',{status:remote.has(url)?200:404});},
+    fetch:async request=>{const url=typeof request==='string'?request:request.url;requests.push(url);if(offline||url.endsWith(fail||'__nothing__'))throw Error('network');const status=responses.get(url)?.shift();return new Response(remote.get(url)||'Not found',{status:status||(remote.has(url)?200:404)});},
     self:{registration:{scope:root},skipWaiting:async()=>{},clients:{claim:async()=>{},matchAll:async()=>clients},addEventListener:(type,fn)=>handlers[type]=fn}});
   vm.runInContext(source,context);release('one');
-  return {root,stores,remote,requests,release,get current(){return current;},set offline(v){offline=v;},set fail(v){fail=v;},set quota(v){quota=v;},
+  return {root,stores,remote,requests,release,responses,get current(){return current;},set offline(v){offline=v;},set fail(v){fail=v;},set quota(v){quota=v;},
     async message(type,version=current.version,id='first'){
       const messages=[];let promise;handlers.message({data:{type,version},source:{id,url:root},ports:[{postMessage:m=>messages.push(m)}],waitUntil:p=>promise=p});await promise;return messages;
     },
@@ -62,6 +63,22 @@ test('update activation keeps older tabs on their original assets and reopens th
   assert.equal(await(await h.fetch('art/later.webp',{id:'second'})).text(),'ART one');
   assert.equal(await(await h.fetch('./',{navigation:true,result:'third'})).text(),'<html>two</html>');
   assert.equal(await(await h.fetch('vendor/sql-asm.js',{id:'third'})).text(),'SQL two');
+});
+test('a pack retries temporary gateway errors for the affected file and stops after three attempts',async()=>{
+  const h=harness(), url=h.root+'art/later.webp';
+  h.responses.set(url,[503,502]);
+  assert.equal((await h.message('download')).at(-1).ready,true);
+  assert.equal(h.requests.filter(u=>u===url).length,3);
+  assert.equal(h.requests.filter(u=>u===h.root+'vendor/sql-asm.js').length,1);
+  const previous=h.current.version;
+  h.release('two');
+  h.responses.set(url,[504,503,503]);
+  assert.equal((await h.message('download')).at(-1).type,'error');
+  assert.equal(h.requests.filter(u=>u===url).length,6);
+  assert.equal((await h.message('status')).at(-1).version,previous);
+  h.responses.set(url,[404]);
+  assert.equal((await h.message('download')).at(-1).type,'error');
+  assert.equal(h.requests.filter(u=>u===url).length,7);
 });
 test('missing cache entries remove readiness and a retry repairs them',async()=>{
   const h=harness();await h.message('download');const assetCache=[...h.stores.values()].find(c=>c.has(h.root+'art/later.webp'));

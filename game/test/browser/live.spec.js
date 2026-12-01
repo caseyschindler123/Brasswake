@@ -190,7 +190,9 @@ if (selected.has('arrival')) test('the published intro keeps character selection
   const expected=process.env.BW_EXPECT_COMMIT;expect(expected).toMatch(/^[a-f0-9]{40}$/);const errors=observeErrors(page);
   await page.goto('./?commit='+expected);await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="0"]').click();await page.locator('[data-a=begin]').click();
-  const rescue=page.locator('[data-a=boatskiprescue]');if(await rescue.isVisible())await rescue.click();
+  const rescue=page.locator('[data-a=boatskiprescue]'), name=page.locator('#boat-name');
+  await expect(rescue.or(name).first()).toBeVisible();
+  if(await rescue.isVisible())await rescue.click();
   await expect(page.locator('#boat-name')).toBeVisible();await page.locator('#boat-name').fill('Menu Traveller');
   await expect(page.locator('#onboard [data-a=boatmenu]')).toHaveCount(0);
   await page.getByRole('button',{name:'Character menu',exact:true}).click();await expect(page.locator('#sheet-body')).toContainText('Progress saves automatically');await screenshot(page,info,'published-intro-character-menu');

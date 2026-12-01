@@ -9,14 +9,14 @@ const {createHash}=require('node:crypto');
 test('real offline updates retain the previous copy on failure and isolate already open tabs',async({page,context})=>{
   test.setTimeout(90000);
   const worker=await fs.readFile(path.join(__dirname,'../../src/service-worker.js'));
-  const hash=b=>createHash('sha256').update(b).digest('hex');let label='one',broken=false;
+  const hash=b=>createHash('sha256').update(b).digest('hex');let label='one',broken=false,transient=false;
   const versions={};
   function release(){const bodies={'index.html':'<!DOCTYPE html><h1>'+label+'</h1>','vendor/sql-asm.js':'SQL '+label,'art/later.webp':'ART '+label};const files=Object.entries(bodies).map(([url,b])=>({url,bytes:Buffer.byteLength(b),sha256:hash(b)}));const manifest={version:hash(label),bytes:files.reduce((n,f)=>n+f.bytes,0),files};versions[label]=manifest.version;return {bodies,manifest};}
   const server=http.createServer((req,res)=>{
     const file=req.url.split('?')[0].replace(/^\/Brasswake\//,''),r=release();
     if(file==='service-worker.js'){res.setHeader('Content-Type','application/javascript');return res.end(worker);}
     if(file==='offline-manifest.json'){res.setHeader('Content-Type','application/json');return res.end(JSON.stringify(r.manifest));}
-    if(broken&&file==='art/later.webp'){res.statusCode=503;return res.end('Interrupted');}
+    if(file==='art/later.webp'&&(broken||transient)){transient=false;res.statusCode=503;return res.end('Interrupted');}
     res.setHeader('Content-Type',file===''||file==='index.html'?'text/html':'application/octet-stream');res.end(r.bodies[file||'index.html']);
   });
   await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));const root='http://localhost:'+server.address().port+'/Brasswake/';
@@ -27,7 +27,9 @@ test('real offline updates retain the previous copy on failure and isolate alrea
     await page.reload();await expect(page.locator('h1')).toHaveText('one');await message(page,'status',versions.one);
     label='two';broken=true;expect((await message(page,'download',versions.one)).type).toBe('error');
     expect((await message(page,'status',versions.one)).version).toBe(versions.one);
-    broken=false;expect((await message(page,'download',versions.one)).type).toBe('done');
+    broken=false;transient=true;
+    expect((await message(page,'download',versions.one)).type).toBe('done');
+    expect(transient).toBe(false);
     expect(await page.evaluate(async()=>await(await fetch('art/later.webp')).text())).toBe('ART one');
     await context.setOffline(true);const next=await context.newPage();await next.goto(root);await expect(next.locator('h1')).toHaveText('two');
     expect(await next.evaluate(async()=>await(await fetch('vendor/sql-asm.js')).text())).toBe('SQL two');
