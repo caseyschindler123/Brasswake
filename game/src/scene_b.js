@@ -2396,6 +2396,9 @@
       if(event.detail)tapAt(event.clientX-rect.left,event.clientY-rect.top,near);
       else act();
     });
+    // A world tap is handled on pointerdown. WebKit can retarget its subsequent
+    // mouse click to a nearby nameplate even after a rejected, out-of-reach tap.
+    for(const canvas of [ov,cv])canvas.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
     el.addEventListener('pointerdown', e => {
       if (e.button !== 0 || (e.target !== ov && e.target !== cv)) return;
       const rect = wrap.getBoundingClientRect();

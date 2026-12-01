@@ -150,6 +150,7 @@ test('joystick · taps interact only in reach and a bank modal blocks movement',
   await settled(frame);
   expect(await position(frame)).toEqual(distant);
   await expect(frame.locator('#sheet')).toBeHidden();
+  await expect(frame.locator('#say')).toBeHidden();
 
   await frame.evaluate(at => Scene.hop(...at), close);
   await frame.waitForTimeout(420);

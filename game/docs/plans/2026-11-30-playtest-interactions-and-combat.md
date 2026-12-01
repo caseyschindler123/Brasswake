@@ -16,4 +16,5 @@ Local checks covered all eight dungeons across their four floors, including cent
 
 - [x] Run focused rules and browser checks. Exercise real movement through the doorway both ways, simulate a lone enemy and a pack, and test repeated phone rotation and actual touch hits.
 - [x] Open and inspect phone and desktop scene captures. Review the final diff, master documentation, Decision log and any intentional changes to tests.
+- The first exact-commit run exposed a second WebKit click on a neighboring nameplate, a creature label displaced by the target panel, and older checks that assumed mandatory SQL healing or passable barrels. The repaired input paths passed in both phone browsers. The dungeon checks still compare every floor cell, and the combat checks assert actual health and supply costs.
 - [ ] Integrate after the terrain release owner finishes. Check the exact main commit in CI, hosted commit and HTML hash, and relevant live player flow. Record the release and remaining device limitations.
