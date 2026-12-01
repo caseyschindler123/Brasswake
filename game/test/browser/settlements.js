@@ -72,7 +72,7 @@ test('settlements · a street sign identifies its games and a player walks to ea
   await screenshot(page,info,'settlement-card-room-frontage');
   await canvas.click({position:sign});
   await expect(sheet).toContainText('Harbour Card Room');
-  for(const label of ['Poker','Blackjack','Wheel'])await expect(sheet).toContainText(label);
+  for(const label of ["Brasswake Hold'em",'Blackjack','Wheel'])await expect(sheet).toContainText(label);
   await expect(sheet.locator('[data-a=pkrules], [data-a=bjopen], [data-a=whopen]')).toHaveCount(0);
   // The player tap guard ignores the synthetic follow-up click after a canvas press.
   await frame.waitForTimeout(500);
@@ -82,7 +82,7 @@ test('settlements · a street sign identifies its games and a player walks to ea
   await frame.waitForFunction(()=>Scene.debug().world.blds.some(b=>b.r===1&&b.slot==='casino'&&b.inside&&b.fa===0));
   await screenshot(page,info,'settlement-card-room-interior');
   const stick = frame.getByRole('group', { name: 'Movement joystick' });
-  for (const [station,name] of [['poker','Blind Tally'],['blackjack','The Count'],['wheel','The Crooked Wheel']]) {
+  for (const [station,name] of [['poker',"Brasswake Hold'em"],['blackjack','The Count'],['wheel','The Crooked Wheel']]) {
     // The sheet or encounter can close before the next scene frame
     // re-enables the thumb control.
     await expect(stick).toHaveAttribute('aria-disabled', 'false');
