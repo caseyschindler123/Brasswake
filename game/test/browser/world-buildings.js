@@ -214,13 +214,19 @@ test('world and owned-house architecture retain regional materials, paint choice
         recoloured:first!==b.c.toDataURL(),dimensions:a.c.width===b.c.width&&a.c.height===b.c.height,
         unchanged:JSON.stringify({...home,wall:'#e0c9ab',roof:'#95533a'})===saved});
     }
-    const portalPads=world.ents.filter(e=>e.kind==='stairs').map(e=>({r:e.r,clear:[-2,2].every(dx=>!world.solid[(e.y-1)*world.w+e.x+dx])}));
+    const portalPads=world.ents.filter(e=>e.kind==='stairs').map(e=>{
+      const solid=(dx,dy)=>world.solid[(e.y+dy)*world.w+e.x+dx];
+      return {r:e.r,clear:[-1,0,1].every(dx=>!solid(dx,0)&&!solid(dx,1)),
+        backed:[-1,-2,-3].every(dy=>solid(0,dy)===1)};
+    });
     Scene.debug().draw();
     return {scenery:scenery.length,missing,homes,collision:world.solid.every((v,i)=>v===before[i]),portalPads};
   });
   expect(result.scenery).toBeGreaterThan(50);expect(result.missing).toEqual([]);expect(result.collision).toBe(true);
   for(const home of result.homes)expect(home).toMatchObject({painted:true,material:true,recoloured:true,dimensions:true,unchanged:true});
-  expect(result.portalPads).toHaveLength(8);expect(result.portalPads.every(p=>p.clear)).toBe(true);expect(errors).toEqual([]);
+  expect(result.portalPads).toHaveLength(8);
+  for(const pad of result.portalPads)expect(pad,'Region '+pad.r).toMatchObject({clear:true,backed:true});
+  expect(errors).toEqual([]);
 });
 
 const arrow = ([dx, dy]) => dx > 0 ? 'ArrowRight' : dx < 0 ? 'ArrowLeft' : dy > 0 ? 'ArrowDown' : 'ArrowUp';
