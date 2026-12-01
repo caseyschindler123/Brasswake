@@ -186,7 +186,7 @@ The Bilge entrance pairs a registered stone portal with the accepted harbor cran
 
 ### Seven paired dungeon approaches and keeper landmarks
 
-The built-in image generator supplies 39 separately packed paintings. Each dungeon has two matching surface faces and one keeper landmark. The 18 floor links share their individual painted door, lift, cleft or stair on both ends. The reverse end mirrors the visible hardware and shifts the light on the approach. Set each cut into its site with separate footing, collision and foreground treatment. Keep the ground beneath actors readable and judge silhouette and scale at the playing camera.
+The built-in image generator supplies 39 separately packed paintings. Each dungeon has two matching surface faces and one keeper landmark. The 18 floor links share their individual painted door, lift, cleft or stair on both ends. The reverse end mirrors the visible hardware and shifts the light on the approach. Build a solid landform or structure behind every outdoor opening. Match the surrounding terrain, anchor the painted sill to the walkable approach, and keep existing water and occupied features intact. Keep the ground beneath actors readable and judge silhouette and scale at the playing camera.
 
 `arttools/dungeon_expedition_art_inputs.json` records the new-only prompts, source filenames, SHA-256 hashes and reviewed column splits. Replay with pinned Pillow using `python -I arttools/dungeon_expedition_art.py <raw-dir> --manifest arttools/packed_manifest.json`. The packer verifies the raw hashes, crops transparent gutters, then writes individual WebPs under `game/art/dun/expeditions/`. Scene requests the relevant cut on demand. [Seven-dungeon plan](plans/2026-11-29-seven-dungeon-overhaul.md)
 
@@ -337,6 +337,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- 2026-12-01. Each dungeon opening belongs to a physical exterior. The Bilge quay supports a dock building above its vault stair. The Sunken Sluice cuts into a waterfront embankment, and the Old Barrows enters a turf-covered burial ridge near grave markers. The Tanglewarren opens beneath mature trees on a rooted bank. Slagdeep has a freight works against the volcanic ridge. The Crystal Vaults enter a shale outcrop, the snow shed enters a snow-covered ridge, and the bronze records door opens into the capital archive building. The blocked footprint extends behind the threshold, with dry ground in front for entry and return. Use the existing packed paintings and materials for these settings.
 - 2026-11-30 playtest. Give the Old Barrows an enclosed passage behind the painted doors, using the matching reverse painting for the recess. Draw small oasis pools beneath the hero. Retain depth overlap for upright vegetation.
 
 - November 30, 2026. Use the standing adult as the scale reference for town paving and timber. Keep the length of a board distinct from its face width and preserve the original size of Aldermoot’s plaza tiles. Taller mountains rise from their existing bases where approaches and routes stay clear.

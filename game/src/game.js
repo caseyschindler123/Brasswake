@@ -532,20 +532,37 @@
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, () => clearTimeout(kbRep));
   // Safari's visible rectangle can change independently of the layout viewport.
   // Leave intentional pinch zoom under browser control.
+  const phoneShell = matchMedia('(pointer: coarse)');
+  function nativeEditorFocused() {
+    const field=document.activeElement;
+    return field?.isContentEditable || (!!field?.matches('input:not([type]),input[type=text],input[type=search],input[type=email],input[type=number],input[type=password],textarea') &&
+      !field.readOnly && field.inputMode!=='none');
+  }
+  function canRestorePhoneOrigin() {
+    const vv=window.visualViewport;
+    return phoneShell.matches && (!vv || Math.abs(vv.scale-1)<.01) &&
+      (!nativeEditorFocused() || (vv && vv.height>=document.documentElement.clientHeight-1));
+  }
   function vvFit() {
     const vv = window.visualViewport;
     const app = $('#app');
-    if (matchMedia('(pointer: coarse)').matches) {
+    if (phoneShell.matches) {
       const root = document.documentElement.style;
       const layout = document.documentElement;
+      // Only menus and panels scroll in the game. Keyboard dismissal can leave
+      // a displaced root even when the browser paints the game at its old origin.
+      if (canRestorePhoneOrigin()) {
+        const scroller=document.scrollingElement;
+        if(scroller && (scroller.scrollTop || scroller.scrollLeft))scroller.scrollTo(0,0);
+      }
       // iOS can deliver a resize for the new orientation with the old visible
       // rectangle. Let the fixed CSS shell track the layout until they agree.
       const stalePortrait = vv && layout.clientWidth > layout.clientHeight &&
         (vv.height > vv.width || (vv.width <= layout.clientHeight + 2 && vv.width * 1.5 < layout.clientWidth));
       if (vv && Math.abs(vv.scale - 1) < .01 && vv.width > 0 && vv.height > 0 &&
           vv.width <= layout.clientWidth + 2 && !stalePortrait) {
-        root.setProperty('--screen-left', Math.max(0, Math.min(vv.offsetLeft, layout.clientWidth - vv.width)) + 'px');
-        root.setProperty('--screen-top', Math.max(0, Math.min(vv.offsetTop, layout.clientHeight - vv.height)) + 'px');
+        root.setProperty('--screen-left', (window.scrollX + Math.max(0, Math.min(vv.offsetLeft, layout.clientWidth - vv.width))) + 'px');
+        root.setProperty('--screen-top', (window.scrollY + Math.max(0, Math.min(vv.offsetTop, layout.clientHeight - vv.height))) + 'px');
         root.setProperty('--screen-width', vv.width + 'px');
         root.setProperty('--screen-height', vv.height + 'px');
       } else {
@@ -562,23 +579,34 @@
     fitQ();
   }
   if (window.visualViewport) {
-    window.visualViewport.addEventListener('resize', vvFit);
+    window.visualViewport.addEventListener('resize', settlePhoneViewport);
     window.visualViewport.addEventListener('scroll', vvFit);
   }
+  // Safari can move the document without a corresponding visualViewport event.
+  window.addEventListener('scroll', vvFit, {passive:true});
   let rotationFits = [];
   function settlePhoneViewport() {
     for (const timer of rotationFits) clearTimeout(timer);
     vvFit();
-    requestAnimationFrame(vvFit);
+    requestAnimationFrame(() => {
+      // WebKit may retain its old hit-test origin after keyboard dismissal
+      // even if the reported root scroll position has already reached zero.
+      if(canRestorePhoneOrigin()) {
+        const scroller=document.scrollingElement;
+        if(scroller)scroller.scrollTop=0;
+      }
+      vvFit();
+    });
     // Browser chrome can finish moving after the last orientation event.
     rotationFits = [100, 350, 750].map(delay => setTimeout(vvFit, delay));
   }
   window.addEventListener('pageshow', settlePhoneViewport);
   window.addEventListener('orientationchange', settlePhoneViewport);
+  window.addEventListener('focus', settlePhoneViewport);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) settlePhoneViewport();
   });
-  document.addEventListener('focusin', vvFit); document.addEventListener('focusout', () => setTimeout(vvFit, 60));
+  document.addEventListener('focusin', vvFit); document.addEventListener('focusout', settlePhoneViewport);
   document.addEventListener('input', e => { if (e.target && e.target.id === 'sql') { if (e.data && /^[ ,()\n]$/.test(e.data)) { const ta = e.target, s = ta.selectionStart; ta.setSelectionRange(s - 1, s - 1); upWord(ta, e.data === '('); const t = ta.selectionStart + 1; ta.setSelectionRange(t, t); } kbGrow(); } });
 
   /* ---------- rewards ---------- */
@@ -909,7 +937,18 @@
 
   /* ---------- on the map: fights, thefts and duels. A panel along the bottom, one question at a time. ---------- */
   let F = null, CE = null, DG = null;
-  function livePaused(){return startupPending||!ready||!S?.path||document.hidden||!!Q||!!DU||!!SB||tab!=='world'||!$('#title').hidden||!$('#sheet').hidden||!$('#say').hidden||!$('#enc').hidden||!$('#coach').hidden||!!F&&(!F.live||F.st==='prompt'||!!F.busy||!!F.over);}
+  function livePaused(theftTarget=null){
+    const conversation=!!SB||!$('#say').hidden;
+    const speakingToTarget=theftTarget&&SB?.speaker===theftTarget;
+    return startupPending||!ready||!S?.path||document.hidden||!!Q||!!DU||(conversation&&!speakingToTarget)||
+      tab!=='world'||!$('#title').hidden||!$('#sheet').hidden||!$('#enc').hidden||!$('#coach').hidden||
+      !!F&&(!F.live||F.st==='prompt'||!!F.busy||!!F.over);
+  }
+  function theftOpening(e){
+    if(CONCEAL.hidden)return true;
+    if(e.kind==='adventurer')return !!e.quarry||(SB?.speaker===e?e.unseen:Scene.behind(e));
+    return !!e.unseen&&!e.alert;
+  }
   const encounterCircle=e=>Dungeons.combatProfile(e).sql;
   function combatLife(e) {
     if(!e)return null;
@@ -1022,8 +1061,31 @@
     lungeClear:e=>Scene.combatLunge(e),approach:(e,range,validate,commit)=>Scene.beginCombatApproach(e,range,validate,commit),
     hidden:()=>CONCEAL.hidden,hideUnlocked:()=>S.tut>=1,hideReason:()=>S.tut<1?'Complete the first SQL lesson.':CONCEAL.hidden?'':mounted()?'Dismount before hiding.':Scene.observed()?'Break their line of sight or gain distance before hiding.':'',
     hide:()=>{ACT.conceal();return !!Q||CONCEAL.hidden===false;},
-    covert:e=>!e||e.kind!=='mon'||!CreatureLoot.carries(e)||e.inst?.dungeon||!bestPage('shadow')||e.pocketsEmpty||e.combat?.phase==='chase'?'No theft opening.':!e.unseen&&!CONCEAL.hidden?'Hide before approaching.':'',
-    steal:e=>{openF({...liveEncounter(e),legacy:true});pickSteal();return F?.act==='steal';},
+    theftFacts:e=>Scene.theftFacts(e),
+    offersTheft:e=>{
+      const candidate=NpcAppearance.isHuman(e)||['mon','guard','keeper','boss'].includes(e.kind);
+      return candidate&&sceneUp&&(Scene.theftFacts(e)?.distance??Infinity)<=LiveCombat.RULES.trackRange;
+    },
+    covert:e=>{
+      if(!e)return 'Select a theft target.';
+      if(!['mon','rival','adventurer'].includes(e.kind))return 'No purse to lift.';
+      if(e.kind==='mon'&&(!CreatureLoot.carries(e)||e.inst?.dungeon))return 'No purse to lift.';
+      if(e.pocketsEmpty)return 'Pockets are empty.';
+      if(!bestPage('shadow'))return 'Learn a page from the Book of Shadows.';
+      if(e.kind==='mon'&&e.combat?.phase==='chase')return 'The creature is alert.';
+      if(e.kind==='rival'&&rival(e.r).away>0)return 'This rival is unavailable.';
+      if(e.kind==='adventurer'){
+        if(e.adventurer.theft)return 'You already tried stealing from this adventurer.';
+        if(!e.adventurer.purse&&!e.adventurer.bag.length)return 'They have nothing to lift.';
+      }
+      return theftOpening(e)?'':'Hide or approach from behind.';
+    },
+    steal:e=>{
+      if(e.kind==='adventurer')START.adventurer({},e);
+      else if(e.kind==='rival')START.rival({m:'steal'},e);
+      else {if(openF({...liveEncounter(e),legacy:true})===false)return false;pickSteal();if(F?.act==='steal')setTimeout(()=>coach('stealth'),0);}
+      return F?.act==='steal'&&F.ent===e;
+    },
     open:cfg=>openF(cfg),
     stale:()=>staleDevice(),
     task:(circle,e,cfg,presented)=>{
@@ -1134,7 +1196,7 @@
       else bottom=Math.max(0,sr.bottom-pr.top);
     }
     Scene.FX.viewport({right,bottom},panel?F?.ent:null);
-    if(SB)placeSpeech();
+    if(SB)fitConversation();
   }
   window.addEventListener('resize',()=>{kbGrow();vvFit();});
   function syncOrientation() {
@@ -1236,11 +1298,8 @@
     if(F.st==='prompt'&&F.task)F.task=prepareLearning(F.task);
     const el = $('#fight'), f = F.foe, t = F.r, workspace = F.live && F.st === 'prompt'; let h;
     if (F.st === 'choose') {
-      const pgs = fightPages(), sh = bestPage('shadow'), canSteal = F.kind === 'monster' && !F.engaged && !F.round && CreatureLoot.carries(F.ent);
-      const pocketsEmpty = canSteal && sh && F.ent.pocketsEmpty;
-      const stealOk = canSteal && sh && !pocketsEmpty && (F.ent.unseen || rv('hiding') > 0); if (stealOk) setTimeout(() => coach('stealth'), 0);
-      h = `<div class="f-head"><div><b>${esc(F.title)}</b><small>${CIRCLE[t]} Circle · choose one action</small></div><div class="f-btns">${qm('fight')}<button class="btn sm quiet" data-a="flee">${F.engaged?'Flee':'Back away'}</button></div></div><div class="f-pages">${pgs.map(attackChoices).join('') || '<p class="cap2">No attack page. Odalys Brine in Tallyport sells Strike and Spark.</p>'}${stealOk ? `<button class="pg sh" data-a="fsteal"><b>${esc(sh.name)}</b><em>${F.ent.unseen ? 'unseen' : `Hiding ${sneakPct()}%`}</em></button>` : ''}</div>`;
-      if (pocketsEmpty) h += '<p class="cap2">You’ve already picked this creature’s pockets.</p>';
+      const pgs = fightPages();
+      h = `<div class="f-head"><div><b>${esc(F.title)}</b><small>${CIRCLE[t]} Circle · choose one action</small></div><div class="f-btns">${qm('fight')}<button class="btn sm quiet" data-a="flee">${F.engaged?'Flee':'Back away'}</button></div></div><div class="f-pages">${pgs.map(attackChoices).join('') || '<p class="cap2">No attack page. Odalys Brine in Tallyport sells Strike and Spark.</p>'}</div>`;
     } else if (F.st === 'escape') {
       h='<div class="f-head"><b>Disengaging</b></div><p>The foe can respond while you pull away.</p>';
     } else if (F.st === 'prompt') {
@@ -1496,7 +1555,6 @@
 
   /* ---------- starting things ---------- */
   const giverOf = c => { const l = CONTRACTS.filter(x => x.r === c.r); return Math.min(2, Math.floor(l.indexOf(c) * 3 / l.length)); };
-  const sneakPct = () => Math.round(Sneaking.chance(rv('hiding'),diffOf(here()),1,heavyArmor(),bonus('quieting')));
   function sneak(diff) {if(CONCEAL.hidden)return true;toast('Use Hide, then approach while concealed.');return false;}
   const START = {
     intro: () => { COLS.manifest = FirstDay.columns; openQ({ kind: 'intro', r: 1, step: S.seen['intro.assembled'] ? 'turn' : S.seen['intro.result'] ? 'i3' : S.seen['intro.column'] ? 'i2' : S.seen['intro.row'] ? 'icol' : 'i1', task: REPS[0], tasks: S.seen['intro.assembled'] ? REPS : null, title: 'Help unload the Marigold' }); if (Q.tasks) { Q.i = REPS.findIndex((_, i) => !S.seen['intro.rep.' + i]); if (Q.i < 0) Q.i = 0; Q.task = REPS[Q.i]; drawQ(); } },
@@ -1504,9 +1562,9 @@
     round: d => { const inst = rounds().tasks[+d.i]; if (inst.done) return; const t = makeTask(inst); openQ({ kind: 'rounds', r: t.r, inst, task: t, title: 'Daily drill · ' + t.title }); },
     rumor: d => { const r = RUMORS.find(x => x.id === d.id); openQ({ kind: 'rumor', id: r.id, r: r.r, drop: r.drop, task: Object.assign({ kind: 'read' }, r), title: 'Rumor · ' + r.title, noHint: true }); },
     monster: e => { if(e.inst?.dungeon)return DP.fight(e); if(e.inst?.lair)(S.lairs ||= {})[e.inst.lair]=1; openF(liveEncounter(e)); },
-    adventurer: () => {
-      const e = CE, page = bestPage('shadow');
-      if (!page || e?.kind !== 'adventurer' || e.adventurer.theft || (!e.unseen && !CONCEAL.hidden) ||
+    adventurer: (d,e=CE) => {
+      const page = bestPage('shadow');
+      if (!page || e?.kind !== 'adventurer' || e.adventurer.theft || !theftOpening(e) ||
           (!e.adventurer.purse&&!e.adventurer.bag.length)) return;
       const r=e.r, circle=Math.min(page.c,r), diff=diffOf(r);
       const bounty=pick(BOUNTIES.filter(b=>b.r===circle && !/^b80[123]/.test(b.id)));
@@ -1522,7 +1580,7 @@
         task:S.tut<2?tutTask():makeTask({tpl:bounty.id,seed:seeded(bounty.id)}),
         oddsLine:`${odds(rv('stealing')+theftBonus,diff,'correct').p}% if correct · one try`});
     },
-    rival: d => { const e = CE, t = e.r, R = RIVALS[t - 1], v = rival(t); if (v.away > 0) return; const diff = diffOf(t, true), st = d.m !== 'duel', sh = bestPage('shadow'); if (st && !sh) return toast('You own no page from the Book of Shadows'); if (d.m === 'sneak' && !sneak(diff)) return;
+    rival: (d,e=CE) => { const t = e.r, R = RIVALS[t - 1], v = rival(t); if (v.away > 0) return; const diff = diffOf(t, true), st = d.m !== 'duel', sh = bestPage('shadow'); if (st && !sh) return toast('You own no page from the Book of Shadows'); if (d.m === 'sneak' && !sneak(diff)) return;
       const c = st ? Math.min(sh.c, t) : t, b = pick(BOUNTIES.filter(x => x.r === c && !/^b80[123]/.test(x.id))), bonus2 = st ? 10 + (sh.rare ? 15 : 0) - 12 * Math.max(0, t - sh.c) : 0;
       openF({ kind: 'rival', act: st ? 'steal' : 'duel', st: 'prompt', r: t, diff, ent: e, title: R.name, noHint: true, page: st ? sh : null, verb: st ? 'Steal' : 'Answer', kc: c, bonus: bonus2, task: makeTask({ tpl: b.id, seed: seeded(b.id) }), oddsLine: `${odds(rv(st ? 'stealing' : bestWeapon()) + bonus2, diff, 'correct').p}% if correct · one try` }); },
     boss: () => { const e = CE;if(!e||e.kind!=='boss')return;const denied=bossAccess(e);if(denied)return toast(denied);const cfg=liveEncounter(e),b=cfg.boss;closeCard();openF({...cfg,title:b.name,tasks:n=>Object.assign({kind:'read',title:b.name},b.phases[n%b.phases.length](RNG(rid())))}); },
@@ -1545,7 +1603,10 @@
   function renderCombatUI(force=false) {
     const bar=$('#combat-bar'),target=$('#combat-target'),result=$('#combat-result'),context=$('#combat-context');if(!bar)return;
     const now=performance.now();if(!force&&now-combatUiTick<80)return;combatUiTick=now;
-    const view=combatView(),visible=!!view&&sceneUp&&tab==='world'&&$('#title').hidden&&!boatActive()&&!Q&&!DU&&!FI&&!WH&&!BJ&&!PK&&$('#enc').hidden&&$('#sheet').hidden&&$('#say').hidden&&$('#coach').hidden;
+    const view=combatView();
+    const speakingTheft=!!SB&&view?.actions.some(a=>a.id==='steal')&&Combat.contactIs(SB.speaker);
+    bar.classList.toggle('speech-theft',!!speakingTheft);
+    const visible=!!view&&sceneUp&&tab==='world'&&$('#title').hidden&&!boatActive()&&!Q&&!DU&&!FI&&!WH&&!BJ&&!PK&&$('#enc').hidden&&$('#sheet').hidden&&($('#say').hidden||speakingTheft)&&$('#coach').hidden;
     const barHidden=!visible||F?.st==='prompt'||!!F?.over;
     if(bar.hidden!==barHidden){bar.hidden=barHidden;fitPanel();}
     target.hidden=!visible||!view?.target;result.hidden=!visible||!F?.live||F.st!=='after'||F.over;
@@ -1557,25 +1618,26 @@
     for(const [id,value,max] of [['hp',view.resources.hp,view.resources.maxHp],['mana',view.resources.mana,view.resources.maxMana],['stamina',view.resources.stamina,view.resources.maxStamina]]){
       const meter=$(`#hud [data-resource=${id}] .hpbar`);if(meter){const text=Math.round(value)+' / '+max;if(meter.querySelector('b').textContent!==text){meter.querySelector('b').textContent=text;meter.setAttribute('aria-valuenow',Math.max(0,Math.round(value)));meter.setAttribute('aria-valuemax',max);meter.querySelector('i').style.width=Math.max(0,Math.min(100,100*value/max))+'%';}}
     }
-    const contextual=view.actions.filter(a=>['steal','backstab'].includes(a.id)||a.id==='hide'&&CONCEAL.hidden&&!view.loadout.some(t=>t?.id==='hide'));
+    const contextual=view.actions.filter(a=>a.id==='backstab'||a.id==='hide'&&CONCEAL.hidden&&!view.loadout.some(t=>t?.id==='hide'));
     context.hidden=bar.hidden||contextual.length===0;
     const contextHtml=contextual.map(a=>({...a,name:a.id==='hide'&&CONCEAL.hidden?'Reveal · '+Math.max(0,CONCEAL.steps)+' steps':a.name})).map(a=>`<button class="btn sm quiet" data-a="combatbegin" data-id="${esc(a.id)}" aria-disabled="${!a.ready}" aria-label="${esc(a.name+(a.reason?' · '+a.reason:''))}">${esc(a.name)}</button>`).join('');if(context.innerHTML!==contextHtml)context.innerHTML=contextHtml;
-    const actions=[...view.actions.filter(a=>!['hide','steal','backstab'].includes(a.id)).map(a=>({...a,slot:null})),...view.loadout.map((a,slot)=>a?{...a,slot}:{id:'',name:'Empty',slot})];
+    const actions=[...view.actions.filter(a=>!['hide','backstab'].includes(a.id)).map(a=>({...a,slot:null})),...view.loadout.map((a,slot)=>a?{...a,slot}:{id:'',name:'Empty',slot})];
     const key=actions.map(a=>a.id+':'+a.name+':'+a.slot).join('|');
     if(bar.dataset.layout!==key){bar.dataset.layout=key;bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div>`;}
     const buttons=[...bar.querySelectorAll('.combat-action')];
     actions.forEach((a,index)=>{
       const button=buttons[index];if(!button)return;
+      button.inert=!!speakingTheft&&a.id!=='steal';
       const ready=!!a.ready,canApproach=!!a.canApproach;
       const reason=canApproach?'Run into range.':a.id?(a.reason||(!ready?'Recovering.':'')):'Assign an action to this slot.';
       button.setAttribute('aria-disabled',String(!!a.id&&!ready&&!canApproach));
       button.classList.toggle('unavailable',!a.eligible&&!canApproach);
       button.classList.toggle('recovering',!!a.id&&!!a.eligible&&!ready);
       button.title=reason||a.description||a.name;
-      const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(reason?' · '+reason:'');
+      const label=(a.slot!==null?'Slot '+(a.slot+1)+': ':'')+a.name+(a.targetName?' from '+a.targetName:'')+(reason?' · '+reason:'');
       if(button.getAttribute('aria-label')!==label)button.setAttribute('aria-label',label);
       button.querySelector('.action-recovery i').style.width=(ready?100:a.eligible?Math.round(100*(view.recovery.fraction||0)):0)+'%';
-      const meta=button.querySelector('.action-meta'),text=a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?(a.sqlCircle===0?'Circle 0 SQL':'+'+a.sqlOffset+' SQL'):a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
+      const meta=button.querySelector('.action-meta'),text=a.id==='steal'?(a.reason||a.targetName):a.id==='hide'&&CONCEAL.hidden?Math.ceil(CONCEAL.steps)+' steps':a.eligible&&!ready?Math.max(.1,a.remaining||view.recovery.remaining).toFixed(1)+'s':a.sqlOffset?(a.sqlCircle===0?'Circle 0 SQL':'+'+a.sqlOffset+' SQL'):a.mana?a.mana+' mana':a.stamina?a.stamina+' stam.':'';
       if(meta.textContent!==text)meta.textContent=text;
     });
     if(!target.hidden){
@@ -1594,7 +1656,7 @@
     }
   }
   function combatIcon(action){
-    if(action.id==='hide')return 'book_shadow';
+    if(action.id==='hide'||action.id==='steal')return 'book_shadow';
     if(action.id==='recover')return 'book_spell';
     if(action.id==='supply')return action.name==='Draught'?'draught':'bandage';
     const effectIcons={defend:'shield_1',ward:'shield_4',heal:'bandage',slow:'frost',bleed:'dfang',interrupt:'warhorn',disrupt:'bell',precision:'lens',pierce:'w_fencing_3',riposte:'w_fencing_2',lunge:'boots_2',expose:'armor_2',siphon:'leechoil',displace:'boots_3',burst:action.discipline==='magery'?'sigil':'w_'+action.discipline+'_3'};
@@ -1881,7 +1943,7 @@
     return `<figure class="boat-chart">${zoom?CMap.zoomChart(sketch,620,400,'sketch','cmap-region cmap-sketch'):sketch}<figcaption>Tamsin's incomplete coastal chart</figcaption></figure>`;
   }
 
-  /* ---------- speech box: along the bottom of the world, one line at a time, choices at the end ---------- */
+  /* World conversations keep their reading position as the speaker changes. */
   let SB = null;
   const optHTML = o => `<button class="opt" data-a="${o.a}"${Object.keys(o.d || {}).map(k => ` data-${k}="${esc(o.d[k])}"`).join('')}${o.off ? ' disabled' : ''}><span>${esc(o.t)}</span>${o.n ? `<small>${esc(o.n)}</small>` : ''}</button>`;
   const authoredSpeakers = new Set(['npc','rival','master','student','odalys','sorrel','traveler','foe']);
@@ -1898,45 +1960,110 @@
     const portrait=paintedSpeaker(speakerPortrait(e),'say-port art face');
     return `<div class="say-wrap">${portrait?`${portrait}<i class="say-ring"></i>`:''}<div class="say-name${portrait?'':' noport'}"><b>${esc(e?.name||'')}</b>${e?.sub?`<small>${esc(e.sub)}</small>`:''}</div><div class="say-box">${body}</div>${more}</div>`;
   }
-  function placeSpeech() {
-    const container=$('#say'), wrap=container.firstElementChild;
-    if(!wrap || !sceneUp)return;
-    const point=Scene.speakerPoint(SB?.speaker);
-    container.classList.toggle('at-speaker',!!point);
-    if(!point)return;
-    const gap=11, margin=9, width=container.clientWidth, height=container.clientHeight;
-    const above=point.y-gap-margin, below=height-point.y-gap-margin;
-    const under=above<104 && below>above;
-    container.classList.toggle('below-speaker',under);
-    const left=Math.max(margin,Math.min(width-margin-wrap.offsetWidth,point.x-wrap.offsetWidth/2));
-    container.style.setProperty('--speech-x',Math.round(left)+'px');
-    container.style.setProperty('--speech-edge',Math.round(under?point.y+gap:height-point.y+gap)+'px');
-    container.style.setProperty('--speech-height',Math.max(85,Math.floor(under?below:above))+'px');
-    container.style.setProperty('--speech-tail',Math.max(12,Math.min(wrap.offsetWidth-12,Math.round(point.x-left)))+'px');
+  function conversationPage() {
+    const text = SB.parts[SB.i], rest = text.slice(SB.start);
+    const probe = $('#say-measure'), style = getComputedStyle(probe);
+    const height = parseFloat(style.lineHeight) * Number(style.getPropertyValue('--reading-lines')) + 1;
+    const fits = value => { probe.textContent = value; return probe.offsetHeight <= height; };
+    if (fits(rest)) return rest;
+    const words = [...rest.matchAll(/\S+\s*/g)];
+    let low = 1, high = words.length;
+    while (low < high) {
+      const mid = Math.ceil((low + high) / 2);
+      if (fits(rest.slice(0, words[mid - 1].index + words[mid - 1][0].length))) low = mid;
+      else high = mid - 1;
+    }
+    const fitting = rest.slice(0, words[low - 1].index + words[low - 1][0].length);
+    const thought = [...fitting.matchAll(/[.!?][”’"']?\s+/g)].pop();
+    return thought ? fitting.slice(0, thought.index + thought[0].length) : fitting;
+  }
+  function readConversationPage() {
+    SB.page = conversationPage();
+    $('#say-measure').textContent = '';
+    SB.last = SB.i === SB.parts.length - 1 && SB.start + SB.page.length >= SB.parts[SB.i].length;
+    SB.done = false;
+    $('#say-extra').innerHTML = '';
+    $('#say-opts').replaceChildren();
+    $('#say-reply-nav').hidden = true;
+    $('#say-back').hidden = SB.history.length === 0;
+    $('#say-next').hidden = false;
+    $('#say-next').textContent = SB.last && !SB.opts.length ? 'Done' : 'Continue';
+  }
+  function fitConversation() {
+    const pane = $('#say-page');
+    const measure = $('#say-measure');
+    const metrics = pane.clientWidth + '/' + getComputedStyle(measure).getPropertyValue('--reading-lines') + '/' + getComputedStyle(measure).font;
+    if (metrics === SB.metrics || !pane.clientWidth) return;
+    SB.metrics = metrics;
+    const wasTyping = SB.typing;
+    readConversationPage();
+    if (!wasTyping || SB.n >= SB.page.length) sayStop();
+  }
+  function showReplies() {
+    const options = $('#say-opts'), nav = $('#say-reply-nav');
+    const columns = Math.max(1, Math.min(3, Math.floor(($('#say-page').clientWidth + 8) / 155)));
+    const perPage = columns * 2;
+    SB.replies = Math.min(SB.replies, Math.max(0, Math.ceil(SB.opts.length / perPage) - 1));
+    const start = SB.replies * perPage;
+    options.style.setProperty('--reply-columns', columns);
+    options.innerHTML = SB.opts.slice(start, start + perPage).map(optHTML).join('');
+    nav.hidden = SB.opts.length <= perPage;
+    $('#say-prev-replies').disabled = start === 0;
+    $('#say-more-replies').disabled = start + perPage >= SB.opts.length;
   }
   function dlg(e, line, opts, extra) {
+    if (SB) clearInterval(SB.timer);
+    $('#sheet').hidden = true;
+    opts = (opts || []).filter(Boolean);
+    if (opts.length === 1 && opts[0].a === 'closesheet') opts = [];
+    const tk = e && (e.hid || `${e.kind}.${e.r}.${e.i ?? e.name}`);
+    if (tk) { S.tk = S.tk || {}; S.tk[tk] = 1; }
     const parts = FirstDay.dialogue(line);
-    if (SB) clearInterval(SB.timer); $('#sheet').hidden = true;
-    opts = (opts || []).filter(Boolean); if (opts.length === 1 && opts[0].a === 'closesheet') opts = [];
-    // authored thoughts stay intact; choices wait until the final beat, including on return visits
-    const tk = e ? (e.hid || `${e.kind}.${e.r}.${e.i != null ? e.i : e.name}`) : null; S.tk = S.tk || {}; const quick = false; if (tk) S.tk[tk] = 1;
-    SB = { speaker:e, parts, i: 0, n: 0, opts, extra: extra || '', timer: 0, typing: false, done: false, quick };
-    const el=$('#say');el.hidden=false;
-    el.innerHTML=speechFrame(e,'<p class="say-text" id="say-text"></p><div id="say-extra"></div><div class="opts" id="say-opts"></div>','<span class="say-more" id="say-more">▾</span>');
-    placeSpeech();fitPanel();
-    if (quick) { SB.done = true; $('#say-text').textContent = parts[0]; $('#say-extra').innerHTML = SB.extra; $('#say-opts').innerHTML = opts.map(optHTML).join(''); $('#say-more').hidden = parts.length < 2; return; }
+    SB = {speaker:e, parts:parts.length ? parts : [''], i:0, start:0, opts, extra:extra || '', replies:0, history:[], timer:0};
+    const panel = $('#say');
+    panel.hidden = false;
+    const portrait = paintedSpeaker(speakerPortrait(e), 'say-port art face');
+    panel.innerHTML = `<section class="conversation-panel" aria-label="Conversation"><header class="conversation-head">${portrait}<div class="say-name"><b>${esc(e?.name || '')}</b>${e?.sub ? '<small>'+esc(e.sub)+'</small>' : ''}</div><button id="say-back" data-a="sayback" aria-label="Previous passage">‹</button><button id="say-next" data-a="saynext">Continue</button><button class="conversation-close" data-a="saydismiss" aria-label="Close conversation">×</button></header>
+      <div class="conversation-body"><div id="say-page"><p class="say-text" id="say-text"></p><p class="say-text" id="say-measure" aria-hidden="true"></p></div><div id="say-extra"></div><div id="say-opts" class="opts"></div><div id="say-reply-nav" hidden><button id="say-prev-replies" data-a="sayreplies" data-step="-1">Previous replies</button><button id="say-more-replies" data-a="sayreplies" data-step="1">More replies</button></div></div></section>`;
+    if (FAST()) SB.i = SB.parts.length - 1;
     sayType();
+    fitPanel();
   }
   function sayType() {
-    if (FAST()) { SB.i = SB.parts.length - 1; return sayStop(); }
-    const full = SB.parts[SB.i]; SB.n = 0; SB.typing = true; $('#say-more').hidden = true; clearInterval(SB.timer);
-    SB.timer = setInterval(() => { if (!SB) return; SB.n = Math.min(full.length, SB.n + 2); const t = $('#say-text'); if (t) t.textContent = full.slice(0, SB.n); if (SB.n >= full.length) sayStop(); }, 18);
+    clearInterval(SB.timer);
+    readConversationPage();
+    if (FAST()) return sayStop();
+    SB.n = 0; SB.typing = true;
+    $('#say-text').textContent = '';
+    SB.timer = setInterval(() => {
+      SB.n = Math.min(SB.page.length, SB.n + 2);
+      $('#say-text').textContent = SB.page.slice(0, SB.n);
+      if (SB.n >= SB.page.length) sayStop();
+    }, 18);
   }
   function sayStop() {
-    clearInterval(SB.timer); SB.typing = false; $('#say-text').textContent = SB.parts[SB.i]; const last = SB.i >= SB.parts.length - 1; $('#say-more').hidden = last && (SB.opts.length > 0 || SB.quick);
-    if (last && !SB.done) { SB.done = true; $('#say-extra').innerHTML = SB.extra; $('#say-opts').innerHTML = SB.opts.map(optHTML).join(''); }
+    clearInterval(SB.timer);
+    SB.typing = false;
+    $('#say-text').textContent = SB.page;
+    SB.done = SB.last;
+    $('#say-next').hidden = SB.done && SB.opts.length > 0;
+    if (SB.done) { $('#say-extra').innerHTML = SB.extra; showReplies(); }
   }
-  function sayTap() { if (!SB) return; if (SB.typing) return sayStop(); if (SB.i < SB.parts.length - 1) { SB.i++; sayType(); } else if (!SB.opts.length) closeSay(); }
+  function sayTap() {
+    if (!SB) return;
+    if (SB.typing) return sayStop();
+    if (SB.last) { if (!SB.opts.length) closeSay(); return; }
+    SB.history.push([SB.i, SB.start]);
+    SB.start += SB.page.length;
+    if (SB.start >= SB.parts[SB.i].length) { SB.i++; SB.start = 0; }
+    sayType();
+  }
+  function previousPassage() {
+    if (!SB?.history.length) return;
+    [SB.i, SB.start] = SB.history.pop();
+    readConversationPage();
+    sayStop();
+  }
   function closeSay() { if (SB) clearInterval(SB.timer); SB = null; if (sceneUp && S && !gOn() && Scene.guideEnt()) Scene.guideOff(); const el = $('#say'); if (el && !el.hidden) { el.hidden = true; el.innerHTML = ''; fitPanel(); } }
   const bye = { t: 'Goodbye', a: 'closesheet' }, back = { t: 'Back', a: 'talk' };
   let ferryTicket = 0;
@@ -2667,20 +2794,16 @@
       dlg(e, line, [bye]);
     },
     adventurer(e) {
-      const a=e.adventurer, open=e.unseen||CONCEAL.hidden, trained=!!bestPage('shadow');
+      const a=e.adventurer;
       const line=e.quarry ? e.name+' is watching '+e.quarry.name+'.' :
         a.returning ? e.name+' is on their way back to town.' :
         e.mounted ? e.name+' reins in to look at you.' : e.name+' pauses to hear you out.';
-      const empty=!a.purse&&!a.bag.length;
-      const detail=a.theft?'You’ve already tried your luck here.':!trained?'Learn a page from the Book of Shadows.':
-        !open?'Hide, approach from behind, or wait until they’re fighting.':empty?'They have nothing to lift.':
-        a.purse?'Their purse holds '+a.purse+' gold.':'They have something in their bag.';
-      dlg(e,line,[{t:'Steal',n:detail,a:'start',d:{k:'adventurer'},off:!trained||!open||a.theft||empty},bye]);
+      dlg(e,line,[bye]);
     },
     rival(e) {
-      const t = e.r, v = rival(t), d = diffOf(t, true), sh = bestPage('shadow'), pid = 'h' + t + 'r', np = !owned(pid) && !S.scr[pid]; if (v.away > 0) return dlg(e, '"Not now."', [bye], `<p class="cap2">Back after ${v.away} more task${v.away === 1 ? '' : 's'}.</p>`);
-      const so = !sh ? { t: 'Steal', n: 'you own no page of Shadows', a: 'talk', off: 1 } : e.unseen ? { t: sh.name, n: `purse and prize · ${odds(rv('stealing') + 10, d, 'correct').p}% if correct`, a: 'start', d: { k: 'rival', m: 'steal' } } : rv('hiding') > 0 ? { t: 'Hide, then ' + sh.name, n: `seen you · Hiding ${sneakPct()}%`, a: 'start', d: { k: 'rival', m: 'sneak' } } : { t: sh.name, n: 'seen you. Come from behind', a: 'talk', off: 1 };
-      dlg(e, TALK.rival[t - 1], [{ t: 'Duel', n: `win ${Math.round(v.gold / 2)} gold · ${odds(rv(bestWeapon()), d, 'correct').p}% if correct`, a: 'start', d: { k: 'rival', m: 'duel' } }, so, bye], lootHTML(v.item) + (np ? scrollHTML(pageById(pid)) : '') + `<p class="cap2">Carries ${v.gold} gold.</p>`);
+      const t = e.r, v = rival(t), d = diffOf(t, true);
+      if (v.away > 0) return dlg(e, '"Not now."', [bye], `<p class="cap2">Back after ${v.away} more task${v.away === 1 ? '' : 's'}.</p>`);
+      dlg(e, TALK.rival[t - 1], [{ t: 'Duel', n: `win ${Math.round(v.gold / 2)} gold · ${odds(rv(bestWeapon()), d, 'correct').p}% if correct`, a: 'start', d: { k: 'rival', m: 'duel' } }, {t:'Inspect prizes',a:'rivalprizes'}, bye]);
     },
     boss(e) { if (!isMain()) return dlg(e, `"I test the one on the Trials roll. The registrar can tell you what ${mainName()} needs for the next examination."`, [bye]); bossCard(e); },
     stairs(e) {
@@ -2735,7 +2858,7 @@
   const BRASS = '#f3c95a';
   const HOST = {
     combatUi:()=>renderCombatUI(),
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),combatSelect:(e,auto)=>Combat.selectTarget(e,auto),combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>Combat.reset(e),
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>Combat.selectContact(e),combatSelect:(e,auto)=>Combat.selectTarget(e,auto),combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>Combat.reset(e),
     surfaceLife,surfaceBody:storeSurfaceBody,
     wildBodies(){
       const bodies=S.surfaceBodies ||= {};
@@ -2804,7 +2927,7 @@
       if (e.kind === 'mon' && e.inst.elite) return ['★', '#f3a53f']; if (e.kind === 'chest' && DG && !DG.done && DG.left <= 0) return ['★', '#f3a53f']; if (e.kind === 'page' && !S.jr[t]) return ['★', BRASS]; if (e.kind === 'corpse') return e.empty ? null : ['✦', BRASS]; if (e.kind === 'guide') return ['…', '#ffffff']; if (e.kind === 'lookout' && gid() === 'tower') return ['!', BRASS]; if ((e.kind === 'dojo' && t === 1 || e.kind === 'odalys') && gid() === 'odalys') return ['!', BRASS]; if (e.kind === 'master') { const d = DJ(t); return d.champ && !d.master ? ['!', BRASS] : !d.met ? ['?', '#ffffff'] : null; } if (e.kind === 'rnote' && !(S.djn || {})[t]) return ['!', '#ffffff']; return null;
     },
     beforeInteract(e) {AMBUSH=backstabReason(e)===null?{e,owner:S,at:Scene.pos()}:null;},
-    interact(e) { retireCombatResult();if (Q || F || DU) return; CE = e; (SH[e.kind] || (() => { }))(e); if (gid() === 'folk' && /^(folk|npc|home|tavern|healer|registrar|stallkeep|shopkeep|banker|rival|casino)$/.test(e.kind) && !(e.kind === 'npc' && e.i === 0)) { S.gd++; save(); gEnter(); } },
+    interact(e) { retireCombatResult();if (Q || F || DU) return; Combat.selectContact(e);CE = e; (SH[e.kind] || (() => { }))(e); if (gid() === 'folk' && /^(folk|npc|home|tavern|healer|registrar|stallkeep|shopkeep|banker|rival|casino)$/.test(e.kind) && !(e.kind === 'npc' && e.i === 0)) { S.gd++; save(); gEnter(); } },
     entered(r) { if (S.region === r && S.been[r]) return; S.region = r; S.been[r] = 1; sel = r; save(); },
     sound: (name, detail) => Sound.sfx(name, detail),
     dungeonState: () => DG ? DP.current() : null,
@@ -3133,6 +3256,13 @@
     exitdungeon: () => DP.exit(), dtravel: d => DP.travel(d.id), dopen: d => DP.open(d.id),
     contract: d => { if (!ready) return toast(engineErr || 'The Ledger is still opening'); START.contract(d); },
     start: d => { if (!ready) return toast(engineErr || 'The Ledger is still opening'); START[d.k](d); },
+    saynext: sayTap, sayback: previousPassage, saydismiss: closeSheet,
+    rivalprizes() {
+      if (!SB?.done || SB.speaker?.kind !== 'rival') return;
+      const e = SB.speaker, v = rival(e.r), pid = 'h' + e.r + 'r';
+      sheet(`<h2>${esc(e.name)}’s prizes</h2>${lootHTML(v.item)}${!owned(pid) && !S.scr[pid] ? scrollHTML(pageById(pid)) : ''}<p>Carries ${v.gold} gold.</p><button class="btn" data-a="talk">Back to conversation</button>`);
+    },
+    sayreplies: d => { if (SB?.done) { SB.replies = Math.max(0, SB.replies + Number(d.step)); showReplies(); } },
     closesheet: closeSheet, run: () => { if (DU) return duRun(); if (TR) return trRun(); if (FI) fiRun(); else if (WH) whRun(); else if (BJ) bjRun(); else if (PK) pkAsk(); else if (Q) runQ(); else if (F) runF(); },
     eroffer: () => { coach('errand'); const e = CE; if (!e) return; const E = errandFor(e); dlg(e, E.line, [{ t: 'I will do it', n: `${E.gold} gold`, a: 'eraccept' }, { t: 'Not today', a: 'closesheet' }]); },
     eraccept: () => { const e = CE; if (!e || S.er.a[e.hid]) return; const E = errandFor(e); S.er.a[e.hid] = E; save(); closeSay(); Scene.refresh(); toast('Errand taken: ' + E.what.split(',')[0]); },
@@ -3203,7 +3333,7 @@
     qstep: d => { if (!Q) return; Q.bout = ''; if (d.s === 'reps') { Q.step = 'turn'; Q.tasks = REPS; Q.i = 0; Q.task = REPS[0]; } else Q.step = d.s; drawQ(); $('#enc .q-body').scrollTop = 0; },
     blank: d => { if (!Q || !Q.blank || Q.bok) return; const i = Q.blank.indexOf(null); if (i < 0) return; Q.blank[i] = d.w; Q.bout = ''; drawQ(); }, unblank: d => { if (!Q || !Q.blank || Q.bok) return; Q.blank[+d.i] = null; Q.bout = ''; drawQ(); }, blankrun: () => blankRun(),
     fbackstab: () => pickBackstab(),
-    fprize: d => {if(F&&F.act==='steal'&&!F.busy){const old=F.prize==='prize'?15:0;F.prize=d.id==='prize'?'prize':'purse';F.bonus=(F.bonus||0)+old-(F.prize==='prize'?15:0);drawF();}}, fstance: d => {if(F&&!F.busy){const p=bestPage('arms');if(p)pickPage(p.id,d.id);}}, futility: d => combatUtility(d.id), fscroll: () => {if(F&&!F.busy){F.scroll=!F.scroll;drawF();}}, fmaneuver:d=>pickPage(d.id,d.stance), fpage: d => pickPage(d.id,d.stance||'strike'), fsteal: () => pickSteal(),
+    fprize: d => {if(F&&F.act==='steal'&&!F.busy){const old=F.prize==='prize'?15:0;F.prize=d.id==='prize'?'prize':'purse';F.bonus=(F.bonus||0)+old-(F.prize==='prize'?15:0);drawF();}}, fstance: d => {if(F&&!F.busy){const p=bestPage('arms');if(p)pickPage(p.id,d.id);}}, futility: d => combatUtility(d.id), fscroll: () => {if(F&&!F.busy){F.scroll=!F.scroll;drawF();}}, fmaneuver:d=>pickPage(d.id,d.stance), fpage: d => pickPage(d.id,d.stance||'strike'), fsteal: () => Combat.request('steal'),
     fcompare: () => { if(!F)return;F.compareOpen=!F.compareOpen;if(F.st==='prompt')drawFightRepair();else if(F.live&&!F.over){F.detailsExpanded=F.detailsExpanded===false;ACT.combatdetails();}else drawF(); },
     livecontinue:()=>Combat.cancel(),fchoose: () => { if(F?.live)return Combat.cancel();if (F && !F.busy && !F.over) { stashFightDraft();F.st = 'choose'; drawF(); } }, fdone: () => closeF(), floot: () => { const b = F && F.body; closeF(); if (b) lootOpen(b); }, flee: () => flee(),
     cardno: () => { closeCard(); render(); },

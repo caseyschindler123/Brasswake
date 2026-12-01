@@ -593,6 +593,48 @@ test('regional adventurers ride, fight, settle a death and replace the fallen li
   expect(errors).toEqual([]);
 });
 
+test('selected civilian explains unavailable Steal and replaces the previous creature target',async({page},info)=>{
+  await stageRegionalHunt(page);
+  const resident=await page.evaluate(()=>{
+    const {x,y,hunter}=hunt;
+    const person=Scene.find(e=>e.kind==='folk'&&e.r===1&&!e.venueFloor&&!e.shipPerson);
+    if(!person)throw Error('Missing Tallyport resident');
+    Scene.hallMove(hunter,x+4,y+1);
+    person.wander=0;Scene.hallMove(person,x+1,y);
+    const [id]=Dev.spawn({monster:'b401'});
+    const foe=Scene.find(e=>e.id===id);
+    Scene.hallMove(foe,x+2,y+1);foe.unseen=true;
+    if(!__bw.Combat.selectTarget(foe)||!__bw.Combat.descriptor('steal').ready)throw Error('Initial creature needs a valid theft opening');
+    return person.name;
+  });
+  const contact=page.locator('#world-contact');
+  await expect(contact).toContainText(resident);
+  const point=await page.evaluate(name=>{
+    const e=Scene.find(person=>person.name===name),{cam,zoom}=Scene.debug();
+    return {x:(e.fx*16+8-cam.x)*zoom,y:(e.fy*16+3-cam.y)*zoom};
+  },resident);
+  const stage=page.locator('#stage');
+  if(info.project.use.hasTouch)await stage.tap({position:point});else await stage.click({position:point});
+  await expect(page.locator('#say')).toContainText(resident);
+  const steal=page.locator('#combat-bar [data-id=steal]');
+  await expect(steal).toBeVisible();
+  await expect(steal).toHaveAccessibleName('Steal from '+resident+' · No purse to lift.');
+  await expect(steal).toContainText('No purse to lift.');
+  await expect(steal).toHaveAttribute('aria-disabled','true');
+  const bounds=await steal.boundingBox(),cx=bounds.x+bounds.width/2,cy=bounds.y+bounds.height/2;
+  if(info.project.use.hasTouch)await page.touchscreen.tap(cx,cy);else await page.mouse.click(cx,cy);
+  await expect(page.locator('#toast')).toContainText('No purse to lift.');
+  expect(await page.evaluate(()=>__bw.F)).toBeNull();
+  await screenshot(page,info,'civilian-steal-unavailable');
+  if(!info.project.use.hasTouch){
+    await page.setViewportSize({width:390,height:720});
+    const button=await steal.boundingBox(), panel=await page.locator('.conversation-panel').boundingBox();
+    expect(button.y+button.height).toBeLessThanOrEqual(panel.y);
+    await expect(steal).toBeInViewport({ratio:1});
+    await screenshot(page,info,'civilian-conversation-narrow');
+  }
+});
+
 for(const catches of [false,true])test('regional adventurer '+(catches?'catches the thief':'loses real cargo')+' and gives chase',async({page},info)=>{
   const errors=observeErrors(page);
   await stageRegionalHunt(page);
@@ -609,13 +651,18 @@ for(const catches of [false,true])test('regional adventurer '+(catches?'catches 
   });
   await expect(page.locator('#world-contact')).toContainText(initial.name);
   await page.locator('#world-contact').click();
-  const steal=page.locator('#say [data-k=adventurer]');
-  await expect(steal).toBeDisabled();
-  await page.locator('#say [data-a=closesheet]').click();
+  const steal=page.locator('#combat-bar [data-id=steal]');
+  await expect(page.locator('#say [data-k=adventurer]')).toHaveCount(0);
+  await expect(steal).toHaveAttribute('aria-disabled','true');
+  await expect(steal).toHaveAccessibleName('Steal from '+initial.name+' · Hide or approach from behind.');
+  await page.getByRole('button',{name:'Close conversation'}).click();
   await page.evaluate(()=>{hunt.hunter.quarry=hunt.foes[0];});
   await page.locator('#world-contact').click();
-  await expect(steal).toBeEnabled();
+  await expect(steal).toHaveAccessibleName('Steal from '+initial.name);
+  await expect(steal).toHaveAttribute('aria-disabled','false');
+  await screenshot(page,info,'selected-adventurer-steal');
   await steal.click();
+  expect(await page.evaluate(()=>__bw.F.ent===hunt.hunter)).toBe(true);
   if(!catches)await page.locator('#fight [data-id=prize]').click();
   await screenshot(page,info,catches?'caught-adventurer-setup':'carried-hide-theft');
   await page.locator('#fight #sql').fill(catches?'SELECT -99 AS wrong':await page.evaluate(()=>__bw.F.task.sql));

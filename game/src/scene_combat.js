@@ -92,6 +92,11 @@
       hp:state?.hp,max:state?.max,aggro:state?.awareness||0,phase:state?.phase||'idle',
       windup:state?.windup||0,position:[e.fx,e.fy],player:[P.fx,P.fy] };
   }
+  function theftFacts(e) {
+    if(!map||!P||!visibleTarget(e)||e.dead||e.dying!=null||!(P.venueFloor?sceneEntities():map.ents).includes(e))return null;
+    const melee=Number.isFinite(interactionDistance(e));
+    return {distance:LiveCombat.distance(P,e),lineOfFire:P.venueFloor?melee:sight(e),melee,returning:e.combat?.phase==='return'};
+  }
   let combatApproach = null;
   function stopCombatApproach() {
     if (!combatApproach) return;
@@ -139,6 +144,7 @@
   function combatTarget(value) {
     const e=typeof value==='string'?map?.ents.find(x=>x.id===value):value;
     if(!combatFacts(e))return false;
+    if(e.kind==='mon')e.unseen=!e.alert;
     return host.combatSelect?.(e)??false;
   }
   function combatEngage(e) {

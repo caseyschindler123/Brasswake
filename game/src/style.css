@@ -371,19 +371,35 @@ h3.won { color: var(--verd); } h3.lost { color: var(--wax); }
 #world-contact:focus-visible { outline:2px solid #ffde84; border-radius:4px; }
 .npc-nameplate { pointer-events:auto; cursor:pointer; }
 .npc-nameplate:focus-visible { outline:2px solid #ffde84; }
-#say.at-speaker .say-wrap { position:absolute; width:min(405px,calc(100% - 18px)); left:var(--speech-x); bottom:var(--speech-edge); max-height:var(--speech-height); padding:0; }
-#say.at-speaker.below-speaker .say-wrap { top:var(--speech-edge); bottom:auto; }
-#say.at-speaker .say-wrap::after { content:''; position:absolute; left:var(--speech-tail); bottom:-7px; width:12px; height:12px; background:#f8eed2; border:solid #66482d; border-width:0 2px 2px 0; transform:translateX(-50%) rotate(45deg); pointer-events:none; }
-#say.at-speaker.below-speaker .say-wrap::after { top:-7px; bottom:auto; transform:translateX(-50%) rotate(225deg); }
-#say.at-speaker .say-name { flex:none; min-height:33px; position:relative; left:auto; top:auto; width:100%; max-width:100%; padding:5px 10px 5px 46px; border-radius:7px 7px 0 0; }
-#say.at-speaker .say-name.noport { padding-left:10px; }
-#say.at-speaker .say-port { z-index:3; left:5px; top:1px; width:32px; height:32px; border:1px solid #c6aa66; }
-#say.at-speaker .say-ring { display:none; }
-#say.at-speaker .say-box { min-height:0; margin:0; padding:10px 12px; border-radius:0 0 8px 8px; }
-#say.at-speaker .say-box::before,#say.at-speaker .say-box::after { display:none; }
+/* World conversations share a fixed reading position and leave the skill rail accessible. */
 #stage:has(#say:not([hidden])) #npc-nameplates { visibility:hidden; }
-#say.at-speaker .say-text { min-height:1.35em; font-size:17px; line-height:1.3; }
-#say.at-speaker .say-more { right:8px; bottom:3px; }
+#stage #say { padding:6px 9px max(7px,env(safe-area-inset-bottom,0px)); align-items:center; }
+#say .conversation-panel { width:min(100%,720px); min-width:0; color:#302010; background:#f4e6c8 url(art/ui/parch.webp) center / 360px; border:1px solid #a77d39; border-radius:8px; overflow:hidden; box-shadow:0 3px 12px #0009; }
+.conversation-head { display:flex; align-items:center; gap:5px; padding:2px 6px; color:#fff1ca; background:linear-gradient(#653425,#492218); }
+#say .conversation-head .say-port { position:static; flex:none; width:34px; height:34px; border-radius:5px; }
+#say .conversation-head .say-name { position:static; flex:1; min-width:0; max-width:none; padding:0 3px; color:inherit; background:none; box-shadow:none; }
+#say .conversation-head button,#say-reply-nav button { flex:none; min-height:38px; min-width:38px; padding:3px 8px; border:1px solid #ad884c; border-radius:4px; background:#492a1c; color:#fff1ce; font:600 15px/1.1 var(--body); }
+#say .conversation-head .conversation-close,#say #say-back { font-size:23px; }
+.conversation-body { padding:8px 12px; }
+#say-page { position:relative; --reading-lines:5; }
+#say-page .say-text { margin:0; min-height:1.3em; font:400 18px/1.3 var(--display); overflow-wrap:anywhere; }
+#say-measure { position:absolute; inset:0 0 auto; visibility:hidden; pointer-events:none; }
+#say-opts:not(:empty) { display:grid; grid-template-columns:repeat(var(--reply-columns,2),minmax(0,1fr)); gap:4px; margin-top:7px; }
+#say #say-opts .opt { display:flex; flex-direction:column; justify-content:center; gap:1px; min-height:42px; margin:0; padding:4px 8px; font-size:16px; line-height:1.08; }
+#say-opts .opt::before { display:none; }
+#say-opts .opt small { font:400 12px/1.1 var(--body); }
+#say-extra:not(:empty),#say-reply-nav:not([hidden]) { margin-top:4px; }
+#say-reply-nav { display:flex; justify-content:space-between; }
+#say-reply-nav button:disabled { opacity:.55; }
+@media (min-width:560px) and (orientation:landscape) {
+  #stage #say { padding-right:calc(var(--rail-width,145px) + 16px); }
+}
+@media (max-height:420px) {
+  #say-page { --reading-lines:4; }
+}
+@media (max-height:330px) {
+  #say-page { --reading-lines:3; }
+}
 /* speech box */
 #say { position: absolute; inset: 0; z-index: 4; display: flex; flex-direction: column; justify-content: flex-end; padding: 8px 8px 10px; }
 .say-wrap { position: relative; padding-top: 34px; max-height: 78%; display: flex; flex-direction: column; }
@@ -1028,7 +1044,13 @@ html,body{background:#2b1c11;overscroll-behavior:none}
 #sheet { top:var(--hud-bottom,64px); }
 #app.prologue #sheet { top:var(--hud-bottom,64px); }
 #toast { top:calc(var(--hud-bottom,64px) + 8px); max-height:min(128px,30vh); overflow-y:auto; pointer-events:auto; }
-#app:has(#enc:not([hidden]),#sheet:not([hidden]),#say:not([hidden]),#coach:not([hidden])) :is(#combat-bar,#combat-context,#combat-result,#combat-target) { display:none !important; }
+#app:has(#enc:not([hidden]),#sheet:not([hidden]),#coach:not([hidden])) :is(#combat-bar,#combat-context,#combat-result,#combat-target),
+#app:has(#say:not([hidden])) :is(#combat-bar:not(.speech-theft),#combat-context,#combat-result,#combat-target) { display:none !important; }
+#combat-bar.speech-theft .combat-action[inert] { opacity:.45; }
+@media (max-width:559px), (orientation:portrait) {
+  #app #combat-bar.speech-theft { top:calc(var(--hud-bottom,42px) + 6px); left:auto; bottom:auto; right:8px; width:84px; }
+  #combat-bar.speech-theft .combat-action[inert],#combat-bar.speech-theft .combat-techniques { display:none; }
+}
 .coach,.odq { top:calc(var(--hud-bottom,64px) + 8px); }
 .query-tools { display:flex; align-items:center; gap:6px; flex-wrap:wrap; }
 .query-tools .btn { min-height:34px; font-size:13px; padding:5px 10px; }
@@ -1356,7 +1378,9 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
    standalone launch screen and portrait rotation prompt. */
 @media (pointer:coarse) {
   #app, #artload, #rotate-device {
-    position:fixed;
+    /* Keep painting and native hit testing on the same document surface when
+       the browser pans for the keyboard or restores a backgrounded tab. */
+    position:absolute;
     inset:var(--screen-top,0px) auto auto var(--screen-left,0px);
     width:var(--screen-width,100%);
     height:100%;

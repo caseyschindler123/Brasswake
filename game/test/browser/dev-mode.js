@@ -46,8 +46,8 @@ test('natural wildlife and hostile rewards survive real victories and collection
       }
       const e=window.lootTarget,m=Scene.debug().map;const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));if(!at)throw Error('No clear loot-test approach');Scene.hop(...at);__bw.Combat.selectTarget(e);
     },scenario);
-    if(scenario==='bandit')await expect(page.locator('#combat-context [data-id=steal]')).toBeVisible();else {
-      await expect(page.locator('#combat-context [data-id=steal]')).toHaveCount(0);
+    if(scenario==='bandit')await expect(page.locator('#combat-bar [data-id=steal]')).toBeVisible();else {
+      await expect(page.locator('#combat-bar [data-id=steal]')).toHaveAttribute('aria-disabled','true');
       expect(await page.evaluate(()=>__bw.Combat.begin('steal'))).toBe(false);
       expect(await page.evaluate(()=>__bw.F)).toBeNull();
     }

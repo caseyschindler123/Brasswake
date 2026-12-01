@@ -305,8 +305,8 @@ test('query feedback · a shown attack cannot switch into theft before committin
   await f.locator('[data-a=fshowconfirm]').click();
   const before=await resources(f);expect(before.shown).toBe(1);
   await f.locator('[data-a=combatback]').click();
-  await expect(f.locator('#combat-context [data-id=steal]')).toBeVisible();
-  await f.locator('#combat-context [data-id=steal]').click();
+  await expect(f.locator('#combat-bar [data-id=steal]')).toBeVisible();
+  await f.locator('#combat-bar [data-id=steal]').click();
   await expect(f.locator('#toast')).toContainText('before switching to theft');
   expect(await f.evaluate(()=>__bw.F)).toBeNull();
   await f.locator('#combat-bar [data-id="basic.swords"]').click();

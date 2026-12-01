@@ -112,6 +112,7 @@ test('painted stairs select an adult-scale ascent or descent in Bilge and legacy
 test('paired dungeon entrances choose the correct front and interior artwork as each loads', () => {
   const h = harness(), loaded = new Set();
   for (let r = 2; r <= 8; r++) {
+    h.art.set(r+':stairs_down',h.canvas(160,90));
     const entry = Dungeons.build(r, 0).entities.find(e => e.kind === 'dtravel' && e.to === -1);
     const front = {kind: 'stairs', r, portal: Dungeons.surface(r)};
     assert.equal(front.portal.pair, entry.portal.pair);
@@ -123,6 +124,9 @@ test('paired dungeon entrances choose the correct front and interior artwork as 
       if(r===3 && e===front){
         assert.equal(sprite.source,bitmap);
         assert.deepEqual(sprite.c.draws.map(d=>d.source),[h.images.get('dun/expeditions/3-back.webp'),bitmap]);
+      }else if(e===front&&r!==5){
+        assert.equal(sprite.source,bitmap);
+        assert.deepEqual(sprite.c.draws.map(d=>d.source),[h.art.get(r+':stairs_down'),bitmap]);
       }else assert.equal(sprite.c,bitmap,'draw the packed painting directly');
       assert.equal(sprite.c.hr, 1);
       assert.equal(sprite.ax, 60);
@@ -133,38 +137,25 @@ test('paired dungeon entrances choose the correct front and interior artwork as 
   assert.equal(loaded.size, 14);
 });
 
-test('expedition frontage footings preserve the playable surface approach and existing features', () => {
-  const h = harness();
-  for (let r = 2; r <= 8; r++) {
-    const w = 15, count = w * w, x = 7, y = 8;
-    const flank = dx => (y - 2) * w + x + dx;
-    const check = reserve => {
-      const m = {
-        w, t: new Uint8Array(count), solid: new Uint8Array(count), keep: new Uint8Array(count),
-        o: new Uint8Array(count).fill(9), lights: [], occ: new Map(), landmarkCells: new Set()
-      };
-      reserve(m);
-      h.expeditionEntrance(m, {x, y, r});
-      assert.equal(m.lights.length, 1);
-      for (const dy of [-1, 0, 1]) for (const dx of [-2, -1, 0, 1, 2]) {
-        const i = (y + dy) * w + x + dx;
-        assert.equal(m.solid[i], 0, 'leave the threshold and its two shoulders clear');
-        assert.equal(m.keep[i], 0);
-        assert.equal(m.o[i], 9);
-      }
-      return m;
-    };
-    for (const protect of [
-      m => { m.t[flank(-2)] = 4; },
-      m => { m.occ.set(flank(-2), {kind: 'folk'}); },
-      m => { m.landmarkCells.add(flank(-2)); }
-    ]) {
-      const m = check(protect);
-      assert.deepEqual([...m.solid.entries()].filter(([, v]) => v), [[flank(2), 1]]);
-      assert.deepEqual([...m.keep.entries()].filter(([, v]) => v), [[flank(2), 1]]);
-      assert.equal(m.o[flank(-2)], 9);
-      assert.equal(m.o[flank(2)], 0);
-    }
+test('a solid regional structure backs each portal while its doorway, water and occupied features stay clear',()=>{
+  const h=harness();
+  for(let r=2;r<=8;r++){
+    const w=19,x=9,y=9,at=(dx,dy)=>(y+dy)*w+x+dx;
+    const m={w,h:w,t:new Uint8Array(w*w),solid:new Uint8Array(w*w),keep:new Uint8Array(w*w),
+      o:new Uint8Array(w*w).fill(9),props:[],lights:[],occ:new Map(),landmarkCells:new Set()};
+    const water=at(-1,-3),occupied=at(-1,-2),landmark=at(1,-3);
+    m.t[water]=4;m.solid[water]=1;
+    m.occ.set(occupied,{kind:'folk'});m.t[occupied]=2;m.o[occupied]=6;m.keep[occupied]=1;
+    m.landmarkCells.add(landmark);m.t[landmark]=3;m.solid[landmark]=1;m.o[landmark]=2;
+    const cell=i=>[m.t[i],m.o[i],m.solid[i],m.keep[i]];
+    const protectedCells=[water,occupied,landmark],before=protectedCells.map(cell);
+    h.expeditionEntrance(m,{x,y,r});
+    assert.ok(m.solid.filter(Boolean).length>=15);
+    for(let dy=-3;dy<=-1;dy++)assert.equal(m.solid[at(0,dy)],1);
+    assert.deepEqual(protectedCells.map(cell),before,'protected tiles retain terrain, scenery, collision and reservation');
+    for(let dy=0;dy<=2;dy++)for(let dx=-1;dx<=1;dx++)assert.equal(m.solid[at(dx,dy)],0);
+    assert.ok(m.props.some(p=>p.kind==='dn_surface_setting'&&p.r===r));
+    assert.equal(m.lights.length,1);
   }
 });
 

@@ -3,7 +3,7 @@ const { screenshot } = require('./flow');
 const { skipArrival } = require('./intro-helper');
 
 // Public save import prepares post-tutorial access and a nearby location.
-async function prepareTraveller(page, name, region, locate, injured = false) {
+async function prepareTraveller(page, name, region, locate, {injured = false, shadows = false} = {}) {
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await page.locator('[data-a=newslot]').first().click();
   await page.locator('[data-a=pick][data-look="0"]').click();
@@ -19,6 +19,7 @@ async function prepareTraveller(page, name, region, locate, injured = false) {
   const world = account.worlds[account.world], hero = world.slots[world.cur];
   hero.pos = at; hero.region = region; hero.gd = 99; hero.tut = 2; hero.pages.a1 = 1;
   if (injured) hero.hp = 12;
+  if (shadows) hero.pages.h1 = 1;
   await page.locator('.sheet-x').click(); await page.locator('[data-a=import]').click();
   await page.locator('#savebox').fill(Buffer.from(JSON.stringify(account)).toString('base64'));
   await page.locator('[data-a=doimport]').click();
@@ -66,7 +67,7 @@ async function barrowsRelease(page, info) {
   await prepareTraveller(page, 'Barrows Review', 3, () => {
     const e = Scene.find(e => e.kind === 'stairs' && e.r === 3);
     return [e.x, e.y + 1];
-  }, true);
+  }, {injured:true});
   const hp = page.locator('#hud [data-resource=hp] [role=meter]');
   const before = Number(await hp.getAttribute('aria-valuenow'));
   await page.locator('#combat-bar [data-id=supply]').tap();
@@ -99,4 +100,39 @@ async function barrowsRelease(page, info) {
   }
   expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
 }
-module.exports = { battleRelease, barrowsRelease };
+async function rivalConversationRelease(page,info) {
+  await prepareTraveller(page,'Rival Review',1,()=>{
+    const rival=Scene.find(e=>e.kind==='rival'&&e.r===1);
+    for(const [dx,dy] of [[0,1],[1,0],[-1,0],[0,-1]]) {
+      const at=[rival.x+dx,rival.y+dy], safe=Scene.safePosition(at,1);
+      if(safe?.every((value,i)=>value===at[i]))return at;
+    }
+    throw Error('No approach to the regional rival');
+  }, {shadows:true});
+  const name=await page.evaluate(()=>Scene.find(e=>e.kind==='rival'&&e.r===1).name);
+  await page.getByRole('button',{name,exact:true}).filter({visible:true}).first().tap();
+  const panel=page.locator('#say .conversation-panel'), steal=page.locator('#combat-bar [data-id=steal]');
+  await expect(panel.locator('.say-name')).toContainText(name);
+  await expect(steal).toHaveAccessibleName(new RegExp('Steal from '+name));
+  await expect(steal).toBeInViewport({ratio:1});
+  await expect(panel.getByRole('button',{name:/steal/i})).toHaveCount(0);
+  const box=await panel.boundingBox(), action=await steal.boundingBox();
+  expect(box.x+box.width).toBeLessThanOrEqual(action.x);
+  const passage=panel.locator('#say-text');
+  await passage.tap();
+  const prizes=panel.getByRole('button',{name:'Inspect prizes'});
+  await expect(prizes).toBeInViewport({ratio:1});
+  await prizes.tap();
+  await expect(page.locator('#sheet')).toContainText(/Carries \d+ gold/);
+  const item=await page.locator('#sheet .loot b').first().innerText();
+  await page.getByRole('button',{name:'Back to conversation'}).tap();
+  await expect(panel.locator('.say-name')).toContainText(name);
+  await passage.tap();
+  await screenshot(page,info,'published-rival-reading-panel-and-steal');
+  await expect(steal).toHaveAccessibleName('Steal from '+name);
+  await steal.tap();
+  await expect(panel).toBeHidden();
+  await expect(page.locator('#fight [data-a=fprize][data-id=prize]')).toContainText(item);
+  await expect(page.locator('#fight #sql')).toBeVisible();
+}
+module.exports = { battleRelease, barrowsRelease, rivalConversationRelease };

@@ -83,7 +83,11 @@
       base.addEventListener(event, e => { if (e.pointerId === joy.pointer) stopJoystick(); });
     }
     window.addEventListener('blur', clearSceneControls);
+    window.addEventListener('pagehide', clearSceneControls);
     window.addEventListener('resize', clearSceneControls);
+    // Browser chrome can move or resize the joystick without a layout resize.
+    window.visualViewport?.addEventListener('resize', clearSceneControls);
+    window.visualViewport?.addEventListener('scroll', clearSceneControls);
     document.addEventListener('visibilitychange', () => { if (document.hidden) clearSceneControls(); });
     document.addEventListener('focusin', e => {
       if (editsText(e.composedPath()[0])) clearSceneControls();

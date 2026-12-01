@@ -170,6 +170,13 @@ if (selected.has('battle')) test('the published battle grades SQL and compares t
   expect(errors).toEqual([]);
 });
 
+if (selected.has('battle')) test('the published rival keeps dialogue and the selected Steal skill within reach',async({page},info)=>{
+  const errors=observeErrors(page);
+  await page.goto('./?commit='+process.env.BW_EXPECT_COMMIT);
+  await require('./battle-release').rivalConversationRelease(page,info);
+  expect(errors).toEqual([]);
+});
+
 if (selected.has('battle')) test('the published Barrows heals immediately and accepts a walk through each doorway', async ({page}, info) => {
   const errors = observeErrors(page);
   await page.goto('./?commit=' + process.env.BW_EXPECT_COMMIT);

@@ -152,3 +152,20 @@ test('an adventurer-owned creature rejects selection, prepared actions and linge
   assert.equal(x.c.selectTarget(x.e),true);
   assert.equal(x.c.begin('basic.magery'),true);
 });
+
+test('Steal follows only the explicit selection and verifies reach, visibility and ownership at use',()=>{
+  const {c,e,host,replace}=setup();
+  const rival={kind:'rival',id:'person',r:1,name:'Rival'};
+  host.entities=()=>[e,rival];host.offersTheft=()=>true;host.covert=()=>'';
+  let distance=1,lineOfFire=true;const attempts=[];
+  host.theftFacts=()=>({distance,lineOfFire,melee:distance<=1.35});
+  host.steal=target=>{attempts.push(target);return true;};
+  c.selectContact(rival);
+  c.selectTarget(e,true);
+  assert.equal(c.begin('steal'),true);assert.equal(attempts[0],rival);
+  distance=4;assert.equal(c.begin('steal'),false);
+  distance=1;lineOfFire=false;assert.equal(c.begin('steal'),false);
+  lineOfFire=true;e.npcHunter='another adventurer';assert.equal(c.selectTarget(e),false);
+  assert.equal(c.begin('steal'),false);assert.equal(attempts.length,1);
+  replace();assert.equal(c.begin('steal'),false);
+});

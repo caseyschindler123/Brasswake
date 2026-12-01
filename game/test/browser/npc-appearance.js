@@ -52,11 +52,17 @@ test('nearby NPC nameplates expire and a tap reveals the name and job again', as
   },npc.name);
   const canvas=frame.locator('#stage');
   if(info.project.use.hasTouch)await canvas.tap({position:point});else await canvas.click({position:point});
-  await expect(plate).toBeAttached(); // The body tap refreshes the name while the bubble shows it.
+  await expect(plate).toBeAttached(); // The body tap refreshes the name while the conversation shows it.
   await expect(frame.locator('#say')).toBeVisible();
   await frame.waitForFunction(()=>__bw.SB && !__bw.SB.typing);
-  await screenshot(page,info,'speech-above-resident');
+  await screenshot(page,info,'resident-reading-panel');
   if(!info.project.use.hasTouch){
+    const listed=await frame.evaluate(()=>__bw.SB.opts.map(option=>option.t));
+    const replies=frame.locator('#say-opts .opt span'), first=await replies.allTextContents();
+    await frame.getByRole('button',{name:'More replies'}).click();
+    expect([...first,...await replies.allTextContents()]).toEqual(listed);
+    await frame.getByRole('button',{name:'Previous replies'}).click();
+    expect(await replies.allTextContents()).toEqual(first);
     await page.setViewportSize({width:1280,height:800});
     await screenshot(page,info,'npc-name-and-job-desktop');
   }
@@ -299,18 +305,19 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   const camera=await frame.evaluate(()=>({...Scene.debug().cam}));
   const nameplate=frame.locator('.npc-nameplate').filter({hasText:staff.name});
   if(info.project.use.hasTouch)await nameplate.tap();else await nameplate.click();
-  await expect(frame.locator('#say.at-speaker')).toContainText(staff.name);
+  const panel=frame.locator('#say .conversation-panel');
+  await expect(panel).toContainText(staff.name);
   await frame.waitForFunction(()=>__bw.SB && !__bw.SB.typing);
-  const anchor=await frame.evaluate(()=>{
-    const element=document.querySelector('#say'),frame=element.firstElementChild.getBoundingClientRect();
-    const stage=element.getBoundingClientRect(), point=Scene.speakerPoint(__bw.SB.speaker);
-    const under=element.classList.contains('below-speaker');
-    return {cam:Scene.debug().cam,tailX:frame.left-stage.left+parseFloat(element.style.getPropertyValue('--speech-tail')),
-      edge:under?frame.top-stage.top:frame.bottom-stage.top,expected:point.y+(under?11:-11),x:point.x};
+  const bounds=await panel.evaluate(element=>{
+    const rect=element.getBoundingClientRect(), stage=element.closest('#stage').getBoundingClientRect();
+    return {cam:Scene.debug().cam,bottom:stage.bottom-rect.bottom,left:rect.left-stage.left,right:stage.right-rect.right,
+      fits:element.scrollHeight<=element.clientHeight+1};
   });
-  expect(anchor.cam).toEqual(camera);
-  expect(Math.abs(anchor.edge-anchor.expected)).toBeLessThan(2);
-  expect(Math.abs(anchor.tailX-anchor.x)).toBeLessThan(2);
+  expect(bounds.cam).toEqual(camera);
+  expect(bounds.bottom).toBeGreaterThanOrEqual(0);
+  expect(bounds.bottom).toBeLessThan(32);
+  expect(Math.min(bounds.left,bounds.right)).toBeGreaterThanOrEqual(0);
+  expect(bounds.fits).toBe(true);
   await expect(frame.locator('#say .say-port')).toHaveAttribute('src','art/p/'+staff.picture+'.webp');
   await expect.poll(()=>frame.locator('#say .say-port').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
   await screenshot(page,info,'authored-speaker-portrait');
@@ -327,6 +334,41 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   await expect(frame.locator('#say .say-port, #say .say-ring')).toHaveCount(0);
   await screenshot(page,info,'text-only-speaker');
   expect(errors).toEqual([]);
+});
+
+test('world conversations page long speech and leave every reply reachable in a fixed panel',async({page},info)=>{
+  const frame=await scene(page,'tallyport'), panel=frame.locator('.conversation-panel'), words=panel.locator('#say-text');
+  const story=await frame.evaluate(()=>{
+    const resident=Scene.find(e=>e.kind==='folk'&&!e.shipPerson);
+    const line=Array.from({length:12},(_,i)=>'On day '+(i+1)+', the boat came back with a cargo of apples for the people of Tallyport.').join(' ');
+    __bw.SH.folk({...resident,dojoStudy:true,venueLine:line});
+    return line;
+  });
+  async function getPage() {
+    if(await frame.evaluate(()=>__bw.SB.typing))await words.click();
+    return words.textContent();
+  }
+  const first=await getPage(), initial=await panel.boundingBox();
+  expect(first.length).toBeLessThan(story.length);
+  const next=panel.getByRole('button',{name:'Continue',exact:true});
+  await next.click();await getPage();
+  await panel.getByRole('button',{name:'Previous passage'}).click();
+  expect(await words.textContent()).toBe(first);
+  const pages=[first], choices=panel.getByRole('button',{name:'Review lessons'});
+  while(!await choices.isVisible()&&pages.length<24) {
+    await next.click();pages.push(await getPage());
+    expect(await panel.evaluate(el=>el.scrollHeight<=el.clientHeight+1&&el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  }
+  expect(pages.join('')).toBe(story);
+  await expect(choices).toBeInViewport({ratio:1});
+  await expect(panel.getByRole('button',{name:'Goodbye'})).toBeInViewport({ratio:1});
+  const final=await panel.boundingBox();
+  expect(final.x).toBeCloseTo(initial.x,0);
+  expect(final.y+final.height).toBeCloseTo(initial.y+initial.height,0);
+  await screenshot(page,info,'long-conversation-with-replies');
+  await choices.click();await expect(panel).toBeHidden();
+  await expect(frame.locator('#view')).toBeVisible();
+  await expect(frame.locator('#view')).toContainText('SQL concepts');
 });
 
 test('dojo fighters reuse their walking outfits while sparring', async ({ page }, info) => {

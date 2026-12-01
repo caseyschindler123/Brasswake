@@ -3,6 +3,49 @@ const {screenshot,observeErrors}=require('./flow');
 const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
+test('dungeon exteriors have full landforms or buildings and usable centered doorways in all eight regions',async({page},info)=>{
+  test.setTimeout(180000);
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+  const f=page.frames().find(f=>f.url().includes('visual_test=1'));
+  for(let r=1;r<=8;r++){
+    const door=await f.evaluate(r=>{
+      const {world}=Scene.debug(),e=world.ents.find(e=>e.r===r&&e.kind==='stairs');
+      Scene.hop(e.x,e.y+1);
+      return {x:e.x,y:e.y,r};
+    },r);
+    await f.waitForFunction(r=>{
+      const {map,spr}=Scene.debug(),s=spr('dn_surface_setting',r);
+      return !map.pending&&!!s?.c;
+    },r,{timeout:15000});
+    const fields=await f.evaluate(({x,y,r})=>{
+      const {map}=Scene.debug(),inside=[x,y-2],approach=[x,y+1];
+      const restored=Scene.safePosition(inside,r),returned=Scene.dungeonReturn(r,inside);
+      const navigable=at=>!map.solid[at[1]*map.w+at[0]]&&map.t[at[1]*map.w+at[0]]!==4&&
+        !!map.cartography.navigator.route(at,approach,[])?.path;
+      return {body:[-1,-2,-3].every(dy=>map.solid[(y+dy)*map.w+x]===1),
+        approach:[0,1,2].every(dy=>!map.solid[(y+dy)*map.w+x]&&map.t[(y+dy)*map.w+x]!==4),
+        safeRestore:navigable(restored),safeReturn:navigable(returned)};
+    },door);
+    expect(fields,'region '+r+' body, sill and older saved anchors').toEqual({body:true,approach:true,safeRestore:true,safeReturn:true});
+    await assertPortalArt(f,'stairs',r,'down');
+    // Wait for the transient location banner to leave the doorway.
+    await f.waitForTimeout(4000);
+    await screenshot(page,info,'exterior-region-'+r);
+    if(!info.project.use.hasTouch){
+      await page.setViewportSize({width:390,height:720});
+      await screenshot(page,info,'exterior-narrow-region-'+r);
+      await page.setViewportSize({width:1280,height:800});
+    }
+    await crossDoor(f,r,{fixture:true});
+    const exit=await f.evaluate(()=>Scene.find(e=>e.kind==='dtravel'&&e.to===-1).id);
+    await crossDoor(f,exit,{fixture:true});
+    expect(await f.evaluate(()=>Scene.pos())).toEqual([door.x,door.y+1]);
+  }
+  expect(errors).toEqual([]);
+});
+
 test('the White Hart telegraphs a charge from outside contact and the player can sidestep',async({page},info)=>{
   const errors=observeErrors(page);
   await page.goto('/__visual?scene=dungeon');

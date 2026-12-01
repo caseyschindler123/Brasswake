@@ -712,7 +712,8 @@ for(const prize of [false,true]) {
     const at=await f.evaluate(()=>Scene.pos());
     await f.evaluate(at=>Scene.load(at,1),at);
     await standBy(f,'mon',{testTheftTarget:true});
-    await expect(combat(f,'steal')).toHaveCount(0);
+    await expect(combat(f,'steal')).toHaveAttribute('aria-disabled','true');
+    await expect(combat(f,'steal')).toContainText('Pockets are empty.');
     await expect(f.locator('#combat-target')).toBeVisible();
     if(!prize)await screenshot(page,info,'lifted-purse');
     expect(await f.evaluate(()=>{

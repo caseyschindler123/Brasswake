@@ -1778,16 +1778,6 @@
   function showNpcLabel(e, now) {
     npcLabelTimes.set(e, now + npcLabelDuration);
   }
-  function speakerPoint(e) {
-    if (!map || !P || !e) return null;
-    const speaker = e === GUIDE || sceneEntities().includes(e) ? e :
-      e.kind === 'guide' ? GUIDE : sceneEntities().find(a => a.name === e.name && visibleTarget(a));
-    if (!speaker || !visibleTarget(speaker)) return null;
-    const ox=Math.round(cam.x*K)/K, oy=Math.round(cam.y*K)/K;
-    const x=((speaker.rendered?.headX ?? (speaker.fx*T+8))-ox)*zoom;
-    const y=((speaker.rendered?.topY ?? (speaker.fy*T-12))-oy)*zoom;
-    return x>=0 && x<=wrap.clientWidth && y>=0 && y<=wrap.clientHeight ? {x,y} : null;
-  }
   function renderNpcLabel(e, x, y, now) {
     let plate = npcLabels.get(e);
     if (!plate) {
@@ -1929,7 +1919,7 @@
   function interactNear(e) {
     if(host.combatEnabled?.()&&combatEntity(e)&&e.kind!=='boss'&&sight(e))return combatTarget(e);
     if (!interactionAvailable() || !sceneEntities().includes(e) || !visibleTarget(e) || e.empty) return;
-    if (interactionDistance(e) === Infinity) { if (host.moveCloser) host.moveCloser(); return; }
+    if (interactionDistance(e) === Infinity) { host.selectContact?.(e); if (host.moveCloser) host.moveCloser(); return; }
     if(host.beforeInteract)host.beforeInteract(e);
     clearSceneControls();
     P.dg = null;
@@ -2617,7 +2607,7 @@
     return { region: r, town: !!Geography.inTown(P.x,P.y) || !!map.publicVenueDistrict?.has(P.y*map.w+P.x) || !!(map.districts&&map.districts.some(d=>P.x>=d.box[0]&&P.x<=d.box[2]&&P.y>=d.box[1]&&P.y<=d.box[3])),
       venue: room && room.slot === 'tavern' ? 'tavern' : null };
   }
-  return { speakerPoint,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=> (P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     inInterior: () => !!(P?.venueFloor||P?.venueSteps), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],

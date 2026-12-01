@@ -2,7 +2,7 @@
 const CombatController = (() => {
   const claimReason=e=>e?.npcHunter?'An adventurer is already fighting this creature.':'';
   function create(h) {
-    let owner=null,target=null,cooldown=LiveCombat.recovery(),protection=null,prepared=null,serial=0,defensePractice=0;
+    let owner=null,target=null,theftTarget=null,cooldown=LiveCombat.recovery(),protection=null,prepared=null,serial=0,defensePractice=0;
     const presented=[];
     const preparations=new Map();let assistance={hint:0,shown:0,fixed:0};
     function resetQuestions(){
@@ -11,7 +11,7 @@ const CombatController = (() => {
       assistance={hint:0,shown:0,fixed:0};
     }
     const state=()=>h.state();
-    const sync=()=>{if(owner!==state()){owner=state();presented.length=0;target=null;cooldown=LiveCombat.recovery();protection=null;defensePractice=0;resetQuestions();Techniques.normalize(state());}else if(!state().techniques)Techniques.normalize(state());};
+    const sync=()=>{if(owner!==state()){owner=state();presented.length=0;target=null;theftTarget=null;cooldown=LiveCombat.recovery();protection=null;defensePractice=0;resetQuestions();Techniques.normalize(state());}else if(!state().techniques)Techniques.normalize(state());};
     const active=()=>h.entities().some(e=>!e.dead&&!e.npcHunter&&e.combat?.phase==='chase'&&e.combat.hp>0);
     const weapon=()=>h.weapon()?.w||'swords', equippedWeapon=()=>h.weapon()?.w||null;
     const matchingBasic=d=>!d.id.startsWith('basic.')||weapon()===d.discipline;
@@ -34,16 +34,18 @@ const CombatController = (() => {
       if(claimReason(e)){h.message(claimReason(e));return false;}
       const s=enemy(e,cfg);s.config={...cfg,foe:{...cfg.foe,hp:s.hp,max:s.max}};
       if(cfg.boss)e.combatAuthorized=true;
-      target=e;h.resume();h.changed();return true;
+      target=theftTarget=e;h.resume();h.changed();return true;
     }
     function selectTarget(value,automatic=false) {
       sync();const e=typeof value==='string'?h.entities().find(e=>e.id===value):value;
       if(!e||!h.facts(e)||e.dead)return false;
+      if(!automatic)theftTarget=e;
       if(claimReason(e)){if(!automatic)h.message(claimReason(e));return false;}
       if(automatic&&validTarget(target))return true;
       if(h.fight()?.live&&h.fight().st==='prompt')return false;
       target=e;enemy(e);h.changed();return true;
     }
+    function selectContact(e){sync();theftTarget=e;target=null;h.changed();}
     const baseline=id=>{
       if(id==='recover')return {id,name:'Recover',discipline:'support',target:'self',effect:'recover',power:1,mana:0,stamina:0,sqlOffset:0,range:0,recovery:3};
       if(id==='supply'||id==='drink'){
@@ -64,16 +66,17 @@ const CombatController = (() => {
     function referenceTarget(){return validTarget(target)?target:h.entities().filter(e=>e.combat?.phase==='chase'&&validTarget(e)).sort(harderFirst)[0]||null;}
     function descriptor(id) {
       const d=baseline(id);if(!d)return null;
-      const s=state(),e=d.target==='self'?(active()?h.entities().filter(e=>!e.dead&&e.combat?.phase==='chase').sort(harderFirst)[0]:null):referenceTarget(),facts=e&&h.facts(e);
-      const baseCircle=e?targetCircle(e):h.circle(), circle=baseCircle===0?0:baseCircle+d.sqlOffset, mana=h.manaCost(d.mana||0);
+      const s=state(),e=id==='steal'?theftTarget:d.target==='self'?(active()?h.entities().filter(e=>!e.dead&&e.combat?.phase==='chase').sort(harderFirst)[0]:null):referenceTarget(),facts=e&&(id==='steal'&&h.theftFacts?h.theftFacts(e):h.facts(e));
+      const baseCircle=e?(id==='steal'?e.r:targetCircle(e)):h.circle(), circle=baseCircle===0?0:baseCircle+d.sqlOffset, mana=h.manaCost(d.mana||0);
       let reason='';
       if(!matchingBasic(d))reason='Equip the matching weapon.';
       else if(Techniques.get(id)?.source){
         if(!s.techniques.equipped.includes(id))reason='Equip this technique in the Technique Book.';
         else {const check=Techniques.eligibility(s,id,{weapon:equippedWeapon()});if(!check.ok)reason=check.reason;}
       }
-      if(!reason&&h.paused())reason='Finish or leave the current activity.';
+      if(!reason&&h.paused(id==='steal'?e:null))reason='Finish or leave the current activity.';
       if(!reason&&d.target==='enemy'&&!facts)reason='Choose a target.';
+      if(!reason&&e&&id==='steal')reason=claimReason(e);
       if(!reason&&e&&h.targetReason)reason=h.targetReason(e)||'';
       if(!reason&&facts?.returning)reason='This creature is returning to its territory.';
       let positionReason='';
@@ -105,7 +108,7 @@ const CombatController = (() => {
       actions.push(descriptor('recover'),descriptor('supply'));
       if(h.hideUnlocked?.())actions.push(descriptor('hide'));
       if(e&&!h.backstab(e))actions.push(descriptor('backstab'));
-      if(e&&h.covert&&!h.covert(e))actions.push(descriptor('steal'));
+      if(theftTarget&&h.offersTheft?.(theftTarget))actions.push({...descriptor('steal'),targetName:theftTarget.name});
       return {version:1,active:active(),locked:active()||h.paused(),worldPaused:h.paused(),
         target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:targetCircle(e),
           ceiling:enemy(e)?.config.opponent?.ceiling, tell:enemy(e)?.config.opponent?.tell,reason:h.targetReason?.(e)||''}:null,
@@ -115,7 +118,7 @@ const CombatController = (() => {
     }
     function begin(id) {
       sync();const view=descriptor(id);if(!view?.ready){h.message(view?.reason||'That action is unavailable.');return false;}
-      const e=view.targetId?h.entities().find(e=>e.id===view.targetId):null;
+      const e=id==='steal'?theftTarget:view.targetId?h.entities().find(e=>e.id===view.targetId):null;
       if(id==='hide'){if(h.fight()?.live)h.retire();return !!h.hide();}
       if(id==='steal'){if(assistance.hint||assistance.shown||assistance.fixed){h.message('Finish this prepared action before switching to theft.');return false;}return !!h.steal(e);}
       if(view.target==='enemy'&&e?.kind==='boss'&&!e.combatAuthorized){h.challenge(e);return false;}
@@ -285,7 +288,7 @@ const CombatController = (() => {
         return action.ready?'ready':action.canApproach?'approach':'cancel';
       },()=>begin(id));
     }
-    return {snapshot,begin,boostHeal,request,cancel,equip,setSupply,selectTarget,selected:e=>owner===state()&&target===e,prepare,enemy,tick,resolve,hit,bleed,reset,active,descriptor,utilityCommitted,commitEligibility};
+    return {snapshot,begin,boostHeal,request,cancel,equip,setSupply,selectTarget,selectContact,contactIs:e=>owner===state()&&theftTarget===e,selected:e=>owner===state()&&target===e,prepare,enemy,tick,resolve,hit,bleed,reset,active,descriptor,utilityCommitted,commitEligibility};
   }
   return {create,claimReason};
 })();

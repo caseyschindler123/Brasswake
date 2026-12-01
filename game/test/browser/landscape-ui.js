@@ -143,6 +143,56 @@ test('phone controls follow the visible viewport through rotation and browser ch
   await expect(skip).toBeHidden();
 });
 
+test('world and HUD taps keep their screen positions after the document scrolls on resume',async({page},info)=>{
+  const errors=observeErrors(page);
+  if(info.project.use.hasTouch)await page.setViewportSize({width:844,height:390});
+  await openDev(page);
+  await page.evaluate(()=>{
+    const spot=Scene.find(e=>e.fid==='f1-pier');
+    Scene.hop(...spot.castAt);
+  });
+  await expect(page.getByRole('button',{name:'End of the pier',exact:true})).toBeVisible();
+  const points=await page.evaluate(()=>{
+    const {cam,zoom}=Scene.debug(), pool=Scene.find(e=>e.fid==='f1-pier').pool;
+    const stage=document.querySelector('#stage').getBoundingClientRect(), map=document.querySelector('#minimap').getBoundingClientRect();
+    const stick=document.querySelector('#movement-joystick').getBoundingClientRect();
+    return {water:[stage.left+(pool.x*16-cam.x)*zoom,stage.top+(pool.y*16-cam.y)*zoom],map:[map.x+map.width/2,map.y+map.height/2],stick:[stick.x+stick.width*.76,stick.y+stick.height/2]};
+  });
+  if(info.project.use.hasTouch){
+    const displaced=await page.evaluate(()=>{
+      // Reproduce a retained document scroll without moving the browser window.
+      const spacer=document.createElement('div');spacer.id='viewport-test-spacer';
+      spacer.style.cssText='position:absolute;top:120vh;height:180px;width:1px;pointer-events:none';
+      document.body.append(spacer);
+      document.scrollingElement.scrollTop=82;
+      const displacement=window.scrollY;
+      window.dispatchEvent(new Event('pageshow'));
+      return displacement;
+    });
+    expect(displaced).toBe(82);
+    await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+    await page.evaluate(()=>document.querySelector('#viewport-test-spacer').remove());
+  }
+  const tap=([x,y])=>info.project.use.hasTouch?page.touchscreen.tap(x,y):page.mouse.click(x,y);
+  await page.evaluate(()=>window.addEventListener('pointerdown',event=>{
+    const stick=event.target.closest('#movement-joystick');
+    window.joystickHit=stick && {mode:stick.dataset.mode,x:parseFloat(stick.style.getPropertyValue('--joy-x')),y:parseFloat(stick.style.getPropertyValue('--joy-y'))};
+  },{once:true}));
+  await tap(points.stick);
+  const hit=await page.evaluate(()=>window.joystickHit);
+  expect(hit?.mode).toBe('walk');
+  expect(hit.x).toBeGreaterThan(10);
+  expect(Math.abs(hit.y)).toBeLessThan(2);
+  await tap(points.water);
+  await expect(page.locator('[data-a=cast]').first()).toBeVisible();
+  await page.locator('.sheet-x').click();
+  await expect(page.locator('#sheet')).toBeHidden();
+  await tap(points.map);
+  await expect(page.locator('#view .cmap-frame')).toBeVisible();
+  await screenshot(page,info,'map-after-document-scroll');
+  expect(errors).toEqual([]);
+});
+
 test('screen taps select the visible title row after rotation, resume and offline status changes', async ({page}, info) => {
   const touch = info.project.use.hasTouch;
   const pointAt = async (x,y) => touch ? page.touchscreen.tap(x,y) : page.mouse.click(x,y);
@@ -428,12 +478,24 @@ test('battle Tables browse columns and insert at the selected range',async({page
     expect(run.y+run.height).toBeLessThanOrEqual(160);
     await expect(fight.getByRole('button',{name:'Tables',exact:true})).toBeVisible();
     await screenshot(page,info,'native-keyboard-space');
+    const keyboardPan=await page.evaluate(()=>{
+      const spacer=document.createElement('div');
+      spacer.id='keyboard-pan-spacer';spacer.style.cssText='position:absolute;top:120vh;height:180px;width:1px;pointer-events:none';
+      document.body.append(spacer);
+      document.scrollingElement.scrollTop=64;
+      return window.scrollY;
+    });
+    expect(keyboardPan).toBe(64);
+    await expect.poll(()=>page.locator('#app').boundingBox()).toMatchObject({y:0,height:160});
+    expect(await page.evaluate(()=>window.scrollY)).toBe(64);
     await page.evaluate(()=>{
       delete visualViewport.height;
       visualViewport.dispatchEvent(new Event('resize'));
     });
     await expect(page.locator('#sql')).toHaveValue('aa');
     await expect(preview).toHaveAttribute('open','');
+    await expect.poll(()=>page.evaluate(()=>window.scrollY)).toBe(0);
+    await page.evaluate(()=>document.querySelector('#keyboard-pan-spacer').remove());
     await page.locator('[data-fn=sys]').tap();
     await expect(page.locator('#sql')).toHaveAttribute('inputmode','none');
   }

@@ -182,7 +182,7 @@ test('joystick · taps interact only in reach and a bank modal blocks movement',
 test('joystick · cancellation, capture loss and focus loss clear a held direction', async ({ page }) => {
   const errors = observeErrors(page), { frame, stick } = await adventure(page);
   const box = await stick.boundingBox();
-  for (const stop of ['cancel', 'capture', 'blur']) {
+  for (const stop of ['cancel', 'capture', 'blur','viewport','pagehide']) {
     const start = await emptyLane(frame);
     await stick.evaluate(node => node.addEventListener('pointerdown', e => { node.dataset.testPointer = e.pointerId; }, { once: true }));
     try {
@@ -194,14 +194,14 @@ test('joystick · cancellation, capture loss and focus loss clear a held directi
       await stick.evaluate((node, stop) => {
         const pointerId = Number(node.dataset.testPointer);
         delete node.dataset.testStoppedAt;
-        const event = stop === 'cancel' ? 'pointercancel' : stop === 'capture' ? 'lostpointercapture' : 'blur';
-        const target = stop === 'blur' ? window : node;
+        const event={cancel:'pointercancel',capture:'lostpointercapture',blur:'blur',viewport:'scroll',pagehide:'pagehide'}[stop];
+        const target=stop==='viewport'?window.visualViewport:['pagehide','blur'].includes(stop)?window:node;
         // The game's existing handler runs first. Record the exact delivered
         // event boundary, including deferred native lostpointercapture events.
         target.addEventListener(event, () => { node.dataset.testStoppedAt = JSON.stringify(Scene.pos()); }, { once: true });
         if (stop === 'cancel') node.dispatchEvent(new PointerEvent('pointercancel', { pointerId }));
         else if (stop === 'capture') node.releasePointerCapture(pointerId);
-        else window.dispatchEvent(new Event('blur'));
+        else target.dispatchEvent(new Event(event));
       }, stop);
       if (stop === 'capture') await page.mouse.move(...joystickPoint(box, 1, 0, .42));
       await expect(stick).toHaveAttribute('data-mode', 'rest');

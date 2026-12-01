@@ -300,7 +300,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
   async function steal(id,prize=false) {
     const e=theftPending;if(!e||!Scene.ents().includes(e))throw Error('Theft target disappeared');
     if(B.F){await resolveIntercept();return;}if(e.dead||!B.CONCEAL.hidden){warnings.push('Concealment lost before theft in Circle '+e.r);return;}
-    theftTargets.add(e);const before=snapshot();seeded(()=>B.START.monster(e));act('fsteal');
+    theftTargets.add(e);const before=snapshot();seeded(()=>B.START.monster(e));act('combatbegin',{id:'steal'});
     if(B.F?.act!=='steal'){act('flee');warnings.push('Concealment lost before theft in Circle '+e.r);return;}
     if(prize)act('fprize',{id:'prize'});answer(prize?'steal-prize':'steal-purse');
     record('theft-attempt',before,{prize,success:/Clean lift/.test(B.F?.after||'')});closeFight();

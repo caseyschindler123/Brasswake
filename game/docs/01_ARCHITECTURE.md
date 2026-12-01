@@ -67,7 +67,7 @@ The game is one HTML page, `dist/index.html`, plus the committed assets copied t
 - slug `3c61f5cf-5c3e-4ea3-92c3-8f59472dd858`
 - https://claude.ai/artifact/8TU29g27SqEknG1MYuJB3u
 
-Phone play is designed for landscape touch input, with 844×390 as the standard test viewport. Portrait touch viewports show a rotate prompt. The play surface is fixed to the viewport. Long content scrolls in its own panel. The world camera centers the player in free exploration. World dialogue follows the speaker on screen. The camera stays centered while the player reads. The live battle SQL workspace fills the screen and pauses the encounter while the player edits.
+Phone play is designed for landscape touch input, with 844×390 as the standard test viewport. Portrait touch viewports show a rotate prompt. The phone play surface uses document coordinates and resets a displaced page origin after the keyboard closes or the browser resumes. Long content scrolls in its own panel. The world camera centers the player in free exploration. World dialogue uses a consistent bottom panel. The camera stays centered while the player reads. The live battle SQL workspace fills the screen and pauses the encounter while the player edits.
 
 There is no framework and no bundler. Plain browser JavaScript modules are written as IIFEs (`const Name = (() => { ... return {...}; })();`) and concatenated in a fixed order. SQL runs in the browser through the locked npm sql.js asm build, copied to `vendor/sql-asm.js`, against a seeded in-memory SQLite database. All runtime fonts and dependencies are same-origin. Title/Hero download and save controls are released; the [offline plan](plans/2026-11-24-offline-play.md) and release history record exact CI/hosted evidence.
 
