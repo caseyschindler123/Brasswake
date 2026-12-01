@@ -150,6 +150,12 @@ test('a paid legacy deed places one home with no second debit and survives reloa
   },home.house.id);
   expect(saved).toMatchObject(home.house);
   await screenshot(page,info,'legacy-log-cottage-placed');
+  await frame.locator('#nav [data-t=hero]').click();
+  await expect.poll(()=>frame.evaluate(()=>{
+    const effects=Sound.status().effects;
+    return effects.loading.length+effects.queued.length;
+  })).toBe(0);
+  await frame.waitForLoadState('networkidle');
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=playslot]').first().click();
