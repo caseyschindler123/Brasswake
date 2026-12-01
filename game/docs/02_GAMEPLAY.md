@@ -438,6 +438,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 - 2026-11-30 — Casey requested distinct town squares, historically grounded boundaries, central banks and casinos, and continuous roads from neighboring towns and ferry landings. The eight-town plan records the proposed layouts and verification.
 
+- 2026-11-30 — Casey chose a fresh-game baseline for the town redesign. Verify saves and waypoints created on the redesigned streets.
+
 - 2026-11-30: Casey asked for followable regional adventurers, a larger persistent roster, four-floor skill bands, real cargo and shop and bank stops. Theft triggers a full-speed chase and can lead to a fight. The player and adventurers reserve their own monster targets. The [regional adventurer plan](plans/2026-11-30-regional-adventurer-lives.md) records the local routes and release checks.
 
 - 2026-11-30: Casey requested zoomable charts with direct marker waypoints and a compact searchable directory, timed overhead NPC identification, and dojo interiors that follow their exterior designs. Dojos use ground-floor training zones and a study gallery above.
