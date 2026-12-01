@@ -2442,15 +2442,16 @@
     if (left) return `${region(t).name}: ${doneIn(t)} of ${totalIn(t)} exercises`;
     return S.won ? 'The world is yours' : t < 8 ? `Take the road to ${region(t + 1).name}` : 'Earn the marks you lack';
   }
-  /* ---------- Blind Tally: six-seat no-limit hold'em in each town's card room. On each street you may put one COUNT query to the other hands. ---------- */
+  /* ---------- Brasswake Hold’em: six-seat no-limit hold'em in each town's card room. On each street you may put one COUNT query to the other hands. ---------- */
   let PK = null;
+  const PK_TITLE = "Brasswake Hold'em";
   const PKKW = ['SELECT', 'COUNT(*)', 'FROM', 'WHERE', 'AND', 'OR', 'IN (', 'JOIN', 'ON', 'MAX(', 'MIN(', 'NOT', 'BETWEEN', 'COUNT(DISTINCT', 'substr('], STN = ['Before the flop', 'The flop', 'The turn', 'The river'];
   const cardHTML = (c, cls) => c == null ? `<span class="cd bk ${cls || ''}"></span>` : `<span class="cd s${Poker.SU(c)} ${cls || ''}">${Poker.RCH[Poker.R(c)].replace('T', '10')}<i>${Poker.SYM[Poker.SU(c)]}</i></span>`;
   const pkT = () => Poker.tables(PK.h, 0, PK.room.guard, PK.names, PK.past, PK.handNo);
   const cashOut = () => { if (S.casino) { S.gold += S.casino.stack; S.casino = null; } };
   function pkRules(r) {
     const room = Poker.ROOM[r - 1], bb = room.bb, note = room.guard === 'open' ? '' : Poker.tables({ n: 2, hole: [[0, 1], [2, 3]], board: [], out: [false, false] }, 0, room.guard, ['You', 'x'], [], 1).note;
-    sheet(`<p class="eyebrow">${esc(region(r).name)} · the card room</p><h2>Blind Tally</h2><ul class="pk-rules"><li>No-limit hold’em, six seats. Blinds ${bb / 2} and ${bb} gold.</li><li>Once on each street you may put one question to the other hands. It must be a <code>SELECT COUNT(*)</code>. The house tells you how many, never which.</li><li>A query with an error spends that street’s read.</li><li>The others question hands too. When one asks about yours, you see the question and what they were told.</li>${note ? `<li>${esc(note)}</li>` : ''}</ul><p class="cap2">Sit down with:</p><div class="row">${[20, 50, 100].map(n => `<button class="btn solid grow" data-a="pksit" data-r="${r}" data-n="${n * bb}"${S.gold < n * bb ? ' disabled' : ''}>${n * bb} gold</button>`).join('')}</div>`);
+    sheet(`<p class="eyebrow">${esc(region(r).name)} · the card room</p><h2>${PK_TITLE}</h2><p class="cap2">Six-handed no-limit Hold’em · ${bb / 2}/${bb} gold blinds</p><details><summary>Table rules and SQL reads</summary><ul class="pk-rules"><li>No-limit hold’em, six seats. Blinds ${bb / 2} and ${bb} gold.</li><li>Once on each street you may put one question to the other hands. It must be a <code>SELECT COUNT(*)</code>. The house tells you how many, never which.</li><li>A query with an error spends that street’s read.</li><li>The others question hands too. When one asks about yours, you see the question and what they were told.</li>${note ? `<li>${esc(note)}</li>` : ''}</ul></details><h3>Choose your buy-in</h3><p class="cap2">Purse · ${S.gold} gold</p><div class="row">${[20, 50, 100].map(n => `<button class="btn solid grow" data-a="pksit" data-r="${r}" data-n="${n * bb}"${S.gold < n * bb ? ' disabled' : ''}>${n * bb} gold · ${n} BB</button>`).join('')}</div>`);
   }
   function pkSit(r, buy) { coach('poker');
     const room = Poker.ROOM[r - 1], bb = room.bb; if (!(buy >= 20 * bb) || S.gold < buy) return; closeSay(); closeSheet(); S.pk = S.pk || { n: 0, net: 0 };
@@ -2461,15 +2462,17 @@
   function pkDeal() {
     if (PK.stacks[0] < PK.bb) { toast('You are out of chips'); return pkClose(); }
     const notes = []; for (let i = 1; i < 6; i++) if (PK.stacks[i] < 20 * PK.bb) { PK.stacks[i] = 60 * PK.bb; notes.push(PK.names[i] + ' buys back in.'); }
+    if (PK.h?.over) PK.previousHand = {number:PK.handNo, summary:pkRecord()};
     PK.btn = (PK.btn + 1) % 6; PK.handNo++; const h = PK.h = Poker.deal(PK.bb, PK.stacks, PK.btn); PK.T = Poker.mkTable(6); for (let i = 1; i < 6; i++) Poker.botStart(PK.bots[i], h, i);
     Object.assign(PK, { log: notes, last: h.stack.map(() => ''), reads: [], theirs: [], readSt: -1, askSt: -1, reading: false, size: 0, busy: false, settled: false, history: false, result: '', draft: '' }); pkStep();
   }
   function pkPreset(L, f) { const h = PK.h; return Math.max(L.minTo, Math.min(L.maxTo, f >= 9 ? L.maxTo : Math.ceil(h.cur + (h.pot + L.call) * f))); }
   function pkStep() {
     const h = PK.h; if (h.over) return pkEnd();
-    if (PK.askSt !== h.street) { PK.askSt = h.street; if (h.street) PK.last = PK.last.map((x, i) => h.out[i] ? 'folded' : '');   // once a street each player still in puts a question to one hand
+    if (PK.askSt !== h.street) { PK.askSt = h.street;
+      PK.log.unshift(h.street ? STN[h.street] + '.' : `${PK.names[h.sbp]} posts ${h.in[h.sbp]} small blind. ${PK.names[h.bbp]} posts ${h.in[h.bbp]} big blind.`); if (h.street) PK.last = PK.last.map((x, i) => h.out[i] ? 'folded' : '');   // once a street each player still in puts a question to one hand
       for (let i = 1; i < 6; i++) { const q = Poker.ask(PK.bots[i], h, PK.T); if (q && q.target === 0) { q.who = PK.names[i]; PK.theirs.unshift(q); } } }
-    if (h.to !== 0) { PK.busy = true; pkDraw(); return setTimeout(pkBot, FAST() ? 0 : h.out[0] ? 160 : 520 + rnd() * 520); }
+    if (h.to !== 0) { PK.busy = true; pkDraw(); return setTimeout(() => { if (PK?.h === h) pkBot(); }, FAST() ? 0 : h.out[0] ? 160 : 520 + rnd() * 520); }
     PK.busy = false; PK.size = pkPreset(Poker.legal(h), h.street === 0 && h.raises === 0 ? .75 : .5); pkDraw();
   }
   const pkKind = (m, L) => m === 'raise' && L.canRaise ? 'raise' : m === 'fold' && !L.check ? 'fold' : L.check ? 'check' : 'call';
@@ -2514,16 +2517,27 @@
       ${action ? `<span class="tally-action">${esc(action)}</span>` : ''}
       ${!h.over && h.in[i] ? `<span class="tally-wager" aria-label="${h.in[i]} wagered">${pkChips(h.in[i], 'chips_red')}</span>` : ''}</div>`;
   }
-  function pkHistory() {
+  function pkRecord() {
+    const h = PK.h;
+    const face = cs => cs.map(c => cardHTML(c,'sm')).join('');
+    const cards = `<div class="tally-record-cards"><span>Your cards</span><div>${face(h.hole[0])}</div></div>`
+      + (h.board.length ? `<div class="tally-record-cards"><span>Board</span><div>${face(h.board)}</div></div>` : '');
+    const showdown = h.shown ? PK.names.map((name,i) => i && !h.out[i]
+      ? `<div class="tally-record-cards opponent"><span>${esc(name)}</span><div>${face(h.hole[i])}</div></div>` : '').join('') : '';
     const theirs = PK.theirs.map(r => `<p class="pk-q"><b>${esc(r.who)} asked about your hand</b><code>${esc(r.sql)}</code><span>${r.err ? 'The query failed. No answer.' : 'Told: ' + r.ans}</span></p>`).join('');
     const mine = PK.reads.map(r => `<p class="pk-q me"><b>Your read, ${STN[r.st].toLowerCase()}</b><code>${esc(r.sql)}</code><span>${r.err ? esc(r.err) + ' The read is spent.' : 'Answer: ' + r.ans}</span></p>`).join('');
-    return `<h3>Hand history</h3>${mine}${theirs}<p class="pk-log">${PK.log.length ? PK.log.map(esc).join('<br>') : 'The blinds are posted.'}</p>`;
+    return `<p>Hand #${PK.handNo} · Blinds ${h.sb}/${h.bb} · Pot ${h.pot}</p>${cards}${showdown}${h.over ? '<p class="pk-res">'+PK.result+'</p>' : ''}<p class="pk-log">${PK.log.slice().reverse().map(esc).join('<br>')}</p>${mine}${theirs}`;
+  }
+  function pkHistory() {
+    const last = PK.previousHand;
+    const tabs = last ? `<div class="tally-history-tabs"><button class="tally-key" data-a="pkrecord" data-last="0" aria-pressed="${!PK.showPrevious}">This hand</button><button class="tally-key" data-a="pkrecord" data-last="1" aria-pressed="${!!PK.showPrevious}">Last hand</button></div>` : '';
+    return `<h3>Hand history</h3>${tabs}${last && PK.showPrevious ? last.summary : pkRecord()}`;
   }
   function pkDraw() {
     const el = $('#enc'), h = PK.h, L = !h.over && h.to === 0 ? Poker.legal(h) : null;
     el.className = 'q pk tally' + (PK.reading ? ' reading' : '');
-    const net = h.stack[0] - PK.buy;
-    const title = `<header class="tally-head"><h2>Blind Tally</h2><span>Blinds ${h.sb}/${h.bb}</span><span class="tally-net">Session ${net >= 0 ? '+' : ''}${net}</span><button class="tally-key" data-a="pkhistory" aria-pressed="${!!PK.history}">${PK.history ? 'Back to table' : PK.theirs.length ? 'Hand history · ' + PK.theirs.length + (PK.theirs.length === 1 ? ' read' : ' reads') : 'Hand history'}</button><button class="tally-key" data-a="pkleave">Cash out</button></header>`;
+    const net = (h.over ? h.stack[0] : h.start[0]) - PK.buy;
+    const title = `<header class="tally-head"><h2>${PK_TITLE}</h2><span>Blinds ${h.sb}/${h.bb}</span><span class="tally-hand-id">Hand #${PK.handNo}</span><span class="tally-net" title="Net gold from completed hands">Session ${net >= 0 ? '+' : ''}${net}</span><button class="tally-key" data-a="pkhistory" aria-pressed="${!!PK.history}">${PK.history ? 'Back to table' : PK.theirs.length ? 'Hand history · ' + PK.theirs.length + (PK.theirs.length === 1 ? ' read' : ' reads') : 'Hand history'}</button><button class="tally-key" data-a="pkleave">Cash out</button></header>`;
     let main, dock;
     if (PK.reading) {
       const T = pkT(); Object.assign(COLS, T.cols);
@@ -2539,16 +2553,25 @@
       else if (h.over) dock = `<h3>Hand complete</h3><p class="pk-res">${PK.result}</p><button class="tally-key primary" data-a="pknext">Next hand</button>`;
       else if (L) {
         const read = PK.reads[0], spent = PK.readSt === h.street;
-        const sizes = L.canRaise ? `<div class="tally-sizing"><div class="tally-step"><button class="tally-key" data-a="pksize" data-d="-1" aria-label="Decrease wager">−</button><span>Wager <b>${PK.size}</b></span><button class="tally-key" data-a="pksize" data-d="1" aria-label="Increase wager">+</button></div>
-          <div class="tally-presets">${[['⅓', .33], ['½', .5], ['⅔', .66], ['Pot', 1], ['All in', 9]].map(([label, f]) => `<button class="tally-key" data-a="pksize" data-f="${f}" aria-label="${f < 1 ? label + ' pot' : label}">${label}</button>`).join('')}</div></div>` : '';
+        const opening = h.street === 0 && h.raises === 0;
+        const presets = opening ? [['2 BB', 2], ['2½ BB', 2.5], ['3 BB', 3]] : [['⅓', 1/3], ['½', .5], ['⅔', 2/3], ['Pot', 1]];
+        const shortcuts = presets.map(([label, value]) => `<button class="tally-key" data-a="pksize" ${opening ? 'data-bb' : 'data-f'}="${value}" aria-label="${opening ? value+' big blinds' : label+' pot'}">${label}</button>`).join('');
+        const sizes = L.canRaise ? `<div class="tally-sizing"><div class="tally-step"><button class="tally-key" data-a="pksize" data-d="-1" aria-label="Decrease wager">−</button><label class="tally-range">${h.cur ? 'Raise to' : 'Bet'} <output>${PK.size}</output><input type="range" aria-label="Total wager in gold" min="${L.minTo}" max="${L.maxTo}" step="1" value="${PK.size}"></label><button class="tally-key" data-a="pksize" data-d="1" aria-label="Increase wager">+</button></div>
+          <div class="tally-presets">${shortcuts}<button class="tally-key" data-a="pksize" data-f="9">All in</button></div></div>` : '';
         dock = `<h3>Your turn</h3>${sizes}<div class="tally-acts">${L.check ? '' : '<button class="tally-key fold" data-a="pkact" data-t="fold">Fold</button>'}<button class="tally-key" data-a="pkact" data-t="call">${L.check ? 'Check' : 'Call ' + L.call}</button>
           ${L.canRaise ? `<button class="tally-key primary" data-a="pkact" data-t="raise">${h.cur ? 'Raise to' : 'Bet'} ${PK.size}</button>` : ''}</div>
           <button class="tally-key read" data-a="pkread"${spent ? ' disabled' : ''}>Read the hands</button>
           ${spent ? `<p class="tally-answer" role="status">${read.err ? esc(read.err) + ' The read is spent.' : 'Answer: ' + read.ans}</p>` : ''}`;
-      } else dock = `<h3>${h.out[0] ? 'You folded' : 'At the table'}</h3><p class="pk-res">${esc(PK.names[h.to])} is thinking…</p>`;
+      } else dock = `<h3>${h.out[0] ? 'You folded' : 'At the table'}</h3><p class="pk-res">${esc(PK.names[h.to])} is thinking…</p><p class="pk-log">${esc(PK.log[0] || '')}</p>`;
     }
     const historyScroll = PK.history ? el.querySelector('.tally-dock')?.scrollTop || 0 : 0;
     el.innerHTML = `${PK.reading ? '' : title}${main}<div class="dock tally-dock">${dock}</div>`;
+    const slider = el.querySelector('.tally-range input');
+    if (slider) slider.oninput = () => {
+      PK.size = slider.valueAsNumber;
+      el.querySelector('.tally-range output').textContent = PK.size;
+      el.querySelector('[data-t=raise]').textContent = (h.cur ? 'Raise to ' : 'Bet ') + PK.size;
+    };
     if (historyScroll) el.querySelector('.tally-dock').scrollTop = historyScroll;
     if (PK.reading) { kbDraw(); const ta = $('#sql'); ta.value = PK.draft || 'SELECT COUNT(*) FROM '; hlSync(); ta.addEventListener('input', () => { if (PK) PK.draft = ta.value; }); kbFocus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { } }
   }
@@ -2886,7 +2909,7 @@
       const t = here(), CS = ['weapon','armor','shield','head','hands','feet','cloak','ring','charm'], cp = bestPage('craft'), can = !!cp && cp.c >= t;
       sheet(`<p class="eyebrow">Workbench · ${CIRCLE[t]} Circle</p><h2>Craft</h2><div class="grid"><span class="cell">${ico('mat' + t, have(t))}</span><span class="cell">${ico('sigil', have('sigil'))}</span><span class="cell">${ico('draught', S.tonics)}</span><span class="cell">${ico('hintkey', S.hints)}</span></div>${can ? `<p class="cap2">Each piece is one query and one roll, asked at the circle of your best pattern page (${esc(cp.name)}). Blacksmithing ${rv('smith').toFixed(0)} makes gear, Alchemy ${rv('alchemy').toFixed(0)} makes draughts and keys. A spoiled piece wastes half the materials.</p>` : `<div class="verdict bad"><p>Working ${MATS[t]} needs a Pattern Book page of the ${CIRCLE[t]} Circle. ${esc(FOLK[t - 1][0][0])} sells one.</p></div>`}<div class="seg">${CS.map(c => `<button data-a="slot" data-s="${c}" aria-pressed="${benchSlot === c}">${c}</button>`).join('')}</div><ul class="inv">${RECIPES.filter(x => !x.minR || t >= x.minR).map(x => { const ok = can && have(t) >= x.mats && have('sigil') >= x.sigils, d = Math.min(100, diffOf(t) + ({ rare: 8, epic: 16, legendary: 24 }[x.id] || 0)); return `<li><span class="nm ${x.gear ? 'rar-' + x.id : ''}">${esc(x.id === 'scroll' ? 'Hint Key' : x.name)}${x.gear ? ' · ' + benchSlot : ''}</span><div class="row"><span class="meta grow">${x.mats} ${MATS[t]}${x.sigils ? ' + ' + x.sigils + ' sigil' : ''} · ${odds(rv(x.gear ? 'smith' : 'alchemy'), d, 'correct').p}% if correct</span><button class="btn sm" data-a="craft" data-id="${x.id}"${ok ? '' : ' disabled'}>Craft</button></div></li>`; }).join('')}</ul>${craftMaterialHTML()}<button class="btn quiet" data-a="enchantmenu">Enchant equipment</button>${professionHTML()}`);
     },
-    casino(e) { CE=e;if(e.station==='poker'){const room=Poker.ROOM[e.r-1];return shopSheet(e,'There is an open seat at the poker table. The blinds are posted beside the dealer.',[{ic:'cards',name:'Blind Tally poker',meta:'Six seats. Blinds '+room.bb/2+' and '+room.bb+'.',price:'Join table',a:'pkrules',d:{r:e.r},off:S.gold<20*room.bb},...examGames()]);}if(e.station==='blackjack')return bjOpen(e.r);if(e.station==='wheel')return whOpen(e.r);const r = e.r, room = Poker.ROOM[r - 1]; shopSheet(e, pick(['"Chips at the cage, questions at the table. Welcome."', '"The house deals straight. Query the cards all you like."', '"Find a seat. The blinds are posted on each table."']), [{ ic: 'chips_gold', name: 'Blind Tally', meta: `Hold’em, six seats. Blinds ${room.bb / 2} and ${room.bb}. Sit with ${20 * room.bb} gold or more`, price: 'Table', a: 'pkrules', d: { r }, off: S.gold < 20 * room.bb },
+    casino(e) { CE=e;if(e.station==='poker'){const room=Poker.ROOM[e.r-1];return shopSheet(e,'There is an open seat at the poker table. The blinds are posted beside the dealer.',[{ic:'cards',name:PK_TITLE,meta:'Six seats. Blinds '+room.bb/2+' and '+room.bb+'.',price:'Join table',a:'pkrules',d:{r:e.r},off:S.gold<20*room.bb},...examGames()]);}if(e.station==='blackjack')return bjOpen(e.r);if(e.station==='wheel')return whOpen(e.r);const r = e.r, room = Poker.ROOM[r - 1]; shopSheet(e, pick(['"Chips at the cage, questions at the table. Welcome."', '"The house deals straight. Query the cards all you like."', '"Find a seat. The blinds are posted on each table."']), [{ ic: 'chips_gold', name: PK_TITLE, meta: `Hold’em, six seats. Blinds ${room.bb / 2} and ${room.bb}. Sit with ${20 * room.bb} gold or more`, price: 'Table', a: 'pkrules', d: { r }, off: S.gold < 20 * room.bb },
       { ic: 'wheel', name: 'The Crooked Wheel', meta: `Bet with a query. The wheel has a flaw, and its history is a table. Bets from ${room.bb} gold`, price: 'Wheel', a: 'whopen', d: { r } }, { ic: 'shoe', name: 'The Count', meta: `Blackjack. Every card shown is logged, so you can count the shoe with a query. Bets from ${room.bb} gold`, price: 'Deal', a: 'bjopen', d: { r } },...examGames()]); },
     home(e) {
       const R = SETTLE[e.role], a = S.er.a[e.hid], opts = [], del = Object.values(S.er.a).find(x => x.type === 'deliver' && x.to === e.hid);
@@ -3426,9 +3449,10 @@
     exammenu:d=>exams.menu(d.exam), examstart:d=>exams.start(d), examanswer:d=>exams.answer(d),
     examreview:d=>{examReviewTrack=d.exam;examReviewPage=+d.page||0;render();},
     casino: () => CE && SH.casino(CE), pkrules: d => pkRules(+d.r || here()), pksit: d => pkSit(+d.r, +d.n), pkleave: pkLeave, pknext: () => { if (PK && PK.h.over) pkDeal(); }, pkact: d => pkMe(d.t), pkread: pkRead, pkback: () => { if (PK) { PK.reading = false; pkDraw(); } },
-    pkhistory: () => { if (PK) { PK.history = !PK.history; pkDraw(); } },
+    pkhistory: () => { if (PK) { PK.history = !PK.history; PK.showPrevious = false; pkDraw(); } },
+    pkrecord: d => { if (PK?.history) { PK.showPrevious = d.last === '1'; pkDraw(); $('.tally-dock').scrollTop = 0; } },
     pkname: d => { if ($('#sql')) { insert("'" + d.n + "'", true); PK.draft = $('#sql').value; kbFocus(); } },
-    pksize: d => { if (!PK || PK.busy || PK.h.over || PK.h.to !== 0) return; const L = Poker.legal(PK.h); PK.size = d.f ? pkPreset(L, +d.f) : Math.max(L.minTo, Math.min(L.maxTo, PK.size + (+d.d) * PK.bb)); pkDraw(); },
+    pksize: d => { if (!PK || PK.busy || PK.h.over || PK.h.to !== 0) return; const L = Poker.legal(PK.h); PK.size = d.bb ? Math.min(L.maxTo, Math.max(L.minTo, Math.ceil(+d.bb * PK.bb))) : d.f ? pkPreset(L, +d.f) : Math.max(L.minTo, Math.min(L.maxTo, PK.size + (+d.d) * PK.bb)); pkDraw(); },
     clear: () => { const ta = $('#sql'); if (ta) { ta.value = ''; kbGrow(); kbFocus(); } },
     showblocked: () => { S.showb = !S.showb; save(); Scene.showBlocked(S.showb); toast(S.showb ? 'Blocked ground shows red' : 'Blocked ground tint off'); render(); },
     ftip: () => {
