@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 const {open}=require('./dev-helper');
 const {observeErrors,screenshot}=require('./flow');
 
-test('painted release · townspeople, ship crew and human encounters use the fitted art and the authored arrival portrait',async({page},info)=>{
+test('painted release · townspeople, ship crew and human encounters use fitted art including the arrival portrait',async({page},info)=>{
  const errors=observeErrors(page),retired=new Set(),speakerArt=new Set();
  page.on('request',request=>{
   const path=new URL(request.url()).pathname;
@@ -46,7 +46,7 @@ test('painted release · townspeople, ship crew and human encounters use the fit
  expect(result.town).toBeGreaterThan(100);
  expect(result.roster).toBeGreaterThan(500);
  expect(result).toMatchObject({missing:[],unresolved:[],crew:3,portraits:6});
- expect([...speakerArt]).toEqual(['/art/p/G14_2.webp']);
+ expect([...speakerArt]).toEqual([]);
  expect([...retired]).toEqual([]);
  expect(errors).toEqual([]);
  await page.evaluate(()=>Scene.resume());

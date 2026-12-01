@@ -271,7 +271,8 @@ test('the landscape arrival keeps the player beside readable dialogue',async({pa
   await expect(page.locator('#boat-name')).toBeVisible();
   await expect(page.locator('#onboard .say-name')).toContainText('Tamsin');
   await expect(page.locator('#onboard .say-port')).toBeVisible();
-  await expect(page.locator('#onboard .say-port')).toHaveAttribute('src',await page.evaluate(()=>'art/p/'+ArtData.faces.fisher+'.webp'));
+  const tamsin = await page.evaluate(() => Scene.humanPortrait(Scene.find(e => e.shipPerson === 'tamsin').npcLook));
+  await expect(page.locator('#onboard .say-port')).toHaveAttribute('src', tamsin);
   await expect(page.locator('#onboard .say-text')).toContainText('What should I call you?');
   expect(await page.locator('#onboard .boat-content').evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
   await expect(page.locator('#onboard .say-box .opts [data-a=boatname]')).toBeInViewport({ratio:1});

@@ -296,7 +296,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     if (!approach) throw Error('No open direction beside ' + e.name);
     const [dx, dy] = approach;
     Scene.hop(e.x + dx, e.y + dy);
-    return { initial, expected: NpcAppearance.direction(dx, dy), name: e.name, picture:e.pt };
+    return { initial, expected: NpcAppearance.direction(dx, dy), name: e.name };
   });
   expect(staff.initial).not.toBe(staff.expected);
   await expect(frame.locator('#world-contact')).toContainText(staff.name);
@@ -318,7 +318,8 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   expect(bounds.bottom).toBeLessThan(32);
   expect(Math.min(bounds.left,bounds.right)).toBeGreaterThanOrEqual(0);
   expect(bounds.fits).toBe(true);
-  await expect(frame.locator('#say .say-port')).toHaveAttribute('src','art/p/'+staff.picture+'.webp');
+  const fitted = await frame.evaluate(name => Scene.humanPortrait(Scene.find(e => e.name === name).npcLook), staff.name);
+  await expect(frame.locator('#say .say-port')).toHaveAttribute('src', fitted);
   await expect.poll(()=>frame.locator('#say .say-port').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
   await screenshot(page,info,'authored-speaker-portrait');
   expect(await frame.evaluate(name => Scene.debug().npcPose(Scene.find(e => e.name === name)).direction, staff.name))
@@ -334,6 +335,28 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   await expect(frame.locator('#say .say-port, #say .say-ring')).toHaveCount(0);
   await screenshot(page,info,'text-only-speaker');
   expect(errors).toEqual([]);
+});
+
+test('named dialogue and story portraits follow the person across legacy picture IDs',async({page})=>{
+  const frame=await scene(page,'tallyport');
+  const portraits=[];
+  for(const name of ['Hob Sedge','Nym Sable']){
+    const target=await frame.evaluate(async name=>{
+      const actor=Scene.debug().world.ents.find(e=>e.name===name && e.kind==='npc');
+      __bw.HOST.interact(actor);
+      return {legacy:actor.pt, fitted:await Scene.humanPortrait(actor.npcLook)};
+    },name);
+    await expect(frame.locator('#say .say-port')).toHaveAttribute('src',target.fitted);
+    portraits.push(target);
+    await frame.evaluate(()=>__bw.ACT.closesheet());
+  }
+  expect(portraits[0].legacy).toBe(portraits[1].legacy);
+  expect(portraits[0].fitted).not.toBe(portraits[1].fitted);
+  await frame.evaluate(()=>__bw.ACT.letter());
+  await expect(frame.locator('.tt-pt')).toHaveCount(0);
+  await frame.evaluate(()=>__bw.ACT.sbeat());
+  const ilva=await frame.evaluate(()=>Scene.humanPortrait(NpcAppearance.describe({name:'Ilva Thorne'})));
+  await expect(frame.locator('.tt-pt')).toHaveAttribute('src',ilva);
 });
 
 test('world conversations page long speech and leave every reply reachable in a fixed panel',async({page},info)=>{

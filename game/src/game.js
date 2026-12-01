@@ -1947,17 +1947,18 @@
   let SB = null;
   const optHTML = o => `<button class="opt" data-a="${o.a}"${Object.keys(o.d || {}).map(k => ` data-${k}="${esc(o.d[k])}"`).join('')}${o.off ? ' disabled' : ''}><span>${esc(o.t)}</span>${o.n ? `<small>${esc(o.n)}</small>` : ''}</button>`;
   const authoredSpeakers = new Set(['npc','rival','master','student','odalys','sorrel','traveler','foe']);
-  function speakerPortrait(e) {
+  function speakerPortrait(e, className = 'say-port art face') {
     if (!ART || !e) return '';
-    if (e.kind==='guide' || e.shipPerson==='tamsin') return ArtData.faces?.fisher || '';
-    if (e.shipPerson==='captain') return ArtData.story?.captain || '';
-    return (authoredSpeakers.has(e.kind)||!e.kind) ? e.pt || '' : '';
+    const crew = e.kind === 'guide' || e.shipPerson === 'tamsin' || e.shipPerson === 'captain';
+    if (!crew && (!e.pt || (e.kind && !authoredSpeakers.has(e.kind)))) return '';
+    if (e.npcLook || NpcAppearance.isHuman(e)) return portraitHTML(e, className);
+    return paintedSpeaker(e.pt, className);
   }
   function paintedSpeaker(id,className) {
     return id ? `<img class="${className}" alt="" src="art/p/${esc(id)}.webp">` : '';
   }
   function speechFrame(e,body,more='') {
-    const portrait=paintedSpeaker(speakerPortrait(e),'say-port art face');
+    const portrait=speakerPortrait(e);
     return `<div class="say-wrap">${portrait?`${portrait}<i class="say-ring"></i>`:''}<div class="say-name${portrait?'':' noport'}"><b>${esc(e?.name||'')}</b>${e?.sub?`<small>${esc(e.sub)}</small>`:''}</div><div class="say-box">${body}</div>${more}</div>`;
   }
   function conversationPage() {
@@ -2022,7 +2023,7 @@
     SB = {speaker:e, parts:parts.length ? parts : [''], i:0, start:0, opts, extra:extra || '', replies:0, history:[], timer:0};
     const panel = $('#say');
     panel.hidden = false;
-    const portrait = paintedSpeaker(speakerPortrait(e), 'say-port art face');
+    const portrait = speakerPortrait(e);
     panel.innerHTML = `<section class="conversation-panel" aria-label="Conversation"><header class="conversation-head">${portrait}<div class="say-name"><b>${esc(e?.name || '')}</b>${e?.sub ? '<small>'+esc(e.sub)+'</small>' : ''}</div><button id="say-back" data-a="sayback" aria-label="Previous passage">‹</button><button id="say-next" data-a="saynext">Continue</button><button class="conversation-close" data-a="saydismiss" aria-label="Close conversation">×</button></header>
       <div class="conversation-body"><div id="say-page"><p class="say-text" id="say-text"></p><p class="say-text" id="say-measure" aria-hidden="true"></p></div><div id="say-extra"></div><div id="say-opts" class="opts"></div><div id="say-reply-nav" hidden><button id="say-prev-replies" data-a="sayreplies" data-step="-1">Previous replies</button><button id="say-more-replies" data-a="sayreplies" data-step="1">More replies</button></div></div></section>`;
     if (FAST()) SB.i = SB.parts.length - 1;
@@ -2592,7 +2593,7 @@
   function applyGifts() { HPEN = gift('hint') ? 8 : 15; BODY_MS = gift('body') ? 30 * 60 * 1000 : BODY_MS0; }
   const MEAN = Deep.INTERPRETATIONS;
   function storyCards(cards, done) { STY = { cards, i: 0, done }; storyDraw(); }
-  function storyDraw() { const c = STY.cards[STY.i], last = STY.i === STY.cards.length - 1, A = ART && ArtData, bg = c.bg && A && (c.bg === 'Z01' ? A.z01 : (A.story_bg || []).indexOf(+c.bg.slice(1)) >= 0) ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '', pt=paintedSpeaker(c.pt && A?.story?.[c.pt],'tt-pt');
+  function storyDraw() { const c = STY.cards[STY.i], last = STY.i === STY.cards.length - 1, A = ART && ArtData, bg = c.bg && A && (c.bg === 'Z01' ? A.z01 : (A.story_bg || []).indexOf(+c.bg.slice(1)) >= 0) ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '', pt=speakerPortrait({name:c.who,pt:c.pt && A?.story?.[c.pt]},'tt-pt');
     showTitle(`<div class="tt-art"${bg}></div><div class="tt-box">${c.who ? `<p class="tt-who">${pt}<span>${esc(c.who)}</span></p>` : ''}<p class="tt-story">${esc(c.t)}</p>${c.opts ? c.opts.map(o => `<button class="tt-btn" data-a="${o.a}">${esc(o.t)}</button>`).join('') : `<button class="tt-btn" data-a="sbeat">${last ? 'Close' : 'Continue'}</button>`}</div>`); }
   function storyNext() { if (!STY) return; if (STY.i < STY.cards.length - 1) { STY.i++; return storyDraw(); } const d = STY.done; STY = null; hideTitle(); if (d) d(); }
   function takeTable(r) { if (haveT(r)) return; S.tabs[r] = 1; const T = Deep.TABLES[r]; save();
