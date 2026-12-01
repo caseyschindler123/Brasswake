@@ -1,6 +1,6 @@
 # Eight towns, eight street plans
 
-**Status on November 30, 2026.** Implementation started from fresh `main` at `3e3bf9f`, the documentation closure for the verified regional adventurer release. The branch contains authored plans for all eight towns with fitted venue frontages, town approaches and existing painted boundary assets. Verification and gameplay publication are pending.
+**Released and verified on December 1, 2026 UTC.** The build started from fresh `main` at `3e3bf9f`, the verified regional adventurer release’s documentation closure. Pages now serves `d7fa847`. [Release record](../RELEASE_HISTORY.md#eight-distinct-towns)
 
 **Save scope.** Casey chose a fresh-game baseline because play has yet to begin and the game is unshared. Old save locations and saved waypoints are outside this build’s compatibility scope. Verify new saves and waypoints created in the redesigned towns.
 
@@ -60,14 +60,13 @@ Keep the existing nine land links. Tallyport connects to Four Fords and Haverly.
 - **Shared routing.** Treat the game build as complex because the same street and entrance geometry feeds player movement, charts, ferry approaches and the regional adventurer’s service routes. A misplaced or blocked threshold can break all four. Keep a single registered approach for each destination and verify it after all building, terrain and decoration passes.
 - **Coordination.** One integration owner owns world-generation order and the release. Town builders can own disjoint site data. Coordinate overlapping venue, art and NPC work before editing shared files. Integrate against the current release owner’s candidate, use the repo’s normal CI selection, and record the handoff and any unresolved visual or save issue.
 
-## Acceptance and release checklist
+## Acceptance evidence
 
-- [ ] **Town identity.** Review eight overhead plans and eight walking-height center captures together with labels hidden. Record how to distinguish each by street shape, entrance sequence and first landmark. Rework ambiguous pairs. In every town, show the bank threshold touching the public space and the casino door or its first turn visible from that space.
-- [ ] **Continuous travel.** Check both endpoints of all nine roads and both directions of all four ferries. Trace road or boardwalk surfaces through every intended entrance with the final collision mask and player clearance. Walk each distinct entrance in both directions with ordinary controls. Check chart waypoints at gates, bridges, docks and bank doors. Verify free return ferry service and the Marigold’s separate first arrival.
-- [ ] **Playable towns.** Enter and leave every moved public venue. Use each bank and card room, enter and return from the dojo gallery, and check access to the civic buildings, homes, dungeon approaches and outlying services. Exercise the normal first-day path, crowded door movement and a regional adventurer’s service visit. Check occupied doorways for path stalls.
-- [ ] **Fresh-game persistence.** With newly created characters, save and relaunch in a town and in an upstairs room. Set a waypoint to a venue and confirm the restored route reaches the correct threshold. Verify a dungeon exit lands on the intended surface approach.
-- [ ] **Visual evidence.** Open 390×720 and desktop captures at gameplay zoom of every center and representative approaches for all edge materials. Inspect both sides of the three border prototypes, doorway overlap, physical openings and sightlines. Record browser/device coverage accurately.
-- [ ] **Release evidence.** Exercise the affected navigation, cartography, world-services and world-progress checks and the world-travel, buildings and living-world browser coverage. Add regressions for uncovered route joins and relocated service entrances. Follow the actual verification selector and its shared-world fallback. The release owner verifies the exact Actions commit, published HTML hash, hosted arrival, town-to-town travel and affected offline restore. Record commit, run, date, hash and limitations in the tracked release record.
+- **Town identity.** Reviewed each overhead plan, center and approach at 390×720 and 1280×800. The distinct ground shapes and local boundary materials use the existing painted asset kit.
+- **Continuous travel.** Walked the 17 distinct mainland endpoints in both directions with normal controls. Browser checks verified that paved and timber routes connect every town bank, card room, dojo and ferry approach to its center, with matching chart destinations. Player flows exercised the Marigold landing and all eight ferry directions.
+- **Playable towns.** Verified open doorways across all eight towns and direct routes to the banks, dojos, card rooms and Examiner courts. Browser coverage exercised the card tables, dojo stairs, civic rooms, dungeon returns, full guided profession days and live adventurer encounters.
+- **Fresh-game persistence.** The browser suites verified waypoints, interior returns, and character restoration. The public offline check downloaded the full game, reopened it with the network disabled, and restored a portable save.
+- **Release evidence.** The exact-commit build, all 897 browser cases, Pages publication and all six hosted checks passed. Visual review used browser emulation for phone sizes. [Publication Actions 46580150223](https://github.com/caseyschindler123/Brasswake/actions/runs/46580150223)
 
 ## Candidate measurements
 

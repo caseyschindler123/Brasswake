@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the regional adventurer release at `264fc00f7bc6ff1a2c5d17968f8effa7621cdf76`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the eight-town release at `d7fa847da3e4057eb078142ac540f38532d69bc5`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Eight distinct towns
+
+- Published and verified `d7fa847da3e4057eb078142ac540f38532d69bc5` on 2026-12-01. GitHub Actions passed the exact-commit core build, all 897 browser cases, Pages publication and all six hosted checks, including the complete offline download, cold reopen and save restore. The live HTML SHA-256 is `45925d393c5480b77a99445fe9400961a3f5e164d15db9464d25f367b90c8a56`. [Publication Actions 46580150223](https://github.com/caseyschindler123/Brasswake/actions/runs/46580150223)
+- Eight different plans place banks, card rooms and civic buildings on public streets. Nine mainland links join through designated gates and the four ferry routes connect to the new streets. Local checks walked the 17 distinct road endpoints in both directions and reviewed each town at 390×720 and 1280×800. An independent public check matched the commit and HTML at 07:05 UTC, then used a fresh character to walk from the Marigold landing to Tallyport’s bank, take the ferry, and reach Reedworkers’ Hall from the Brackwater market. Phone checks used browser emulation. [Closed build plan](plans/2026-11-30-eight-town-layouts.md)
 
 ## Regional adventurers
 
