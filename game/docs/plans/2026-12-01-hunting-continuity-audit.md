@@ -4,6 +4,8 @@
 
 ## 1. Story controls, ranked combat and mastery
 
+The [eight-region hunting returns study](2026-12-01-eight-region-hunting-returns.md) follows individual characters across all eight towns on the slower 2.35× candidate. It adds earned gear and resale receipts, a paid enchanting comparison and direct story-keeper replays to the budget estimates here.
+
 Earlier matched-seed Journal runs under these rules gave 128/128 death-free warriors and 116/128 mages on the eight-mark route with 25% combat SQL errors, earned gear, up to six affordable draughts and no optional kills. Both finished at median 40.9 primary skill from 40. With bandages only the mage cleared 0/128. The genuine browser warrior opening ended at 40.2 before its first mark. A separate historical **earned training** journey went all the way to 100 with eight marks and onward to 120 using scrolls. The difference is the amount and kind of content played. Adding a hard 95-skill entry check would leave the existing story route far short. [Earlier earned-campaign records](2026-11-29-combat-progression-loot-and-homeownership.md)
 
 The new audit of the **Council** and **Glacier Seer** used four disciplines, 32 conditions, 256 fights each and a second independent block of 256. The following are wins per 512 starts. All other outcomes were deaths in the primary Council block. Across wins and losses in that block, a skill-95 Council fight took a median of 11–17 queries depending on build. Winners used a mean of 1.0–2.1 draughts. Median elapsed time was about 3:55–6:06 including answers.
