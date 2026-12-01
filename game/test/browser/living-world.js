@@ -438,9 +438,14 @@ async function stageRegionalHunt(page) {
   await page.waitForFunction(()=>Scene.debug().adventurers?.actors.get(4)?.rendered);
   return page.evaluate(()=>{
     const {map:m,adventurers:view}=Scene.debug(), hunter=view.actors.get(4), a=hunter.adventurer;
+    const rt=view.runtime.get(a.id);
     for(const e of m.ents)if(e.kind==='mon')e.agg=e.wander=0;
     for(const camp of m.terr.filter(c=>c.r===1&&c.name!=='The Green')){
-      const foes=m.ents.filter(e=>e.kind==='mon'&&e.terr===camp&&Dungeons.combatProfile(e).hostile);
+      const foes=m.ents.filter(e=>{
+        if(e.kind!=='mon'||e.terr!==camp||e.dead||e.dying!=null||e.npcHunter) return false;
+        const profile=Dungeons.combatProfile(e);
+        return profile.hostile&&!profile.special&&profile.diff<=rt.look.skill+8;
+      });
       if(foes.length<2)continue;
       for(let y=camp.y-6;y<=camp.y+6;y++)for(let x=camp.x-6;x<=camp.x+6;x++){
         const lane=[[0,0],[1,0],[2,0],[3,0],[4,0],[2,1],[1,1],[0,1]];
@@ -450,8 +455,8 @@ async function stageRegionalHunt(page) {
         Scene.hallMove(foes[0],x+4,y);
         foes[0].npcHunter=hunter;
         for(const foe of foes.slice(1))foe.busy=1;
-        const rt=view.runtime.get(a.id), leader=Scene.towns()[1];
-        a.at=[x,y];a.leg=0;a.hunt=0;a.wait=0;
+        const leader=m.cartography.named.get('town1').at;
+        a.at=[x,y];a.leg=0;a.hunt=0;a.wait=0;a.returning=false;
         rt.path=null;
         rt.route=[{scene:0,at:[x+3,y],action:'pass'},{scene:0,at:[x+3,y],action:'hunt',target:camp},
           {scene:0,at:leader,action:'rest'}];

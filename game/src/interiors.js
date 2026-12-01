@@ -42,18 +42,10 @@ const Interiors = (() => {
     gallery: [['shelf',2,1],['shelf',4,1],['rtable',5,3],['bench',3,3],['bench',7,3],['chest',2,5]],
     attendants: ['Nell Sayer','Merrin Fen','Ada Fell','Emlyn Stone','Tavi Holt','Ione Vale','Kit Rime','Mina Reed'],
   };
-  // Reserve the original street parcels so doorways and neighbouring businesses
-  // stay at their saved addresses. Only the painted foundation is a building.
-  const landmarks = {
-    dojo: { parcelDepth: 14, preferred: [9,-15], alternatives: [[-23,-15],[10,-20],[-21,12],[10,12]] },
-    bank: { parcelDepth: 8, preferred: [-19,-9], alternatives: [[9,3],[-18,3],[-19,12],[9,12]] },
-    casino: { parcelDepth: 10, preferred: [9,12], alternatives: [[-22,12],[9,-21],[-23,-20],[25,-9]] },
-  };
-
   function landmarkPlan(slot,r) {
     const source=typeof LandmarkFootprints==='undefined'?require('./landmark_footprints'):LandmarkFootprints;
     const foundation=source.compile(slot+'-'+r);
-    return {...landmarks[slot],w:foundation.w,h:foundation.h,diagram:foundation.diagram,foundation};
+    return {w:foundation.w,h:foundation.h,diagram:foundation.diagram,foundation};
   }
 
   const roomUses = {

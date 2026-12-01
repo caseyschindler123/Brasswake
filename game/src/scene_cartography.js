@@ -85,7 +85,7 @@
       if (e && !e.wander && !['mon', 'node', 'corpse', 'companion'].includes(e.kind)) return;
       seen[i] = 1; queue[tail++] = i;
     }
-    for (const r of [1, 2, 5]) visit(TOWN[r][0], TOWN[r][1] + 3);
+    for (const r of [1, 2, 5]) visit(...townArrival(r));
     while (head < tail) {
       const id = queue[head++], x = id % m.w, y = Math.floor(id / m.w);
       visit(x - 1, y); visit(x + 1, y); visit(x, y - 1); visit(x, y + 1);
@@ -129,8 +129,8 @@
       return eligible.find(([x, y]) => m.reg[y * m.w + x] === e.r) || eligible[0];
     }
     for (let r = 1; r <= 8; r++) {
-      const [x, y] = TOWN[r];
-      destination('town' + r, r, 'town', host.regionName(r), [x, y], nearest(x, y + 3, 5, accessible));
+      const arrival = townArrival(r);
+      destination('town' + r, r, 'town', host.regionName(r), arrival, nearest(...arrival, 5, accessible));
       const shop = m.spots['cartographer' + r];
       destination('shop' + r, r, 'poi', host.regionName(r) + ' Map Room', shop, nearest(...shop, 2, accessible));
       const civic = m.venues && Array.from(m.venues.values()).find(v => v.r === r && v.type === 'civic');
@@ -178,10 +178,16 @@
       m.keep[at[1] * m.w + at[0]] = 1;
     }
     for (let r = 1; r <= 8; r++) {
-      const [x, y] = TOWN[r];
-      const linked = Geography.roadLinks.filter(pair => pair.includes(r)).map(pair => 'town' + pair.find(t => t !== r));
+      const [x,y] = townArrival(r);
+      const gates = new Map();
+      for (const [next, offset] of Object.entries(townPlans[r].gates || {})) {
+        const key = offset.join(',');
+        if (!gates.has(key)) gates.set(key,{at:townPoint(r,offset), destinations:[]});
+        gates.get(key).destinations.push('town'+next);
+      }
       const berths = destinations.filter(d => d.r === r && d.kind === 'ferry');
-      sign(r, x, y + (r === 8 ? 64 : 12), ['shop' + r, ...berths.map(d => d.id), ...linked.slice(0, 2)], 12, 'Town signpost');
+      sign(r,x,y,['shop'+r,...berths.map(d=>d.id),...Array.from(gates.values()).flatMap(g=>g.destinations)],12,'Town signpost');
+      for (const gate of gates.values()) sign(r,...gate.at,gate.destinations,6,'Road signpost');
       for (const berth of berths) {
         sign(r, berth.x, berth.y,  ['town' + r, berth.id], 20, 'Ferry signpost',
           (xx, yy) => roads(xx, yy) && Math.abs(xx - berth.x) + Math.abs(yy - berth.y) >= 6);

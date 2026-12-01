@@ -138,15 +138,18 @@
     throw new Error('No ' + slot + ' parcel in ' + host.regionName(r));
   }
 
-  function venueCivic(m, r) {
-    if (r === 8) return m.blds.find(b => b.r === r && b.slot === 'palace');
+  function venueCivicOptions(r) {
     const {name,shape,w,h} = Interiors.civic[r];
     // Discovery and saved waypoints retain the original surveyed address when a hall moves.
     const addresses=['314:901','717:1029','563:742','345:659','59:508','580:408','628:166'];
     const serviceId='service:'+r+':civic:'+addresses[r-1];
-    return venueParcel(m,r,'civic',w,h,{name,serviceId,shape:shape === 'court' ? 'courtyard' : shape === 'L' ? 'L' : 'rect',
+    return {name,serviceId,shape:shape === 'court' ? 'courtyard' : shape === 'L' ? 'L' : 'rect',
       diagram:shape === 'gallery' ? Interiors.diagram(w,h,[[0,h-2,3,2],[w-3,h-2,3,2]]) : undefined,
-      id:'civic-'+r});
+      id:'civic-'+r};
+  }
+
+  function venueCivic(m, r) {
+    return m.blds.find(b => b.r === r && b.slot === (r === 8 ? 'palace' : 'civic'));
   }
 
   function venueCasino(m, r, title, original) {
@@ -242,7 +245,7 @@
     let road = null;
     for (let head = 0; head < queue.length; head++) {
       const i = queue[head], xx = i % m.w, yy = Math.floor(i / m.w);
-      if (m.keep[i] && (m.t[i] === 2 || (b.r === 8 && m.t[i] === 3 && venueCapitalAvenue(xx,yy)))) {
+      if (m.keep[i] && (m.townPublic?.[i] === b.r || m.t[i] === 2 || (b.r === 8 && m.t[i] === 3 && venueCapitalAvenue(xx,yy)))) {
         road = i; break;
       }
       for (const [dx,dy] of chartSteps) {

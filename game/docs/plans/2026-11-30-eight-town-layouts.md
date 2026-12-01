@@ -1,6 +1,6 @@
 # Eight towns, eight street plans
 
-**Status on November 30, 2026.** Build authorized and waiting for the regional adventurer deployment to be verified. Start in a new worktree from freshly fetched `origin/main` after that release. The layout audit is complete. The measured site plans, game changes, artwork and gameplay release are pending. The maps, dojo galleries and timed NPC labels already exist and provide player-facing checks for this work.
+**Status on November 30, 2026.** Implementation started from fresh `main` at `3e3bf9f`, the documentation closure for the verified regional adventurer release. The branch contains authored plans for all eight towns with fitted venue frontages, town approaches and existing painted boundary assets. Verification and gameplay publication are pending.
 
 **Save scope.** Casey chose a fresh-game baseline because play has yet to begin and the game is unshared. Old save locations and saved waypoints are outside this build’s compatibility scope. Verify new saves and waypoints created in the redesigned towns.
 
@@ -68,3 +68,20 @@ Keep the existing nine land links. Tallyport connects to Four Fords and Haverly.
 - [ ] **Fresh-game persistence.** With newly created characters, save and relaunch in a town and in an upstairs room. Set a waypoint to a venue and confirm the restored route reaches the correct threshold. Verify a dungeon exit lands on the intended surface approach.
 - [ ] **Visual evidence.** Open 390×720 and desktop captures at gameplay zoom of every center and representative approaches for all edge materials. Inspect both sides of the three border prototypes, doorway overlap, physical openings and sightlines. Record browser/device coverage accurately.
 - [ ] **Release evidence.** Exercise the affected navigation, cartography, world-services and world-progress checks and the world-travel, buildings and living-world browser coverage. Add regressions for uncovered route joins and relocated service entrances. Follow the actual verification selector and its shared-world fallback. The release owner verifies the exact Actions commit, published HTML hash, hosted arrival, town-to-town travel and affected offline restore. Record commit, run, date, hash and limitations in the tracked release record.
+
+## Candidate measurements
+
+The assembled plans are in `src/scene_towns.js`. The project’s painted paving, planks, fences, boulders, masonry and quay edges supply the first release. Kell’s streets stay on the surface navigation grid. The upper court and lower market are connected by a winding lane edged with stone.
+
+| Town | Walk from chart arrival to bank | Walk to card room |
+| --- | ---: | ---: |
+| Tallyport | 10 | 24 |
+| Brackwater | 18 | 23 |
+| Haverly | 14 | 31 |
+| Four Fords | 9 | 27 |
+| Cinderwick | 5 | 36 |
+| Kell | 9 | 31 |
+| Highwatch | 12 | 28 |
+| Aldermoot | 17 | 32 |
+
+Brackwater’s civic walk is 8 tiles from the market arrival, down from 134. All banks open directly onto their authored public ground. Aldermoot’s palace retains its separate civic approach, so its court is farther from the new commercial arrival.

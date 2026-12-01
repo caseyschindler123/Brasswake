@@ -401,19 +401,19 @@ test('surface roads join the mainland towns and connect each island town to its 
     const neighbours = [[-1, 0], [0, -1], [1, 0], [0, 1]];
     const index = (x, y) => y * m.w + x;
     const passable = i => !m.solid[i] && m.t[i] !== 4;
-    const townTile = r => towns[r].slice(0, 2).map((n, i) => i === 1 ? n + 3 : n);
+    const townTile = r => m.cartography.named.get('town' + r).at;
     // Read live surface collision, including walls and pier stamps. Ignore moving occupants in
     // long-distance connectivity, then check that a currently empty boarding tile exists.
-    const flood = ([sx, sy]) => {
+    const flood = ([sx, sy], allowed = passable) => {
       const seen = new Uint8Array(m.w * m.h), queue = new Int32Array(seen.length);
       const start = index(sx, sy);
-      if (!passable(start)) return seen;
+      if (!allowed(start)) return seen;
       seen[start] = 1; queue[0] = start;
       for (let head = 0, tail = 1; head < tail; head++) {
         const i = queue[head], x = i % m.w, y = Math.floor(i / m.w);
         for (const [dx, dy] of neighbours) {
           const nx = x + dx, ny = y + dy, j = index(nx, ny);
-          if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h || seen[j] || !passable(j)) continue;
+          if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h || seen[j] || !allowed(j)) continue;
           seen[j] = 1; queue[tail++] = j;
         }
       }
@@ -422,6 +422,24 @@ test('surface roads join the mainland towns and connect each island town to its 
     const mainland = flood(townTile(1)), brackwater = flood(townTile(2)), cinderwick = flood(townTile(5));
     const townGroups = [mainland, brackwater, cinderwick].map(seen =>
       towns.slice(1).map((_, i) => i + 1).filter(r => !!seen[index(...townTile(r))]));
+    const onStreet = i => passable(i) && (m.townPublic[i] || [2,3,6].includes(m.t[i]));
+    const mainlandRoad = flood(townTile(1), onStreet);
+    const mainlandRoadTowns = townGroups[0].filter(r => mainlandRoad[index(...townTile(r))]);
+    const townFronts = towns.slice(1).map((_, i) => {
+      const r = i + 1;
+      const road = flood(townTile(r), onStreet);
+      const doors = ['bank','casino','dojo'].map(slot => {
+        const b = m.blds.find(b => b.r === r && b.townLandmark === slot);
+        const {outside} = b.plan.doors[0];
+        const entry = [b.x + outside.x, b.y + outside.y];
+        const at = index(...entry), destination = m.cartography.destinations.find(d => d.building === b);
+        return {slot, public: m.townPublic[at] === r, connected: !!road[at],
+          waypoint: destination?.at.join(',') === entry.join(',')};
+      });
+      const ferryAccess = legs.flatMap(leg => ['from', 'to'].filter(side => leg[side].r === r)
+        .map(side => !!road[index(...m.cartography.named.get('ferry:' + leg.id + ':' + side).at)]));
+      return {r, doors, ferryAccess};
+    });
     const landings = legs.flatMap(leg => ['from', 'to'].map(side => {
       const { r, at: [x, y] } = leg[side], seen = r === 2 ? brackwater : r === 5 ? cinderwick : mainland;
       const ferryman = m.ents.some(e => e.kind === 'ferry' && e.side === side && e.route === leg.id && e.x === x && e.y === y);
@@ -474,7 +492,7 @@ test('surface roads join the mainland towns and connect each island town to its 
       return mainland[i] && passable(i) && m.t[i] === 6 && !m.occ.has(i);
     });
     const [cx0, cy0, cx1, cy1] = Geography.city(8);
-    return { townGroups, landings, districts, ships, dryShips, serviceEntries, dungeonEntries, guidedFishing,
+    return { townGroups, mainlandRoadTowns, townFronts, landings, districts, ships, dryShips, serviceEntries, dungeonEntries, guidedFishing,
       capital: m.blds.filter(b => b.x >= cx0 && b.y >= cy0 && b.x + b.w - 1 <= cx1 && b.y + b.h - 1 <= cy1).length,
       specialists: services.map(e => ({ name: e.name,
         reachable: neighbours.some(([dx, dy]) => mainland[index(e.x + dx, e.y + dy)] && !m.occ.has(index(e.x + dx, e.y + dy))),
@@ -483,6 +501,11 @@ test('surface roads join the mainland towns and connect each island town to its 
     };
   });
   expect(facts.townGroups).toEqual([[1, 3, 4, 6, 7, 8], [2], [5]]);
+  expect(facts.mainlandRoadTowns).toEqual([1, 3, 4, 6, 7, 8]);
+  for (const {r, doors, ferryAccess} of facts.townFronts) {
+    for (const door of doors) expect(door, r + ' ' + door.slot).toMatchObject({public:true,connected:true,waypoint:true});
+    expect(ferryAccess.every(Boolean), 'Continuous pier approach in region ' + r).toBe(true);
+  }
   expect(facts.landings).toHaveLength(8);
   for (const port of facts.landings) {
     expect(port, `${port.route} · ${port.side}`).toMatchObject({ pier: true, ferryman: true, open: true });

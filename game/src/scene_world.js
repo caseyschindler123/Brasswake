@@ -349,7 +349,7 @@
     for (const y of [276, 295, 311]) worldStamp(m, 208, y, 249, y + 2, 8, 6, 2);
     worldStamp(m, 250, 247, 253, 270, 8, 3, 3);
   }
-  function worldRoad(m, a, b, rect) {
+  function worldRoad(m, a, b, rect, tile = 2) {
     const n = m.w * m.h;
     if (!m.roadScratch) m.roadScratch = { prev: new Int32Array(n), queue: new Int32Array(n) };
     const { prev, queue } = m.roadScratch; prev.fill(0);
@@ -363,41 +363,48 @@
       for (const [dx, dy] of dirs) {
         const nx = x + dx, ny = y + dy, i = ny * m.w + nx;
         if (nx < 2 || ny < 2 || nx >= m.w - 2 || ny >= m.h - 2 || prev[i]
-          || Geography.landmass(nx, ny) !== mass || (m.solid[i] && m.keep[i] && !m.o[i] && i !== goal)) continue;
+          || Geography.landmass(nx, ny) !== mass || (m.solid[i] && m.keep[i] && !m.o[i] && i !== goal)
+          || m.roadParcels?.has(i)) continue;
         prev[i] = at + 1; queue[tail++] = i;
       }
     }
     if (!prev[goal]) return false;
     for (let at = goal; at !== start;) {
       const x = at % m.w, y = Math.floor(at / m.w);
-      rect(x, y, x, y, 2, 1);
-      if (Geography.landmass(x + 1, y) === mass && !m.solid[at + 1]) rect(x + 1, y, x + 1, y, 2, 0);
-      at = prev[at] - 1;
+      rect(x, y, x, y, tile, 1);
+      const prior=prev[at]-1, dy=tile===6&&Math.abs(prior-at)===1?1:0, dx=1-dy;
+      const edge=at+dx+dy*m.w;
+      if (Geography.landmass(x+dx,y+dy)===mass && !m.solid[edge] && !m.roadParcels?.has(edge))
+        rect(x+dx,y+dy,x+dx,y+dy,tile,0);
+      at = prior;
     }
-    rect(sx, sy, sx, sy, 2, 1);
+    rect(sx, sy, sx, sy, tile, 1);
     return true;
   }
   function worldReach(m) {
-    const result = reach(m, TOWN[1][0], TOWN[1][1] + 3);
+    const result = reach(m, ...townArrival(1));
     for (const r of [2, 5]) {
-      const island = reach(m, TOWN[r][0], TOWN[r][1] + 3);
+      const island = reach(m, ...townArrival(r));
       for (let i = 0; i < result.length; i++) result[i] |= island[i];
     }
     return result;
   }
   // Test the terrain before construction paints the parcel. The extra tile keeps
   // the visible shoreline outside the foundation and its street landing.
-  function dryBuildingParcel(m,x,y,w,h){
+  function dryBuildingParcel(m,x,y,w,h,publicLanding=false){
     if(x<1||y<1||x+w>=m.w||y+h>=m.h)return false;
     for(let yy=y-1;yy<=y+h;yy++)for(let xx=x-1;xx<=x+w;xx++){
-      const tile=m.t[yy*m.w+xx];
-      if(tile===4||tile===6)return false;
+      const i=yy*m.w+xx,tile=m.t[i];
+      const margin=xx<x||xx>=x+w||yy<y||yy>=y+h;
+      if(tile===4 || (tile===6 && !(publicLanding && margin && m.townPublic[i])))return false;
     }
     return true;
   }
   function worldGrownBuilding(m, x, y, w, h, slot, r, options = {}) {
     if (!dryBuildingParcel(m,x,y,w,h)) return null;
     if(m.townForecourts?.some(a=>venueOverlapsForecourt(a,x,y,w,h)))return null;
+    if(m.townPublic)for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)
+      if(m.townPublic[yy*m.w+xx])return null;
     if (m.blds.some(b => x < b.x + b.w + 2 && x + w + 2 > b.x && y < b.y + b.h + 2 && y + h + 2 > b.y)) return null;
     if (m.ents.some(e => e.x >= x - 1 && e.x <= x + w && e.y >= y - 1 && e.y <= y + h)) return null;
     const o = { x, y, w, h, slot, r, by: (y + h) * T - 1 };
@@ -461,6 +468,8 @@
     }
     for (const [dx, dy] of [[-79, -64], [78, -64], [-79, 64], [78, 64]]) put(cx + dx, cy + dy, 'pillar', r);
     put(cx, cy + 65, 'land_gate', r, { solid: 0, sc: .85 });
+    for(const [dx,dy] of [[80,-4],[80,4],[-80,45],[-80,53]])
+      put(cx+dx,cy+dy,'pillar',r);
     // The temple opens onto a small planted court between the built street blocks.
     const clear = (x, y) => !m.solid[y * m.w + x] && !m.occ.has(y * m.w + x)
       && !m.blds.some(b => x >= b.x - 1 && x <= b.x + b.w && y >= b.y - 1 && y <= b.y + b.h);
@@ -493,6 +502,12 @@
       residents++;
     }
   }
+  const harbourBuildings = [
+    [300,953,13,9,'warehouse',{id:'building-1-302-953',name:'Marigold Stores',shape:'L'}],
+    [320,970,12,9,'warehouse',{id:'building-1-302-970',name:'Harbour Warehouse'}],
+    [284,989,11,8,'shop',{id:'building-1-277-988',serviceId:'service:1:shop:277:988',name:'Harbour Office'}],
+  ];
+
   function worldHarbourDecor(m, put, EE, road) {
     const prop = (x, y, key, r, scale = 1) => put(x, y, key, r, { solid: 0, sc: scale });
     prop(273, 930, 'ship_three', 1, 1.25); prop(262, 949, 'ship_cog', 1, 1.1);
@@ -505,12 +520,9 @@
       for (let i = 0; i < 12; i++) prop(x + (i % 2) * 3, y + i * 5, 'dock_' + (i % 14), r, .7);
     }
     // Surveyed dry lots beside the basin retain the historic building IDs.
-    for (const [x,y,w,h,slot,options] of [
-      [300,953,13,9,'warehouse',{id:'building-1-302-953',name:'Marigold Stores',shape:'L'}],
-      [320,970,12,9,'warehouse',{id:'building-1-302-970',name:'Harbour Warehouse'}],
-      [284,989,11,8,'shop',{id:'building-1-277-988',serviceId:'service:1:shop:277:988',name:'Harbour Office'}]
-    ]) {
+    for (const [x,y,w,h,slot,options] of harbourBuildings) {
       if(!worldGrownBuilding(m,x,y,w,h,slot,1,options))throw Error('No dry front entrance for '+options.name);
+      for(let yy=y;yy<y+h;yy++)for(let xx=x;xx<x+w;xx++)m.roadParcels.add(yy*m.w+xx);
     }
     m.spots.marigold = [288, 931];
     EE('landmark', 292, 931, 1, { name: 'The Marigold', sub: 'Merchant ship', place: 'marigold', ok: 'sign' });
@@ -536,7 +548,9 @@
         for (let step = 0; step <= length; step++) worldStamp(m, x + dx * step, y + dy * step,
           x + dx * step + (dy ? 1 : 0), y + dy * step + (dx ? 1 : 0), end.r, 6, 2);
         end.at = [x + dx * (length - 1), y + dy * (length - 1)];
-        const [tx, ty] = TOWN[end.r]; road([x, y], [tx, ty + 3]);
+        const town = townPlans[end.r];
+        const approach = townPoint(end.r, town.ferry?.[route.id] || town.harbour);
+        if (!road([x,y],approach,end.r===2?6:2)) throw new Error('No town road for ferry ' + route.id + ' in ' + end.r);
         const scale = .8, half = 6 * scale; let berth = null, score = Infinity;
         for (let by = end.at[1] - 8; by <= end.at[1] + 8; by++) for (let bx = end.at[0] - 18; bx <= end.at[0] + 18; bx++) {
           const left = Math.floor(bx + .5 - half), right = Math.ceil(bx + .5 + half) - 1;
@@ -550,6 +564,10 @@
         }
         if (!berth) throw new Error('No wet ferry berth at ' + route.id);
         prop(berth[0], berth[1], 'ship_ferry', end.r, scale);
+      }
+      if (end.r === 1 || end.r === 8) {
+        const quay = end.r === 1 ? [299,973] : [251,265];
+        if (!road(quay,townPoint(end.r,townPlans[end.r].harbour))) throw new Error('No public harbour road in ' + end.r);
       }
       worldStamp(m, end.at[0], end.at[1], end.at[0] + 1, end.at[1] + 1, end.r, 6, 2);
       EE('ferry', end.at[0], end.at[1], end.r, { name: 'Ferryman', sub: 'Free crossing', route: route.id, side,

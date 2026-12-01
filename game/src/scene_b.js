@@ -957,28 +957,30 @@
       m.t[i] = k; m.b[i] = sea ? 0 : b; m.reg[i] = r;
     }
     worldPrepareGround(m);
+    m.townPublic = new Uint8Array(n);
     const rect = (x0, y0, x1, y1, k, pad = 1) => { for (let y = y0 - pad; y <= y1 + pad; y++) for (let x = x0 - pad; x <= x1 + pad; x++) if (inb(x, y)) { const i = ix(x, y); m.keep[i] = 1; if (m.t[i] === 9) { m.solid[i] = 0; m.t[i] = 0; if (m.b[i] !== 10) m.b[i] = 11; } if (m.o[i]) { m.o[i] = 0; m.solid[i] = 0; } if (x >= x0 && x <= x1 && y >= y0 && y <= y1) { if (m.t[i] === 4) { m.solid[i] = 0; m.t[i] = 6; } else if (!(k === 2 && (m.t[i] === 3 || m.t[i] === 6))) m.t[i] = k; } } };
-    const road = (a, b2) => worldRoad(m, a, b2, rect);
+    const road = (a, b2, tile) => worldRoad(m, a, b2, rect, tile);
     const protectedEntrances=new Set();
     m.townForecourts=[];
     const put = (x, y, kind, r, o) => { if(protectedEntrances.has(ix(x,y)))return; m.props.push(Object.assign({ x, y, kind, r, solid: 1 }, o)); m.keep[ix(x, y)] = 1; if (!o || o.solid !== 0) m.solid[ix(x, y)] = 1; };
     const lamp = (x, y, r) => { if (m.t[ix(x, y)] === 4 || m.solid[ix(x, y)]) return; put(x, y, 'lamp', r); m.lights.push({ x: x + .5, y: y - .6, r: 44, c: 1 }); };
-    const LEGS = Geography.roadLinks; for (const [a, b2] of LEGS) road(TOWN[a], TOWN[b2]);
+    const LEGS = Geography.roadLinks;
     const XA = AD ? AD.chars.extra : {}, pool = AD ? Object.keys(AD.chars.npc) : [], names = r => host.townsfolk(r);
     const EE = (kind, x, y, r, o) => addEnt(m, Object.assign({ kind, x, y, r }, o));
     for (let r = 1; r <= 8; r++) {
       const [cx, cy] = TOWN[r], E = (kind, x, y, o) => EE(kind, x, y, r, o);
       for (let y = cy - 21; y <= cy + 14; y++) for (let x = cx - 26; x <= cx + 26; x++) if (inb(x, y)) { const i = ix(x, y); if (m.t[i] === 4 && m.b[i] !== 0) m.t[i] = 0; if (m.b[i] > 8) m.b[i] = r; }
-      rect(cx - 7, cy - 4, cx + 7, cy + 5, 3); rect(cx - 23, cy, cx + 23, cy + 1, 2); rect(cx, cy - 17, cx + 1, cy + 17, 2); rect(cx - 23, cy + 10, cx + 22, cy + 11, 2);
-      const overlapsBuilding=(x,y,w,h,pad=1)=>m.blds.some(b=>x<b.x+b.w+pad&&x+w+pad>b.x&&y<b.y+b.h+pad&&y+h+pad>(b.parcelY??b.y))
-        || m.townForecourts.some(a=>venueOverlapsForecourt(a,x,y,w,h));
+      const town = townPlans[r];
+      townPublicGround(m, r, rect);
+      const overlapsBuilding=(x,y,w,h,pad=1)=>m.blds.some(b=>x<b.x+b.w+pad&&x+w+pad>b.x&&y<b.y+b.h+pad&&y+h+pad>b.y)
+        || m.townForecourts.some(a=>venueOverlapsForecourt(a,x,y,w,h))
+        || (r===1&&harbourBuildings.some(([px,py,pw,ph])=>x<px+pw+3&&x+w+3>px&&y<py+ph+3&&y+h+3>py));
       const hasApproach=(x,y,w,h)=>{
         const yy=y+h, xx=x+Math.floor(w/2);
         if(!dryBuildingParcel(m,x,y,w,h)||overlapsBuilding(x,y,w,h)||m.solid[ix(xx,yy)]&&!m.o[ix(xx,yy)])return false;
         for(let ty=y;ty<y+h;ty++)for(let tx=x;tx<x+w;tx++){
           const i=ix(tx,ty);
-          const square=Math.abs(tx-cx)<=7&&ty>=cy-4&&ty<=cy+5;
-          if(m.reg[i]!==r||m.t[i]===2||square||(m.t[i]===3&&(r!==8||venueCapitalAvenue(tx,ty)))||(m.solid[i]&&!m.o[i]&&m.t[i]!==9))return false;
+          if(m.reg[i]!==r||m.townPublic[i]||m.t[i]===2||(m.t[i]===3&&(r!==8||venueCapitalAvenue(tx,ty)))||(m.solid[i]&&!m.o[i]&&m.t[i]!==9))return false;
         }
         return true;
       };
@@ -1002,10 +1004,10 @@
           candidate.plan=worldBuildingPlan(candidate,parts);
           return townBuildingFits(candidate,m.blds);
         };
-        if(!options&&(overlapsBuilding(x,y,w,h,0)||!dryBuildingParcel(m,x,y,w,h)||!leavesFrontsClear(x,y))){
+        if(!options&&(!hasApproach(x,y,w,h)||!leavesFrontsClear(x,y))){
           const parcel=findParcel(w,h,[x-cx,y-cy],[],leavesFrontsClear);if(!parcel)return;[x,y]=parcel;
         }
-        if(!dryBuildingParcel(m,x,y,w,h))return;
+        if(!dryBuildingParcel(m,x,y,w,h,!!options))return;
         if(!options?.foundation)rect(x,y,x+w-1,y+h-1,2,1);
         const ob={x,y,w,h,slot,sign,r,by:(y+h)*T-1,townCore:true,serviceId};m.blds.push(ob);
         worldBuilding(m,ob,parts);
@@ -1014,18 +1016,17 @@
         return ob;
       };
       for(const slot of ['dojo','bank','casino']){
-        const {w,h,parcelDepth,preferred,alternatives,diagram,foundation}=Interiors.landmarkPlan(slot,r);
-        const at=findParcel(w,parcelDepth,preferred,alternatives);
-        if(!at)throw new Error('No landmark parcel for '+slot+' in '+host.regionName(r));
-        const b=bld(at[0],at[1]+parcelDepth-h,w,h,slot,null,{id:slot+'-'+r,doors:['south'],diagram,foundation});
-        b.parcelY=at[1];
+        const {w,h,diagram,foundation}=Interiors.landmarkPlan(slot,r);
+        const [x,y]=townPoint(r, town.lots[slot]);
+        const b=bld(x,y,w,h,slot,null,{id:slot+'-'+r,doors:['south'],diagram,foundation});
+        if(!b)throw new Error('No dry landmark parcel for '+slot+' in '+host.regionName(r));
         b.townLandmark=slot;
         const forecourt={x:b.x,y:b.y+b.h,w:b.w,h:5,r};
         m.townForecourts.push(forecourt);
         for(let y=forecourt.y;y<forecourt.y+forecourt.h;y++)for(let x=forecourt.x;x<forecourt.x+forecourt.w;x++){
           const i=ix(x,y);
           protectedEntrances.add(i);
-          if(m.t[i]===4||m.t[i]===6)continue;
+          if(m.townPublic[i]||m.t[i]===4||m.t[i]===6||m.solid[i])continue;
           rect(x,y,x,y,2,0);
         }
         if(slot==='dojo')b.serviceId='service:'+r+':dojo:'+(cx+11)+':'+(cy-19);
@@ -1036,17 +1037,27 @@
           m.spots['dojo'+r]=door;
         }
       }
-      bld(cx - 9, cy - 10, 7, 5, 'guild', '#c9a23a'); /* The larger card room is placed by venueSetup. */ bld(cx - 17, cy - 8, 7, 7, 'tavern', '#8a3a2a'); bld(cx - 23, cy - 5, 5, 4, 'house');
-      bld(cx + 10, cy - 5, 6, 4, 'work', '#8f949c'); bld(cx + 17, cy - 6, 6, 5, 'shop'); bld(cx - 15, cy + 5, 7, 5, 'healer'); bld(cx - 22, cy + 5, 5, 4, 'cottage'); bld(cx + 17, cy + 5, 5, 4, 'cottage');
-      bld(cx - 7, cy - 18, 5, 4, 'cottage'); bld(cx + 4, cy - 18, 5, 4, 'house');
+      if(town.lots.civic){
+        const [x,y]=townPoint(r,town.lots.civic), {w,h}=Interiors.civic[r];
+        const hall=bld(x,y,w,h,'civic',null,venueCivicOptions(r));
+        if(!hall)throw new Error('No dry civic parcel in '+host.regionName(r));
+      }
+      for(const [slot,at,w,h,sign] of [
+        ['guild',town.services.guild,7,5,'#c9a23a'], ['tavern',town.services.tavern,7,7,'#8a3a2a'],
+        ['work',town.services.work,6,4,'#8f949c'], ['shop',town.services.shop,6,5],
+        ['healer',town.services.healer,7,5],
+      ]) bld(...townPoint(r,at),w,h,slot,sign);
+      town.homes.forEach((at,i)=>bld(...townPoint(r,at),5,4,i%2?'cottage':'house'));
       for (const [dx, dy] of [[-8, -5], [8, -5], [-8, 6], [8, 6], [-15, -1], [15, -1], [-21, 2], [21, 2], [-1, -13], [2, 13], [-12, 12], [12, 12]]) lamp(cx + dx, cy + dy, r);
-      put(cx - 3, cy + 3, 'well', r); if (r === 1) for (const [x, y] of [[cx - 15, cy - 1], [cx - 17, cy + 2], [cx - 19, cy - 1]]) if (m.t[ix(x, y)] !== 4 && !m.solid[ix(x, y)]) put(x, y, 'crate', r);
+      if (r === 1) for (const [x, y] of [[cx - 24, cy - 1], [cx - 25, cy + 5], [cx - 26, cy + 5]]) if (m.t[ix(x, y)] !== 4 && !m.solid[ix(x, y)]) put(x, y, 'crate', r);
       const folk = host.folk(r), FP = [[cx - 6, cy - 5], [cx + 6, cy - 5], [cx + 13, cy - 1]];
       folk.forEach((f, i) => { const ak = AD && AD.chars.folk[r][i]; E('npc', FP[i][0], FP[i][1], { i, name: f[0], sub: f[1], ak, pt: portOf(r, i), spr: folkSprite(ak, f[0]) }); });
       const inRm = (slot, dx, dy) => { const o = m.blds.find(b => b.r === r && b.slot === slot && b.enter); return o ? [o.x + o.room.keep[0], o.y + o.room.keep[1]] : [dx, dy]; }, tp = inRm('tavern', cx - 13, cy - 1);
       E('tavern', tp[0], tp[1], { name: 'Tavern keeper', sub: host.tavern(r), ak: XA.tavern, pt: 'G09_1', spr: folkSprite(XA.tavern, 'tav' + r, { apron: '#8a7a5a' }) });
       E('registrar', cx + 4, cy - 3, { name: 'Clerk of the Trials', sub: 'Marks', ak: XA.registrar, pt: 'G09_3', spr: folkSprite(XA.registrar, 'reg' + r, { hat: '#2a2e34', top: '#3a3a52' }) });
-      E('stallkeep', cx + 6, cy + 4, { name: 'Stallkeeper', sub: 'Buys and sells', ak: XA.stall, pt: 'G09_2', spr: folkSprite(XA.stall, 'stall' + r) }); put(cx + 4, cy + 3, 'stall', r); m.solid[ix(cx + 3, cy + 3)] = m.solid[ix(cx + 5, cy + 3)] = 1;
+      const [mx,my]=townPoint(r,town.market);
+      E('stallkeep', mx+1, my+1, { name: 'Stallkeeper', sub: 'Buys and sells', ak: XA.stall, pt: 'G09_2', spr: folkSprite(XA.stall, 'stall' + r) });
+      put(mx,my,'stall',r);
       const hk = pool.length ? pool[(r * 5 + 3) % pool.length] : null, hp = m.t[ix(cx - 13, cy + 9)] === 4 || m.solid[ix(cx - 13, cy + 9)] ? [cx - 5, cy + 4] : [cx - 13, cy + 9]; E('healer', hp[0], hp[1], { name: 'Healer', sub: 'Mends and sells draughts', ak: hk, spr: folkSprite(hk, 'heal' + r, { top: '#e6e0d0', apron: '#b04a3a' }) });
       { const bk = pool.length ? pool[(r * 3 + 5) % pool.length] : null, bin = inRm('bank', -1, -1), bp = bin[0] > 0 ? bin : [[cx + 12, cy + 9], [cx + 11, cy + 9], [cx + 13, cy + 9], [cx + 12, cy + 10]].find(([x, y]) => !m.solid[ix(x, y)] && m.t[ix(x, y)] !== 4 && !m.occ.has(ix(x, y))) || [cx + 8, cy + 8];
         { const sp = inRm('shop', -1, -1); if (sp[0] > 0) E('shopkeep', sp[0], sp[1], { name: 'Shopkeeper', sub: 'Buys and sells', ak: XA.stall, spr: folkSprite(XA.stall, 'shop' + r, { apron: '#6a5a3a' }) }); }
@@ -1056,12 +1067,19 @@
       const rk = AD && AD.chars.rival[r]; E('rival', cx + 2, cy + 2, { name: host.rivalName(r), sub: 'Candidate', ak: rk, pt: r === 6 ? 'G06_3' : 'G0' + r + '_4', wk: 'R' + r, spr: folkSprite(rk, 'rival' + r, { cloak: '#3a2a3a', hat: '#2a2228' }), wander: 1, home: [cx + 2, cy + 2], range: 5, t: 2 });
       let placed = 0; for (let k = 0; k < 60 && placed < 8; k++) { const x = cx - 22 + (q() * 45 | 0), y = cy - 16 + (q() * 28 | 0), i = ix(x, y), tt = m.t[i]; if ((tt !== 2 && tt !== 3) || m.solid[i] || m.occ.has(i)) continue; const ak = pool.length ? pool[(r * 7 + placed * 3 + 1) % pool.length] : null, nm = names(r)[placed % 12]; E('folk', x, y, { name: nm, sub: 'Townsfolk', ak, wk: 'K' + String(host.folkIdx(nm) + 1).padStart(2, '0'), spr: folkSprite(ak, nm + r), wander: 2, t: q() * 3 }); placed++; }
       const nx = r < 8 ? TOWN[r + 1] : [cx, cy - 60], hz = Math.abs(nx[0] - cx) > Math.abs(nx[1] - cy), ex = cx + (hz ? Math.sign(nx[0] - cx) * 31 : 6), ey = cy + (hz ? -6 : Math.sign(nx[1] - cy) * 25);
-      rect(ex - 2, ey - 2, ex + 2, ey + 2, 3); road([ex, ey + 2], hz ? [ex, cy] : [cx, ey]); for (const [dx, dy] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) put(ex + dx, ey + dy, 'pillar', r); m.lights.push({ x: ex + .5, y: ey, r: 40, c: 2 });
+      rect(ex - 2, ey - 2, ex + 2, ey + 2, 3); road([ex, ey + 2], townArrival(r)); for (const [dx, dy] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) put(ex + dx, ey + dy, 'pillar', r); m.lights.push({ x: ex + .5, y: ey, r: 40, c: 2 });
       E('boss', ex, ey, { name: host.bossName(r), sub: 'Examiner', spr: bossSprite(r), big: 1 }); m.spots['boss' + r] = [ex, ey];
     }
     worldGrowCapital(m, EE, put, lamp);
-    for (const [a, b2] of LEGS) if (a === 8 || b2 === 8) road(TOWN[a], TOWN[b2]);
+    m.roadParcels=new Set();
+    for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)m.roadParcels.add(ix(x,y));
+    for (const [a,b2] of LEGS) {
+      const from=townPoint(a,townPlans[a].gates[b2]), to=townPoint(b2,townPlans[b2].gates[a]);
+      if(!road(from,to))throw new Error('No regional road between '+a+' and '+b2);
+    }
     worldHarbourDecor(m, put, EE, road);
+    delete m.roadParcels;
+    for(let r=1;r<=8;r++)townEdges(m,r,put);
     // trees, rocks, flowers: what grows depends on the ground
     for (let y = 0; y < WH; y++) for (let x = 0; x < WW; x++) { const i = ix(x, y), tt = m.t[i]; if (tt === 4 || tt === 8 || tt === 9) { m.solid[i] = 1; continue; } if (m.keep[i] || tt > 1) continue; const b = m.b[i], bio = m.pal[b], u = q();
       if (b === 9) { if (u < .022) { m.o[i] = 4 + (x & 1); m.solid[i] = 1; } else if (u < .028) m.o[i] = 10; else if (u < .036) { m.o[i] = 6; m.solid[i] = 1; } continue; }
@@ -2076,8 +2094,7 @@
         if(landing)return landing;
       }
     }
-    const t = TOWN[r];
-    return find(pos, 24) || find([t[0], t[1] + 3], 80) || find(world.spots.dock, 80);
+    return find(pos, 24) || find(townArrival(r), 80) || find(world.spots.dock, 80);
   }
   function enterDungeon(r, options) { const m = genDungeon(r, options), at=options && options.pos || m.entry; go(m, at[0], at[1]); dungeonReveal(m,P.x,P.y); }
   function kill(e, delay) { if (!map) return; { const o = e.y * map.w + e.x; if (map.occ.get(o) === e) map.occ.delete(o); } e.dying = 1; e.wander = 0; if (e.terr && (e.kind === 'mon' || e.kind === 'node')) (map.respawn = map.respawn || []).push({ t: delay || respT(e.terr, e.kind === 'node'), node: e.kind === 'node', terr: e.terr }); }

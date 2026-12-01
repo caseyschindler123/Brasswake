@@ -6,8 +6,28 @@ const Buildings = require('../src/buildings');
 const Interiors = require('../src/interiors');
 const ServicePlaces = require('../src/service_places');
 const TerrainEdges = require('../src/terrain_edges');
+const Geography = require('../src/geography');
 
 const neighbors = [[0,-1],[1,0],[0,1],[-1,0]];
+
+test('town plans reserve civic parcels and put every bank door and regional gate on public ground', () => {
+  const source = fs.readFileSync(require.resolve('../src/scene_towns'), 'utf8');
+  const plans = vm.runInNewContext(source + '\ntownPlans');
+  const onPublic = (plan, x, y) => [...plan.courts, ...plan.lanes].some(([left,top,right,bottom]) =>
+    x >= left && x <= right && y >= top && y <= bottom);
+  for (let r = 1; r <= 8; r++) {
+    const plan = plans[r];
+    assert.ok(onPublic(plan,...plan.arrival), 'arrival ' + r);
+    for (const [slot,[x,y]] of Object.entries(plan.lots)) {
+      const {w,h} = slot === 'civic' ? Interiors.civic[r] : Interiors.landmarkPlan(slot,r);
+      for(let dy=0;dy<h;dy++)for(let dx=0;dx<w;dx++)
+        assert.ok(!onPublic(plan,x+dx,y+dy), 'street inside ' + slot + ' in region ' + r);
+      if (slot !== 'civic') assert.ok(onPublic(plan,x+(w>>1),y+h), slot + ' door in region ' + r);
+    }
+  }
+  for (const [a,b] of Geography.roadLinks) for (const [r,other] of [[a,b],[b,a]])
+    assert.ok(onPublic(plans[r], ...plans[r].gates[other]), 'land approach ' + r + ' to ' + other);
+});
 
 test('every regional casino frontage has three distinct stations with reachable dealer and patron approaches', () => {
   const {w,h,stations} = Interiors.casino;

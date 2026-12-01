@@ -68,8 +68,7 @@ test('a fishing bank remains chartable under passing wildlife and respawning res
   const w=10, h=10, m={w,h,t:new Uint8Array(w*h).fill(4),solid:new Uint8Array(w*h),
     reg:new Uint8Array(w*h).fill(6),occ:new Map()};
   for(let x=1;x<=4;x++)m.t[5*w+x]=0;
-  const towns={1:[1,2],2:[1,2],5:[1,2]};
-  const bank=vm.runInNewContext(sceneFragment+'\n(m => chartFishingBank(m,5,5,6,chartReachable(m)))',{TOWN:towns});
+  const bank=vm.runInNewContext(sceneFragment+'\n(m => chartFishingBank(m,5,5,6,chartReachable(m)))',{townArrival:()=>[1,5]});
   const at=5*w+4;
   for(const occupant of [null,{kind:'mon',wander:1},{kind:'node'}]){
     if(occupant)m.occ.set(at,occupant);
