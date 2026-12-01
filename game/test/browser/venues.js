@@ -636,12 +636,32 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
       const at = pier.sort((a, b) => a[0] - b[0] || Math.abs(a[1] - by) - Math.abs(b[1] - by))[0];
       return { r, at, depth: [...new Set(dock)], shallow: [...new Set(shore)], count: dock.length };
     };
-    return [scene(1), scene(8)].map(basin=>({...basin,lighthouse:m.props.some(p=>p.r===basin.r&&p.kind==='land_lighthouse')}));
+    const [cx,cy]=Scene.towns()[1];
+    const riverCrossing=()=>{
+      // Select a finished inland span with dry, empty approaches at both ends.
+      for(let y=cy-65;y<=cy+25;y++)for(let x=cx-18;x<=cx+55;x++){
+        for(const [dx,dy] of [[1,0],[0,1]]){
+          const path=[[x,y]], start=y*m.w+x;
+          if(m.solid[start]||m.occ.has(start)||![2,3].includes(m.t[start]))continue;
+          for(let step=1;step<=10;step++){
+            const xx=x+dx*step, yy=y+dy*step, i=yy*m.w+xx;
+            if(m.solid[i]||m.occ.has(i))break;
+            if(m.t[i]===6){path.push([xx,yy]);continue;}
+            if(path.length>1&&[2,3].includes(m.t[i])&&path.slice(1).some(([bx,by])=>
+              cardinal.some(([sx,sy])=>m.t[(by+sy)*m.w+bx+sx]===4)))return [...path,[xx,yy]];
+            break;
+          }
+        }
+      }
+      return [];
+    };
+    return {crossing:riverCrossing(),basins:[scene(1),scene(8)]
+      .map(basin=>({...basin,lighthouse:m.props.some(p=>p.r===basin.r&&p.kind==='land_lighthouse')}))};
   });
   await stage(frame,[298,911]);
   await drive(frame,[[299,911],[300,911],[300,912]]);
   await screenshot(page,info,'tallyport-clear-quay');
-  for (const basin of facts) {
+  for (const basin of facts.basins) {
     expect(basin.lighthouse).toBe(basin.r===8);
     expect(basin.count).toBeGreaterThan(10);
     expect(basin.depth).toEqual(['deep']);
@@ -652,9 +672,10 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
     await frame.waitForTimeout(650); // Capture the water after the scene fade clears.
     await screenshot(page, info, `venue-deep-harbor-${basin.r}`);
   }
-  await stage(frame,[351,896]);
-  await drive(frame,[[351,895],[351,894]]);
-  expect(await frame.evaluate(()=>Scene.pos())).toEqual([351,894]);
+  expect(facts.crossing.length).toBeGreaterThan(2);
+  await stage(frame,facts.crossing[0]);
+  await drive(frame,facts.crossing.slice(1));
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(facts.crossing.at(-1));
   await screenshot(page,info,'venue-bridge-and-natural-shore');
   expect(errors).toEqual([]);
 });

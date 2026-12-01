@@ -486,13 +486,20 @@ test('surface roads join the mainland towns and connect each island town to its 
         clearRoads: roads.length > 0 && roads.every(passable),
       };
     });
+    const examiners = m.ents.filter(e => e.kind === 'boss').map(e => ({
+      r: e.r, clear: [[0,0],...neighbours].every(([dx,dy]) => {
+        const x=e.x+dx, y=e.y+dy, i=index(x,y);
+        return passable(i) && !m.blds.some(b=>x>=b.x&&x<b.x+b.w&&y>=b.y&&y<b.y+b.h);
+      }),
+    }));
     const fish = m.ents.find(e => e.kind === 'fish' && e.fid === 'f1-pier');
     const guidedFishing = !!fish && m.t[index(fish.x, fish.y)] === 4 && neighbours.some(([dx, dy]) => {
       const i = index(fish.x + dx, fish.y + dy);
       return mainland[i] && passable(i) && m.t[i] === 6 && !m.occ.has(i);
     });
     const [cx0, cy0, cx1, cy1] = Geography.city(8);
-    return { townGroups, mainlandRoadTowns, townFronts, landings, districts, ships, dryShips, serviceEntries, dungeonEntries, guidedFishing,
+    return { townGroups, mainlandRoadTowns, townFronts, landings, districts, ships, dryShips, serviceEntries, dungeonEntries,
+      examiners, guidedFishing,
       capital: m.blds.filter(b => b.x >= cx0 && b.y >= cy0 && b.x + b.w - 1 <= cx1 && b.y + b.h - 1 <= cy1).length,
       specialists: services.map(e => ({ name: e.name,
         reachable: neighbours.some(([dx, dy]) => mainland[index(e.x + dx, e.y + dy)] && !m.occ.has(index(e.x + dx, e.y + dy))),
@@ -513,6 +520,7 @@ test('surface roads join the mainland towns and connect each island town to its 
   for (const service of facts.serviceEntries) expect(service.open, `${service.r} · ${service.slot}`).toBe(true);
   expect(facts.dungeonEntries.map(entry => entry.r)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
   for (const entry of facts.dungeonEntries) expect(entry, `Dungeon ${entry.r}`).toMatchObject({ open: true, clearRoads: true });
+  expect(facts.examiners).toEqual(Array.from({length:8}, (_,i)=>({r:i+1,clear:true})));
   expect(facts.guidedFishing).toBe(true);
   expect(facts.capital).toBeGreaterThanOrEqual(60);
   expect(facts.capital).toBeLessThanOrEqual(80);

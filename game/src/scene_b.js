@@ -972,6 +972,13 @@
       for (let y = cy - 21; y <= cy + 14; y++) for (let x = cx - 26; x <= cx + 26; x++) if (inb(x, y)) { const i = ix(x, y); if (m.t[i] === 4 && m.b[i] !== 0) m.t[i] = 0; if (m.b[i] > 8) m.b[i] = r; }
       const town = townPlans[r];
       townPublicGround(m, r, rect);
+      const next = r < 8 ? TOWN[r + 1] : [cx, cy - 60];
+      const horizontal = Math.abs(next[0] - cx) > Math.abs(next[1] - cy);
+      const ex = cx + (horizontal ? Math.sign(next[0] - cx) * 31 : 6);
+      const ey = cy + (horizontal ? -6 : Math.sign(next[1] - cy) * 25);
+      // The Examiner and both sides of the fighting court need outdoor ground.
+      rect(ex - 3, ey - 3, ex + 3, ey + 3, 3, 0);
+      for(let y=ey-3;y<=ey+3;y++)for(let x=ex-3;x<=ex+3;x++)m.townPublic[ix(x,y)]=r;
       const overlapsBuilding=(x,y,w,h,pad=1)=>m.blds.some(b=>x<b.x+b.w+pad&&x+w+pad>b.x&&y<b.y+b.h+pad&&y+h+pad>b.y)
         || m.townForecourts.some(a=>venueOverlapsForecourt(a,x,y,w,h))
         || (r===1&&harbourBuildings.some(([px,py,pw,ph])=>x<px+pw+3&&x+w+3>px&&y<py+ph+3&&y+h+3>py));
@@ -1066,8 +1073,7 @@
       { const ck = (AD && AD.chars.croup && AD.chars.croup[r]) || (pool.length ? pool[(r * 7 + 1) % pool.length] : null), cp = m.solid[ix(cx + 8, cy - 4)] || m.occ.has(ix(cx + 8, cy - 4)) ? [cx + 7, cy - 4] : [cx + 8, cy - 4]; E('casino', cp[0], cp[1], { name: 'Croupier', sub: 'The card room', ak: ck, pt: AD && AD.casino ? 'G' + (r <= 4 ? 12 : 13) + '_' + ((r - 1) % 4 + 1) : undefined, spr: folkSprite(ck, 'croup' + r, { top: '#5a2a6a', hat: '#2a1a30' }) }); }
       const rk = AD && AD.chars.rival[r]; E('rival', cx + 2, cy + 2, { name: host.rivalName(r), sub: 'Candidate', ak: rk, pt: r === 6 ? 'G06_3' : 'G0' + r + '_4', wk: 'R' + r, spr: folkSprite(rk, 'rival' + r, { cloak: '#3a2a3a', hat: '#2a2228' }), wander: 1, home: [cx + 2, cy + 2], range: 5, t: 2 });
       let placed = 0; for (let k = 0; k < 60 && placed < 8; k++) { const x = cx - 22 + (q() * 45 | 0), y = cy - 16 + (q() * 28 | 0), i = ix(x, y), tt = m.t[i]; if ((tt !== 2 && tt !== 3) || m.solid[i] || m.occ.has(i)) continue; const ak = pool.length ? pool[(r * 7 + placed * 3 + 1) % pool.length] : null, nm = names(r)[placed % 12]; E('folk', x, y, { name: nm, sub: 'Townsfolk', ak, wk: 'K' + String(host.folkIdx(nm) + 1).padStart(2, '0'), spr: folkSprite(ak, nm + r), wander: 2, t: q() * 3 }); placed++; }
-      const nx = r < 8 ? TOWN[r + 1] : [cx, cy - 60], hz = Math.abs(nx[0] - cx) > Math.abs(nx[1] - cy), ex = cx + (hz ? Math.sign(nx[0] - cx) * 31 : 6), ey = cy + (hz ? -6 : Math.sign(nx[1] - cy) * 25);
-      rect(ex - 2, ey - 2, ex + 2, ey + 2, 3); road([ex, ey + 2], townArrival(r)); for (const [dx, dy] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) put(ex + dx, ey + dy, 'pillar', r); m.lights.push({ x: ex + .5, y: ey, r: 40, c: 2 });
+      road([ex, ey + 3], townArrival(r)); for (const [dx, dy] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) put(ex + dx, ey + dy, 'pillar', r); m.lights.push({ x: ex + .5, y: ey, r: 40, c: 2 });
       E('boss', ex, ey, { name: host.bossName(r), sub: 'Examiner', spr: bossSprite(r), big: 1 }); m.spots['boss' + r] = [ex, ey];
     }
     worldGrowCapital(m, EE, put, lamp);

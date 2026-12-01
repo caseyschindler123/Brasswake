@@ -47,12 +47,14 @@ async function standBy(f, kind, fields = {}) {
     const { map } = Scene.debug();
     for (const e of Scene.ents()) {
       if (e.kind !== kind || e.r !== 1 || e.hidden || !Object.entries(fields).every(([key, value]) => e[key] === value)) continue;
+      if (kind === 'mon' && (e.npcHunter || e.dead || e.dying != null)) continue;
       for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
         const x = e.x + dx, y = e.y + dy, i = y * map.w + x;
         if (map.reg[i] !== e.r || map.solid[i] || map.occ.has(i) || map.t[i] === 4) continue;
         if (kind !== 'mon' && map.ents.some(other => other !== e && !other.hidden && Math.abs(other.x - x) + Math.abs(other.y - y) <= 1)) continue;
         if (kind === 'mon' && Geography.inTown(x, y)) continue;
         Scene.hop(x, y);
+        if (kind === 'mon' && !__bw.Combat.selectTarget(e)) continue;
         window.__skillNearby = e;
         return { name: e.name, id: e.cid || e.hid || e.fid, at: [x, y] };
       }
@@ -61,7 +63,6 @@ async function standBy(f, kind, fields = {}) {
   }, { kind, fields });
   expect(await f.evaluate(() => Scene.pos())).toEqual(destination.at);
   if (kind === 'mon') {
-    await f.evaluate(() => __bw.Combat.selectTarget(window.__skillNearby));
     await expect(f.locator('#combat-target')).toContainText(destination.name);
     return destination;
   }
