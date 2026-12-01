@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the November 30 playtest release at `e3f4c9f8283e5f02389193ec47a4c52eeb55d813`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the December 1 conversation, touch and dungeon release at `ff9a53bd36a6d56db5b472cd2fd5d9cded814ddd`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Fixed conversations, selected Steal, touch recovery and dungeon exteriors
+
+- Published `ff9a53bd36a6d56db5b472cd2fd5d9cded814ddd` on 2026-12-01. At 18:50 UTC the hosted commit, HTML and game script matched the release. HTML SHA-256 was `836f1930cdbc01860313fc1974a420f6fce0f967cf7de06c6e62bef647aae143`. The core gate, 927 browser cases and all eight public checks passed. [Release Actions 46700189272](https://github.com/caseyschindler123/Brasswake/actions/runs/46700189272)
+- On the published game, tapping a rival’s name opened the fixed reading panel. Inspecting the prize and returning preserved the target. Steal opened the SQL prompt with that rival’s item. All eight outdoor entrances were visually reviewed and tested for entry, exit and recovery of a saved position inside their new terrain or building.
+- Phone Chromium and WebKit checks displaced the document by 82 CSS pixels and verified the joystick, a world target and the map at their displayed coordinates. The native-keyboard check preserved a SQL draft during a 64-pixel pan and restored alignment on dismissal. Phone coverage used emulation. The intermittent behavior on a physical iPhone remains unverified.
 
 ## November 30 playtest interactions and combat
 
