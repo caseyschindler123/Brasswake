@@ -1,6 +1,6 @@
 # Hunting, regional progression and the cartographer
 
-**Build plan · December 1, 2026.** Tallyport and Brackwater have a playable local Dev slice. Haverly through Aldermoot have an eight-region simulation and proposed targets. The next experiment and all further implementation are pending. The field and endgame targets below remain design decisions to verify against earned characters. [Original audit](2026-12-01-hunting-continuity-audit.md) · [Eight-region hunting and economic model](2026-12-01-eight-region-hunting-returns.md)
+**Build plan · December 1, 2026.** The eight-region release candidate follows the Dev slice described below. Field and endgame numbers in this design are targets. The implementation report records the actual outcomes and publication status. [Implementation and release status](2026-12-01-eight-region-hunting-release.md) · [Original audit](2026-12-01-hunting-continuity-audit.md) · [Eight-region hunting and economic model](2026-12-01-eight-region-hunting-returns.md)
 
 ## What the two-region slice established
 
@@ -22,7 +22,7 @@ These are per-build medians. All 128 reached readiness in both towns. No charact
 
 The local evidence is preserved on `codex/dev-two-region-hunts` at `b7b8857`, in `game/docs/plans/2026-12-01-two-region-dev-slice.md` and `game/docs/plans/2026-12-01-recovery-and-extra-pulls.md`. The original game release and the local combat experiment have distinct rules.
 
-## Next Dev experiment once authorized
+## Brackwater matchup and retreat experiment design
 
 1. Replay the Reed Guardian and Marsh Goblin on the authored floor using the same ready saves for swords, fencing, archery and magery. Cross full/55% HP with 10%/25% SQL errors independently. Pair keeper-first and goblin-first, contact and normal opening range, with identical gear, supplies, mana and seed. Record which enemy finishes the player, incoming damage by source, healing used, attack and Recover submissions, and time among wins as well as time to defeat.
 2. Compare standing, creating distance and fleeing at the existing 2.75- and 18-active-second marks. Compare the known clear route with a route crossing a real third patrol. Record when the third creature actually joins, time to first damaging hit, deaths before and after movement begins, successful escapes and the cost of safely returning. Grade two-hour natural hunt survival separately.

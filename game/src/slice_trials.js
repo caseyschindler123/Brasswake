@@ -18,13 +18,14 @@ const SliceTrials = (() => {
     guardSkill: 103.6,
     unyieldingThrough: 85,
     // Fencing’s shorter recovery gives it more strikes per live second.
-    disciplinePower: Object.freeze({ swords: .95, fencing: .55, archery: 1.08, magery: .96 }),
+    disciplinePower: Object.freeze({ swords: 1.035, fencing: .62, archery: 1.15, magery: .96 }),
   };
   for (let region = 1; region <= 8; region++) {
     const opposed = ratings[region];
     const common = { opposed, guardSkill: opposed + 4, range: 8, guard: .105 };
     const trials = profiles[region] ||= {
-      keeper: Object.freeze({ ...common, health: keeperHealth[region], damage: 1.06, crushing: region >= 5 }),
+      keeper: Object.freeze({ ...common, health: keeperHealth[region], damage: 1.06, crushing: region >= 5,
+        ...(region === 8 && { guardSkill: 103.5 }) }),
       dojo: Object.freeze({ ...common, health: dojoHealth[region], damage: dojoDamage[region],
         crushing: region >= 5, ...(region === 8 && finalGuard) }),
     };

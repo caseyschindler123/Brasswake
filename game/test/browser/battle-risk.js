@@ -291,7 +291,7 @@ test('battle risk · canceling SQL twice does not erase forced engagement or add
 
 async function equipStaff(frame) {
   await frame.evaluate(()=>{
-    const staff=__bw.makeItem('common',1,'weapon','magery');
+    const staff=__bw.makeItem('common',1,'weapon','magery',{source:'starter'});
     __bw.S.inv.push(staff);__bw.S.eq.weapon=staff.id;__bw.render();
   });
 }

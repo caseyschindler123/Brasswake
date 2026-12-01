@@ -1,5 +1,15 @@
 # Earned regional campaigns
 
+For two-hour survival on the first recommended wilderness quarry in each town, use the earned readiness saves from the eight-region campaign.
+
+~~~powershell
+$checkpointFiles = @(Get-ChildItem work/full-hunting/release-*-saves.jsonl | ForEach-Object FullName)
+node game/test/balance/field-study.cjs work/full-hunting/field-study.json @checkpointFiles
+node game/test/keeper-approach.cjs work/full-hunting/keeper-approaches.json @checkpointFiles
+~~~
+
+The field study holds gear fixed, carries wounds and supplies, and budgets town service and recovery between solo pulls. It records clear counts, damage, heals, submissions, terminal outcome and cash net of modeled service through the last bank return. The route test follows actual floor and stair geometry through stationary sequential encounters. Use the pack comparisons below for simultaneous pursuers.
+
 Run the study from the repository root with Node 24.
 
 ~~~powershell

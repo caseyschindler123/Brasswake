@@ -63,6 +63,13 @@ function runtime(storage, revision) {
   sections.push(`globalThis.saveProbe = {
     fresh, account: CharacterWorlds.fresh,
     writeFixture(account) { A = account; loadCur(); save(); },
+    writeRankedFixture(account) {
+      A = account;
+      loadCur();
+      rankedBout = { owner:S, resources:{ hp:S.hp, mana:S.mana, stamina:S.stamina, bandages:S.bandages, tonics:S.tonics } };
+      Object.assign(S, {hp:1, mana:0, stamina:0, bandages:0, tonics:0});
+      try { save(); } finally { rankedBout = null; }
+    },
     loadDevice() { A = loadA(); loadCur(); },
     markStartingPosition() { CMap.restore(); CMap.moved(...Geography.towns[1]); },
     save,
@@ -77,6 +84,22 @@ function runtime(storage, revision) {
     },
   };
 }
+
+test('a ranked attempt saves field resources and keeps previously earned ranks and dungeon finds', () => {
+  const storage = new Map(), game = runtime(storage), account = game.account(), world = account.worlds[0];
+  world.cur = world.main = 0;
+  world.slots[0] = Object.assign(game.fresh(), {
+    path:'warrior', tut:3, name:'Ranked traveler', hp:20, tonics:2, bandages:4,
+    dj:{1:{ranked:true}}, huntFinds:{'hunt-1-keepsake':true},
+  });
+  game.writeRankedFixture(account);
+  const saved = JSON.parse(storage.get(key)).worlds[0].slots[0];
+  assert.equal(saved.hp,20);
+  assert.equal(saved.bandages,4);
+  assert.equal(saved.tonics,2);
+  assert.deepEqual(saved.dj,{1:{ranked:true}});
+  assert.deepEqual(saved.huntFinds,{'hunt-1-keepsake':true});
+});
 
 function currentSave() {
   const storage = new Map(), game = runtime(storage), account = game.account();

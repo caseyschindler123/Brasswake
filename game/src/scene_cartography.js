@@ -168,10 +168,11 @@
         const standOff = t.rad + 3;
         const edge = [Math.round(x+(arrival[0]-x)*standOff/distance), Math.round(y+(arrival[1]-y)*standOff/distance)];
         const at = nearest(...edge, 8, (xx, yy) => Math.hypot(xx-x,yy-y) >= standOff &&
-          chartRouteOpen(m,xx,yy) && reachable[yy*m.w+xx] && m.reg[yy*m.w+xx]===r);
+          accessible(xx,yy) && m.reg[yy*m.w+xx]===r);
         const camp = destination('hunt:'+r+':'+t.tpl, r, 'hunt', t.name, [x,y], at);
         if (camp) {
           camp.hunt = { ...hunt, quarry:host.monName({tpl:t.tpl}), agg:!!t.agg, capacity:t.n, radius:t.rad };
+          m.keep[at[1]*m.w+at[0]]=1;
           break;
         }
       }

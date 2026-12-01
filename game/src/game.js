@@ -26,6 +26,7 @@
   let deviceSnapshot;
   const freshA = CharacterWorlds.fresh;
   let A = null;
+  let rankedBout = null;
   const deviceSave = {ok:null, at:0};
   function saveMessage(){return deviceSave.ok===false?'Progress could not be saved. Back up your save before closing.':deviceSave.at?'Saved on this device at '+new Date(deviceSave.at).toLocaleTimeString([], {hour:'numeric',minute:'2-digit'})+'.':'Progress saves automatically on this device, including offline.';}
   function drawSaveStatus(){for(const el of document.querySelectorAll('[data-save-status]')){el.textContent=saveMessage();el.classList.toggle('save-error',deviceSave.ok===false);}const warning=$('#save-warning');if(warning)warning.hidden=deviceSave.ok!==false;}
@@ -951,7 +952,7 @@
   function furnitureHTML(h) {return `<section class="sec"><h2>Crafted furnishings</h2><div class="row wrap">${['chest','bed','shelf'].filter(id=>S.furniture&&S.furniture[id]>0).map(id=>`<button class="btn sm" data-a="installfurniture" data-id="${id}" data-h="${h.id}">Install ${SkillCrafting.find(id).name} ×${S.furniture[id]}</button>`).join('')||'<span class="cap2">Craft furniture at a workbench.</span>'}${h.shelf?`<button class="btn sm quiet" data-a="studyshelf" data-h="${h.id}">Study · double gains for 10 minutes</button>`:''}</div></section>`;}
 
   /* ---------- on the map: fights, thefts and duels. A panel along the bottom, one question at a time. ---------- */
-  let F = null, CE = null, DG = null, rankedBout = null;
+  let F = null, CE = null, DG = null;
   function livePaused(theftTarget=null){
     const conversation=!!SB||!$('#say').hidden;
     const speakingToTarget=theftTarget&&SB?.speaker===theftTarget;
