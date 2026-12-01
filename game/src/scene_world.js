@@ -295,18 +295,10 @@
     for (let y = y0; y < Math.min(m.h, y0 + CS); y++) for (let x = x0; x < Math.min(m.w, x0 + CS); x++) {
       const surface=m.surface[y*m.w+x];
       if(surface>=4)continue; // Loose shore materials already fade into the ground.
-      const key = WORLD_SURFACE[surface], image = key && worldPiece(key);
-      if (!image) continue;
-      const sx = x * TS % image.width, sy = y * TS % image.height;
-      for (let yy = 0; yy < TS;) {
-        const sh = Math.min(TS - yy, image.height - (sy + yy) % image.height);
-        for (let xx = 0; xx < TS;) {
-          const sw = Math.min(TS - xx, image.width - (sx + xx) % image.width);
-          g.drawImage(image, (sx + xx) % image.width, (sy + yy) % image.height, sw, sh,
-            x * TS + xx, y * TS + yy, sw, sh); xx += sw;
-        }
-        yy += sh;
-      }
+      const key=WORLD_SURFACE[surface],pattern=key&&gpat(key);
+      if(!pattern)continue;
+      g.fillStyle=pattern;
+      g.fillRect(x*TS,y*TS,TS,TS);
     }
     const edge = worldPiece('pier_edge');
     if (edge) for (let y = y0; y < Math.min(m.h - 1, y0 + CS); y++) for (let x = x0; x < Math.min(m.w, x0 + CS); x++) {

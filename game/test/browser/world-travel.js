@@ -62,6 +62,32 @@ async function clickFerry(frame, id, side) {
 
 test('mountain passes remain walkable beside the rock face in two regions',async({page},info)=>{
   const errors=observeErrors(page),frame=await world(page);
+  const clearance=await frame.evaluate(()=>{
+    const {world:m}=Scene.debug(),before=m.rockBefore;
+    const raisedRange=m.ranges.map(r=>r.h/(r.w*ArtData.ranges[r.k][1]/ArtData.ranges[r.k][0]));
+    const peakScales=m.props.filter(p=>/^sc_(?:peak[0-2]|snowpeak[01]|ridge[01])$/.test(p.kind))
+      .map(p=>p.raisedHeight==null?1:p.raisedHeight/(ArtData.scen[p.kind.slice(3)][3]*(p.sc||1)/48));
+    const at=([x,y])=>y*m.w+x;
+    const points=Object.values(m.spots).filter(p=>Number.isInteger(p[0])&&Number.isInteger(p[1]));
+    const reserved=new Set([...points.map(at),...(m.doorApproaches||[]),...m.sites.map(s=>at([s.x,s.y])),
+      ...m.ents.filter(e=>e.castAt).map(e=>at(e.castAt))]);
+    let blockedReserve=0,lostRoutes=0;
+    for(let i=0;i<m.solid.length;i++){
+      if(!before.solid[i]&&m.solid[i]
+        &&(m.keep[i]||m.townPublic[i]||reserved.has(i)||[2,3,6,7,8].includes(m.t[i])))blockedReserve++;
+      if(before.seen[i]&&!m.solid[i]&&!m.seen[i])lostRoutes++;
+    }
+    return {blockedReserve,lostRoutes,rangeMin:Math.min(...raisedRange),rangeMax:Math.max(...raisedRange),
+      peakMax:Math.max(...peakScales),raisedPeaks:peakScales.filter(k=>k>1.001).length,
+      boulderGrowth:m.props.some(p=>p.kind==='sc_boulders'&&p.raisedHeight!=null)};
+  });
+  expect(clearance.blockedReserve).toBe(0);
+  expect(clearance.lostRoutes).toBe(0);
+  expect(clearance.rangeMax).toBeCloseTo(1.4);
+  expect(clearance.rangeMin).toBeLessThan(1.4);
+  expect(clearance.peakMax).toBeCloseTo(1.4);
+  expect(clearance.raisedPeaks).toBeGreaterThan(600);
+  expect(clearance.boulderGrowth).toBe(false);
   const hike=async region=>{
     const point=await frame.evaluate(region=>{
       const {world:m}=Scene.debug(),[tx,ty]=Scene.towns()[region];

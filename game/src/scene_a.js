@@ -88,6 +88,12 @@ const Scene = (() => {
   const rangeImg = n => { if (!AD || !AD.ranges || !AD.ranges[n]) return null; const o = img('mt/U' + String(n).padStart(2, '0') + '.webp'); o.im.sm = 1; return o.ok ? o.im : null; };   // a whole mountain range, drawn smoothed because it is scaled
   // ground textures: each a repeating pattern, anchored to the land so neighbouring chunks line up
   var gVer = 0; const GPAT = {}; let gpCtx = null;
+  // In-world repeats fitted beside a standing adult. Long boards use separate
+  // length and width scales. Structural rims are drawn by the edge painter.
+  const surfaceTextureScale={
+    cobble:[.20,.20],planks:[.55,.22],quay:[.65,.65],
+    pier:[.75,.55]
+  };
   function gpat(name) {
     if(GPAT[name])return GPAT[name];
     const coast=typeof WorldArt!=='undefined' && WorldArt.at[name];
@@ -97,7 +103,10 @@ const Scene = (() => {
     if(!o.ok)return null;
     const source=coast?cut(coast.f,...coast.r):o.im;
     gpCtx ||= mk(2,2).getContext('2d');
-    return GPAT[name]=gpCtx.createPattern(source,'repeat');
+    const pattern=gpCtx.createPattern(source,'repeat');
+    const scale=surfaceTextureScale[name];
+    if(pattern && scale)pattern.setTransform(new DOMMatrix().scale(...scale));
+    return GPAT[name]=pattern;
   }
   function artRect(name, rc) { if (!rc || !have(name)) return null; const c = cut(name, rc[0], rc[1], rc[2], rc[3]); return { c, ax: rc[2] / K / 2, ay: rc[3] / K - 1 }; }
   function artProp(kind, r) { if (kind.slice(0,3) === 'dn_') return dungeonArt(kind.slice(3), r); if (!AD) return null; if (kind.slice(0, 3) === 'pi_') { const q = AD.places && AD.places[kind.slice(3)]; if (!q) return null; if (!IMG['pp.webp']) img('pp.webp'); return artRect('pp.webp', q); } if (kind.slice(0, 3) === 'dj_') { const q = AD.dojo && AD.dojo.dp[kind.slice(3)]; if (!q) return null; if (!IMG['dj/dp.webp']) img('dj/dp.webp'); return artRect('dj/dp.webp', q); } if (kind.slice(0, 3) === 'sc_') { const q = AD.scen && AD.scen[kind.slice(3)]; if (!q) return null; if (!IMG['sc.webp']) img('sc.webp'); return artRect('sc.webp', q); } r = r || curR; const k = kind === 'node' ? 'node' + r : kind === 'rock' ? 'rock0' : kind; return AD.com[k] ? artRect('oc.webp', AD.com[k]) : artRect('o' + r + '.webp', (AD.obj[r] || {})[k]); }

@@ -487,6 +487,35 @@ test('outdoor ground retains its blends when an intermediate canvas draw is lost
   await f.waitForFunction(key=>!!Scene.debug().world.chunks.get(key)?.tx,key);
 });
 
+test('town construction fits the character while Aldermoot retains its original plaza tiles',async({page})=>{
+  const f=await scene(page);
+  const surfaces=[['cobble',.20,.20],['planks',.55,.22],['quay',.65,.65],['pier',.75,.55],['plaza',1,1]];
+  await f.waitForFunction(surfaces=>surfaces.every(([name])=>Scene.debug().gpat(name)),surfaces);
+  const mismatches=await f.evaluate(async surfaces=>{
+    const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:w,height:h}).getContext('2d');
+    const failures=[];
+    for(const [name,sx,sy] of surfaces){
+      const entry=WorldArt.at[name],image=new Image();
+      image.src='art/'+(entry?.f||'g/'+name+'.webp');
+      await image.decode();
+      const [x,y,w,h]=entry?.r||[0,0,image.width,image.height];
+      const source=canvas(w,h);
+      source.drawImage(image,x,y,w,h,0,0,w,h);
+      const actual=canvas(96,96),expected=canvas(96,96);
+      const original=expected.createPattern(entry?source.canvas:image,'repeat');
+      original.setTransform(new DOMMatrix().scale(sx,sy));
+      for(const [g,pattern] of [[expected,original],[actual,Scene.debug().gpat(name)]]){
+        g.translate(-173,-89);
+        g.fillStyle=pattern;g.fillRect(173,89,96,96);
+      }
+      const before=expected.getImageData(0,0,96,96).data,after=actual.getImageData(0,0,96,96).data;
+      if(after.some((v,i)=>Math.abs(v-before[i])>2))failures.push(name);
+    }
+    return failures;
+  },surfaces);
+  expect(mismatches).toEqual([]);
+});
+
 async function stageRegionalHunt(page) {
   await require('./dev-helper').open(page);
   await page.evaluate(()=>Dev.teleport({region:1}));

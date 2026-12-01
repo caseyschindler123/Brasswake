@@ -1055,30 +1055,92 @@
       0x7ffffff8,0x3ffffff0,0x7ffffff0,0x3fffffe0,0x3fffffc0,0x00fffe00,0x007ffe00,0x002c0000
     ],
   };
-  function stampRockSilhouette(m,left,top,width,height,profile,flip=false){
-    let count=0;
+  const ROCK_HEIGHTS=[1.4,1.35,1.3,1.25,1.2,1.15,1.1,1.05];
+  const TALL_SCENERY=/^(?:peak[0-2]|snowpeak[01]|ridge[01])$/;
+  function rockSilhouette(m,{left,bottom,width,profile,flip},height){
+    const top=bottom-height,cells=[];
     const covers=(column,v)=>v>=0&&v<1&&((profile[Math.floor(v*ROCK_PROFILE_SIZE)]>>>column)&1);
-    for(let y=Math.max(0,Math.floor(top));y<Math.min(m.h,Math.ceil(top+height));y++){
+    for(let y=Math.max(0,Math.floor(top));y<Math.min(m.h,Math.ceil(bottom));y++){
       for(let x=Math.max(0,Math.floor(left));x<Math.min(m.w,Math.ceil(left+width));x++){
-        const i=y*m.w+x,u=(x+.5-left)/width;
-        if(m.keep[i]||m.solid[i]||u<0||u>=1)continue;
-        const column=Math.floor(u*ROCK_PROFILE_SIZE);
-        const bit=flip?ROCK_PROFILE_SIZE-1-column:column;
-        if(!covers(bit,(y+.5-top)/height)&&!covers(bit,(y+15/16-top)/height))continue;
-        m.solid[i]=1;
-        count++;
+        const u=(x+.5-left)/width;
+        if(u<0||u>=1)continue;
+        const column=Math.floor(u*ROCK_PROFILE_SIZE),bit=flip?ROCK_PROFILE_SIZE-1-column:column;
+        if(covers(bit,(y+.5-top)/height)||covers(bit,(y+15/16-top)/height))cells.push(y*m.w+x);
       }
     }
-    return count;
+    return cells;
   }
-  function stampScenicRock(m,x,y,kind,art,scale){
-    const profile=ROCK_PROFILES[kind];
-    if(profile){
-      const width=art[2]*scale/(K*T),height=art[3]*scale/(K*T);
-      if(stampRockSilhouette(m,x+.5-width/2,y+(15+scale)/T-height,width,height,profile))return;
+  function stampRock(m,cells,newSolids){
+    let stamped=false;
+    for(const i of cells){
+      if(m.keep[i]||m.solid[i])continue;
+      m.solid[i]=1;
+      newSolids?.add(i);
+      stamped=true;
     }
-    // The pine trunk and small isolated pieces use their single ground anchor.
-    m.solid[y*m.w+x]=1;
+    return stamped;
+  }
+  function rockPassages(m,{x,y,w,h}){
+    const groups=new Uint16Array(w*h),queue=new Uint16Array(w*h);
+    let group=0;
+    for(let cell=0;cell<groups.length;cell++){
+      if(groups[cell]||m.solid[(y+Math.floor(cell/w))*m.w+x+cell%w])continue;
+      let head=0,tail=1;queue[0]=cell;groups[cell]=++group;
+      while(head<tail){
+        const at=queue[head++],cx=at%w,cy=Math.floor(at/w);
+        for(const [dx,dy] of D4){
+          const tx=cx+dx,ty=cy+dy,next=ty*w+tx;
+          if(tx<0||tx>=w||ty<0||ty>=h||groups[next]||m.solid[(y+ty)*m.w+x+tx])continue;
+          queue[tail++]=next;groups[next]=group;
+        }
+      }
+    }
+    return groups;
+  }
+  function fitRockHeights(m,mountains,newSolids,fixedRocks){
+    if(!mountains.length)return;
+    const fixed=m.solid.slice(),owners=new Uint8Array(m.solid.length),reserved=new Set(m.doorApproaches);
+    // Preserve collision from buildings, water and the original, unscaled scenery.
+    for(const i of newSolids)if(!m.keep[i]&&!fixedRocks.has(i))fixed[i]=0;
+    for(const rock of mountains)for(const i of rock.cells)owners[i]++;
+    const points=Object.values(m.spots).filter(point=>Number.isInteger(point[0])&&Number.isInteger(point[1]));
+    for(const [x,y] of [...points,...m.sites.map(s=>[s.x,s.y]),...m.ents.map(e=>[e.x,e.y])]){
+      reserved.add(y*m.w+x);
+      for(const [dx,dy] of D4)reserved.add((y+dy)*m.w+x+dx);
+    }
+    for(const rock of mountains){
+      // Allow local detours and require each existing passage to stay connected.
+      const margin=4,x=Math.max(0,Math.floor(rock.left)-margin),y=Math.max(0,Math.floor(rock.bottom-rock.height*ROCK_HEIGHTS[0])-margin);
+      const w=Math.min(m.w,Math.ceil(rock.left+rock.width)+margin)-x,h=Math.min(m.h,Math.ceil(rock.bottom)+margin)-y;
+      const box={x,y,w,h},before=rockPassages(m,box),old=new Set(rock.cells);
+      for(const factor of ROCK_HEIGHTS){
+        const height=rock.height*factor;
+        const cells=rockSilhouette(m,rock,height),next=new Set(cells);
+        const added=cells.filter(i=>!old.has(i));
+        if(added.some(i=>m.keep[i]||m.townPublic[i]||reserved.has(i)||[2,3,6,7,8].includes(m.t[i])))continue;
+        const removed=rock.cells.filter(i=>!next.has(i));
+        const opened=removed.filter(i=>m.solid[i]&&owners[i]===1&&!fixed[i]);
+        const closed=added.filter(i=>!m.solid[i]);
+        for(const i of opened)m.solid[i]=0;
+        for(const i of closed)m.solid[i]=1;
+        const after=rockPassages(m,box),mapped=new Uint16Array(before.length+1);
+        const continuous=before.every((group,i)=>{
+          if(!group||!after[i])return true;
+          if(!mapped[group])mapped[group]=after[i];
+          return mapped[group]===after[i];
+        });
+        if(!continuous){
+          for(const i of opened)m.solid[i]=1;
+          for(const i of closed)m.solid[i]=0;
+          continue;
+        }
+        for(const i of removed)owners[i]--;
+        for(const i of added)owners[i]++;
+        if(rock.range)rock.art.h=height;
+        else rock.art.raisedHeight=height;
+        break;
+      }
+    }
   }
 
   function genWorld() {
@@ -1361,6 +1423,7 @@
     g.putImageData(im, 0, 0); g.fillStyle = '#5a3a2a'; for (const b of m.blds) g.fillRect(b.x, b.y, b.w, b.h); m.mini = mini;
     // Open flat rock after site placement. Raised art stamps its measured silhouette.
     for(let i=0;i<n;i++)if(m.t[i]===9&&!m.keep[i])m.solid[i]=0;
+    const mountains=[],mountainSolids=new Set(),fixedRocks=new Set();
     // Keep separate rocky paintings from overlapping at their original packed size.
     let cov = null; m.ranges = [];
     if (AD && AD.ranges) { const RG = AD.ranges, hasR = k => !!RG[k]; cov = new Uint8Array(n);
@@ -1370,7 +1433,10 @@
         let ok = m.t[ix(x, y + d - 1)] === 9 && m.t[ix(x + w - 1, y + d - 1)] === 9; for (let yy = y; yy < y + d && ok; yy++) for (let xx = x; xx < x + w; xx++) { const j = ix(xx, yy); if (m.t[j] !== 9 || m.keep[j] || cov[j]) { ok = false; break; } } if (!ok) continue;
         for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) cov[ix(xx, yy)] = 1;
         const range={x,y:y+d,w:sw,h:hh,k,flip:hash(x,y,72)<.5?1:0};
-        stampRockSilhouette(m,x,range.y-hh,sw,hh,ROCK_PROFILES['range'+k],range.flip);
+        const rock={art:range,left:x,bottom:range.y,width:sw,height:hh,profile:ROCK_PROFILES['range'+k],flip:range.flip,range:true};
+        rock.cells=rockSilhouette(m,rock,hh);
+        stampRock(m,rock.cells,mountainSolids);
+        mountains.push(rock);
         m.ranges.push(range);
       }
     }
@@ -1379,9 +1445,17 @@
       const add = (x, y, k, solid, sc) => {
         if (!SN[k]) return;
         const i=ix(x,y),rock=m.t[i]===9;
-        if(rock){stampScenicRock(m,x,y,k,SN[k],sc||1);solid=1;}
-        else if(solid)m.solid[i]=1;
-        m.props.push({x,y,kind:'sc_'+k,r:m.reg[i]||1,solid:solid?1:0,sc:sc||0});
+        const art={x,y,kind:'sc_'+k,r:m.reg[i]||1,solid:rock||solid?1:0,sc:sc||0};
+        if(rock){
+          const scale=sc||1,profile=ROCK_PROFILES[k],width=SN[k][2]*scale/(K*T),height=SN[k][3]*scale/(K*T);
+          const shape={art,left:x+.5-width/2,bottom:y+(15+scale)/T,width,height,profile};
+          const cells=profile?rockSilhouette(m,shape,height):[];
+          const grows=TALL_SCENERY.test(k);
+          if(!stampRock(m,cells,grows?mountainSolids:undefined)){m.solid[i]=1;fixedRocks.add(i);}
+          if(grows)mountains.push({...shape,cells});
+          else for(const at of cells)fixedRocks.add(at);
+        }else if(solid)m.solid[i]=1;
+        m.props.push(art);
       };
       const LOW = ['ridge0', 'ridge1', 'cliff', 'boulders', 'pine', 'arch', 'boulders'], DES = ['cactus0', 'cactus1', 'cactus2', 'sandstone0', 'sandstone1', 'palm0', 'palm1', 'dune', 'thorn', 'dbones', 'pot', 'oasis'];
       for (let y = 8; y < WH - 8; y += 3) for (let x = 8; x < WW - 8; x += 3) { const xx = x + (g() * 3 | 0), yy = y + (g() * 3 | 0), i = ix(xx, yy), u = g(), v = g(); if (m.keep[i]) continue;
@@ -1455,6 +1529,9 @@
       e.castAt=casting.at;
       m.keep[ix(...casting.at)]=1;
     }
+    if(new URLSearchParams(location.search).has('visual_test'))m.rockBefore={solid:m.solid.slice(),seen:worldReach(m)};
+    fitRockHeights(m,mountains,mountainSolids,fixedRocks);
+    const fittedReachable=mountains.length?chartReachable(m):reachable;
     // Wild populations arrive after fixed terrain and casting steps are settled.
     for (const t of m.terr) for (let slot = 0; slot < t.n; slot++) {
       const life=wildLife(t,slot);
@@ -1467,7 +1544,7 @@
       addEnt(m,{...body,bodyKey,kind:'corpse',dead:1,solid:0,sub:'Body',spr:monSprite(inst.lk||inst.tpl),decay:(body.until-Date.now())/1000});
     }
     for (const t of m.terr) if (!t.stray) spawnNode(m, t);
-    cartographySetup(m,reachable);
+    cartographySetup(m,fittedReachable);
     m.landmarkPropCells=new Set(m.props.filter(p=>p.solid && m.landmarkCells?.has(p.y*m.w+p.x)).map(p=>p.y*m.w+p.x));
     delete m.roadScratch;
     groundKinds(m);
@@ -1556,7 +1633,10 @@
       const i = ti(Math.floor((wx + .5 + dx) / GM), Math.floor((wy + .5 + dy) / GM)), j = ti(Math.floor((wx + .5 + dx * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 15) - .5) * 2 * C) / GM), Math.floor((wy + .5 + dy * 1.5 + (vn(wx / (GM * 6), wy / (GM * 6), 16) - .5) * 2 * C) / GM));
       const ground=m.gk[i]===6?7:m.gk[i];
       const c = gclass(m, m.b[j] || m.b[i], ground), o = Math.round(GCL[c].rank * 2) * 64 + c; raw[py * S + px] = o; if (!seen[o]) { seen[o] = 1; cls.push(o); } }
-    const hard = {}; for (let y = Y0; y < Y0 + CS; y++) for (let x = X0; x < X0 + CS; x++) { if (x >= W || y >= H) continue; const c = m.gc[y * W + x]; if (GCL[c].hard) hard[c] = 1; }
+    const hard = {}; for (let y = Y0; y < Y0 + CS; y++) for (let x = X0; x < X0 + CS; x++) { if (x >= W || y >= H) continue; const i=y*W+x,c=m.gc[i]; if (GCL[c].hard) hard[c] = 1;
+      const surface=m.surface?.[i];
+      if(surface>=1 && surface<=3 && !gpat(WORLD_SURFACE[surface]))return false;
+    }
     cls.sort((a, b) => a - b); const fillOf = o => { const C = GCL[o & 63]; return C.name === 'lava' ? pat(colOf(m.pal[5], 4), 4, 84) : gpat(C.name); };
     for (const o of cls) if (!fillOf(o)) return false; for (const c in hard) if (!gpat(GCL[c].name)) return false;
     const coastalWater=GCL[cls[0]&63].name==='deep'&&TerrainEdges.shoreIntersects(m,X0,Y0,CS);
@@ -2006,10 +2086,10 @@
       if(o<4&&map.pal[r].tree==='shroom'&&(x+y)%2===0)vl.push({x:x+.5,y:y-.5,r:22,c:3});
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
-    for (const o of map.props) { if (vFloor && o.venueId === vFloor.id) continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, py = o.y * T + (o.hang ? 14 : 15) - s.ay * sc; if (px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + lh(s.c) * sc < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
+    for (const o of map.props) { if (vFloor && o.venueId === vFloor.id) continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
       const fades=o.fade&&actorX>=px&&actorX<=px+lw(s.c)*sc&&actorY>=py&&actorY<o.y*T+10;
-      list.push([o.y * T + 15, s.c, px, py, false, o.sc || 0,0,fades ? .34 : 1]); }
-    if (map.ranges) for (const o of map.ranges) { if (o.x + o.w < x0 || o.x > x1 + 1 || o.y < y0 || o.y - o.h > y1 + 1) continue; const im = rangeImg(o.k); if (im) list.push([o.y * T - 1, im, o.x * T, (o.y - o.h) * T, o.flip, o.w * T / im.width]); }
+      list.push([o.y * T + 15, s.c, px, py, false, o.sc || 0,0,fades ? .34 : 1,0,null,null,false,h]); }
+    if (map.ranges) for (const o of map.ranges) { if (o.x + o.w < x0 || o.x > x1 + 1 || o.y < y0 || o.y - o.h > y1 + 1) continue; const im = rangeImg(o.k); if (im) list.push([o.y * T - 1, im, o.x * T, (o.y - o.h) * T, o.flip, o.w * T / im.width,0,1,0,null,null,false,o.h*T]); }
     for (const o of map.blds) { if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + 10) continue; if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
         list.push([ty + T - 2, ra.wl, bx, ty + T - WALLH * T]); list.push([o.by - 2, ra.sd, bx - 2, ty - (WALLH - 1) * T]); list.push([o.by - 2, ra.sd, bx + o.w * T - 4, ty - (WALLH - 1) * T]); list.push([o.by - 1.5, ra.fr, bx, o.by - 5]);
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
@@ -2074,7 +2154,7 @@
     if (P.flash > 0) P.flash -= .016; ent(P, true);
     livingLayers(list,now);serviceLayers(list);
     list.sort((a, c2) => a[0] - c2[0]);
-    for (const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature] of list) { if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = lh(im) * (sc || 1); if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
+    for (const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature, drawnHeight] of list) { if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = drawnHeight ?? lh(im) * (sc || 1); if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
     if (map.ship) shipOverlay(g, ox0, oy0);
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
