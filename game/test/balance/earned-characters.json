@@ -1,0 +1,585 @@
+[
+  {
+    "label": "Earned Circle III warrior",
+    "discipline": "swords",
+    "character": {
+      "path": "warrior",
+      "sk": {
+        "swords": 70,
+        "healing": 56.9,
+        "tactics": 51.8,
+        "anatomy": 47.2
+      },
+      "attr": {
+        "str": 100,
+        "dex": 97.2,
+        "int": 27.8
+      },
+      "hp": 80,
+      "mana": 0,
+      "stamina": 94,
+      "bandages": 4,
+      "tonics": 0,
+      "gold": 9951,
+      "bank": {
+        "gold": 0
+      },
+      "pages": {
+        "a1": 1
+      },
+      "stats": {
+        "q": 811,
+        "ok": 811,
+        "kills": 318,
+        "steals": 0,
+        "dungeons": 0,
+        "falls": 0
+      },
+      "inv": [
+        {
+          "id": "i1117885027",
+          "slot": "weapon",
+          "rarity": "legendary",
+          "tier": 3,
+          "stats": {
+            "dmg": 61
+          },
+          "w": "swords",
+          "v": 4,
+          "name": "Fine Steel Battle Axe",
+          "ic": "hq26",
+          "equipment": {
+            "v": 1,
+            "material": "steel",
+            "quality": "fine",
+            "base": {
+              "dmg": 51
+            },
+            "legacy": {},
+            "baseName": "Battle Axe",
+            "baseRarity": "legendary",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i2112326431",
+          "slot": "charm",
+          "rarity": "common",
+          "tier": 1,
+          "stats": {
+            "gold": 3
+          },
+          "name": "Leaf Amulet of the Purse",
+          "ic": "charm_3"
+        },
+        {
+          "id": "u_b3",
+          "name": "Hydra-Tooth Charm",
+          "slot": "relic",
+          "rarity": "legendary",
+          "stats": {
+            "xp": 12,
+            "gold": 8
+          },
+          "lore": "The old counting room kept this tooth near the scale. The clerks say the Hydra gave it to them after a disputed examination.",
+          "unique": true,
+          "src": "Earn the mark of the Third Circle",
+          "ic": "u3"
+        },
+        {
+          "id": "i233894184",
+          "slot": "armor",
+          "rarity": "epic",
+          "tier": 3,
+          "stats": {
+            "def": 23
+          },
+          "name": "Fine Iron Knight’s Plate",
+          "ic": "armor_4",
+          "equipment": {
+            "v": 1,
+            "material": "iron",
+            "quality": "fine",
+            "base": {
+              "def": 20
+            },
+            "legacy": {},
+            "baseName": "Knight’s Plate",
+            "baseRarity": "epic",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i1153867155",
+          "slot": "cloak",
+          "rarity": "epic",
+          "tier": 3,
+          "stats": {
+            "def": 8,
+            "luck": 9
+          },
+          "name": "Linen Cloak",
+          "ic": "hq12",
+          "equipment": {
+            "v": 1,
+            "material": "linen",
+            "quality": "standard",
+            "base": {
+              "def": 7,
+              "luck": 9
+            },
+            "legacy": {},
+            "baseName": "Royal Cloak",
+            "baseRarity": "epic",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i1242810127",
+          "slot": "shield",
+          "rarity": "rare",
+          "tier": 3,
+          "stats": {
+            "def": 17
+          },
+          "name": "Exceptional Steel Kite Shield",
+          "ic": "shield_3",
+          "equipment": {
+            "v": 1,
+            "material": "steel",
+            "quality": "exceptional",
+            "base": {
+              "def": 10
+            },
+            "legacy": {},
+            "baseName": "Kite Shield",
+            "baseRarity": "rare",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i505412500",
+          "slot": "hands",
+          "rarity": "rare",
+          "tier": 3,
+          "stats": {
+            "def": 7
+          },
+          "name": "Fine Iron Plated Gauntlets",
+          "ic": "hq9",
+          "equipment": {
+            "v": 1,
+            "material": "iron",
+            "quality": "fine",
+            "base": {
+              "def": 6
+            },
+            "legacy": {},
+            "baseName": "Plated Gauntlets",
+            "baseRarity": "rare",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i1539288268",
+          "slot": "feet",
+          "rarity": "uncommon",
+          "tier": 1,
+          "stats": {
+            "def": 4
+          },
+          "name": "Tanned Leather Riding Boots",
+          "ic": "hq10",
+          "equipment": {
+            "v": 1,
+            "material": "hide",
+            "quality": "standard",
+            "base": {
+              "def": 4
+            },
+            "legacy": {},
+            "baseName": "Riding Boots",
+            "baseRarity": "uncommon",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i602722120",
+          "slot": "head",
+          "rarity": "epic",
+          "tier": 2,
+          "stats": {
+            "def": 12,
+            "learn": 9
+          },
+          "name": "Fine Iron Circlet",
+          "ic": "hq6",
+          "equipment": {
+            "v": 1,
+            "material": "iron",
+            "quality": "fine",
+            "base": {
+              "def": 10,
+              "learn": 9
+            },
+            "legacy": {},
+            "baseName": "Gilded Circlet",
+            "baseRarity": "epic",
+            "enchantment": null
+          }
+        }
+      ],
+      "eq": {
+        "weapon": "i1117885027",
+        "charm": "i2112326431",
+        "relic": "u_b3",
+        "armor": "i233894184",
+        "cloak": "i1153867155",
+        "shield": "i1242810127",
+        "hands": "i505412500",
+        "feet": "i1539288268",
+        "head": "i602722120"
+      },
+      "skillModes": {},
+      "skillTargets": {},
+      "attrModes": {},
+      "attrTargets": {},
+      "uid": "fixture-warrior",
+      "prepared": 0,
+      "streak": 0,
+      "combatFractions": {},
+      "techniques": {
+        "v": 1,
+        "legacyMigrated": true,
+        "learned": {},
+        "equipped": [
+          null,
+          null,
+          null,
+          null
+        ],
+        "dojo": {},
+        "supply": "bandage"
+      }
+    },
+    "source": {
+      "revision": "cf3171a5a84c8e5da1f86bec607411eccf6aa677",
+      "htmlSha256": "c7e96277b774774d6c8966f2bc4dc65a8c50cf3ef2c566d8ffbec3855ac248bd",
+      "driverSha256": "f412613416ae5156c9ccd68e83f0607324ffd182bf0709ef9dac7b042d865407",
+      "reportSha256": "5cb593c859b6402d326b360e6e3fa4139189f12e9e34bd46318e96f124fd2d1b",
+      "report": "warrior-1729-saver.json",
+      "seed": 1729,
+      "route": "ordinary",
+      "recovery": "as-needed",
+      "marks": 3,
+      "shortcuts": [
+        "guided start skipped through its normal button",
+        "regional travel and encounter approach compressed",
+        "reference SQL automatically entered",
+        "combat animation completed immediately",
+        "enemy replies and recovery accelerated",
+        "respawn clock advanced between hunts"
+      ],
+      "reconstructed": "Equipped inventory and page map reconstructed from the audit snapshot. Unequipped inventory, skill fractions, prepared scrolls, streak, power scrolls, gifts, temporary buffs and technique knowledge/slots were unrecorded. Use basic actions, empty slots and unboosted practice. The saved ending HP, mana, stamina and supplies are retained."
+    }
+  },
+  {
+    "label": "Earned Circle III mage",
+    "discipline": "magery",
+    "character": {
+      "path": "mage",
+      "sk": {
+        "magery": 70,
+        "alchemy": 30,
+        "healing": 58.3,
+        "eval": 47.2,
+        "meditation": 68.2,
+        "tactics": 33
+      },
+      "attr": {
+        "str": 79.2,
+        "dex": 45.8,
+        "int": 100
+      },
+      "hp": 90,
+      "mana": 12,
+      "stamina": 46,
+      "bandages": 0,
+      "tonics": 0,
+      "gold": 9591,
+      "bank": {
+        "gold": 0
+      },
+      "pages": {
+        "s1": 1
+      },
+      "stats": {
+        "q": 1103,
+        "ok": 919,
+        "kills": 315,
+        "steals": 0,
+        "dungeons": 0,
+        "falls": 0
+      },
+      "inv": [
+        {
+          "id": "i702539158",
+          "slot": "weapon",
+          "rarity": "rare",
+          "tier": 2,
+          "stats": {
+            "dmg": 30
+          },
+          "w": "magery",
+          "v": 11,
+          "name": "Fine Bone Staff",
+          "ic": "hq22",
+          "equipment": {
+            "v": 1,
+            "material": "bone",
+            "quality": "fine",
+            "base": {
+              "dmg": 26
+            },
+            "legacy": {},
+            "baseName": "Bone Staff",
+            "baseRarity": "rare",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i1516382872",
+          "slot": "charm",
+          "rarity": "rare",
+          "tier": 3,
+          "stats": {
+            "luck": 7,
+            "learn": 9
+          },
+          "name": "Superior Moon Amulet of Fortune",
+          "ic": "charm_4"
+        },
+        {
+          "id": "u_b3",
+          "name": "Hydra-Tooth Charm",
+          "slot": "relic",
+          "rarity": "legendary",
+          "stats": {
+            "xp": 12,
+            "gold": 8
+          },
+          "lore": "The old counting room kept this tooth near the scale. The clerks say the Hydra gave it to them after a disputed examination.",
+          "unique": true,
+          "src": "Earn the mark of the Third Circle",
+          "ic": "u3"
+        },
+        {
+          "id": "i1029472542",
+          "slot": "hands",
+          "rarity": "uncommon",
+          "tier": 1,
+          "stats": {
+            "def": 4
+          },
+          "name": "Tanned Leather Gloves",
+          "ic": "hq7",
+          "equipment": {
+            "v": 1,
+            "material": "hide",
+            "quality": "standard",
+            "base": {
+              "def": 4
+            },
+            "legacy": {},
+            "baseName": "Leather Gloves",
+            "baseRarity": "uncommon",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i556125361",
+          "slot": "feet",
+          "rarity": "uncommon",
+          "tier": 1,
+          "stats": {
+            "def": 4
+          },
+          "name": "Tanned Leather Riding Boots",
+          "ic": "hq10",
+          "equipment": {
+            "v": 1,
+            "material": "hide",
+            "quality": "standard",
+            "base": {
+              "def": 4
+            },
+            "legacy": {},
+            "baseName": "Riding Boots",
+            "baseRarity": "uncommon",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i1182746578",
+          "slot": "shield",
+          "rarity": "uncommon",
+          "tier": 1,
+          "stats": {
+            "def": 8
+          },
+          "name": "Iron Shield",
+          "ic": "shield_2",
+          "equipment": {
+            "v": 1,
+            "material": "iron",
+            "quality": "standard",
+            "base": {
+              "def": 8
+            },
+            "legacy": {},
+            "baseName": "Iron Shield",
+            "baseRarity": "uncommon",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i450746367",
+          "slot": "head",
+          "rarity": "epic",
+          "tier": 1,
+          "stats": {
+            "def": 10,
+            "learn": 9
+          },
+          "name": "Iron Circlet",
+          "ic": "hq6",
+          "equipment": {
+            "v": 1,
+            "material": "iron",
+            "quality": "standard",
+            "base": {
+              "def": 10,
+              "learn": 9
+            },
+            "legacy": {},
+            "baseName": "Gilded Circlet",
+            "baseRarity": "epic",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i233894184",
+          "slot": "armor",
+          "rarity": "epic",
+          "tier": 3,
+          "stats": {
+            "def": 23
+          },
+          "name": "Fine Iron Knight’s Plate",
+          "ic": "armor_4",
+          "equipment": {
+            "v": 1,
+            "material": "iron",
+            "quality": "fine",
+            "base": {
+              "def": 20
+            },
+            "legacy": {},
+            "baseName": "Knight’s Plate",
+            "baseRarity": "epic",
+            "enchantment": null
+          }
+        },
+        {
+          "id": "i1826900296",
+          "slot": "ring",
+          "rarity": "common",
+          "tier": 3,
+          "stats": {
+            "luck": 4
+          },
+          "name": "Sapphire Ring of Fortune",
+          "ic": "ring_2"
+        },
+        {
+          "id": "i1580523581",
+          "slot": "cloak",
+          "rarity": "epic",
+          "tier": 3,
+          "stats": {
+            "def": 7,
+            "luck": 9
+          },
+          "name": "Wool Cloak",
+          "ic": "hq12",
+          "equipment": {
+            "v": 1,
+            "material": "wool",
+            "quality": "standard",
+            "base": {
+              "def": 7,
+              "luck": 9
+            },
+            "legacy": {},
+            "baseName": "Royal Cloak",
+            "baseRarity": "epic",
+            "enchantment": null
+          }
+        }
+      ],
+      "eq": {
+        "weapon": "i702539158",
+        "charm": "i1516382872",
+        "relic": "u_b3",
+        "hands": "i1029472542",
+        "feet": "i556125361",
+        "shield": "i1182746578",
+        "head": "i450746367",
+        "armor": "i233894184",
+        "ring": "i1826900296",
+        "cloak": "i1580523581"
+      },
+      "skillModes": {},
+      "skillTargets": {},
+      "attrModes": {},
+      "attrTargets": {},
+      "uid": "fixture-mage",
+      "prepared": 0,
+      "streak": 0,
+      "combatFractions": {},
+      "techniques": {
+        "v": 1,
+        "legacyMigrated": true,
+        "learned": {},
+        "equipped": [
+          null,
+          null,
+          null,
+          null
+        ],
+        "dojo": {},
+        "supply": "bandage"
+      }
+    },
+    "source": {
+      "revision": "7b8fb62b3d60f07e36ed0748f4e5f0cdff0588e4",
+      "htmlSha256": "7eab1252ccf616032d104484a7a04b22251a82614480ea19967e5600b459358c",
+      "driverSha256": "113e74e85da2088c49d8117b43178804b0d3d8e526b595a95375197812643a1c",
+      "reportSha256": "d6794470efa7f9d7803ef477c7bd2574887a098beeaa13ec9ac2b3d84aa5103d",
+      "report": "mage-1729.json",
+      "seed": 1729,
+      "route": "ordinary",
+      "recovery": "as-needed",
+      "marks": 3,
+      "shortcuts": [
+        "guided start skipped through its normal button",
+        "regional travel and encounter approach compressed",
+        "reference SQL automatically entered",
+        "combat animation completed immediately",
+        "enemy replies and recovery accelerated",
+        "respawn clock advanced between hunts"
+      ],
+      "reconstructed": "Equipped inventory and page map reconstructed from the audit snapshot. Unequipped inventory, skill fractions, prepared scrolls, streak, power scrolls, gifts, temporary buffs and technique knowledge/slots were unrecorded. Use basic actions, empty slots and unboosted practice. The saved ending HP, mana, stamina and supplies are retained."
+    }
+  }
+]

@@ -11,6 +11,8 @@
     "test:install": "node test/install-browsers.js",
     "test:ui": "node test/run-ui.js",
     "test:dungeons": "node test/dungeon-expeditions.js",
+    "test:balance": "node test/balance/run.cjs",
+    "test:balance:checks": "node --test test/balance/*.test.cjs",
     "test:paths": "node test/path-playthroughs.js",
     "test:live": "node test/live.js",
     "verify": "node test/verify.js",
