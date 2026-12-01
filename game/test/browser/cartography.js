@@ -62,6 +62,39 @@ test('cartography free hunt advice previews an equipped weapon and marks a real 
   expect(errors).toEqual([]);
 });
 
+test('cartography gives reachable hunts in all later towns and identifies optional mastery',async({page},info)=>{
+  const errors=observeErrors(page), frame=await adventure(page);
+  const circles=['II–III','III–IV','IV','V','VI','VII'];
+  for(let r=3;r<=8;r++){
+    await standBy(frame,'cartographer',{r},true);
+    await action(frame,'cmaphunt','#sheet').click();
+    const buttons=action(frame,'cmaphuntwaypoint','#sheet');
+    await expect(buttons).toHaveCount(3);
+    await expect(frame.locator('#sheet')).toContainText('Floor I · Combat Circle '+circles[r-3]);
+    const camp=await buttons.first().getAttribute('data-id');
+    expect(camp).toMatch(new RegExp('^hunt:'+r+':'));
+    if(r===5||r===8)await screenshot(page,info,'hunt-advice-region-'+r);
+    await buttons.first().click();
+    await expect(frame.locator('#sheet')).toBeHidden();
+    expect(await frame.evaluate(id=>{
+      const route=Scene.cartographyRoute(id), world=Scene.debug().world, target=route?.target;
+      return target?.hunt && world.terr.some(t=>t.tpl===target.hunt.tpl&&t.x===target.site[0]&&t.y===target.site[1]) &&
+        Math.hypot(target.at[0]-target.site[0],target.at[1]-target.site[1]) >= target.hunt.radius+3;
+    },camp)).toBe(true);
+  }
+  await frame.evaluate(()=>{
+    __bw.S.gd=-1;
+    __bw.DP.enter(8,false);
+    __bw.DP.floor(3);
+    const e=Scene.find(e=>e.id==='r8-mastery-notice');
+    Scene.hop(e.x,e.y+1);
+    __bw.HOST.interact(e);
+  });
+  await expect(frame.locator('#say')).toContainText('Recommended fighting skill 118–120');
+  await screenshot(page,info,'aldermoot-optional-mastery-notice');
+  expect(errors).toEqual([]);
+});
+
 test('cartography dungeon danger signs identify the destination on both stair faces', async ({page}, info) => {
   const errors = observeErrors(page), frame = await adventure(page);
   const signText = await frame.evaluateHandle(() => {

@@ -5,10 +5,13 @@ const Dungeons = require('../../src/dungeons.js');
 const LiveCombat = require('../../src/live_combat.js');
 const Movement = require('../../src/movement.js');
 const Progression = require('../../src/progression.js');
+const Techniques = require('../../src/techniques.js');
 const { runBattle } = require('./engine.cjs');
 
 const profiles = {
   prepared: { hpFraction: 1, wrongRate: .1 },
+  restedErrors: { hpFraction: 1, wrongRate: .25 },
+  woundedAccurate: { hpFraction: .55, wrongRate: .1 },
   injured: { hpFraction: .55, wrongRate: .25 },
 };
 
@@ -17,7 +20,8 @@ const templates = [
     primaryPatrol: [18, 29], addPatrol: [16, 30] },
   { key: 'tallyport-keeper', r: 1, primary: 'r1f2-keeper', add: 'r1f0-H-2', player: [77, 13], addPatrol: [75, 18] },
   { key: 'brackwater-camp', r: 2, primary: 'r2f0-B-1', add: 'r2f0-I-1', player: [20, 26], addPatrol: [21, 27] },
-  { key: 'brackwater-keeper', r: 2, primary: 'r2f2-keeper', add: 'r2f0-D-2', player: [85, 13] },
+  { key: 'brackwater-keeper', r: 2, primary: 'r2f2-keeper', add: 'r2f0-D-2', player: [85, 13],
+    rangedPlayer: [81, 12], third: 'r2f0-z-1' },
 ];
 
 function arenaFromLayout(layout) {
@@ -92,16 +96,27 @@ function scenario(template) {
   };
   const primary = nativeEnemy(template.primary, primaryPatrol);
   const add = nativeEnemy(template.add, addPatrol);
+  const third = template.third && nativeEnemy(template.third);
   const opaque = (x, y) => x < 0 || y < 0 || x >= terrain.w || y >= terrain.h || terrain.opaque[y * terrain.w + x];
-  const distance = Math.hypot(player[0] - add.x, player[1] - add.y);
-  assert(distance > 1 && distance <= LiveCombat.RULES.noticeRange);
-  assert(LiveCombat.clearLine(...player, add.x, add.y, opaque), 'Extra attacker must be visible from the pull point');
   const exit = layout.entities.find(e => e.kind === 'dtravel' && e.to === -1);
   assert.equal(exit.x, layout.entry[0]);
   assert.equal(exit.y + 2, layout.entry[1]);
-  const retreatPath = [...retreatRoute(terrain, player, layout.entry), [exit.x, exit.y]];
+  function approach(point) {
+    const distance = Math.hypot(point[0] - add.x, point[1] - add.y);
+    assert(distance > 1 && distance <= LiveCombat.RULES.noticeRange);
+    assert(LiveCombat.clearLine(...point, add.x, add.y, opaque), 'Extra attacker must be visible from the pull point');
+    const retreatPath = [...retreatRoute(terrain, point, layout.entry), [exit.x, exit.y]];
+    if (third) {
+      assert(Math.hypot(point[0] - third.x, point[1] - third.y) > LiveCombat.RULES.noticeRange,
+        'The third patrol starts outside notice range');
+      assert(retreatPath.some(([x,y]) => x === third.x && y === third.y), 'The retreat crosses the authored patrol');
+    }
+    return { player: point, retreatPath };
+  }
+  const contact = approach(player), ranged = template.rangedPlayer && approach(template.rangedPlayer);
+  if (ranged) assert(LiveCombat.clearLine(...ranged.player, primary.x, primary.y, opaque), 'Ranged start needs a clear shot');
   return { key: template.key, r, f, dungeon: layout.dungeon, location: layout.name,
-    primary, add, player, terrain, retreatPath, exit: exit.id };
+    primary, add, third, ...contact, ranged, terrain, exit: exit.id };
 }
 
 const scenarios = templates.map(scenario);
@@ -109,17 +124,24 @@ const reactionSeconds = { fight: Infinity, retreat: 2.75, 'late-retreat': 18 };
 const querySeconds = 20;
 
 function runPull(save, route, { profile, extra, response, seed, trace = false, tactics = 'stand',
-  manaFraction, questionSeconds = querySeconds }) {
+  manaFraction, opening = 'contact', focus = 'primary', fullRetreat = false, crossingPatrol = false,
+  questionSeconds = querySeconds }) {
   const { hpFraction, wrongRate } = profiles[profile];
   const state = structuredClone(save.state);
   if (hpFraction !== 1) state.hp = Math.min(state.hp, Math.round(Progression.maxHp(state) * hpFraction));
   if (manaFraction !== undefined) state.mana = Math.round(Progression.maxMana(state) * manaFraction);
+  const reach = Techniques.basic(save.discipline || state.inv.find(item => item.id === state.eq.weapon)?.w || 'swords').range;
+  const position = opening === 'normal' && reach >= 4 ? route.ranged : route;
+  assert(position, 'Selected route has no ranged opening');
+  assert(!crossingPatrol || (extra && fullRetreat && route.third && response !== 'fight'),
+    'A third patrol requires a full retreat from the paired encounter');
   return runBattle({
-    state, entity: route.primary, seed, trace, start: 'contact', tactics,
+    state, entity: route.primary, seed, trace, start: opening, tactics,
     heal: 'draught', healThreshold: .5, wrongRate, querySeconds: questionSeconds,
     elapsedStartSeconds: save.elapsedSeconds,
-    pull: { terrain: route.terrain, player: route.player, retreatPath: route.retreatPath,
-      retreatAfter: reactionSeconds[response], ...(extra ? { add: route.add } : {}) },
+    pull: { terrain: route.terrain, player: position.player, retreatPath: position.retreatPath,
+      retreatAfter: reactionSeconds[response], add: extra ? route.add : null,
+      third: crossingPatrol ? route.third : null, priority: focus === 'add' ? route.add.id : null, fullRetreat },
   });
 }
 

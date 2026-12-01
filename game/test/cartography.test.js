@@ -21,18 +21,24 @@ test('local camps are pinnable without granting survey or atlas travel', () => {
 });
 
 test('local floor advice rates the through-route and finds each story keeper on the real floor', () => {
-  assert.deepEqual([1,2].map(r=>Dungeons.get(r).floors.map(f=>Hunts.floorInfo(r,f.f).circle)), [
-    ['Combat Circle I','Combat Circle I–III','Combat Circle V–VII','Combat Circle VIII'],
-    ['Combat Circle II','Combat Circle III–IV','Combat Circle II–VI','Combat Circle VIII']
-  ]);
-  for (const r of [1,2]) {
+  const expected = [
+    ['I','II–III','V–VII','VIII'], ['II','III–IV','V–VI','VIII'],
+    ['II–III','III–IV','V–VI','VIII'], ['III–IV','IV','V–VI','VIII'],
+    ['IV','V','VI','VIII'], ['V','VI','VI','VIII'],
+    ['VI','VI','VII','VIII'], ['VII','VII','VII–VIII','VIII'],
+  ];
+  for(let r=1;r<=8;r++){
     const {storyFloor,keeper} = Dungeons.get(r);
+    assert.deepEqual(Dungeons.get(r).floors.map(f=>Hunts.floorInfo(r,f.f).circle),
+      expected[r-1].map(label=>'Combat Circle '+label));
     assert.ok(Hunts.keeperAdvice(r).includes(Dungeons.species[keeper].name));
     assert.ok(Hunts.keeperAdvice(r).includes('Floor '+Hunts.numerals[storyFloor+1]+'.'));
-    assert.ok(Hunts.floorInfo(r,3).caption.includes('Recommended skill 100–105'));
   }
+  assert.ok(Hunts.floorInfo(1,3).caption.includes('Recommended skill 100–105'));
+  assert.ok(Hunts.floorInfo(7,3).caption.includes('Recommended skill 115–120'));
+  assert.equal(Hunts.floorInfo(8,3).mastery,'');
   assert.equal(Hunts.floorInfo(1,-1), null);
-  assert.equal(Hunts.floorInfo(5,0), null);
+  assert.equal(Hunts.floorInfo(9,0), null);
 });
 
 test('local advice uses the equipped discipline and its eligible quarry ceiling', () => {

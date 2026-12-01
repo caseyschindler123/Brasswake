@@ -110,9 +110,11 @@ const Progression = (() => {
     let work=share*quality*(opponent.special?2:1)*gainBoost(options);
     const milestones=[40,100,105,110,115,120];
     while(work>1e-9&&earned<ceiling-1e-9){
-      const localHunt=(s.region===1||s.region===2) && opponent.circle>=1 && opponent.circle<=2
+      const accelerated=opponent.circle>=1 && opponent.circle<=8 && s.region>=1 && s.region<=8
         && huntingDisciplines.has(id) && earned<100;
-      const rate=combatRate(earned,opponent,options.startingSkill)*(localHunt?2.35:1);
+      // On-tier quarry in Cinderwick and Highwatch fills gaps between the surrounding bands.
+      const regionalRate=opponent.circle===s.region?(s.region===5?3.25:s.region===7?3.35:2.35):2.35;
+      const rate=combatRate(earned,opponent,options.startingSkill)*(accelerated?regionalRate:1);
       const next=Math.min(ceiling,milestones.find(point=>point>earned));
       const step=Math.min(work,(next-earned)/rate);
       earned=Math.min(next,earned+step*rate);

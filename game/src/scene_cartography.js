@@ -159,14 +159,16 @@
         destination(chartFerryId(e.route, e.side), r, 'ferry', 'Ferry to ' + host.regionName(other.r), site, approach(e));
       }
     }
-    for (const r of [1, 2]) for (const hunt of HuntCharts.camps(r)) {
+    for (let r = 1; r <= 8; r++) for (const hunt of HuntCharts.camps(r)) {
       const arrival = townArrival(r);
       const territories = m.terr.filter(t => t.r === r && t.tpl === hunt.tpl && t.name && !t.lair)
         .sort((a,b) => Math.hypot(a.x-arrival[0], a.y-arrival[1]) - Math.hypot(b.x-arrival[0], b.y-arrival[1]));
       for (const t of territories) {
         const [x,y] = [t.x,t.y], distance = Math.hypot(x-arrival[0],y-arrival[1]) || 1;
-        const edge = [Math.round(x+(arrival[0]-x)*t.rad/distance), Math.round(y+(arrival[1]-y)*t.rad/distance)];
-        const at = nearest(...edge, 6, (xx, yy) => chartRouteOpen(m,xx,yy) && reachable[yy*m.w+xx] && m.reg[yy*m.w+xx]===r);
+        const standOff = t.rad + 3;
+        const edge = [Math.round(x+(arrival[0]-x)*standOff/distance), Math.round(y+(arrival[1]-y)*standOff/distance)];
+        const at = nearest(...edge, 8, (xx, yy) => Math.hypot(xx-x,yy-y) >= standOff &&
+          chartRouteOpen(m,xx,yy) && reachable[yy*m.w+xx] && m.reg[yy*m.w+xx]===r);
         const camp = destination('hunt:'+r+':'+t.tpl, r, 'hunt', t.name, [x,y], at);
         if (camp) {
           camp.hunt = { ...hunt, quarry:host.monName({tpl:t.tpl}), agg:!!t.agg, capacity:t.n, radius:t.rad };

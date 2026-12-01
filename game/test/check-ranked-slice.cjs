@@ -79,6 +79,44 @@ async function earnRank(page,region) {
   await page.locator('#fight [data-a=fdone]').click();
 }
 
+async function checkFinalDojo(page, label, output) {
+  await open(page);
+  await page.evaluate(()=>{
+    Dev.teleport({region:8});
+    Dev.skills({swords:85});
+    Dev.grant({slot:'weapon',weapon:'swords',tier:8,rarity:'rare'});
+    Scene.enterHall(8);
+    const master=Scene.find(e=>e.kind==='master'&&e.r===8);
+    Scene.hop(master.x,master.y+1);
+    __bw.HOST.interact(master);
+  });
+  await page.locator('[data-a=rankedoffer]').click();
+  await expect(page.locator('#toast')).toContainText('Win the ranked bout in Highwatch first.');
+  await page.evaluate(()=>{(__bw.S.dj||={})[7]={ranked:true};});
+  await page.locator('[data-a=rankedoffer]').click();
+  await page.locator('[data-a=rankedstart]').click();
+  await strike(page,.01);
+  await expect(result(page)).toContainText('Correct');
+  await expect(result(page)).toContainText("Your attack couldn't break the guard.");
+  const master=await page.evaluate(()=>__bw.F.ent.combat);
+  assert.equal(master.hp,master.max);
+  await page.screenshot({path:path.join(output,label+'-final-guard.png')});
+  await page.locator('[data-a=rankedconcede]').click();
+  await page.locator('#fight [data-a=fdone]').click();
+  assert.equal(await page.evaluate(()=>!!__bw.S.dj?.[8]?.ranked),false);
+  await page.evaluate(()=>{
+    Dev.teleport({region:8});
+    __bw.S.boss=Object.fromEntries([1,2,3,4,5,6,7].map(r=>[r,Date.now()]));
+    const council=Scene.find(e=>e.kind==='boss'&&e.r===8);
+    Scene.hop(council.x,council.y+1);
+    __bw.HOST.interact(council);
+  });
+  const card=page.locator('#enc');
+  await expect(card).toContainText('The Council requires a ranked win at the Aldermoot dojo.');
+  await expect(card.locator('[data-k=boss]')).toBeDisabled();
+  await page.screenshot({path:path.join(output,label+'-council-qualification.png')});
+}
+
 async function check(baseURL, output) {
   assert.equal(new URL(baseURL).hostname,'localhost');
   await fs.mkdir(output,{recursive:true});
@@ -100,6 +138,7 @@ async function check(baseURL, output) {
         for(const region of [1,2]){
           const original=await page.evaluate(region=>{
             Dev.teleport({region});
+            if(region>1)(__bw.S.dj||={})[region-1]={ranked:true};
             Dev.skills({swords:region===1?40:49});
             Dev.resources({hp:11});
             Scene.enterHall(region);
@@ -157,6 +196,7 @@ async function check(baseURL, output) {
           rows.push({label,region,master:original.master,keeper:keeper.name,...after});
           if(region===1)await open(page);
         }
+        await checkFinalDojo(page,label,output);
         assert.deepEqual(errors,[]);
       }catch(error){
         await page.screenshot({path:path.join(output,label+'-failure.png')});

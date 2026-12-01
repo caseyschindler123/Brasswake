@@ -20,18 +20,18 @@ test('safe early-region Recover doubles earned mana within the existing resource
   }
 });
 
-test('early Dev hunting practice accelerates eligible weapon use and respects the source ceiling',()=>{
+test('regional hunting practice accelerates eligible weapon use and respects the source ceiling',()=>{
   function credit(region,circle,id,start=40) {
     const s=hero({region,sk:{[id]:start}});
     for(let i=0;i<10;i++)P.combatGain(s,id,{circle,diff:8},1,1,{attributes:false});
     return s.sk[id]+(s.combatFractions?.[id]||0)-start;
   }
-  for(const region of [1,2])for(const id of ['swords','fencing','archery','magery']){
-    assert.ok(Math.abs(credit(region,1,id)-2.35*credit(3,1,id))<1e-8);
+  for(const region of [1,2,3,4,5,6,7,8])for(const id of ['swords','fencing','archery','magery']){
+    assert.ok(Math.abs(credit(region,1,id)-2.35*credit(undefined,1,id))<1e-8);
     assert.equal(credit(region,1,id,52.5),.5);
   }
   assert.equal(credit(1,3,'archery'),credit(3,3,'archery'));
-  assert.equal(credit(2,1,'tactics'),credit(3,1,'tactics'));
+  assert.equal(credit(2,1,'tactics'),credit(undefined,1,'tactics'));
   assert.equal(credit(2,0,'swords',40),0);
 });
 

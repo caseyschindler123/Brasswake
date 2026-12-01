@@ -1,4 +1,4 @@
-/* Opposed combat skill for the two regional Dev trials. SQL and equipment use the ordinary combat pipeline. */
+/* Opposed combat skill for regional trials. SQL and equipment use the ordinary combat pipeline. */
 const SliceTrials = (() => {
   const profiles = {
     1: {
@@ -10,21 +10,65 @@ const SliceTrials = (() => {
       dojo: Object.freeze({ opposed: 60, guardSkill: 66, health: 114, damage: 1.41, range: 8, guard: .084 }),
     },
   };
+  const ratings = [0, 50, 60, 68, 76, 83, 89, 95, 97];
+  const keeperHealth = [0, 145, 124, 132, 142, 154, 166, 176, 190];
+  const dojoHealth = [0, 128, 114, 132, 148, 166, 184, 206, 220];
+  const dojoDamage = [0, 1.76, 1.41, 1.22, 1.18, 1.15, 1.12, 1.1, 1.19];
+  const finalGuard = {
+    guardSkill: 103.6,
+    unyieldingThrough: 85,
+    // Fencing’s shorter recovery gives it more strikes per live second.
+    disciplinePower: Object.freeze({ swords: .95, fencing: .55, archery: 1.08, magery: .96 }),
+  };
+  for (let region = 1; region <= 8; region++) {
+    const opposed = ratings[region];
+    const common = { opposed, guardSkill: opposed + 4, range: 8, guard: .105 };
+    const trials = profiles[region] ||= {
+      keeper: Object.freeze({ ...common, health: keeperHealth[region], damage: 1.06, crushing: region >= 5 }),
+      dojo: Object.freeze({ ...common, health: dojoHealth[region], damage: dojoDamage[region],
+        crushing: region >= 5, ...(region === 8 && finalGuard) }),
+    };
+    trials.examiner = Object.freeze({ ...common, health: keeperHealth[region] + 10, damage: 1.02,
+      crushing: region >= 5, ...(region === 8 && { unyieldingThrough: 45 }) });
+    const mastery = 104 + Math.floor((region - 1) / 2) * 5;
+    trials.mastery = Object.freeze({ opposed: mastery, guardSkill: region === 8 ? 124 : mastery, health: 190 + region * 12,
+      damage: 1.18, range: 8, guard: .12, crushing: region >= 5,
+      ...(region === 8 && { disciplinePower: Object.freeze({ swords: .94, fencing: .8, archery: .96 }) }) });
+    Object.freeze(trials);
+  }
   const clamp = (value, low, high) => Math.max(low, Math.min(high, value));
   // Equipped damage and supplies let a prepared character overcome a stronger guard.
   const delta = (skill, bout) => (Number.isFinite(skill) ? skill : 0) - bout.guardSkill;
   const resourceKeys = ['hp', 'mana', 'stamina', 'prepared', 'bandages', 'tonics'];
 
   function profile(region, kind) {
-    if (kind !== 'keeper' && kind !== 'dojo') return null;
-    return profiles[region]?.[kind] || null;
+    const trials = profiles[region];
+    return trials && Object.hasOwn(trials, kind) ? trials[kind] : null;
   }
 
-  function attack(skill, bout) {
+  function rankAvailable(state, region) {
+    return region === 1 || (region >= 2 && region <= 8 &&
+      !!(state.dj?.[region]?.ranked || state.dj?.[region - 1]?.ranked));
+  }
+
+  function councilRequirement(state) {
+    if ([1, 2, 3, 4, 5, 6, 7].some(region => !state.boss?.[region])) return 'marks';
+    if (!state.won && !state.boss?.[8] && !state.dj?.[8]?.ranked) return 'dojo';
+    return null;
+  }
+
+  const guardHolds = (skill, trial) => !!trial && trial.unyieldingThrough !== undefined &&
+    (Number.isFinite(skill) ? skill : 0) <= trial.unyieldingThrough;
+
+  const deepNovice = (enemy, opponent, skill, defense) => enemy.inst?.dungeon && enemy.floor > 0 &&
+    opponent?.hostile && skill <= 40 && defense <= 12;
+
+  function attack(skill, bout, discipline) {
     const gap = delta(skill, bout);
     return {
       accuracy: clamp(78 + gap * (gap < 0 ? 4.4 : 1.15), 18, 93),
-      power: clamp(gap < 0 ? Math.exp(gap * bout.guard * 1.9) : 1 + gap * .016, .12, 1.45),
+      power: clamp(gap < 0 ? Math.exp(gap * bout.guard * 1.9) : 1 + gap * .016, .12, 1.45) *
+        (bout.disciplinePower?.[discipline] ?? 1),
     };
   }
 
@@ -44,6 +88,6 @@ const SliceTrials = (() => {
     return Object.fromEntries(resourceKeys.map(key => [key, state[key]]));
   }
 
-  return Object.freeze({ profile, attack, guardLimited, enemyAccuracy, enemyDamage, boutResources });
+  return Object.freeze({ profile, rankAvailable, councilRequirement, guardHolds, deepNovice, attack, guardLimited, enemyAccuracy, enemyDamage, boutResources });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SliceTrials;

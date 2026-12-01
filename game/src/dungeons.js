@@ -173,7 +173,7 @@ const Dungeons = (() => {
   const circles = {
     d11:1, d12:3, l04:2, b104:1, d21:3, l09:3, d22:4,
     l08:2, d31:3, d32:4, l16:3, l15:6, d41:1, d42:4,
-    l10:4, l11:6, b502:2, b503:3, b504:3, d51:4, d52:5,
+    l10:4, l11:6, b502:2, b503:3, b504:5, d51:4, d52:5,
     d61:2, b601:3, b602:4, d62:6, d71:4, b704:3, d72:4,
     l21:2, l23:7, l12:7, d82:2, l29:3, d81:4, l31:4,
     l30:7, b804:8, b702:2,
@@ -193,6 +193,17 @@ const Dungeons = (() => {
   species.k8.ceiling=120;
   species.k8.tell='The Archivist raises its seal. Move out of the aisle before it strikes.';
   species.k8.pattern=bossPatterns[7];
+  addSpecies('borrowers-wraith', 'The Borrower’s Wraith', 'b802', 'caster', 1.14, 8, 120, {
+    pattern:'line-of-sight', tell:'Silver ink gathers around the wraith. Break sight behind a wall before it strikes.',
+  });
+
+  // Common approaches become more dangerous by depth. Species retain their SQL
+  // and training profiles, and the old side rooms still provide gentler pockets.
+  const routeCircles = [
+    [1, 2, 5, 8], [2, 3, 5, 8], [2, 3, 5, 8], [3, 4, 5, 8],
+    [4, 5, 6, 8], [5, 6, 6, 8], [6, 6, 7, 8], [7, 7, 7, 8],
+  ];
+  const dangerSkills = [0, 32, 45, 54, 62, 70, 77, 83, 88];
 
   function combatProfile(enemy) {
     const inst=enemy?.inst || {}, id=enemy?.species || inst.lk || inst.art || inst.tpl || '';
@@ -204,21 +215,30 @@ const Dungeons = (() => {
       : /^l\d+/.test(id) ? lairCircles[Number(id.slice(1))-1] : 1;
     const circle=harmless ? 0 : examiner ? enemy.r : record.circle ?? circles[id] ?? (keeper ? Number(id[1]) : fallbackCircle);
     const role=record.role || (examiner?'caster':'');
-    const special=examiner||keeper||enemy?.deepBoss||enemy?.lieutenant||!!inst.elite;
+    const special=examiner||keeper||enemy?.mastery||enemy?.deepBoss||enemy?.lieutenant||!!inst.elite;
     const adjustment=examiner?14:record.mult||keeper?6:role==='brute'?4:role==='armored'?2:role==='caster'?1:0;
-    const trial=keeper&&enemy?.storyKeeper?Trials.profile(circle,'keeper'):null;
-    const diff=trial?.opposed??(harmless?4:Math.min(100,8+12*(circle-1)+adjustment));
+    const region=enemy?.r||circle, floor=enemy?.floor??enemy?.f;
+    const throughRoute=Number.isInteger(floor)&&!enemy?.tutorial&&(
+      !enemy?.room||/^[A-Z0-9]$/.test(enemy.room));
+    const routeCircle=throughRoute?routeCircles[region-1]?.[floor]||0:0;
+    const dangerCircle=Math.max(circle,harmless?0:routeCircle);
+    const trial=examiner?Trials.profile(region,'examiner'):
+      enemy?.mastery||enemy?.deepBoss&&!enemy?.storyKeeper?Trials.profile(region,'mastery'):
+      keeper&&enemy?.storyKeeper?Trials.profile(region,'keeper'):null;
+    const dangerSkill=trial?.opposed??dangerSkills[dangerCircle];
+    const overwhelmingDamage=throughRoute&&floor>0&&dangerCircle>=4;
+    const diff=trial?.opposed??(harmless?4:Math.min(100,8+12*(dangerCircle-1)+adjustment-Math.min(4,dangerCircle-circle)));
     const mult=examiner?3.5:keeper?2.4:record.mult||({armored:1.35,caster:.95,brute:1.6,skirmisher:1.1}[role]||1);
     const known=record.id||examiner||/^b[1-8]0[1-4]$/.test(id)||id==='b205'||/^l(?:0[1-9]|[12][0-9]|3[0-2])$/.test(id);
-    return {id,circle,sql:circle,ceiling:record.ceiling,diff,mult,role,special:!!special,hostile:!harmless&&!!known,
+    return {id,circle,sql:circle,dangerCircle,dangerSkill,overwhelmingDamage,ceiling:record.ceiling,diff,mult,role,special:!!special,hostile:!harmless&&!!known,
       tell:record.tell,pattern:record.pattern,animal:harmless,fixedHealth:trial?.health??(record.starter||wildlife?18:harmless?58:null),...(trial&&{trial})};
   }
 
   function encounter(enemy, makeFoe) {
     const opponent=combatProfile(enemy);
-    const {circle,diff,mult,role,fixedHealth,trial}=opponent;
+    const {circle,dangerCircle,diff,mult,role,fixedHealth,trial}=opponent;
     const r=Math.max(1,circle), tpl=species[enemy.species]?.tpl, inst=enemy.inst||{tpl};
-    const foe=fixedHealth?{hp:fixedHealth,max:fixedHealth,diff,swings:trial?2:1}:makeFoe(r,diff,mult);
+    const foe=fixedHealth?{hp:fixedHealth,max:fixedHealth,diff,swings:trial?2:1}:makeFoe(Math.max(1,dangerCircle),diff,mult);
     if(role==='caster')foe.swings=3;
     return {kind:'dungeon',act:'fight',r,diff,opponent,ent:enemy,sig:inst.tpl||tpl,inst,title:enemy.name,
       keeper:enemy.kind==='keeper'?1:0,noHint:opponent.special,drole:role,foe,animal:opponent.animal,tutorialSafe:!!enemy.tutorial};
@@ -395,6 +415,7 @@ const Dungeons = (() => {
     if(f===3){
       if(f!==storyFloor)result.push(mob(deepBoss,{id:'r'+r+'-deep-boss',deepBoss:true}));
       result.push({id:'r'+r+'f'+oldFinal(r)+'-vault',kind:'chest',name:'Vault chest'});
+      if(r===8)result.push(mob('borrowers-wraith',{id:'r8-mastery-wraith',kind:'dmon',mastery:true}));
     }
     return result;
   }

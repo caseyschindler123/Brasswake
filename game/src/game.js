@@ -214,7 +214,7 @@
     if (it.unique) { if (S.codex[it.id]) return null; S.codex[it.id] = now(); }
     if (it.was) { const sl = it.was; delete it.was; S.inv.push(it); if (!S.eq[sl]) S.eq[sl] = it.id; return it; }
     if (S.inv.length >= 60 && !it.unique) { S.gold += worth(it); return Object.assign({ sold: worth(it) }, it); }
-    S.inv.push(it); if (!S.eq[it.slot]) S.eq[it.slot] = it.id; return it;
+    S.inv.push(it); if (!it.trophy&&!S.eq[it.slot]) S.eq[it.slot] = it.id; return it;
   }
   const attackChance=(base,skill)=>{const weapon=itemById(S.eq.weapon);return Math.max(2,Math.min(95,base+(weapon?.w===skill?weapon.stats.precision||0:0)));};
   const dmgPct = w => { const it = itemById(S.eq.weapon); return (it && it.w === w ? it.stats.dmg || 0 : 0) + bonus('xp'); };   // a weapon only helps the skill it is made for
@@ -284,6 +284,10 @@
   function lootDraw() { if (!LB) return; sheet(`<div class="lootbox"><div class="lb-head"><b>${esc(LB.nm)}</b>${qm('loot')}</div><div class="lb-grid">${LB.L.map((p, i) => p.taken ? '<span class="lb-cell gone"></span>' : `<button class="lb-cell${p.rar ? ' rar-' + p.rar : ''}" data-a="lootone" data-i="${i}" aria-label="${esc(p.nm)}">${ico(p.ic, p.n != null && p.k !== 'item' && p.k !== 'scroll' ? p.n : null)}<small>${esc(p.nm)}</small></button>`).join('')}</div><div class="row end"><button class="btn solid" data-a="lootall">Take all</button></div></div>`); }
   function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
     if(e.kind!=='corpse'||!(e.decay>0)||(e.bodyKey&&!S.surfaceBodies?.[e.bodyKey]))return null;
+    if(p.k==='item'&&p.it.huntFind&&S.inv.length>=60){
+      if(!quiet)toast('Make room in your bag. '+p.it.name+' remains on the body.');
+      return null;
+    }
     if (p.k === 'gold') { one.gold = o.gold; one.raw = !!e.mine; o.gold = 0; } else if (p.k === 'mat') { one.mats[p.t] = o.mats[p.t]; o.mats[p.t] = 0; } else if (p.k === 'sigils') { one.sigils = o.sigils; o.sigils = 0; } else if (p.k === 'meat') { one.meat = o.meat; o.meat = 0; } else if (p.k === 'hide') { one.hide = o.hide; o.hide = 0; } else if (p.k === 'runes') { one.runes = o.runes; o.runes = 0; } else if (p.k === 'bless') { one.bless = o.bless; o.bless = 0; } else if (p.k === 'gscr') { one.gscr = o.gscr; o.gscr = 0; } else if (p.k === 'pscr') { one.pscr = [p.x]; o.pscr = o.pscr.filter(x => x !== p.x); }
     else if (p.k === 'food') { one.food = { [p.id]: o.food[p.id] }; delete o.food[p.id]; } else if (p.k === 'item'&&o.items?.includes(p.it)) { one.items = [p.it]; o.items.splice(o.items.indexOf(p.it),1); } else if (p.k === 'scroll'&&o.scrolls?.includes(p.id)) { one.scrolls = [p.id]; o.scrolls.splice(o.scrolls.indexOf(p.id),1); }
     if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
@@ -301,7 +305,10 @@
       all.items.push(...grant.items);
       all.scrolls.push(...grant.scrolls);
     });
-    toast(bitsOf(all).concat(all.items.map(x=>x.name),all.scrolls.map(x=>'Scroll: '+x.name)).join(' · '));
+    const left = LB.L.some(p=>!p.taken&&p.it?.huntFind);
+    const messages = bitsOf(all).concat(all.items.map(x=>x.name),all.scrolls.map(x=>'Scroll: '+x.name));
+    if(left)messages.push('Make room in your bag to take the rare find.');
+    toast(messages.join(' · '));
     lootDone();
     return all;
   }
@@ -724,7 +731,9 @@
     const gold = Math.round((o.gold || 0) * (o.raw ? 1 : 1 + bonus('gold') / 100)); S.gold += gold;   /* o.raw: your own gold back from your body is not a find */ for (const k in (o.mats || {})) S.mats[k] = have(k) + o.mats[k]; if (o.sigils) S.mats.sigil = have('sigil') + o.sigils; if (o.meat) S.meat = (S.meat || 0) + o.meat; for (const k in (o.food || {})) addFood(k, o.food[k]); if (o.hide) S.mats.hide = have('hide') + o.hide; if (o.runes) S.runes = (S.runes || 0) + o.runes; if (o.bless) S.blessd = (S.blessd || 0) + o.bless; if (o.gscr) S.gscr = (S.gscr || 0) + o.gscr; (o.pscr || []).forEach(x => (S.pscr = S.pscr || []).push(x));
     const scr = (o.scrolls || []).filter(id => !owned(id) && !S.scr[id]); scr.forEach(addScroll);
     if (!o.raw && ((o.items || []).some(it => it.unique || it.rarity === 'epic' || it.rarity === 'legendary') || scr.some(id => pageById(id).rare))) Sound.sfx('reward');
-    return { gold, mats: o.mats || {}, sigils: o.sigils || 0, meat: o.meat || 0, hide: o.hide || 0, runes: o.runes || 0, bless: o.bless || 0, gscr: o.gscr || 0, pscr: o.pscr || [], food: o.food || {}, items: (o.items || []).map(give).filter(Boolean), scrolls: scr.map(pageById) };
+    const items = (o.items || []).map(give).filter(Boolean);
+    for(const item of items)if(!o.raw&&item.huntFind&&!item.sold)(S.huntFinds ||= {})[item.huntFind]=true;
+    return { gold, mats: o.mats || {}, sigils: o.sigils || 0, meat: o.meat || 0, hide: o.hide || 0, runes: o.runes || 0, bless: o.bless || 0, gscr: o.gscr || 0, pscr: o.pscr || [], food: o.food || {}, items, scrolls: scr.map(pageById) };
   }
   const capText = x => x.before>=skCap(x.id)?'Individual skill cap reached':x.before>=Progression.target(S,x.id)?'Stopping target reached':`${CAP} total cap. Set a skill to Lower.`;
   const gainEntries = g => {const grouped=new Map();for(const x of (g||[]).flatMap(x=>[x,...(x.losses||[]).map(y=>({...y,loss:true}))])){const k=x.id+':'+!!x.loss+':'+!!x.capped,old=grouped.get(k);if(old){old.before=x.loss?Math.max(old.before,x.before):Math.min(old.before,x.before);old.after=x.loss?Math.min(old.after,x.after):Math.max(old.after,x.after);}else grouped.set(k,{...x});}return [...grouped.values()];};
@@ -1042,6 +1051,16 @@
       if(f.live&&t>=5&&rnd()<.003)o.scrolls.push('tech:'+pick(Techniques.catalog.filter(d=>d.rare)).id);
       maybeDye(f.keeper?.3:dungeon?.04:.015+luckValue/4000);
     }
+    if(dungeon&&opponent?.hostile)for(const find of CreatureLoot.huntFinds(ent,rnd)){
+      const lore='Found in '+Dungeons.get(find.region).name+'.';
+      if(find.enchantment){
+        const item=makeItem(find.rarity,find.tier,find.slot,find.discipline);
+        o.items.push({...EquipmentRules.namedFind(item,find),lore});
+      }else{
+        o.items.push({id:'i'+rid(),slot:'relic',name:find.name,rarity:find.rarity,tier:find.tier,
+          stats:{},ic:'gem',huntFind:find.id,trophy:true,lore});
+      }
+    }
     return o;
   }
   function liveEncounter(e){
@@ -1119,21 +1138,25 @@
     attack:(d,e,q,f)=>{
       if(d.effect==='lunge')Scene.combatLunge(e,true);
       const skill=rv(d.discipline),spell=d.discipline==='magery',es=e.combat,W=WEAP[d.discipline];
-      const trial=f.opponent?.trial, opposed=trial?SliceTrials.attack(skill,trial):null;
+      const trial=f.opponent?.trial, opposed=trial?SliceTrials.attack(skill,trial,d.discipline):null;
+      if(SliceTrials.guardHolds(skill,trial))return {damage:0,hits:[],accuracy:0,guardLimited:true,guardHeld:true};
       const acc=Math.min(95,(opposed?.accuracy??odds(skill,f.diff,'correct').p)-(f.hint===1?15:0)+(d.effect==='precision'?20:0));
       const intent=BattleRules.intent({role:f.drole,boss:!!f.boss,magic:es.profile.magic,circle:f.r},es.round),armor=spell?1:(f.drole==='armored'?.8:1)*intent.physicalArmor;
       const physical=['pierce','expose'].includes(d.effect)||es.exposed>0?1:spell?(es.profile.magic?.85:1):armor;
+      const depthPower=SliceTrials.deepNovice(e,f.opponent,skill,bonus('def'))?.32:1;
       const strike=EquipmentRules.attack({weapon:itemById(S.eq.weapon),skillId:d.discipline,skill,damageBonus:bonus('xp'),accuracy:acc,range:W.dmg,swings:W.swings,
-        pageCircle:1,targetCircle:1,queryPower:q,attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),physicalFactor:physical*(es.exposed>0?1.2:1)*(d.power||1)*(opposed?.power??1)*(d.effect==='backstab'?1+(Backstab.factor(rv('stealth'))-1)*(f.shown?0:q):1),target:EquipmentRules.creatureProfile(e.name)});
+        pageCircle:1,targetCircle:1,queryPower:q,attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),physicalFactor:depthPower*physical*(es.exposed>0?1.2:1)*(d.power||1)*(opposed?.power??1)*(d.effect==='backstab'?1+(Backstab.factor(rv('stealth'))-1)*(f.shown?0:q):1),target:EquipmentRules.creatureProfile(e.name)});
       es.exposed=0;let damage=0;const hits=[];for(let k=0;k<(d.effect==='backstab'?2:W.swings);k++){const hit=rnd()*100<strike.accuracy?strike.damage(rint(...W.dmg)):0;hits.push(hit);damage+=hit;}
       const guardLimited=opposed&&SliceTrials.guardLimited(opposed.power,damage,es.max);
       return {damage,hits,accuracy:strike.accuracy,guardLimited};
     },
-    present:(e,d,n)=>{Scene.FX.swing('me',e,d.discipline==='magery'?'spell':d.discipline==='archery'?'archery':d.discipline==='fencing'?'fencing':'swords',d.discipline==='magery'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null);Scene.FX.hit(e,n>0?'−'+n:'miss',n>0?'#ffe9a0':'#cfd6d8');},
+    effectDamage:(es,source,amount)=>SliceTrials.guardHolds(rv(source?.skill),es.config.opponent?.trial)?0:amount,
+    present:(e,d,n,guardHeld)=>{Scene.FX.swing('me',e,d.discipline==='magery'?'spell':d.discipline==='archery'?'archery':d.discipline==='fencing'?'fencing':'swords',d.discipline==='magery'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null);Scene.FX.hit(e,guardHeld?'guarded':n>0?'−'+n:'miss',n>0?'#ffe9a0':'#cfd6d8');},
     settled:e=>{if(e?.combat&&e.inst?.dungeon){e.battleRound=e.combat.round;/* Stable entity retains wounds until its ordinary death/reset. */}},
     enemyDamage:(e,es,accuracy,defended,intent,practiceQuality=0)=>{
       const spell=es.profile.magic,shield=!!itemById(S.eq.shield);
-      const trial=es.config.opponent?.trial, skill=trial?rv(es.trialDiscipline||itemById(S.eq.weapon)?.w||bestWeapon()):0;
+      const opponent=es.config.opponent, trial=opponent?.trial;
+      const skill=rv(es.trialDiscipline||itemById(S.eq.weapon)?.w||bestWeapon());
       const distant=trial&&(Scene.combatFacts?.(e)?.distance??0)>LiveCombat.RULES.meleeRange;
       Scene.FX.swing(e,'me',spell?'spell':es.profile.ranged||distant?'archery':'hit');
       if(trial)accuracy=SliceTrials.enemyAccuracy(skill,trial,intent.accuracy);
@@ -1146,7 +1169,10 @@
       if(parried){Scene.FX.hit('me','blocked','#9be0da');return 0;}
       const protection=(1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),spell)/100)*(spell?Progression.resistFactor(S):1)*(1-defended);
       const roll=es.config.tutorialSafe||es.config.animal?rint(3,6):rint(6,10)+(es.config.boss?2:0);
-      const damage=Math.max(1,Math.round((roll+2*es.config.r)*intent.damage*protection*(trial?SliceTrials.enemyDamage(skill,trial):1)));
+      const force=Math.round((roll+2*(opponent?.dangerCircle||es.config.r))*intent.damage*protection*(trial?SliceTrials.enemyDamage(skill,trial):1));
+      const deepNovice=SliceTrials.deepNovice(e,opponent,skill,bonus('def'));
+      const crushing=(deepNovice||(trial?.crushing||opponent?.overwhelmingDamage)&&skill<=50)&&!defended&&bonus('def')<=12;
+      const damage=Math.max(crushing?maxHp():1,force);
       S.hp=Math.max(0,S.hp-damage);if(intent.manaDrain)S.mana=Math.max(0,S.mana-intent.manaDrain);
       Scene.FX.hit('me','−'+damage,'#f08070');renderHud();return damage;
     },
@@ -1176,7 +1202,13 @@
     F.queryPower=F.boosting?Number(result.ok&&!F.shown):F.definition.target==='self'?(F.shown?0:QueryFeedback.power(result,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(result,{shown:F.shown,hint:F.hint});
     F.res=result;F.round++;F.st='after';Combat.resolve(F,result);
   }
-  function bossAccess(e){return !isMain()?'Only the main character is entered in the Trials.':e.r===8&&[1,2,3,4,5,6,7].some(r=>!S.boss[r])?'The Council requires the other seven marks.':null;}
+  function bossAccess(e){
+    if(!isMain())return 'Only the main character is entered in the Trials.';
+    if(e.r!==8)return null;
+    const reason=SliceTrials.councilRequirement(S);
+    if(reason==='marks')return 'The Council requires the other seven marks.';
+    return reason==='dojo'?'The Council requires a ranked win at the Aldermoot dojo.':null;
+  }
   function backstabReason(e, captured = false) {
     if(!e||!['mon','boss','guard','keeper'].includes(e.kind)||e.dead)return 'target';
     if(e.kind==='boss'&&bossAccess(e))return 'trial';
@@ -1581,8 +1613,8 @@
     sheet(`${ART ? '<img class="title-art" alt="" src="art/t/J03.jpg">' : ''}<p class="eyebrow">The Trials are won</p><h2>Tallyport’s champion</h2><p class="story">The council enters your eighth mark and restores Tallyport’s seat. Odalys had worried about sending another pupil into danger. As the clerk reads out your name, she gets to her feet in the gallery and claps.</p><p class="story">${S.archive ? 'Petra presents Ilva’s independent removal log and the restored records in public. Faced with the evidence, the council orders the archive opened to inspection. Maren insists that the admission be entered in the minutes, where everyone can read it.' : 'Tallyport has a voice on the council again. If you want to follow Ilva’s investigation, you can still look for the records she left behind.'}</p><p>${jr >= 8 ? 'You have all eight pages of Ilva’s journal.' : `You have found ${jr} of the 8 pages of Ilva’s journal. The rest are still out along the road.`}</p><p>You have passed examinations in reading, filtering, grouping, joining, and changing records. You can revisit the lessons whenever you need a reminder. Learning continues after the Trials.</p><div class="kv"><span>Queries run</span><span>${S.stats.q}</span><span>Skills at Grandmaster</span><span>${gm} of ${RPG.length}</span><span>Named rares found</span><span>${cx} of ${UNIQUES.length}</span></div><p class="cap2">The world stays open.</p><div class="row end"><button class="btn solid" data-a="closesheet">Carry on</button></div>`);
   }
   function bossCard(e) {
-    const t = e.r, b = BOSSES[t - 1], d = Dungeons.combatProfile(e).diff, lack = t === 8 ? [1, 2, 3, 4, 5, 6, 7].filter(k => !S.boss[k]).length : 0, pt=portraitHTML(e,'card-port'); closeSay(); Scene.pause(); $('#nav').hidden = true; const el = $('#enc'); el.hidden = false; el.className = 'bcard';
-    el.innerHTML = `<div class="card-bg" style="background-image:url(${Scene.backdrop(t)})"></div><div class="card-in">${pt}<p class="eyebrow">${esc(b.epithet)}</p><h1>${esc(b.name)}</h1><p class="story">${esc(b.intro)}</p><p class="cap2">${Combat.enemy(e).hp} health · difficulty ${d} · no hints · the examiner sets every question</p>${lack ? `<p class="cap2">The council will hear you once you have the other seven marks. You still need ${lack}.</p>` : ''}<div class="row end"><button class="btn quiet" data-a="cardno">Not yet</button><button class="btn solid" data-a="start" data-k="boss"${lack ? ' disabled' : ''}>${S.boss[t] ? 'Stand again' : 'Stand the examination'}</button></div></div>`;
+    const t = e.r, b = BOSSES[t - 1], d = Dungeons.combatProfile(e).diff, denied = bossAccess(e), pt=portraitHTML(e,'card-port'); closeSay(); Scene.pause(); $('#nav').hidden = true; const el = $('#enc'); el.hidden = false; el.className = 'bcard';
+    el.innerHTML = `<div class="card-bg" style="background-image:url(${Scene.backdrop(t)})"></div><div class="card-in">${pt}<p class="eyebrow">${esc(b.epithet)}</p><h1>${esc(b.name)}</h1><p class="story">${esc(b.intro)}</p><p class="cap2">${Combat.enemy(e).hp} health · difficulty ${d} · no hints · the examiner sets every question</p>${denied ? `<p class="cap2">${esc(denied)}</p>` : ''}<div class="row end"><button class="btn quiet" data-a="cardno">Not yet</button><button class="btn solid" data-a="start" data-k="boss"${denied ? ' disabled' : ''}>${S.boss[t] ? 'Stand again' : 'Stand the examination'}</button></div></div>`;
   }
   const closeCard = () => { $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; };
 
@@ -2201,7 +2233,8 @@
     if(rankedBout){clearRankedBout();retireLiveFight();renderHud();toast('You conceded by leaving the dojo.');}
   }
   function rankedDojoEncounter(e) {
-    const r=e.r, trial=SliceTrials.profile(r,'dojo'), diff=trial.opposed, role=r===1?'fighter':'armored';
+    const r=e.r, trial=SliceTrials.profile(r,'dojo'), diff=trial.opposed;
+    const role=['fighter','armored','skirmisher','caster','armored','caster','skirmisher','armored'][r-1];
     return {
       kind:'ranked-dojo', act:'fight', r, diff, ent:e, title:e.name, drole:role, noHint:true,
       opponent:{circle:r,sql:r,diff,role,trial},
@@ -2211,12 +2244,13 @@
   function openRankedOffer() {
     const master=CE, trial=master?.kind==='master'&&SliceTrials.profile(master.r,'dojo');
     if(!trial||Scene.inHall()!==master.r)return;
+    if(!SliceTrials.rankAvailable(S,master.r))return toast('Win the ranked bout in '+tName(master.r-1)+' first.');
     sheet(`<p class="eyebrow">${esc(tName(master.r))} dojo</p><h2>Ranked bout</h2><p>Face ${esc(master.name)} with Circle ${ROMAN[master.r]} SQL. Aim for ${trial.opposed} in your main damage skill and bring good gear.</p><p>Start at full strength. Your resources and supplies return afterward. Win to earn the dojo rank.</p>${DJ(master.r).ranked?'<p class="cap2">Rank earned.</p>':''}<div class="row end"><button class="btn quiet" data-a="closesheet">Leave</button><button class="btn solid" data-a="rankedstart">Begin ranked bout</button></div>`);
   }
   function startRankedBout() {
     const master=CE;
     if(!ready||F||Q||DU||rankedBout||staleDevice()||master?.kind!=='master'||
-      Scene.inHall()!==master.r||!SliceTrials.profile(master.r,'dojo')||!Scene.ents().includes(master)||
+      Scene.inHall()!==master.r||!SliceTrials.rankAvailable(S,master.r)||!Scene.ents().includes(master)||
       (Scene.theftFacts(master)?.distance??Infinity)>1.8)return;
     rankedBout={owner:S,master,resources:SliceTrials.boutResources(S)};
     Object.assign(S,{hp:maxHp(),mana:Progression.maxMana(S),stamina:maxStamina()});
@@ -2274,7 +2308,7 @@
   /* ----- the duel panel: your query against theirs ----- */
   const djTokens = () => { const won = [1, 2, 3, 4, 5, 6, 7, 8].filter(r => S.dj && S.dj[r] && S.dj[r].champ); return won.length ? `<section class="sec"><h2>Dojo tokens <small>${won.length} of 8</small></h2><div class="toks">${won.map(r => `<span title="${esc(tName(r))}">${ico('dz' + (8 + r))}</span>`).join('')}</div></section>` : ''; };
   function rankedDojoRanks() {
-    const won=[1,2].filter(r=>S.dj?.[r]?.ranked);
+    const won=[1,2,3,4,5,6,7,8].filter(r=>S.dj?.[r]?.ranked);
     return won.length?`<section class="sec"><h2>Ranked dojo wins</h2><ul>${won.map(r=>`<li>${esc(tName(r))} · ${esc(Dojo.MASTERS[r-1].name)}</li>`).join('')}</ul></section>`:'';
   }
   const STUL = ["\"I put my name down for the tournament this week. I hope I get past the first round this time.\"", "\"We spar every day. I can show you how a round works if you’d like to watch.\"", "\"I keep forgetting GROUP BY, so the master made me sort the laundry by color before I could have another go.\"", "\"You’ll see a few of the same fighters in every town. I always dread drawing Granny Wick. She finishes her query while I’m still working out what the question means.\""], TRVL = ["\"I’m Brick Dorran. I’ll be at the board when the next bout goes up.\"", "\"I’ve been entering these tournaments since before your master was born. The name’s Wick. You may as well call me Granny, since everyone else does.\"", "\"I’m P-Pip Lowell. I’ve never made it past the second round, so if I get any farther today I’m buying myself supper.\""];
@@ -2885,7 +2919,7 @@
       const n = Object.keys(S.boss).length;
       const line = !isMain() ? `"${mainName()} is the one on the Trials roll. Seven regional Examiners award the first seven marks, and the council at Aldermoot awards the eighth at the Grand Audit."` :
         n >= 8 ? '"You’ve earned all eight marks, and the council has restored Tallyport’s seat."' :
-        `"You have ${n} of the eight marks. Seven Examiners hold their tests at stone rings outside their towns. Once you have their marks, you can sit the Grand Audit before the council in Aldermoot."`;
+        `"You have ${n} of the eight marks. Seven Examiners hold their tests at stone rings outside their towns. Bring their marks and a ranked win from the Aldermoot dojo to sit the Grand Audit."`;
       dlg(e, line, [bye]);
     },
     adventurer(e) {
@@ -2944,7 +2978,7 @@
       const exercise=c=>`<li><b>${esc(c.title)}</b><small>${S.done[c.id]?'Completed':'Speak to '+esc(fk[giverOf(c)][0])}</small></li>`;
       sheet(`<p class="eyebrow">Journal · ${esc(r.name)}</p><h2>Your next step</h2><section class="journal-next"><h3>${esc(nextStep)}</h3><p>${gOn()?'Tamsin is guiding your first day. Follow the gold direction marker in the world, and tap her if you need the instructions again.':DG?'This is your current dungeon objective. The Map shows the floors and seals you have found.':nextExercise?'This local exercise pays gold and helps you prepare for the Trials. You can choose a different lesson under Optional SQL practice.':'Continue the Trials or choose some local practice below. Optional activities can wait.'}</p><button class="btn solid" data-a="tab" data-t="world">Back to the world</button></section>
         <details class="lesson"><summary>Optional SQL practice · ${esc(r.name)}</summary><div class="lb"><p>The dojo students explain this town’s SQL concepts and offer free, safe practice. These lessons are separate from your character’s combat skills.</p>${learningSummary(t)}<button class="btn sm" data-a="learninghub" data-r="${t}">See the lessons</button><h3>Local exercises · ${available.length} remaining</h3><p>Speak to the person named under an exercise to begin it. These jobs pay gold and help you practise.</p>${available.length?`<ul class="tale plain">${available.map(exercise).join('')}</ul>`:'<p>You have finished this town’s exercises.</p>'}</div></details>
-        <details class="lesson"><summary>The Trials · ${marks.length} of 8 marks</summary><div class="lb"><p>${isMain()?marks.length?'You represent Tallyport in the Trials.':'Tallyport needs a new champion after Corin Hale’s death in the Bilge Vaults. Odalys can prepare you for the Trials.':esc(mainName())+' is Tallyport’s candidate for the Trials.'}</p><p>The first seven marks come from Examiners at stone rings outside their towns. The council in Aldermoot awards the eighth at the Grand Audit, after you earn the other seven.</p>${marks.length?`<p>Marks held: ${marks.map(k=>CIRCLE[k]).join(', ')}.</p>`:''}${S.won?'<p>The council has entered your name on the roll of masters.</p>':''}</div></details>
+        <details class="lesson"><summary>The Trials · ${marks.length} of 8 marks</summary><div class="lb"><p>${isMain()?marks.length?'You represent Tallyport in the Trials.':'Tallyport needs a new champion after Corin Hale’s death in the Bilge Vaults. Odalys can prepare you for the Trials.':esc(mainName())+' is Tallyport’s candidate for the Trials.'}</p><p>The first seven marks come from Examiners at stone rings outside their towns. The council in Aldermoot awards the eighth at the Grand Audit, after you earn the other seven and win the ranked bout at the Aldermoot dojo.</p>${marks.length?`<p>Marks held: ${marks.map(k=>CIRCLE[k]).join(', ')}.</p>`:''}${S.won?'<p>The council has entered your name on the roll of masters.</p>':''}</div></details>
         <details class="lesson"><summary>Ilva’s story · ${pages.length} of 8 journal pages</summary><div class="lb"><p>These are Ilva’s personal notes. They are separate from your Technique Book, crafting patterns and covert notes. Look beside old signposts away from the main paths; a gold mark appears on the corner map.</p>${pages.map(k=>`<h3>Page ${k} · ${esc(region(k).name)}</h3><p class="story">${esc(JOURNAL[k-1])}</p>`).join('')}${S.archive&&S.boss[8]?'<h3>The reopened archive</h3><p>Petra presented Ilva’s removal log and the restored records at a public council session. Maren required the admission to be entered in the minutes. The archive is now open to inspection, and Tallyport has its seat again.</p>':''}</div></details>
         <details class="lesson"><summary>Completed exercises · ${finished.length} in ${esc(r.name)}</summary><div class="lb">${finished.length?`<ul class="tale plain">${finished.map(exercise).join('')}</ul>`:'<p>You have not completed a local exercise yet.</p>'}</div></details>
         <details class="lesson"><summary>How to play</summary><div class="lb"><ul class="tale plain"><li>Use the joystick on the left to move. Push gently to walk or farther to run, and release to stop. Tap a nearby person or object to interact.</li><li>A ! over a master marks an exercise that teaches SQL concepts.</li><li>Dojos teach combat techniques. Your Technique Book keeps what this character knows, and you can equip four techniques when your skills meet their requirements. Crafting patterns and covert notes are separate.</li><li>Choose a ready action to pause the world and write SQL. The answer resolves your action, then movement and enemy attacks resume. Run away to escape; lose your pursuers before resting.</li><li>A creature’s Circle sets the SQL level for your basic attacks against it. Against an ordinary Harbor Gull or Shore Crab, every attack stays at Circle 0. Use SELECT and FROM to show one named column from one table, or all columns when the question asks for them. Against foes of Circle I and above, basic attacks use the opponent’s Circle. Ordinary techniques ask one Circle above it, and exceptional rare techniques ask two above. Ninth and Tenth Circle questions combine advanced SQL.</li><li>In combat, your first query that cannot run gets one free repair. Another execution error spends the turn. A query that runs but gives the wrong result can spend resources and gives reduced or zero power.</li><li>Sell unwanted gear to a stallkeeper or travelling trader. Choose Sell goods and review the items before confirming.</li><li>The road is open the whole way north.</li></ul></div></details>`);
@@ -3229,6 +3263,7 @@
       ${group('Deeds',deeds)}
       ${group('Dyes',dyes)}
       <details class="lesson"><summary>Named rares <small>${Object.keys(S.codex).length} / ${UNIQUES.length}</small></summary><div class="lb"><div class="grid">${UNIQUES.map((u,i) => `<button class="cell ${S.codex[u.id]?'rar-'+u.rarity:'unk'}" data-a="bagrare" data-k="${i}" aria-label="${esc(S.codex[u.id]?u.name:'Undiscovered named rare')}" title="${esc(S.codex[u.id]?u.name:u.src)}">${S.codex[u.id]?ico('u'+(i+1)):'?'}</button>`).join('')}</div></div></details>
+      ${S.huntFinds?menuDetails('Dungeon finds',CreatureLoot.dungeonFinds.filter(find=>S.huntFinds[find.id]).map(find=>`<p><b>${esc(find.name)}</b> · ${esc(Dungeons.get(find.region).name)}</p>`).join('')):''}
       </div></div>`;
   }
 
@@ -3467,8 +3502,8 @@
     studyshelf: d => {const h=homeById(d.h);if(!h||!h.shelf||!CE||CE.kind!=='myhome')return;if((h.studyUntil||0)>now())return toast('The shelf is already helping your study.');h.studyUntil=now()+10*60000;S.boost=Math.max(S.boost||0,h.studyUntil);save();homeSheet(h);toast('Double skill gains for ten minutes');},
     bench: () => SH.bench(),
     buy: d => { const st = stall(), it = st.stock[+d.i]; if (!it || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.stock.splice(+d.i, 1); give(it); save(); renderHud(); if (CE) SH.stallkeep(CE); toast('Bought ' + it.name); },
-    equip: d => { if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');const it = itemById(d.id); if (it) { S.eq[it.slot] = it.id;Progression.normalize(S);save(); closeSheet(); render(); if (gid() === 'bag' && it.id === S.gk) { ACT.tab({ t: 'world' }); gDone('bag'); } } },
-    item: d => { const it = itemById(d.id); if (!it) return; const on = S.eq[it.slot] === it.id; sheet(`${lootHTML(it)}${GearScreen.details(it)}<div class="row end">${on ? `<button class="btn" data-a="unequip" data-s="${it.slot}">Take off</button>${tab==='bag'&&S.inv.some(piece=>piece.slot===it.slot&&piece.id!==it.id)?`<button class="btn solid" data-a="bagslot" data-k="${it.slot}">Swap</button>`:''}` : `<button class="btn solid" data-a="equip" data-id="${it.id}">${it.slot==='weapon'?'Equip':'Wear'}</button>`}${it.unique ? '' : '<p class="cap2">Sell spare gear to a stallkeeper or travelling trader.</p>'}</div>${it.unique || it.bless ? '' : `<div class="row end">${S.blessd ? `<button class="btn sm quiet" data-a="bless" data-id="${it.id}">Bless · ${S.blessd} deed${S.blessd > 1 ? 's' : ''}</button>` : ''}<button class="btn sm quiet" data-a="insure" data-id="${it.id}">${it.ins ? 'Stop insuring' : `Insure · ${insFee(it)} a fall`}</button></div>`}`); },
+    equip: d => { if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');const it = itemById(d.id); if (it&&!it.trophy) { S.eq[it.slot] = it.id;Progression.normalize(S);save(); closeSheet(); render(); if (gid() === 'bag' && it.id === S.gk) { ACT.tab({ t: 'world' }); gDone('bag'); } } },
+    item: d => { const it = itemById(d.id); if (!it) return; if(it.trophy)return sheet(lootHTML(it)+'<p class="cap2">Keep this find, store it at the bank or sell it to a trader.</p>'); const on = S.eq[it.slot] === it.id; sheet(`${lootHTML(it)}${GearScreen.details(it)}<div class="row end">${on ? `<button class="btn" data-a="unequip" data-s="${it.slot}">Take off</button>${tab==='bag'&&S.inv.some(piece=>piece.slot===it.slot&&piece.id!==it.id)?`<button class="btn solid" data-a="bagslot" data-k="${it.slot}">Swap</button>`:''}` : `<button class="btn solid" data-a="equip" data-id="${it.id}">${it.slot==='weapon'?'Equip':'Wear'}</button>`}${it.unique ? '' : '<p class="cap2">Sell spare gear to a stallkeeper or travelling trader.</p>'}</div>${it.unique || it.bless ? '' : `<div class="row end">${S.blessd ? `<button class="btn sm quiet" data-a="bless" data-id="${it.id}">Bless · ${S.blessd} deed${S.blessd > 1 ? 's' : ''}</button>` : ''}<button class="btn sm quiet" data-a="insure" data-id="${it.id}">${it.ins ? 'Stop insuring' : `Insure · ${insFee(it)} a fall`}</button></div>`}`); },
     unequip: d => { if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');delete S.eq[d.s];Progression.normalize(S);save(); closeSheet(); render(); },
     progressdetail: d => progressDetail(d.id,d.stat==='1'),
     progressmode: d => {const stat=d.stat==='1',m=Progression.mode(S,d.id,stat);Progression.setMode(S,d.id,{up:'down',down:'lock',lock:'up'}[m],stat);save();render();progressDetail(d.id,stat);},

@@ -47,7 +47,7 @@ const createRuntime = new Function('lib','S','rnd','io',[
   'const Scene=io.scene, DP=io.dungeon, Engine={grade:()=>io.result}, $=()=>({value:"SELECT 1"});',
   'const WOUNDS=Backstab.memory(), Sound={sfx:noop}, gid=noop, staleDevice=no, save=noop, toast=noop, renderHud=noop;',
   'const Sneaking={reveal:noop},CONCEAL={};',
-  'const activePursuit=()=>!!io.entity;',
+  'const activePursuit=()=>!!io.entity, isMain=()=>io.isMain!==false;',
   'const esc=String,gainLine=noop,spoilsHTML=noop,barsF=noop,drawF=noop,tick=noop,drawFightRepair=noop,recordLearning=noop,trainSql=noop;',
   'const grant=o=>{if(o.gold||o.items?.length)io.drop(o);return o;};',
   'const livePaused=no, retireLiveFight=()=>{F=null;}, openF=f=>{F=f;}, CombatController=io.factory;',
@@ -63,12 +63,13 @@ const createRuntime = new Function('lib','S','rnd','io',[
   g('const SPECIAL = [','const DYES ='),
   g('const Combat=CombatController.create','const combatUiState'),
   g('function runLiveSQL()','function bossAccess'),
+  g('function bossAccess(e)','function backstabReason'),
   g('function winF(res, gl)','function loseF'),
   g('const DJ = r','const tName = r'),
   g('function rankedDojoEncounter(e)','function openRankedOffer'),
   g('function startRankedBout()','// the two students in the ring'),
   'return {Combat, encounter:liveEncounter, get fight(){return F;}, open:openF, retire:retireLiveFight,',
-  '  submit:runLiveSQL, win:winF, startRankedBout, clearRankedBout, bonus, makeItem, rollRarity, luck, worth, price, stall, random:rnd, variants:WV, paths:PATHS};'
+  '  submit:runLiveSQL, win:winF, bossAccess, startRankedBout, clearRankedBout, bonus, makeItem, rollRarity, luck, worth, price, stall, random:rnd, variants:WV, paths:PATHS};'
 ].join('\n'));
 
 // Use the browser's release, awareness, path pacing, push, lunge and bleed.
@@ -178,15 +179,15 @@ function runBattle(config) {
   const player={fx:px,fy:py,x:Math.round(px),y:Math.round(py),path:[],moving:false};
   if(!pull)Object.assign(e,{x:homeX,y:homeY,fx:homeX,fy:homeY,home:[homeX,homeY],dir:'s'});
   const primary=e;
-  const enemies=pull?.add?[e,structuredClone(pull.add)]:[e];
+  const enemies=[e,...[pull?.add,pull?.third].filter(Boolean).map(foe=>structuredClone(foe))];
   const map={...geometry,ents:enemies,occ:new Map(geometry.occ)};
   if(pull)for(const foe of enemies)map.occ.set(foe.y*map.w+foe.x,foe);
   const entities=()=>enemies;
   const incoming=pull&&Object.fromEntries(enemies.map(foe=>[foe.id,{
-    chasedAt:null,returnedAt:null,attacks:0,hits:0,damage:0,overlapAttacks:0,overlapDamage:0,
+    chasedAt:null,noticedPosition:null,returnedAt:null,attacks:0,hits:0,damage:0,overlapAttacks:0,overlapDamage:0,
   }]));
   const falls=[];
-  let overlapSeconds=0,retreatAt=null,retreatStep=0,exit=null;
+  let overlapSeconds=0,peakPursuers=0,retreatAt=null,retreatStep=0,exit=null,killer=null,firstDamageAt=null;
   const chasing=()=>enemies.filter(foe=>!foe.dead&&foe.combat?.phase==='chase');
   const initial=Object.fromEntries(Progression.ids.map(id=>[id,credit(s,id)]));
   const sql=randomStream(seed^0xd99a101), events=[], actionCounts={}, grades={};
@@ -223,7 +224,11 @@ function runBattle(config) {
     crossDungeonDoor:door=>{exit=door.id;record('exit',{door:door.id});},
     combatBleed:(target,n)=>combat.bleed(target,n),
     combatSelect:pull?(target,automatic)=>{
-      incoming[target.id].chasedAt??=round(activeSeconds);
+      const ledger=incoming[target.id];
+      if(ledger.chasedAt===null){
+        ledger.chasedAt=round(activeSeconds);
+        ledger.noticedPosition=[round(player.fx),round(player.fy)];
+      }
       record('chase',{foeId:target.id,position:[player.fx,player.fy]});
       return combat.selectTarget(target,automatic);
     }:undefined,
@@ -253,8 +258,12 @@ function runBattle(config) {
         const before=s.hp,amount=host.enemyDamage(...args),loss=before-s.hp;
         if(loss>0){damageTaken+=loss;hits++;}
         if(pull){
-          const ledger=incoming[args[0].id], bothChasing=chasing().length===2;
+          const ledger=incoming[args[0].id], bothChasing=chasing().length>=2;
           ledger.attacks++;ledger.hits+=Number(loss>0);ledger.damage+=loss;
+          if(loss>0){
+            firstDamageAt??=round(activeSeconds);
+            if(s.hp===0)killer=args[0].id;
+          }
           if(bothChasing){ledger.overlapAttacks++;ledger.overlapDamage+=loss;}
           record('enemy',{foeId:args[0].id,damage:loss,bothChasing,position:[round(player.fx),round(player.fy)]});
         }else record('enemy',{damage:loss});
@@ -266,6 +275,7 @@ function runBattle(config) {
         status=ranked?'loss':'death';reason=ranked?'lost ranked bout':'lethal damage';
       },victory:()=>finishVictory(api.fight.ent),effectVictory:finishVictory})}};
   api=createRuntime(dependencies,s,randomStream(seed^0xca572ad),io);
+  if(config.requireBossAccess&&e.kind==='boss')assert.equal(api.bossAccess(e),null);
   let encounter=api.encounter(e);
   combat=api.Combat;
   if(heal==='bandage'||heal==='draught')assert(combat.setSupply(heal),'Could not set supply');
@@ -276,6 +286,7 @@ function runBattle(config) {
   if(pull){
     assert(arena.engage(primary),'Could not open the primary pull');
     incoming[primary.id].chasedAt=0;
+    incoming[primary.id].noticedPosition=[px,py];
     record('chase',{foeId:primary.id,position:[px,py]});
   }
   const startingHp=s.hp, startingMana=s.mana, startingEnemyHp=es.max;
@@ -332,9 +343,14 @@ function runBattle(config) {
       vx=next[0]-player.fx;vy=next[1]-player.fy;
     }else if(pull&&(distance>basic.range||!arena.sight(player.fx,player.fy,e.fx,e.fy)
       ||basic.range<=1.5&&!arena.facts(e)?.melee)){
-      const next=LiveCombat.pathStep([player.fx,player.fy],[e.fx,e.fy],arena.playerBlocked,{
-        range:basic.range,maxNodes:280,visible:(x,y)=>arena.sight(x,y,e.fx,e.fy),
-      });
+      const melee=basic.range<=1.5;
+      const range=melee?Math.min(basic.range,LiveCombat.RULES.meleeRange):basic.range;
+      const blocked=(x,y)=>arena.playerBlocked(x,y)||x===e.x&&y===e.y;
+      const canStrike=(x,y)=>Math.hypot(x-e.fx,y-e.fy)<=range&&arena.sight(x,y,e.fx,e.fy)
+        &&(!melee||InteractionRules.distance({fx:x,fy:y},e,map)<Infinity);
+      const center=[player.x,player.y];
+      const next=!blocked(...center)&&canStrike(...center)?center:LiveCombat.pathStep(
+        [player.fx,player.fy],[e.fx,e.fy],blocked,{range:range+.72,maxNodes:280,visible:canStrike});
       if(next){vx=next[0]-player.fx;vy=next[1]-player.fy;}
     }else if(distance>basic.range+.00001||geometry.home&&!arena.sight(player.fx,player.fy,e.fx,e.fy)){vx=-dx;vy=-dy;}
     else if(tactics==='dodge'&&es.windup>0){vx=-dy;vy=dx;}
@@ -355,12 +371,18 @@ function runBattle(config) {
       retreatAt=round(activeSeconds);
       record('retreat',{position:[player.fx,player.fy]});
     }
-    if(pull&&(e.dead||es.phase==='return')){
-      const next=chasing()[0];
-      if(!next){status='escape';reason='all pursuers returned home';break;}
-      api.retire();
-      assert(combat.selectTarget(next),'Could not select the remaining pursuer');
-      e=next;es=combat.enemy(e);encounter=es.config;
+    if(pull){
+      const active=chasing();
+      const priority=active.find(foe=>foe.id===pull.priority);
+      if(!active.length&&!(pull.fullRetreat&&retreatAt!==null)){
+        status='escape';reason='all pursuers returned home';break;
+      }
+      const next=priority||(!active.includes(e)?active[0]:e);
+      if(next&&next!==e){
+        api.retire();
+        assert(combat.selectTarget(next),'Could not select the remaining pursuer');
+        e=next;es=combat.enemy(e);encounter=es.config;
+      }
     }
     if(activeSeconds+1e-7>=nextCheck){
       const id=chooseAction(), view=combat.descriptor(id);
@@ -387,8 +409,11 @@ function runBattle(config) {
     if(defeated||s.hp<=0||status==='loss')break;
     if(pull){
       const pursuers=chasing().length;
-      if(pursuers===2)overlapSeconds+=dt;
-      if(!pursuers){status='escape';reason='all pursuers returned home';break;}
+      peakPursuers=Math.max(peakPursuers,pursuers);
+      if(pursuers>=2)overlapSeconds+=dt;
+      if(!pursuers&&!(pull.fullRetreat&&retreatAt!==null)){
+        status='escape';reason='all pursuers returned home';break;
+      }
     }else if(es.phase==='return'){status='escape';reason='creature returned home';break;}
   }
   if(status==='timeout'&&activeSeconds+sqlSeconds>=remainingSeconds-1e-7)reason='horizon';
@@ -402,7 +427,7 @@ function runBattle(config) {
     queries,commits,wrong,mistakes,grades,actionCounts,manaSpent,gold,grossGold,skillGain:skillGains[discipline]||0,skillGains,
     startingHp,startingEnemyHp,openingRange:pull?round(Math.hypot(px-homeX,py-homeY)):openingRange,finalDistance:round(LiveCombat.distance(player,e)),
     hits,enemyAttacks:swings,loot:dropped,state:s,
-    ...(pull?{startingMana,incoming,falls,overlapSeconds:round(overlapSeconds),retreatAt,exit,
+    ...(pull?{startingMana,incoming,falls,overlapSeconds:round(overlapSeconds),peakPursuers,killer,firstDamageAt,retreatAt,exit,
       finalPosition:[round(player.fx),round(player.fy)]}:{}),
     ...(trace?{events}:{})};
 }

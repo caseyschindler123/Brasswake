@@ -206,6 +206,7 @@ const EquipmentRules = (() => {
   }
 
   function name(item, baseName = item?.equipment?.baseName) {
+    if (item?.huntName) return item.huntName;
     if (typeof baseName !== 'string' || !baseName || !materialOf(item)) return item?.name || '';
     const state = item.equipment;
     const quality = QUALITY[state?.quality];
@@ -242,6 +243,13 @@ const EquipmentRules = (() => {
       },
     };
     return { ...next, name: name(next), rarity: rarity(next), stats: { ...item.stats, ...breakdown(next).total } };
+  }
+
+  function namedFind(item, find) {
+    if (!availableEnchantments(item).includes(find.enchantment)) return item;
+    const next = { ...item, huntFind: find.id, huntName: find.name,
+      equipment: { ...item.equipment, enchantment: { id:find.enchantment, level:4 } } };
+    return { ...next, name:name(next), rarity:rarity(next), stats:breakdown(next).total };
   }
 
   function enchantQuote(item, id, options = {}) {
@@ -318,7 +326,7 @@ const EquipmentRules = (() => {
 
   return Object.freeze({
     MATERIALS, QUALITY, ENCHANTMENTS, LEVELS, MAX_LUCK, MAX_ARMOR, EXCHANGE_START_MS, EXCHANGE_STEP_MS,
-    materialOf, eligibleMaterials, name, availableEnchantments, craftingQuality, decorate, migrate, breakdown, enchantQuote, applyEnchantment,
+    materialOf, eligibleMaterials, name, availableEnchantments, craftingQuality, decorate, namedFind, migrate, breakdown, enchantQuote, applyEnchantment,
     mitigation, castCost, creatureProfile, attack,
   });
 })();

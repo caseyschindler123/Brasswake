@@ -217,7 +217,7 @@ const CombatController = (() => {
       }else if(es&&q>0){
         const strike=h.attack(d,e,q,f),landed=Math.min(es.hp,strike.damage);f.strikes=strike.hits||[];
         h.credit?.(f,d.discipline,quality,es.hp,landed,gains);
-        es.hp-=landed;f.foe.hp=es.hp;h.present(e,d,landed);
+        es.hp-=landed;f.foe.hp=es.hp;h.present(e,d,landed,strike.guardHeld);
         if(landed>0){
           if(d.effect==='slow'){es.slow=LiveCombat.RULES.maxSlow*q;es.slowTime=4*q;}
           if(d.effect==='bleed'){es.bleed=Math.max(1,Math.round(3*q));es.bleedTime=4*q;es.bleedSource={skill:d.discipline,quality};}
@@ -230,7 +230,8 @@ const CombatController = (() => {
         if(res.ok&&q===1&&strike.guardLimited&&es.hp>0){
           f.guardFeedback=true;
           const exit=e.rankedOpponent?'You can concede the bout.':'Move away to retreat.';
-          note=`Your skill is low for this guard. You dealt ${landed} damage. ${exit}`;
+          note=strike.guardHeld?`Your attack couldn't break the guard. ${exit}`:
+            `Your skill is low for this guard. You dealt ${landed} damage. ${exit}`;
         }
       }
       h.settled(e);
@@ -262,7 +263,7 @@ const CombatController = (() => {
     }
     function damageOverTime(e,es,amount,source){
       const before=es.hp;
-      const landed=Math.min(before,amount);
+      const landed=Math.min(before,h.effectDamage?.(es,source,amount)??amount);
       if(!landed)return;
       const gains=[];
       h.credit?.({...es.config,ent:e},source?.skill,source?.quality,before,landed,gains,false);

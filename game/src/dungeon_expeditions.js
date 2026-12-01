@@ -225,7 +225,7 @@ const DungeonExpeditions = (() => {
     const gateAxis=eastWest>=northSouth?'vertical':'horizontal';
     const gateCells=Array.from({length:SCALE},(_,i)=>gateAxis==='vertical'?[gate[0],gy+i]:[gx+i,gate[1]]);
     for (const [x,y] of gateCells) taken.add(y*w+x);
-    const ordinary=templates.filter(e=>e.kind==='dmon'&&!e.lieutenant);
+    const ordinary=templates.filter(e=>e.kind==='dmon'&&!e.lieutenant&&!e.mastery);
     const stations=rooms.filter(room=>/^[1-9]$/.test(room.id));
     const reserve=(point)=>{if(point)taken.add(point[1]*w+point[0]);};
     for (const ch of ['g','v','s','c','l','q']) reserve(marker(p,ch));
@@ -273,6 +273,15 @@ const DungeonExpeditions = (() => {
     for(const e of templates.filter(e=>e.kind==='dmon'&&e.lieutenant)){
       const station=stations.at(-1);
       add(e,choose([station.cx,station.cy],station),{room:station.id});
+    }
+    const challenger=templates.find(e=>e.mastery);
+    if(challenger){
+      const cache=rooms.find(room=>room.id==='z');
+      const point=choose([cache.cx+2,cache.cy],cache);
+      add(challenger,point,{room:cache.id});
+      const sign=choose([cache.cx-5,cache.cy-3],cache);
+      add({id:'r8-mastery-notice',r,f,kind:'dlore',name:'Borrower’s passage',
+        text:'The Borrower’s Wraith waits in this side chamber. Recommended fighting skill 118–120. The vault lies on the main route.'},sign);
     }
     const keeper=entities.find(e=>e.kind==='keeper');
     const props=p.props.slice();

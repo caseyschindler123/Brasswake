@@ -6,6 +6,46 @@ const Loot = require('../src/creature_loot');
 const enemy = (tpl, extra = {}) => ({ inst: { tpl, ...extra } });
 const rich = () => ({ gold: 500, mats: { 4: 3 }, items: [{ name: 'Sword' }], scrolls: ['a4r'], sigils: 1, bless: 1, gscr: 1, pscr: [{}], runes: 1 });
 
+test('source-specific dungeon finds have exact independent roll thresholds', () => {
+  const names=new Set(), disciplines=new Set();
+  for(let r=1;r<=8;r++){
+    const ordinary={r,inst:{dungeon:1}}, deep={...ordinary,deepBoss:true};
+    assert.equal(Loot.huntFinds(ordinary,()=>1/250).length,0);
+    const [keepsake]=Loot.huntFinds(ordinary,()=>1/250-Number.EPSILON);
+    assert.equal(keepsake.kind,'keepsake');
+    assert.equal(keepsake.region,r);
+    assert.deepEqual(Loot.huntFinds(deep,()=>1/1000),[]);
+    const draws=[1/1000-Number.EPSILON,1/1000,1/10000-Number.EPSILON];
+    const [weapon,trophy]=Loot.huntFinds(deep,()=>draws.shift());
+    assert.equal(weapon.slot,'weapon');
+    assert.equal(trophy.kind,'trophy');
+    const all=Loot.huntFinds(deep,()=>0);
+    assert.deepEqual(all.map(x=>x.kind),['weapon','armor','trophy']);
+    disciplines.add(weapon.discipline);
+    for(const result of [keepsake,...all])names.add(result.name);
+    for(const ineligible of [{...ordinary,tutorial:true},{...ordinary,lieutenant:true},
+      {...ordinary,storyKeeper:true},{r,inst:{tpl:'b501'}}])
+      assert.deepEqual(Loot.huntFinds(ineligible,()=>0),[]);
+  }
+  assert.equal(names.size,32);
+  assert.deepEqual([...disciplines].sort(),['archery','fencing','magery','swords']);
+});
+
+test('named hunting gear replaces existing magic and keeps its display name',()=>{
+  const Gear=require('../src/equipment_rules');
+  const find=Loot.dungeonFinds.find(x=>x.kind==='weapon'&&x.discipline==='magery');
+  const item=Gear.decorate({w:'magery',slot:'weapon',name:'Staff',rarity:'epic',tier:8,stats:{dmg:40}},{
+    source:'starter',baseName:'Staff',random:()=>0});
+  item.equipment.enchantment={id:'embers',level:2};
+  item.stats.embers=8;
+  const next=Gear.namedFind(item,find);
+  assert.equal(Gear.name(next),find.name);
+  assert.equal(next.huntFind,find.id);
+  assert.deepEqual(next.equipment.enchantment,{id:'focus',level:4});
+  assert.equal(next.stats.focus,4);
+  assert.equal(next.stats.embers,undefined);
+});
+
 test('every current surface, lair and dungeon species has an explicit loot profile', () => {
   for (const id of new Set([...Object.keys(Content.MONSTERS), ...Object.keys(Content.LAIRMON), ...Object.keys(Dungeons.species)])) {
     assert.ok(Object.hasOwn(Loot.profiles, id), 'Missing loot profile for ' + id);

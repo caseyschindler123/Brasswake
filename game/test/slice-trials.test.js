@@ -5,8 +5,9 @@ const Battle = require('../src/battle_rules');
 const Equipment = require('../src/equipment_rules');
 const Dungeons = require('../src/dungeons');
 
-test('the native local story keepers have opposed profiles at their authored locations', () => {
-  for (const [region, rating] of [[1, 50], [2, 60], [3, null]]) {
+test('story keepers and ranked masters share the regional opposition ladder', () => {
+  for (const [i, rating] of [50,60,68,76,83,89,95,97].entries()) {
+    const region = i + 1;
     const dungeon = Dungeons.get(region);
     const floor = Dungeons.build(region, dungeon.storyFloor);
     const keeper = floor.entities.find(e => e.storyKeeper);
@@ -16,18 +17,39 @@ test('the native local story keepers have opposed profiles at their authored loc
     assert.equal(opponent.sql, region);
     assert.equal(opponent.trial ?? null, trial);
     assert.equal(trial?.opposed ?? null, rating);
-    if (!trial) continue;
     assert.equal(opponent.fixedHealth, trial.health);
     const config = Dungeons.encounter(keeper, () => assert.fail('Specified trial health should be used'));
-    assert.deepEqual(config.foe, {hp:trial.health, max:trial.health, diff:rating, swings:region === 1 ? 2 : 3});
+    assert.deepEqual(config.foe, {hp:trial.health, max:trial.health, diff:rating, swings:opponent.role === 'caster' ? 3 : 2});
     assert.equal(config.drole, opponent.role);
     assert.deepEqual(config.opponent, opponent);
-    assert.equal(Dungeons.combatProfile({...keeper, storyKeeper: false}).trial, undefined);
     assert.equal(Trials.profile(region, 'dojo').opposed, rating);
-    const deepBoss = Dungeons.build(region, 3).entities.find(e => e.deepBoss);
-    assert.equal(Dungeons.combatProfile(deepBoss).trial, undefined);
   }
-  assert.equal(Trials.profile(3, 'dojo'), null);
+});
+
+test('ranked advancement is personal and prior Council winners keep their qualification', () => {
+  const state = { boss: Object.fromEntries([1,2,3,4,5,6,7].map(r => [r, 1])), dj: { 1:{ champ:true, master:1 } } };
+  assert.equal(Trials.rankAvailable(state,1),true);
+  assert.equal(Trials.rankAvailable(state,2),false);
+  assert.equal(Trials.councilRequirement(state),'dojo');
+  assert.equal(Trials.councilRequirement({dj:{8:{ranked:true}}}),'marks');
+  for (let region = 1; region <= 8; region++) {
+    assert.equal(Trials.rankAvailable(state,region),true);
+    state.dj[region]={ranked:true};
+  }
+  assert.equal(Trials.councilRequirement(state),null);
+  assert.equal(Trials.councilRequirement({boss:{...state.boss,8:1}}),null);
+  assert.equal(Trials.rankAvailable(state,9),false);
+});
+
+test('the two endgame guards close below their combat bounds', () => {
+  for (const [kind, bound] of [['dojo',85],['examiner',45]]) {
+    const trial = Trials.profile(8,kind);
+    assert.equal(Trials.guardHolds(0,trial),true);
+    assert.equal(Trials.guardHolds(undefined,trial),true);
+    assert.equal(Trials.guardHolds(bound,trial),true);
+    assert.equal(Trials.guardHolds(bound+.1,trial),false);
+    assert.equal(Trials.guardHolds(bound,Trials.profile(7,kind)),false);
+  }
 });
 
 test('all four disciplines can deal damage below the recommendation and benefit from skill and gear', () => {

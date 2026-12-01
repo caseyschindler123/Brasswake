@@ -72,3 +72,41 @@ test('running leaves a live pair through native return or the entrance sill', ()
   assert.equal(stairs.exit, camp.exit);
   assert.equal(stairs.events.at(-1).type, 'exit');
 });
+
+test('goblin-first prioritizes the goblin only after notice, using the same live keeper', () => {
+  const character = save('magery', 58);
+  const common = { ...policy, extra: true, opening: 'normal', profile: 'woundedAccurate' };
+  const keeperFirst = runPull(character, brackwater, common);
+  const goblinFirst = runPull(character, brackwater, { ...common, focus: 'add' });
+  assert.equal(goblinFirst.openingRange, 4);
+  const notice = goblinFirst.incoming[brackwater.add.id].chasedAt;
+  assert(notice > 0);
+  const beforeNotice = result => result.events.filter(event => event.activeSeconds < notice);
+  assert.deepEqual(beforeNotice(keeperFirst), beforeNotice(goblinFirst));
+  const attackAfterNotice = result => result.events.find(event => event.type === 'action'
+    && event.activeSeconds >= notice && event.action.startsWith('basic.'));
+  assert.equal(attackAfterNotice(keeperFirst)?.foeId, brackwater.primary.id);
+  assert.equal(attackAfterNotice(goblinFirst)?.foeId, brackwater.add.id);
+});
+
+test('melee closes a fractional-tile gap to re-engage the keeper after killing the goblin', () => {
+  const result = runPull(save('swords', 60), brackwater, { ...policy, profile: 'prepared', extra: true, focus: 'add' });
+  assert.equal(result.status, 'win');
+  assert.deepEqual(result.falls.map(foe => foe.id), [brackwater.add.id, brackwater.primary.id]);
+  assert(result.events.some(event => event.type === 'action' && event.foeId === brackwater.primary.id
+    && event.activeSeconds > result.falls[0].activeSeconds));
+});
+
+test('the third authored patrol joins during movement while both original enemies still chase', () => {
+  const options = { ...policy, extra: true, response: 'retreat', fullRetreat: true };
+  const clear = runPull(save(), brackwater, options);
+  const crossed = runPull(save(), brackwater, { ...options, crossingPatrol: true });
+  const third = crossed.incoming[brackwater.third.id];
+  assert(third.chasedAt > crossed.retreatAt);
+  assert.equal(crossed.peakPursuers, 3);
+  assert([brackwater.primary, brackwater.add].every(enemy => crossed.incoming[enemy.id].returnedAt > third.chasedAt));
+  const beforeNotice = result => result.events.filter(event => event.activeSeconds < third.chasedAt);
+  assert.deepEqual(beforeNotice(clear), beforeNotice(crossed));
+  assert.equal(clear.exit, brackwater.exit);
+  assert.equal(crossed.exit, brackwater.exit);
+});

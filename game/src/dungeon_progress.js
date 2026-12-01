@@ -74,7 +74,7 @@ const DungeonProgress = (() => {
     if (p.day !== day) { p.day = day; p.seals = {}; p.claimed = {}; p.keeper = false; p.deepBoss = false; }
     return p;
   }
-  function alive(p, e, now) { return !p.kills[e.id] || now - p.kills[e.id] >= (e.lieutenant || e.kind === 'keeper' ? IMPORTANT_RESPAWN : RESPAWN); }
+  function alive(p, e, now) { return !p.kills[e.id] || now - p.kills[e.id] >= (e.lieutenant || e.kind === 'keeper' || e.mastery ? IMPORTANT_RESPAWN : RESPAWN); }
   function defeat(p, e, now) {
     if (!alive(p,e,now)) return false;
     p.kills[e.id] = now;

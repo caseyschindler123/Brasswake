@@ -288,7 +288,7 @@ test('encounter territories resolve to real bounties and native art with exactly
     const m = Dungeons.build(r, f), label = `${r}/${f}`;
     const dungeon=Dungeons.get(r), roster=dungeon.floorRosters[f];
     assert.equal(roster.length,3);
-    const monsters = m.entities.filter(e => e.kind === 'dmon' && !e.tutorial);
+    const monsters = m.entities.filter(e => e.kind === 'dmon' && !e.tutorial && !e.mastery);
     const ordinary = monsters.filter(e => !e.lieutenant);
     const final = !Dungeons.floor(r, f + 1);
     assert.ok(ordinary.length >= 24 && ordinary.length <= 32, label);
@@ -314,6 +314,44 @@ test('encounter territories resolve to real bounties and native art with exactly
     assert.deepEqual(tutorial.map(e => e.kind), r === 1 && f === 0 ? ['dmon', 'dcache'] : [], label);
   }
   assert.equal(used.size,8*4*3+17+15);
+});
+
+test('late entrances announce actual higher combat danger and preserve native SQL',()=>{
+  const Charts=require('../src/hunt_charts');
+  const low=[1,2,2,3,4,5,6,7];
+  for(let r=1;r<=8;r++){
+    assert.ok(Charts.enabled(r));
+    assert.ok(Charts.camps(r).length>=2);
+    const entrance=Charts.floorInfo(r,0);
+    assert.equal(entrance.low,low[r-1]);
+    for(const q of entrance.quarry)assert.ok(q.dangerCircle>=q.sql);
+    assert.ok(Charts.keeperAdvice(r).includes('with good gear'));
+  }
+  const starter=Dungeons.build(1,0).entities.find(e=>e.tutorial&&e.kind==='dmon');
+  assert.equal(Dungeons.combatProfile(starter).overwhelmingDamage,false);
+  assert.equal(Dungeons.combatProfile({inst:{tpl:'b504'}}).circle,5);
+});
+
+test('the Aldermoot side challenger shares the floor and awards no story or vault progress',()=>{
+  const map=Dungeons.build(8,3), challenger=map.entities.find(e=>e.mastery);
+  assert.equal(map.entities.filter(e=>e.mastery).length,1);
+  assert.equal(challenger.room,'z');
+  assert.equal(Dungeons.roomAt(map,challenger.x,challenger.y).id,'z');
+  const notice=map.entities.find(e=>e.id==='r8-mastery-notice');
+  assert.match(notice.text,/118–120/);
+  const blocked=new Set([entityId(map,challenger),entityId(map,notice)]);
+  for(const e of map.entities.filter(e=>e.kind==='ltable'||e.kind==='chest'||e.storyKeeper))
+    assert.ok(Number.isFinite(approach(map,distances(map,blocked),e)),e.id);
+  const profile=Dungeons.combatProfile(challenger);
+  assert.equal(profile.sql,8);
+  assert.equal(profile.ceiling,120);
+  assert.ok(profile.trial.opposed>=118);
+  const state={}, p=DungeonProgress.ensure(state,8,'day');
+  assert.ok(DungeonProgress.defeat(p,{...challenger,floor:3},1));
+  assert.equal(DungeonProgress.alive(p,challenger,600001),false);
+  assert.equal(p.storyKeeper,false);
+  assert.equal(p.deepBoss,undefined);
+  assert.deepEqual(p.seals,{});
 });
 
 test('Bilge preserves its three earlier plans and moves the story keeper to the Rope Cellars',()=>{
