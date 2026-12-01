@@ -547,11 +547,12 @@ test('real discovery separates the four profession days without losing targeted 
   assert.ok(focused.every(t=>journeys.some(j=>j.title===t.title&&j.project===t.project)));
 });
 
-test('hosted real discovery retains one smoke, affected checks and all six full cases',()=>{
+test('hosted real discovery retains one smoke, affected checks and all seven full cases',()=>{
   const smoke=listSuites(['smoke'],{live:true}),all=listSuites(LIVE_SUITES,{live:true});
   assert.equal(smoke.length,1);assert.match(smoke[0].title,/exact deployed commit/);
-  assert.equal(all.length,6);
-  for(const [suite,count] of [['audio',2],['offline',2],['battle',2],['arrival',3]]){
+  assert.equal(all.length,7);
+  assert.ok(all.some(t=>t.title.includes('published Barrows')));
+  for(const [suite,count] of [['audio',2],['offline',2],['battle',3],['arrival',3]]){
     const cases=listSuites(['smoke',suite],{live:true});assert.equal(cases.length,count);
     assert.ok(cases.every(t=>all.some(c=>c.title===t.title)));
   }
