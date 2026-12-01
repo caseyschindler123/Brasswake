@@ -27,13 +27,25 @@
     const overlaps=(x,y,w,h,left,top,right,bottom)=>x+w/2>left-3&&x-w/2<right+3&&y+h/2>top-3&&y-h/2<bottom+3;
     plates.sort((a,b)=>Number(b.selected)-Number(a.selected)||a.d-b.d);
     for(const plate of plates){
-      const x=clamp(plate.x,8+plate.width/2,width-8-plate.width/2);
-      const candidates=[0,-30,30,-60,60,-90,90].map(offset=>plate.y+offset).filter(y=>y>=16&&y<=height-16&&
-        !chrome.some(r=>overlaps(x+stage.left,y+stage.top,plate.width,26,r.left,r.top,r.right,r.bottom))&&
-        !reserved.some(rect=>overlaps(x,y,plate.width,26,...rect))&&
-        !placed.some(p=>overlaps(x,y,plate.width,26,p.x-p.width/2,p.y-13,p.x+p.width/2,p.y+13)));
-      const y=candidates.find(cy=>!adventurers.some(rect=>overlaps(x,cy,plate.width,26,...rect))) ?? candidates[0];
-      if(y==null)continue;
+      // The target panel and nearby actors can occupy the entire column over a creature.
+      // Try a nearby column before dropping an otherwise selectable name.
+      let position, fallback;
+      for(const shift of [0,-.55,.55,-1,1]){
+        const x=clamp(plate.x+shift*plate.width,8+plate.width/2,width-8-plate.width/2);
+        for(const offset of [0,-30,30,-60,60,-90,90]){
+          const y=plate.y+offset;
+          if(y<16||y>height-16||
+              chrome.some(r=>overlaps(x+stage.left,y+stage.top,plate.width,26,r.left,r.top,r.right,r.bottom))||
+              reserved.some(rect=>overlaps(x,y,plate.width,26,...rect))||
+              placed.some(p=>overlaps(x,y,plate.width,26,p.x-p.width/2,p.y-13,p.x+p.width/2,p.y+13)))continue;
+          fallback??={x,y};
+          if(!adventurers.some(rect=>overlaps(x,y,plate.width,26,...rect))){position={x,y};break;}
+        }
+        if(position)break;
+      }
+      position??=fallback;
+      if(!position)continue;
+      const {x,y}=position;
       const {e}=plate;
       let button=combatPlates.get(e);
       if(!button){

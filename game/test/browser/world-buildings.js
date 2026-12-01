@@ -120,9 +120,14 @@ test('a paid legacy deed places one home with no second debit and survives reloa
     __bw.S.gold=0;bank.gold=0;__bw.S.deeds=[{shape:0,mat:2},{shape:0,mat:2}];
     __bw.save();
     const [cx,cy]=Scene.towns()[1],{world:map}=Scene.debug();
+    // Placement rechecks occupants when Build here is pressed. Choose an
+    // isolated plot so a roaming creature cannot invalidate the paid-deed
+    // fixture between preview and confirmation.
+    const roamers=map.ents.filter(e=>e.wander || e.kind==='mon' || e.adventurer);
     for(let radius=24;radius<70;radius++)for(let dy=-radius;dy<=radius;dy+=3)for(const dx of [-radius,radius]){
       const x=cx+dx,y=cy+dy,at=[x+1,y+4],cell=at[1]*map.w+at[0];
       if(!map.seen[cell]||map.solid[cell]||map.occ.has(cell))continue;
+      if(roamers.some(e=>e.x>=x-9&&e.x<=x+11&&e.y>=y-13&&e.y<=y+11))continue;
       if(!Scene.homeFits(x,y,3,2))return {x,y,at,world,before:__bw.S.homes.length};
     }
     throw Error('No dry cottage site near Tallyport');

@@ -209,8 +209,15 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         const panels=['fight','say','sheet','coach','enc','title'].filter(id=>!document.getElementById(id).hidden);
         throw Error('No ready campaign action against '+e.name+': '+(basic?.reason||'target/loadout unavailable')+' · open panels '+panels.join(', '));
       }
+      const healing=['bandage','draught','heal'].includes(choice.effect);
+      const beforeHeal=healing?snapshot():null;
       if(!seeded(()=>B.Combat.begin(choice.id)))throw Error('Campaign action rejected: '+choice.id);
-      answer(choice.id.startsWith('basic.')||choice.target==='enemy'?'attack':'combat-'+choice.effect);n++;
+      if(healing){
+        if(B.F?.st!=='after'||B.S.hp<=beforeHeal.hp)throw Error('Campaign base healing did not resolve');
+        record('combat-'+choice.effect,beforeHeal);
+        if(B.F.boost){act('boostheal');answer('combat-heal-boost');}
+      }else answer(choice.target==='enemy'?'attack':'combat-'+choice.effect);
+      n++;
     }
     if(!B.F?.over&&!e.dead&&B.S.hp>0){warnings.push('Combat stalled after 60 actions: '+e.name);throw Error(warnings.at(-1));}
     const won=boss?(B.S.examinerWins?.[e.r]||0)>priorExaminerWins:e.dead||B.F?.foe?.hp<=0;

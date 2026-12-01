@@ -48,6 +48,7 @@ async function standBy(f, kind, fields = {}) {
     for (const e of Scene.ents()) {
       if (e.kind !== kind || e.r !== 1 || e.hidden || !Object.entries(fields).every(([key, value]) => e[key] === value)) continue;
       if (kind === 'mon' && (e.npcHunter || e.dead || e.dying != null)) continue;
+      if (kind === 'cache' && __bw.S.cache[e.cid]) continue;
       for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
         const x = e.x + dx, y = e.y + dy, i = y * map.w + x;
         if (map.reg[i] !== e.r || map.solid[i] || map.occ.has(i) || map.t[i] === 4) continue;
@@ -249,7 +250,7 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
     const s = __bw.S;
     s.sk = { swords: 55, tactics: 34, anatomy: 25, healing: 35, parrying: 40 };
     s.attr = { str: 60, dex: 60, int: 25 };
-    s.hp = 28; s.stamina = Progression.maxStamina(s); s.mana = 5; s.bandages = 2;
+    s.hp = 28; s.mana = 5; s.bandages = 2;
     for (const e of Scene.ents()) {
       if (e.kind !== 'mon') continue;
       e.agg = false;
@@ -258,6 +259,7 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
     const sword = __bw.makeItem('common', 1, 'weapon', 'swords');
     const shield = __bw.makeItem('common', 1, 'shield');
     s.inv.push(sword, shield); s.eq = { weapon: sword.id, shield: shield.id };
+    s.stamina = Progression.maxStamina(s);
     Techniques.teach(s, 1);
     if (!__bw.Combat.equip('swords.cross-cut', 0).ok) throw Error('Could not equip Cross Cut');
   });
@@ -265,31 +267,43 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   await f.evaluate(() => { const e = window.__skillNearby; e.combat.hp = e.combat.max = 1200; });
   const bandage = combat(f, 'supply');
   await expect(bandage).toContainText('Bandage');
-  await beginCombat(f, 'supply');
-  await expect(f.locator('#fight .battle-query-run b').first()).toHaveText('Bandage');
+  const vitals=()=>f.evaluate(()=>({
+    hp:__bw.S.hp, healing:__bw.S.sk.healing, mana:__bw.S.mana, bandages:__bw.S.bandages, stamina:__bw.S.stamina,
+  }));
+  const bandageAmount=()=>f.evaluate(()=>Progression.bandage(__bw.S));
+  const boost=f.getByRole('button',{name:'Boost with SQL?'});
+  const initial=await vitals(),firstBase=await bandageAmount();
+  await bandage.click();
+  await coach(f);
+  await expect(f.locator('#fight')).toBeHidden();
+  await expect(boost).toBeVisible();
+  expect(await vitals()).toEqual({...initial,hp:initial.hp+firstBase,bandages:1});
+  await boost.click();
+  await expect(f.locator('#fight .battle-query-run b').first()).toHaveText('Boost Bandage');
   await expect(f.locator('#f-odds')).toHaveText('1 Circle SQL · Paused');
   await action(f, 'queryhelp').click();
-  await expect(action(f, 'fhint')).toHaveText('Hint · reduced power');
+  await expect(action(f, 'fhint')).toHaveText('Hint');
   await action(f, 'queryhelp').click();
-  await screenshot(page, info, 'bandage-prompt');
-  const beforeFirstBandage = await f.evaluate(() => __bw.S.stamina);
+  await screenshot(page, info, 'bandage-boost-prompt');
   const healed = await submit(f, 'F', { roll: .02 });
-  expect(healed.stamina).toBe(beforeFirstBandage);
-  await expect(f.locator('#combat-result')).toContainText('Restored');
-  const bandaged = await f.evaluate(() => ({
-    hp: __bw.S.hp, healing: __bw.S.sk.healing, mana: __bw.S.mana, bandages: __bw.S.bandages,
-  }));
-  expect(bandaged.hp).toBeGreaterThan(28);
-  expect(bandaged.healing).toBeGreaterThan(35);
-  expect(bandaged).toMatchObject({ mana: 5, bandages: 1 });
-  await beginCombat(f, 'supply');
-  const beforeBandage = await f.evaluate(() => __bw.S.stamina);
-  const wrongBandage = await submit(f, 'F', { sql: wrongSQL, roll: .99 });
-  expect(wrongBandage.stamina).toBe(beforeBandage);
-  await expect(f.locator('#combat-result')).toContainText('The query gives no useful effect.');
-  expect(await f.evaluate(() => ({
-    hp: __bw.S.hp, healing: __bw.S.sk.healing, mana: __bw.S.mana, bandages: __bw.S.bandages,
-  }))).toEqual({ ...bandaged, bandages: 0 });
+  expect(healed.stamina).toBe(initial.stamina);
+  const bonus=Math.round(firstBase*.25);
+  await expect(f.locator('#combat-result')).toContainText('plus '+bonus+' from SQL');
+  const bandaged=await vitals();
+  expect(bandaged.hp).toBe(initial.hp+firstBase+bonus);
+  expect(bandaged.healing).toBeGreaterThan(initial.healing);
+  expect(bandaged).toMatchObject({mana:initial.mana,bandages:1});
+  await expect(bandage).toBeEnabled();
+  const secondBase=await bandageAmount();
+  await bandage.click();
+  await expect(boost).toBeVisible();
+  const secondHeal=await vitals();
+  expect(secondHeal).toEqual({...bandaged,hp:bandaged.hp+secondBase,bandages:0});
+  await boost.click();
+  const wrongBandage=await submit(f, 'F', { sql:wrongSQL,roll:.99 });
+  expect(wrongBandage.stamina).toBe(secondHeal.stamina);
+  await expect(f.locator('#combat-result')).toContainText('No bonus healing.');
+  expect(await vitals()).toEqual(secondHeal);
   await expect(bandage).toBeDisabled();
 
   const cut = 'swords.cross-cut';
@@ -470,8 +484,8 @@ test('skill system · optional locks disarm or force through queries and can be 
   expect(await f.evaluate(id => !!__bw.S.cache[id] && __bw.S.sk.lockpicking > 30, first.id)).toBe(true);
   await f.locator('#sheet [data-a=closesheet]').last().click();
 
-  const second = pair.find(id => id !== first.id);
-  await standBy(f, 'cache', { cid: second });
+  const {id:second}=await standBy(f,'cache');
+  expect(second).not.toBe(first.id);
   await action(f, 'lockwork', '[data-kind=force]').click();
   await submit(f, 'Q');
   await expect(f.locator('#enc')).toContainText('The lock gives way');

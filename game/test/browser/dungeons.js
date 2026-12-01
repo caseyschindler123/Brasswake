@@ -54,14 +54,28 @@ test('spatial dungeon revisions expose physical cover and transparent water on e
         const closed=doors.every(e=>e.cells.every(([x,y])=>m.solid[y*m.w+x]===1&&m.opaque[y*m.w+x]===1));
         for(const e of doors)__bw.DP.open(e.id);
         const opened=doors.every(e=>e.cells.every(([x,y])=>m.solid[y*m.w+x]===0&&m.opaque[y*m.w+x]===0));
-        const masks=m.dt.every((t,i)=>m.opaque[i]===+(t===0)&&m.solid[i]===+([0,2,3].includes(t)));
+        // Barrels stop feet while leaving the sight line open. The Bilge note
+        // on one barrel has its own occupied contact instead of a terrain solid.
+        const authored=m.layout.authored,barrels=new Set();
+        if(authored){
+          for(const [x,y,kind] of authored.props)if(kind==='barrels'&&!m.layout.entities.some(e=>e.kind==='dlore'&&e.x===x&&e.y===y))
+            barrels.add(y*m.w+x);
+        }else if(m.layout.expedition){
+          for(const [x,y,kind] of m.layout.expedition.props)if(kind==='dock_3')barrels.add((y*4+2)*m.w+x*4+2);
+        }
+        const mismatches=[];
+        m.dt.forEach((t,i)=>{
+          const solid=Number([0,2,3].includes(t)||barrels.has(i)),opaque=Number(t===0);
+          if(m.solid[i]!==solid||m.opaque[i]!==opaque)mismatches.push({x:i%m.w,y:Math.floor(i/m.w),terrain:t,
+            expected:{solid,opaque},actual:{solid:m.solid[i],opaque:m.opaque[i]}});
+        });
         const R=m.layout.rooms.filter(R=>R.id!=='A').sort((a,b)=>b.cells.length-a.cells.length)[0];
         const at=R.cells.map(i=>[i%m.w,Math.floor(i/m.w)]).filter(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x))
           .sort((a,b)=>Math.hypot(a[0]-R.cx,a[1]-R.cy)-Math.hypot(b[0]-R.cx,b[1]-R.cy))[0];
         Scene.hop(...at);
-        return {r,f,closed,opened,masks,revision:__bw.S.dungeon.layout,cover:m.layout.cover.length};
+        return {r,f,closed,opened,mismatches,revision:__bw.S.dungeon.layout,cover:m.layout.cover.length};
       },{r,f});
-      expect(result).toEqual({r,f,closed:true,opened:true,masks:true,revision:5,cover:expect.any(Number)});
+      expect(result).toEqual({r,f,closed:true,opened:true,mismatches:[],revision:5,cover:expect.any(Number)});
       if(r!==7||f!==2)expect(result.cover).toBeGreaterThan(0);
       if(f===count-1){await frame.waitForFunction(()=>!Scene.debug().map.pending);await frame.waitForTimeout(600);await screenshot(page,info,'spatial-dungeon-'+r);}
     }
