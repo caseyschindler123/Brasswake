@@ -345,9 +345,11 @@ test('named dialogue and story portraits follow the person across legacy picture
     const target=await frame.evaluate(async name=>{
       const actor=Scene.debug().world.ents.find(e=>e.name===name && e.kind==='npc');
       __bw.HOST.interact(actor);
-      return {legacy:actor.pt, fitted:await Scene.humanPortrait(actor.npcLook)};
+      const fitted=name==='Hob Sedge'?'art/p/named/hob-sedge.webp':await Scene.humanPortrait(actor.npcLook);
+      return {legacy:actor.pt, fitted};
     },name);
     await expect(frame.locator('#say .say-port')).toHaveAttribute('src',target.fitted);
+    await expect.poll(()=>frame.locator('#say .say-port').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
     portraits.push(target);
     await frame.evaluate(()=>__bw.ACT.closesheet());
   }

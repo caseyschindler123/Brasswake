@@ -1748,9 +1748,20 @@
 
   const ART = typeof ArtData !== 'undefined', LOOK0 = { warrior: 0, thief: 2, mage: 4, crafter: 6 };
   let portraitId=0;
+  // Some original picture IDs belong to more than one speaker.
+  const repaintedSpeakers=new Set([
+    'Ambrose Tull','Brannoch Reeve','Corwin Dale','Dunstan Cole','Fen Abbot',
+    'Hob Sedge','Hob Wheatley','Ilse Fenn','Ivo Strand','Kit Spindle',
+    'Lew Cattail','Lorne Vey','Lune Farrow','Pell Rushing','Sefa Lund',
+    'Sela Marrow','Sister Calloway','Sorrel Ashby','Tam Osk','Wex Carrow',
+  ]);
   function portraitHTML(entity,className=''){
     if(!entity)return '';
     const look=ART&&(entity.npcLook||NpcAppearance.describe(entity));
+    if(look?.skinTone==='dark'&&repaintedSpeakers.has(entity.name)){
+      const slug=entity.name.toLowerCase().replaceAll(' ','-');
+      return paintedSpeaker('named/'+slug,className);
+    }
     if(look){
       const id='character-portrait-'+ ++portraitId;
       queueMicrotask(async()=>{
