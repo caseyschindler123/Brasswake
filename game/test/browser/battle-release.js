@@ -82,7 +82,20 @@ async function barrowsRelease(page, info) {
     } finally { await page.keyboard.up('w'); }
     await expect(page.locator('#sheet')).toBeHidden();
     await expect(page.locator('#combat-result')).toBeHidden();
-    if (inside) await screenshot(page, info, 'published-outer-tombs-arrival');
+    if (inside) {
+      await screenshot(page, info, 'published-outer-tombs-arrival');
+      await page.getByRole('button',{name:'Open map'}).tap();
+      const chart=page.locator('#view .dungeon-map');
+      await chart.getByRole('button',{name:'Zoom in'}).tap();
+      const pin=chart.locator('[data-a=cmapmark]').first();
+      await pin.scrollIntoViewIfNeeded();
+      await pin.tap();
+      const set=chart.getByRole('button',{name:'Set waypoint',exact:true});
+      await expect(set).toBeInViewport({ratio:1});
+      await set.tap();
+      await expect(pin).toHaveClass(/waypoint/);
+      await page.getByRole('button',{name:'Return to dungeon'}).tap();
+    }
   }
   expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
 }

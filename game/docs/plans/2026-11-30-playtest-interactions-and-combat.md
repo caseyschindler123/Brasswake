@@ -12,8 +12,8 @@ Complex. Walking across a dungeon threshold changes the shared movement and arri
 
 ## Verification and release
 
-Local checks covered all eight dungeons across their four floors, including centered crossings, safe return positions, loot and visited-floor shortcuts. The warrior and thief completed the first day through normal inputs. A production-mode rehearsal walked through both faces of the Barrows after using a bandage and verified that the boost offer closed on crossing. The full local core gate passed. Phone screenshots and input checks used browser emulation.
+Local checks covered all eight dungeons across their four floors, including centered crossings, safe return positions, loot and visited-floor shortcuts. The warrior and thief completed the first day through normal inputs. A production-mode rehearsal walked through both faces of the Barrows after using a bandage, verified that the boost offer closed on crossing, and set a waypoint on the zoomed dungeon map. The full local core gate passed. Phone screenshots and input checks used browser emulation.
 
 - [x] Run focused rules and browser checks. Exercise real movement through the doorway both ways, simulate a lone enemy and a pack, and test repeated phone rotation and actual touch hits.
-- [ ] Open and inspect phone and desktop scene captures. Review the final diff, master documentation, Decision log and any intentional changes to tests.
+- [x] Open and inspect phone and desktop scene captures. Review the final diff, master documentation, Decision log and any intentional changes to tests.
 - [ ] Integrate after the terrain release owner finishes. Check the exact main commit in CI, hosted commit and HTML hash, and relevant live player flow. Record the release and remaining device limitations.
