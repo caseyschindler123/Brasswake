@@ -438,7 +438,7 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 ## Decision log
 
-- 2026-12-01. Plan regional difficulty around earned fighting skill. Keep dungeon descents open, use roughly 95 as a Council balance target, and extend optional deep hunting toward 120 using the existing SQL curriculum. Measure skill, spendable gold, gear affordability and return-trip survival together before implementing new rates.
+- 2026-12-01. Plan regional difficulty around earned fighting skill. Keep dungeon descents open, use roughly 95 as a Council balance target, and extend optional deep hunting toward 120 using the existing SQL curriculum. Measure skill, spendable gold, gear affordability and return-trip survival together before implementing new rates. Casey revised the plan toward a slower campaign and progressively harder ranked victories. The proposed final dojo defeats skill-85 builds with decent gear and challenges 95+ specialists in strong gear. Skill 45 cannot win the Council, and an unblocked high-tier hit downs a poorly equipped skill-50 character.
 
 - 2026-12-01. Casey chose one fixed conversation panel for all world speakers. Long passages and sets of replies can be paged without scrolling the speech. Steal belongs on the same action bar as Attack.
 
