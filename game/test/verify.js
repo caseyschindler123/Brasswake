@@ -22,7 +22,7 @@ const entries=[
   ['Narrative continuity', ['test/narrative_test.js']],
   ['World geography, construction and migration', ['--test', 'test/geography.test.js', 'test/buildings.test.js', 'test/building-cache.test.js', 'test/world-progress.test.js', 'test/world-services.test.js', 'test/cartography.test.js', 'test/navigation.test.js', 'test/water-depth.test.js', 'test/interiors.test.js', 'test/home-restoration.test.js','test/settlements.test.js']],
   ['Poker', ['test/pk_test.js']],
-  ['Casino', ['test/house_test.js']],
+  ['Casino', ['--test', 'test/house_test.js', 'test/exam-mastery.test.js']],
   ['Sound and magic', ['--test', 'test/effects.test.js']],
   ['Dungeon layouts and progression', ['--test', 'test/dungeons.test.js', 'test/dungeon-progress.test.js', 'test/dungeon-play.test.js', 'test/architecture-dungeon.test.js', 'test/architecture-art.test.js']],
   ['Music routing, assets and playback lifecycle', ['--test', 'test/music.test.js']],

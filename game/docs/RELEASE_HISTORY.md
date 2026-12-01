@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the December 1 conversation, touch and dungeon release at `ff9a53bd36a6d56db5b472cd2fd5d9cded814ddd`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the December 1 casino exam mastery release at `8545aa1f4886ecc898a3233f91cfb5ffcea2daf3`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## MB-800 Mastery and MB-820 Mastery
+
+- Published `8545aa1f4886ecc898a3233f91cfb5ffcea2daf3` on 2026-12-01. At 22:31 UTC the independent public check matched the commit, HTML and game script. HTML SHA-256 was `52a596941e9139acbe1712ae2e92e63597fc6a93c785b87ec9ce6823bb00295a`. The core gate, 930 browser cases, release aggregate, Pages deployment and hosted checks passed. [Release Actions 46748706743](https://github.com/caseyschindler123/Brasswake/actions/runs/46748706743)
+- Played both exams at the published Tallyport casino with a disposable character. The functional consultant game recorded a missed answer and its source. The AL game resumed the same paid question after reload, awarded the correct answer, and retained its area score. Exporting and restoring into a fresh browser profile preserved both study histories. Local play covered all eight dealers, and the 185 distinct Microsoft Learn articles resolved. Difficulty is author assigned. Phone checks used emulation. No live Business Central tenant or AL compiler was used.
 
 ## Fixed conversations, selected Steal, touch recovery and dungeon exteriors
 
