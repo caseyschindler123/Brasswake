@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const Content = require('../src/quests.js');
 
 const source = ['dungeon_layouts.js', 'dungeon_plans_marsh.js', 'dungeon_plans_forge.js', 'dungeon_plans_halls.js',
-  'dungeon_expeditions.js', 'dungeons.js', 'dungeon_progress.js', 'dungeon_play.js']
+  'dungeon_expeditions.js', 'slice_trials.js', 'dungeons.js', 'dungeon_progress.js', 'dungeon_play.js']
   .map(name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8')).join('\n');
 const { Dungeons, DungeonProgress, DungeonPlay } = vm.runInNewContext(`${source}\n({ Dungeons, DungeonProgress, DungeonPlay })`, {setTimeout,clearTimeout});
 const bounties = new Map(Content.BOUNTIES.map(b => [b.id, b.r]));

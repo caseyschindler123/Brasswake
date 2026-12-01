@@ -1,5 +1,5 @@
   /* Scene-owned spatial facts; game host owns resources, SQL and rewards. */
-  const combatEntity = e => !!(e && ['mon','boss','guard','keeper'].includes(e.kind) && !e.dead && e.dying == null);
+  const combatEntity = e => !!(e && (['mon','boss','guard','keeper'].includes(e.kind) || e.rankedOpponent) && !e.dead && e.dying == null);
   let combatPlateLayer;
   const combatPlates=new Map();
   function renderCombatPlates(plates) {

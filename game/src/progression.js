@@ -25,6 +25,7 @@ const Progression = (() => {
   const target = (s,id,stat=false) => finite((stat ? s.attrTargets : s.skillTargets)?.[id], stat ? STAT_MAX : skillCap(s,id));
   const combatEntries = Object.freeze([0, 40, 53, 62, 70, 78, 85, 91, 96]);
   const combatCeilings = Object.freeze([10, 53, 62, 70, 78, 85, 91, 96, 100]);
+  const huntingDisciplines = new Set(['swords','fencing','archery','magery']);
   function normalize(s) {
     s.bandages = s.bandages == null ? 4 : Math.max(0,Math.min(999,Math.floor(Number(s.bandages)||0)));
     s.sk = s.sk && typeof s.sk === 'object' ? s.sk : {};
@@ -109,7 +110,9 @@ const Progression = (() => {
     let work=share*quality*(opponent.special?2:1)*gainBoost(options);
     const milestones=[40,100,105,110,115,120];
     while(work>1e-9&&earned<ceiling-1e-9){
-      const rate=combatRate(earned,opponent,options.startingSkill);
+      const localHunt=(s.region===1||s.region===2) && opponent.circle>=1 && opponent.circle<=2
+        && huntingDisciplines.has(id) && earned<100;
+      const rate=combatRate(earned,opponent,options.startingSkill)*(localHunt?2.35:1);
       const next=Math.min(ceiling,milestones.find(point=>point>earned));
       const step=Math.min(work,(next-earned)/rate);
       earned=Math.min(next,earned+step*rate);

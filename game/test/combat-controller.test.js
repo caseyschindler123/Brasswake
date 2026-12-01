@@ -39,6 +39,28 @@ test('the equipped weapon sets the only basic action and stale requests fail',()
   x.host.weapon=()=>null;
   assert.deepEqual(basics(),['basic.swords']);
 });
+test('a ranked dojo master uses live combat and starts rematches with fresh questions and recovery',()=>{
+  const x=setup(), trial=require('../src/slice_trials').profile(1,'dojo');
+  const config={kind:'ranked-dojo',r:1,diff:trial.opposed,title:'Hesper Coyle',ent:x.e,
+    opponent:{sql:1,trial},foe:{hp:trial.health,max:trial.health}};
+  Object.assign(x.e,{kind:'master',rankedOpponent:true,name:config.title,r:1});
+  x.c.resetBout(x.e);
+  assert.equal(x.c.prepare(config),true);
+  assert.equal(x.e.combat.profile.range,trial.range);
+  assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(x.f.task.r,1);
+  x.f.queryPower=1;
+  x.c.resolve(x.f,{ok:true,quality:1});
+  assert.equal(x.e.combat.trialDiscipline,'magery');
+  assert.equal(x.c.snapshot().recovery.ready,false);
+  x.c.cancel();
+  x.c.resetBout(x.e);
+  assert.equal(x.e.combat,undefined);
+  assert.equal(x.c.prepare(config),true);
+  assert.equal(x.c.snapshot().recovery.ready,true);
+  assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(x.f.task.sql,'SELECT 2');
+});
 test('an approach checks current range, line of fire, weapon and character before opening a prompt',()=>{
   const x=setup();
   let motion=null,distance=5,lineOfFire=false;

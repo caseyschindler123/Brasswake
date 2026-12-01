@@ -2,10 +2,10 @@
 const CartographyScreen = (() => {
   const C = Cartography, regions = [1, 2, 3, 4, 5, 6, 7, 8];
   const labels = { town:'Town', stairs:'Dungeon entrance', poi:'Landmark', fish:'Fishing water', ferry:'Ferry quay',
-    home:'Homestead', lair:'Lair', service:'Business', errand:'Errand', roam:'Local resident', room:'Chamber',
+    home:'Homestead', lair:'Lair', hunt:'Wilderness hunt', service:'Business', errand:'Errand', roam:'Local resident', room:'Chamber',
     dtravel:'Stairs or passage', dcache:'Cache', chest:'Chest', ltable:'Lost table', keeper:'Keeper',
     dlever:'Lever', dsecret:'Hidden passage', lieutenant:'Seal bearer' };
-  const siteType = site => ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
+  const siteType = site => site.danger || ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
   const money = n => n.toLocaleString('en-US') + ' gold';
 
   function create(adapter) {
@@ -104,13 +104,14 @@ const CartographyScreen = (() => {
         toast('Reached ' + site.name + '.');
         return null;
       }
-      if(leg)return leg;
+      if(leg)return leg.adjusted ? {...leg, name:leg.name+' · alternate approach'} : leg;
       return {id:site.id,name:site.name,waiting:true};
     }
 
     function visible(site, cart, preview = 0) {
       if(site.kind==='service')return !!(state().services&&state().services[site.id])&&(!preview||site.r===preview);
       if (preview) return site.r === preview;
+      if (site.kind === 'hunt' && cart.waypoint?.id === site.id) return true;
       const s = state();
       return (site.kind==='stairs'&&!!s.knownEntrances?.[site.r]) || C.ownsMap(cart, site.r) || C.exploredAt(mask, site.x, site.y) ||
         (site.kind === 'poi' && !!(s.poi && s.poi[site.id] || s.known && s.known[site.r])) ||
@@ -189,7 +190,8 @@ const CartographyScreen = (() => {
       const explored = (x,y) => m.discovered[y*m.w+x];
       const sites = m.ents.filter(e => !e.hidden && !e.dead && e.kind !== 'corpse' &&
         explored(e.x,e.y) && (['dtravel','dcache','chest','ltable','keeper','dlever','dsecret'].includes(e.kind) || e.lieutenant))
-        .map(e => ({ id:e.id, name:e.name, kind:e.lieutenant?'lieutenant':e.kind, r:m.r, x:e.x, y:e.y, entity:e }));
+        .map(e => ({ id:e.id, name:e.name, kind:e.lieutenant?'lieutenant':e.kind, r:m.r, x:e.x, y:e.y, entity:e,
+          danger: e.kind === 'dtravel' ? HuntCharts.floorInfo(m.r, e.to)?.caption : undefined }));
       for (const [i,room] of m.layout.rooms.entries()) {
         if (explored(room.cx,room.cy)) sites.push({id:'room-'+i, name:room.name, kind:'room', r:m.r, x:room.cx, y:room.cy});
       }
@@ -203,8 +205,10 @@ const CartographyScreen = (() => {
       const marks = sites.map(site => `<button class="cmap-dot ${site.kind}${waypoint?.id===site.id?' waypoint':''}" style="${location(site.x,site.y)}"
         data-a="cmapmark" data-id="${esc(site.id)}" aria-label="${esc(site.name)}" aria-expanded="false"></button>`).join('');
       const here = `<i class="me" style="${location(...at)}" title="You are here"></i>`;
-      const floors = def.floors.map((floor,i)=>`<li>${i+1}. ${esc(floor.name)} <small>${i===m.f?'You are here':progress.seen[i]?'Visited':'Unexplored'}${progress.seals[i]?' · seal recovered':''}</small></li>`).join('');
+      const floors = def.floors.map((floor,i)=>`<li>${i+1}. ${esc(floor.name)} <small>${i===m.f?'You are here':progress.seen[i]?'Visited':'Unexplored'}${progress.seals[i]?' · seal recovered':''}${HuntCharts.floorInfo(m.r,i) ? ' · '+esc(HuntCharts.floorInfo(m.r,i).circle) : ''}</small></li>`).join('');
+      const danger = HuntCharts.floorInfo(m.r,m.f,m.layout);
       return `<section class="place"><p class="eyebrow">${esc(def.name)} · Floor ${m.f+1} of ${def.floors.length}</p><h1>${esc(m.layout.name)}</h1></section>
+        ${danger ? `<p class="cap2">${esc([danger.circle,danger.mastery].filter(Boolean).join(' · '))}</p>` : ''}
         ${zoomChart(image+marks+here,m.w,m.h,'dungeon','cmap-region dungeon-map')}
         ${waypoint?`<div class="row cmap-current-waypoint"><span>Waypoint · ${esc(waypoint.name)}</span><button class="btn sm quiet" data-a="cmapcleardungeon">Clear</button></div>`:''}
         <div class="row end"><button class="btn solid" data-a="tab" data-t="world">Return to dungeon</button></div>
@@ -299,7 +303,43 @@ const CartographyScreen = (() => {
       const regional = quote.reason === 'owned' ? '<small>Map owned by this character</small>' : button(`Buy map · ${money(quote.cost)}`, 'cmapbuy', !quote.ok);
       const atlasStatus = { owned: 'Your household owns the atlas.', maps: 'Collect all eight regional maps on this character.', gold: 'You need 30,000 gold in your purse.' };
       const atlasRow = r === 8 ? `<li class="good"><div><b>Grand Atlas of Brasswake</b><small>${atlasStatus[atlasQuote.reason] || 'A chart table for one of your homes'}</small></div>${atlasQuote.reason === 'owned' ? '' : button(`Buy atlas · ${money(atlasQuote.cost)}`, 'cmapbuyatlas', !atlasQuote.ok)}</li>` : '';
-      sheet(`<p class="eyebrow">${esc(name(r))}</p><h2>Cartographer</h2><p>Consult the wall chart here. Buy a copy to carry the regional survey and travel to public destinations within ${esc(name(r))}.</p><ul class="goods cmap-shop"><li class="good"><div><b>${esc(name(r))} map</b>${quote.reason === 'gold' ? '<small>Pay from your purse</small>' : ''}</div>${regional}</li>${atlasRow}</ul><div class="row end">${button('Consult chart', 'cmapchart', false)}<button class="btn sm quiet" data-a="closesheet">Close</button></div>`);
+      const hunt = HuntCharts.enabled(r) && adapter.huntProfile ? button('Where can I hunt?', 'cmaphunt', false) : '';
+      sheet(`<p class="eyebrow">${esc(name(r))}</p><h2>Cartographer</h2><div class="row wrap">${hunt}${button('Consult chart', 'cmapchart', false)}</div><p>Buy a copy to carry the regional survey and travel to public destinations within ${esc(name(r))}.</p><ul class="goods cmap-shop"><li class="good"><div><b>${esc(name(r))} map</b>${quote.reason === 'gold' ? '<small>Pay from your purse</small>' : ''}</div>${regional}</li>${atlasRow}</ul><div class="row end"><button class="btn sm quiet" data-a="closesheet">Close</button></div>`);
+    }
+
+    function huntSites(r) {
+      const all = catalogue().filter(site => site.r === r);
+      const camps = all.filter(site => site.hunt).map(site => ({ ...site,
+        quarry: [{ name:site.hunt.quarry, ...Dungeons.combatProfile({inst:{tpl:site.hunt.tpl}}) }],
+        role:site.hunt.role, reason:site.hunt.reason }));
+      const entrance = all.find(site => site.id === 'stairs'+r), floor = HuntCharts.floorInfo(r,0);
+      if (entrance && floor) camps.push({ ...entrance, quarry:floor.quarry, role:'Dungeon practice',
+        reason:'Fight in the rooms near the entrance so you can get back out if you’re hurt.' });
+      return camps;
+    }
+
+    function openHunts(record, chosen = record.discipline) {
+      const s = state(), r = record.e.r, cart = current();
+      const p = HuntCharts.profile(s, adapter.huntProfile(), chosen);
+      record.discipline = p.discipline;
+      const discipline = HuntCharts.disciplines[p.discipline];
+      const choices = Object.entries(HuntCharts.disciplines).map(([id,label]) =>
+        `<option value="${id}"${id===p.discipline?' selected':''}>${label}${id===p.equipped?' · Equipped':''}</option>`).join('');
+      const sites = huntSites(r).filter(site => r !== 1 || (site.hunt?.tpl !== (p.skill < 10 && p.canTrain ? 'b104' : 'b102')));
+      if (p.skill < 10 && p.canTrain) sites.sort((a,b) => Number(b.hunt?.tpl==='b102')-Number(a.hunt?.tpl==='b102'));
+      const rows = sites.map(site => {
+        const g = HuntCharts.guidance(p, site.quarry), set = cart.waypoint?.id === site.id;
+        const danger = site.hunt?.agg ? ' Nearby creatures may join the fight.' : site.kind==='stairs' ? ' More than one creature can be in a room.' : '';
+        const reason = [site.reason, g.practice, g.sql, site.kind==='stairs' ? HuntCharts.keeperAdvice(r) : ''].filter(Boolean).join(' ');
+        const role = g.practice ? site.role : site.role === 'Dungeon practice' ? 'Dungeon expedition' : site.role === 'Field practice' ? 'Quieter quarry' : site.role;
+        return `<section class="sec"><p class="eyebrow">${esc(role)}</p><div class="row"><h3 class="grow">${esc(site.name)}</h3><button class="btn sm quiet" data-a="cmaphuntwaypoint" data-id="${esc(site.id)}" data-ticket="${record.ticket}" aria-label="Mark ${esc(site.name)} on my map"${set?' disabled':''}>${set?'Waypoint set':'Mark on my map'}</button></div><p class="cap2">${esc(site.danger || 'Wilderness · '+HuntCharts.labels(site.quarry[0].circle))} · ${esc(site.quarry.map(q=>q.name).join(', '))}</p><p>${esc(g.risk + '.' + danger)} ${esc(reason)}</p></section>`;
+      });
+      const limit = p.skill >= 120 ? 'You’ve mastered this discipline. Hunt for coin, trophies or a challenge.' : p.skill >= p.cap ? 'A power scroll can raise this discipline’s cap.' : !p.canTrain ? 'Check this discipline’s training settings and your total skill limit.' : '';
+      const opening = p.skill < 40 ? 'Ask at the dojo about weapon lessons up to 45.'+(r===2?' For gentler quarry, go back to Tallyport and look for the harbor gulls.':'') : '';
+      const marked = p.mark ? HuntCharts.numerals[p.mark] : 'None';
+      const concepts = Learning.regionConcepts(r), ready = concepts.filter(id=>Learning.ready(p.learning,id)).length;
+      const prep = [opening,limit,!p.supplied?'Bring bandages or draughts for the return.':''].filter(Boolean).join(' ');
+      sheet(`<p class="eyebrow">${esc(name(r))} · Free advice</p><h2>Where can I hunt?</h2><div class="cmap-filters" style="grid-template-columns:auto minmax(0,1fr);max-width:22rem;align-items:center"><label for="hunt-discipline">Plan for</label><select id="hunt-discipline" data-ticket="${record.ticket}">${choices}</select></div><p class="cap2">${discipline} ${p.skill} · Highest Trial mark ${marked} · ${ready} of ${concepts.length} local SQL concepts ready${p.techniques.length?`<br>Learned techniques within reach · ${esc(p.techniques.map(t=>t.name).join(', '))}`:''}</p>${rows[0]||''}${prep?`<p>${esc(prep)}</p>`:''}${rows.slice(1).join('')}<div class="row end"><button class="btn sm quiet" data-a="cmaphuntback" data-ticket="${record.ticket}">Back to cartographer</button></div>`);
     }
 
     function shop(e) {
@@ -323,7 +363,7 @@ const CartographyScreen = (() => {
     }
 
     function openAtlas(record, r = 0) {
-      const cart = current(), sites = catalogue(), listed = sites.filter(p => p.r === (r || scene.region()));
+      const cart = current(), sites = catalogue().filter(p => p.kind !== 'hunt'), listed = sites.filter(p => p.r === (r || scene.region()));
       sheet(`<p class="eyebrow">${esc(record.h.name)}</p><h2>Grand Atlas of Brasswake</h2>${regionButtons(regions, r, ` data-mode="atlas" data-ticket="${record.ticket}"`)}${chartImage(r, cart, r ? listed : sites, { mode: 'atlas', ticket: record.ticket })}<h3>${esc(name(r || scene.region()))} destinations</h3>${destinationsHTML(listed, cart, 'atlas', record.ticket)}<div class="row end"><button class="btn sm quiet" data-a="closesheet">Close</button></div>`);
     }
 
@@ -447,7 +487,13 @@ const CartographyScreen = (() => {
         if (e.target.matches('.cmap-filters input')) filterDirectory(e.target.closest('.cmap-directory'));
       });
       inMapPanels('change', e => {
-        if (e.target.matches('.cmap-filters select')) filterDirectory(e.target.closest('.cmap-directory'));
+        if (e.target.id === 'hunt-discipline') {
+          const record = validSession(e.target.dataset, 'hunt'), id = e.target.value;
+          if (record && near(record.e, 'cartographer') && Object.hasOwn(HuntCharts.disciplines,id)) {
+            openHunts(record,id);
+            document.getElementById('hunt-discipline').focus({preventScroll:true});
+          }
+        } else if (e.target.matches('.cmap-filters select')) filterDirectory(e.target.closest('.cmap-directory'));
       });
       inMapPanels('wheel', e => {
         const frame = e.target.closest?.('.cmap-frame');
@@ -616,6 +662,26 @@ const CartographyScreen = (() => {
       cmapchart(d) {
         const record = validSession(d, 'shop');
         if (record && near(record.e, 'cartographer')) openChart(startSession('chart', record.e));
+      },
+      cmaphunt(d) {
+        const record = validSession(d, 'shop');
+        if (record && HuntCharts.enabled(record.e.r) && adapter.huntProfile && near(record.e, 'cartographer')) openHunts(startSession('hunt', record.e));
+      },
+      cmaphuntback(d) {
+        const record = validSession(d, 'hunt');
+        if (record && near(record.e, 'cartographer')) shop(record.e);
+      },
+      cmaphuntwaypoint(d) {
+        const record = validSession(d, 'hunt');
+        if (!record || !near(record.e, 'cartographer')) return;
+        const site = huntSites(record.e.r).find(p => p.id === d.id);
+        if (!site) return;
+        current().waypoint = {id:site.id};
+        save();
+        session = null;
+        close();
+        world();
+        toast('Waypoint set for '+site.name+'.');
       },
       cmapbuy(d) {
         const record = validSession(d, 'shop');

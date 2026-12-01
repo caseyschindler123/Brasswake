@@ -31,7 +31,12 @@
   function drawSaveStatus(){for(const el of document.querySelectorAll('[data-save-status]')){el.textContent=saveMessage();el.classList.toggle('save-error',deviceSave.ok===false);}const warning=$('#save-warning');if(warning)warning.hidden=deviceSave.ok!==false;}
   function savePanel(){return `<section class="save-card" aria-label="Your saves"><p data-save-status role="status" class="${deviceSave.ok===false?'save-error':''}">${esc(saveMessage())}</p><div class="save-actions"><button class="btn quiet" data-a="savenow">Save now</button><button class="btn quiet" data-a="backup">Back up save</button><button class="btn quiet" data-a="import">Load save</button></div></section>`;}
   const isMain = () => !!A && A.cur >= 0 && A.cur === A.main, mainName = () => (A && A.main >= 0 && A.slots[A.main] && A.slots[A.main].name) || 'your main character';
-  const linkS = s => { s.homes = A.homes; s.codex = A.codex; return s; }, slotOut = s => { const o = Object.assign({}, s); delete o.homes; delete o.codex; return o; };
+  const linkS = s => { s.homes = A.homes; s.codex = A.codex; return s; };
+  function slotOut(s) {
+    const o = {...s, ...(rankedBout?.owner===s?rankedBout.resources:null)};
+    delete o.homes; delete o.codex;
+    return o;
+  }
   function purgeOld() { try { for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (k && k.indexOf('brasswake.save') === 0) localStorage.removeItem(k); } } catch (e) { } }
   function loadA() { try { deviceSnapshot=localStorage.getItem(AKEY); const t = deviceSnapshot || localStorage.getItem('brasswake.acct.v8') || localStorage.getItem('brasswake.acct.v7') || localStorage.getItem('brasswake.acct.v6'); return t ? CharacterWorlds.normalize(JSON.parse(t)) : null; } catch (e) { return null; } }
   function staleDevice() {
@@ -936,7 +941,7 @@
   function furnitureHTML(h) {return `<section class="sec"><h2>Crafted furnishings</h2><div class="row wrap">${['chest','bed','shelf'].filter(id=>S.furniture&&S.furniture[id]>0).map(id=>`<button class="btn sm" data-a="installfurniture" data-id="${id}" data-h="${h.id}">Install ${SkillCrafting.find(id).name} ×${S.furniture[id]}</button>`).join('')||'<span class="cap2">Craft furniture at a workbench.</span>'}${h.shelf?`<button class="btn sm quiet" data-a="studyshelf" data-h="${h.id}">Study · double gains for 10 minutes</button>`:''}</div></section>`;}
 
   /* ---------- on the map: fights, thefts and duels. A panel along the bottom, one question at a time. ---------- */
-  let F = null, CE = null, DG = null;
+  let F = null, CE = null, DG = null, rankedBout = null;
   function livePaused(theftTarget=null){
     const conversation=!!SB||!$('#say').hidden;
     const speakingToTarget=theftTarget&&SB?.speaker===theftTarget;
@@ -961,7 +966,7 @@
     return lives[key];
   }
   function creditCombatHit(f,id,quality,before,damage,gains,attribute=true) {
-    if(!(damage>0&&before>0)||!f?.ent)return;
+    if(!(damage>0&&before>0)||!f?.ent||f.ent.rankedOpponent)return;
     const life=combatLife(f.ent), opponent=f.opponent||Dungeons.combatProfile(f.ent);
     const work=Progression.usefulDamage(life,f.foe.max,before,damage);
     if(!id||!work||!quality)return;
@@ -976,7 +981,7 @@
     }
   }
   function practiceDefense(e,skill,quality,gains) {
-    if(!e||!skill||!(quality>0))return;
+    if(!e||e.rankedOpponent||!skill||!(quality>0))return;
     const profile=Dungeons.combatProfile(e);
     const gain=Progression.gain(S,skill,profile.diff,.35*.6*quality,{random:rnd,learn:learnPct(),study:gainBoost(),rest:(S.rest||0)>now(),attributes:false,ceiling:profile.ceiling??Progression.combatCeilings[profile.circle]});
     if(gain)gains.push(gain);
@@ -1039,12 +1044,14 @@
     return o;
   }
   function liveEncounter(e){
-    const inst=e.inst||{},opponent=Dungeons.combatProfile(e),r=Math.max(1,opponent.circle),boss=e.kind==='boss'?BOSSES[r-1]:null;
-    const dungeon=!!inst.dungeon||['guard','keeper'].includes(e.kind),keeper=e.kind==='keeper';
+    if(e.rankedOpponent)return rankedDojoEncounter(e);
+    const inst=e.inst||{};
+    if(inst.dungeon||['guard','keeper'].includes(e.kind))return Dungeons.encounter(e,mkFoe);
+    const opponent=Dungeons.combatProfile(e),r=Math.max(1,opponent.circle),boss=e.kind==='boss'?BOSSES[r-1]:null;
     const {animal,diff,mult,role,fixedHealth}=opponent;
     const foe=fixedHealth?{hp:fixedHealth,max:fixedHealth,diff,swings:1}:mkFoe(r,diff,mult,!!boss);
-    return {kind:boss?'boss':dungeon?'dungeon':'monster',act:'fight',r,diff,ent:e,inst,opponent,sig:inst.tpl,title:e.name||inst.nm||'Creature',boss,
-      animal,keeper:keeper?1:0,drole:role,noHint:opponent.special,foe,tutorialSafe:!!e.tutorial};
+    return {kind:boss?'boss':'monster',act:'fight',r,diff,ent:e,inst,opponent,sig:inst.tpl,title:e.name||inst.nm||'Creature',boss,
+      animal,keeper:0,drole:role,noHint:opponent.special,foe,tutorialSafe:!!e.tutorial};
   }
   function retireLiveFight(){
     if(!F?.live)return;const old=F;F=null;if(old.ent)Scene.FX.free(old.ent);
@@ -1061,9 +1068,15 @@
     lungeClear:e=>Scene.combatLunge(e),approach:(e,range,validate,commit)=>Scene.beginCombatApproach(e,range,validate,commit),
     hidden:()=>CONCEAL.hidden,hideUnlocked:()=>S.tut>=1,hideReason:()=>S.tut<1?'Complete the first SQL lesson.':CONCEAL.hidden?'':mounted()?'Dismount before hiding.':Scene.observed()?'Break their line of sight or gain distance before hiding.':'',
     hide:()=>{ACT.conceal();return !!Q||CONCEAL.hidden===false;},
+    actionReason:(d,e)=>{
+      if(!rankedBout)return '';
+      if(d.target==='enemy'&&e!==rankedBout.master)return 'Finish the ranked bout first.';
+      if(d.effect==='hide'||d.id==='steal')return 'Unavailable during a ranked bout.';
+      return '';
+    },
     theftFacts:e=>Scene.theftFacts(e),
     offersTheft:e=>{
-      const candidate=NpcAppearance.isHuman(e)||['mon','guard','keeper','boss'].includes(e.kind);
+      const candidate=!rankedBout&&(NpcAppearance.isHuman(e)||['mon','guard','keeper','boss'].includes(e.kind));
       return candidate&&sceneUp&&(Scene.theftFacts(e)?.distance??Infinity)<=LiveCombat.RULES.trackRange;
     },
     covert:e=>{
@@ -1089,6 +1102,7 @@
     open:cfg=>openF(cfg),
     stale:()=>staleDevice(),
     task:(circle,e,cfg,presented)=>{
+      if(e?.rankedOpponent)return circle>8?AdvancedSQL.next(circle,rid(),presented):Learning.next(learningState(),{circle,seed:rid(),presented});
       if(circle===0)return prepareLearning(Learning.next(learningState(),{circle,beginnerCreature:true,seed:rid(),presented}));
       if(circle>8)return prepareLearning(AdvancedSQL.next(circle,rid(),presented));
       if((S.tut<2||gOn())&&circle===1)return tutTask(presented);
@@ -1096,25 +1110,31 @@
     const tpl=BOUNTIES.some(b=>b.id===cfg.sig&&b.r===circle)?cfg.sig:pick(BOUNTIES.filter(b=>b.r===circle)).id;
       return prepareLearning(Learning.next(learningState(),{circle,seed:rid(),presented})||makeTask({tpl,seed:rid()}));
     },
-    practice:(id,diff,q,list,support=false)=>{const g=gain(id,diff,q,support);if(g)list.push(g);},
+    practice:(id,diff,q,list,support=false)=>{if(!rankedBout){const g=gain(id,diff,q,support);if(g)list.push(g);}},
     credit:creditCombatHit,
     defensivePractice:(e,skill,quality)=>{const gains=[];practiceDefense(e,skill,quality,gains);if(gains.length)save();},
     engage:e=>Scene.combatEngage(e),reveal:()=>{Sneaking.reveal(CONCEAL);AMBUSH=null;},push:(e,n)=>Scene.combatPush(e,n),
     recover:()=>Progression.recover(S),bandage:()=>Progression.bandage(S),heal,
     attack:(d,e,q,f)=>{
       if(d.effect==='lunge')Scene.combatLunge(e,true);
-      const skill=rv(d.discipline),spell=d.discipline==='magery',es=e.combat,W=WEAP[d.discipline],acc=Math.min(95,odds(skill,f.diff,'correct').p-(f.hint===1?15:0)+(d.effect==='precision'?20:0));
+      const skill=rv(d.discipline),spell=d.discipline==='magery',es=e.combat,W=WEAP[d.discipline];
+      const trial=f.opponent?.trial, opposed=trial?SliceTrials.attack(skill,trial):null;
+      const acc=Math.min(95,(opposed?.accuracy??odds(skill,f.diff,'correct').p)-(f.hint===1?15:0)+(d.effect==='precision'?20:0));
       const intent=BattleRules.intent({role:f.drole,boss:!!f.boss,magic:es.profile.magic,circle:f.r},es.round),armor=spell?1:(f.drole==='armored'?.8:1)*intent.physicalArmor;
       const physical=['pierce','expose'].includes(d.effect)||es.exposed>0?1:spell?(es.profile.magic?.85:1):armor;
       const strike=EquipmentRules.attack({weapon:itemById(S.eq.weapon),skillId:d.discipline,skill,damageBonus:bonus('xp'),accuracy:acc,range:W.dmg,swings:W.swings,
-        pageCircle:1,targetCircle:1,queryPower:q,attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),physicalFactor:physical*(es.exposed>0?1.2:1)*(d.power||1)*(d.effect==='backstab'?1+(Backstab.factor(rv('stealth'))-1)*(f.shown?0:q):1),target:EquipmentRules.creatureProfile(e.name)});
+        pageCircle:1,targetCircle:1,queryPower:q,attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),physicalFactor:physical*(es.exposed>0?1.2:1)*(d.power||1)*(opposed?.power??1)*(d.effect==='backstab'?1+(Backstab.factor(rv('stealth'))-1)*(f.shown?0:q):1),target:EquipmentRules.creatureProfile(e.name)});
       es.exposed=0;let damage=0;const hits=[];for(let k=0;k<(d.effect==='backstab'?2:W.swings);k++){const hit=rnd()*100<strike.accuracy?strike.damage(rint(...W.dmg)):0;hits.push(hit);damage+=hit;}
       return {damage,hits,accuracy:strike.accuracy};
     },
     present:(e,d,n)=>{Scene.FX.swing('me',e,d.discipline==='magery'?'spell':d.discipline==='archery'?'archery':d.discipline==='fencing'?'fencing':'swords',d.discipline==='magery'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null);Scene.FX.hit(e,n>0?'−'+n:'miss',n>0?'#ffe9a0':'#cfd6d8');},
     settled:e=>{if(e?.combat&&e.inst?.dungeon){e.battleRound=e.combat.round;/* Stable entity retains wounds until its ordinary death/reset. */}},
     enemyDamage:(e,es,accuracy,defended,intent,practiceQuality=0)=>{
-      const spell=es.profile.magic,shield=!!itemById(S.eq.shield);Scene.FX.swing(e,'me',spell?'spell':es.profile.ranged?'archery':'hit');
+      const spell=es.profile.magic,shield=!!itemById(S.eq.shield);
+      const trial=es.config.opponent?.trial, skill=trial?rv(es.trialDiscipline||itemById(S.eq.weapon)?.w||bestWeapon()):0;
+      const distant=trial&&(Scene.combatFacts?.(e)?.distance??0)>LiveCombat.RULES.meleeRange;
+      Scene.FX.swing(e,'me',spell?'spell':es.profile.ranged||distant?'archery':'hit');
+      if(trial)accuracy=SliceTrials.enemyAccuracy(skill,trial,intent.accuracy);
       if(rnd()*100>=accuracy){Scene.FX.hit('me','miss','#cfd6d8');return 0;}
       const parried=!spell&&shield&&rnd()<Progression.parryChance(S);
       if(practiceQuality>0&&(parried||defended>0)){
@@ -1124,11 +1144,11 @@
       if(parried){Scene.FX.hit('me','blocked','#9be0da');return 0;}
       const protection=(1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),spell)/100)*(spell?Progression.resistFactor(S):1)*(1-defended);
       const roll=es.config.tutorialSafe||es.config.animal?rint(3,6):rint(6,10)+(es.config.boss?2:0);
-      const damage=Math.max(1,Math.round((roll+2*es.config.r)*intent.damage*protection));
+      const damage=Math.max(1,Math.round((roll+2*es.config.r)*intent.damage*protection*(trial?SliceTrials.enemyDamage(skill,trial):1)));
       S.hp=Math.max(0,S.hp-damage);if(intent.manaDrain)S.mana=Math.max(0,S.mana-intent.manaDrain);
       Scene.FX.hit('me','−'+damage,'#f08070');renderHud();return damage;
     },
-    defeat:(e,es)=>{retireLiveFight();openF({...es.config,live:true,ent:e,st:'after',instant:true,pline:'The enemy landed a lethal attack.',foe:{hp:es.hp,max:es.max,diff:es.config.diff},res:{grade:'wrong'},queryPower:0});loseF({grade:'wrong'},[]);},
+    defeat:(e,es)=>{if(e.rankedOpponent)return finishRankedBout(false);retireLiveFight();openF({...es.config,live:true,ent:e,st:'after',instant:true,pline:'The enemy landed a lethal attack.',foe:{hp:es.hp,max:es.max,diff:es.config.diff},res:{grade:'wrong'},queryPower:0});loseF({grade:'wrong'},[]);},
     victory:(res,gains)=>{winF(res,gains);},
     effectVictory:(e,es,gains)=>{
       if(e.dead||staleDevice())return;
@@ -1144,11 +1164,13 @@
     if(staleDevice())return toast('A newer save is open. Reload before continuing.');
     const eligible=Combat.commitEligibility();if(!eligible.ok)return toast(eligible.reason);
     const sql=$('#fight #sql')?.value||'';if(!sql.trim())return toast('Write a query first.');
-    const res=Engine.grade(F.task,sql);S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
+    const res=Engine.grade(F.task,sql);if(!F.ent?.rankedOpponent)S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
     if(res.err&&!F.fixed){F.fixed=1;F.syntaxError=true;return drawFightRepair();}
     const result=res.err?{ok:false,grade:'wrong',quality:0,share:0,used:[],msg:res.err}:res;
-    recordLearning(F.task,{ok:result.ok,assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});
-    if(result.ok){S.stats.ok++;S.streak++;if(!F.shown)trainSql(result.used||[],F.kc,sql);}else S.streak=0;
+    if(!F.ent?.rankedOpponent){
+      recordLearning(F.task,{ok:result.ok,assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});
+      if(result.ok){S.stats.ok++;S.streak++;if(!F.shown)trainSql(result.used||[],F.kc,sql);}else S.streak=0;
+    }
     F.queryPower=F.boosting?Number(result.ok&&!F.shown):F.definition.target==='self'?(F.shown?0:QueryFeedback.power(result,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(result,{shown:F.shown,hint:F.hint});
     F.res=result;F.round++;F.st='after';Combat.resolve(F,result);
   }
@@ -1252,6 +1274,7 @@
     Scene.load(S.pos,S.region);S.pos=Scene.pos();surfaceBodies();save();
   }
   function discardEncounter() {
+    clearRankedBout();
     resetTactics();
     // Account replacement and world changes must retire every old interaction.
     pendingSale=null;$('#toast').replaceChildren();FI=null;PK=null;WH=null;BJ=null;TR=null;LB=null;STY=null;PL=null;Scene.ghost(null);const placement=$('#placebar');if(placement)placement.remove();
@@ -1478,6 +1501,7 @@
 
   function winF(res, gl) {
     if(!F||F.over||F.ent?.dead||F.ent?.npcHunter||staleDevice())return;
+    if(F.kind==='ranked-dojo')return finishRankedBout(true);
     if(F.act==='fight'&&F.ent){Backstab.forget(WOUNDS,F.ent);Scene.endChase(F.ent);}
     if (F && F.act === 'fight') Sound.sfx('win');
     if (gift('mend') && F.act === 'fight') heal(maxHp() * .2);
@@ -1619,8 +1643,9 @@
       const meter=$(`#hud [data-resource=${id}] .hpbar`);if(meter){const text=Math.round(value)+' / '+max;if(meter.querySelector('b').textContent!==text){meter.querySelector('b').textContent=text;meter.setAttribute('aria-valuenow',Math.max(0,Math.round(value)));meter.setAttribute('aria-valuemax',max);meter.querySelector('i').style.width=Math.max(0,Math.min(100,100*value/max))+'%';}}
     }
     const contextual=view.actions.filter(a=>a.id==='backstab'||a.id==='hide'&&CONCEAL.hidden&&!view.loadout.some(t=>t?.id==='hide'));
-    context.hidden=bar.hidden||contextual.length===0;
-    const contextHtml=contextual.map(a=>({...a,name:a.id==='hide'&&CONCEAL.hidden?'Reveal · '+Math.max(0,CONCEAL.steps)+' steps':a.name})).map(a=>`<button class="btn sm quiet" data-a="combatbegin" data-id="${esc(a.id)}" aria-disabled="${!a.ready}" aria-label="${esc(a.name+(a.reason?' · '+a.reason:''))}">${esc(a.name)}</button>`).join('');if(context.innerHTML!==contextHtml)context.innerHTML=contextHtml;
+    context.hidden=bar.hidden||contextual.length===0&&!rankedBout;
+    const concede=rankedBout?'<button class="btn sm quiet" data-a="rankedconcede">Concede bout</button>':'';
+    const contextHtml=contextual.map(a=>({...a,name:a.id==='hide'&&CONCEAL.hidden?'Reveal · '+Math.max(0,CONCEAL.steps)+' steps':a.name})).map(a=>`<button class="btn sm quiet" data-a="combatbegin" data-id="${esc(a.id)}" aria-disabled="${!a.ready}" aria-label="${esc(a.name+(a.reason?' · '+a.reason:''))}">${esc(a.name)}</button>`).join('')+concede;if(context.innerHTML!==contextHtml)context.innerHTML=contextHtml;
     const actions=[...view.actions.filter(a=>!['hide','backstab'].includes(a.id)).map(a=>({...a,slot:null})),...view.loadout.map((a,slot)=>a?{...a,slot}:{id:'',name:'Empty',slot})];
     const key=actions.map(a=>a.id+':'+a.name+':'+a.slot).join('|');
     if(bar.dataset.layout!==key){bar.dataset.layout=key;bar.innerHTML=`<div class="combat-basics">${actions.filter(a=>a.slot===null).map(a=>combatButton(a)).join('')}</div><div class="combat-techniques" aria-label="Four customizable action slots">${actions.filter(a=>a.slot!==null).map(a=>combatButton(a)).join('')}</div>`;}
@@ -1642,9 +1667,9 @@
     });
     if(!target.hidden){
       const t=view.target;
-      const status=t.windup&&t.tell?t.tell:Scene.approaching(t.id)?'Running into range…':t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');
+      const status=t.windup&&(t.tell||rankedBout)?t.tell||'Strike incoming':Scene.approaching(t.id)?'Running into range…':t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');
       const ceiling=t.ceiling??Progression.combatCeilings[t.sqlCircle];
-      const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>${ceiling!=null?`<small>Trains skills below ${ceiling}</small>`:''}`;
+      const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>${rankedBout?'<small>Ranked dojo bout</small>':ceiling!=null?`<small>Trains skills below ${ceiling}</small>`:''}`;
       if(target.innerHTML!==html)target.innerHTML=html;
     }
     if(!result.hidden){
@@ -1923,6 +1948,7 @@
   const CMap = CartographyScreen.create({
     state: () => S, account: () => A, scene: Scene, region, esc, sheet, save:()=>{if(S?.path)save();}, toast, render,
     world: () => { tab = 'world'; render(); }, close: closeSheet, homes: () => S.homes || [],
+    huntProfile: () => ({ weapon: itemById(S.eq.weapon)?.w || null, learning: learningState() }),
     houseSize: h => [HOUSES[h.shape][1], HOUSES[h.shape][2]], entity: () => CE,
     blocked: () => !!(Q || F || DU || DG || gOn() || PL || (sceneUp && Scene.find(e => e.chase > 0))),
     guidancePaused: () => !!(Q || F || DU || DG || gOn() || PL),
@@ -2161,7 +2187,63 @@
     return out;
   }
   function dojoEntered(r) { clearInterval(SPT); SPN = 0; SPT = setInterval(sparTick, 140); if (r === 1 && gid() === 'odalys') setTimeout(() => { const o = Scene.find(x => x.kind === 'odalys'); if (o && !SB) { CE = o; dlg(o, '"Over here. Let’s have a look at you."', [bye]); } }, 600); }
-  function dojoLeft() { clearInterval(SPT); SPT = 0; if (DU) duClose(true); }
+  function dojoLeft() {
+    clearInterval(SPT); SPT = 0; if (DU) duClose(true);
+    if(rankedBout){clearRankedBout();retireLiveFight();renderHud();toast('You conceded by leaving the dojo.');}
+  }
+  function rankedDojoEncounter(e) {
+    const r=e.r, trial=SliceTrials.profile(r,'dojo'), diff=trial.opposed, role=r===1?'fighter':'armored';
+    return {
+      kind:'ranked-dojo', act:'fight', r, diff, ent:e, title:e.name, drole:role, noHint:true,
+      opponent:{circle:r,sql:r,diff,role,trial},
+      foe:{hp:trial.health,max:trial.health,diff,swings:2},
+    };
+  }
+  function openRankedOffer() {
+    const master=CE, trial=master?.kind==='master'&&SliceTrials.profile(master.r,'dojo');
+    if(!trial||Scene.inHall()!==master.r)return;
+    sheet(`<p class="eyebrow">${esc(tName(master.r))} dojo</p><h2>Ranked bout</h2><p>Face ${esc(master.name)} with Circle ${ROMAN[master.r]} SQL. Aim for ${trial.opposed} in your main damage skill and bring good gear.</p><p>Start at full strength. Your resources and supplies return afterward. Win to earn the dojo rank.</p>${DJ(master.r).ranked?'<p class="cap2">Rank earned.</p>':''}<div class="row end"><button class="btn quiet" data-a="closesheet">Leave</button><button class="btn solid" data-a="rankedstart">Begin ranked bout</button></div>`);
+  }
+  function startRankedBout() {
+    const master=CE;
+    if(!ready||F||Q||DU||rankedBout||staleDevice()||master?.kind!=='master'||
+      Scene.inHall()!==master.r||!SliceTrials.profile(master.r,'dojo')||!Scene.ents().includes(master)||
+      (Scene.theftFacts(master)?.distance??Infinity)>1.8)return;
+    rankedBout={owner:S,master,resources:SliceTrials.boutResources(S)};
+    Object.assign(S,{hp:maxHp(),mana:Progression.maxMana(S),stamina:maxStamina()});
+    Sneaking.reveal(CONCEAL);
+    master.rankedOpponent=true;
+    Combat.resetBout(master);
+    Combat.prepare(rankedDojoEncounter(master));
+    Scene.combatEngage(master);
+    renderHud();
+  }
+  function clearRankedBout() {
+    const bout=rankedBout;
+    if(!bout)return;
+    rankedBout=null;
+    Object.assign(bout.owner,bout.resources);
+    Scene.endChase(bout.master);
+    delete bout.master.rankedOpponent;
+    delete bout.master.pursuitAnchor;
+    bout.master.returning=false;
+    Combat.resetBout(bout.master);
+  }
+  function finishRankedBout(won, conceded=false) {
+    const bout=rankedBout;
+    if(!bout)return;
+    const config=rankedDojoEncounter(bout.master), first=won&&!DJ(config.r).ranked;
+    const grade=won?'correct':'wrong';
+    if(first)DJ(config.r).ranked=true;
+    if(won)Sound.sfx('win');
+    const detail=won?(first?'You earned the dojo rank.':'You defended your dojo rank.'):conceded?'You conceded the bout.':`${esc(config.title)} wins the bout.`;
+    clearRankedBout();
+    retireLiveFight();
+    openF({...config,ent:null,live:true,over:true,instant:true,st:'after',res:{grade},
+      after:`<h3 class="${won?'won':'lost'}">${won?'Ranked bout won':'Ranked bout over'}</h3><p>${detail} Your resources are restored to their starting values.</p><div class="row end"><button class="btn solid" data-a="fdone">Continue</button></div>`});
+    if(first)save();
+    renderHud();
+  }
   // the two students in the ring trade blows when nothing else is going on
   const SEQ = [1, 2, 3, 4, 4, 5, 1, 1];
   function fighterPose(e,frame,hold){if(e.ff!==frame||!e.ffPose)e.ffPose={frame,at:performance.now(),hold};e.ff=frame;}
@@ -2182,6 +2264,10 @@
 
   /* ----- the duel panel: your query against theirs ----- */
   const djTokens = () => { const won = [1, 2, 3, 4, 5, 6, 7, 8].filter(r => S.dj && S.dj[r] && S.dj[r].champ); return won.length ? `<section class="sec"><h2>Dojo tokens <small>${won.length} of 8</small></h2><div class="toks">${won.map(r => `<span title="${esc(tName(r))}">${ico('dz' + (8 + r))}</span>`).join('')}</div></section>` : ''; };
+  function rankedDojoRanks() {
+    const won=[1,2].filter(r=>S.dj?.[r]?.ranked);
+    return won.length?`<section class="sec"><h2>Ranked dojo wins</h2><ul>${won.map(r=>`<li>${esc(tName(r))} · ${esc(Dojo.MASTERS[r-1].name)}</li>`).join('')}</ul></section>`:'';
+  }
   const STUL = ["\"I put my name down for the tournament this week. I hope I get past the first round this time.\"", "\"We spar every day. I can show you how a round works if you’d like to watch.\"", "\"I keep forgetting GROUP BY, so the master made me sort the laundry by color before I could have another go.\"", "\"You’ll see a few of the same fighters in every town. I always dread drawing Granny Wick. She finishes her query while I’m still working out what the question means.\""], TRVL = ["\"I’m Brick Dorran. I’ll be at the board when the next bout goes up.\"", "\"I’ve been entering these tournaments since before your master was born. The name’s Wick. You may as well call me Granny, since everyone else does.\"", "\"I’m P-Pip Lowell. I’ve never made it past the second round, so if I get any farther today I’m buying myself supper.\""];
   const veil = html => html.replace(/>([^<]*)</g, (m, t) => '>' + t.replace(/&[a-z#0-9]+;|[A-Za-z0-9_]/g, x => x.length > 1 ? '•' : '•') + '<');
   const hlq = sql => SqlEd.hl(sql, new Set(tablesIn(sql).concat(['training_dummy', 'dummy_joints'])));
@@ -2826,7 +2912,7 @@
       d.met = 1; save();
       const line = first && prize ? Dojo.SAY[r - 1].hi : d.master ? '"Come back for another round whenever you like."' :
         d.champ ? '"If you’re ready to spar, I can take you now."' : '"You can enter the tournament at the board. I’m here if you want a lesson first."';
-      dlg(e, line, [{t:'Learn and practise SQL',n:'free, untimed specialist lessons',a:'learninghub',d:{r}}, { t: 'The tournament', n: 'bracket and fee', a: 'djboard' }, { t: 'Train character skills', n: `any skill up to ${TRAIN_CAP}, for a fee`, a: 'djtrain' }, d.champ && { t: d.master ? 'Spar again' : prize ? 'Spar for the prize' : 'Spar with the master', n: prize ? Dojo.PRIZES[r - 1].name : 'first to two rounds', a: 'djmaster' }, d.master && isMain() && { t: 'Ask about Ilva Thorne', a: 'djilva' }, bye]);
+      dlg(e, line, [SliceTrials.profile(r,'dojo')&&{t:'Ranked bout',n:d.ranked?'rank earned · spar again':'live, nonlethal combat',a:'rankedoffer'}, {t:'Learn and practise SQL',n:'free, untimed specialist lessons',a:'learninghub',d:{r}}, { t: 'The tournament', n: 'bracket and fee', a: 'djboard' }, { t: 'Train character skills', n: `any skill up to ${TRAIN_CAP}, for a fee`, a: 'djtrain' }, d.champ && { t: d.master ? 'Spar again' : prize ? 'Spar for the prize' : 'Spar with the master', n: prize ? Dojo.PRIZES[r - 1].name : 'first to two rounds', a: 'djmaster' }, d.master && isMain() && { t: 'Ask about Ilva Thorne', a: 'djilva' }, bye]);
     },
     student(e) {specialistMenu(e.r,Learning.specialists(e.r)[e.i%3].id);},
     traveler(e) { dlg(e, TRVL[e.i] || '"See you in the bracket."', [bye]); },
@@ -2858,7 +2944,7 @@
   const BRASS = '#f3c95a';
   const HOST = {
     combatUi:()=>renderCombatUI(),
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>Combat.selectContact(e),combatSelect:(e,auto)=>Combat.selectTarget(e,auto),combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>Combat.reset(e),
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>!rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false,combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
     surfaceLife,surfaceBody:storeSurfaceBody,
     wildBodies(){
       const bodies=S.surfaceBodies ||= {};
@@ -2910,12 +2996,12 @@
     visibility: () => ({hidden:CONCEAL.hidden,stealth:rv('stealth')}),
     detects: (d,facing,agg) => Sneaking.detection(CONCEAL,rv('stealth'),d,facing,agg),
     noticed: () => {if(Sneaking.reveal(CONCEAL)){renderHud();toast('You have been spotted');}},
-    safeGround: e => !Scene.inDungeonMap()&&e.kind!=='boss'&&Geography.inTown(...Scene.pos()),
+    safeGround: e => !e.rankedOpponent&&!Scene.inDungeonMap()&&e.kind!=='boss'&&Geography.inTown(...Scene.pos()),
     aggro: () => !document.hidden && S.tut >= 3 && !Q && (!F||hasResolvedCombat()) && !SB && $('#sheet').hidden && tab === 'world' && $('#title').hidden, chasing: () => !document.hidden && !Q && !F && !SB && $('#sheet').hidden && tab==='world' && $('#title').hidden,
     ambush(e) { if (Q || F || !ready) return;if(e.kind==='boss'){const denied=bossAccess(e);if(denied){Scene.endChase(e);toast(denied);return;}}CE = e; e.unseen = false; closeSheet(); if (tab !== 'world') ACT.tab({ t: 'world' });
       e.engaged=true;e.forced=true;
       if(e.kind==='boss')START.boss();else if(e.inst&&e.inst.dungeon)DP.fight(e);else START.monster(e, ''); }, spawn: tpl => ({ tpl, elite: tpl[0] === 'b' && rnd() < 0.09 }), monName: inst => inst.nm || MONSTERS[inst.tpl][0], lairs: () => LAIRS, lairName: k => LAIRMON[k], townsfolk: r => FOLKN.slice(r % 5).concat(FOLKN.slice(0, r % 5)), folkIdx: n => Math.max(0, FOLKN.indexOf(n)), chestOpen: () => !!(DG && DG.done),
-    guideActive: () => gOn() && tab === 'world' && !Q && !F && !SB && $('#sheet').hidden && $('#title').hidden,
+    guideActive: () => gOn() && tab === 'world' && !rankedBout && !Q && !F && !SB && $('#sheet').hidden && $('#title').hidden,
     dojoRoster:hallFill, dojoEntered, dojoLeft,
     venueChanged() { S.interior=Scene.venueState();if(!S.interior)S.pos=Scene.pos();save();render(); },
     guide() { if (!S.path || Q || F || DU || !gOn()) return null; const g = GD[S.gd]; if (Scene.inHall()) return g.hall ? g.hall() : g.id==='page'?g.arrow():null; if (Scene.inDungeon() !== (g.id === 'chest')) return null; if(g.id==='chest') return nearest(e=>e.tutorial&&!e.dead&&!e.dying) || nearest(e=>e.kind==='dcache'&&e.tutorial); if(g.id==='vault'){const entrance=Scene.cartographyCatalogue().find(e=>e.kind==='stairs'&&e.r===1),leg=entrance&&Scene.cartographyGuide(entrance.id);if(leg)return leg.at;}return g.arrow ? g.arrow() : null; },
@@ -2927,7 +3013,7 @@
       if (e.kind === 'mon' && e.inst.elite) return ['★', '#f3a53f']; if (e.kind === 'chest' && DG && !DG.done && DG.left <= 0) return ['★', '#f3a53f']; if (e.kind === 'page' && !S.jr[t]) return ['★', BRASS]; if (e.kind === 'corpse') return e.empty ? null : ['✦', BRASS]; if (e.kind === 'guide') return ['…', '#ffffff']; if (e.kind === 'lookout' && gid() === 'tower') return ['!', BRASS]; if ((e.kind === 'dojo' && t === 1 || e.kind === 'odalys') && gid() === 'odalys') return ['!', BRASS]; if (e.kind === 'master') { const d = DJ(t); return d.champ && !d.master ? ['!', BRASS] : !d.met ? ['?', '#ffffff'] : null; } if (e.kind === 'rnote' && !(S.djn || {})[t]) return ['!', '#ffffff']; return null;
     },
     beforeInteract(e) {AMBUSH=backstabReason(e)===null?{e,owner:S,at:Scene.pos()}:null;},
-    interact(e) { retireCombatResult();if (Q || F || DU) return; Combat.selectContact(e);CE = e; (SH[e.kind] || (() => { }))(e); if (gid() === 'folk' && /^(folk|npc|home|tavern|healer|registrar|stallkeep|shopkeep|banker|rival|casino)$/.test(e.kind) && !(e.kind === 'npc' && e.i === 0)) { S.gd++; save(); gEnter(); } },
+    interact(e) { if(rankedBout)return;retireCombatResult();if (Q || F || DU) return; Combat.selectContact(e);CE = e; (SH[e.kind] || (() => { }))(e); if (gid() === 'folk' && /^(folk|npc|home|tavern|healer|registrar|stallkeep|shopkeep|banker|rival|casino)$/.test(e.kind) && !(e.kind === 'npc' && e.i === 0)) { S.gd++; save(); gEnter(); } },
     entered(r) { if (S.region === r && S.been[r]) return; S.region = r; S.been[r] = 1; sel = r; save(); },
     sound: (name, detail) => Sound.sfx(name, detail),
     dungeonState: () => DG ? DP.current() : null,
@@ -2941,7 +3027,7 @@
     hud(n,at) {
       const button=$('#world-contact'), aboard=boatActive();
       const rear=n && CONCEAL.hidden && Scene.behind(n) && Scene.sight(n) && backstabReason(n)!=='target';
-      const plate=n && ['mon','guard','keeper'].includes(n.kind) && !rear && HOST.combatEnabled() && Scene.sight(n);
+      const plate=n && (['mon','guard','keeper'].includes(n.kind)||n.rankedOpponent) && !rear && HOST.combatEnabled() && Scene.sight(n);
       button.hidden=!n || !at || (aboard && !['walk','arrival'].includes(S.prologue.phase)) ||
         (!!F && !hasResolvedCombat()) || !!plate;
       if(button.hidden)return;
@@ -3053,7 +3139,7 @@
     const tabs = `<div class="skill-screen-tabs compact-tabs" role="group" aria-label="Character views">${Object.entries({skills:'Skills',techniques:'Techniques',stats:'Stats'}).map(([id,label])=>`<button data-a="skilltab" data-id="${id}" aria-pressed="${id===skillTab}">${label}</button>`).join('')}<button class="skill-settings" data-a="charactersettings" aria-pressed="${skillTab==='settings'}">Settings</button></div>`;
     const heading = '<h1 class="vh">Skills</h1>'+tabs;
     if (skillTab==='settings') return heading+characterSettingsHTML();
-    if (skillTab==='techniques') return heading+techniqueBookHTML()+menuDetails('Crafting and covert books',bookHTML(false)+djTokens());
+    if (skillTab==='techniques') return heading+techniqueBookHTML()+rankedDojoRanks()+menuDetails('Crafting and covert books',bookHTML(false)+djTokens());
     if (skillTab==='stats') {
       const combat = `<div class="kv"><span>Weapon discipline</span><span>${rpgName(weapon)}</span><span>Damage with it</span><span>+${dmgPct(weapon)}%</span><span>Defence</span><span>${Math.min(60,bonus('def'))}%</span><span>Gold bonus</span><span>+${bonus('gold')}%</span><span>Skill gain bonus</span><span>+${learnPct()}%</span><span>Luck (streak ${S.streak})</span><span>+${luck()}%</span></div>`;
       const record = `<div class="kv"><span>Queries run</span><span>${S.stats.q}</span><span>Correct</span><span>${S.stats.ok} (${acc}%)</span><span>Exercises</span><span>${Object.keys(S.done).length} / ${CONTRACTS.length}</span><span>Marks</span><span>${Object.keys(S.boss).length} / 8</span><span>Journal pages</span><span>${Object.keys(S.jr).length} / 8</span><span>Creatures</span><span>${S.stats.kills}</span><span>Thefts</span><span>${S.stats.steals}</span><span>Dungeon chests</span><span>${S.stats.dungeons}</span><span>Times fallen</span><span>${S.stats.falls}</span><span>Best streak</span><span>${S.best}</span></div>`;
@@ -3192,11 +3278,12 @@
     charactersettings:()=>{skillTab='settings';render();$('#view').scrollTop=0;},
     ...CMap.actions,
     snd: d => { const p = Sound.pref(); if (d.k === 'mu') Sound.setMu(!p.mu); else Sound.setFx(!p.fx); render(); },
-    tab: d => { if(!NAV.some(t=>t[0]===d.t))return;retireCombatResult();if(F||Q||DU)return; if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}if(tab==='ledger'&&$('#con-sql'))con.sql=$('#con-sql').value;if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);save();}tab = d.t;if(boatActive()&&tab==='ledger')lsub='grimoire'; if (tab === 'map') sel = S.region; closeSheet(); render(); $('#view').scrollTop = 0; },
+    tab: d => { if(rankedBout||!NAV.some(t=>t[0]===d.t))return;retireCombatResult();if(F||Q||DU)return; if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}if(tab==='ledger'&&$('#con-sql'))con.sql=$('#con-sql').value;if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);save();}tab = d.t;if(boatActive()&&tab==='ledger')lsub='grimoire'; if (tab === 'map') sel = S.region; closeSheet(); render(); $('#view').scrollTop = 0; },
     sketch: () => sheet(`<h2>Tamsin's sketch</h2>${boatChart()}<p>This rough chart helped you find Tallyport. Your Map records the ground and landmarks you actually discover. It does not grant a survey or fast travel.</p>`),
     learninghub: d => learningHub(+d.r||here()), learnspecialist:d=>specialistMenu(+d.r,d.id), learnconcept:d=>learnConcept(d), learnpractice:d=>learningPractice(d), learnshow:()=>learningHelp(true), learnnext:()=>{if(Q?.kind==='learning'){if(Q.boutDone)Q.practiceScore=[0,0];learningPractice({r:Q.r,spec:Q.specialist,continue:true});}},
     sub: d => { sub = d.s; render(); }, lsub: d => { lsub = d.s; render(); }, sel: d => { sel = +d.r; render(); },
     dojostudy() { lsub = 'grimoire'; ACT.tab({t:'ledger'}); },
+    rankedoffer:openRankedOffer, rankedstart:startRankedBout, rankedconcede:()=>finishRankedBout(false,true),
     ferryboard: boardFerry,
     travel: d => CMap.actions.cmaptravel({ id: 'town' + (+d.r) }),
     journal: () => { retireCombatResult();if(!F)SH.journal(); }, act: () => Scene.act(), talk: () => CE && SH[CE.kind](CE), shop: () => CE && SH.stallkeep(CE), chat: () => { const e = CE; if (!e) return; closeSheet(); dlg(e, pick(e.kind === 'tavern' ? GOSSIP.concat(TALK.hint) : TALK.bark.concat(TALK.hint)), [{ t: 'Back to the goods', a: 'talk' }, bye]); },

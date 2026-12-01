@@ -1,0 +1,359 @@
+'use strict';
+
+// Compile the browser's own closure-private callbacks against disposable state. Markers
+// must occur exactly once: a renamed callback fails the study before any rows are written.
+const fs = require('node:fs');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const root = path.resolve(__dirname, '../../src');
+const read = name => fs.readFileSync(path.join(root, name + '.js'), 'utf8').replace(/\r/g, '');
+const runtime = name => require(path.join(root, name + '.js'));
+const LiveCombat = runtime('live_combat');
+const Techniques = runtime('techniques');
+const Progression = runtime('progression');
+const BattleRules = runtime('battle_rules');
+const Movement = runtime('movement');
+const ActorRig = runtime('actor_rig');
+const InteractionRules = runtime('interaction_rules');
+const EquipmentRules = runtime('equipment_rules');
+const QueryFeedback = runtime('query_feedback');
+const Content = runtime('quests');
+const DungeonProgress = runtime('dungeon_progress');
+const SliceTrials = runtime('slice_trials');
+const Buildings = runtime('buildings');
+const Interiors = runtime('interiors');
+const Landmarks = runtime('landmark_footprints');
+const game = read('game'), scene = read('scene_combat'), worldScene = read('scene_b');
+const noop = () => {}, yes = () => true, no = () => false;
+
+function section(source, first, next) {
+  const a = source.indexOf(first), b = source.indexOf(next, a + first.length);
+  assert(a >= 0 && b > a && source.lastIndexOf(first) === a, 'Runtime section changed: ' + first);
+  return source.slice(a, b);
+}
+const g = (a,b) => section(game,a,b);
+const dependencies = { LiveCombat, Techniques, Progression, BattleRules, EquipmentRules,
+  CreatureLoot:runtime('creature_loot'), Dungeons:runtime('dungeons'), Deep:runtime('deep'),
+  Backstab:runtime('backstab'), Content, SliceTrials, QueryFeedback:{...QueryFeedback,prepare:noop}, noop, yes, no };
+const controller = new Function('LiveCombat','Techniques','BattleRules',
+  read('combat_controller')+'\nreturn CombatController;')(LiveCombat,Techniques,BattleRules);
+
+const createRuntime = new Function('lib','S','rnd','io',[
+  '"use strict";',
+  'const {LiveCombat,Techniques,Progression,BattleRules,EquipmentRules,CreatureLoot,Dungeons,Deep,Backstab,Content,SliceTrials,QueryFeedback,noop,yes,no}=lib;',
+  'const {BOSSES,UNIQUES,CIRCLE}=Content; let F=null,DG=null,CE=io.entity,rankedBout=null; const ready=true,Q=null,DU=null;',
+  'const now=()=>1+Math.round(io.elapsed()*1000), rid=()=>1+Math.floor(rnd()*2147483647), dayKey=()=>"day-"+Math.floor(now()/86400000);',
+  'const Scene=io.scene, DP=io.dungeon, Engine={grade:()=>io.result}, $=()=>({value:"SELECT 1"});',
+  'const WOUNDS=Backstab.memory(), Sound={sfx:noop}, gid=noop, staleDevice=no, save=noop, toast=noop, renderHud=noop;',
+  'const Sneaking={reveal:noop},CONCEAL={};',
+  'const esc=String,gainLine=noop,spoilsHTML=noop,barsF=noop,drawF=noop,tick=noop,drawFightRepair=noop,recordLearning=noop,trainSql=noop;',
+  'const grant=o=>{if(o.gold||o.items?.length)io.drop(o);return o;};',
+  'const livePaused=no, retireLiveFight=()=>{F=null;}, openF=f=>{F=f;}, CombatController=io.factory;',
+  g('const pick = a','function RNG('),
+  g('const RPG = Progression.skills','function mountContext()'),
+  g('const heal = (n, quiet)','const rankName'),
+  g('function makePscr(t)','// the dojo masters'),
+  g('const itemById = id','const doneIn'),
+  g('const SLOTS =','function give(it)'),
+  g('function stall()','function tick()'),
+  g('function combatLife(e)','function surfaceLife'),
+  g('function monsterSpoils(f','function retireLiveFight'),
+  g('const SPECIAL = [','const DYES ='),
+  g('const Combat=CombatController.create','const combatUiState'),
+  g('function runLiveSQL()','function bossAccess'),
+  g('function winF(res, gl)','function loseF'),
+  g('const DJ = r','const tName = r'),
+  g('function rankedDojoEncounter(e)','function openRankedOffer'),
+  g('function startRankedBout()','// the two students in the ring'),
+  'return {Combat, encounter:liveEncounter, get fight(){return F;}, open:openF, retire:retireLiveFight,',
+  '  submit:runLiveSQL, win:winF, startRankedBout, clearRankedBout, bonus, makeItem, rollRarity, luck, worth, price, stall, random:rnd, variants:WV, paths:PATHS};'
+].join('\n'));
+
+// Use the browser's release, awareness, path pacing, push, lunge and bleed.
+// Terrain, rendering and player controls are adapted for the study.
+const createArena = new Function('LiveCombat','ActorRig','Movement','InteractionRules','map','P','host','geometry','noop',[
+  '"use strict";',
+  'const locked=false,document={hidden:false},world=null,revealedVenue=()=>false;',
+  'const clearSight=(...coords)=>LiveCombat.clearLine(...coords,combatOpaque);',
+  'const clearSceneControls=()=>Movement.stop(P), onTile=noop, advanceGait=noop, landmarkStepClear=(_map,...step)=>geometry.clearStep?.(...step)??true;',
+  'const blocked=(x,y,ignore)=>x<0||y<0||x>=map.w||y>=map.h||!!map.solid[y*map.w+x]||!!geometry.occupied?.has(y*map.w+x)||map.ents.some(e=>e!==ignore&&!e.dead&&e.x===x&&e.y===y);',
+  'const playerBlocked=(x,y)=>blocked(x,y);',
+  'const interactionDistance=e=>InteractionRules.distance(P,e,map);',
+  'const sit=(m,e,x,y)=>{e.x=x;e.y=y;};',
+  section(worldScene,'const WALK = ActorRig.speed','const ACTOR_STEPS'),
+  section(worldScene,'const heroOverlaps=','function faceActor'),
+  'const faceActor=(e,dx,dy)=>{e.dir=LiveCombat.heading(dx,dy,e.dir);};',
+  section(scene,'const combatEntity =','let combatPlateLayer'),
+  section(scene,'function combatState(e)','function combatFacts(e)'),
+  section(scene,'function combatFacts(e)','function theftFacts'),
+  section(scene,'function combatEngage(e)','function combatLabels'),
+  'return {facts:combatFacts, sight:clearSight, step:combatStep, push:combatPush, engage:combatEngage, lunge:combatLunge, playerBlocked};'
+].join('\n'));
+
+function randomStream(seed) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ state >>> 15, 1 | state);
+    t = (t + Math.imul(t ^ t >>> 7, 61 | t)) ^ t;
+    return ((t ^ t >>> 14) >>> 0) / 4294967296;
+  };
+}
+function itemRuntime(s, seed) {
+  return createRuntime(dependencies,s,randomStream(seed),{factory:{create:noop},elapsed:()=>0});
+}
+const itemDefinitions=itemRuntime({},0);
+const weaponVariants=()=>structuredClone(itemDefinitions.variants);
+const professionPresets=()=>structuredClone(itemDefinitions.paths);
+function makeCharacter(config={}) {
+  const catalog=require('./catalog.cjs'), s=catalog.createCharacter(config);
+  catalog.equipCharacter(s,config,itemRuntime(s,config.gearSeed??328).makeItem);
+  return s;
+}
+const round = n => Math.round(n*1e6)/1e6;
+const credit = (s,id) => (s.sk[id]||0)+(s.combatFractions?.[id]||0);
+const ground = {w:65,h:65,solid:new Uint8Array(65*65),occ:new Map()};
+const hallGrounds = new Map();
+function dojoGround(r) {
+  if (hallGrounds.has(r)) return hallGrounds.get(r);
+  const { w, h, diagram, foundation } = Interiors.landmarkPlan('dojo', r);
+  const plan = Buildings.compile({ id: 'dojo-' + r, w, h, diagram, doors: ['south'] });
+  const solid = Uint8Array.from(plan.tiles, tile => Number(tile < Buildings.FLOOR));
+  for (const [x, y] of [...Interiors.dojo.props, [9, 5]]) {
+    if (Buildings.walkable(plan, x, y)) solid[y * w + x] = 1;
+  }
+  // Ground-floor props stay fixed. The three live students' poses and gallery
+  // transition are excluded from the ranked movement model.
+  const occupied = new Set([[3, 4], [2, 2], [2, 3], [2, 4]].map(([x, y]) => y * w + x));
+  const clearStep = (...coords) => Landmarks.footClear(foundation, ...coords, Movement.radius, true);
+  const slideStep = (...coords) => Landmarks.footSlide(foundation, ...coords, Movement.radius, true);
+  const arena = { w, h, solid, opaque: solid, occ: new Map(), occupied, clearStep, slideStep, home: [6, 1] };
+  assert(!solid[arena.home[1] * w + arena.home[0]], 'Ranked master lies outside the authored hall');
+  hallGrounds.set(r, arena);
+  return arena;
+}
+function runBattle(config) {
+  const {start='contact', tactics='stand', heal='none', healThreshold=.5, wrongRate=.5,
+    mistake='wrong', querySeconds=20, seed=1, remainingSeconds=Infinity, trace=false, technique}=config;
+  assert(['contact','normal','edge'].includes(start) && ['stand','kite','dodge'].includes(tactics),'Unknown position or tactic');
+  assert(['none','bandage','spell','draught'].includes(heal),'Unknown healing policy');
+  assert(['wrong','partial','close','syntax','repairFailed','hint','shape','shown','streak'].includes(mistake),'Unknown SQL mistake policy');
+  assert(Number.isInteger(seed) && Number.isFinite(querySeconds) && querySeconds>=0 && wrongRate>=0 && wrongRate<=1
+    && remainingSeconds>=0 && healThreshold>=0 && healThreshold<=1,'Invalid trial settings');
+  const s=structuredClone(config.state??config.character??makeCharacter(config));
+  const e=structuredClone(config.entity??require('./catalog.cjs').entity(config.opponent));
+  const ranked=!!e.rankedOpponent;
+  // Historical earned-character receipts omit unrelated quest and tutorial UI state.
+  s.er??={a:{}};s.boss??={};s.stats??={};
+  for(const key of ['q','ok','kills'])s.stats[key]??=0;
+  assert(!e.dead&&!e.combat&&s.hp>0,'A trial needs a living character and a fresh opponent');
+  const weapon=s.inv.find(it=>it.id===s.eq.weapon);
+  const discipline=weapon?.w||'swords', basic=Techniques.basic(discipline);
+  assert(basic,'Unregistered weapon discipline '+discipline);
+  const requested=technique&&Techniques.get(technique);
+  if(technique)assert(requested && s.techniques?.equipped?.includes(technique),'Unequipped or unknown technique '+technique);
+  if(requested)assert(['burst','expose','slow','interrupt','defend','lunge','pierce','bleed','precision','riposte','heal','push','ward','siphon','disrupt'].includes(requested.effect),'Policy missing for technique effect '+requested.effect);
+  if(heal==='spell')assert(s.techniques?.equipped?.includes('magery.healing'),'Mend must be equipped');
+  const reach=basic.range<=1.5?Math.min(basic.range,InteractionRules.reach):basic.range;
+  const openingRange=config.startTiles??(ranked||start==='contact'?1:start==='normal'?Math.floor(reach):reach);
+  assert(Number.isFinite(openingRange)&&openingRange>=1&&openingRange<=LiveCombat.RULES.trackRange,'Invalid opening distance');
+  const rankedResources=ranked&&Object.fromEntries(['hp','mana','stamina','prepared','tonics','bandages','gold'].map(k=>[k,s[k]]));
+  const geometry=ranked&&config.dojoFloor!=='open'?dojoGround(e.r):ground;
+  const side=config.startSide??(geometry.home?'south':'west');
+  assert(['east','west','south','north'].includes(side),'Unknown opening direction');
+  // Keep exact half-tile positions. The native pathfinder rounds them to a tile.
+  const [homeX,homeY]=geometry.home||[32,32];
+  const px=homeX+(side==='west'?-openingRange:side==='east'?openingRange:0);
+  const py=homeY+(side==='north'?-openingRange:side==='south'?openingRange:0);
+  const player={fx:px,fy:py,x:Math.round(px),y:Math.round(py),path:[],moving:false};
+  Object.assign(e,{x:homeX,y:homeY,fx:homeX,fy:homeY,home:[homeX,homeY],dir:'s'});
+  const initial=Object.fromEntries(Progression.ids.map(id=>[id,credit(s,id)]));
+  const sql=randomStream(seed^0xd99a101), events=[], actionCounts={}, grades={};
+  let activeSeconds=0,sqlSeconds=0,queries=0,mistakes=0,heals=0,hpRestored=0,damageTaken=0,gold=0,grossGold=0;
+  let swings=0,hits=0,manaSpent=0,wrong=0,commits=0,defeated=false,dropped=null,lastTechnique=-Infinity,lastBlock,wrongBlock;
+  let status='timeout',reason='active-time limit',api,arena,combat,es;
+  const record=(type,details)=>{if(trace)events.push({type,activeSeconds:round(activeSeconds),sqlSeconds,hp:s.hp,mana:s.mana,stamina:s.stamina,bandages:s.bandages,foeHp:es?.hp,...details});};
+  const finishVictory=()=>{
+    if(defeated)return;
+    // A finishing bleed or counter may occur while the last active panel is a heal.
+    api.open({...encounter,live:true,ent:e,foe:{...encounter.foe,hp:0}});
+    api.win({grade:'correct'},[]);
+    if(ranked)dropped={gold:0,mats:{},items:[]};
+    assert(dropped,'The runtime did not produce victory loot');
+    grossGold=Math.round(dropped.gold||0);
+    gold=Math.round((dropped.gold||0)*(1+api.bonus('gold')/100));
+    s.gold=(s.gold||0)+gold;
+    defeated=true;e.dead=true;status='win';reason='defeated opponent';
+  };
+  const worldHost={combatEnabled:yes,combatRunning:()=>!defeated&&s.hp>0,aggro:yes,
+    combatEnemy:target=>combat.enemy(target),combatTick:(dt,moving)=>combat.tick(dt,moving),
+    combatHit:(target,enemy)=>combat.hit(target,enemy),
+    combatBleed:(target,n)=>combat.bleed(target,n),combatReset:target=>combat.reset(target)};
+  arena=createArena(LiveCombat,ActorRig,Movement,InteractionRules,{...geometry,ents:[e]},player,worldHost,geometry,noop);
+  // The challenge and guide gates are intentionally satisfied by encounter setup.
+  const elapsed=()=>((config.elapsedStartSeconds||0)+activeSeconds+sqlSeconds);
+  const dungeon=config.keepDungeonProgress&&e.inst?.dungeon
+    ? ()=>DungeonProgress.ensure(s,e.r,'day-'+Math.floor(elapsed()/86400)) : null;
+  if(dungeon)assert(DungeonProgress.alive(dungeon(),e,1+Math.round(elapsed()*1000)),'Encounter still respawning: '+e.id);
+  const io={entity:e,elapsed,result:null,drop:o=>{dropped=o;},
+    dungeon:{current:dungeon||(()=>({kills:{[e.id]:config.generation??0}})),
+      victory:dungeon?(target=>DungeonProgress.defeat(dungeon(),target,1+Math.round(elapsed()*1000))):yes},
+    scene:{FX:{hit:noop,swing:noop,heal:noop},endChase:noop,corpse:(_e,o)=>{dropped=o;},combatLunge:arena.lunge,
+      inHall:()=>ranked?e.r:null,ents:()=>[e],theftFacts:()=>arena.facts(e),combatEngage:arena.engage},
+    factory:{create:host=>controller.create({...host,entities:()=>[e],facts:arena.facts,
+      paused:no,pausedForLoadout:no,resume:noop,changed:noop,retire:()=>api.retire(),task:circle=>({r:circle,sql:'SELECT 1'}),
+      open:f=>api.open(f),targetReason:()=>'',lungeClear:arena.lunge,engage:arena.engage,reveal:noop,push:arena.push,
+      enemyDamage:(...args)=>{
+        swings++;
+        const before=s.hp,amount=host.enemyDamage(...args),loss=before-s.hp;
+        if(loss>0){damageTaken+=loss;hits++;}
+        record('enemy',{damage:loss});
+        return amount;
+      },
+      settled:noop,present:noop,finish:noop,backstab:()=> 'Front approach',circle:()=>encounter.r,
+      defeat:(...args)=>{
+        if(ranked)host.defeat(...args);
+        status=ranked?'loss':'death';reason=ranked?'lost ranked bout':'lethal damage';
+      },victory:finishVictory,effectVictory:finishVictory})}};
+  api=createRuntime(dependencies,s,randomStream(seed^0xca572ad),io);
+  const encounter=api.encounter(e);
+  combat=api.Combat;
+  if(heal==='bandage'||heal==='draught')assert(combat.setSupply(heal),'Could not set supply');
+  if(ranked)api.startRankedBout();
+  else assert(combat.prepare(encounter));
+  es=combat.enemy(e);
+  if(ranked)assert(e.engaged&&s.hp===Progression.maxHp(s),'Native ranked bout did not start');
+  const startingHp=s.hp, startingEnemyHp=es.max;
+  let nextCheck=0;
+  // Characters get first use of the selected, ready weapon. No world time passes
+  // while answering. The clock advances even on failed attempts and free repairs.
+  function submit(result) {
+    const available=Math.max(0,remainingSeconds-activeSeconds-sqlSeconds);
+    if(available<querySeconds){sqlSeconds+=available;reason='horizon';return false;}
+    sqlSeconds+=querySeconds;queries++;io.result=result;api.submit();
+    if(!result.ok)mistakes++;
+    const label=result.err?'syntax':result.grade;
+    grades[label]=(grades[label]||0)+1;
+    return true;
+  }
+  function answer(action) {
+    let imperfect;
+    if(mistake==='streak'){
+      const block=Math.floor(queries/4);
+      if(lastBlock!==block){lastBlock=block;wrongBlock=sql()<wrongRate;}
+      imperfect=wrongBlock;
+    }else imperfect=sql()<wrongRate;
+    let grade=imperfect?mistake:'correct';
+    if(grade==='syntax'||grade==='repairFailed'){
+      if(!submit({ok:false,err:'Synthetic parse error',grade:'wrong',quality:0}))return false;
+      grade=grade==='syntax'?'correct':'wrong';
+    }else if(['hint','shape','shown'].includes(grade)){
+      if(api.fight.noHint)grade='wrong';
+      else{if(grade==='shown')api.fight.shown=1;else api.fight.hint=grade==='hint'?1:2;grade='correct';}
+    }else if(grade==='streak')grade='wrong';
+    const quality=config.gradeProfiles?.[grade]?.quality??{correct:1,close:.6,partial:.4,wrong:0}[grade];
+    if(!submit({ok:grade==='correct',grade,quality,used:[]}))return false;
+    commits++;if(grade==='wrong')wrong++;
+    record('action',{action,grade,distance:round(LiveCombat.distance(player,e))});
+    return true;
+  }
+  function chooseAction() {
+    const hpFraction=s.hp/Progression.maxHp(s), healAction=heal==='spell'?'magery.healing':'supply';
+    if(heal!=='none'&&hpFraction<=healThreshold&&combat.descriptor(healAction).ready)return healAction;
+    if(requested && (requested.effect==='heal'?hpFraction<=healThreshold:
+        requested.target==='enemy'||activeSeconds-lastTechnique>=5) && combat.descriptor(technique).ready)return technique;
+    if(discipline==='magery'&&s.mana<EquipmentRules.castCost(basic.mana,api.bonus('focus'))&&!s.prepared
+      &&combat.descriptor('recover').ready)return 'recover';
+    return basic.id;
+  }
+  function movePlayer(dt) {
+    const distance=LiveCombat.distance(player,e),dx=player.fx-e.fx,dy=player.fy-e.fy;
+    let vx=0,vy=0;
+    if(distance>basic.range+.00001||geometry.home&&!arena.sight(player.fx,player.fy,e.fx,e.fy)){vx=-dx;vy=-dy;}
+    else if(tactics==='dodge'&&es.windup>0){vx=-dy;vy=dx;}
+    else if(tactics==='kite'&&basic.range>1.5&&distance<basic.range-.5){
+      // Follow a circle around the creature's home to keep a running player in its territory.
+      const ox=player.fx-homeX,oy=player.fy-homeY;
+      if(Math.hypot(ox,oy)>6){vx=-oy-ox*.6;vy=ox-oy*.6;}
+      else{vx=dx;vy=dy;}
+    }
+    player.moving=(vx||vy)?Movement.advance(player,vx,vy,ActorRig.speed(true)*dt,arena.playerBlocked,
+      undefined,geometry.clearStep,geometry.slideStep)>0:false;
+  }
+  while(activeSeconds<300 && activeSeconds+sqlSeconds<remainingSeconds){
+    if(activeSeconds+1e-7>=nextCheck){
+      const id=chooseAction(), view=combat.descriptor(id);
+      if(view.ready){
+        const before=s.hp,beforeMana=s.mana;
+        assert(combat.begin(id),'Ready action failed '+id);
+        if(id===technique)lastTechnique=activeSeconds;
+        actionCounts[id]=(actionCounts[id]||0)+1;
+        if(api.fight.st==='prompt'){if(!answer(id))break;}
+        else if(api.fight.instant){heals++;hpRestored+=s.hp-before;record('heal',{action:id,restored:s.hp-before});}
+        else throw Error('Unexpected action state '+id);
+        manaSpent+=Math.max(0,beforeMana-s.mana);
+        if(defeated)break;
+        const recovery=LiveCombat.recovery(view.recovery,view.discipline,s.attr.dex);
+        nextCheck=activeSeconds+recovery.remaining;
+      }else if(view.remaining>0)nextCheck=activeSeconds+view.remaining;
+    }
+    const dt=Math.min(.05,remainingSeconds-activeSeconds-sqlSeconds);
+    if(dt<1e-9){reason='horizon';break;}
+    activeSeconds+=dt;movePlayer(dt);arena.step(dt);
+    if(defeated||s.hp<=0||status==='loss')break;
+    if(es.phase==='return'){status='escape';reason='creature returned home';break;}
+  }
+  if(status==='timeout'&&activeSeconds+sqlSeconds>=remainingSeconds-1e-7)reason='horizon';
+  if(ranked){
+    api.clearRankedBout();
+    for(const [key,value] of Object.entries(rankedResources))assert.equal(s[key],value,'Ranked bout changed '+key);
+  }
+  const skillGains=Object.fromEntries(Progression.ids.map(id=>[id,round(credit(s,id)-initial[id])]).filter(([,gain])=>gain!==0));
+  if(ranked)assert.deepEqual(skillGains,{},'Ranked bout granted RPG training');
+  return {status,reason,activeSeconds:round(activeSeconds),sqlSeconds:round(sqlSeconds),damageTaken,heals,hpRestored,
+    queries,commits,wrong,mistakes,grades,actionCounts,manaSpent,gold,grossGold,skillGain:skillGains[discipline]||0,skillGains,
+    startingHp,startingEnemyHp,openingRange,finalDistance:round(LiveCombat.distance(player,e)),
+    hits,enemyAttacks:swings,loot:dropped,state:s,...(trace?{events}:{})};
+}
+
+function recoverBetween(state, { seed, wrongRate, querySeconds, elapsedStartSeconds }) {
+  const sql = randomStream(seed ^ 0xd99a101);
+  state.stats ??= {};
+  state.stats.q ??= 0;
+  state.stats.ok ??= 0;
+  let queries = 0, wrong = 0, activeSeconds = 0;
+  let api;
+  const io = {
+    elapsed: () => elapsedStartSeconds + activeSeconds + queries * querySeconds,
+    scene: { FX: { heal: noop } },
+    factory: { create: host => controller.create({
+      ...host,
+      entities: () => [],
+      paused: no,
+      pausedForLoadout: no,
+      resume: noop,
+      changed: noop,
+      retire: () => api.retire(),
+      open: f => api.open(f),
+      circle: () => state.region,
+      finish: noop,
+      task: circle => ({ r: circle, sql: 'SELECT 1' }),
+    }) },
+  };
+  api = createRuntime(dependencies, state, randomStream(seed ^ 0xca572ad), io);
+  while (state.mana < Progression.maxMana(state)) {
+    const recovery = api.Combat.descriptor('recover');
+    assert(recovery.ready && api.Combat.begin('recover'), 'Native recovery could not start');
+    const ok = sql() >= wrongRate;
+    queries++;
+    if (!ok) wrong++;
+    io.result = { ok, grade: ok ? 'correct' : 'wrong', quality: Number(ok), used: [] };
+    api.submit();
+    assert.equal(api.fight.st, 'after', 'Native recovery did not settle');
+    activeSeconds += recovery.recovery;
+    api.Combat.tick(recovery.recovery, false);
+  }
+  return { queries, wrong, activeSeconds, sqlSeconds: querySeconds * queries };
+}
+
+module.exports={runBattle,makeCharacter,professionPresets,weaponVariants,itemRuntime,recoverBetween};

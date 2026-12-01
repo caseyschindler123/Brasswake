@@ -2283,11 +2283,22 @@
           o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
         } else {
           y=serviceLabelY(sx,y,width,z);
+          const danger = !locked && (e.kind === 'stairs' || e.kind === 'dtravel') &&
+            HuntCharts.floorInfo(e.r, e.kind === 'stairs' ? 0 : e.to);
+          if (danger) y = Math.max(y, (ov.height < 440*dpr ? 104 : 34)*dpr);
           o.lineWidth = 3 * dpr;
           o.strokeStyle = 'rgba(8,10,12,.85)';
           o.strokeText(txt, sx, y);
           o.fillStyle = e.kind === 'mon' || e.kind === 'guard' ? (e.inst && e.inst.elite ? '#f3a53f' : '#e8b0a0') : e.kind === 'boss' ? '#e06a50' : '#ece5d0';
           o.fillText(txt, sx, y);
+          if (danger) {
+            const line = danger.caption, w = Math.min(ov.width - 12*dpr, o.measureText(line).width + 14*dpr);
+            const x = Math.max(6*dpr, Math.min(ov.width-w-6*dpr, sx-w/2));
+            o.fillStyle = 'rgba(8,15,22,.92)';
+            o.fillRect(x, y-32*dpr, w, 17*dpr);
+            o.fillStyle = '#f4dfac';
+            o.fillText(line,x+w/2,y-20*dpr,w-10*dpr);
+          }
         }
         if (!locked&&!plate) labelTargets.push({ e, x: sx / dpr, y: y / dpr, width: width / dpr, plate:false });
         if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; o.fillText('sees you', sx, y - (plate ? 20 : 12) * dpr); }
@@ -2357,7 +2368,7 @@
       o.font=`400 ${30*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#f3ead5';o.fillText(banner.a,ov.width/2,by,width-24*dpr);
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
-    if(map.dungeonFloor && !locked){ const area=Dungeons.roomAt(map.layout,P.x,P.y);o.textAlign='left';o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;const label='Floor '+(map.f+1)+' · '+(area?area.name:map.layout.name);const tw=o.measureText(label).width;o.fillStyle='rgba(8,15,22,.85)';o.fillRect(8*dpr,84*dpr,Math.min(tw+16*dpr,ov.width-16*dpr),23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,ov.width-36*dpr);o.textAlign='center';}
+    if(map.dungeonFloor && !locked){ const area=Dungeons.roomAt(map.layout,P.x,P.y);o.textAlign='left';o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;const danger=HuntCharts.floorInfo(map.r,map.f,map.layout);const label=(danger?danger.caption:'Floor '+(map.f+1))+' · '+(area?area.name:map.layout.name);const tw=o.measureText(label).width;o.fillStyle='rgba(8,15,22,.85)';o.fillRect(8*dpr,84*dpr,Math.min(tw+16*dpr,ov.width-16*dpr),23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,ov.width-36*dpr);o.textAlign='center';}
     if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:'Upper floor · '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
     combatLabels(o,ox0,oy0,z);
     const contact = interactionAvailable() ? near : null;

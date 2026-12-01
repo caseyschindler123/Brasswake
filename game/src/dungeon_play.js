@@ -61,11 +61,7 @@ const DungeonPlay = (() => {
     }
     function fight(e) {
       const d = dg(), p = current(); if (!d || !e || !p) return;
-      const sp = Dungeons.species[e.species] || {}, keeper = e.kind === 'keeper', opponent = Dungeons.combatProfile(e);
-      const {circle,diff,mult,role,fixedHealth}=opponent;
-      const foe=fixedHealth?{hp:fixedHealth,max:fixedHealth,diff,swings:1}:a.foe(circle,diff,mult);
-      if(role==='caster')foe.swings=3;
-      a.fight({ kind:'dungeon', act:'fight', r:Math.max(1,circle),diff,opponent,ent:e,sig:e.inst?.tpl||sp.tpl,inst:e.inst||{tpl:sp.tpl},title:e.name,keeper:keeper?1:0,noHint:opponent.special,drole:role,foe });
+      a.fight(Dungeons.encounter(e,a.foe));
     }
     function victory(e) {
       const d = dg(), p = current(); if (!d || !e) return;

@@ -142,7 +142,10 @@
     }
     for (const e of m.ents) {
       const site = [e.x, e.y], r = e.r;
-      if (e.kind === 'stairs') destination('stairs' + r, r, e.kind, e.name, site, approach(e));
+      if (e.kind === 'stairs') {
+        const entrance = destination('stairs' + r, r, e.kind, e.name, site, approach(e));
+        if (entrance && HuntCharts.enabled(r)) entrance.danger = HuntCharts.floorInfo(r, 0)?.caption;
+      }
       if (e.kind === 'poi' && ['tower', 'shrine', 'well', 'graves'].includes(e.pk)
         && ['view', 'heal', 'tale'].includes((host.place(e.pk) || [])[3]))
         destination(e.pid, r, e.kind, e.name, site, approach(e));
@@ -154,6 +157,21 @@
       if (e.kind === 'ferry') {
         const route = m.ferries.find(f => f.id === e.route), other = route[e.side === 'from' ? 'to' : 'from'];
         destination(chartFerryId(e.route, e.side), r, 'ferry', 'Ferry to ' + host.regionName(other.r), site, approach(e));
+      }
+    }
+    for (const r of [1, 2]) for (const hunt of HuntCharts.camps(r)) {
+      const arrival = townArrival(r);
+      const territories = m.terr.filter(t => t.r === r && t.tpl === hunt.tpl && t.name && !t.lair)
+        .sort((a,b) => Math.hypot(a.x-arrival[0], a.y-arrival[1]) - Math.hypot(b.x-arrival[0], b.y-arrival[1]));
+      for (const t of territories) {
+        const [x,y] = [t.x,t.y], distance = Math.hypot(x-arrival[0],y-arrival[1]) || 1;
+        const edge = [Math.round(x+(arrival[0]-x)*t.rad/distance), Math.round(y+(arrival[1]-y)*t.rad/distance)];
+        const at = nearest(...edge, 6, (xx, yy) => chartRouteOpen(m,xx,yy) && reachable[yy*m.w+xx] && m.reg[yy*m.w+xx]===r);
+        const camp = destination('hunt:'+r+':'+t.tpl, r, 'hunt', t.name, [x,y], at);
+        if (camp) {
+          camp.hunt = { ...hunt, quarry:host.monName({tpl:t.tpl}), agg:!!t.agg, capacity:t.n, radius:t.rad };
+          break;
+        }
       }
     }
     const roads = (x, y) => accessible(x, y) && [2, 3, 6].includes(m.t[y * m.w + x]) &&
@@ -225,9 +243,12 @@
   }
   function cartographyRoute(destId, position, discovery) {
     if (!world || !world.cartography || (!position && (map !== world || !P))) return null;
-    const chart = world.cartography, dest = chart.named.get(destId) || chartDiscovery(discovery);
+    const chart = world.cartography, recorded = chart.named.get(destId);
+    const dest = recorded?.kind === 'hunt' && !chartRouteOpen(world,...recorded.at)
+      ? chartDiscovery(recorded) : recorded || chartDiscovery(discovery);
     if (!dest) return null;
-    return chartPlan(dest, position || [P.x, P.y], chart.ferryLinks);
+    const plan = chartPlan(dest, position || [P.x, P.y], chart.ferryLinks);
+    return plan && recorded && recorded !== dest ? {...plan, adjusted:true} : plan;
   }
 
   function chartDiscovery(site) {
@@ -239,7 +260,8 @@
     for (let distance = 0; distance <= 8; distance++) for (let dy = -distance; dy <= distance; dy++) {
       const dx = distance - Math.abs(dy);
       for (const xx of dx ? [x-dx,x+dx] : [x]) {
-        if (chartRouteOpen(world,xx,y+dy) && world.seen[(y+dy)*world.w+xx])
+        if (chartRouteOpen(world,xx,y+dy) && world.seen[(y+dy)*world.w+xx] &&
+          (site.kind !== 'hunt' || world.reg[(y+dy)*world.w+xx] === site.r))
           return {...site, at:[xx,y+dy]};
       }
     }
@@ -283,7 +305,7 @@
     const berth = boarding && chart.named.get(chartFerryId(boarding.route, boarding.side));
     return { at: remaining ? route.path[next] : berth ? berth.site : route.target.at,
       name: remaining || !berth ? route.nextName : 'Board the ferry to ' + berth.name.slice('Ferry to '.length),
-      distance: remaining, boarding, target: route.target, arrived: remaining === 0 && !boarding };
+      distance: remaining, boarding, target: route.target, adjusted:route.adjusted, arrived: remaining === 0 && !boarding };
   }
 
   const dungeonChart = () => map?.dungeonFloor ? map : null;

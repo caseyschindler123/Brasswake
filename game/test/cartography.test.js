@@ -1,6 +1,8 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const Cartography = require('../src/cartography');
+const Hunts = require('../src/hunt_charts');
+const Dungeons = require('../src/dungeons');
 
 const town = { id: 'town-1', kind: 'town', r: 1, x: 320, y: 930 };
 const filledState = () => {
@@ -8,6 +10,41 @@ const filledState = () => {
   for (let r = 1; r <= 8; r++) state.maps[r] = true;
   return state;
 };
+
+test('local camps are pinnable without granting survey or atlas travel', () => {
+  const camp = { ...town, kind: 'hunt', id: 'hunt:1:b101' }, state = filledState();
+  assert.equal(Cartography.isPublicDestination(camp), true);
+  assert.equal(Cartography.canTravel(state,camp,{mode:'regional',surface:true,region:1}), false);
+  assert.equal(Cartography.canTravel(state,camp,{mode:'atlas',surface:true,houseId:'house',installedHouseId:'house'}), false);
+  state.waypoint = { id:camp.id };
+  assert.deepEqual(Cartography.normalize(JSON.parse(JSON.stringify(state))).waypoint, state.waypoint);
+});
+
+test('local floor advice rates the through-route and finds each story keeper on the real floor', () => {
+  assert.deepEqual([1,2].map(r=>Dungeons.get(r).floors.map(f=>Hunts.floorInfo(r,f.f).circle)), [
+    ['Combat Circle I','Combat Circle I–III','Combat Circle V–VII','Combat Circle VIII'],
+    ['Combat Circle II','Combat Circle III–IV','Combat Circle II–VI','Combat Circle VIII']
+  ]);
+  for (const r of [1,2]) {
+    const {storyFloor,keeper} = Dungeons.get(r);
+    assert.ok(Hunts.keeperAdvice(r).includes(Dungeons.species[keeper].name));
+    assert.ok(Hunts.keeperAdvice(r).includes('Floor '+Hunts.numerals[storyFloor+1]+'.'));
+    assert.ok(Hunts.floorInfo(r,3).caption.includes('Recommended skill 100–105'));
+  }
+  assert.equal(Hunts.floorInfo(1,-1), null);
+  assert.equal(Hunts.floorInfo(5,0), null);
+});
+
+test('local advice uses the equipped discipline and its eligible quarry ceiling', () => {
+  const s = {sk:{swords:53,fencing:0},boss:{1:true},bandages:4};
+  const input = {weapon:'fencing',learning:{introduced:{},ready:{}}};
+  const fresh = Hunts.profile(s,input), alternate = Hunts.profile(s,input,'swords');
+  const rats = [Dungeons.combatProfile({species:'b101'})];
+  assert.deepEqual([fresh.discipline,fresh.skill,fresh.mark,alternate.discipline,alternate.skill], ['fencing',0,1,'swords',53]);
+  assert.match(Hunts.guidance(fresh,rats).practice,/Fencing to 53/);
+  assert.match(Hunts.guidance(fresh,rats).sql,/new to you/);
+  assert.equal(Hunts.guidance(alternate,rats).practice,'');
+});
 
 test('walking adds a bounded circle of cells and retains previously charted ground', () => {
   const mask = Cartography.createMask();

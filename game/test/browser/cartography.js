@@ -29,6 +29,74 @@ async function dismissCoach(frame) {
   if (await coach.isVisible()) await coach.click();
 }
 
+test('cartography free hunt advice previews an equipped weapon and marks a real camp', async ({page}, info) => {
+  const errors = observeErrors(page), frame = await adventure(page);
+  for (const r of [1,2]) {
+    await standBy(frame,'cartographer',{r},true);
+    const before = await frame.evaluate(() => {
+      __bw.S.cartography.waypoint = {id:'town8'};
+      const {explored,maps} = __bw.CMap.snapshot();
+      return {gold:__bw.S.gold,explored,maps};
+    });
+    await action(frame,'cmaphunt','#sheet').click();
+    await expect(frame.locator('#sheet h2')).toHaveText('Where can I hunt?');
+    await expect(action(frame,'cmaphuntwaypoint','#sheet')).toHaveCount(3);
+    await expect(frame.locator('#sheet')).toContainText(r===1?'Wharf Rat':'Marsh Goblin');
+    await expect(frame.locator('#sheet')).toContainText(r===1?'Floor I · Combat Circle I':'Floor I · Combat Circle II');
+    const discipline = frame.locator('#sheet #hunt-discipline');
+    await expect(discipline.locator('option:checked')).toContainText('Equipped');
+    await discipline.selectOption('fencing');
+    await expect(discipline).toHaveValue('fencing');
+    expect(await frame.evaluate(()=>__bw.S.cartography.waypoint)).toEqual({id:'town8'});
+    await screenshot(page,info,r===1?'hunt-advice-tallyport':'hunt-advice-brackwater');
+    const camp = r===1?'hunt:1:b101':'hunt:2:b201';
+    await frame.locator(`#sheet [data-a=cmaphuntwaypoint][data-id="${camp}"]`).click();
+    await expect(frame.locator('#sheet')).toBeHidden();
+    const after = await frame.evaluate(id=>{
+      const {explored,maps,waypoint} = __bw.CMap.snapshot(), route = Scene.cartographyRoute(id), m = Scene.debug().world;
+      const t = m.terr.find(t=>t.x===route?.target.site[0]&&t.y===route?.target.site[1]&&t.tpl===route.target.hunt.tpl);
+      return {gold:__bw.S.gold,explored,maps,waypoint,realTerritory:!!t,dry:route?.path.every(([x,y])=>!m.solid[y*m.w+x]&&m.t[y*m.w+x]!==4)};
+    },camp);
+    expect(after).toEqual({...before,waypoint:{id:camp},realTerritory:true,dry:true});
+  }
+  expect(errors).toEqual([]);
+});
+
+test('cartography dungeon danger signs identify the destination on both stair faces', async ({page}, info) => {
+  const errors = observeErrors(page), frame = await adventure(page);
+  const signText = await frame.evaluateHandle(() => {
+    const pen = document.querySelector('canvas.over').getContext('2d'), draw = pen.fillText;
+    const signs = new Set();
+    pen.fillText = function (text,...args) {
+      if (text.includes('Combat Circle')) signs.add(text);
+      return draw.call(this,text,...args);
+    };
+    return signs;
+  });
+  async function expectSign(caption) {
+    await expect.poll(()=>signText.evaluate((signs,text)=>signs.has(text),caption)).toBe(true);
+  }
+  await standBy(frame,'stairs',{r:2});
+  await expectSign('Floor I · Combat Circle II');
+  await frame.waitForTimeout(3500);
+  await screenshot(page,info,'hunt-sign-sluice-entrance');
+  await frame.evaluate(() => {
+    __bw.S.gd = -1;
+    __bw.DP.enter(2,false);
+    const door = Scene.find(e=>e.kind==='dtravel'&&e.to===1);
+    Scene.hop(door.x,door.y+2);
+  });
+  await expectSign('Floor II · Combat Circle III–IV');
+  await frame.waitForTimeout(3500);
+  await screenshot(page,info,'hunt-sign-sluice-descent');
+  await signText.evaluate(signs=>signs.clear());
+  await frame.evaluate(() => __bw.DP.travel(Scene.find(e=>e.kind==='dtravel'&&e.to===1).id));
+  await expectSign('Floor I · Combat Circle II');
+  await openTab(frame,'map');
+  await expect(frame.locator('#view')).toContainText('Combat Circle III–IV');
+  expect(errors).toEqual([]);
+});
+
 test('cartography · every town doorway is clear and the Tallyport Map Room sign works from the street', async ({ page }, info) => {
   const frame=await adventure(page);
   const id='service:1:cartographer:331:913';

@@ -5,6 +5,21 @@ const P = require('../src/progression');
 const hero = (fields = {}) => P.normalize({ path: 'warrior', ...fields });
 const capped = { swords: 100, fencing: 100, archery: 100, magery: 100, smith: 100, healing: 100, fishing: 100 };
 
+test('early Dev hunting practice accelerates eligible weapon use and respects the source ceiling',()=>{
+  function credit(region,circle,id,start=40) {
+    const s=hero({region,sk:{[id]:start}});
+    for(let i=0;i<10;i++)P.combatGain(s,id,{circle,diff:8},1,1,{attributes:false});
+    return s.sk[id]+(s.combatFractions?.[id]||0)-start;
+  }
+  for(const region of [1,2])for(const id of ['swords','fencing','archery','magery']){
+    assert.ok(Math.abs(credit(region,1,id)-2.35*credit(3,1,id))<1e-8);
+    assert.equal(credit(region,1,id,52.5),.5);
+  }
+  assert.equal(credit(1,3,'archery'),credit(3,3,'archery'));
+  assert.equal(credit(2,1,'tactics'),credit(3,1,'tactics'));
+  assert.equal(credit(2,0,'swords',40),0);
+});
+
 test('all eight combat bands reproduce the first-clear and repeat benchmarks at useful HP',()=>{
   const firstClear=[43,55.0,63.8,71.8,79.6,86.3,92.1,96.9];
   for(let circle=1;circle<=8;circle++){

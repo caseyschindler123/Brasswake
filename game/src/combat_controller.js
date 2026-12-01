@@ -16,7 +16,7 @@ const CombatController = (() => {
     const weapon=()=>h.weapon()?.w||'swords', equippedWeapon=()=>h.weapon()?.w||null;
     const matchingBasic=d=>!d.id.startsWith('basic.')||weapon()===d.discipline;
     function enemy(e,cfg) {
-      if(!e||!['mon','boss','guard','keeper'].includes(e.kind)||e.dead)return null;
+      if(!e||!(['mon','boss','guard','keeper'].includes(e.kind)||e.rankedOpponent)||e.dead)return null;
       if(!e.id)e.id='live-'+(++serial);
       if(cfg)e.combatConfig=cfg;
       if(e.combat&&e.combat.owner===state().uid)return e.combat;
@@ -26,6 +26,7 @@ const CombatController = (() => {
         p.windup=1.5;
         if(['lane','charge','emergence'].includes(pattern))p.range=pattern==='charge'?4.5:6;
       }
+      if(config.opponent?.trial)p.range=config.opponent.trial.range;
       e.combat={...LiveCombat.enemy(),queries:0,owner:state().uid,hp:config.foe.hp,max:config.foe.max,profile:p,config};
       return e.combat;
     }
@@ -35,6 +36,11 @@ const CombatController = (() => {
       const s=enemy(e,cfg);s.config={...cfg,foe:{...cfg.foe,hp:s.hp,max:s.max}};
       if(cfg.boss)e.combatAuthorized=true;
       target=theftTarget=e;h.resume();h.changed();return true;
+    }
+    function resetBout(e) {
+      resetQuestions();
+      target=null;theftTarget=null;cooldown=LiveCombat.recovery();protection=null;defensePractice=0;
+      if(e){delete e.combatConfig;delete e.combat;}
     }
     function selectTarget(value,automatic=false) {
       sync();const e=typeof value==='string'?h.entities().find(e=>e.id===value):value;
@@ -75,6 +81,7 @@ const CombatController = (() => {
         else {const check=Techniques.eligibility(s,id,{weapon:equippedWeapon()});if(!check.ok)reason=check.reason;}
       }
       if(!reason&&h.paused(id==='steal'?e:null))reason='Finish or leave the current activity.';
+      if(!reason)reason=h.actionReason?.(d,e)||'';
       if(!reason&&d.target==='enemy'&&!facts)reason='Choose a target.';
       if(!reason&&e&&id==='steal')reason=claimReason(e);
       if(!reason&&e&&h.targetReason)reason=h.targetReason(e)||'';
@@ -195,6 +202,7 @@ const CombatController = (() => {
       if(d.discipline==='magery'&&s.prepared>0&&(f.scroll||s.mana<mana)){s.prepared--;f.scroll=false;}else s.mana-=mana;
       s.stamina-=d.stamina||0;
       if(es)es.queries++;
+      if(es?.config.opponent?.trial&&d.target==='enemy')es.trialDiscipline=d.discipline;
       cooldown=LiveCombat.recovery(d.recovery,d.discipline,s.attr.dex);resetQuestions();f.busy=true;
       const skill=d.discipline==='support'?(d.effect==='recover'?'meditation':'healing'):d.discipline;
       let note=q>0?'The action succeeds.':'The query gives no useful effect.';
@@ -260,7 +268,7 @@ const CombatController = (() => {
       else h.save();
     }
     function bleed(e,amount){if(e?.npcHunter)return;const es=enemy(e);if(es?.hp>0)damageOverTime(e,es,amount,es.bleedSource);}
-    function reset(e){if(e.combat)Object.assign(e.combat,LiveCombat.enemy(),{phase:e.combat.phase,queries:0,hp:e.combat.max});h.settled(e);}
+    function reset(e){if(e.combat)Object.assign(e.combat,LiveCombat.enemy(),{phase:e.combat.phase,queries:0,hp:e.combat.max,trialDiscipline:null});h.settled(e);}
     function commitEligibility(){
       const f=h.fight(),d=f?.definition,s=state();if(!f?.live||!d)return {ok:false,reason:'No live action is prepared.'};
       if(f.boosting)return {ok:f.boost>0,reason:'The healing bonus was already used.'};
@@ -288,7 +296,7 @@ const CombatController = (() => {
         return action.ready?'ready':action.canApproach?'approach':'cancel';
       },()=>begin(id));
     }
-    return {snapshot,begin,boostHeal,request,cancel,equip,setSupply,selectTarget,selectContact,contactIs:e=>owner===state()&&theftTarget===e,selected:e=>owner===state()&&target===e,prepare,enemy,tick,resolve,hit,bleed,reset,active,descriptor,utilityCommitted,commitEligibility};
+    return {snapshot,begin,boostHeal,request,cancel,equip,setSupply,selectTarget,selectContact,contactIs:e=>owner===state()&&theftTarget===e,selected:e=>owner===state()&&target===e,prepare,enemy,tick,resolve,hit,bleed,reset,resetBout,active,descriptor,utilityCommitted,commitEligibility};
   }
   return {create,claimReason};
 })();

@@ -333,6 +333,8 @@ Every town has a staffed stable. A bay riding horse costs 650 gold once per char
 
 ## 11. Dojos
 
+The local Tallyport and Brackwater Dev slice adds a ranked live bout with Hesper Coyle or Pell Rushing. Ask the master for a ranked bout at any skill. The character starts the bout at full strength, uses equipped attacks and carried healing supplies, and regains their original resources on leaving. The first victory records a character rank. Tournament prizes and the SQL tournament keep their existing qualification rules. [Two-region Dev study](plans/2026-12-01-two-region-dev-slice.md)
+
 - **In every town:** sparring students, practice dummies, bouts you can watch, and lessons.
 - **Tournament:** 16 seats, 15 × circle gold to enter, 4 bouts, then the master spars you for the prize.
   - Opponents answer in (22,000 + 900 × answer length) ms × [1.6, 1.4, 1.25, 1.1, 0.95] by bout.
@@ -437,6 +439,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- **2026-12-01 · Local Dev experiment.** Tallyport and Brackwater use measured keeper and ranked-dojo difficulty to encourage regional hunting. Local cartographers offer free hunt recommendations and a waypoint. Dungeon signs distinguish physical floor from combat Circle. Pair campaign wins and earned loadouts with independent attempts on the same character before extending the tuning to another town. [Study and current limits](plans/2026-12-01-two-region-dev-slice.md)
 
 - 2026-12-01. Align each town’s wilderness, story-keeper route and ranked dojo to the same expected damage skill and earned gear. Players can prepare by improving their existing weapon or spell discipline. A new move is optional. Compare sustained hunting, coin, item rarity and equipped enchantment levels on the same character at every regional checkpoint.
 

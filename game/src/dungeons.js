@@ -1,6 +1,7 @@
 const Dungeons = (() => {
   const Layouts = typeof DungeonLayouts !== 'undefined' ? DungeonLayouts : require('./dungeon_layouts.js');
   const Expeditions = typeof DungeonExpeditions !== 'undefined' ? DungeonExpeditions : require('./dungeon_expeditions.js');
+  const Trials = typeof SliceTrials !== 'undefined' ? SliceTrials : require('./slice_trials.js');
   const WALL = 0, FLOOR = 1, WATER = 2, HAZARD = 3, BRIDGE = 4;
   const W = 124, H = 109;
 
@@ -205,11 +206,22 @@ const Dungeons = (() => {
     const role=record.role || (examiner?'caster':'');
     const special=examiner||keeper||enemy?.deepBoss||enemy?.lieutenant||!!inst.elite;
     const adjustment=examiner?14:record.mult||keeper?6:role==='brute'?4:role==='armored'?2:role==='caster'?1:0;
-    const diff=harmless?4:Math.min(100,8+12*(circle-1)+adjustment);
+    const trial=keeper&&enemy?.storyKeeper?Trials.profile(circle,'keeper'):null;
+    const diff=trial?.opposed??(harmless?4:Math.min(100,8+12*(circle-1)+adjustment));
     const mult=examiner?3.5:keeper?2.4:record.mult||({armored:1.35,caster:.95,brute:1.6,skirmisher:1.1}[role]||1);
     const known=record.id||examiner||/^b[1-8]0[1-4]$/.test(id)||id==='b205'||/^l(?:0[1-9]|[12][0-9]|3[0-2])$/.test(id);
     return {id,circle,sql:circle,ceiling:record.ceiling,diff,mult,role,special:!!special,hostile:!harmless&&!!known,
-      tell:record.tell,pattern:record.pattern,animal:harmless,fixedHealth:record.starter||wildlife?18:harmless?58:null};
+      tell:record.tell,pattern:record.pattern,animal:harmless,fixedHealth:trial?.health??(record.starter||wildlife?18:harmless?58:null),...(trial&&{trial})};
+  }
+
+  function encounter(enemy, makeFoe) {
+    const opponent=combatProfile(enemy);
+    const {circle,diff,mult,role,fixedHealth,trial}=opponent;
+    const r=Math.max(1,circle), tpl=species[enemy.species]?.tpl, inst=enemy.inst||{tpl};
+    const foe=fixedHealth?{hp:fixedHealth,max:fixedHealth,diff,swings:trial?2:1}:makeFoe(r,diff,mult);
+    if(role==='caster')foe.swings=3;
+    return {kind:'dungeon',act:'fight',r,diff,opponent,ent:enemy,sig:inst.tpl||tpl,inst,title:enemy.name,
+      keeper:enemy.kind==='keeper'?1:0,noHint:opponent.special,drole:role,foe,animal:opponent.animal,tutorialSafe:!!enemy.tutorial};
   }
 
   // Uppercase rooms form the stairs route in alphabetical order. Lowercase
@@ -508,7 +520,7 @@ const Dungeons = (() => {
     const previous=r===1?floor(r,2):null;
     return {...Expeditions.build(spec,get(r),expeditionCatalog(r,f),previous&&arrivalAt(previous,routeOf(previous).at(-1))),revision:spec.revision};
   }
-  return { get, floor, build, roomAt, REVISION:5, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, combatProfile, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
+  return { get, floor, build, roomAt, REVISION:5, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, combatProfile, encounter, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
     ...(typeof module!=='undefined'?{legacyBuild:buildLegacy}:{}) };
 })();
 
