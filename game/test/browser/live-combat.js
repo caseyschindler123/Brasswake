@@ -452,13 +452,17 @@ async function placePaintedCreature(page,id,kind) {
           return map.reg[i]===6 && !map.keep[i] && !map.solid[i] && !map.occ.has(i) && map.t[i]!==4;
         };
         let spot;
-        for(let radius=1;radius<=32&&!spot;radius++)for(let dy=-radius;dy<=radius&&!spot;dy++)for(let dx=-radius;dx<=radius&&!spot;dx++){
+        for(let radius=1;radius<=56&&!spot;radius++)for(let dy=-radius;dy<=radius&&!spot;dy++)for(let dx=-radius;dx<=radius&&!spot;dx++){
           if(Math.max(Math.abs(dx),Math.abs(dy))!==radius)continue;
           const x=e.x+dx,y=e.y+dy;
           if(!clear(x,y)||!clear(x-1,y)||!clear(x+1,y))continue;
-          if(map.props.some(p=>Math.abs(p.x-x)<=4 && p.y>=y-1 && p.y<=y+7))continue;
+          if(map.props.some(p=>Math.abs(p.x-x)<=7 && p.y>=y-2 && p.y<=y+10))continue;
+          if(map.blds.some(b=>b.x<=x+4 && b.x+b.w>=x-4 && b.y<=y+9 && b.y+b.h>=y-1))continue;
+          if(map.ranges.some(range=>range.x<=x+3 && range.x+range.w>=x-3 &&
+            range.y>=y-2 && range.y-range.h<=y+2))continue;
+          if(Landscape.visible(map.landscape,x-3,y-1,x+3,y+5).some(plant=>!plant.ground))continue;
           let canopy=false;
-          for(let v=-1;v<=6&&!canopy;v++)for(let u=-3;u<=3;u++)
+          for(let v=-2;v<=11&&!canopy;v++)for(let u=-6;u<=6;u++)
             if(map.o[(y+v)*map.w+x+u]>0 && map.o[(y+v)*map.w+x+u]<4)canopy=true;
           if(!canopy)spot=[x,y];
         }
