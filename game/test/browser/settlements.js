@@ -68,7 +68,7 @@ test('settlements · a street sign identifies its games and a player walks to ea
     const {cam,zoom}=Scene.debug(),[x,y,w,h]=Scene.serviceSignBounds(id);
     return {x:(x+w/2-Math.round(cam.x*3)/3)*zoom,y:(y+h/2-Math.round(cam.y*3)/3)*zoom};
   },signId);
-  const canvas=frame.locator('#stage canvas.over'), sheet=frame.locator('#sheet');
+  const canvas=frame.locator('#stage'), sheet=frame.locator('#sheet');
   await screenshot(page,info,'settlement-card-room-frontage');
   await canvas.click({position:sign});
   await expect(sheet).toContainText('Harbour Card Room');

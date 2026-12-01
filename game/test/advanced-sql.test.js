@@ -12,7 +12,7 @@ test('offers distinct deterministic Circle IX and X pools with no fallback beyon
   const ids = new Set();
   for (const r of [9, 10]) {
     const tasks = AdvancedSQL.tasks(r);
-    assert.equal(tasks.length, 4);
+    assert.equal(tasks.length, 6);
     for (const task of tasks) {
       assert.equal(task.kind, 'read');
       assert.equal(task.r, r);
@@ -22,8 +22,10 @@ test('offers distinct deterministic Circle IX and X pools with no fallback beyon
       assert.ok(task.tables.every(table => World.ORDER.includes(table)));
       assert.ok(Learning.annotate(task).concepts.length >= 4, task.id);
     }
-    assert.equal(new Set(Array.from({ length: 16 }, (_, seed) => AdvancedSQL.next(r, seed).id)).size, tasks.length);
-    assert.equal(AdvancedSQL.next(r, 'wound-132'), AdvancedSQL.next(r, 'wound-132'));
+    assert.equal(new Set(Array.from({ length: 64 }, (_, seed) => AdvancedSQL.next(r, seed).id)).size, tasks.length);
+    const initial=AdvancedSQL.next(r,'wound-132');
+    assert.equal(initial,AdvancedSQL.next(r,'wound-132'));
+    assert.notEqual(initial.sql,AdvancedSQL.next(r,'wound-132',[initial.sql]).sql);
   }
   assert.deepEqual(AdvancedSQL.tasks(8), []);
   assert.equal(AdvancedSQL.next(11, 0), null);

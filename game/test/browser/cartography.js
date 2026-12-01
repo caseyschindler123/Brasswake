@@ -51,7 +51,7 @@ test('cartography · every town doorway is clear and the Tallyport Map Room sign
     const {cam,zoom}=Scene.debug(),[x,y,w,h]=Scene.serviceSignBounds(id);
     return {x:(x+w/2-Math.round(cam.x*3)/3)*zoom,y:(y+h/2-Math.round(cam.y*3)/3)*zoom};
   },id);
-  const canvas=frame.locator('#stage canvas.over');
+  const canvas=frame.locator('#stage');
   if(info.project.use.hasTouch)await canvas.tap({position:target});
   else await canvas.click({position:target});
   await expect(frame.getByRole('heading',{name:'Tallyport Map Room',exact:true})).toBeVisible();
@@ -243,12 +243,31 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   await chart.getByRole('button',{name:'Zoom in'}).click();
   await expect.poll(async()=>Math.round((await image.boundingBox()).width/originalWidth*10)).toBe(15);
   await expect.poll(()=>viewport.evaluate(n=>n.scrollLeft)).toBeGreaterThan(0);
+  const zoomIn = chart.getByRole('button',{name:'Zoom in'});
+  for(let i=0;i<3;i++) await zoomIn.click();
+  await expect(zoomIn).toBeDisabled();
+  await expect.poll(async()=>Math.round((await image.boundingBox()).width/originalWidth)).toBe(4);
   const dojo=chart.locator(`.cmap-service[data-id="${id}"]`);
   await expect(dojo).toHaveCount(1);
   await dojo.scrollIntoViewIfNeeded();
   if(info.project.use.hasTouch)await dojo.tap();else await dojo.click();
   const card=chart.locator('.cmap-popover');
   await expect(card).toContainText(await dojo.getAttribute('aria-label'));
+  const besidePin = () => chart.evaluate(el => {
+    const pin = el.querySelector('[data-a=cmapmark][aria-expanded=true]').getBoundingClientRect();
+    const box = el.querySelector('.cmap-popover').getBoundingClientRect();
+    const xGap = Math.max(pin.left-box.right, box.left-pin.right, 0);
+    const yGap = Math.max(pin.top-box.bottom, box.top-pin.bottom, 0);
+    return Math.hypot(xGap, yGap);
+  });
+  await expect.poll(besidePin).toBeLessThanOrEqual(8);
+  await viewport.evaluate(el => {
+    const pin = el.querySelector('[aria-expanded=true]').getBoundingClientRect();
+    const rect = el.getBoundingClientRect();
+    el.scrollBy(pin.x > rect.x + rect.width / 2 ? 25 : -25, 0);
+  });
+  await expect.poll(besidePin).toBeLessThanOrEqual(8);
+  await expect(card.getByRole('button',{name:'Set waypoint',exact:true})).toBeInViewport({ratio:1});
   await card.getByRole('button',{name:'Set waypoint',exact:true}).click();
   await expect(card.getByRole('button',{name:'Waypoint set'})).toBeDisabled();
   await expect(dojo).toHaveClass(/waypoint/);
@@ -271,7 +290,9 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   await screenshot(page,info,'map-destination-directory');
   if(!info.project.use.hasTouch){
     await page.setViewportSize({width:1280,height:800});
-    await chart.scrollIntoViewIfNeeded();
+    await dojo.scrollIntoViewIfNeeded();
+    await expect(card).toBeVisible();
+    await expect.poll(besidePin).toBeLessThanOrEqual(8);
     await screenshot(page,info,'map-zoom-and-waypoint-desktop');
   }
   const recorded=await frame.evaluate(()=>{
@@ -766,7 +787,7 @@ test('cartography · a waypoint leads to a real ferry and completes after the is
   expect(board.guide).toMatchObject({ at: board.tile, distance: 0, name: 'Board the ferry to Brackwater' });
   await expect(frame.locator('#toast [role=status]')).toHaveCount(0);
   await screenshot(page, info, 'cartography-ferry-waypoint');
-  await frame.locator('#stage canvas.over').click({ position: board.screen });
+  await frame.locator('#stage').click({ position: board.screen });
   const crossing = action(frame, 'ferryboard', '#say');
   await expect(crossing).toHaveText('Board for Brackwater');
   await crossing.click();

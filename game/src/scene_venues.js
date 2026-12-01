@@ -519,6 +519,13 @@
     }
     m.entry=[landing[0]-building.x,landing[1]-building.y];
     m.solid[(stair.y-building.y)*w+stair.x-building.x]=1;
+    // An open well in the centre of the study gallery overlooks the mats
+    // and equipment below. Reserve it before fitting the scribe and desks.
+    if(type==='dojo'){
+      m.galleryWell={x:4,y:3,w:4,h:2,props:world.props.filter(p=>p.venueId===mother.id)};
+      const well=m.galleryWell;
+      for(let y=well.y;y<well.y+well.h;y++)for(let x=well.x;x<well.x+well.w;x++)m.solid[y*w+x]=1;
+    }
     const attendant = type === 'dojo' ? Interiors.dojo.attendants[r-1] : type === 'healer' ? 'Ward attendant' : type === 'tavern' ? 'Inn attendant' : 'Records clerk';
     const venueLine = type === 'bank' ? 'I keep the records down here. The teller can help you upstairs.'
       : type === 'healer' ? 'The clean wraps are by the beds. The healer sees new patients downstairs.'
@@ -541,7 +548,7 @@
       furnishings.push([piece,at[0]+.5,at[1]+.9]);
     });
     if (type==='healer') furnishings.push(['!venue_medicine',w-1.6,1.45]);
-    if (type==='dojo') furnishings.push(['!venue_training_mat',5.2,4.6],['!venue_records',5.4,3.6]);
+    if (type==='dojo') furnishings.push(['!venue_records',4.3,1.8]);
     venueFit(b,furnishings);
     for(const e of m.ents){e.x+=building.x;e.fx=e.x;e.y+=building.y;e.fy=e.y;e.venueFloor=mother;}
     return m;
@@ -614,7 +621,35 @@
     if(!v)return;
     const b=v.building, upper=venueRoom(v).blds[0], view=worldView(upper);
     const x=b.x*T,y=b.y*T-v.floor*VENUE_STOREY_HEIGHT;
-    g.drawImage(view.floor,x-ox,y-oy,b.w*T,b.h*T);
+    const well=venueRoom(v).galleryWell;
+    if(well){
+      // Draw the actual hall below, including the equipment against its back
+      // wall. The upper deck occludes it everywhere except the opening and
+      // the exposed front edge of the storey.
+      const ground=worldView(b),gx=x-ox,gy=b.y*T-oy;
+      g.drawImage(ground.floor,gx,gy,b.w*T,b.h*T);
+      for(const a of [...ground.walls,...ground.furniture].sort((a,b)=>a.sortY-b.sortY)){
+        g.globalAlpha=a.front?.24:1;
+        g.drawImage(a.image,gx+a.x,gy+a.y,lw(a.image),lh(a.image));
+      }
+      g.globalAlpha=1;
+      for(const prop of well.props){
+        const s=spr(prop.kind,prop.r);
+        if(s?.c)g.drawImage(s.c,prop.x*T+8-s.ax-ox,prop.y*T+15-s.ay-oy,lw(s.c),lh(s.c));
+      }
+      const left=gx+well.x*T,top=y-oy+well.y*T,width=well.w*T,height=well.h*T;
+      g.save();
+      g.beginPath();g.rect(gx,y-oy,b.w*T,b.h*T);g.rect(left,top,width,height);g.clip('evenodd');
+      g.drawImage(view.floor,gx,y-oy,b.w*T,b.h*T);
+      g.restore();
+      // Timber fascia and reflected shadow show the thickness of the deck.
+      const beam=architecturePiece(b.r,'eave_front');
+      if(beam)g.drawImage(beam,left,top,width,5);
+      const shadow=g.createLinearGradient(0,top,0,top+height);
+      shadow.addColorStop(0,'#1c181aa8');shadow.addColorStop(.65,'#221b1b38');shadow.addColorStop(1,'#1a17152b');
+      g.fillStyle=shadow;g.fillRect(left,top,width,height);
+      if(beam)g.drawImage(beam,left,top+height-2,width,4);
+    }else g.drawImage(view.floor,x-ox,y-oy,b.w*T,b.h*T);
     for(const a of view.walls.concat(view.furniture)){
       list.push([b.y*T+a.sortY+1000,a.image,x+a.x,y+a.y,false,1,0,a.front?.16:1]);
     }

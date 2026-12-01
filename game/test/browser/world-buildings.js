@@ -720,7 +720,7 @@ test('a player boards the two island ferries from the pier and lands safely with
     await stage(frame, dock.start);
     // Owning the adjacent tile can still leave the feet outside reach.
     await press(frame, dock.direction, dock.adjacent, { center: true });
-    const context = frame.locator('#ctx');
+    const context = frame.locator('#world-contact');
     await expect(context).toContainText('Ferryman');
     await context.click();
     const boarding = frame.getByRole('button', { name: `Board for ${target}` });

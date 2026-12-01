@@ -318,6 +318,10 @@ const Learning = (() => {
   questions(0, 'select', 'intro', [
     ['column-text', 'Show the name of every vendor.', 'name', 'SELECT name FROM vendors'],
     ['column-number', 'Show the stock quantity for every item, including quantities that occur more than once.', 'stock_qty', 'SELECT stock_qty FROM items'],
+    ['customer-city', 'Show the city of every customer.', 'city', 'SELECT city FROM customers'],
+    ['employee-role', 'Show the role of every employee.', 'role', 'SELECT role FROM employees'],
+    ['whole-items', 'Show everything in the items table.', 'all columns', 'SELECT * FROM items'],
+    ['whole-customers', 'Show everything in the customers table.', 'all columns', 'SELECT * FROM customers'],
     ['two-fields', 'Show each customer’s name followed by their city.', 'name, city', 'SELECT name, city FROM customers'],
     ['two-reordered', 'Show the hire date followed by the name for every employee.', 'hire_date, name', 'SELECT hire_date, name FROM employees'],
     ['three-fields', 'Show the order number, date and status for every order, in that column order.', 'order_id, order_date, status', 'SELECT order_id, order_date, status FROM orders'],
@@ -784,11 +788,13 @@ const Learning = (() => {
     if (circle === 0 || specialistId === 'intro') return authored.filter(t => t.r === 0);
     return authored.filter(t => (!specialistId || t.specialist === specialistId) && (t.r === circle || (!specialistId && circle === 1 && t.r === 0)));
   }
-  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false } = {}) {
+  function next(state, { circle, specialist = null, seed = 1, family = null, concept = null, introducedOnly = false, beginnerCreature = false, presented = [] } = {}) {
     // One in four creature questions asks for every column; both forms name a single table.
     const projection = seed % 4 === 0 ? /^SELECT \* FROM [a-z_]+$/i : /^SELECT [a-z_]+ FROM [a-z_]+$/i;
-    const tasks = pool(circle, specialist).filter(t => (!beginnerCreature || projection.test(t.sql)) && (!family || t.family === family) && (!concept || t.concepts.includes(concept)) && (!introducedOnly || !missing(state, t.concepts).length));
+    let tasks = pool(circle, specialist).filter(t => (!beginnerCreature || projection.test(t.sql)) && (!family || t.family === family) && (!concept || t.concepts.includes(concept)) && (!introducedOnly || !missing(state, t.concepts).length));
     if (!tasks.length) return null;
+    const oldest = Math.min(...tasks.map(t=>presented.lastIndexOf(t.sql)));
+    tasks = tasks.filter(t=>presented.lastIndexOf(t.sql)===oldest);
     const history = state?.recent || [];
     let available = tasks.filter(t => !history.some(x => x.key === t.fingerprint));
     if (!available.length) {

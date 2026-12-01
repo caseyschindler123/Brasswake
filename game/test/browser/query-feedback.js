@@ -239,13 +239,14 @@ test('query feedback · long queries expand safely and the second syntax failure
   await expect(f.locator('.query-solution:visible')).toHaveCount(0);
   await details(f);
   await expect(f.locator('.query-pair:visible')).toBeVisible();
-  await f.locator('[data-a=fcompare]:visible').click();
   await expect(f.locator('.query-yours:visible pre')).toHaveText(bad);
-  await expect(f.locator('.query-solution:visible')).toHaveCount(0);
-  await details(f);
+  await expect(f.locator('.query-solution:visible pre')).toHaveText(await f.evaluate(()=>__bw.F.task.sql));
   const nextBox = await f.locator('#sheet .sheet-x').boundingBox();
   expect(nextBox.y + nextBox.height).toBeLessThanOrEqual(page.viewportSize().height);
   await screenshot(page, info, 'query-expanded-result-with-controls');
+  await f.locator('#sheet .sheet-x').click();
+  await expect(f.locator('#combat-result')).toBeHidden();
+  expect(await f.evaluate(()=>__bw.F)).toBeNull();
   expect(errors).toEqual([]);
 });
 

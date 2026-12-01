@@ -74,7 +74,7 @@ test('first-day boundaries · guided Deposit all keeps the bank open and advance
     }
     throw Error('The banker has no clear prepared approach');
   });
-  const context = page.locator('#ctx');
+  const context = page.locator('#world-contact');
   await expect(context).toContainText(prepared.name);
   await context.click();
   // The normal town interaction introduces Deposit all through the banker.
@@ -155,8 +155,8 @@ test('first-day boundaries · selling requires a nearby vendor and preserves uns
     }
     throw Error('No vendor approach');
   });
-  await expect(page.locator('#ctx')).toContainText(vendor);
-  await page.locator('#ctx').click();
+  await expect(page.locator('#world-contact')).toContainText(vendor);
+  await page.locator('#world-contact').click();
   const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   await sheet(page).locator('[data-a=sellcommon]').click();
   await expect(sheet(page)).toContainText('Choose goods to sell');
@@ -268,7 +268,7 @@ async function openVendor(page, kind, index) {
     }
     throw Error('No clear vendor approach for ' + kind);
   }, { kind, index });
-  const ctx = page.locator('#ctx');
+  const ctx = page.locator('#world-contact');
   await expect(ctx).toBeVisible();
   await expect(ctx).toContainText(name);
   await ctx.click();

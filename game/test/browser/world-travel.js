@@ -54,7 +54,7 @@ async function clickFerry(frame, id, side) {
     const { cam, zoom } = Scene.debug();
     return { x: (ferry.x * 16 + 8 - cam.x) * zoom, y: (ferry.y * 16 + 4 - cam.y) * zoom };
   }, { id, side });
-  await frame.locator('#stage canvas.over').click({ position });
+  await frame.locator('#stage').click({ position });
   const button = frame.locator('#say [data-a=ferryboard]');
   await expect(button).toBeVisible({ timeout: 10000 });
   return button;

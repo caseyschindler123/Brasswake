@@ -263,7 +263,7 @@ async function holdUntil(page, key, condition, target) {
     const tick = () => {
       const { P, interactionTarget } = Scene.debug();
       const reached = condition === 'x' ? (P.fx - target.x) * target.side >= .9 :
-        interactionTarget?.id === target.id && !document.querySelector('#ctx').hidden;
+        interactionTarget?.id === target.id && !document.querySelector('#world-contact').hidden;
       if (reached || performance.now() >= end) {
         window.dispatchEvent(new KeyboardEvent('keyup', { key }));
         resolve(reached);
@@ -321,7 +321,7 @@ test('world interaction · native WASD reaches either side of the dungeon exit a
 
     await holdUntil(page, side < 0 ? 'a' : 'd', 'x', { x: stairs.x, side });
     await holdUntil(page, 'w', 'target', { id: stairs.id });
-    const ctx = page.locator('#ctx');
+    const ctx = page.locator('#world-contact');
     await expect(ctx).toBeVisible();
     await expect(ctx).toContainText(stairs.name);
     expect(await page.evaluate(() => Scene.pos())).toEqual([stairs.x + side, stairs.y + 1]);
@@ -338,14 +338,13 @@ test('world interaction · native WASD reaches either side of the dungeon exit a
         return found && { x: found.x, y: found.y - 6 };
       }, stairs.id);
       expect(label).toBeTruthy();
-      const canvas = page.locator('#stage canvas.over');
-      if (info.project.use.hasTouch) await canvas.tap({ position: label });
-      else await canvas.click({ position: label });
+      const surface = page.locator('#stage');
+      if (info.project.use.hasTouch) await surface.tap({ position: label });
+      else await surface.click({ position: label });
     } else {
       if (info.project.use.hasTouch) await ctx.tap();
       else await ctx.click();
     }
-    await speech(page, '#say [data-a="dtravel"]');
     await expect.poll(() => page.evaluate(() => Scene.inDungeon())).toBe(false);
   }
   expect(errors).toEqual([]);

@@ -398,11 +398,51 @@ const CartographyScreen = (() => {
       viewport.scrollTo(left, top);
       frame.querySelector('[data-step="-1"]').disabled = index === 0;
       frame.querySelector('[data-step="1"]').disabled = index === zoomLevels.length - 1;
+      positionMarkerCard(frame);
+    }
+    function positionMarkerCard(frame) {
+      const card = frame.querySelector('.cmap-popover');
+      if (!card || card.hidden) return;
+      const mark = frame.querySelector('[data-a=cmapmark][aria-expanded=true]');
+      if (!mark) return;
+      const viewport = frame.querySelector('.cmap-viewport').getBoundingClientRect();
+      const panel = frame.closest('#view, .sheet-card');
+      const bounds = panel.getBoundingClientRect();
+      const x0 = Math.max(viewport.left, bounds.left), y0 = Math.max(viewport.top, bounds.top);
+      const x1 = Math.min(viewport.right, bounds.right), y1 = Math.min(viewport.bottom, bounds.bottom);
+      const pin = mark.getBoundingClientRect(), x = (pin.left + pin.right) / 2, y = (pin.top + pin.bottom) / 2;
+      const inView = x >= x0 && x <= x1 && y >= y0 && y <= y1;
+      card.style.visibility = inView ? '' : 'hidden';
+      if (!inView) return;
+      const gap = 6, pad = 3;
+      card.style.maxWidth = Math.min(255, Math.max(0, x1 - x0 - 2 * pad)) + 'px';
+      card.style.maxHeight = Math.max(0, y1 - y0 - 2 * pad) + 'px';
+      const {width, height} = card.getBoundingClientRect();
+      let left = x - width / 2, top = pin.bottom + gap;
+      if (top + height > y1 - pad) {
+        if (pin.top - gap - height >= y0 + pad) top = pin.top - gap - height;
+        else {
+          left = x1 - pin.right >= pin.left - x0 ? pin.right + gap : pin.left - gap - width;
+          top = y - height / 2;
+        }
+      }
+      card.style.left = Math.max(x0 + pad, Math.min(left, x1 - width - pad)) - viewport.left + 'px';
+      card.style.top = Math.max(y0 + pad, Math.min(top, y1 - height - pad)) - viewport.top + 'px';
     }
     function bindInput() {
       const inMapPanels = (event, listener, options) => {
         for (const id of ['view','sheet-body']) document.getElementById(id).addEventListener(event,listener,options);
       };
+      let markerFrame = 0;
+      function followMarker() {
+        if (markerFrame) return;
+        markerFrame = requestAnimationFrame(() => {
+          markerFrame = 0;
+          for (const card of document.querySelectorAll('.cmap-popover:not([hidden])')) positionMarkerCard(card.closest('.cmap-frame'));
+        });
+      }
+      document.addEventListener('scroll', followMarker, {capture:true, passive:true});
+      window.addEventListener('resize', followMarker);
       inMapPanels('input', e => {
         if (e.target.matches('.cmap-filters input')) filterDirectory(e.target.closest('.cmap-directory'));
       });
@@ -475,10 +515,8 @@ const CartographyScreen = (() => {
       const regionButton = site.kind === 'town' && frame.matches(':not(.cmap-region)') && mode !== 'preview'
         ? `<button class="btn sm quiet" data-a="cmapregion" data-r="${site.r}" data-mode="${mode}" data-ticket="${ticket}">Open region</button>` : '';
       popover.innerHTML = `<div><b>${esc(site.name)}</b><small>${esc(siteType(site))}</small></div><button class="cmap-popover-close" data-a="cmapclosemark" aria-label="Close map place">×</button><div class="cmap-popover-actions">${waypoint}${travel}${regionButton}</div>`;
-      // Leave the selected pin visible on either half of the chart.
-      const area = frame.getBoundingClientRect(), pin = mark.getBoundingClientRect();
-      popover.classList.toggle('at-top', pin.top > area.top + area.height / 2);
       popover.hidden = false;
+      positionMarkerCard(frame);
     }
 
     function refreshPersonalMap() {

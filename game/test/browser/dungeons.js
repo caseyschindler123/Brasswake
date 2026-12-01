@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors}=require('./flow');
-const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,interact,engage}=require('./dungeon-helper');
+const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
 test('the White Hart telegraphs a charge from outside contact and the player can sidestep',async({page},info)=>{
@@ -264,7 +264,7 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
   await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   let f=page.frames().find(f=>f.url().includes('visual_test=1'));
   await f.evaluate(()=>{window.__bwFast=true;__bw.S.gold=77;__bw.S.sk={magery:0};__bw.S.hp=1;const e=Scene.find(e=>e.kind==='stairs'&&e.r===1);Scene.warp(e.x+1,e.y);});
-  await f.waitForTimeout(250);await f.locator('#ctx').click();await f.locator('[data-a=start][data-k=dungeon]').click();
+  await crossDoor(f,1,{fixture:true});
   let setup;
   try{
     setup=await f.evaluate(()=>{
@@ -326,14 +326,13 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
   }
   await reload();expect(await f.evaluate(()=>Scene.inDungeon())).toBe(false);expect(await f.evaluate(()=>__bw.S.hp)).toBeGreaterThan(0);
   await f.evaluate(back=>{window.__bwFast=true;Scene.warp(...back);},setup.back);
-  const stairs=await f.evaluate(()=>{const e=Scene.find(e=>e.kind==='stairs'&&e.r===1);return[e.x,e.y];});
-  await f.waitForTimeout(400);await canvasClick(f,...stairs);await f.locator('[data-a=start][data-k=dungeon]').click();
+  await crossDoor(f,1,{fixture:true});
   await f.evaluate(()=>__bw.save());await reload();
   expect(await f.evaluate(()=>Scene.inDungeon())).toBe(true);
   const up=await f.evaluate(()=>Scene.find(e=>e.kind==='dtravel'&&e.to===-1).id);
-  await interact(f,up,stats);await f.locator('[data-a=dtravel]').click();
+  await crossDoor(f,up,stats);
   expect(await f.evaluate(()=>!!Scene.find(e=>e.mine))).toBe(true);
-  await f.locator('#ctx').click();await dismiss(f);await f.locator('[data-a=lootall]').click();
+  await f.locator('#world-contact').click();await dismiss(f);await f.locator('[data-a=lootall]').click();
   expect(await f.evaluate(()=>__bw.S.gold)).toBe(77);expect(await f.evaluate(()=>__bw.S.remains)).toBeNull();
 });
 
@@ -371,12 +370,20 @@ for(let r=1;r<=8;r++){
       const stairs=Scene.find(e=>e.kind==='stairs'&&e.r===r);Scene.warp(stairs.x+1,stairs.y);__bw.save();
     },r);
     await f.waitForTimeout(250);
-    await expect(f.locator('#ctx')).toContainText(await f.evaluate(r=>Dungeons.get(r).name,r));
-    await assertPortalArt(f,'stairs',r,'down');
-    await capturePortal(f,page,info,'dungeon-'+r+'-surface-stairs');
-    await f.locator('#ctx').click();
-    await f.locator('[data-a=start][data-k=dungeon]').click();
+    await crossDoor(f,r,stats,async()=>{
+      await assertPortalArt(f,'stairs',r,'down');
+      await capturePortal(f,page,info,'dungeon-'+r+'-surface-stairs');
+      if(r===3&&stats.fixture){
+        await f.evaluate(()=>{__bw.S.hp=__bw.maxHp()-40;});
+        await f.locator('#combat-bar [data-id=supply]').click();
+        await expect(f.getByRole('button',{name:'Boost with SQL?'})).toBeVisible();
+      }
+    });
     await f.waitForFunction(()=>Scene.debug().map.dungeonFloor);
+    if(r===3&&stats.fixture){
+      await expect(f.getByRole('button',{name:'Boost with SQL?'})).toBeHidden();
+      expect(await f.evaluate(()=>__bw.F)).toBeNull();
+    }
     const count=await f.evaluate(r=>Dungeons.get(r).floors.length,r);
     await assertTexture(f);
     for(let floor=0;floor<count;floor++){
@@ -424,11 +431,10 @@ for(let r=1;r<=8;r++){
       console.log('Dungeon '+r+' floor '+(floor+1)+' explored; '+stats.fights+' fights, '+stats.queries+' queries.');
       if(floor<count-1){
         const down=await f.evaluate(()=>Scene.debug().map.ents.find(e=>e.kind==='dtravel'&&e.to>__bw.DG.f).id);
-        await interact(f,down,stats,false,async()=>{
+        await crossDoor(f,down,stats,async()=>{
           await assertPortalArt(f,down,r,'down');
           await screenshot(page,info,'dungeon-'+r+'-floor-'+(floor+1)+'-departure');
         });
-        await f.locator('[data-a=dtravel]').click();
         await f.waitForFunction(expected=>__bw.DG.f===expected,floor+1);
       }else{
         const chest=entities.find(e=>e.kind==='chest');await interact(f,chest.id,stats);
@@ -454,14 +460,14 @@ for(let r=1;r<=8;r++){
     await f.evaluate(on=>{window.__bwFast=true;Sound.setMu(on);},musicOn);
     for(let floor=count-1;floor>=0;floor--){
       const up=await f.evaluate(()=>Scene.debug().map.ents.find(e=>e.kind==='dtravel'&&e.to<__bw.DG.f).id);
-      await interact(f,up,stats);await f.locator('[data-a=dtravel]').click();
+      await crossDoor(f,up,stats);
       if(floor)await f.waitForFunction(expected=>__bw.DG.f===expected,floor-1);
       else await f.waitForFunction(()=>!Scene.inDungeon());
     }
     expect(await f.evaluate(()=>__bw.S.dungeon)).toBeNull();
     expect(await f.evaluate(()=>__bw.S.stats.dungeons)).toBe(1);
     await screenshot(page,info,'dungeon-'+r+'-returned');
-    await f.locator('#ctx').click();await f.locator('[data-a=start][data-k=dungeon][data-floor="3"]').click();
+    await f.locator('#world-contact').click();await f.locator('[data-a=start][data-k=dungeon][data-floor="3"]').click();
     expect(await f.evaluate(()=>__bw.DG.f)).toBe(3);
     expect(await f.evaluate(()=>__bw.DP.current().claimed.vault)).toBe(true);
     stats.elapsedMs=Date.now()-start;

@@ -76,8 +76,9 @@ const QueryFeedback = (() => {
     if (limited && task.order?.length) return 'The row count matches. Check which rows ORDER BY puts first before LIMIT.';
     return 'Some result values differ. Compare the expressions and conditions.';
   }
-  function prepare(task, yours, res, engine) {
-    if (res.err) return { yours, diff: { yours: repairRange(yours, res.err) }, error: res.err };
+  function prepare(task, yours, res, engine, committedError = false) {
+    if(res.err&&!committedError)return {yours,diff:{yours:repairRange(yours,res.err)},error:res.err};
+    if (res.err) return { yours, solution:task.sql, diff:{yours:repairRange(yours,res.err),solution:{start:0,end:0}}, error:res.err };
     const reference = task.sql, d = difference(yours, reference); let solution = reference, corrected = false;
     if (yours.length <= 8000 && d.yours.count <= RULES.repairTokens && d.solution.count <= RULES.repairTokens) {
       const replacement = reference.slice(d.solution.start, d.solution.end);
@@ -104,7 +105,7 @@ const QueryFeedback = (() => {
     const bar = free ? '<b>One free fix</b>' : hidePower ? '' : `<div class="query-power"><b>${pct}% power</b><span>${esc(note || (pct === 100 ? 'Full strength' : pct ? 'Reduced strength' : 'No useful effect'))}</span></div><div class="query-meter" role="meter" aria-label="Query power" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>`;
     if (!model && hidePower) return '';
     if (!model) return `<section class="query-feedback query-clean">${bar}</section>`;
-    const solution = !free && !model.error && model.solution;
+    const solution = !free && model.solution;
     const limit = free ? 55 : RULES.snippet, errorLimit = 220;
     const long = model.yours.length > limit || solution?.length > limit || model.error?.length > errorLimit;
     const error = model.error && !open && model.error.length > errorLimit ? model.error.slice(0, errorLimit) + '…' : model.error;

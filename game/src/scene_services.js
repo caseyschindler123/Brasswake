@@ -31,7 +31,9 @@
       const x=(b.x+d.x)*T+(d.side==='west'?0:d.side==='east'?T-7:d.offset===b.w-2?-20:20);
       const top=y+(d.side==='south'?T:6)-32;
       if(x+18<cam.x||x>cam.x+vw||top+17<cam.y||top>cam.y+vh)continue;
-      list.push([Math.max(y+1,b.by+1.8),serviceSign(p.type,p.r),x,top,false,1,0,1,0,null,null,null,p]);
+      const layer=[Math.max(y+1,b.by+1.8),serviceSign(p.type,p.r),x,top];
+      layer.service=p;
+      list.push(layer);
     }
     // The caller sorts this same array before drawing it.
     if(list.length>first)serviceFrame={list,map,left:Math.round(cam.x*K)/K,top:Math.round(cam.y*K)/K,zoom};
@@ -56,7 +58,7 @@
     const {list,left,top,zoom:z}=frame,x=left+px/z,y=top+py/z;
     let best=null,distance=Infinity;
     for(let i=list.length-1;i>=0;i--){
-      const item=list[i],p=item[12];
+      const item=list[i],p=item.service;
       if(!p||p.building.inside)continue;
       const [,sign,sx,sy]=item,w=lw(sign),h=lh(sign),dx=Math.abs(x-sx-w/2),dy=Math.abs(y-sy-h/2);
       if(dx>Math.max(44/z,w)/2||dy>Math.max(44/z,h)/2)continue;
@@ -82,7 +84,7 @@
   function serviceLabelY(x,y,width,z){
     if(!serviceFrame)return y;
     for(const item of serviceFrame.list){
-      if(!item[12])continue;
+      if(!item.service)continue;
       const [,sign,sx,sy]=item;
       const left=(sx-serviceFrame.left)*z,top=(sy-serviceFrame.top)*z;
       if(x+width/2>left&&x-width/2<left+lw(sign)*z&&y+3*dpr>top&&y-12*dpr<top+lh(sign)*z)

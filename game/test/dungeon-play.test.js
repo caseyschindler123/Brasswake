@@ -54,10 +54,8 @@ function harness(options = {}) {
   function stairs(to) {
     const stair = by(e => e.kind === 'dtravel' && e.to === to);
     game.interact(stair);
-    const action = calls.dialogs.at(-1).options.find(option => option.a === 'dtravel');
-    assert.equal(action.d.id, stair.id);
-    if(stair.portal)assert.equal(action.t,stair.portal.action);
-    game.travel(action.d.id);
+    assert.equal(run?.f ?? -1, to);
+    assert.equal(calls.dialogs.at(-1)?.options.some(option => option.a === 'dtravel') || false,false);
     return stair;
   }
   return {

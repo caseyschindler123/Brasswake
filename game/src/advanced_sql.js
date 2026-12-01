@@ -19,6 +19,18 @@ ORDER BY o.open_orders DESC, c.customer_id LIMIT 6`,
         must: ['cte', 'groupby', 'join'], kw: ['WITH', 'COUNT', 'GROUP BY', 'JOIN', 'ORDER BY', 'LIMIT'],
         tip: 'Count the order rows before joining. The WITH step needs to return the customer ID as well as the count.'
       }),
+      task(9, 'category-price-range', {
+        ask: 'Use a named WITH step to get the lowest and highest item price in each category. Show each category and the difference between those prices, rounded to two decimal places. Put the largest difference first and sort tied categories alphabetically.',
+        sql: 'WITH prices AS (SELECT category, MIN(unit_price) AS low, MAX(unit_price) AS high FROM items GROUP BY category) SELECT category, ROUND(high - low, 2) AS spread FROM prices ORDER BY spread DESC, category',
+        ret: 'category, spread', tables: ['items'], order: [1, 0], must: ['cte','groupby'], kw: ['WITH','MIN','MAX','GROUP BY','ROUND','ORDER BY'],
+        tip: 'Calculate both ends of each price range in the named step, then subtract in the outer query.'
+      }),
+      task(9, 'first-customer-order', {
+        ask: 'Use a window function to find the earliest order for each customer, taking the lower order ID on a date tie. Show the customer name, order ID and order date for the first eight such orders by date, then ID.',
+        sql: 'WITH firsts AS (SELECT customer_id, order_id, order_date, ROW_NUMBER() OVER (PARTITION BY customer_id ORDER BY order_date, order_id) AS n FROM orders) SELECT c.name, f.order_id, f.order_date FROM firsts f JOIN customers c ON c.customer_id = f.customer_id WHERE f.n = 1 ORDER BY f.order_date, f.order_id LIMIT 8',
+        ret: 'name, order_id, order_date', tables: ['orders','customers'], order: [2,1], must: ['window','join'], kw: ['ROW_NUMBER','OVER','PARTITION BY','JOIN','LIMIT'],
+        tip: 'Number orders for each customer before limiting the final report.'
+      }),
       task(9, 'stock-leaders', {
         ask: 'Number the items within each category by stock quantity, largest first. Break ties with the lower item ID. Use the row numbers to show only the first two items per category, with category, item ID, name, stock quantity and row number. Sort by category and then by row number.',
         sql: `SELECT category, item_id, name, stock_qty, stock_position
@@ -59,6 +71,18 @@ ORDER BY i.unit_price DESC, i.item_id LIMIT 10`,
       })
     ]),
     10: Object.freeze([
+      task(10, 'stock-by-price-rank', {
+        ask: 'For each vendor and category, count its items and find their average unit price. Rank vendors within each category by that unrounded average, with the highest price first and tied vendors sharing a dense rank. Show the category, vendor name, item count, rounded average price and rank for the first two ranks. Sort by category, rank and vendor name.',
+        sql: 'WITH costs AS (SELECT vendor_id, category, COUNT(*) AS n, AVG(unit_price) AS price FROM items GROUP BY vendor_id, category), ranked AS (SELECT costs.*, DENSE_RANK() OVER (PARTITION BY category ORDER BY price DESC) AS pos FROM costs) SELECT r.category, v.name, r.n, ROUND(r.price, 2), r.pos FROM ranked r JOIN vendors v ON v.vendor_id = r.vendor_id WHERE r.pos <= 2 ORDER BY r.category, r.pos, v.name',
+        ret: 'category, name, item count, rounded average price, rank', tables: ['items','vendors'], order: [0,4,1], must: ['cte','groupby','window','join'], kw: ['WITH','COUNT','AVG','DENSE_RANK','OVER','JOIN'],
+        tip: 'Rank one summarized row per vendor and category. Round the price only when displaying it.'
+      }),
+      task(10, 'order-sequence', {
+        ask: 'Find customers with at least three orders. For each of their orders after the first, show the customer name, order ID, its date and the preceding order date for that customer. Within each customer, use date and then order ID to find the preceding order. Show the ten latest rows, breaking date ties by higher order ID.',
+        sql: 'WITH history AS (SELECT customer_id, order_id, order_date, COUNT(*) OVER (PARTITION BY customer_id) AS n, LAG(order_date) OVER (PARTITION BY customer_id ORDER BY order_date, order_id) AS prior FROM orders) SELECT c.name, h.order_id, h.order_date, h.prior FROM history h JOIN customers c ON h.customer_id = c.customer_id WHERE h.n >= 3 AND h.prior IS NOT NULL ORDER BY h.order_date DESC, h.order_id DESC LIMIT 10',
+        ret: 'name, order_id, order_date, preceding date', tables: ['customers','orders'], order: [2,1], must: ['cte','join','window'], kw: ['WITH','COUNT','LAG','OVER','PARTITION BY','JOIN'],
+        tip: 'Use an unordered window count for the customer’s full history and an ordered window for LAG.'
+      }),
       task(10, 'regional-shippers', {
         ask: 'Count shipped orders per customer, then rank customers in each region by their counts. Equal counts share a rank and leave no gaps after a tie. Show the region, customer ID, name, shipped order count and rank for customers in the first or second rank. Sort by region, rank and customer ID.',
         sql: `WITH counts AS (
@@ -126,8 +150,10 @@ ORDER BY p.paid_date DESC, p.invoice_id DESC LIMIT 8`,
   // The pool is stable across a resumed prompt, even if its seed is a string ID.
   const empty = Object.freeze([]);
   const tasks = circle => circle === 9 || circle === 10 ? pools[circle] : empty;
-  function next(circle, seed = 0) {
-    const pool = tasks(circle);
+  function next(circle, seed = 0, presented = []) {
+    const all = tasks(circle);
+    const oldest = Math.min(...all.map(t=>presented.lastIndexOf(t.sql)));
+    const pool = all.filter(t=>presented.lastIndexOf(t.sql)===oldest);
     if (!pool.length) return null;
     let hash = 2166136261;
     for (const char of String(seed)) hash = Math.imul(hash ^ char.codePointAt(0), 16777619);

@@ -120,7 +120,7 @@ async function tapCanvas(frame, coords, touch) {
     const { cam, zoom } = Scene.debug();
     return { x: (x * 16 - cam.x) * zoom, y: (y * 16 - cam.y) * zoom };
   }, coords);
-  const canvas = frame.locator('#stage canvas.over');
+  const canvas = frame.locator('#stage');
   if (touch) await canvas.tap({ position });
   else await canvas.click({ position });
 }

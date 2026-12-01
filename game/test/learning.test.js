@@ -32,7 +32,7 @@ test('beginner creatures ask for a named column or occasionally every column in 
     Learning.record(state,task,{ok:true,first:true,sql:task.sql});
   }
   assert.equal(wholeTables,5);
-  assert.ok(variants.size>=3);
+  assert.equal(variants.size,7);
 });
 test('catalog covers the eight circles, prerequisites and specialist datasets', () => {
   const ids = new Set(Learning.CONCEPTS.map(c => c.id));

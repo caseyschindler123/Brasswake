@@ -301,7 +301,7 @@
   }
   function toast(msg) { const d = document.createElement('div'), m = String(msg).match(/^(\+\d+) gold(?: · |$)/); if (m) { d.className = 'reward-gold'; d.innerHTML = ico('goldstack'); d.appendChild(document.createTextNode(String(msg))); } else d.textContent = msg; d.setAttribute('role', 'status'); $('#toast').appendChild(d); setTimeout(() => d.remove(), 3600); }
   function sheet(html) { closeSay(); $('#sheet-body').innerHTML = html; $('#sheet').hidden = false; $('.sheet-card').scrollTop = 0; }
-  const closeSheet = () => { pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); };
+  const closeSheet = () => { const details=!$('#sheet').hidden&&$('#sheet .combat-details'); pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; if(details&&hasResolvedCombat())retireLiveFight(); closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); };
   const fmt = v => v === null || v === undefined ? '<span class="nul">NULL</span>' : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toFixed(4))) : esc(v);
   function tableHTML(res, max = 30) { if (!res || !res.cols.length) return ''; const rows = res.rows.slice(0, max); return `<div class="tw"><table class="res"><thead><tr>${res.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td${typeof v === 'number' ? ' class="num"' : ''}>${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="cap2">${res.rows.length} row${res.rows.length === 1 ? '' : 's'}${res.rows.length > max ? `, first ${max} shown` : ''}</p>`; }
   const coin = n => `<span class="coin"></span>${n}`;
@@ -535,12 +535,22 @@
   function vvFit() {
     const vv = window.visualViewport;
     const app = $('#app');
-    if (vv && matchMedia('(pointer: coarse)').matches && Math.abs(vv.scale - 1) < .01 && vv.width > 0 && vv.height > 0) {
+    if (matchMedia('(pointer: coarse)').matches) {
       const root = document.documentElement.style;
-      root.setProperty('--screen-left', vv.offsetLeft + 'px');
-      root.setProperty('--screen-top', vv.offsetTop + 'px');
-      root.setProperty('--screen-width', vv.width + 'px');
-      root.setProperty('--screen-height', vv.height + 'px');
+      const layout = document.documentElement;
+      // iOS can deliver a resize for the new orientation with the old visible
+      // rectangle. Let the fixed CSS shell track the layout until they agree.
+      const stalePortrait = vv && layout.clientWidth > layout.clientHeight &&
+        (vv.height > vv.width || (vv.width <= layout.clientHeight + 2 && vv.width * 1.5 < layout.clientWidth));
+      if (vv && Math.abs(vv.scale - 1) < .01 && vv.width > 0 && vv.height > 0 &&
+          vv.width <= layout.clientWidth + 2 && !stalePortrait) {
+        root.setProperty('--screen-left', Math.max(0, Math.min(vv.offsetLeft, layout.clientWidth - vv.width)) + 'px');
+        root.setProperty('--screen-top', Math.max(0, Math.min(vv.offsetTop, layout.clientHeight - vv.height)) + 'px');
+        root.setProperty('--screen-width', vv.width + 'px');
+        root.setProperty('--screen-height', vv.height + 'px');
+      } else {
+        for (const edge of ['left','top','width','height']) root.removeProperty('--screen-' + edge);
+      }
     }
     const editingSql = KB.sys && document.activeElement?.id === 'sql';
     app.classList.toggle('native-keyboard', !!(editingSql && vv && window.innerHeight - vv.height > 1));
@@ -555,9 +565,18 @@
     window.visualViewport.addEventListener('resize', vvFit);
     window.visualViewport.addEventListener('scroll', vvFit);
   }
-  window.addEventListener('pageshow', vvFit);
+  let rotationFits = [];
+  function settlePhoneViewport() {
+    for (const timer of rotationFits) clearTimeout(timer);
+    vvFit();
+    requestAnimationFrame(vvFit);
+    // Browser chrome can finish moving after the last orientation event.
+    rotationFits = [100, 350, 750].map(delay => setTimeout(vvFit, delay));
+  }
+  window.addEventListener('pageshow', settlePhoneViewport);
+  window.addEventListener('orientationchange', settlePhoneViewport);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) requestAnimationFrame(vvFit);
+    if (!document.hidden) settlePhoneViewport();
   });
   document.addEventListener('focusin', vvFit); document.addEventListener('focusout', () => setTimeout(vvFit, 60));
   document.addEventListener('input', e => { if (e.target && e.target.id === 'sql') { if (e.data && /^[ ,()\n]$/.test(e.data)) { const ta = e.target, s = ta.selectionStart; ta.setSelectionRange(s - 1, s - 1); upWord(ta, e.data === '('); const t = ta.selectionStart + 1; ta.setSelectionRange(t, t); } kbGrow(); } });
@@ -712,7 +731,7 @@
   const docketDb = () => cargoDb || (cargoDb = Engine.scratch(Dungeons.docket.script));
   const manifestDb = () => practiceDb || (practiceDb = Engine.scratch(FirstDay.script));
   const practiceGrade = (task, sql) => task.practice ? FirstDay.grade(manifestDb(), task, sql, Engine) : Engine.grade(task, sql);
-  function tutTask() {return prepareLearning(Learning.next(learningState(),{circle:0,specialist:'intro',seed:rid()})||{kind:'read',ask:'Show the name of every item in items.',ret:'name',sql:'SELECT name FROM items',tables:['items'],kw:['SELECT','FROM']});}
+  function tutTask(presented=[]) {return prepareLearning(Learning.next(learningState(),{circle:0,specialist:'intro',seed:rid(),presented})||{kind:'read',ask:'Show the name of every item in items.',ret:'name',sql:'SELECT name FROM items',tables:['items'],kw:['SELECT','FROM']});}
   function openQ(cfg) { closeSay(); closeSheet(); Q = Object.assign({ tries: 0, hint: 0, hints: [], i: 0 }, cfg);if(Q.task)Q.task=prepareLearning(Q.task);if(Q.lesson)introduceConcepts(Learning.conceptsFor(Q.lesson.code)); if (!Q.step) Q.step = Q.lesson && Q.first ? 'learn' : 'turn'; Scene.pause(); $('#enc').hidden = false; $('#nav').hidden = true; drawQ(); }
   function closeQ() { const then = Q && Q.then; if(Q?.kind==='fieldRecord')Q.db.close(); Q = null; $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; closeSheet(); Scene.refresh(); render(); if (then) then(); }
   function fitQ() { const d = $('#q-dock'), b = $('#q-body'); if (d && b) b.style.paddingBottom = getComputedStyle(d).position==='absolute'?d.offsetHeight + 14 + 'px':'8px'; }
@@ -1006,13 +1025,14 @@
     covert:e=>!e||e.kind!=='mon'||!CreatureLoot.carries(e)||e.inst?.dungeon||!bestPage('shadow')||e.pocketsEmpty||e.combat?.phase==='chase'?'No theft opening.':!e.unseen&&!CONCEAL.hidden?'Hide before approaching.':'',
     steal:e=>{openF({...liveEncounter(e),legacy:true});pickSteal();return F?.act==='steal';},
     open:cfg=>openF(cfg),
-    task:(circle,e,cfg)=>{
-      if(circle===0)return prepareLearning(Learning.next(learningState(),{circle,beginnerCreature:true,seed:rid()}));
-      if(circle>8)return prepareLearning(AdvancedSQL.next(circle,rid()));
-      if((S.tut<2||gOn())&&circle===1)return tutTask();
-      if(cfg.boss&&circle===cfg.r)return prepareLearning(Object.assign({kind:'read',r:circle,title:cfg.title},cfg.boss.phases[(e?.combat?.queries||0)%cfg.boss.phases.length](RNG(rid()))));
+    stale:()=>staleDevice(),
+    task:(circle,e,cfg,presented)=>{
+      if(circle===0)return prepareLearning(Learning.next(learningState(),{circle,beginnerCreature:true,seed:rid(),presented}));
+      if(circle>8)return prepareLearning(AdvancedSQL.next(circle,rid(),presented));
+      if((S.tut<2||gOn())&&circle===1)return tutTask(presented);
+      if(cfg.boss&&!cfg.boosting&&circle===cfg.r)return prepareLearning(Object.assign({kind:'read',r:circle,title:cfg.title},cfg.boss.phases[(e?.combat?.queries||0)%cfg.boss.phases.length](RNG(rid()))));
     const tpl=BOUNTIES.some(b=>b.id===cfg.sig&&b.r===circle)?cfg.sig:pick(BOUNTIES.filter(b=>b.r===circle)).id;
-      return prepareLearning(Learning.next(learningState(),{circle,seed:rid()})||makeTask({tpl,seed:rid()}));
+      return prepareLearning(Learning.next(learningState(),{circle,seed:rid(),presented})||makeTask({tpl,seed:rid()}));
     },
     practice:(id,diff,q,list,support=false)=>{const g=gain(id,diff,q,support);if(g)list.push(g);},
     credit:creditCombatHit,
@@ -1041,7 +1061,8 @@
       }
       if(parried){Scene.FX.hit('me','blocked','#9be0da');return 0;}
       const protection=(1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),spell)/100)*(spell?Progression.resistFactor(S):1)*(1-defended);
-      const damage=Math.max(1,Math.round((rint(3,6)+2*es.config.r+(es.config.boss?2:0))*intent.damage*protection));
+      const roll=es.config.tutorialSafe||es.config.animal?rint(3,6):rint(6,10)+(es.config.boss?2:0);
+      const damage=Math.max(1,Math.round((roll+2*es.config.r)*intent.damage*protection));
       S.hp=Math.max(0,S.hp-damage);if(intent.manaDrain)S.mana=Math.max(0,S.mana-intent.manaDrain);
       Scene.FX.hit('me','−'+damage,'#f08070');renderHud();return damage;
     },
@@ -1061,12 +1082,12 @@
     if(staleDevice())return toast('A newer save is open. Reload before continuing.');
     const eligible=Combat.commitEligibility();if(!eligible.ok)return toast(eligible.reason);
     const sql=$('#fight #sql')?.value||'';if(!sql.trim())return toast('Write a query first.');
-    const res=Engine.grade(F.task,sql);S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine);
+    const res=Engine.grade(F.task,sql);S.stats.q++;F.compareOpen=false;F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
     if(res.err&&!F.fixed){F.fixed=1;F.syntaxError=true;return drawFightRepair();}
     const result=res.err?{ok:false,grade:'wrong',quality:0,share:0,used:[],msg:res.err}:res;
     recordLearning(F.task,{ok:result.ok,assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});
     if(result.ok){S.stats.ok++;S.streak++;if(!F.shown)trainSql(result.used||[],F.kc,sql);}else S.streak=0;
-    F.queryPower=F.definition.target==='self'?(F.shown?0:QueryFeedback.power(result,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(result,{shown:F.shown,hint:F.hint});
+    F.queryPower=F.boosting?Number(result.ok&&!F.shown):F.definition.target==='self'?(F.shown?0:QueryFeedback.power(result,{hint:F.hint})*(F.hint===1?.6:1)):QueryFeedback.power(result,{shown:F.shown,hint:F.hint});
     F.res=result;F.round++;F.st='after';Combat.resolve(F,result);
   }
   function bossAccess(e){return !isMain()?'Only the main character is entered in the Trials.':e.r===8&&[1,2,3,4,5,6,7].some(r=>!S.boss[r])?'The Council requires the other seven marks.':null;}
@@ -1105,7 +1126,7 @@
     app.style.setProperty('--combat-result-height',($('#combat-result').hidden?0:$('#combat-result').offsetHeight)+'px');
     if(!sceneUp)return;
     const stage=$('#stage'), sr=stage.getBoundingClientRect();
-    const panel=$('#fight:not([hidden],.battle-workspace), #enc.action-query:not([hidden]), #onboard:not([hidden],.boat-hint), #say:not([hidden]) .say-wrap');
+    const panel=$('#fight:not([hidden],.battle-workspace), #enc.action-query:not([hidden]), #onboard:not([hidden],.boat-hint)');
     let right=0,bottom=0;
     if(panel){
       const pr=panel.getBoundingClientRect();
@@ -1113,6 +1134,7 @@
       else bottom=Math.max(0,sr.bottom-pr.top);
     }
     Scene.FX.viewport({right,bottom},panel?F?.ent:null);
+    if(SB)placeSpeech();
   }
   window.addEventListener('resize',()=>{kbGrow();vvFit();});
   function syncOrientation() {
@@ -1120,7 +1142,7 @@
     fitPanel();
   }
   vvFit();
-  phonePortrait.addEventListener('change',syncOrientation);
+  phonePortrait.addEventListener('change',()=>{syncOrientation();settlePhoneViewport();});
   syncOrientation();
   function openF(cfg) {
     const claim=CombatController.claimReason(cfg.ent);
@@ -1131,7 +1153,7 @@
     const ambush=AMBUSH&&AMBUSH.e===cfg.ent&&AMBUSH.owner===S?AMBUSH:backstabReason(cfg.ent)===null?{e:cfg.ent,owner:S,at:Scene.pos()}:null;AMBUSH=null;
     F=Object.assign({st:'choose',round:0,busy:false,hint:0,hints:[],tries:0,chips:'',after:'',ambush},cfg);
     if(F.act==='fight'&&F.foe){F.engaged=!!(cfg.forced||F.ent&&(F.ent.forced||F.ent.engaged||F.ent.chase>0));if(F.engaged&&F.ent)F.ent.engaged=true;const old=!F.live&&Backstab.recall(WOUNDS,F.ent,S,F.kind,F.foe.max,Scene.tacticalTime());if(old){F.foe.hp=old.hp;F.round=old.round;}else if(!F.live&&F.engaged&&Number.isInteger(F.ent.battleRound))F.round=F.ent.battleRound;F.startRound=F.round;}
-    Scene.FX.lock(true);if(F.ent&&!cfg.live)Scene.FX.face(F.ent);$('#fight').hidden=false;$('#nav').hidden=true;$('#ctx').hidden=true;$('#app').classList.add('infight');Scene.resume();barsF();drawF();if(F.act==='fight'&&S.tut>=1)coach('fight');
+    Scene.FX.lock(true);if(F.ent&&!cfg.live)Scene.FX.face(F.ent);$('#fight').hidden=false;$('#nav').hidden=true;$('#world-contact').hidden=true;$('#app').classList.add('infight');Scene.resume();barsF();drawF();if(F.act==='fight'&&F.baseHealed==null&&S.tut>=1)coach('fight');
   }
   const BODY_MS0 = 10 * 60 * 1000; let BODY_MS = BODY_MS0;
   function dropBody() {
@@ -1282,7 +1304,7 @@
     if(F.act==='fight'&&F.page.book==='spell'&&!['guard','recover','bandage','study','draught'].includes(F.utility)&&S.mana<castingCost(F.page.c)&&!(S.prepared>0)){F.st='choose';toast('Not enough mana. Meditate, use a prepared scroll, or choose another ability.');drawF();return;}
     if(F.act==='fight'&&!F.utility&&!F.backstab&&F.page.book!=='spell'&&S.stamina<BattleRules.maneuver(F.stance,rv('tactics')).stamina){toast('Not enough stamina for that maneuver.');return;}
     if(F.utility==='bandage'&&!(S.bandages>0))return toast('You need a bandage. The healer sells them.');
-    let res = Engine.grade(F.task, sql); S.stats.q++; F.compareOpen=false; F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine);
+    let res = Engine.grade(F.task, sql); S.stats.q++; F.compareOpen=false; F.comparison=res.ok?null:QueryFeedback.prepare(F.task,sql,res,Engine,!!F.fixed);
     if (res.err) { F.syntaxError=true;if (!F.fixed) { F.fixed = 1; return drawFightRepair(); }
       res = { ok: false, grade: 'wrong', share: 0, msg: 'It did not run: ' + res.err, used: [] }; }
     recordLearning(F.task,{ok:res.ok,assisted:!!F.hint||!!F.shown||!!F.syntaxError||!!F.readinessHelp,first:true,sql});F.syntaxError=false;
@@ -1563,7 +1585,13 @@
       const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>${ceiling!=null?`<small>Trains skills below ${ceiling}</small>`:''}`;
       if(target.innerHTML!==html)target.innerHTML=html;
     }
-    if(!result.hidden){const html=`<div class="combat-outcome"><b>${GRADE_N[F.res?.grade]||'Action resolved'}</b><div class="swings">${F.chips||esc(F.pline||'')}</div><button class="btn sm quiet" data-a="combatdetails">Details</button></div>`;if(result.innerHTML!==html)result.innerHTML=html;}
+    if(!result.hidden){
+      const boost=F.boost?'<button class="btn sm" data-a="boostheal" aria-label="Boost with SQL?">Boost with SQL?<small>+'+F.boost+' health</small></button>':'';
+      const html=F.instant
+        ? '<div class="combat-outcome heal-outcome"><div><b>'+esc(F.verb||'Healing')+'</b><span>'+esc(F.pline||'')+'</span></div>'+boost+'<button class="btn sm quiet" data-a="livecontinue" aria-label="Dismiss healing result">×</button></div>'
+        : '<div class="combat-outcome"><b>'+esc(GRADE_N[F.res?.grade]||F.verb||'Action resolved')+'</b><div class="swings">'+(F.chips||esc(F.pline||''))+'</div><button class="btn sm quiet" data-a="combatdetails">Details</button></div>';
+      if(result.innerHTML!==html)result.innerHTML=html;
+    }
   }
   function combatIcon(action){
     if(action.id==='hide')return 'book_shadow';
@@ -1870,16 +1898,32 @@
     const portrait=paintedSpeaker(speakerPortrait(e),'say-port art face');
     return `<div class="say-wrap">${portrait?`${portrait}<i class="say-ring"></i>`:''}<div class="say-name${portrait?'':' noport'}"><b>${esc(e?.name||'')}</b>${e?.sub?`<small>${esc(e.sub)}</small>`:''}</div><div class="say-box">${body}</div>${more}</div>`;
   }
+  function placeSpeech() {
+    const container=$('#say'), wrap=container.firstElementChild;
+    if(!wrap || !sceneUp)return;
+    const point=Scene.speakerPoint(SB?.speaker);
+    container.classList.toggle('at-speaker',!!point);
+    if(!point)return;
+    const gap=11, margin=9, width=container.clientWidth, height=container.clientHeight;
+    const above=point.y-gap-margin, below=height-point.y-gap-margin;
+    const under=above<104 && below>above;
+    container.classList.toggle('below-speaker',under);
+    const left=Math.max(margin,Math.min(width-margin-wrap.offsetWidth,point.x-wrap.offsetWidth/2));
+    container.style.setProperty('--speech-x',Math.round(left)+'px');
+    container.style.setProperty('--speech-edge',Math.round(under?point.y+gap:height-point.y+gap)+'px');
+    container.style.setProperty('--speech-height',Math.max(85,Math.floor(under?below:above))+'px');
+    container.style.setProperty('--speech-tail',Math.max(12,Math.min(wrap.offsetWidth-12,Math.round(point.x-left)))+'px');
+  }
   function dlg(e, line, opts, extra) {
     const parts = FirstDay.dialogue(line);
     if (SB) clearInterval(SB.timer); $('#sheet').hidden = true;
     opts = (opts || []).filter(Boolean); if (opts.length === 1 && opts[0].a === 'closesheet') opts = [];
     // authored thoughts stay intact; choices wait until the final beat, including on return visits
     const tk = e ? (e.hid || `${e.kind}.${e.r}.${e.i != null ? e.i : e.name}`) : null; S.tk = S.tk || {}; const quick = false; if (tk) S.tk[tk] = 1;
-    SB = { parts, i: 0, n: 0, opts, extra: extra || '', timer: 0, typing: false, done: false, quick };
+    SB = { speaker:e, parts, i: 0, n: 0, opts, extra: extra || '', timer: 0, typing: false, done: false, quick };
     const el=$('#say');el.hidden=false;
     el.innerHTML=speechFrame(e,'<p class="say-text" id="say-text"></p><div id="say-extra"></div><div class="opts" id="say-opts"></div>','<span class="say-more" id="say-more">▾</span>');
-    fitPanel();
+    placeSpeech();fitPanel();
     if (quick) { SB.done = true; $('#say-text').textContent = parts[0]; $('#say-extra').innerHTML = SB.extra; $('#say-opts').innerHTML = opts.map(optHTML).join(''); $('#say-more').hidden = parts.length < 2; return; }
     sayType();
   }
@@ -2016,7 +2060,7 @@
   const hlq = sql => SqlEd.hl(sql, new Set(tablesIn(sql).concat(['training_dummy', 'dummy_joints'])));
   function duOpen(cfg) {
     closeSay(); closeSheet(); DU = Object.assign({ st: 'prompt', score: [0, 0], round: 0, out: '' }, cfg); Scene.FX.lock(true);
-    $('#fight').hidden = false; $('#nav').hidden = true; $('#ctx').hidden = true; $('#app').classList.add('infight'); Scene.resume();
+    $('#fight').hidden = false; $('#nav').hidden = true; $('#world-contact').hidden = true; $('#app').classList.add('infight'); Scene.resume();
     if (DU.mode === 'duel' || DU.mode === 'watch') duRound(); else { DU.task = djTask(DU.c); duDraw(); }
   }
   function duClose(quiet) { if (!DU) return; clearInterval(DU.timer); const d = DU; DU = null; $('#fight').hidden = true; $('#fight').innerHTML = ''; $('#nav').hidden = false; $('#app').classList.remove('infight'); Scene.FX.lock(false); Scene.FX.inset(0);
@@ -2644,6 +2688,7 @@
       const entries=dungeon.floors.filter(f=>f.f>0&&progress.arrivals[f.f]&&!gOn()).map(f=>({
         t:'Return to '+f.name,n:'Floor '+(f.f+1),a:'start',d:{k:'dungeon',floor:f.f}
       }));
+      if(!entries.length)return DP.enter(e.r,false);
       const story=haveT(e.r)?'You have recovered the lost table.':Dungeons.species[dungeon.keeper].name+' guards the lost table on floor '+(dungeon.storyFloor+1)+'.';
       const seals=Object.keys(progress.seals).length;
       dlg(e,DUNGEONS[e.r-1].blurb,[
@@ -2743,7 +2788,7 @@
     detects: (d,facing,agg) => Sneaking.detection(CONCEAL,rv('stealth'),d,facing,agg),
     noticed: () => {if(Sneaking.reveal(CONCEAL)){renderHud();toast('You have been spotted');}},
     safeGround: e => !Scene.inDungeonMap()&&e.kind!=='boss'&&Geography.inTown(...Scene.pos()),
-    aggro: () => !document.hidden && S.tut >= 3 && !Q && !F && !SB && $('#sheet').hidden && tab === 'world' && $('#title').hidden, chasing: () => !document.hidden && !Q && !F && !SB && $('#sheet').hidden && tab==='world' && $('#title').hidden,
+    aggro: () => !document.hidden && S.tut >= 3 && !Q && (!F||hasResolvedCombat()) && !SB && $('#sheet').hidden && tab === 'world' && $('#title').hidden, chasing: () => !document.hidden && !Q && !F && !SB && $('#sheet').hidden && tab==='world' && $('#title').hidden,
     ambush(e) { if (Q || F || !ready) return;if(e.kind==='boss'){const denied=bossAccess(e);if(denied){Scene.endChase(e);toast(denied);return;}}CE = e; e.unseen = false; closeSheet(); if (tab !== 'world') ACT.tab({ t: 'world' });
       e.engaged=true;e.forced=true;
       if(e.kind==='boss')START.boss();else if(e.inst&&e.inst.dungeon)DP.fight(e);else START.monster(e, ''); }, spawn: tpl => ({ tpl, elite: tpl[0] === 'b' && rnd() < 0.09 }), monName: inst => inst.nm || MONSTERS[inst.tpl][0], lairs: () => LAIRS, lairName: k => LAIRMON[k], townsfolk: r => FOLKN.slice(r % 5).concat(FOLKN.slice(0, r % 5)), folkIdx: n => Math.max(0, FOLKN.indexOf(n)), chestOpen: () => !!(DG && DG.done),
@@ -2763,9 +2808,30 @@
     entered(r) { if (S.region === r && S.been[r]) return; S.region = r; S.been[r] = 1; sel = r; save(); },
     sound: (name, detail) => Sound.sfx(name, detail),
     dungeonState: () => DG ? DP.current() : null,
+    crossDungeonDoor(e) {
+      retireCombatResult();
+      if(e.kind==='stairs')DP.enter(e.r,false,undefined,[e.x,e.y+1]);
+      else if(DG)DP.travel(e.id);
+    },
     shipRescued:owner=>{if(owner===S && boatActive() && S.prologue.phase==='rescue')boatAdvance('rescued');},
     moved(x, y, dun, run) { if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) gMoved(x, y, dun, run); if (!dun && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
-    hud(n) { if(boatActive()){const b=$('#ctx');b.hidden=!n||!['walk','arrival'].includes(S.prologue.phase);if(n){b.textContent=n.shipExit?'Step ashore':(n.shipPerson?'Talk: ':'Inspect: ')+n.name;b.setAttribute('aria-label',b.textContent);}return;} const reason=backstabReason(n),rear=n&&reason!=='target'&&CONCEAL.hidden&&Scene.behind(n)&&Scene.sight(n),ambush=reason===null,k=(n?n.kind+n.name:'')+(F&&!hasResolvedCombat()?'f':'')+(rear?'rear':'')+(ambush?'ambush':''); const b = $('#ctx'), nameplate = ['mon','guard','keeper'].includes(n?.kind)&&!rear&&HOST.combatEnabled()&&Scene.sight(n), hidden = !n || !!F&&!hasResolvedCombat() || nameplate; if(b.hidden!==hidden)b.hidden=hidden; if (k === HOST._k) return; HOST._k = k; if (n) b.textContent = n.kind === 'homeatlas' ? 'Use: Grand Atlas' : ({ venueup: 'Go upstairs: ', venuedown: 'Go downstairs: ', cartographer: 'Maps: ', regionchart: 'Read: ', homeatlas: 'Use: ', atlasdisplay: 'Inspect: ', roadsign: 'Read: ', banker: 'Bank: ', guide: 'Talk: ', lookout: 'Climb: ', dojo: 'Go in: ', hallexit: 'Leave: ', master: 'Talk: ', student: 'Talk: ', sorrel: 'Talk: ', traveler: 'Talk: ', odalys: 'Talk: ', foe: 'Talk: ', dummy: 'Practice: ', bracket: 'Read: ', rnote: 'Read: ', npc: 'Talk: ', folk: 'Talk: ', tavern: 'Talk: ', healer: 'Talk: ', registrar: 'Talk: ', stallkeep: 'Trade: ', shopkeep: 'Trade: ', specialist: 'Trade: ', ferry: 'Talk: ', landmark: 'Inspect: ', rival: 'Approach: ', adventurer: 'Approach: ', boss: 'Face: ', mon: 'Engage: ', guard: 'Engage: ', keeper: 'Face: ', dtravel:'Use: ', dcache:'Open: ', dlever:'Use: ', dgate:'Inspect: ', dsecret:'Investigate: ', dlore:'Read: ', ltable:'Take: ', node: 'Gather: ', board: 'Read: ', bench: 'Use: ', stairs: 'Enter: ', chest: 'Open: ', exit: 'Use: ', page: 'Read: ', camp: 'Rest: ', peddler: 'Trade: ', cache: 'Open: ', corpse: 'Loot: ', casino: 'Enter: ', home: 'Talk: ', fish: 'Fish: ', stock: '', poi: (n.sub || 'Look') + ': ' }[n.kind] || '') + n.name; if(n){const label=b.textContent;if(rear)b.textContent=ambush?'Backstab ready':'Behind target';b.setAttribute('aria-label',b.textContent+(rear?' · '+label:''));b.title=label+(rear?' · '+(ambush?'Backstab ready':backstabNotes[backstabReason(n)]||'Approach from behind.'):'');} }
+    hud(n,at) {
+      const button=$('#world-contact'), aboard=boatActive();
+      const rear=n && CONCEAL.hidden && Scene.behind(n) && Scene.sight(n) && backstabReason(n)!=='target';
+      const plate=n && ['mon','guard','keeper'].includes(n.kind) && !rear && HOST.combatEnabled() && Scene.sight(n);
+      button.hidden=!n || !at || (aboard && !['walk','arrival'].includes(S.prologue.phase)) ||
+        (!!F && !hasResolvedCombat()) || !!plate;
+      if(button.hidden)return;
+      button.toggleAttribute('data-rear',!!rear);
+      const name=rear ? (backstabReason(n)===null?'Backstab ready':'Behind target') : n.name;
+      const label=rear ? name+' · '+n.name : n.name;
+      if(button.getAttribute('aria-label')!==label){
+        button.setAttribute('aria-label',label);
+        button.firstElementChild.textContent=name;
+      }
+      button.style.left=Math.round(at.x)+'px';
+      button.style.top=Math.round(at.y)+'px';
+    },
   };
 
   function heroTables() {
@@ -2995,7 +3061,8 @@
     techniquefilter:d=>{if(Object.hasOwn(techniqueGroups,d.id))techniqueFilter=d.id;openTechniqueBook();},
     combatequip:d=>{if(combatView()){const result=Combat.equip(d.id||null,+d.slot);if(result?.ok)openTechniqueBook();}},
     combatsupply:d=>{if(combatView()){Combat.setSupply(d.id);openTechniqueBook();}},
-    combatdetails:()=>{if(F?.live&&F.res)sheet('<h2>Last action</h2>'+QueryFeedback.html(F.comparison,{power:F.queryPower,open:!!F.compareOpen})+F.after.replace(/<div class="row end">[\s\S]*<\/div>$/,''));},
+    boostheal:()=>Combat.boostHeal(),
+    combatdetails:()=>{if(F?.live&&F.res)sheet('<h2 class="combat-details">Last action</h2>'+QueryFeedback.html(F.comparison,{power:F.queryPower,open:F.detailsExpanded!==false})+F.after.replace(/<div class="row end">[\s\S]*<\/div>$/,''));},
     queryhelp:()=>kbView('help'),
     skilltab:d=>{if(['skills','techniques','stats'].includes(d.id)){if(skillTab!==d.id)techniqueFilter=null;skillTab=d.id;render();$('#view').scrollTop=0;}},
     hidefromskills:()=>{ACT.tab({t:'world'});if(tab==='world')Combat.begin('hide');},
@@ -3047,7 +3114,19 @@
     dudone: () => { duClose(); }, dunext: () => { if (DU) duRound(); }, duyield: () => { if (DU && DU.mode === 'duel') duEnd(1); }, duover: () => { if (DU) boutOver(); },
     odx: d => odx(+d.n),
  gnext: () => { closeSay(); if (gid() === 'fish') gDone('fish'); }, bankopen: () => { closeSay(); bankSheet(CE); },
-    tonic: () => { if(F?.live||activePursuit()){if(S.techniques?.supply!=='draught')return toast('Prepare a draught after reaching safety.');return Combat.begin('supply');}if(F)return combatDraught();if(activePursuit())return toast('Lose your pursuer or drink during combat.'); if ((F && (F.busy || F.over)) || S.tonics < 1 || S.hp >= maxHp()) return; S.tonics--; const n = heal(30); save(); renderHud(); closeSheet(); toast(`Drank a Healing Draught: +${n} health`); if (F) { barsF(); drawF(); } else render(); },
+    tonic: () => {
+      if(F?.live||activePursuit()){
+        if(S.techniques?.supply!=='draught')return toast('Prepare a draught after reaching safety.');
+        return Combat.begin('supply');
+      }
+      if(F)return combatDraught();
+      if(S.tonics<1||S.hp>=maxHp())return;
+      if(HOST.combatEnabled()){
+        ACT.tab({t:'world'});
+        return Combat.begin('drink');
+      }
+      S.tonics--;const n=heal(30);save();closeSheet();render();toast('Drank a Healing Draught: +'+n+' health');
+    },
     buybandages: d => {const c=+d.c;if(!CE||!Number.isFinite(c)||c<1||S.gold<c)return;S.gold-=c;S.bandages=(S.bandages||0)+5;save();renderHud();toast('Bought five bandages');if(CE.kind==='healer')SH.healer(CE);else countryStock(CE);},
     buytonic: d => { const c = +d.c; if (S.gold < c) return; S.gold -= c; S.tonics++; save(); renderHud(); toast('Bought a Healing Draught'); if (CE && SH[CE.kind]) SH[CE.kind](CE); else closeSheet(); },
     rest: d => {if(activePursuit())return toast('Lose your pursuer before resting.'); const cost = +d.c || 4 * here(); if (S.gold < cost || S.hp >= maxHp()) return; S.gold -= cost; S.hp = maxHp(); save(); renderHud(); closeSheet(); toast('Rested. Full health'); },
@@ -3125,7 +3204,7 @@
     blank: d => { if (!Q || !Q.blank || Q.bok) return; const i = Q.blank.indexOf(null); if (i < 0) return; Q.blank[i] = d.w; Q.bout = ''; drawQ(); }, unblank: d => { if (!Q || !Q.blank || Q.bok) return; Q.blank[+d.i] = null; Q.bout = ''; drawQ(); }, blankrun: () => blankRun(),
     fbackstab: () => pickBackstab(),
     fprize: d => {if(F&&F.act==='steal'&&!F.busy){const old=F.prize==='prize'?15:0;F.prize=d.id==='prize'?'prize':'purse';F.bonus=(F.bonus||0)+old-(F.prize==='prize'?15:0);drawF();}}, fstance: d => {if(F&&!F.busy){const p=bestPage('arms');if(p)pickPage(p.id,d.id);}}, futility: d => combatUtility(d.id), fscroll: () => {if(F&&!F.busy){F.scroll=!F.scroll;drawF();}}, fmaneuver:d=>pickPage(d.id,d.stance), fpage: d => pickPage(d.id,d.stance||'strike'), fsteal: () => pickSteal(),
-    fcompare: () => { if(!F)return;F.compareOpen=!F.compareOpen;if(F.st==='prompt')drawFightRepair();else if(F.live&&!F.over)ACT.combatdetails();else drawF(); },
+    fcompare: () => { if(!F)return;F.compareOpen=!F.compareOpen;if(F.st==='prompt')drawFightRepair();else if(F.live&&!F.over){F.detailsExpanded=F.detailsExpanded===false;ACT.combatdetails();}else drawF(); },
     livecontinue:()=>Combat.cancel(),fchoose: () => { if(F?.live)return Combat.cancel();if (F && !F.busy && !F.over) { stashFightDraft();F.st = 'choose'; drawF(); } }, fdone: () => closeF(), floot: () => { const b = F && F.body; closeF(); if (b) lootOpen(b); }, flee: () => flee(),
     cardno: () => { closeCard(); render(); },
     atlas: () => sheet('<h2>Tables of the Great Ledger</h2>' + atlasHTML()),

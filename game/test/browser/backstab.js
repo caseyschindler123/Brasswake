@@ -169,7 +169,7 @@ async function finishHideAndApproach(frame, lane) {
   const spent = Math.floor(before.remainder + distance + 1e-7);
   expect(spent).toBeGreaterThanOrEqual(1);
   expect(await frame.evaluate(()=>__bw.CONCEAL.steps)).toBe(available-spent);
-  await expect(frame.locator('#ctx')).toContainText('Backstab ready');
+  await expect(frame.locator('#world-contact[data-rear] span')).toHaveText('Backstab ready');
 }
 
 async function hideAndApproach(frame, lane) {
@@ -178,7 +178,7 @@ async function hideAndApproach(frame, lane) {
 }
 
 async function engage(frame,examiner=false){
-  await frame.locator('#ctx').click();if(examiner)await action(frame,'start','[data-k=boss]').click();await dismiss(frame);
+  await frame.locator('#world-contact').click();if(examiner)await action(frame,'start','[data-k=boss]').click();await dismiss(frame);
   expect(await frame.evaluate(()=>__bw.Combat.snapshot().target?.id)).toBe(await frame.evaluate(()=>backstabFixtureTarget.id));
 }
 // A victory retires the active target into F.body; inspect its retained result,
@@ -245,9 +245,9 @@ test('Backstab · cancelling SQL beside an unchanged target restores native cont
   // This is a practiced player's cancellation, independent of first-fight coaching.
   await frame.evaluate(() => Object.assign(__bw.S.seen, { fight: 1, fprompt: 1 }));
   await move(frame, [[lane.x + 1.25, lane.y]], false);
-  const context = frame.locator('#ctx'), name = await frame.evaluate(() => backstabFixtureTarget.name);
+  const context = frame.locator('#world-contact'), name = await frame.evaluate(() => backstabFixtureTarget.name);
   await expect(context).toBeVisible();
-  await expect(context).toHaveAccessibleName('Face: ' + name);
+  await expect(context).toHaveAccessibleName(name);
   await context.click();
   await action(frame, 'start', '[data-k=boss]').click();
   await expect(context).toBeVisible();
@@ -262,14 +262,14 @@ test('Backstab · cancelling SQL beside an unchanged target restores native cont
     // Exercise a rapid real begin/cancel before the next world frame. The HUD
     // must restore visibility even when its nearest-target label is unchanged.
     const opened = __bw.Combat.begin('basic.fencing');
-    const prompt = __bw.F?.st, hiddenWhileWriting = document.querySelector('#ctx').hidden;
+    const prompt = __bw.F?.st, hiddenWhileWriting = document.querySelector('#world-contact').hidden;
     const cancelled = __bw.Combat.cancel();
     return { opened, prompt, hiddenWhileWriting, cancelled, before, after: read(), fight: __bw.F, query: __bw.Q };
   });
   expect(result).toMatchObject({ opened: true, prompt: 'prompt', hiddenWhileWriting: true, cancelled: true, fight: null, query: null });
   expect(result.after).toEqual(result.before);
   await expect(context).toBeVisible();
-  await expect(context).toHaveAccessibleName('Face: ' + name);
+  await expect(context).toHaveAccessibleName(name);
   await screenshot(page, info, 'cancelled-sql-context');
   await context.click();
   await expect(frame.locator('#enc h1')).toHaveText(name);
@@ -279,7 +279,7 @@ test('Backstab · cancelling SQL beside an unchanged target restores native cont
 test('Backstab · Examiner pursuit and brief re-entry keep wounds and committed SQL phase',async({page},info)=>{
   test.setTimeout(90000);const errors=observeErrors(page),{frame,lane}=await fixture(page,{kind:'boss',fencing:44,clearReentry:true});await hideAndApproach(frame,lane);await engage(frame,true);const full=await combatState(frame);await beginBackstab(frame);await expect(frame.locator('#fight .ask')).toContainText('lead_time_days');await noHints(frame);await finishAction(frame);const wounded=await combatState(frame);expect(wounded.foe).toBeGreaterThan(0);expect(wounded.foe).toBeLessThan(full.foe);
   await frame.evaluate(()=>__bw.Combat.cancel());await move(frame,[[lane.x+5,lane.y]],true);expect(await frame.evaluate(()=>backstabFixtureTarget.combat.phase)).toBe('chase');expect((await combatState(frame)).foe).toBe(wounded.foe);expect((await combatState(frame)).round).toBe(1);
-  await approachLiveContact(frame);expect(await frame.evaluate(()=>Scene.observed())).toBe(true);expect(await frame.evaluate(()=>__bw.Combat.begin('hide'))).toBe(false);const examiner=await frame.evaluate(()=>backstabFixtureTarget.name);const face=frame.getByRole('button',{name:'Face: '+examiner,exact:true});await expect(face).toBeVisible();await face.click();await expect(frame.locator('#enc')).toContainText(wounded.foe+' health');expect(await frame.evaluate(()=>({gold:__bw.S.gold,kills:__bw.S.stats.kills,marks:Object.keys(__bw.S.boss).length}))).toEqual({gold:full.gold,kills:full.kills,marks:full.marks});await action(frame,'start','[data-k=boss]').click();await action(frame,'combatbegin','[data-id="basic.fencing"]').click();await dismiss(frame);expect(await frame.evaluate(()=>__bw.F.round)).toBe(1);expect(await frame.evaluate(()=>__bw.F.task.ret)).toBe('name, unit_price');
+  await approachLiveContact(frame);expect(await frame.evaluate(()=>Scene.observed())).toBe(true);expect(await frame.evaluate(()=>__bw.Combat.begin('hide'))).toBe(false);const examiner=await frame.evaluate(()=>backstabFixtureTarget.name);const face=frame.getByRole('button',{name:examiner,exact:true});await expect(face).toBeVisible();await face.click();await expect(frame.locator('#enc')).toContainText(wounded.foe+' health');expect(await frame.evaluate(()=>({gold:__bw.S.gold,kills:__bw.S.stats.kills,marks:Object.keys(__bw.S.boss).length}))).toEqual({gold:full.gold,kills:full.kills,marks:full.marks});await action(frame,'start','[data-k=boss]').click();await action(frame,'combatbegin','[data-id="basic.fencing"]').click();await dismiss(frame);expect(await frame.evaluate(()=>__bw.F.round)).toBe(1);expect(await frame.evaluate(()=>__bw.F.task.ret)).toBe('name, unit_price');
   const paused=await frame.evaluate(()=>{window.backstabWall=Date.now;Date.now=()=>backstabWall()+180000;return {clock:Scene.tacticalTime(),round:backstabFixtureTarget.combat.queries};});try{await frame.waitForTimeout(250);expect(await frame.evaluate(()=>({clock:Scene.tacticalTime(),round:backstabFixtureTarget.combat.queries}))).toEqual(paused);}finally{await frame.evaluate(()=>{Date.now=backstabWall;delete window.backstabWall;});}
   await screenshot(page,info,'backstab-live-examiner-reentry');await finishAction(frame);for(let n=0;n<5&&!await frame.evaluate(()=>__bw.F?.over);n++){await frame.evaluate(()=>__bw.Combat.cancel());await waitAttack(frame);await frame.evaluate(()=>__bw.Combat.begin('basic.fencing'));await finishAction(frame);}const won=await combatState(frame);expect(won.foe).toBeLessThanOrEqual(0);expect(won.marks).toBe(full.marks+1);expect(won.kills).toBe(full.kills+1);expect(won.gold).toBeGreaterThan(full.gold);expect(errors).toEqual([]);
 });

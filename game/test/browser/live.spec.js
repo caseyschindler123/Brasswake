@@ -25,7 +25,7 @@ async function holdTravelKey(page, key, ms, label) {
       const frame = now => {
         if (previous !== undefined) elapsed += Math.min(50, now - previous);
         previous = now;
-        const near = document.querySelector('#ctx');
+        const near = document.querySelector('#world-contact');
         const reached = !!label && !near.hidden && near.textContent === label && near.getClientRects().length > 0;
         if (reached || elapsed >= ms || !document.querySelector('#say').hidden) resolve(reached);
         else requestAnimationFrame(frame);
@@ -35,7 +35,7 @@ async function holdTravelKey(page, key, ms, label) {
   } finally { await page.keyboard.up(key); }
 }
 
-async function townChartPosition(page) {
+async function townChartPosition(page, checkWaypoint = false) {
   const town = page.getByRole('button', { name: 'Town', exact: true });
   const map = page.locator('#minimap');
   for (let attempt = 0; attempt < 6 && !await town.isVisible(); attempt++) {
@@ -51,6 +51,23 @@ async function townChartPosition(page) {
   await dismissTravelTalk(page);
   if (await town.getAttribute('aria-pressed') !== 'true') await town.click();
   await dismissTravelTalk(page);
+  if (checkWaypoint) {
+    const chart = page.locator('#view .cmap-frame');
+    await chart.getByRole('button',{name:'Zoom in'}).tap();
+    const pin = chart.locator('[data-a=cmapmark]').first();
+    await pin.scrollIntoViewIfNeeded();
+    await pin.tap();
+    const card = chart.locator('.cmap-popover');
+    const set = card.getByRole('button',{name:'Set waypoint',exact:true});
+    await expect(set).toBeInViewport({ratio:1});
+    // The guided day reserves navigation for Tamsin. Check the visible pin
+    // and its action here; the independent traveller test sets a waypoint.
+    const marker = await pin.boundingBox(), box = await card.boundingBox();
+    const dx = Math.max(marker.x-box.x-box.width,box.x-marker.x-marker.width,0);
+    const dy = Math.max(marker.y-box.y-box.height,box.y-marker.y-marker.height,0);
+    expect(Math.hypot(dx,dy)).toBeLessThanOrEqual(8);
+    await card.getByRole('button',{name:'Close map place'}).tap();
+  }
   const position = await page.locator('.cmap-frame .me[title="You are here"]').evaluate(marker => {
     const [width, height] = marker.closest('.cmap-frame').style.aspectRatio.split('/').map(Number);
     return [marker.style.left, marker.style.top].map((percent, axis) =>
@@ -66,7 +83,7 @@ async function walkToDojo(page) {
   // the Town chart to correct movement after speech or a key release.
   const path = [[10, 44], [20, 44], [20, 42], [24, 42], [24, 43], [42, 43], [57, 43]];
   for (const target of path) {
-    let position = await townChartPosition(page);
+    let position = await townChartPosition(page, target === path[0]);
     for (let attempt = 0; attempt < 10 && !position.every((coord, axis) => coord === target[axis]); attempt++) {
       const dx = target[0] - position[0], dy = target[1] - position[1];
       await holdTravelKey(page, dx ? (dx > 0 ? 'd' : 'a') : (dy > 0 ? 's' : 'w'),
@@ -75,8 +92,8 @@ async function walkToDojo(page) {
     }
     expect(position, 'Reach the next landmark on the Tallyport Town chart').toEqual(target);
   }
-  const specialist = 'Talk: Davy Pruitt';
-  const button=page.getByRole('button',{name:specialist,exact:true});
+  const specialist = 'Davy Pruitt';
+  const button=page.locator('#world-contact').filter({hasText:specialist});
   for(const nudge of [null,['d',125],['a',245],['d',125]]){
     // The chart reports a tile, while the hero's feet can stop near its edge.
     // Nudge across the true doorway if the first straight approach stalls.
@@ -150,6 +167,13 @@ if (selected.has('battle')) test('the published battle grades SQL and compares t
   const errors = observeErrors(page);
   await page.goto('./?commit=' + process.env.BW_EXPECT_COMMIT);
   await require('./battle-release').battleRelease(page, info);
+  expect(errors).toEqual([]);
+});
+
+if (selected.has('battle')) test('the published Barrows heals immediately and accepts a walk through each doorway', async ({page}, info) => {
+  const errors = observeErrors(page);
+  await page.goto('./?commit=' + process.env.BW_EXPECT_COMMIT);
+  await require('./battle-release').barrowsRelease(page, info);
   expect(errors).toEqual([]);
 });
 

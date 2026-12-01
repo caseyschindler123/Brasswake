@@ -124,8 +124,17 @@ test('legacy dungeon arrivals have nearby near-wall recesses with their complete
 test('Bilge scenery preserves navigation and leaves the entrance and hearing platform clear',()=>{
   const h=harness();
   for(let f=0;f<3;f++){
-    const layout=Dungeons.build(1,f),before=JSON.stringify(layout),map={layout,r:1,f,props:[],lights:[]};
+    const layout=Dungeons.build(1,f),before=JSON.stringify(layout);
+    const terrain=Uint8Array.from(layout.tiles,t=>Number(t===0||t===2||t===3));
+    const notes=new Map(layout.entities.filter(e=>e.kind==='dlore').map(e=>[e.y*layout.w+e.x,e]));
+    const map={layout,r:1,f,w:layout.w,solid:terrain.slice(),occ:notes,props:[],lights:[]};
     h.dressBilge(map);
+    const barrels=new Set(layout.authored.props.filter(([, ,kind])=>kind==='barrels').map(([x,y])=>y*map.w+x));
+    assert.ok(barrels.size>0);
+    for(let i=0;i<terrain.length;i++)assert.equal(map.solid[i],Number(Boolean(terrain[i])||barrels.has(i)&&!notes.has(i)),
+      'barrels block their footprint and a note on a barrel provides its own contact at index '+i);
+    const [ex,ey]=layout.entry;
+    assert.equal(map.solid[ey*map.w+ex],0,'the arrival tile remains open');
     assert.equal(JSON.stringify(layout),before,'scene dressing does not alter terrain or travel');
     assert.ok(map.props.some(p=>p.kind==='dock_5'&&p.fade),'the hoist has foreground clearance');
     assert.ok(map.lights.length>=4,'authored focal lighting');
@@ -149,8 +158,12 @@ test('authored expedition scenery preserves terrain and reserved anchors and lig
   for(let r=1;r<=8;r++)for(const {f} of Dungeons.get(r).floors){
     const layout=Dungeons.build(r,f), before=JSON.stringify(layout);
     if(!layout.expedition)continue;
-    const map={layout,r,f,props:[],lights:[]};
+    const terrain=Uint8Array.from(layout.tiles,t=>Number(t===0||t===2||t===3));
+    const map={layout,r,f,w:layout.w,solid:terrain.slice(),props:[],lights:[]};
     h.dressExpedition(map);
+    const casks=new Set(map.props.filter(p=>p.kind==='dock_3').map(p=>p.y*map.w+p.x));
+    for(let i=0;i<terrain.length;i++)assert.equal(map.solid[i],Number(Boolean(terrain[i])||casks.has(i)),
+      'only barrel footprints add blocking terrain at index '+i);
     assert.equal(JSON.stringify(layout),before,'scenery and its lighting do not change the layout');
     assert.equal(map.props.length,layout.expedition.props.length);
     const portalAnchors=layout.entities.filter(e=>e.portal);

@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const {screenshot,observeErrors}=require('./flow');
-const {walk,liveFight}=require('./dungeon-helper');
+const {walk,liveFight,crossDoor}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
 async function speech(f, action) {
@@ -21,7 +21,7 @@ async function clickWorld(f,at,labelKind){
       const d=Scene.debug(),label=labelKind&&d.labels.find(({e})=>e.kind===labelKind&&e.x===x&&e.y===y);
       return label?{x:label.x,y:label.y-4}:{x:(x*16+8-d.cam.x)*d.zoom,y:(y*16+8-d.cam.y)*d.zoom};
     },{at,labelKind});
-    try{await f.locator('#stage canvas.over').click({position:p,timeout:1500});return;}
+    try{await f.locator('#stage').click({position:p,timeout:1500});return;}
     catch(error){if(attempt===2||!await f.locator('#say-text').isVisible())throw error;await speech(f);}
   }
 }
@@ -61,7 +61,7 @@ async function person(f,kind,stats){
     await speech(f);const at=await target();await walk(f,at.at,stats,true);await speech(f);const live=await target();
     // A wandering porter can leave the destination while we approach it.
     if(live.distance>2.4)continue;
-    const ctx=f.locator('#ctx');
+    const ctx=f.locator('#world-contact');
     try{
       if(await ctx.isVisible()&&(await ctx.innerText()).includes(live.name))await ctx.click({timeout:1500});
       else await clickWorld(f,live.at);
@@ -102,25 +102,16 @@ async function visit(f,kind,stats,extra={}){
   const guideSpeaking=async()=>kind==='guide'&&(await speaker.allTextContents()).includes(e.name);
   const reached=await walk(f,kind==='mon'?e.id:e.at,stats,true);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];await speech(f);await f.waitForTimeout(500);if(await guideSpeaking())return;await speech(f);
   const plate=e.id&&f.locator('.creature-plate[data-creature-id="'+e.id+'"]');
-  // A roaming pilgrim can take over the context button between its label
-  // check and the click. The entrance label targets the visible fixture.
-  if(kind==='stairs')await clickWorld(f,e.at,kind);
-  else if(kind==='guide'){
+  if(kind==='guide'){
     const at=await f.evaluate(()=>{const guide=Scene.guideEnt();return guide?[guide.x,guide.y]:null;});
     if(!at)continue;
     await clickWorld(f,at,kind);
   }
   else if(plate&&await plate.isVisible())await plate.click();
-  else if(await f.locator('#ctx').isVisible()&&(await f.locator('#ctx').innerText()).includes(e.name))await f.locator('#ctx').click();
+  else if(await f.locator('#world-contact').isVisible()&&(await f.locator('#world-contact').innerText()).includes(e.name))await f.locator('#world-contact').click();
   else await clickWorld(f,e.at);
   await f.waitForTimeout(500);
   if(kind==='guide'){if(await guideSpeaking())return;continue;}
-  if(kind==='stairs'){
-    const speaker=await f.locator('#say:not([hidden]) .say-name b').allTextContents();
-    if(speaker.includes(e.name))return;
-    if(speaker.length){await speech(f);continue;}
-    throw Error('The dungeon entrance did not open its dialogue: '+JSON.stringify(speaker));
-  }
   if(!['mon','guard'].includes(kind)||await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,e.id))return;
   }
   throw Error('Could not approach and engage '+kind);
@@ -220,10 +211,10 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
     // Fishing is explicitly optional. Follow the offered Skip it choice.
     await visit(f,'guide',stats);await speech(f,'[data-a=gnext]');await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);await speech(f);
   }
-  await visit(f,'stairs',stats,{r:1});await speech(f,'[data-a=start][data-k=dungeon]');await expect.poll(()=>f.evaluate(()=>!!Scene.inDungeon())).toBe(true);await speech(f);
+  await crossDoor(f,1,stats);await expect.poll(()=>f.evaluate(()=>!!Scene.inDungeon())).toBe(true);await speech(f);
   await visit(f,'guard',stats,{tutorial:true});await beginnerFight(f,stats);
   await visit(f,'chest',stats,{tutorial:true});await expect(f.locator('#sheet').getByRole('heading',{name:'Starter chest',exact:true})).toBeVisible();await screenshot(f,info,'first-cellar-chest');await f.locator('#sheet button[data-a=closesheet]').last().click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(14);
-  await visit(f,'dtravel',stats,{to:-1});await speech(f,'[data-a=dtravel]');await speech(f);
+  await crossDoor(f,'r1f0-up',stats);await speech(f);
   await roadFarewell(f,stats);await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(15);
   await expect(f.locator('#say')).toBeVisible();await expect(f.locator('#say-text')).toContainText('New Reader.');await expect(f.locator('#say-text')).toContainText('Marigold');await screenshot(f,info,'tamsin-farewell-at-the-road');await speech(f);
   expect(await f.evaluate(()=>({tut:__bw.S.tut,practice:!!__bw.S.seen['intro.practice'],bank:__bw.S.bank.gold>0}))).toEqual({tut:3,practice:true,bank:true});

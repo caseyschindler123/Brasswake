@@ -66,11 +66,30 @@ test('opponent offsets reach real IX/X and four-slot equipment uses real skill',
   assert.equal(x.c.descriptor('magery.frost-dart').sqlCircle,9);assert.equal(x.c.descriptor('magery.unwrite').sqlCircle,10);
   x.s.sk.magery=94;assert.equal(x.c.descriptor('magery.unwrite').eligible,false);assert.equal(x.s.techniques.equipped[1],'magery.unwrite');
 });
-test('cancel retains task, draft, editor state and assistance across action changes',()=>{
-  const x=setup();assert.equal(x.c.begin('basic.magery'),true);const original=x.f.task;
+test('cancel restores the same action draft and assistance while a different action draws a fresh question',()=>{
+  const x=setup();x.c.begin('basic.magery');const original=x.f.task;
   x.f.hint=1;x.f.fixed=1;x.f.editorState={selectionStart:4};x.setDraft('SELECT draft');x.c.cancel();
   x.host.weapon=()=>({w:'swords'});
-  assert.equal(x.c.begin('basic.swords'),true);assert.equal(x.f.task,original);assert.equal(x.f.drafts[original.sql],'SELECT draft');assert.equal(x.f.hint,1);assert.equal(x.f.fixed,1);assert.equal(x.f.editorState.selectionStart,4);assert.equal(x.tasks(),1);
+  assert.equal(x.c.begin('basic.swords'),true);assert.notEqual(x.f.task,original);
+  assert.equal(x.f.hint,1);assert.equal(x.f.fixed,1);assert.equal(x.f.drafts[x.f.task.sql],'');x.c.cancel();
+  x.host.weapon=()=>({w:'magery'});assert.equal(x.c.begin('basic.magery'),true);
+  assert.equal(x.f.task,original);assert.equal(x.f.drafts[original.sql],'SELECT draft');assert.equal(x.f.editorState.selectionStart,4);assert.equal(x.tasks(),2);
+});
+test('heals charge once on tap and only a correct optional boost restores the bonus',()=>{
+  for(const [id,base] of [['supply',10],['magery.healing',48]]){
+    for(const ok of [true,false]){
+      const x=setup();x.s.hp=10;
+      Techniques.teach(x.s,2);x.c.equip('magery.healing',0);
+      const cost=x.c.descriptor(id).mana;
+      x.c.begin('basic.magery');const first=x.f.task.sql;x.c.cancel();
+      assert.equal(x.c.begin(id),true);assert.equal(x.f.st,'after');
+      assert.equal(x.s.hp,10+base);assert.equal(x.s.bandages,id==='supply'?2:3);assert.equal(x.s.mana,100-cost);
+      assert.equal(x.c.boostHeal(),true);assert.notEqual(x.f.task.sql,first);assert.equal(x.c.boostHeal(),false);
+      x.f.queryPower=ok?1:0;x.c.resolve(x.f,{ok,quality:ok?1:0});
+      assert.equal(x.s.hp,10+base+(ok?Math.round(.25*base):0));assert.equal(x.s.mana,100-cost);
+      assert.equal(x.s.bandages,id==='supply'?2:3);assert.equal(x.c.boostHeal(),false);
+    }
+  }
 });
 test('wrong committed spells spend resources and recovery; movement never bypasses shared physical recovery',()=>{
   const x=setup();x.c.begin('basic.magery');const f=x.f;f.queryPower=0;f.round=1;x.c.resolve(f,{quality:0});

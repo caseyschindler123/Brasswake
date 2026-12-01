@@ -32,7 +32,7 @@ async function approachBench(page) {
     const px = (x * 16 + 8 - cam.x) * zoom, py = (y * 16 + 4 - cam.y) * zoom;
     return Scene.tacticalTime() - since >= 500 && px > 24 && px < canvas.clientWidth - 24 && py > 34 && py < canvas.clientHeight - 34;
   }, { ...target, since });
-  const context = page.locator('#ctx');
+  const context = page.locator('#world-contact');
   if (await context.isVisible() && (await context.textContent()).includes('Workbench')) {
     await context.click();
     return;
@@ -41,7 +41,7 @@ async function approachBench(page) {
     const { cam, zoom } = Scene.debug();
     return { x: (x * 16 + 8 - cam.x) * zoom, y: (y * 16 + 4 - cam.y) * zoom };
   }, target.bench);
-  await page.locator('#stage canvas.over').click({ position });
+  await page.locator('#stage').click({ position });
 }
 
 test('equipment details compare the worn build and enchanting spends the quoted cost once', async ({ page }, info) => {

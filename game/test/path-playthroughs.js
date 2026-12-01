@@ -109,7 +109,7 @@ async function openCottage(page,home){
   },home.id);
   assert.ok(door,'placed cottage has an entrance');
   await walk(page,door,{steps:0,fights:0,queries:0,solveVisibleFight:liveFight});
-  const context=page.locator('#ctx').filter({hasText:home.name});
+  const context=page.locator('#world-contact').filter({hasText:home.name});
   await context.click();
   await expect(page.locator('#sheet-body')).toContainText('Log cottage',{ignoreCase:true});
   await expect(page.locator('#sheet-body')).toContainText('Chest');

@@ -86,6 +86,12 @@ async function liveFight(f,stats,answer,limit=60){
           attempts.push({elapsed:15000-(deadline-Date.now()),action:choice.action,enabled,ready});
           if(!enabled||!ready)continue;
           await button.click({timeout:Math.max(1,deadline-Date.now())});
+          // The base heal commits immediately. Decline the optional SQL boost
+          // and let the ordinary recovery timer govern the next decision.
+          if(await f.evaluate(()=>!!__bw.F?.instant)){
+            await f.getByRole('button',{name:'Dismiss healing result'}).click();
+            continue;
+          }
           if(choice.approach)await f.waitForFunction(id=>!Scene.approaching(id)||__bw.F?.st==='prompt',
             choice.target.id,{timeout:Math.max(1,deadline-Date.now())});
           prepared=await f.evaluate(()=>!!__bw.F?.live&&__bw.F.st==='prompt');
@@ -163,7 +169,7 @@ async function win(f, stats) {
 }
 async function canvasClick(f, x, y) {
   const point=await f.evaluate(({x,y})=>{const d=Scene.debug();return {x:(x*16+8-d.cam.x)*d.zoom,y:(y*16+8-d.cam.y)*d.zoom};},{x,y});
-  for(let attempt=0;attempt<3;attempt++){try{await f.locator('#stage canvas.over').click({position:point,timeout:1500});return;}catch(error){if(!await f.locator('#say').isVisible())throw error;await closeSheet(f);}}
+  for(let attempt=0;attempt<3;attempt++){try{await f.locator('#stage').click({position:point,timeout:1500});return;}catch(error){if(!await f.locator('#say').isVisible())throw error;await closeSheet(f);}}
   throw Error('Dialogue repeatedly interrupted the ground click');
 }
 async function assertTexture(f) {
@@ -352,6 +358,28 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
   },goal);
   throw Error('Too many walking steps: '+JSON.stringify(diagnostic));
 }
+// Enter the centre of the painted opening using the ordinary movement stick.
+async function crossDoor(f,stairs,stats,beforeCross){
+  const at=await f.evaluate(target=>{
+    const e=Scene.find(e=>typeof target==='number'?e.kind==='stairs'&&e.r===target:e.id===target);
+    if(!e)throw Error('Missing dungeon doorway '+target);
+    return {x:e.x,y:e.y,to:e.kind==='stairs'?0:e.to};
+  },stairs);
+  const approach=[at.x,at.y+1];
+  if(stats.fixture)await f.evaluate(p=>Scene.hop(...p),approach);
+  else await walk(f,approach,stats,false);
+  if(beforeCross)await beforeCross();
+  const stick=f.locator('#movement-joystick');
+  await expect(stick).toHaveAttribute('aria-disabled','false');
+  const box=await stick.boundingBox(),page=typeof f.page==='function'?f.page():f;
+  await page.mouse.move(box.x+box.width/2,box.y+box.height*.18);
+  await page.mouse.down();
+  try{
+    await f.waitForFunction(to=>(Scene.debug().map.dungeonFloor?Scene.debug().map.f:-1)===to,at.to,{timeout:5000});
+  }finally{await page.mouse.up();}
+  await expect(f.locator('#say [data-a=dtravel]')).toHaveCount(0);
+}
+
 async function interact(f,id,stats,recovering=false,beforeClick){
   const coveredSides=new Set();
   for(let attempt=0;attempt<20;attempt++){
@@ -363,7 +391,7 @@ async function interact(f,id,stats,recovering=false,beforeClick){
     if(beforeClick)await beforeClick();
     const plate=f.locator('.creature-plate[data-creature-id="'+id+'"]');
     const name=await f.evaluate(id=>Scene.find(e=>e.id===id)?.name,id);
-    const context=f.locator('#ctx');
+    const context=f.locator('#world-contact');
     if(await plate.isVisible())await plate.click();
     else if(name&&await context.isVisible()&&(await context.innerText()).endsWith(name))await context.click();
     else{
@@ -413,4 +441,4 @@ async function engage(f,id,stats,recovering=false){
 }
 
 
-module.exports={dismiss,closeSheet,win,liveFight,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,interact,engage};
+module.exports={dismiss,closeSheet,win,liveFight,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage};

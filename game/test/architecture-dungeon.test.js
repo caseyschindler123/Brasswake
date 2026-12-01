@@ -50,6 +50,20 @@ function harness() {
   return {art, images, canvas, ...api};
 }
 
+test('only crossing the aperture triggers travel, including the edge of a diagonal step',()=>{
+  const door={kind:'stairs',x:10,y:8},P={},arrivals=[];
+  const scope=vm.createContext({P,map:{w:32,occ:new Map([[8*32+10,door]])},host:{crossDungeonDoor:e=>arrivals.push(e)}});
+  const cross=vm.runInContext(scene+'\ncrossDungeonDoor',scope);
+  const move=(x,y,nx,ny)=>{P.fx=nx;P.fy=ny;return cross(x,y);};
+  assert.equal(move(10,8.12,10,8.12),false,'a stationary spawn');
+  assert.equal(move(10,8.09,10,8.22),false,'walking away');
+  assert.equal(move(9.1,8.3,9.1,8.08),false,'beside the facade');
+  assert.equal(move(10.35,8.19,10.55,8.07),true,'feet cross the sill before the next rounded cell');
+  door.kind='dtravel';door.support={};
+  assert.equal(move(10,8.9,10,8.68),true,'the accessible lip of a supported ascent');
+  assert.deepEqual(arrivals,[door,door]);
+});
+
 test('painted stairs select an adult-scale ascent or descent in Bilge and legacy layouts', () => {
   const h = harness();
   assert.equal(h.dungeonTravelArt({kind: 'dtravel', r: 1, floor: 0, to: -1}), null);
@@ -101,12 +115,15 @@ test('paired dungeon entrances choose the correct front and interior artwork as 
     const entry = Dungeons.build(r, 0).entities.find(e => e.kind === 'dtravel' && e.to === -1);
     const front = {kind: 'stairs', r, portal: Dungeons.surface(r)};
     assert.equal(front.portal.pair, entry.portal.pair);
-    for (const e of [front, entry]) {
+    for (const e of r===3?[entry,front]:[front,entry]) {
       assert.equal(h.dungeonTravelArt(e), null, 'wait for the requested side of the painted opening');
       const bitmap = h.canvas(360, 240);
       h.images.set('dun/expeditions/' + r + '-' + e.portal.face + '.webp', bitmap);
       const sprite = h.dungeonTravelArt(e);
-      assert.equal(sprite.c, bitmap, 'draw the packed transparent bitmap directly');
+      if(r===3 && e===front){
+        assert.equal(sprite.source,bitmap);
+        assert.deepEqual(sprite.c.draws.map(d=>d.source),[h.images.get('dun/expeditions/3-back.webp'),bitmap]);
+      }else assert.equal(sprite.c,bitmap,'draw the packed painting directly');
       assert.equal(sprite.c.hr, 1);
       assert.equal(sprite.ax, 60);
       assert.equal(sprite.ay, 79);

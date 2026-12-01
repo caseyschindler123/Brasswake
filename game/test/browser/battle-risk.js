@@ -164,7 +164,11 @@ test('battle risk · finite bandages and draughts allow a response without free 
     window.battleRiskAt = Scene.pos();
     Scene.combatEngage(battleRiskTarget);
   });
-  await begin(f, 'supply');
+  await f.locator('#combat-bar [data-id=supply]').click();
+  await expect(f.locator('#fight')).toBeHidden();
+  expect(await f.evaluate(()=>__bw.S.hp)).toBeGreaterThan(25);
+  await screenshot(page,info,'bandage-optional-sql');
+  await f.getByRole('button',{name:'Boost with SQL?'}).click();
   const before = await f.evaluate(() => ({ stamina: __bw.S.stamina, clock: Scene.tacticalTime() }));
   await submit(f);
   const bandage = await f.evaluate(() => ({
@@ -188,15 +192,19 @@ test('battle risk · finite bandages and draughts allow a response without free 
     Scene.warp(...battleRiskAt);
     Scene.combatEngage(battleRiskTarget);
   });
-  await begin(f, 'supply');
-  const hp = await f.evaluate(() => __bw.S.hp);
+  const start = await f.evaluate(() => ({hp:__bw.S.hp,blows:battleRiskBlows.length}));
+  await f.locator('#combat-bar [data-id=supply]').click();
+  await expect(f.locator('#combat-result')).toContainText('Restored 30 health.');
+  await f.getByRole('button',{name:'Boost with SQL?'}).click();
   await submit(f);
-  expect(await f.evaluate(() => ({
-    hp: __bw.S.hp, mana: __bw.S.mana, tonics: __bw.S.tonics, power: __bw.F.queryPower
-  }))).toEqual({ hp: hp + 30, mana: 5, tonics: 0, power: 1 });
-  const blows = await f.evaluate(() => battleRiskBlows.length);
-  expect((await enemyBlow(f, blows + 1)).damage).toBeGreaterThan(0);
-  expect(await f.evaluate(() => __bw.S.hp)).toBeLessThan(hp + 30);
+  const end = await f.evaluate(start => ({
+    hp:__bw.S.hp, damage:battleRiskBlows.slice(start.blows).reduce((n,b)=>n+b.damage,0),
+    mana:__bw.S.mana, tonics:__bw.S.tonics, power:__bw.F.queryPower, blows:battleRiskBlows.length
+  }),start);
+  expect(end).toMatchObject({mana:5,tonics:0,power:1});
+  expect(end.hp + end.damage - start.hp).toBe(38);
+  expect((await enemyBlow(f,end.blows+1)).damage).toBeGreaterThan(0);
+  expect(await f.evaluate(()=>__bw.S.hp)).toBeLessThan(end.hp);
   await screenshot(page, info, 'battle-risk-draught-response');
   expect(errors).toEqual([]);
 });
@@ -330,7 +338,8 @@ test('battle risk · a shape hint carries reduced power when switching live acti
   await action(f, 'combatback').click();
   await equipStaff(f);
   await begin(f, 'basic.magery');
-  expect(await f.evaluate(() => [__bw.F.hint, __bw.F.task.sql])).toEqual([2, sql]);
+  expect(await f.evaluate(()=>__bw.F.hint)).toBe(2);
+  expect(await f.evaluate(()=>__bw.F.task.sql)).not.toBe(sql);
   await submit(f);
   expect(await f.evaluate(() => [__bw.F.res.ok, __bw.F.queryPower])).toEqual([true, .6]);
   expect(errors).toEqual([]);

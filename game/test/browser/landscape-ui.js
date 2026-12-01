@@ -132,6 +132,15 @@ test('phone controls follow the visible viewport through rotation and browser ch
   await resizeVisible(full);
   await expect.poll(()=>page.locator('#app').boundingBox()).toEqual(full);
   await expect(page.locator('[data-a=boatskiprescue]')).toBeInViewport({ratio:1});
+
+  // Late portrait geometry used to pin the fixed shell to half the display.
+  await resizeVisible({x:0,y:0,width:390,height:720});
+  await expect.poll(()=>page.locator('#app').boundingBox()).toEqual(full);
+  const skip = page.locator('[data-a=boatskiprescue]'), hit = await skip.boundingBox();
+  const point = [hit.x + hit.width / 2, hit.y + hit.height / 2];
+  expect(await page.evaluate(([x,y])=>document.elementFromPoint(x,y)?.closest('[data-a]')?.dataset.a,point)).toBe('boatskiprescue');
+  await page.touchscreen.tap(...point);
+  await expect(skip).toBeHidden();
 });
 
 test('screen taps select the visible title row after rotation, resume and offline status changes', async ({page}, info) => {
@@ -505,14 +514,33 @@ test('Technique Book equips exactly four stable slots across weapon and spell di
   await screenshot(page,info,'rare-technique-book-phone');expect(errors).toEqual([]);
 });
 
-test('rotation releases held movement instead of replaying the old input on the new layout',async({page})=>{
+test('rotation releases held movement instead of replaying the old input on the new layout',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
   await page.keyboard.down('w');await page.waitForTimeout(160);
   await page.setViewportSize({width:390,height:720});
   await expect.poll(()=>page.evaluate(()=>!!Scene.debug().P.manual)).toBe(false);
   const stopped=await page.evaluate(()=>Scene.pos());await page.waitForTimeout(250);
   const after=await page.evaluate(()=>Scene.pos());expect(Math.hypot(after[0]-stopped[0],after[1]-stopped[1])).toBeLessThan(.05);
-  await page.keyboard.up('w');expect(errors).toEqual([]);
+  await page.keyboard.up('w');
+  if(info.project.use.hasTouch){
+    await page.evaluate(()=>{
+      Object.defineProperty(visualViewport,'width',{configurable:true,value:390});
+      Object.defineProperty(visualViewport,'height',{configurable:true,value:720});
+    });
+    await page.setViewportSize({width:844,height:390});
+    await expect.poll(()=>page.locator('#app').boundingBox()).toEqual({x:0,y:0,width:844,height:390});
+    const aligned = () => page.locator('#stage').evaluate(stage=>{
+      const rect=stage.getBoundingClientRect(), overlay=stage.querySelector('canvas.over');
+      return Math.abs(rect.width-overlay.width/Math.min(3,devicePixelRatio))<1 &&
+        Math.abs(rect.height-overlay.height/Math.min(3,devicePixelRatio))<1;
+    });
+    await expect.poll(aligned).toBe(true);
+    await screenshot(page,info,'world-after-portrait-to-landscape');
+    const map = await page.locator('#minimap').boundingBox();
+    await page.touchscreen.tap(map.x+map.width/2,map.y+map.height/2);
+    await expect(page.locator('#view .cmap-frame')).toBeVisible();
+  }
+  expect(errors).toEqual([]);
 });
 
 test('the full-screen query covers the world and preserves actor positions on rotation',async({page},info)=>{
@@ -559,7 +587,7 @@ test('resolved support actions leave menus and nearby dialogue usable without re
   await recover();expect(await page.evaluate(()=>__bw.Combat.snapshot().recovery.remaining)).toBeGreaterThan(0);
   await page.locator('#nav [data-t=hero]').click();await expect(page.locator('#nav [data-t=hero]')).toHaveAttribute('aria-current','page');expect(await page.evaluate(()=>__bw.F)).toBeNull();
   const paused=await page.evaluate(()=>__bw.Combat.snapshot().recovery.remaining);expect(paused).toBeGreaterThan(0);await page.waitForTimeout(300);expect(await page.evaluate(()=>__bw.Combat.snapshot().recovery.remaining)).toBe(paused);
-  await page.locator('#view .pclose').click();await recover();await expect(page.locator('#ctx')).toContainText('Odalys');await page.locator('#ctx').click();await expect(page.locator('#say')).toBeVisible();expect(await page.evaluate(()=>__bw.F)).toBeNull();
+  await page.locator('#view .pclose').click();await recover();await expect(page.locator('#world-contact')).toContainText('Odalys');await page.locator('#world-contact').click();await expect(page.locator('#say')).toBeVisible();expect(await page.evaluate(()=>__bw.F)).toBeNull();
   for(const id of ['hp','mana','stamina'])await expect(page.locator('#hud [data-resource='+id+'] [role=meter]')).toBeVisible();
   await screenshot(page,info,'resolved-action-dialogue');expect(errors).toEqual([]);
 });

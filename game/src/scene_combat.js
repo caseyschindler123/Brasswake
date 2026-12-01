@@ -6,7 +6,7 @@
     if(!combatPlateLayer)return;
     const width=ov.width/dpr,height=ov.height/dpr,placed=[];
     const stage=plates.length?wrap.getBoundingClientRect():null;
-    const chrome=stage?Array.from(document.querySelectorAll('#top, #combat-bar, #combat-target, #movement-joystick, #minimap, #ctx'),el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
+    const chrome=stage?Array.from(document.querySelectorAll('#top, #combat-bar, #combat-target, #movement-joystick, #minimap, #world-contact'),el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
     const reserved=[], adventurers=[];
     if(stage){
       const ox=Math.round(cam.x*K)/K,oy=Math.round(cam.y*K)/K;

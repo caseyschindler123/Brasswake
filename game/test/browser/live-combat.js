@@ -175,7 +175,49 @@ test('live combat: real spell effects use opponent-relative SQL and current skil
   await screenshot(page,info,'live-combat-technique');expect(errors).toEqual([]);
 });
 
-test('live combat: aggression warns, ranged enemies hit, and separation ends pursuit',async({page})=>{
+test('sprinting through a hostile pack exposes the moving hero to independent attacks',async({page})=>{
+  await open(page);
+  const lane=await page.evaluate(()=>{
+    const m=Scene.debug().map;
+    const clear=(x,y)=>m.reg[y*m.w+x]===1&&m.seen[y*m.w+x]&&!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x)&&m.t[y*m.w+x]!==4&&!Geography.inTown(x,y,7);
+    let lane;
+    for(let y=3;y<m.h-3&&!lane;y++)for(let x=3;x<m.w-16&&!lane;x++){
+      if(clear(x,y)&&Array.from({length:15},(_,i)=>x+i).every(cx=>[-1,0,1].every(dy=>clear(cx,y+dy))))lane={x,y};
+    }
+    if(!lane)throw Error('No wilderness lane for a running encounter');
+    Dev.teleport({region:1,...lane});
+    for(const e of Scene.ents())if(e.kind==='mon')e.agg=0;
+    const ids=Dev.spawn({monster:'b104',count:2});
+    ids.forEach((id,index)=>{
+      const e=Scene.find(e=>e.id===id);
+      Scene.hallMove(e,lane.x+3+index*4,lane.y+1);
+      e.agg=1;e.wander=0;e.home=[e.x,e.y];e.combat=undefined;
+    });
+    const hit=__bw.HOST.combatHit;
+    window.runningHits={};
+    const originalRandom=Math.random;
+    window.restoreRunningFixture=()=>{__bw.HOST.combatHit=hit;Math.random=originalRandom;};
+    __bw.HOST.combatHit=(e,state)=>{
+      const before=__bw.S.hp;
+      hit(e,state);
+      if(Scene.debug().P.manual&&Scene.debug().P.run&&before>__bw.S.hp)runningHits[e.id]=before-__bw.S.hp;
+    };
+    // Eliminate miss-roll variance after placing the pack. Movement, perception,
+    // pursuit, recovery, wind-ups, range checks and damage all run in real time.
+    Math.random=()=>.01;
+    return {...lane,ids};
+  });
+  const stick=await page.locator('#movement-joystick').boundingBox();
+  await page.mouse.move(stick.x+stick.width*.9,stick.y+stick.height/2);
+  await page.mouse.down();
+  try{
+    await page.waitForFunction(lane=>Scene.debug().P.fx>=lane.x+10&&lane.ids.every(id=>runningHits[id]>0),lane,{timeout:10000});
+  }finally{await page.mouse.up();await page.evaluate(()=>restoreRunningFixture());}
+  const hits=await page.evaluate(()=>runningHits);
+  expect(Object.values(hits).reduce((a,b)=>a+b,0)).toBeGreaterThanOrEqual(16);
+});
+
+test('live combat: aggression warns, both pack members hit through a healing result, and separation ends pursuit',async({page})=>{
   const errors=observeErrors(page);await open(page);
   const setup=await page.evaluate(()=>{
     const map=Scene.debug().map,directions=[[1,0],[-1,0],[0,1],[0,-1]];
@@ -215,7 +257,29 @@ test('live combat: aggression warns, ranged enemies hit, and separation ends pur
   await page.waitForFunction(()=>Scene.find(e=>e.id===window.testEnemy)?.combat?.phase==='chase');
   await page.evaluate(()=>{window.testRandom=Math.random;Math.random=()=>.01;});
   await page.waitForFunction(hp=>__bw.S.hp<hp,hp,{timeout:15000});
-  await page.evaluate(()=>{Math.random=window.testRandom;const e=Scene.find(e=>e.id===window.testEnemy);e.pursuitAnchor=[e.x-2,e.y];e.combat.profile.leash=.1;});
+  await page.evaluate(()=>{
+    const [id]=Dev.spawn({monster:'b104'});
+    const second=Scene.find(e=>e.id===id);
+    second.agg=1;second.home=[second.x,second.y];second.wander=0;
+    const hit=__bw.HOST.combatHit;
+    window.packHits={};
+    __bw.HOST.combatHit=(e,s)=>{
+      const before=__bw.S.hp;
+      hit(e,s);
+      if(before>__bw.S.hp)packHits[e.id]=(packHits[e.id]||0)+before-__bw.S.hp;
+    };
+    window.secondEnemy=id;
+  });
+  await page.locator('#combat-bar [data-id=supply]').click();
+  await expect(page.locator('#combat-result')).toContainText('Restored');
+  await page.waitForFunction(()=>packHits[testEnemy]>0&&packHits[secondEnemy]>0);
+  await expect(page.locator('#combat-result')).toContainText('Restored');
+  await page.evaluate(()=>{
+    Math.random=window.testRandom;
+    for(const id of [testEnemy,secondEnemy]){
+      const e=Scene.find(e=>e.id===id);e.pursuitAnchor=[e.x-2,e.y];e.combat.profile.leash=.1;e.agg=0;
+    }
+  });
   await page.waitForFunction(()=>!__bw.Combat.active());
   expect(errors).toEqual([]);
 });
@@ -306,6 +370,21 @@ test('live combat: real dungeon walls block targeting and enemy awareness',async
   expect(await page.evaluate(()=>Scene.find(e=>e.id===window.testWallEnemy).combat.awareness)).toBe(0);expect(errors).toEqual([]);
 });
 
+test('a bag draught taken in safety offers its bonus and keeps the prepared bandage',async({page})=>{
+  const errors=observeErrors(page);await open(page);
+  const before=await page.evaluate(()=>{
+    Dev.resources({hp:20});__bw.S.tonics=2;__bw.Combat.setSupply('bandage');
+    __bw.ACT.tab({t:'bag'});return __bw.S.hp;
+  });
+  await page.locator('[data-a=supply][data-k=tonic]').click();
+  await page.locator('#sheet [data-a=tonic]').click();
+  await expect(page.getByRole('button',{name:'Boost with SQL?'})).toBeVisible();
+  expect(await page.evaluate(()=>[__bw.S.hp,__bw.S.tonics,__bw.S.techniques.supply])).toEqual([before+30,1,'bandage']);
+  await page.getByRole('button',{name:'Dismiss healing result'}).click();
+  await expect(page.locator('#combat-result')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
 test('live combat: bag draught respects prepared supplies, shared recovery and SQL commitment',async({page})=>{
   const errors=observeErrors(page);await open(page);
   await page.evaluate(()=>{Dev.grant({weapon:'magery'});Dev.resources({hp:40});__bw.Combat.setSupply('draught');const[id]=Dev.spawn({monster:'b104'});__bw.Combat.selectTarget(Scene.find(e=>e.id===id));__bw.Combat.begin('basic.magery');});
@@ -313,12 +392,15 @@ test('live combat: bag draught respects prepared supplies, shared recovery and S
   const before=await page.evaluate(()=>{const data={hp:__bw.S.hp,mana:__bw.S.mana,tonics:__bw.S.tonics};__bw.ACT.tonic();return data;});
   expect(await page.evaluate(()=>({hp:__bw.S.hp,mana:__bw.S.mana,tonics:__bw.S.tonics}))).toEqual(before);
   await ready(page,'supply');await page.evaluate(()=>__bw.ACT.tonic());expect(await page.evaluate(()=>__bw.F.definition.effect)).toBe('draught');
+  await expect(page.locator('#fight')).toBeHidden();
+  const bonus=await page.evaluate(()=>__bw.F.boost);
+  await page.getByRole('button',{name:'Boost with SQL?'}).click();
   await run(page,await page.evaluate(()=>__bw.F.task.sql));
   expect(await page.evaluate(()=>__bw.S.tonics)).toBe(before.tonics-1);
   expect(await page.evaluate(()=>__bw.S.mana)).toBe(before.mana);
   // An engaged enemy can land hits while waiting for recovery or after the result.
   // The committed action reports the actual amount applied to health.
-  expect(await page.evaluate(()=>__bw.F.pline)).toBe('Restored 30 health.');
+  expect(await page.evaluate(()=>__bw.F.pline)).toBe('Restored 30 health, plus '+bonus+' from SQL.');
   expect(errors).toEqual([]);
 });
 

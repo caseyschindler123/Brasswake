@@ -99,8 +99,8 @@ async function approachStable(page, fixture) {
   await drivePath(page, fixture.route, false);
   expect(await position(page)).toEqual(fixture.route.at(-1));
   await expect.poll(() => page.evaluate(() => Scene.outdoors())).toBe(false);
-  await expect(page.locator('#ctx')).toHaveText('Stable keeper');
-  await page.locator('#ctx').click();
+  await expect(page.locator('#world-contact')).toHaveText('Stable keeper');
+  await page.locator('#world-contact').click();
   await expect(page.locator('#sheet')).toContainText('Bay riding horse');
   if (await named(page, 'coachok').isVisible()) await named(page, 'coachok').click();
 }
@@ -149,7 +149,7 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   await approachStable(page, fixture);
   await buyHorse(page);
   expect(await horse(page)).toEqual({ owned: true, mounted: false, gold: 800 });
-  await page.locator('#ctx').click();
+  await page.locator('#world-contact').click();
   await expect(named(page, 'buyhorse')).toBeDisabled();
   await named(page, 'buyhorse').evaluate(button => button.dispatchEvent(new MouseEvent('click', { bubbles: true })));
   expect(await horse(page)).toEqual({ owned: true, mounted: false, gold: 800 });
@@ -304,23 +304,25 @@ test('mounts · a purchased horse survives device reload and import in its origi
     return { approach, name: stairs.name };
   });
   await stage(page, entrance.approach);
-  await expect(page.locator('#ctx')).toContainText(entrance.name);
-  await page.locator('#ctx').click();
+  await expect(page.locator('#world-contact')).toContainText(entrance.name);
   expect(await horse(page)).toMatchObject({ owned: true, mounted: true });
   await page.evaluate(() => {
-    // Game's delegated handler runs before this one. Read the device snapshot
-    // in the same click turn, before Scene's next animation frame can fix it.
-    function afterDescend(event) {
-      if (!event.target.closest('[data-a=start][data-k=dungeon]')) return;
-      document.removeEventListener('click', afterDescend);
-      const account = JSON.parse(localStorage.getItem('brasswake.acct.v9'));
-      const world = account.worlds[account.world];
-      const { horse, dungeon } = world.slots[world.cur];
-      window.__firstMountedDungeonSave = { horse, dungeon };
-    }
-    document.addEventListener('click', afterDescend);
+    // Capture the very first saved dungeon state before a later frame or
+    // movement save could hide a still-mounted first write.
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      const result=original.call(this,key,value);
+      if(key==='brasswake.acct.v9'){
+        const account=JSON.parse(value),world=account.worlds[account.world],slot=world.slots[world.cur];
+        if(slot?.dungeon){
+          window.__firstMountedDungeonSave={horse:slot.horse,dungeon:slot.dungeon};
+          Storage.prototype.setItem=original;
+        }
+      }
+      return result;
+    };
   });
-  await page.locator('[data-a=start][data-k=dungeon]').click();
+  await page.locator('#world-contact').click();
   expect(await page.evaluate(() => window.__firstMountedDungeonSave)).toMatchObject({
     horse: { owned: true, mounted: false },
     dungeon: { r: 1, f: 0 },

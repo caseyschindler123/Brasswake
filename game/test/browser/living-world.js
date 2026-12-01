@@ -607,13 +607,13 @@ for(const catches of [false,true])test('regional adventurer '+(catches?'catches 
     __bw.S.gold=40;
     return {name:hunter.name,gold:__bw.S.gold,steals:__bw.S.stats.steals,hides:__bw.S.mats.hide||0,hp:__bw.S.hp};
   });
-  await expect(page.locator('#ctx')).toContainText(initial.name);
-  await page.locator('#ctx').click();
+  await expect(page.locator('#world-contact')).toContainText(initial.name);
+  await page.locator('#world-contact').click();
   const steal=page.locator('#say [data-k=adventurer]');
   await expect(steal).toBeDisabled();
   await page.locator('#say [data-a=closesheet]').click();
   await page.evaluate(()=>{hunt.hunter.quarry=hunt.foes[0];});
-  await page.locator('#ctx').click();
+  await page.locator('#world-contact').click();
   await expect(steal).toBeEnabled();
   await steal.click();
   if(!catches)await page.locator('#fight [data-id=prize]').click();
@@ -663,7 +663,6 @@ test('regional adventurer takes reciprocal stairs with the same equipment, wound
     return {x:box.left+(portal.x*16+8-cam.x)*zoom,y:box.top+(portal.y*16+3-cam.y)*zoom};
   },before.portal);
   await page.mouse.click(tap.x,tap.y);
-  await page.locator('#say [data-a=dtravel]').click();
   await page.waitForFunction(id=>Scene.debug().map.f===1&&Scene.debug().adventurers?.actors.get(id)?.rendered,before.id);
   expect(await page.evaluate(id=>{
     const e=Scene.debug().adventurers.actors.get(id);
@@ -727,7 +726,7 @@ test('the active guide stays tappable when a town resident overlaps her',async({
     return at;
   });
   await page.waitForFunction(()=>!Scene.debug().map.pending);
-  await expect(page.locator('#ctx')).toBeVisible();
+  await expect(page.locator('#world-contact')).toBeVisible();
   const click=await page.evaluate(([x,y])=>{
     const {cam,zoom}=Scene.debug();
     const box=document.querySelector('#stage').getBoundingClientRect();

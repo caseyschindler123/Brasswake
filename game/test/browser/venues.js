@@ -53,7 +53,7 @@ async function clickActor(frame, [x, y]) {
     const { cam, zoom } = Scene.debug();
     return { x: (x * 16 + 8 - cam.x) * zoom, y: (y * 16 + 4 - cam.y) * zoom };
   }, [x, y]);
-  await frame.locator('#stage canvas.over').click({ position: point });
+  await frame.locator('#stage').click({ position: point });
 }
 
 async function drive(frame, path) {
@@ -387,7 +387,7 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   await approach(frame, 'odalys');
   await frame.waitForTimeout(650); // Capture the hall after the scene fade.
   await screenshot(page, info, 'venue-dojo-modular-hall');
-  await frame.getByRole('button', { name: /Talk: Odalys/ }).click();
+  await frame.locator('.npc-nameplate').filter({hasText:'Odalys'}).click();
   await expect(frame.locator('#say')).toContainText('Odalys Brine');
   const lesson = frame.getByRole('button', { name: 'Learn SQL first' });
   for (let beat = 0; beat < 4 && !await lesson.isVisible(); beat++) await frame.locator('#say-text').click();
@@ -530,11 +530,16 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
         return {
           stairs: Scene.inHall(), ground: building.plan.roof.join(''), upper: upper.plan.roof.join(''),
           sameFoundation: upper.foundation === building.foundation,
+          openWell: room.galleryWell && Array.from({length:room.galleryWell.h},(_,dy)=>
+            Array.from({length:room.galleryWell.w},(_,dx)=>room.solid[(room.galleryWell.y+dy)*room.w+room.galleryWell.x+dx])
+          ).flat().every(Boolean),
+          downstairsProps: room.galleryWell?.props.length,
           scribe: Scene.ents().find(e => e.job === 'Dojo scribe')?.name,
           masterVisible: Scene.ents().some(e => e.kind === 'master'),
         };
       });
-      expect(gallery).toMatchObject({stairs:region, sameFoundation:true, scribe:expect.any(String), masterVisible:false});
+      expect(gallery).toMatchObject({stairs:region, sameFoundation:true, openWell:true, scribe:expect.any(String), masterVisible:false});
+      expect(gallery.downstairsProps).toBeGreaterThan(0);
       expect(gallery.upper).toBe(gallery.ground);
       if(region===1){
         const approach=await frame.evaluate(()=>{
@@ -554,8 +559,8 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
           await screenshot(page,info,'dojo-study-gallery-narrow');
           await page.setViewportSize({width:1280,height:800});
         }
-        await expect(frame.locator('#ctx')).toContainText(gallery.scribe);
-        await frame.locator('#ctx').click();
+        await expect(frame.locator('#world-contact')).toContainText(gallery.scribe);
+        await frame.locator('#world-contact').click();
         await frame.getByRole('button',{name:'Review lessons'}).click();
         await expect(frame.getByRole('button',{name:'Lessons',exact:true})).toHaveAttribute('aria-pressed','true');
         await frame.locator('#view .pclose').click();
@@ -569,6 +574,61 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
     expect(await frame.evaluate(()=>Scene.venueState())).toBeNull();
   }
   expect(errors).toEqual([]);
+});
+
+test('world scenery · shrubs and shallow ponds admit the hero while Bilge barrels stop the feet',async({page},info)=>{
+  const frame=await surface(page);
+  const sites=await frame.evaluate(()=>{
+    const {world:m}=Scene.debug();
+    const clear=(x,y)=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x);
+    const openNorth=(x,y)=>clear(x,y-1)&&clear(x,y);
+    const shrub=m.o.findIndex((kind,i)=>kind===6&&openNorth(i%m.w,Math.floor(i/m.w)));
+    const pond=m.props.find(p=>p.kind==='sc_oasis'&&openNorth(p.x,p.y));
+    return {shrub:shrub<0?null:[shrub%m.w,Math.floor(shrub/m.w)],pond:pond&&[pond.x,pond.y]};
+  });
+  expect(sites.shrub).toBeTruthy();
+  expect(sites.pond).toBeTruthy();
+  for(const [x,y] of [sites.shrub,sites.pond]){
+    await stage(frame,[x,y-1]);
+    await drive(frame,[[x,y]]);
+  }
+  // Walk back to the northern lip, where a depth-sorted pool used to hide the
+  // player's legs. Inspect one real frame to verify the water paints first.
+  const [x,y]=sites.pond;
+  await drivePath(frame,[[x,y-.35]],false);
+  await frame.waitForFunction(()=>!Scene.debug().P.moving);
+  const layers=await frame.evaluate(([x,y])=>{
+    const {P,map,spr,draw}=Scene.debug(),pond=map.props.find(p=>p.x===x&&p.y===y&&p.kind==='sc_oasis');
+    const water=spr(pond.kind,pond.r).c, hero=P.spr;
+    const frames=new Set([hero.idle8,hero.w8,hero.f,hero.l,hero.s,hero.b].filter(Boolean).flat(2));
+    const context=document.querySelector('#stage canvas.game').getContext('2d'),paint=context.drawImage,order=[];
+    context.drawImage=function(im,...args){
+      if(im===water)order.push('pond');
+      if(frames.has(im))order.push('hero');
+      return paint.call(this,im,...args);
+    };
+    try{draw();}finally{delete context.drawImage;}
+    return {order,foot:P.fy};
+  },sites.pond);
+  expect(layers.foot).toBeLessThan(y);
+  expect(layers.order).toContain('pond');
+  expect(layers.order).toContain('hero');
+  expect(layers.order.indexOf('pond')).toBeLessThan(layers.order.indexOf('hero'));
+  await screenshot(page,info,'shallow-oasis-crossing');
+  const barrel=await frame.evaluate(()=>{
+    __bw.DP.enter(1);__bw.DP.floor(1);
+    const {map:m}=Scene.debug();
+    const p=m.props.find(p=>p.kind==='dock_3'&&m.layout.tiles[p.y*m.w+p.x]===1&&!m.occ.has(p.y*m.w+p.x)&&
+      !m.solid[(p.y+1)*m.w+p.x]&&!m.occ.has((p.y+1)*m.w+p.x));
+    return {at:[p.x,p.y],solid:!!m.solid[p.y*m.w+p.x]};
+  });
+  expect(barrel.solid).toBe(true);
+  await stage(frame,[barrel.at[0],barrel.at[1]+1]);
+  await drivePath(frame,[barrel.at],false);
+  const foot=await frame.evaluate(()=>Scene.debug().P.fy);
+  expect(foot).toBeLessThan(barrel.at[1]+.95);
+  expect(foot).toBeGreaterThan(barrel.at[1]+.5);
+  await screenshot(page,info,'bilge-barrel-collision');
 });
 
 test('venues · every fishing ripple is offshore and the guided pier casts from the dock',async({page},info)=>{
@@ -602,7 +662,7 @@ test('venues · every fishing ripple is offshore and the guided pier casts from 
     const {cam,zoom}=Scene.debug();
     return {x:(pool.x*16-cam.x)*zoom,y:(pool.y*16-cam.y)*zoom};
   },result.pool);
-  await frame.locator('#stage canvas.over').click({position:tap});
+  await frame.locator('#stage').click({position:tap});
   await expect(frame.locator('[data-a="cast"]').first()).toBeVisible();
 });
 

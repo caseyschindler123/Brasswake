@@ -50,7 +50,7 @@ async function shipApproach(page,property){
         for(const [dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy,n=Y*m.w+X;if(X<0||Y<0||X>=m.w||Y>=m.h||prev.has(n)||m.solid[n]||m.occ.has(n))continue;prev.set(n,k);q.push(n);}
       }throw Error('No safe deck route');
     },property);
-    if(!path.length){await expect(page.locator('#ctx')).toBeVisible();await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');await page.waitForTimeout(500);return;}
+    if(!path.length){await expect(page.locator('#world-contact')).toBeVisible();await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');await page.waitForTimeout(500);return;}
     await drivePath(page,path,false);await page.waitForTimeout(120);
   }throw Error('Could not approach ship target');
 }
@@ -81,7 +81,7 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
             if(last!==undefined)elapsed+=Math.min(50,Math.max(0,now-last));
             last=now;reached=elapsed>=duration;
           }else{
-            const n=document.querySelector('#ctx'),matches=!n.hidden&&n.getClientRects().length>0&&n.textContent===label;
+            const n=document.querySelector('#world-contact'),matches=!n.hidden&&n.getClientRects().length>0&&n.textContent===label;
             reached=matches!==leave;
           }
           if(reached||(duration==null&&now>=deadline)){
@@ -102,7 +102,7 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   const runToEastRail=tiles=>holdInput({stickMove:{dx:1,dy:0,run:true}},{duration:1000*tiles/speeds.run});
   const walkUntil=async(input,label,leave=false)=>{
     if(await holdInput(input,{label,leave}))return;
-    const ctx=page.locator('#ctx');
+    const ctx=page.locator('#world-contact');
     // Zero is an unlimited assertion wait. Keep a failed contact bounded.
     await expect(ctx).toBeVisible({timeout:1});
     if(leave)await expect(ctx).not.toHaveText(label,{timeout:1});
@@ -127,30 +127,30 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   // The deckhand's visible interaction boundary anchors a detour above the
   // mast. Cross the full blocked row before turning toward Tamsin.
   if(visibleOnly){
-    await walkUntil({key:'ArrowDown'},'Talk: Deckhand');await walkUntil({key:'ArrowUp'},'Talk: Deckhand',true);
+    await walkUntil({key:'ArrowDown'},'Deckhand');await walkUntil({key:'ArrowUp'},'Deckhand',true);
     await pulse('ArrowUp',2.15);
     await offsetRailApproach(railApproachOffset.tamsin);
     // Cross above the mast to the closed east rail, then turn southwest
     // toward Tamsin's visible Talk control from the far side of the mast.
     await runToEastRail(8.6);
-    await walkUntil({stickMove:{dx:-1,dy:1,run:true}},'Talk: Tamsin');
-  }else await shipApproach(page,'shipPerson');await expect(page.locator('#ctx')).toHaveText('Talk: Tamsin');if(info.project.use.hasTouch)await page.locator('#ctx').tap();else await page.locator('#ctx').click();
+    await walkUntil({stickMove:{dx:-1,dy:1,run:true}},'Tamsin');
+  }else await shipApproach(page,'shipPerson');await expect(page.locator('#world-contact')).toHaveText('Tamsin');if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();
   await expect(page.locator('#onboard')).toContainText('teaches SQL');
   if(screenshot)await screenshot(page,info,'meet-tamsin-on-deck');
   await page.locator('[data-a=boatnext]').click();
   await orientAboard(page,info,screenshot);
   await expect(page.locator('#onboard')).toContainText('three days later');
   if(visibleOnly){
-    await expect(page.locator('#ctx')).toBeVisible();await expect(page.locator('#ctx')).toHaveText('Talk: Tamsin');
+    await expect(page.locator('#world-contact')).toBeVisible();await expect(page.locator('#world-contact')).toHaveText('Tamsin');
     // Re-anchor on the rail north of the plank. A southeast thumb hold
     // slides south at the rail, then east through the open gangplank.
     await pulse('ArrowUp',1.3);
     await offsetRailApproach(railApproachOffset.gangplank);
     await runToEastRail(2.35);
-    await walkUntil({stickMove:{dx:1,dy:1,run:true}},'Step ashore');
+    await walkUntil({stickMove:{dx:1,dy:1,run:true}},'Gangplank');
   }else await shipApproach(page,'shipExit');
   if(screenshot)await screenshot(page,info,'gangplank-arrival');
-  await expect(page.locator('#ctx')).toHaveText('Step ashore');if(info.project.use.hasTouch)await page.locator('#ctx').tap();else await page.locator('#ctx').click();
+  await expect(page.locator('#world-contact')).toHaveText('Gangplank');if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();
   await expect(page.locator('#onboard')).toBeHidden();await expect(page.locator('#hud')).toContainText(name);
 }
 async function orientAboard(page,info,screenshot,reopen){

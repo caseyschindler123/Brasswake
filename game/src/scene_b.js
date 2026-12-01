@@ -557,12 +557,9 @@
     const { scale, flip, lean } = pose;
     const bounds=actorBounds(image),anchor=image.anchor||ActorRig.pose(AD.body,e.npcLook.combo,pose.row,pose.frame,bodyProfiles(e.npcLook.combo)).anchor;
     const px=bx-(image.originX==null?image.width/2:flip?image.width-image.originX:image.originX)/K*scale+(e.ox||0)+lean,py=by-(image.originY??image.height)/K*scale+1;
-    e.rendered={headX:px+(flip?image.width-anchor[1]:anchor[1])*scale/K,topY:py+bounds.top*scale/K};
-    if (e.kind === 'adventurer') {
-      e.rendered.leftX = px + bounds.left * scale / K;
-      e.rendered.rightX = px + bounds.right * scale / K;
-      e.rendered.bottomY = py + bounds.bottom * scale / K;
-    }
+    e.rendered={headX:px+(flip?image.width-anchor[1]:anchor[1])*scale/K,topY:py+bounds.top*scale/K,
+      leftX:px+(flip?image.width-bounds.right:bounds.left)*scale/K,
+      rightX:px+(flip?image.width-bounds.left:bounds.right)*scale/K,bottomY:py+bounds.bottom*scale/K};
     if (!horse) list.push([sort-1,humanShadow(),bx-6,by-1]);
     list.push([sort, image, px, py, flip, scale, e.flash > 0 ? 1 : 0]);
     return true;
@@ -1495,6 +1492,9 @@
       const fx = m.spots.pierfish[0]; if (inb(fx, py + 1) && m.t[ix(fx, py + 1)] === 4 && !m.occ.has(ix(fx, py))) { EE('fish', fx, py + 1, 1, { name: 'End of the pier', sub: 'Fish', fid: 'f1-pier' }); m.sites.push({ id: 'f1-pier', kind: 'fish', name: 'End of the pier', x: fx, y: py + 1, r: 1 }); m.spots.pierfish = [fx, py + 1]; } }
     bilgeEntrance(m,m.ents.find(e=>e.kind==='stairs'&&e.r===1));
     for(const e of m.ents.filter(e=>e.kind==='stairs'&&e.portal))expeditionEntrance(m,e);
+    // Keep scenery and settlement placement stable, then release the low
+    // shrub bases before computing the final travel and discovery routes.
+    for(let i=0;i<n;i++)if(m.o[i]===6)m.solid[i]=0;
     // Preserve the shore contact and saved site identity while giving the full
     // animation a clear patch of water. Move unusable tiny pools deterministically.
     const reachable = chartReachable(m);
@@ -1754,7 +1754,8 @@
     const venue=venueBlocks(x,y);
     if(venue!==null)return venue;
     const occupant=map.occ.get(index);
-    return !!(map.solid[index]&&(!coarseWall||map.landmarkPropCells?.has(index))) || (!!occupant&&!actorFootprint(occupant));
+    const doorway=occupant?.kind==='stairs'||occupant?.kind==='dtravel';
+    return !!(map.solid[index]&&(!coarseWall||map.landmarkPropCells?.has(index))) || (!!occupant&&!doorway&&!actorFootprint(occupant));
   }
   const playerMovementTile=(x,y)=>playerBlocked(x,y,true);
   const playerMovementClear=(x,y,nx,ny)=>landmarkStepClear(map,x,y,nx,ny,!!P.venueFloor);
@@ -1777,11 +1778,24 @@
   function showNpcLabel(e, now) {
     npcLabelTimes.set(e, now + npcLabelDuration);
   }
+  function speakerPoint(e) {
+    if (!map || !P || !e) return null;
+    const speaker = e === GUIDE || sceneEntities().includes(e) ? e :
+      e.kind === 'guide' ? GUIDE : sceneEntities().find(a => a.name === e.name && visibleTarget(a));
+    if (!speaker || !visibleTarget(speaker)) return null;
+    const ox=Math.round(cam.x*K)/K, oy=Math.round(cam.y*K)/K;
+    const x=((speaker.rendered?.headX ?? (speaker.fx*T+8))-ox)*zoom;
+    const y=((speaker.rendered?.topY ?? (speaker.fy*T-12))-oy)*zoom;
+    return x>=0 && x<=wrap.clientWidth && y>=0 && y<=wrap.clientHeight ? {x,y} : null;
+  }
   function renderNpcLabel(e, x, y, now) {
     let plate = npcLabels.get(e);
     if (!plate) {
-      const label = document.createElement('div');
+      const label = document.createElement('button');
+      label.type = 'button';
       label.className = 'npc-nameplate';
+      label.setAttribute('aria-label', e.name);
+      label.addEventListener('click', () => interactNear(e));
       const name = document.createElement('b'), job = npcJob(e);
       name.textContent = e.name;
       label.append(name);
@@ -1794,10 +1808,33 @@
       plate = {label, width:label.offsetWidth, height:label.offsetHeight};
       npcLabels.set(e, plate);
     }
-    const {label, width, height} = plate;
-    label.style.left = clamp(x, 6 + width/2, ov.width/dpr - 6 - width/2) + 'px';
-    label.style.top = Math.max(height + 5, y) + 'px';
-    label.style.opacity = Math.min(1, (npcLabelTimes.get(e) - now) / 300);
+    plate.x=x;plate.y=y;
+    plate.label.style.opacity = Math.min(1, (npcLabelTimes.get(e) - now) / 300);
+  }
+
+  function placeNpcLabels(drawn) {
+    // Give the closest speakers first choice of the space over their heads.
+    // Adjacent residents keep separate tap targets in a crowded workshop.
+    const placed=[], width=ov.width/dpr, height=ov.height/dpr;
+    const speakers=[...drawn].sort((a,b)=>Math.hypot(a.fx-P.fx,a.fy-P.fy)-Math.hypot(b.fx-P.fx,b.fy-P.fy));
+    for(const speaker of speakers){
+      const {label,x,y,width:w,height:h}=npcLabels.get(speaker);
+      const center=clamp(x,5+w/2,width-5-w/2), bottom=clamp(y,5+h,height-5);
+      let left=center-w/2,top=bottom-h,found=false;
+      for(const row of [0,-1,-2,-3,1,2]){
+        const t=top+row*(h+3);
+        if(t<4||t+h>height-4)continue;
+        for(const shift of [0,-w*.55,w*.55,-w,w]){
+          const l=clamp(center+shift-w/2,4,width-w-4);
+          if(placed.some(r=>l<r.right+2&&l+w>r.left-2&&t<r.bottom+2&&t+h>r.top-2))continue;
+          left=l;top=t;found=true;break;
+        }
+        if(found)break;
+      }
+      placed.push({left,top,right:left+w,bottom:top+h});
+      label.style.left=Math.round(left+w/2)+'px';
+      label.style.top=Math.round(top+h)+'px';
+    }
   }
 
   function interactionDistance(e) {
@@ -1818,7 +1855,23 @@
     return target;
   }
 
-  function tapAt(px, py) {
+  let tapPixel;
+  function hitObject(e,x,y) {
+    const sprite=e.obj;
+    if(!sprite?.c)return false;
+    const scale=e.objectScale||1;
+    const baseX=(e.fx+(e.ax||0))*T+8, baseY=(e.fy+(e.ay||0))*T+16-(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT;
+    const u=(x-baseX)/scale+sprite.ax,v=(y-baseY)/scale+sprite.ay;
+    const w=lw(sprite.c),h=lh(sprite.c);
+    if(u<0||v<0||u>=w||v>=h)return false;
+    // Several fixtures have large transparent margins around a narrow painted shape.
+    tapPixel ||= mk(1,1).getContext('2d',{willReadFrequently:true});
+    const sx=sprite.flip?sprite.c.width-1-Math.floor(u*sprite.c.width/w):Math.floor(u*sprite.c.width/w),sy=Math.floor(v*sprite.c.height/h);
+    tapPixel.clearRect(0,0,1,1);
+    tapPixel.drawImage(sprite.c,sx,sy,1,1,0,0,1,1);
+    return tapPixel.getImageData(0,0,1,1).data[3]>32;
+  }
+  function tapAt(px, py, body=null) {
     if (!interactionAvailable()) return;
     stopCombatApproach();
     const wx = (cam.x + px / zoom) / T, wy = (cam.y + py / zoom + venueLift()) / T;
@@ -1836,6 +1889,10 @@
       if(feet||label)return interactNear(GUIDE);
     }
     if (inspectServiceSign(px, py)) return;
+    if(body) {
+      if(npcIdentity(body))showNpcLabel(body,performance.now());
+      return interactNear(body);
+    }
     let label = null;
     for (let i = labelTargets.length - 1; i >= 0; i--) {
       const { e, x, y, width, plate } = labelTargets[i];
@@ -1848,15 +1905,17 @@
     if (label && Number.isFinite(interactionDistance(label))) return interactNear(label);
     let best = null, closest = 1.1;
     for (const e of sceneEntities()) {
-      if (!visibleTarget(e) || Math.abs((e.pool?.x??e.fx) - wx) > 4 || Math.abs((e.pool?.y??e.fy) - wy) > 4) continue;
+      if (!visibleTarget(e))continue;
+      const painted=hitObject(e,cam.x+px/zoom,cam.y+py/zoom);
+      if (!painted && (Math.abs((e.pool?.x??e.fx)-wx)>4 || Math.abs((e.pool?.y??e.fy)-wy)>4))continue;
       let d = e.pool ? Math.hypot(e.pool.x-wx,e.pool.y-wy)
         : Math.hypot(e.fx + .5 - wx, e.fy + (e.big ? -.2 : .2) - wy);
-      if(e.rendered?.creature){
-        const {left,right,topY,bottom}=e.rendered;
-        if(wx*T>=left&&wx*T<=right&&wy*T>=topY&&wy*T<=bottom)d=Math.min(d,.65);
+      if(painted)d=Math.min(d,.7);
+      if (e.rendered) {
+        const r=e.rendered, y=cam.y+py/zoom, x=cam.x+px/zoom;
+        if(x>=(r.leftX??r.left) && x<=(r.rightX??r.right) && y>=r.topY && y<=(r.bottomY??r.bottom))
+          d=Math.min(d,.55);
       }
-      if (npcIdentity(e) && e.rendered && Math.abs(wx*T-e.rendered.headX)<7 &&
-          wy*T>=e.rendered.topY && wy<=e.fy+.85) d=Math.min(d,.55);
       for (const [x, y] of InteractionRules.faces(e) || []) d = Math.min(d, Math.hypot(x + .5 - wx, y + .5 - wy));
       if (d < closest) { closest = d; best = e; }
     }
@@ -1929,13 +1988,13 @@
     if (P.atk > 0) P.atk -= dt; advanceEffects(dt);
     placePresentation(dt);if(host.mountSafety)host.mountSafety();
     if(stepCombatApproach(dt))return;
-    const oldX=P.x,oldY=P.y;
+    const oldX=P.x,oldY=P.y,fromX=P.fx,fromY=P.fy;
     const manual = manualMovement();
     if(manual) {
       const actor=P,[dx,dy]=manual;
       P.d8=D8(dx,dy);P.dir=dirOf(dx,dy);P.dg=null;
       const distance=Movement.advance(P,dx,dy,(host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK)*dt,playerMovementTile,undefined,playerMovementClear,playerMovementSlide);
-      if(P===actor){moveOnStairs(oldX,oldY);P.moving=distance>.00001;advanceGait(P,distance,P.run);P.walk+=distance*(P.run?13/4.6:9/2.2);if(distance<.00001)P.path=[];
+      if(P===actor){if(crossDungeonDoor(fromX,fromY))return;moveOnStairs(oldX,oldY);P.moving=distance>.00001;advanceGait(P,distance,P.run);P.walk+=distance*(P.run?13/4.6:9/2.2);if(distance<.00001)P.path=[];
         if(distance>0&&host.manualMotion)host.manualMotion(distance,P.run);
         // Tile ownership updates at cell boundaries; footsteps/resources use
         // actual distance so rocking across one boundary cannot farm steps.
@@ -1956,6 +2015,7 @@
         P.walk += travelled * (P.run ? 13/4.6 : 9/2.2);
         if (d <= distance) { P.fx = P.x = nx; P.fy = P.y = ny; P.path.shift(); }
         else { P.fx += dx / d * distance; P.fy += dy / d * distance; }
+        if(crossDungeonDoor(fromX,fromY))return;
         moveOnStairs(oldX,oldY);
         advanceGait(P,travelled,P.run);
         if(d<=distance)onTile();
@@ -2087,6 +2147,10 @@
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
     for (const o of map.props) { if (vFloor && o.venueId === vFloor.id) continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
+      if(o.kind==='sc_oasis'){
+        g.drawImage(s.c,px-ox0,py-oy0,lw(s.c)*sc,h);
+        continue;
+      }
       const fades=o.fade&&actorX>=px&&actorX<=px+lw(s.c)*sc&&actorY>=py&&actorY<o.y*T+10;
       list.push([o.y * T + 15, s.c, px, py, false, o.sc || 0,0,fades ? .34 : 1,0,null,null,false,h]); }
     if (map.ranges) for (const o of map.ranges) { if (o.x + o.w < x0 || o.x > x1 + 1 || o.y < y0 || o.y - o.h > y1 + 1) continue; const im = rangeImg(o.k); if (im) list.push([o.y * T - 1, im, o.x * T, (o.y - o.h) * T, o.flip, o.w * T / im.width,0,1,0,null,null,false,o.h*T]); }
@@ -2233,6 +2297,7 @@
         if (!locked&&!plate) labelTargets.push({ e, x: sx / dpr, y: y / dpr, width: width / dpr, plate:false });
         if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; o.fillText('sees you', sx, y - (plate ? 20 : 12) * dpr); }
       } }
+    placeNpcLabels(drawnNpcs);
     nearbyNpcs = closeNpcs;
     for (const [e,{label}] of npcLabels) if (!drawnNpcs.has(e)) { label.remove(); npcLabels.delete(e); }
     renderCombatPlates(interactionAvailable()?plates:[]);
@@ -2300,7 +2365,10 @@
     if(map.dungeonFloor && !locked){ const area=Dungeons.roomAt(map.layout,P.x,P.y);o.textAlign='left';o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;const label='Floor '+(map.f+1)+' · '+(area?area.name:map.layout.name);const tw=o.measureText(label).width;o.fillStyle='rgba(8,15,22,.85)';o.fillRect(8*dpr,84*dpr,Math.min(tw+16*dpr,ov.width-16*dpr),23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,ov.width-36*dpr);o.textAlign='center';}
     if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:'Upper floor · '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
     combatLabels(o,ox0,oy0,z);
-    host.hud(locked ? null : near);host.combatUi?.();
+    const contact = interactionAvailable() ? near : null;
+    const at = contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
+      y:((contact.pool?.y!=null ? contact.pool.y*T : contact.fy*T+6-lift)-oy0)*zoom};
+    host.hud(contact,at);host.combatUi?.();
     } finally { WORLD_BUILDING_CACHE.endFrame(); }
   }
   function loop(ts) { raf = 0; if (!running) return; const dt = Math.max(0, Math.min(.05, (ts - last) / 1000 || 0)); last = ts; step(dt); draw(); raf = requestAnimationFrame(loop); }
@@ -2314,12 +2382,22 @@
     combatPlateLayer=document.createElement('div');combatPlateLayer.id='combat-nameplates';el.append(combatPlateLayer);
     npcLabelLayer=document.createElement('div');npcLabelLayer.id='npc-nameplates';el.append(npcLabelLayer);
     initSceneControls(el);
+    const body=el.querySelector('#world-contact');
+    let pressedBody;
+    body.addEventListener('pointerdown', () => { pressedBody=near; });
+    body.addEventListener('click', event => {
+      if(!near || (event.detail && near!==pressedBody))return;
+      const rect=wrap.getBoundingClientRect();
+      if(event.detail)tapAt(event.clientX-rect.left,event.clientY-rect.top,near);
+      else act();
+    });
     el.addEventListener('pointerdown', e => {
       if (e.button !== 0 || (e.target !== ov && e.target !== cv)) return;
       const rect = wrap.getBoundingClientRect();
       tapAt(e.clientX - rect.left, e.clientY - rect.top);
     });
     window.addEventListener('resize', size);
+    new ResizeObserver(size).observe(wrap);
   }
   function place(x, y) { near = null; labelTargets = []; renderCombatPlates([]); npcLabelTimes = new WeakMap(); nearbyNpcs.clear(); npcLabels.clear(); npcLabelLayer?.replaceChildren(); if (map && (playerBlocked(x,y)||!landmarkStepClear(map,x,y,x,y))) { let best = null; for (let rr = 1; rr < 16 && !best; rr++) for (let dy = -rr; dy <= rr && !best; dy++) for (let dx = -rr; dx <= rr; dx++) { const i = (y + dy) * map.w + x + dx; if (!playerBlocked(x+dx,y+dy) && landmarkStepClear(map,x+dx,y+dy,x+dx,y+dy) && (!map.seen || map.seen[i])) { best = [x + dx, y + dy]; break; } } if (best) { x = best[0]; y = best[1]; } }   // the world can gain a building where a saved game left the hero
     P = { x, y, fx: x, fy: y, dir: 'f', path: [], walk: 0, wd: 0, spr: heroArt() }; }
@@ -2531,14 +2609,14 @@
     return { region: r, town: !!Geography.inTown(P.x,P.y) || !!map.publicVenueDistrict?.has(P.y*map.w+P.x) || !!(map.districts&&map.districts.some(d=>P.x>=d.box[0]&&P.x<=d.box[2]&&P.y>=d.box[1]&&P.y<=d.box[3])),
       venue: room && room.slot === 'tavern' ? 'tavern' : null };
   }
-  return { combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { speakerPoint,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=> (P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     inInterior: () => !!(P?.venueFloor||P?.venueSteps), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
     traveling: () => !!(P && (P.moving||P.path.length)),
     townEntranceAudit: () => world ? townEntrances(world) : [],
     serviceSignBounds: id => {
-      const item=serviceFrame?.list.find(layer=>layer[12]?.id===id);
+      const item=serviceFrame?.list.find(layer=>layer.service?.id===id);
       if(item)return [item[2],item[3],lw(item[1]),lh(item[1])];
       return null;
     },

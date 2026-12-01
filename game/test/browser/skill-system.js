@@ -66,8 +66,8 @@ async function standBy(f, kind, fields = {}) {
     await expect(f.locator('#combat-target')).toContainText(destination.name);
     return destination;
   }
-  await expect(f.locator('#ctx')).toContainText(destination.name);
-  await f.locator('#ctx').click();
+  await expect(f.locator('#world-contact')).toContainText(destination.name);
+  await f.locator('#world-contact').click();
   await coach(f);
   return destination;
 }

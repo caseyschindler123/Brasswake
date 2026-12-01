@@ -50,10 +50,12 @@ test('nearby NPC nameplates expire and a tap reveals the name and job again', as
     const e=Scene.find(a=>a.name===name), {cam,zoom}=Scene.debug();
     return {x:(e.fx*16+8-cam.x)*zoom,y:(e.fy*16+4-cam.y)*zoom};
   },npc.name);
-  const canvas=frame.locator('#stage canvas.over');
+  const canvas=frame.locator('#stage');
   if(info.project.use.hasTouch)await canvas.tap({position:point});else await canvas.click({position:point});
-  await expect(plate).toBeVisible();
+  await expect(plate).toBeAttached(); // The body tap refreshes the name while the bubble shows it.
   await expect(frame.locator('#say')).toBeVisible();
+  await frame.waitForFunction(()=>__bw.SB && !__bw.SB.typing);
+  await screenshot(page,info,'speech-above-resident');
   if(!info.project.use.hasTouch){
     await page.setViewportSize({width:1280,height:800});
     await screenshot(page,info,'npc-name-and-job-desktop');
@@ -291,11 +293,24 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     return { initial, expected: NpcAppearance.direction(dx, dy), name: e.name, picture:e.pt };
   });
   expect(staff.initial).not.toBe(staff.expected);
-  await expect(frame.locator('#ctx')).toContainText(staff.name);
+  await expect(frame.locator('#world-contact')).toContainText(staff.name);
   await frame.waitForTimeout(650); // Let the scene transition clear for the screenshot.
   await screenshot(page, info, 'npc-facing-town');
-  await frame.locator('#ctx').click();
-  await expect(frame.locator('#say')).toContainText(staff.name);
+  const camera=await frame.evaluate(()=>({...Scene.debug().cam}));
+  const nameplate=frame.locator('.npc-nameplate').filter({hasText:staff.name});
+  if(info.project.use.hasTouch)await nameplate.tap();else await nameplate.click();
+  await expect(frame.locator('#say.at-speaker')).toContainText(staff.name);
+  await frame.waitForFunction(()=>__bw.SB && !__bw.SB.typing);
+  const anchor=await frame.evaluate(()=>{
+    const element=document.querySelector('#say'),frame=element.firstElementChild.getBoundingClientRect();
+    const stage=element.getBoundingClientRect(), point=Scene.speakerPoint(__bw.SB.speaker);
+    const under=element.classList.contains('below-speaker');
+    return {cam:Scene.debug().cam,tailX:frame.left-stage.left+parseFloat(element.style.getPropertyValue('--speech-tail')),
+      edge:under?frame.top-stage.top:frame.bottom-stage.top,expected:point.y+(under?11:-11),x:point.x};
+  });
+  expect(anchor.cam).toEqual(camera);
+  expect(Math.abs(anchor.edge-anchor.expected)).toBeLessThan(2);
+  expect(Math.abs(anchor.tailX-anchor.x)).toBeLessThan(2);
   await expect(frame.locator('#say .say-port')).toHaveAttribute('src','art/p/'+staff.picture+'.webp');
   await expect.poll(()=>frame.locator('#say .say-port').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
   await screenshot(page,info,'authored-speaker-portrait');

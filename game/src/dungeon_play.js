@@ -32,9 +32,9 @@ const DungeonPlay = (() => {
       a.close(); a.scene.enterDungeon(d.r, { floor: f, progress: p, now: a.now(), tutorial: d.tutorial, pos: at });
       a.save(); a.hud();
     }
-    function enter(r, resume, shortcut) {
+    function enter(r, resume, shortcut, approach) {
       const saved = resume && s().dungeon;
-      const back = saved && saved.back || a.scene.pos();
+      const back = saved && saved.back || approach || a.scene.pos();
       a.setRun({ r, f: 0, back, tutorial: saved ? !!saved.tutorial : r===1 && ['vault','chest'].includes(a.guideId()), done: false, left: 0 });
       if (!saved && r===1 && a.guideId()==='vault') a.guideStart();
       const discovered=!saved&&!dg().tutorial&&progress(r).arrivals[shortcut];
@@ -103,12 +103,7 @@ const DungeonPlay = (() => {
     }
     function interact(e) {
       const d=dg(),p=current(); if(!d||!e) return;
-      if(e.kind==='dtravel') {
-        const target=e.to<0?'the surface':Dungeons.floor(d.r,e.to).name;
-        const detail=e.portal ? 'The '+e.portal.label.toLowerCase()+' leads to '+target+'.'
-          : e.to<0 ? 'Stairs lead back to daylight. Your discoveries and floor seals are kept.' : 'Stairs lead to '+target+'.';
-        return a.dialog(e,detail,[{t:e.portal?.action||(e.to<0?'Climb out':'Use stairs'),a:'dtravel',d:{id:e.id}},{t:'Stay',a:'closesheet'}]);
-      }
+      if(e.kind==='dtravel')return travel(e.id);
       if(e.kind==='dcache'||e.kind==='chest') return reward(e);
       if(e.kind==='dlore') {p.lore[e.id]=true;a.save();if(e.docket||e.record)return a.record(e);return a.dialog(e,'An old note reads: '+e.text,[{t:'Leave',a:'closesheet'}]);}
       if(e.discoveryOnly) {

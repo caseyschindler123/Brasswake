@@ -102,7 +102,10 @@ test('business signs inspect the rendered premises, accept a 44 px target and le
   assert.equal(inspectServiceSign(sx+21.5,sy,false),true,'padding beyond the painted sign is selectable');
   assert.deepEqual(events,[{id:'stable-1',name:'Harbour Stables',type:'stable',r:1,services:['Buy a horse']}]);
   assert.equal(inspectServiceSign(sx+22.5,sy,false),false);
-  list.push([900,sign,x,y]);
+  assert.equal(list[0][12],undefined,'a service plaque draws at its natural height');
+  const foreground=[900,sign,x,y];
+  foreground[12]=17; // Scenery stores its drawn height in this position.
+  list.push(foreground);
   assert.equal(inspectServiceSign(sx,sy),false,'an opaque layer in front of the plaque blocks taps');
   list.pop();
   assert.equal(inspectServiceSign(sx,sy),true,'the face takes a direct tap');

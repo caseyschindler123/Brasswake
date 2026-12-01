@@ -52,6 +52,25 @@
     return sprite;
   }
 
+  // Cross the painted sill with the player's feet. Spawning, reloading and
+  // walking alongside the facade must never take another floor transition.
+  function crossDungeonDoor(fromX,fromY) {
+    if(P.fy>=fromY || P.venueFloor || P.venueSteps)return false;
+    const y=Math.round(P.fy),firstX=Math.round(Math.min(fromX,P.fx)),lastX=Math.round(Math.max(fromX,P.fx));
+    for(let row=y-1;row<=y;row++)for(let x=firstX;x<=lastX;x++){
+      const door=map.occ.get(row*map.w+x);
+      if(!door || door.kind!=='stairs'&&door.kind!=='dtravel')continue;
+      // A supported ascent ends against a wall. Use its exposed bottom face.
+      const sill=door.y+(door.support ? .72 : .12);
+      if(fromY<=sill || P.fy>sill)continue;
+      const crossingX=fromX+(P.fx-fromX)*(fromY-sill)/(fromY-P.fy);
+      if(Math.abs(crossingX-door.x)>.48)continue;
+      host.crossDungeonDoor(door);
+      return true;
+    }
+    return false;
+  }
+
   function bilgeEntrance(m,e) {
     const {x,y,r}=e;
     const parts=[
@@ -128,7 +147,25 @@
   function expeditionPortal(e){
     const {portal,r}=e;
     if(portal.surface){
-      const art=expeditionPainting(r,portal.face);
+      let art=expeditionPainting(r,portal.face);
+      if(art && r===3 && portal.face==='front'){
+        const back=expeditionPainting(r,'back');
+        if(!back)return null;
+        const key='barrows-outer-passage';
+        if(!DUNGEON_STAIRS.has(key)){
+          // The two paintings show opposite faces of this tomb. Mount the
+          // inner vestibule behind the outer painting's open door leaves.
+          const c=mk(art.c.width,art.c.height),g=c.getContext('2d');c.hr=1;
+          g.fillStyle='#151312';g.fillRect(188,113,70,177);
+          g.drawImage(back.c,155,163,135,126);
+          const shade=g.createLinearGradient(0,163,0,290);
+          shade.addColorStop(0,'#0e1012c4');shade.addColorStop(.74,'#11111782');shade.addColorStop(1,'#211a1933');
+          g.fillStyle=shade;g.fillRect(188,113,70,177);
+          g.drawImage(art.c,0,0);
+          DUNGEON_STAIRS.set(key,{...art,c});
+        }
+        art=DUNGEON_STAIRS.get(key);
+      }
       if(art)e.objectScale=Math.min(1,(portal.face==='front'?278:194)/art.c.height);
       return art;
     }
@@ -293,6 +330,7 @@
     for(const [mx,my,kind,sc] of m.layout.expedition.props){
       const x=mx*4+2,y=my*4+2;
       m.props.push({x,y,kind,sc,r:m.r,fade:sc>=1.6||kind==='dn_signature'});
+      if(kind==='dock_3')m.solid[y*m.w+x]=1;
       if(kind==='dn_signature'||kind==='torch'||kind==='lamp'){
         m.lights.push({x:x+.5,y:y+.5,r:kind==='dn_signature'?70:38,c:m.r===6||m.r===7?3:2,fl:+(kind!=='dn_signature')});
       }
@@ -317,6 +355,10 @@
     const art={barrels:['dock_3',1.2],rope:['dock_1',1],hoist:['dock_5',2.2],arch:['dn_bilge_arch',1.2]};
     for(const [x,y,type] of authored.props){
       const [kind,sc]=art[type];m.props.push({x,y,kind,sc,r:1,fade:type==='hoist'||type==='arch'});
+      // One lore note sits on a barrel. Its fixture already blocks movement
+      // and owns the contact surface so the note can be read from beside it.
+      const cell=y*m.w+x;
+      if(type==='barrels'&&m.occ.get(cell)?.kind!=='dlore')m.solid[cell]=1;
     }
     for(const [x,y] of authored.lights){
       m.props.push({x,y,kind:'dock_10',r:1,sc:.8});
@@ -355,7 +397,7 @@
   function dungeonSpawn(m,source,tutorial) {
     const sp=Dungeons.species[source.species]||{},art=sp.art||source.species||'k'+m.r,keeper=source.kind==='keeper';
     const profile=Dungeons.combatProfile(source);
-    const e=Object.assign({},source,{r:m.r,floor:m.f,kind:keeper?'keeper':source.tutorial&&tutorial?'guard':'mon',sub:source.deepBoss?'Vault boss':keeper?'Story keeper':source.lieutenant?'Seal bearer':sp.description||sp.desc||'Dungeon creature',inst:{dungeon:1,tpl:sp.tpl||'b'+m.r+'01',art,role:source.role||sp.role||'skirmisher',elite:!!source.lieutenant},spr:dungeonMob(art)||monSprite(art),home:[source.x,source.y],range:source.lieutenant||keeper?2:4,wander:keeper||source.tutorial?0:1,t:2+Math.random()*4,agg:!keeper&&!source.tutorial&&!source.lieutenant&&profile.hostile?1:0,dir:'l'});
+    const e=Object.assign({},source,{r:m.r,floor:m.f,kind:keeper?'keeper':source.tutorial&&tutorial?'guard':'mon',sub:source.deepBoss?'Vault boss':keeper?'Story keeper':source.lieutenant?'Seal bearer':sp.description||sp.desc||'Dungeon creature',inst:{dungeon:1,tpl:sp.tpl||'b'+m.r+'01',art,role:source.role||sp.role||'skirmisher',elite:!!source.lieutenant},spr:dungeonMob(art)||monSprite(art),home:[source.x,source.y],range:source.lieutenant||keeper?2:4,wander:keeper||source.tutorial?0:1,t:2+Math.random()*4,agg:!keeper&&!(tutorial&&source.tutorial)&&profile.hostile?1:0,dir:'l'});
     if(m.occ.has(e.y*m.w+e.x))return false;
     addEnt(m,e);return true;
   }

@@ -3,17 +3,33 @@ const { screenshot } = require('./flow');
 const { skipArrival } = require('./intro-helper');
 
 // Public save import prepares post-tutorial access and a nearby location.
-// Starting combat stats/resources remain; battle actions, SQL and comparison
-// expansion use visible controls without localhost debug handles.
-async function battleRelease(page, info, { hosted = true } = {}) {
+async function prepareTraveller(page, name, region, locate, injured = false) {
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await page.locator('[data-a=newslot]').first().click();
   await page.locator('[data-a=pick][data-look="0"]').click();
   await page.locator('[data-a=begin]').click();
-  await skipArrival(page, 'Battle Review');
+  await skipArrival(page, name);
   await expect(page.locator('#onboard')).toBeHidden();
   await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled', 'false');
-  const at = await page.evaluate(() => {
+  const at = await page.evaluate(locate);
+  await page.locator('#nav [data-t=hero]').click();
+  const coach = page.locator('[data-a=coachok]'); if (await coach.isVisible()) await coach.click();
+  await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=export]').click();
+  const account = JSON.parse(Buffer.from(await page.locator('#savebox').inputValue(), 'base64').toString('utf8'));
+  const world = account.worlds[account.world], hero = world.slots[world.cur];
+  hero.pos = at; hero.region = region; hero.gd = 99; hero.tut = 2; hero.pages.a1 = 1;
+  if (injured) hero.hp = 12;
+  await page.locator('.sheet-x').click(); await page.locator('[data-a=import]').click();
+  await page.locator('#savebox').fill(Buffer.from(JSON.stringify(account)).toString('base64'));
+  await page.locator('[data-a=doimport]').click();
+  await page.locator('#view .pclose').click();
+  if (await coach.isVisible()) await coach.click();
+  await page.waitForFunction(at => Scene.pos()?.every((v, i) => v === at[i]), at);
+  await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled', 'false');
+}
+
+async function battleRelease(page, info, { hosted = true } = {}) {
+  await prepareTraveller(page, 'Battle Review', 1, () => {
     const e = Scene.find(e => e.kind === 'boss' && e.r === 1);
     for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const p = [e.x + dx, e.y + dy], safe = Scene.safePosition(p, 1);
@@ -23,20 +39,9 @@ async function battleRelease(page, info, { hosted = true } = {}) {
     }
     throw Error('No clear approach to the First Circle Examiner');
   });
-  await page.locator('#nav [data-t=hero]').click();
-  const coach = page.locator('[data-a=coachok]'); if (await coach.isVisible()) await coach.click();
-  await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=export]').click();
-  const account = JSON.parse(Buffer.from(await page.locator('#savebox').inputValue(), 'base64').toString('utf8'));
-  const world = account.worlds[account.world], hero = world.slots[world.cur]; hero.pos = at; hero.region = 1; hero.gd = 99; hero.tut = 2; hero.pages.a1 = 1;
-  await page.locator('.sheet-x').click(); await page.locator('[data-a=import]').click();
-  await page.locator('#savebox').fill(Buffer.from(JSON.stringify(account)).toString('base64'));
-  await page.locator('[data-a=doimport]').click();
-  await page.locator('#view .pclose').click();
-  if (await coach.isVisible()) await coach.click();
-  await page.waitForFunction(at => Scene.pos()?.every((v, i) => v === at[i]), at);
-  await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled', 'false');
-  await expect(page.locator('#ctx')).toBeVisible();
-  await page.waitForTimeout(500); await page.locator('#ctx').click();
+  const coach = page.locator('[data-a=coachok]');
+  await expect(page.locator('#world-contact')).toBeVisible();
+  await page.waitForTimeout(500); await page.locator('#world-contact').click();
   await expect(page.locator('[data-a=start][data-k=boss]')).toBeVisible();
   await page.locator('[data-a=start][data-k=boss]').click();
   if (await coach.isVisible()) await coach.click();
@@ -51,8 +56,34 @@ async function battleRelease(page, info, { hosted = true } = {}) {
   await expect(page.locator('#sheet')).toBeVisible();
   await expect(page.locator('#hud [data-resource=hp] [role=meter]')).toBeVisible();
   const expand = page.locator('[data-a=fcompare]');
-  if (await expand.isVisible()) { await expand.click(); await expect(expand).toHaveAttribute('aria-expanded', 'true'); }
+  if (await expand.isVisible()) await expect(expand).toHaveAttribute('aria-expanded', 'true');
   await screenshot(page, info, 'released-battle-comparison');
+  await page.locator('#sheet .sheet-x').click();
+  await expect(page.locator('#combat-result')).toBeHidden();
   if (hosted) expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
 }
-module.exports = { battleRelease };
+async function barrowsRelease(page, info) {
+  await prepareTraveller(page, 'Barrows Review', 3, () => {
+    const e = Scene.find(e => e.kind === 'stairs' && e.r === 3);
+    return [e.x, e.y + 1];
+  }, true);
+  const hp = page.locator('#hud [data-resource=hp] [role=meter]');
+  const before = Number(await hp.getAttribute('aria-valuenow'));
+  await page.locator('#combat-bar [data-id=supply]').tap();
+  await expect.poll(async () => Number(await hp.getAttribute('aria-valuenow'))).toBeGreaterThan(before);
+  await expect(page.getByRole('button', {name:'Boost with SQL?'})).toBeVisible();
+  await screenshot(page, info, 'published-barrow-mouth-and-base-heal');
+  // Both faces of this tomb face south. From each arrival the next northward
+  // walk crosses the painted sill. Release the key between the two crossings.
+  for (const inside of [true, false]) {
+    await page.keyboard.down('w');
+    try {
+      await expect.poll(() => page.evaluate(() => Scene.inDungeonMap()), {timeout:5000}).toBe(inside);
+    } finally { await page.keyboard.up('w'); }
+    await expect(page.locator('#sheet')).toBeHidden();
+    await expect(page.locator('#combat-result')).toBeHidden();
+    if (inside) await screenshot(page, info, 'published-outer-tombs-arrival');
+  }
+  expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
+}
+module.exports = { battleRelease, barrowsRelease };

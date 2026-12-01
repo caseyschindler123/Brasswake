@@ -1,6 +1,6 @@
 /* Live combat advances only on active world time, never on SQL/hidden time. */
 const LiveCombat = (() => {
-  const RULES = Object.freeze({ movingArchery: .35, noticeSeconds: 2.2, suspicionDecay: 45,
+  const RULES = Object.freeze({ movingArchery: .35, noticeSeconds: 2.2, closeNoticeRange: 2.5, closeNoticeSeconds: .45, suspicionDecay: 45,
     loseDelay: 3, aggroDecay: 20, noticeRange: 6.5, trackRange: 12, leash: 24,
     meleeRange: 1.35, rangedRange: 7, enemyRecovery: 2.4, windup: .65,
     controlImmunity: 4, maxSlow: .45, staminaRecovery: 3, manaRecovery: 0 });
@@ -38,7 +38,7 @@ const LiveCombat = (() => {
       noticeRange: RULES.noticeRange, leash: boss ? 18 : RULES.leash,
       circle: clamp(number(circle, 1), 1, 8) };
   }
-  const enemy = () => ({ phase: 'idle', awareness: 0, lost: 0, cooldown: 1.2,
+  const enemy = () => ({ phase: 'idle', awareness: 0, lost: 0, cooldown: .35,
     windup: 0, slow: 0, slowTime: 0, controlImmune: 0, bleed: 0, bleedTime: 0, exposed: 0, round: 0 });
   function engage(state) { if (state.phase === 'return') return false; state.phase = 'chase'; state.awareness = 100; state.lost = 0; return true; }
   function awareness(state, dt, facts, p = profile()) {
@@ -53,7 +53,7 @@ const LiveCombat = (() => {
     }
     const detects = facts.visible && facts.detectable !== false && facts.distance <= p.noticeRange;
     if (state.phase !== 'chase') {
-      state.awareness = clamp(state.awareness + (facts.aggressive && detects ? 100 / RULES.noticeSeconds : -RULES.suspicionDecay) * dt, 0, 100);
+      state.awareness = clamp(state.awareness + (facts.aggressive && detects ? 100 / (facts.distance<=RULES.closeNoticeRange?RULES.closeNoticeSeconds:RULES.noticeSeconds) : -RULES.suspicionDecay) * dt, 0, 100);
       state.phase = state.awareness >= 100 ? 'chase' : state.awareness > 0 ? 'alert' : 'idle';
     } else if (facts.visible && facts.detectable !== false && facts.distance <= RULES.trackRange) {
       state.lost = 0; state.awareness = 100;

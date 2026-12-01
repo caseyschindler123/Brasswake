@@ -3,9 +3,15 @@ const CombatController = (() => {
   const claimReason=e=>e?.npcHunter?'An adventurer is already fighting this creature.':'';
   function create(h) {
     let owner=null,target=null,cooldown=LiveCombat.recovery(),protection=null,prepared=null,serial=0,defensePractice=0;
+    const presented=[];
     const preparations=new Map();let assistance={hint:0,shown:0,fixed:0};
+    function resetQuestions(){
+      prepared=null;
+      preparations.clear();
+      assistance={hint:0,shown:0,fixed:0};
+    }
     const state=()=>h.state();
-    const sync=()=>{if(owner!==state()){owner=state();target=null;cooldown=LiveCombat.recovery();protection=null;prepared=null;defensePractice=0;preparations.clear();assistance={hint:0,shown:0,fixed:0};Techniques.normalize(state());}else if(!state().techniques)Techniques.normalize(state());};
+    const sync=()=>{if(owner!==state()){owner=state();presented.length=0;target=null;cooldown=LiveCombat.recovery();protection=null;defensePractice=0;resetQuestions();Techniques.normalize(state());}else if(!state().techniques)Techniques.normalize(state());};
     const active=()=>h.entities().some(e=>!e.dead&&!e.npcHunter&&e.combat?.phase==='chase'&&e.combat.hp>0);
     const weapon=()=>h.weapon()?.w||'swords', equippedWeapon=()=>h.weapon()?.w||null;
     const matchingBasic=d=>!d.id.startsWith('basic.')||weapon()===d.discipline;
@@ -40,7 +46,10 @@ const CombatController = (() => {
     }
     const baseline=id=>{
       if(id==='recover')return {id,name:'Recover',discipline:'support',target:'self',effect:'recover',power:1,mana:0,stamina:0,sqlOffset:0,range:0,recovery:3};
-      if(id==='supply')return {id,name:state().techniques.supply==='draught'?'Draught':'Bandage',discipline:'support',target:'self',effect:state().techniques.supply,mana:0,stamina:0,sqlOffset:0,range:0,recovery:2.8};
+      if(id==='supply'||id==='drink'){
+        const effect=id==='drink'?'draught':state().techniques.supply;
+        return {id,name:effect==='draught'?'Draught':'Bandage',discipline:'support',target:'self',effect,mana:0,stamina:0,sqlOffset:0,range:0,recovery:2.8};
+      }
       if(id==='backstab')return {id,name:'Backstab',discipline:'fencing',target:'enemy',effect:'backstab',power:1,mana:0,stamina:8,sqlOffset:0,range:1.35,recovery:3};
       if(id==='steal')return {id,name:'Steal',discipline:'stealing',target:'enemy',effect:'covert',mana:0,stamina:0,sqlOffset:0,range:1.35,recovery:2};
       if(id==='hide')return {id,name:h.hidden?.()?'Reveal':'Hide',discipline:'support',target:'self',effect:'hide',mana:0,stamina:0,sqlOffset:0,range:0,recovery:2};
@@ -79,7 +88,8 @@ const CombatController = (() => {
       if(!reason&&s.stamina<(d.stamina||0))reason='Not enough stamina.';
       if(!reason&&d.effect==='heal'&&s.hp>=h.maxHp())reason='Health is already full.';
       if(!reason&&id==='recover'&&s.mana>=h.maxMana()&&s.stamina>=h.maxStamina())reason='Mana and stamina are already full.';
-      if(!reason&&id==='supply'&&(s.hp>=h.maxHp()||!(s[d.effect==='draught'?'tonics':'bandages']>0)))reason=s.hp>=h.maxHp()?'Health is already full.':'You have none of that supply.';
+      if(!reason&&id==='drink'&&active()&&s.techniques.supply!=='draught')reason='Prepare a draught after reaching safety.';
+      if(!reason&&['bandage','draught'].includes(d.effect)&&(s.hp>=h.maxHp()||!(s[d.effect==='draught'?'tonics':'bandages']>0)))reason=s.hp>=h.maxHp()?'Health is already full.':'You have none of that supply.';
       if(!reason&&id==='backstab'){const why=h.backstab(e);if(why)reason=why;}
       if(!reason&&id==='steal')reason=h.covert?.(e)||'';
       if(!reason&&id==='hide')reason=h.hideReason?.()||'';
@@ -108,18 +118,48 @@ const CombatController = (() => {
       const e=view.targetId?h.entities().find(e=>e.id===view.targetId):null;
       if(id==='hide'){if(h.fight()?.live)h.retire();return !!h.hide();}
       if(id==='steal'){if(assistance.hint||assistance.shown||assistance.fixed){h.message('Finish this prepared action before switching to theft.');return false;}return !!h.steal(e);}
-      if(e?.kind==='boss'&&!e.combatAuthorized){h.challenge(e);return false;}
+      if(view.target==='enemy'&&e?.kind==='boss'&&!e.combatAuthorized){h.challenge(e);return false;}
       if(h.fight()?.live)h.retire();
       const config=e?enemy(e).config:{kind:'recovery',act:'fight',r:h.circle(),diff:h.difficulty(h.circle()),title:'Recovery',foe:{hp:1,max:1,diff:0,swings:0}};
-      const key=(e?.id||'self')+':'+view.sqlCircle;
-      if(!preparations.has(key))preparations.set(key,{key,task:h.task(view.sqlCircle,e,config),draft:'',editorState:null});
-      prepared=preparations.get(key);
-      if(!prepared.task){h.message('No question is available at that Circle.');return false;}
-      h.open({...config,ent:e||null,foe:e?{...config.foe,hp:enemy(e).hp,max:enemy(e).max}:config.foe,
+      const action={...config,ent:e||null,foe:e?{...config.foe,hp:enemy(e).hp,max:enemy(e).max}:config.foe,
         live:true,round:e?enemy(e).queries:0,actionId:id,definition:baseline(id),page:{id,book:view.discipline==='magery'?'spell':'arms',c:view.sqlCircle,rare:!!view.rare},
-        st:'prompt',task:prepared.task,verb:view.name,kc:view.sqlCircle,utility:view.target==='self'?view.effect:null,
+        verb:view.name,kc:view.sqlCircle,utility:view.target==='self'?view.effect:null};
+      if(['bandage','draught','heal'].includes(view.effect)){
+        if(h.stale?.()){h.message('A newer save is open. Reload before healing.');return false;}
+        resetQuestions();
+        const s=state(), spell=view.effect==='heal';
+        const base=spell?Math.round(8+(s.sk.magery||0)*.4):view.effect==='draught'?30:h.bandage();
+        if(spell){
+          if(s.mana<view.mana)s.prepared--;else s.mana-=view.mana;
+        }else s[view.effect==='draught'?'tonics':'bandages']--;
+        const healed=h.heal(base),bonus=Math.min(Math.round(base*.25),h.maxHp()-s.hp);
+        cooldown=LiveCombat.recovery(view.recovery,view.discipline,s.attr.dex);
+        const note='Restored '+healed+' health.';
+        h.open({...action,st:'after',instant:true,boost:bonus,baseHealed:healed,pline:note});
+        h.finish(note,[]);h.save();h.changed();return true;
+      }
+      return openQuestion(action);
+    }
+    function openQuestion(action){
+      const {ent:e,kc:circle,actionId}=action;
+      const key=[e?.id||'self',circle,actionId].join(':');
+      if(!preparations.has(key)){
+        const task=h.task(circle,e,action,presented);
+        if(!task){h.message('No question is available at that Circle.');return false;}
+        presented.push(task.sql);
+        if(presented.length>12)presented.shift();
+        preparations.set(key,{task,draft:'',editorState:null});
+      }
+      prepared=preparations.get(key);
+      h.open({...action,instant:false,st:'prompt',task:prepared.task,
         hint:assistance.hint,shown:assistance.shown,fixed:assistance.fixed,syntaxError:!!assistance.fixed,readinessHelp:!!assistance.readinessHelp,hints:[],editorState:prepared.editorState,drafts:{[prepared.task.sql]:prepared.draft}});
       h.changed();return true;
+    }
+    function boostHeal(){
+      sync();
+      const f=h.fight();
+      if(!f?.live||f.st!=='after'||!f.boost||h.paused()||h.stale?.())return false;
+      return openQuestion({...f,boosting:true,verb:'Boost '+f.verb});
     }
     function cancel() {
       const f=h.fight();if(!f?.live||f.busy)return false;
@@ -138,25 +178,30 @@ const CombatController = (() => {
       const s=state(),d=f.definition,e=f.ent;
       if(d.target==='enemy'&&claimReason(e)){f.round--;f.st='prompt';h.message(claimReason(e));return;}
       const es=e&&enemy(e),q=f.queryPower||0,quality=f.shown?0:(res.quality??0)*(f.hint?.6:1),gains=[];
+      if(f.boosting){
+        const bonus=f.boost;
+        f.boost=0;
+        const healed=res.ok&&!f.shown?h.heal(bonus):0;
+        if(healed>0&&d.effect!=='draught')h.practice(d.effect==='heal'?'magery':'healing',f.diff,quality,gains);
+        f.pline=healed?'Restored '+f.baseHealed+' health, plus '+healed+' from SQL.':'Restored '+f.baseHealed+' health. No bonus healing.';
+        f.st='after';f.busy=false;resetQuestions();
+        h.finish(f.pline,gains);h.save();h.changed();return;
+      }
       const mana=h.manaCost(d.mana||0);
       if(s.stamina<(d.stamina||0)||s.mana<mana&&!(s.prepared>0&&d.discipline==='magery')){f.round--;f.st='prompt';h.message('The action is no longer affordable.');return;}
       if(d.discipline==='magery'&&s.prepared>0&&(f.scroll||s.mana<mana)){s.prepared--;f.scroll=false;}else s.mana-=mana;
       s.stamina-=d.stamina||0;
       if(es)es.queries++;
-      cooldown=LiveCombat.recovery(d.recovery,d.discipline,s.attr.dex);prepared=null;preparations.clear();assistance={hint:0,shown:0,fixed:0};f.busy=true;
+      cooldown=LiveCombat.recovery(d.recovery,d.discipline,s.attr.dex);resetQuestions();f.busy=true;
       const skill=d.discipline==='support'?(d.effect==='recover'?'meditation':'healing'):d.discipline;
       let note=q>0?'The action succeeds.':'The query gives no useful effect.';
       if(e&&d.target==='enemy'){h.engage(e);h.reveal();}
       defensePractice=quality;f.strikes=[];
-      if(d.effect==='bandage'||d.effect==='draught'){
-        s[d.effect==='draught'?'tonics':'bandages']--;
-        if(q>0){const healed=h.heal(d.effect==='draught'?30:h.bandage()*q);if(healed>0&&d.effect==='bandage')h.practice(skill,f.diff,quality,gains);note=`Restored ${healed} health.`;}
-      }else if(d.effect==='recover'){
+      if(d.effect==='recover'){
         if(q>0){const before=s.mana,st=s.stamina;h.recover();s.mana=before+Math.round((s.mana-before)*q);s.stamina=st+Math.round((s.stamina-st)*q);if(s.mana>before||s.stamina>st)h.practice(skill,f.diff,quality,gains);note=`Recovered ${s.mana-before} mana and ${s.stamina-st} stamina.`;}
       }else if(d.target==='self'){
         if(q>0){
-          if(d.effect==='heal'){const healed=h.heal((8+(s.sk.magery||0)*.4)*q);if(healed>0)h.practice(skill,f.diff,quality,gains);note=`Restored ${healed} health.`;}
-          else {const strength=Math.min(.7,.25+(d.power||10)*.01+(d.effect==='ward'?(s.sk.inscription||0)*.002:0));protection={left:5,physical:strength*q,magic:(d.effect==='ward'?strength:.15)*q,riposte:d.effect==='riposte'?(d.power||10)/20*q:0,skill,quality,practice:quality,ward:d.effect==='ward'};note='Protection holds for five seconds of active combat.';}
+          const strength=Math.min(.7,.25+(d.power||10)*.01+(d.effect==='ward'?(s.sk.inscription||0)*.002:0));protection={left:5,physical:strength*q,magic:(d.effect==='ward'?strength:.15)*q,riposte:d.effect==='riposte'?(d.power||10)/20*q:0,skill,quality,practice:quality,ward:d.effect==='ward'};note='Protection holds for five seconds of active combat.';
         }
       }else if(es&&q>0){
         const strike=h.attack(d,e,q,f),landed=Math.min(es.hp,strike.damage);f.strikes=strike.hits||[];
@@ -215,6 +260,7 @@ const CombatController = (() => {
     function reset(e){if(e.combat)Object.assign(e.combat,LiveCombat.enemy(),{phase:e.combat.phase,queries:0,hp:e.combat.max});h.settled(e);}
     function commitEligibility(){
       const f=h.fight(),d=f?.definition,s=state();if(!f?.live||!d)return {ok:false,reason:'No live action is prepared.'};
+      if(f.boosting)return {ok:f.boost>0,reason:'The healing bonus was already used.'};
       let reason=matchingBasic(d)?'':'Equip the matching weapon.';const facts=f.ent&&h.facts(f.ent);
       if(!reason&&d.target==='enemy')reason=claimReason(f.ent);
       if(!reason&&d.target==='enemy'&&(!facts||f.ent.combat?.hp<=0))reason='The target is no longer available.';
@@ -239,7 +285,7 @@ const CombatController = (() => {
         return action.ready?'ready':action.canApproach?'approach':'cancel';
       },()=>begin(id));
     }
-    return {snapshot,begin,request,cancel,equip,setSupply,selectTarget,selected:e=>owner===state()&&target===e,prepare,enemy,tick,resolve,hit,bleed,reset,active,descriptor,utilityCommitted,commitEligibility};
+    return {snapshot,begin,boostHeal,request,cancel,equip,setSupply,selectTarget,selected:e=>owner===state()&&target===e,prepare,enemy,tick,resolve,hit,bleed,reset,active,descriptor,utilityCommitted,commitEligibility};
   }
   return {create,claimReason};
 })();
