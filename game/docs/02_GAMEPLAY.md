@@ -410,6 +410,7 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
+- **Eight distinct towns.** Plan each market around its terrain and trade. Give banks and card rooms public frontage, mark the settlement edge with local materials, and carry roads and ferry walks through visible entrances to the center. [Eight-town build plan](plans/2026-11-30-eight-town-layouts.md)
 
 - **Household professions.** The planned profession build begins with an owned, placed home. [Standalone profession plan](plans/2026-11-29-farm-professions-technical-spec.md)
   - Households develop land by the tile, grow food and magical plants, and expand a stable one stall at a time. Supporting characters can specialize in Farming, SQL-based Harvesting and Animal Taming. One successful harvest gives seeds and a sample. Every resolved harvest consumes the plant. Failure on certain rare plants can inflict lethal poison. Two illustrated field books connect regional wildlife, required food and seed sources.
@@ -434,6 +435,10 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-11-30 — Casey requested distinct town squares, historically grounded boundaries, central banks and casinos, and continuous roads from neighboring towns and ferry landings. The eight-town plan records the proposed layouts and verification.
+
+- 2026-11-30 — Casey chose a fresh-game baseline for the town redesign. Verify saves and waypoints created on the redesigned streets.
 
 - 2026-11-30: Casey asked for followable regional adventurers, a larger persistent roster, four-floor skill bands, real cargo and shop and bank stops. Theft triggers a full-speed chase and can lead to a fight. The player and adventurers reserve their own monster targets. The [regional adventurer plan](plans/2026-11-30-regional-adventurer-lives.md) records the local routes and release checks.
 
