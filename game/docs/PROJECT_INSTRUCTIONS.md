@@ -20,6 +20,16 @@ You are helping build Brasswake, a mobile SQL-learning RPG in the spirit of Ulti
 - Before writing any text a player will see, read 04_WRITING_STYLE.md.
 - If the documents and the code disagree, the code is what ships. Say where they disagree, fix the document, and ask Casey if the difference looks unintended.
 
+### November 30 and December 1 playtest decisions
+
+| When working on | Where to find the current behavior and its checks |
+| --- | --- |
+| Object and name taps, waypoint placement, dojo floors and scenery collision | [World interactions](02_GAMEPLAY.md#cartography-manual-movement-and-lived-in-towns) covers reach, the selected map pin and the difference between walking through a prop and being drawn behind it. [Dojo interiors](02_GAMEPLAY.md#11-dojos) and the [building scenarios](../test/browser/world-buildings.js) cover floor transitions. |
+| World dialogue and Steal | [World interactions](02_GAMEPLAY.md#cartography-manual-movement-and-lived-in-towns) describes the fixed lower panel and the separate Steal action. The [conversation scenarios](../test/browser/npc-appearance.js) cover long passages and replies. The [theft scenarios](../test/browser/living-world.js) cover selecting the intended person or creature. |
+| Phone controls after rotation, keyboard use or returning to the game | [Phone layout](01_ARCHITECTURE.md#phone-layout-and-touch-alignment) and the [touch scenarios](../test/browser/landscape-ui.js) cover both a cropped game window and a stationary window with displaced tap targets. |
+| Surface approaches to all eight dungeons | [Dungeon approaches](03_ART_STYLE.md#seven-paired-dungeon-approaches-and-keeper-landmarks) describes how each entrance fits the terrain. The [dungeon scenarios](../test/browser/dungeons.js) cover walking across the painted sill in both directions. |
+| Enemy awareness and damage, SQL variety, healing and answer Details | [Combat and covert work](02_GAMEPLAY.md#5-combat-and-covert-work) owns the rules. The [November 30 release record](RELEASE_HISTORY.md#november-30-playtest-interactions-and-combat) and [December 1 follow-up](RELEASE_HISTORY.md#fixed-conversations-selected-steal-touch-recovery-and-dungeon-exteriors) record what was verified and on which devices. |
+
 ## Keep the context documents current
 
 The documents are the project's memory. Keep their current-state descriptions accurate when behavior or lasting decisions change. A routine fix restoring documented behavior does not require a master-doc edit, decision entry or saved plan.

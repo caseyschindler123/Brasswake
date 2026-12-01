@@ -67,9 +67,13 @@ The game is one HTML page, `dist/index.html`, plus the committed assets copied t
 - slug `3c61f5cf-5c3e-4ea3-92c3-8f59472dd858`
 - https://claude.ai/artifact/8TU29g27SqEknG1MYuJB3u
 
+There is no framework and no bundler. Plain browser JavaScript modules are written as IIFEs (`const Name = (() => { ... return {...}; })();`) and concatenated in a fixed order. SQL runs in the browser through the locked npm sql.js asm build, copied to `vendor/sql-asm.js`, against a seeded in-memory SQLite database. All runtime fonts and dependencies are same-origin. Title/Hero download and save controls are released; the [offline plan](plans/2026-11-24-offline-play.md) and release history record exact CI/hosted evidence.
+
+### Phone layout and touch alignment
+
 Phone play is designed for landscape touch input, with 844×390 as the standard test viewport. Portrait touch viewports show a rotate prompt. The phone play surface uses document coordinates and resets a displaced page origin after the keyboard closes or the browser resumes. Long content scrolls in its own panel. The world camera centers the player in free exploration. World dialogue uses a consistent bottom panel. The camera stays centered while the player reads. The live battle SQL workspace fills the screen and pauses the encounter while the player edits.
 
-There is no framework and no bundler. Plain browser JavaScript modules are written as IIFEs (`const Name = (() => { ... return {...}; })();`) and concatenated in a fixed order. SQL runs in the browser through the locked npm sql.js asm build, copied to `vendor/sql-asm.js`, against a seeded in-memory SQLite database. All runtime fonts and dependencies are same-origin. Title/Hero download and save controls are released; the [offline plan](plans/2026-11-24-offline-play.md) and release history record exact CI/hosted evidence.
+Touch alignment can fail while the game window still looks correctly placed. After rotation, browser chrome changes, a keyboard dismissal or a return from the background, the joystick, world targets and map must respond at their displayed positions without reopening the game. Preserve the SQL draft and caret while the native keyboard pans the page. The [phone scenarios](../test/browser/landscape-ui.js) exercise displacement with and without rotation. The intermittent offset on physical iPhone hardware remains unverified. [December 1 release evidence](RELEASE_HISTORY.md#fixed-conversations-selected-steal-touch-recovery-and-dungeon-exteriors)
 
 ## Source layout (`game/` in the repo)
 
