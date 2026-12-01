@@ -1639,3 +1639,7 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 .heal-outcome > div span { display:block; }
 .heal-outcome [data-a="boostheal"] { flex-direction:column; gap:2px; }
 .heal-outcome [data-a="boostheal"] small { font:600 11px/1 var(--body); }
+
+.exam-choices{display:grid;grid-template-columns:minmax(0,1fr);gap:.55rem}#sheet .exam-choices .btn{min-width:0;min-height:44px;justify-content:flex-start;text-align:left;white-space:normal;overflow-wrap:anywhere;font:600 1rem/1.35 var(--body);letter-spacing:normal;text-transform:none}.exam-case{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.exam-areas{list-style:none;margin:0;padding:0}.exam-areas li{display:flex;align-items:center;justify-content:space-between;gap:1rem;padding:.4rem 0;border-bottom:1px solid #896e443b}.exam-areas small{display:block}.exam-areas .btn{flex:none}

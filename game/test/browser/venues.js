@@ -739,3 +739,65 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
   await screenshot(page,info,'venue-bridge-and-natural-shore');
   expect(errors).toEqual([]);
 });
+
+test('venues · casino exam areas, a resumed paid round and free Ledger review',async({page},info)=>{
+  test.setTimeout(120000);
+  await page.goto('/index.html?visual_test=1');
+  await page.locator('[data-a=newslot]').first().click();
+  await page.locator('[data-a=pick][data-id=warrior]').first().click();
+  await page.locator('[data-a=begin]').click();
+  await require('./intro-helper').skipArrival(page,'Exam scholar');
+  async function dealer(){
+    const target=await approach(page,'casino',{station:'poker',r:1});
+    const contact=page.locator('#world-contact');
+    await expect(contact).toHaveAccessibleName(target.name);
+    await contact.click();
+    const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
+    await expect(page.locator('#sheet-body [data-a=exammenu]')).toHaveCount(2);
+  }
+  const state=()=>page.evaluate(()=>({gold:__bw.S.gold,round:__bw.S.examRound,study:__bw.A.examMastery}));
+  await dealer();
+  const initialGold=(await state()).gold;
+  await page.locator('[data-a=exammenu][data-exam="800"]').click();
+  await expect(page.locator('#sheet-body')).toContainText('first round today is free');
+  await screenshot(page,info,'exam-area-choice');
+  await page.locator('[data-a=examstart][data-focus=finance]').click();
+  await expect(page.locator('[data-a=examanswer]')).toHaveCount(4);
+  const first=await state();
+  expect(first.gold).toBe(initialGold);
+  const incorrect=await page.evaluate(()=>{const q=ExamMB800.find(x=>x.id===__bw.S.examRound.id);return (q.correct+1)%4;});
+  await page.locator('[data-a=examanswer][data-choice="'+incorrect+'"]').click();
+  await expect(page.locator('#sheet-body')).toContainText('Review this answer');
+  await expect(page.locator('#sheet-body a')).toHaveAttribute('href',new RegExp('^https://learn[.]microsoft[.]com/'));
+  await screenshot(page,info,'exam-answer-feedback');
+  await page.locator('#sheet .sheet-x').click();
+  await dealer();
+  await page.locator('[data-a=exammenu][data-exam="820"]').click();
+  await page.locator('[data-a=examstart][data-focus=objects]').click();
+  await expect(page.locator('[data-a=examanswer]')).toHaveCount(4);
+  const paid=await state();
+  expect(paid.gold).toBe(initialGold-3);
+  await screenshot(page,info,'exam-developer-question');
+  if(!info.project.use.hasTouch){
+    await page.setViewportSize({width:390,height:720});
+    expect(await page.locator('.exam-choices .btn').evaluateAll(items=>items.every(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().right<=innerWidth))).toBe(true);
+    await screenshot(page,info,'exam-question-narrow');
+    await page.setViewportSize({width:1280,height:800});
+  }
+  await page.reload();
+  await page.locator('[data-a=playslot]').first().click();
+  await expect(page.locator('#title')).toBeHidden({timeout:45000});
+  await dealer();
+  await page.locator('[data-a=exammenu][data-exam="820"]').click();
+  expect((await state()).round).toEqual(paid.round);
+  const correct=await page.evaluate(()=>ExamMB820.find(x=>x.id===__bw.S.examRound.id).correct);
+  await page.locator('[data-a=examanswer][data-choice="'+correct+'"]').click();
+  await expect(page.locator('#sheet-body h3')).toHaveText('Correct');
+  const saved=await state();expect(saved.study.points['820-objects']).toBe(5);expect(saved.study.towns[1]).toBe(2);
+  expect(saved.gold).toBe(paid.gold+saved.round.result.gold);
+  await page.locator('#sheet .sheet-x').click();await page.locator('#nav [data-t=ledger]').click();
+  await page.locator('[data-a=lsub][data-s=exams]').click();
+  await expect(page.locator('#view')).toContainText('Missed questions · 1');
+  await page.locator('#view details summary').first().click();
+  await expect(page.locator('#view details[open] a')).toBeVisible();
+});

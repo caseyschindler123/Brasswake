@@ -74,6 +74,9 @@ const CharacterWorlds = (() => {
       account.worlds = Array.from({length:count},(_,index)=>normalizeWorld(value.worlds?.[index],index));
       if (Number.isInteger(value.world) && value.world>=0 && value.world<count) account.world=value.world;
     } else account.worlds[0]=normalizeWorld(value,0);
+    const snapshots=[value.examMastery,...account.worlds.flatMap(w=>w.slots.map(slot=>slot?.examMasterySnapshot))];
+    const newest=snapshots.filter(s=>record(s)&&Number.isSafeInteger(s.rev)&&s.rev>=0&&record(s.history)&&record(s.points)&&record(s.towns)&&Array.isArray(s.recent)).sort((a,b)=>b.rev-a.rev)[0];
+    if(newest)account.examMastery=clone(newest);
     return account;
   }
   function select(account,index) {
