@@ -1,0 +1,126 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const Dungeons = require('../../src/dungeons.js');
+const LiveCombat = require('../../src/live_combat.js');
+const Movement = require('../../src/movement.js');
+const Progression = require('../../src/progression.js');
+const { runBattle } = require('./engine.cjs');
+
+const profiles = {
+  prepared: { hpFraction: 1, wrongRate: .1 },
+  injured: { hpFraction: .55, wrongRate: .25 },
+};
+
+const templates = [
+  { key: 'tallyport-camp', r: 1, primary: 'r1f0-B-1', add: 'r1f0-B-2', player: [18, 30],
+    primaryPatrol: [18, 29], addPatrol: [16, 30] },
+  { key: 'tallyport-keeper', r: 1, primary: 'r1f2-keeper', add: 'r1f0-H-2', player: [77, 13], addPatrol: [75, 18] },
+  { key: 'brackwater-camp', r: 2, primary: 'r2f0-B-1', add: 'r2f0-I-1', player: [20, 26], addPatrol: [21, 27] },
+  { key: 'brackwater-keeper', r: 2, primary: 'r2f2-keeper', add: 'r2f0-D-2', player: [85, 13] },
+];
+
+function arenaFromLayout(layout) {
+  const { w, h, tiles } = layout;
+  const opaque = layout.opaque.slice();
+  const solid = Uint8Array.from(tiles, tile => Number(tile !== Dungeons.FLOOR && tile !== Dungeons.BRIDGE));
+  const occ = new Map();
+  const occupied = new Set();
+  for (const prop of layout.expedition?.props || []) {
+    const [maskX, maskY, kind] = prop;
+    if (kind === 'dock_3') solid[(maskY * 4 + 2) * w + maskX * 4 + 2] = 1;
+  }
+  for (const e of layout.entities) {
+    if (['dmon', 'keeper'].includes(e.kind) || e.tutorial) continue;
+    const index = e.y * w + e.x;
+    occ.set(index, e);
+    if (e.kind !== 'dtravel') occupied.add(index);
+    if (!['dgate', 'dsecret'].includes(e.kind)) continue;
+    for (const [x, y] of e.cells || []) solid[y * w + x] = opaque[y * w + x] = 1;
+  }
+  return { w, h, solid, opaque, occ, occupied, separateActors: true };
+}
+
+function retreatRoute(terrain, start, end) {
+  const { w, h, solid, occupied } = terrain;
+  const blocked = (x, y) => x < 0 || y < 0 || x >= w || y >= h || solid[y * w + x] || occupied.has(y * w + x);
+  assert(Movement.clear(...start, blocked) && Movement.clear(...end, blocked), 'Retreat starts or ends on blocked terrain');
+  const startIndex = start[1] * w + start[0];
+  const endIndex = end[1] * w + end[0];
+  const previous = new Int32Array(w * h).fill(-1);
+  const queue = [startIndex];
+  previous[startIndex] = startIndex;
+  for (let cursor = 0; cursor < queue.length && previous[endIndex] === -1; cursor++) {
+    const index = queue[cursor], x = index % w, y = Math.floor(index / w);
+    for (const [dx, dy] of [[-1, 0], [0, -1], [1, 0], [0, 1]]) {
+      const nx = x + dx, ny = y + dy, next = ny * w + nx;
+      if (blocked(nx, ny) || previous[next] !== -1) continue;
+      if (!Movement.clear(x + dx / 2, y + dy / 2, blocked)) continue;
+      queue.push(next);
+      previous[next] = index;
+    }
+  }
+  assert(previous[endIndex] !== -1, 'No route back to the dungeon entrance');
+  const path = [];
+  for (let index = endIndex; index !== startIndex; index = previous[index]) {
+    path.push([index % w, Math.floor(index / w)]);
+  }
+  return path.reverse();
+}
+
+function scenario(template) {
+  const { r, player, primaryPatrol, addPatrol } = template;
+  const f = Dungeons.get(r).storyFloor;
+  assert.equal(f, 0, 'The camp and keeper fixtures use the same entrance floor');
+  const layout = Dungeons.build(r, f);
+  const terrain = arenaFromLayout(layout);
+  const nativeEnemy = (id, position) => {
+    const e = layout.entities.find(entity => entity.id === id);
+    assert(e && ['dmon', 'keeper'].includes(e.kind) && !e.tutorial && !e.deepBoss);
+    const sp = Dungeons.species[e.species];
+    const [x, y] = position || [e.x, e.y];
+    const range = e.lieutenant || e.kind === 'keeper' ? 2 : 4;
+    assert(Math.hypot(x - e.x, y - e.y) <= range, 'Prepared patrol lies beyond its authored roam range');
+    assert(!terrain.solid[y * terrain.w + x] && !terrain.occupied.has(y * terrain.w + x));
+    if (position) {
+      const path = retreatRoute(terrain, [e.x, e.y], position);
+      assert(path.every(([px, py]) => Math.hypot(px - e.x, py - e.y) <= range));
+    }
+    return { ...e, x, y, fx: x, fy: y, kind: e.kind === 'keeper' ? 'keeper' : 'mon', floor: f,
+      home: [e.x, e.y], agg: e.kind !== 'keeper' && Dungeons.combatProfile(e).hostile, dir: 'l', solid: 1,
+      inst: { dungeon: 1, tpl: sp.tpl, art: sp.art || e.species, role: e.role || sp.role, elite: !!e.lieutenant } };
+  };
+  const primary = nativeEnemy(template.primary, primaryPatrol);
+  const add = nativeEnemy(template.add, addPatrol);
+  const opaque = (x, y) => x < 0 || y < 0 || x >= terrain.w || y >= terrain.h || terrain.opaque[y * terrain.w + x];
+  const distance = Math.hypot(player[0] - add.x, player[1] - add.y);
+  assert(distance > 1 && distance <= LiveCombat.RULES.noticeRange);
+  assert(LiveCombat.clearLine(...player, add.x, add.y, opaque), 'Extra attacker must be visible from the pull point');
+  const exit = layout.entities.find(e => e.kind === 'dtravel' && e.to === -1);
+  assert.equal(exit.x, layout.entry[0]);
+  assert.equal(exit.y + 2, layout.entry[1]);
+  const retreatPath = [...retreatRoute(terrain, player, layout.entry), [exit.x, exit.y]];
+  return { key: template.key, r, f, dungeon: layout.dungeon, location: layout.name,
+    primary, add, player, terrain, retreatPath, exit: exit.id };
+}
+
+const scenarios = templates.map(scenario);
+const reactionSeconds = { fight: Infinity, retreat: 2.75, 'late-retreat': 18 };
+const querySeconds = 20;
+
+function runPull(save, route, { profile, extra, response, seed, trace = false, tactics = 'stand',
+  manaFraction, questionSeconds = querySeconds }) {
+  const { hpFraction, wrongRate } = profiles[profile];
+  const state = structuredClone(save.state);
+  if (hpFraction !== 1) state.hp = Math.min(state.hp, Math.round(Progression.maxHp(state) * hpFraction));
+  if (manaFraction !== undefined) state.mana = Math.round(Progression.maxMana(state) * manaFraction);
+  return runBattle({
+    state, entity: route.primary, seed, trace, start: 'contact', tactics,
+    heal: 'draught', healThreshold: .5, wrongRate, querySeconds: questionSeconds,
+    elapsedStartSeconds: save.elapsedSeconds,
+    pull: { terrain: route.terrain, player: route.player, retreatPath: route.retreatPath,
+      retreatAfter: reactionSeconds[response], ...(extra ? { add: route.add } : {}) },
+  });
+}
+
+module.exports = { scenarios, profiles, reactionSeconds, querySeconds, runPull };

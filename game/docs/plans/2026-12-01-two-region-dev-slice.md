@@ -50,7 +50,7 @@ Swords and fencing hold position. Archers and mages try to maintain range. A cha
 From the checkout's `game` directory run the following commands. The first output path is relative to the repository root.
 
 ~~~powershell
-npm run test:regional-hunts -- 32 24 14 181001 work/two-region-campaign/clocked.json
+npm run test:regional-hunts -- 32 24 14 181001 work/two-region-campaign/clocked.json --recovery=previous
 node test/keeper-approach.cjs ../work/two-region-campaign/clocked-saves.jsonl ../work/two-region-campaign/approach.json
 node test/earned-gear-check.cjs ../work/two-region-campaign/clocked-saves.jsonl ../work/two-region-campaign/gear.json
 ~~~

@@ -23,8 +23,11 @@ const battlesPerOuting = 8;
 const approachSeconds = { surface: 60, dungeon: 90, betweenFights: 15, keeper: 90, dojo: 20, afterDeath: 180, road: 120 };
 const args = process.argv.slice(2);
 const options = args.filter(arg => arg.startsWith('--'));
-assert(options.length <= 1 && options.every(arg => /^--start-skill=\d+(?:\.\d)?$/.test(arg)), 'Expected --start-skill=<0 to 40>');
-const startingSkill = options.length ? Number(options[0].split('=')[1]) : 40;
+assert(options.every(arg => /^--start-skill=\d+(?:\.\d)?$/.test(arg) ||
+  /^--recovery=(previous|reserve|candidate)$/.test(arg)), 'Unknown campaign option');
+assert.equal(new Set(options.map(arg=>arg.split('=')[0])).size,options.length,'Duplicate campaign option');
+const startingSkill = Number(options.find(arg=>arg.startsWith('--start-skill='))?.split('=')[1] ?? 40);
+const recoveryPolicy = options.find(arg=>arg.startsWith('--recovery='))?.split('=')[1] ?? 'candidate';
 assert(startingSkill >= 0 && startingSkill <= 40, 'This campaign supports starting skill from 0 to 40');
 const [samplesArg = '24', repeatsArg = '24', outingsArg = '12', seedArg = '150001', outputArg = 'work/two-region-campaign/results.json'] =
   args.filter(arg => !arg.startsWith('--'));
@@ -180,10 +183,13 @@ function runRegion(journey, r, saves) {
     recoverMana();
   }
 
-  function recoverMana() {
+  function recoverMana(fieldPull = false) {
     const s = journey.state;
-    if (s.mana < Progression.maxMana(s)) {
-      const result = recoverBetween(s, { ...battlePolicy, seed: randomSeed(seed, r, serviceVisits++, 8), elapsedStartSeconds: totalSeconds(clock) });
+    const maximum = Progression.maxMana(s);
+    const threshold = fieldPull && recoveryPolicy !== 'previous' ? maximum / 2 : maximum;
+    if (s.mana < threshold) {
+      const result = recoverBetween(s, { ...battlePolicy, seed: randomSeed(seed, r, serviceVisits++, 8),
+        elapsedStartSeconds: totalSeconds(clock), previousRecovery: recoveryPolicy !== 'candidate' });
       for (const key of Object.keys(recovery)) recovery[key] += result[key];
       clock.sql += result.sqlSeconds;
       clock.recovery += result.activeSeconds;
@@ -239,7 +245,7 @@ function runRegion(journey, r, saves) {
   }
 
   function fight(target, kind, rngStep) {
-    recoverMana();
+    recoverMana(kind === 'hunt');
     const startSeconds = totalSeconds(clock);
     const field = kind === 'hunt';
     const id = ++serial;
@@ -439,7 +445,7 @@ for (const discipline of disciplines) {
 const meta = {
   revision: execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim(),
   runtimeSha256, sourceChangedDuringRun: sourceFingerprint() !== runtimeSha256,
-  seed: firstSeed, campaignsPerBuild: samples, repeatsPerBlock: repeats, maxOutings,
+  seed: firstSeed, campaignsPerBuild: samples, repeatsPerBlock: repeats, maxOutings, recoveryPolicy,
   battlesPerOuting, policy: battlePolicy, tactics, readiness: { winFraction: reliability, threshold, confirmation: 'independent seed block' },
   approachSeconds, elapsedSeconds: round(Number(process.hrtime.bigint() - started) / 1e9),
   model: { huntMinutes: 'Time in ordinary hunting outings, including their travel, between pulls, recovery and replenishment.',

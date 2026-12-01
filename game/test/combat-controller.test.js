@@ -61,6 +61,40 @@ test('a ranked dojo master uses live combat and starts rematches with fresh ques
   assert.equal(x.c.begin('basic.magery'),true);
   assert.equal(x.f.task.sql,'SELECT 2');
 });
+test('guard feedback explains a correct weak hit and gives the native exit for each trial',()=>{
+  const trials=require('../src/slice_trials');
+  for(const kind of ['dojo','keeper']){
+    const trial=trials.profile(1,kind);
+    const weak=trials.attack(40,trial), ready=trials.attack(48,trial);
+    assert.equal(trials.guardLimited(weak.power,4,trial.health),true);
+    assert.equal(trials.guardLimited(weak.power,0,trial.health),false);
+    assert.equal(trials.guardLimited(weak.power,16,trial.health),false);
+    assert.equal(trials.guardLimited(ready.power,4,trial.health),false);
+    for(const [queryPower,ok,damage,maxHp,power,expected] of [
+      [1,true,4,trial.health,weak.power,true],
+      [0,false,4,trial.health,weak.power,false],
+      [.7,false,4,trial.health,weak.power,false],
+      [.6,true,4,trial.health,weak.power,false],
+      [1,true,0,trial.health,weak.power,false],
+      [1,true,16,trial.health,weak.power,false],
+      [1,true,4,trial.health,ready.power,false],
+    ]){
+      const x=setup();
+      Object.assign(x.e,{kind:kind==='dojo'?'master':'keeper',rankedOpponent:kind==='dojo'});
+      x.c.resetBout(x.e);
+      assert.equal(x.c.prepare({r:1,diff:trial.opposed,ent:x.e,opponent:{trial},foe:{hp:maxHp,max:maxHp}}),true);
+      x.host.attack=()=>({damage,guardLimited:trials.guardLimited(power,damage,maxHp)});
+      assert.equal(x.c.begin('basic.magery'),true);
+      x.f.queryPower=queryPower;
+      x.c.resolve(x.f,{ok,quality:queryPower});
+      assert.equal(!!x.f.guardFeedback,expected);
+      if(expected){
+        assert.match(x.f.pline,/Your skill is low for this guard\. You dealt 4 damage/);
+        assert.match(x.f.pline,kind==='dojo'?/concede the bout/:/Move away to retreat/);
+      }
+    }
+  }
+});
 test('an approach checks current range, line of fire, weapon and character before opening a prompt',()=>{
   const x=setup();
   let motion=null,distance=5,lineOfFire=false;

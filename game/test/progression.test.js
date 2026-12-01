@@ -5,6 +5,21 @@ const P = require('../src/progression');
 const hero = (fields = {}) => P.normalize({ path: 'warrior', ...fields });
 const capped = { swords: 100, fencing: 100, archery: 100, magery: 100, smith: 100, healing: 100, fishing: 100 };
 
+test('safe early-region Recover doubles earned mana within the existing resource cap',()=>{
+  for(const r of [1,2,3]){
+    const s=hero({region:r,attr:{int:60,str:25,dex:35},sk:{meditation:20}});
+    Object.assign(s,{mana:0,stamina:5});
+    const base=structuredClone(s),hp=s.hp;
+    assert.equal(P.recover(base),17);
+    assert.equal(P.recover(s,true),r===3?17:34);
+    assert.equal(s.hp,hp);
+    assert.equal(s.stamina,base.stamina);
+    s.mana=P.maxMana(s)-2;
+    assert.equal(P.recover(s,true),2);
+    assert.equal(P.recover(s,true),0);
+  }
+});
+
 test('early Dev hunting practice accelerates eligible weapon use and respects the source ceiling',()=>{
   function credit(region,circle,id,start=40) {
     const s=hero({region,sk:{[id]:start}});

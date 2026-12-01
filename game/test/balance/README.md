@@ -3,16 +3,28 @@
 Run the study from the repository root with Node 24.
 
 ~~~powershell
-node game/test/balance/two-region.cjs 32 24 14 181001 work/two-region-campaign/clocked.json
+node game/test/balance/two-region.cjs 32 24 14 181001 work/recovery-study/candidate.json --recovery=candidate
 ~~~
 
 The positional arguments specify campaigns per build, paired battles per batch, maximum outings per region, first seed and output path. Pass `--start-skill=0` for a cold start with the same equipment and town preparation. The main sample starts at primary skill 40 for each archetype. Archery and fencing substitute their chosen skill and weapon for the warrior starting package.
 
+For a matched recovery comparison, repeat with `--recovery=previous` and `--recovery=reserve`, giving each output a different filename. Previous reproduces the original recovery amount and tops up before every pull. Reserve keeps the original amount but waits until mana falls below half before topping up in the field. Candidate uses the same reserve policy with the playable increased mana return for a successful safe Recover. All three top up at town and before solo boss attempts.
+
+### Testing simultaneous monsters and guard feedback
+
+~~~powershell
+node game/test/balance/pack.cjs --saves work/recovery-study/candidate-saves.jsonl --out work/extra-pulls
+node game/test/balance/trial-feedback.cjs work/recovery-study/previous-saves.jsonl work/recovery-study/feedback.json
+node --test game/test/balance/pack.test.cjs
+~~~
+
+The pack study loads each carried arrival and ready state onto its actual regional dungeon floor. It compares single and double pulls, injured and prepared starts, retreat timing, ranged movement in Brackwater, and full versus partial mage mana. `results.json` groups outcomes by route, build and stage. `pairs.jsonl` records each matched outcome, including both creatures' attacks, kills, heals, time, and how a retreat ended. The guard replay counts when the explanatory weak-hit message first appeared in each challenge fight. The [two-region follow-up report](../../docs/plans/2026-12-01-recovery-and-extra-pulls.md) gives the parameters and interpretation.
+
 ## Records
 
-- `clocked.json` contains study settings, the starting runtime source hash and pooled counts with quartiles per build and region. Reached-only quartiles have separate reached and censored counts. Brackwater reports the number of characters eligible to continue from the original cohort.
-- `clocked.jsonl` contains the per-seed earned and zero-hunt journeys. Each arrival and outing checkpoint includes battle results, health, skill, equipment, time and purse changes. It records item pickups by source, rarity and enchantment level.
-- `clocked-saves.jsonl` contains each earned arrival and first reliable state in the form `{ discipline, seed, r, stage, state, snapshot, elapsedSeconds }`.
+- The output JSON contains study settings, the starting runtime source hash and pooled counts with quartiles per build and region. Reached-only quartiles have separate reached and censored counts. Brackwater reports the number of characters eligible to continue from the original cohort.
+- The adjacent JSONL contains the per-seed earned and zero-hunt journeys. Each arrival and outing checkpoint includes battle results, health, skill, equipment, time and purse changes. It records item pickups by source, rarity and enchantment level.
+- The adjacent `-saves.jsonl` contains each earned arrival and first reliable state in the form `{ discipline, seed, r, stage, state, snapshot, elapsedSeconds }`.
 
 ## Measurements
 

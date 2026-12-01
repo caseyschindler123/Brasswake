@@ -143,7 +143,14 @@ const Progression = (() => {
   const parryChance = s => Math.min(.35,(s.sk.parrying||0)*.0025)*( .6+Math.min(100,s.attr.dex)*.004);
   const bandage = s => Math.round(6+(s.sk.healing||0)*.3+(s.sk.anatomy||0)*.12);
   const ward = s => Math.min(.45,.15+(s.sk.inscription||0)*.0025);
-  const recover = s => {const old=s.mana;s.mana=Math.min(maxMana(s),s.mana+Math.round(8+(s.sk.meditation||0)*.2+s.attr.int*.08));s.stamina=Math.min(maxStamina(s),s.stamina+12);return s.mana-old;};
+  function recover(s, safe = false) {
+    const before = s.mana;
+    const base = Math.round(8 + (s.sk.meditation || 0) * .2 + s.attr.int * .08);
+    const multiplier = safe && (s.region === 1 || s.region === 2) ? 2 : 1;
+    s.mana = Math.min(maxMana(s), before + multiplier * base);
+    s.stamina = Math.min(maxStamina(s), s.stamina + 12);
+    return s.mana - before;
+  }
   const castCost = circle => 3+Math.max(1,Math.min(8,circle))*2;
   return {CAP,STAT_CAP,STAT_MIN,STAT_MAX,skills,ids,stats,presets,affinity,normalize,normalizeAccount,mode,total,statTotal,skillCap,target,setMode,setTarget,available,change,gain,combatGain,combatRate,combatEntries,combatCeilings,usefulDamage,training,trainAttribute,maxHp,maxMana,maxStamina,physicalFactor,spellFactor,resistFactor,parryChance,bandage,ward,recover,castCost};
 })();

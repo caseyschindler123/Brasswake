@@ -1096,6 +1096,7 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
 #combat-context [aria-disabled=true] { opacity:.65; }
 .combat-outcome { display:flex; align-items:center; gap:8px; font-size:13px; }
 .combat-outcome .swings { flex:1; min-width:0; max-height:42px; overflow:auto; }
+.combat-outcome .guard-feedback { max-height:none; }
 .combat-outcome .btn { min-height:34px; margin-left:auto; font-size:12px; padding:5px 8px; }
 .technique-book { display:flex; flex-direction:column; gap:12px; }
 .technique-equipped { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }

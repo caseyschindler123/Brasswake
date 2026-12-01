@@ -120,6 +120,7 @@
   const total = () => Progression.total(S);
   const maxHp = () => Progression.maxHp(S);
   const maxStamina = () => Progression.maxStamina(S);
+  const safeRecovery = () => !rankedBout && !F?.ent && !activePursuit();
   const castingCost = c => EquipmentRules.castCost(Progression.castCost(c),bonus('focus'));
   function mountContext(){return {outdoors:sceneUp&&Scene.outdoors(),indoors:sceneUp&&!Scene.outdoors(),dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&Scene.inShip(),combat:!!F||!!Q||!!DU||!!activePursuit()};}
   function mounted(){return !!(S.horse?.mounted&&Mounts.canRide(mountContext()));}
@@ -776,7 +777,7 @@
   const heavyArmor = () => {const arm=itemById(S.eq.armor);return !!arm&&EquipmentRules.materialOf(arm)?.family==='metal';};
   function queryOddsHTML() {
     if(!Q.roll)return '';
-    if(Q.work==='recover')return '<p class="cap2">A useful query restores mana and up to 12 stamina. A wrong result leaves those amounts where they are.</p>';
+    if(Q.work==='recover')return '<p class="cap2">A useful query restores mana and up to 12 stamina.'+([1,2].includes(S.region)?' Recovering between fights restores twice the usual mana.':'')+'</p>';
     const chance=grade=>Q.work==='hide'?Math.round(Sneaking.chance(rv('hiding'),Q.diff,{correct:1,close:.6,wrong:0}[grade],heavyArmor(),bonus('quieting'))):Q.work==='lock'||Q.work==='force'?SkillCrafting.lockChance(rv(Q.csk),Q.diff,{correct:1,close:.6,wrong:0}[grade],Q.work==='lock'):Q.work&&grade==='wrong'?0:odds(rv(Q.csk),Q.diff,grade).p;
     return `<p class="cap2">Your chance of success is ${chance('correct')}% if the query is correct, ${chance('close')}% if it’s close, and ${chance('wrong')}% if it’s wrong.${Q.work==='hide'&&heavyArmor()?' Heavy armor lowers concealment by 20 percentage points.':''}</p>`;
   }
@@ -920,7 +921,7 @@
       Combat.utilityCommitted(2);const pos=Scene.pos(),heavy=heavyArmor();
       ok=Sneaking.conceal(CONCEAL,{hiding:practiced,bonus:bonus('quieting'),stealth:rv('stealth'),diff:Q.diff,quality:q,heavy,x:pos[0],y:pos[1],random:rnd});
       note=ok?`You are concealed. Walk up to ${CONCEAL.steps} steps. Running or an offensive action reveals you. Observers can still detect you nearby.`:'You cannot find enough cover. Move away from watching enemies and try again.';
-    } else if(Q.work==='recover') {ok=q>0;if(ok){const mana=S.mana,stamina=S.stamina;Progression.recover(S);note=`Recovered ${S.mana-mana} mana and ${S.stamina-stamina} stamina.`;}else note='The query gives no useful result.';
+    } else if(Q.work==='recover') {ok=q>0;if(ok){const mana=S.mana,stamina=S.stamina;Progression.recover(S,safeRecovery());note=`Recovered ${S.mana-mana} mana and ${S.stamina-stamina} stamina.`;}else note='The query gives no useful result.';
     } else if(Q.work==='craft') {
       const recipe=SkillCrafting.find(o.recipe);if(!recipe||!SkillCrafting.can(S,o.recipe,Q.r)){note='The materials are no longer available.';}
       else {ok=q>0&&rnd()*100<odds(practiced,Q.diff,res.grade,res.share).p;SkillCrafting.finish(S,o.recipe,Q.r,ok);note=ok?recipe.name+' crafted. '+recipe.note:'The work is spoiled. Half the materials are lost.';}
@@ -1114,7 +1115,7 @@
     credit:creditCombatHit,
     defensivePractice:(e,skill,quality)=>{const gains=[];practiceDefense(e,skill,quality,gains);if(gains.length)save();},
     engage:e=>Scene.combatEngage(e),reveal:()=>{Sneaking.reveal(CONCEAL);AMBUSH=null;},push:(e,n)=>Scene.combatPush(e,n),
-    recover:()=>Progression.recover(S),bandage:()=>Progression.bandage(S),heal,
+    recover:()=>Progression.recover(S,safeRecovery()),bandage:()=>Progression.bandage(S),heal,
     attack:(d,e,q,f)=>{
       if(d.effect==='lunge')Scene.combatLunge(e,true);
       const skill=rv(d.discipline),spell=d.discipline==='magery',es=e.combat,W=WEAP[d.discipline];
@@ -1125,7 +1126,8 @@
       const strike=EquipmentRules.attack({weapon:itemById(S.eq.weapon),skillId:d.discipline,skill,damageBonus:bonus('xp'),accuracy:acc,range:W.dmg,swings:W.swings,
         pageCircle:1,targetCircle:1,queryPower:q,attributeFactor:spell?Progression.spellFactor(S):Progression.physicalFactor(S),physicalFactor:physical*(es.exposed>0?1.2:1)*(d.power||1)*(opposed?.power??1)*(d.effect==='backstab'?1+(Backstab.factor(rv('stealth'))-1)*(f.shown?0:q):1),target:EquipmentRules.creatureProfile(e.name)});
       es.exposed=0;let damage=0;const hits=[];for(let k=0;k<(d.effect==='backstab'?2:W.swings);k++){const hit=rnd()*100<strike.accuracy?strike.damage(rint(...W.dmg)):0;hits.push(hit);damage+=hit;}
-      return {damage,hits,accuracy:strike.accuracy};
+      const guardLimited=opposed&&SliceTrials.guardLimited(opposed.power,damage,es.max);
+      return {damage,hits,accuracy:strike.accuracy,guardLimited};
     },
     present:(e,d,n)=>{Scene.FX.swing('me',e,d.discipline==='magery'?'spell':d.discipline==='archery'?'archery':d.discipline==='fencing'?'fencing':'swords',d.discipline==='magery'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null);Scene.FX.hit(e,n>0?'−'+n:'miss',n>0?'#ffe9a0':'#cfd6d8');},
     settled:e=>{if(e?.combat&&e.inst?.dungeon){e.battleRound=e.combat.round;/* Stable entity retains wounds until its ordinary death/reset. */}},
@@ -1345,7 +1347,14 @@
   const needLine = t => t.kind === 'dml' ? '<span class="need">Check the resulting records.</span>' : `<span class="need">Return: ${esc(t.ret)}${t.order ? ' · sorted as asked' : ''}</span>`;
   const ROUNDS = () => 1; let HPEN = 15;
   const fPct = grade => {if(F.act!=='fight')return odds(rv(F.act==='steal'?'stealing':bestWeapon())+(F.bonus||0),F.diff,grade).p;const sid=pageSkill(F.page),move=BattleRules.maneuver(F.stance,rv('tactics'));return attackChance(odds(rv(sid),F.diff,grade).p-(F.hint===1?HPEN:0)+(F.focus||0)+(F.page.book==='spell'?0:move.accuracy),sid);};
-  const fOdds = () => F.live ? F.kc+' Circle SQL · Paused' : F.utility ? 'Query quality · 1 response round' : F.act === 'fight' ? `${Math.round(fPct('correct'))}% to hit` : `${fPct('correct')}% if right · one try`;
+  const fOdds = () => {
+    if(F.live){
+      const focused=F.actionId==='recover'&&[1,2].includes(S.region)&&safeRecovery();
+      return F.kc+' Circle SQL · Paused'+(focused?' · Double mana in safety':'');
+    }
+    if(F.utility)return 'Query quality · 1 response round';
+    return F.act==='fight'?`${Math.round(fPct('correct'))}% to hit`:`${fPct('correct')}% if right · one try`;
+  };
   const fHintBtn = () => { const max = F.noHint ? 0 : 2; if (F.noHint) return ''; if (F.shown) return ''; return (F.hint >= max ? '' : `<button class="btn sm quiet" data-a="fhint">${F.hint ? 'Shape' : F.boosting ? 'Hint' : F.utility ? 'Hint · reduced power' : `Hint −${HPEN}%`}</button>`) + '<button class="btn sm quiet" data-a="fshow">Show me</button>'; };
   function fHint() {
     if (!F || F.st !== 'prompt' || F.act !== 'fight' || F.noHint) return; const max = 2; if (F.hint >= max) return; F.hint++; const t = F.task;
@@ -1676,7 +1685,7 @@
       const boost=F.boost?'<button class="btn sm" data-a="boostheal" aria-label="Boost with SQL?">Boost with SQL?<small>+'+F.boost+' health</small></button>':'';
       const html=F.instant
         ? '<div class="combat-outcome heal-outcome"><div><b>'+esc(F.verb||'Healing')+'</b><span>'+esc(F.pline||'')+'</span></div>'+boost+'<button class="btn sm quiet" data-a="livecontinue" aria-label="Dismiss healing result">×</button></div>'
-        : '<div class="combat-outcome"><b>'+esc(GRADE_N[F.res?.grade]||F.verb||'Action resolved')+'</b><div class="swings">'+(F.chips||esc(F.pline||''))+'</div><button class="btn sm quiet" data-a="combatdetails">Details</button></div>';
+        : '<div class="combat-outcome"><b>'+esc(GRADE_N[F.res?.grade]||F.verb||'Action resolved')+'</b><div class="swings'+(F.guardFeedback?' guard-feedback':'')+'">'+(F.chips||esc(F.pline||''))+'</div><button class="btn sm quiet" data-a="combatdetails">Details</button></div>';
       if(result.innerHTML!==html)result.innerHTML=html;
     }
   }

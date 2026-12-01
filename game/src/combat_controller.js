@@ -227,6 +227,11 @@ const CombatController = (() => {
           if(d.effect==='siphon'&&es.profile.magic){const restored=Math.min(h.maxMana()-s.mana,Math.round(10*q));s.mana+=restored;note=`Drained ${restored} mana from the caster.`;}
         }
         note=landed>0?`${d.name} dealt ${landed} damage. ${d.effect==='siphon'?note:''}`:'The attack missed.';
+        if(res.ok&&q===1&&strike.guardLimited&&es.hp>0){
+          f.guardFeedback=true;
+          const exit=e.rankedOpponent?'You can concede the bout.':'Move away to retreat.';
+          note=`Your skill is low for this guard. You dealt ${landed} damage. ${exit}`;
+        }
       }
       h.settled(e);
       f.pline=note;f.chips='';f.busy=false;f.st='after';

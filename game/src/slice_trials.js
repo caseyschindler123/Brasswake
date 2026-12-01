@@ -28,6 +28,10 @@ const SliceTrials = (() => {
     };
   }
 
+  function guardLimited(power, damage, maxHp) {
+    return power <= .2 && damage > 0 && damage <= maxHp * .1;
+  }
+
   function enemyAccuracy(skill, bout, modifier = 0) {
     return clamp(55 - delta(skill, bout) * 1.7 + modifier, 30, 88);
   }
@@ -40,6 +44,6 @@ const SliceTrials = (() => {
     return Object.fromEntries(resourceKeys.map(key => [key, state[key]]));
   }
 
-  return Object.freeze({ profile, attack, enemyAccuracy, enemyDamage, boutResources });
+  return Object.freeze({ profile, attack, guardLimited, enemyAccuracy, enemyDamage, boutResources });
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = SliceTrials;
