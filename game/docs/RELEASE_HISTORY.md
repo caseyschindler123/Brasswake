@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the outdoor terrain release at `cf9eb34d3cd22c4cf1a02037b6b2b822633ce362`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the November 30 playtest release at `e3f4c9f8283e5f02389193ec47a4c52eeb55d813`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## November 30 playtest interactions and combat
+
+- Published `e3f4c9f8283e5f02389193ec47a4c52eeb55d813` on 2026-12-01. At 14:29 UTC the public HTML and game script matched the release. HTML SHA-256 was `734cf494544fbab2d87a06fc9a821d324e4ff541e8299152135fbaa31b3b6d17`. The exact-commit core gate, all 915 browser cases and all seven published-game checks passed. [Release Actions 46656617221](https://github.com/caseyschindler123/Brasswake/actions/runs/46656617221)
+- On the published game, an injured character used a bandage, walked into the painted Barrows doorway, set a waypoint on the zoomed dungeon chart and walked back out. The public combat check opened the correct SQL solution and dismissed the result bar. Local checks covered rotation and actual tap coordinates in Chromium and WebKit, a running hero taking damage from two enemies, all 32 dungeon floors, the dojo gallery and all four first-day professions. Phone coverage used browser emulation. [Playtest plan](plans/2026-11-30-playtest-interactions-and-combat.md)
+- The [first publication](https://github.com/caseyschindler123/Brasswake/actions/runs/46639856096) exposed intermittent HTTP 503 responses while downloading the 3,108-file offline pack. The final release retries a temporarily unavailable file and verifies its size and hash. The hosted check downloaded the full pack, cold-reopened the game offline and restored an exported save.
 
 ## Continuous outdoor terrain and town surface scale
 
