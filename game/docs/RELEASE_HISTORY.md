@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the eight-town release at `d7fa847da3e4057eb078142ac540f38532d69bc5`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the outdoor terrain release at `cf9eb34d3cd22c4cf1a02037b6b2b822633ce362`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Continuous outdoor terrain and town surface scale
+
+- Published `cf9eb34d3cd22c4cf1a02037b6b2b822633ce362` on 2026-12-01. The public HTML matched SHA-256 `c5e7fd1036fb08f77f7baea86d98c044c88c03a2960df5d562e09731a79ffc33`. Core and all twelve browser jobs passed. [Publication Actions 46606169331](https://github.com/caseyschindler123/Brasswake/actions/runs/46606169331)
+- A fresh character revisited the three reported wilderness locations on the published game. Grass, sand and water blended through the former square seams. Directional input carried the character across exposed gray stone and stopped at the raised mountain face. Local appearance checks compared the new cobbles and boards with the character and preserved the original Aldermoot plaza scale. Phone checks used browser emulation.
+- The first two hosted attempts reported an incomplete offline download. All six hosted checks passed on the third attempt against the same source. An independent run completed the public download using the in-game retry, cold-reopened the game with the network disabled, ran a SQL query and restored a character from an exported backup.
 
 ## Eight distinct towns
 
