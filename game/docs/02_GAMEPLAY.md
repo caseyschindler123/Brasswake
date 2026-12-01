@@ -442,6 +442,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 ## Decision log
 
+- **2026-12-01 · Regional hunting plan.** The Tallyport and Brackwater Dev study supports keeping the early skill curve, doubled safe mana recovery and weak-hit advice as the reference for the next comparison. The plan calls for testing target order, independent starting health and SQL accuracy, and a third patrol during retreat before widening combat tuning. Haverly through Aldermoot retain projected targets pending earned keeper and ranked-dojo journeys. [Full build plan and measured early milestones](plans/2026-12-01-hunting-progression-and-cartographers.md)
+
 - 2026-12-01. Casey approved full MB-800 and MB-820 casino study games with selectable exam-area mastery, repeat practice, correct-answer prizes and a shared daily town allowance.
 
 - 2026-12-01. Align each town’s wilderness, story-keeper route and ranked dojo to the same expected damage skill and earned gear. Players can prepare by improving their existing weapon or spell discipline. A new move is optional. Compare sustained hunting, coin, item rarity and equipped enchantment levels on the same character at every regional checkpoint.
