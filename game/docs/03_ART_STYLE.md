@@ -34,6 +34,10 @@ Every prompt starts with the global style line kept in `art_prompts.json`:
 
 Town stairs use two registered paintings of one flight. From below, raised timber rails and visible risers lead to the upper landing. From above, a flush stone lip surrounds steps descending into shadow. The same landing coordinates drive floor transitions and saved positions. The source receipt and packing script are in `arttools/venue_stairs_inputs.json` and `arttools/venue_stairs.py`.
 
+## Art previews
+
+Show art concepts directly in chat. Use a gameplay screenshot for scenery when judging how it fits the map. Reserve the phone approval gallery and its review tests for worn gear and mounts. For mixed batches, send only those items through the gallery.
+
 ## Curating world-object artwork
 
 Every recognizable world object must look like finished Brasswake artwork. This includes horse stalls, gates, rails, furniture, gaming tables, chairs, troughs and other building fittings. Select a suitable accepted painted asset or create a properly authored asset that matches the established raised camera, realistic proportions, materials, lighting, detail and scale. New art is not accepted merely because generation succeeded.
@@ -346,6 +350,8 @@ The stable and casino fittings use a new curated painted sheet, packed by `artto
 Casey requested complete generated paperdoll heads whose hair and beard are painted together. The final selection is a smaller curated set of complete styles for each body, with skin/hair colour choices retained and legacy appearances mapped to a close style. This replaces independent hair/beard selection in the paperdoll. Production follows a same-face proof, transparent isolated heads/neck, fixed skull landmarks, source receipts and reproducible packing. Headwear stays separately fitted. Existing tiny directional actors use matching curated hair/beard recipes and their calibrated attachments. The twenty-four selected heads are packed into two 1152×768 transparent atlases by `arttools/head_art.py`; `head_art_inputs.json` and `head_art_prompts.json` preserve exact source hashes, prompts, crops and skull landmarks, and `src/artheads.js` is generated. `HeadPortraits` uses bounded tinted complete-head canvases with one coherent face/hair/beard image; no beard or hairstyle bitmap is placed separately on the large paperdoll. The original generated horse/head filenames and receipts are archived in `C:/Users/caseys/source/SQL Game/brasswake_equipment_towns_2026_11_25/`. Replay with the pinned art environment and that directory as `--raw-dir`. Opened same-face, palette, full-body/collar, hat and material captures at 390×720 and 1280×800; source replays were byte-identical. Published source and verification evidence are in [release history](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) and the closed coordinated plan.
 
 ## Decision log
+
+- 2026-12-01 — Casey limited the phone approval gallery and its tests to worn gear and mounts. Other art uses direct image previews.
 
 - 2026-12-01 — Casey selected the historical Leather Cap silhouette on the dark man's paper doll. The cap covers the ears with enough room that they sit inside the band. Preserve the original registered shape in this view. The exposed-ear candidate was rejected. [Leather Cap pilot](character-assets/pilots/leather-cap.md)
 
