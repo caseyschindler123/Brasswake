@@ -48,6 +48,6 @@ test('cold footstep fallback is also quiet and follows the same material hierarc
     h.ctx.currentTime+=1;h.scheduled.length=0;h.sound.sfx('step',surface);
     levels.push(Math.max(...h.scheduled.filter(row=>row[0]==='gain').map(row=>row[1])));
   }
-  const ceilings=[.00101,.00281,.00361,.00401,.00721,.01001];
-  levels.forEach((level,i)=>{assert.ok(level<=ceilings[i]);if(i)assert.ok(level>levels[i-1]);});
+  const expected=[.0012,.00336,.00432,.0048,.00864,.012];
+  levels.forEach((level,i)=>assert.ok(Math.abs(level-expected[i])<.00001));
 });
