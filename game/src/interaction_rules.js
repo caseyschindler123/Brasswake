@@ -6,7 +6,7 @@ const InteractionRules = (() => {
     'student', 'sorrel', 'traveler', 'registrar', 'healer', 'peddler', 'specialist'
   ]);
   const reachFor = (entity, conversation) =>
-    conversation && conversationKinds.has(entity.kind) ? 1.75 : reach;
+    entity.kind==='farmwild' ? 4 : conversation && conversationKinds.has(entity.kind) ? 1.75 : reach;
   const cell = Math.round;
   const epsilon = 1e-9;
 
@@ -19,7 +19,7 @@ const InteractionRules = (() => {
       const { x, y, w, h } = entity.support;
       return Array.from({ length: w }, (_, i) => [x + i, y + h - 1]);
     }
-    if (entity.kind === 'fish') return [[entity.x, entity.y]];
+    if (entity.kind === 'fish' || entity.kind==='farmwild'&&entity.water) return [[entity.x, entity.y]];
     return undefined;
   }
 

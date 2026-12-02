@@ -850,9 +850,10 @@
   }
   function drawQ() {
     if(Q.task)Q.task=prepareLearning(Q.task);
-    const el = $('#enc'), t = Q.task, hasL = !!Q.lesson || Q.kind === 'intro', names = hasL ? ['Learn', 'Your turn', 'Result'] : ['Your turn', 'Result'];
-    const head = cur => `<header class="q-head"><button class="q-x" data-a="qleave">‹ Leave</button><div class="q-steps">${names.map(s => `<span class="${s === cur ? 'on' : ''}">${s}</span>`).join('<i>›</i>')}</div></header>`;
-    el.className = 'q'+(Q.roll?' action-query':'')+(Q.step==='turn'?' battle-workspace':'');
+    const el = $('#enc'), t = Q.task, taming=Q.req?.op==='offer', hasL = !!Q.lesson || Q.kind === 'intro', names = hasL ? ['Learn', 'Your turn', 'Result'] : ['Your turn', 'Result'];
+    const head = cur => `<header class="q-head"><button class="q-x" data-a="${taming?'farmleave':'qleave'}">‹ Leave</button><div class="q-steps">${names.map(s => `<span class="${s === cur ? 'on' : ''}">${s}</span>`).join('<i>›</i>')}</div></header>`;
+    el.className = 'q'+(Q.roll?' action-query':'')+(Q.step==='turn'?' battle-workspace':'')+(taming?' taming-encounter':'');
+    if(taming&&Q.step!=='turn')return drawTameScene(el);
     if (Q.step[0] === 'i') return drawIntro(el, head('Learn'));
     if (Q.step === 'practice-result') { el.innerHTML = head('Result') + `<div class="q-body">${Q.result}</div><footer class="q-foot"><button class="btn solid big" data-a="introcontinue">Continue</button></footer>`; return; }
     if (Q.step === 'learn') {
@@ -862,6 +863,11 @@
     if (Q.step === 'turn') {
       el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : Q.kind === 'firstpractice' ? `<p>Choose a basic attack, then write its query. You can learn special techniques at the dojo and equip them in your Technique Book.</p><div class="row">${fightPages().filter(p=>p.c===1&&!p.rare).map(p=>`<button class="btn" data-a="practicepage" data-id="${p.id}" aria-pressed="${Q.practicePage===p.id}">${p.book==='spell'?'Spark':'Attack'}${Q.practicePage===p.id?' · chosen':''}</button>`).join('')}</div>` : ''}${queryOddsHTML()}<div id="q-out"></div></div></div>
         ${kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run', true)}`;
+      if(taming){
+        const state=FarmField.tameState(farmState(),S,Q.req.page);
+        $('#q-body').insertAdjacentHTML('afterbegin',TamingView.bars(state||{})+(!state?.attempt?`<p class="farm-risk">This submission spends 1 ${esc(Farm.foodInfo(Q.req.key).name.toLowerCase())}.</p>`:''));
+        KB.run='Tame';
+      }
       kbDraw();if(Q.draft!=null){$('#sql').value=Q.draft;kbGrow();} kbFocus(); return;
     }
     el.innerHTML = head('Result') + `<div class="q-body">${Q.result}</div><footer class="q-foot">${Q.nextId ? `<button class="btn big" data-a="qnext">Next exercise</button>` : ''}<button class="btn solid big" data-a="qleave">Continue</button></footer>`;
@@ -3699,24 +3705,27 @@
     return sceneUp&&Scene.ents().includes(e)&&Scene.farmReach(e);
   }
   function farmRide(a){
+    const animal=Farm.animals[a.species];
+    if(!animal?.speed&&!a.rider)return 'This animal stays at the farm as a companion.';
     if(a.rider){if(a.rider!==S.uid)return 'This animal is out with another rider.';a.rider=null;return true;}
     if(!Mounts.canRide(mountContext()))return 'Step outside to mount.';
     for(const other of Object.values(farmState().stable.animals))if(other.rider)other.rider=null;
     a.rider=S.uid;S.horse=Mounts.dismount(S.horse);
-    const animal=Farm.animals[a.species];
     if(animal.sprite==='s4')MountView.preload(true,Mounts.regionalBreed(animal.region));
     return true;
   }
-  const farmScreen=FarmScreen.create({
-    esc,sheet,toast,close:closeSheet,farm:farmState,character:()=>S,world:()=>A.world,skill:farmSkill,reach:farmReach,
-    region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:100,commit:farmCommit,
-    query:beginFarmQuery,ride:farmRide,portrait:animal=>{
+  const farmAnimalPortrait=animal=>{
       if(animal.sprite==='s4'){
         const breed=Mounts.regionalBreed(animal.region), [width,height]=MountArt.size;
         const row=MountView.pose({direction:6}).row;
         return '<svg class="farm-portrait" aria-hidden="true" viewBox="0 '+(row*height)+' '+width+' '+height+'"><image href="art/mount/herd/'+breed+'.webp"/></svg>';
       }
-      const src=Scene.farmPortrait(animal.sprite);return src?`<img class="farm-portrait" src="${esc(src)}" alt="">`:'';},
+      const src=Scene.farmPortrait(animal.sprite);return src?`<img class="farm-portrait" src="${esc(src)}" alt="">`:'';
+  };
+  const farmScreen=FarmScreen.create({
+    esc,sheet,toast,close:closeSheet,farm:farmState,character:()=>S,world:()=>A.world,skill:farmSkill,reach:farmReach,
+    closeEnough:e=>Scene.farmOfferReach(e),region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:100,commit:farmCommit,
+    query:beginFarmQuery,ride:farmRide,portrait:farmAnimalPortrait,
     range:regions=>`<img class="farm-range" alt="Common range: ${esc(regions.map(r=>region(r).name).join(', '))}" src="${Scene.farmRange(regions)}">`,
     use(op,key){
       const bag=S.farmGoods;
@@ -3741,13 +3750,38 @@
   }
   function beginFarmQuery(op,page,key) {
     if(F||Q||DU)return;
+    if(op==='offer'&&!Scene.farmOfferReach(page.entity))return toast('Move closer before offering food.');
     const req=FarmField.taskRequest(farmState(),S,op,page,key);
     if(typeof req==='string')return toast(req);
     if(!req)return;
-    openQ({kind:'farm',r:req.circle,title:req.label,task:farmTask(req),req,owner:S,world:A.world,noHint:true});
+    openQ({kind:'farm',r:req.circle,title:req.label,task:farmTask(req),req,owner:S,world:A.world,noHint:true,
+      step:op==='offer'?'tame-ready':undefined});
+  }
+  function drawTameScene(el) {
+    const req=Q.nextFarm||Q.req, state=FarmField.tameState(farmState(),S,req.page),animal=Farm.animals[req.page.entity.species];
+    const outcome=Q.tameOutcome;
+    if(!state&&!outcome)return closeQ();
+    const view=outcome&&!outcome.next?{animal,...outcome.bars}:state;
+    el.innerHTML='<header class="q-head"><button class="q-x" data-a="farmleave">‹ Leave</button><div class="q-steps"><span class="on">Taming</span></div></header>'+
+      '<div class="taming-body">'+TamingView.scene({req,state:view,stock:Farm.foodCount(S,req.key),esc,
+        region:r=>region(r).name,portrait:farmAnimalPortrait,answer:Q.result||'',outcome})+'</div>';
+  }
+  function currentTame() {
+    if(Q?.req?.op!=='offer'||Q.owner!==S||Q.world!==A.world||!farmReach(Q.req.page.entity)||!Scene.farmOfferReach(Q.req.page.entity))return null;
+    const req=Q.nextFarm||Q.req, live=FarmField.taskRequest(farmState(),S,'offer',req.page,req.key);
+    return live&&typeof live!=='string'&&TamingView.stamp(live)===TamingView.stamp(req)?live:null;
+  }
+  function leaveTame() {
+    if(Q?.req?.op!=='offer')return;
+    const req=Q.nextFarm||Q.req, state=FarmField.tameState(farmState(),S,req.page);
+    if(!state?.own)return closeQ();
+    sheet(`<h2>Leave the encounter?</h2><p>Return to the world to resume later, or end the attempt. Ending keeps the food already spent, frees the stall and sends the animal away for two active minutes.</p>
+      <div class="row"><button class="btn" data-a="qleave">Resume later</button><button class="btn" data-a="farmend" data-stamp="${TamingView.stamp(req)}">End attempt</button><button class="btn" data-a="closesheet">Keep taming</button></div>`);
   }
   function runFarmQuery(sql){
     if(Q.owner!==S||Q.world!==A.world||!farmReach(Q.req.page.entity))return closeQ();
+    const isTame=Q.req.op==='offer';
+    if(isTame&&!currentTame())return toast('This attempt has already changed.');
     const verdict=Engine.grade(Q.task,sql);
     if(verdict.err?.startsWith('Internal:'))return toast(verdict.err);
     const quality=verdict.err?0:QueryFeedback.power(verdict,{hint:Q.hint,shown:Q.shown});
@@ -3767,9 +3801,10 @@
     else {
       recordLearning(Q.task,{ok:verdict.ok,assisted:Q.hint>0,first:true,sql});
       if(verdict.ok)trainSql(verdict.used||[],Q.r,sql);
-      Q.result=`<h2>${quality===1?'Full result':quality>=.7?'Usable result':'Attempt failed'}</h2><p>${esc(result.message)}</p>${verdict.err?`<p>${esc(verdict.err)}</p>`:verdict.got?tableHTML(verdict.got,6):''}`;
-      if(result.next)Q.result+='<button class="btn solid" data-a="farmnext">Continue taming</button>';
+      const heading=result.tamed?'Tamed':result.spooked?'Spooked':quality===1?'Full result':quality>=.7?'Usable result':'Attempt failed';
+      Q.result=`<${isTame?'h3':'h2'}>${heading}</${isTame?'h3':'h2'}><p>${esc(result.message)}</p>${isTame?QueryFeedback.html(QueryFeedback.prepare(Q.task,sql,verdict,Engine,true),{power:quality}):verdict.err?`<p>${esc(verdict.err)}</p>`:verdict.got?tableHTML(verdict.got,6):''}`;
     }
+    if(isTame)Q.tameOutcome=result;
     Q.nextFarm=result.next;Q.step='result';drawQ();Scene.refresh();
   }
   let farmFraction=0,farmSavedAt=0,farmTickWorld;
@@ -3829,10 +3864,27 @@
     farmhome:d=>{if(CE?.kind==='myhome'&&CE.hid===d.id&&farmReach(CE)&&homeById(d.id))farmScreen.open('home',CE);},
     farmbag:()=>farmScreen.open('bag'),
     farmbooks:d=>{if(farmState().books[d.id]&&['plants','creatures'].includes(d.id))farmScreen.open(d.id);},
-    farmnext:()=>{
-      if(Q?.kind!=='farm'||!Q.nextFarm||!farmReach(Q.req.page.entity))return;
-      Q.req=Q.nextFarm;Q.nextFarm=null;delete Q.farmRoll;
+    farmnext:d=>{
+      const req=currentTame();
+      if(!req||Q.step==='turn'||d.stamp!==TamingView.stamp(req))return;
+      Q.req=req;Q.nextFarm=null;Q.tameOutcome=null;Q.result='';delete Q.farmRoll;delete Q.draft;
       Q.task=farmTask(Q.req);Q.title=Q.req.label;Q.step='turn';drawQ();
+    },
+    farmsoothe:d=>{
+      const req=currentTame();
+      if(!req||Q.step==='turn'||d.stamp!==TamingView.stamp(req))return;
+      const result=farmCommit(()=>FarmField.soothe(farmState(),S,req)||'No serving can be used right now.');
+      if(result!==true)return toast(result);
+      Q.req=FarmField.taskRequest(farmState(),S,'offer',req.page,req.key);Q.nextFarm=null;Q.tameOutcome=null;
+      Q.result='<p>Patience restored.</p>';Q.step='tame-ready';drawQ();
+    },
+    farmleave:leaveTame,
+    farmend:d=>{
+      const req=currentTame();
+      if(!req||d.stamp!==TamingView.stamp(req))return;
+      const result=farmCommit(()=>FarmField.abandon(farmState(),S,req)||'This attempt has already changed.');
+      if(result!==true)return toast(result);
+      closeQ();Scene.farmRefresh();toast('The animal retreated and the stall is free.');
     },
     combatbegin:d=>{if(d.id&&combatView())Combat.request(d.id);renderCombatUI(true);},
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},

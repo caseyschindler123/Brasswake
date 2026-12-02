@@ -64,7 +64,7 @@ const FarmScreen = (() => {
         heading('Farm stable',`<p>${occupied} of ${stable.capacity} stalls reserved or occupied.</p>`+
           button(stable.capacity?'Add a stall · 60 gold':'Build with one stall · 90 gold','stall','',farm.gold<(stable.capacity?60:90))+
           list(Object.entries(stable.animals).map(([id,a])=>`${portrait(animals[a.species])}<b>${esc(a.name)}</b> · ${esc(animals[a.species].name)}
-            <div class="row">${button(a.rider?'Return to stall':'Ride','ride',id)}${animals[a.species].cargo?button('Cargo','cargo',id):''}${button('Release','releaseAsk',id)}${button('Name','nameAsk',id)}</div>`))+button('Farm','home'));
+            <div class="row">${animals[a.species].speed||a.rider?button(a.rider?'Return to stall':'Ride','ride',id):'<span>Farm companion</span>'}${animals[a.species].cargo?button('Cargo','cargo',id):''}${button('Release','releaseAsk',id)}${button('Name','nameAsk',id)}</div>`))+button('Farm','home'));
       } else if(view==='release'||view==='rename'||view==='cargo'){
         const a=farm.stable.animals[key];if(!a)return open('stable',entity);
         if(view==='release')heading('Release '+a.name,`<p>Release ${esc(a.name)} into the wild? Their stall will open and their species will stay in your guide.</p>`+button('Release '+a.name,'release',key)+button('Cancel','stable'));
@@ -77,11 +77,16 @@ const FarmScreen = (() => {
       } else if(view==='tame'){
         const a=animals[entity.species], sight=farm.sightings[entity.species];
         if(!sight||sight.life!==entity.life)return host.close();
-        const foods=Object.keys(s().farmGoods||{}).filter(k=>k.startsWith('crop:'));
-        heading(a.name,portrait(a)+`<p>Animal Taming ${a.gate} · SQL Circle ${a.circle}. Offer one ${esc(crops[a.food].sample.toLowerCase())}.</p>
-          <p>${Farm.stallFree(farm)?'A stall is available.':'The stable needs a free stall before you offer food.'}</p>`+
-          (sight.attempt?.owner===s().uid?button('Continue tame','offer',sample(a.food))+button('End attempt','abandon')
-            :foods.map(k=>button('Offer '+name(k),'offer',k)).join('')));
+        const food=Farm.foodKey(a),skill=host.skill('taming'),near=host.closeEnough(entity);
+        const foods=[food,...Object.keys(s().farmGoods||{}).filter(k=>k.startsWith('crop:')&&k!==food)];
+        const note=skill<a.gate?'It will shy away when you approach.':!near?'Move closer to offer food.':
+          sight.attempt?.owner===s().uid?'Your offering is paid and a stall is reserved.':
+          sight.attempt?'Another member of your household has begun this attempt.':
+          Farm.stallFree(farm)?'A stall is available.':'The stable needs a free stall before you offer food.';
+        heading(a.name,portrait(a)+`<p>${TamingView.rarity(a)} · Taming ${a.gate} · SQL Circle ${a.circle}. Your Taming is ${skill.toFixed(1)}.</p>
+          <p>Preferred food: ${esc(Farm.foodInfo(food).name)} · ${Farm.foodCount(s(),food)} in your bag.</p><p>${note}</p>`+
+          (skill<a.gate||!near?'':sight.attempt?.owner===s().uid?button('Continue tame','offer',food):
+            sight.attempt?'':foods.map(k=>button('Offer '+Farm.foodInfo(k).name,'offer',k,!Farm.foodCount(s(),k))).join('')));
       } else if(view==='books'){
         const books=[['plants','Herbalist’s Atlas',40],['creatures','Field Guide to Creatures',60]];
         heading('Field books',wallet()+books.map(([id,label,cost])=>button(farm.books[id]?label:label+' · '+cost+' gold',farm.books[id]?'book':'buybook',id)).join(''));
@@ -226,11 +231,6 @@ const FarmScreen = (() => {
       }
       if(animal&&op==='name'&&newName&&newName.length<=32){animal.name=newName;return true;}
       if(animal&&op==='ride')return host.ride(animal);
-      if(view==='tame'&&op==='abandon'){
-        const a=farm.sightings[entity.species];
-        if(a?.attempt?.owner!==actor.uid)return fail;
-        delete a.attempt;a.retreat=farm.time+2*Farm.minute;return true;
-      }
       if(view==='bag')return host.use(op,key);
       return fail;
     }

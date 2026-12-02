@@ -182,9 +182,26 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   expect(await page.evaluate(()=>__bw.S.farmGoods['crop:clover'])).toBe(before);
   await menu(page);await home(page);await click(page,'Farm stable');await click(page,'Release');await click(page,'Release Bracken');await menu(page);
   await approach(page,'farmwild',2,'hart');
-  await click(page,'Offer Dusk clover sprig');await submit(page);
-  await screenshot(page,info,'taming-trust');
-  await page.getByRole('button',{name:'Continue taming'}).click();await submit(page);
+  const encounter=page.locator('#enc');
+  const tame=()=>encounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
+  await click(page,'Offer Dusk clover sprig');
+  await expect(encounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','0');
+  await expect(encounter.getByRole('button',{name:/^Soothe/})).toBeDisabled();
+  await tame();await submit(page);
+  await expect(encounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','30');
+  await expect(encounter.getByRole('meter',{name:'Patience'})).toHaveAttribute('aria-valuenow','95');
+  await tame();await query(page,'SELECT 1');
+  await expect(encounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','30');
+  await expect(encounter.getByRole('meter',{name:'Patience'})).toHaveAttribute('aria-valuenow','75');
+  await screenshot(page,info,'taming-after-miss');
+  await encounter.getByRole('button',{name:/^Soothe/}).click();
+  await expect(encounter.getByRole('meter',{name:'Patience'})).toHaveAttribute('aria-valuenow','100');
+  for(let turn=0;turn<3;turn++){
+    await tame();
+    const sql=await page.evaluate(()=>__bw.Q.task.sql);
+    await query(page,sql);
+  }
+  await expect(encounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','100');
   await page.locator('#enc [data-a=qleave]').last().click();
   expect(Object.keys((await state(page)).stable.animals)).toHaveLength(1);
   await home(page);await click(page,'Farm stable');await click(page,'Ride');

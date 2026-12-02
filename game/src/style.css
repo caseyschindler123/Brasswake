@@ -1773,3 +1773,51 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 .farm-guide-detail ul { padding-inline-start: 1.2rem; margin-top: .35rem; }
 .farm-guide-grid > div { background: #e3d3b2; }
 @media(max-width: 420px) { .farm-guide-detail { grid-template-columns: 1fr; } }
+
+/* Layered, untimed taming encounters. The journal and general menus own their own layout. */
+#enc.taming-encounter:not(.battle-workspace) { background:#242d23; color:#fff1d0; }
+.taming-body { flex:1; min-height:0; overflow:auto; }
+.taming-card { width:min(100%,46rem); margin:0 auto; }
+.taming-art { position:relative; aspect-ratio:2 / 1; overflow:hidden; isolation:isolate; background:#384b34; }
+.taming-plate { display:block; width:100%; height:100%; object-fit:fill; }
+.taming-profile { position:absolute; left:var(--tame-x); top:var(--tame-y); width:var(--tame-size); transform:translate(-50%,-100%); }
+.taming-profile::before { content:""; position:absolute; left:15%; width:70%; height:12%; bottom:-2%; background:radial-gradient(ellipse,#1519129c,transparent 68%); }
+.taming-profile :is(img,svg) { display:block; position:relative; width:100%; height:auto; object-fit:contain; }
+.taming-art.startle .taming-profile { animation:taming-startle .46s ease-out; }
+.taming-art.retreat .taming-profile { animation:taming-retreat .6s ease-in forwards; }
+@keyframes taming-startle { 50% { transform:translate(-60%,-107%); } }
+@keyframes taming-retreat { to { transform:translate(-150%,-103%) scale(.75); opacity:0; } }
+.taming-caption,.taming-title { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
+.taming-caption { padding:.54rem .8rem; color:#f5dda6; background:#394533; border-block:1px solid #6e7251; font:700 .78rem var(--body); }
+.taming-panel { display:grid; gap:.55rem; padding:.75rem; }
+.taming-title { padding-bottom:.4rem; border-bottom:1px solid #69735a; }
+.taming-title h2 { color:#fff4d7; font-size:clamp(1.3rem,4.8vw,2rem); }
+.taming-title b { color:#f5dda6; font-size:.8rem; text-align:right; }
+.taming-bars { display:grid; gap:.38rem; }
+.taming-meter > div:first-child { display:flex; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.22rem; }
+.taming-meter span { font-size:.85rem; }
+.taming-track { height:.55rem; background:#152018; border-radius:.14rem; overflow:hidden; }
+.taming-track i { display:block; height:100%; background:#d4ac62; border-radius:inherit; }
+.taming-meter.patience .taming-track i { background:#9bbb9d; }
+.taming-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
+.taming-actions .btn { display:grid; text-align:left; gap:.2rem; min-height:3rem; padding:.43rem .55rem; }
+.taming-actions .btn small { font:inherit; font-size:.78rem; }
+.taming-cost { color:#f1d9a0; font-size:.85rem; margin:0; }
+.taming-panel h3,.taming-panel p { margin:0; }
+.taming-panel .query-review { color:#302215; }
+.taming-encounter.battle-workspace .taming-bars { grid-template-columns:repeat(2,minmax(0,1fr)); margin:.2rem 0; }
+@media (orientation:landscape) {
+  .taming-card { width:min(100%,68rem); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto 1fr; align-items:start; }
+  .taming-art { grid-area:2 / 1; align-self:start; }
+  .taming-caption { grid-area:1 / 1; }
+  .taming-panel { grid-area:1 / 2 / 3; }
+}
+@media (orientation:portrait) and (pointer:coarse) {
+  #app:has(.taming-encounter:not([hidden])) { opacity:1; }
+  #app:has(.taming-encounter:not([hidden])) #rotate-device,
+  body:has(.taming-encounter:not([hidden])) > #rotate-device { display:none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .taming-art:is(.startle,.retreat) .taming-profile { animation:none; }
+  .taming-art.retreat .taming-profile { opacity:0; }
+}

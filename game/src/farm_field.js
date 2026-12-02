@@ -1,5 +1,6 @@
 /* Persistent field populations and result-based profession actions. */
 const FarmFieldRules = typeof Farm !== 'undefined' ? Farm : require('./farm');
+const FarmHabitatRules = typeof TamingHabitats !== 'undefined' ? TamingHabitats : require('./taming_habitats');
 const FarmField = (() => {
   const Farm = FarmFieldRules;
   const {crops,animals}=Farm;
@@ -45,6 +46,45 @@ const FarmField = (() => {
   function job(f, key) {
     return f.jobs[key]?.day===Farm.currentDay(f)?f.jobs[key].count:0;
   }
+  function tameState(f,s,page) {
+    const a=animals[page.entity.species],sight=f.sightings[page.entity.species];
+    if(!a||!sight||sight.life!==page.entity.life||sight.retreat>f.time)return null;
+    const attempt=sight.attempt;
+    return {animal:a,sight,attempt,food:Farm.foodKey(a),own:attempt?.owner===s.uid,
+      tamed:attempt?.tamed||0,patience:attempt?.patience??100,plate:FarmHabitatRules.select(a,sight)};
+  }
+  function tameRequest(f,s,page,key) {
+    const view=tameState(f,s,page);
+    if(!view)return 'The animal has moved on.';
+    const {animal:a,sight,attempt,food,own,plate}=view;
+    if(attempt&&!own)return 'Another member of your household has begun taming this animal.';
+    if((s.sk.taming||0)<a.gate)return 'Animal Taming '+a.gate+' is required.';
+    if(key!==food)return 'This creature only accepts '+Farm.foodInfo(food).name.toLowerCase()+'.';
+    if(!attempt&&!Farm.stallFree(f))return 'Add or free a stall before offering food.';
+    if(!attempt&&!Farm.foodCount(s,food))return 'Bring the required food first.';
+    const step=attempt?.step||0, epoch=sight.epoch||0;
+    return {op:'offer',page,key,life:sight.life,epoch,step,rev:attempt?.rev||0,circle:a.circle,
+      variant:sight.life+epoch+step,label:'Tame '+a.name,plate};
+  }
+  function sameTame(a,b) {
+    return !!a&&typeof a!=='string'&&a.life===b.life&&a.epoch===b.epoch&&a.step===b.step&&a.rev===b.rev;
+  }
+  function abandon(f,s,req) {
+    const view=tameState(f,s,req.page);
+    if(!view?.own||(view.sight.epoch||0)!==req.epoch||view.attempt.rev!==req.rev)return false;
+    delete view.sight.attempt;
+    view.sight.epoch=req.epoch+1;
+    view.sight.retreat=f.time+2*Farm.minute;
+    return true;
+  }
+  function soothe(f,s,req) {
+    if(!sameTame(tameRequest(f,s,req.page,req.key),req))return false;
+    const {attempt}=tameState(f,s,req.page);
+    if(!attempt||attempt.patience>=100||!Farm.spendFood(s,req.key))return false;
+    attempt.patience=Math.min(100,attempt.patience+30);
+    attempt.rev++;
+    return true;
+  }
   function taskRequest(f,s,op,page,key) {
     if(op==='harvest'){
       const plant=subject(f,page);
@@ -55,19 +95,7 @@ const FarmField = (() => {
       return {op,page,life:plant.life,circle:c.circle,variant:plant.life, label:'Harvest '+c.name,
         risk:c.poison?`A failed harvest can deal ${c.poison[1]} poison damage (${c.poison[0]*100}% chance). The plant is lost on failure.`:'Your submission resolves this harvest.'};
     }
-    if(op==='offer'){
-      const a=animals[page.entity.species], sight=f.sightings[page.entity.species], attempt=sight?.attempt;
-      if(!sight||sight.life!==page.entity.life||sight.retreat>f.time)return 'The animal has moved on.';
-      if(attempt&&attempt.owner!==s.uid)return 'Another member of your household has begun taming this animal.';
-      if((s.sk.taming||0)<a.gate)return 'Animal Taming '+a.gate+' is required.';
-      const food=Farm.sample(a.food);
-      if(key!==food)return 'This creature only accepts '+crops[a.food].sample.toLowerCase()+'.';
-      if(!attempt&&!Farm.stallFree(f))return 'Add or free a stall before offering food.';
-      if(!attempt&&!(s.farmGoods?.[food]>0))return 'Bring the required food first.';
-      const step=attempt?.step||0;
-      return {op,page,key,life:sight.life,circle:a.circle,step,variant:sight.life+step,label:'Tame '+a.name,
-        risk:`Trust ${attempt?.trust||0}/${a.trust}. Question ${step+1} of 3. ${attempt?'Your offering is already paid.':'The first submission spends one offering.'}`};
-    }
+    if(op==='offer')return tameRequest(f,s,page,key);
     if(op==='job'){
       const [skill,index]=key.split(':'),gate=Farm.bands[+index];
       if(!['farming','harvesting','taming'].includes(skill)||gate==null||(s.sk[skill]||0)<gate)return 'This practice is still locked.';
@@ -78,6 +106,7 @@ const FarmField = (() => {
   }
   function resolve(f,s,req,quality,roll,gain) {
     const live=taskRequest(f,s,req.op,req.page,req.key);
+    if(req.op==='offer')return sameTame(live,req)?resolveTame(f,s,req,quality,gain):null;
     if(!live||typeof live==='string'||live.life!==req.life||live.step!==req.step||live.variant!==req.variant)return null;
     const bag=s.farmGoods ||= {};
     if(req.op==='harvest'){
@@ -99,34 +128,40 @@ const FarmField = (() => {
       gain(s,req.skill,req.gate,quality);
       return {message:'You completed the job and returned the materials.'};
     }
+    return null;
+  }
+  function resolveTame(f,s,req,quality,gain) {
     const species=req.page.entity.species, a=animals[species],sight=f.sightings[species];
     if(!sight.attempt){
-      Farm.change(bag,req.key,-1);
-      sight.attempt={owner:s.uid,trust:0,step:0};
+      if(!Farm.spendFood(s,req.key))return null;
+      sight.attempt={v:1,owner:s.uid,tamed:0,patience:100,step:0,rev:0,plate:req.plate};
     }
     const attempt=sight.attempt;
-    attempt.step++;
+    attempt.plate=req.plate;
+    attempt.step++;attempt.rev++;
     if(quality>=.7){
       gain(s,'taming',a.gate,quality);
-      attempt.trust+=quality===1?2:1;
+      attempt.tamed=Math.min(100,attempt.tamed+(quality===1?30:15));
     }
-    if(attempt.trust>=a.trust){
+    attempt.patience=Math.max(0,attempt.patience-(quality>=.7?5:20));
+    const bars={tamed:attempt.tamed,patience:attempt.patience,plate:attempt.plate};
+    if(attempt.tamed===100){
       f.stable.animals[sight.life]={species,name:a.name,cargo:{},rider:null};
       f.discoveries[species]=true;
       retire(f,species);
-      return {message:a.name+' trusts you and has a place in your stable.',tamed:true};
+      return {message:a.name+' is tamed and has a place in your stable.',tamed:true,bars};
     }
-    if(quality<.7||attempt.step>=3){
-      delete sight.attempt;
-      sight.retreat=f.time+2*Farm.minute;
-      return {message:'The animal retreats. Bring another offering when it returns.'};
+    const next=tameRequest(f,s,req.page,req.key);
+    if(!attempt.patience){
+      abandon(f,s,next);
+      return {message:'The animal spooked. The stall is free. Try again after two active minutes.',spooked:true,bars};
     }
-    return {message:`Trust ${attempt.trust}/${a.trust}. The animal is still listening.`,next:{...req,step:attempt.step,variant:sight.life+attempt.step}};
+    return {message:quality>=.7?'The animal is growing calmer around you.':'The animal is startled. Your taming progress holds.',next,bars};
   }
   function retire(f,species) {
     delete f.sightings[species];
     f.draws[species]={next:f.time+Farm.day,misses:0};
   }
-  return {populate,taskRequest,resolve,retire};
+  return {populate,taskRequest,resolve,retire,tameState,soothe,abandon};
 })();
 if (typeof module!=='undefined') module.exports=FarmField;

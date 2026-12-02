@@ -20,8 +20,42 @@ const Farm = (() => {
     glasshorn:{name:'Glasshorn', region:7, gate:95, circle:8, food:'glassbell', trust:5, chance:.1, guarantee:12, sprite:'a6', speed:1.6, habitat:'Sheltered ledges'},
   };
   const bands = [0,15,30,45,60,75,85,95], rarities = ['Common','Uncommon','Rare','Ultra-rare'];
+  const offerFoods = {
+    'food:fish': {name:'Fish', source:'Catch a fish with a near-bank cast at a fishing spot.'},
+    'food:bigfish': {name:'Fine fish', source:'At Fishing 20, cast beyond the bank for a fine fish.'},
+    'food:meat': {name:'Meat', source:'Collect meat from game such as a Brown Hare, or buy a serving from a hunter.'},
+  };
+  const foodKey = animal => crops[animal.food] ? 'crop:'+animal.food : animal.food;
+  function foodInfo(key) {
+    const crop=key?.startsWith('crop:')&&crops[key.slice(5)];
+    return crop ? {name:crop.sample,crop: key.slice(5),carrier:crop.carrier} : offerFoods[key];
+  }
+  function foodCount(actor,key) {
+    if(key?.startsWith('crop:'))return actor.farmGoods?.[key]||0;
+    if(key==='food:meat')return actor.meat||0;
+    return offerFoods[key] ? actor.food?.[key.slice(5)]||0 : 0;
+  }
+  function spendFood(actor,key) {
+    const count=foodCount(actor,key);
+    if(count<1)return false;
+    if(key.startsWith('crop:'))return change(actor.farmGoods,key,-1);
+    if(key==='food:meat')actor.meat--;
+    else if(count===1)delete actor.food[key.slice(5)];
+    else actor.food[key.slice(5)]--;
+    return true;
+  }
   const record = value => value && typeof value === 'object' && !Array.isArray(value);
   const whole = n => Number.isSafeInteger(n) && n>=0 ? n : 0;
+  const bar = n => Math.min(100,whole(n));
+  function tameAttempt(value, animal) {
+    if(!record(value)||typeof value.owner!=='string'||!value.owner||!whole(value.step))return null;
+    const step=whole(value.step);
+    if(value.v!==1){
+      return {v:1,owner:value.owner,step,rev:step,tamed:Math.min(99,Math.floor(100*whole(value.trust)/(animal.trust||3))),patience:100,plate:null};
+    }
+    return {v:1,owner:value.owner,step,rev:Math.max(step,whole(value.rev)),tamed:Math.min(99,bar(value.tamed)),
+      patience:Math.max(1,bar(value.patience)),plate:typeof value.plate==='string'?value.plate:null};
+  }
   const seed = id => 'seed:'+id, sample = id => 'crop:'+id;
   const good = key => typeof key === 'string' && /^(seed|crop):[a-z]+$/.test(key) && Object.hasOwn(crops,key.split(':')[1]);
   const stack = value => Object.fromEntries(Object.entries(record(value)?value:{}).filter(([key,n])=>good(key)&&whole(n)>0));
@@ -56,7 +90,13 @@ const Farm = (() => {
       s.listings=Object.fromEntries(Object.entries(record(s.listings)?s.listings:{}).filter(([k,l])=>good(k)&&record(l)).map(([k,l])=>[k,{price:whole(l.price),stock:whole(l.stock),sold:whole(l.sold),gross:whole(l.gross),progress:Number.isFinite(l.progress)?Math.max(0,Math.min(1,l.progress)):0}]));
     }
     for(const [k,patch] of Object.entries(out.patches))if(!record(patch)||!validPosition(patch.pos)||patch.id&&!Object.hasOwn(crops,patch.id))delete out.patches[k];
-    for(const [id,a] of Object.entries(out.sightings))if(!Object.hasOwn(animals,id)||!record(a)||!validPosition(a.pos))delete out.sightings[id];
+    for(const [id,a] of Object.entries(out.sightings)){
+      if(!Object.hasOwn(animals,id)||!record(a)||!validPosition(a.pos)||!whole(a.life)){delete out.sightings[id];continue;}
+      a.epoch=whole(a.epoch);
+      const attempt=tameAttempt(a.attempt,animals[id]);
+      if(attempt)a.attempt=attempt;
+      else delete a.attempt;
+    }
     for(const [id,chest] of Object.entries(out.chests))out.chests[id]=stack(chest);
     return out;
   }
@@ -232,6 +272,6 @@ const Farm = (() => {
   }
   const occupied = f => Object.keys(f.stable.animals).length+Object.values(f.sightings).filter(a=>a.attempt?.step>0).length;
   const stallFree = f => occupied(f)<f.stable.capacity;
-  return {minute,day,crops,animals,bands,rarities,create,normalize,seed,sample,good,stack,tileCount,landPrice,tileId,tiles,adjacent,buyTile,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,harvest,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree};
+  return {minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,create,normalize,seed,sample,good,stack,tileCount,landPrice,tileId,tiles,adjacent,buyTile,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,harvest,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree};
 })();
 if (typeof module!=='undefined') module.exports=Farm;

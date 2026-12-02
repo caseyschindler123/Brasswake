@@ -98,20 +98,68 @@ test('yields and carrier guarantees match their grade and rarity',()=>{
   assert.equal(Farm.seedDrop(f,'b702',.999),'seed:glassbell');
   assert.equal(Farm.seedDrop(f,'b702',.999),null);
 });
-test('last stall reserved with one payment and saved trust resumes on its next prompt',()=>{
+test('last stall reserved with one payment and saved taming resumes on its next prompt',()=>{
   let f=Farm.create();f.stable.capacity=1;f.sightings.hart={life:17,pos:[10,10]};
   const s={uid:'farmer',sk:{taming:30},farmGoods:{'crop:clover':1,'crop:oats':1}},gain=[];
   const page={view:'tame',entity:{species:'hart',life:17}};
   assert.match(Field.taskRequest(f,s,'offer',page,'crop:oats'),/only accepts/);
   const first=Field.taskRequest(f,s,'offer',page,'crop:clover');
-  const partial=Field.resolve(f,s,first,1,0,(_,id,gate,q)=>gain.push([id,gate,q]));
+  const award=(_,id,gate,q)=>gain.push([id,gate,q]);
+  const partial=Field.resolve(f,s,first,1,0,award);
+  assert.deepEqual(partial.bars,{tamed:30,patience:95,plate:'tidal-inlet'});
   assert.equal(Farm.occupied(f),1);
   f=Farm.normalize(f);
   assert.equal(Field.resolve(f,s,first,1,0,()=>assert.fail()),null);
-  assert.equal(Field.resolve(f,s,partial.next,.75,0,(_,id,gate,q)=>gain.push([id,gate,q])).tamed,true);
+  const usable=Field.resolve(f,s,partial.next,.75,0,award);
+  const third=Field.resolve(f,s,usable.next,1,0,award);
+  assert.equal(Field.resolve(f,s,third.next,1,0,award).tamed,true);
   assert.equal(Object.keys(f.stable.animals).length,1);
-  assert.deepEqual(gain,[['taming',30,1],['taming',30,.75]]);
+  assert.deepEqual(gain,[['taming',30,1],['taming',30,.75],['taming',30,1],['taming',30,1]]);
   assert.deepEqual(s.farmGoods,{'crop:oats':1});
+});
+
+test('legacy paid trust, wrong answers, soothe and exact-zero victory preserve one transactional stall',()=>{
+  let f=Farm.create();f.stable.capacity=1;
+  f.sightings.hart={life:4,pos:[10,10],attempt:{owner:'farmer',step:2,trust:2}};
+  f=Farm.normalize(f);
+  const page={view:'tame',entity:{species:'hart',life:4}};
+  const farmer={uid:'farmer',sk:{taming:30},farmGoods:{'crop:clover':1}};
+  const request=()=>Field.taskRequest(f,farmer,'offer',page,'crop:clover');
+  assert.equal(Farm.occupied(f),1);
+  assert.equal(Field.tameState(f,farmer,page).tamed,66);
+  assert.equal(Field.soothe(f,farmer,request()),false);
+  assert.match(Field.taskRequest(f,{...farmer,uid:'other'},'offer',page,'crop:clover'),/Another member/);
+  const missed=Field.resolve(f,farmer,request(),0,0,()=>assert.fail());
+  assert.equal(missed.bars.tamed,66);assert.equal(missed.bars.patience,80);
+  assert.equal(Field.soothe(f,farmer,missed.next),true);
+  assert.equal(Field.soothe(f,farmer,missed.next),false);
+  assert.equal(Farm.foodCount(farmer,'crop:clover'),0);
+  f.sightings.hart.attempt.tamed=90;
+  f.sightings.hart.attempt.patience=5;
+  const victory=Field.resolve(f,farmer,request(),.75,0,()=>{});
+  assert.equal(victory.tamed,true);
+  assert.equal(victory.bars.patience,0);
+  assert.equal(Farm.occupied(f),1);
+  assert.equal(f.discoveries.hart,true);
+});
+
+test('five failed turns spook an animal, release its stall and invalidate the paid encounter',()=>{
+  const f=Farm.create();f.stable.capacity=1;f.sightings.hart={life:5,pos:[10,10]};
+  const page={view:'tame',entity:{species:'hart',life:5}};
+  const s={uid:'farmer',sk:{taming:30},farmGoods:{'crop:clover':1}};
+  const first=Field.taskRequest(f,s,'offer',page,'crop:clover');
+  let req=first, result;
+  for(let turn=0;turn<5;turn++){
+    result=Field.resolve(f,s,req,0,0,()=>assert.fail());
+    req=result.next;
+  }
+  assert.equal(result.spooked,true);
+  assert.equal(Farm.occupied(f),0);
+  assert.equal(f.sightings.hart.retreat,2*Farm.minute);
+  assert.equal(f.discoveries.hart,undefined);
+  f.time+=2*Farm.minute;s.farmGoods['crop:clover']=1;
+  assert.equal(Field.resolve(f,s,first,1,0,()=>assert.fail()),null);
+  assert.equal(s.farmGoods['crop:clover'],1);
 });
 
 test('ten paid workdays reconcile crop production, stock, wages, rent and cash',()=>{
