@@ -458,7 +458,7 @@ test('venues · a physical stair restores its upper room and returns to the same
   expect(errors).toEqual([]);
 });
 
-for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-in landmarks and five connected floors',async({page},info)=>{
+for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-in landmarks and connected floors',async({page},info)=>{
   test.setTimeout(120000);
   const errors=observeErrors(page),frame=await surface(page);
   const town=await frame.evaluate(r=>{
@@ -474,7 +474,7 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
     return {routes,rooms};
   },region);
   expect(town.rooms.map(b=>b.kind).sort()).toEqual(['bank','casino','dojo']);
-  expect(town.routes.map(b=>b.floor).sort()).toEqual([-1,1,1,1,1]);
+  expect(town.routes.map(b=>b.floor).sort()).toEqual(region===8?[-1,1,1,1,1,1]:[-1,1,1,1,1]);
   for(const b of town.rooms){
     expect(b.access,b.name+' approach from town').toBe(true);
     await walkAgainstFront(frame,b);
