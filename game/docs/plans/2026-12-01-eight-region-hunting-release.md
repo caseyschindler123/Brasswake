@@ -1,6 +1,6 @@
 # Eight-region hunting implementation and release
 
-Status: the vault correction `d26a15b` is on main. Full verification of the release candidate includes the Examiner re-entry test described below. Record the hosted commit and hash after publication.
+Status: gameplay and the vault correction are on main. The remaining release work is exact-commit verification of the guided journey corrections, publication and hosted verification.
 
 1. Integrate the verified early Dev slice with current main. Extend actual hunt sites, floor signs, keeper opposition and personal ranked progression through Aldermoot.
 2. Qualify the main character for the Grand Audit with the prior seven marks and the final dojo. Preserve completed endings and legacy household tournaments. Prove that the early-skill Council and underprepared final-dojo controls cannot chip through the fight.
@@ -73,3 +73,11 @@ The first push applied the optional mastery guard to the existing deep vault gua
 ## Examiner re-entry verification
 
 The earlier workflow also showed that the First Circle Examiner's re-entry test exhausted its fixed follow-up budget with the existing skill-44 fixture. All three browser profiles reproduced a failure with that fixture on the corrected game build. A prepared skill-54 fencer passed twice in each profile. The test still requires a nonlethal first Backstab, persistent wounds and committed SQL phase after disengaging, and a subsequent victory with the same follow-up action budget.
+
+## Guided journey corrections
+
+The old phone WebKit thief run clicked Odalys instead of Hesper during the SQL lessons. The guided test now walks to the side of the master and checks the name on the actual contact control and dialogue. The next release attempt cleared the core and eleven of twelve browser jobs. Its last WebKit shard showed the guided crafter spending four bandages in one opening against a Wharf Rat, without using the opening for an attack. The guided combat runner now returns to its attack plan after one instant heal per SQL action. The journey still uses the ordinary player controls, supplies and earned progression under the existing deadlines.
+
+## Continuous dungeon walks
+
+The corrected build completed full phone Chromium expeditions in Cinderwick, Kell, Highwatch and Aldermoot, including vault claim, reload and the walk back out. Brackwater, Haverly and Four Fords had completed the same walk in the earlier candidate. In the exact corrected Tallyport walk, the prepared mage ran critically low on mana and died on Floor III while approaching a note. The standard component checks separately cover all eight vaults in three browser profiles. A continuous route can pull much more opposition than the sequential route model, and the test's route tries to visit every objective in one trip.

@@ -9,7 +9,7 @@ async function closeSheet(f) {
   for(const selector of ['#sheet [data-a=closesheet]','#say [data-a=closesheet]']){const b=f.locator(selector).last();if(await b.isVisible())await b.click();}
   for(let i=0;i<4&&await f.locator('#say-text').isVisible();i++)await f.locator('#say-text').click();
 }
-function readyLiveAction(beginner){
+function readyLiveAction({beginner,healed}){
   const view=__bw.Combat.snapshot();
   if(view.resources.hp<=0)return {dead:true};
   if(__bw.F?.over)return {over:true};
@@ -19,7 +19,7 @@ function readyLiveAction(beginner){
   // the current descriptors only after the shared recovery has completed.
   const {hp,maxHp,mana,stamina}=view.resources,attack=view.actions[0];
   const supply=view.actions.find(a=>a.id==='supply'),recover=view.actions.find(a=>a.id==='recover');
-  const hurt=beginner?hp<=maxHp-30:hp<maxHp*.7;
+  const hurt=beginner?!healed&&hp<=maxHp-30:hp<maxHp*.7;
   const low=mana<attack.mana||stamina<(attack.stamina||0);
   if(!beginner&&!attack.eligible&&!(hurt&&supply.eligible)&&!(low&&recover.eligible)){
     const ids=new Set([...document.querySelectorAll('.creature-plate[data-creature-id][aria-pressed="false"]')].map(b=>b.dataset.creatureId));
@@ -57,10 +57,10 @@ async function liveFight(f,stats,answer,limit=60){
     if(state.over)break;
     if(!state.prompt){
       const deadline=Date.now()+15000;
-      let choice,prepared=false;const attempts=[];
+      let choice,prepared=false,healed=false;const attempts=[];
       try{
         while(Date.now()<deadline){
-          const handle=await f.waitForFunction(readyLiveAction,!!answer,{timeout:Math.max(1,deadline-Date.now())});
+          const handle=await f.waitForFunction(readyLiveAction,{beginner:!!answer,healed},{timeout:Math.max(1,deadline-Date.now())});
           choice=await handle.jsonValue();await handle.dispose();
           if(choice.over)break;
           if(choice.dead)throw Error('Dungeon traversal character died');
@@ -90,6 +90,8 @@ async function liveFight(f,stats,answer,limit=60){
           // and let the ordinary recovery timer govern the next decision.
           if(await f.evaluate(()=>!!__bw.F?.instant)){
             await f.getByRole('button',{name:'Dismiss healing result'}).click();
+            // The starter has limited bandages. Spend the next opening attacking.
+            healed=true;
             continue;
           }
           if(choice.approach)await f.waitForFunction(id=>!Scene.approaching(id)||__bw.F?.st==='prompt',

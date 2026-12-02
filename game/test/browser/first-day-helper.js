@@ -99,6 +99,21 @@ async function visit(f,kind,stats,extra={}){
     if(['mon','guard'].includes(kind)&&!a[0].id)a[0].id='firstday-approach-'+Scene.ents().indexOf(a[0]);
     return {id:a[0].id,at:[a[0].x,a[0].y],name:a[0].name};},{kind,extra});
   const speaker=f.locator('#say:not([hidden]) .say-name b');
+  if(kind==='master'){
+    // During the guided lessons, Odalys stands just south of the master.
+    // Approach from the side so the contact button addresses the master.
+    const side=await f.evaluate(([x,y])=>{
+      const {map}=Scene.debug();
+      return [[x-1,y],[x+1,y]].find(([cx,cy])=>!map.solid[cy*map.w+cx]&&!map.occ.has(cy*map.w+cx));
+    },e.at);
+    if(!side)throw Error('No clear approach to the dojo master');
+    await walk(f,side,stats,false);
+    const contact=f.locator('#world-contact');
+    await expect(contact).toHaveAccessibleName(e.name);
+    await contact.click();
+    await expect(speaker).toHaveText(e.name);
+    return;
+  }
   const guideSpeaking=async()=>kind==='guide'&&(await speaker.allTextContents()).includes(e.name);
   const reached=await walk(f,kind==='mon'?e.id:e.at,stats,true);if(kind==='mon'&&reached)e.at=[reached.x,reached.y];await speech(f);await f.waitForTimeout(500);if(await guideSpeaking())return;await speech(f);
   const plate=e.id&&f.locator('.creature-plate[data-creature-id="'+e.id+'"]');
