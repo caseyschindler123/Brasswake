@@ -503,11 +503,13 @@
  },
  "requires": [
   "Check temples, ear edges, nape and rear exit",
-  "Compare open and covered hair at town and doll scale"
+  "Compare open and covered hair at town and doll scale",
+  "Check the free and compressed outer locks on the lowest cloth shoulder and on raised plate."
  ],
  "fits": [
   "measurements/hair-woman-standard-loose.md",
-  "measurements/buzz-roots.md"
+  "measurements/buzz-roots.md",
+  "measurements/loose-shoulder-contact.md"
  ],
  "sources": [
   "hair",
@@ -516,7 +518,11 @@
  "review": [
   {
    "id": "body-appearance-woman-standard-hairstyles",
-   "revision": "e713665e79be8428"
+   "revision": "20a918311d205f10"
+  },
+  {
+   "id": "asset:hair/woman-standard-loose",
+   "revision": "c46e2f53141bf6f3"
   }
  ]
 }
@@ -556,7 +562,7 @@
  "review": [
   {
    "id": "body-appearance-woman-standard-hairstyles",
-   "revision": "e713665e79be8428"
+   "revision": "20a918311d205f10"
   }
  ]
 }
@@ -596,7 +602,7 @@
  "review": [
   {
    "id": "body-appearance-woman-standard-hairstyles",
-   "revision": "e713665e79be8428"
+   "revision": "20a918311d205f10"
   }
  ]
 }
@@ -743,11 +749,13 @@
  },
  "requires": [
   "Check temples, ear edges, nape and rear exit",
-  "Compare open and covered hair at town and doll scale"
+  "Compare open and covered hair at town and doll scale",
+  "Check the free and compressed outer locks on the lowest cloth shoulder and on raised plate."
  ],
  "fits": [
   "measurements/hair-woman-light-loose.md",
-  "measurements/buzz-roots.md"
+  "measurements/buzz-roots.md",
+  "measurements/loose-shoulder-contact.md"
  ],
  "sources": [
   "hair",
@@ -756,7 +764,11 @@
  "review": [
   {
    "id": "body-appearance-woman-light-hairstyles",
-   "revision": "3e4447f9739e3333"
+   "revision": "f342aa7a4447ee81"
+  },
+  {
+   "id": "asset:hair/woman-light-loose",
+   "revision": "610c57e4de0a58a1"
   }
  ]
 }
@@ -796,7 +808,7 @@
  "review": [
   {
    "id": "body-appearance-woman-light-hairstyles",
-   "revision": "3e4447f9739e3333"
+   "revision": "f342aa7a4447ee81"
   }
  ]
 }
@@ -836,7 +848,7 @@
  "review": [
   {
    "id": "body-appearance-woman-light-hairstyles",
-   "revision": "3e4447f9739e3333"
+   "revision": "f342aa7a4447ee81"
   }
  ]
 }

@@ -23,7 +23,7 @@
  "review": [
   {
    "id": "wardrobe-clothing-dye-colors",
-   "revision": "3a2750ed0a6173de"
+   "revision": "58bc88fb0f4118f6"
   }
  ]
 }
@@ -50,7 +50,7 @@
  "review": [
   {
    "id": "wardrobe-clothing-dye-colors",
-   "revision": "3a2750ed0a6173de"
+   "revision": "58bc88fb0f4118f6"
   }
  ]
 }
@@ -77,7 +77,7 @@
  "review": [
   {
    "id": "wardrobe-clothing-dye-colors",
-   "revision": "3a2750ed0a6173de"
+   "revision": "58bc88fb0f4118f6"
   }
  ]
 }
@@ -104,7 +104,7 @@
  "review": [
   {
    "id": "wardrobe-clothing-dye-colors",
-   "revision": "3a2750ed0a6173de"
+   "revision": "58bc88fb0f4118f6"
   }
  ]
 }
@@ -131,7 +131,7 @@
  "review": [
   {
    "id": "wardrobe-clothing-dye-colors",
-   "revision": "3a2750ed0a6173de"
+   "revision": "58bc88fb0f4118f6"
   }
  ]
 }
@@ -158,7 +158,7 @@
  "review": [
   {
    "id": "wardrobe-clothing-dye-colors",
-   "revision": "3a2750ed0a6173de"
+   "revision": "58bc88fb0f4118f6"
   }
  ]
 }
@@ -185,7 +185,7 @@
  "review": [
   {
    "id": "wardrobe-clothing-dye-colors",
-   "revision": "3a2750ed0a6173de"
+   "revision": "58bc88fb0f4118f6"
   }
  ]
 }
@@ -212,7 +212,7 @@
  "review": [
   {
    "id": "wardrobe-clothing-dye-colors",
-   "revision": "3a2750ed0a6173de"
+   "revision": "58bc88fb0f4118f6"
   }
  ]
 }
@@ -239,7 +239,7 @@
  "review": [
   {
    "id": "wardrobe-clothing-dye-colors",
-   "revision": "3a2750ed0a6173de"
+   "revision": "58bc88fb0f4118f6"
   }
  ]
 }

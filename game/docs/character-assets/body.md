@@ -160,7 +160,7 @@
  "review": [
   {
    "id": "body-appearance-woman-standard-hairstyles",
-   "revision": "e713665e79be8428"
+   "revision": "20a918311d205f10"
   }
  ]
 }
@@ -242,7 +242,7 @@
  "review": [
   {
    "id": "body-appearance-woman-light-hairstyles",
-   "revision": "3e4447f9739e3333"
+   "revision": "f342aa7a4447ee81"
   }
  ]
 }

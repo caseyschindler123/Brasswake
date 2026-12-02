@@ -34,3 +34,5 @@ When changing a gameplay catalog or adding art, compare its affected IDs against
 [December 1 local fitting evidence](measurements/2026-12-01-reviewed-fits.md) covers the shared head, nape, extremity and book-carry repairs now in phone review.
 
 The [mail coif shoulder measurements](measurements/mail-coif-shoulder-fit.md) describe the frontal drape for both bodies. The [cloak fastening and sleeve checks](measurements/shared-cape-and-shoulder-fit.md) identify the affected gait and hair layers and their approval evidence. The [Cloth Hood guide](measurements/cloth-hood-shoulder-fit.md) records the restored registration and rear-quarter exception. Use the [portable register check](pilots/register-check.md) to reconcile a checkout with a review-site snapshot.
+
+The [loose-hair shoulder guide](measurements/loose-shoulder-contact.md) records the selected cloth control, skin-profile exceptions and how to reproduce the December 2 review candidate at local game commit 156ce4d.
