@@ -2087,7 +2087,6 @@
   }
   let tacticalClock=0;
   function step(dt) {
-    if(host.orientationBlocked?.()){syncSceneControls(false);return;}
     if (!map.pending) fade = Math.max(0, fade - dt * 2.2);
     if(host.combatEnabled?.()&&(locked||map.pending||document.hidden||!host.combatRunning?.())){syncSceneControls(false);if(host.combatResolving?.()){if(P.atk>0)P.atk-=dt;advanceEffects(dt);}return;}
     if (map.ship) shipTick(dt);

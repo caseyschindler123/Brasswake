@@ -3,7 +3,6 @@
   const { CMDS, HOUSES, HMAT, PAINT, LAIRS, LAIRMON, SKILLS, REGIONS, CONTRACTS, BOUNTIES, BOSSES, RUMORS, UNIQUES, MATS, MONSTERS, WILD, DUNGEONS, RIVALS, ROLES, RECIPES, HUES, FOLK, TAVERNS, SAY, GOSSIP, CIRCLE, JOURNAL, BOOKS, PAGES, FOLKN, HAB, HUNT, TALK, FOOD, SETTLE, HOMES, ROAMERS, FIRST, STOCK, STOCKSAY, PLACES, TALES, FISH, JUNK, CASTS, FISHNEED, ERR, LOST } = Content;
   const KEY = 'brasswake.save.v4', ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   const $ = (s, r = document) => r.querySelector(s);
-  const phonePortrait = matchMedia('(orientation: portrait) and (pointer: coarse)');
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const now = () => Date.now(), rnd = () => Math.random(), rid = () => Math.floor(rnd() * 2147483647) + 1;
   const pick = a => a[Math.floor(rnd() * a.length)], rint = (a, b) => a + Math.floor(rnd() * (b - a + 1));
@@ -1318,13 +1317,12 @@
     if(SB)fitConversation();
   }
   window.addEventListener('resize',()=>{kbGrow();vvFit();});
-  function syncOrientation() {
-    $('#app').inert=startupPending||(phonePortrait.matches&&!$('.cmap-expanded'));
+  function syncStartupInput() {
+    $('#app').inert=startupPending;
     fitPanel();
   }
   vvFit();
-  phonePortrait.addEventListener('change',()=>{syncOrientation();settlePhoneViewport();});
-  syncOrientation();
+  syncStartupInput();
   function openF(cfg) {
     const claim=CombatController.claimReason(cfg.ent);
     if(claim){toast(claim);return false;}
@@ -2106,7 +2104,7 @@
     houseSize: h => [HOUSES[h.shape][1], HOUSES[h.shape][2]], entity: () => CE,
     blocked: () => !!(Q || F || DU || DG || gOn() || PL || (sceneUp && Scene.find(e => e.chase > 0))),
     guidancePaused: () => !!(Q || F || DU || DG || gOn() || PL),
-    activeMap: () => tab === 'map', resized:()=>syncOrientation(), sheetOpen: () => !$('#sheet').hidden, afterTravel: surfaceBodies
+    activeMap: () => tab === 'map', resized:fitPanel, sheetOpen: () => !$('#sheet').hidden, afterTravel: surfaceBodies
   });
   function vMap() {
     if (DG && Scene.debug().map.dungeonFloor) return vDungeonMap();
@@ -3327,8 +3325,7 @@
         act:'fight',kind:e.inst?.dungeon||e.kind==='dmon'?'dungeon':'monster'},0);
     },
     encounterCircle, dojoWin:()=>Techniques.highestDojoWin(S),
-    orientationBlocked: () => phonePortrait.matches,
-    inputBlocked: () => startupPending || phonePortrait.matches || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !$('#say').hidden || !$('#enc').hidden || !$('#coach').hidden || !$('#title').hidden,
+    inputBlocked: () => startupPending || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !$('#say').hidden || !$('#enc').hidden || !$('#coach').hidden || !$('#title').hidden,
     moveCloser: () => toast('Move closer to interact.'),
     cartography: () => CMap.visual(), waypoint: () => CMap.guide(), revealSurface: (x,y) => CMap.moved(x,y),
     mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted, mountedBreed:()=>{const animal=Farm.animals[farmRider()?.species];return animal?Mounts.regionalBreed(animal.region):S.horse?.breed;}, travelSpeed:(running,ordinary)=>{
@@ -4201,7 +4198,7 @@
     const action=ACT[el.dataset.a];
     if (action) action(el.dataset, el, e);
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.cmap-expanded .cmap-done')) { $('.cmap-expanded .cmap-done').click(); return; } if (phonePortrait.matches) return; if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && $('#sheet').hidden) { if (Q || F) ACT.run(); else if ($('#view #sql')) ACT.conrun(); } if (e.key === 'Escape' && (!$('#sheet').hidden || SB)) closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.cmap-expanded .cmap-done')) { $('.cmap-expanded .cmap-done').click(); return; } if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && $('#sheet').hidden) { if (Q || F) ACT.run(); else if ($('#view #sql')) ACT.conrun(); } if (e.key === 'Escape' && (!$('#sheet').hidden || SB)) closeSheet(); });
   document.addEventListener('click', e => { if (SB && !ghost(e) && e.target.closest('#say') && !e.target.closest('[data-a]')) sayTap(); });
 
   /* ---------- boot ---------- */
@@ -4267,7 +4264,7 @@
     entry=null;
     startupPending=false;
     $('#artload').hidden=true;
-    syncOrientation();
+    syncStartupInput();
     paintEntry();
   }
   async function runEntry(request){
@@ -4275,7 +4272,7 @@
     request.error='';
     request.progress=0;
     startupPending=$('#title').hidden;
-    syncOrientation();
+    syncStartupInput();
     paintEntry();
     try{
       await afterPaint();
@@ -4324,7 +4321,7 @@
     $('#artload').hidden=true;
     $('#app').classList.remove('starting');
     document.body.classList.toggle('ui', !!(ART && ArtData.ui));
-    syncOrientation();
+    syncStartupInput();
     void cloudInit();
   }
   GearScreen=EquipmentScreen.create({state:()=>S,item:itemById,bonus,page:bestPage,defs:WEAP,skill:rv,physicalFactor:()=>Progression.physicalFactor(S),spellFactor:()=>Progression.spellFactor(S),circle:here,difficulty:()=>diffOf(here()),sheet,escape:esc,icon:ico,itemIcon,stats:statLine,save,render,toast,service:()=>({entity:CE,valid:liveService('bench')||liveService('enchanter')}),materialName:key=>MATS[key]||key,skillName:rpgName,accuracy:(skill,diff)=>odds(skill,diff,'correct').p,sync:()=>{Progression.normalize(S);if(sceneUp)Scene.refresh();}});

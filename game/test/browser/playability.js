@@ -241,17 +241,9 @@ test('poker accepts a commented count without wasting the read', async ({ page }
   const before = await f.evaluate(() => __bw.PK.size);
   await f.locator('[data-a=pksize][data-d="1"]').click();
   await expect(f.locator('[data-t=raise]')).toHaveText('Raise to ' + (before + 2));
-  if (info.project.use.hasTouch) {
-    await page.setViewportSize({width:390,height:720});
-    await expect(f.locator('#rotate-device')).toBeVisible();
-    await screenshot(page, info, 'poker-portrait');
-  }
-  for (const size of info.project.use.hasTouch ? [{width:700,height:265},{width:740,height:320},{width:844,height:390}] : [page.viewportSize()]) {
+  for (const size of info.project.use.hasTouch ? [{width:390,height:720},{width:700,height:265},{width:740,height:320},{width:844,height:390}] : [page.viewportSize()]) {
     await page.setViewportSize(size);
-    // In WebKit the embedded game can receive its resize and orientation
-    // events on different frames. Measure once the game is interactive.
-    await expect(f.locator('#rotate-device')).toBeHidden();
-    await expect(f.locator('#app')).not.toHaveAttribute('inert','');
+    // The embedded game can receive WebKit resize and orientation events on different frames.
     await expect.poll(()=>f.locator('#app').evaluate(el=>{
       const {width,height}=el.getBoundingClientRect();
       return {width,height};
@@ -262,7 +254,14 @@ test('poker accepts a commented count without wasting the read', async ({ page }
         return box.top < 0 || box.left < 0 || box.right > innerWidth || box.bottom > innerHeight || !el.contains(hit);
       }).map(el => el.textContent));
     await expect.poll(clipped).toEqual([]);
-    await screenshot(page, info, 'poker-table-' + size.width);
+    if (size.width===390) {
+      const history=f.locator('[data-a=pkhistory]');
+      await history.tap();
+      await expect(f.locator('.tally-dock h3')).toHaveText('Hand history');
+      await history.tap();
+      await expect(f.locator('[data-t=raise]')).toHaveText('Raise to ' + (before + 2));
+    }
+    await screenshot(page, info, size.width===390 ? 'poker-portrait' : 'poker-table-' + size.width);
   }
   await f.locator('[data-a=pkread]').click();
   await screenshot(page, info, 'poker-count-editor');
