@@ -17,3 +17,9 @@ Across the 161-item ledger, 89 additional cards contain visibly changed shared a
 The gait audit compared 4,896 poses and found matching anchors and unchanged visible lower-body silhouettes. The wearable audit compared 1,280 directional equipped/unequipped poses. All 36 packed cap guide checks and all 252 ear states passed. The NPC audit covered 71 people and traced seventeen book-carry appearances through 2,176 walking and running poses. The combined local game passed 38 focused tests and the packed-art integrity check across 3,182 files. The normal build succeeded.
 
 The phone review preserves the former note and frame under the existing reviewer identity. The 31 returned flags and 89 related items have separate filters and pending decisions. Publication of the game remains on hold.
+
+## Review publication
+
+The [31 flagged items](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/review.html?set=repairs) and [89 shared-layer changes](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/review.html?set=related) were published on December 1, 2026, Pacific time. Review Site version 20 was built from `f94d36ee8b7ee2cc07d723d516290a17fd979219`. The hosted catalog matched the local edition and all 62 first-view before/after media and both interface files matched the source. Desktop Chromium and phone-sized WebKit exercised zoom, note persistence, approval and reset with isolated accounts. A physical phone was outside this check.
+
+Implementation and the review handoff are complete. Casey's decisions are pending. The game candidate is local commit `1f64c70`.
