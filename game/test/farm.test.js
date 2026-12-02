@@ -1,0 +1,160 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const Farm=require('../src/farm');
+const Field=require('../src/farm_field');
+const Worlds=require('../src/character_worlds');
+
+function oatPlot(f,home='home'){
+  assert.equal(Farm.buyTile(f,home,'0,0',Farm.landPrice(Farm.tileCount(f))),true);
+  const t=f.parcels[home].tiles['0,0'];
+  t.soil='tilled';
+  assert.equal(Farm.sow(f,t,{'seed:oats':1},'oats',0),true);
+  return t;
+}
+
+test('household acreage is quoted across homes and stale purchases do not debit twice',()=>{
+  const f=Farm.create();f.gold=20;
+  assert.ok(Farm.buyTile(f,'south','0,0',12));
+  assert.equal(Farm.buyTile(f,'south','0,0',12),false);
+  assert.equal(Farm.buyTile(f,'north','0,0',12),false);
+  assert.equal(f.gold,8);
+  assert.deepEqual(Array.from({length:10},(_,i)=>Farm.landPrice(i)),[12,24,24,24,48,48,48,48,80,80]);
+  const a=Worlds.fresh();
+  a.worlds[0].farm=f;a.worlds[0].homes.push({id:'south',garden:1,chest:[{id:'old-item'}]});
+  a.worlds[0].slots[0]={uid:'a',bank:{gold:54},horse:{owned:true}};
+  const restored=Worlds.normalize(JSON.parse(JSON.stringify(a)));
+  assert.equal(restored.worlds[0].farm.gold,8);
+  assert.equal(restored.worlds[0].slots[0].bank.gold,54);
+  assert.equal(restored.worlds[0].homes[0].chest[0].id,'old-item');
+  assert.equal(restored.worlds[1].farm,undefined);
+});
+test('overdue care pauses growth and prioritizes manual maturity attribution',()=>{
+  const f=Farm.create();f.gold=100;
+  const t=oatPlot(f), plant=t.crop, credited=[];
+  const advance=ms=>Farm.advance(f,ms,p=>credited.push(p.carer));
+  advance(Farm.day);assert.equal(plant.elapsed,0);
+  Farm.tend(plant,'farmer');advance(Farm.day);
+  assert.equal(plant.elapsed,Farm.day/2);
+  Farm.hire(f);Farm.assign(f,Object.keys(f.workers)[0],t.id);advance(Farm.day);
+  assert.ok(Farm.ripe(plant));assert.deepEqual(credited,['farmer']);
+  advance(Farm.day);assert.deepEqual(credited,['farmer']);
+});
+test('missed payroll leaves the assigned crop waiting and preserves shared cash',()=>{
+  const f=Farm.create();f.gold=25;
+  const t=oatPlot(f);Farm.hire(f);
+  Farm.advance(f,Farm.day,()=>assert.fail());
+  Farm.assign(f,Object.keys(f.workers)[0],t.id);
+  Farm.advance(f,1,()=>assert.fail());
+  assert.equal(f.gold,0);assert.equal(t.crop.elapsed,0);
+});
+test('two stands charge real rent, respect regional demand, and never oversell stock',()=>{
+  const f=Farm.create();f.gold=30;
+  for(const r of [2,5]){
+    const s=f.stands[r]=Farm.stand();Farm.rent(f,s);
+    s.listings['crop:clover']={...Farm.shelf(),price:12,stock:4};
+  }
+  assert.equal(Farm.reference(2,'crop:clover'),6);
+  assert.equal(Farm.reference(5,'crop:clover'),12);
+  Farm.advance(f,Farm.day,()=>assert.fail());
+  assert.equal(f.stands[2].listings['crop:clover'].sold,0);
+  assert.equal(f.stands[5].listings['crop:clover'].sold,3);
+  assert.equal(f.gold,50);
+  const copy=Farm.normalize(f);
+  for(const s of Object.values(copy.stands))s.renew=false;
+  Farm.advance(copy,Farm.day,()=>assert.fail());
+  assert.equal(copy.gold,50);
+  assert.equal(copy.stands[5].listings['crop:clover'].stock,1);
+});
+test('market timing is chunk independent and enforces the shared budget per town',()=>{
+  function run(step){
+    const f=Farm.create();f.gold=8;
+    const s=f.stands[5]=Farm.stand();Farm.rent(f,s);s.renew=false;
+    s.listings['crop:oats']={...Farm.shelf(),price:8,stock:100};
+    s.listings['crop:clover']={...Farm.shelf(),price:12,stock:100};
+    s.listings['crop:carrot']={...Farm.shelf(),price:9,stock:100};
+    for(let t=0;t<Farm.day;t+=step)Farm.advance(f,Math.min(step,Farm.day-t),()=>assert.fail());
+    return [f.gold,s.spent,Object.values(s.listings).map(l=>l.sold)];
+  }
+  assert.deepEqual(run(Farm.day),run(17));
+  assert.ok(run(Farm.day)[0]<=80);
+});
+test('one failed harvest removes a wild specimen and poison applies once',()=>{
+  const f=Farm.create(), actor={sk:{harvesting:95},farmGoods:{}};
+  f.patches['7:0']={id:'glassbell',life:11,pos:[22,22]};
+  const page={view:'wild',entity:{farmKey:'7:0',life:11}};
+  const req=Field.taskRequest(f,actor,'harvest',page);
+  const outcome=Field.resolve(f,actor,req,.6,0,()=>assert.fail());
+  assert.equal(outcome.hit,30);
+  assert.equal(f.patches['7:0'].at,Farm.minute*6);
+  assert.equal(Field.resolve(f,actor,req,.6,0,()=>assert.fail()),null);
+  assert.deepEqual(actor.farmGoods,{});
+});
+test('yields and carrier guarantees match their grade and rarity',()=>{
+  assert.deepEqual(Farm.harvest('oats',1,.2),{seeds:2,samples:3,hit:0});
+  assert.deepEqual(Farm.harvest('oats',.7,.2),{seeds:1,samples:2,hit:0});
+  assert.deepEqual(Farm.harvest('silverthorn',.69,.25),{seeds:0,samples:0,hit:0});
+  const f=Farm.create();
+  for(let n=0;n<49;n++)assert.equal(Farm.seedDrop(f,'b702',.999),null);
+  assert.equal(Farm.seedDrop(f,'b702',.999),'seed:glassbell');
+  assert.equal(Farm.seedDrop(f,'b702',.999),null);
+});
+test('last stall reserved with one payment and saved trust resumes on its next prompt',()=>{
+  let f=Farm.create();f.stable.capacity=1;f.sightings.hart={life:17,pos:[10,10]};
+  const s={uid:'farmer',sk:{taming:30},farmGoods:{'crop:clover':1,'crop:oats':1}},gain=[];
+  const page={view:'tame',entity:{species:'hart',life:17}};
+  assert.match(Field.taskRequest(f,s,'offer',page,'crop:oats'),/only accepts/);
+  const first=Field.taskRequest(f,s,'offer',page,'crop:clover');
+  const partial=Field.resolve(f,s,first,1,0,(_,id,gate,q)=>gain.push([id,gate,q]));
+  assert.equal(Farm.occupied(f),1);
+  f=Farm.normalize(f);
+  assert.equal(Field.resolve(f,s,first,1,0,()=>assert.fail()),null);
+  assert.equal(Field.resolve(f,s,partial.next,.75,0,(_,id,gate,q)=>gain.push([id,gate,q])).tamed,true);
+  assert.equal(Object.keys(f.stable.animals).length,1);
+  assert.deepEqual(gain,[['taming',30,1],['taming',30,.75]]);
+  assert.deepEqual(s.farmGoods,{'crop:oats':1});
+});
+
+test('ten paid workdays reconcile crop production, stock, wages, rent and cash',()=>{
+  const ledger=[];
+  for(const [plots,workers,ask] of [[2,0,4],[4,1,4],[4,1,6],[4,0,4],[8,2,4]]){
+    const f=Farm.create();f.gold=500;
+    const stand=f.stands[1]=Farm.stand();
+    const shelf=stand.listings['crop:oats']={...Farm.shelf(),price:ask};
+    const fields=Array.from({length:plots},(_,i)=>oatPlot(f,'farm-'+i));
+    const capital=500-f.gold-plots; // The first batch is charged as operating supplies.
+    f.gold+=plots;
+    const opened=f.gold;
+    for(let i=0;i<workers;i++){
+      Farm.hire(f);
+      const id=Object.keys(f.workers).at(-1);
+      for(const t of fields.slice(i*2,i*2+2))Farm.assign(f,id,t.id);
+    }
+    let produced=0,stocked=0,seeds=plots,supplies=0,seedCost=0;
+    const mix=[1,1,1,.75,1,1,1,0,1,1];
+    for(let day=0;day<10;day++){
+      if(day===0)Farm.rent(f,stand);
+      for(const [index,t] of fields.entries()){
+        const quality=mix[(day+index)%mix.length],out=Farm.harvest('oats',quality,day%3===0?.1:.8);
+        assert.ok(seeds>=0);
+        if(!seeds){seedCost+=3;f.gold-=3;seeds++;}
+        seeds+=out.seeds-1;produced+=out.samples;
+        shelf.stock+=out.samples;stocked+=out.samples;
+        t.crop=null;
+        assert.ok(Farm.sow(f,t,{'seed:oats':1},'oats',0));supplies++;
+        if(index>=workers*2)Farm.tend(t.crop,'manual');
+      }
+      Farm.advance(f,Farm.day/2,()=>{});
+      for(const t of fields.slice(workers*2))Farm.tend(t.crop,'manual');
+      Farm.advance(f,Farm.day/2,()=>{});
+      assert.ok(fields.every(t=>Farm.ripe(t.crop)));
+    }
+    const rent=stand.rent,wages=workers*12*10,net=shelf.gross-supplies-seedCost-rent-wages;
+    assert.equal(f.gold-opened,net);
+    assert.equal(produced,stocked);
+    assert.equal(stocked,shelf.sold+shelf.stock);
+    ledger.push({plots,workers,ask,capital,gross:shelf.gross,supplies,seedCost,rent,wages,net,sold:shelf.sold,left:shelf.stock,seeds});
+  }
+  const staffed=ledger.find(row=>row.plots===4&&row.workers===1&&row.ask===4);
+  assert.ok(staffed.net>=120&&staffed.net<=200,JSON.stringify(staffed));
+  if(process.env.BW_FARM_LEDGER==='1')console.table(ledger);
+});

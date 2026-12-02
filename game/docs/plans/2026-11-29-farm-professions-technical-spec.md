@@ -1,6 +1,6 @@
 # Standalone farming, harvesting and taming · build and test plan
 
-**November 29, 2026 · Planned. All game implementation, playtesting and release checks are pending.** The starting asset is an **owned, placed house**. Combat and economy own combat progression, ordinary gold/equipment drops, deed pricing and house purchase/placement. The profession build owns the world wallet, farm clock, land quote and purchase, parcel and migration, seed roll and collection integration, crops, workers, buyers, field guides, tames and stable. An existing homeowner can start immediately when development is authorized. Wild inspection, gathering, eligible seed drops, books and regional practice are available under their own requirements before homeownership. Keeping a tame requires a free farm stall.
+**December 2, 2026 · Implemented in the release candidate. Publication and hosted verification pending.** The starting asset is an **owned, placed house**. Combat and economy own combat progression, ordinary gold/equipment drops, deed pricing and house purchase/placement. The profession build owns the world wallet, farm clock, land quote and purchase, parcel and migration, seed roll and collection integration, crops, workers, buyers, field guides, tames and stable. An existing homeowner can start immediately when development is authorized. Wild inspection, gathering, eligible seed drops, books and regional practice are available under their own requirements before homeownership. Keeping a tame requires a free farm stall.
 
 The [combined design](2026-11-29-farming-harvesting-and-taming.md) supplies the balance proposals. The [combat and economy plan](2026-11-29-combat-economy-and-farm-land.md) ends at the placed home. This document owns the profession implementation order and verification. Implementation is complex because one action can affect several owners in a single saved account.
 
@@ -14,7 +14,9 @@ The [combined design](2026-11-29-farming-harvesting-and-taming.md) supplies the 
 
 ## Milestone contracts and order
 
-All rows below are pending. Module names indicate reviewed integration points. New pure farm rules and catalogues can be registered in `game/build.js` once their dependencies are known.
+**December 2 implementation baseline.** Main `80a4b81` records the verified deployment of `b7ec178` (Actions 46875849823). The updated game has no farm wallet, land or profession records. Reuse the current stale-device guard, shared SQL workspace, surface life keys in `scene_b.js`, bank/house ownership, the authored market anchors in `scene_towns.js`, and the existing mounted travel adapter. Keep the already-shipped four-floor combat and deed behavior outside the farm change. Implementation and release checks are in progress.
+
+The listed gameplay milestones are implemented locally and undergoing verification. Module names indicate reviewed integration points. New pure farm rules and catalogues can be registered in `game/build.js` once their dependencies are known.
 
 | Milestone and dependency | Affected modules and durable records | What the player can do and how to prove it |
 |---|---|---|
@@ -249,6 +251,28 @@ Map rule tests to the current runner before development. Extend `test/progressio
 1. From `game/`, run `npm test` for authored SQL correctness and `npm run verify -- --defer-ui` for the selected core/build. Use the repository's core runner for the affected rule groups during development. Run `npm run test:protocol` for changes to test registration or selection. Verify new cases are discovered.
 2. Develop with `npm run test:ui -- --suites=worlds,world-buildings,venues,mounts,cartography` for the physical interfaces, `npm run test:ui -- --suites=journeys` for both normal journeys, and `npm run test:ui -- --suites=offline,offline-restart` for downloaded play, active-time behavior and save restoration. Add the new cases to these suites as part of the change. Record actual ledger rows and open the portrait, landscape phone and desktop evidence listed above.
 3. When implementation is authorized for release, require exact-commit CI's full selection for the shared save/runtime paths, all selected browser profiles/shards, passing aggregate and hosted checks, confirmed live SHA/HTML hash, verified changed flow and a tracked release record. A deferred local UI run alone leaves that gate pending.
+
+## December 2 candidate verification
+
+- The candidate implements the wallet and accessed plots, eight crops, farm staff, eight markets, seed drops, two field guides, six tameable species, stable occupancy and riding, and the three sample effects. A blocked plot uses the farm panel. Walkable exterior plots also render beside the home. The existing creature sprite library supplies the animal art. Seed carrier names in the book come from shipped species records, including Fen Toad, Brown Hare, Brass Beetle, Ptarmigan, Cave Moth, Dusk Moth and Ice Wisp.
+- Both profession journeys and the poisoned-harvest storage failure passed on phone Chromium, phone WebKit and desktop Chromium. The scenarios begin with prepared housing and specialist field access. They use gameplay actions to transact and query, advance the production clock for long crop stages, and stage the regions for travel. Rule tests cover missed wages, locality, buying limits, rarity and retained trust. The save compatibility tests preserve personal gold and horse, legacy garden and chest, purchased tile and a separate world.
+- Re-ran the oat journey with the normal active clock. It took 13.8 minutes and produced a funded 4-gold sale after the first full workday. The test stages the house and world positions while buying, tending, querying, pricing and saving through the game controls.
+- Opened the 390×720 rotate prompt, landscape phone and desktop evidence, including the land quote, market listing, guide map, lethal warning and mounted character. Phone checks used browser emulation.
+- The full local core, build, release tooling and offline integrity checks passed. The intervening audio candidate's WebKit check failed on a map tap immediately after a fishing sheet closed. The release candidate keeps the original tap point, checks the visible minimap at that point after the sheet paints closed, and passed the same scenario on all three profiles. The exact candidate and hosted checks remain pending.
+
+## December 2 local economy evidence
+
+The production rules completed ten paid simulated workdays in each case with 80% full, 10% usable and 10% failed harvests. The fixture starts with mature crops and tops up stock each workday. New seed purchases were zero in all runs.
+
+| Plots / workers / ask | Sold | Unsold | Seed reserve | Receipts | Supplies | Rent | Wages | Operating net |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 / 0 / 4 | 52 | 0 | 6 | 208 | 20 | 80 | 0 | 108 |
+| 4 / 1 / 4 | 100 | 4 | 13 | 400 | 40 | 80 | 120 | 160 |
+| 4 / 1 / 6 | 50 | 54 | 13 | 300 | 40 | 80 | 120 | 60 |
+| 4 / 0 / 4 | 100 | 4 | 13 | 400 | 40 | 80 | 0 | 280 |
+| 8 / 2 / 4 | 100 | 108 | 25 | 400 | 80 | 80 | 240 | 0 |
+
+The four-plot wage case lands at 16 gold per day, within the 12–20 target. The eight-plot case needs more selling outlets or fewer wages to earn an operating profit. The deterministic run compresses active time and prepares crops, so it does not measure travel or human timing.
 
 ## Recommended build order and Casey decisions
 

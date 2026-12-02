@@ -23,6 +23,15 @@ test('every reviewed breed can be purchased and retains its coat across riding a
   for(let region=1;region<=8;region++)assert.ok(Object.hasOwn(Mounts.breeds,Mounts.regionalBreed(region)));
 });
 
+test('three visible horse coats keep the same loading images across draw calls',t=>{
+  const previous=globalThis.Image;
+  globalThis.Image=class {};
+  t.after(()=>{if(previous)globalThis.Image=previous;else delete globalThis.Image;});
+  const coats=['cinder-draft','tideglass-grey','highwatch-black'];
+  const sheets=coats.map(coat=>MountView.preload(false,coat));
+  for(const [i,coat] of coats.entries())assert.equal(MountView.preload(false,coat),sheets[i]);
+});
+
 test('horse ownership survives serialization and rejects a mounted-only state', () => {
   assert.deepEqual(Mounts.normalize(undefined), { owned: false, mounted: false });
   assert.deepEqual(Mounts.normalize({ mounted: true }), { owned: false, mounted: false });

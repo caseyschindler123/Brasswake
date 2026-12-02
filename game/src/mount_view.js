@@ -20,15 +20,20 @@ const MountView = (() => {
     if (typeof Image === 'undefined') return null;
     if (breed) {
       if (!Object.hasOwn(catalog, breed)) return null;
-      let sheet = variants.get(breed);
+      const now=performance.now();
+      let sheet = variants.get(breed)?.sheet;
       if (retry && sheet?.complete && !sheet.naturalWidth) sheet = null;
       if (!sheet) {
         sheet = new Image();
         sheet.src = 'art/mount/herd/' + breed + '.webp';
       }
       variants.delete(breed);
-      variants.set(breed, sheet);
-      if (variants.size > 2) variants.delete(variants.keys().next().value);
+      variants.set(breed, {sheet, used:now});
+      // Keep every visible coat alive while its frames are being drawn.
+      for (const [id,entry] of variants) {
+        if (variants.size<=2 || now-entry.used<1000) break;
+        variants.delete(id);
+      }
       return sheet;
     }
     if(retry&&image?.complete&&!image.naturalWidth)image=null;

@@ -49,7 +49,8 @@
     const scene=map,player=P;
     const files=[...packs(curReg),scene.paint,...actorSourceFiles(appearance)];
     for(const e of map.ents)if(e.npcLook&&Math.abs(e.fx-P.fx)<vw/(2*T)+5&&Math.abs(e.fy-P.fy)<vh/(2*T)+5)files.push(...actorSourceFiles(e.npcLook));
-    const tasks=host.mounted?.()?[['Riding horse',()=>MountView.preload(true,host.mountedBreed?.()).decode().then(()=>true)]]:[];
+    const farmMount=host.farmMount?.();
+    const tasks=host.mounted?.()&&(!farmMount||farmMount.sprite==='s4')?[['Riding horse',()=>MountView.preload(true,host.mountedBreed?.()).decode().then(()=>true)]]:[];
     return preloadFiles(files,tasks,progress).then(()=>{
       if(map!==scene||P!==player)return;
       player.spr=heroArt();
@@ -834,7 +835,10 @@
     } else if (e.kind === 'stock' || e.kind === 'guard') {
       e.spr = monSprite(e.tpl,true);
     } else if (e.kind === 'boss') e.spr = bossSprite(e.r,true);
-    if (e.kind === 'roadsign') e.obj = roadSignArt(e) || spr('road_sign',e.r);
+    if(e.kind==='farmplant'||e.kind==='farmplot'&&e.crop){
+      const c=FarmArt.render(e.crop);if(c)e.obj={c,ax:48,ay:84};e.objectScale=.25;
+    }else if(e.kind==='farmwild')e.spr=monSprite(e.sprite,true);
+    else if (e.kind === 'roadsign') e.obj = roadSignArt(e) || spr('road_sign',e.r);
     else if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark'); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
   // rings spreading on the water where the fish are
   const RIP = []; function ripple(t) { if (!RIP.length) for (let f = 0; f < 6; f++) { const c = mk(22, 12), g = c.getContext('2d'); g.strokeStyle = `rgba(255,255,255,${.75 - f * .11})`; g.lineWidth = 1; g.beginPath(); g.ellipse(11, 6, 2 + f * 1.7, 1 + f * .9, 0, 0, 6.283); g.stroke(); if (f < 3) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(10, 5, 2, 1); } RIP.push(c); } return RIP[Math.floor(t / 170) % 6]; }
@@ -1345,6 +1349,12 @@
       const [mx,my]=townPoint(r,town.market);
       E('stallkeep', mx+1, my+1, { name: 'Stallkeeper', sub: 'Buys and sells', ak: XA.stall, pt: 'G09_2', spr: folkSprite(XA.stall, 'stall' + r) });
       put(mx,my,'stall',r);
+      const farmMarket=[[mx-1,my+1],[mx,my+2],[mx+2,my+2],[mx-2,my]].find(([x,y])=>!m.solid[ix(x,y)]&&!m.occ.has(ix(x,y))&&!m.doorApproaches?.has(ix(x,y)));
+      if(farmMarket)E('farmmarket',...farmMarket,{name:'Farmers’ market',sub:'Seed, bakers and market stands',solid:0,ok:'pi_cart'});
+      const farmServices=[[mx-3,my+2],[mx+3,my+2],[mx-3,my+3],[mx+3,my+3]]
+        .filter(([x,y])=>!m.solid[ix(x,y)]&&!m.occ.has(ix(x,y))&&!m.doorApproaches?.has(ix(x,y)));
+      if(farmServices[0])E('farmbookseller',...farmServices[0],{name:'Field bookseller',sub:'Illustrated field guides',solid:0,ok:'board'});
+      if(farmServices[1])E('farmnursery',...farmServices[1],{name:'Town nursery',sub:'Supplied profession work',solid:0,ok:'pi_cabbage'});
       const hk = pool.length ? pool[(r * 5 + 3) % pool.length] : null, hp = m.t[ix(cx - 13, cy + 9)] === 4 || m.solid[ix(cx - 13, cy + 9)] ? [cx - 5, cy + 4] : [cx - 13, cy + 9]; E('healer', hp[0], hp[1], { name: 'Healer', sub: 'Mends and sells draughts', ak: hk, spr: folkSprite(hk, 'heal' + r, { top: '#e6e0d0', apron: '#b04a3a' }) });
       { const bk = pool.length ? pool[(r * 3 + 5) % pool.length] : null, bin = inRm('bank', -1, -1), bp = bin[0] > 0 ? bin : [[cx + 12, cy + 9], [cx + 11, cy + 9], [cx + 13, cy + 9], [cx + 12, cy + 10]].find(([x, y]) => !m.solid[ix(x, y)] && m.t[ix(x, y)] !== 4 && !m.occ.has(ix(x, y))) || [cx + 8, cy + 8];
         { const sp = inRm('shop', -1, -1); if (sp[0] > 0) E('shopkeep', sp[0], sp[1], { name: 'Shopkeeper', sub: 'Buys and sells', ak: XA.stall, spr: folkSprite(XA.stall, 'shop' + r, { apron: '#6a5a3a' }) }); }
@@ -2198,6 +2208,30 @@
 
   /* ---------- drawing ---------- */
   const OBJK = [null, 'tree0', 'tree1', 'tree2', 'rock0', 'rock1', 'bush', 'flowers', null, null, 'bones'];
+  const farmRiderFrames=new WeakMap();
+  function farmMountedFrame(rider,animal,direction,moving,distance){
+    if(!rider||!animal)return null;
+    const sprite=monSprite(animal.sprite,true);
+    const frames=sprite[direction]||sprite.s||sprite.f;
+    if(!frames?.length)return null;
+    const i=moving?Math.floor(distance*2)%frames.length:0;
+    const base=frames[i];
+    let cached=farmRiderFrames.get(rider);
+    if(!cached){cached=new Map();farmRiderFrames.set(rider,cached);}
+    const key=[animal.name,direction,i,base.width,base.height].join(':');
+    if(cached.has(key))return cached.get(key);
+    const c=mk(120*K,108*K),g=c.getContext('2d'),flip=DIRV[direction]?.[0]<0&&!sprite[direction];
+    const w=44*K,h=w*base.height/base.width,bx=(c.width-w)/2,by=c.height-1*K;
+    g.save();
+    if(flip){g.translate(c.width,0);g.scale(-1,1);}
+    g.drawImage(base,bx,by-h,w,h);
+    g.restore();
+    const rw=Math.min(rider.width,52*K), rh=rw*rider.height/rider.width;
+    g.drawImage(rider,(c.width-rw)/2,by-h*.63-rh*.68,rw,rh);
+    c.hr=true;c.originX=c.width/2;c.originY=by;c.anchor=[Math.round(by-h*.63-rh*.68),c.width/2,13*K];
+    cached.set(key,c);if(cached.size>24)cached.delete(cached.keys().next().value);
+    return c;
+  }
   function draw() { if (P && host.app) { const ak = artVer + JSON.stringify(host.app()); if (P.sv !== ak) { P.sv = ak;P.gaitProfile=paintedProfile(host.app()); P.spr = heroArt(); } }
     WORLD_BUILDING_CACHE.beginFrame();
     try {
@@ -2287,12 +2321,22 @@
         if (s.w8) fl = (P.run && moving && s.r8 ? s.r8 : s.w8)[P.d8 || 0];
         else if (P.dg && s[P.dg]) fl = s[P.dg];
       }
-      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[P.d8||0]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[P.d8||0]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : me && !moving && s.idle8 ? s.idle8[P.d8 || 0][0] : me && moving && s.moveFrame ? s.moveFrame(P.d8||0,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f], actorImage = me && baseImage && host.mounted&&host.mounted()?MountView.frame((s.idle8?s.idle8[P.d8||0][0]:null)||baseImage,{direction:P.d8||0,distance:P.wd||0,cycle:P.mountCycle,breed:host.mountedBreed?.(),moving,running:P.run})||baseImage:me && baseImage && map.ship && map.ship.phase === 'rescue' && map.ship.time < 3.7 ? shipWaterFrame(baseImage) : baseImage, baseScale = e.big && !s.art ? 2 : s.msc || 1, creature=combatEntity(e), sc=creature?readableCreatureScale(s,baseScale):baseScale;
+      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[P.d8||0]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[P.d8||0]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : me && !moving && s.idle8 ? s.idle8[P.d8 || 0][0] : me && moving && s.moveFrame ? s.moveFrame(P.d8||0,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f];
+      let actorImage=baseImage;
+      if(me&&baseImage&&host.mounted?.()){
+        const rider=s.idle8?.[P.d8||0]?.[0]||baseImage, animal=host.farmMount?.();
+        const direction=P.d8||0;
+        actorImage=(animal && animal.sprite!=='s4'
+          ? farmMountedFrame(rider,animal,Object.keys(FACING_D8).find(key=>FACING_D8[key]===direction)||P.dir,moving,P.wd||0)
+          : MountView.frame(rider,{direction,distance:P.wd||0,cycle:P.mountCycle,breed:host.mountedBreed?.(),moving,running:P.run}))||baseImage;
+      }else if(me&&baseImage&&map.ship?.phase==='rescue'&&map.ship.time<3.7)actorImage=shipWaterFrame(baseImage);
+      const baseScale=e.big&&!s.art?2:s.msc||1, creature=combatEntity(e), sc=creature?readableCreatureScale(s,baseScale):baseScale;
       if(!actorImage)return;
-      const horse = e.kind === 'stock' && e.tpl === 's4' && MountView.horse({
-        direction:FACING_D8[e.dir], distance:e.wd, moving, breed:Mounts.regionalBreed(e.r), saddled:false
+      const wildHorse=e.kind==='stock'&&e.tpl==='s4'||e.kind==='farmwild'&&e.sprite==='s4';
+      const horse=wildHorse && MountView.horse({
+        direction:FACING_D8[e.dir],distance:e.wd,moving,breed:Mounts.regionalBreed(e.r||Farm.animals[e.species]?.region),saddled:false
       });
-      if(e.kind==='stock' && e.tpl==='s4' && !horse)return;
+      if(wildHorse&&!horse)return;
       const sourceFacesRight = !s.left && (!left || !s.l);
       const tilt = e.dir?.[0] === 'd' ? .25 : -.25;
       const im = horse || (diagonal && !s[e.dir] && s.art ?
@@ -2453,7 +2497,7 @@
         if (map.dungeonFloor && !map.discovered[e.y*map.w+e.x]) continue;
         if (cd && !cd.maps[e.r] && !Cartography.exploredAt(cd.mask,e.x,e.y)) continue;
         const color = e.kind==='npc' ? (host.mark(e)?'#f3c95a':'#d8d0c0') : e.kind==='node' ? host.hue(e.r)
-          : e.kind==='cache'&&e.ok==='chest' ? '#a98be6' : miniMarkerColors[e.kind];
+          : e.kind==='cache'&&e.ok==='chest' ? '#a98be6' : trackedFarmEntity(e)?'#a4f7c9':miniMarkerColors[e.kind];
         if (!color) continue;
         o.fillStyle=color;o.beginPath();o.arc(mx+(e.fx+.5-sx0)*ms,my+(e.fy+.5-sy0)*ms,ms*.62,0,2*Math.PI);o.fill();
       }
@@ -2485,7 +2529,95 @@
     host.hud(contact,at);host.combatUi?.();
     } finally { WORLD_BUILDING_CACHE.endFrame(); }
   }
-  function loop(ts) { raf = 0; if (!running) return; const dt = Math.max(0, Math.min(.05, (ts - last) / 1000 || 0)); last = ts; step(dt); draw(); raf = requestAnimationFrame(loop); }
+  function trackedFarmEntity(e){
+    const distance=Math.hypot(e.x-P.x,e.y-P.y),sense=host.farmSenses?.();
+    if(sense==='hart'&&distance<=8&&e.kind==='farmplant'&&Farm.crops[e.crop]?.regions.includes(2))return true;
+    return distance<=12&&(e.kind==='farmwild'||e.kind==='mon')&&(host.farmTracking?.()||sense==='elk'||sense==='glasshorn');
+  }
+  let farmRefreshAt=0;
+  function farmSite(region,id,previous){
+    const m=world, crop=Farm.crops[id], species=Farm.animals[id], hint=crop?.habitat||species?.habitat||'';
+    const suitable=(x,y)=>{
+      const i=y*m.w+x;
+      if(m.reg[i]!==region)return false;
+      const wet=/banks|pool|reed/i.test(hint);
+      if(!wet)return true;
+      for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)if(m.t[(y+dy)*m.w+x+dx]===4)return true;
+      return false;
+    };
+    const choices=m.terr.filter(t=>t.r===region&&!t.camp&&!t.lair);
+    const candidates=choices.length?choices:[{x:TOWN[region][0],y:TOWN[region][1]}];
+    for(let j=0;j<48;j++){
+      const t=candidates[Math.floor(Math.random()*candidates.length)];
+      const pos=freeNear(m,t,t.rad||9);
+      if(!pos||!suitable(...pos)||previous&&previous[0]===pos[0]&&previous[1]===pos[1])continue;
+      if(m.ents.some(e=>e.farmEntity&&e.x===pos[0]&&e.y===pos[1]))continue;
+      return pos;
+    }
+    return null;
+  }
+  function farmRefresh(){
+    if(map!==world||!map||!P||!host.farmField||!curReg)return;
+    const reserved=new Set();
+    const specs=host.farmField(curReg,(r,id,prev)=>{
+      for(let i=0;i<4;i++){
+        const pos=farmSite(r,id,prev),key=pos?.join(',');
+        if(pos&&!reserved.has(key)){reserved.add(key);return pos;}
+      }
+      return null;
+    }), lives=new Set(specs.map(e=>e.life));
+    map.ents=map.ents.filter(e=>!e.farmEntity||e.r!==curReg||lives.has(e.life));
+    for(const spec of specs){
+      if(map.ents.some(e=>e.farmEntity&&e.life===spec.life))continue;
+      const [x,y]=spec.pos;
+      addEnt(map,{...spec,x,y,r:curReg,solid:0,farmEntity:true,
+        spr:spec.sprite?monSprite(spec.sprite,true):null});
+    }
+    syncFarmParcels();
+  }
+  function syncFarmParcels(){
+    const parcels=host.farmParcels?.();
+    if(!parcels)return;
+    const actual=new Map();
+    for(const [homeId,parcel] of Object.entries(parcels)){
+      const building=world.blds.find(b=>b.home?.id===homeId);
+      if(!building||building.r!==curReg)continue;
+      for(const [cell,tile] of Object.entries(parcel.tiles)){
+        const [u,v]=cell.split(',').map(Number), x=building.x+building.w+2+u, y=building.y+building.h+2+v;
+        const i=y*world.w+x;
+        if(x<2||y<2||x>=world.w-2||y>=world.h-2||world.reg[i]!==curReg||world.t[i]>1||!world.seen[i]||world.solid[i]||world.keep[i]||world.occ.has(i)||world.doorApproaches?.has(i))continue;
+        actual.set(tile.id,{kind:'farmplot',homeId,cell,tileId:tile.id,x,y,r:curReg,solid:0,crop:tile.crop?.id,life:tile.crop?.life,
+          name:tile.crop?Farm.crops[tile.crop.id].name:'Farm plot',ok:tile.crop?null:'pi_cabbage'});
+      }
+    }
+    world.ents=world.ents.filter(e=>{
+      if(e.kind!=='farmplot'||e.r!==curReg)return true;
+      const spec=actual.get(e.tileId);
+      if(!spec||spec.x!==e.x||spec.y!==e.y||spec.life!==e.life)return false;
+      actual.delete(e.tileId);return true;
+    });
+    for(const spec of actual.values())addEnt(world,spec);
+  }
+  function farmRange(regions){
+    if(!world)return '';
+    const scale=3, c=mk(Math.ceil(world.w/scale),Math.ceil(world.h/scale)), g=c.getContext('2d');
+    const colors=new Set(regions);
+    for(let y=0;y<world.h;y+=scale)for(let x=0;x<world.w;x+=scale){
+      const i=y*world.w+x;
+      g.fillStyle=world.t[i]===4?'#172f3b':colors.has(world.reg[i])?'#d2af69':'#495b55';
+      g.fillRect(x/scale,y/scale,1,1);
+    }
+    return c.toDataURL();
+  }
+  function loop(ts) {
+    raf=0;
+    if(!running)return;
+    const elapsed=Math.max(0,(ts-last)/1000||0);
+    last=ts;
+    if(elapsed<.5)host.farmTick?.(elapsed);
+    if(ts>=farmRefreshAt){farmRefreshAt=ts+1000;farmRefresh();}
+    step(Math.min(.05,elapsed));draw();raf=requestAnimationFrame(loop);
+  }
   function size() { if (!wrap) return; const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;const nextZoom=w>=1100?3:2,nextDpr=Math.min(3,window.devicePixelRatio||1);if(vw===Math.ceil(w/nextZoom)&&vh===Math.ceil(h/nextZoom)&&dpr===nextDpr)return;dpr=nextDpr;zoom=nextZoom; vw = Math.ceil(w / zoom); vh = Math.ceil(h / zoom); cv.width = vw * K; cv.height = vh * K; cv.style.width = vw * zoom + 'px'; cv.style.height = vh * zoom + 'px'; ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr); cx.imageSmoothingEnabled = false; lightCv = mk(vw, vh);if(!running&&map&&P)draw(); }
 
   /* ---------- public ---------- */
@@ -2726,7 +2858,7 @@
     return { region: r, town: !!Geography.inTown(P.x,P.y) || !!map.publicVenueDistrict?.has(P.y*map.w+P.x) || !!(map.districts&&map.districts.some(d=>P.x>=d.box[0]&&P.x<=d.box[2]&&P.y>=d.box[1]&&P.y<=d.box[3])),
       venue: room && room.slot === 'tavern' ? 'tavern' : null };
   }
-  return { theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { farmRefresh,farmRange,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=> (P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     inInterior: () => !!(P?.venueFloor||P?.venueSteps), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],

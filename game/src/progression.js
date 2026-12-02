@@ -2,6 +2,7 @@
 const Progression = (() => {
   const CAP = 700, STAT_CAP = 225, STAT_MIN = 10, STAT_MAX = 100;
   const skills = [
+    ['farming','Farming','Raise crops and tend larger plots.'], ['harvesting','Harvesting','Gather seeds and samples from plants.'], ['taming','Animal Taming','Earn the trust of wild animals.'],
     ['swords', 'Swordsmanship', 'Heavy hits. Two swings an exchange.'], ['fencing', 'Fencing', 'Lighter hits. Three swings an exchange.'],
     ['archery', 'Archery', 'A safer ranged opening exchange.'], ['magery', 'Magery', 'Cast attack, healing and protective spells.'],
     ['stealing', 'Stealing', 'Inspect a target and lift a purse or selected prize.'], ['hiding', 'Hiding', 'Become concealed before an approach.'],
@@ -15,13 +16,13 @@ const Progression = (() => {
   ];
   const ids = skills.map(s => s[0]), stats = ['str', 'dex', 'int'];
   const presets = { warrior: [60, 35, 25], thief: [35, 60, 25], crafter: [45, 40, 35], mage: [25, 35, 60] };
-  const affinity = { swords: ['str','dex'], fencing: ['dex','str'], archery: ['dex','str'], magery: ['int','str'], stealing: ['dex','int'], hiding: ['dex','int'], smith: ['str','dex'], alchemy: ['int','dex'], carpentry: ['str','dex'], healing: ['int','dex'], fishing: ['dex','str'], eval: ['int','str'], meditation: ['int','dex'], inscription: ['int','dex'], resisting: ['str','int'], tactics: ['str','dex'], anatomy: ['int','str'], parrying: ['dex','str'], stealth: ['dex','int'], lockpicking: ['dex','int'] };
+  const affinity = { farming:['str','dex'], harvesting:['dex','int'], taming:['int','dex'], swords: ['str','dex'], fencing: ['dex','str'], archery: ['dex','str'], magery: ['int','str'], stealing: ['dex','int'], hiding: ['dex','int'], smith: ['str','dex'], alchemy: ['int','dex'], carpentry: ['str','dex'], healing: ['int','dex'], fishing: ['dex','str'], eval: ['int','str'], meditation: ['int','dex'], inscription: ['int','dex'], resisting: ['str','int'], tactics: ['str','dex'], anatomy: ['int','str'], parrying: ['dex','str'], stealth: ['dex','int'], lockpicking: ['dex','int'] };
   const finite = (n, fallback = 0) => Number.isFinite(n) ? n : fallback;
   const units = n => Math.round(finite(n) * 10), value = n => n / 10;
   const mode = (s, id, stat = false) => (stat ? s.attrModes : s.skillModes)?.[id] || 'up';
   const total = s => value(ids.reduce((n,id) => n + units(s.sk[id]), 0));
   const statTotal = s => value(stats.reduce((n,id) => n + units(s.attr[id]), 0));
-  const skillCap = (s,id) => [105,110,115,120].includes(s.pcap?.[id]) ? s.pcap[id] : 100;
+  const skillCap = (s,id) => !['farming','harvesting','taming'].includes(id)&&[105,110,115,120].includes(s.pcap?.[id]) ? s.pcap[id] : 100;
   const target = (s,id,stat=false) => finite((stat ? s.attrTargets : s.skillTargets)?.[id], stat ? STAT_MAX : skillCap(s,id));
   const combatEntries = Object.freeze([0, 40, 53, 62, 70, 78, 85, 91, 96]);
   const combatCeilings = Object.freeze([10, 53, 62, 70, 78, 85, 91, 96, 100]);
@@ -29,7 +30,7 @@ const Progression = (() => {
   function normalize(s) {
     s.bandages = s.bandages == null ? 4 : Math.max(0,Math.min(999,Math.floor(Number(s.bandages)||0)));
     s.sk = s.sk && typeof s.sk === 'object' ? s.sk : {};
-    s.pcap = Object.fromEntries(ids.filter(id => [105,110,115,120].includes(s.pcap?.[id])).map(id => [id,s.pcap[id]]));
+    s.pcap = Object.fromEntries(ids.filter(id => !['farming','harvesting','taming'].includes(id)&&[105,110,115,120].includes(s.pcap?.[id])).map(id => [id,s.pcap[id]]));
     s.sk = Object.fromEntries(ids.filter(id => finite(s.sk[id]) > 0).map(id => [id,value(Math.max(0, Math.min(units(skillCap(s,id)),units(s.sk[id]))))]));
     let excess = units(total(s)) - units(CAP);
     for (const id of [...ids].sort((a,b) => (s.sk[b]||0)-(s.sk[a]||0))) { if(excess<=0)break; const n=Math.min(excess,units(s.sk[id])); s.sk[id]=value(units(s.sk[id])-n); excess-=n; }

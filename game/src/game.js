@@ -65,7 +65,7 @@
     localStorage.setItem(AKEY,data);
     deviceSnapshot=data;
   }
-  function loadCur() { resetTactics();for(const w of A.worlds){WorldProgress.migrateAccount(w);equipmentTree(w.homes);w.slots=w.slots.map(c=>c?migrate(c):null);} S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){clearInterval(GSAY);Scene.guideOff();} }
+  function loadCur() { resetTactics();for(const w of A.worlds){WorldProgress.migrateAccount(w);equipmentTree(w.homes);w.slots=w.slots.map(c=>c?migrate(c):null);} S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){clearInterval(GSAY);Scene.guideOff();} }
   function syncA() { const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
   function save() {
     if(staleDevice()){deviceSave.ok=false;drawSaveStatus();return false;}
@@ -80,7 +80,7 @@
     try{commitDevice();deviceSave.ok=true;deviceSave.at=A.at;}
     catch(_){deviceSave.ok=false;}
     drawSaveStatus();
-    if(Cloud.ref){Cloud.dirty=true;clearTimeout(Cloud.timer);Cloud.timer=setTimeout(flush,2500);}
+    if(deviceSave.ok&&Cloud.ref){Cloud.dirty=true;clearTimeout(Cloud.timer);Cloud.timer=setTimeout(flush,2500);}
     return deviceSave.ok;
   }
   function saveCode(){save();return btoa(unescape(encodeURIComponent(JSON.stringify(A))));}
@@ -140,8 +140,8 @@
   const safeRecovery = () => !rankedBout && !F?.ent && !activePursuit();
   const castingCost = c => EquipmentRules.castCost(Progression.castCost(c),bonus('focus'));
   function mountContext(){return {outdoors:sceneUp&&Scene.outdoors(),indoors:sceneUp&&!Scene.outdoors(),dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&Scene.inShip(),combat:!!F||!!Q||!!DU||!!activePursuit()};}
-  function mounted(){return !!(S.horse?.mounted&&Mounts.canRide(mountContext()));}
-  function mountToggle(){const result=Mounts.toggle(S.horse,mountContext());if(!result.ok)return toast(result.reason==='horse'?'Buy a horse from a stable first.':'You can mount outdoors after leaving danger.');S.horse=result.state;Sneaking.reveal(CONCEAL);if(S.horse.mounted)MountView.preload(true,S.horse?.breed);save();render();toast(S.horse.mounted?'You mount your horse.':'You dismount.');}
+  function mounted(){return !!((S.horse?.mounted||farmRider())&&Mounts.canRide(mountContext()));}
+  function mountToggle(){const farmAnimal=farmRider();if(farmAnimal){farmCommit(()=>{farmRider().rider=null;return true;});render();return toast('Your animal returns to its stall.');}const result=Mounts.toggle(S.horse,mountContext());if(!result.ok)return toast(result.reason==='horse'?'Buy a horse from a stable first.':'You can mount outdoors after leaving danger.');S.horse=result.state;Sneaking.reveal(CONCEAL);if(S.horse.mounted)MountView.preload(true,S.horse?.breed);save();render();toast(S.horse.mounted?'You mount your horse.':'You dismount.');}
   const liveService=kind=>!!CE&&CE.kind===kind&&Scene.ents().includes(CE)&&Math.abs(Scene.pos()[0]-CE.x)+Math.abs(Scene.pos()[1]-CE.y)<=1;
   function buyHorse(){if(!liveService('stablekeep'))return toast('Walk up to the stablekeeper.');const result=Mounts.buy(S.horse,S.gold,$('#stable-horse-breed')?.value);if(!result.ok)return toast(result.reason==='owned'?'You already own a horse.':'You need '+Mounts.PRICE+' gold.');S.horse=result.state;S.gold=result.gold;MountView.preload(true,S.horse?.breed);save();renderHud();SH.stablekeep(CE);toast('Your riding horse is ready. Mount from the Stats tab in Skills.');}
   function equipmentTree(value,seen=new WeakSet()){
@@ -303,11 +303,19 @@
     for (const [id, count] of Object.entries(o.dyes || {})) {
       if (spec(id) && dyeCount(count)) L.push({ k:'dye', id, n:count, ic:'dye-'+id, nm:spec(id).n+' dye', rar:'rare' });
     }
+    for(const [id,n] of Object.entries(o.farm||{}))if(n>0&&Farm.good(id))L.push({k:'farm',id,n,ic:'herbs',nm:farmScreen.name(id)});
     for (const id in (o.food || {})) L.push({ k: 'food', id, n: o.food[id], ic: FOOD[id][2], nm: FOOD[id][0] }); (o.items || []).forEach(it => L.push({ k: 'item', it, ic: it.ic, nm: it.name, rar: it.rarity })); (o.scrolls || []).forEach(id => { const p = pageById(id); if (p) L.push({ k: 'scroll', id, ic: 'scroll', nm: p.name, rar: p.rare ? 'epic' : 'uncommon' }); }); return L; }
   function lootOpen(e) { if (!e || e.kind !== 'corpse') return; const L = lootParts(e.loot); if (!L.length) { toast(e.empty ? 'Picked clean' : 'Nothing on it'); if (!e.empty) Scene.emptied(e); if(gid()==='loot'&&!e.mine)gDone('loot'); return; } LB = { e, L, nm: e.name.replace(', dead', '') }; coach('loot'); lootDraw(); }
   function lootDraw() { if (!LB) return; sheet(`<div class="lootbox"><div class="lb-head"><b>${esc(LB.nm)}</b>${qm('loot')}</div><div class="lb-grid">${LB.L.map((p, i) => p.taken ? '<span class="lb-cell gone"></span>' : `<button class="lb-cell${p.rar ? ' rar-' + p.rar : ''}" data-a="lootone" data-i="${i}" aria-label="${esc(p.nm)}">${ico(p.ic, p.n != null && p.k !== 'item' && p.k !== 'scroll' ? p.n : null)}<small>${esc(p.nm)}</small></button>`).join('')}</div><div class="row end"><button class="btn solid" data-a="lootall">Take all</button></div></div>`); }
   function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
     if(e.kind!=='corpse'||!(e.decay>0)||(e.bodyKey&&!S.surfaceBodies?.[e.bodyKey]))return null;
+    if(p.k==='farm'){
+      const qty=o.farm?.[p.id], bag=S.farmGoods ||= {};
+      if(!qty||Farm.size(bag)+qty>100){if(!quiet)toast('Make room for the seed in your bag.');return null;}
+      if(farmCommit(()=>{Farm.change(S.farmGoods,p.id,qty);delete o.farm[p.id];return true;})!==true){o.farm[p.id]=qty;return null;}
+      p.taken=true;if(!quiet)toast(`Took ${qty} ${p.nm}`);
+      return {gold:0,items:[],scrolls:[],mats:{},food:{},dyes:{}};
+    }
     if(p.k==='item'&&p.it.huntFind&&S.inv.length>=60){
       if(!quiet)toast('Make room in your bag. '+p.it.name+' remains on the body.');
       return null;
@@ -852,7 +860,7 @@
       el.innerHTML = head('Learn') + `<div class="q-body">${Q.prerequisites?.length?`<section class="sec"><h3>Earlier SQL concepts</h3><p>Read these examples first, or choose one to practise it before continuing.</p>${Q.prerequisites.map(id=>conceptHTML(id,true)).join('' )}</section>`:''}<p class="eyebrow">${CIRCLE[Q.r]} Circle</p><h2>${esc(l.title)}</h2><p>${esc(lead)}</p><p class="lab">Example</p><pre class="code" data-lesson-example>${codeHL(l.code)}</pre>${ex ? `<p class="lab">What it returns</p>${tableHTML(ex, 5)}` : ''}${rest ? `<details class="lesson"><summary>More</summary><div class="lb"><p>${esc(rest)}</p></div></details>` : ''}</div><footer class="q-foot"><button class="btn solid big" data-a="qturn">Try it</button></footer>`; return;
     }
     if (Q.step === 'turn') {
-      el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body"><p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : Q.kind === 'firstpractice' ? `<p>Choose a basic attack, then write its query. You can learn special techniques at the dojo and equip them in your Technique Book.</p><div class="row">${fightPages().filter(p=>p.c===1&&!p.rare).map(p=>`<button class="btn" data-a="practicepage" data-id="${p.id}" aria-pressed="${Q.practicePage===p.id}">${p.book==='spell'?'Spark':'Attack'}${Q.practicePage===p.id?' · chosen':''}</button>`).join('')}</div>` : ''}${queryOddsHTML()}<div id="q-out"></div></div></div>
+      el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : Q.kind === 'firstpractice' ? `<p>Choose a basic attack, then write its query. You can learn special techniques at the dojo and equip them in your Technique Book.</p><div class="row">${fightPages().filter(p=>p.c===1&&!p.rare).map(p=>`<button class="btn" data-a="practicepage" data-id="${p.id}" aria-pressed="${Q.practicePage===p.id}">${p.book==='spell'?'Spark':'Attack'}${Q.practicePage===p.id?' · chosen':''}</button>`).join('')}</div>` : ''}${queryOddsHTML()}<div id="q-out"></div></div></div>
         ${kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run', true)}`;
       kbDraw();if(Q.draft!=null){$('#sql').value=Q.draft;kbGrow();} kbFocus(); return;
     }
@@ -894,6 +902,7 @@
     if(Q.kind==='learning')return runLearning(sql);
     if(Q.kind==='docket')return readDocket(sql);
     if(Q.kind==='fieldRecord')return readFieldRecord(sql);
+    if(Q.kind==='farm')return runFarmQuery(sql);
     const res = practiceGrade(Q.task, sql), o = $('#q-out'); S.stats.q++;
     if (res.err) { Q.syntaxError=true;o.innerHTML = `<div class="verdict err"><h3>That query didn’t run</h3><p>${esc(res.err)}</p><p class="cap2">Errors cost nothing. Fix it and run it again.</p></div>`; return showOut(); }
     recordLearning(Q.task,{ok:res.ok,assisted:Q.hint>0||!!Q.syntaxError||Q.kind==='intro'||Q.kind==='firstpractice',first:Q.tries===0,sql});
@@ -1047,14 +1056,18 @@
   }
   function surfaceLife(key) {
     const lives=S.combatLives ||= {};
+    const shared=A?.worlds[A.world].farm?.drops[key];
+    if(shared?.respawnAt>now())return {generation:shared.generation,delay:(shared.respawnAt-now())/1000};
     const life=lives[key];
-    if(life?.respawnAt>now())return {generation:life.generation,delay:(life.respawnAt-now())/1000};
-    if(life?.respawnAt)lives[key]={generation:life.generation+1};
+    if(shared&&(!life||life.generation<=shared.generation))lives[key]={generation:shared.generation+1};
+    if(life?.respawnAt>now()&&!shared)return {generation:life.generation,delay:(life.respawnAt-now())/1000};
+    if(life?.respawnAt&&!shared)lives[key]={generation:life.generation+1};
     return {generation:lives[key]?.generation||0,delay:0,pocketsEmpty:!!lives[key]?.pocketsEmpty};
   }
   function storeSurfaceBody(e,seconds) {
     const life=combatLife(e);
     life.respawnAt=now()+seconds*1000;
+    if(life.farmSeedResolved&&e.lifeKey)farmState().drops[e.lifeKey]={generation:e.lifeGeneration,respawnAt:life.respawnAt};
     const bodies=S.surfaceBodies ||= {};
     e.bodyKey=e.lifeKey+':'+e.lifeGeneration;
     bodies[e.bodyKey]={x:e.x,y:e.y,r:e.r,name:e.name,inst:e.inst,loot:e.loot,until:now()+300000};
@@ -1324,17 +1337,19 @@
     Scene.FX.lock(true);if(F.ent&&!cfg.live)Scene.FX.face(F.ent);$('#fight').hidden=false;$('#nav').hidden=true;$('#world-contact').hidden=true;$('#app').classList.add('infight');Scene.resume();barsF();drawF();if(F.act==='fight'&&F.baseHealed==null&&S.tut>=1)coach('fight');
   }
   const BODY_MS0 = 10 * 60 * 1000; let BODY_MS = BODY_MS0;
-  function dropBody() {
+  function dropBody(deferBody=false) {
     Sound.sfx('death');
     if (gOn() && S.gd <= gix('bank')) return;
     // worn gear falls with you unless it is blessed or insured; insurance is paid from the bank, per item, per death
     const keep = new Set(), D = S.lastDeath = { lost: [], ins: [], fee: 0, broke: [] };
-    for (const sl in (S.eq || {})) { const it = itemById(S.eq[sl]); if (!it) continue; if (it.unique || it.bless) { keep.add(it.id); continue; }
+    if(S.farmBless?.until>farmState().time&&S.inv.some(it=>it.id===S.farmBless.item))keep.add(S.farmBless.item);
+    for (const sl in (S.eq || {})) { const it = itemById(S.eq[sl]); if (!it) continue; if (it.unique || it.bless || keep.has(it.id)) { keep.add(it.id); continue; }
       if (it.ins) { const f = insFee(it); if (S.bank && S.bank.gold >= f) { S.bank.gold -= f; D.fee += f; D.ins.push(it.name); keep.add(it.id); continue; } D.broke.push(it.name); }
       it.was = sl; delete S.eq[sl]; D.lost.push(it.name); }
+    delete S.farmBless;
     const items = S.inv.filter(it => !keep.has(it.id)), loot = { gold: S.gold, items, scrolls: Object.entries(S.scr || {}).flatMap(([id, n]) => Array(n).fill(id)), mats: {}, food: {} };
     if (!loot.gold && !items.length && !loot.scrolls.length) return; S.gold = 0; S.inv = S.inv.filter(it => keep.has(it.id)); S.scr = {};
-    const indoor = Scene.inInterior() && Scene.venueState(); const at = DG && DG.back ? DG.back : indoor ? indoor.back : Scene.pos(); S.remains = { x: at[0], y: at[1], r: DG ? DG.r : Scene.region(), loot, until: Date.now() + BODY_MS }; if (!DG) placeBody();
+    const indoor = Scene.inInterior() && Scene.venueState(); const at = DG && DG.back ? DG.back : indoor ? indoor.back : Scene.pos(); S.remains = { x: at[0], y: at[1], r: DG ? DG.r : Scene.region(), loot, until: Date.now() + BODY_MS }; if (!DG&&!deferBody) placeBody();
   }
   const deathNote = () => { const D = S.lastDeath; if (!D) return; S.lastDeath = null; if (D.ins.length) toast(`Insurance paid: ${D.fee} gold from the bank`); if (D.broke.length) toast(`Not enough in the bank to cover ${D.broke.join(', ')}`); if (D.lost.length) toast(`On your body: ${D.lost.join(', ')}`); };
   const insFee = it => Math.max(5, Math.round(price(it) * .2));
@@ -1346,10 +1361,12 @@
     Scene.remains(B.x, B.y, B.loot, left / 1000);
     if (moved) save(); }
   function surfaceBodies() { if(!sceneUp)return;Scene.clearRemains();placeBody(); }
-  function prepareDeath() {
+  function prepareDeath(deferBody=false) {
     if(S.deathPending)return;
     resetTactics();
-    if(DG)DP.snapshot();dropBody();
+    if(DG)DP.snapshot();
+    const rider=farmRider();if(rider)rider.rider=null;
+    dropBody(deferBody);
     const r=S.region,t=Scene.towns()[r],at=[t[0]-13,t[1]+10];
     S.deathPending={r,at};S.pos=at;S.dungeon=null;DG=null;
   }
@@ -1608,7 +1625,7 @@
         F.ent.pocketsEmpty = true;
         combatLife(F.ent).pocketsEmpty=true;
         F.ent.alert = 6;
-      } else { Scene.corpse(F.ent, o); body = true; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === F.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } F.body = F.ent; F.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (gid() === 'fight') { S.gd++; gEnter(true); } } }
+      } else { farmSeedDrop(F.ent,o); Scene.corpse(F.ent, o); body = true; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === F.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } F.body = F.ent; F.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (gid() === 'fight') { S.gd++; gEnter(true); } } }
     else if (k === 'adventurer') {
       const prize=F.prize==='prize';
       const a=F.ent.adventurer;
@@ -1945,6 +1962,7 @@
     if(!Number.isInteger(index) || index<0 || index>=CharacterWorlds.count)return;
     if(index===A.world){if(!entry&&!worldWarmup)warmSelectedWorld();return;}
     cancelEntry();
+    const rider=farmRider();if(rider)rider.rider=null;
     save(); discardEncounter(); closeSheet(); closeSay(); CharacterWorlds.select(A,index); loadCur(); cmdBackfill();learningBackfill();
     sceneOwner=null;
     if(sceneUp)Scene.resetWorld();
@@ -1970,7 +1988,13 @@
     if(ticket.stage!==2||String(phrase||'').trim()!==ticket.phrase){const status=$('#delete-status');if(status)status.textContent='The confirmation does not match. Nothing was deleted.';return;}
     const selected=ticket.kind==='world'||A.cur===ticket.index;
     if(selected){discardEncounter();sceneOwner=null;}
+    const deletedUid=ticket.kind==='character'?A.slots[ticket.index]?.uid:null;
     if(!DeletionRules.commit(ticket,A,phrase,CharacterWorlds.freshWorld))return;
+    if(deletedUid){
+      const farm=A.worlds[A.world].farm;
+      for(const animal of Object.values(farm?.stable.animals||{}))if(animal.rider===deletedUid)animal.rider=null;
+      for(const sight of Object.values(farm?.sightings||{}))if(sight.attempt?.owner===deletedUid)delete sight.attempt;
+    }
     deletionEpoch++;
     DELETE=null;
     // Commit the tombstone locally before any scene construction can fail.
@@ -1982,6 +2006,7 @@
     if(!A.slots[i]||entry?.owner===S&&entry.slot===i&&entry.working)return;
     cancelEntry();
     if(i!==A.cur){
+      const rider=farmRider();if(rider)rider.rider=null;
       save();
       discardEncounter();
       A.cur=i;
@@ -3091,6 +3116,7 @@
       .concat(Object.keys(S.lairday || {}).map(id => LAIRS.find(L => L.id === id)?.name).filter(Boolean),Object.values(S.dungeonTrophies||{}));
     sheet(`<p class="eyebrow">${esc(region(h.r).name)} · ${esc(hName(h.shape, h.mat))}</p><h2>${esc(h.name)}</h2>
       <div class="row"><button class="btn sm" data-a="hbed" data-h="${h.id}"${S.hp < maxHp() ? '' : ' disabled'}>Sleep in the bed</button>${h.pad ? '<span class="pill ok">Teleport pad</span>' : `<button class="btn sm" data-a="hpad" data-h="${h.id}"${S.runes > 0 ? '' : ' disabled'}>Install a teleport pad (1 rune, you have ${S.runes || 0})</button>`}</div>
+      <button class="btn" data-a="farmhome" data-id="${esc(h.id)}">Household farm</button>
       <section class="sec"><h2>Chest <small>${h.chest.length} / ${hCap(h)}</small></h2><p class="cap2">Things in here stay put when you die.</p>${h.chest.length ? `<ul class="goods">${h.chest.map(it => row(it, 'htake', 'Take')).join('')}</ul>` : ''}${free.length ? `<details class="lesson"><summary>Put something in</summary><div class="lb"><ul class="goods">${free.map(it => row(it, 'hput', 'Store')).join('')}</ul></div></details>` : ''}</section>
       <section class="sec"><h2>Trophy shelf</h2>${troph.length ? `<ul class="tale plain">${troph.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="cap2">Empty. Examiners and lair leaders you beat end up here.</p>'}</section>
       ${furnitureHTML(h)}
@@ -3107,6 +3133,12 @@
       </ul></section>`; }
   function homesUp() { Scene.cartographyAtlas(null); const moved = Scene.restoreHomes(S.homes || []); CMap.restore(); return moved; }
   const SH = {
+    farmmarket:e=>farmScreen.open('market',e),
+    farmplot:e=>farmScreen.open('plot',e,e.cell),
+    farmbookseller:e=>farmScreen.open('books',e),
+    farmnursery:e=>farmScreen.open('practice',e),
+    farmplant:e=>farmScreen.open('wild',e),
+    farmwild:e=>farmScreen.open('tame',e),
     venuefolk(e){dlg(e,e.venueLine||'There is plenty of work to keep us busy here.',[bye]);},
     stablekeep(e){
       const selector='<label for="stable-horse-breed">Choose a horse</label> <select id="stable-horse-breed"><option value="">Bay riding horse</option>'+Object.entries(Mounts.breeds).map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('')+'</select>';
@@ -3256,6 +3288,7 @@
   };
   const BRASS = '#f3c95a';
   const HOST = {
+    farmTick, farmField:farmFieldEntities, farmMount:()=>Farm.animals[farmRider()?.species], farmParcels:()=>A?.worlds[A.world].farm?.parcels, farmTracking:()=>S.farmTracks>farmState().time, farmSenses:()=>farmRider()?.species,
     combatUi:()=>renderCombatUI(),
     combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>!rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false,combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
     surfaceLife,surfaceBody:storeSurfaceBody,
@@ -3298,7 +3331,10 @@
     inputBlocked: () => startupPending || phonePortrait.matches || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !$('#say').hidden || !$('#enc').hidden || !$('#coach').hidden || !$('#title').hidden,
     moveCloser: () => toast('Move closer to interact.'),
     cartography: () => CMap.visual(), waypoint: () => CMap.guide(), revealSurface: (x,y) => CMap.moved(x,y),
-    mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted,mountedBreed:()=>S.horse?.breed, travelSpeed:(running,ordinary)=>Mounts.speed(S.horse,ordinary,ActorRig.speed(true)*(gift('run')?1.15:1),running?1:0,mountContext()), inspectService:p=>sheet(`<p class="eyebrow">${esc(region(p.r).name)}</p><h2>${esc(p.name)}</h2><p>${esc(Array.isArray(p.services)?p.services.join(', '):p.services||ServicePlaces.types[p.type]?.name||'Local premises')}</p><p class="cap2">Walk inside and approach the counter or station to use its services.</p><button class="btn" data-a="closesheet">Done</button>`), ghostMoved: () => placeBar(), runMul: () => gift('run') ? 1.15 : 1, keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
+    mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted, mountedBreed:()=>{const animal=Farm.animals[farmRider()?.species];return animal?Mounts.regionalBreed(animal.region):S.horse?.breed;}, travelSpeed:(running,ordinary)=>{
+      const a=farmRider(), speed=ActorRig.speed(true)*(gift('run')?1.15:1), pace=running?1:.58;
+      return a&&Mounts.canRide(mountContext())?ordinary*(1-pace)+speed*Farm.animals[a.species].speed*pace:Mounts.speed(S.horse,ordinary,speed,running?1:0,mountContext());
+    }, inspectService:p=>sheet(`<p class="eyebrow">${esc(region(p.r).name)}</p><h2>${esc(p.name)}</h2><p>${esc(Array.isArray(p.services)?p.services.join(', '):p.services||ServicePlaces.types[p.type]?.name||'Local premises')}</p><p class="cap2">Walk inside and approach the counter or station to use its services.</p><button class="btn" data-a="closesheet">Done</button>`), ghostMoved: () => placeBar(), runMul: () => gift('run') ? 1.15 : 1, keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
     app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => DUNGEONS[r - 1].name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
     landmarkSurvey: r => Content.landmarkSurveys[A.landmarkSurvey-1][r-1],
     homeRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => HOMES[(r * 3 + k * 4) % HOMES.length]), roamRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => ROAMERS[(r + k) % ROAMERS.length]), settler: role => SETTLE[role], settlerName: (hid, role) => FIRST[hsh(hid) % FIRST.length] + ' the ' + SETTLE[role].n, stockName: t => STOCK[t] || 'Animal', place: pk => PLACES[pk],
@@ -3442,7 +3478,7 @@
     let wi = -1, wk = '', st = 'swing';
     if (wp) { const V = wp.v != null && WV.find(x => x.v === wp.v); if (V) { wi = V.v; wk = V.k; st = V.s; } else { const ix = (WN[wp.w] || []).findIndex(n => wp.name.indexOf(n) >= 0); wi = (WPN[wp.w] || WPN.swords)[Math.min(3, ix < 0 ? g(wp) : ix)]; wk = wp.w === 'magery' ? 'staff' : wp.w === 'archery' ? 'bow' : wi === 2 ? 'long' : wi === 14 || wi === 15 ? 'dagger' : 'sword'; st = wp.w === 'magery' ? 'cast' : wp.w === 'swords' ? 'swing' : 'thrust'; } }
     const wg = L.wglow && spec(L.wglow), hat = hd ? HATK(hd.name) : -1;
-    return { combo: L.body * 5 + outfit + 1, build:L.build,armorGear:/Knight/.test(armorName)?'armor-knights-plate':null,skin: L.skin ?? 1, skinTone:PaintedCharacterView.skinTone(L.skinTone,L.skin), cloth: sp ? sp.base : DYES[L.dye] || null, fx: sp && sp.k ? { k: sp.k, c: sp.c || null, soft: sp.soft || 0 } : null, metal,armorMaterial:EquipmentRules.materialOf(arm),headMaterial:EquipmentRules.materialOf(hd),handMaterial:EquipmentRules.materialOf(hn),footMaterial:EquipmentRules.materialOf(ft),cloakMaterial:EquipmentRules.materialOf(cl||re),gear:PaintedGear.resolve({weapon:wp,shield:sh,head:hd,hands:hn,feet:ft,cloak:cl,ring:ri,charm:ch,relic:re,wpn:wi,hat}),weaponMaterial:EquipmentRules.materialOf(wp),shieldMaterial:EquipmentRules.materialOf(sh),hc: HAIRC[L.hc] || HAIRC[1], hair:L.body?9:5,beard:-1,hairstyle:PaintedTwoBody.hairstyle(L.body,L.hairstyle),hat,
+    return { combo: L.body * 5 + outfit + 1, build:L.build,armorGear:/Knight/.test(armorName)?'armor-knights-plate':null,skin: L.skin ?? 1, skinTone:PaintedCharacterView.skinTone(L.skinTone,L.skin), cloth: (cl?.farmViolet||arm?.farmViolet)?'#8657b3':sp ? sp.base : DYES[L.dye] || null, fx: sp && sp.k ? { k: sp.k, c: sp.c || null, soft: sp.soft || 0 } : null, metal,armorMaterial:EquipmentRules.materialOf(arm),headMaterial:EquipmentRules.materialOf(hd),handMaterial:EquipmentRules.materialOf(hn),footMaterial:EquipmentRules.materialOf(ft),cloakMaterial:EquipmentRules.materialOf(cl||re),gear:PaintedGear.resolve({weapon:wp,shield:sh,head:hd,hands:hn,feet:ft,cloak:cl,ring:ri,charm:ch,relic:re,wpn:wi,hat}),weaponMaterial:EquipmentRules.materialOf(wp),shieldMaterial:EquipmentRules.materialOf(sh),hc: HAIRC[L.hc] || HAIRC[1], hair:L.body?9:5,beard:-1,hairstyle:PaintedTwoBody.hairstyle(L.body,L.hairstyle),hat,
       wpn: wi, wkind: wk, style: st, glow: wg ? wg.c || '#e0d8ff' : wp?.equipment?.enchantment?({embers:'#e89143',power:'#83b8dd',slaying:'#d2d8c2',focus:'#b49bd4',precision:'#a8b77c'}[wp.equipment.enchantment.id]||null):null, shield: sh ? (sh.off != null ? sh.off : SHD[Math.min(3, g(sh))]) : -1, gl: hn && /Thief/.test(hn.name) ? 1 : 0 };
   }
   let APPK = '', APPV = null; const app = () => { const a = appNow(), k = JSON.stringify(a); if (k !== APPK) { APPK = k; APPV = a; } return APPV; };
@@ -3568,6 +3604,7 @@
       ? `<section class="grid bag-items" aria-label="${name}">${contents.join('')}</section>` : '';
     paintDoll();
     return `<div class="bag-layout"><section class="sec bag-worn"><h2>Worn gear</h2><div class="bag-paperdoll"><div class="doll">${SLOTS.slice(0,5).map(worn).join('')}</div>${dollHTML()}<div class="doll">${SLOTS.slice(5).map(worn).join('')}</div></div></section><div class="bag-inventory">
+      <div class="row"><button class="btn sm" data-a="farmbag">Farm goods</button>${['plants','creatures'].filter(id=>farmState().books[id]).map(id=>`<button class="btn sm" data-a="farmbooks" data-id="${id}">${id==='plants'?'Herbalist’s Atlas':'Field Guide to Creatures'}</button>`).join('')}</div>
       <section class="place bag-heading"><div><h1>Bag</h1><p class="cap2">${S.inv.length} / 60 items</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
       ${group('Spare equipment',gear)}
       ${group('Other items',[
@@ -3631,8 +3668,172 @@
     S.inv=S.inv.filter(it=>!sale.ids.includes(it.id));S.mats.hide=have('hide')-sale.hides;if(scroll){S.scr[scroll.id]--;if(!S.scr[scroll.id])delete S.scr[scroll.id];}S.gold+=sale.gold;save();renderHud();closeSheet();render();toast(`Sold for ${sale.gold} gold`);if(gid()==='sell'&&items.length)gDone('sell');
   }
 
+  /* World-scoped farm adapter. Rule state stays out of scene entities. */
+  const farmState=()=>A.worlds[A.world].farm ||= Farm.create();
+  const farmSkill=id=>S.sk[id]||0;
+  function farmGain(actor,id,gate,quality) {
+    const difficulty=Math.min(100,gate+8);
+    if((actor.sk[id]||0)>=difficulty+25)return;
+    if(actor===S)gain(id,difficulty,quality);
+    else Progression.gain(actor,id,difficulty,quality,{random:rnd,rest:(actor.rest||0)>now(),study:(actor.boost||0)>now()});
+  }
+  function farmCommit(change) {
+    if(staleDevice())return 'Reload to use the newer save on this device.';
+    const world=A.worlds[A.world], old=world.farm, actor=structuredClone(slotOut(S)), oldSlot=world.slots[world.cur];
+    world.farm=structuredClone(farmState());
+    function restore(){
+      world.farm=old;world.slots[world.cur]=oldSlot;
+      for(const key of Object.keys(S))if(key!=='homes'&&key!=='codex'&&!Object.hasOwn(actor,key))delete S[key];
+      Object.assign(S,actor);
+    }
+    let result;
+    try{result=change();}catch(e){restore();throw e;}
+    if(result!==true){restore();return result;}
+    if(!save()){restore();return 'The save could not be written. Try the same action again.';}
+    renderHud();
+    return true;
+  }
+  const farmRider=()=>A&&S?.uid&&Object.values(A.worlds[A.world].farm?.stable.animals||{}).find(a=>a.rider===S.uid);
+  function farmReach(e){
+    if(!e)return true;
+    return sceneUp&&Scene.ents().includes(e)&&Scene.farmReach(e);
+  }
+  function farmRide(a){
+    if(a.rider){if(a.rider!==S.uid)return 'This animal is out with another rider.';a.rider=null;return true;}
+    if(!Mounts.canRide(mountContext()))return 'Step outside to mount.';
+    for(const other of Object.values(farmState().stable.animals))if(other.rider)other.rider=null;
+    a.rider=S.uid;S.horse=Mounts.dismount(S.horse);
+    const animal=Farm.animals[a.species];
+    if(animal.sprite==='s4')MountView.preload(true,Mounts.regionalBreed(animal.region));
+    return true;
+  }
+  const farmScreen=FarmScreen.create({
+    esc,sheet,toast,close:closeSheet,farm:farmState,character:()=>S,world:()=>A.world,skill:farmSkill,reach:farmReach,
+    region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:100,commit:farmCommit,
+    query:beginFarmQuery,ride:farmRide,portrait:animal=>{
+      if(animal.sprite==='s4'){
+        const breed=Mounts.regionalBreed(animal.region), [width,height]=MountArt.size;
+        const row=MountView.pose({direction:6}).row;
+        return '<svg class="farm-portrait" aria-hidden="true" viewBox="0 '+(row*height)+' '+width+' '+height+'"><image href="art/mount/herd/'+breed+'.webp"/></svg>';
+      }
+      const src=Scene.farmPortrait(animal.sprite);return src?`<img class="farm-portrait" src="${esc(src)}" alt="">`:'';},
+    range:regions=>`<img class="farm-range" alt="Common range: ${esc(regions.map(r=>region(r).name).join(', '))}" src="${Scene.farmRange(regions)}">`,
+    use(op,key){
+      const bag=S.farmGoods;
+      if(op==='use'&&['crop:oats','crop:carrot','crop:barley','crop:glassbell'].includes(key)&&Farm.change(bag,key,-1)){
+        if(key==='crop:glassbell')S.farmTracks=farmState().time+90000;else heal(5);
+        return true;
+      }
+      const item=S.inv.find(it=>String(it.id)===key);
+      if(op==='dye'&&item&&['cloak','armor'].includes(item.slot)&&Farm.change(bag,'crop:duskflower',-1)){
+        item.farmViolet=true;
+        return true;
+      }
+      if(op==='resin'&&item&&!item.bless&&['weapon','armor','shield','head','hands','feet','cloak'].includes(item.slot)&&Farm.change(bag,'crop:silverthorn',-1)){
+        S.farmBless={item:item.id,until:farmState().time+Farm.day};
+        return true;
+      }
+      return 'That sample cannot be used on this item.';
+    },
+  });
+  function farmTask(req){
+    return FarmTasks.at(req.circle,req.variant);
+  }
+  function beginFarmQuery(op,page,key) {
+    if(F||Q||DU)return;
+    const req=FarmField.taskRequest(farmState(),S,op,page,key);
+    if(typeof req==='string')return toast(req);
+    if(!req)return;
+    openQ({kind:'farm',r:req.circle,title:req.label,task:farmTask(req),req,owner:S,world:A.world,noHint:true});
+  }
+  function runFarmQuery(sql){
+    if(Q.owner!==S||Q.world!==A.world||!farmReach(Q.req.page.entity))return closeQ();
+    const verdict=Engine.grade(Q.task,sql);
+    if(verdict.err?.startsWith('Internal:'))return toast(verdict.err);
+    const quality=verdict.err?0:QueryFeedback.power(verdict,{hint:Q.hint,shown:Q.shown});
+    Q.farmRoll ??= rnd();
+    let result;
+    const committed=farmCommit(()=>{
+      result=FarmField.resolve(farmState(),S,Q.req,quality,Q.farmRoll,farmGain);
+      if(!result)return 'This attempt has already changed.';
+      if(result.hit){
+        S.hp=Math.max(0,S.hp-result.hit);
+        if(!S.hp){S.stats.falls++;prepareDeath(true);}
+      }
+      return true;
+    });
+    if(committed!==true)return toast(committed);
+    if(S.deathPending){surfaceBodies();Q.result=`<h2>Poison overcame you</h2><p>${esc(result.message)}</p>`;Q.then=wakeFromDeath;}
+    else {
+      recordLearning(Q.task,{ok:verdict.ok,assisted:Q.hint>0,first:true,sql});
+      if(verdict.ok)trainSql(verdict.used||[],Q.r,sql);
+      Q.result=`<h2>${quality===1?'Full result':quality>=.7?'Usable result':'Attempt failed'}</h2><p>${esc(result.message)}</p>${verdict.err?`<p>${esc(verdict.err)}</p>`:verdict.got?tableHTML(verdict.got,6):''}`;
+      if(result.next)Q.result+='<button class="btn solid" data-a="farmnext">Continue taming</button>';
+    }
+    Q.nextFarm=result.next;Q.step='result';drawQ();Scene.refresh();
+  }
+  let farmFraction=0,farmSavedAt=0,farmTickWorld;
+  function farmTick(dt){
+    if(!A||!sceneUp||sceneOwner!==S||!S.path||livePaused()||!$('#title').hidden||
+      !$('#sheet').hidden||!$('#fight').hidden||!$('#enc').hidden||tab!=='world'||Scene.inShip())return;
+    const f=farmState();
+    if(farmTickWorld!==f){farmTickWorld=f;farmFraction=0;farmSavedAt=f.time;}
+    farmFraction+=dt*1000;
+    if(farmFraction<200)return;
+    if(staleDevice()){farmFraction=0;return;}
+    const ms=Math.floor(farmFraction), gold=f.gold, grown=[];
+    const paid=Object.values(f.stands).some(s=>s.paid>=f.time)||Object.values(f.workers).some(w=>w.paid>=f.time);
+    const cultivating=Farm.tiles(f).some(t=>t.crop&&!Farm.ripe(t.crop));
+    const before=paid||cultivating?structuredClone(f):null;
+    farmFraction-=ms;
+    const settled=Farm.advance(f,ms,plant=>grown.push(plant));
+    if(settled||grown.length){
+      const world=A.worlds[A.world], oldSlot=world.slots[world.cur], skillSnapshots=new Map();
+      for(const plant of grown){
+        const actor=plant.carer===S.uid?S:A.slots.find(c=>c?.uid===plant.carer);
+        if(!actor)continue;
+        if(!skillSnapshots.has(actor))skillSnapshots.set(actor,structuredClone(actor));
+        farmGain(actor,'farming',Farm.crops[plant.id].gate,1);
+      }
+      if(!save()){
+        for(const [actor,snapshot] of skillSnapshots)Object.assign(actor,snapshot);
+        world.farm=before; world.slots[world.cur]=oldSlot;
+        return;
+      }
+      farmSavedAt=f.time;
+      if(f.gold!==gold)renderHud();
+    }else if(f.time-farmSavedAt>=5000&&(Farm.tileCount(f)||Object.keys(f.books).length||Object.keys(f.stands).length)){
+      if(save())farmSavedAt=f.time;
+    }
+  }
+  function farmFieldEntities(region,site){
+    if(!ready||!A||!S.path||S.tut<1||staleDevice()||gOn()||document.hidden||!$('#title').hidden)return [];
+    const f=farmState(), serial=f.serial, entities=FarmField.populate(f,region,site,rnd);
+    if(f.serial!==serial&&(Farm.tileCount(f)||Object.keys(f.books).length))save();
+    return entities;
+  }
+  function farmSeedDrop(e,loot){
+    const species=CreatureLoot.identity(e);
+    if(!Object.values(Farm.crops).some(c=>c.carrier===species))return;
+    const f=farmState(), life=combatLife(e);
+    const shared=e.lifeKey&&f.drops[e.lifeKey];
+    if(life.farmSeedResolved||shared&&shared.generation>=e.lifeGeneration)return;
+    life.farmSeedResolved=true;
+    const seed=Farm.seedDrop(f,species,rnd());
+    if(seed)loot.farm={[seed]:1};
+  }
+
   /* ---------- actions ---------- */
   const ACT = {
+    farmcmd:d=>farmScreen.act(d),
+    farmhome:d=>{if(CE?.kind==='myhome'&&CE.hid===d.id&&farmReach(CE)&&homeById(d.id))farmScreen.open('home',CE);},
+    farmbag:()=>farmScreen.open('bag'),
+    farmbooks:d=>{if(farmState().books[d.id]&&['plants','creatures'].includes(d.id))farmScreen.open(d.id);},
+    farmnext:()=>{
+      if(Q?.kind!=='farm'||!Q.nextFarm||!farmReach(Q.req.page.entity))return;
+      Q.req=Q.nextFarm;Q.nextFarm=null;delete Q.farmRoll;
+      Q.task=farmTask(Q.req);Q.title=Q.req.label;Q.step='turn';drawQ();
+    },
     combatbegin:d=>{if(d.id&&combatView())Combat.request(d.id);renderCombatUI(true);},
     combatback:()=>{stashFightDraft();if(combatView())Combat.cancel();renderCombatUI(true);fitPanel();},
     combatbook:d=>{if(d.slot!=null)techniqueSlot=+d.slot;techniqueFilter=null;openTechniqueBook();},

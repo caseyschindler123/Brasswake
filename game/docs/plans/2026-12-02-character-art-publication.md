@@ -15,6 +15,8 @@ The armory has 24 weapons and four shields, including a front, back or edge proj
 
 Scope of the combat artwork: the weapon and shield drawings are equipped on existing action bodies. Side-camera action studies with baked faces are reference art. Complete personalized paintings for every strike, block, ranged shot, hit and fall remain tracked separately in the [motion register](../character-assets/motion.md). The cumulative phone register also contains requirements without a built proof.
 
+The concurrent farm integration uses the same regional coat in the field guide, on wild horses and on a mounted pony or courser. Other farm species retain their own animal art and travel speeds. The coat cache retains every simultaneously visible breed. Local farm, mount and save compatibility tests passed, along with the farm field-guide and stable journeys in desktop Chromium, phone Chromium and phone WebKit.
+
 The cleanup removes superseded numbered portrait files, the old horse, head banks, 3D human mesh, earlier human movement and paper-doll sheets, and replaced weapon and shield tiles. The production package rejects retired paths. Historical review links remain available. Active body measurements, source attribution and equipment icons with current consumers remain in production or tooling as appropriate.
 
 Local evidence includes the 36-view cap replay, shoulder and hem checks, comparison of both painted hands against their measured equipment grips, actual bag/equipped item flows, all eight travel headings, six mounted browser cases, and save compatibility. Confirm the final selected core and CI checks after the concurrent audio release closes. Publication is pending.

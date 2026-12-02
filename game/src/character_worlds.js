@@ -4,6 +4,7 @@ const CharacterWorlds = (() => {
   const version = 9, count = 3, slots = 5;
   const shared = ['cur', 'main', 'slots', 'homes', 'codex', 'paid', 'djp', 'cmds', 'learning', 'atlas', 'wv', 'landmarkSurvey', 'adventurers'];
   const learning = typeof Learning !== 'undefined' ? Learning : typeof require === 'function' ? require('./learning') : null;
+  const farmRules = typeof Farm !== 'undefined' ? Farm : require('./farm');
   const record = value => value && typeof value === 'object' && !Array.isArray(value);
   const content = typeof Content !== 'undefined' ? Content : require('./quests');
   // A dated drink records a well. A marked guide destination, or a named
@@ -54,6 +55,7 @@ const CharacterWorlds = (() => {
       const rules = typeof Adventurers === 'undefined' ? require('./adventurers') : Adventurers;
       world.adventurers = rules.normalize(source.adventurers,index+1);
     }
+    if (record(source.farm)) world.farm = farmRules.normalize(source.farm);
     if (Array.isArray(source.homes)) world.homes = clone(source.homes);
     if (record(source.atlas)) world.atlas = clone(source.atlas);
     if (Number.isInteger(source.wv)) world.wv = source.wv;
