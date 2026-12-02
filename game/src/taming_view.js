@@ -10,10 +10,10 @@ const TamingView = (() => {
   }
   function art(animal,plateId,portrait,pose) {
     const plate=TamingHabitats.plates[plateId], position=plate?.[animal.pose||'ground']||[55,85];
-    const layer=animal.sprite==='a2'?'<img alt="" src="art/taming/marsh-hart.webp">':portrait(animal);
+    const layer=animal.sprite==='a2'?'<img alt="" src="art/f/F12_2.webp">':portrait(animal);
     return `<div class="taming-art ${pose||'idle'}" style="--tame-x:${position[0]}%;--tame-y:${position[1]}%;--tame-size:${animal.profileSize||36}%">
-      ${plate?'<img class="taming-plate" alt="" src="'+TamingHabitats.url(plateId)+'">':''}
-      <div class="taming-profile">${layer}</div></div>`;
+      ${plate?`<img class="taming-plate" alt="" src="${TamingHabitats.url(plateId)}" style="--plate-origin:${plate.framing||'50% 50%'};--plate-zoom:${plate.zoom||1}">`:''}
+      <div class="taming-profile ${animal.pose||'ground'}">${layer}</div></div>`;
   }
   function actions(req,state,stock,esc) {
     const food=esc(Farm.foodInfo(req.key).name.toLowerCase()), version=stamp(req);
@@ -22,13 +22,14 @@ const TamingView = (() => {
   }
   function scene({req,state,stock,esc,region,portrait,answer,outcome}) {
     const a=state.animal, plate=TamingHabitats.plates[state.plate];
-    return `<div class="taming-card">${art(a,state.plate,portrait,outcome?.spooked?'retreat':outcome?.tamed?'settled':answer?'startle':'idle')}
+    const terminal=outcome&&!outcome.next;
+    const pose=outcome?.spooked?'retreat':outcome?.startled?'startle':state.attempt||outcome?'idle':'approach';
+    return `<div class="taming-card">${art(a,state.plate,portrait,pose)}
       <div class="taming-caption"><span>${esc(region(a.region))}</span><span>${esc(plate?.name||a.habitat)}</span></div>
       <div class="taming-panel"><div class="taming-title"><h2>${esc(a.name)}</h2><b>Taming ${a.gate} · ${rarity(a)}</b></div>
       ${bars(state)}
-      ${answer||''}
-      ${outcome&&!outcome.next?'<button class="btn solid" data-a="qleave">Continue</button>':
-        actions(req,state,stock,esc)+(state.attempt?'':`<p class="taming-cost">Your first answer spends 1 ${esc(Farm.foodInfo(req.key).name.toLowerCase())} and reserves a stall.</p>`)}
+      ${terminal?answer+'<button class="btn solid" data-a="qleave">Continue</button>':
+        actions(req,state,stock,esc)+(state.attempt?'':`<p class="taming-cost">Your first answer spends 1 ${esc(Farm.foodInfo(req.key).name.toLowerCase())} and reserves a stall.</p>`)+(answer||'')}
       </div></div>`;
   }
   return {rarity,stamp,bars,scene};

@@ -16979,6 +16979,42 @@
     ]
   },
   {
+    "path": "art/taming/marsh-hart.webp",
+    "size": 4214,
+    "sha256": "c65216ceb1df054432b110ae43b4327a25fa41bc39df044bce18990cd652e9d7",
+    "dimensions": [
+      73,
+      78
+    ]
+  },
+  {
+    "path": "art/taming/reed-bank.webp",
+    "size": 183816,
+    "sha256": "686a035c75d2f00db0da184b09f195dac9d98b4faa62e67b1895218e13c09622",
+    "dimensions": [
+      1024,
+      512
+    ]
+  },
+  {
+    "path": "art/taming/tidal-inlet.webp",
+    "size": 162832,
+    "sha256": "d301eddeafc3d52d8e3b07822d2cf9bae77cb122a38dc06cc0823a1996b2c189",
+    "dimensions": [
+      1024,
+      512
+    ]
+  },
+  {
+    "path": "art/taming/willow-wood.webp",
+    "size": 207602,
+    "sha256": "c3a0f92b0028f82cb461c5d1234da71aa1fd5992d04f8c518bd4d28f4117f373",
+    "dimensions": [
+      1024,
+      512
+    ]
+  },
+  {
     "path": "art/ui/b_leather.webp",
     "size": 13602,
     "sha256": "53815fda28af5505da5afcf97e15cb5c6495007fcedd91b689c04d4d9b2e43ae",

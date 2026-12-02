@@ -14,6 +14,15 @@ init().then(SQL => {
     const result=Engine.grade(task,task.sql);
     if(!result.ok||!result.want?.rows.length)fail(task.id,'invalid profession task',result.err||result.msg);
   }
+  const {animals}=require('../src/farm');
+  for(const [species,record] of Object.entries(animals)){
+    const seen=new Set();
+    for(let i=0;i<12;i++){
+      const task=FarmTasks.taming(species,record.circle,i),result=Engine.grade(task,task.sql);
+      if(!result.ok||!result.want?.rows.length||seen.has(task.sql))fail(task.id,'invalid wildlife query',result.err||result.msg);
+      seen.add(task.sql);
+    }
+  }
   const verbose = process.argv.includes('-v');
   function vet(tag, t, quiet) {
     let want; try { want = Engine.target(t); } catch (e) { return fail(tag, 'target error', e.message, '\n   ', t.sql); }

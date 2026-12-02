@@ -434,7 +434,7 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
-- **Regional taming.** Successful SQL will fill Tamed. Tame attempts will cost Patience, and Soothe will spend food to restore it. Underleveled players can inspect an animal before close approach makes it flee. The paginated creature guide and expanded regional roster belong to the [taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md). Casey has placed its game deployment on hold.
+- **Regional taming.** The local candidate uses graded SQL to fill Tamed, subtracts Patience per resolved attempt and spends extra food through Soothe. Underleveled players can identify a creature at a distance before it flees on close approach. The paginated guide has 36 entries, with six per page. Casey has placed game deployment on hold. [Taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
 - **Phone menus and Great Ledger.** The Ledger will open for reading. Landscape exploration will gain a dedicated Settings gear and larger Bag, Skills, Journal and Ledger controls. [Phone menus and Ledger plan](plans/2026-12-02-phone-menus-and-ledger.md)
 
 - **Regional hunting and combat progression.** Town cartographers recommend local wilderness and dungeon hunts from the character’s active discipline and SQL readiness, with optional public waypoints. Floor signs show combat danger. Practice and loot come from ordinary hunts, and each dungeon has repeatable drops tied to its ordinary or deep quarry. The Sealed Stacks' optional Floor IV chamber houses the Borrower’s Wraith, recommended at 118–120. The existing Floor IV story and vault route is separate. [Build plan](plans/2026-12-01-hunting-progression-and-cartographers.md) · [Pre-build continuity and economy audit](plans/2026-12-01-hunting-continuity-audit.md)
@@ -456,6 +456,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-12-02. The held taming candidate assigns a companion stall to each new regional species. River Otters take a Marsh pike caught using the normal Brackwater fishing action. Other offerings use the existing supplies and crop inventories. [Taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
 
 - 2026-12-02: Casey assigned the encounter, wildlife, habitat art and guide to the taming agent and reserved deployment approval for that build. The December 2 updates chat owns the exploration menus and reading-first Ledger. [Taming plan](plans/2026-12-02-regional-taming-and-creature-guide.md) · [Phone UI plan](plans/2026-12-02-phone-menus-and-ledger.md)
 

@@ -474,7 +474,7 @@
     const el = $('#kb'); if (!el) return; const key = (k, cls, lab, name) => `<button type="button" class="k ${cls || ''}" data-k="${esc(k)}"${name?` aria-label="${name}"`:''}>${lab || esc(k)}</button>`;
     const battle = el.parentElement.classList.contains('battle-query-editor');
     const fight = battle && el.closest('#fight') && F?.st==='prompt' ? F : null;
-    const verb = battle&&(!fight||fight.live) ? 'Run' : KB.run;
+    const verb = battle&&(!fight||fight.live)&&Q?.req?.op!=='offer' ? 'Run' : KB.run;
     const action = (verb===KB.run?'':'<b>'+esc(KB.run)+'</b>')+(fight?'<small id="f-odds">'+fOdds()+'</small>':'');
     const commonSymbols = [[',','Comma'],['*','Star'],["'",'Single quote']];
     const schemaScroll = el.querySelector('.battle-table-browser')?.scrollTop || 0;
@@ -851,7 +851,9 @@
   function drawQ() {
     if(Q.task)Q.task=prepareLearning(Q.task);
     const el = $('#enc'), t = Q.task, taming=Q.req?.op==='offer', hasL = !!Q.lesson || Q.kind === 'intro', names = hasL ? ['Learn', 'Your turn', 'Result'] : ['Your turn', 'Result'];
-    const head = cur => `<header class="q-head"><button class="q-x" data-a="${taming?'farmleave':'qleave'}">‹ Leave</button><div class="q-steps">${names.map(s => `<span class="${s === cur ? 'on' : ''}">${s}</span>`).join('<i>›</i>')}</div></header>`;
+    const head = cur => `<header class="q-head"><button class="q-x" data-a="${taming?'farmleave':'qleave'}">‹ Leave</button><div class="q-steps">${taming?
+      TamingView.bars(FarmField.tameState(farmState(),S,Q.req.page)||{}):
+      names.map(s => `<span class="${s === cur ? 'on' : ''}">${s}</span>`).join('<i>›</i>')}</div></header>`;
     el.className = 'q'+(Q.roll?' action-query':'')+(Q.step==='turn'?' battle-workspace':'')+(taming?' taming-encounter':'');
     if(taming&&Q.step!=='turn')return drawTameScene(el);
     if (Q.step[0] === 'i') return drawIntro(el, head('Learn'));
@@ -865,7 +867,7 @@
         ${kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run', true)}`;
       if(taming){
         const state=FarmField.tameState(farmState(),S,Q.req.page);
-        $('#q-body').insertAdjacentHTML('afterbegin',TamingView.bars(state||{})+(!state?.attempt?`<p class="farm-risk">This submission spends 1 ${esc(Farm.foodInfo(Q.req.key).name.toLowerCase())}.</p>`:''));
+        if(!state?.attempt)$('#q-body .ask').insertAdjacentHTML('afterend',`<p class="farm-risk">First submission spends 1 ${esc(Farm.foodInfo(Q.req.key).name.toLowerCase())}.</p>`);
         KB.run='Tame';
       }
       kbDraw();if(Q.draft!=null){$('#sql').value=Q.draft;kbGrow();} kbFocus(); return;
@@ -2870,12 +2872,13 @@
     E.type = type; E.gold = (type === 'hunt' ? 26 : type === 'bring' ? 18 : 22) * r + Math.floor(g() * 6) * r; E.bonus = g() < .3 ? pickG(['food', 'food', 'key', 'gear']) : '';
     E.line = pickG(ERR[type]).replace('{n}', E.n).replace('{x}', E.x || '').replace('{who}', E.who || '').replace('{where}', E.where || ''); return E;
   }
-  const errandCount = a => a.type === 'hunt' ? a.have : a.item === 'meat' ? S.meat || 0 : a.item === 'hide' ? have('hide') : a.item === 'fish' ? foodN('fish') + foodN('bigfish') : a.item === 'mat' ? have(a.r) : 0;
+  const errandFish=['fish','bigfish','marshpike'];
+  const errandCount = a => a.type === 'hunt' ? a.have : a.item === 'meat' ? S.meat || 0 : a.item === 'hide' ? have('hide') : a.item === 'fish' ? errandFish.reduce((n,k)=>n+foodN(k),0) : a.item === 'mat' ? have(a.r) : 0;
   const errandReady = a => a.type === 'find' ? !!a.found : a.type === 'deliver' ? false : errandCount(a) >= a.n;
   const errandProg = a => a.type === 'find' ? (a.found ? 'found: take it back' : 'not found yet') : a.type === 'deliver' ? 'to deliver' : `${Math.min(errandCount(a), a.n)} of ${a.n}`;
   function errandPay(a, e, line) {
-    if (a.type === 'bring') { let n = a.n; if (a.item === 'meat') S.meat -= n; else if (a.item === 'hide') S.mats.hide = have('hide') - n; else if (a.item === 'mat') S.mats[a.r] = have(a.r) - n; else { const f = Math.min(n, foodN('fish')); addFood('fish', -f); addFood('bigfish', -(n - f)); } }
-    const o = { gold: a.gold, items: [], food: {} }; if (a.bonus === 'food') o.food[pick(Object.keys(FOOD).filter(k => k !== 'meat' && k !== 'fish'))] = 2; else if (a.bonus === 'gear') o.items.push(makeItem(rollRarity(luck(), 1), a.r)); else if (a.bonus === 'key') S.hints++;
+    if (a.type === 'bring') { let n = a.n; if (a.item === 'meat') S.meat -= n; else if (a.item === 'hide') S.mats.hide = have('hide') - n; else if (a.item === 'mat') S.mats[a.r] = have(a.r) - n; else for(const key of errandFish){const units=Math.min(n,foodN(key));addFood(key,-units);n-=units;} }
+    const o = { gold: a.gold, items: [], food: {} }; if (a.bonus === 'food') o.food[pick(Object.keys(FOOD).filter(k => k !== 'meat' && k !== 'fish' && k !== 'marshpike'))] = 2; else if (a.bonus === 'gear') o.items.push(makeItem(rollRarity(luck(), 1), a.r)); else if (a.bonus === 'key') S.hints++;
     delete S.er.a[a.id]; S.er.d[a.id] = dayKey(); S.er.n = (S.er.n || 0) + 1; const g = grant(o); save(); renderHud(); Scene.refresh();
     dlg(e, line, [bye]); if (g.items.length) sheet(`<p class="eyebrow">Errand done</p><h2>${esc(a.from)}</h2>${spoilsHTML(g)}<div class="row end"><button class="btn solid" data-a="closesheet">Take it</button></div>`); else toast(bitsOf(g).concat(a.bonus === 'key' ? ['+1 Hint Key'] : []).join(' · '));
   }
@@ -2920,7 +2923,7 @@
       if (k === 'chest') { G.items.push(makeItem(rollRarity(luck(), 2), r)); G.gold = rint(10, 25) * r; t = 'The line snags, then gives. Up comes a small locked chest, streaming water.'; } else if (k === 'pearl') { G.gold = 40 * r; t = 'An oyster with a pearl inside. You sell it on the spot.'; } else if (k === 'coin') { G.gold = 26 * r; t = 'An old gold coin, crusted with barnacles.'; }
       else { const left = PAGES.filter(p => ['craft','shadow'].includes(p.book) && p.c === Math.min(8, r) && !owned(p.id) && !S.scr[p.id]); if (left.length) G.scrolls.push(pick(left).id); else S.hints++; t = 'A corked bottle with a scroll inside.'; } }
     else if (deep >= 1 && fs >= FISHNEED.rare && u < .2) { sp = F4[3]; ic = ['glowfish', 'eel', 'carp', 'crab'][r % 4]; G.gold = 34 * r; S.fishlog[sp] = (S.fishlog[sp] || 0) + 1; t = `${sp}. People fish this water all their lives and never see one. A collector pays you on the spot.`; }
-    else if (deep >= 1 && fs >= FISHNEED.good && u < .62) { sp = F4[2]; ic = r % 2 ? 'bigfish' : 'pike'; G.food.bigfish = 1; S.fishlog[sp] = (S.fishlog[sp] || 0) + 1; t = `A ${sp}, and a good one.`; }
+    else if (deep >= 1 && fs >= FISHNEED.good && u < .62) { sp = F4[2]; ic = r % 2 ? 'bigfish' : 'pike'; G.food[r===2?'marshpike':'bigfish'] = 1; S.fishlog[sp] = (S.fishlog[sp] || 0) + 1; t = `A ${sp}, and a good one.`; }
     else { sp = F4[u < .5 ? 0 : 1]; ic = u < .5 ? 'fish' : 'perch'; G.food.fish = 1; S.fishlog[sp] = (S.fishlog[sp] || 0) + 1; t = `A ${sp}.`; }
     Sound.sfx(sp || ic && !['boot', 'weed', 'rustkey'].includes(ic) ? 'fishCatch' : 'fishEmpty');
     const gn = gain('fishing', Math.min(95, diff), {correct:1,close:.6,partial:.4,wrong:0}[res.grade]), got = grant(G); FI.res = res; FI.out = { t, got, gn, ic }; if (gid() === 'fish') setTimeout(() => gDone('fish'), 1500); save(); renderHud(); fiDraw();
@@ -3295,6 +3298,7 @@
   const BRASS = '#f3c95a';
   const HOST = {
     farmTick, farmField:farmFieldEntities, farmMount:()=>Farm.animals[farmRider()?.species], farmParcels:()=>A?.worlds[A.world].farm?.parcels, farmTracking:()=>S.farmTracks>farmState().time, farmSenses:()=>farmRider()?.species,
+    farmTamingSkill:()=>farmSkill('taming'),farmStartle:(name,level)=>toast(name+' shies away. Animal Taming '+level+' is required.'),
     combatUi:()=>renderCombatUI(),
     combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>!rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false,combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
     surfaceLife,surfaceBody:storeSurfaceBody,
@@ -3746,7 +3750,7 @@
     },
   });
   function farmTask(req){
-    return FarmTasks.at(req.circle,req.variant);
+    return req.op==='offer'?FarmTasks.taming(req.page.entity.species,req.circle,req.variant):FarmTasks.at(req.circle,req.variant);
   }
   function beginFarmQuery(op,page,key) {
     if(F||Q||DU)return;
@@ -3754,7 +3758,7 @@
     const req=FarmField.taskRequest(farmState(),S,op,page,key);
     if(typeof req==='string')return toast(req);
     if(!req)return;
-    openQ({kind:'farm',r:req.circle,title:req.label,task:farmTask(req),req,owner:S,world:A.world,noHint:true,
+    openQ({kind:'farm',r:req.circle,title:req.label,task:op==='offer'?undefined:farmTask(req),req,owner:S,world:A.world,noHint:true,
       step:op==='offer'?'tame-ready':undefined});
   }
   function drawTameScene(el) {
@@ -3804,7 +3808,7 @@
       const heading=result.tamed?'Tamed':result.spooked?'Spooked':quality===1?'Full result':quality>=.7?'Usable result':'Attempt failed';
       Q.result=`<${isTame?'h3':'h2'}>${heading}</${isTame?'h3':'h2'}><p>${esc(result.message)}</p>${isTame?QueryFeedback.html(QueryFeedback.prepare(Q.task,sql,verdict,Engine,true),{power:quality}):verdict.err?`<p>${esc(verdict.err)}</p>`:verdict.got?tableHTML(verdict.got,6):''}`;
     }
-    if(isTame)Q.tameOutcome=result;
+    if(isTame)Q.tameOutcome={...result,startled:quality<.7};
     Q.nextFarm=result.next;Q.step='result';drawQ();Scene.refresh();
   }
   let farmFraction=0,farmSavedAt=0,farmTickWorld;
@@ -3837,14 +3841,15 @@
       }
       farmSavedAt=f.time;
       if(f.gold!==gold)renderHud();
-    }else if(f.time-farmSavedAt>=5000&&(Farm.tileCount(f)||Object.keys(f.books).length||Object.keys(f.stands).length)){
+    }else if(f.time-farmSavedAt>=5000&&(Farm.tileCount(f)||Object.keys(f.books).length||Object.keys(f.stands).length||Object.keys(f.sightings).length)){
       if(save())farmSavedAt=f.time;
     }
   }
   function farmFieldEntities(region,site){
     if(!ready||!A||!S.path||S.tut<1||staleDevice()||gOn()||document.hidden||!$('#title').hidden)return [];
-    const f=farmState(), serial=f.serial, entities=FarmField.populate(f,region,site,rnd);
-    if(f.serial!==serial&&(Farm.tileCount(f)||Object.keys(f.books).length))save();
+    let changed=false;
+    const entities=FarmField.populate(farmState(),region,site,rnd,()=>{changed=true;});
+    if(changed)save();
     return entities;
   }
   function farmSeedDrop(e,loot){
@@ -3863,7 +3868,7 @@
     farmcmd:d=>farmScreen.act(d),
     farmhome:d=>{if(CE?.kind==='myhome'&&CE.hid===d.id&&farmReach(CE)&&homeById(d.id))farmScreen.open('home',CE);},
     farmbag:()=>farmScreen.open('bag'),
-    farmbooks:d=>{if(farmState().books[d.id]&&['plants','creatures'].includes(d.id))farmScreen.open(d.id);},
+    farmbooks:d=>{if(farmState().books[d.id]&&['plants','creatures'].includes(d.id))farmScreen.book(d.id);},
     farmnext:d=>{
       const req=currentTame();
       if(!req||Q.step==='turn'||d.stamp!==TamingView.stamp(req))return;

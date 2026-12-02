@@ -137,17 +137,46 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   await screenshot(page,info,'plant-atlas');await menu(page);
   await approach(page,'farmmarket',1);await click(page,'Bookseller');
   await click(page,'Field Guide to Creatures · 60 gold');
-  for(const breed of ['tideglass-grey','cinder-draft']){
-    const painting=open(page).locator('svg.farm-portrait image[href$="/'+breed+'.webp"]');
-    await expect(painting).toHaveCount(1);
-    await expect.poll(()=>painting.evaluate(node=>node.getBBox().height)).toBeGreaterThan(152);
+  const seen=new Set(), breeds=new Set();
+  let hartPage=0;
+  for(let i=0;i<6;i++){
+    const rows=open(page).locator('.creature-book-row');
+    await expect(rows).toHaveCount(6);
+    for(const row of await rows.all()){
+      const name=await row.getAttribute('aria-label');seen.add(name);
+      if(name==='Marsh hart')hartPage=i;
+    }
+    for(const painting of await open(page).locator('svg.farm-portrait image').all()){
+      const path=await painting.getAttribute('href');breeds.add(path.split('/').at(-1));
+      await expect.poll(()=>painting.evaluate(node=>node.getBBox().height)).toBeGreaterThan(152);
+    }
+    if(i===0){
+      await screenshot(page,info,'creature-guide-first-page');
+      if(info.project.use.isMobile){
+        await page.setViewportSize({width:390,height:720});
+        await expect(rows.first()).toBeInViewport();
+        await screenshot(page,info,'creature-guide-390x720');
+        await page.setViewportSize({width:320,height:650});
+        expect(await open(page).locator('.creature-book').evaluate(n=>n.scrollWidth)).toBeLessThanOrEqual(320);
+        await expect(rows.last()).toBeInViewport();
+        await expect(open(page).getByRole('button',{name:'Next page',exact:true})).toBeInViewport();
+        await screenshot(page,info,'creature-guide-320');
+        await page.setViewportSize({width:844,height:390});
+      }
+    }
+    if(i<5)await click(page,'Next page');
   }
-  await screenshot(page,info,'creature-guide-horses');
+  expect(seen.size).toBe(36);
+  expect([...breeds].sort()).toEqual(['cinder-draft.webp','tideglass-grey.webp']);
+  for(let i=5;i>hartPage;i--)await click(page,'Previous page');
   await click(page,'Marsh hart');
   await expect(open(page)).toContainText('Brackwater');await screenshot(page,info,'creature-range');
   await click(page,'Open food entry');
   await expect(open(page)).toContainText('Wet banks');await click(page,'Back');
-  await expect(open(page)).toContainText('Marsh hart');await menu(page);
+  await expect(open(page)).toContainText('Marsh hart');await click(page,'Back');
+  await expect(open(page).locator('.creature-book-pages')).toContainText(`Page ${hartPage+1} of 6`);
+  await expect(open(page).getByRole('button',{name:'Marsh hart',exact:true})).toHaveAttribute('aria-current','true');
+  await menu(page);
   // Prepare the specialist and guaranteed sightings. The query, harvest, sowing,
   // food check, mount choice and release are real player actions.
   await page.evaluate(()=>{
@@ -257,7 +286,13 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
     },{ridden,breed})).toBe(true);
   }
   await expectHorse(false);
-  await click(page,'Offer Oat bundle');await submit(page);
+  await click(page,'Offer Oat bundle');
+  const ponyEncounter=page.locator('#enc');
+  for(let turn=0;turn<3;turn++){
+    await ponyEncounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
+    await query(page,await page.evaluate(()=>__bw.Q.task.sql));
+  }
+  await expect(ponyEncounter.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','100');
   await page.locator('#enc [data-a=qleave]').last().click();
   expect(Object.values((await state(page)).stable.animals).map(a=>a.species)).toEqual(['pony']);
   await home(page);await click(page,'Farm stable');
@@ -317,5 +352,203 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
     await page.setViewportSize({width:390,height:720});
     await screenshot(page,info,'portrait-390x720');
   }
+  expect(errors).toEqual([]);
+});
+
+test('farm · spot the hart, retry the paid answer, then resume the exact turn after reload',async({page},info)=>{
+  test.setTimeout(155000);
+  await boot(page);
+  const spot=await page.evaluate(()=>{
+    const active=__bw.A.worlds[__bw.A.world], f=active.farm;
+    const {world}=Scene.debug(), market=world.ents.find(e=>e.kind==='farmmarket'&&e.r===2);
+    const legal=(x,y)=>{
+      const i=y*world.w+x;
+      return !world.solid[i]&&!world.occ.has(i)&&world.t[i]!==4&&world.reg[i]===2&&
+        !world.ents.some(e=>!e.farmEntity&&Math.hypot(e.x-x,e.y-y)<2);
+    };
+    let pos;
+    for(let d=8;d<32&&!pos;d++) for(const [x,y] of [[market.x+d,market.y+4],[market.x-d,market.y+4]]){
+      if([0,1,2,3,4].every(step=>legal(x+step,y))){pos=[x,y];break;}
+    }
+    if(!pos)throw Error('No straight dry approach to the hart');
+    const [x,y]=pos;
+    __bw.S.sk.taming=29;__bw.S.farmGoods={'crop:clover':3};
+    active.slots[1].sk={taming:30};
+    f.stable.capacity=1;f.sightings.hart={pos,life:Farm.nextId(f),terrain:'bank'};
+    Scene.hop(x+3,y);Scene.farmRefresh();__bw.save();
+    return {far:[x+3,y],close:[x+1,y]};
+  });
+  const contact=page.locator('#world-contact'), enc=page.locator('#enc');
+  const talk=()=>contact.and(page.getByRole('button',{name:'Marsh hart',exact:true})).click();
+  const tame=()=>enc.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
+  const meter=(name,val)=>expect(enc.getByRole('meter',{name})).toHaveAttribute('aria-valuenow',String(val));
+  await talk();
+  await expect(open(page)).toContainText('Your Taming is 29.0');
+  await expect(open(page).getByRole('button',{name:/^Offer /})).toHaveCount(0);
+  await menu(page);
+  await page.evaluate(at=>Scene.hop(...at),spot.close);
+  await expect(page.locator('#toast')).toContainText('shies away');
+  await expect.poll(()=>page.evaluate(()=>!!Scene.ents().find(e=>e.species==='hart')?.tameFlight)).toBe(true);
+  expect((await state(page)).sightings.hart.attempt).toBeUndefined();
+  await page.evaluate(()=>{__bw.S.sk.taming=30;});
+  await talk();await click(page,'Offer Dusk clover sprig');await tame();
+  await page.locator('#sql').fill('SELECT 1');
+  await enc.getByRole('button',{name:/Leave/}).click();
+  expect((await state(page)).sightings.hart.attempt).toBeUndefined();
+  await talk();await click(page,'Offer Dusk clover sprig');
+  await expect(page.locator('#toast')).not.toContainText('shies away');
+  await screenshot(page,info,'layered-hart-opening');
+  if(info.project.use.isMobile){
+    await page.setViewportSize({width:390,height:720});
+    await expect(enc.getByRole('heading',{name:'Marsh hart'})).toBeVisible();
+    await screenshot(page,info,'layered-hart-390x720');
+    await page.setViewportSize({width:720,height:320});
+    await screenshot(page,info,'layered-hart-720x320');
+    await page.setViewportSize({width:844,height:390});
+  }
+  await tame();
+  const answer=await page.evaluate(()=>__bw.Q.task.sql);
+  await page.evaluate(()=>{
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='brasswake.acct.v9')throw new Error('fixture rejected this write');
+      return original.call(this,key,value);
+    };
+    window.restoreTamingWrite=()=>{Storage.prototype.setItem=original;};
+  });
+  await query(page,answer);
+  await expect(page.locator('#toast')).toContainText('save could not be written');
+  expect((await state(page)).sightings.hart.attempt).toBeUndefined();
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:clover'])).toBe(3);
+  await page.evaluate(()=>window.restoreTamingWrite());
+  await query(page,answer);await meter('Tamed',30);await meter('Patience',95);
+  const committed=(await state(page)).sightings.hart.attempt;
+  await tame();
+  await expect(page.locator('#toast')).not.toContainText('save could not be written',{timeout:7000});
+  const next=await page.evaluate(()=>__bw.Q.task.id);
+  await screenshot(page,info,'hart-query-workspace');
+  await page.reload();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').nth(1).click();
+  await page.waitForFunction(()=>!!Scene.pos()&&!!Scene.debug().map&&!Scene.debug().map.pending);
+  await page.evaluate(at=>{Scene.hop(...at);Scene.farmRefresh();},spot.close);
+  await talk();
+  await expect(open(page)).toContainText('Another member of your household');
+  await expect(open(page).getByRole('button',{name:'Continue tame',exact:true})).toHaveCount(0);
+  expect((await state(page)).sightings.hart.attempt).toEqual(committed);
+  await page.reload();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').first().click();
+  await page.waitForFunction(()=>!!Scene.pos()&&!!Scene.debug().map&&!Scene.debug().map.pending);
+  await page.evaluate(at=>{Scene.hop(...at);Scene.farmRefresh();},spot.close);
+  await talk();await click(page,'Continue tame');
+  await meter('Tamed',30);await meter('Patience',95);
+  expect((await state(page)).sightings.hart.attempt).toEqual(committed);
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:clover'])).toBe(2);
+  await tame();expect(await page.evaluate(()=>__bw.Q.task.id)).toBe(next);
+  await enc.getByRole('button',{name:/Leave/}).click();
+  await click(page,'End attempt');
+  const ended=(await state(page)).sightings.hart;
+  expect(ended.attempt).toBeUndefined();
+  expect(ended.retreat).toBeGreaterThan((await state(page)).time);
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:clover'])).toBe(2);
+  await advance(page,2*60000);await page.evaluate(()=>Scene.farmRefresh());
+  await talk();await click(page,'Offer Dusk clover sprig');
+  for(let turn=0;turn<5;turn++){await tame();await query(page,'SELECT 1');}
+  await expect(enc.getByRole('heading',{name:'Spooked'})).toBeVisible();
+  await meter('Patience',0);
+  expect((await state(page)).sightings.hart.attempt).toBeUndefined();
+  expect((await state(page)).stable.animals).toEqual({});
+});
+
+test('farm · catch the right fish and tame land, perched and swimming companions',async({page},info)=>{
+  test.setTimeout(170000);
+  await boot(page);
+  const enc=page.locator('#enc'), errors=observeErrors(page);
+  await page.evaluate(()=>{
+    __bw.S.sk.fishing=80;__bw.S.sk.taming=95;__bw.S.farmGoods={'crop:glassbell':1};
+    __bw.A.worlds[0].farm.stable.capacity=4;__bw.save();
+  });
+  async function fish(region,cast,key,quantity){
+    await approach(page,'fish',region);
+    for(let i=0;i<quantity;i++){
+      await open(page).locator(`[data-a="cast"][data-i="${cast}"]`).click();
+      const sql=await page.evaluate(()=>__bw.FI.task.sql);
+      await page.evaluate(()=>{
+        const original=Math.random;
+        document.querySelector('#kb [data-fn=run]').addEventListener('pointerdown',()=>{
+          Math.random=()=>.4;
+          setTimeout(()=>{Math.random=original;},100);
+        },{once:true,capture:true});
+      });
+      await query(page,sql);
+      await expect(enc).toContainText('A clean cast');
+      expect(await page.evaluate(key=>__bw.S.food[key],key)).toBe(i+1);
+      if(i+1<quantity)await enc.getByRole('button',{name:/^Cast again/}).click();
+    }
+    await enc.getByRole('button',{name:'Leave the water'}).click();
+  }
+  await fish(1,0,'fish',2);
+  await fish(2,1,'marshpike',1);
+  for(const [id,label,food] of [
+    ['a11','Dock Cat','Fish'],['a10','Pelican','Fish'],['a14','River Otter','Marsh pike'],['glasshorn','Glasshorn','Glassbell flower'],
+  ]){
+    await page.evaluate(id=>{
+      const a=Farm.animals[id], f=__bw.A.worlds[0].farm;
+      const {world}=Scene.debug(), market=world.ents.find(e=>e.kind==='farmmarket'&&e.r===a.region);
+      const offsets=[[1,0],[-1,0],[0,1],[0,-1]], water=a.pose==='water';
+      const safe=(x,y)=>{
+        const i=y*world.w+x;
+        return world.reg[i]===a.region&&!world.solid[i]&&world.t[i]!==4&&!world.occ.has(i)&&
+          !world.ents.some(e=>!e.farmEntity&&Math.hypot(e.x-x,e.y-y)<2);
+      };
+      let chosen;
+      for(let d=5;d<65&&!chosen;d++)for(let j=-d;j<=d&&!chosen;j++)for(const [x,y] of [[market.x+j,market.y+d],[market.x+j,market.y-d],[market.x+d,market.y+j],[market.x-d,market.y+j]]){
+        if(!safe(x,y))continue;
+        const next=offsets.map(([dx,dy])=>[x+dx,y+dy]).find(([u,v])=>water?world.t[v*world.w+u]===4:safe(u,v));
+        if(next){chosen={at:[x,y],pos:next};break;}
+      }
+      if(!chosen)throw Error('No legal test approach for '+a.name);
+      delete f.sightings[id];
+      const old=world.ents.find(e=>e.kind==='farmwild'&&e.species===id);
+      if(old)world.ents.splice(world.ents.indexOf(old),1);
+      f.sightings[id]={pos:chosen.pos,life:Farm.nextId(f),terrain:water?'shallows':a.habitats[0],water};
+      Scene.hop(...chosen.at);Scene.farmRefresh();__bw.save();
+    },id);
+    const contact=page.locator('#world-contact');
+    await expect(contact).toHaveAccessibleName(label);await contact.click();
+    await click(page,'Offer '+food);
+    const art=enc.locator('.taming-art');
+    await expect(art.locator('.taming-plate')).toBeVisible();
+    await expect(art.locator('.taming-profile img')).toBeVisible();
+    await expect.poll(()=>art.locator('.taming-profile img').evaluate(img=>img.complete&&img.naturalWidth>0)).toBe(true);
+    await screenshot(page,info,'companion-'+id);
+    const count=await page.evaluate(id=>Farm.foodCount(__bw.S,Farm.foodKey(Farm.animals[id])),id);
+    const tame=enc.getByRole('button',{name:'Tame Answer with SQL',exact:true});
+    if(id==='glasshorn'){
+      await tame.click();await query(page,'SELECT 1');
+      await expect(enc.getByRole('meter',{name:'Patience'})).toHaveAttribute('aria-valuenow','76');
+      await expect(enc.getByRole('button',{name:/^Soothe .*0 left in bag/})).toBeDisabled();
+      await screenshot(page,info,'glasshorn-last-flower');
+    }
+    for(let round=0;round<5&&await tame.isVisible();round++){
+      await tame.click();
+      await query(page,await page.evaluate(()=>__bw.Q.task.sql));
+    }
+    await expect(enc.getByRole('meter',{name:'Tamed'})).toHaveAttribute('aria-valuenow','100');
+    expect(await page.evaluate(id=>Farm.foodCount(__bw.S,Farm.foodKey(Farm.animals[id])),id)).toBe(count-1);
+    await enc.getByRole('button',{name:'Continue',exact:true}).click();
+  }
+  await home(page);await click(page,'Farm stable');
+  await expect(open(page)).toContainText('4 of 4 stalls');
+  await expect(open(page).getByRole('button',{name:'Ride',exact:true})).toHaveCount(1);
+  await expect(open(page).locator('li').filter({hasText:'Glasshorn'}).getByRole('button',{name:'Ride',exact:true})).toBeVisible();
+  const otter=open(page).locator('li').filter({hasText:'River Otter'});
+  await otter.getByRole('button',{name:'Name',exact:true}).click();
+  await open(page).getByRole('textbox',{name:'Name'}).fill('Pippin');await click(page,'Save name');
+  await open(page).locator('li').filter({hasText:'Pippin'}).getByRole('button',{name:'Release',exact:true}).click();
+  await click(page,'Release Pippin');
+  await expect(open(page)).toContainText('3 of 4 stalls');
+  expect((await state(page)).discoveries.a14).toBe(true);
   expect(errors).toEqual([]);
 });

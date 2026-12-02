@@ -30,7 +30,7 @@ function runtime(storage, revision) {
   const code = source('game', revision);
   const dependencies = ['geography', 'world_progress', 'cartography', 'progression',
     'prologue', 'character_worlds', 'dungeon_progress', 'interiors'];
-  if (!revision) dependencies.unshift('farm');
+  if (!revision) dependencies.unshift('taming_catalog','farm');
   if (!revision) dependencies.push('adventurers', 'equipment_rules', 'horse_catalog', 'mounts', 'character_profiles', 'techniques');
   const timers = new Map();
   let timerId = 0, itemId = 99;
@@ -100,6 +100,30 @@ test('a ranked attempt saves field resources and keeps previously earned ranks a
   assert.equal(saved.tonics,2);
   assert.deepEqual(saved.dj,{1:{ranked:true}});
   assert.deepEqual(saved.huntFinds,{'hunt-1-keepsake':true});
+});
+
+test('legacy paid trust reload preserves a named mount, cargo, retreat and a single pending owner',()=>{
+  const storage=new Map(), adapter=runtime(storage), account=adapter.account();
+  const world=account.worlds[0], other=account.worlds[1];
+  world.cur=world.main=0;
+  world.slots[0]={...adapter.fresh(),uid:'owner',name:'Ada',path:'crafter'};
+  world.farm={v:1,serial:25,time:1000,gold:7,stable:{capacity:2,animals:{
+    7:{species:'pony',name:'Fern',cargo:{'crop:oats':2},rider:null},
+  }},discoveries:{pony:true},books:{creatures:true},sightings:{
+    hart:{life:14,pos:[500,700],attempt:{owner:'owner',step:1,trust:2}},
+    elk:{life:25,pos:[100,900],retreat:122000},
+  }};
+  adapter.writeFixture(account);adapter.loadDevice();adapter.save();
+  const saved=JSON.parse(storage.get(key));
+  const farm=saved.worlds[0].farm;
+  assert.equal(farm.stable.animals[7].name,'Fern');
+  assert.equal(farm.stable.animals[7].cargo['crop:oats'],2);
+  assert.deepEqual(farm.sightings.hart.attempt,{v:1,owner:'owner',step:1,rev:1,tamed:66,patience:100,plate:null});
+  assert.equal(farm.sightings.hart.life,14);
+  assert.equal(farm.sightings.elk.retreat,122000);
+  assert.equal(farm.discoveries.pony,true);
+  assert.equal(farm.books.creatures,true);
+  assert.equal(saved.worlds[1].farm,other.farm);
 });
 
 function currentSave() {

@@ -1,4 +1,5 @@
 /* Reference queries reflect the town's nursery and survey records. */
+const FarmTaskRules=typeof module!=='undefined'?require('./farm'):Farm;
 const FarmTasks = (() => {
   const data = `
 CREATE TABLE farm_records (bed INTEGER PRIMARY KEY, crop TEXT, site TEXT, care TEXT, units INTEGER, minutes INTEGER);
@@ -50,11 +51,54 @@ INSERT INTO feeding_signs VALUES
       ['Use EXCEPT to list farm_records sites that have no feeding_signs site. Return site.','site','SELECT site FROM farm_records EXCEPT SELECT site FROM feeding_signs'],
     ],
   ];
+  const literal=value=>"'"+String(value).replaceAll("'","''")+"'";
+  const signs=Object.values(FarmTaskRules.animals).flatMap((a,species)=>Array.from({length:8},(_,i)=>{
+    const site=['near bank','shelter','feeding ground','outer trail'][i%4];
+    const activity=['feeding','resting','calling','tracking'][(i+species)%4];
+    const visits=(i*3+species)%7+1;
+    return `(${species*8+i+1},${literal(a.name)},${literal(site)},${literal(activity)},${visits},${i+1})`;
+  }));
+  const fieldData='CREATE TABLE wildlife_signs (sign INTEGER PRIMARY KEY, animal TEXT, site TEXT, activity TEXT, visits INTEGER, watch INTEGER);\n'+
+    'INSERT INTO wildlife_signs VALUES\n'+signs.join(',\n')+';';
+
+  function taming(species,circle,variant){
+    const animal=FarmTaskRules.animals[species], wanted=literal(animal.name), kind=variant%3, watch=1+Math.floor(variant/3)%4;
+    const filter='animal = '+wanted, range=filter+' AND watch >= '+watch, table='wildlife_signs';
+    const constraints='For '+animal.name+' at watch '+watch+' or later in wildlife_signs, ';
+    const pair=['sign, site','site, visits','activity, watch'][kind];
+    const grouping=['site','activity','watch'][kind];
+    const operation=['SUM','MAX','MIN'][kind];
+    const counts=kind===2?'COUNT(*)':operation+'(visits)';
+    const threshold=kind===2?1:2;
+    const comparison=['at least equal to the average','more than the minimum','at most equal to the maximum'][kind];
+    const operator=['>=','>','<='][kind], aggregate=['AVG','MIN','MAX'][kind];
+    const windowGroup=['','site','activity'][kind];
+    const tasks=[
+      [`For ${animal.name}, use the filter WHERE ${range}. Return ${pair} from ${table}.`,
+        pair,`SELECT ${pair} FROM ${table} WHERE ${range}`],
+      [constraints+`return ${pair} for rows with at least ${threshold} visits.`,
+        pair,`SELECT ${pair} FROM ${table} WHERE ${range} AND visits >= ${threshold}`],
+      [constraints+`group by ${grouping} and return ${grouping} and ${counts} as counted.`,
+        grouping+', counted',`SELECT ${grouping},${counts} AS counted FROM ${table} WHERE ${range} GROUP BY ${grouping}`],
+      [constraints+`join each sign to the sign ${kind+1} watches later for the same animal. Return sign and next_sign.`,
+        'sign, next_sign',`SELECT a.sign,b.sign AS next_sign FROM ${table} a JOIN ${table} b ON b.animal=a.animal AND b.watch=a.watch+${kind+1} WHERE a.animal=${wanted} AND a.watch>=${watch}`],
+      [constraints+`return sign and a label called description that combines ${grouping}, a colon and space, and activity.`,
+        'sign, description',`SELECT sign,${grouping} || ': ' || activity AS description FROM ${table} WHERE ${range}`],
+      [constraints+`return sign and visits where the number of visits is ${comparison} for that animal. Calculate the aggregate in a subquery.`,
+        'sign, visits',`SELECT sign,visits FROM ${table} WHERE ${range} AND visits${operator}(SELECT ${aggregate}(visits) FROM ${table} WHERE ${filter})`],
+      [constraints+`return sign and total_visits. Use a window function to show a running sum of visits by watch${windowGroup?' within each '+windowGroup:''}.`,
+        'sign, total_visits',`SELECT sign,SUM(visits) OVER(${windowGroup?'PARTITION BY '+windowGroup+' ':''}ORDER BY watch) AS total_visits FROM ${table} WHERE ${range}`,null,['window']],
+      [constraints+`use INTERSECT to return ${grouping} values that occur both in this watch range and at signs with two or more visits for the same animal.`,
+        grouping,`SELECT ${grouping} FROM ${table} WHERE ${range} INTERSECT SELECT ${grouping} FROM ${table} WHERE ${filter} AND visits>=2`],
+    ];
+    const [ask,ret,sql,order,must]=tasks[circle-1];
+    return {id:`tame-${species}-${circle}-${kind}-${watch}`,r:circle,kind:'read',ask,ret,sql,order,must,tables:[table]};
+  }
   function at(circle,variant){
     const tasks=rows[circle-1],index=variant%tasks.length;
     const [ask,ret,sql,order,must]=tasks[index];
     return {id:'profession-'+circle+'-'+index,r:circle,kind:'read',ask,ret,sql,order,must};
   }
-  return {data,at};
+  return {data:data+fieldData,at,taming};
 })();
 if (typeof module!=='undefined') module.exports=FarmTasks;

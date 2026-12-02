@@ -162,6 +162,58 @@ test('five failed turns spook an animal, release its stall and invalidate the pa
   assert.equal(s.farmGoods['crop:clover'],1);
 });
 
+test('the whole wildlife catalogue has guide pages, a compatible plate, obtainable food and a complete tame',()=>{
+  const Catalog=require('../src/taming_catalog'),Habitat=require('../src/taming_habitats');
+  const manifest=require('../../arttools/creature_manifest.json');
+  const keys=new Set(manifest.map(a=>a.key)), entries=Object.entries(Farm.animals);
+  assert.equal(entries.length,36);
+  assert.equal(Object.keys(Habitat.plates).length,24);
+  assert.deepEqual(Array.from({length:8},(_,index)=>Object.values(Habitat.plates).filter(p=>p.region===index+1).length),Array(8).fill(3));
+  for(const size of [1,6,7,12,36]){
+    const catalogue=Object.fromEntries(entries.slice(0,size)),{pages}=Catalog.index(catalogue);
+    const sorted=Array.from({length:pages},(_,page)=>Catalog.index(catalogue,page).entries).flat();
+    assert.equal(pages,Math.ceil(size/6));assert.equal(new Set(sorted.map(r=>r[0])).size,size);
+    assert.deepEqual(sorted.map(([,a])=>a.gate),sorted.map(([,a])=>a.gate).sort((a,b)=>a-b));
+  }
+  for(const [id,a] of entries){
+    if(/^a\d/.test(id))assert.ok(keys.has(id),id);
+    const key=Farm.foodKey(a),food=Farm.foodInfo(key);
+    assert.ok(food?.crop||food?.source,id);
+    if(food.crop)assert.ok(Farm.crops[food.crop].gate<=a.gate,id);
+    assert.ok(Habitat.compatible(a).length,id);
+    const f=Farm.create();f.stable.capacity=1;f.sightings[id]={life:1,pos:[4,4]};
+    const actor={uid:'owner',sk:{taming:a.gate},farmGoods:{},food:{},meat:0}, page={view:'tame',entity:{species:id,life:1}};
+    if(food.crop)actor.farmGoods[key]=1;
+    else if(key==='food:meat')actor.meat=1;
+    else actor.food[key.slice(5)]=1;
+    let req=Field.taskRequest(f,actor,'offer',page,key),turns=0,result;
+    while(req&&turns++<8){result=Field.resolve(f,actor,req,1,0,()=>{});req=result.next;}
+    assert.equal(result?.tamed,true,id);
+    assert.equal(f.stable.animals[1].species,id);
+    assert.equal(Farm.foodCount(actor,key),0,id);
+    assert.ok(turns>=3&&turns<=5,id);
+  }
+});
+
+test('scarcity guarantees survive capped populations and a temporarily obstructed site',()=>{
+  let f=Farm.create();
+  const all=new Set();
+  function site(r,id) {
+    if(id==='olm'||r===6&&id==='a30'&&f.time<14*Farm.day)return null;
+    return [r+10,id.length+10];
+  }
+  for(let d=0;d<35;d++){
+    f.time=d*Farm.day;
+    for(let r=1;r<=8;r++){
+      const animals=Field.populate(f,r,site,()=>.999).filter(x=>x.kind==='farmwild');
+      assert.ok(animals.length<=Field.visibleLimit);
+      for(const a of animals)all.add(a.species);
+    }
+    f=Farm.normalize(f);
+  }
+  assert.equal(all.size,36);
+});
+
 test('ten paid workdays reconcile crop production, stock, wages, rent and cash',()=>{
   const ledger=[];
   for(const [plots,workers,ask] of [[2,0,4],[4,1,4],[4,1,6],[4,0,4],[8,2,4]]){

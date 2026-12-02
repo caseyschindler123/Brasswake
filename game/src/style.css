@@ -1779,14 +1779,19 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 .taming-body { flex:1; min-height:0; overflow:auto; }
 .taming-card { width:min(100%,46rem); margin:0 auto; }
 .taming-art { position:relative; aspect-ratio:2 / 1; overflow:hidden; isolation:isolate; background:#384b34; }
-.taming-plate { display:block; width:100%; height:100%; object-fit:fill; }
-.taming-profile { position:absolute; left:var(--tame-x); top:var(--tame-y); width:var(--tame-size); transform:translate(-50%,-100%); }
+.taming-plate { display:block; width:100%; height:100%; object-fit:cover; object-position:var(--plate-origin); transform-origin:var(--plate-origin); transform:scale(var(--plate-zoom)); }
+.taming-profile { --tame-feet:-100%; position:absolute; left:var(--tame-x); top:var(--tame-y); width:var(--tame-size); transform:translate(-50%,var(--tame-feet)); }
+.taming-profile.overhead { --tame-feet:-35%; }
+.taming-profile.water { --tame-feet:-86%; clip-path:inset(0 0 14%); }
 .taming-profile::before { content:""; position:absolute; left:15%; width:70%; height:12%; bottom:-2%; background:radial-gradient(ellipse,#1519129c,transparent 68%); }
+.taming-profile.overhead::before,.taming-profile.water::before { display:none; }
 .taming-profile :is(img,svg) { display:block; position:relative; width:100%; height:auto; object-fit:contain; }
+.taming-art.approach .taming-profile { animation:taming-approach .38s ease-out; }
 .taming-art.startle .taming-profile { animation:taming-startle .46s ease-out; }
 .taming-art.retreat .taming-profile { animation:taming-retreat .6s ease-in forwards; }
-@keyframes taming-startle { 50% { transform:translate(-60%,-107%); } }
-@keyframes taming-retreat { to { transform:translate(-150%,-103%) scale(.75); opacity:0; } }
+@keyframes taming-approach { from { transform:translate(-60%,var(--tame-feet)); opacity:.55; } }
+@keyframes taming-startle { 50% { transform:translate(-60%,calc(var(--tame-feet) - 7%)); } }
+@keyframes taming-retreat { to { transform:translate(-150%,calc(var(--tame-feet) - 3%)) scale(.75); opacity:0; } }
 .taming-caption,.taming-title { display:flex; justify-content:space-between; align-items:center; gap:.5rem; }
 .taming-caption { padding:.54rem .8rem; color:#f5dda6; background:#394533; border-block:1px solid #6e7251; font:700 .78rem var(--body); }
 .taming-panel { display:grid; gap:.55rem; padding:.75rem; }
@@ -1800,24 +1805,57 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 .taming-track i { display:block; height:100%; background:#d4ac62; border-radius:inherit; }
 .taming-meter.patience .taming-track i { background:#9bbb9d; }
 .taming-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.45rem; }
-.taming-actions .btn { display:grid; text-align:left; gap:.2rem; min-height:3rem; padding:.43rem .55rem; }
-.taming-actions .btn small { font:inherit; font-size:.78rem; }
+body.ui .taming-actions .btn { border-image:none; }
+.taming-actions .btn { display:grid; text-align:left; gap:.18rem; min-height:3rem; padding:.43rem .55rem; border:1px solid #907646; border-radius:.32rem; background:#364837; box-shadow:none; color:#fff1d0; font:700 1.08rem var(--body); }
+.taming-actions .btn.solid { background:#edddb0; color:#282518; }
+.taming-actions .btn:disabled { opacity:.65; }
+.taming-actions .btn small { font:500 .8rem/1.16 var(--body); }
 .taming-cost { color:#f1d9a0; font-size:.85rem; margin:0; }
 .taming-panel h3,.taming-panel p { margin:0; }
 .taming-panel .query-review { color:#302215; }
-.taming-encounter.battle-workspace .taming-bars { grid-template-columns:repeat(2,minmax(0,1fr)); margin:.2rem 0; }
+.taming-encounter.battle-workspace .taming-bars { width:min(100%,31rem); grid-template-columns:repeat(2,minmax(0,1fr)); gap:.55rem; padding:.22rem .25rem; letter-spacing:0; text-transform:none; color:#fff2d0; }
+.taming-encounter.battle-workspace .taming-meter > div:first-child { margin-bottom:.1rem; }
+.taming-encounter.battle-workspace .taming-track { height:.24rem; }
+.taming-encounter.battle-workspace .taming-meter span { font-size:.73rem; }
+#app:has(.taming-encounter:not(.battle-workspace):not([hidden])) #toast { inset:auto auto 10px 10px; width:min(43vw,340px); pointer-events:none; }
+#app:has(.taming-encounter:not(.battle-workspace):not([hidden])) #toast > div:not(:last-child) { display:none; }
+#sheet .sheet-card:has(.creature-book) { max-width:min(100%,31rem); }
+.creature-book-index { display:grid; gap:.25rem; }
+.creature-book-row { min-height:60px; display:grid; grid-template-columns:46px minmax(0,1fr); align-items:center; gap:.48rem; padding:4px 7px; color:#322616; text-align:left; border:1px solid #a18551; border-radius:4px; background:#f3e2bf; }
+.creature-book-row:is(:hover,:focus-visible) { background:#fff0cd; }
+.creature-book-row[aria-current=true] { box-shadow:inset 3px 0 #92723b; }
+.creature-book-id { display:flex; justify-content:space-between; align-items:baseline; gap:.25rem; }
+.creature-book-id strong { font-size:1rem; line-height:1.08; }
+.creature-book-id b { font:700 .79rem var(--body); white-space:nowrap; }
+.creature-book-row small { display:block; font-size:.81rem; color:#5e472a; }
+.creature-book-row .farm-portrait { width:46px; height:46px; }
+.creature-book-pages { display:grid; grid-template-columns:2.75rem 1fr 2.75rem; align-items:center; text-align:center; gap:.3rem; font-size:.82rem; }
+.creature-book-pages .btn { min-height:44px; padding:0; font-size:1.4rem; line-height:1; }
 @media (orientation:landscape) {
   .taming-card { width:min(100%,68rem); display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); grid-template-rows:auto 1fr; align-items:start; }
   .taming-art { grid-area:2 / 1; align-self:start; }
   .taming-caption { grid-area:1 / 1; }
   .taming-panel { grid-area:1 / 2 / 3; }
 }
+@media (orientation:landscape) and (max-height:430px) {
+  .taming-encounter:not(.battle-workspace) .q-head { padding-block:0; }
+  .taming-encounter:not(.battle-workspace) .q-x { min-height:34px; }
+  .taming-panel { gap:.34rem; padding:.45rem .55rem; }
+  .taming-title { padding-bottom:.25rem; }
+  .taming-title h2 { font-size:1.42rem; }
+  .taming-caption { padding:.38rem .6rem; }
+  .taming-bars { gap:.28rem; }
+}
 @media (orientation:portrait) and (pointer:coarse) {
-  #app:has(.taming-encounter:not([hidden])) { opacity:1; }
-  #app:has(.taming-encounter:not([hidden])) #rotate-device,
-  body:has(.taming-encounter:not([hidden])) > #rotate-device { display:none; }
+  #app:has(.taming-encounter:not([hidden]),#sheet:not([hidden]) .creature-book) { opacity:1; }
+  #app:has(.taming-encounter:not([hidden]),#sheet:not([hidden]) .creature-book) #rotate-device,
+  body:has(.taming-encounter:not([hidden]),#sheet:not([hidden]) .creature-book) > #rotate-device { display:none; }
+  #app:has(.taming-encounter:not(.battle-workspace):not([hidden])) #toast { inset:auto 8px 8px; width:auto; }
+  #sheet .sheet-card:has(.creature-book) { max-height:calc(100% - 12px); width:min(calc(100% - 16px),31rem); border-width:12px; border-image-width:12px; padding:12px 10px; }
+  #sheet .creature-book > header h2 { padding-inline:30px; font-size:clamp(1rem,5.6vw,1.35rem); }
+  #sheet .creature-book > header h2::after { margin:4px auto 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .taming-art:is(.startle,.retreat) .taming-profile { animation:none; }
+  .taming-art:is(.approach,.startle,.retreat) .taming-profile { animation:none; }
   .taming-art.retreat .taming-profile { opacity:0; }
 }

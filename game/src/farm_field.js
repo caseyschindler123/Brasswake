@@ -4,7 +4,14 @@ const FarmHabitatRules = typeof TamingHabitats !== 'undefined' ? TamingHabitats 
 const FarmField = (() => {
   const Farm = FarmFieldRules;
   const {crops,animals}=Farm;
-  function populate(f,region,site,roll) {
+  const visibleLimit=3;
+  const gradeTuning=[
+    {full:34,usable:18,miss:16},
+    {full:30,usable:15,miss:20},
+    {full:27,usable:14,miss:22},
+    {full:22,usable:11,miss:24},
+  ];
+  function populate(f,region,site,roll,changed=()=>{}) {
     const out=[];
     for(let i=0;i<6;i++){
       const key=region+':'+i;
@@ -12,25 +19,48 @@ const FarmField = (() => {
       if(!patch || !patch.id&&patch.at<=f.time){
         const id=Farm.wildCrop(region,roll(),roll());
         const pos=site(region,id,patch?.pos);
-        if(pos)f.patches[key]=patch={id,pos,life:Farm.nextId(f)};
+        if(pos){f.patches[key]=patch={id,pos,life:Farm.nextId(f)};changed();}
       }
       if(patch?.id)out.push({kind:'farmplant',farmKey:key,life:patch.life,pos:patch.pos,name:crops[patch.id].name,crop:patch.id});
     }
-    for(const [species,a] of Object.entries(animals)){
-      if(a.region!==region)continue;
+    populateAnimals(f,region,site,roll,out,changed);
+    return out;
+  }
+  function populateAnimals(f,region,site,roll,out,changed) {
+    const cohort=Object.entries(animals).filter(([,a])=>a.region===region);
+    const ready=[];
+    let used=0;
+    for(const [species,a] of cohort){
       const draw=f.draws[species] ||= {next:0,misses:0};
       let sight=f.sightings[species];
-      if(!sight && draw.next<=f.time){
-        const lucky=roll()<a.chance||draw.misses+1>=a.guarantee;
-        if(lucky) {
-          const pos=site(region,species);
-          if(pos){f.sightings[species]=sight={pos,life:Farm.nextId(f)};draw.misses=0;}
-        } else draw.misses++;
-        draw.next=f.time+Farm.day;
+      if(sight?.until!=null&&sight.until<=f.time&&!sight.attempt&&!(sight.retreat>f.time)){
+        delete f.sightings[species];sight=null;changed();
       }
-      if(sight&&!(sight.retreat>f.time))out.push({kind:'farmwild',species,life:sight.life,pos:sight.pos,name:a.name,sprite:a.sprite});
+      if(sight){used++;continue;}
+      if(draw.readyAt==null&&draw.next<=f.time){
+        if(roll()<a.chance||draw.misses+1>=a.guarantee)draw.readyAt=f.time;
+        else draw.misses++;
+        draw.next=f.time+Farm.day;
+        changed();
+      }
+      if(draw.readyAt!=null&&!(draw.retry>f.time))ready.push([species,draw]);
     }
-    return out;
+    ready.sort((a,b)=>a[1].readyAt-b[1].readyAt||a[0].localeCompare(b[0],'en'));
+    for(const [species,draw] of ready){
+      if(used>=visibleLimit)break;
+      const spot=site(region,species);
+      if(!spot){draw.retry=f.time+1000;continue;}
+      const {pos,terrain,water}=Array.isArray(spot)?{pos:spot}:spot;
+      f.sightings[species]={pos,life:Farm.nextId(f),terrain,water:!!water,until:f.time+Farm.day};
+      f.draws[species]={next:f.time+Farm.day,misses:0};
+      used++;
+      changed();
+    }
+    for(const [species,a] of cohort){
+      const sight=f.sightings[species];
+      if(sight&&!(sight.retreat>f.time))out.push({kind:'farmwild',species,life:sight.life,pos:sight.pos,
+        water:!!sight.water,paid:!!sight.attempt,name:a.name,sprite:a.sprite});
+    }
   }
   function subject(f,page) {
     if(page.view==='plot'){
@@ -75,6 +105,7 @@ const FarmField = (() => {
     delete view.sight.attempt;
     view.sight.epoch=req.epoch+1;
     view.sight.retreat=f.time+2*Farm.minute;
+    if(view.sight.until!=null)view.sight.until=Math.max(view.sight.until,view.sight.retreat+Farm.day);
     return true;
   }
   function soothe(f,s,req) {
@@ -132,6 +163,7 @@ const FarmField = (() => {
   }
   function resolveTame(f,s,req,quality,gain) {
     const species=req.page.entity.species, a=animals[species],sight=f.sightings[species];
+    const tuning=gradeTuning[species==='hart'?1:a.rarity];
     if(!sight.attempt){
       if(!Farm.spendFood(s,req.key))return null;
       sight.attempt={v:1,owner:s.uid,tamed:0,patience:100,step:0,rev:0,plate:req.plate};
@@ -141,9 +173,9 @@ const FarmField = (() => {
     attempt.step++;attempt.rev++;
     if(quality>=.7){
       gain(s,'taming',a.gate,quality);
-      attempt.tamed=Math.min(100,attempt.tamed+(quality===1?30:15));
+      attempt.tamed=Math.min(100,attempt.tamed+(quality===1?tuning.full:tuning.usable));
     }
-    attempt.patience=Math.max(0,attempt.patience-(quality>=.7?5:20));
+    attempt.patience=Math.max(0,attempt.patience-(quality>=.7?5:tuning.miss));
     const bars={tamed:attempt.tamed,patience:attempt.patience,plate:attempt.plate};
     if(attempt.tamed===100){
       f.stable.animals[sight.life]={species,name:a.name,cargo:{},rider:null};
@@ -162,6 +194,6 @@ const FarmField = (() => {
     delete f.sightings[species];
     f.draws[species]={next:f.time+Farm.day,misses:0};
   }
-  return {populate,taskRequest,resolve,retire,tameState,soothe,abandon};
+  return {populate,taskRequest,resolve,retire,tameState,soothe,abandon,visibleLimit};
 })();
 if (typeof module!=='undefined') module.exports=FarmField;

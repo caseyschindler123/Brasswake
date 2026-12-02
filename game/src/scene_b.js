@@ -1951,7 +1951,7 @@
     return InteractionRules.distance(P,e,map,P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null, InteractionRules.reachFor(e,true));
   }
   function farmOfferReach(e){
-    return visibleTarget(e)&&InteractionRules.distance(P,e,map,null,1.5)!==Infinity;
+    return visibleTarget(e)&&!e.tameFlight&&InteractionRules.distance(P,e,map,null,1.5)!==Infinity;
   }
 
   function contextTarget() {
@@ -2137,7 +2137,7 @@
     guideStep(dt);
     combatStep(dt);
     stepAdventurers(dt);
-    for (const e of map.ents) { if(e.hidden || e.kind==='adventurer')continue;if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
+    for (const e of map.ents) { if(e.hidden || e.kind==='adventurer')continue;if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
       const safeGround=hostile(e)&&host.safeGround&&host.safeGround(e);if(safeGround&&(e.chase>0||e.engaged))endChase(e);
       if (hostile(e) && !host.combatEnabled?.() && !locked && !safeGround && (host.chasing()||host.aggro())) { const v = DIRV[e.dir] || [0, 1], facing = (P.fx - e.fx) * v[0] + (P.fy - e.fy) * v[1] > 0; if (clearSight(e.fx,e.fy,P.fx,P.fy) && (host.detects ? host.detects(d,facing,e.agg) : (d < 3.2 && facing) || (e.agg && d < 6.5))) {e.alert = 4;if(host.noticed)host.noticed();} else if(host.visibility && host.visibility().hidden) {endChase(e);} else if (e.alert > 0) e.alert = Math.max(0, e.alert - dt); if (e.calm > 0) e.calm -= dt;
         if(e.pursuitAnchor && ['boss','guard','keeper'].includes(e.kind) && Math.hypot(e.x-e.pursuitAnchor[0],e.y-e.pursuitAnchor[1])>=CHASE_LEASH)endChase(e);if(e.chase>0){if(sight(e)&&d<16)e.lastSeen=[P.x,P.y];else e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if (e.wait > 0) e.wait -= dt; e.hunt = !(e.wait > 0) && (e.chase > 0 && d < 16 && !locked && host.chasing()) || (e.agg && e.alert > 0 && !(e.calm > 0) && d < 8 && sight(e) && !locked && host.aggro());
@@ -2561,8 +2561,51 @@
     return distance<=12&&(e.kind==='farmwild'||e.kind==='mon')&&(host.farmTracking?.()||sense==='elk'||sense==='glasshorn');
   }
   let farmRefreshAt=0;
+  const shoreSteps=[[1,0],[-1,0],[0,1],[0,-1]];
+  function tameTerrain(m,x,y,r) {
+    let wet=false, stone=false, hedge=false;
+    for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++){
+      const i=(y+dy)*m.w+x+dx;
+      wet ||= m.t[i]===4&&m.pal[m.b[i]]?.liquid!=='lava';
+      stone ||= m.b[i]===11;
+      hedge ||= m.b[i]===9;
+    }
+    if(wet)return 'bank';
+    if(stone)return 'rock';
+    if(hedge)return 'hedge';
+    return r===6?'hollow':r===7?'snow':'ground';
+  }
+  function wildTameSite(m,r,a,territories){
+    const [cx,cy]=TOWN[r];
+    const anchors=territories.concat([{x:cx,y:cy,rad:34},{x:cx,y:cy,rad:60}]);
+    const wet=a.pose==='water', wetBank=a.habitats.every(h=>h==='bank'||h==='shallows');
+    const preferred=territories.filter(t=>t.tpl===a.sprite);
+    for(let n=0;n<44;n++){
+      const choices=n<12&&preferred.length?preferred:anchors;
+      const center=choices[Math.floor(Math.random()*choices.length)];
+      const raw=freeNear(m,center,center.rad||9);
+      if(!raw)continue;
+      const [x,y]=raw, i=y*m.w+x;
+      if(m.reg[i]!==r||m.ents.some(e=>(e.farmEntity||e.inst?.tpl===a.sprite||
+        ['farmmarket','myhome','banker','stablekeep'].includes(e.kind))&&Math.hypot(e.x-x,e.y-y)<5))continue;
+      const terrain=tameTerrain(m,x,y,r);
+      if(!wet){
+        if(wetBank&&terrain!=='bank')continue;
+        if(n<22&&!a.habitats.includes(terrain))continue;
+        return {pos:raw,terrain};
+      }
+      for(const [dx,dy] of shoreSteps){
+        const u=x+dx,v=y+dy,k=v*m.w+u;
+        if(m.t[k]===4&&m.pal[m.b[k]]?.liquid!=='lava'&&!m.occ.has(k)&&!m.doorApproaches?.has(k))
+          return {pos:[u,v],terrain:'shallows',water:true};
+      }
+    }
+    return null;
+  }
   function farmSite(region,id,previous){
     const m=world, crop=Farm.crops[id], species=Farm.animals[id], hint=crop?.habitat||species?.habitat||'';
+    const choices=m.terr.filter(t=>t.r===region&&!t.camp&&!t.lair);
+    if(species)return wildTameSite(m,region,species,choices);
     const suitable=(x,y)=>{
       const i=y*m.w+x;
       if(m.reg[i]!==region)return false;
@@ -2571,7 +2614,6 @@
       for(let dy=-3;dy<=3;dy++)for(let dx=-3;dx<=3;dx++)if(m.t[(y+dy)*m.w+x+dx]===4)return true;
       return false;
     };
-    const choices=m.terr.filter(t=>t.r===region&&!t.camp&&!t.lair);
     const candidates=choices.length?choices:[{x:TOWN[region][0],y:TOWN[region][1]}];
     for(let j=0;j<48;j++){
       const t=candidates[Math.floor(Math.random()*candidates.length)];
@@ -2587,19 +2629,49 @@
     const reserved=new Set();
     const specs=host.farmField(curReg,(r,id,prev)=>{
       for(let i=0;i<4;i++){
-        const pos=farmSite(r,id,prev),key=pos?.join(',');
-        if(pos&&!reserved.has(key)){reserved.add(key);return pos;}
+        const site=farmSite(r,id,prev), key=(site?.pos||site)?.join(',');
+        if(site&&!reserved.has(key)){reserved.add(key);return site;}
       }
       return null;
     }), lives=new Set(specs.map(e=>e.life));
     map.ents=map.ents.filter(e=>!e.farmEntity||e.r!==curReg||lives.has(e.life));
     for(const spec of specs){
-      if(map.ents.some(e=>e.farmEntity&&e.life===spec.life))continue;
+      const existing=map.ents.find(e=>e.farmEntity&&e.life===spec.life);
+      if(existing){existing.paid=spec.paid;continue;}
       const [x,y]=spec.pos;
       addEnt(map,{...spec,x,y,r:curReg,solid:0,farmEntity:true,
         spr:spec.sprite&&!pastureHorse(spec)?monSprite(spec.sprite,true):null});
     }
     syncFarmParcels();
+  }
+  function startleFarmAnimal(e,dt){
+    if(map!==world||locked||e.r!==curReg||!host.farmTamingSkill)return;
+    const skill=host.farmTamingSkill();
+    const required=Farm.animals[e.species].gate, distance=Math.hypot(e.x-P.fx,e.y-P.fy);
+    if(e.tameFlight){
+      const flight=e.tameFlight;
+      if(skill>=required||distance>4&&flight.time>=1.2){
+        e.tameFlight=null;e.fx=e.x;e.fy=e.y;return;
+      }
+      flight.time+=dt;
+      const p=Math.min(1,Math.max(0,(flight.time-.18)/.65));
+      const fx=e.x+(flight.x-e.x)*p,fy=e.y+(flight.y-e.y)*p;
+      advanceGait(e,Math.hypot(fx-e.fx,fy-e.fy),true);e.fx=fx;e.fy=fy;
+      return;
+    }
+    if(e.paid||skill>=required||distance>1.5||!farmOfferReach(e))return;
+    const candidates=shoreSteps.map(([dx,dy])=>({dx,dy,d:Math.hypot(e.x+2*dx-P.fx,e.y+2*dy-P.fy)})).sort((a,b)=>b.d-a.d);
+    let x=e.x,y=e.y;
+    const canMove=(u,v)=>u>0&&u<map.w-1&&v>0&&v<map.h-1&&
+      !map.occ.has(v*map.w+u)&&(e.water?map.t[v*map.w+u]===4:!map.solid[v*map.w+u]&&map.t[v*map.w+u]!==4);
+    for(const {dx,dy} of candidates){
+      if(!canMove(x+dx,y+dy))continue;
+      faceActor(e,dx,dy);x+=dx;y+=dy;
+      if(canMove(x+dx,y+dy)){x+=dx;y+=dy;}
+      break;
+    }
+    e.tameFlight={x,y,time:0};
+    host.farmStartle(e.name,required);
   }
   function syncFarmParcels(){
     const parcels=host.farmParcels?.();

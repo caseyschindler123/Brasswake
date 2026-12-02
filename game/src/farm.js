@@ -1,4 +1,5 @@
 /* Household profession data and rules. Time values are foreground milliseconds. */
+const FarmTamingCatalog=typeof TamingCatalog==='undefined'?require('./taming_catalog'):TamingCatalog;
 const Farm = (() => {
   const minute = 60000, day = 12 * minute;
   const crops = {
@@ -12,17 +13,18 @@ const Farm = (() => {
     glassbell: {name:'Glassbell', sample:'Glassbell flower', gate:95, circle:8, time:48, price:40, demand:1, band:3, regions:[7], habitat:'Sheltered mountain ledges', color:'#98edec', carrier:'b702', poison:[.35,30]},
   };
   const animals = {
-    pony:{name:'Pack pony', region:4, gate:0, circle:1, food:'oats', trust:2, chance:1, guarantee:1, sprite:'s4', speed:1.2, cargo:12, habitat:'Open fields'},
-    hart:{name:'Marsh hart', region:2, gate:30, circle:3, food:'clover', trust:3, chance:.25, guarantee:6, sprite:'a2', speed:1.35, habitat:'Reed banks'},
-    ram:{name:'Hill ram', region:3, gate:45, circle:4, food:'carrot', trust:3, chance:.6, guarantee:3, sprite:'a17', speed:1.15, cargo:20, habitat:'Grassy slopes'},
-    courser:{name:'Cinder courser', region:5, gate:60, circle:5, food:'pear', trust:4, chance:.45, guarantee:4, sprite:'s4', speed:1.7, habitat:'Dry terraces'},
-    elk:{name:'Snow elk', region:7, gate:75, circle:6, food:'barley', trust:4, chance:.3, guarantee:5, sprite:'a35', speed:1.45, habitat:'Snow clearings'},
-    glasshorn:{name:'Glasshorn', region:7, gate:95, circle:8, food:'glassbell', trust:5, chance:.1, guarantee:12, sprite:'a6', speed:1.6, habitat:'Sheltered ledges'},
+    pony:{name:'Pack pony', region:4, gate:0, circle:1, rarity:0, food:'oats', trust:2, chance:1, guarantee:1, sprite:'s4', speed:1.2, cargo:12, habitat:'Open fields',habitats:['ground','hedge']},
+    hart:{name:'Marsh hart', region:2, gate:30, circle:3, rarity:2, food:'clover', trust:3, chance:.25, guarantee:6, sprite:'a2', speed:1.35, habitat:'Reed banks',habitats:['bank','ground','shallows']},
+    ram:{name:'Hill ram', region:3, gate:45, circle:4, rarity:1, food:'carrot', trust:3, chance:.6, guarantee:3, sprite:'a17', speed:1.15, cargo:20, habitat:'Grassy slopes',habitats:['ground','rock']},
+    courser:{name:'Cinder courser', region:5, gate:60, circle:5, rarity:1, food:'pear', trust:4, chance:.45, guarantee:4, sprite:'s4', speed:1.7, habitat:'Dry terraces',habitats:['ground','rock']},
+    elk:{name:'Snow elk', region:7, gate:75, circle:6, rarity:2, food:'barley', trust:4, chance:.3, guarantee:5, sprite:'a35', speed:1.45, habitat:'Snow clearings',habitats:['ground','snow']},
+    glasshorn:{name:'Glasshorn', region:7, gate:95, circle:8, rarity:3, food:'glassbell', trust:5, chance:.1, guarantee:12, sprite:'a6', speed:1.6, habitat:'Sheltered ledges',habitats:['rock','snow']},
+    ...FarmTamingCatalog.animals,
   };
-  const bands = [0,15,30,45,60,75,85,95], rarities = ['Common','Uncommon','Rare','Ultra-rare'];
+  const bands=FarmTamingCatalog.bands, rarities=['Common','Uncommon','Rare','Ultra-rare'];
   const offerFoods = {
-    'food:fish': {name:'Fish', source:'Catch a fish with a near-bank cast at a fishing spot.'},
-    'food:bigfish': {name:'Fine fish', source:'At Fishing 20, cast beyond the bank for a fine fish.'},
+    'food:fish': {name:'Fish', source:'Catch a fish with a near-bank cast at a fishing spot or buy one from a fisher.'},
+    'food:marshpike': {name:'Marsh pike', source:'At Fishing 20, cast beyond the bank in Brackwater for a Marsh pike.'},
     'food:meat': {name:'Meat', source:'Collect meat from game such as a Brown Hare, or buy a serving from a hunter.'},
   };
   const foodKey = animal => crops[animal.food] ? 'crop:'+animal.food : animal.food;
