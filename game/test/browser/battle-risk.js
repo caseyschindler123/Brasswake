@@ -186,12 +186,13 @@ test('battle risk · finite bandages and draughts allow a response without free 
   });
   expect(await f.evaluate(() => __bw.Combat.setSupply('draught'))).toBe(false);
   await f.evaluate(() => Scene.warp(...Scene.towns()[1]));
-  await f.waitForFunction(() => !__bw.Combat.active());
+  // The combat bar can go inactive while the creature is still returning home.
+  await f.waitForFunction(() => !__bw.Combat.active() && !Scene.combatFacts(battleRiskTarget).returning);
   expect(await f.evaluate(() => __bw.Combat.setSupply('draught'))).toBe(true);
-  await f.evaluate(() => {
+  expect(await f.evaluate(() => {
     Scene.warp(...battleRiskAt);
-    Scene.combatEngage(battleRiskTarget);
-  });
+    return Scene.combatEngage(battleRiskTarget);
+  })).toBe(true);
   const start = await f.evaluate(() => ({hp:__bw.S.hp,blows:battleRiskBlows.length}));
   await f.locator('#combat-bar [data-id=supply]').click();
   await expect(f.locator('#combat-result')).toContainText('Restored 30 health.');

@@ -23,3 +23,5 @@ The [layout definitions](../../src/wilderness_camps.js) record roster groups and
 The [first release run](https://github.com/caseyschindler123/Brasswake/actions/runs/46851922340) caught an action label regression in the shared editor. The fix restores **Answer** for rival duels. The duel, theft and lockpicking regressions passed locally in phone Chromium, phone WebKit and desktop Chromium after the repair.
 
 The same run found that the Return-key test still opened the old Columns panel. The updated test opens Tables in the shared workspace and still checks that Return inserts a newline while the reference remains open. It passed in all three local browser profiles.
+
+The [second release run](https://github.com/caseyschindler123/Brasswake/actions/runs/46862842207) exposed a draught scenario timing issue in WebKit. The setup now waits for the enemy to finish returning before it checks that re-engagement succeeds. It still measures the healing, resources, and the subsequent enemy hit. The repaired scenario passed in all three local profiles.
