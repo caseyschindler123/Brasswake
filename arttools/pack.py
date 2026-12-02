@@ -67,6 +67,8 @@ for k, (v, _, _) in STOCK.items():
     if has('F' + v[1:3]) and man['F' + v[1:3]]['n'] >= int(v[-1]): MOB[k] = v
 MW, MH, BW, BH = 100, 88, 196, 176; ks = [k for k in MOB if k[1] != 'o']; at = Image.new('RGBA', (8 * MW, ((len(ks) + 7) // 8) * MH), (0, 0, 0, 0)); smh = {}; bt = Image.new('RGBA', (4 * BW, 2 * BH), (0, 0, 0, 0)); mob = {}
 for k, v in MOB.items():
+    if k == 's4':  # Reserve the old position. Farm horses come from the riding herd.
+        continue
     sheet, i = v.split('_'); im = piece(sheet, int(i)); big = im.copy(); big.thumbnail((440, 440), Image.LANCZOS)
     if k[0] != 's': sizes['f/' + v + '.webp'] = save(big, 'f/' + v + '.webp', 82)      # farm animals are never fought, so they need no large picture
     boss = k[1] == 'o'; bw, bh = (BW - 10, BH - 8) if boss else STOCK[k][1:] if k in STOCK else (MW - 10, MH - 10); sm = im.copy(); sm.thumbnail((bw, bh), Image.LANCZOS)

@@ -2,6 +2,10 @@
 
 [Register and conventions](README.md)
 
+## Farm horse artwork
+
+Farm and riding horses share the same painted herd files. Pasture and wild horses use the free coat and distance-driven walk. The stable card, taming screen and field guide show the free coat. On mounting, render the matching saddled coat with the seated player. Ordinary regional livestock uses its regional mount breed. The pack pony uses Tideglass Grey and the Cinder courser uses Cinder Draft. Keep the retired livestock horse cell empty when repacking the creature atlas. The farm browser suite follows a pony from its visible field frame through taming, its stall and the mounted frame.
+
 ## Brine Coast Cob
 
 ```json

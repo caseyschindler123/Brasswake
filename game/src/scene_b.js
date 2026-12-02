@@ -6,7 +6,7 @@
   let miniCanvas, miniContext;
   const miniMarkerColors={mon:'#e06a50',guard:'#e06a50',boss:'#ff5a3a',stairs:'#a98be6',chest:'#a98be6',page:'#f3c95a',corpse:'#f3c95a',camp:'#ff9a4a'};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  Object.assign(ART, { s1: ['wolf', '#8a5a3a'], s2: ['bird', '#b0703a'], s3: ['wolf', '#e0a0a0'], s4: ['wolf', '#7a4a2a'], s5: ['wolf', '#2a2a2a'], s6: ['bird', '#f0f0f0'], s7: ['bird', '#1a1a1a'], s8: ['wolf', '#8a8a8a'], a1: ['rat', '#9a7a5a'], a2: ['wolf', '#b08a5a'], a3: ['wolf', '#4a3a32'], a4: ['wolf', '#c9703a'], a5: ['bird', '#8a5a3a'], a6: ['wolf', '#d8d4c8'], a7: ['wolf', '#e6e0d0'], a8: ['rat', '#f0f0f0'] });
+  Object.assign(ART, { s1: ['wolf', '#8a5a3a'], s2: ['bird', '#b0703a'], s3: ['wolf', '#e0a0a0'], s5: ['wolf', '#2a2a2a'], s6: ['bird', '#f0f0f0'], s7: ['bird', '#1a1a1a'], s8: ['wolf', '#8a8a8a'], a1: ['rat', '#9a7a5a'], a2: ['wolf', '#b08a5a'], a3: ['wolf', '#4a3a32'], a4: ['wolf', '#c9703a'], a5: ['bird', '#8a5a3a'], a6: ['wolf', '#d8d4c8'], a7: ['wolf', '#e6e0d0'], a8: ['rat', '#f0f0f0'] });
   const FB = { bank: 'guild', work: 'shop', house: 'healer', cottage: 'house', hall: 'tavern', casino: 'hall', farm: 'house', barn: 'work', mill: 'hall', cottage2: 'cottage', shack: 'cottage', cabin: 'house', hut: 'cottage', way: 'tavern', tower: 'guild', ruin: 'work', shrine: 'healer', stable: 'work', adobe: 'house', lodge: 'house', stilt: 'cottage', mine: 'work' };
   // new kinds of thing fall back to the nearest older picture until their own art is packed
   const XP = { pi_cabbage: 'flowers', pi_wheat: 'flowers', pi_hay: 'crate', pi_trough: 'crate', pi_fence: 'crate', pi_nets: 'board', pi_fishbarrel: 'crate', pi_traps: 'crate', pi_hides: 'board', pi_woodpile: 'crate', pi_beehives: 'crate', pi_cart: 'crate', pi_cairn: 'rock1', pi_well: 'well', pi_stones: 'pillar', pi_statue: 'pillar', pi_graves: 'bones', pi_camp: 'crate', pi_wagon: 'crate', pi_dig: 'bones', pi_hollow: 'rock0', pi_sign: 'sign', pi_palisade: 'crate', pi_lookout: 'pillar', pi_rack: 'board', pi_cage: 'crate', pi_bones: 'bones', pi_eggs: 'rock1', pi_hoard: 'crate', pi_webs: 'bones', pi_cocoon: 'rock1', pi_cauldron: 'well', pi_gianthut: 'crate', pi_ice: 'rock0', pi_altar: 'pillar', pi_wallbroken: 'rock0', pi_fire: 'fire', pi_hull: 'board', pi_tpad: 'pillar', pi_pedestal: 'pillar', pi_pedestal0: 'pillar', pi_banner: 'sign', pi_lbanner: 'sign', pi_crates: 'crate', pi_rowboat: 'board', pi_tent: 'crate', pi_ltent: 'crate', pi_chest: 'crate', pi_bed: 'board', pi_trophy: 'pillar' };
@@ -833,11 +833,11 @@
     } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst?.dungeon || e.kind === 'keeper') {
       e.spr = monSprite(e.inst?.art || e.inst?.lk || e.inst?.tpl || 'k'+e.r,true);
     } else if (e.kind === 'stock' || e.kind === 'guard') {
-      e.spr = monSprite(e.tpl,true);
+      e.spr = pastureHorse(e) ? null : monSprite(e.tpl,true);
     } else if (e.kind === 'boss') e.spr = bossSprite(e.r,true);
     if(e.kind==='farmplant'||e.kind==='farmplot'&&e.crop){
       const c=FarmArt.render(e.crop);if(c)e.obj={c,ax:48,ay:84};e.objectScale=.25;
-    }else if(e.kind==='farmwild')e.spr=monSprite(e.sprite,true);
+    }else if(e.kind==='farmwild')e.spr=pastureHorse(e)?null:monSprite(e.sprite,true);
     else if (e.kind === 'roadsign') e.obj = roadSignArt(e) || spr('road_sign',e.r);
     else if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark'); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
   // rings spreading on the water where the fish are
@@ -1418,7 +1418,7 @@
     m.sites = []; m.fields = [];
     { let sd = 90210; const g = () => { sd = (Math.imul(sd, 1664525) + 1013904223) >>> 0; return sd / 4294967296; }, gi = k => Math.floor(g() * k), HAS = k => !!(AD && AD.mobs.at[k]);
       const CF = (AD && AD.chars.country) || {}, FACE = (AD && AD.faces) || {};
-      const SFB = { s1: 'a7', s2: 'a5', s3: 'a3', s4: 'a6', s6: 'a5', s8: 'a6' }, stockTpl = t => HAS(t) || t[0] === 'a' ? t : SFB[t];   // until the farm animals are drawn, the nearest wild one stands in
+      const SFB = { s1: 'a7', s2: 'a5', s3: 'a3', s6: 'a5', s8: 'a6' }, stockTpl = t => t === 's4' || HAS(t) || t[0] === 'a' ? t : SFB[t];   // until the farm animals are drawn, the nearest wild one stands in
       const openT = i => m.t[i] < 2 || m.t[i] === 5;
       const clearAt = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { if (x < 14 || y < 14 || x > WW - 15 || y > WH - 15) return false; const i = ix(x, y); if (!openT(i) || m.keep[i] || m.occ.has(i) || (m.solid[i] ? !m.o[i] : !m.seen[i])) return false; } return true; };   // trees may be cleared; open ground must be reachable
       const claim = (x0, y0, w, h) => { for (let y = y0; y < y0 + h; y++) for (let x = x0; x < x0 + w; x++) { const i = ix(x, y); m.keep[i] = 1; if (m.o[i]) { m.o[i] = 0; m.solid[i] = 0; } } };
@@ -1464,7 +1464,7 @@
           const ak = CF[role === 'fisher' && k % 2 ? 'fisher2' : role] || (pool.length ? pool[(r * 11 + k * 7 + 3) % pool.length] : null); EE('home', x + 2, y + 3, r, { name: nm, sub: R.n, hid, role, ak, pt: FACE[role], spr: folkSprite(ak, nm) });
           (YARD[role] || []).forEach((q2, j) => prop(x + YPOS[j][0], y + YPOS[j][1], q2[0], r, q2[1]));
           if (b !== 9 && b !== 10 && b !== 5 && b !== 6) { if (role === 'farmer' || role === 'miller') m.fields.push([x + 5, y + 4, 5, 3]); else if (role === 'herbalist' || role === 'beekeeper' || role === 'hermit') m.fields.push([x + 5, y + 4, 4, 2]); }   // a ploughed patch under the crops
-          R.stock.forEach((t0, j) => { const t = stockTpl(t0), sx = x + 4 + j * 2, sy = y + 6; if (!t || m.solid[ix(sx, sy)] || m.occ.has(ix(sx, sy))) return; EE('stock', sx, sy, r, { name: host.stockName(t0), tpl: t, st: t0, spr: monSprite(t), wander: 1, home: [x + 5, y + 5], range: 4, yard: [x, y + 4, x + 10, y + 7], t: g() * 3 }); });
+          R.stock.forEach((t0, j) => { const t = stockTpl(t0), sx = x + 4 + j * 2, sy = y + 6; if (!t || m.solid[ix(sx, sy)] || m.occ.has(ix(sx, sy))) return; EE('stock', sx, sy, r, { name: host.stockName(t0), tpl: t, st: t0, spr: t0==='s4'?null:monSprite(t), wander: 1, home: [x + 5, y + 5], range: 4, yard: [x, y + 4, x + 10, y + 7], t: g() * 3 }); });
           m.sites.push({ id: hid, kind: 'home', role, name: nm, x: x + 2, y: y + 3, r });
         });
         // places to find: eight small ones, and a tower, a shrine and a ruin
@@ -2208,6 +2208,12 @@
 
   /* ---------- drawing ---------- */
   const OBJK = [null, 'tree0', 'tree1', 'tree2', 'rock0', 'rock1', 'bush', 'flowers', null, null, 'bones'];
+  function pastureHorse(e){
+    return e.kind==='stock'&&(e.st||e.tpl)==='s4'||e.kind==='farmwild'&&e.sprite==='s4';
+  }
+  function pastureFrame(e,direction,moving){
+    return MountView.horse({direction,distance:e.wd,moving,breed:e.breed||Mounts.regionalBreed(e.r),saddled:false});
+  }
   const farmRiderFrames=new WeakMap();
   function farmMountedFrame(rider,animal,direction,moving,distance){
     if(!rider||!animal)return null;
@@ -2311,6 +2317,15 @@
       const depth=me?heroDepth:e.venueFloor?e.fy*T+1015:actorFootprint(e)&&Math.abs(e.fx-P.fx)<.65&&Math.abs(e.fy-P.fy)<.65?Math.min(by,heroDepth-.25):by;
       if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list);return;}
       if (e.fs != null) { const c = fsCut(e.fs, e.ff | 0); if (c) list.push([depth, c, bx - lw(c) / 2 + (e.ox || 0), by - lh(c) + 2, !!e.flip]); else if (e.spr) list.push([depth, (e.spr.f || e.spr)[0], bx - 8, by - 15]); return; }
+      if(pastureHorse(e)){
+        const horse=pastureFrame(e,FACING_D8[e.dir],e.tx!=null);
+        if(!horse)return;
+        const px=bx-horse.originX/K, py=by-horse.originY/K+1;
+        const {left,right,top,bottom}=actorBounds(horse);
+        e.rendered={creature:true,headX:px+(left+right)/(2*K),topY:py+top/K,left:px+left/K,right:px+right/K,bottom:py+bottom/K};
+        list.push([depth,horse,px,py,false,1]);
+        return;
+      }
       if (!e.spr) return;
       const s = e.spr, moving = me ? (P.moving || P.path.length) && !locked : e.tx != null;
       const direction = e.dir || 'f', left = DIRV[direction]?.[0] < 0;
@@ -2332,23 +2347,18 @@
       }else if(me&&baseImage&&map.ship?.phase==='rescue'&&map.ship.time<3.7)actorImage=shipWaterFrame(baseImage);
       const baseScale=e.big&&!s.art?2:s.msc||1, creature=combatEntity(e), sc=creature?readableCreatureScale(s,baseScale):baseScale;
       if(!actorImage)return;
-      const wildHorse=e.kind==='stock'&&e.tpl==='s4'||e.kind==='farmwild'&&e.sprite==='s4';
-      const horse=wildHorse && MountView.horse({
-        direction:FACING_D8[e.dir],distance:e.wd,moving,breed:Mounts.regionalBreed(e.r||Farm.animals[e.species]?.region),saddled:false
-      });
-      if(wildHorse&&!horse)return;
       const sourceFacesRight = !s.left && (!left || !s.l);
       const tilt = e.dir?.[0] === 'd' ? .25 : -.25;
-      const im = horse || (diagonal && !s[e.dir] && s.art ?
+      const im = diagonal && !s[e.dir] && s.art ?
         projectCreatureProfile(actorImage,sourceFacesRight ? tilt : -tilt) :
-        moving && s.gaitId ? CreatureMotion.frame(s.gaitId,direction,actorImage,e.wd) : actorImage);
+        moving && s.gaitId ? CreatureMotion.frame(s.gaitId,direction,actorImage,e.wd) : actorImage;
       if (e.dead) { const da = artDead(e.inst ? (e.inst.art || e.inst.tpl) : e.tpl); if (da) { const ds = s.msc || 1; list.push([by - 8, da, bx - lw(da) * ds / 2, by - lh(da) * ds + 3, false, ds, 0, e.dying != null ? Math.max(0, e.dying) : 1]); return; } const di = (s.s || s.f)[0]; list.push([by - 8, di, bx - lw(di) * sc / 2, by - lh(di) * sc + 1, false, sc, 0, e.dying != null ? Math.max(0, e.dying) : 1, 1]); return; }
-      const flip = horse ? false : me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : s.left ? (DIRV[direction]?.[0] > 0 && !e.flip) : ((left && !s.l) || e.flip), bob = horse ? 0 : s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
+      const flip = me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : s.left ? (DIRV[direction]?.[0] > 0 && !e.flip) : ((left && !s.l) || e.flip), bob = s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
       const px=bx-(im.originX!=null?im.originX/K:lw(im)/2)*sc,
         py=by-(im.originY!=null?im.originY/K:lh(im))*sc+(s.art?1:2+(s.beast?3*sc:0))+(s.one&&moving?-bob:bob);
       if(creature || e.kind === 'stock'){
         // A lifted foot or folded wing does not move the tap target or nameplate.
-        const {left,right,top,bottom}=actorBounds(s.gaitId && !horse ? actorImage : im), factor=sc/(im.hr?K:1);
+        const {left,right,top,bottom}=actorBounds(s.gaitId ? actorImage : im), factor=sc/(im.hr?K:1);
         const lo=flip?im.width-right:left, hi=flip?im.width-left:right;
         e.rendered={creature:true,headX:px+(lo+hi)/2*factor,topY:py+top*factor,left:px+lo*factor,right:px+hi*factor,bottom:py+bottom*factor};
       }
@@ -2571,7 +2581,7 @@
       if(map.ents.some(e=>e.farmEntity&&e.life===spec.life))continue;
       const [x,y]=spec.pos;
       addEnt(map,{...spec,x,y,r:curReg,solid:0,farmEntity:true,
-        spr:spec.sprite?monSprite(spec.sprite,true):null});
+        spr:spec.sprite&&!pastureHorse(spec)?monSprite(spec.sprite,true):null});
     }
     syncFarmParcels();
   }
@@ -2797,7 +2807,7 @@
   function resume() { size(); if (!map || running) { if (map) draw(); return; } running = true; last = performance.now(); if (!raf) raf = requestAnimationFrame(loop); }
   function pause() { running = false; clearSceneControls(); }
   function act() { if (near) interactNear(near); }
-  function portrait(e) { if (e.kind==='boss'&&NpcAppearance.isHuman(e))return ''; if (e.spr && e.spr.big) return 'art/f/' + e.spr.big + '.webp'; if (e.ok && !e.obj) e.obj = spr(e.ok, e.r); const s = e.obj?.c || (e.spr?.f || e.spr)?.[0], k = 4; if (!s) return ''; if (s.hr) { try { return s.toDataURL(); } catch (x) { return ''; } } const c = mk(s.width * k, s.height * k), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, c.width, c.height); return c.toDataURL(); }
+  function portrait(e) { if(pastureHorse(e))return pastureFrame(e,6,false)?.toDataURL()||''; if (e.kind==='boss'&&NpcAppearance.isHuman(e))return ''; if (e.spr && e.spr.big) return 'art/f/' + e.spr.big + '.webp'; if (e.ok && !e.obj) e.obj = spr(e.ok, e.r); const s = e.obj?.c || (e.spr?.f || e.spr)?.[0], k = 4; if (!s) return ''; if (s.hr) { try { return s.toDataURL(); } catch (x) { return ''; } } const c = mk(s.width * k, s.height * k), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, c.width, c.height); return c.toDataURL(); }
   const backdrop = (r, dun) => AD ? 'art/bg/I' + String(dun ? 8 + r : r).padStart(2, '0') + '.jpg' : '';
   // fights are played on the map: the host asks for lunges, hits and health bars
   const who = a => a === 'me' ? P : a;

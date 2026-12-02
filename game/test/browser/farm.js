@@ -195,6 +195,62 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   expect(errors).toEqual([]);
 });
 
+test('farm · the same painted pack pony appears in the pasture, stall and saddle',async({page},info)=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page), breed='tideglass-grey';
+  await boot(page);
+  expect(await page.evaluate(()=>Object.hasOwn(ArtData.mobs.at,'s4'))).toBe(false);
+  await page.evaluate(()=>{
+    const farm=__bw.A.worlds[0].farm;
+    farm.stable.capacity=1;
+    __bw.S.farmGoods={'crop:oats':1};
+    const {world}=Scene.debug(), market=world.ents.find(e=>e.r===4&&e.kind==='farmmarket');
+    let pos;
+    for(let dy=-14;dy<=14&&!pos;dy++)for(let dx=-14;dx<=14;dx++){
+      const x=market.x+dx,y=market.y+dy;
+      if([0,1].every(offset=>{
+        const i=(y+offset)*world.w+x;
+        return !world.solid[i]&&!world.occ.has(i)&&world.t[i]<=3;
+      })&&!world.ents.some(e=>Math.hypot(e.x-x,e.y-y)<3)){pos=[x,y];break;}
+    }
+    if(!pos)throw Error('No accessible pony field');
+    farm.sightings.pony={life:Farm.nextId(farm),pos};
+    Scene.hop(market.x,market.y);Scene.farmRefresh();
+    __bw.save();
+  });
+  await page.waitForFunction(()=>Scene.debug().world.ents.some(e=>e.kind==='farmwild'&&e.species==='pony'));
+  await approach(page,'farmwild',4,'pony');
+  await expect(open(page).locator('svg.farm-portrait image')).toHaveAttribute('href','art/mount/herd/'+breed+'.webp');
+  await page.evaluate(b=>MountView.preload(false,b).decode(),breed);
+  async function expectHorse(ridden){
+    await expect.poll(()=>page.evaluate(({ridden,breed})=>{
+      const {world,draw,P}=Scene.debug();
+      const pony=world.ents.find(e=>e.kind==='farmwild'&&e.species==='pony');
+      const dir=P.d8||0, rider=P.spr?.idle8?.[dir]?.[0];
+      const frame=ridden?rider&&MountView.frame(rider,{direction:dir,breed}):
+        pony&&MountView.horse({direction:{f:0,dl:1,l:2,ul:3,b:4,ur:5,s:6,dr:7}[pony.dir],breed,saddled:false});
+      if(!frame||frame.pendingParts)return false;
+      const g=document.querySelector('#stage canvas.game').getContext('2d'), original=g.drawImage;
+      let matched=false;
+      g.drawImage=function(image,...args){if(image===frame)matched=true;return original.call(this,image,...args);};
+      try{draw();}finally{g.drawImage=original;}
+      return matched;
+    },{ridden,breed})).toBe(true);
+  }
+  await expectHorse(false);
+  await click(page,'Offer Oat bundle');await submit(page);
+  await page.locator('#enc [data-a=qleave]').last().click();
+  expect(Object.values((await state(page)).stable.animals).map(a=>a.species)).toEqual(['pony']);
+  await home(page);await click(page,'Farm stable');
+  await expect(open(page).locator('svg.farm-portrait image')).toHaveAttribute('href','art/mount/herd/'+breed+'.webp');
+  await open(page).getByRole('button',{name:'Ride',exact:true}).scrollIntoViewIfNeeded();
+  await screenshot(page,info,'farm-pony-in-stall');
+  await click(page,'Ride');
+  await expectHorse(true);
+  await screenshot(page,info,'farm-pony-mounted');
+  expect(errors).toEqual([]);
+});
+
 test('farm · clock pauses in sheets and a lethal harvest survives a failed save and reload',async({page},info)=>{
   test.setTimeout(120000);
   const errors=observeErrors(page);
