@@ -16,19 +16,30 @@ test('dungeon exteriors have full landforms or buildings and usable centered doo
       return {x:e.x,y:e.y,r};
     },r);
     await f.waitForFunction(r=>{
-      const {map,spr}=Scene.debug(),s=spr('dn_surface_setting',r);
-      return !map.pending&&!!s?.c;
+      const {map}=Scene.debug();
+      return !map.pending&&!!Scene.find(e=>e.kind==='stairs'&&e.r===r)?.obj?.surfaceFile;
     },r,{timeout:15000});
     const fields=await f.evaluate(({x,y,r})=>{
       const {map}=Scene.debug(),inside=[x,y-2],approach=[x,y+1];
       const restored=Scene.safePosition(inside,r),returned=Scene.dungeonReturn(r,inside);
       const navigable=at=>!map.solid[at[1]*map.w+at[0]]&&map.t[at[1]*map.w+at[0]]!==4&&
         !!map.cartography.navigator.route(at,approach,[])?.path;
-      return {body:[-1,-2,-3].every(dy=>map.solid[(y+dy)*map.w+x]===1),
+      const roadTiles = [];
+      for(let dy=-6;dy<=6;dy++)for(let dx=-7;dx<=7;dx++){
+        const a=x+dx,b=y+dy,i=b*map.w+a;
+        if ([2,3,6].includes(map.t[i]) && !map.solid[i] && map.seen[i] && !map.occ.has(i)) roadTiles.push([a,b]);
+      }
+      const bypass=roadTiles.length>0&&roadTiles.every(navigable);
+      if(r===2 || r===6){
+        const bank=r===2?[4,0]:[-4,-3];
+        if(map.t[(y+bank[1])*map.w+x+bank[0]]!==4)
+          throw Error('Region '+r+' entrance is missing its water-side contact');
+      }
+      return {bypass,
         approach:[0,1,2].every(dy=>!map.solid[(y+dy)*map.w+x]&&map.t[(y+dy)*map.w+x]!==4),
         safeRestore:navigable(restored),safeReturn:navigable(returned)};
     },door);
-    expect(fields,'region '+r+' body, sill and older saved anchors').toEqual({body:true,approach:true,safeRestore:true,safeReturn:true});
+    expect(fields,'region '+r+' body, sill and older saved anchors').toEqual({bypass:true,approach:true,safeRestore:true,safeReturn:true});
     await assertPortalArt(f,'stairs',r,'down');
     // Wait for the transient location banner to leave the doorway.
     await f.waitForTimeout(4000);

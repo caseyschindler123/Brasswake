@@ -75,6 +75,7 @@ const DungeonPlay = (() => {
     function reward(e) {
       const d = dg(), p = current(); if (!d) return;
       const starter = !!e.tutorial, vault = e.kind === 'chest' && !starter, id = starter ? 'tutorial' : vault ? 'vault' : e.id;
+      if (p.pendingDyes?.[id]) return showDye(p,id);
       if (p.claimed[id]) return a.toast('Already collected today.');
       if (!vault&&!starter&&a.unlock&&a.unlock(e,()=>reward(e)))return;
       if (starter && !p.claimed.tutorialKey) return a.dialog(e,'The entrance guardian holds this chest’s key.',[{t:'Leave',a:'closesheet'}]);
@@ -84,7 +85,7 @@ const DungeonPlay = (() => {
         return a.dialog(e,[detail,p.deepBoss?'':'Defeat the vault boss to open the chest.'].filter(Boolean).join(' '),[{t:'Leave',a:'closesheet'}]);
       }
       const t = d.r, tier = vault ? 8 : t, lk = a.luck(), o = {gold: vault || starter ? 30*tier+20 : CACHE_GOLD.multiplier*t+CACHE_GOLD.base,mats:{[tier]:vault || starter ? a.int(4,6) : CACHE_GOLD.materials},sigils:vault || starter ? 1+(a.random()<.4?1:0) : 0,items:[a.item(a.rarity(lk,vault || starter ? 2 : 1),tier)],scrolls: []};
-      if (vault || starter) { o.bless=a.random()<.06?1:0; o.gscr=a.random()<.3?1:0; a.dye(.12); }
+      if (vault || starter) { o.bless=a.random()<.06?1:0; o.gscr=a.random()<.3?1:0; const dye=a.dye(.12); if(dye)(p.pendingDyes ||= {})[id]=dye; }
       let note=''; const u='u_w'+t;
       if ((vault || starter) && !s().codex[u]) { s().dpity[t]=(s().dpity[t]||0)+1; if(a.random()<.2*(1+lk/100)||s().dpity[t]>=5) {o.items.push(a.unique(u));s().dpity[t]=0;note='At the bottom of the chest: a named rare.';} }
       DungeonProgress.claim(p,id);
@@ -95,7 +96,23 @@ const DungeonPlay = (() => {
       if (vault || starter) { s().stats.dungeons++; d.done = true; }
       if (starter && a.guideId()==='chest') a.guideChest();
       const g=a.grant(o); a.scene.FX.treasure(e.x,e.y); a.save(); a.hud(); a.scene.refresh();
-      a.sheet('<p class="eyebrow">'+a.escape(Dungeons.get(t).name)+'</p><h2>'+(starter?'Starter chest':vault?'The vault chest':'A hidden cache')+'</h2>'+(note?'<p class="story">'+note+'</p>':'')+a.spoils(g)+'<p class="cap2">Collected for today.</p><div class="row end"><button class="btn solid" data-a="closesheet">Take it</button></div>');
+      a.sheet('<p class="eyebrow">'+a.escape(Dungeons.get(t).name)+'</p><h2>'+(starter?'Starter chest':vault?'The vault chest':'A hidden cache')+'</h2>'+(note?'<p class="story">'+note+'</p>':'')+a.spoils(g)+'<p class="cap2">Collected for today.</p>'+dyeButton(p,id)+'<div class="row end"><button class="btn quiet" data-a="closesheet">Close</button></div>');
+    }
+    function dyeButton(p,id) {
+      const dye = p.pendingDyes?.[id], name = dye && a.dyeName?.(dye);
+      return name ? `<button class="btn solid" data-a="takechestdye" data-k="${id}">${a.dyeIcon(dye)} Take ${a.escape(name)} dye</button>` : '';
+    }
+    function showDye(p,id) {
+      a.sheet('<h2>Chest</h2>'+dyeButton(p,id));
+    }
+    function takeDye(id) {
+      const p = current(), dye = p?.pendingDyes && Object.hasOwn(p.pendingDyes,id) && p.pendingDyes[id];
+      if (!dye || !a.dyeName?.(dye)) return false;
+      delete p.pendingDyes[id];
+      a.pickupDye(dye);
+      a.save();
+      a.hud();
+      return true;
     }
     function interact(e) {
       const d=dg(),p=current(); if(!d||!e) return;
@@ -113,7 +130,7 @@ const DungeonPlay = (() => {
     function travel(id) {const e=a.scene.find(e=>e.id===id&&e.kind==='dtravel');if(!e)return; if(e.to<0)exit();else floor(e.to,e.arrival);}
     function open(id) {const e=a.scene.find(e=>e.id===id);if(!e)return;const p=current();p.gates[e.target||e.gate||e.id]=true;a.scene.dungeonRefresh(p);a.close();a.save();a.toast(e.discoveryOnly?'Clue marked.':'Passage opened. Check the dungeon map for the newly open route.');}
     function table(e) {const p=current();if(!a.main())return a.toast('This lost table belongs to your main character’s story.');if(a.haveTable(dg().r))return a.toast('The pedestal is empty.');if(!p.storyKeeper)return a.dialog(e,'The keeper guards this scroll.',[{t:'Leave',a:'closesheet'}]);a.takeTable(dg().r);a.save();a.scene.refresh();}
-    return { enter,restore,floor,exit,moved,fight,victory,reward,interact,travel,open,table,progress,current,snapshot };
+    return { enter,restore,floor,exit,moved,fight,victory,reward,takeDye,interact,travel,open,table,progress,current,snapshot };
   }
   return {create,CACHE_GOLD};
 })();

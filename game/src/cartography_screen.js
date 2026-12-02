@@ -182,7 +182,7 @@ const CartographyScreen = (() => {
     function zoomChart(content, w, h, mode, css = '', ticket = 0) {
       return `<div class="wmap cmap-frame ${css}" style="aspect-ratio:${w}/${h};--chart-ratio:${w/h}" data-mode="${mode}" data-ticket="${ticket}">
         <div class="cmap-viewport"><div class="cmap-layer">${content}</div></div>
-        <div class="cmap-zoom" role="group" aria-label="Map zoom"><button data-a="cmapzoom" data-step="-1" aria-label="Zoom out" disabled>−</button><button data-a="cmapzoom" data-step="1" aria-label="Zoom in">+</button></div>
+        <div class="cmap-zoom" role="group" aria-label="Map zoom"><button class="cmap-done" data-a="cmapdone">Done</button><button data-a="cmapzoom" data-step="-1" aria-label="Zoom out" disabled>−</button><button data-a="cmapzoom" data-step="1" aria-label="Zoom in">+</button></div>
         <div class="cmap-popover" role="group" aria-label="Selected map place" hidden></div></div>`;
     }
 
@@ -429,12 +429,27 @@ const CartographyScreen = (() => {
       const viewport = frame.querySelector('.cmap-viewport'), old = zoomLevels[+frame.dataset.zoom || 0];
       const scale = zoomLevels[index];
       if (scale === old) return;
-      const [x, y] = anchor || [viewport.clientWidth / 2, viewport.clientHeight / 2];
-      const left = (viewport.scrollLeft + x) * scale / old - x;
-      const top = (viewport.scrollTop + y) * scale / old - y;
+      const layer = frame.querySelector('.cmap-layer');
+      const before = viewport.getBoundingClientRect();
+      const [x, y] = anchor || [before.width / 2, before.height / 2];
+      const mapX = (viewport.scrollLeft + x - layer.offsetLeft) / layer.offsetWidth;
+      const mapY = (viewport.scrollTop + y - layer.offsetTop) / layer.offsetHeight;
       frame.dataset.zoom = index;
       frame.style.setProperty('--cmap-scale', scale);
-      viewport.scrollTo(left, top);
+      frame.classList.toggle('cmap-expanded', index > 0);
+      if (index > 0 && !frame.matches(':popover-open') && frame.showPopover) {
+        frame.setAttribute('popover','manual');
+        frame.showPopover();
+      } else if (!index && frame.hasAttribute('popover')) {
+        frame.hidePopover();
+        frame.removeAttribute('popover');
+      }
+      adapter.resized?.();
+      const after = viewport.getBoundingClientRect();
+      const nextX = anchor ? before.left + x - after.left : after.width / 2;
+      const nextY = anchor ? before.top + y - after.top : after.height / 2;
+      viewport.scrollTo(layer.offsetLeft + mapX * layer.offsetWidth - nextX,
+        layer.offsetTop + mapY * layer.offsetHeight - nextY);
       frame.querySelector('[data-step="-1"]').disabled = index === 0;
       frame.querySelector('[data-step="1"]').disabled = index === zoomLevels.length - 1;
       positionMarkerCard(frame);
@@ -446,7 +461,7 @@ const CartographyScreen = (() => {
       if (!mark) return;
       const viewport = frame.querySelector('.cmap-viewport').getBoundingClientRect();
       const panel = frame.closest('#view, .sheet-card');
-      const bounds = panel.getBoundingClientRect();
+      const bounds = frame.classList.contains('cmap-expanded') ? viewport : panel.getBoundingClientRect();
       const x0 = Math.max(viewport.left, bounds.left), y0 = Math.max(viewport.top, bounds.top);
       const x1 = Math.min(viewport.right, bounds.right), y1 = Math.min(viewport.bottom, bounds.bottom);
       const pin = mark.getBoundingClientRect(), x = (pin.left + pin.right) / 2, y = (pin.top + pin.bottom) / 2;
@@ -496,7 +511,8 @@ const CartographyScreen = (() => {
       });
       inMapPanels('wheel', e => {
         const frame = e.target.closest?.('.cmap-frame');
-        if (!frame || (!e.ctrlKey && !e.metaKey)) return;
+        if (!frame) return;
+        if (+frame.dataset.zoom && !e.ctrlKey && !e.metaKey && (e.deltaX || e.shiftKey)) return;
         e.preventDefault();
         const rect = frame.querySelector('.cmap-viewport').getBoundingClientRect();
         const next = Math.max(0, Math.min(zoomLevels.length - 1, (+frame.dataset.zoom || 0) - Math.sign(e.deltaY)));
@@ -587,6 +603,11 @@ const CartographyScreen = (() => {
       cmapzoom(d, button) {
         const frame = button.closest('.cmap-frame');
         setZoom(frame, (+frame.dataset.zoom || 0) + Number(d.step));
+      },
+      cmapdone(d, button) {
+        const frame = button.closest('.cmap-frame');
+        setZoom(frame,0);
+        frame.querySelector('[data-step="1"]').focus({preventScroll:true});
       },
       cmapmark(d, button) { showMarker(button.closest('.cmap-frame'), d.id); },
       cmapclosemark(d, button) {

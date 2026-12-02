@@ -441,6 +441,15 @@
     ]
   },
   {
+    "path": "art/cartography/boards.webp",
+    "size": 13300,
+    "sha256": "90f50945918e0bbba0491a0df7010145bf923c7eb5a01811943641b17c2ffd48",
+    "dimensions": [
+      384,
+      72
+    ]
+  },
+  {
     "path": "art/cartography/props.webp",
     "sha256": "35af79907e24991dfb3e18a7e6b63b9b9e0664a97a90224ff758a610c06ced51",
     "size": 52548,
@@ -780,6 +789,78 @@
     "dimensions": [
       960,
       3700
+    ]
+  },
+  {
+    "path": "art/dun/entrances/1.webp",
+    "size": 43368,
+    "sha256": "9fcda55af00610040e90a8fa6950aa3d225ae2cd07a03b6580e439120898b83a",
+    "dimensions": [
+      448,
+      192
+    ]
+  },
+  {
+    "path": "art/dun/entrances/2.webp",
+    "size": 26154,
+    "sha256": "9e8b4a2eab3850677628a5cb428c79a091e81bb2a6d638ae550560100457ef28",
+    "dimensions": [
+      309,
+      126
+    ]
+  },
+  {
+    "path": "art/dun/entrances/3.webp",
+    "size": 57420,
+    "sha256": "348df57dc744a2e66bb65d9c936a34dbd5b04fb47d49f2641ac02898263da242",
+    "dimensions": [
+      450,
+      223
+    ]
+  },
+  {
+    "path": "art/dun/entrances/4.webp",
+    "size": 64444,
+    "sha256": "8b3d657613f153069410973c48083400246d590c11a50ffe69edd141f1c10221",
+    "dimensions": [
+      484,
+      191
+    ]
+  },
+  {
+    "path": "art/dun/entrances/5.webp",
+    "size": 47490,
+    "sha256": "5e1f46910f8b3b7c172492b113b69bf7e6fa4c700c56ed46faf01df4f85e540b",
+    "dimensions": [
+      470,
+      210
+    ]
+  },
+  {
+    "path": "art/dun/entrances/6.webp",
+    "size": 33980,
+    "sha256": "8e5eea1bbfcdcc090e21cf1363f7a0f1e8e3b8c8910ef2e5e3ef5c6e02c81fa2",
+    "dimensions": [
+      424,
+      196
+    ]
+  },
+  {
+    "path": "art/dun/entrances/7.webp",
+    "size": 55956,
+    "sha256": "bd226e6c8af500f0f6eac5cba9091cc573f560b8809be93c170ec2c7e4038a5d",
+    "dimensions": [
+      458,
+      226
+    ]
+  },
+  {
+    "path": "art/dun/entrances/8.webp",
+    "size": 52990,
+    "sha256": "3c8feb41279d26fdcc2a263f6adafc77fdb1f4b2381e9e890a4376969804945c",
+    "dimensions": [
+      467,
+      196
     ]
   },
   {
@@ -3292,6 +3373,15 @@
     "dimensions": [
       92,
       96
+    ]
+  },
+  {
+    "path": "art/i/rare-dye.webp",
+    "size": 7526,
+    "sha256": "1bb074c430035b654cc44afacb8646856a80798d09f718bb6038815674289fc9",
+    "dimensions": [
+      96,
+      143
     ]
   },
   {

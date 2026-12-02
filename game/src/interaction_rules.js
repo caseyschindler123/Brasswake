@@ -1,6 +1,12 @@
 /* Contact in the same continuous tile coordinates as manual movement. */
 const InteractionRules = (() => {
   const reach = 1.35;
+  const conversationKinds = new Set([
+    'guide', 'folk', 'venuefolk', 'npc', 'odalys', 'adventurer', 'rival', 'master',
+    'student', 'sorrel', 'traveler', 'registrar', 'healer', 'peddler', 'specialist'
+  ]);
+  const reachFor = (entity, conversation) =>
+    conversation && conversationKinds.has(entity.kind) ? 1.75 : reach;
   const cell = Math.round;
   const epsilon = 1e-9;
 
@@ -43,7 +49,7 @@ const InteractionRules = (() => {
   // Contact normally uses the visible feet, but authored fixtures may
   // expose several different faces. Only the chosen endpoint is exempt
   // from fixture collision. Terrain and other actors can obstruct the way.
-  function distance(player, entity, map, collision) {
+  function distance(player, entity, map, collision, maxReach = reach) {
     // Ferry boarding and chart purchases require a direct pier/counter approach.
     if (entity.kind === 'ferry' || entity.kind === 'cartographer') {
       const tiles = Math.abs(cell(player.fx) - entity.x) + Math.abs(cell(player.fy) - entity.y);
@@ -62,7 +68,7 @@ const InteractionRules = (() => {
     };
     const check = (x, y, fixture) => {
       const d = Math.hypot(x - player.fx, y - player.fy);
-      if (d > reach || d >= nearest) return;
+      if (d > maxReach || d >= nearest) return;
       if (clearContact(player.fx, player.fy, x, y,
         (a, b, endpoint) => obstructs(a, b, endpoint && fixture, endpoint))) nearest = d;
     };
@@ -71,6 +77,6 @@ const InteractionRules = (() => {
     return nearest;
   }
 
-  return { distance, faces, reach };
+  return { distance, faces, reach, reachFor };
 })();
 if (typeof module !== 'undefined') module.exports = InteractionRules;

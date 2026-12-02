@@ -17,7 +17,23 @@
   let startupPending=true,entry=null,worldWarmup=null,resetSceneForEntry=false;
   // Keep the additive v8 envelope readable by older account-v9 clients.
   const fresh = () => ({ v: 8, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldProgress.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
-  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);return Progression.normalize(s); };
+  // rare dyes: found, never bought. Iridescent ones shift colour as you move; glowing ones give off light.
+  const SPECIAL = [{ id: 'iri', h: 76, n: 'Iridescent', base: '#d8d4f0', k: 'iri' }, { id: 'pearl', h: 0, n: 'Pearl shimmer', base: '#f2eef8', k: 'iri', soft: 1 }, { id: 'ember', h: 190, n: 'Ember glow', base: '#c8501e', k: 'glow', c: '#ff7a2a' }, { id: 'frost', h: 0, n: 'Frost glow', base: '#5aa8d8', k: 'glow', c: '#8fe0ff' },
+    { id: 'witch', h: 275, n: 'Witchlight', base: '#3e9a4a', k: 'glow', c: '#7dff8a' }, { id: 'void', h: 65, n: 'Voidblack', base: '#221a2c', k: 'glow', c: '#a070ff' }, { id: 'gold', h: 220, n: 'Cloth of gold', base: '#e0b84a' }];
+  const spec = id => SPECIAL.find(x => x.id === id);
+  const dyeCount = value => Number.isSafeInteger(value) && value > 0 ? value : 0;
+  function migrateDyes(character) {
+    const legacy = Array.isArray(character.dyeU) ? character.dyeU : [];
+    const counts = {};
+    for (const dye of SPECIAL) {
+      const count = dyeCount(character.dyes?.[dye.id]);
+      if (count || legacy.includes(dye.id)) counts[dye.id] = count || 1;
+    }
+    character.dyes = counts;
+    delete character.dyeU;
+  }
+
+  const migrate = o => { if (!o || ![5,6,7,8,9].includes(o.v)) return fresh(); const f = fresh(), s = Object.assign(f, o, {v:8}); if(typeof s.uid!=='string'||!s.uid)s.uid='c'+rid();if(s.app&&typeof s.app==='object'&&!Array.isArray(s.app))s.app.build=CharacterProfiles.normalize(s.app.build);equipmentTree(s);migrateDyes(s);s.horse=Mounts.normalize(s.horse);if(s.dungeon||s.interior||s.prologue&&s.prologue.phase!=='done')s.horse=Mounts.dismount(s.horse);s.prologue=Prologue.normalize(s.prologue); if (!o.cartography) delete s.cartography; if (!o.seen && o.tut >= 3) s.seen = { fight: 1, fprompt: 1, bag: 1, hero: 1, map: 1, ledger: 1, shop: 1 }; if (!o.g && o.tut >= 3) s.g = 'done'; if (s.casino) { s.gold += s.casino.stack || 0; s.casino = null; } s.stats = Object.assign(fresh().stats, s.stats || {}); if(!o.techniques)delete s.techniques;Techniques.normalize(s);return Progression.normalize(s); };
 
   /* ---------- saving: this device first, then the player's Claude account when available ---------- */
   const Cloud = { ref: null, state: 'device', busy: false, dirty: false, timer: 0 };
@@ -221,7 +237,7 @@
   const dmgPct = w => { const it = itemById(S.eq.weapon); return (it && it.w === w ? it.stats.dmg || 0 : 0) + bonus('xp'); };   // a weapon only helps the skill it is made for
   const statLine = it => (it.w ? rpgName(it.w) + ' · ' : '') + Object.keys(it.stats).map(k => `+${it.stats[k]}${['focus','vitality','endurance'].includes(k)?'':'%'} ${STATN[k]||k}`).join(' · ');
   const IFB = { trune: 'sigil', deed: 'scroll', fish: 'bread', bigfish: 'bread', cheese: 'bread', pie: 'bread', honey: 'draught', cider: 'draught', loaf: 'bread', eggs: 'bread', apple: 'bread', chicken: 'bread', rod: 'picks', meat: 'bread', ration: 'bread', pelt: 'hide', stew: 'bread', salve: 'bandage', hintkey: 'key', chips_gold: 'coin', wheel: 'gem', shoe: 'scroll', scroll_arms: 'scroll', scroll_spell: 'scroll', scroll_shadow: 'scroll', scroll_craft: 'scroll' };
-  const ico = (name, n) => { if (ART && /^(dz|hq)\d/.test(name || '')) return `<i class="ico dz" style="background:url(art/i/${name}.webp) center/contain no-repeat">${n != null ? `<b>${n}</b>` : ''}</i>`; const I = ART && ArtData.icons, a = I && (I.at[name] || I.at[IFB[name]]); return `<i class="ico${a ? '' : ' none'}"${a ? ` style="background-position:${-a[0] * 44}px ${-a[1] * 44}px"` : ''}>${n != null ? `<b>${n}</b>` : ''}</i>`; };
+  const ico = (name, n) => { if (name?.startsWith('dye-') && spec(name.slice(4))) return `<i class="ico dye-vial" style="--dye-hue:${spec(name.slice(4)).h}" aria-hidden="true">${n != null ? `<b>${n}</b>` : ''}</i>`; if (ART && /^(dz|hq)\d/.test(name || '')) return `<i class="ico dz" style="background:url(art/i/${name}.webp) center/contain no-repeat">${n != null ? `<b>${n}</b>` : ''}</i>`; const I = ART && ArtData.icons, a = I && (I.at[name] || I.at[IFB[name]]); return `<i class="ico${a ? '' : ' none'}"${a ? ` style="background-position:${-a[0] * 44}px ${-a[1] * 44}px"` : ''}>${n != null ? `<b>${n}</b>` : ''}</i>`; };
   const itemIcon=it=>{const url=sceneUp&&Scene.equipmentIcon(it);return url?'<i class="ico material-icon" style="background-image:url('+url+');background-size:contain;background-position:center"></i>':ico(it.ic);};
   const lootHTML = it => `<div class="loot rar-${it.rarity}">${itemIcon(it)}<div><small>${it.rarity} ${it.slot}${it.unique ? ' · named rare' : ''}${S.eq[it.slot]===it.id?' · equipped':''}${it.unique || it.bless ? ' · blessed' : it.ins ? ' · insured' : ''}</small><b>${esc(it.name)}</b><span class="stats">${statLine(it)}</span>${it.lore ? `<span class="lore">${esc(it.lore)}</span>` : ''}${it.sold ? `<small>Bag full: sold for ${it.sold} gold.</small>` : ''}</div></div>`;
 
@@ -280,6 +296,9 @@
   /* ---------- a body opens like a container: the things on it as pictures. Tap one to take it; Take all takes the lot. What is left stays on the body. ---------- */
   let LB = null;
   function lootParts(o) { const L = []; if (!o) return L; if (o.gold) L.push({ k: 'gold', n: Math.round(o.gold), ic: 'coin', nm: 'Gold' }); for (const t in (o.mats || {})) if (o.mats[t]) L.push({ k: 'mat', t, n: o.mats[t], ic: 'mat' + t, nm: matName(t) }); if (o.sigils) L.push({ k: 'sigils', n: o.sigils, ic: 'sigil', nm: 'Brass Sigil' }); if (o.meat) L.push({ k: 'meat', n: o.meat, ic: 'meat', nm: 'Meat' }); if (o.hide) L.push({ k: 'hide', n: o.hide, ic: 'hide', nm: 'Hide' }); if (o.runes) L.push({ k: 'runes', n: o.runes, ic: 'trune', nm: 'Teleport rune', rar: 'epic' }); if (o.bless) L.push({ k: 'bless', n: o.bless, ic: 'deed', nm: 'Bless deed', rar: 'epic' }); if (o.gscr) L.push({ k: 'gscr', n: o.gscr, ic: 'scroll', nm: 'Scroll of Study', rar: 'rare' }); (o.pscr || []).forEach(x => L.push({ k: 'pscr', x, ic: 'scroll', nm: pscrName(x), rar: x.cap >= 115 ? 'legendary' : 'epic' }));
+    for (const [id, count] of Object.entries(o.dyes || {})) {
+      if (spec(id) && dyeCount(count)) L.push({ k:'dye', id, n:count, ic:'dye-'+id, nm:spec(id).n+' dye', rar:'rare' });
+    }
     for (const id in (o.food || {})) L.push({ k: 'food', id, n: o.food[id], ic: FOOD[id][2], nm: FOOD[id][0] }); (o.items || []).forEach(it => L.push({ k: 'item', it, ic: it.ic, nm: it.name, rar: it.rarity })); (o.scrolls || []).forEach(id => { const p = pageById(id); if (p) L.push({ k: 'scroll', id, ic: 'scroll', nm: p.name, rar: p.rare ? 'epic' : 'uncommon' }); }); return L; }
   function lootOpen(e) { if (!e || e.kind !== 'corpse') return; const L = lootParts(e.loot); if (!L.length) { toast(e.empty ? 'Picked clean' : 'Nothing on it'); if (!e.empty) Scene.emptied(e); if(gid()==='loot'&&!e.mine)gDone('loot'); return; } LB = { e, L, nm: e.name.replace(', dead', '') }; coach('loot'); lootDraw(); }
   function lootDraw() { if (!LB) return; sheet(`<div class="lootbox"><div class="lb-head"><b>${esc(LB.nm)}</b>${qm('loot')}</div><div class="lb-grid">${LB.L.map((p, i) => p.taken ? '<span class="lb-cell gone"></span>' : `<button class="lb-cell${p.rar ? ' rar-' + p.rar : ''}" data-a="lootone" data-i="${i}" aria-label="${esc(p.nm)}">${ico(p.ic, p.n != null && p.k !== 'item' && p.k !== 'scroll' ? p.n : null)}<small>${esc(p.nm)}</small></button>`).join('')}</div><div class="row end"><button class="btn solid" data-a="lootall">Take all</button></div></div>`); }
@@ -291,17 +310,21 @@
     }
     if (p.k === 'gold') { one.gold = o.gold; one.raw = !!e.mine; o.gold = 0; } else if (p.k === 'mat') { one.mats[p.t] = o.mats[p.t]; o.mats[p.t] = 0; } else if (p.k === 'sigils') { one.sigils = o.sigils; o.sigils = 0; } else if (p.k === 'meat') { one.meat = o.meat; o.meat = 0; } else if (p.k === 'hide') { one.hide = o.hide; o.hide = 0; } else if (p.k === 'runes') { one.runes = o.runes; o.runes = 0; } else if (p.k === 'bless') { one.bless = o.bless; o.bless = 0; } else if (p.k === 'gscr') { one.gscr = o.gscr; o.gscr = 0; } else if (p.k === 'pscr') { one.pscr = [p.x]; o.pscr = o.pscr.filter(x => x !== p.x); }
     else if (p.k === 'food') { one.food = { [p.id]: o.food[p.id] }; delete o.food[p.id]; } else if (p.k === 'item'&&o.items?.includes(p.it)) { one.items = [p.it]; o.items.splice(o.items.indexOf(p.it),1); } else if (p.k === 'scroll'&&o.scrolls?.includes(p.id)) { one.scrolls = [p.id]; o.scrolls.splice(o.scrolls.indexOf(p.id),1); }
+    if (p.k === 'dye' && o.dyes?.[p.id]) {
+      one.dyes = {[p.id]:o.dyes[p.id]};
+      delete o.dyes[p.id];
+    }
     if(e.adventurer)Adventurers.updateRemains(e.adventurer,o);
     p.taken = true; const g = grant(one); if (!quiet) { const bits = bitsOf(g).concat(g.items.map(x => x.name + (x.sold ? ` (bag full: sold for ${x.sold})` : '')), g.scrolls.map(x => 'Scroll: ' + x.name)); toast(bits.join(' · ')); } return g; }
   function lootDone() { if (!LB) return; if (gid() === 'loot' && !LB.e.mine) setTimeout(() => gDone('loot'), 50); if (LB.e.mine) { if (LB.L.every(p => p.taken)) S.remains = null; save(); } if (LB.L.every(p => p.taken)) { Scene.FX.treasure(LB.e.x, LB.e.y); Scene.emptied(LB.e); LB = null; closeSheet(); } else lootDraw(); save(); renderHud(); }
   function lootAll() {
     if(!LB)return;
-    const all={gold:0,mats:{},items:[],scrolls:[],food:{},sigils:0,meat:0,hide:0,runes:0};
+    const all={gold:0,mats:{},items:[],scrolls:[],food:{},dyes:{},sigils:0,meat:0,hide:0,runes:0};
     LB.L.forEach((_,i)=>{
       const grant=lootTake(i,true);
       if(!grant)return;
       for(const key of ['gold','sigils','meat','hide','runes'])all[key]+=grant[key];
-      for(const key of ['mats','food'])
+      for(const key of ['mats','food','dyes'])
         for(const [id,count] of Object.entries(grant[key]))all[key][id]=(all[key][id]||0)+count;
       all.items.push(...grant.items);
       all.scrolls.push(...grant.scrolls);
@@ -314,7 +337,7 @@
     return all;
   }
   function toast(msg) { const d = document.createElement('div'), m = String(msg).match(/^(\+\d+) gold(?: · |$)/); if (m) { d.className = 'reward-gold'; d.innerHTML = ico('goldstack'); d.appendChild(document.createTextNode(String(msg))); } else d.textContent = msg; d.setAttribute('role', 'status'); $('#toast').appendChild(d); setTimeout(() => d.remove(), 3600); }
-  function sheet(html) { closeSay(); $('#sheet-body').innerHTML = html; $('#sheet').hidden = false; $('.sheet-card').scrollTop = 0; }
+  function sheet(html) { closeSay(); $('#sheet').classList.remove('road-directions-sheet'); $('#sheet-body').innerHTML = html; $('#sheet').hidden = false; $('.sheet-card').scrollTop = 0; }
   const closeSheet = () => { const details=!$('#sheet').hidden&&$('#sheet .combat-details'); pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; if(details&&hasResolvedCombat())retireLiveFight(); closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); };
   const fmt = v => v === null || v === undefined ? '<span class="nul">NULL</span>' : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toFixed(4))) : esc(v);
   function tableHTML(res, max = 30) { if (!res || !res.cols.length) return ''; const rows = res.rows.slice(0, max); return `<div class="tw"><table class="res"><thead><tr>${res.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td${typeof v === 'number' ? ' class="num"' : ''}>${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="cap2">${res.rows.length} row${res.rows.length === 1 ? '' : 's'}${res.rows.length > max ? `, first ${max} shown` : ''}</p>`; }
@@ -729,12 +752,19 @@
     Learning.introduce(learningState(),[...ids]);
   }
   function grant(o) {
+    const dyes = {};
+    for (const [id, count] of Object.entries(o.dyes || {})) {
+      if (!spec(id) || !dyeCount(count)) continue;
+      const bag = S.dyes ||= {};
+      bag[id] = Math.min(Number.MAX_SAFE_INTEGER, dyeCount(bag[id]) + count);
+      dyes[id] = count;
+    }
     const gold = Math.round((o.gold || 0) * (o.raw ? 1 : 1 + bonus('gold') / 100)); S.gold += gold;   /* o.raw: your own gold back from your body is not a find */ for (const k in (o.mats || {})) S.mats[k] = have(k) + o.mats[k]; if (o.sigils) S.mats.sigil = have('sigil') + o.sigils; if (o.meat) S.meat = (S.meat || 0) + o.meat; for (const k in (o.food || {})) addFood(k, o.food[k]); if (o.hide) S.mats.hide = have('hide') + o.hide; if (o.runes) S.runes = (S.runes || 0) + o.runes; if (o.bless) S.blessd = (S.blessd || 0) + o.bless; if (o.gscr) S.gscr = (S.gscr || 0) + o.gscr; (o.pscr || []).forEach(x => (S.pscr = S.pscr || []).push(x));
     const scr = (o.scrolls || []).filter(id => !owned(id) && !S.scr[id]); scr.forEach(addScroll);
     if (!o.raw && ((o.items || []).some(it => it.unique || it.rarity === 'epic' || it.rarity === 'legendary') || scr.some(id => pageById(id).rare))) Sound.sfx('reward');
     const items = (o.items || []).map(give).filter(Boolean);
     for(const item of items)if(!o.raw&&item.huntFind&&!item.sold)(S.huntFinds ||= {})[item.huntFind]=true;
-    return { gold, mats: o.mats || {}, sigils: o.sigils || 0, meat: o.meat || 0, hide: o.hide || 0, runes: o.runes || 0, bless: o.bless || 0, gscr: o.gscr || 0, pscr: o.pscr || [], food: o.food || {}, items, scrolls: scr.map(pageById) };
+    return { gold, mats: o.mats || {}, sigils: o.sigils || 0, meat: o.meat || 0, hide: o.hide || 0, runes: o.runes || 0, bless: o.bless || 0, gscr: o.gscr || 0, pscr: o.pscr || [], food: o.food || {}, dyes, items, scrolls: scr.map(pageById) };
   }
   const capText = x => x.before>=skCap(x.id)?'Individual skill cap reached':x.before>=Progression.target(S,x.id)?'Stopping target reached':`${CAP} total cap. Set a skill to Lower.`;
   const gainEntries = g => {const grouped=new Map();for(const x of (g||[]).flatMap(x=>[x,...(x.losses||[]).map(y=>({...y,loss:true}))])){const k=x.id+':'+!!x.loss+':'+!!x.capped,old=grouped.get(k);if(old){old.before=x.loss?Math.max(old.before,x.before):Math.min(old.before,x.before);old.after=x.loss?Math.min(old.after,x.after):Math.max(old.after,x.after);}else grouped.set(k,{...x});}return [...grouped.values()];};
@@ -742,7 +772,7 @@
   const gainsHTML = g => gainEntries(g).length ? `<section class="practice-gains" aria-label="Practice results"><h3>Practice results</h3>${gainEntries(g).map(x=>`<div class="practice-gain"><b>${rpgName(x.id)}</b><span class="${x.capped?'cap':''}">${x.capped?capText(x):gainValue(x)}</span></div>`).join('')}</section>` : '';
   const gainLine = gainsHTML;
 
-  const bitsOf = g => { const bits = []; if (g.gold) bits.push(`+${g.gold} gold`); for (const k in (g.food || {})) bits.push(`+${g.food[k]} ${FOOD[k][0]}`); for (const k in g.mats) if (g.mats[k]) bits.push(`+${g.mats[k]} ${matName(k)}`); if (g.sigils) bits.push(`+${g.sigils} Brass Sigil`); if (g.meat) bits.push(`+${g.meat} Meat`); if (g.hide) bits.push(`+${g.hide} Hide`); if (g.runes) bits.push(`+${g.runes} Teleport rune`); if (g.bless) bits.push(`+${g.bless} Bless deed`); if (g.gscr) bits.push(`+${g.gscr} Scroll of Study`); (g.pscr || []).forEach(x => bits.push(pscrName(x))); return bits; };
+  const bitsOf = g => { const bits = Object.entries(g.dyes || {}).map(([id,count]) => `+${count} ${spec(id).n} dye`); if (g.gold) bits.push(`+${g.gold} gold`); for (const k in (g.food || {})) bits.push(`+${g.food[k]} ${FOOD[k][0]}`); for (const k in g.mats) if (g.mats[k]) bits.push(`+${g.mats[k]} ${matName(k)}`); if (g.sigils) bits.push(`+${g.sigils} Brass Sigil`); if (g.meat) bits.push(`+${g.meat} Meat`); if (g.hide) bits.push(`+${g.hide} Hide`); if (g.runes) bits.push(`+${g.runes} Teleport rune`); if (g.bless) bits.push(`+${g.bless} Bless deed`); if (g.gscr) bits.push(`+${g.gscr} Scroll of Study`); (g.pscr || []).forEach(x => bits.push(pscrName(x))); return bits; };
   function spoilsHTML(g) { const bits = bitsOf(Object.assign({}, g, {gold:0})); return `${g.gold ? `<p class="reward-gold">${ico('goldstack')}<strong>+${g.gold} gold</strong></p>` : ''}${bits.length ? `<p class="spoils">${bits.map(esc).join(' · ')}</p>` : ''}${g.items.map(lootHTML).join('')}${(g.scrolls || []).map(scrollHTML).join('')}`; }
   const codeHL = q => { try { return SqlEd.hl(SqlEd.format(String(q)), hlTables()); } catch (e) { return esc(String(q)); } };
   const answerHTML = t => `<details class="lesson" open><summary>What would have worked</summary><div class="lb"><pre class="code">${codeHL((t.sql))}</pre></div></details>`;
@@ -1050,7 +1080,8 @@
     }
     if(carrier){
       if(f.live&&t>=5&&rnd()<.003)o.scrolls.push('tech:'+pick(Techniques.catalog.filter(d=>d.rare)).id);
-      maybeDye(f.keeper?.3:dungeon?.04:.015+luckValue/4000);
+      const dye = maybeDye(f.keeper ? .3 : dungeon ? .04 : .015 + luckValue/4000);
+      if (dye) o.dyes = {[dye]:1};
     }
     if(dungeon&&opponent?.hostile)for(const find of CreatureLoot.huntFinds(ent,rnd)){
       const lore='Found in '+Dungeons.get(find.region).name+'.';
@@ -1232,7 +1263,7 @@
       const record=Dungeons.recordFor(e.record);
       openQ({kind:'fieldRecord',r:e.record,title:e.name,task:record.task,record,db:Engine.scratch(record.script),noHint:true});
     },
-    difficulty:diffOf,foe:mkFoe,fight:openF,toast,dialog:dlg,sheet,main:isMain,haveTable:r=>haveT(r),takeTable,grant,item:makeItem,rarity:rollRarity,luck,random:rnd,int:rint,unique:uniq,spoils:spoilsHTML,escape:esc,dye:maybeDye,unlock:(e,cb)=>lockOffer(e,cb)});
+    difficulty:diffOf,foe:mkFoe,fight:openF,toast,dialog:dlg,sheet,main:isMain,haveTable:r=>haveT(r),takeTable,grant,item:makeItem,rarity:rollRarity,luck,random:rnd,int:rint,unique:uniq,spoils:spoilsHTML,escape:esc,dye:maybeDye,dyeName:id=>spec(id)?.n,dyeIcon:id=>ico('dye-'+id),pickupDye,unlock:(e,cb)=>lockOffer(e,cb)});
   function barsF() { if (!F) return; const b = F.foe ? [{ e: 'me', pct: S.hp / maxHp() }] : []; if (F.foe && F.ent) b.push({ e: F.ent, pct: F.foe.hp / F.foe.max, name: F.title }); Scene.FX.bars(b); }
   let uiLayoutFrame=0;
   function fitPanel() { if(!uiLayoutFrame)uiLayoutFrame=requestAnimationFrame(()=>{uiLayoutFrame=0;fitGameLayout();}); }
@@ -1257,7 +1288,7 @@
   }
   window.addEventListener('resize',()=>{kbGrow();vvFit();});
   function syncOrientation() {
-    $('#app').inert=startupPending||phonePortrait.matches;
+    $('#app').inert=startupPending||(phonePortrait.matches&&!$('.cmap-expanded'));
     fitPanel();
   }
   vvFit();
@@ -1994,7 +2025,7 @@
     houseSize: h => [HOUSES[h.shape][1], HOUSES[h.shape][2]], entity: () => CE,
     blocked: () => !!(Q || F || DU || DG || gOn() || PL || (sceneUp && Scene.find(e => e.chase > 0))),
     guidancePaused: () => !!(Q || F || DU || DG || gOn() || PL),
-    activeMap: () => tab === 'map', sheetOpen: () => !$('#sheet').hidden, afterTravel: surfaceBodies
+    activeMap: () => tab === 'map', resized:()=>syncOrientation(), sheetOpen: () => !$('#sheet').hidden, afterTravel: surfaceBodies
   });
   function vMap() {
     if (DG && Scene.debug().map.dungeonFloor) return vDungeonMap();
@@ -3023,7 +3054,7 @@
     venuefolk(e){dlg(e,e.venueLine||'There is plenty of work to keep us busy here.',[bye]);},
     stablekeep(e){shopSheet(e,'Our riding horses are trained for the roads. Your horse stays yours when you dismount, and you can call it from the Stats tab in Skills.',[{ic:'deed',name:'Bay riding horse',meta:S.horse?.owned?'Your horse is ready. Mount outdoors from the Stats tab in Skills.':'Rides 70% faster than running. No feeding charges or permanent horse loss.',price:Mounts.PRICE+' gold',a:'buyhorse',off:S.horse?.owned||S.gold<Mounts.PRICE}],S.horse?.owned?'<button class="btn sm" data-a="mounttoggle">'+(mounted()?'Dismount':'Mount horse')+'</button>':'');},
     cartographer: e => CMap.shop(e), regionchart: e => CMap.chart(e), homeatlas: e => CMap.atlas(e), atlasdisplay: e => dlg(e, 'The Grand Atlas is a chart table made for a house. The capital cartographer sells it for 30,000 gold once you own all eight regional maps. Install it at home to travel between regions.', [bye]),
-    roadsign(e) { const arms = Scene.cartographySign(e); sheet(`<p class="eyebrow">Road sign</p><h2>${esc(e.name)}</h2><ul class="tale plain">${arms.map(a => `<li><b>${esc(a.direction)}</b> · ${esc(a.name)}</li>`).join('')}</ul><p class="cap2">Follow the indicated road. Island routes lead to a ferry.</p>`); },
+    roadsign(e) { const arms = Scene.cartographySign(e); Scene.showRoadDirections(arms); sheet(`<h2>${esc(e.name)}</h2><ul class="tale plain">${arms.map(a => `<li><b>${esc(a.direction)}</b> · ${esc(a.name)}</li>`).join('')}</ul>`); $('#sheet').classList.add('road-directions-sheet'); },
     ferry: ferryOffer,
     landmark(e) {
       if (e.place === 'marigold') dlg(e, 'The Marigold is moored at Tallyport’s quay.', [bye]);
@@ -3313,12 +3344,33 @@
   /* ---------- how you look: body, hair, beard, head gear, clothes and dye; armour and weapon come from what you wear ---------- */
   const HAIRS = ['Short and neat', 'Shaggy', 'Long', 'Ponytail', 'Cropped', 'Curly', 'Long and straight', 'One braid', 'Wavy', 'Short crop', 'Bun', 'Two braids'];
   const HAIRC = [['#1a1412', '#5c4a3e'], ['#2e1c10', '#8f5e34'], ['#3c1608', '#c4602c'], ['#5c4418', '#ecd08a'], ['#3e3e3e', '#cfcfcf'], ['#8c8c8c', '#ffffff'], ['#4a2c14', '#bc8c56']], HAIRCN = ['Black', 'Brown', 'Auburn', 'Blond', 'Grey', 'White', 'Light brown'];
-  // rare dyes: found, never bought. Iridescent ones shift colour as you move; glowing ones give off light.
-  const SPECIAL = [{ id: 'iri', n: 'Iridescent', base: '#d8d4f0', k: 'iri' }, { id: 'pearl', n: 'Pearl shimmer', base: '#f2eef8', k: 'iri', soft: 1 }, { id: 'ember', n: 'Ember glow', base: '#c8501e', k: 'glow', c: '#ff7a2a' }, { id: 'frost', n: 'Frost glow', base: '#5aa8d8', k: 'glow', c: '#8fe0ff' },
-    { id: 'witch', n: 'Witchlight', base: '#3e9a4a', k: 'glow', c: '#7dff8a' }, { id: 'void', n: 'Voidblack', base: '#221a2c', k: 'glow', c: '#a070ff' }, { id: 'gold', n: 'Cloth of gold', base: '#e0b84a' }];
-  const spec = id => SPECIAL.find(x => x.id === id);
-  function maybeDye(p) { if (rnd() >= p) return; S.dyeU = S.dyeU || []; const left = SPECIAL.filter(x => !S.dyeU.includes(x.id)); if (!left.length) return; const d = pick(left); S.dyeU.push(d.id); save();
-    toast(`Found ${d.n} dye.`); }
+  function maybeDye(chance) {
+    return rnd() < chance ? pick(SPECIAL).id : null;
+  }
+
+  function dyeActions(id, action, label) {
+    return `<button class="btn solid" data-a="${action}" data-k="${id}">${label}</button>`;
+  }
+
+  function pickupDye(id) {
+    if (!spec(id)) return;
+    const bag = S.dyes ||= {};
+    bag[id] = Math.min(Number.MAX_SAFE_INTEGER, dyeCount(bag[id]) + 1);
+  }
+
+  function useDye(id, target) {
+    const dye = spec(id);
+    if (!dye || !S.dyes?.[id] || staleDevice()) return;
+    if (target !== 'dye' && (target !== 'wglow' || dye.k !== 'glow')) return;
+    const appearance = myLook();
+    if (appearance[target] === id) return toast('You are already using that dye.');
+    appearance[target] = id;
+    if (--S.dyes[id] === 0) delete S.dyes[id];
+    save();
+    closeSheet();
+    render();
+    renderHud();
+  }
   const DYES = [null, '#b23a2e', '#3a5aa8', '#3e7a40', '#6a3e8a', '#3c3c40', '#7a5232', '#c89a3a', '#2a3a6a'];
   // where each of the eight old heroes lands: [hair, colour, beard, hat]
   const LOOKAPP = { warrior: [[0, 1, -1, -1], [7, 3, -1, -1]], thief: [[1, 0, 5, 3], [6, 0, -1, -1]], mage: [[2, 5, 1, 4], [8, 0, -1, -1]], crafter: [[-1, 1, 0, -1], [6, 2, -1, -1]] };
@@ -3405,19 +3457,23 @@
     sheet(`<h2>${esc(bagSlotName(slot))}</h2>${choices.length ? `<div class="grid bag-slot-choices">${choices.map(bagItemButton).join('')}</div>` : '<p>No spare gear for this slot.</p>'}`);
   }
   function bagItemButton(it) {
-    return `<button class="cell rar-${it.rarity}" data-a="item" data-id="${esc(it.id)}" aria-label="${esc(it.name)}" title="${esc(it.name)}">${itemIcon(it)}</button>`;
+    return `<button class="cell rar-${it.rarity}" data-a="item" data-id="${esc(it.id)}"${it.trophy ? '' : ' data-equip-drag="'+it.slot+'"'} aria-label="${esc(it.name)}" title="${esc(it.name)}">${itemIcon(it)}</button>`;
   }
   function bagStack(name, icon, count, action, key) {
     const qty = count == null ? '' : `, ${count}`;
     return `<button class="cell" data-a="${action}" data-k="${esc(key)}" aria-label="${esc(name+qty)}" title="${esc(name)}">${ico(icon,count)}</button>`;
   }
+  const slotSilhouette = {
+    weapon:'w_swords_1',shield:'shield_1',head:'helm_1',armor:'armor_1',hands:'gloves_1',
+    feet:'boots_1',cloak:'cloak_1',ring:'ring_1',charm:'charm_1',relic:'gem'
+  };
   function vBag() {
     const order = it => -RAR.indexOf(it.rarity) * 100 - Object.values(it.stats).reduce((a, b) => a + b, 0);
     const spare = S.inv.filter(it => S.eq[it.slot] !== it.id).sort((a,b) => order(a)-order(b));
     const worn = slot => {
       const it = itemById(S.eq[slot]), label = bagSlotName(slot);
       const accessible = it ? `${label}: ${it.name}` : `${label}: Empty`;
-      return `<button class="cell ${it ? 'rar-'+it.rarity : 'empty'}" data-a="${it ? 'item' : 'bagslot'}" ${it ? 'data-id="'+esc(it.id)+'"' : 'data-k="'+slot+'"'} aria-label="${esc(accessible)}" title="${esc(accessible)}">${it ? itemIcon(it) : ''}<em>${label}</em></button>`;
+      return `<button class="cell ${it ? 'rar-'+it.rarity : 'empty'}" data-gear-slot="${slot}" data-a="${it ? 'item' : 'bagslot'}" ${it ? 'data-id="'+esc(it.id)+'"' : 'data-k="'+slot+'"'} aria-label="${esc(accessible)}" title="${esc(accessible)}">${it ? itemIcon(it) : ico(slotSilhouette[slot])}<em>${label}</em></button>`;
     };
     const scrolls = Object.keys(S.scr).filter(id => S.scr[id] > 0 && pageById(id));
     const supplies = [
@@ -3432,19 +3488,22 @@
       ...[1,2,3,4,5,6,7,8].filter(have).map(k => bagStack(MATS[k],'mat'+k,have(k),'supplyinfo',k)),
     ];
     const deeds = (S.deeds || []).map((d,k) => bagStack(HMAT[d.mat][0]+' '+lc(HOUSES[d.shape][0]),'deed',null,'bagdeed',k));
-    const dyes = (S.dyeU || []).map(spec).filter(Boolean).map(d => bagStack(d.n,'draught',null,'bagdye',d.id));
-    const group = (name, contents) => contents.length ? `<section class="sec"><h2>${name}</h2><div class="grid">${contents.join('')}</div></section>` : '';
+    const dyes = SPECIAL.filter(d => S.dyes?.[d.id]).map(d => bagStack(d.n+' dye','dye-'+d.id,S.dyes[d.id],'bagdye',d.id));
+    const gear = spare.filter(item=>!item.trophy).map(bagItemButton);
+    const trophies = spare.filter(item=>item.trophy).map(bagItemButton);
+    const collections = [bagStack('Named rare collection','trophy',null,'bagrares','')];
+    if (Object.values(S.huntFinds || {}).some(Boolean))
+      collections.push(bagStack('Dungeon finds','sealstamp',null,'bagfinds',''));
+    const group = (name, contents) => contents.length
+      ? `<section class="grid bag-items" aria-label="${name}">${contents.join('')}</section>` : '';
     paintDoll();
     return `<div class="bag-layout"><section class="sec bag-worn"><h2>Worn gear</h2><div class="bag-paperdoll"><div class="doll">${SLOTS.slice(0,5).map(worn).join('')}</div>${dollHTML()}<div class="doll">${SLOTS.slice(5).map(worn).join('')}</div></div></section><div class="bag-inventory">
       <section class="place bag-heading"><div><h1>Bag</h1><p class="cap2">${S.inv.length} / 60 items</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
-      ${group('Gear',spare.map(bagItemButton))}
-      ${group('Supplies',supplies)}
-      ${group('Scrolls',scrolls.map(id => bagStack(pageById(id).name,'scroll',S.scr[id],'scrollinfo',id)))}
-      ${group('Materials',materials)}
-      ${group('Deeds',deeds)}
-      ${group('Dyes',dyes)}
-      <details class="lesson"><summary>Named rares <small>${Object.keys(S.codex).length} / ${UNIQUES.length}</small></summary><div class="lb"><div class="grid">${UNIQUES.map((u,i) => `<button class="cell ${S.codex[u.id]?'rar-'+u.rarity:'unk'}" data-a="bagrare" data-k="${i}" aria-label="${esc(S.codex[u.id]?u.name:'Undiscovered named rare')}" title="${esc(S.codex[u.id]?u.name:u.src)}">${S.codex[u.id]?ico('u'+(i+1)):'?'}</button>`).join('')}</div></div></details>
-      ${S.huntFinds?menuDetails('Dungeon finds',CreatureLoot.dungeonFinds.filter(find=>S.huntFinds[find.id]).map(find=>`<p><b>${esc(find.name)}</b> · ${esc(Dungeons.get(find.region).name)}</p>`).join('')):''}
+      ${group('Spare equipment',gear)}
+      ${group('Other items',[
+        ...supplies,...scrolls.map(id=>bagStack(pageById(id).name,'scroll',S.scr[id],'scrollinfo',id)),
+        ...materials,...dyes,...deeds,...trophies,...collections
+      ])}
       </div></div>`;
   }
 
@@ -3696,7 +3755,7 @@
     studyshelf: d => {const h=homeById(d.h);if(!h||!h.shelf||!CE||CE.kind!=='myhome')return;if((h.studyUntil||0)>now())return toast('The shelf is already helping your study.');h.studyUntil=now()+10*60000;S.boost=Math.max(S.boost||0,h.studyUntil);save();homeSheet(h);toast('Double skill gains for ten minutes');},
     bench: () => SH.bench(),
     buy: d => { const st = stall(), it = st.stock[+d.i]; if (!it || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.stock.splice(+d.i, 1); give(it); save(); renderHud(); if (CE) SH.stallkeep(CE); toast('Bought ' + it.name); },
-    equip: d => { if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');const it = itemById(d.id); if (it&&!it.trophy) { S.eq[it.slot] = it.id;Progression.normalize(S);save(); closeSheet(); render(); if (gid() === 'bag' && it.id === S.gk) { ACT.tab({ t: 'world' }); gDone('bag'); } } },
+    equip: d => { if(staleDevice())return; if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');const it = itemById(d.id); if (it&&!it.trophy) { S.eq[it.slot] = it.id;Progression.normalize(S);save(); closeSheet(); render(); if (gid() === 'bag' && it.id === S.gk) { ACT.tab({ t: 'world' }); gDone('bag'); } } },
     item: d => { const it = itemById(d.id); if (!it) return; if(it.trophy)return sheet(lootHTML(it)+'<p class="cap2">Keep this find, store it at the bank or sell it to a trader.</p>'); const on = S.eq[it.slot] === it.id; sheet(`${lootHTML(it)}${GearScreen.details(it)}<div class="row end">${on ? `<button class="btn" data-a="unequip" data-s="${it.slot}">Take off</button>${tab==='bag'&&S.inv.some(piece=>piece.slot===it.slot&&piece.id!==it.id)?`<button class="btn solid" data-a="bagslot" data-k="${it.slot}">Swap</button>`:''}` : `<button class="btn solid" data-a="equip" data-id="${it.id}">${it.slot==='weapon'?'Equip':'Wear'}</button>`}${it.unique ? '' : '<p class="cap2">Sell spare gear to a stallkeeper or travelling trader.</p>'}</div>${it.unique || it.bless ? '' : `<div class="row end">${S.blessd ? `<button class="btn sm quiet" data-a="bless" data-id="${it.id}">Bless · ${S.blessd} deed${S.blessd > 1 ? 's' : ''}</button>` : ''}<button class="btn sm quiet" data-a="insure" data-id="${it.id}">${it.ins ? 'Stop insuring' : `Insure · ${insFee(it)} a fall`}</button></div>`}`); },
     unequip: d => { if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');delete S.eq[d.s];Progression.normalize(S);save(); closeSheet(); render(); },
     progressdetail: d => progressDetail(d.id,d.stat==='1'),
@@ -3719,7 +3778,21 @@
       deedPlacementOffer={token,deed,owner:S,world:A.world};
       sheet(`<h2>${esc(HMAT[deed.mat][0]+' '+lc(shape))}</h2><p>${width} × ${height}</p><button class="btn solid" data-a="placedeed" data-token="${token}">Set it down</button>`);
     },
-    bagdye: d => {const dye=spec(d.k);if(dye&&(S.dyeU||[]).includes(dye.id))sheet(`<h2>${esc(dye.n)} dye</h2><p>Collected.</p>`);},
+    bagdye: d => {
+      const dye = spec(d.k), count = S.dyes?.[d.k];
+      if (!dye || !count) return;
+      const weapon = dye.k === 'glow' ? `<button class="btn" data-a="usedye" data-k="${dye.id}" data-target="wglow">Use on weapon glow</button>` : '';
+      sheet(`<h2>${esc(dye.n)} dye</h2><p>${ico('dye-'+dye.id,count)} One vial per application.</p>
+        <div class="row end">${weapon}${dyeActions(dye.id,'usedye','Use on clothing')}</div>`);
+    },
+    usedye: d => useDye(d.k,d.target || 'dye'),
+    takechestdye: d => { if (!staleDevice() && DP.takeDye(d.k)) closeSheet(); },
+    bagrares: () => sheet(`<h2>Named rares</h2><p>${Object.keys(S.codex).length} of ${UNIQUES.length} discovered</p>
+      <div class="grid">${UNIQUES.map((item,index)=>S.codex[item.id]
+        ? bagStack(item.name,'u'+(index+1),null,'bagrare',index)
+        : `<button class="cell unk" data-a="bagrare" data-k="${index}" aria-label="Undiscovered named rare">?</button>`).join('')}</div>`),
+    bagfinds: () => sheet(`<h2>Dungeon finds</h2>${CreatureLoot.dungeonFinds.filter(find=>S.huntFinds?.[find.id])
+      .map(find=>`<p><b>${esc(find.name)}</b> · ${esc(Dungeons.get(find.region).name)}</p>`).join('')}`),
     bagrare: d => {
       const item=UNIQUES[+d.k];if(!item)return;
       sheet(`<h2>${esc(S.codex[item.id]?item.name:'Undiscovered named rare')}</h2><p>${esc(item.src)}</p>`);
@@ -3775,6 +3848,57 @@
   let menuTouch = null;
   const menuRegion = '#title, #view, #sheet, #nav';
   CMap.bindInput();
+  let equipmentDrag, suppressGearClick = 0;
+  const bagView = $('#view');
+  bagView.addEventListener('pointerdown', event => {
+    const item = event.target.closest('[data-equip-drag]');
+    if (!item || !event.isPrimary || event.button !== 0) return;
+    equipmentDrag = {item, id:event.pointerId, x:event.clientX, y:event.clientY};
+  });
+  bagView.addEventListener('dragstart', event => {
+    if (event.target.closest('[data-equip-drag]')) event.preventDefault();
+  });
+  document.addEventListener('pointermove', event => {
+    const drag = equipmentDrag;
+    if (!drag || drag.id !== event.pointerId || !drag.item.isConnected) return;
+    if (!drag.preview && Math.hypot(event.clientX-drag.x,event.clientY-drag.y) >= 8) {
+      drag.panel = $('.bag-paperdoll');
+      if (!drag.panel) return;
+      drag.preview = drag.item.cloneNode(true);
+      drag.preview.classList.add('gear-drag-preview');
+      drag.preview.removeAttribute('data-a');
+      drag.preview.setAttribute('aria-hidden','true');
+      drag.preview.tabIndex = -1;
+      document.body.append(drag.preview);
+      drag.item.setPointerCapture(event.pointerId);
+      drag.panel.querySelector('[data-gear-slot="'+drag.item.dataset.equipDrag+'"]')?.classList.add('gear-drop-slot');
+    }
+    if (!drag.preview) return;
+    drag.preview.style.transform = `translate(${event.clientX}px,${event.clientY}px)`;
+    drag.panel.classList.toggle('gear-drop-hover', drag.panel.contains(document.elementFromPoint(event.clientX,event.clientY)));
+  });
+  for (const type of ['pointerup','pointercancel']) document.addEventListener(type,event => {
+    const drag = equipmentDrag;
+    if (!drag || drag.id !== event.pointerId) return;
+    equipmentDrag = null;
+    if (!drag.preview) return;
+    drag.preview.remove();
+    drag.panel.classList.remove('gear-drop-hover');
+    drag.panel.querySelector('.gear-drop-slot')?.classList.remove('gear-drop-slot');
+    if (type !== 'pointerup') return;
+    suppressGearClick = performance.now()+350;
+    const target = document.elementFromPoint(event.clientX,event.clientY);
+    if (!drag.panel.contains(target) || tab !== 'bag') return;
+    const slot = target.closest('[data-gear-slot]')?.dataset.gearSlot;
+    if (slot && slot !== drag.item.dataset.equipDrag) return toast('That gear fits a different slot.');
+    ACT.equip({id:drag.item.dataset.id});
+  });
+  document.addEventListener('click', event => {
+    if (event.detail && performance.now() < suppressGearClick && event.target.closest('#view')) {
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
+  },true);
   function touchedAction(touch) {
     return document.elementFromPoint(touch.clientX, touch.clientY)?.closest('[data-a]') || null;
   }
@@ -3797,7 +3921,7 @@
     const action=ACT[el.dataset.a];
     if (action) action(el.dataset, el, e);
   });
-  document.addEventListener('keydown', e => { if (phonePortrait.matches) return; if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && $('#sheet').hidden) { if (Q || F) ACT.run(); else if ($('#con-sql')) ACT.conrun(); } if (e.key === 'Escape' && (!$('#sheet').hidden || SB)) closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.cmap-expanded .cmap-done')) { $('.cmap-expanded .cmap-done').click(); return; } if (phonePortrait.matches) return; if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && $('#sheet').hidden) { if (Q || F) ACT.run(); else if ($('#con-sql')) ACT.conrun(); } if (e.key === 'Escape' && (!$('#sheet').hidden || SB)) closeSheet(); });
   document.addEventListener('click', e => { if (SB && !ghost(e) && e.target.closest('#say') && !e.target.closest('[data-a]')) sayTap(); });
 
   /* ---------- boot ---------- */

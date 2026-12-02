@@ -1,0 +1,68 @@
+[
+  {
+    "file": "exec-7678ce9f-9961-4345-b43d-cc0ec9b958f0.png",
+    "sha256": "945cdc6f0a08d997448a5bc17e491f8a51feb5b2d318081a812b1b19dc157d92",
+    "path": "art/dun/entrances/1.webp",
+    "width": 448
+  },
+  {
+    "file": "exec-56abdc68-55e9-4154-81d2-c2399277e0af.png",
+    "sha256": "6568c1138130d19eeb58d3cbb2d8db9cde4088be954ee80b2735ffbeb530423c",
+    "path": "art/dun/entrances/2.webp",
+    "width": 309
+  },
+  {
+    "file": "exec-789c89e4-ab90-459b-8321-9284d39d4ab5.png",
+    "sha256": "a4efb70ad5b0461530a3097d12c386ec9eb2e44e9988a514f64bd65700ecb5b4",
+    "path": "art/dun/entrances/3.webp",
+    "width": 450
+  },
+  {
+    "file": "exec-af334828-230f-4894-913d-d0f02d5d0c7c.png",
+    "sha256": "aff589518cd7489761bd487f9f36012e51ce1fe5bc4ae2fc6af2c8da869228e7",
+    "path": "art/dun/entrances/4.webp",
+    "width": 484
+  },
+  {
+    "file": "exec-c0798457-42ab-40bb-8358-fafb7d6f8126.png",
+    "sha256": "d2bf994b5a1abeecafd2e1dc92f2b24fa954fad763d4723c773e78bfd96f6c58",
+    "path": "art/dun/entrances/5.webp",
+    "width": 470
+  },
+  {
+    "file": "exec-ddf15aef-ccfe-4d63-ab6b-c4d9fc494d8a.png",
+    "sha256": "b87bd018203a30254aa536861de09fe6ac3a578e13c9be57ba9b222ab25f34e9",
+    "path": "art/dun/entrances/6.webp",
+    "width": 424
+  },
+  {
+    "file": "exec-ec2dfdd5-f85f-4cdf-8822-3d2d39f2f3bf.png",
+    "sha256": "d6477e825cc002a010e44541fa25403826f173e3b90298c7cacfd26c66f07062",
+    "path": "art/dun/entrances/7.webp",
+    "width": 458
+  },
+  {
+    "file": "exec-a188f6b0-3162-42bd-9f01-c3f80e35fbb0.png",
+    "sha256": "921fe7a78d3e3bce38eb2fdfeac52fb280071178cefdb1af4c9e00c53f457bbc",
+    "path": "art/dun/entrances/8.webp",
+    "width": 467
+  },
+  {
+    "file": "exec-fbf66132-9bda-4081-86c3-0919029647e9.png",
+    "sha256": "50ef1ff0223a1a785b1b66bea3a6bc93f65153bc0178c0c0194cd308fc331116",
+    "path": "art/cartography/boards.webp",
+    "boards": [
+      0,
+      525,
+      1093,
+      1638,
+      2172
+    ]
+  },
+  {
+    "file": "exec-c7b8f207-71e3-4fdc-a67e-ef47e71383c0.png",
+    "sha256": "bd7d9449d59eefd9d65ec2f57ab8d83de734bd6cb694c61ccf4f1c579a3b4ae1",
+    "path": "art/i/rare-dye.webp",
+    "width": 96
+  }
+]

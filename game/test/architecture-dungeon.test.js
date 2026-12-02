@@ -150,11 +150,11 @@ test('a solid regional structure backs each portal while its doorway, water and 
     const cell=i=>[m.t[i],m.o[i],m.solid[i],m.keep[i]];
     const protectedCells=[water,occupied,landmark],before=protectedCells.map(cell);
     h.expeditionEntrance(m,{x,y,r});
-    assert.ok(m.solid.filter(Boolean).length>=15);
+    assert.ok(m.solid.filter(Boolean).length>3);
     for(let dy=-3;dy<=-1;dy++)assert.equal(m.solid[at(0,dy)],1);
     assert.deepEqual(protectedCells.map(cell),before,'protected tiles retain terrain, scenery, collision and reservation');
     for(let dy=0;dy<=2;dy++)for(let dx=-1;dx<=1;dx++)assert.equal(m.solid[at(dx,dy)],0);
-    assert.ok(m.props.some(p=>p.kind==='dn_surface_setting'&&p.r===r));
+    assert.equal(m.props.length,0,'the entrance is drawn as a single entity');
     assert.equal(m.lights.length,1);
   }
 });
@@ -303,4 +303,14 @@ test('late painted wall art replaces fallback dungeon chunks once both pieces lo
   map.chunks.set(42, painted);
   h.dungeonRespawn(map);
   assert.equal(map.chunks.get(42), painted);
+});
+
+test('a dungeon entrance preserves a narrow through lane and a marked road',()=>{
+  const h=harness(), w=19, x=9, y=9;
+  const m={w,h:w,t:new Uint8Array(w*w),solid:new Uint8Array(w*w).fill(1),
+    keep:new Uint8Array(w*w),o:new Uint8Array(w*w),lights:[],occ:new Map()};
+  for(let a=2;a<17;a++)m.solid[(y-2)*w+a]=0;
+  m.t[(y-2)*w+x-1]=2;
+  h.expeditionEntrance(m,{x,y,r:1});
+  for(let a=2;a<17;a++)assert.equal(m.solid[(y-2)*w+a],0);
 });

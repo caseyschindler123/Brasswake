@@ -188,3 +188,41 @@ test('equipment crafting honors fabrication shapes and preserves ring and charm 
   }
   expect(errors).toEqual([]);
 });
+
+test('dragging spare equipment onto the paperdoll equips it through the bag rules',async({page},info)=>{
+  await open(page);
+  const item=await page.evaluate(()=>Dev.grant({slot:'feet',equip:false}));
+  await page.locator('#nav [data-t=bag]').click();
+  const gear=page.locator('.bag-inventory [data-id="'+item.id+'"]');
+  await gear.scrollIntoViewIfNeeded();
+  const src=await gear.boundingBox(), doll=await page.locator('.bag-paperdoll #doll').boundingBox();
+  await page.mouse.move(src.x+src.width/2,src.y+src.height/2);
+  await page.mouse.down();
+  await page.mouse.move(doll.x+doll.width/2,doll.y+doll.height/2,{steps:12});
+  await expect(page.locator('[data-gear-slot="feet"]')).toHaveClass(/gear-drop-slot/);
+  await page.mouse.up();
+  await expect(page.locator('[data-gear-slot="feet"]')).toHaveAttribute('data-id',item.id);
+  await screenshot(page,info,'drag-equipped-boots');
+});
+
+test('taking rare dye from a body adds a vial and using it spends exactly one',async({page},info)=>{
+  await open(page);
+  await page.evaluate(()=>{
+    const [x,y]=Scene.pos(), body=Scene.remains(x,y,{dyes:{ember:2}},300,'Dye loot');
+    __bw.HOST.interact(body);
+  });
+  await expect(page.getByRole('button',{name:'Ember glow dye',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>__bw.S.dyes?.ember||0)).toBe(0);
+  await page.getByRole('button',{name:'Ember glow dye',exact:true}).click();
+  await expect(page.locator('#sheet')).toBeHidden();
+  await page.locator('#nav [data-t=bag]').click();
+  const items=page.getByRole('region',{name:'Other items'});
+  await expect(items.getByRole('button',{name:/Bandages/})).toBeVisible();
+  await expect(items.getByRole('button',{name:'Named rare collection'})).toBeVisible();
+  await expect(page.locator('.bag-inventory h2')).toHaveCount(0);
+  await items.getByRole('button',{name:'Ember glow dye, 2',exact:true}).click();
+  await page.getByRole('button',{name:'Use on clothing',exact:true}).click();
+  await expect(page.getByRole('button',{name:'Ember glow dye, 1',exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>({dye:__bw.S.app.dye,quantity:__bw.S.dyes.ember}))).toEqual({dye:'ember',quantity:1});
+  await screenshot(page,info,'rare-dye-in-bag');
+});

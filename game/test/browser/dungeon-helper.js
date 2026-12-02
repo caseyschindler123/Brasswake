@@ -199,6 +199,17 @@ async function assertTexture(f) {
 async function assertPortalArt(f, target, r, direction) {
   const args={target,r,direction};
   await f.waitForFunction(({target,r})=>Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.obj?.source,args);
+  if (target === 'stairs') {
+    await f.waitForFunction(r=>Scene.find(e=>e.r===r&&e.kind==='stairs')?.obj?.surfaceFile,r);
+    const artwork = await f.evaluate(r=>{
+      const {obj} = Scene.find(e=>e.r===r&&e.kind==='stairs');
+      return {file:obj.surfaceFile,width:obj.c.width,anchored:obj.ax>0&&obj.ax<obj.c.width/3};
+    },r);
+    expect(artwork.file).toBe('dun/entrances/'+r+'.webp');
+    expect(artwork.width).toBeGreaterThanOrEqual(r===2 ? 300 : 420);
+    expect(artwork.anchored).toBe(true);
+    return;
+  }
   if(await f.evaluate(({target,r})=>!!Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.portal,args)){
     await f.waitForFunction(({target,r})=>Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.obj?.expeditionFile,args);
     const facts=await f.evaluate(({target,r})=>{

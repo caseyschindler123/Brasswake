@@ -342,12 +342,18 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   const chart=frame.locator('#view .cmap-frame'), viewport=chart.locator('.cmap-viewport');
   const image=chart.locator('img'), originalWidth=(await image.boundingBox()).width;
   await chart.getByRole('button',{name:'Zoom in'}).click();
-  await expect.poll(async()=>Math.round((await image.boundingBox()).width/originalWidth*10)).toBe(15);
-  await expect.poll(()=>viewport.evaluate(n=>n.scrollLeft)).toBeGreaterThan(0);
+  await expect(chart).toHaveClass(/cmap-expanded/);
+  const windowSize=await frame.evaluate(()=>[innerWidth,innerHeight]);
+  const expanded=await chart.boundingBox();
+  expect(expanded.width).toBeCloseTo(windowSize[0],0);
+  expect(expanded.height).toBeCloseTo(windowSize[1],0);
+  const firstZoom=(await image.boundingBox()).width;
+  expect(firstZoom).toBeGreaterThanOrEqual(originalWidth);
   const zoomIn = chart.getByRole('button',{name:'Zoom in'});
   for(let i=0;i<3;i++) await zoomIn.click();
   await expect(zoomIn).toBeDisabled();
-  await expect.poll(async()=>Math.round((await image.boundingBox()).width/originalWidth)).toBe(4);
+  expect((await image.boundingBox()).width).toBeGreaterThan(firstZoom);
+  await expect.poll(()=>viewport.evaluate(n=>n.scrollLeft)).toBeGreaterThan(0);
   const dojo=chart.locator(`.cmap-service[data-id="${id}"]`);
   await expect(dojo).toHaveCount(1);
   await dojo.scrollIntoViewIfNeeded();
@@ -374,6 +380,7 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   await expect(dojo).toHaveClass(/waypoint/);
   expect(await frame.evaluate(()=>__bw.S.cartography.waypoint?.id)).toBe(id);
   await screenshot(page,info,'map-zoom-and-waypoint');
+  await chart.getByRole('button',{name:'Done',exact:true}).click();
   const search=frame.getByRole('searchbox',{name:'Search destinations'}), sort=frame.getByLabel('Sort destinations');
   const rows=frame.locator('.cmap-directory li:not([hidden])');
   await search.fill('dojo');
@@ -391,10 +398,12 @@ test('cartography · zoomed markers set waypoints and the destination directory 
   await screenshot(page,info,'map-destination-directory');
   if(!info.project.use.hasTouch){
     await page.setViewportSize({width:1280,height:800});
+    await zoomIn.click();
     await dojo.scrollIntoViewIfNeeded();
     await expect(card).toBeVisible();
     await expect.poll(besidePin).toBeLessThanOrEqual(8);
     await screenshot(page,info,'map-zoom-and-waypoint-desktop');
+    await chart.getByRole('button',{name:'Done',exact:true}).click();
   }
   const recorded=await frame.evaluate(()=>{
     const publicIds=new Set(Scene.cartographyCatalogue().map(site=>site.id));
@@ -511,6 +520,7 @@ test('cartography · the dungeon map reveals surveyed stairs and routes on the c
   await card.getByRole('button',{name:'Set waypoint'}).click();
   await expect(pin).toHaveClass(/waypoint/);
   await screenshot(page,info,'zoomed-dungeon-floor-waypoint');
+  await chart.getByRole('button',{name:'Done',exact:true}).click();
   await frame.getByRole('button',{name:'Return to dungeon'}).click();
   const step=await frame.evaluate(()=>{
     const step=Scene.dungeonChartGuide(), floor=Scene.dungeonChart();
@@ -625,14 +635,14 @@ test('cartography · eight real shops have reachable keepers and road signs read
     });
     const sign = m.ents.find(e => e.kind === 'roadsign' && e.r === 1 && Scene.cartographySign(e).length >= 2);
     const labels = sign && Scene.cartographySign(sign).filter(arm => arm.direction !== 'Here').map(arm => {
-      // A sign directs the next ground leg. The route planner may find a shorter
-      // overall journey via a ferry, which is intentionally unavailable to this check.
-      const target = m.cartography.named.get(arm.id).at;
-      const plan = m.cartography.navigator.route([sign.x, sign.y], target, []);
-      const delta = cardinal[['North', 'East', 'South', 'West'].indexOf(arm.direction)];
-      return { name: arm.name, direction: arm.direction,
-        consistent: !!plan && plan.path[1]?.join() === [sign.x + delta[0], sign.y + delta[1]].join() &&
-          plan.path.at(-1).join() === target.join() && plan.path.every(([x, y]) => dry(x, y)) };
+      const target=m.cartography.named.get(arm.id).at;
+      const approach=m.cartography.navigator.route([sign.x,sign.y],target,m.cartography.ferryLinks);
+      const [x,y]=arm.arrow, tile=m.t[y*m.w+x];
+      const dx=x-sign.x, dy=y-sign.y;
+      const bearing=Math.abs(dx)>Math.abs(dy) ? (dx>0?'East':'West') : (dy>0?'South':'North');
+      return {name:arm.name,direction:arm.direction,
+        consistent:!!approach && dry(x,y) && [2,3,6].includes(tile) && bearing===arm.direction &&
+          Number.isFinite(arm.angle) && Math.hypot(dx,dy)>=2};
     });
     const sites = Scene.cartographyCatalogue();
     return { shops, sign: sign && { r: sign.r, name: sign.name, x: sign.x, y: sign.y }, labels,

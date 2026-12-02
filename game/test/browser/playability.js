@@ -115,13 +115,14 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   expect(await f.evaluate(() => __bw.S.stats.kills)).toBeGreaterThan(0);
   await f.evaluate(() => { __bw.ACT.closesheet(); __bw.setCE(Scene.find(e => e.kind === 'banker' && e.r === 1)); __bw.ACT.bankopen(); });
   await coach(f);
-  // Force the rare reward that previously replaced this sheet 900ms later.
-  await f.evaluate(() => __bw.maybeDye(1));
-  await f.waitForTimeout(1100);
+  // A rolled dye stays with the loot source until the player takes it.
+  const dye=await f.evaluate(()=>{
+    const id=__bw.maybeDye(1);
+    if (__bw.S.dyes?.[id]) throw Error('Roll granted a vial before pickup');
+    return id;
+  });
   await expect(f.locator('#sheet')).toContainText('Your account');
-  await expect(f.locator('#toast')).toContainText(/Found .* dye/);
-  expect(await f.evaluate(() => __bw.S.dyeU.length)).toBeGreaterThan(0);
-  await screenshot(page, info, 'dye-keeps-bank-open');
+  expect(dye).toBeTruthy();
   const money = await f.evaluate(() => __bw.S.gold + __bw.S.bank.gold);
   await f.locator('[data-a=bdep]').click();
   expect(await f.evaluate(() => __bw.S.bank.gold)).toBe(money);

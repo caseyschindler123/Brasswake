@@ -911,7 +911,8 @@
     } else if (e.kind === 'stock' || e.kind === 'guard') {
       e.spr = monSprite(e.tpl,true);
     } else if (e.kind === 'boss') e.spr = bossSprite(e.r,true);
-    if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark'); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
+    if (e.kind === 'roadsign') e.obj = roadSignArt(e) || spr('road_sign',e.r);
+    else if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark'); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
   // rings spreading on the water where the fish are
   const RIP = []; function ripple(t) { if (!RIP.length) for (let f = 0; f < 6; f++) { const c = mk(22, 12), g = c.getContext('2d'); g.strokeStyle = `rgba(255,255,255,${.75 - f * .11})`; g.lineWidth = 1; g.beginPath(); g.ellipse(11, 6, 2 + f * 1.7, 1 + f * .9, 0, 0, 6.283); g.stroke(); if (f < 3) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(10, 5, 2, 1); } RIP.push(c); } return RIP[Math.floor(t / 170) % 6]; }
   const need = r => { if (AD && r >= 1 && r <= 8) packs(r).forEach(name=>img(name)); };
@@ -1490,11 +1491,10 @@
       let tw = null; for (const [dx, dy] of [[2, -2], [3, -2], [2, -3], [3, 2], [2, 3], [4, -2], [4, 2]]) if (ok(px + dx, py + dy)) { tw = [px + dx, py + dy]; break; }
       if (tw) { EE('lookout', tw[0], tw[1], 1, { name: 'Harbor tower', sub: 'Climb', ok: 'pi_lookout' }); m.spots.tower = tw; }
       const fx = m.spots.pierfish[0]; if (inb(fx, py + 1) && m.t[ix(fx, py + 1)] === 4 && !m.occ.has(ix(fx, py))) { EE('fish', fx, py + 1, 1, { name: 'End of the pier', sub: 'Fish', fid: 'f1-pier' }); m.sites.push({ id: 'f1-pier', kind: 'fish', name: 'End of the pier', x: fx, y: py + 1, r: 1 }); m.spots.pierfish = [fx, py + 1]; } }
-    bilgeEntrance(m,m.ents.find(e=>e.kind==='stairs'&&e.r===1));
-    for(const e of m.ents.filter(e=>e.kind==='stairs'&&e.portal))expeditionEntrance(m,e);
     // Keep scenery and settlement placement stable, then release the low
     // shrub bases before computing the final travel and discovery routes.
     for(let i=0;i<n;i++)if(m.o[i]===6)m.solid[i]=0;
+    for (const e of m.ents) if (e.kind === 'stairs') expeditionEntrance(m,e,(x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny));
     // Preserve the shore contact and saved site identity while giving the full
     // animation a clear patch of water. Move unusable tiny pools deterministically.
     const reachable = chartReachable(m);
@@ -1829,7 +1829,7 @@
 
   function interactionDistance(e) {
     if (!visibleTarget(e) || e.empty) return Infinity;
-    return InteractionRules.distance(P,e,map,P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null);
+    return InteractionRules.distance(P,e,map,P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null, InteractionRules.reachFor(e,true));
   }
 
   function contextTarget() {
@@ -1837,7 +1837,7 @@
     let target = null, closest = Infinity;
     for (const e of sceneEntities()) {
       if(e.kind==='dojo')continue;
-      const range = InteractionRules.reach + (e.support || e.kind === 'dgate' ? 2 : 0);
+      const range = InteractionRules.reachFor(e,true) + (e.support || e.kind === 'dgate' ? 2 : 0);
       if (Math.abs(e.fx - P.fx) > range || Math.abs(e.fy - P.fy) > range) continue;
       const distance = interactionDistance(e);
       if (distance < closest) { target = e; closest = distance; }
@@ -2167,7 +2167,13 @@
         e.rendered={headX:x,topY:y-10};
         return;
       }
-      if (e.obj?.c) { const sc=e.objectScale||1; list.push([by, e.obj.c, bx - e.obj.ax*sc, by - e.obj.ay*sc + 1, !!e.obj.flip, sc]); return; }
+      if (e.obj?.c) {
+        const sc=e.objectScale||1, rear=e.curatedEntrance && P.fy<e.y &&
+          P.fx*T+8>=bx-e.obj.ax && P.fx*T+8<bx-e.obj.ax+lw(e.obj.c) &&
+          P.fy*T+15>=by-e.obj.ay;
+        list.push([by,e.obj.c,bx-e.obj.ax*sc,by-e.obj.ay*sc+1,!!e.obj.flip,sc,0,rear ? .45 : 1]);
+        return;
+      }
       const depth=me?heroDepth:e.venueFloor?e.fy*T+1015:actorFootprint(e)&&Math.abs(e.fx-P.fx)<.65&&Math.abs(e.fy-P.fy)<.65?Math.min(by,heroDepth-.25):by;
       if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list);return;}
       if (e.fs != null) { const c = fsCut(e.fs, e.ff | 0); if (c) list.push([depth, c, bx - lw(c) / 2 + (e.ox || 0), by - lh(c) + 2, !!e.flip]); else if (e.spr) list.push([depth, (e.spr.f || e.spr)[0], bx - 8, by - 15]); return; }
@@ -2247,7 +2253,8 @@
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
     const o = ox, z = zoom * dpr, plates=[], closeNpcs=new Set(), drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
-    const top = e => e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
+    drawRoadDirections(o,z,ox0,oy0);
+    const top = e => e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
     for (const e of visibleActors) { if (e.hidden || e.dying != null || e.kind==='dojo'&&currentDojo() || venueHiddenEntity(e)) continue; const sx = ((e.rendered?e.rendered.headX:e.fx*T+8)-ox0)*z, sy = top(e); if (sx < -50 || sy < -30 || sx > ov.width + 50 || sy > ov.height) continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
       if (mark) { o.font = `700 ${15 * dpr}px Georgia, serif`; o.fillStyle = '#0a0c0e'; o.fillText(mark[0], sx + dpr, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr + dpr); o.fillStyle = mark[1]; o.fillText(mark[0], sx, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr); o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`; }
       const selected = !locked && host.combatSelected?.(e);
@@ -2629,7 +2636,7 @@
       if(item)return [item[2],item[3],lw(item[1]),lh(item[1])];
       return null;
     },
-    cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, dungeonChart, dungeonChartGuide,
+    cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:AD.painted?PAINTED_PIXELS.size:HUMAN_PIXELS.size, materialLimit:AD.painted?PAINTED_PIXEL_LIMIT:HUMAN_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},

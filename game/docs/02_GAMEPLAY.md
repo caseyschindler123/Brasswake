@@ -292,7 +292,7 @@ The coordinated equipment, horse, town-interaction, appearance and deletion rele
     - rare 12/1
     - epic 20/4
     - legendary 30/12 (circle 5+)
-- **Special dyes** (iridescent, pearl, ember, frost, witchlight, voidblack, cloth of gold) unlock as rare drops and colour clothing or the weapon glow. A notification names the dye and points to Hero → Appearance; it leaves the current fight, loot or bank screen intact.
+- **Special dyes** come in single-use vials. Take them from eligible creature loot or starter and vault chests. The Bag shows each color and quantity alongside supplies and other items. Spare equipment has its own grid. The named rare collection and dungeon finds open from the other-items grid. Use a vial on clothing, or choose weapon glow for a glowing dye. The chosen effect lasts until replaced. Older saves retain their equipped effects and receive one vial for each collected color.
 
 ## 9. Spending (the sinks)
 
@@ -445,6 +445,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-12-01 — The gameplay update builds eight curated entrances with dry approaches and protected road connections. Collected rare dyes become consumable loot. Map zoom expands the viewport, the paperdoll accepts equipment drops, and road signs mark the outgoing paths for ten seconds. Conversation reach increases to 1.75 tiles for eligible dialogue.
 
 - 2026-12-01 — Planned the eight accepted dungeon entrance designs, consumable dye pickups, expanding map viewer, paperdoll equipment drops, road-specific signposts and longer conversation reach. [Gameplay notes build plan](plans/2026-12-01-gameplay-notes-build-plan.md)
 

@@ -40,7 +40,8 @@ function harness(options = {}) {
     fight: config => calls.fights.push(config), difficulty: (region, important) => region * 5 + (important ? 10 : 0),
     foe: (region, diff, multiplier) => ({ hp: (region + diff) * multiplier, swings: 1 }),
     luck: () => 0, int: min => min, random: () => .9, rarity: () => 'rare', item: (rarity, region) => ({ rarity, region }),
-    dye() {}, unique: id => ({ id }), grant: reward => { state.gold += reward.gold; calls.grants.push(reward); return reward; },
+    dye: () => options.dye, dyeName: id=>id==='ember'?'Ember glow':null, dyeIcon:()=>'',
+    pickupDye: id=>{state.dyes = [ ...(state.dyes || []),id ];}, unique: id => ({ id }), grant: reward => { state.gold += reward.gold; calls.grants.push(reward); return reward; },
     toast: message => calls.toasts.push(message), dialog: (entity, text, options) => calls.dialogs.push({ entity, text, options }),
     sheet: html => calls.sheets.push(html), escape: text => text, spoils: () => '', main: () => main,
     haveTable: region => calls.tables.includes(region), takeTable: region => calls.tables.push(region),
@@ -338,4 +339,19 @@ test('vault and guided starter rewards no longer create legacy rare Spell pages'
   h.game.floor(3);h.game.victory(h.by(e=>e.deepBoss));
   h.game.reward(h.by(e=>e.kind==='chest'));
   assert.deepEqual([...h.calls.grants.at(-1).scrolls],[]);assert.equal(h.state.stats.dungeons,2);
+});
+
+test('a chest dye survives a closed reward and re-entry and can be taken only once',()=>{
+  const h=harness({guide:'vault',dye:'ember'});
+  h.game.enter(1);
+  h.game.victory(h.by(e=>e.tutorial&&e.kind==='dmon'));
+  const starter=()=>h.by(e=>e.tutorial&&e.kind==='dcache');
+  h.game.interact(starter());
+  assert.equal(h.state.dyes,undefined);
+  assert.match(h.calls.sheets.at(-1),/Take Ember glow dye/);
+  h.game.interact(starter());
+  assert.equal(h.calls.grants.length,1);
+  assert.equal(h.game.takeDye('tutorial'),true);
+  assert.equal(h.game.takeDye('tutorial'),false);
+  assert.deepEqual(h.state.dyes,['ember']);
 });

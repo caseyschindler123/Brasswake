@@ -1,6 +1,5 @@
   /* Dungeon maps share Scene's movement/rendering boundary and use editable data. */
   function dungeonArt(kind, r) {
-    if(kind==='surface_setting')return dungeonSurfaceArt(r);
     if(kind.startsWith('bilge_'))return bilgeArchitecture(kind.slice(6));
     if(kind==='signature')return r===1?worldProp('market_17'):expeditionPainting(r,'keeper');
     if(kind.startsWith('fixture_'))return dungeonFixture(kind.slice(8),r);
@@ -72,143 +71,57 @@
     return false;
   }
 
-  // Each row runs west to east, starting at the north back of the building
-  // or landform. The painted doorway and its approach occupy the next row.
-  const DUNGEON_SETTINGS={
-    1:{name:'Quayside vault',ground:3,rows:[[-3,2],[-4,3],[-4,3],[-4,3]],layers:[
-      ['hall',-26,-12,395,280],['coast_2',135,-4,145,64],['dock_3',-141,-13,65,64]]},
-    2:{name:'Mill sluice embankment',ground:1,rows:[[-2,1],[-4,1],[-4,2],[-4,2]],layers:[
-      ['earthwork',-29,-4,457,289],['revetment',-132,-8,146,84],['revetment',102,-12,99,72],['coast_2',130,-5,80,43],['dock_8',97,1,46,92],['sc_boulders',-161,1,84,84]]},
-    3:{name:'Grass-covered burial mound',ground:1,rows:[[-2,2],[-4,3],[-5,4],[-5,5],[-4,4]],layers:[
-      ['earthwork',-12,0,558,317],['pi_graves',-182,-33,88,62],['pi_cairn',172,-30,70,84],['sc_boulders',197,1,85,65]]},
-    4:{name:'Root-bound woodland bank',ground:1,rows:[[-2,1],[-4,2],[-4,3],[-4,3],[-3,3]],layers:[
-      ['sc_ridge0',-81,-5,330,179],['sc_ridge1',5,0,415,155],['canopy3',-53,-58,358,334],['canopy7',69,-49,324,308]]},
-    5:{name:'Foundry cut into the volcanic ridge',ground:9,rows:[[-3,2],[-4,3],[-5,4],[-5,4],[-4,4]],layers:[
-      ['range7',-36,-16,555,318],['sc_cliff',103,-3,220,207],['work',-46,-9,419,282]]},
-    6:{name:'Shale escarpment',ground:9,rows:[[-1,2],[-2,4],[-3,5],[-4,5],[-4,4]],layers:[
-      ['shale',47,-9,544,267]]},
-    7:{name:'Snow shed beneath the ridge',ground:9,rows:[[-2,0],[-4,1],[-5,2],[-5,3],[-4,3]],layers:[
-      ['range5',-37,-9,595,373],['sc_snowpeak1',115,-1,150,183],['sc_boulders',-154,1,109,62]]},
-    8:{name:'Bronze archive wing',ground:3,rows:[[-3,3],[-4,4],[-4,4],[-4,4],[-4,4]],layers:[
-      ['hall',0,1,457,391]]}
-  };
-  const SURFACE_ART=new Map();
-  function dungeonSurfaceArt(r){
-    if(SURFACE_ART.has(r))return SURFACE_ART.get(r);
-    const setting=DUNGEON_SETTINGS[r];
-    const images=setting.layers.map(([kind])=>{
-      if(kind==='earthwork'){
-        const grass=img(r===2?'g/marsh.webp':'g/meadow.webp'),earth=img('g/dry.webp');
-        return grass.ok&&earth.ok?[grass.im,earth.im]:null;
-      }
-      if(kind==='shale')return rangeImg(8);
-      if(kind==='revetment')return dungeonWallArt(r);
-      if(kind.startsWith('range'))return rangeImg(Number(kind.slice(5)));
-      if(kind.startsWith('canopy'))return landscapePiece(r,'tree'+kind.slice(6))?.c;
-      if(kind==='hall'||kind==='work'){
-        const file='b'+r+'.webp', sheet=img(file),region=AD.bld[r];
-        return sheet.ok?cut(file,...region[kind]):null;
-      }
-      return spr(kind,r)?.c;
-    });
-    if(images.some(im=>!im))return null;
-    // Native atlas pixels. The layers share the ground line with the sill.
-    const w=660,h=475,c=mk(w,h),g=c.getContext('2d');c.hr=1;c.sm=1;
-    for(const [i,[kind,x,y,width,height]] of setting.layers.entries()){
-      const left=w/2+x-width/2, top=h+y-height-4,im=images[i];
-      if(kind==='earthwork')g.drawImage(turfBank(im[0],im[1],width,height),left,top);
-      else if(kind==='revetment'){
-        g.save();g.beginPath();g.rect(left,top,width,height);g.clip();
-        for(let dx=0;dx<width;dx+=TS){
-          for(let dy=0;dy<height;dy+=TS)g.drawImage(im.face,left+dx,top+dy,TS,TS);
-          g.drawImage(im.coping,left+dx,top,TS,8);
-        }
-        g.restore();
-      }
-      else if(kind==='shale')g.drawImage(shaleFace(im,width,height),left,top);
-      else g.drawImage(im,left,top,width,height);
-    }
-    const sprite={c,ax:w/(2*K),ay:(h-4)/K};
-    SURFACE_ART.set(r,sprite);return sprite;
+  const SURFACE_ART = new Map();
+  const SURFACE_SILLS = [.45,.37,.50,.50,.50,.60,.51,.51];
+
+  function dungeonSurfaceArt(r) {
+    if (SURFACE_ART.has(r)) return SURFACE_ART.get(r);
+    const file = 'dun/entrances/'+r+'.webp', image = img(file);
+    if (!image.ok) return null;
+    const {naturalWidth:w, naturalHeight:h} = image.im;
+    const c = mk(w,h);
+    c.hr = 1;
+    c.sm = 1;
+    c.getContext('2d').drawImage(image.im,0,0);
+    const sprite = {c, ax:w*SURFACE_SILLS[r-1]/K, ay:(h-2)/K, source:image.im, surfaceFile:file};
+    SURFACE_ART.set(r,sprite);
+    return sprite;
   }
-  function photoPixels(image,w=image.width,h=image.height){
-    const c=mk(w,h),ctx=c.getContext('2d');ctx.drawImage(image,0,0,w,h);
-    return ctx.getImageData(0,0,w,h);
-  }
-  function shaleFace(mesa,w,h){
-    const c=mk(w,h),g=c.getContext('2d');
-    // One broad formation from the painting, with its native strata visible.
-    g.drawImage(mesa,mesa.width*.16,0,mesa.width*.70,mesa.height*.55,0,0,w,h);
-    const image=g.getImageData(0,0,w,h),pixels=image.data;
-    for(let i=0;i<pixels.length;i+=4){
-      const x=(i/4)%w,y=Math.floor(i/4/w),u=x/w*2-1;
-      const value=.32*pixels[i]+.55*pixels[i+1]+.13*pixels[i+2];
-      const toe=h*(.96-.22*u*u)+5*Math.sin(x/16)+3*Math.cos(x/8);
-      const edge=Math.min(x,w-1-x,toe-y)+(value-120)*.08;
-      pixels[i+3]*=Math.max(0,Math.min(1,edge/25));
-      pixels[i]=value*.49+6;pixels[i+1]=value*.53+8;pixels[i+2]=value*.56+13;
-    }
-    g.putImageData(image,0,0);return c;
-  }
-  function turfBank(turf,soil,w,h){
-    // Map the original turf and dry-earth pixels over the earthwork.
-    // Traverse the actual slope from rear to front so its toe blends into the
-    // approach and the crest occludes the rear flank.
-    const c=mk(w,h),g=c.getContext('2d'),out=g.createImageData(w,h),grass=photoPixels(turf),earth=photoPixels(soil);
-    const depth=280,heights=new Float32Array(w*depth);
-    for(let z=0;z<depth;z++)for(let x=0;x<w;x++){
-      const u=(x-w*.51)/(w*.5),v=(z-depth*.49)/((.46+.035*Math.sin(x/96))*depth);
-      const island=1-u*u-v*v+.065*Math.sin(x/57+z/58)+.035*Math.sin(x/25-z/38);
-      if(island<=0)continue;
-      heights[z*w+x]=Math.pow(island,1.24)*(h*.63+7*Math.sin(x/58)+4*Math.cos(z/34));
-    }
-    for(let x=1;x<w-1;x++)for(let z=1;z<depth-1;z++){
-      const i=z*w+x,alt=heights[i],previous=heights[i-w];
-      if(alt<.4)continue;
-      const y0=Math.max(0,Math.ceil(h-1-(depth-z+1)*.43-previous));
-      const y1=Math.min(h-1,Math.ceil(h-1-(depth-z)*.43-alt)-1);
-      if(y1<y0)continue;
-      const dx=(heights[i+1]-heights[i-1])*.5,dz=(heights[i+w]-previous)*.5;
-      const lighting=.72+.42*(.65*dx+.32*dz+1)/Math.hypot(1,dx,dz);
-      const grassAt=((z+57)%grass.height*grass.width+(x+15)%grass.width)*4;
-      const dirtAt=((z+89)%earth.height*earth.width+(x+41)%earth.width)*4;
-      const dry=.46+.12*Math.sin(x/44+z/29)+.10*Math.cos(z/23-x/27);
-      for(let y=y0;y<=y1;y++){
-        const at=(y*w+x)*4;
-        for(let k=0;k<3;k++)out.data[at+k]=(grass.data[grassAt+k]*(1-dry)+earth.data[dirtAt+k]*dry)*lighting;
-        out.data[at+3]=Math.min(255,alt*19);
+
+  // A new solid tile may remove a shortcut, but cannot split any of the
+  // lanes that met there. Require a short local bypass in the actual map.
+  function entranceBypass(m,x,y,clearStep) {
+    const open = (a,b) => a>=0 && b>=0 && a<m.w && b<m.h &&
+      !m.solid[b*m.w+a] && m.t[b*m.w+a]!==4 &&
+      !m.occ.has(b*m.w+a);
+    const steps = [[0,1],[1,0],[-1,0],[0,-1]];
+    const neighbors = steps.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>open(a,b) && clearStep(x,y,a,b));
+    if (neighbors.length < 2) return true;
+    const queue = [neighbors[0]], seen = new Set([y*m.w+x,neighbors[0][1]*m.w+neighbors[0][0]]);
+    for (let i=0; i<queue.length; i++) {
+      const [a,b] = queue[i];
+      for (const [dx,dy] of steps) {
+        const u=a+dx, v=b+dy, key=v*m.w+u;
+        if (Math.abs(u-x)>4 || Math.abs(v-y)>4 || seen.has(key) || !open(u,v) || !clearStep(a,b,u,v)) continue;
+        seen.add(key);
+        queue.push([u,v]);
       }
     }
-    g.putImageData(out,0,0);return c;
+    return neighbors.every(([a,b])=>seen.has(b*m.w+a));
   }
-  function dungeonSetting(m,e){
-    const site=DUNGEON_SETTINGS[e.r],depth=site.rows.length;
-    for(const [row,[west,east]]of site.rows.entries())for(let dx=west;dx<=east;dx++){
-      const x=e.x+dx,y=e.y-depth+row,i=y*m.w+x;
-      if(x<0||y<0||x>=m.w||y>=m.h||m.t[i]===4||m.landmarkCells?.has(i)||m.occ.has(i))continue;
-      m.keep[i]=1;m.solid[i]=1;m.o[i]=0;m.t[i]=site.ground;
-    }
-    m.props.push({x:e.x,y:e.y-(e.r===1?1.25:.35),kind:'dn_surface_setting',r:e.r});
-  }
-  function bilgeEntrance(m,e) {
-    dungeonSetting(m,e);
+
+  function expeditionEntrance(m,e,clearStep=()=>true) {
     const {x,y,r}=e;
-    const parts=[
-      [-3,-1,'dn_bilge_retaining',1], [3,-1,'dn_bilge_retaining',1],
-      [0,-1,'dn_bilge_entrance',1],[-3,1,'dock_5',1.65],
-      [3,1,'dock_2',1.05],[2,2,'dock_11',.93],
-      [-2,2,'dock_1',1],[2,0,'dock_10',1],[4,0,'coast_2',1.0]
-    ];
-    // Keep the two inner shoulders of the original stair pad clear. The
-    // masonry behind them anchors the façade while the front lane stays open.
-    const entranceCells=[[-4,-1],[-3,-1],[-2,-2],[2,-2],[3,-1],[4,-1],[-3,1],[3,1]];
-    for(const [dx,dy] of entranceCells){
-      const i=(y+dy)*m.w+x+dx;
-      if(m.t[i]===4||m.landmarkCells?.has(i)||m.occ.has(i))continue;
-      m.keep[i]=1;m.solid[i]=1;m.o[i]=0;
+    e.curatedEntrance = true;
+    for (let dy=-3; dy<=-1; dy++) for (let dx=-2; dx<=2; dx++) {
+      const a=x+dx, b=y+dy, cell=b*m.w+a, terrain=m.t[cell];
+      if (a<0 || b<0 || a>=m.w || b>=m.h || m.occ.has(cell) || m.landmarkCells?.has(cell)) continue;
+      if ([2,3,4,6].includes(terrain) || !entranceBypass(m,a,b,clearStep)) continue;
+      m.keep[cell]=1;
+      m.solid[cell]=1;
+      m.o[cell]=0;
     }
-    for(const [dx,dy,kind,sc]of parts)m.props.push({x:x+dx,y:y+dy,r,kind,sc,fade:kind==='dock_5'||kind==='dn_bilge_retaining'});
-    m.lights.push({x:x+2.5,y:y+.3,r:40,c:2,fl:1});
+    m.lights.push({x:x+.5,y:y+.45,r:38,c:r===6||r===7?3:2});
   }
 
   function dungeonMob(k,requestTurns=false) {
@@ -350,6 +263,7 @@
     DUNGEON_STAIRS.set(key,sprite);return sprite;
   }
   function dungeonTravelArt(e) {
+    if (e.curatedEntrance) return dungeonSurfaceArt(e.r);
     if(e.portal)return expeditionPortal(e);
     const down = e.kind === 'stairs' || e.to > e.floor;
     const name = down ? 'stairs_down' : 'stairs_up';
@@ -473,11 +387,6 @@
       m.lights.push({x:e.x+.5,y:e.y+.6,r:44,c:m.r===6||m.r===7?3:2});
       for(const dx of [-1,0,1])m.portalWall.add((e.y-1)*m.w+e.x+dx);
     }
-  }
-  function expeditionEntrance(m,e){
-    const {x,y,r}=e;
-    dungeonSetting(m,e);
-    m.lights.push({x:x+.5,y:y+.45,r:38,c:r===6||r===7?3:2});
   }
   function dressBilge(m){
     const {authored}=m.layout;

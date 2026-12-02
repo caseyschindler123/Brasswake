@@ -8,7 +8,7 @@
   function chartRouteOpen(m,x,y) {
     if(!chartDry(m,x,y))return false;
     const at=m.occ.get(y*m.w+x);
-    return !at || !!(at.wander || at.tx!=null || at.returning || at.chase>0 || at.kind==='adventurer');
+    return !at || at.kind==='roadsign' || !!(at.wander || at.tx!=null || at.returning || at.chase>0 || at.kind==='adventurer');
   }
   const chartFerryId = (id, side) => 'ferry:' + id + ':' + side;
 
@@ -189,13 +189,20 @@
     const ferryLinks = m.ferries.map(ferry => ({ id: ferry.id,
       from: named.get(chartFerryId(ferry.id, 'from')).at, to: named.get(chartFerryId(ferry.id, 'to')).at }));
     m.cartography = { destinations, named, ferryLinks, navigator: Navigation.create(m.w, m.h, (x, y) => chartRouteOpen(m, x, y), (x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny)) };
+    const signs = [];
     function sign(r, x, y, ids, radius, name, predicate = roads) {
       const at = nearest(x, y, radius, (xx, yy) => predicate(xx, yy) &&
         !m.ents.some(e => e.x === xx && e.y === yy) && !m.props.some(p => p.x === xx && p.y === yy));
       const targets = ids.filter(id => named.has(id));
       if (!at || !targets.length) return;
-      addEnt(m, { kind: 'roadsign', r, x: at[0], y: at[1], name, sub: 'Read directions',
-        ok: 'road_sign', solid: 0, destinations: targets });
+      const nearby = signs.find(sign => Math.abs(sign.x-at[0])+Math.abs(sign.y-at[1]) <= 5 &&
+        (sign.name === name || sign.name === 'Road junction' || name === 'Road junction'));
+      if (nearby) {
+        nearby.destinations = [...new Set([...nearby.destinations,...targets])];
+        return;
+      }
+      signs.push(addEnt(m, { kind:'roadsign',r,x:at[0],y:at[1],name,sub:'Read directions',
+        ok:'road_sign',solid:0,destinations:targets }));
       m.keep[at[1] * m.w + at[0]] = 1;
     }
     for (let r = 1; r <= 8; r++) {
@@ -270,18 +277,112 @@
     }
     return null;
   }
+  const roadNames = ['South','East','West','North'];
+  let roadDirections = null;
+
   function cartographySign(e) {
     if (!world || !e || e.kind !== 'roadsign' || !world.ents.includes(e)) return [];
-    const out = [];
+    if (e.roadArms) return e.roadArms;
+    const chart = world.cartography, out = [];
+    const road = (x,y) => chartRouteOpen(world,x,y) && [2,3,6].includes(world.t[y*world.w+x]);
+    const onRoad = Navigation.create(15,15,(x,y)=>road(e.x+x-7,e.y+y-7));
     for (const id of e.destinations) {
-      const dest = world.cartography.named.get(id);
-      const route = dest && chartPlan(dest, [e.x, e.y], []);
-      if (!route || !route.path.length) continue;
-      const [nx, ny] = route.path[1] || route.path[0];
-      const direction = nx < e.x ? 'West' : nx > e.x ? 'East' : ny < e.y ? 'North' : ny > e.y ? 'South' : 'Here';
-      out.push({ id, name: dest.name, direction, distance: route.distance });
+      const dest = chart.named.get(id);
+      const route = dest && chartPlan(dest,[e.x,e.y],chart.ferryLinks);
+      if (!route?.path.length || !route.distance) continue;
+      // Compare the route several tiles past the foot of the sign, where
+      // separate branches are visible. Snap to the closest reachable road.
+      const look = route.path[Math.min(6,route.path.length-1)];
+      const candidates = [];
+      for (let y=1;y<14;y++) for (let x=1;x<14;x++) {
+        const offset = [x-7,y-7], distance = Math.hypot(...offset);
+        if (distance < 2.8 || distance > 6.2 || !road(e.x+offset[0],e.y+offset[1])) continue;
+        const score = Math.hypot(e.x+offset[0]-look[0],e.y+offset[1]-look[1]);
+        candidates.push({x,y,score});
+      }
+      candidates.sort((a,b)=>a.score-b.score);
+      let branch;
+      for (const {x,y} of candidates) {
+        branch=onRoad.route([7,7],[x,y],[],75);
+        if (branch?.distance>=3) break;
+      }
+      const path = branch?.distance>=3
+        ? branch.path.map(([x,y])=>[e.x+x-7,e.y+y-7])
+        : route.path.slice(0,7).filter(([x,y])=>road(x,y));
+      const point = path[Math.min(4,path.length-1)];
+      if (!point || (point[0]===e.x && point[1]===e.y)) continue;
+      const dx = point[0]-e.x, dy = point[1]-e.y;
+      const direction = Math.abs(dx)>Math.abs(dy) ? dx>0?1:2 : dy>0?0:3;
+      const arrowAt = Math.min(path.length-1,4), arrow = path[arrowAt];
+      const previous = path[Math.max(0,arrowAt-1)];
+      out.push({id,name:dest.name,direction:roadNames[direction],heading:direction,
+        distance:route.distance,arrow,angle:Math.atan2(arrow[1]-previous[1],arrow[0]-previous[0])});
     }
+    if (out.length) e.roadArms = out;
     return out;
+  }
+
+  function roadSignArt(e) {
+    if (e.signArt) return e.signArt;
+    if (map !== world || !world?.cartography) return null;
+    const image = img('cartography/boards.webp');
+    if (!image.ok) return null;
+    const directions = [...new Set(cartographySign(e).map(arm=>arm.heading))].sort();
+    if (!directions.length) return null;
+    const key = 'board-sign:'+directions.join('');
+    if (ACUT[key]) return (e.signArt=ACUT[key]);
+    const post = worldProp('road_sign');
+    if (!post?.c) return null;
+    const c = mk(126,112), g = c.getContext('2d');
+    c.hr = 1;
+    // Extract the foot of the existing painted post, excluding its generic board.
+    g.drawImage(post.c,post.c.width*.42,post.c.height*.50,post.c.width*.18,post.c.height*.48,57,31,13,78);
+    for (const [index,direction] of directions.entries()) {
+      const x = direction===1 ? 59 : direction===2 ? 5 : 32;
+      const cell = [3,1,0,2][direction];
+      g.drawImage(image.im,cell*96,0,96,72,x,5+index*16,61,38);
+    }
+    return (e.signArt=ACUT[key]={c,ax:21,ay:36});
+  }
+
+  function showRoadDirections(arms) {
+    roadDirections = {map,arms,until:performance.now()+10000};
+  }
+
+  function drawRoadDirections(g,scale,left,top) {
+    if (!roadDirections || roadDirections.map!==map || performance.now()>=roadDirections.until) {
+      roadDirections = null;
+      return;
+    }
+    const groups = new Map();
+    for (const arm of roadDirections.arms) {
+      const key = arm.arrow.join(',');
+      if (!groups.has(key)) groups.set(key,{...arm,names:[]});
+      groups.get(key).names.push(arm.name);
+    }
+    g.save();
+    g.globalAlpha = Math.min(1,(roadDirections.until-performance.now())/1000);
+    g.font = `700 ${13*dpr}px Alegreya Sans, sans-serif`;
+    g.textAlign = 'center';
+    for (const {arrow,angle,names} of groups.values()) {
+      const x = (arrow[0]*T+8-left)*scale, y=(arrow[1]*T+8-top)*scale;
+      g.save();
+      g.translate(x,y);
+      g.rotate(angle);
+      g.scale(dpr,dpr);
+      g.beginPath();
+      g.moveTo(-15,-4); g.lineTo(3,-4); g.lineTo(3,-10); g.lineTo(16,0);
+      g.lineTo(3,10); g.lineTo(3,4); g.lineTo(-15,4); g.closePath();
+      g.lineWidth=2; g.strokeStyle='#271a11'; g.fillStyle='#ffe6a3';
+      g.fill(); g.stroke();
+      g.restore();
+      g.strokeStyle='#271a11'; g.fillStyle='#fff0cd'; g.lineWidth=3*dpr;
+      for (const [row,name] of names.entries()) {
+        g.strokeText(name,x,y-(13+14*row)*dpr);
+        g.fillText(name,x,y-(13+14*row)*dpr);
+      }
+    }
+    g.restore();
   }
 
   function cartographyGuide(destId, position, discovery) {

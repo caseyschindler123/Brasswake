@@ -183,3 +183,15 @@ test('editing controls and contenteditable descendants retain keyboard events', 
     assert.equal(f.direction(), null);
   }
 });
+
+test('conversation reach includes a free diagonal without extending fixture or combat reach',()=>{
+  const w=9, map={w,h:w,t:new Uint8Array(w*w),solid:new Uint8Array(w*w),occ:new Map()};
+  const player={fx:3,fy:3}, person={kind:'folk',fx:4,fy:4};
+  const talk=InteractionRules.reachFor(person,true);
+  assert.equal(talk,1.75);
+  assert.equal(InteractionRules.distance(player,person,map),Infinity);
+  assert.equal(InteractionRules.distance(player,person,map,null,talk),Math.SQRT2);
+  assert.equal(InteractionRules.reachFor({kind:'cartographer'},true),1.35);
+  map.solid[3*w+4]=1;
+  assert.equal(InteractionRules.distance(player,person,map,null,talk),Infinity);
+});

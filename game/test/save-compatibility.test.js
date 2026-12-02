@@ -187,3 +187,21 @@ test('candidate character v9 drafts normalize to compatible v8 without losing da
   assert.equal(normalized.world, draft.world);
   assert.deepEqual(persistentData(normalized), persistentData(compatible));
 });
+
+test('legacy dye discoveries convert once and the applied effects survive the save',()=>{
+  const storage=new Map(), game=runtime(storage), account=game.account(), world=account.worlds[0];
+  world.cur=world.main=0;
+  world.slots[0]=Object.assign(game.fresh(),{
+    path:'warrior',name:'Dyer',tut:3,
+    dyeU:['ember','iri','ember','unknown'],app:{dye:'iri',wglow:'ember'}
+  });
+  game.writeFixture(account);
+  const first=JSON.parse(storage.get(key)), slot=first.worlds[0].slots[0];
+  assert.deepEqual(slot.dyes,{iri:1,ember:1});
+  assert.equal(slot.dyeU,undefined);
+  assert.equal(slot.app.dye,'iri');
+  assert.equal(slot.app.wglow,'ember');
+  delete slot.dyes.ember;
+  game.writeFixture(first);
+  assert.deepEqual(JSON.parse(storage.get(key)).worlds[0].slots[0].dyes,{iri:1});
+});
