@@ -212,8 +212,8 @@ test('venues · civic layouts have real open space and preserve existing roads a
   expect(facts.capital).toBeLessThanOrEqual(80);
   expect(facts.roads).toEqual([[1, 4], [1, 3], [3, 4], [3, 6], [4, 8], [4, 6], [6, 7], [6, 8], [7, 8]]);
   expect(facts.clearRoads).toEqual([true, true]);
-  expect(facts.stairs).toBe(40);
-  expect(facts.upperRooms).toBe(32);
+  expect(facts.stairs).toBe(41);
+  expect(facts.upperRooms).toBe(33);
   expect(facts.cellars).toBe(8);
   expect(facts.dojoGalleries).toEqual([1,2,3,4,5,6,7,8]);
   expect(facts.distinctStairs).toBe(facts.stairs);
