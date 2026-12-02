@@ -355,6 +355,14 @@ test('named dialogue and story portraits follow the person across legacy picture
   }
   expect(portraits[0].legacy).toBe(portraits[1].legacy);
   expect(portraits[0].fitted).not.toBe(portraits[1].fitted);
+  await frame.evaluate(()=>{
+    const calla=Scene.debug().world.ents.find(e=>e.name==='Calla Vane'&&e.kind==='npc');
+    __bw.HOST.interact(calla);
+  });
+  const callaPortrait=frame.locator('#say .say-port');
+  await expect(callaPortrait).toHaveAttribute('src','art/p/named/calla-vane.webp');
+  await expect.poll(()=>callaPortrait.evaluate(img=>img.naturalWidth)).toBe(352);
+  await frame.evaluate(()=>__bw.ACT.closesheet());
   await frame.evaluate(()=>__bw.ACT.letter());
   await expect(frame.locator('.tt-pt')).toHaveCount(0);
   await frame.evaluate(()=>__bw.ACT.sbeat());

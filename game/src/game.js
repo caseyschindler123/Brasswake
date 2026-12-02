@@ -1749,16 +1749,19 @@
   const ART = typeof ArtData !== 'undefined', LOOK0 = { warrior: 0, thief: 2, mage: 4, crafter: 6 };
   let portraitId=0;
   // Some original picture IDs belong to more than one speaker.
-  const repaintedSpeakers=new Set([
-    'Ambrose Tull','Brannoch Reeve','Corwin Dale','Dunstan Cole','Fen Abbot',
-    'Hob Sedge','Hob Wheatley','Ilse Fenn','Ivo Strand','Kit Spindle',
-    'Lew Cattail','Lorne Vey','Lune Farrow','Pell Rushing','Sefa Lund',
-    'Sela Marrow','Sister Calloway','Sorrel Ashby','Tam Osk','Wex Carrow',
-  ]);
+  const illustratedComplexions=Object.freeze({
+    'Ambrose Tull':'dark','Brannoch Reeve':'dark','Bryn Okoro':'dark',
+    'Calla Vane':'standard','Corwin Dale':'dark','Dunstan Cole':'dark','Fen Abbot':'dark',
+    'Hob Sedge':'dark','Hob Wheatley':'dark','Ilse Fenn':'dark','Ivo Strand':'dark',
+    'Jory Long':'standard','Kit Spindle':'dark','Lew Cattail':'dark','Lorne Vey':'dark',
+    'Lune Farrow':'dark','Pell Rushing':'dark','Sefa Lund':'dark','Sela Marrow':'dark',
+    'Sister Calloway':'dark','Sorrel Ashby':'dark','Tam Osk':'dark',
+    'The Archivist Under':'light','Wex Carrow':'dark',
+  });
   function portraitHTML(entity,className=''){
     if(!entity)return '';
     const look=ART&&(entity.npcLook||NpcAppearance.describe(entity));
-    if(look?.skinTone==='dark'&&repaintedSpeakers.has(entity.name)){
+    if(look?.skinTone && illustratedComplexions[entity.name]===look.skinTone){
       const slug=entity.name.toLowerCase().replaceAll(' ','-');
       return paintedSpeaker('named/'+slug,className);
     }
