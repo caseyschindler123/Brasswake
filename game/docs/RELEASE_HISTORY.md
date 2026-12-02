@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the wilderness camps and playtest release at `b7ec178913a3e7aa206ea51d0e263e14cd0e80d7`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the household farming and audio settings release at `072daa2ebd261b7848cdfffcdecea75004c531b2`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Household farming and audio settings
+
+- Published `072daa2ebd261b7848cdfffcdecea75004c531b2` on 2026-12-02. Core, all twelve browser jobs, the aggregate gate, Pages publication and all eight hosted checks passed. At 19:09 UTC the independently downloaded public HTML matched SHA-256 `9dbdeb3012cf5ef9255f7b3deaafe60dbfdee5c15bb74e94274f188c211519eb` and the public release record identified the exact commit. [Release Actions 46929582626](https://github.com/caseyschindler123/Brasswake/actions/runs/46929582626)
+- Skills → Settings → Sound adds independent volume sliders beside the switches, with 45% default music and 70% default effects. Footsteps gain 20% over the wilderness release. Local and hosted browser checks exercised adjusting levels, mute and reload persistence. Local visual review included phone landscape, a 390×720 narrow layout and desktop. Phone tests used browser emulation.
+- The same release includes household farming, regional markets, fieldcraft and tameable mounts. [Farm implementation and local evidence](plans/2026-11-29-farm-professions-technical-spec.md)
 
 ## Wilderness camps and playtest fixes
 
