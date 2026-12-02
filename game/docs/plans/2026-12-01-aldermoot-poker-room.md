@@ -1,6 +1,6 @@
 # Aldermoot poker room and Capital Open
 
-**Status — implementation in progress.** Rebuild the capital casino with a walkable poker-only second floor. Offer four weekday cash tables and the Capital Open on real weekends. The figures below are the starting balance for implementation. The future game change is complex because it must save a multi-table tournament and settle character gold exactly once.
+**Status — published and casino flow verified.** The capital casino opened its walkable second floor and weekend Capital Open in the December gameplay release. The figures below are the starting balance. The [release record](../RELEASE_HISTORY.md#aldermoot-poker-gallery-and-capital-open) documents the published version and the outstanding combined map checks.
 
 ## A visit to the capital casino
 

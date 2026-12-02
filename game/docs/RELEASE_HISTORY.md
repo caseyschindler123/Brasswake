@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the eight-region hunting release at `816d03f15a570e0c286b9ee02f8d8d8e9c273e08`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the December gameplay release at `22223d4fdd0cfd33327a5aeae1d9f2bdef22c158`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Aldermoot poker gallery and Capital Open
+
+- Published in `22223d4fdd0cfd33327a5aeae1d9f2bdef22c158` on 2026-12-02. At 08:50 UTC the published commit, HTML and game script matched. HTML SHA-256 was `0f9a2463f5eae23df195492b090f3ccd86f4edec6a325512ba40de37a3dd0068`. The combined release passed core and all twelve browser jobs. The Pages deployment succeeded. Two broader hosted checks failed when map images intercepted the town-chart close and Return to dungeon controls. [Release Actions 46830210909](https://github.com/caseyschindler123/Brasswake/actions/runs/46830210909)
+- Independent hosted phone Chromium verification covered the 28×15 casino, ten tables with 60 chairs and 16 seated patrons, the 12×4 opening, stair access, a 500-gold entry, and resuming the same hand on Monday. Phone and desktop checks of the release candidate covered all four weekday stakes, a final-table payout, street-facing elevation and the 32 MiB building-canvas limit. Phone coverage used emulation. [Room and tournament plan](plans/2026-12-01-aldermoot-poker-room.md)
 
 ## Eight-region hunting progression
 
