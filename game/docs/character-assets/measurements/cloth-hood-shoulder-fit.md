@@ -1,6 +1,6 @@
 # Cloth Hood fit on the worn character
 
-Casey selected the original Cloth Hood face opening and shoulder wrap, then identified a projecting hem in the rear diagonal. The December 1 candidate preserves the archived face opening and adjusts the lower folds in the two mirrored rear diagonals. The revised drape awaits visual approval.
+Casey selected the original Cloth Hood face opening and shoulder wrap, then identified a projecting hem in the rear diagonal. The restored fit preserves the archived face opening and adjusts the lower folds in the two mirrored rear diagonals. Casey approved the revised drape in chat on December 2, against card revision `2569ac9479c98534`.
 
 ## Sources and registration
 

@@ -4079,10 +4079,6 @@
       "sha256": "12cd6d406902f69b159deb685c68ec4f0f24f3537b817e67a68091487fe78cd7"
     },
     {
-      "path": "arttools/painted_sprites.cjs",
-      "sha256": "9b22e8cd0c611ee7eb8eec8576b0babaecbb8f3bc36866490574daeaf30c34c4"
-    },
-    {
       "path": "arttools/painted_parts.py",
       "sha256": "e3f0c447d040d9022aea4bc0d0fcc50379d179f3176c4e2209c98828efc1b965"
     },
@@ -4101,10 +4097,6 @@
     {
       "path": "arttools/human_encode.py",
       "sha256": "91262d1f57ab255f8f6f075acd98f687720cb530597a4d3afc6df2328c05b681"
-    },
-    {
-      "path": "game/src/human_mesh_data.js",
-      "sha256": "854eefbeaf91c3a8181534a0da5e32739d59c49d37ca4559bf092a560ba50354"
     },
     {
       "path": "game/src/human_locomotion.js",
@@ -4266,5 +4258,15 @@
   "localMotion": {
     "sourceSha256": "dfb230fc1f942f259dd00281a1186953ad602fc5d69067ce63e24b2aa439736b",
     "convertedSha256": "b479c177581f34f5da8f88b560b95216bbf36e7a59a38a5953ee5c5a9303da09"
-  }
+  },
+  "retiredInputs": [
+    {
+      "path": "game/src/human_mesh_data.js",
+      "sha256": "854eefbeaf91c3a8181534a0da5e32739d59c49d37ca4559bf092a560ba50354"
+    },
+    {
+      "path": "arttools/painted_sprites.cjs",
+      "sha256": "9b22e8cd0c611ee7eb8eec8576b0babaecbb8f3bc36866490574daeaf30c34c4"
+    }
+  ]
 }

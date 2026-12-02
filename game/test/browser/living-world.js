@@ -204,7 +204,7 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
         const s=await readySprite(worn),plainSprite=await readySprite(control);
         for(const direction of [0,6,7]){
           const read=(running,k)=>{
-            let dressed,gearWidth=0;
+            let dressed,gearWidth=0,registeredWidth=0;
             if(gear.hat>=0){
               // Record the actual fitted item draw separately from the
               // underlying hair pixels removed by compression.
@@ -215,13 +215,25 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
                 const item=document.createElement('canvas');item.width=context.canvas.width;item.height=context.canvas.height;
                 const g=item.getContext('2d',{willReadFrequently:true});
                 draw(g,appearance,fit,options);
-                const pixels=g.getImageData(0,0,item.width,item.height).data;
-                let left=item.width,right=-1;
-                for(let i=3;i<pixels.length;i+=4)if(pixels[i]>16){
-                  const x=(i-3)/4%item.width;
-                  left=Math.min(left,x);right=Math.max(right,x);
+                const neck=fit.identity;
+                const visibleRows=gear.hat===3&&neck
+                  ? Math.max(1,Math.min(item.height,Math.floor(neck.top+(neck.source.neckTop-neck.source.crown[1])*neck.scale)))
+                  : item.height;
+                function inkWidth(rows){
+                  const pixels=g.getImageData(0,0,item.width,rows).data;
+                  let left=item.width,right=-1;
+                  for(let i=3;i<pixels.length;i+=4)if(pixels[i]>16){
+                    const x=(i-3)/4%item.width;
+                    left=Math.min(left,x);right=Math.max(right,x);
+                  }
+                  return Math.max(0,right-left+1);
                 }
-                gearWidth=Math.max(0,right-left+1);
+                // The worn hood below the neck follows the moving shoulders. Its crown and
+                // the complete registered shell must keep their width across gait phases.
+                gearWidth=inkWidth(visibleRows);
+                g.clearRect(0,0,item.width,item.height);
+                draw(g,appearance,fit,{...options,shoulderClip:null,drapeClip:null});
+                registeredWidth=inkWidth(item.height);
               };
               try{
                 dressed=debug.npcFrame({...worn,key:['fitting',combo,hairstyle,gear.hat].join('|')},
@@ -245,12 +257,12 @@ test('living world · rebuilt walk and run preserve adult heads, planted feet an
                 if(difference>16&&a[i+3]>100&&b[i+3]>100)crown++;
               }
             }
-            return {width:gearWidth,crown,ink,unit,integrated:dressed.integratedHair};
+            return {width:gearWidth,registeredWidth,crown,ink,unit,integrated:dressed.integratedHair};
           };
           const walk=read(false,16),run=s.r8[direction].map((_,k)=>read(true,k));
           // Equipped gear has a rigid footprint. The painted hair can move,
           // so check colored visible crown pixels and the registered skull instead.
-          if(gear.hat>=0&&(walk.width<=0||run.some(r=>r.width<=0||Math.abs(r.width-walk.width)>2)))
+          if(gear.hat>=0&&(['width','registeredWidth'].some(field=>walk[field]<=0||run.some(r=>r[field]<=0||Math.abs(r[field]-walk[field])>2))))
             failures.push({combo,hairstyle,direction,gear,issue:'headwear changes size',walk,run});
           if(gear.hat==null&&[walk,...run].some(r=>!r.integrated||r.ink<r.unit||r.crown<3))
             failures.push({combo,hairstyle,direction,issue:'integrated crown lost visible dye or adult head',walk,run});

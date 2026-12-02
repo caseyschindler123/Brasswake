@@ -2,6 +2,8 @@
 const PaintedGear = (() => {
   const canonical = value => (value || '').toLowerCase().replace(/[’']/g, '').replace(/[^a-z0-9]/g, '');
   const assets = () => typeof ArtData !== 'undefined' && ArtData.paintedGear;
+  const armory = () => typeof ArtData !== 'undefined' && ArtData.reviewedArmory;
+  const heldEntry = id => armory()?.entries[id] || assets()?.entries[id];
   const fittedHeadwear = () => typeof ArtData !== 'undefined' && ArtData.fittedHeadwear;
   const legacyMain = {
     swords: [0, 1, 1, 2], fencing: [14, 15, 0, 1],
@@ -30,6 +32,10 @@ const PaintedGear = (() => {
     entrySource = source;
     for (const [id, value] of Object.entries(source)) {
       if (!id.endsWith('-side') && !id.endsWith('-back')) names.set(canonical(value.name), id);
+    }
+    for (const [id,value] of Object.entries(armory()?.entries || {})) {
+      names.set(canonical(value.name), id);
+      names.set(canonical(value.displayName), id);
     }
     for (const [name, id] of Object.entries(aliases)) names.set(name, id);
     searchNames = [...names.keys()].sort((a,b) => b.length-a.length);
@@ -77,7 +83,7 @@ const PaintedGear = (() => {
     if (atlas) return atlas.promise;
     const record = {images: new Map(), ready: false};
     atlas = record;
-    const files = [assets().file, fittedHeadwear()?.file].filter(Boolean);
+    const files = [assets().file, fittedHeadwear()?.file, armory()?.file].filter(Boolean);
     record.promise = Promise.all(files.map(file => new Promise(resolve => {
       const image = new Image();
       image.onload = () => { record.images.set(file, image); resolve(true); };
@@ -101,14 +107,15 @@ const PaintedGear = (() => {
     cache.set(key,value);
     return value;
   }
-  function sample(g, id, material, cloth, view) {
-    const sprite = assets()?.entries[id];
+  function sample(g, id, material, cloth, view, direction) {
+    const design=armory()?.entries[id];
+    const sprite = design || assets()?.entries[id];
     if (!sprite || !ready()) return false;
     const fitted = view && fittedHeadwear()?.entries[id]?.[view];
     if (view && !fitted) return false;
-    const original = atlas.images.get(fitted ? fittedHeadwear().file : assets().file);
-    const rect = fitted?.rect || sprite.rect;
-    return finishPart(g, {image:original, rect, sprite}, [id,view].join('|'), material, cloth);
+    const original = atlas.images.get(fitted ? fittedHeadwear().file : design ? armory().file : assets().file);
+    const rect = fitted?.rect || design?.views[direction]?.rect || sprite.rect;
+    return finishPart(g, {image:original, rect, sprite}, [id,view,direction].join('|'), material, cloth);
   }
   function finishPart(g, part, id, material, cloth) {
     const {image:original, rect:[x,y,w,h], sprite} = part;
@@ -200,14 +207,19 @@ const PaintedGear = (() => {
     g.restore();
     return painted;
   }
-  function drawHead(g,a,frame,direction,paper) {
+  function drawHead(g,a,frame,direction,paper,behind=false) {
     const id = a.gear.head, shape = headShape[Number(id?.slice(-1))];
     if (!shape || !frame.head) return;
     const useSide = !paper && [1,2,3,5,6,7].includes(direction);
     const view = paper || direction === 0 ? '' : direction === 4 ? '-back' : '-side';
     const material = a.headMaterial || ([3,4].includes(Number(id.slice(-1))) && a.cloth
       && typeof EquipmentRules!=='undefined' ? EquipmentRules.MATERIALS.wool : null);
-    if (drawIdentityGear(g,frame,id,id,material,a.cloth)) return;
+    if (behind) {
+      drawIdentityGear(g,frame,id,'head-3-rear',material,a.cloth);
+      return;
+    }
+    const seatOnClothing = id === 'head-1' && a.combo % 5 !== 0;
+    if (drawIdentityGear(g,frame,id,id,material,a.cloth,seatOnClothing)) return;
     if (!paper && drawQuarterHeadwear(g, id, frame, direction, material, a.cloth)) return;
     const part = sample(g,id+view,material,a.cloth);
     if (!part) return;
@@ -220,12 +232,12 @@ const PaintedGear = (() => {
     g.drawImage(part.image,...part.rect,-w/2,width*shape.y,w,h);
     g.restore();
   }
-  function drawIdentityGear(g,frame,id,layer,material,cloth) {
+  function drawIdentityGear(g,frame,id,layer,material,cloth,seatOnClothing=false) {
     const identity = frame.identity;
     const part = identity && PaintedIdentity.layer(identity,layer);
     if (!part) return false;
-    const finish = finishPart(g,{...part,sprite:assets().entries[id]},identity.key+'|'+id,material,cloth);
-    return PaintedIdentity.draw(g,identity,finish);
+    const finish = finishPart(g,{...part,sprite:assets().entries[id]},identity.key+'|'+layer,material,cloth);
+    return PaintedIdentity.draw(g,identity,finish,seatOnClothing);
   }
   function drawQuarterHeadwear(g, id, frame, direction, material, cloth) {
     const view = direction === 1 || direction === 7 ? 'frontQuarter'
@@ -309,17 +321,58 @@ const PaintedGear = (() => {
     }
     return Math.max(0,scale);
   }
+  // A closed book rests against the ribs. It follows the shoulder, not the
+  // swinging palm. The page block narrows in a frontal or rear projection.
+  function tuckedBook(g,frame,options,sockets,leftArm,material) {
+    const {direction,paper,layer}=options, side=leftArm?'left':'right';
+    const ribs=sockets.torso?.p, waist=sockets.waist?.p, collar=sockets.collar?.p;
+    const arm=sockets[side+'Forearm'], hand=sockets[side+'Palm'];
+    if(!ribs||!waist||!collar||!arm?.p||!hand?.p)return;
+    const yaw=direction*Math.PI/4, sign=leftArm?1:-1;
+    const near=sign*Math.sin(yaw);
+    // At each pure profile one side is completely behind the torso.
+    const visibleSide=near>=-.3;
+    if(layer!==(visibleSide?'front':'back'))return;
+    const part=sample(g,'relic-u_r5',material);
+    if(!part)return;
+    const length=pixelsPerMetre(paper)*.32;
+    const distance=paper?frame.head[2]*.94:frame.head[2]*.87;
+    const shoulderX=collar[0]+sign*distance*Math.cos(yaw);
+    const height=paper?Math.max(length,waist[1]-collar[1])*.79:length;
+    const center=[shoulderX+sign*height*.095*Math.cos(yaw),collar[1]+(waist[1]-collar[1])*.71];
+    const width=height*(.38+.34*Math.abs(Math.sin(yaw)));
+    g.save();
+    if(visibleSide){
+      // Preserve the near sleeve and arm across the cover. Use the upper-arm
+      // to forearm segment for this pose to keep the book under the arm.
+      const wrist=paper?[hand.p[0],hand.p[1]-height*.45]:arm.p;
+      const shoulder=[shoulderX,collar[1]+height*.08];
+      const end=[wrist[0],wrist[1]];
+      const axis=unit(end[0]-shoulder[0],end[1]-shoulder[1]);
+      const radius=height*(paper ? .125 : .11), nx=-axis[1]*radius,ny=axis[0]*radius;
+      g.beginPath();g.rect(-1000,-1000,2000,2000);
+      g.moveTo(shoulder[0]+nx,shoulder[1]+ny);g.lineTo(end[0]+nx,end[1]+ny);
+      g.lineTo(end[0]-nx,end[1]-ny);g.lineTo(shoulder[0]-nx,shoulder[1]-ny);g.closePath();
+      g.clip('evenodd');
+    }
+    drawPart(g,part,center,width,height,{angle:sign*.10*Math.cos(yaw),flip:leftArm?-1:1});
+    g.restore();
+  }
   function handsLayer(g,a,frame,options,sockets) {
     const {state,paper,direction,layer,phase} = options;
     const worldScale = pixelsPerMetre(paper);
     const aspect = [2,6].includes(direction) ? .47 : [1,3,5,7].includes(direction) ? .77 : 1;
-    const primary = assets()?.entries[a.gear.weapon], secondary = assets()?.entries[a.gear.shield];
+    const primary = heldEntry(a.gear.weapon), secondary = heldEntry(a.gear.shield);
     const left=sockets.leftPalm, right=sockets.rightPalm;
     const twoHandAction = !paper && ['bow','crossbow','swingtwo','thrusttwo'].includes(state) &&
       primary && ['bow','crossbow','two','staff'].includes(primary.kind);
     const draw = (id,entry,off) => {
-      if (!entry || !entry.length) return;
+      if (!entry || !entry.length || off && frame.carryPose?.image) return;
       const family=entry.kind, two=['two','staff'].includes(family);
+      if (family==='book' && state!=='book') {
+        tuckedBook(g,frame,options,sockets,off||!secondary,off?a.shieldMaterial:a.weaponMaterial);
+        return;
+      }
       const stowed = off && family==='shield' && twoHandAction && sockets.torso?.p;
       const forearm=sockets.leftForearm || left;
       const reader = family==='book' && state==='book' && left?.p?.length===2 && right?.p?.length===2;
@@ -330,12 +383,15 @@ const PaintedGear = (() => {
       if (!anchor?.p || anchor.p.length!==2) return;
       const front = stowed ? [3,4,5].includes(direction) : paper || foreground(anchor,sockets.torso,direction);
       if (layer !== (front?'front':'back')) return;
-      const part = sample(g,id,off ? a.shieldMaterial : a.weaponMaterial);
+      const turn=paper?undefined:direction;
+      const projection=entry.views?.[turn];
+      const part = sample(g,id,off ? a.shieldMaterial : a.weaponMaterial,null,null,turn);
       if (!part) return;
-      const height=entry.length*worldScale, width=height*part.rect[2]/part.rect[3];
-      let angle=0, pivot=entry.pivot || [.5,.5], point=anchor.p, scaleX=1, scaleY=1, flip=1;
+      const grip=paper && !off && frame.paperGrip;
+      const height=grip?grip.height:(projection?.length||entry.length)*worldScale, width=height*part.rect[2]/part.rect[3];
+      let angle=0, pivot=projection?.pivot || entry.pivot || [.5,.5], point=anchor.p, scaleX=1, scaleY=1, flip=1;
       if (family==='shield') {
-        scaleX=paper?1:aspect;
+        scaleX=paper||projection?1:aspect;
         if (stowed) {
           const backOffset = Math.sin(direction*Math.PI/4);
           point=offset(point,backOffset*height*.38,height*.19);
@@ -369,9 +425,17 @@ const PaintedGear = (() => {
         const aim = two && ['swingtwo','thrusttwo'].includes(state)
           ? unit(left.p[0]-right.p[0],left.p[1]-right.p[1])
           : !paper && palmAxis && ['swing','thrust','cast'].includes(state)
-          ? unit(palmAxis[0],palmAxis[1]) : family==='staff' || id==='w7' ? [.09,-1] : [(direction>4?1:-1)*.31,.95];
+          ? unit(palmAxis[0],palmAxis[1]) : family==='staff' || id==='w7' || id==='w31' ? [.09,-1] : [(direction>4?1:-1)*.31,.95];
         angle=Math.atan2(aim[0],-aim[1]);
       }
+      const measured=paper && entry.paper?.[a.combo>5?'woman':'man'];
+      if(grip){
+        angle=grip.angle;pivot=grip.pivot;scaleX=scaleY=flip=1;
+      }else if(measured){
+        angle=measured.angle;
+        pivot=measured.pivot;
+        flip=1;
+      } else if(projection && family==='bow')flip=1;
       const fit=paper?paperScale(point,width*scaleX,height*scaleY,pivot,angle,flip):1;
       const displayWidth=width*scaleX*fit,displayHeight=height*scaleY*fit;
       if(family==='bow')bowString(g,point,displayWidth,displayHeight,pivot,angle,flip,state==='bow'?right:null,phase);
@@ -380,7 +444,7 @@ const PaintedGear = (() => {
     draw(a.gear.weapon,primary,false);
     draw(a.gear.shield,secondary,true);
   }
-  function accessories(g,a,frame,{layer,direction,paper},sockets) {
+  function accessories(g,a,frame,{layer,direction,paper,shoulderClip},sockets) {
     if (layer !== 'front') return;
     const skull = frame.head, width=pixelsPerMetre(paper);
     const face = paper||direction===0||direction===1||direction===7, lookRight=direction>=5;
@@ -393,7 +457,13 @@ const PaintedGear = (() => {
           kind==='hands' && a.gear.hands || kind==='laurel' && a.gear.head ||
           ['neck','monocle','pin'].includes(kind) && !face) continue;
       const collar=sockets.collar?.p || sockets.torso?.p, waist=sockets.waist?.p;
-      if (kind==='laurel' && (drawIdentityGear(g,frame,id,id) || !paper && drawQuarterHeadwear(g, id, frame, direction))) continue;
+      if (kind==='laurel') {
+        g.save();
+        if (shoulderClip) g.clip(shoulderClip,'evenodd');
+        const fitted = drawIdentityGear(g,frame,id,id) || !paper && drawQuarterHeadwear(g,id,frame,direction);
+        g.restore();
+        if (fitted) continue;
+      }
       if (kind==='monocle' && drawIdentityGear(g,frame,id,'monocle')) continue;
       const palm=sockets.leftPalm?.p, part=sample(g,id);
       if (!part) continue;
@@ -416,13 +486,20 @@ const PaintedGear = (() => {
       }
     }
   }
-  function drawWorld(g,appearance,frame,{direction=0,state='idle',phase=0,layer='front'}={}) {
+  function drawWorld(g,appearance,frame,{direction=0,state='idle',phase=0,layer='front',shoulderClip,drapeClip}={}) {
     if (!ready()) return false;
     const a = appearance.gear ? appearance : {...appearance,gear:appearanceGear(appearance)};
-    const options={paper:false,direction,state,phase,layer}, sockets=socketsFor(frame,false);
+    const options={paper:false,direction,state,phase,layer,shoulderClip}, sockets=socketsFor(frame,false);
     handsLayer(g,a,frame,options,sockets);
     accessories(g,a,frame,options,sockets);
-    if (layer==='front') drawHead(g,a,frame,direction,false);
+    if (layer==='front') {
+      g.save();
+      if(drapeClip)g.clip(drapeClip);
+      if (shoulderClip && ['head-1','head-3','head-5'].includes(a.gear.head)) g.clip(shoulderClip,'evenodd');
+      drawHead(g,a,frame,direction,false);
+      g.restore();
+    }
+    else if(a.gear.head==='head-3' && (direction===1 || direction===7)) drawHead(g,a,frame,direction,false,true);
     return true;
   }
   function drawPaper(g,appearance,frame,{layer='front'}={}) {

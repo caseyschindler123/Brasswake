@@ -46,7 +46,7 @@ const Scene = (() => {
     });
     return entry;
   }
-  const have = name => !!(AD && IMG[name] && IMG[name].ok), packs = r => [...(AD?.painted?[]:['chars.webp']), 'mobs.webp', 'boss.webp', 'oc.webp', 'b' + r + '.webp', 'o' + r + '.webp', ...['dojo','bank','casino'].flatMap(type=>{
+  const have = name => !!(AD && IMG[name] && IMG[name].ok), packs = r => ['mobs.webp', 'boss.webp', 'oc.webp', 'b' + r + '.webp', 'o' + r + '.webp', ...['dojo','bank','casino'].flatMap(type=>{
     const {file,open}=LandmarkArt[type+'-'+r];
     return open?[file,open]:[file];
   }), VenueArt.image, 'venues/ascent.webp', 'venues/descent.webp', 'kit/k1.webp'];
@@ -124,10 +124,9 @@ const Scene = (() => {
   }
   // Fetch shared sheets and the starting and saved regions for the selected character.
   function preload(r, prog) {
-    if (!AD) return Promise.resolve(); const C = AD.chars, M = AD.mobs;
-    const earlierPeople=AD.painted?[]:[C.walk&&'folk.webp',C.atk&&'atk.webp',C.diag&&'diag.webp'].filter(Boolean);
+    if (!AD) return Promise.resolve(); const M = AD.mobs;
     const ui=['parch','oak','frame1','b_oak','b_oak1','b_oak2','b_leather','b_leather1','b_leather2','seal','medallion'].map(name=>'ui/'+name+'.webp');
-    const first = [ShipArt.image,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof LandscapeArt !== 'undefined' ? LandscapeArt.files : [], typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof ArchitectureArt !== 'undefined' ? ArchitectureArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures, DungeonArt.gateImage].filter(Boolean) : [], earlierPeople, M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.cbld ? ['bc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
+    const first = [ShipArt.image,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof LandscapeArt !== 'undefined' ? LandscapeArt.files : [], typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof ArchitectureArt !== 'undefined' ? ArchitectureArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures, DungeonArt.gateImage].filter(Boolean) : [], M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.cbld ? ['bc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
     const tasks=AD.painted?[['Equipment artwork',PaintedGear.preload]]:[];
     if(AD.painted)for(const combo of [1,2,6,7])first.push(...actorSourceFiles({combo,build:0}));
     if(document.fonts){

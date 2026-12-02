@@ -36,12 +36,6 @@ def shelf(items, width=1400):
     for k, im in items: at.alpha_composite(im, tuple(pos[k][:2]))
     return at, pos
 data = {}
-# ---- portraits: DG01-DG09, quarters -> p/DGnn_q.webp at 176 px, the same as every other face ----
-for n in range(1, 10):
-    im = load(f'DG{n:02d}').convert('RGB'); h = im.width // 2
-    for q in range(4):
-        c = im.crop(((q % 2) * h, (q // 2) * h, (q % 2) * h + h, (q // 2) * h + h)); m = int(h * .04); c = c.crop((m, m, h - m, h - m)).resize((176, 176), Image.LANCZOS)
-        c.save(OUT + f'p/DG{n:02d}_{q + 1}.webp', 'WEBP', quality=86, method=6)
 # ---- fighters: DS01-DS37, eight frames each (stand, ready, three attack frames, recover, hit, bow), one row each ----
 CW, CH, FH = 120, 100, 66
 fs = Image.new('RGBA', (8 * CW, 37 * CH), (0, 0, 0, 0)); notes = []

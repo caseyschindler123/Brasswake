@@ -5,10 +5,6 @@
   "inputTextNewlines": "LF",
   "inputs": [
     {
-      "path": "game/src/human_mesh_data.js",
-      "sha256": "854eefbeaf91c3a8181534a0da5e32739d59c49d37ca4559bf092a560ba50354"
-    },
-    {
       "path": "game/src/human_motion_data.js",
       "sha256": "c99fae050afed907f352b94399d866b008c74c59f3816b465c5fbea114071741"
     },
@@ -23,10 +19,6 @@
     {
       "path": "arttools/human_encode.py",
       "sha256": "91262d1f57ab255f8f6f075acd98f687720cb530597a4d3afc6df2328c05b681"
-    },
-    {
-      "path": "arttools/human_sprites.js",
-      "sha256": "420bd5440be79b59262d9cf31a5a3ec906b54dbc4fea2045389cc263de7bc2f9"
     }
   ],
   "files": [
@@ -35,7 +27,27 @@
       "size": 771,
       "sha256": "1f05136785c69c610840496a51b92990cd8785b01bb262366f340ceece4ceaff",
       "dimensions": null
+    }
+  ],
+  "metadata": {
+    "path": "game/src/arthuman.js",
+    "sha256": "18cd376433c8b85a80f9a6a07328ccc930b006926a9640d408cefc3fa260c2b7"
+  },
+  "gaits": {
+    "path": "game/src/human_gaits.js",
+    "sha256": "3e8f37e294a30ef080b91175bd165230ce9bfa6eff6ec120c107dfe66686f1f5"
+  },
+  "retiredInputs": [
+    {
+      "path": "game/src/human_mesh_data.js",
+      "sha256": "854eefbeaf91c3a8181534a0da5e32739d59c49d37ca4559bf092a560ba50354"
     },
+    {
+      "path": "arttools/human_sprites.js",
+      "sha256": "420bd5440be79b59262d9cf31a5a3ec906b54dbc4fea2045389cc263de7bc2f9"
+    }
+  ],
+  "retiredFiles": [
     {
       "path": "art/human/C1.webp",
       "size": 804394,
@@ -126,13 +138,5 @@
         1041
       ]
     }
-  ],
-  "metadata": {
-    "path": "game/src/arthuman.js",
-    "sha256": "18cd376433c8b85a80f9a6a07328ccc930b006926a9640d408cefc3fa260c2b7"
-  },
-  "gaits": {
-    "path": "game/src/human_gaits.js",
-    "sha256": "3e8f37e294a30ef080b91175bd165230ce9bfa6eff6ec120c107dfe66686f1f5"
-  }
+  ]
 }

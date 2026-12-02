@@ -530,14 +530,6 @@
   },
   "inputs": [
     {
-      "path": "arttools/human_mesh.py",
-      "sha256": "692acef51949225346acd8babc949e40c939e2bd2bd328b445e9d46d1d366552"
-    },
-    {
-      "path": "arttools/human_mesh_sources.json",
-      "sha256": "7e476df4efc09af7fe1a5553824ff03eaa677f1d477e59a2140a56ea9aca0aca"
-    },
-    {
       "path": "arttools/painted_model_geometry.js",
       "sha256": "cb6f64411052d72e6d06b1a9132e808eb94193c5a62c099b4a25586851c87b90"
     },
@@ -20519,5 +20511,15 @@
   "gaits": {
     "path": "game/src/painted_gaits.js",
     "sha256": "7bbf14d8c6d99bfdee3cac3c69d478f78bbeaf52801dfd9bed76a7c43ee0744e"
-  }
+  },
+  "retiredInputs": [
+    {
+      "path": "arttools/human_mesh.py",
+      "sha256": "692acef51949225346acd8babc949e40c939e2bd2bd328b445e9d46d1d366552"
+    },
+    {
+      "path": "arttools/human_mesh_sources.json",
+      "sha256": "7e476df4efc09af7fe1a5553824ff03eaa677f1d477e59a2140a56ea9aca0aca"
+    }
+  ]
 }

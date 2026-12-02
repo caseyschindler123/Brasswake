@@ -1,0 +1,630 @@
+{
+  "pieces": {
+    "man-standard-doll-paper-left-arm": {
+      "sourceBox": [
+        0,
+        0,
+        49,
+        96
+      ],
+      "placement": [
+        185,
+        152,
+        49,
+        96
+      ]
+    },
+    "man-standard-doll-paper-left-clear": {
+      "sourceBox": [
+        0,
+        96,
+        114,
+        102
+      ],
+      "placement": [
+        186,
+        155,
+        114,
+        102
+      ]
+    },
+    "man-standard-doll-paper-left-fingers": {
+      "sourceBox": [
+        0,
+        198,
+        23,
+        17
+      ],
+      "placement": [
+        209,
+        231,
+        23,
+        17
+      ]
+    },
+    "man-standard-doll-paper-right-arm": {
+      "sourceBox": [
+        0,
+        215,
+        114,
+        104
+      ],
+      "placement": [
+        8,
+        152,
+        114,
+        104
+      ]
+    },
+    "man-standard-doll-paper-right-clear": {
+      "sourceBox": [
+        0,
+        319,
+        121,
+        103
+      ],
+      "placement": [
+        0,
+        155,
+        121,
+        103
+      ]
+    },
+    "man-standard-doll-paper-right-fingers": {
+      "sourceBox": [
+        0,
+        422,
+        31,
+        30
+      ],
+      "placement": [
+        72,
+        215,
+        31,
+        30
+      ]
+    },
+    "woman-standard-doll-paper-left-arm": {
+      "sourceBox": [
+        0,
+        452,
+        99,
+        92
+      ],
+      "placement": [
+        178,
+        160,
+        99,
+        92
+      ]
+    },
+    "woman-standard-doll-paper-left-clear": {
+      "sourceBox": [
+        0,
+        544,
+        122,
+        95
+      ],
+      "placement": [
+        178,
+        163,
+        122,
+        95
+      ]
+    },
+    "woman-standard-doll-paper-left-fingers": {
+      "sourceBox": [
+        0,
+        639,
+        24,
+        22
+      ],
+      "placement": [
+        210,
+        222,
+        24,
+        22
+      ]
+    },
+    "woman-standard-doll-paper-right-arm": {
+      "sourceBox": [
+        0,
+        661,
+        59,
+        80
+      ],
+      "placement": [
+        66,
+        160,
+        59,
+        80
+      ]
+    },
+    "woman-standard-doll-paper-right-clear": {
+      "sourceBox": [
+        0,
+        741,
+        124,
+        96
+      ],
+      "placement": [
+        0,
+        163,
+        124,
+        96
+      ]
+    },
+    "woman-standard-doll-paper-right-fingers": {
+      "sourceBox": [
+        0,
+        837,
+        26,
+        24
+      ],
+      "placement": [
+        66,
+        216,
+        26,
+        24
+      ]
+    }
+  },
+  "registry": {
+    "poses": {
+      "woman-standard-doll": {
+        "right": {
+          "p": [
+            79.43,
+            228.33
+          ],
+          "slope": 0.1612
+        },
+        "left": {
+          "p": [
+            219.71,
+            233.73
+          ],
+          "slope": -0.2018
+        }
+      },
+      "man-standard-doll": {
+        "right": {
+          "p": [
+            86.51,
+            231.84
+          ],
+          "slope": -0.1791
+        },
+        "left": {
+          "p": [
+            217.26,
+            240.58
+          ],
+          "slope": 0.0804
+        }
+      }
+    },
+    "weapons": {
+      "w0": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.5,
+              0.8689
+            ],
+            "angle": -0.15983,
+            "cm": 61
+          },
+          "man": {
+            "pivot": [
+              0.5,
+              0.8689
+            ],
+            "angle": 0.17722,
+            "cm": 61
+          }
+        }
+      },
+      "w1": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.5,
+              0.9016
+            ],
+            "angle": -0.15983,
+            "cm": 122
+          },
+          "man": {
+            "pivot": [
+              0.5,
+              0.9016
+            ],
+            "angle": 0.17722,
+            "cm": 122
+          }
+        }
+      },
+      "arming": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.5,
+              0.901
+            ],
+            "angle": -0.15983,
+            "cm": 96
+          },
+          "man": {
+            "pivot": [
+              0.5,
+              0.901
+            ],
+            "angle": 0.17722,
+            "cm": 96
+          }
+        }
+      },
+      "rapier": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.5,
+              0.895
+            ],
+            "angle": -0.15983,
+            "cm": 112
+          },
+          "man": {
+            "pivot": [
+              0.5,
+              0.895
+            ],
+            "angle": 0.17722,
+            "cm": 112
+          }
+        }
+      },
+      "w15": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.48,
+              0.8933
+            ],
+            "angle": -0.15983,
+            "cm": 75
+          },
+          "man": {
+            "pivot": [
+              0.48,
+              0.8933
+            ],
+            "angle": 0.17722,
+            "cm": 75
+          }
+        }
+      },
+      "falchion": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.48,
+              0.8988
+            ],
+            "angle": -0.15983,
+            "cm": 84
+          },
+          "man": {
+            "pivot": [
+              0.48,
+              0.8988
+            ],
+            "angle": 0.17722,
+            "cm": 84
+          }
+        }
+      },
+      "w14": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.4918,
+              0.81
+            ],
+            "angle": -0.15983,
+            "cm": 35
+          },
+          "man": {
+            "pivot": [
+              0.4918,
+              0.81
+            ],
+            "angle": 0.17722,
+            "cm": 35
+          }
+        }
+      },
+      "w3": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.1719,
+              0.72
+            ],
+            "angle": -0.15983,
+            "cm": 64
+          },
+          "man": {
+            "pivot": [
+              0.1719,
+              0.72
+            ],
+            "angle": 0.17722,
+            "cm": 64
+          }
+        }
+      },
+      "w5": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.4861,
+              0.75
+            ],
+            "angle": -0.15983,
+            "cm": 62
+          },
+          "man": {
+            "pivot": [
+              0.4861,
+              0.75
+            ],
+            "angle": 0.17722,
+            "cm": 62
+          }
+        }
+      },
+      "w7": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.5312,
+              0.5769
+            ],
+            "angle": -0.15983,
+            "cm": 205
+          },
+          "man": {
+            "pivot": [
+              0.5312,
+              0.5834
+            ],
+            "angle": 0.17722,
+            "cm": 205
+          }
+        }
+      },
+      "halberd": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.5521,
+              0.6021
+            ],
+            "angle": -0.15983,
+            "cm": 218
+          },
+          "man": {
+            "pivot": [
+              0.5521,
+              0.6082
+            ],
+            "angle": 0.17722,
+            "cm": 218
+          }
+        }
+      },
+      "w8": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.4828,
+              0.51
+            ],
+            "angle": -0.15983,
+            "cm": 177
+          },
+          "man": {
+            "pivot": [
+              0.4655,
+              0.5175
+            ],
+            "angle": 0.17722,
+            "cm": 177
+          }
+        }
+      },
+      "w9": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.4762,
+              0.4837
+            ],
+            "angle": -0.15983,
+            "cm": 168
+          },
+          "man": {
+            "pivot": [
+              0.4762,
+              0.4916
+            ],
+            "angle": 0.17722,
+            "cm": 168
+          }
+        }
+      },
+      "w10": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.5,
+              0.4928
+            ],
+            "angle": -0.15983,
+            "cm": 171
+          },
+          "man": {
+            "pivot": [
+              0.5,
+              0.5005
+            ],
+            "angle": 0.17722,
+            "cm": 171
+          }
+        }
+      },
+      "w11": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.496,
+              0.4646
+            ],
+            "angle": -0.15983,
+            "cm": 162
+          },
+          "man": {
+            "pivot": [
+              0.4921,
+              0.4728
+            ],
+            "angle": 0.17722,
+            "cm": 162
+          }
+        }
+      },
+      "w12": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.4936,
+              0.4868
+            ],
+            "angle": -0.15983,
+            "cm": 169
+          },
+          "man": {
+            "pivot": [
+              0.4936,
+              0.4946
+            ],
+            "angle": 0.17722,
+            "cm": 169
+          }
+        }
+      },
+      "w13": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.5,
+              0.79
+            ],
+            "angle": -0.15983,
+            "cm": 34
+          },
+          "man": {
+            "pivot": [
+              0.5,
+              0.79
+            ],
+            "angle": 0.17722,
+            "cm": 34
+          }
+        }
+      },
+      "w25": {
+        "side": "left",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.266,
+              0.5
+            ],
+            "angle": 0.19913,
+            "cm": 121
+          },
+          "man": {
+            "pivot": [
+              0.266,
+              0.5
+            ],
+            "angle": -0.08023,
+            "cm": 121
+          }
+        }
+      },
+      "w26": {
+        "side": "left",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.1486,
+              0.54
+            ],
+            "angle": 0.19913,
+            "cm": 176
+          },
+          "man": {
+            "pivot": [
+              0.1486,
+              0.54
+            ],
+            "angle": -0.08023,
+            "cm": 176
+          }
+        }
+      },
+      "w16": {
+        "side": "right",
+        "registered": {
+          "woman": {
+            "pivot": [
+              0.4787,
+              0.79
+            ],
+            "angle": -0.15983,
+            "cm": 24
+          },
+          "man": {
+            "pivot": [
+              0.4787,
+              0.79
+            ],
+            "angle": 0.17722,
+            "cm": 24
+          }
+        }
+      }
+    }
+  }
+}

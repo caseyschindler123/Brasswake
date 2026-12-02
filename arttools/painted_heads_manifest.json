@@ -26,26 +26,7 @@
       "sha256": "437968e8ca69efe87c05284b4e21b28f166d4adca7f47d407ca78017ac614d8a"
     }
   ],
-  "files": [
-    {
-      "path": "art/painted/heads-man.webp",
-      "size": 1553470,
-      "sha256": "9bdda9c7fcc7c22f57dbf9bc3967c500340de86021919d4a8ff3b6fa9a521e2c",
-      "dimensions": [
-        1024,
-        1613
-      ]
-    },
-    {
-      "path": "art/painted/heads-woman.webp",
-      "size": 1636134,
-      "sha256": "40b8780b5aed62dc5ee2ac1488fc2a93d84dccc5de33a810b8119c3247b9a387",
-      "dimensions": [
-        1024,
-        1737
-      ]
-    }
-  ],
+  "files": [],
   "metadata": {
     "path": "game/src/artpaintedheads.js",
     "sha256": "0bf7a0c3dea94ce0ced5b78c7b9c0a3cdcb15f36623c9deedf8ded87d2fff5a3"
@@ -68,12 +49,34 @@
       "sha256": "12cd6d406902f69b159deb685c68ec4f0f24f3537b817e67a68091487fe78cd7"
     },
     {
-      "path": "arttools/painted_heads.py",
-      "sha256": "6f8bef70ddd3ea655c5cc659bf31b2c1907c3d2fade327766f22abf1463d3963"
-    },
-    {
       "path": "game/src/artheads.js",
       "sha256": "d1d54e20daaaa98b35bd9193bae751689292fbd4c44e334bc1cc17585564d5c8"
+    }
+  ],
+  "retiredFiles": [
+    {
+      "path": "art/painted/heads-man.webp",
+      "size": 1553470,
+      "sha256": "9bdda9c7fcc7c22f57dbf9bc3967c500340de86021919d4a8ff3b6fa9a521e2c",
+      "dimensions": [
+        1024,
+        1613
+      ]
+    },
+    {
+      "path": "art/painted/heads-woman.webp",
+      "size": 1636134,
+      "sha256": "40b8780b5aed62dc5ee2ac1488fc2a93d84dccc5de33a810b8119c3247b9a387",
+      "dimensions": [
+        1024,
+        1737
+      ]
+    }
+  ],
+  "retiredInputs": [
+    {
+      "path": "arttools/painted_heads.py",
+      "sha256": "6f8bef70ddd3ea655c5cc659bf31b2c1907c3d2fade327766f22abf1463d3963"
     }
   ]
 }

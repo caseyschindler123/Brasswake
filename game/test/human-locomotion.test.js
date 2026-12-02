@@ -3,10 +3,10 @@ const fs = require('node:fs');
 const {test} = require('node:test');
 const vm = require('node:vm');
 
-const source = ['human_mesh_data', 'human_motion_data', 'human_locomotion']
+const source = ['human_motion_data', 'human_locomotion']
   .map(name => fs.readFileSync(require.resolve(`../src/${name}.js`), 'utf8'))
   .join('\n');
-const {mesh, rig} = vm.runInNewContext(source + '\n({mesh: HumanMeshData, rig: HumanLocomotion})');
+const {mesh, rig} = vm.runInNewContext(source + '\n({mesh: HumanMeshData, rig: HumanLocomotion})', {HumanMeshData: require('./fixtures/character-fit-landmarks.json')});
 const boneIndex = Object.fromEntries(mesh.bones.map((bone, index) => [bone.name, index]));
 const gaits = [['walk', false], ['run', true]];
 const sides = [['l', 'L'], ['r', 'R']];

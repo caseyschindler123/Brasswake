@@ -1,0 +1,76 @@
+{
+  "template": "104ea5ca2de484f1eafecae14a5e446cf0a71f218c00f562db8c52d66e2468be",
+  "tackY": 3230,
+  "breeds": [
+    {
+      "id": "brine-coast-cob",
+      "name": "Brine Coast Cob",
+      "sourceSha256": "7e3f589a75ab25346f6e4fc9d89c3b8fab473c4a33191f4d2690a51c6310e10e",
+      "sha256": "3f9e0efa6810c7160056e64eca64b6fd5a33f284152cce48db6ff792cb547bcc",
+      "bytes": 2463696
+    },
+    {
+      "id": "cinder-draft",
+      "name": "Cinder Draft",
+      "sourceSha256": "e69ceb51e9da9cece0efe0e5cebe3205472cbf0f6edf173b9cb6efc80909c481",
+      "sha256": "1252f2438622fbc0e8ab96bbd0806c6ea61250a55e8051a4775f3e648bc664bf",
+      "bytes": 2738764
+    },
+    {
+      "id": "northpass-fjord",
+      "name": "Northpass Fjord",
+      "sourceSha256": "bdccdca29465cd7789b69d99d9e3a782f0df47b4cb02c74136eb0aaff44f5a11",
+      "sha256": "07d5879938e44e338fbe8a985c0f2b9924e907c4d7f799d66a3bd3517038644b",
+      "bytes": 2530190
+    },
+    {
+      "id": "lantern-palomino",
+      "name": "Lantern Courser",
+      "sourceSha256": "82f565cc2eb77cb2c0cc64cdafdcaec7856c3d5ba1cc9cd3a703d2c254c75d67",
+      "sha256": "81644698bb6f5830a5738a14b0690ae2e5565a57a3f78b7ec45bbe970b06ea8e",
+      "bytes": 2660284
+    },
+    {
+      "id": "tideglass-grey",
+      "name": "Tideglass Grey",
+      "sourceSha256": "e95dbc22c46c162e81d62a1169fc8aa146ec5a612f7ec1e32e7dd25b5502b1ed",
+      "sha256": "580cc1e2da871450379b491fce616480b330a39d27988bfb609392a38163f954",
+      "bytes": 2042314
+    },
+    {
+      "id": "fenland-roan",
+      "name": "Fenland Roan",
+      "sourceSha256": "b20674baf1394e6a8ee2c721c7aafa5f71e0d3c1486ae7ff3e87ea1622f5fa0b",
+      "sha256": "a88935334080c2c343d1f761dc31f9a05bd57b8272f6782cafad38dfd4ef70f7",
+      "bytes": 1883000
+    },
+    {
+      "id": "redbank-appaloosa",
+      "name": "Redbank Spotted Horse",
+      "sourceSha256": "1a2b7ede3a3bec99ddc7920c2498d2f28c7851643bbd90417cb9f11299efe7a5",
+      "sha256": "c05bf01d9e1b440122ec3fb6ce72f6adebef1dc371ba0476bf7b3dca8caddad3",
+      "bytes": 2610192
+    },
+    {
+      "id": "highwatch-black",
+      "name": "Highwatch Destrier",
+      "sourceSha256": "ac30a2d6d92648988996f11e06ae711fe261901745d47f740bdf58ac67baa659",
+      "sha256": "a49573a3610684082f96d39ab00edead791f174bd10f324095786def6f426215",
+      "bytes": 1935198
+    },
+    {
+      "id": "dune-runner",
+      "name": "Sunglass Runner",
+      "sourceSha256": "a02345c034135d3e231a1d60a7deb95ba53c1f078fef3aba2b4a283d02e52c8d",
+      "sha256": "012eee28ed99f2a3739ae4e544f026a223081ceead42417afc593762c410472f",
+      "bytes": 2439886
+    },
+    {
+      "id": "orchard-chestnut",
+      "name": "Orchard Hackney",
+      "sourceSha256": "e1711a9a6c072f616775ecad7ee049813bcb1d93d6e9f89223369667e2d73d20",
+      "sha256": "aff396ed7e343fc12fd9dd4d18841ab1715c927c61ca28deca368ae49baf1bdd",
+      "bytes": 2629626
+    }
+  ]
+}

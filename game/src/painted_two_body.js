@@ -142,7 +142,7 @@ const PaintedTwoBody = (() => {
     const offset = mirror ? [origin[0] * 2 - raw.offset[0] - raw.r[2], raw.offset[1]] : raw.offset;
     return {
       ...legacy, ...footing, file: raw.file, r: raw.r, m: raw.m, offset, head, origin, sockets, mirror, angle:0,
-      fittedBody:true, carry: pitches[state] ? carry(state, heading, index, ['plate', 'knight'].includes(family)) : null,
+      fittedBody:true, gaitState:state, carry: pitches[state] ? carry(state, heading, index, ['plate', 'knight'].includes(family)) : null,
     };
   }
 
@@ -169,6 +169,7 @@ const PaintedTwoBody = (() => {
     const key = [raw.file, family, state, source, heading, index].join('/');
     if (!cache.has(key)) {
       const frame = newFrame(art, raw, mirror, family, state, heading, index, legacy, actor === 'woman');
+      if (pitches[state]) frame.shoulders=art.shoulders?.[family]?.[source];
       cache.set(key, {...frame, integratedHair:true});
     }
     return cache.get(key);

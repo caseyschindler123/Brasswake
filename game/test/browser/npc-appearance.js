@@ -154,7 +154,8 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
       const b = image.getContext('2d').getImageData(x, y, w, h).data;
       return a.reduce((n, value, i) => n + Math.abs(value - b[i]), 0);
     };
-    const tone = aligned(await readyPose({ ...look, skinTone:'dark', key: 'tone-sample' }, south));
+    const alternateTone = look.skinTone==='dark' ? 'standard' : 'dark';
+    const tone = aligned(await readyPose({ ...look, skinTone:alternateTone, key: 'tone-sample' }, south));
     const silverHair = aligned(await readyPose({ ...look, hc:['#8c8c8c','#ffffff'], key:'hair-colour-sample' }, south));
     const clothReference=aligned(await readyPose(tunic,south));
     const cloth = aligned(await readyPose({ ...tunic,cloth: '#5592ba', key: 'cloth-sample' }, south));
@@ -296,7 +297,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     if (!approach) throw Error('No open direction beside ' + e.name);
     const [dx, dy] = approach;
     Scene.hop(e.x + dx, e.y + dy);
-    return { initial, expected: NpcAppearance.direction(dx, dy), name: e.name, picture:e.pt };
+    return { initial, expected: NpcAppearance.direction(dx, dy), name: e.name };
   });
   expect(staff.initial).not.toBe(staff.expected);
   await expect(frame.locator('#world-contact')).toContainText(staff.name);
@@ -318,7 +319,8 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   expect(bounds.bottom).toBeLessThan(32);
   expect(Math.min(bounds.left,bounds.right)).toBeGreaterThanOrEqual(0);
   expect(bounds.fits).toBe(true);
-  await expect(frame.locator('#say .say-port')).toHaveAttribute('src','art/p/'+staff.picture+'.webp');
+  const fitted = 'art/p/named/'+staff.name.toLowerCase().replaceAll(' ','-')+'.webp';
+  await expect(frame.locator('#say .say-port')).toHaveAttribute('src', fitted);
   await expect.poll(()=>frame.locator('#say .say-port').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
   await screenshot(page,info,'authored-speaker-portrait');
   expect(await frame.evaluate(name => Scene.debug().npcPose(Scene.find(e => e.name === name)).direction, staff.name))
@@ -334,6 +336,96 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   await expect(frame.locator('#say .say-port, #say .say-ring')).toHaveCount(0);
   await screenshot(page,info,'text-only-speaker');
   expect(errors).toEqual([]);
+});
+
+test('named dialogue and story portraits follow the person across legacy picture IDs',async({page})=>{
+  const frame=await scene(page,'tallyport');
+  const portraits=[];
+  for(const name of ['Hob Sedge','Nym Sable']){
+    const target=await frame.evaluate(async name=>{
+      const actor=Scene.debug().world.ents.find(e=>e.name===name && e.kind==='npc');
+      __bw.HOST.interact(actor);
+      const fitted='art/p/named/'+name.toLowerCase().replaceAll(' ','-')+'.webp';
+      return {legacy:actor.pt, fitted};
+    },name);
+    await expect(frame.locator('#say .say-port')).toHaveAttribute('src',target.fitted);
+    await expect.poll(()=>frame.locator('#say .say-port').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+    portraits.push(target);
+    await frame.evaluate(()=>__bw.ACT.closesheet());
+  }
+  expect(portraits[0].legacy).toBe(portraits[1].legacy);
+  expect(portraits[0].fitted).not.toBe(portraits[1].fitted);
+  await frame.evaluate(()=>{
+    const calla=Scene.debug().world.ents.find(e=>e.name==='Calla Vane'&&e.kind==='npc');
+    __bw.HOST.interact(calla);
+  });
+  const callaPortrait=frame.locator('#say .say-port');
+  await expect(callaPortrait).toHaveAttribute('src','art/p/named/calla-vane.webp');
+  await expect.poll(()=>callaPortrait.evaluate(img=>img.naturalWidth)).toBe(352);
+  await frame.evaluate(()=>__bw.ACT.closesheet());
+  await frame.evaluate(()=>__bw.ACT.letter());
+  await expect(frame.locator('.tt-pt')).toHaveCount(0);
+  await frame.evaluate(()=>__bw.ACT.sbeat());
+  await expect(frame.locator('.tt-pt')).toHaveAttribute('src','art/p/named/ilva-thorne.webp');
+});
+
+test('human examiner cards show their illustrations and retain the Grand Audit entry requirement',async({page})=>{
+  const frame=await scene(page,'tallyport');
+  for(const [region,slug] of [[1,'varrick-stone'],[8,'the-council']]){
+    await frame.evaluate(r=>__bw.HOST.interact(Scene.debug().world.ents.find(e=>e.kind==='boss'&&e.r===r)),region);
+    const card=frame.locator('#enc.bcard');
+    const art=card.locator('.card-port');
+    await expect(art).toHaveAttribute('src','art/p/examiners/'+slug+'.webp');
+    await expect.poll(()=>art.evaluate(img=>img.naturalWidth)).toBe(512);
+    if(region===8)await expect(card.locator('[data-a=start]')).toBeDisabled();
+    await card.locator('[data-a=cardno]').click();
+  }
+});
+
+test('Sorrel’s travelling cape fastens at the collar, leaving her arms free and covering the rear torso',async({page})=>{
+  const frame=await scene(page,'tallyport');
+  const pairs=await frame.evaluate(async()=>{
+    const look=NpcAppearance.describe({kind:'sorrel',name:'Sorrel Ashby'});
+    const worn={...look,key:'cape-regression-on'};
+    const bare={...look,gear:{...look.gear,cloak:null},key:'cape-regression-off'};
+    async function pixels(actor,source) {
+      const pose={source,row:5,frame:2,progress:.26};
+      for(let n=0;n<150;n++){
+        const image=Scene.debug().npcFrame(actor,pose);
+        if(!image||image.pendingParts){await new Promise(ok=>setTimeout(ok,15));continue;}
+        const canvas=document.createElement('canvas');canvas.width=canvas.height=160;
+        const ctx=canvas.getContext('2d');
+        ctx.drawImage(image,80-Math.round(image.originX),115-Math.round(image.originY));
+        return {rgba:ctx.getImageData(0,0,160,160).data,
+          center:80-Math.round(image.originX)+image.anchor[1],
+          crown:115-Math.round(image.originY)+image.anchor[0],width:image.anchor[2]};
+      }
+      throw Error('Missing travelling cape pose '+source);
+    }
+    const pairs=[];
+    for(const heading of [0,6,4]){
+      const {rgba:original,center,crown,width}=await pixels(bare,heading);
+      const {rgba:equipped}=await pixels(worn,heading);
+      let solidChanged=0,added=0,torsoChanged=0,beyondShoulders=0;
+      for(let i=0;i<original.length;i+=4){
+        const difference=[0,1,2].some(c=>Math.abs(original[i+c]-equipped[i+c])>4);
+        if(original[i+3]===255 && difference){
+          solidChanged++;
+          const x=(i/4)%160,y=Math.floor(i/640);
+          if(Math.abs(x-center)>1.65*width||y<crown+.65*width||y>crown+2.40*width)beyondShoulders++;
+        }
+        if(original[i+3]>220 && difference)torsoChanged++;
+        if(original[i+3]<8 && equipped[i+3]>128)added++;
+      }
+      pairs.push({solidChanged,added,torsoChanged,beyondShoulders});
+    }
+    return pairs;
+  });
+  expect(pairs.every(p=>p.added>0)).toBe(true);
+  expect(pairs[0].solidChanged).toBeGreaterThan(0);
+  expect(pairs[0].beyondShoulders).toBe(0);
+  expect(pairs[1].beyondShoulders).toBe(0);
+  expect(pairs[2].torsoChanged).toBeGreaterThan(50);
 });
 
 test('world conversations page long speech and leave every reply reachable in a fixed panel',async({page},info)=>{

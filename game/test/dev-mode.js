@@ -42,7 +42,7 @@
     if(variant!==undefined&&!Number.isInteger(variant))throw Error('Invalid weapon variant');
     let item=bw().makeItem(rarity,tier,slot,weapon);
     // Exact authored weapon art can be selected without changing generated stats.
-    if(variant!==undefined){if(slot!=='weapon'||![0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,25,26,27].includes(variant))throw Error('Invalid weapon variant');for(let i=0;i<256&&item.v!==variant;i++)item=bw().makeItem(rarity,tier,slot,weapon);if(item.v!==variant)throw Error('Variant is unavailable for this weapon/rarity');}
+    if(variant!==undefined){if(slot!=='weapon'||![0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,25,26,27,28,29,30,31].includes(variant))throw Error('Invalid weapon variant');for(let i=0;i<256&&item.v!==variant;i++)item=bw().makeItem(rarity,tier,slot,weapon);if(item.v!==variant)throw Error('Variant is unavailable for this weapon/rarity');}
     bw().S.inv.push(item);if(equip)bw().ACT.equip({id:item.id});else bw().render();return JSON.parse(JSON.stringify(item));
   }
   function teleport({region=1,x,y,dungeon,interior}={}){

@@ -141,9 +141,9 @@
   const castingCost = c => EquipmentRules.castCost(Progression.castCost(c),bonus('focus'));
   function mountContext(){return {outdoors:sceneUp&&Scene.outdoors(),indoors:sceneUp&&!Scene.outdoors(),dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&Scene.inShip(),combat:!!F||!!Q||!!DU||!!activePursuit()};}
   function mounted(){return !!(S.horse?.mounted&&Mounts.canRide(mountContext()));}
-  function mountToggle(){const result=Mounts.toggle(S.horse,mountContext());if(!result.ok)return toast(result.reason==='horse'?'Buy a horse from a stable first.':'You can mount outdoors after leaving danger.');S.horse=result.state;Sneaking.reveal(CONCEAL);if(S.horse.mounted)MountView.preload();save();render();toast(S.horse.mounted?'You mount your horse.':'You dismount.');}
+  function mountToggle(){const result=Mounts.toggle(S.horse,mountContext());if(!result.ok)return toast(result.reason==='horse'?'Buy a horse from a stable first.':'You can mount outdoors after leaving danger.');S.horse=result.state;Sneaking.reveal(CONCEAL);if(S.horse.mounted)MountView.preload(true,S.horse?.breed);save();render();toast(S.horse.mounted?'You mount your horse.':'You dismount.');}
   const liveService=kind=>!!CE&&CE.kind===kind&&Scene.ents().includes(CE)&&Math.abs(Scene.pos()[0]-CE.x)+Math.abs(Scene.pos()[1]-CE.y)<=1;
-  function buyHorse(){if(!liveService('stablekeep'))return toast('Walk up to the stablekeeper.');const result=Mounts.buy(S.horse,S.gold);if(!result.ok)return toast(result.reason==='owned'?'You already own a horse.':'You need '+Mounts.PRICE+' gold.');S.horse=result.state;S.gold=result.gold;MountView.preload();save();renderHud();SH.stablekeep(CE);toast('Your riding horse is ready. Mount from the Stats tab in Skills.');}
+  function buyHorse(){if(!liveService('stablekeep'))return toast('Walk up to the stablekeeper.');const result=Mounts.buy(S.horse,S.gold,$('#stable-horse-breed')?.value);if(!result.ok)return toast(result.reason==='owned'?'You already own a horse.':'You need '+Mounts.PRICE+' gold.');S.horse=result.state;S.gold=result.gold;MountView.preload(true,S.horse?.breed);save();renderHud();SH.stablekeep(CE);toast('Your riding horse is ready. Mount from the Stats tab in Skills.');}
   function equipmentTree(value,seen=new WeakSet()){
     if(!value||typeof value!=='object'||seen.has(value))return value;seen.add(value);
     if(value.slot&&value.stats)Object.assign(value,EquipmentRules.migrate(value));
@@ -203,6 +203,10 @@
   const WV = [{ v: 0, n: 'Short Sword', w: 'swords', k: 'sword', s: 'swing', g: 0 }, { v: 1, n: 'Longsword', w: 'swords', k: 'sword', s: 'swing', g: 1 }, { v: 2, n: 'Greatsword', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq28' },
     { v: 3, n: 'Broad Axe', w: 'swords', k: 'sword', s: 'swing', g: 0 }, { v: 4, n: 'Battle Axe', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq26' }, { v: 5, n: 'Flanged Mace', w: 'swords', k: 'sword', s: 'swing', g: 1 }, { v: 6, n: 'War Hammer', w: 'swords', k: 'long', s: 'swing', g: 2, ic: 'hq25' },
     { v: 14, n: 'Dagger', w: 'fencing', k: 'dagger', s: 'thrust', g: 0 }, { v: 15, n: 'Curved Blade', w: 'fencing', k: 'sword', s: 'swing', g: 1, ic: 'hq30' }, { v: 16, n: 'Throwing Knives', w: 'fencing', k: 'dagger', s: 'thrust', g: 1, ic: 'hq29' }, { v: 7, n: 'Spear', w: 'fencing', k: 'long', s: 'thrust', g: 2, ic: 'hq27' },
+    { v: 28, n: 'Watchman’s Arming Sword', w: 'swords', k: 'sword', s: 'swing', g: 0 },
+    { v: 29, n: 'Lantern Court Rapier', w: 'fencing', k: 'sword', s: 'thrust', g: 1 },
+    { v: 30, n: 'Orchard Falchion', w: 'swords', k: 'sword', s: 'swing', g: 1 },
+    { v: 31, n: 'Beacon Halberd', w: 'fencing', k: 'long', s: 'thrust', g: 2 },
     { v: 25, n: 'Short Bow', w: 'archery', k: 'bow', s: 'thrust', g: 0 }, { v: 26, n: 'Longbow', w: 'archery', k: 'bow', s: 'thrust', g: 1 }, { v: 27, n: 'Crossbow', w: 'archery', k: 'bow', s: 'thrust', g: 2 },
     { v: 9, n: 'Oak Staff', w: 'magery', k: 'staff', s: 'cast', g: 0 }, { v: 8, n: 'Quarterstaff', w: 'magery', k: 'staff', s: 'swing', g: 0 }, { v: 13, n: 'Wand', w: 'magery', k: 'dagger', s: 'cast', g: 1 }, { v: 11, n: 'Bone Staff', w: 'magery', k: 'staff', s: 'cast', g: 1, ic: 'hq22' },
     { v: 10, n: 'Crystal Staff', w: 'magery', k: 'staff', s: 'cast', g: 2, ic: 'hq23' }, { v: 12, n: 'Iron Staff', w: 'magery', k: 'staff', s: 'cast', g: 2, ic: 'hq24' }];
@@ -1658,8 +1662,12 @@
     const gm = RPG.filter(s => rv(s[0]) >= 100).length, cx = Object.keys(S.codex).length, jr = Object.keys(S.jr).length;
     sheet(`${ART ? '<img class="title-art" alt="" src="art/t/J03.jpg">' : ''}<p class="eyebrow">The Trials are won</p><h2>Tallyport’s champion</h2><p class="story">The council enters your eighth mark and restores Tallyport’s seat. Odalys had worried about sending another pupil into danger. As the clerk reads out your name, she gets to her feet in the gallery and claps.</p><p class="story">${S.archive ? 'Petra presents Ilva’s independent removal log and the restored records in public. Faced with the evidence, the council orders the archive opened to inspection. Maren insists that the admission be entered in the minutes, where everyone can read it.' : 'Tallyport has a voice on the council again. If you want to follow Ilva’s investigation, you can still look for the records she left behind.'}</p><p>${jr >= 8 ? 'You have all eight pages of Ilva’s journal.' : `You have found ${jr} of the 8 pages of Ilva’s journal. The rest are still out along the road.`}</p><p>You have passed examinations in reading, filtering, grouping, joining, and changing records. You can revisit the lessons whenever you need a reminder. Learning continues after the Trials.</p><div class="kv"><span>Queries run</span><span>${S.stats.q}</span><span>Skills at Grandmaster</span><span>${gm} of ${RPG.length}</span><span>Named rares found</span><span>${cx} of ${UNIQUES.length}</span></div><p class="cap2">The world stays open.</p><div class="row end"><button class="btn solid" data-a="closesheet">Carry on</button></div>`);
   }
+  const examinerArt = {boss1:'examiners/varrick-stone', boss8:'examiners/the-council'};
   function bossCard(e) {
-    const t = e.r, b = BOSSES[t - 1], d = Dungeons.combatProfile(e).diff, denied = bossAccess(e), pt=portraitHTML(e,'card-port'); closeSay(); Scene.pause(); $('#nav').hidden = true; const el = $('#enc'); el.hidden = false; el.className = 'bcard';
+    const t = e.r, b = BOSSES[t - 1], d = Dungeons.combatProfile(e).diff, denied = bossAccess(e);
+    const illustration = ART && examinerArt[b.id];
+    const pt = illustration ? paintedSpeaker(illustration,'card-port') : portraitHTML(e,'card-port');
+    closeSay(); Scene.pause(); $('#nav').hidden = true; const el = $('#enc'); el.hidden = false; el.className = 'bcard';
     el.innerHTML = `<div class="card-bg" style="background-image:url(${Scene.backdrop(t)})"></div><div class="card-in">${pt}<p class="eyebrow">${esc(b.epithet)}</p><h1>${esc(b.name)}</h1><p class="story">${esc(b.intro)}</p><p class="cap2">${Combat.enemy(e).hp} health · difficulty ${d} · no hints · the examiner sets every question</p>${denied ? `<p class="cap2">${esc(denied)}</p>` : ''}<div class="row end"><button class="btn quiet" data-a="cardno">Not yet</button><button class="btn solid" data-a="start" data-k="boss"${denied ? ' disabled' : ''}>${S.boss[t] ? 'Stand again' : 'Stand the examination'}</button></div></div>`;
   }
   const closeCard = () => { $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; };
@@ -1869,8 +1877,33 @@
 
   const ART = typeof ArtData !== 'undefined', LOOK0 = { warrior: 0, thief: 2, mage: 4, crafter: 6 };
   let portraitId=0;
+  // Some original picture IDs belong to more than one speaker.
+  const illustratedSpeakers=new Set([
+    'Abbot Fenwright','Ambrose Tull','Ash Mott','Aurel Dunn',
+    'Bly Hobb','Bo Kettering','Bram Tull','Brannoch Reeve',
+    'Brick Dorran','Britta Lund','Bryn Okoro','Calla Vane',
+    'Cass Ferrow','Clara Penn','Corwin Dale','Davy Pruitt',
+    'Dregan Vosk','Dunstan Cole','Edmund Sallow','Fen Abbot',
+    'Granny Wick','Gus Harrow','Hale Verity','Hesper Coyle',
+    'Hob Sedge','Hob Wheatley','Ilse Fenn','Ilva Thorne',
+    'Ines Marlowe','Ivo Strand','Jessamy Crane','Jory Long',
+    'Kit Spindle','Lady Oriel Vant','Lavinia Stroud','Lew Cattail',
+    'Lorne Vey','Lune Farrow','Maren Holt','Marrow Pike',
+    'Master Ilgrave','Maud Tallow','Ness Corrigan','Nym Sable',
+    'Odalys Brine','Old Pell Marrow','Orrin Dusk','Oswin Gale',
+    'Pell Rushing','Percy Nib','Petra Voss','Pim Underhill',
+    'Pip Lowell','Polly Fairweather','Rosa Benn','Scrivener Hale Quarto',
+    'Sefa Lund','Sela Marrow','Signe Vale','Silla Grey',
+    'Sister Calloway','Sorrel Ashby','Tad Mossop','Tam Osk',
+    'Tamsin','Tessaly Roe','The Archivist Under','Tilde Rask',
+    'Tobin Ash','Wex Carrow','Ysolt Karn',
+  ]);
   function portraitHTML(entity,className=''){
     if(!entity)return '';
+    if(ART && illustratedSpeakers.has(entity.name)){
+      const slug=entity.name.toLowerCase().replaceAll(' ','-');
+      return paintedSpeaker('named/'+slug,className);
+    }
     const look=ART&&(entity.npcLook||NpcAppearance.describe(entity));
     if(look){
       const id='character-portrait-'+ ++portraitId;
@@ -2069,17 +2102,17 @@
   let SB = null;
   const optHTML = o => `<button class="opt" data-a="${o.a}"${Object.keys(o.d || {}).map(k => ` data-${k}="${esc(o.d[k])}"`).join('')}${o.off ? ' disabled' : ''}><span>${esc(o.t)}</span>${o.n ? `<small>${esc(o.n)}</small>` : ''}</button>`;
   const authoredSpeakers = new Set(['npc','rival','master','student','odalys','sorrel','traveler','foe']);
-  function speakerPortrait(e) {
+  function speakerPortrait(e, className = 'say-port art face') {
     if (!ART || !e) return '';
-    if (e.kind==='guide' || e.shipPerson==='tamsin') return ArtData.faces?.fisher || '';
-    if (e.shipPerson==='captain') return ArtData.story?.captain || '';
-    return (authoredSpeakers.has(e.kind)||!e.kind) ? e.pt || '' : '';
+    const crew = e.kind === 'guide' || e.shipPerson === 'tamsin' || e.shipPerson === 'captain';
+    if (!crew && (!e.pt || (e.kind && !authoredSpeakers.has(e.kind)))) return '';
+    return portraitHTML(e, className);
   }
   function paintedSpeaker(id,className) {
     return id ? `<img class="${className}" alt="" src="art/p/${esc(id)}.webp">` : '';
   }
   function speechFrame(e,body,more='') {
-    const portrait=paintedSpeaker(speakerPortrait(e),'say-port art face');
+    const portrait=speakerPortrait(e);
     return `<div class="say-wrap">${portrait?`${portrait}<i class="say-ring"></i>`:''}<div class="say-name${portrait?'':' noport'}"><b>${esc(e?.name||'')}</b>${e?.sub?`<small>${esc(e.sub)}</small>`:''}</div><div class="say-box">${body}</div>${more}</div>`;
   }
   function conversationPage() {
@@ -2144,7 +2177,7 @@
     SB = {speaker:e, parts:parts.length ? parts : [''], i:0, start:0, opts, extra:extra || '', replies:0, history:[], timer:0};
     const panel = $('#say');
     panel.hidden = false;
-    const portrait = paintedSpeaker(speakerPortrait(e), 'say-port art face');
+    const portrait = speakerPortrait(e);
     panel.innerHTML = `<section class="conversation-panel" aria-label="Conversation"><header class="conversation-head">${portrait}<div class="say-name"><b>${esc(e?.name || '')}</b>${e?.sub ? '<small>'+esc(e.sub)+'</small>' : ''}</div><button id="say-back" data-a="sayback" aria-label="Previous passage">‹</button><button id="say-next" data-a="saynext">Continue</button><button class="conversation-close" data-a="saydismiss" aria-label="Close conversation">×</button></header>
       <div class="conversation-body"><div id="say-page"><p class="say-text" id="say-text"></p><p class="say-text" id="say-measure" aria-hidden="true"></p></div><div id="say-extra"></div><div id="say-opts" class="opts"></div><div id="say-reply-nav" hidden><button id="say-prev-replies" data-a="sayreplies" data-step="-1">Previous replies</button><button id="say-more-replies" data-a="sayreplies" data-step="1">More replies</button></div></div></section>`;
     if (FAST()) SB.i = SB.parts.length - 1;
@@ -2952,7 +2985,7 @@
   function applyGifts() { HPEN = gift('hint') ? 8 : 15; BODY_MS = gift('body') ? 30 * 60 * 1000 : BODY_MS0; }
   const MEAN = Deep.INTERPRETATIONS;
   function storyCards(cards, done) { STY = { cards, i: 0, done }; storyDraw(); }
-  function storyDraw() { const c = STY.cards[STY.i], last = STY.i === STY.cards.length - 1, A = ART && ArtData, bg = c.bg && A && (c.bg === 'Z01' ? A.z01 : (A.story_bg || []).indexOf(+c.bg.slice(1)) >= 0) ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '', pt=paintedSpeaker(c.pt && A?.story?.[c.pt],'tt-pt');
+  function storyDraw() { const c = STY.cards[STY.i], last = STY.i === STY.cards.length - 1, A = ART && ArtData, bg = c.bg && A && (c.bg === 'Z01' ? A.z01 : (A.story_bg || []).indexOf(+c.bg.slice(1)) >= 0) ? ` style="background-image:url(art/${c.bg === 'Z01' ? 'bg/Z01' : 't/' + c.bg}.jpg)"` : '', pt=speakerPortrait({name:c.who,pt:c.pt && A?.story?.[c.pt]},'tt-pt');
     showTitle(`<div class="tt-art"${bg}></div><div class="tt-box">${c.who ? `<p class="tt-who">${pt}<span>${esc(c.who)}</span></p>` : ''}<p class="tt-story">${esc(c.t)}</p>${c.opts ? c.opts.map(o => `<button class="tt-btn" data-a="${o.a}">${esc(o.t)}</button>`).join('') : `<button class="tt-btn" data-a="sbeat">${last ? 'Close' : 'Continue'}</button>`}</div>`); }
   function storyNext() { if (!STY) return; if (STY.i < STY.cards.length - 1) { STY.i++; return storyDraw(); } const d = STY.done; STY = null; hideTitle(); if (d) d(); }
   function takeTable(r) { if (haveT(r)) return; S.tabs[r] = 1; const T = Deep.TABLES[r]; save();
@@ -3075,7 +3108,9 @@
   function homesUp() { Scene.cartographyAtlas(null); const moved = Scene.restoreHomes(S.homes || []); CMap.restore(); return moved; }
   const SH = {
     venuefolk(e){dlg(e,e.venueLine||'There is plenty of work to keep us busy here.',[bye]);},
-    stablekeep(e){shopSheet(e,'Our riding horses are trained for the roads. Your horse stays yours when you dismount, and you can call it from the Stats tab in Skills.',[{ic:'deed',name:'Bay riding horse',meta:S.horse?.owned?'Your horse is ready. Mount outdoors from the Stats tab in Skills.':'Rides 70% faster than running. No feeding charges or permanent horse loss.',price:Mounts.PRICE+' gold',a:'buyhorse',off:S.horse?.owned||S.gold<Mounts.PRICE}],S.horse?.owned?'<button class="btn sm" data-a="mounttoggle">'+(mounted()?'Dismount':'Mount horse')+'</button>':'');},
+    stablekeep(e){
+      const selector='<label for="stable-horse-breed">Choose a horse</label> <select id="stable-horse-breed"><option value="">Bay riding horse</option>'+Object.entries(Mounts.breeds).map(([id,name])=>`<option value="${esc(id)}">${esc(name)}</option>`).join('')+'</select>';
+      shopSheet(e,'Our riding horses are trained for the roads. Your horse stays yours when you dismount, and you can call it from the Stats tab in Skills.',[{ic:'deed',name:S.horse?.owned?(Mounts.breeds[S.horse.breed]||'Bay riding horse'):'Riding horse',meta:S.horse?.owned?'Your horse is ready. Mount outdoors from the Stats tab in Skills.':'Walks at running speed. Gallop for faster travel.',price:Mounts.PRICE+' gold',a:'buyhorse',off:S.horse?.owned||S.gold<Mounts.PRICE}],S.horse?.owned?'<button class="btn sm" data-a="mounttoggle">'+(mounted()?'Dismount':'Mount horse')+'</button>':selector);},
     cartographer: e => CMap.shop(e), regionchart: e => CMap.chart(e), homeatlas: e => CMap.atlas(e), atlasdisplay: e => dlg(e, 'The Grand Atlas is a chart table made for a house. The capital cartographer sells it for 30,000 gold once you own all eight regional maps. Install it at home to travel between regions.', [bye]),
     roadsign(e) { const arms = Scene.cartographySign(e); Scene.showRoadDirections(arms); sheet(`<h2>${esc(e.name)}</h2><ul class="tale plain">${arms.map(a => `<li><b>${esc(a.direction)}</b> · ${esc(a.name)}</li>`).join('')}</ul>`); $('#sheet').classList.add('road-directions-sheet'); },
     ferry: ferryOffer,
@@ -3263,7 +3298,7 @@
     inputBlocked: () => startupPending || phonePortrait.matches || boatActive()&&!['walk','arrival'].includes(S.prologue.phase) || !$('#sheet').hidden || !$('#say').hidden || !$('#enc').hidden || !$('#coach').hidden || !$('#title').hidden,
     moveCloser: () => toast('Move closer to interact.'),
     cartography: () => CMap.visual(), waypoint: () => CMap.guide(), revealSurface: (x,y) => CMap.moved(x,y),
-    mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted, travelSpeed:(running,ordinary)=>Mounts.speed(S.horse,ordinary,ActorRig.speed(true)*(gift('run')?1.15:1),running?1:.58,mountContext()), inspectService:p=>sheet(`<p class="eyebrow">${esc(region(p.r).name)}</p><h2>${esc(p.name)}</h2><p>${esc(Array.isArray(p.services)?p.services.join(', '):p.services||ServicePlaces.types[p.type]?.name||'Local premises')}</p><p class="cap2">Walk inside and approach the counter or station to use its services.</p><button class="btn" data-a="closesheet">Done</button>`), ghostMoved: () => placeBar(), runMul: () => gift('run') ? 1.15 : 1, keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
+    mountSafety:()=>{if(S.horse?.mounted&&!Mounts.canRide(mountContext())){S.horse=Mounts.dismount(S.horse);save();}},mounted,mountedBreed:()=>S.horse?.breed, travelSpeed:(running,ordinary)=>Mounts.speed(S.horse,ordinary,ActorRig.speed(true)*(gift('run')?1.15:1),running?1:0,mountContext()), inspectService:p=>sheet(`<p class="eyebrow">${esc(region(p.r).name)}</p><h2>${esc(p.name)}</h2><p>${esc(Array.isArray(p.services)?p.services.join(', '):p.services||ServicePlaces.types[p.type]?.name||'Local premises')}</p><p class="cap2">Walk inside and approach the counter or station to use its services.</p><button class="btn" data-a="closesheet">Done</button>`), ghostMoved: () => placeBar(), runMul: () => gift('run') ? 1.15 : 1, keeperName: r => LAIRMON['k' + r], haveTable: r => haveT(r),
     app: () => ART && ArtData.body ? app() : null, role: () => S.path, look: () => S.look != null ? S.look : (LOOK0[S.path] || 0), thief: () => !!bestPage('shadow'), hue: r => HUES[r], folk: r => FOLK[r - 1], tavern: r => TAVERNS[r - 1], rivalName: r => RIVALS[r - 1].name, bossName: r => BOSSES[r - 1].name, dungeonName: r => DUNGEONS[r - 1].name, matName: r => MATS[r], regionName: r => region(r).name, regionSub: r => region(r).sub,
     landmarkSurvey: r => Content.landmarkSurveys[A.landmarkSurvey-1][r-1],
     homeRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => HOMES[(r * 3 + k * 4) % HOMES.length]), roamRoles: r => [0, 1, 2, 3, 4, 5, 6].map(k => ROAMERS[(r + k) % ROAMERS.length]), settler: role => SETTLE[role], settlerName: (hid, role) => FIRST[hsh(hid) % FIRST.length] + ' the ' + SETTLE[role].n, stockName: t => STOCK[t] || 'Animal', place: pk => PLACES[pk],

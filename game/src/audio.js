@@ -583,15 +583,16 @@ const Sound = (() => {
   function sfx(name, detail) {
     /* One musical phrase; effects-only cues remain available when music is muted. */
     if ((name === 'win' || name === 'death') && cue(name === 'win' ? 'm_victory' : 'm_death')) return;
-    if (!ctx || ctx.state !== 'running' || document.hidden || !pref.fx || !SFX[name]) return;
+    const effect = name === 'hoof' ? 'step' : name;
+    if (!ctx || ctx.state !== 'running' || document.hidden || !pref.fx || !SFX[effect]) return;
     /* Only repetitive world events are throttled; query and combat outcomes remain audible. */
     // Device audio clocks can remain at zero briefly after reporting running.
     // UI clicks follow real input time; world events retain the audio clock.
-    const gap = { step: .14, door: .35, click: .025, ambient: 7 }[name] || 0,
+    const gap = { step: .14, hoof: .035, door: .35, click: .025, ambient: 7 }[name] || 0,
       t = name === 'click' ? performance.now() / 1000 : ctx.currentTime;
     if (gap && recent[name] != null && t - recent[name] < gap) return;
     recent[name] = t;
-    try { if (!playSample(sampleFor(name, detail), name, detail)) SFX[name](detail); } catch (e) { try { SFX[name](detail); } catch (e) { } }
+    try { if (!playSample(sampleFor(effect, detail), effect, detail)) SFX[effect](detail); } catch (e) { try { SFX[effect](detail); } catch (e) { } }
   }
 
   function setMu(on) { pref.mu = on ? 1 : 0; savePref(); if (muBus) { muBus.gain.setTargetAtTime(on ? MU_VOL : 0, ctx.currentTime, .15); tick(); } }

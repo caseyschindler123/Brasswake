@@ -108,15 +108,6 @@
     ]
   },
   {
-    "path": "art/atk.webp",
-    "size": 311534,
-    "sha256": "5d2b4d083c2200cfe596a2a06aed18a5be669d125a8fbdcda1f21f9be120ea5f",
-    "dimensions": [
-      1792,
-      624
-    ]
-  },
-  {
     "path": "art/b1.webp",
     "size": 331884,
     "sha256": "05e3c5490f7e31f5b846e7c2131c227c402f2de4e18c125701887acec360420d",
@@ -432,6 +423,222 @@
     ]
   },
   {
+    "path": "art/camp/h1.webp",
+    "size": 67414,
+    "sha256": "a48b731c90f467b6d8dcfea2e43c4a7c26579e4a3bf23d89e84ae3157a6c693d",
+    "dimensions": [
+      480,
+      344
+    ]
+  },
+  {
+    "path": "art/camp/h2.webp",
+    "size": 84700,
+    "sha256": "dd9d8293647ed96f53c29d8c8aed5ee59cf84936c9353be0366e97db3bbc3ac8",
+    "dimensions": [
+      480,
+      438
+    ]
+  },
+  {
+    "path": "art/camp/h3.webp",
+    "size": 70364,
+    "sha256": "f5ffb89c1290b9e74e999c3f5ba4abe4799b6126b305225a4cb4c448c7c5a8f4",
+    "dimensions": [
+      418,
+      480
+    ]
+  },
+  {
+    "path": "art/camp/h4.webp",
+    "size": 80712,
+    "sha256": "2dd07ef7232df8ce9ef34537727282de503f1d3e62999ed3c6438b17c40682f2",
+    "dimensions": [
+      480,
+      408
+    ]
+  },
+  {
+    "path": "art/camp/h5.webp",
+    "size": 60782,
+    "sha256": "9fdd96871893e4208aefac389add90c63aa4bae0c6398510db93b2cbcc172358",
+    "dimensions": [
+      480,
+      357
+    ]
+  },
+  {
+    "path": "art/camp/h6.webp",
+    "size": 62302,
+    "sha256": "df7f67d1ef92dbe4402bd213626a7d07701a87806f4ddc3cad2b3eef6eab8f95",
+    "dimensions": [
+      480,
+      463
+    ]
+  },
+  {
+    "path": "art/camp/h7.webp",
+    "size": 57664,
+    "sha256": "c7e90e13426e65c9f81ad430401f3ecd20ee0a2fec11385a99be0c7095fbd2f6",
+    "dimensions": [
+      480,
+      454
+    ]
+  },
+  {
+    "path": "art/camp/h8.webp",
+    "size": 94532,
+    "sha256": "a5da5f090eb56ea3df066efbee62f28133ce7558cb8ecae59d98b9165493857d",
+    "dimensions": [
+      480,
+      451
+    ]
+  },
+  {
+    "path": "art/camp/l1a.webp",
+    "size": 75706,
+    "sha256": "5c2474af5d00862af0ec1a579d70079b8098adf88670f2f6fe60990e3bafb8d8",
+    "dimensions": [
+      480,
+      381
+    ]
+  },
+  {
+    "path": "art/camp/l1b.webp",
+    "size": 37066,
+    "sha256": "06c707a508f5a0df228157cc7279c634905685878d67661ad915b07806ea97d1",
+    "dimensions": [
+      294,
+      480
+    ]
+  },
+  {
+    "path": "art/camp/l2a.webp",
+    "size": 105932,
+    "sha256": "ebecdeee2668384b0fd382c62e94a5bf193740f679f138f1b6842c4e1eaec41d",
+    "dimensions": [
+      471,
+      480
+    ]
+  },
+  {
+    "path": "art/camp/l2b.webp",
+    "size": 100330,
+    "sha256": "6ef44f40f0e62f5c282a3662c88a382dd9470b667c84b868bee6f769acd73aee",
+    "dimensions": [
+      480,
+      441
+    ]
+  },
+  {
+    "path": "art/camp/l3a.webp",
+    "size": 81022,
+    "sha256": "32de5b2db70aafa37b95dbf5e2c6681eb7498e212c32b3ddbbb769439044b150",
+    "dimensions": [
+      480,
+      366
+    ]
+  },
+  {
+    "path": "art/camp/l3b.webp",
+    "size": 71248,
+    "sha256": "e9dfe642d00f388831b887f95b6e1fd17786ca623a92ba23e62f9dbbb064018b",
+    "dimensions": [
+      480,
+      334
+    ]
+  },
+  {
+    "path": "art/camp/l4a.webp",
+    "size": 68226,
+    "sha256": "6754a8b5ad55eb379c5e8ae54d741a76503f2e87e6d1e8dd42471769e3a7b6b4",
+    "dimensions": [
+      480,
+      322
+    ]
+  },
+  {
+    "path": "art/camp/l4b.webp",
+    "size": 49318,
+    "sha256": "fce59cadfa55c7d65796eb9a720597588907fb90b602a3c2cbed1496d14775d4",
+    "dimensions": [
+      480,
+      305
+    ]
+  },
+  {
+    "path": "art/camp/l5a.webp",
+    "size": 70308,
+    "sha256": "f063063eb0008fd33de5eb65e22a51094cf41f86a6fc663c0e1dc07c1d27d37f",
+    "dimensions": [
+      480,
+      465
+    ]
+  },
+  {
+    "path": "art/camp/l5b.webp",
+    "size": 79814,
+    "sha256": "c17e2f7d403705d6fb83ecf4c2c34015775407c1f38dc24941e567ec7db3f047",
+    "dimensions": [
+      453,
+      480
+    ]
+  },
+  {
+    "path": "art/camp/l6a.webp",
+    "size": 82654,
+    "sha256": "91e2aaffb823e89f6fe5c91d41daedb0ec25eda0c01690f011d7ae42600b0a0a",
+    "dimensions": [
+      480,
+      306
+    ]
+  },
+  {
+    "path": "art/camp/l6b.webp",
+    "size": 91532,
+    "sha256": "710bc430925690db7eb706b6fbf3e42339ca218435a224f1b8f75d4a75e6d5bf",
+    "dimensions": [
+      480,
+      453
+    ]
+  },
+  {
+    "path": "art/camp/l7a.webp",
+    "size": 76180,
+    "sha256": "92eedc55091c1b442c5b54d20aba271af4bb563d693b6a0e3d3a71fa6ea4a188",
+    "dimensions": [
+      480,
+      348
+    ]
+  },
+  {
+    "path": "art/camp/l7b.webp",
+    "size": 104262,
+    "sha256": "995cccc4ca4ce0262a2d8cce15871a9893dade79c748317a649d0719066b0c2a",
+    "dimensions": [
+      480,
+      452
+    ]
+  },
+  {
+    "path": "art/camp/l8a.webp",
+    "size": 72482,
+    "sha256": "16d1508b8a41269efdd50c5c43e9a922a6c0758db156e10e75804307f0a199ae",
+    "dimensions": [
+      470,
+      480
+    ]
+  },
+  {
+    "path": "art/camp/l8b.webp",
+    "size": 84024,
+    "sha256": "cf7274ed9269ae3e60284206823c39769a00f6b91dd818c91aa109e11b209b66",
+    "dimensions": [
+      480,
+      467
+    ]
+  },
+  {
     "path": "art/cartography/atlas.webp",
     "sha256": "2fe8eb1ef51f638a8b6ba687a7062750a529f1ce605703715f6a0b6345f99d13",
     "size": 36660,
@@ -468,12 +675,84 @@
     ]
   },
   {
-    "path": "art/chars.webp",
-    "size": 397370,
-    "sha256": "fd2e98dcc84a8a6319ff3a0ccab65ebbedc4520c238021893d236d298c68ec04",
+    "path": "art/character-poses/carry-paper.webp",
+    "size": 568294,
+    "sha256": "a7f005e2b997efc4aca7f71acfd8ea22fddd4dbe661881543636189ccb852147",
     "dimensions": [
-      896,
-      936
+      624,
+      828
+    ]
+  },
+  {
+    "path": "art/character-poses/carry-plate.webp",
+    "size": 322678,
+    "sha256": "653e75793da5c92de2b2d42209452f67f1eba904c32cbd645c6b0ba5dc51ab67",
+    "dimensions": [
+      490,
+      536
+    ]
+  },
+  {
+    "path": "art/character-poses/carry-turn.webp",
+    "size": 305762,
+    "sha256": "1aff9520d1f480fc5d307380ed243d633e78a131fb8d149946f7cabe0dd02d96",
+    "dimensions": [
+      445,
+      536
+    ]
+  },
+  {
+    "path": "art/character-poses/rider-knight.webp",
+    "size": 153214,
+    "sha256": "40eaf540c8b0974908444a7b1d966c76800e61ac72c1593363e0df3a72009354",
+    "dimensions": [
+      405,
+      296
+    ]
+  },
+  {
+    "path": "art/character-poses/rider-leather.webp",
+    "size": 122966,
+    "sha256": "f3e5531e33f3eb5ff543c8a43d2a1aa6b715faca7fd3b9e6dbefe5f2f25a2d75",
+    "dimensions": [
+      405,
+      296
+    ]
+  },
+  {
+    "path": "art/character-poses/rider-mail.webp",
+    "size": 124648,
+    "sha256": "b48255dbc90e1a8d89168d7c13662cc289a04e84b434d00ea61fbade61bad14f",
+    "dimensions": [
+      395,
+      296
+    ]
+  },
+  {
+    "path": "art/character-poses/rider-plate.webp",
+    "size": 137734,
+    "sha256": "dffc1856f2bdccf33205df5d11129dd9606a0a3524af9c4beaa336f964d75414",
+    "dimensions": [
+      415,
+      296
+    ]
+  },
+  {
+    "path": "art/character-poses/rider-robe.webp",
+    "size": 145000,
+    "sha256": "30aafe21b68ea0c93cd1d314ec8d51983b77b13fc6cea644728e7697b9654f4e",
+    "dimensions": [
+      460,
+      296
+    ]
+  },
+  {
+    "path": "art/character-poses/rider-tunic.webp",
+    "size": 115974,
+    "sha256": "66190a2046d6d29d36959e1370576b87fbe909367ac8536ea752145b1ae5a692",
+    "dimensions": [
+      390,
+      296
     ]
   },
   {
@@ -681,15 +960,6 @@
     "dimensions": [
       800,
       1496
-    ]
-  },
-  {
-    "path": "art/diag.webp",
-    "size": 294012,
-    "sha256": "08df70b91bcefe8c52841fbc1402e2f3a78243aab8865c3fb9eee180d5044e96",
-    "dimensions": [
-      896,
-      624
     ]
   },
   {
@@ -1899,15 +2169,6 @@
     ]
   },
   {
-    "path": "art/folk.webp",
-    "size": 714146,
-    "sha256": "bb2827a94cd2e4166f6d18943c40275a13c0db44ec18a40d9e7df63448ac7798",
-    "dimensions": [
-      896,
-      1560
-    ]
-  },
-  {
     "path": "art/fonts/alegreya-sans-latin-400-italic.woff2",
     "size": 24380,
     "sha256": "5dd7c3e61cb1b6539d2c51ae3bea8898b60dd45cad07dcfbcd82dad4602747f1"
@@ -2497,195 +2758,6 @@
     ]
   },
   {
-    "path": "art/hb/C1.webp",
-    "size": 287770,
-    "sha256": "4e2725f97513a29226fde8e1e0722c511269858483f543f72d5ab03b77285ee8",
-    "dimensions": [
-      640,
-      1760
-    ]
-  },
-  {
-    "path": "art/hb/C10.webp",
-    "size": 274256,
-    "sha256": "74799180a7d726aaa19b9b66ca9c02bce24427cfafa1004bffaf9aada9c5ce04",
-    "dimensions": [
-      640,
-      1760
-    ]
-  },
-  {
-    "path": "art/hb/C2.webp",
-    "size": 288320,
-    "sha256": "0597172523a41e01f58be4b405608edb998a3a1a5f29223377716d4ff4b62c71",
-    "dimensions": [
-      640,
-      1760
-    ]
-  },
-  {
-    "path": "art/hb/C3.webp",
-    "size": 277640,
-    "sha256": "afc27a15cad5245fe2f05f3bb2dba673d9f90e2fa142ac901315437ba0356189",
-    "dimensions": [
-      640,
-      1760
-    ]
-  },
-  {
-    "path": "art/hb/C4.webp",
-    "size": 279788,
-    "sha256": "1735aaee902724ef2826fcb8a68ece4282808bf9f1d75cdad4f4bf032abbc69f",
-    "dimensions": [
-      640,
-      1760
-    ]
-  },
-  {
-    "path": "art/hb/C5.webp",
-    "size": 285698,
-    "sha256": "c5ee6aa65abb938c69788489a4e46b4dd23ffc2544c86266d3f888a4619ac519",
-    "dimensions": [
-      640,
-      1760
-    ]
-  },
-  {
-    "path": "art/hb/C6.webp",
-    "size": 273866,
-    "sha256": "191e85968165fedcb113d52c558b54f503a95714d1261cbb769b200df40500b4",
-    "dimensions": [
-      640,
-      1760
-    ]
-  },
-  {
-    "path": "art/hb/C7.webp",
-    "size": 278304,
-    "sha256": "1535dfc2de1e3ff5df233f4801c716616973d94db09677bd833d47c11506272c",
-    "dimensions": [
-      640,
-      1760
-    ]
-  },
-  {
-    "path": "art/hb/C8.webp",
-    "size": 273124,
-    "sha256": "6c0f48409edca91da03ed874497c72cc730ab72a738f2a2560f1d56e8fc5d4e6",
-    "dimensions": [
-      640,
-      1760
-    ]
-  },
-  {
-    "path": "art/hb/C9.webp",
-    "size": 276996,
-    "sha256": "7f2fb0e15b1a8669c1efb7721a128cef5af0d14a02620354dfbd37f8f4f5f407",
-    "dimensions": [
-      640,
-      1760
-    ]
-  },
-  {
-    "path": "art/hb/P1.webp",
-    "size": 27142,
-    "sha256": "9aea0b1b1476761ef5d6a30bafc5e673efb7f34fb51ee4f551824e4d41d05f7a",
-    "dimensions": [
-      300,
-      450
-    ]
-  },
-  {
-    "path": "art/hb/P10.webp",
-    "size": 29996,
-    "sha256": "1ae33209457e03ff04562d4323acaf680d9fe0c884ba3ab1626bcab8ceba8c4d",
-    "dimensions": [
-      300,
-      450
-    ]
-  },
-  {
-    "path": "art/hb/P2.webp",
-    "size": 25510,
-    "sha256": "ae94533a9c94f086115dd8f67999a2027f154b9e19864b40d42a0cc399c9ec5d",
-    "dimensions": [
-      300,
-      450
-    ]
-  },
-  {
-    "path": "art/hb/P3.webp",
-    "size": 30316,
-    "sha256": "6ce32c1c0b1c2c4e0c28350d34b6c36e28c00f08eea242aa8c1a6ed3c40ffbf9",
-    "dimensions": [
-      300,
-      450
-    ]
-  },
-  {
-    "path": "art/hb/P4.webp",
-    "size": 29722,
-    "sha256": "eb919b9cbd0a1c5c022a64b13be03124d28431edd5271fb27ea064a45ac47a9d",
-    "dimensions": [
-      300,
-      450
-    ]
-  },
-  {
-    "path": "art/hb/P5.webp",
-    "size": 30396,
-    "sha256": "a2b3eae8080db6ec33f2402501f44a77e9daa81df37d719244289c94db786bc9",
-    "dimensions": [
-      300,
-      450
-    ]
-  },
-  {
-    "path": "art/hb/P6.webp",
-    "size": 26112,
-    "sha256": "be1293f41a3804bba1bb6c718bbbd285e1a5670be430a0c69983caa2fe91739b",
-    "dimensions": [
-      300,
-      450
-    ]
-  },
-  {
-    "path": "art/hb/P7.webp",
-    "size": 24120,
-    "sha256": "9136ba9ef513da0ad3a18812fb921d3ead68f2cbaa81ea638b68457e4eb50a00",
-    "dimensions": [
-      300,
-      450
-    ]
-  },
-  {
-    "path": "art/hb/P8.webp",
-    "size": 28338,
-    "sha256": "9fe749ab4619b1d7af1fe2d69761cab430cda7d5b7fded8cbfc0eb449accb34b",
-    "dimensions": [
-      300,
-      450
-    ]
-  },
-  {
-    "path": "art/hb/P9.webp",
-    "size": 28484,
-    "sha256": "b1ea504b7af7029b23d907a3d6a07c06f2f85eb97466dbe73c674d8c3096ce06",
-    "dimensions": [
-      300,
-      450
-    ]
-  },
-  {
-    "path": "art/hb/hair.webp",
-    "size": 707874,
-    "sha256": "f1ac594fe9217c4c0cf436372893c5cb7e2f46423d888d58be98a553dac88234",
-    "dimensions": [
-      1800,
-      1972
-    ]
-  },
-  {
     "path": "art/hb/wx.webp",
     "size": 175380,
     "sha256": "188ba5b45779868d91aad623c03fdcda6e012b89a02d35098c4159bda4adf280",
@@ -2695,120 +2767,12 @@
     ]
   },
   {
-    "path": "art/heads/man.webp",
-    "size": 447050,
-    "sha256": "5eca0579b5e6a0a1be5633ce141a2f85da5983c4e4a9a703902fa2ede1e7a8f7",
-    "dimensions": [
-      1152,
-      768
-    ]
-  },
-  {
-    "path": "art/heads/woman.webp",
-    "size": 460428,
-    "sha256": "25bbe5e103d139ca06f6af4ecf73f4af8482daf978007445ce482a6b48864f81",
-    "dimensions": [
-      1152,
-      768
-    ]
-  },
-  {
     "path": "art/hm.webp",
     "size": 837938,
     "sha256": "f4fb936690e4e7b1c682a797625ae8a691f0b3a69b0633c4618b9ca132d4d942",
     "dimensions": [
       1400,
       2565
-    ]
-  },
-  {
-    "path": "art/human/C1.webp",
-    "size": 804394,
-    "sha256": "fd69aa32cc7fffbc443b6832f51a7d7dde1fef5a7f252fc96a5970e5bfc5abb5",
-    "dimensions": [
-      2048,
-      1030
-    ]
-  },
-  {
-    "path": "art/human/C10.webp",
-    "size": 905222,
-    "sha256": "9c9eb440864d1ce495028c06bea9015810950bf9f5ed838390fa9ebc4d7eb508",
-    "dimensions": [
-      2048,
-      1041
-    ]
-  },
-  {
-    "path": "art/human/C2.webp",
-    "size": 843400,
-    "sha256": "08d977f8789f90d28eeacfdbeb8bdc55463d77a5a58ae143fd0b7af9dc3643b5",
-    "dimensions": [
-      2048,
-      1039
-    ]
-  },
-  {
-    "path": "art/human/C3.webp",
-    "size": 839190,
-    "sha256": "aeb948b46362be9e9adc8795c8b4bd377991769e396ed11cd2f8c226e61a335b",
-    "dimensions": [
-      2048,
-      1030
-    ]
-  },
-  {
-    "path": "art/human/C4.webp",
-    "size": 838938,
-    "sha256": "5b0a1bea01e129f4c1a2a5ed15f4b6750c801b3e5b77f809a4cd2cfe8c6f146a",
-    "dimensions": [
-      2048,
-      1030
-    ]
-  },
-  {
-    "path": "art/human/C5.webp",
-    "size": 900602,
-    "sha256": "06c23827c2d7656ae1636a70db8df90bb61d870bcce1aaa96eecf5e476eaf0db",
-    "dimensions": [
-      2048,
-      1041
-    ]
-  },
-  {
-    "path": "art/human/C6.webp",
-    "size": 806980,
-    "sha256": "2ac7f73e7a025271296163d598cd6aaf9da6050a021738050e2a636bcbd3aa70",
-    "dimensions": [
-      2048,
-      1030
-    ]
-  },
-  {
-    "path": "art/human/C7.webp",
-    "size": 848072,
-    "sha256": "757a02f3a51fbd610be1a072169cca862339b3c1ffe5eebaaf01497d01c47bf6",
-    "dimensions": [
-      2048,
-      1039
-    ]
-  },
-  {
-    "path": "art/human/C8.webp",
-    "size": 843596,
-    "sha256": "960116548f84713821c581d892e67717ba310a9c86da0ab39f559f5ae1c0855c",
-    "dimensions": [
-      2048,
-      1030
-    ]
-  },
-  {
-    "path": "art/human/C9.webp",
-    "size": 841778,
-    "sha256": "dd46491e47a4edfd309194e3c40bf518e01a19e67b69c12d01cd1b49f9464f44",
-    "dimensions": [
-      2048,
-      1030
     ]
   },
   {
@@ -3952,12 +3916,102 @@
     ]
   },
   {
-    "path": "art/mount/horse.webp",
-    "size": 255344,
-    "sha256": "252074d8fe6396931f3659a0820ff12d19d9cfc4c6db86c82d52e9a6fe84aaa7",
+    "path": "art/mount/herd/brine-coast-cob.webp",
+    "size": 2463696,
+    "sha256": "3f9e0efa6810c7160056e64eca64b6fd5a33f284152cce48db6ff792cb547bcc",
     "dimensions": [
-      1680,
-      816
+      2856,
+      3990
+    ]
+  },
+  {
+    "path": "art/mount/herd/cinder-draft.webp",
+    "size": 2738764,
+    "sha256": "1252f2438622fbc0e8ab96bbd0806c6ea61250a55e8051a4775f3e648bc664bf",
+    "dimensions": [
+      2856,
+      3990
+    ]
+  },
+  {
+    "path": "art/mount/herd/dune-runner.webp",
+    "size": 2439886,
+    "sha256": "012eee28ed99f2a3739ae4e544f026a223081ceead42417afc593762c410472f",
+    "dimensions": [
+      2856,
+      3990
+    ]
+  },
+  {
+    "path": "art/mount/herd/fenland-roan.webp",
+    "size": 1883000,
+    "sha256": "a88935334080c2c343d1f761dc31f9a05bd57b8272f6782cafad38dfd4ef70f7",
+    "dimensions": [
+      2856,
+      3990
+    ]
+  },
+  {
+    "path": "art/mount/herd/highwatch-black.webp",
+    "size": 1935198,
+    "sha256": "a49573a3610684082f96d39ab00edead791f174bd10f324095786def6f426215",
+    "dimensions": [
+      2856,
+      3990
+    ]
+  },
+  {
+    "path": "art/mount/herd/lantern-palomino.webp",
+    "size": 2660284,
+    "sha256": "81644698bb6f5830a5738a14b0690ae2e5565a57a3f78b7ec45bbe970b06ea8e",
+    "dimensions": [
+      2856,
+      3990
+    ]
+  },
+  {
+    "path": "art/mount/herd/northpass-fjord.webp",
+    "size": 2530190,
+    "sha256": "07d5879938e44e338fbe8a985c0f2b9924e907c4d7f799d66a3bd3517038644b",
+    "dimensions": [
+      2856,
+      3990
+    ]
+  },
+  {
+    "path": "art/mount/herd/orchard-chestnut.webp",
+    "size": 2629626,
+    "sha256": "aff396ed7e343fc12fd9dd4d18841ab1715c927c61ca28deca368ae49baf1bdd",
+    "dimensions": [
+      2856,
+      3990
+    ]
+  },
+  {
+    "path": "art/mount/herd/redbank-appaloosa.webp",
+    "size": 2610192,
+    "sha256": "c05bf01d9e1b440122ec3fb6ce72f6adebef1dc371ba0476bf7b3dca8caddad3",
+    "dimensions": [
+      2856,
+      3990
+    ]
+  },
+  {
+    "path": "art/mount/herd/tideglass-grey.webp",
+    "size": 2042314,
+    "sha256": "580cc1e2da871450379b491fce616480b330a39d27988bfb609392a38163f954",
+    "dimensions": [
+      2856,
+      3990
+    ]
+  },
+  {
+    "path": "art/mount/painted-bay.webp",
+    "size": 2470534,
+    "sha256": "104ea5ca2de484f1eafecae14a5e446cf0a71f218c00f562db8c52d66e2468be",
+    "dimensions": [
+      2856,
+      3230
     ]
   },
   {
@@ -4272,1371 +4326,660 @@
     ]
   },
   {
-    "path": "art/p/DG01_1.webp",
-    "size": 8540,
-    "sha256": "773c83c1ce59e719366c266042ccc1c212a972101e50cff587a1273d59f23ec9",
+    "path": "art/p/examiners/the-council.webp",
+    "size": 133514,
+    "sha256": "c8a736f2c024bea05219d5886b02b51525a248b5a4f13ee920402b3b8f153613",
     "dimensions": [
-      176,
-      176
+      512,
+      512
     ]
   },
   {
-    "path": "art/p/DG01_2.webp",
-    "size": 9618,
-    "sha256": "07d9a9573f52033f5f8377d49161a38ee411ca253f7ebf9f18d797ffe5ffdd94",
+    "path": "art/p/examiners/varrick-stone.webp",
+    "size": 83200,
+    "sha256": "bcd571362561adee6017e71cefacf3c92ed049f0ed4075ec80f28f2abfe0b29f",
     "dimensions": [
-      176,
-      176
+      512,
+      512
     ]
   },
   {
-    "path": "art/p/DG01_3.webp",
-    "size": 7682,
-    "sha256": "bb27f4b5e322cb14154e37c5528894d84685534b68f7d9105e9211b683ca2a7a",
+    "path": "art/p/named/abbot-fenwright.webp",
+    "size": 30680,
+    "sha256": "db6c7af1481d1971ca6621d4db3157a9f8b14044f366ba81ca3fa6d42aa9677f",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG01_4.webp",
-    "size": 9184,
-    "sha256": "c875e3fefc5b3337f42cfa852f6d1c0c32658c9cf81c34dcb700958e9e4a7042",
+    "path": "art/p/named/ambrose-tull.webp",
+    "size": 34314,
+    "sha256": "5bccd294c041307c0e4ba3d1cc10488eb85960b56908141793834ec8833bc391",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG02_1.webp",
-    "size": 7988,
-    "sha256": "9c949150364da3378d8d2c1fd429f373bf4b2d4d8cdd1dde51b47c1ed85c611c",
+    "path": "art/p/named/ash-mott.webp",
+    "size": 30910,
+    "sha256": "44dd3fdd99919457982b1091db9860ff4bc8705e4185ce62bf2d75aaa0c1d9c8",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG02_2.webp",
-    "size": 6568,
-    "sha256": "9cf4e7a6708a69f672997bdc74e83e5fe0e6184eacf9e29e60fa5cb236c76a0a",
+    "path": "art/p/named/aurel-dunn.webp",
+    "size": 31786,
+    "sha256": "1fc668e98aa150cabf9bbc19e79e0e3bd92c012e9ec0656b853238bf18c0ee37",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG02_3.webp",
-    "size": 8846,
-    "sha256": "d27a31370750a913a1370211d644e74294bd0e2dbf08d7324268e8e26825596e",
+    "path": "art/p/named/bly-hobb.webp",
+    "size": 37352,
+    "sha256": "8269814ec08f10262e3ae89e6d73ea054006e85ee7e02fa747ad696780092b9d",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG02_4.webp",
-    "size": 7840,
-    "sha256": "42949e2194134f1a12dbcd3db88b100fbac8d5a751f142cfa9d698c3d9c204e9",
+    "path": "art/p/named/bo-kettering.webp",
+    "size": 32714,
+    "sha256": "400aabd19f67456153a5d216f40a35c1cc98ff2ee6ef45cae9fbe9e4d6e3bc5c",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG03_1.webp",
-    "size": 10286,
-    "sha256": "c02c6de0b75f69d6407187c8396d44049d44f1d5df925acaa25c248d700c2c0e",
+    "path": "art/p/named/bram-tull.webp",
+    "size": 39556,
+    "sha256": "00c170241526262410f4090335b44ad1876f638a5010b012d5fd1c58342a01d5",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG03_2.webp",
-    "size": 7818,
-    "sha256": "4b32c3199bd2825b655681d16e9535eb93255d9fd8c6d6166f064df3b3e17994",
+    "path": "art/p/named/brannoch-reeve.webp",
+    "size": 38180,
+    "sha256": "2817cc1fbf5ba4b70be73ae3c341508c1dce07d57d8dfabd3c2d68571abe7467",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG03_3.webp",
-    "size": 9948,
-    "sha256": "27b30082650fc400e8dbd852041a3c4c513b8a9464f5f18ebb586fa2911bb507",
+    "path": "art/p/named/brick-dorran.webp",
+    "size": 30270,
+    "sha256": "7f42bc2af2f2bbabf4e52c0ddbb7f82e39d635afd7b262e44fe53b8d303cff9d",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG03_4.webp",
-    "size": 8722,
-    "sha256": "9c7cd08002b3d41bde7e94e76932023c1518a4d7b945e2ead8baf98c1ce8c959",
+    "path": "art/p/named/britta-lund.webp",
+    "size": 38296,
+    "sha256": "0923bf79e76b16f19ec3bb5cf8219eebba4db147741ec67430e88f5d2cbb3dd4",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG04_1.webp",
-    "size": 7980,
-    "sha256": "39b2567fc403ac84c82584b8073c1488a94be717d9d609223cddb8f5b066e81b",
+    "path": "art/p/named/bryn-okoro.webp",
+    "size": 29186,
+    "sha256": "936f5accee7d4406838029806958c4be69acd15bfb83a3e9f36c646a25558b33",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG04_2.webp",
-    "size": 7580,
-    "sha256": "210e5c7470fe3009aea848d0de39d0caa28f0c591302e5c45271ec783f854206",
+    "path": "art/p/named/calla-vane.webp",
+    "size": 32306,
+    "sha256": "c450647330c9309a9ca9ca041a871b340462052d4f63d1dcb6885cadbc18caf7",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG04_3.webp",
-    "size": 8100,
-    "sha256": "09f5addfea58ae7a5f77fab41ba95201503c7d8a72c19a9a69ad54866badbd29",
+    "path": "art/p/named/cass-ferrow.webp",
+    "size": 32278,
+    "sha256": "8b1291b69ffdb66b557ceec7ef66d6f8b8301e3077bfa40e00652809a504ea7f",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG04_4.webp",
-    "size": 8808,
-    "sha256": "dbae04385c297954062cd498aa2f0afe32ae82cb22f8074962fa6562bce5bd86",
+    "path": "art/p/named/clara-penn.webp",
+    "size": 38048,
+    "sha256": "52da67f181a7a7e88bb24a3fc2af60ad68f5a9435dea28ecd5314bb05189484f",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG05_1.webp",
-    "size": 8420,
-    "sha256": "9e06252c5752a9255412a9a945b3799f639a01341ff3852e9736d4f1c5074c93",
+    "path": "art/p/named/corwin-dale.webp",
+    "size": 34504,
+    "sha256": "006fe12ea02d0984db6ca01cbb68d9202fcc27ad293c485ea26978970af6116c",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG05_2.webp",
-    "size": 7502,
-    "sha256": "23615015b55172d688419569d99fe77461191adee469ffd6235e3a3a94172451",
+    "path": "art/p/named/davy-pruitt.webp",
+    "size": 31300,
+    "sha256": "9aca42dcc1af3d2675300e264b3343afc6c414af451a48f881af202e6fad7bba",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG05_3.webp",
-    "size": 7542,
-    "sha256": "4fae8176246e1d70adda028a95f2dc7e5999c467760833926daea901cc5c004a",
+    "path": "art/p/named/dregan-vosk.webp",
+    "size": 34152,
+    "sha256": "c988ccab75e0b52d220deb4bdc04edc3645bd713627c81e52956a16ed7b4a1d7",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG05_4.webp",
-    "size": 8488,
-    "sha256": "abd6471e1f172eab7c616f04e2ec39f320d6f88df2a095b438d69dc544541360",
+    "path": "art/p/named/dunstan-cole.webp",
+    "size": 31536,
+    "sha256": "e2a65e00caded5e6bc0b867a4353f8643f360e11d44c0dfff1c93279c9788060",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG06_1.webp",
-    "size": 9028,
-    "sha256": "09fba21788f3dd298b1408af26c984cee3b9bacb6b7b63492a5495a307697370",
+    "path": "art/p/named/edmund-sallow.webp",
+    "size": 33794,
+    "sha256": "173ffce9a1ad3d1552edfbae80ad7b517b825482a6849b771a2a02112afe68af",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG06_2.webp",
-    "size": 9038,
-    "sha256": "ee5cb1d43197774149a0558199c7c650210c95bac95940b79163773504af89c9",
+    "path": "art/p/named/fen-abbot.webp",
+    "size": 38712,
+    "sha256": "6d82975420b96a14d1c0b8e7cac88e9ec0de689440d99a2964f128f2246614cf",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG06_3.webp",
-    "size": 8366,
-    "sha256": "3bba03f518356fea2613e94760814f4f6d311a73264957b6d53690f72ede0b98",
+    "path": "art/p/named/granny-wick.webp",
+    "size": 41804,
+    "sha256": "560992b2acd0ad5db577fc815b69529848a9826fd99730843f0aa366d2c54072",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG06_4.webp",
-    "size": 8562,
-    "sha256": "c02f0d9f7c1d57fba00af6111818375fa2da49c7f71e41170c2611e31c7a0205",
+    "path": "art/p/named/gus-harrow.webp",
+    "size": 39926,
+    "sha256": "96d9839578bdc17799c152fc8823c3652babd5ca3ca109ad3b2cbe3501f574e2",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG07_1.webp",
-    "size": 8944,
-    "sha256": "1a32c7e43b16412b2d5864ceff1037c3c98ba058ea64a6682c9e52ec6cf5be7e",
+    "path": "art/p/named/hale-verity.webp",
+    "size": 34874,
+    "sha256": "8f88ccb47a8ff29b58168be098ed4bee83f956b998a99f7b1aceafb31faef88c",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG07_2.webp",
-    "size": 8234,
-    "sha256": "c752896c3cf18dccb76c89d434729b9968a8f85f480a7c6d7544db0fa00fabab",
+    "path": "art/p/named/hesper-coyle.webp",
+    "size": 38702,
+    "sha256": "5ac0f7dc66ca982d8d8494105852e813aeacd2e9e3b85fe0f3d5834ea0aa8a6b",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG07_3.webp",
-    "size": 9440,
-    "sha256": "3820d57ede42270e8f985103c356429ecac3170e82075e37bc5edb0aff03a41c",
+    "path": "art/p/named/hob-sedge.webp",
+    "size": 39604,
+    "sha256": "07a661939be30e42929f5a7c4ca5b45b9105edf5a6940cd7584eb0ef8c3fe17f",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG07_4.webp",
-    "size": 7580,
-    "sha256": "db494d47dde4762c1b38d2dcb790096d3609ab6e1d6402786a5d358a548006fc",
+    "path": "art/p/named/hob-wheatley.webp",
+    "size": 33602,
+    "sha256": "b20f3b00b1a4f18dedcc1a9cf6c8215349db10223b25604b1e879509540333f4",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG08_1.webp",
-    "size": 7130,
-    "sha256": "3dbb099525ee9e8111ac197e5e587421e2d7d2d53dbb780e393bbb76535602b0",
+    "path": "art/p/named/ilse-fenn.webp",
+    "size": 38362,
+    "sha256": "55c178cd25ac01f506b9234f44d8e94463ffe0485365a495ef9c8ec5fe981d1f",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG08_2.webp",
-    "size": 7518,
-    "sha256": "a054a00ae826c539d965270f53a71471e019283f092af51258c78003dc511aa4",
+    "path": "art/p/named/ilva-thorne.webp",
+    "size": 40666,
+    "sha256": "fb14bb42296e3376b70450d0f2fa870dd39f712d1279d65ad140e036ab47c89f",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG08_3.webp",
-    "size": 10120,
-    "sha256": "ef401bee82685d51eb05be5afda3132e5094ee0df92ad6acfa2786be2ae5451c",
+    "path": "art/p/named/ines-marlowe.webp",
+    "size": 39260,
+    "sha256": "cdf01470be90f9364bd38ee12dc309cafcacbcc2ecf069ebbb531eb64e4af396",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG08_4.webp",
-    "size": 9720,
-    "sha256": "cc7e6c42c90da87f604b1b13c0fc9ef46f3233f81bbe200542f23311aae7dbb0",
+    "path": "art/p/named/ivo-strand.webp",
+    "size": 35428,
+    "sha256": "6d5e8dedee810a59149af08c61207e6e67aab4118b215be6145e7a78d180a032",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG09_1.webp",
-    "size": 9118,
-    "sha256": "3556c381436afc6ec27367c7e608013acd98a67845ddfd2e5ad53447ad319c2f",
+    "path": "art/p/named/jessamy-crane.webp",
+    "size": 36278,
+    "sha256": "4cb2947d0cb9c2cece7f09ceb7efc2e7d15c62d03a8906e050874c5df227a4f3",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG09_2.webp",
-    "size": 8856,
-    "sha256": "da2724a14e965a5dc9958bef433f1c32cc31cb9985d5284a9251005d18f38413",
+    "path": "art/p/named/jory-long.webp",
+    "size": 33564,
+    "sha256": "f8d08a99a762a20b7c59bb27acaa826b675f6a800192015a820d7eb52bf8ac56",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG09_3.webp",
-    "size": 7412,
-    "sha256": "dd0f6489133a0a41b868f53a8579817ade3c7e71a7a5dd13f194e7161a4ab729",
+    "path": "art/p/named/kit-spindle.webp",
+    "size": 40938,
+    "sha256": "4e75856734d0535417d7cf68998c6e71b0903fdc031a78bbe09b9fe122b2ddc1",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/DG09_4.webp",
-    "size": 7938,
-    "sha256": "af274946206a989be0a07c6503ce459b5c4380b094eef9f1b8eaf5d13ae18ffc",
+    "path": "art/p/named/lady-oriel-vant.webp",
+    "size": 30332,
+    "sha256": "5299be4a468fda03fce1887328133ff1c0515b55c12c46f7d183cbdfd85a2d16",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G01_1.webp",
-    "size": 5912,
-    "sha256": "04ba770a2b3aeef1ae433321afe643bf9b0430da3a0e90fe1c37cfcff95cfab4",
+    "path": "art/p/named/lavinia-stroud.webp",
+    "size": 30118,
+    "sha256": "3332f78dfc9e40f54002600b6783c88d14209760dbfdf1adc66e208e18e8ce11",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G01_2.webp",
-    "size": 5614,
-    "sha256": "bcf456102ca1d00e687200b568d3698b6fbd5b4df1ff146478d221e0f690ef82",
+    "path": "art/p/named/lew-cattail.webp",
+    "size": 35810,
+    "sha256": "739713117d09468a9a79e3783267ec215d061366653b96a933380aa374c9c913",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G01_3.webp",
-    "size": 7216,
-    "sha256": "83402e72429da562bbc4ba6bb214eb6e80cca5ac2167af83ebbe20c38222d590",
+    "path": "art/p/named/lorne-vey.webp",
+    "size": 37508,
+    "sha256": "f66e995d7d9a1b68f8cb02b7addc2a1dc8b4390bd46c39e94b4189d5e7598b48",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G01_4.webp",
-    "size": 7060,
-    "sha256": "cb92a60b4d5351950065c06f8ba814fe1d3772d01fdfdc300b39e74a9001aba6",
+    "path": "art/p/named/lune-farrow.webp",
+    "size": 39236,
+    "sha256": "c0538231faf3ccb8b923b46b66f587def1e164d24715a4fca97b3a051788f4bd",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G02_1.webp",
-    "size": 6726,
-    "sha256": "ecfc658396cac9cce5cad01780823109035c93432d75a7094f590054fc573fba",
+    "path": "art/p/named/maren-holt.webp",
+    "size": 41510,
+    "sha256": "81a5440eb9f29c8a0c9e04d0dd4cdc2e04d8eca7c3ece10a92ce69561ab95416",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G02_2.webp",
-    "size": 6516,
-    "sha256": "a6950025eb85502aad854d2fc6f35ae81f6e398cc07c74e26b55e0d324aea705",
+    "path": "art/p/named/marrow-pike.webp",
+    "size": 30024,
+    "sha256": "bb3c43c415384d1e793a6bdfb14c4619f933d2396e261799e2384ff296a01a8f",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G02_3.webp",
-    "size": 7788,
-    "sha256": "2903e00ba51942dae980c7c677e711e1d5713fc4abe3675ddf9fd8a0346fb291",
+    "path": "art/p/named/master-ilgrave.webp",
+    "size": 38286,
+    "sha256": "7a859c01be190c0aae4a87b67b01e6da58c9d7a0e3bf29b28f0799af5d1acbed",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G02_4.webp",
-    "size": 5332,
-    "sha256": "5004215f0111779bc225df28458fc0737cc54f5f813d78a29ab95e339c7fa7d7",
+    "path": "art/p/named/maud-tallow.webp",
+    "size": 36068,
+    "sha256": "2666c7144243851fc835541455b602873b488af6c3ff2acfb232eeaf1c3c1b40",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G03_1.webp",
-    "size": 7076,
-    "sha256": "e1a0ed57af5f695b1433cb7a2ca8bd95013b45275240c4ce7a016d81a33a18b7",
+    "path": "art/p/named/ness-corrigan.webp",
+    "size": 33136,
+    "sha256": "58a243cc4ba832c12181a0a0fdd921589147f541b60f7f3b66ff2559f5a2917b",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G03_2.webp",
-    "size": 4972,
-    "sha256": "2678208b9c7762cc1c36f1175e8f6abe619639dd4623d3851e850a916a8453e9",
+    "path": "art/p/named/nym-sable.webp",
+    "size": 34506,
+    "sha256": "f361bcf3ed366fed4a8a57b312af8d6a2a96a5e49281c7dea25db719a13c5131",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G03_3.webp",
-    "size": 6490,
-    "sha256": "c16886de6c4ebfc96fc802f2970244927f2f12cba140bdee0002226200728e3d",
+    "path": "art/p/named/odalys-brine.webp",
+    "size": 37504,
+    "sha256": "821cf16a756dc9720b6e27138ec4695067214ea1e79943985ba422d6dbe74c1d",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G03_4.webp",
-    "size": 6360,
-    "sha256": "9f08aa7a8610f46a15a3dad00b12a99e1f2e9449459835e3dca425ed27af8545",
+    "path": "art/p/named/old-pell-marrow.webp",
+    "size": 43546,
+    "sha256": "262744e64057ad306e99f24054572d5f5d640bbd35605c7cbd67405a224163c5",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G04_1.webp",
-    "size": 6470,
-    "sha256": "0c1da8956fc3ae0187b4480d18b3ba437ed1c07b3d61b626bb0c02a67cc46450",
+    "path": "art/p/named/orrin-dusk.webp",
+    "size": 44030,
+    "sha256": "7eb2b8e8271f380f0fc275508235569073aaa83b3f8cde1fe3b91dce47a597ba",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G04_2.webp",
-    "size": 6860,
-    "sha256": "097c5da95fa4dc4585631df8867c01b229ec7fdabccee596d825304b3874d8dd",
+    "path": "art/p/named/oswin-gale.webp",
+    "size": 37758,
+    "sha256": "8db125fcf3273bba230a4f73c24998b37b8a62aa9d9d45c86bf757c832314317",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G04_3.webp",
-    "size": 7184,
-    "sha256": "69c27b4d52bff53048fc73015895d0d4453d6e372c929388dd69d1bdb8b0dbdf",
+    "path": "art/p/named/pell-rushing.webp",
+    "size": 41458,
+    "sha256": "6560c49293ddb786a41ff8b75e4c7b9debdbbe79503a2c1fd18b49f073235344",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G04_4.webp",
-    "size": 7890,
-    "sha256": "7c7f0e465f440e56e018ff828daabe87fb5c0f3a445765287fc77068b2358a62",
+    "path": "art/p/named/percy-nib.webp",
+    "size": 26858,
+    "sha256": "623545a270a961ee697aa047a4aa5759a2d4d20a02b7a107e1eda151f53c23fc",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G05_1.webp",
-    "size": 6934,
-    "sha256": "0ce2ae49109f180a4cd09042d141e74ec11ef8072c5eee5c5e702c1c0f7be7f9",
+    "path": "art/p/named/petra-voss.webp",
+    "size": 39406,
+    "sha256": "2cdd84aa43aa126a72c29efdfd96e218c71705da2c0af2bd4e0211bb863ee44f",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G05_2.webp",
-    "size": 5654,
-    "sha256": "9010fff5adf6e26e450cfe7303470f7328d01d2f478f94036c1c65fc54e7c478",
+    "path": "art/p/named/pim-underhill.webp",
+    "size": 34876,
+    "sha256": "dad40c36420d3a27bf36d3c86eed8910e66bb009269635342c8b772f8b553cdd",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G05_3.webp",
-    "size": 6004,
-    "sha256": "a55a2042af80f2b35ed83dd34c45245c47e166f0c0d76f823c3fda6a0b443fa0",
+    "path": "art/p/named/pip-lowell.webp",
+    "size": 38282,
+    "sha256": "9b48dfc22cfe699d8581ee24264d4963c06e547e15b51205ee3bd74b6cddea58",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G05_4.webp",
-    "size": 7274,
-    "sha256": "13bc448b8897792913bfa1ac82ac468e9878c68f742e37087c3e4b3ce283f667",
+    "path": "art/p/named/polly-fairweather.webp",
+    "size": 42270,
+    "sha256": "e4b0958ecbb517855bb55cc5523ac352b98fb061aa0332aa4140e90c5dd4135a",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G06_1.webp",
-    "size": 7172,
-    "sha256": "def4f393bdc0370b763503262df9f8f7f6964682f20b5a2bfc9b38f9827b4d06",
+    "path": "art/p/named/rosa-benn.webp",
+    "size": 31036,
+    "sha256": "1f23bea2eccc47d0cbe4d5b3ac11554b84259200f9cb547c36bb0f5e5df813b2",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G06_2.webp",
-    "size": 4898,
-    "sha256": "528550dc1b43cd4192edf7d0a2f7f470c95fa5217390a46e8b79607be6833f1a",
+    "path": "art/p/named/scrivener-hale-quarto.webp",
+    "size": 40690,
+    "sha256": "e1dec7c0dc308cb260f9ac9a8ac265a66e39ec820557f95bd2e4c65148fc83ae",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G06_3.webp",
-    "size": 6194,
-    "sha256": "5735b6ee52946df23bfd65641a898fe6d518bb60f1905c4f9081c481f9559781",
+    "path": "art/p/named/sefa-lund.webp",
+    "size": 37860,
+    "sha256": "651c5199431a48147fd6ac197233b85685acda792f356be5e10fadc406d8526c",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G06_4.webp",
-    "size": 6830,
-    "sha256": "78779c8caf078bd9e8dfbdab61c5117a0bd16fb61e7b6ca7c4da39cd8b1a87b3",
+    "path": "art/p/named/sela-marrow.webp",
+    "size": 32522,
+    "sha256": "f7ef15b7ab7416c149f50eeb89c183dcadddc8ca0392a83a9e3ff915ab667d83",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G07_1.webp",
-    "size": 7136,
-    "sha256": "5b7fb8c6f6d8db00b7e10cd6e7a7e31674f7eb6a4c928cefe3030f165f22d32c",
+    "path": "art/p/named/signe-vale.webp",
+    "size": 40300,
+    "sha256": "9e744b1461b8eefb2211fd9019542268d0307a454984540e9c62ec5741e1c304",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G07_2.webp",
-    "size": 7816,
-    "sha256": "a2d3324ff51e1eaadfd7b7f431bc7e6350d7e52839ef0c38eb842da673f4e09d",
+    "path": "art/p/named/silla-grey.webp",
+    "size": 31926,
+    "sha256": "4e29839899e5fcf7df852538ea5890a1e865b0ee12d13dbb39798d15c8fa79fe",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G07_3.webp",
-    "size": 6338,
-    "sha256": "c03bc70374dc4e1fd88689ccfb9a4d04ab9960398ab4bb4478fc2ae063bcbb22",
+    "path": "art/p/named/sister-calloway.webp",
+    "size": 33998,
+    "sha256": "27ebb9269dda8a8d4b45381e15103675c2e4c9ca6ce053d820728662b68d8944",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G07_4.webp",
-    "size": 6550,
-    "sha256": "24ea01f81a71161b925617bab353134d4b9a44ce39ef4916d58ea1182da35d4f",
+    "path": "art/p/named/sorrel-ashby.webp",
+    "size": 39486,
+    "sha256": "4c4ada83ec6e2ca22c7a800fda6e6e94f0e37c79078f45b0ee3d65e9e1ebf50c",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G08_1.webp",
-    "size": 5852,
-    "sha256": "e57824c7504b2fff10b8d15fa055e7fca65d12a5fdfc77a47cb8c9df1ec7a963",
+    "path": "art/p/named/tad-mossop.webp",
+    "size": 35954,
+    "sha256": "612cf17bb2b03f44b11c8cb8ae1d32ea1f9ed97e579ed2cf91fda051eb77a242",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G08_2.webp",
-    "size": 5566,
-    "sha256": "c614619d59f46ca6c0087f8891264e18a0faefce34616159a149b50c0accc982",
+    "path": "art/p/named/tam-osk.webp",
+    "size": 44626,
+    "sha256": "81f758f21c681b9dd294afd2878002cb6cc46a35c7e7fc0392d196a5e45d6854",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G08_3.webp",
-    "size": 6058,
-    "sha256": "a67e671eed98ec5e3ca187fe1b40ba77a9da10836457ab17e323949f84c6f732",
+    "path": "art/p/named/tamsin.webp",
+    "size": 35942,
+    "sha256": "712fcd1946955aea385cd8e82c2ac3b5def1695c70f47cfc7a8d8b1dc395d2aa",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G08_4.webp",
-    "size": 7570,
-    "sha256": "64c12d887ea113ccb7b419a0b8dd315ec44bdb59f1d3eff633eb95f014f6b42f",
+    "path": "art/p/named/tessaly-roe.webp",
+    "size": 31482,
+    "sha256": "b0aee66f372b37b304fef2e3e7900a5b0bc8059174a669e39be6ce3619e16b19",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G09_1.webp",
-    "size": 6758,
-    "sha256": "5852095040ae836654135e96415bab91391e19524f81d5af33e06dcac9f6cb08",
+    "path": "art/p/named/the-archivist-under.webp",
+    "size": 31402,
+    "sha256": "b320073310d4a972de0b169ae92be7826395ad765c088cde2b165feb8982e545",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G09_2.webp",
-    "size": 6546,
-    "sha256": "c52a6111fa2722ff43ba138aab2849d89488ba3d972719fb11b971dcfb3f3979",
+    "path": "art/p/named/tilde-rask.webp",
+    "size": 37132,
+    "sha256": "e85398d0d34cc0fd1db20661b6912e3894341809ef8465566b1b4a7f2874efa9",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G09_3.webp",
-    "size": 6616,
-    "sha256": "181cca448ed1592ea3e94c164e367176441114e5df39145f4cb8a3578cbe6335",
+    "path": "art/p/named/tobin-ash.webp",
+    "size": 40424,
+    "sha256": "7a98fbed46871cadff73b7138b73acd6fc14921f4ceb032d639c84a16e0c7e1c",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G09_4.webp",
-    "size": 7686,
-    "sha256": "21a9087065db07a4e316fc8ce5d07adc653a7ecd780217ab1f1ffaa4998e91bc",
+    "path": "art/p/named/wex-carrow.webp",
+    "size": 45338,
+    "sha256": "e3d55a9e2b0efbfc29459e6212f55b2680f2cf3d2441164a8ee306b86935e23e",
     "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
-    "path": "art/p/G10_1.webp",
-    "size": 7552,
-    "sha256": "f4bc3a8c84398ca5777414c22dc9b955cb315c1b4823b2eb9ad8efcb52a886a0",
+    "path": "art/p/named/ysolt-karn.webp",
+    "size": 36810,
+    "sha256": "9bad72c668892bc11722616cc7aeee47a64d1c20036ec8084a1f9a7e47d86966",
     "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G10_2.webp",
-    "size": 7406,
-    "sha256": "3c2cf0fe615745411e2232a4a596bf7ec6f88b8bcc5c9601f4a419ea39b76c0a",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G10_3.webp",
-    "size": 6232,
-    "sha256": "c888b9992ce7a2aa44468710d72769f9b7ed86030bc7f5eb63d0da1485a3b24a",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G10_4.webp",
-    "size": 6442,
-    "sha256": "68deb41a312b33da9553203b976aeb3eb8bc966fbe45477e217c96c4a31e975a",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G11_1.webp",
-    "size": 7616,
-    "sha256": "e0c853d1ee2cc0b7321ab0d253c55a371cbca30f35a0003efcc3c5de9de15751",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G11_2.webp",
-    "size": 6258,
-    "sha256": "a7714bd227abea467e0d27524588595b737d2a84cffd7ed8ed1f71f3d34e2312",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G11_3.webp",
-    "size": 5356,
-    "sha256": "79795d7a8840fc2a209eabfd178615417dcd5b4ccfdc906260fa879fe0629bf1",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G11_4.webp",
-    "size": 5696,
-    "sha256": "eb094a7f8fe606596beb218f6c1bdde7c9a0a60ec5c7106fd6a9ff020a2f46b7",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G12_1.webp",
-    "size": 5596,
-    "sha256": "9a5a9b07f0eb0436e2944a60d13c04d10d7e65d6c4edfcebe3a69e5c0666a90f",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G12_2.webp",
-    "size": 5396,
-    "sha256": "e4aa46cd2848027775ac6692f4b3016916099e24dc5e82c6dbeba1308fe56fa2",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G12_3.webp",
-    "size": 5594,
-    "sha256": "9ec15effa7ce235a742eabf72f9ac879c7b5452aec09c45393a123758c6f501f",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G12_4.webp",
-    "size": 5476,
-    "sha256": "fafa865ca09f02809c97afc81e12bf1999d411768430ce7c749023376ef8ad6f",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G13_1.webp",
-    "size": 5950,
-    "sha256": "4f225bf55b11101a4cb2fd20a1b9de9feceb951f1fbb0b8ac6cc9cd1c5fc7469",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G13_2.webp",
-    "size": 5312,
-    "sha256": "fffa388e0ae9d01e812d5b0cee53e9b78273431f8da6cdf09ffe9293e1366b02",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G13_3.webp",
-    "size": 6776,
-    "sha256": "a0ced848893641dd65785e395db5525e9e83c9322169e61220eb324eabfe5660",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G13_4.webp",
-    "size": 6394,
-    "sha256": "22b65062cbd8232a20c76741a41abe7524af5303332149e5de7d9eef6cfbccf8",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G14_1.webp",
-    "size": 8070,
-    "sha256": "030eb71a53e9f33ee4c64754f7d521d30524efbbc379e6c8b60db7e4ad860f2f",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G14_2.webp",
-    "size": 7232,
-    "sha256": "62ae5a68a7f91db2706a0fae5680555c871afa64031369ca14d7cee048050677",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G14_3.webp",
-    "size": 7668,
-    "sha256": "4169d3d558d4a7f738a0fba65ce4ba99cd24cd1d9b55c9b0294788d6b4abb072",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G14_4.webp",
-    "size": 8480,
-    "sha256": "028cd8cd3a06d62355586f248c4a5ae97c15dcf26838dc996e2923151bedac1a",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G15_1.webp",
-    "size": 6580,
-    "sha256": "cc2e60f3b2af7977a19672b87df48a2fdc52e55bad095a3360f5e2249e09c7ff",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G15_2.webp",
-    "size": 5924,
-    "sha256": "9c9df0c9d1a2f76a01ff84df5816b873bcb5f56e64e85b7e8b1f029d775cfe07",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G15_3.webp",
-    "size": 7136,
-    "sha256": "f61a9b50d574082b19b64da1bb5636ea96fc92c642ac4ae344a11f24086bb5b8",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G15_4.webp",
-    "size": 7622,
-    "sha256": "2ad3e0788ae5092aa87c869e1eb826568ac59fd2fa63e7573cd5d19a1f11ded8",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G16_1.webp",
-    "size": 6702,
-    "sha256": "b3e11da8df6d908e55e625a1cd506f7a827516a247ece8ea18e843935392732e",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G16_2.webp",
-    "size": 5512,
-    "sha256": "69696a8d3770caaa132ae2623c9dd2a85f8827249eb8f5390c371bbbb39b0f29",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G16_3.webp",
-    "size": 6410,
-    "sha256": "8347c13c52b6cd38c239e0af543fae5d8c4d035c19049357b08495c1d7450c49",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G16_4.webp",
-    "size": 5566,
-    "sha256": "4e257fd44768f7205616e53d5dfcb4e8626b2addea7efe66b0ad843acde1c140",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G17_1.webp",
-    "size": 5812,
-    "sha256": "df4b2cd9ff9c9c20321b72744a401912a93f511529c029493a2934da988aa3a8",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G17_2.webp",
-    "size": 5836,
-    "sha256": "bb78954dbed646081c86906d0713260188def860d2772d850051ebc0e5799a2a",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G17_3.webp",
-    "size": 8166,
-    "sha256": "021886ee486b958edde08296da2c3997c7b07bc74a0342c5be86eeb6bd6c330a",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G17_4.webp",
-    "size": 6546,
-    "sha256": "b7183031ef6895270e02fde373fd31a67898b1385d546639e996a54500f3cd8d",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G18_1.webp",
-    "size": 6894,
-    "sha256": "259631c63681a923fbde368f623158aeef0f0434af3071ac4c7ebddf4584bfd4",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G18_2.webp",
-    "size": 7176,
-    "sha256": "7d32311179a744575667dc70bca126c18e15832bb182cc714a2a7cd3469e9a60",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G18_3.webp",
-    "size": 8304,
-    "sha256": "1b343c1ef1762f1f7fc266faea8b978a6ce592e9f01cc5dbebc8862cb9d10a45",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G18_4.webp",
-    "size": 4796,
-    "sha256": "cfe829679fd1dbcf30bfc005abdfab3add3e692f3fe3b2dc16ed2c4ff9d760fa",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G19_1.webp",
-    "size": 9476,
-    "sha256": "a4020dc2163d2178ad91b3678302184079c6394a82e28e53cb30ab5160ed9217",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G19_2.webp",
-    "size": 11238,
-    "sha256": "240bc452c73a7cac9ac7d5650257c09e681e5b367962ec1cbb5f66826a3a0d4d",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G19_3.webp",
-    "size": 9498,
-    "sha256": "88755633b48221c20345f4c4d7b5d1b351b206f61e0303d133da4ad92375ec6f",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/G19_4.webp",
-    "size": 10708,
-    "sha256": "35fddf7f2c2c3c1df053a5292b18c8ca75bd2205012b0e1ef710444116ad613c",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P01_1.webp",
-    "size": 7378,
-    "sha256": "12e8bd64c40ca59b31dfb0fa8b412b3bc674b419b92fa4749720c0fead4d6b56",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P01_2.webp",
-    "size": 5454,
-    "sha256": "0889df47c627910ea641581f15768bb3d665640ddd03cd094566f685795ed3f3",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P01_3.webp",
-    "size": 7722,
-    "sha256": "170244a485bbdc176cd819c797f9180ef4de0ec627bdc14af6a8d4cab1831c85",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P01_4.webp",
-    "size": 6182,
-    "sha256": "626d9d98259788ad576011958c787f09fd9e0008daa4713f6b78c4a22804de02",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P02_1.webp",
-    "size": 7714,
-    "sha256": "6f8db68392e517c37d7e32cf43536682dc5033d50fdebefdcc54b266fcba767e",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P02_2.webp",
-    "size": 6264,
-    "sha256": "75249a2702e6648014f95f889870c9c730c83c7f402987ebe8f5f51c36c27c44",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P02_3.webp",
-    "size": 8578,
-    "sha256": "8937a63edabdf07bc04c00697970a49bc72afb30c91ffb3de0cf0ad33827578d",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P02_4.webp",
-    "size": 6864,
-    "sha256": "3e61f55d23290cc66d257fd19ef763e5bfdfb0e922f2f8e023fd8b60260be7c7",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P03_1.webp",
-    "size": 6966,
-    "sha256": "b43160819448c6804f4dfd614449227bf457d306ab78abc421f1897656f4b194",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P03_2.webp",
-    "size": 6880,
-    "sha256": "31f8dd5a235fa6a110a4065b19f0f250cc7814976f56458aa6314005ad103fd3",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P03_3.webp",
-    "size": 8460,
-    "sha256": "86112dc59fdea77067d9c006c2bb09f539f85ed3adbe57ec4bb83442fbb2a5c5",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P03_4.webp",
-    "size": 7592,
-    "sha256": "07b8c1900ea0ddbeeabb17bd110b0fad4159bd74fb226881ac5ed9704ada8283",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P04_1.webp",
-    "size": 7986,
-    "sha256": "00419f85a4609c6eadc5561a025de4da4313d5d642331dd6fac7339a06d51495",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P04_2.webp",
-    "size": 7326,
-    "sha256": "52b2155c9a414690bda03ada5eef722d0cf29afb78a5cf3f6938e84947ccd948",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P04_3.webp",
-    "size": 7528,
-    "sha256": "762750305c033049deb667cd9fb3c2a4337e3c3b17db347d109d785372830b5f",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P04_4.webp",
-    "size": 7820,
-    "sha256": "8aa25eda82bcd90da610a058e908c0d6637c850b6096438209dc1b84f19535d5",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P05_1.webp",
-    "size": 5430,
-    "sha256": "87e65ec64377496cabf7241aca1eac2c2a5c7a1e20a87856b26a4ac0d417cb46",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P05_2.webp",
-    "size": 6654,
-    "sha256": "a92642a64850af6d38b78048b10a7292e74caed2b2ed757fa8455ffd6445f301",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P05_3.webp",
-    "size": 5904,
-    "sha256": "e8fad599cae2fd0e0f2a4f01b8039f8f3acb97d920b8fae541ec8cf5a346caa5",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P05_4.webp",
-    "size": 6474,
-    "sha256": "02d82467a2ae2d4d970a80314928e563abfbaa5a3c432a666a8023bad3bb8622",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P06_1.webp",
-    "size": 7220,
-    "sha256": "7a983aca67ad8190c7b09680911a1709c02c92b837162faa2d231e1e497ed1de",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P06_2.webp",
-    "size": 6246,
-    "sha256": "abb50be8ef631915f80e7070aab0a5401e80651d91ce39c0d6bc762c73dd9891",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P06_3.webp",
-    "size": 6298,
-    "sha256": "3a604d26dd4022bf47417d272f2de6b4af63aae9d30925d25540eb0b27a1b8bb",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P06_4.webp",
-    "size": 5680,
-    "sha256": "3c061091902cb0eb4c02dd3c3db19de15ebf042b8110a76af31741d3caf7fd4c",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P07_1.webp",
-    "size": 5396,
-    "sha256": "94a9e33c4789e21b5fac0c62734fe57df51be6cce92ae87d943392e29d8d94df",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P07_2.webp",
-    "size": 6408,
-    "sha256": "4ad910f4da180ec2d7550ac754a7b9dc58124f7ff6a6aa2c0b9b0df53fe26c40",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P07_3.webp",
-    "size": 7756,
-    "sha256": "e990cca430a7a31d01782f0de4706ecde2056c0d67a8d69caac6c757022895c2",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P07_4.webp",
-    "size": 6264,
-    "sha256": "e3bad1a3490920ccb6533164fc87af7be2081e60dcad69bbf4730816aebad5b0",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P08_1.webp",
-    "size": 5498,
-    "sha256": "e2098bc5986590704d99530f8350b6bf151b091b10779d934e57a0ed27e24901",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P08_2.webp",
-    "size": 7064,
-    "sha256": "a858ea87458e193b109df6b3312f995cab8d0edcdb27fadbc6b093fd794cb404",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P08_3.webp",
-    "size": 7490,
-    "sha256": "4ba188ab289f47613a0a38370172a77eaed5f7649e35da423b80a7771b6a1136",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P08_4.webp",
-    "size": 7250,
-    "sha256": "7f056b74ebf7d176db2cdff40fc8c026f726de22a26234982feb5e8be39174ad",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P09_1.webp",
-    "size": 6846,
-    "sha256": "d7e75ae431a940199e65dd31c368a432184ff1bf175d074143347aac5235ec40",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P09_2.webp",
-    "size": 6668,
-    "sha256": "2a9aa4ac56e6ede5714cf8be6243a987694612c04416f1f95927ddba1dead9c1",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P09_3.webp",
-    "size": 8200,
-    "sha256": "5ea6a04c9c1d5664e648299be51de95ab7c95396a879f8440c076a7d084073de",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P09_4.webp",
-    "size": 6548,
-    "sha256": "130bbf8959380bad04dda726ea1d4e1e795cefe65a12ed3359610655fcf15310",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P10_1.webp",
-    "size": 6382,
-    "sha256": "4a3fb10861b7871c10ea93d9d00d42cfd1afe4b7b0b771477b1722b12a7b0e39",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P10_2.webp",
-    "size": 4676,
-    "sha256": "735e38115eef0b72826bd1329a3609983cc06444592964e771de96ee2fb26272",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P10_3.webp",
-    "size": 5870,
-    "sha256": "218910568a5b398b96a9edd5c8b1c86c070a1b0d4c00a21f29e05a50b8a78f38",
-    "dimensions": [
-      176,
-      176
-    ]
-  },
-  {
-    "path": "art/p/P10_4.webp",
-    "size": 5906,
-    "sha256": "0e77bfff72ca4d279ec9b9ef2d01f170caa5775b897f3d290347dd4d5207f309",
-    "dimensions": [
-      176,
-      176
+      352,
+      352
     ]
   },
   {
@@ -6110,56 +5453,56 @@
   },
   {
     "path": "art/painted-identities/man-dark.webp",
-    "size": 303806,
-    "sha256": "e3af4536de4ed3db12a2e018de96a54e1f12eeea3871718118bb8e918f6b4bcf",
+    "size": 524188,
+    "sha256": "d08e4d6aea75ef134aac078cff80e4e986666fb12c9188da0ce490f02c009e32",
     "dimensions": [
       768,
-      561
+      1220
     ]
   },
   {
     "path": "art/painted-identities/man-light.webp",
-    "size": 283278,
-    "sha256": "856b406b180215f92ea1420ddbcfe721f5785f487b0672567d120fc46b3f76ab",
+    "size": 479368,
+    "sha256": "bc7ee1dcaba9ad2a728fc2ac83d7cc9c3ef399aa2b023adb1b3f9cbfa084019e",
     "dimensions": [
       768,
-      629
+      1217
     ]
   },
   {
     "path": "art/painted-identities/man-standard.webp",
-    "size": 313234,
-    "sha256": "537d803a1f7e88b0ddea35154aeb1a9c464dcab88b9f2a45682bde74e1099e0c",
+    "size": 541290,
+    "sha256": "6083ac10a3a28fd8034378a0865952bea87303922c172673ce7d9c0109e2a546",
     "dimensions": [
       768,
-      589
+      1348
     ]
   },
   {
     "path": "art/painted-identities/woman-dark.webp",
-    "size": 267644,
-    "sha256": "f67daaab1fcad6656e9408d11d973699d58bbe046460ba3ffec6265e19852080",
+    "size": 458186,
+    "sha256": "cce4607e77ca280ec01f6c2070ce62abd93ecb71172b9b0d9ea1016399329447",
     "dimensions": [
       768,
-      504
+      1124
     ]
   },
   {
     "path": "art/painted-identities/woman-light.webp",
-    "size": 275492,
-    "sha256": "2dce4d1dfe68b069ce3116d0e53cb6dc017a8bab8d2e1dd671371adf0304db7b",
+    "size": 469180,
+    "sha256": "8252dcfbe59186dbb645cd1064f337d49e3d502eb1518f07f96474c46307e351",
     "dimensions": [
       768,
-      569
+      1142
     ]
   },
   {
     "path": "art/painted-identities/woman-standard.webp",
-    "size": 320178,
-    "sha256": "005bab693847bc09daa90514a052a1a781ca274685552b5dde483836617c3cf2",
+    "size": 551350,
+    "sha256": "634d1121c12511d7cfabb09de2ac203331730b8060f506d9404095bfd404393b",
     "dimensions": [
       768,
-      607
+      1280
     ]
   },
   {
@@ -17263,6 +16606,24 @@
     "sha256": "449b64b3cc6a4e4f7b028ce66e59e55364ecb4bf765731fb20e326b92d52930d"
   },
   {
+    "path": "art/painted-two-body/fitted-capes.webp",
+    "size": 284674,
+    "sha256": "479c5d7cadecc8f8d075b5ff9495329be108dc1183fa6c97b4ac7eeb350d46cf",
+    "dimensions": [
+      1120,
+      560
+    ]
+  },
+  {
+    "path": "art/painted-two-body/fitted-extremities.webp",
+    "size": 123234,
+    "sha256": "007e46bd2fd0074c486e8fa968ec8c1dc26d9a54e7602ccfa215caf2580d3675",
+    "dimensions": [
+      600,
+      1320
+    ]
+  },
+  {
     "path": "art/painted-two-body/knight-0-0.webp",
     "size": 283968,
     "sha256": "0f720c5af63873db33055eada18b648d879c40f8c392a1d246896a02314127e9"
@@ -17309,8 +16670,12 @@
   },
   {
     "path": "art/painted-two-body/leather-idle-1-0.webp",
-    "size": 19120,
-    "sha256": "fc4bf36c699805682fee60be4d4cb801bf58a5754c8bb08961aeb4da95824336"
+    "size": 19288,
+    "sha256": "859c3ed9b22c28da2b8db82c9c94c5afc7c6a5e1326fff59c10b4d208fefd71a",
+    "dimensions": [
+      832,
+      164
+    ]
   },
   {
     "path": "art/painted-two-body/leather-sit-0-0.webp",
@@ -17413,6 +16778,15 @@
     "sha256": "a70daca1ee2598e4a7dae766117ca516a570d5111982e25f89e3f170b23a54da"
   },
   {
+    "path": "art/painted-two-body/travelling-cape.webp",
+    "size": 43954,
+    "sha256": "811b39893da65b8cf43f3edec6cb8b88a0f85aa703aa9eff8ab6e825736a2122",
+    "dimensions": [
+      160,
+      560
+    ]
+  },
+  {
     "path": "art/painted-two-body/tunic-0-0.webp",
     "size": 285042,
     "sha256": "b60d473e8a930646074ead63d2031351d7ae0f08cb549e6ee14332d06f2bbecf"
@@ -17423,24 +16797,18 @@
     "sha256": "aad66b1782e97baad486fab66f7835dd0e10f3aebeab14e07f4f55253fabab07"
   },
   {
-    "path": "art/painted-two-body/tunic-action-head-0-0.webp",
-    "size": 3170,
-    "sha256": "8b967907e7a290f7a7be50b2404d2faa359a483d71738bf552525de01f6303a2"
-  },
-  {
-    "path": "art/painted-two-body/tunic-action-head-1-0.webp",
-    "size": 3606,
-    "sha256": "a71bfd5d2bb5ac3f480eb6435263a0ec609d69065db74a0461a81f34a0cec8bf"
-  },
-  {
     "path": "art/painted-two-body/tunic-idle-0-0.webp",
     "size": 20702,
     "sha256": "d0167eb4e58e21883bc094b50b5483d7f5d369c7c1d3021b21969b6c537b4269"
   },
   {
     "path": "art/painted-two-body/tunic-idle-1-0.webp",
-    "size": 18506,
-    "sha256": "0dbd4dd090952b61f8667fa30d8447df9bb5bd8405b66910fa7e6a6a175b2afe"
+    "size": 18940,
+    "sha256": "0cf9c884b71b02e74ace90e0cf4677c41f9472b91d90ddaf5dfd35092c29185c",
+    "dimensions": [
+      832,
+      166
+    ]
   },
   {
     "path": "art/painted-two-body/tunic-sit-0-0.webp",
@@ -17458,24 +16826,6 @@
     "sha256": "b80d47f5b231510cd754d1457705307f33eab121addae32d4222baf1221aae8c"
   },
   {
-    "path": "art/painted/heads-man.webp",
-    "size": 1553470,
-    "sha256": "9bdda9c7fcc7c22f57dbf9bc3967c500340de86021919d4a8ff3b6fa9a521e2c",
-    "dimensions": [
-      1024,
-      1613
-    ]
-  },
-  {
-    "path": "art/painted/heads-woman.webp",
-    "size": 1636134,
-    "sha256": "40b8780b5aed62dc5ee2ac1488fc2a93d84dccc5de33a810b8119c3247b9a387",
-    "dimensions": [
-      1024,
-      1737
-    ]
-  },
-  {
     "path": "art/paintedgear/fitted-quarters.png",
     "size": 289274,
     "sha256": "bbfec07ed88d7be62216a3749527cbfdb41a9950bfa4fea8f6c3c501ea22bee3",
@@ -17486,8 +16836,21 @@
   },
   {
     "path": "art/paintedgear/gear.webp",
-    "size": 3164626,
-    "sha256": "183d7f839e7220d137a8ca08d1b3b47f33e22187e8d346f85d56f20e3122b895"
+    "size": 2809846,
+    "sha256": "87aea9d5cf857f89b475033eca675d9e4e1697086eb529f8d3a5f706ed79ec39",
+    "dimensions": [
+      1280,
+      2453
+    ]
+  },
+  {
+    "path": "art/paintedgear/reviewed-armory.webp",
+    "size": 1254944,
+    "sha256": "ff1df4fb5a3bc28aead9916a310a35024e330286e613ab6773c77adfb27c2ff4",
+    "dimensions": [
+      1536,
+      1699
+    ]
   },
   {
     "path": "art/pp.webp",
@@ -18066,78 +17429,6 @@
     ]
   },
   {
-    "path": "art/w8/L0.webp",
-    "size": 294662,
-    "sha256": "51cd0cb534cdb968d4b7d0c01356c0cb07898e30f75d6119571d473f79514341",
-    "dimensions": [
-      1152,
-      624
-    ]
-  },
-  {
-    "path": "art/w8/L1.webp",
-    "size": 287614,
-    "sha256": "667700cecdb37ba12f123b37aa727106444c650ec28a7a400cc5cefcc7d950b5",
-    "dimensions": [
-      1152,
-      624
-    ]
-  },
-  {
-    "path": "art/w8/L2.webp",
-    "size": 271854,
-    "sha256": "b243f15933c5deec0ee11e29b8fc2b11c8534d22dfb6291b3e49e04c210d9462",
-    "dimensions": [
-      1152,
-      624
-    ]
-  },
-  {
-    "path": "art/w8/L3.webp",
-    "size": 283846,
-    "sha256": "962b7d7bc642c58972ddcb7ddb5ae9456caa42e967c8d18b50dd142325311c38",
-    "dimensions": [
-      1152,
-      624
-    ]
-  },
-  {
-    "path": "art/w8/L4.webp",
-    "size": 332400,
-    "sha256": "efa1fafb80365f21fb624e51cb1892cc11ed4e5e3001bad316ecccc71d1a8839",
-    "dimensions": [
-      1152,
-      624
-    ]
-  },
-  {
-    "path": "art/w8/L5.webp",
-    "size": 314138,
-    "sha256": "b0f24c93d5c3dc06e917ac8c84dbe6256e3eb6a492e753aa2cc33adb99e2c276",
-    "dimensions": [
-      1152,
-      624
-    ]
-  },
-  {
-    "path": "art/w8/L6.webp",
-    "size": 289694,
-    "sha256": "3b9c5d36192d3129a3ea1e4705db15b0f6d7e2c6eab33aa5f884807717b4cf1c",
-    "dimensions": [
-      1152,
-      624
-    ]
-  },
-  {
-    "path": "art/w8/L7.webp",
-    "size": 283256,
-    "sha256": "eb92bda061fa29692dd772b117c30458c7849e43b85262eaf6162d617c29ca02",
-    "dimensions": [
-      1152,
-      624
-    ]
-  },
-  {
     "path": "art/world/harbor.webp",
     "sha256": "7f520a21addb80c9ac1fb2ea44b04796a89fd6e69f55fe852686222ffcb5c8d8",
     "size": 657966,
@@ -18207,222 +17498,6 @@
     "dimensions": [
       1448,
       1263
-    ]
-  },
-  {
-    "path": "art/camp/h1.webp",
-    "size": 67414,
-    "sha256": "a48b731c90f467b6d8dcfea2e43c4a7c26579e4a3bf23d89e84ae3157a6c693d",
-    "dimensions": [
-      480,
-      344
-    ]
-  },
-  {
-    "path": "art/camp/h2.webp",
-    "size": 84700,
-    "sha256": "dd9d8293647ed96f53c29d8c8aed5ee59cf84936c9353be0366e97db3bbc3ac8",
-    "dimensions": [
-      480,
-      438
-    ]
-  },
-  {
-    "path": "art/camp/h3.webp",
-    "size": 70364,
-    "sha256": "f5ffb89c1290b9e74e999c3f5ba4abe4799b6126b305225a4cb4c448c7c5a8f4",
-    "dimensions": [
-      418,
-      480
-    ]
-  },
-  {
-    "path": "art/camp/h4.webp",
-    "size": 80712,
-    "sha256": "2dd07ef7232df8ce9ef34537727282de503f1d3e62999ed3c6438b17c40682f2",
-    "dimensions": [
-      480,
-      408
-    ]
-  },
-  {
-    "path": "art/camp/h5.webp",
-    "size": 60782,
-    "sha256": "9fdd96871893e4208aefac389add90c63aa4bae0c6398510db93b2cbcc172358",
-    "dimensions": [
-      480,
-      357
-    ]
-  },
-  {
-    "path": "art/camp/h6.webp",
-    "size": 62302,
-    "sha256": "df7f67d1ef92dbe4402bd213626a7d07701a87806f4ddc3cad2b3eef6eab8f95",
-    "dimensions": [
-      480,
-      463
-    ]
-  },
-  {
-    "path": "art/camp/h7.webp",
-    "size": 57664,
-    "sha256": "c7e90e13426e65c9f81ad430401f3ecd20ee0a2fec11385a99be0c7095fbd2f6",
-    "dimensions": [
-      480,
-      454
-    ]
-  },
-  {
-    "path": "art/camp/h8.webp",
-    "size": 94532,
-    "sha256": "a5da5f090eb56ea3df066efbee62f28133ce7558cb8ecae59d98b9165493857d",
-    "dimensions": [
-      480,
-      451
-    ]
-  },
-  {
-    "path": "art/camp/l1a.webp",
-    "size": 75706,
-    "sha256": "5c2474af5d00862af0ec1a579d70079b8098adf88670f2f6fe60990e3bafb8d8",
-    "dimensions": [
-      480,
-      381
-    ]
-  },
-  {
-    "path": "art/camp/l1b.webp",
-    "size": 37066,
-    "sha256": "06c707a508f5a0df228157cc7279c634905685878d67661ad915b07806ea97d1",
-    "dimensions": [
-      294,
-      480
-    ]
-  },
-  {
-    "path": "art/camp/l2a.webp",
-    "size": 105932,
-    "sha256": "ebecdeee2668384b0fd382c62e94a5bf193740f679f138f1b6842c4e1eaec41d",
-    "dimensions": [
-      471,
-      480
-    ]
-  },
-  {
-    "path": "art/camp/l2b.webp",
-    "size": 100330,
-    "sha256": "6ef44f40f0e62f5c282a3662c88a382dd9470b667c84b868bee6f769acd73aee",
-    "dimensions": [
-      480,
-      441
-    ]
-  },
-  {
-    "path": "art/camp/l3a.webp",
-    "size": 81022,
-    "sha256": "32de5b2db70aafa37b95dbf5e2c6681eb7498e212c32b3ddbbb769439044b150",
-    "dimensions": [
-      480,
-      366
-    ]
-  },
-  {
-    "path": "art/camp/l3b.webp",
-    "size": 71248,
-    "sha256": "e9dfe642d00f388831b887f95b6e1fd17786ca623a92ba23e62f9dbbb064018b",
-    "dimensions": [
-      480,
-      334
-    ]
-  },
-  {
-    "path": "art/camp/l4a.webp",
-    "size": 68226,
-    "sha256": "6754a8b5ad55eb379c5e8ae54d741a76503f2e87e6d1e8dd42471769e3a7b6b4",
-    "dimensions": [
-      480,
-      322
-    ]
-  },
-  {
-    "path": "art/camp/l4b.webp",
-    "size": 49318,
-    "sha256": "fce59cadfa55c7d65796eb9a720597588907fb90b602a3c2cbed1496d14775d4",
-    "dimensions": [
-      480,
-      305
-    ]
-  },
-  {
-    "path": "art/camp/l5a.webp",
-    "size": 70308,
-    "sha256": "f063063eb0008fd33de5eb65e22a51094cf41f86a6fc663c0e1dc07c1d27d37f",
-    "dimensions": [
-      480,
-      465
-    ]
-  },
-  {
-    "path": "art/camp/l5b.webp",
-    "size": 79814,
-    "sha256": "c17e2f7d403705d6fb83ecf4c2c34015775407c1f38dc24941e567ec7db3f047",
-    "dimensions": [
-      453,
-      480
-    ]
-  },
-  {
-    "path": "art/camp/l6a.webp",
-    "size": 82654,
-    "sha256": "91e2aaffb823e89f6fe5c91d41daedb0ec25eda0c01690f011d7ae42600b0a0a",
-    "dimensions": [
-      480,
-      306
-    ]
-  },
-  {
-    "path": "art/camp/l6b.webp",
-    "size": 91532,
-    "sha256": "710bc430925690db7eb706b6fbf3e42339ca218435a224f1b8f75d4a75e6d5bf",
-    "dimensions": [
-      480,
-      453
-    ]
-  },
-  {
-    "path": "art/camp/l7a.webp",
-    "size": 76180,
-    "sha256": "92eedc55091c1b442c5b54d20aba271af4bb563d693b6a0e3d3a71fa6ea4a188",
-    "dimensions": [
-      480,
-      348
-    ]
-  },
-  {
-    "path": "art/camp/l7b.webp",
-    "size": 104262,
-    "sha256": "995cccc4ca4ce0262a2d8cce15871a9893dade79c748317a649d0719066b0c2a",
-    "dimensions": [
-      480,
-      452
-    ]
-  },
-  {
-    "path": "art/camp/l8a.webp",
-    "size": 72482,
-    "sha256": "16d1508b8a41269efdd50c5c43e9a922a6c0758db156e10e75804307f0a199ae",
-    "dimensions": [
-      470,
-      480
-    ]
-  },
-  {
-    "path": "art/camp/l8b.webp",
-    "size": 84024,
-    "sha256": "cf7274ed9269ae3e60284206823c39769a00f6b91dd818c91aa109e11b209b66",
-    "dimensions": [
-      480,
-      467
     ]
   }
 ]

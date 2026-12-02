@@ -6,7 +6,9 @@ const weapons = [
   'Short sword', 'Longsword', 'Greatsword', 'Broad axe', 'Battle axe', 'Mace', 'War hammer', 'Spear',
   'Quarterstaff', 'Oak staff', 'Crystal staff', 'Bone staff', 'Iron staff', 'Wand', 'Dagger',
   'Curved blade', 'Throwing knife', 'Short bow', 'Longbow', 'Crossbow',
-].map((name, i) => [i < 17 ? i : i + 8, name]);
+].map((name, i) => [i < 17 ? i : i + 8, name]).concat([
+  [28,'Watchman’s Arming Sword'],[29,'Lantern Court Rapier'],[30,'Orchard Falchion'],[31,'Beacon Halberd'],
+]);
 
 async function equipment(page) {
   await page.goto('/__visual?scene=paperdoll');
@@ -22,11 +24,34 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
     const g = figure.getContext('2d', { willReadFrequently: true });
     const q = isolated.getContext('2d', { willReadFrequently: true });
     const b = bare.getContext('2d', { willReadFrequently: true });
+    const fingerImage=canvas(300,450).getContext('2d',{willReadFrequently:true});
+    const fingers=new Set(Object.entries(ArtData.fittedIdentities.items)
+      .filter(([id])=>/-paper-(?:right|left)-fingers$/.test(id))
+      .map(([,v])=>v.slice(0,4).join(',')));
+    let cradled=false, authoredFingers=false, beforeFingers;
     const draw = g.drawImage.bind(g);
     // Replay just the weapon draw on a larger canvas. Its real opaque pixels
     // expose clipping and show which original fingers cover the grip.
     g.drawImage = (im, ...rect) => {
-      if (im.src?.endsWith('/paintedgear/gear.webp')) {
+      if(im.src?.includes('/painted-identities/') && fingers.has(rect.slice(0,4).join(','))){
+        authoredFingers=true;
+        beforeFingers=g.getImageData(0,0,300,450).data;
+        fingerImage.setTransform(g.getTransform());
+        fingerImage.drawImage(im,...rect);
+        fingerImage.resetTransform();
+      }
+      if(im.src?.endsWith('/character-poses/carry-paper.webp')){
+        cradled=true;
+        // Replay the orb and its painted support fingers at the real shoulder transform.
+        // Exclude the source painting's torso, head and other arm.
+        const tr=g.getTransform();
+        q.save();
+        q.setTransform(tr.a,tr.b,tr.c,tr.d,tr.e+32,tr.f+32);
+        q.beginPath();q.rect(.66,.30,.28,.13);q.clip();
+        q.drawImage(im,...rect);
+        q.restore();
+      }
+      if (/\/paintedgear\/(?:gear|reviewed-armory)\.webp$/.test(im.src||'')) {
         const transform = g.getTransform();
         q.setTransform(transform.a, transform.b, transform.c, transform.d, transform.e + 32, transform.f + 32);
         q.drawImage(im, ...rect);
@@ -65,11 +90,17 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
       b.clearRect(0, 0, 300, 450);
       for (const [index, { name, wpn=-1, shieldItem }] of items.entries()) {
         q.clearRect(0, 0, 364, 514);
+        fingerImage.clearRect(0,0,300,450);
+        cradled=false; authoredFingers=false;
         const gearSelection=PaintedGear.resolve({wpn,shield:shieldItem});
         const wkind=[25,26].includes(wpn)?'bow':wpn===27?'crossbow':'';
-        const drawn = Scene.drawDoll(figure, { ...appearance, wpn, wkind, gear:gearSelection });
+        const selected={...appearance,wpn,wkind,gear:gearSelection};
+        let drawn=Scene.drawDoll(figure,selected);
+        const deadline=performance.now()+5000;
+        while(!drawn&&performance.now()<deadline){await new Promise(requestAnimationFrame);drawn=Scene.drawDoll(figure,selected);}
         const gear = q.getImageData(0, 0, 364, 514).data;
         const armed = g.getImageData(0, 0, 300, 450).data;
+        const fingerPixels=authoredFingers?fingerImage.getImageData(0,0,300,450).data:null;
         let visible = 0, preserved = 0, clipped = 0;
         const [palmX,palmY]=(wpn>=0 && ![25,26].includes(wpn)?sockets.rightPalm:sockets.leftPalm).p;
         const fingerBand=[palmX-20,palmX+20];
@@ -85,9 +116,18 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
           const same = armed[p] === base[p] && armed[p + 1] === base[p + 1] &&
             armed[p + 2] === base[p + 2] && armed[p + 3] === base[p + 3];
           if (!same) visible++;
-          if (same && base[p + 3] > 240 && fx >= fingerBand[0] && fx <= fingerBand[1] && fy >= palmY-12 && fy <= palmY+17) preserved++;
+          if(fingerPixels){
+            const alpha=fingerPixels[p+3]/255;
+            if(alpha>=.65 && [0,1,2].every(c=>Math.abs(armed[p+c]-
+                (alpha*fingerPixels[p+c]+(1-alpha)*beforeFingers[p+c]))<=2))preserved++;
+          }else if(cradled){
+            // The approved carry atlas uses alpha 254 inside the glass and fingers.
+            if(gear[source+3]>=248 && !same && [0,1,2].every(c=>Math.abs(armed[p+c]-gear[source+c])<=2))preserved++;
+          }else if (same && base[p + 3] > 240 && fx >= fingerBand[0] && fx <= fingerBand[1] && fy >= palmY-12 && fy <= palmY+17) preserved++;
         }
-        const heldByFingers = wpn>=0 || ['off-orb','off-book'].includes(gearSelection.shield);
+        // A closed spellbook is tucked against the ribs; its movement independence
+        // and opening are checked in painted-book-carry.test.js.
+        const heldByFingers = wpn>=0 || gearSelection.shield==='off-orb';
         if (!drawn || visible < 100 || (heldByFingers && preserved < 3) || clipped) {
           failures.push({ combo, build, name, drawn, visible, preserved, clipped });
         }
@@ -116,7 +156,58 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
   expect(errors).toEqual([]);
 });
 
+test('four additional painted weapons equip from normal loot and show their own eight heading cuts', async ({page},info)=>{
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  const frame=await equipment(page);
+  const result=await frame.evaluate(async()=>{
+    await PaintedGear.preload();
+    const pixels=new Map(),observed=[],failures=[];
+    const draw=CanvasRenderingContext2D.prototype.drawImage;
+    CanvasRenderingContext2D.prototype.drawImage=function(image,...args){
+      if(image.src?.endsWith('/paintedgear/reviewed-armory.webp'))pixels.set(args.slice(0,4).join(','),this.getTransform().d);
+      return draw.call(this,image,...args);
+    };
+    try{
+      for(const [n,role] of [[28,'swords'],[29,'fencing'],[30,'swords'],[31,'fencing']]){
+        let item;
+        for(let i=0;i<256&&item?.v!==n;i++)item=__bw.makeItem('epic',6,'weapon',role);
+        if(item.v!==n)throw Error('Loot did not produce '+n);
+        __bw.S.inv.push(item);
+        __bw.ACT.equip({id:item.id});
+        const live=__bw.HOST.app(),id='w'+n,entry=ArtData.reviewedArmory.entries[id];
+        const appearance={...live,key:'armory-source-'+n,weaponMaterial:null};
+        if(live.wpn!==n||live.gear.weapon!==id||!PaintedGear.icon(item))throw Error('Inventory binding '+n);
+        const cv=Object.assign(document.createElement('canvas'),{width:300,height:450});
+        for(let k=0;k<160&&!Scene.drawDoll(cv,appearance);k++)await new Promise(ok=>setTimeout(ok,15));
+        if(!pixels.has(entry.rect.join(',')))failures.push(id+'/doll');
+        for(let heading=0;heading<8;heading++){
+          let pose;
+          for(let k=0;k<160;k++){
+            pose=Scene.debug().npcFrame(appearance,{source:heading,row:0,frame:0,progress:0});
+            if(pose&&!pose.pendingParts)break;
+            await new Promise(ok=>setTimeout(ok,15));
+          }
+          const sprite=entry.views[heading].rect.join(',');
+          if(!pose||pose.pendingParts||!pixels.has(sprite))failures.push(id+'/'+heading);
+          if(n===31 && !(pixels.get(sprite)>0))failures.push(id+'/'+heading+'/head-below-grip');
+        }
+        observed.push(entry.displayName);
+      }
+      return {observed,failures};
+    }finally{CanvasRenderingContext2D.prototype.drawImage=draw;}
+  });
+  expect(result.failures).toEqual([]);
+  expect(result.observed).toEqual(['Watchman’s Arming Sword','Lantern Court Rapier','Orchard Falchion','Beacon Halberd']);
+  if(info.project.use.hasTouch){
+    await expect(frame.getByText('Turn your device sideways to play.')).toBeVisible();
+    await page.setViewportSize({width:720,height:390});
+    await expect(frame.getByText('Turn your device sideways to play.')).toBeHidden();
+  }
+  await screenshot(page,info,'armory-bag-halberd');
+});
+
 async function waitForDoll(frame) {
+
   await frame.waitForFunction(() => {
     const doll = document.getElementById('doll');
     return doll && doll.getContext('2d').getImageData(150, 50, 1, 1).data[3] > 0;

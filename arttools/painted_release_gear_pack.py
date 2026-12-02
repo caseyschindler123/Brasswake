@@ -8,7 +8,6 @@ from pathlib import Path
 
 from PIL import Image
 import numpy as np
-from scipy import ndimage
 
 ROOT = Path(__file__).resolve().parent.parent
 CATALOG_PATH = ROOT / "arttools/painted_release_gear_catalog.json"
@@ -23,6 +22,7 @@ def digest(data):
 
 
 def remove_white_matte(image):
+    from scipy import ndimage
     pixels = np.asarray(image, dtype=np.float32)
     rgb = pixels[..., :3]
     strength = 250 - rgb.min(axis=2)
@@ -70,29 +70,8 @@ def item_crop(atlas, bounds, item_id):
     return crop
 
 
-GRIP_LEVELS = {
-    "w0": .80, "w1": .84, "w2": .85, "w3": .72, "w4": .85, "w5": .75,
-    "w6": .79, "w7": .74, "w8": .62, "w9": .63, "w10": .62, "w11": .62,
-    "w12": .64, "w13": .83, "w14": .81, "w15": .84, "w16": .79,
-    "w25": .50, "w26": .50, "w27": .80,
-}
-
-
-def grip_pivot(item_id, image):
-    level = GRIP_LEVELS.get(item_id)
-    if level is None:
-        return None
-    y = min(image.height - 1, round(image.height * level))
-    alpha = image.getchannel("A")
-    row = [x for x in range(image.width) if alpha.getpixel((x, y)) > 150]
-    if not row:
-        raise ValueError(f"No opaque grip at the recorded level for {item_id}")
-    # The vertical bow string is at the far right of each dedicated cut.
-    if item_id in {"w25", "w26"}:
-        left = [x for x in row if x < image.width * .64]
-        if left:
-            row = left
-    return [round(sum(row) / len(row) / image.width, 3), level]
+def external_armory(item_id):
+    return item_id.startswith('shield-') or item_id[0:1] == 'w' and item_id[1:].isdigit()
 
 
 def pack(catalog, sources, source_dir):
@@ -108,6 +87,8 @@ def pack(catalog, sources, source_dir):
             raise ValueError(f"{key} grid dimensions do not match the item catalog")
         for index, item in enumerate(sheet["items"]):
             item_id, name, *style = item.split("|")
+            if external_armory(item_id):
+                continue
             column, row = index % cols, index // cols
             bounds = [round(column*image.width/cols), round(row*image.height/rows),
                       round((column+1)*image.width/cols), round((row+1)*image.height/rows)]
@@ -125,10 +106,11 @@ def pack(catalog, sources, source_dir):
             entry = {"name": name, "kind": style[0] if style else "icon"}
             if len(style) > 1:
                 entry["length"] = float(style[1])
-            pivot = grip_pivot(item_id, crop)
-            if pivot:
-                entry["pivot"] = pivot
             artwork.append((item_id, entry, crop))
+    return pack_entries(artwork)
+
+
+def pack_entries(artwork):
     width, x, y, row_height = 1280, 2, 2, 0
     entries = {}
     for item_id, entry, sprite in artwork:

@@ -878,7 +878,7 @@
       // Open alpha between the painted rails reveals the standing horse.
       if (i === 1) venueFittingLayer(list,'venue_trough',middle,hooves+3);
       else if (typeof MountView !== 'undefined') {
-        const horse = MountView.standing(i === 0 ? 1 : 2);
+        const horse = MountView.standing(i === 0 ? 1 : 2,{breed:Mounts.regionalBreed(b.r),saddled:true});
         if (horse) {
           const scale = .72;
           list.push([hooves,horse,middle-horse.originX/K*scale,hooves-horse.originY/K*scale,false,scale]);

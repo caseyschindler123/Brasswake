@@ -19,6 +19,12 @@ The historical cap's 5 px overhang at row 37 belongs to this fit. The earlier 3 
 5. Feed both packs into the same game renderer with identical face, hair, outfit and lighting. Capture `Scene.drawDoll` and `Scene.debug().npcFrame` at the same walk phase for the eight actual headings. Inspect the original-resolution fit, enlarged game crop and full figure at the 41 px woman or 43 px man town reference height. This pilot used the local renderer at `b949690`, desktop Chromium and 390 × 720 WebKit. Only the affected paper doll changed in the final candidate’s comparison against the previous refit in each browser.
 6. Record the exact failed rows, intended coverage and reviewer decision separately. When the fit changes, remeasure the packed art and compare its worn silhouette to the selected reference. Check sibling caps and hair layers against their own guides.
 
+## Integrated worn comparison
+
+The December 2 integration restored the selected 56 × 54 dark man's cap tile at registered offset (68,22). Its shaggy compressed hair in the preceding packet had detached locks beside both ears. The selected comparison's 60 × 68 lock layer sits at (66,22). These two historical pieces resolve together only for that cap, wearer, hairstyle and paper-doll view. Comparing all 36 packed caps to the stored silhouettes produced 36 matches, with 107 of 112 ear samples covered on the selected doll. The other 35 caps exactly reproduce the registered six-view reference masks.
+
+The integrated renderer was checked at 390 × 720 and 1280 × 800 in Chromium. Each viewport included six paper dolls and eight walk headings per character. The selected doll changed visibly. Among the other 53 captures per viewport there were four single-unit color differences across the two dark-man rear diagonals. The chosen frontal cap and both attached locks were also inspected against the historical worn painting. [Production replay](../../../../character-studies/production/README.md)
+
 ## Portable replay
 
 Save the Python block below as `replay.py`. Run `python replay.py game/docs/character-assets` from a repository checkout. Replay checks the current reference, both rejected alternatives in the corrected projection, and the established independent checks in the other 35 projections. Fixture keys retain their original generation names.

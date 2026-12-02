@@ -3,6 +3,10 @@ const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const root = path.resolve(__dirname, '..'), art = path.join(root, 'game', 'art');
 const manifest = JSON.parse(fs.readFileSync(path.join(__dirname, 'packed_manifest.json'), 'utf8'));
 const expected = new Map(manifest.map(file => [file.path.slice(4), file]));
+const {isRetiredArt} = require('../game/retired-art');
+for (const file of manifest) {
+  if (isRetiredArt(file.path)) throw new Error('Superseded artwork in packed manifest: '+file.path);
+}
 const actual = new Map();
 function visit(directory) {
   for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {

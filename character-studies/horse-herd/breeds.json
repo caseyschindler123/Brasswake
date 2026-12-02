@@ -1,0 +1,52 @@
+[
+  {
+    "id": "brine-coast-cob",
+    "name": "Brine Coast Cob",
+    "appearance": "compact deep-barreled piebald cob, irregular deep seal-black and warm ivory large patches, thick black-and-cream mane, light feathering at the fetlocks"
+  },
+  {
+    "id": "cinder-draft",
+    "name": "Cinder Draft",
+    "appearance": "broad and muscular copper chestnut draught horse, broad ivory blaze, flaxen mane and pale feathered fetlocks"
+  },
+  {
+    "id": "northpass-fjord",
+    "name": "Northpass Fjord",
+    "appearance": "stocky golden dun mountain pony with upright two-tone cream and dark upright hogged mane, dark dorsal stripe and striped dark lower legs"
+  },
+  {
+    "id": "lantern-palomino",
+    "name": "Lantern Courser",
+    "appearance": "fine, leggy golden palomino, long flowing pale ivory mane and tail, small star, fine clean legs"
+  },
+  {
+    "id": "tideglass-grey",
+    "name": "Tideglass Grey",
+    "appearance": "elegant dapple-grey horse, charcoal dapple rings on silver coat, darker steel mane and legs, white face, substantial curved neck"
+  },
+  {
+    "id": "fenland-roan",
+    "name": "Fenland Roan",
+    "appearance": "sturdy blue-roan pony with cool salt-and-pepper torso, black head, ears and legs, shaggy black mane and tail"
+  },
+  {
+    "id": "redbank-appaloosa",
+    "name": "Redbank Spotted Horse",
+    "appearance": "rust-red stock horse, bold ivory blanket across croup with dark rust spots, ginger mane and dark auburn tail"
+  },
+  {
+    "id": "highwatch-black",
+    "name": "Highwatch Destrier",
+    "appearance": "powerful arched-neck jet-black warhorse with blue-black highlights, long wavy black mane, small white forehead star and one rear white sock"
+  },
+  {
+    "id": "dune-runner",
+    "name": "Sunglass Runner",
+    "appearance": "slender desert horse, delicately dished head, warm sand buckskin coat, charcoal mane and points, fine black tail, light elegant neck"
+  },
+  {
+    "id": "orchard-chestnut",
+    "name": "Orchard Hackney",
+    "appearance": "refined upright liver-chestnut carriage horse, rich red-brown glossy coat, red mane and tail, broad white blaze and four clean white stockings"
+  }
+]

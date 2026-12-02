@@ -1,5 +1,5 @@
 # Pass 12: two bodies x five outfits, hair/beards/head gear, weapons, paperdoll figures.
-# Reads raw PNGs from argv[1] (read-only). Writes game/art/hb/* and src/artbody.js.
+# Reads raw PNGs from argv[1] (read-only). Writes weapon icons, the equipment atlas and retained socket metadata.
 import sys, os, json, math
 from pathlib import Path
 import numpy as np
@@ -69,11 +69,10 @@ for c in range(1, 11):
                 place(atlas, cells[k], row0 + d, k, sc, m, anch, lg)
     for a in range(3): sheet(f'HA{(c - 1) * 3 + a + 1:02d}', 3, 4, 10 + a * 3, attack=True)
     sheet(f'HK{c:02d}', 3, 4, 19)
-    atlas.save(OUT + f'hb/C{c}.webp', 'WEBP', quality=88, method=6)
     data['combos'][c] = {'a': anch, 'h': hands}
     # paperdoll figure: 300 x 450, with head and hands
     p = clean(np.array(load(f'HP{c:02d}'))); im = Image.fromarray(p).crop(Image.fromarray(p).getbbox()); sc = 430 / im.height; im = im.resize((round(im.width * sc), 430), Image.LANCZOS)
-    pd = Image.new('RGBA', (300, 450), (0, 0, 0, 0)); x0 = (300 - im.width) // 2; pd.alpha_composite(im, (x0, 12)); pd.save(OUT + f'hb/P{c}.webp', 'WEBP', quality=88, method=6)
+    pd = Image.new('RGBA', (300, 450), (0, 0, 0, 0)); x0 = (300 - im.width) // 2; pd.alpha_composite(im, (x0, 12))
     a = np.array(pd); m = measure(a); al = a[:, :, 3] > 60; band = al[int(m['top'] + m['H'] * .44): int(m['top'] + m['H'] * .58)]; cols = np.nonzero(band.any(0))[0]
     yl = int(m['top'] + m['H'] * .44) + int(np.median(np.nonzero(band[:, cols.min()])[0])); yr = int(m['top'] + m['H'] * .44) + int(np.median(np.nonzero(band[:, cols.max()])[0]))
     data['pd'][c] = {'top': int(m['top']), 'hx': round(m['hx'], 1), 'hw': int(m['hw']), 'l': [int(cols.min()), yl], 'r': [int(cols.max()), yr]}
@@ -102,7 +101,6 @@ for im in views:
     pos.append([x, y, im.width, im.height]); x += im.width + 2; rowh = max(rowh, im.height)
 at = Image.new('RGBA', (W, y + rowh), (0, 0, 0, 0))
 for p, im in zip(pos, views): at.alpha_composite(im, (p[0], p[1]))
-at.save(OUT + 'hb/hair.webp', 'WEBP', quality=88, method=6)
 # source head width at 1/4 scale: the front views of the hair sheets are about 1.18 head widths across
 hw_src = float(np.median([meta[i][0][2] / 1.18 for i in range(12) if meta[i][0]]))
 data['hair'] = {'r': pos, 'v': meta, 'hw': round(hw_src, 2)}

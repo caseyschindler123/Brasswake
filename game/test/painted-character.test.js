@@ -1,8 +1,117 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const Profiles=require('../src/character_profiles'),NPC=require('../src/npc_appearance'),View=require('../src/painted_character_view');
 const TwoBody=require('../src/painted_two_body');
+
+test('shirt dye fills mislabelled weave while protecting the exposed neck',()=>{
+  const w=30,h=48,mask=new Uint8ClampedArray(w*h*4),base=new Uint8ClampedArray(w*h*4);
+  for(let i=0;i<base.length;i+=4){base.set([157,134,110,255],i);mask.set([24,0,24,255],i);}
+  const cloth=4*(30*w+15),neck=4*(12*w+15);
+  for(const i of [cloth,neck])mask.set([96,0,96,255],i);
+  const region={x:15,y:4,width:8,rowWidth:w,direction:0,collar:[15,17],torso:[15,22],palms:[[2,38],[28,38]]};
+  const rgb=(pixels,i)=>Array.from(pixels.subarray(i,i+3));
+  const dyed=View.tintPixels(base.slice(),mask,{combo:1,cloth:'#315c83',skinTone:'standard'},false,region);
+  assert.deepEqual(rgb(dyed,cloth),rgb(dyed,cloth+4));
+  assert.deepEqual(rgb(dyed,neck),rgb(base,neck));
+});
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name)),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+
+test('coif keeps the full plate mantle and seats only the lower mail on lighter outfits', async () => {
+  class ReadyImage { set src(value) { queueMicrotask(()=>this.onload()); } }
+  const ctx=vm.createContext({ArtData:{},Image:ReadyImage});
+  for(const name of ['artpaintedgear','artfittedidentities','painted_identity','painted_gear']){
+    vm.runInContext(read('game/src/'+name+'.js').toString(),ctx);
+  }
+  const gear=vm.runInContext('PaintedGear',ctx);
+  await gear.preload();
+  for(const combo of [1,2,3,4,5,6,7,8,9,10]){
+    const sex=combo>5?'woman':'man',key=sex+'-standard-doll';
+    const source=ctx.ArtData.fittedIdentities.registration[key],calls=[];
+    const canvas={globalCompositeOperation:'source-over',save(){this.saved=this.globalCompositeOperation;},
+      restore(){this.globalCompositeOperation=this.saved;},translate(){},rotate(){},scale(){},
+      drawImage(image,...rect){calls.push({mode:this.globalCompositeOperation,rect});}};
+    const identity={key,source,x:0,top:0,image:{},scale:1};
+    const frame={head:[1,2,3],identity,sockets:{}};
+    assert.ok(gear.drawPaper(canvas,{combo,gear:{head:'head-1'}},frame));
+    const plate=combo===5||combo===10;
+    assert.deepEqual(calls.map(c=>c.mode),plate?['source-over']:['source-over','source-atop']);
+    const [x,y,w,h]=ctx.ArtData.fittedIdentities.items[key+'-head-1'];
+    assert.deepEqual(calls[0].rect.slice(0,3),[x,y,w]);
+    if(plate){assert.equal(calls[0].rect[3],h);continue;}
+    const upper=calls[0].rect,lower=calls[1].rect;
+    assert.ok(upper[3]>h*.3 && lower[3]>h*.2);
+    assert.equal(upper[1]+upper[3],lower[1]);
+    assert.ok(Math.abs(upper[3]+lower[3]-h)<1e-8);
+    assert.equal(canvas.globalCompositeOperation,'source-over');
+  }
+});
+
+test('clearing the baked ponytail restores the painted collar inside its two shoulder edges',()=>{
+  const context=vm.createContext({PaintedCharacterView:View});
+  const identity=vm.runInContext(read('game/src/painted_identity.js').toString()+'\nPaintedIdentity',context);
+  const width=24,height=32,mask=new Uint8ClampedArray(width*height*4),pixels=new Uint8ClampedArray(mask.length);
+  const at=(x,y)=>(y*width+x)*4;
+  for(let y=12;y<=24;y++)for(let x=6;x<=17;x++){
+    const i=at(x,y),hair=x>=10&&x<=13;
+    pixels.set(hair?[45,36,30,255]:[100+x*2,94+x*2,88+x*2,255],i);
+    mask.set(hair?[240,0,168,255]:[72,0,72,255],i);
+  }
+  identity.clearBakedHead(pixels,mask,{rowWidth:width,x:12,y:2,width:9},
+    {source:{neckTop:10,crown:[0,0]},scale:1,key:'woman-dark-northeast',gaitState:'walk'});
+  assert.deepEqual([...pixels.slice(at(12,19),at(12,19)+4)],[124,118,112,255]);
+  assert.equal(pixels[at(5,19)+3],0);
+  assert.equal(pixels[at(18,19)+3],0);
+});
+
+test('a diagonal running sleeve keeps its authored edge beneath the fitted head',()=>{
+  const context=vm.createContext({ArtData:{},PaintedCharacterView:View});
+  for(const name of ['artpaintedtwo','artbodymaterials'])vm.runInContext(read('game/src/'+name+'.js').toString(),context);
+  const identity=vm.runInContext(read('game/src/painted_identity.js').toString()+'\nPaintedIdentity',context);
+  const art=context.ArtData.twoBodyMovement, index=TwoBody.indexFor(art,'run',1/8);
+  const [source]=art.frames['man/run/SE'][index],f=art.banks.tunic[source];
+  const [x,y,w,h]=f.r,owned=View.decodeMaterials(context.ArtData.bodyMaterials[f.file][[x,y]],w*h);
+  const mask=new Uint8ClampedArray(w*h*4),pixels=new Uint8ClampedArray(w*h*4);
+  const shoulder=(12*w+25)*4,jaw=(12*w+22)*4;
+  assert.equal(owned[shoulder/4],1);
+  assert.notEqual(owned[jaw/4],1);
+  // The legacy hair label occurs on the shirt at the raised shoulder's edge.
+  mask.set([240,0,168,255],shoulder);mask.set([96,0,96,255],jaw);
+  pixels.set([119,130,141,189],shoulder);pixels.set([162,113,89,255],jaw);
+  identity.clearBakedHead(pixels,mask,{rowWidth:w,x:18.885,y:2.15,width:9.495},
+    {key:'man-standard-southeast',gaitState:'run',source:{crown:[0,0],neckTop:10},scale:1},owned);
+  assert.deepEqual([...pixels.slice(shoulder,shoulder+4)],[119,130,141,189]);
+  assert.equal(pixels[jaw+3],0);
+});
+
+test('registered dye and complexion masks cover the whole outfit and protect the split hem',()=>{
+  const ctx=vm.createContext({ArtData:{},atob});
+  for(const name of ['artpaintedtwo','artbodymaterials'])vm.runInContext(read('game/src/'+name+'.js').toString(),ctx);
+  const art=ctx.ArtData.twoBodyMovement, atlas=ctx.ArtData.bodyMaterials;
+  let count=0;
+  for(const family of ['tunic','robe','leather','mail']){
+    const frames=[...Object.values(art.banks[family]),...Object.values(art.static[family]).flatMap(Object.values),...art.dolls[family]];
+    for(const f of frames){
+      const [x,y,w,h]=f.r;
+      const matte=View.decodeMaterials(atlas[f.file][x+','+y],w*h);
+      assert.ok(matte.includes(2),f.file+' needs exposed skin');
+      if(family!=='mail')assert.ok(matte.includes(1),f.file+' needs fabric');
+      count++;
+    }
+  }
+  assert.equal(count,600);
+  const f=art.dolls.tunic[1],m=View.decodeMaterials(atlas[f.file]['0,0'],300*450);
+  for(const [x,y,id] of [[151,151,1],[151,212,1],[102,208,2],[200,202,2],[151,246,3],[130,185,3]]){
+    assert.equal(m[y*300+x],id,'woman tunic at '+[x,y]);
+  }
+  const neutral=new Uint8ClampedArray([158,154,150,255,158,154,150,255,158,154,150,255]);
+  const stale=new Uint8ClampedArray([96,0,96,255,24,0,24,255,24,0,24,255]);
+  const recolor=(tone,cloth)=>View.tintPixels(neutral.slice(),stale,{combo:1,skinTone:tone,cloth},false,null,Uint8Array.of(1,2,3));
+  const blue=recolor('dark','#315c83'),red=recolor('dark','#aa4336'),light=recolor('light','#315c83');
+  assert.notDeepEqual(blue.slice(0,3),red.slice(0,3));
+  assert.deepEqual(blue.slice(4,8),red.slice(4,8));
+  assert.notDeepEqual(blue.slice(4,7),light.slice(4,7));
+  assert.deepEqual(blue.slice(8),neutral.slice(8));
+});
 
 test('every saved appearance resolves its six head views, two hair states and fitted items', () => {
   const context=vm.createContext({ArtData:{},PaintedCharacterView:View});
@@ -40,7 +149,14 @@ test('every saved appearance resolves its six head views, two hair states and fi
     }
   }
   assert.equal(checked,189);
-  assert.equal(Object.keys(identities.items).length,558);
+  const gripLayers=Object.keys(identities.items).filter(id=>id.includes('-paper-'));
+  assert.equal(gripLayers.length,12);
+  assert.ok(identities.items['man-dark-doll-shaggy-cap'],'selected frontal cap underlayer');
+  assert.equal(Object.keys(identities.items).length-gripLayers.length-1,564);
+  for(const profile of Object.keys(identities.pages)){
+    const lining=identities.items[profile+'-southeast-head-3-rear'];
+    assert.ok(lining && lining[2]>0 && lining[3]>0,profile+' missing front-quarter hood lining');
+  }
 });
 
 test('body profiles are authored from identity and occupation, independently of random appearance seeds',()=>{
@@ -225,7 +341,7 @@ test('named fitted slot banks retain identity and leather boot dyes do not recol
 });
 
 test('profile width changes preserve anatomical arm lengths and shared hand sizes',()=>{
-  const {make}=require('../../arttools/painted_profiles'),mesh=vm.runInNewContext(read('game/src/human_mesh_data.js').toString()+';HumanMeshData;');
+  const {make}=require('../../arttools/painted_profiles'),mesh=require('./fixtures/character-fit-landmarks.json');
   const length=b=>Math.hypot(...b.end.map((n,i)=>n-b.start[i]));
   for(let sex=0;sex<2;sex++)for(let build=0;build<3;build++){
     const profile=make(mesh,sex,build);
@@ -324,4 +440,16 @@ test('each current hairstyle has full wardrobe, fitted action and paper-doll sou
     }
   }
   for(const file of files)assert.ok(fs.existsSync(path.join(root,'game/art',file)),file);
+});
+
+test('retired character mesh and generator stay out of character source',()=>{
+  const paths=['game/src/human_mesh_data.js','arttools/human_mesh.py','arttools/human_mesh_sources.json',
+    'arttools/human_sprites.js','arttools/painted_sprites.cjs','arttools/painted_heads.py'];
+  for(const item of paths)assert.equal(fs.existsSync(path.join(root,item)),false,item);
+  const landmarks=require('./fixtures/character-fit-landmarks.json');
+  assert.equal(landmarks.triangles.length,0);
+  assert.ok(landmarks.materials.length<180);
+  const files=['painted_release_manifest','human_sprites_manifest','painted_sprites_manifest','painted_heads_manifest'];
+  const historical=new Set(files.flatMap(file=>JSON.parse(read('arttools/'+file+'.json')).retiredInputs.map(input=>input.path)));
+  assert.deepEqual([...historical].sort(),paths.sort());
 });

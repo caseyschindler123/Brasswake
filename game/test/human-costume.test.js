@@ -7,9 +7,9 @@ const { make } = require('../../arttools/human_costume.js');
 
 const src = name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8');
 const { base, locomotion } = vm.runInNewContext([
-  src('human_mesh_data.js'), src('human_motion_data.js'), src('human_locomotion.js'),
+  src('human_motion_data.js'), src('human_locomotion.js'),
   '({ base: HumanMeshData, locomotion: HumanLocomotion })',
-].join('\n'));
+].join('\n'), {HumanMeshData: require('./fixtures/character-fit-landmarks.json')});
 for (const key of ['vertices', 'normals', 'skin', 'triangles', 'materials']) Object.freeze(base[key]);
 const outfits = Array.from({ length: 10 }, (_, i) => make(base, i + 1));
 const sourceCount = base.materials.length;

@@ -5,7 +5,7 @@ from PIL import Image,ImageDraw
 
 HERE=Path(__file__).resolve().parent
 extract=runpy.run_path(str(HERE/'painted_parts.py'))['extract']
-heads=runpy.run_path(str(HERE/'painted_heads.py'))['heads']
+heads=runpy.run_path(str(HERE/'head_silhouettes.py'))['heads']
 
 class PaintedSources(unittest.TestCase):
     def body(self,wide=False,touch=False):

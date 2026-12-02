@@ -5,7 +5,7 @@ Usage: python arttools/build_art.py "C:\\Users\\caseys\\source\\SQL Game"
 Required raw PNG IDs:
   slice/pack: every ID in art/sliced/manifest.json (499 recorded sheets).
   ui_pack: UI01-04, UJ01-02, UK01-02.
-  dojo_pack: DG01-09, DS01-37, DX01-02, DP01, DH01, DI01-08, DJ01-03.
+  dojo_pack: DS01-37, DX01-02, DP01, DH01, DI01-08, DJ01-03.
   body_pack: HW01-50, HR01-50, HA01-30, HK01-10, HP01-10,
              HH01-12, HF01-06, HM01-06, HX01-02, HI01-02.
   kit_pack: KT02, KT04-06, KF01, KW01. KT01/03 are not consumed.
@@ -38,7 +38,7 @@ def required_inputs():
     return {
         'slice/pack': list(json.loads(MANIFEST.read_text(encoding='utf-8'))),
         'ui_pack': series('UI', 4) + series('UJ', 2) + series('UK', 2),
-        'dojo_pack': series('DG', 9) + series('DS', 37) + series('DX', 2)
+        'dojo_pack': series('DS', 37) + series('DX', 2)
                      + ['DP01', 'DH01'] + series('DI', 8) + series('DJ', 3),
         'body_pack': sum((series(p, n) for p, n in [('HW', 50), ('HR', 50), ('HA', 30),
                          ('HK', 10), ('HP', 10), ('HH', 12), ('HF', 6), ('HM', 6),

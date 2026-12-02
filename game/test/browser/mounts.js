@@ -221,7 +221,7 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   expect(errors).toEqual([]);
 });
 
-test('mounts · a purchased horse survives device reload and import in its original world and slot', async ({ page }) => {
+test('mounts · a purchased horse survives device reload and import in its original world and slot', async ({ page },info) => {
   test.setTimeout(120000);
   const errors = observeErrors(page), account = Worlds.fresh();
   const character = name => ({
@@ -241,9 +241,31 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await ready(page);
   const fixture = await stableFixture(page);
   await approachStable(page, fixture);
+  const breed = 'cinder-draft';
+  const options = page.locator('#stable-horse-breed');
+  await expect(options.locator('option')).toHaveCount(11);
+  await options.selectOption(breed);
   await buyHorse(page);
-  await stage(page, fixture.road);
+  // The left end of this road is painted behind a high foreground roof.
+  // The clear middle of the same road shows the entire purchased coat.
+  await stage(page, [fixture.road[0]+4,fixture.road[1]]);
   await toggleHorse(page, 'Mount horse');
+  await page.evaluate(()=>{Scene.debug().P.d8=6;Scene.debug().draw();});
+  await page.evaluate(id=>MountView.preload(false,id).decode(),breed);
+  await expect.poll(()=>page.evaluate(id=>{
+    const {P,draw}=Scene.debug(),direction=P.d8||0;
+    const rider=P.spr?.idle8?.[direction]?.[0];
+    if(!rider)return false;
+    const expected=MountView.frame(rider,{direction,breed:id});
+    if(!expected||expected.pendingParts)return false;
+    const g=document.querySelector('#stage canvas.game').getContext('2d'),original=g.drawImage;
+    let matched=false;
+    g.drawImage=function(im,...args){if(im===expected)matched=true;return original.call(this,im,...args);};
+    try{draw();}finally{g.drawImage=original;}
+    return matched;
+  },breed)).toBe(true);
+  await expect(page.locator('#toast > div')).toHaveCount(0);
+  await screenshot(page,info,'purchased-cinder-draft');
   await hero(page);
   await heroAction(page, 'charactersettings').click();
   await heroAction(page, 'savenow').click();
@@ -251,7 +273,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await page.getByRole('button', { name: 'Copy a save code', exact: true }).click();
   const code = await page.locator('#savebox').inputValue();
   const saved = JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
-  expect(saved.worlds[0].slots[0].horse).toEqual({ owned: true, mounted: true });
+  expect(saved.worlds[0].slots[0].horse).toEqual({ owned: true, mounted: true, breed });
   expect(saved.worlds[0].slots[1].horse?.owned).not.toBe(true);
   expect(saved.worlds[1].slots[0].horse?.owned).not.toBe(true);
 
@@ -259,7 +281,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await slot(page, 0).click();
   await ready(page);
-  expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50 });
+  expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50, breed });
   await toggleHorse(page, 'Dismount');
   await hero(page);
   await heroAction(page, 'charactersettings').click();
@@ -267,7 +289,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await page.locator('#savebox').fill(code);
   await named(page, 'doimport').click();
   await expect(page.locator('#sheet')).toBeHidden();
-  expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50 });
+  expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50, breed });
 
   const returnToSlots = async () => {
     if (!(await page.locator('#view').isVisible())) await hero(page);
@@ -288,7 +310,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await page.locator('[data-a=worldpick][data-i="0"]').click();
   await expect(slot(page, 0)).toContainText('Rider');
   await slot(page, 0).click();
-  expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50 });
+  expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50, breed });
 
   await ready(page);
   const entrance = await page.evaluate(() => {
@@ -324,7 +346,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
   });
   await page.locator('#world-contact').click();
   expect(await page.evaluate(() => window.__firstMountedDungeonSave)).toMatchObject({
-    horse: { owned: true, mounted: false },
+    horse: { owned: true, mounted: false, breed },
     dungeon: { r: 1, f: 0 },
   });
   expect(errors).toEqual([]);

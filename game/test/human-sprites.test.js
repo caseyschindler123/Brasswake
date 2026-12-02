@@ -3,12 +3,33 @@ const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(
 const manifest=JSON.parse(read('arttools/human_sprites_manifest.json'));
 const {human}=vm.runInNewContext(read('game/src/arthuman.js').toString()+';ArtData;', {ArtData:{}});
 const gaits=require('../src/human_gaits');
+const {isRetiredArt}=require('../retired-art');
 
-test('committed human sprites match their pinned source, encoder, metadata and file hashes',()=>{
+test('retired character pixels stay out of source art while current gear, portraits and credits remain',()=>{
+  const old=['chars.webp','folk.webp','atk.webp','diag.webp','hb/hair.webp'];
+  for(let n=1;n<=10;n++)old.push('human/C'+n+'.webp','hb/C'+n+'.webp','hb/P'+n+'.webp');
+  for(let n=0;n<8;n++)old.push('w8/L'+n+'.webp');
+  assert.equal(old.length,43);
+  for(const file of old){
+    assert.equal(isRetiredArt('art/'+file),true,file);
+    assert.equal(fs.existsSync(path.join(root,'game/art',file)),false,file);
+  }
+  for(const file of ['human/LICENSE.txt','painted/LICENSE.txt','hb/wx.webp','p/named/bram-tull.webp',
+    'painted-identities/man-standard.webp','mount/herd/cinder-draft.webp']){
+    assert.equal(isRetiredArt('art/'+file),false,file);
+    assert.equal(fs.existsSync(path.join(root,'game/art',file)),true,file);
+  }
+});
+
+test('retired human rasters retain their motion measurements and original credit',()=>{
   for(const input of manifest.inputs)assert.equal(hash(read(input.path).toString().replaceAll('\r\n','\n')),input.sha256,input.path+' requires a new bake');
   for(const file of manifest.files){const data=read('game/'+file.path);assert.equal(data.length,file.size,file.path);assert.equal(hash(data),file.sha256,file.path);}
   for(const item of [manifest.metadata,manifest.gaits])assert.equal(hash(read(item.path).toString().replaceAll('\r\n','\n')),item.sha256,item.path);
-  assert.equal(manifest.files.filter(f=>f.dimensions).length,10);
+  assert.equal(manifest.retiredFiles.length,10);
+  for(const file of manifest.retiredFiles) {
+    assert.equal(isRetiredArt(file.path),true,file.path);
+    assert.equal(fs.existsSync(path.join(root,'game',file.path)),false,file.path);
+  }
   assert.ok(read('game/art/human/LICENSE.txt').toString().includes('NSF EIA-0196217'));
 });
 
@@ -20,7 +41,7 @@ test('every body, outfit and facing has unclipped gait, idle and action coordina
     assert.deepEqual(Array.from(human.gaits[state].contacts),gaits[state].contacts);
   }
   for(const [combo,body]of Object.entries(human.combos)){
-    const file=manifest.files.find(f=>f.path==='art/'+body.file);assert.ok(file,combo);
+    const file=manifest.retiredFiles.find(f=>f.path==='art/'+body.file);assert.ok(file,combo);
     const rectangles=[];
     for(const state of ['walk','run','idle','swing','thrust','cast','hit','fall']){
       const rows=state==='idle'?[body[state]]:body[state];

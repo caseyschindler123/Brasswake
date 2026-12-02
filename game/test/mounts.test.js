@@ -8,6 +8,21 @@ const outside = { outdoors: true };
 const walkingHorse = { owned: true, mounted: false };
 const mountedHorse = { owned: true, mounted: true };
 
+test('every reviewed breed can be purchased and retains its coat across riding and saves',()=>{
+  assert.equal(Object.keys(Mounts.breeds).length,10);
+  for(const breed of Object.keys(Mounts.breeds)) {
+    const purchase=Mounts.buy(undefined,800,breed);
+    assert.equal(purchase.gold,150);
+    assert.deepEqual(purchase.state,{owned:true,mounted:false,breed});
+    const riding=Mounts.toggle(purchase.state,outside).state;
+    assert.deepEqual(Mounts.normalize(JSON.parse(JSON.stringify(riding))),{owned:true,mounted:true,breed});
+    assert.deepEqual(Mounts.enforceContext(riding,{outdoors:false}),purchase.state);
+  }
+  assert.equal(Mounts.buy(undefined,800,'__proto__').reason,'breed');
+  assert.deepEqual(Mounts.normalize({owned:true,mounted:true,breed:'retired'}),mountedHorse);
+  for(let region=1;region<=8;region++)assert.ok(Object.hasOwn(Mounts.breeds,Mounts.regionalBreed(region)));
+});
+
 test('horse ownership survives serialization and rejects a mounted-only state', () => {
   assert.deepEqual(Mounts.normalize(undefined), { owned: false, mounted: false });
   assert.deepEqual(Mounts.normalize({ mounted: true }), { owned: false, mounted: false });
@@ -48,18 +63,51 @@ test('indoor, dungeon, ship, and combat transitions dismount while preserving ow
 test('mounted full pace is exactly 1.7 times the current human run speed', () => {
   const walk = ActorRig.speed(false), run = ActorRig.speed(true);
   assert.equal(Mounts.speed(mountedHorse, run, run, 1, outside), run * 1.7);
-  assert.equal(Mounts.speed(mountedHorse, walk, run, 0, outside), walk);
-  assert.equal(Mounts.speed(mountedHorse, walk, run, .5, outside), (walk + run * 1.7) / 2);
+  assert.equal(Mounts.speed(mountedHorse, walk, run, 0, outside), run);
+  assert.equal(Mounts.speed(mountedHorse, walk, run, .5, outside), (run + run * 1.7) / 2);
   assert.equal(Mounts.speed(walkingHorse, run, run, 1, outside), run);
   assert.equal(Mounts.speed(mountedHorse, walk, run, 1, { ...outside, dungeon: true }), walk);
 });
 
 test('horse pose follows actual distance and covers all eight headings', () => {
   const poses = Array.from({ length: 8 }, (_, direction) => MountView.pose({ direction }));
-  assert.deepEqual(poses.map(pose => pose.row), [0, 1, 5, 3, 4, 3, 2, 1]);
-  assert.deepEqual(poses.filter(pose => pose.flip).map(pose => pose.facing), [1, 3]);
-  assert.ok(poses.every(pose => pose.column === 0 && pose.lift === 0));
-  const options = { direction: 6, moving: true, running: true };
-  const travel = [0, .4, .8, 1.2, 1.5, 1.9, 2.3, 2.7, 2.9];
-  assert.deepEqual(travel.map(distance => MountView.pose({ ...options, distance }).column), [1, 2, 3, 4, 5, 6, 7, 8, 1]);
+  assert.deepEqual(poses.map(pose => pose.row), [0, 1, 2, 3, 4, 3, 2, 1]);
+  assert.deepEqual(poses.filter(pose => pose.flip).map(pose => pose.facing), [1, 2, 3]);
+  assert.ok(poses.every(pose => pose.column === 0));
+  const art = require('../src/artmount');
+  for (const running of [false,true]) {
+    const stride = running ? art.stride.gallop : art.stride.walk;
+    const first = running ? 9 : 1;
+    for (let i=0;i<=8;i++) {
+      const p = MountView.pose({direction:6,moving:true,running,distance:stride*(i+.05)/8});
+      assert.equal(p.column,first+i%8);
+      assert.equal(art.registration[p.row][p.column].length,4);
+    }
+  }
+});
+
+test('horse ground samples and four hoof strikes follow travelled distance through pace changes', () => {
+  const art = require('../src/artmount');
+  for (const running of [false, true]) {
+    const stride = running ? art.stride.gallop : art.stride.walk;
+    const speed = Mounts.speed(mountedHorse, 0, ActorRig.speed(true), Number(running), outside);
+    const cadence = 60 * speed / stride;
+    assert.ok(running ? cadence > 100 && cadence < 106 : cadence > 53 && cadence < 59);
+    const marks = [];
+    const actor = { mountCycle: 1 / 512 };
+    for (let tick = 1; tick <= 64; tick++) {
+      if (MountView.advance(actor, stride / 64, running)) marks.push(tick);
+      for (let direction = 0; direction < 8; direction++) {
+        const frame = MountView.pose({ direction, cycle: actor.mountCycle, moving: true, running });
+        const index = frame.band - (frame.row * 2 + Number(running)) * 32;
+        assert.equal(index, Math.floor(tick / 2) % 32);
+      }
+    }
+    assert.deepEqual(marks, running ? [24, 32, 48, 64] : [16, 32, 48, 64]);
+    const before = actor.mountCycle;
+    assert.equal(MountView.advance(actor, 0, !running), 0);
+    assert.equal(actor.mountCycle, before);
+    MountView.advance(actor, (running ? art.stride.walk : art.stride.gallop) / 16, !running);
+    assert.ok(Math.abs(actor.mountCycle - before - 1 / 16) < 1e-9);
+  }
 });

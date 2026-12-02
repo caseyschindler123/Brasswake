@@ -24,68 +24,33 @@ CROUP = {r: f'6.{r}' for r in range(1, 9)} if has('B06') and man['B06']['n'] >= 
 CROLE = ['farmer', 'forager', 'shepherd', 'fisher', 'fisher2', 'hunter', 'hermit', 'miller', 'beekeeper', 'woodcutter', 'pilgrim', 'minstrel', 'tinker', 'miner', 'trapper', 'herbalist']   # B07, in the order its prompt lists them
 COUNTRY = {nm: f'7.{i + 1}' for i, nm in enumerate(CROLE)} if has('B07') and man['B07']['n'] >= 16 else {}
 keys = sorted(set(sum(FOLK.values(), []) + list(RIVAL.values()) + list(EXTRA.values()) + list(CROUP.values()) + list(COUNTRY.values())))
-rows = 8 + (len(keys) + 15) // 16; at = Image.new('RGBA', (16 * CW, rows * CH), (0, 0, 0, 0))
-for s in range(8):
-    sheet = f'A{s + 1:02d}'; sc = 68 / float(np.median([p['h'] for p in man[sheet]['pieces']]))
-    for i in range(16):
-        im = scaled(piece(sheet, i + 1), sc); a = np.array(im)[:, :, 3] > 60; cx = float(np.nonzero(a.any(0))[0].mean()) if i >= 4 and i < 12 else float(np.average(np.arange(a.shape[1]), weights=a.sum(0)))
-        x = round(i * CW + CW / 2 - cx); y = s * CH + CH - 2 - im.height; at.alpha_composite(im.crop((max(0, i * CW - x), 0, min(im.width, (i + 1) * CW - x), im.height)), (max(x, i * CW), max(y, s * CH)))
-npc = {}
-for n, k in enumerate(keys):
-    sh, i = k.split('.'); sheet = f'B{int(sh):02d}'; sc = 68 / float(np.median([p['h'] for p in man[sheet]['pieces']])); im = scaled(piece(sheet, int(i)), sc)
-    fx = man[sheet]['pieces'][int(i) - 1]['footx'] * sc; col, row = n % 16, 8 + n // 16; x = round(col * CW + CW / 2 - fx); y = row * CH + CH - 2 - im.height
-    x = min(max(x, col * CW), (col + 1) * CW - im.width) if im.width <= CW else col * CW; at.alpha_composite(im.crop((0, 0, min(im.width, CW), im.height)), (x, max(y, row * CH))); npc[k] = [col, row]
-sizes['chars.webp'] = save(at, 'chars.webp', 88); data['chars'] = {'cw': CW, 'ch': CH, 'npc': npc, 'folk': FOLK, 'rival': RIVAL, 'extra': EXTRA}
+# Town population still indexes these NPC records by the original grid position.
+npc = {key: [index % 16, 8 + index // 16] for index, key in enumerate(keys)}
+data['chars'] = {'cw': CW, 'ch': CH, 'npc': npc, 'folk': FOLK, 'rival': RIVAL, 'extra': EXTRA}
 if CROUP: data['chars']['croup'] = CROUP
 if COUNTRY: data['chars']['country'] = COUNTRY
-# ---- heroes walking and running in eight directions: W01-W64, eight per hero (S, SW, W, NW, N, NE, E, SE). One file per hero: a row per direction, 4 walk then 4 run ----
-W8W = 72; w8 = {}
-def w8frames(sh, lo, hi):   # pieces lo..hi-1 of one sheet, in cell order
-    ps = man[sh]['pieces']; order = sorted(range(len(ps)), key=lambda i: ps[i]['cell'] if ps[i].get('cell') is not None else i); return [(sh, i, ps[i]) for i in order[lo:hi]]
-for h in range(8):
-    wa = [f'WA{h * 8 + d + 1:02d}' for d in range(8)]; ru = [f'RU{h * 8 + d + 1:02d}' for d in range(8)]; ww = [f'W{h * 8 + d + 1:02d}' for d in range(8)]
-    if has(*wa, *ru) and all(man[x]['n'] == 8 for x in wa + ru): rows, n = [w8frames(wa[d], 0, 8) + w8frames(ru[d], 0, 8) for d in range(8)], 8   # eight frames a cycle
-    elif has(*ww) and all(man[x]['n'] == 8 for x in ww): rows, n = [w8frames(ww[d], 0, 8) for d in range(8)], 4                                  # four frames a cycle
-    else: continue
-    at = Image.new('RGBA', (2 * n * W8W, 8 * CH), (0, 0, 0, 0))
-    for d, fr in enumerate(rows):
-        sc = 68 / float(np.median([p['h'] for (_, _, p) in fr[:n]]))
-        for c, (sh, i, p) in enumerate(fr):
-            im = scaled(piece(sh, i + 1), sc); fx = p['footx'] * sc; x = round(c * W8W + W8W / 2 - fx); y = d * CH + CH - 2 - im.height - (6 if n == 8 and c in (11, 15) else 0)   # run frames 4 and 8 are in the air
-            at.alpha_composite(im.crop((max(0, c * W8W - x), max(0, d * CH - y), min(im.width, (c + 1) * W8W - x), im.height)), (max(x, c * W8W), max(y, d * CH)))
-    os.makedirs(OUT + 'w8', exist_ok=True); sizes[f'w8/L{h}.webp'] = save(at, f'w8/L{h}.webp', 88); w8[h] = {'cw': W8W, 'ch': CH, 'n': n}
+# Preserve the historical camera/frame metadata used by existing callers.
+w8 = {}
+for hero in range(8):
+    walk = [f'WA{hero * 8 + direction + 1:02d}' for direction in range(8)]
+    run = [f'RU{hero * 8 + direction + 1:02d}' for direction in range(8)]
+    combined = [f'W{hero * 8 + direction + 1:02d}' for direction in range(8)]
+    if has(*walk, *run) and all(man[name]['n'] == 8 for name in walk + run):
+        count = 8
+    elif has(*combined) and all(man[name]['n'] == 8 for name in combined):
+        count = 4
+    else:
+        continue
+    w8[hero] = {'cw': 72, 'ch': CH, 'n': count}
 if w8: data['chars']['w8'] = w8
-# ---- walk sheets for townsfolk and rivals, attack sheets for the heroes: one row of 16 frames each, same cells as the heroes ----
-def strip(at, sheet, row, th=68, cw=CW, idle=False):
-    ps = man[sheet]['pieces']; sc = th / float(np.median([p['h'] for i, p in enumerate(ps) if not idle or cellof(sheet, i) % 4 in (0, 3)]))   # attack sheets are sized by their standing frames, so the hero does not change size when swinging
-    for i in range(len(ps)):
-        c = cellof(sheet, i); im = scaled(piece(sheet, i + 1), sc); fx = ps[i]['footx'] * sc; x = round(c * cw + cw / 2 - fx); y = row * CH + CH - 2 - im.height
-        at.alpha_composite(im.crop((max(0, c * cw - x), max(0, row * CH - y), min(im.width, (c + 1) * cw - x), im.height)), (max(x, c * cw), max(y, row * CH)))
 WK = [f'K{i:02d}' for i in range(1, 13) if has(f'K{i:02d}')] + [f'R{i:02d}' for i in range(1, 9) if has(f'R{i:02d}')]
 if WK:
-    at = Image.new('RGBA', (16 * CW, len(WK) * CH), (0, 0, 0, 0)); walk = {}
-    for n, sh in enumerate(WK): strip(at, sh, n); walk[sh if sh[0] == 'K' else 'R' + str(int(sh[1:]))] = n
-    sizes['folk.webp'] = save(at, 'folk.webp', 88); data['chars']['walk'] = walk
-if has(*[f'T{i:02d}' for i in range(1, 9)]):   # the heroes walking on the four diagonals: down-left, down-right, up-left, up-right
-    # As drawn, rows 1 and 4 came out almost straight on, and rows 2 and 3 turn a different way from one hero to the next. So only rows 2 (toward the viewer) and 3 (away)
-    # are used, each with the way it actually faces noted here by eye, and the other diagonal is its mirror image.
-    DFACE = {1: 'LR', 2: 'LR', 3: 'RL', 4: 'RL', 5: 'RR', 6: 'LR', 7: 'LL', 8: 'RL'}   # hero: which way row 2 faces, which way row 3 faces
-    at = Image.new('RGBA', (16 * CW, 8 * CH), (0, 0, 0, 0))
-    for s in range(8):
-        sheet = f'T{s + 1:02d}'; ps = man[sheet]['pieces']; cells = {cellof(sheet, i): i for i in range(len(ps))}; use = [i for c, i in cells.items() if 4 <= c < 12]; sc = 68 / float(np.median([ps[i]['h'] for i in use]))
-        for grp, (srow, want) in enumerate(((1, 'L'), (1, 'R'), (2, 'L'), (2, 'R'))):
-            for f in range(4):
-                i = cells.get(srow * 4 + f)
-                if i is None: continue
-                im = scaled(piece(sheet, i + 1), sc); fx = ps[i]['footx'] * sc
-                if DFACE[s + 1][srow - 1] != want: im = im.transpose(Image.FLIP_LEFT_RIGHT); fx = im.width - fx
-                c = grp * 4 + f; x = round(c * CW + CW / 2 - fx); y = s * CH + CH - 2 - im.height
-                at.alpha_composite(im.crop((max(0, c * CW - x), max(0, s * CH - y), min(im.width, (c + 1) * CW - x), im.height)), (max(x, c * CW), max(y, s * CH)))
-    sizes['diag.webp'] = save(at, 'diag.webp', 88); data['chars']['diag'] = 1
+    data['chars']['walk'] = {sh if sh[0] == 'K' else 'R' + str(int(sh[1:])): row for row, sh in enumerate(WK)}
+if has(*[f'T{i:02d}' for i in range(1, 9)]):
+    data['chars']['diag'] = 1
 if has(*[f'L{i:02d}' for i in range(1, 9)]):
-    AW = 112; at = Image.new('RGBA', (16 * AW, 8 * CH), (0, 0, 0, 0))   # a swing reaches well past the walking cell
-    for s in range(8): strip(at, f'L{s + 1:02d}', s, 68, AW, True)
-    sizes['atk.webp'] = save(at, 'atk.webp', 88); data['chars']['atk'] = 1; data['chars']['aw'] = AW
+    data['chars']['atk'] = 1
+    data['chars']['aw'] = 112
 # ---- creatures: small world sprites in a grid, large ones as single files for the battle screen ----
 MOB = {'b102': 'F01_1', 'b103': 'F01_2', 'b104': 'F01_3', 'b201': 'F01_4', 'b202': 'F02_1', 'b203': 'F02_2', 'b204': 'F02_3', 'b205': 'F02_4', 'b301': 'F03_1', 'b302': 'F03_2', 'b303': 'F03_3', 'b304': 'F03_4', 'b401': 'F04_1', 'b402': 'F04_2', 'b403': 'F04_3', 'b404': 'F04_4',
        'b501': 'F05_1', 'b502': 'F05_2', 'b503': 'F05_3', 'b504': 'F05_4', 'b601': 'F06_1', 'b602': 'F06_2', 'b603': 'F06_3', 'b604': 'F06_4', 'b701': 'F07_1', 'b702': 'F07_2', 'b703': 'F07_3', 'b704': 'F07_4', 'b801': 'F08_1', 'b802': 'F08_2', 'b803': 'F08_3', 'b804': 'F08_4'}
@@ -227,12 +192,7 @@ if has('M01'):
     FX = 96; at = Image.new('RGBA', (4 * FX, 4 * FX), (0, 0, 0, 0))
     for i in range(man['M01']['n']): c = cellof('M01', i); im = piece('M01', i + 1); im.thumbnail((FX - 4, FX - 4), Image.LANCZOS); at.alpha_composite(im, ((c % 4) * FX + (FX - im.width) // 2, (c // 4) * FX + (FX - im.height) // 2))
     sizes['fx.webp'] = save(at, 'fx.webp', 86); data['fx'] = {'cell': FX}
-# ---- portraits, backdrops, title art: single files, loaded when needed ----
-for pre, top in (('G', 19), ('P', 10)):
-    for n in range(1, top + 1):
-        for i in range(1, 5):
-            if not os.path.exists(f'{S}{pre}/{pre}{n:02d}_{i}.png'): continue
-            im = Image.open(f'{S}{pre}/{pre}{n:02d}_{i}.png').convert('RGB').resize((176, 176), Image.LANCZOS); sizes[f'p/{pre}{n:02d}_{i}.webp'] = save(im, f'p/{pre}{n:02d}_{i}.webp', 80)
+# ---- backdrops and title art ----
 if has('G12', 'G13'): data['casino'] = 1
 if has('G16', 'G17'): data['bankers'] = {r: f'G{16 + (r - 1) // 4}_{(r - 1) % 4 + 1}' for r in range(1, 9)}
 if has('G18'): data['story'] = {'ilva': 'G18_1', 'corin': 'G18_2', 'captain': 'G18_3', 'clerk': 'G18_4'}
