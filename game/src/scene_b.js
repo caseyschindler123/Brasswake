@@ -1235,8 +1235,7 @@
       for(const slot of ['dojo','bank','casino']){
         const {w,h,diagram,foundation}=Interiors.landmarkPlan(slot,r);
         const [x,y]=townPoint(r, town.lots[slot]);
-        const galleryDepth=slot==='casino'&&r===8?h-7:0;
-        const b=bld(x,y-galleryDepth,w,h,slot,null,{id:slot+'-'+r,doors:['south'],diagram,foundation});
+        const b=bld(x,y,w,h,slot,null,{id:slot+'-'+r,doors:['south'],diagram,foundation});
         if(!b)throw new Error('No dry landmark parcel for '+slot+' in '+host.regionName(r));
         b.townLandmark=slot;
         const forecourt={x:b.x,y:b.y+b.h,w:b.w,h:5,r};

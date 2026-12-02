@@ -35,6 +35,13 @@ const Interiors = (() => {
         dealer: [6,4], facing: 'b', seats: [[7,3,'l']] },
     ],
   };
+  function casinoFor(r) {
+    if(r!==8)return casino;
+    const shift = ([x,y,...tail]) => [x+7,y+3,...tail];
+    const stations = casino.stations.map(s=>({...s,table:shift(s.table),footprint:s.footprint.map(shift),dealer:shift(s.dealer),seats:s.seats.map(shift)}));
+    const {w,h}=landmarkPlan('casino',r);
+    return {w,h,stations};
+  }
   const stable = { w: 12, h: 8, stalls: [[2,2],[5,2],[8,2]] };
   const dojo = {
     props: [[2,1,'rack'],[5,1,'barrel'],[8,1,'gong'],[10,1,'mats'],[4,2,'cup']],
@@ -108,6 +115,6 @@ const Interiors = (() => {
       || !Array.isArray(data.back) || data.back.length !== 2 || !coord(data.back[0],768) || !coord(data.back[1],1152)) return null;
     return { v:1, id:data.id, r:data.r, f:data.f, x:data.x, y:data.y, back:data.back.slice() };
   }
-  return { civic, civicLines, districts, timber, trim, casino, stable, dojo, roomUses, diagram, frontage, landmarkPlan, upper, normalizeProgress };
+  return { civic, civicLines, districts, timber, trim, casino, casinoFor, stable, dojo, roomUses, diagram, frontage, landmarkPlan, upper, normalizeProgress };
 })();
 if (typeof module !== 'undefined') module.exports = Interiors;

@@ -153,9 +153,7 @@
   }
 
   function venueCasino(m, r, title, original) {
-    const {w,h} = Interiors.casino, [cx,cy] = TOWN[r];
-    const shift = ([x,y,...tail]) => r===8 ? [x+7,y+3,...tail] : [x,y,...tail];
-    const stations = Interiors.casino.stations.map(s=>({...s,table:shift(s.table),footprint:s.footprint.map(shift),dealer:shift(s.dealer),seats:s.seats.map(shift)}));
+    const {w,h,stations} = Interiors.casinoFor(r), [cx,cy] = TOWN[r];
     const b = m.blds.find(b=>b.r===r&&b.slot==='casino') ||
       venueParcel(m,r,'casino',w,h,{name:title,id:'casino-'+r,doors:['south'],diagram:Interiors.landmarkPlan('casino',r).diagram});
     b.name=title;

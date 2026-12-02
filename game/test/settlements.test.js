@@ -30,8 +30,8 @@ test('town plans reserve civic parcels and put every bank door and regional gate
 });
 
 test('every regional casino frontage has three distinct stations with reachable dealer and patron approaches', () => {
-  const {w,h,stations} = Interiors.casino;
   for (let r=1; r<=8; r++) {
+    const {w,h,stations}=Interiors.casinoFor(r);
     const plan = Buildings.compile({id:'casino-'+r,w,h,doors:['south'],diagram:Interiors.landmarkPlan('casino',r).diagram});
     const occupied = new Set();
     for (const {footprint,dealer,seats} of stations) for (const [x,y] of [...footprint,dealer,...seats]) {
