@@ -16,6 +16,43 @@ async function equipment(page) {
   return page.frames().find(frame => frame.url().includes('visual_test=1'));
 }
 
+test('a cold paper doll draws the cradled orb only after its painting decodes', async ({page}, info) => {
+  await page.addInitScript(() => {
+    const decode=HTMLImageElement.prototype.decode;
+    const gate=new Promise(resolve=>{window.releaseOrbDecode=resolve;});
+    HTMLImageElement.prototype.decode=async function(){
+      await decode.call(this);
+      if (this.src.endsWith('/character-poses/carry-paper.webp')) {
+        window.orbLoaded=this.complete && this.naturalWidth>0;
+        await gate;
+      }
+    };
+  });
+  const frame=await equipment(page);
+  const fixture=await frame.evaluateHandle(()=>{
+    const doll=document.createElement('canvas');
+    doll.width=300;doll.height=450;
+    const base={...__bw.HOST.app(),combo:1,build:0,wpn:-1,shield:-1,gear:PaintedGear.resolve()};
+    const orb={...base,gear:PaintedGear.resolve({shield:{slot:'shield',name:'Glass Orb'}})};
+    let painted=false;
+    const g=doll.getContext('2d'),draw=g.drawImage.bind(g);
+    g.drawImage=(image,...args)=>{
+      if(image.src?.endsWith('/character-poses/carry-paper.webp'))painted=true;
+      draw(image,...args);
+    };
+    return {bare:()=>Scene.drawDoll(doll,base),equipped:()=>Scene.drawDoll(doll,orb),painted:()=>painted,
+      picture:()=>doll.toDataURL()};
+  });
+  await expect.poll(()=>fixture.evaluate(f=>f.bare())).toBe(true);
+  expect(await fixture.evaluate(f=>f.equipped())).toBe(false);
+  await expect.poll(()=>frame.evaluate(()=>window.orbLoaded)).toBe(true);
+  expect(await fixture.evaluate(f=>[f.equipped(),f.painted()])).toEqual([false,false]);
+  await frame.evaluate(()=>window.releaseOrbDecode());
+  await expect.poll(()=>fixture.evaluate(f=>[f.equipped(),f.painted()])).toEqual([true,true]);
+  const image=await fixture.evaluate(f=>f.picture());
+  await info.attach('freshly-equipped-orb',{body:Buffer.from(image.split(',')[1],'base64'),contentType:'image/png'});
+});
+
 for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit every weapon and offhand on ${styleIndex?'the alternate':'the standard'} figures`, async ({ page }, info) => {
   const errors = observeErrors(page), frame = await equipment(page);
   const { failures, sheets } = await frame.evaluate(async ({ weapons, makeSheets, styleIndex }) => {

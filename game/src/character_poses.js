@@ -2,18 +2,24 @@
 const CharacterPoses = (() => {
   const headings = [0,1,2,3,4,3,2,1];
   const images = new Map();
-  function source(name) {
-    let image = images.get(name);
-    if (!image) {
-      image = new Image();
+  function asset(name) {
+    let entry = images.get(name);
+    if (!entry) {
+      const image = new Image();
       image.src = 'art/character-poses/'+name+'.webp';
-      images.set(name,image);
+      entry = {image, decoded:false};
+      // A loaded WebP may still be decoding on the first canvas draw in WebKit.
+      entry.ready = image.decode().then(() => entry.decoded = true, () => false);
+      images.set(name,entry);
     }
-    return image.complete && image.naturalWidth ? image : null;
+    return entry;
+  }
+  function source(name) {
+    const entry = asset(name);
+    return entry.decoded ? entry.image : null;
   }
   function whenReady(name) {
-    source(name);
-    return images.get(name).decode().then(()=>true,()=>false);
+    return asset(name).ready;
   }
   const family = a => PaintedTwoBody.outfit(a);
   const seatX = [.50,.35,.22,.38,.50];
