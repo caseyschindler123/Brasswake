@@ -20,9 +20,14 @@ async function boot(page){
   await page.locator('[data-a=playslot]').first().click();
   await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
   await page.evaluate(()=>{
-    const t=Scene.towns()[1];
+    const t=Scene.towns()[1],{world}=Scene.debug();
     let at;
-    for(let d=16;d<65&&!at;d++)for(const [x,y] of [[t[0]+d,t[1]+d],[t[0]-d,t[1]+d],[t[0]+d,t[1]-d]])if(!Scene.homeFits(x,y,3,2)){at=[x,y];break;}
+    for(let d=16;d<65&&!at;d++){
+      for(const [x,y] of [[t[0]+d,t[1]+d],[t[0]-d,t[1]+d],[t[0]+d,t[1]-d],[t[0]-d,t[1]-d],[t[0]+d,t[1]],[t[0],t[1]+d]]){
+        if(world.terr.some(p=>Math.hypot(p.x-x,p.y-y)<(p.rad||6)+6))continue;
+        if(!Scene.homeFits(x,y,3,2)){at=[x,y];break;}
+      }
+    }
     if(!at)throw Error('Missing accessible home site');
     const h={id:'farm-test-home',x:at[0],y:at[1],w:3,h:2,r:1,shape:0,mat:2,chest:[],garden:1,name:'Farm Cottage'};
     __bw.S.homes.push(h);Scene.addHome(h);__bw.save();
