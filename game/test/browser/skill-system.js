@@ -140,7 +140,7 @@ test('skill system · Hero controls govern actual capped fishing and survive rel
     Progression.normalize(s);
   });
   await tab(f, 'hero');
-  await expect(action(f, 'progressdetail', '[data-stat="0"]')).toHaveCount(20);
+  await expect(action(f, 'progressdetail', '[data-stat="0"]')).toHaveCount(23);
   await expect(f.locator('#view .skills-overview-heading h2')).toContainText('700.0 / 700');
   await progressDetail(f, 'swords').click();
   await expect(progressMode(f, 'swords')).toHaveText('↑ Raise');

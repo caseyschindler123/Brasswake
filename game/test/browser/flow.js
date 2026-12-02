@@ -70,7 +70,7 @@ async function playerFlow(page, info) {
   await expect(page.locator('#nav [data-t="bag"]')).toHaveAttribute('aria-current', 'page');
   await page.locator('#nav [data-t="hero"]').click();
   await dismissCoach(page);
-  await expect(page.locator('[data-a=progressdetail][data-stat="0"]')).toHaveCount(20);
+  await expect(page.locator('[data-a=progressdetail][data-stat="0"]')).toHaveCount(23);
   for (const [id, name] of [['hp', 'HP'], ['mana', 'Mana'], ['stamina', 'Stamina']]) {
     await expect(page.locator(`#hud [data-resource=${id}]`).getByRole('meter', { name })).toBeVisible();
   }
