@@ -5489,8 +5489,8 @@
   },
   {
     "path": "art/painted-identities/woman-light.webp",
-    "size": 469180,
-    "sha256": "8252dcfbe59186dbb645cd1064f337d49e3d502eb1518f07f96474c46307e351",
+    "size": 468754,
+    "sha256": "7e81626683e727d7bb41fe001117d25ebe5ac4a04526017acd8c86e8b998f0a2",
     "dimensions": [
       768,
       1142
@@ -5498,8 +5498,8 @@
   },
   {
     "path": "art/painted-identities/woman-standard.webp",
-    "size": 551350,
-    "sha256": "634d1121c12511d7cfabb09de2ac203331730b8060f506d9404095bfd404393b",
+    "size": 547554,
+    "sha256": "81ad234047140dea80283a9bcfb79f38b20cb9e90f08aad67e8eaae59f8d72f6",
     "dimensions": [
       768,
       1280
