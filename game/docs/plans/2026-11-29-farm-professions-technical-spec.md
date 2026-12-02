@@ -256,8 +256,9 @@ Map rule tests to the current runner before development. Extend `test/progressio
 
 - The candidate implements the wallet and accessed plots, eight crops, farm staff, eight markets, seed drops, two field guides, six tameable species, stable occupancy and riding, and the three sample effects. A blocked plot uses the farm panel. Walkable exterior plots also render beside the home. The existing creature sprite library supplies the animal art. Seed carrier names in the book come from shipped species records, including Fen Toad, Brown Hare, Brass Beetle, Ptarmigan, Cave Moth, Dusk Moth and Ice Wisp.
 - Both profession journeys and the poisoned-harvest storage failure passed on phone Chromium, phone WebKit and desktop Chromium. The scenarios begin with prepared housing and specialist field access. They use gameplay actions to transact and query, advance the production clock for long crop stages, and stage the regions for travel. Rule tests cover missed wages, locality, buying limits, rarity and retained trust. The save compatibility tests preserve personal gold and horse, legacy garden and chest, purchased tile and a separate world.
+- Re-ran the oat journey with the normal active clock. It took 13.8 minutes and produced a funded 4-gold sale after the first full workday. The test stages the house and world positions while buying, tending, querying, pricing and saving through the game controls.
 - Opened the 390×720 rotate prompt, landscape phone and desktop evidence, including the land quote, market listing, guide map, lethal warning and mounted character. Phone checks used browser emulation.
-- Exact candidate CI, hosted SHA and HTML verification remain pending.
+- The full local core, build, release tooling and offline integrity checks passed. Exact candidate CI, hosted SHA and HTML verification remain pending.
 
 ## December 2 local economy evidence
 
