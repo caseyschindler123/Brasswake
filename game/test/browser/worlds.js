@@ -119,21 +119,26 @@ test('newer cloud saves normalize every world before selecting the active charac
   for(let i=0;i<3;i++){await chooseWorld(page,i);expect(await page.evaluate(()=>({name:__bw.A.slots[0].name,codex:__bw.A.codex,bank:__bw.A.slots[0].bank.gold}))).toEqual({name:'Cloud '+i,codex:{['world'+i]:1},bank:30+i});}
 });
 
-test('Commands and Columns keep a visible Return key that inserts a new line',async({page},info)=>{
+test('Commands and Tables keep a visible Return key that inserts a new line',async({page},info)=>{
   const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
   await frame.evaluate(()=>{__bw.A.cmds=Object.fromEntries(Object.keys(Content.CMDS).map(k=>[k,2]));__bw.START.contract({id:'c103'});});
   if(await frame.locator('[data-a=qturn]').isVisible())await frame.locator('[data-a=qturn]').click();
-  for(const mode of ['lcmd','lfld']){
+  for(const [mode,label] of [['cmd','Commands'],['tables','Tables']]){
     await frame.locator('#sql').fill('SELECT name');
-    await frame.locator(`[data-fn=${mode}]`).click();
+    const tool=frame.locator('#kb').getByRole('button',{name:label,exact:true});
+    if(await tool.getAttribute('aria-pressed')!=='true')await tool.click();
+    await expect(frame.locator('#kb')).toHaveAttribute('data-view',mode);
     await frame.locator('#klist').evaluate(el=>el.scrollTop=el.scrollHeight);
-    const key=frame.locator('#kb.listing .last [data-fn=ret]');await expect(key).toBeVisible();
-    await expect(frame.locator('#kb.listing .last [aria-label=Comma]')).toBeVisible();await expect(frame.locator('#kb.listing .last [aria-label=Star]')).toBeVisible();
+    const key=frame.locator('#kb .battle-query-keys [data-fn=ret]');
+    await expect(key).toBeVisible();
+    await expect(frame.locator('#kb').getByRole('button',{name:'Comma',exact:true})).toBeVisible();
+    await expect(frame.locator('#kb').getByRole('button',{name:'Star',exact:true})).toBeVisible();
     await frame.locator('#sql').evaluate(el=>el.setSelectionRange(el.value.length,el.value.length));
-    await key.click();await expect(frame.locator('#sql')).toHaveValue('SELECT name\n');
-    await expect(frame.locator('#kb')).toHaveClass('kb listing');
+    await key.click();
+    await expect(frame.locator('#sql')).toHaveValue('SELECT name\n');
+    await expect(frame.locator('#kb')).toHaveAttribute('data-view',mode);
     await screenshot(page,info,'return-key-'+mode);
   }
   expect(errors).toEqual([]);
