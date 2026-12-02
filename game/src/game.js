@@ -462,10 +462,11 @@
     const el = $('#kb'); if (!el) return; const key = (k, cls, lab, name) => `<button type="button" class="k ${cls || ''}" data-k="${esc(k)}"${name?` aria-label="${name}"`:''}>${lab || esc(k)}</button>`;
     const battle = el.parentElement.classList.contains('battle-query-editor');
     const fight = battle && el.closest('#fight') && F?.st==='prompt' ? F : null;
-    const action = fight ? '<b>'+esc(KB.run)+'</b><small id="f-odds">'+fOdds()+'</small>' : KB.run==='Run' ? '' : '<b>'+esc(KB.run)+'</b>';
+    const verb = battle&&(!fight||fight.live) ? 'Run' : KB.run;
+    const action = (verb===KB.run?'':'<b>'+esc(KB.run)+'</b>')+(fight?'<small id="f-odds">'+fOdds()+'</small>':'');
     const commonSymbols = [[',','Comma'],['*','Star'],["'",'Single quote']];
     const schemaScroll = el.querySelector('.battle-table-browser')?.scrollTop || 0;
-    const run = `<button type="button" class="k go" ${KB.task.sandbox?'data-a="conrun"':'data-fn="run"'}${ready ? '' : ' disabled'}>${esc(ready ? (battle ? 'Run' : KB.run) : 'Opening…')}</button>`;
+    const run = `<button type="button" class="k go" ${KB.task.sandbox?'data-a="conrun"':'data-fn="run"'}${ready ? '' : ' disabled'}>${esc(ready ? verb : 'Opening…')}</button>`;
     const tool = (id, label, action, icon) => `<button type="button" class="k kb-b${KB.list === id ? ' on' : ''}" ${action} aria-label="${label}" title="${label}" aria-pressed="${KB.list===id}"><span class="sql-tool-icon sql-tool-${id}" aria-hidden="true">${icon}</span></button>`;
     const bar = battle ? `<div class="kbar" aria-label="Query reference tools">${tool('cmd','Commands','data-fn="lcmd"','&gt;_')}${tool('tables','Tables','data-a="ftables"','')}${tool('help','Help',el.closest('#enc.q')?'data-a="help"':'data-a="queryhelp"','?')}</div>`
       : `<div class="kbar${KB.list?' with-return':''}"><button type="button" class="k kb-b${KB.list === 'cmd' ? ' on' : ''}" data-fn="lcmd" aria-pressed="${KB.list==='cmd'}">Commands</button><button type="button" class="k kb-b${KB.list === 'fld' ? ' on' : ''}" data-fn="lfld" aria-pressed="${KB.list==='fld'}">Columns</button><button type="button" class="k kb-b" data-fn="fmt">Format</button>${KB.list?'<button type="button" class="k fn" data-fn="ldone">Keyboard ↵</button>':''}</div>`;

@@ -19,3 +19,5 @@ Use the battle SQL workspace for playable query prompts, including the lockpicki
 - [ ] Finish the exact-commit release gate and verify the public commit, HTML hash and player flows.
 
 The [layout definitions](../../src/wilderness_camps.js) record roster groups and footprints. The [source receipt](../../../arttools/wilderness_inputs.json) records prompts, crops and source hashes for all eight sheets.
+
+The [first release run](https://github.com/caseyschindler123/Brasswake/actions/runs/46851922340) caught an action label regression in the shared editor. The fix restores **Answer** for rival duels. The duel, theft and lockpicking regressions passed locally in phone Chromium, phone WebKit and desktop Chromium after the repair.
