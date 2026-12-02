@@ -14,6 +14,8 @@ async function boot(page){
   w.slots[1]={...w.slots[0],uid:'farm-support',name:'Rowan',gold:0};
   await page.addInitScript(a=>{
     if(!localStorage.getItem('brasswake.acct.v9'))localStorage.setItem('brasswake.acct.v9',JSON.stringify(a));
+    // These prepared characters exercise farm rules, independent of audio preload.
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
   },JSON.parse(JSON.stringify(a)));
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
