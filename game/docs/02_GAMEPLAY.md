@@ -446,6 +446,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 ## Decision log
 
+- 2026-12-01 — Planned the eight accepted dungeon entrance designs, consumable dye pickups, expanding map viewer, paperdoll equipment drops, road-specific signposts and longer conversation reach. [Gameplay notes build plan](plans/2026-12-01-gameplay-notes-build-plan.md)
+
 - 2026-12-01. Casey set a full-size table requirement for Aldermoot’s poker gallery and asked to see the downstairs casino through an opening like the ones in the dojos.
 - 2026-12-01. Casey requested a second floor at the capital casino with weekday cash tables and a ten-table tournament on real weekends.
 
