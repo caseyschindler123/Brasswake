@@ -1,6 +1,6 @@
 # Eight-region hunting implementation and release
 
-Status: gameplay and the vault correction are on main. The remaining release work is exact-commit verification of the guided journey corrections, publication and hosted verification.
+Status: released and verified on 2026-12-02 UTC at `816d03f15a570e0c286b9ee02f8d8d8e9c273e08`. The core gate, all twelve browser shards, the release aggregate, GitHub Pages deployment and all eight hosted checks passed. An independent public check at 03:57 UTC matched the commit, HTML SHA-256 `4b28e8a658dd731e153cbb8815c9a31ed03cfc49f5bfc67237535d99ff564e6d` and the versioned game script. [Release Actions 46797256390](https://github.com/caseyschindler123/Brasswake/actions/runs/46797256390)
 
 1. Integrate the verified early Dev slice with current main. Extend actual hunt sites, floor signs, keeper opposition and personal ranked progression through Aldermoot.
 2. Qualify the main character for the Grand Audit with the prior seven marks and the final dojo. Preserve completed endings and legacy household tournaments. Prove that the early-skill Council and underprepared final-dojo controls cannot chip through the fight.
@@ -76,7 +76,7 @@ The earlier workflow also showed that the First Circle Examiner's re-entry test 
 
 ## Guided journey corrections
 
-The old phone WebKit thief run clicked Odalys instead of Hesper during the SQL lessons. The guided test now walks to the side of the master and checks the name on the actual contact control and dialogue. The next release attempt cleared the core and eleven of twelve browser jobs. Its last WebKit shard showed the guided crafter spending four bandages in one opening against a Wharf Rat, without using the opening for an attack. The guided combat runner now returns to its attack plan after one instant heal per SQL action. The journey still uses the ordinary player controls, supplies and earned progression under the existing deadlines.
+The old phone WebKit thief run clicked Odalys instead of Hesper during the SQL lessons. The guided test now walks to the side of the master and checks the name on the actual contact control and dialogue. The next release attempt cleared the core and eleven of twelve browser jobs. Its last WebKit shard showed the guided crafter spending four bandages in one opening against a Wharf Rat, without using the opening for an attack. The guided combat runner now returns to its attack plan after one instant heal per SQL action. The journey still uses the ordinary player controls, supplies and earned progression under the existing deadlines. The corrected crafter and thief journeys passed on all three local browser profiles and in the final exact-commit CI.
 
 ## Continuous dungeon walks
 

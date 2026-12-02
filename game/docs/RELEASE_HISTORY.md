@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the December 1 casino exam mastery release at `8545aa1f4886ecc898a3233f91cfb5ffcea2daf3`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the eight-region hunting release at `816d03f15a570e0c286b9ee02f8d8d8e9c273e08`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Eight-region hunting progression
+
+- Published `816d03f15a570e0c286b9ee02f8d8d8e9c273e08` on 2026-12-02. At 03:57 UTC the independent public check matched the commit, HTML and versioned game script. Hosted HTML SHA-256 was `4b28e8a658dd731e153cbb8815c9a31ed03cfc49f5bfc67237535d99ff564e6d`. Core, all twelve browser shards, the release aggregate, Pages publication and all eight hosted checks passed. Hosted checks included the full offline download, cold reopen and save restore. [Release Actions 46797256390](https://github.com/caseyschindler123/Brasswake/actions/runs/46797256390)
+- Shipped open dungeon routes with rising difficulty, local hunting advice and waypoints, personal dojo ranks and Council qualification, dungeon-specific rare drops and the optional Aldermoot mastery encounter. All 32 simulated specialists beat the Council at a median skill of 96.7 after a median of 49 hunts. The standard browser checks covered all eight vaults in three profiles. The separate continuous expedition in Tallyport ended in death on Floor III, and the phone checks used emulation. [Closed implementation and balance report](plans/2026-12-01-eight-region-hunting-release.md)
 
 ## MB-800 Mastery and MB-820 Mastery
 
