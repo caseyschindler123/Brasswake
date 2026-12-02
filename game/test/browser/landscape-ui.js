@@ -187,6 +187,10 @@ test('world and HUD taps keep their screen positions after the document scrolls 
   await expect(page.locator('[data-a=cast]').first()).toBeVisible();
   await page.locator('.sheet-x').click();
   await expect(page.locator('#sheet')).toBeHidden();
+  // WebKit dispatches the tap against the composited frame, which can still
+  // contain the dismissed sheet immediately after its DOM becomes hidden.
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  expect(await page.evaluate(([x,y]) => document.elementFromPoint(x,y)?.closest('#minimap')?.id,points.map)).toBe('minimap');
   await tap(points.map);
   await expect(page.locator('#view .cmap-frame')).toBeVisible();
   await screenshot(page,info,'map-after-document-scroll');
