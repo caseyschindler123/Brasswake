@@ -2,6 +2,8 @@
 
 Per-profile, per-projection study. Apply only in its registered coordinate system; elevated front and frontal paper doll have separate fits.
 
+For the dark man's frontal paper doll, use the [selected historical silhouette](../pilots/leather-cap.md). The earlier narrow-front measurements below remain as study evidence. The historical band covers the ears with room at both temples.
+
 Source: Six-view Leather Cap / fit-checks.json (SHA-256 1438dd93ba0a7085d771b0eed756de62785d694e02d31f595254972bcdf48e3c).
 
 ```json

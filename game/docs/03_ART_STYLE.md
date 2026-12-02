@@ -347,7 +347,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
-- 2026-12-01 — Casey preferred the historical Leather Cap silhouette and flagged ear overlap on the dark man's paper doll. Keep width checks and an independent visible-ear check for open-ear headwear. Record the exact projection and visual decision. [Leather Cap pilot](character-assets/pilots/leather-cap.md)
+- 2026-12-01 — Casey selected the historical Leather Cap silhouette on the dark man's paper doll. The cap covers the ears with enough room that they sit inside the band. Preserve the original registered shape in this view. The exposed-ear candidate was rejected. [Leather Cap pilot](character-assets/pilots/leather-cap.md)
 
 - 2026-12-01 — Casey designated the character art master register as the starting point for human pictures, movement, wearables, fits and mounts. Keep measurements and requirements under stable IDs. The phone ledger records decisions on individual proof revisions.
 

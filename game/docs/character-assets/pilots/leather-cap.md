@@ -1,27 +1,27 @@
 # Leather Cap fit pilot
 
-**Decision, 2026-12-01.** Casey preferred the shape of the historical cap on the dark man’s paper doll. The previously accepted refit narrowed the temples but its lower band read as covering the ears. Preserve that preference with the known examples. The prior width pass does not confer current visual approval. The local ear-clearance candidate is awaiting review for that single view.
+**Decision, 2026-12-01.** The historical cap is the visual reference for the dark man's frontal paper doll. The leather should cover the ears and leave room around them so their outline stays inside the cap. Casey rejected the cut-away version that exposes the ears. Use the original registered piece for this view. On other profiles and projections, judge the same wearing intent against their own anatomy.
 
 | Packed reference | Views passing the original fit test | Dark man, doll row 37, left/right overhang | Dark man, protected ear pixels overlapped |
 | --- | --- | --- | --- |
 | Historical release `ff9a53bd36a6d56db5b472cd2fd5d9cded814ddd` | 1/36, light man rear quarter | 5 / 5 px | 107/112 |
 | Earlier six-view refit | 36/36 | 3 / 3 px | 84/112 |
-| Ear-clearance candidate | 1/1 revised view | 2 / 1 px | 0/112 |
+| Rejected exposed-ear candidate | 1/1 revised view | 2 / 1 px | 0/112 |
 
-Both older paintings overlap ear interiors. The wearer can still prefer a broader crown. Ear-pixel count measures obstruction only. The candidate preserves the historical crown above head row 25, shortens the lower side bands, and tapers their tips. The other views retain their previous art. Ear clearance in the remaining 35 projections is unverified.
+The historical cap's 5 px overhang at row 37 belongs to this fit. The earlier 3 px maximum incorrectly penalized it. For this single projection the replay now compares the registered silhouette with the historical cap at alpha thresholds 25 (faint edge) and 128 (solid paint), including the inner edge of the band. This preserves room at the temples as well as the shape over each ear. The 107/112 reading describes the source and cannot establish fit on its own. Other projections retain their existing technical checks and need separate visual evidence for ear coverage.
 
 ## Reproduce the pilot
 
 1. Select `gear/head-0`, one of six body/profile combinations, and a projection. The frontal paper doll, elevated front, front quarter, side, rear quarter and back have independent registrations. The opposite three gameplay headings mirror their corresponding projections.
 2. Extract the isolated cap from the packed page using its source rectangle. Resize to its registered destination size and paste at its destination offset in a transparent 192 × 176 cell. Add (14,16) to map a point from the 164 × 160 head crop into the cell. Measure the alpha channel before adding hair or compositing skin. [Bare head register](../body.md) · [Cap fit](../measurements/fit-cap.md)
 3. At the front, test the four rows ending at the lower of the visible skull bottom and the top brow in image coordinates. Solid paint starts at alpha 128. Per side, the allowed overhang is the ceiling of the larger of 2.4 px and 5.7% of that row’s skull span. Check the crown and the eyes, nose and lips. For the other projections, test the three rows at 45%, 60% and 75% of the crown-to-rim height, the inner skull, and the visible protected landmarks. Keep the pre-existing fit limits.
-4. Trace the **visible ear interior** on the registered bare painting for each applicable view. Record the polygon, coordinate space and why the ear should remain exposed for the particular headwear. For the dark man's doll, the two conservative traced patches contain 112 pixels. Count those reached by cap paint at alpha 25 or above. The candidate target is zero for these patches. Hidden ears and intentionally ear-covering equipment need their own visibility decision. [Stored masks and source hashes](leather-cap-fixtures.md)
+4. For the dark man's frontal doll use the selected historical silhouette in place of the generic front width gate. Compare in the registered coordinate system. Keep the 112 sampled pixels as a diagnostic. At the worn-art review inspect both outer ear rims, the side bands and the temples with hair in place. Record each angle's intended coverage before assigning a numeric target. [Stored masks and source hashes](leather-cap-fixtures.md)
 5. Feed both packs into the same game renderer with identical face, hair, outfit and lighting. Capture `Scene.drawDoll` and `Scene.debug().npcFrame` at the same walk phase for the eight actual headings. Inspect the original-resolution fit, enlarged game crop and full figure at the 41 px woman or 43 px man town reference height. This pilot used the local renderer at `b949690`, desktop Chromium and 390 × 720 WebKit. Only the affected paper doll changed in the final candidate’s comparison against the previous refit in each browser.
-6. Record the exact failed rows, ear visibility and reviewer decision separately. When either side of this fit changes, remeasure the packed artwork and compare its worn silhouette with the preferred example. Apply the ear-exposure question to sibling caps or hair layers, with their own visibility guides. Submit a new visual proof before recording a new approval.
+6. Record the exact failed rows, intended coverage and reviewer decision separately. When the fit changes, remeasure the packed art and compare its worn silhouette to the selected reference. Check sibling caps and hair layers against their own guides.
 
 ## Portable replay
 
-Save the Python block below as `replay.py`. Run `python replay.py game/docs/character-assets` from a repository checkout. It verifies the expected historical failure set, refit passes and the new ear probe using the stored alpha pixels and the register's head and rim guides. The historical control is intentionally expected to fail individual fits. The command exits successfully only when the controls behave as recorded.
+Save the Python block below as `replay.py`. Run `python replay.py game/docs/character-assets` from a repository checkout. Replay checks the current reference, both rejected alternatives in the corrected projection, and the established independent checks in the other 35 projections. Fixture keys retain their original generation names.
 
 For a new pack run `python replay.py game/docs/character-assets --atlas path/to/atlas.json` with Pillow installed. The manifest supplies `pages` keyed by profile and `items` keyed by profile-view-head-0, with each rectangle ordered as source x, y, width, height, destination x, y, width, height. A candidate exits unsuccessfully if a numeric fit fails. Its ear check currently covers only the dark man’s paper doll.
 
@@ -93,6 +93,18 @@ def main():
     guides = document(root / "measurements/fit-helm.md")
     atlas = json.loads(args.atlas.read_text()) if args.atlas else None
     failures = {"old": set(), "approved": set(), "candidate": set()}
+    probe = data["earProbe"]
+    preferred = data["cases"][probe["view"]]["old"]
+    reference = zlib.decompress(base64.b64decode(preferred["zlibAlpha"]))
+    if hashlib.sha256(reference).hexdigest() != preferred["alphaSha256"]:
+        raise ValueError("Damaged historical silhouette")
+    def silhouette_errors(pixels):
+        errors = []
+        for threshold in (25, 128):
+            changed = sum((a >= threshold) != (b >= threshold) for a, b in zip(reference, pixels))
+            if changed:
+                errors.append(f"{changed} silhouette pixels differ at alpha {threshold}")
+        return errors
     ear_counts = {}
     for profile in data["profiles"]:
         frames = document(root / f"measurements/head-{profile}.md")
@@ -122,8 +134,7 @@ def main():
                     covered = sum(pixels[i] >= 25 for i in data["earProbe"]["cellIndices"])
                     ear_counts[variant] = covered
                     print(variant, "ear-interior pixels with alpha >=25:", covered)
-                    if atlas and covered:
-                        problems.append(f"cap overlaps {covered} protected ear pixels")
+                    problems = silhouette_errors(pixels)
                 if problems:
                     failures[variant].add(key)
                     print(variant, key, *problems, sep=" | ")
@@ -137,14 +148,12 @@ def main():
     candidate = zlib.decompress(base64.b64decode(probe["candidateAlpha"]))
     if hashlib.sha256(candidate).hexdigest() != probe["candidateSha256"]:
         raise ValueError("Damaged ear-clearance candidate")
-    frames = document(root / "measurements/head-man-dark.md")
-    frame = next(f for f in frames if f["name"] == key)
     ear_candidate = sum(candidate[i] >= 25 for i in probe["cellIndices"])
-    print("ear candidate:", ear_candidate, "protected pixels covered")
-    expected = set(data["cases"]) - {"man-light-northeast"}
-    return (total != 36 or failures["old"] != expected or bool(failures["approved"])
+    print("rejected exposed-ear candidate:", *silhouette_errors(candidate), sep=" | ")
+    expected = set(data["cases"]) - {"man-light-northeast", key}
+    return (total != 36 or failures["old"] != expected or failures["approved"] != {key}
             or ear_counts != {"old":107, "approved":84}
-            or ear_candidate or bool(check(frame,guides[key],candidate)))
+            or ear_candidate or not silhouette_errors(candidate))
 
 
 if __name__ == "__main__":

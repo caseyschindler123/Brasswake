@@ -1,6 +1,6 @@
 # Leather Cap regression fixtures
 
-Lossless 192 × 176 registered cap alpha planes, encoded with zlib and Base64. The two historical variants carry their generation names. The ear-clearance candidate has separate evidence for one view. [Method and replay](leather-cap.md)
+Lossless 192 × 176 registered cap alpha planes, encoded with zlib and Base64. Variant keys retain their generation names. For the dark man's frontal paper doll, `old` is the selected silhouette. The exposed-ear candidate is a rejection control. [Method and replay](leather-cap.md)
 
 ```json
 {
