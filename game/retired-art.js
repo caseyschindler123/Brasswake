@@ -7,6 +7,7 @@ const retired = [
   /^art\/hb\/(?:[CP](?:[1-9]|10)|hair)\.webp$/,
   /^art\/p\/(?:DG|G|P)\d+_\d+\.webp$/,
   /^art\/heads\/(?:man|woman)\.webp$/,
+  /^art\/painted-(?:fitted|standard)-heads\//,
   /^art\/painted\/(?:heads-(?:man|woman)|(?:body|doll)-\d+(?:-[a-z]+)?)\.webp$/,
   /^art\/painted-two-body\/tunic-action-head-[01]-0\.webp$/,
   /^art\/mount\/horse\.webp$/,

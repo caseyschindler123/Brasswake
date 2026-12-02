@@ -22,4 +22,4 @@ The phone review preserves the former note and frame under the existing reviewer
 
 The [31 flagged items](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/review.html?set=repairs) and [89 shared-layer changes](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/review.html?set=related) were published on December 1, 2026, Pacific time. Review Site version 20 was built from `f94d36ee8b7ee2cc07d723d516290a17fd979219`. The hosted catalog matched the local edition and all 62 first-view before/after media and both interface files matched the source. Desktop Chromium and phone-sized WebKit exercised zoom, note persistence, approval and reset with isolated accounts. A physical phone was outside this check.
 
-Implementation and the review handoff are complete. Casey's decisions are pending. The game candidate is local commit `1f64c70`.
+Implementation and the review handoff are complete. Casey approved all 31 repaired items. The first repair candidate was `1f64c70`. The [December 2 publication plan](2026-12-02-character-art-publication.md) tracks the integrated game release.

@@ -27,7 +27,7 @@ On front diagonals, paint the archived lining behind the wearer and the outer sh
   "testedProfiles": 6,
   "headings": ["NE", "NW"],
   "rule": "Compare the lowest qualifying hem pixel to this wearer's shoulder span at that same row",
-  "visibility": "Worn candidate; visual approval pending at handoff"
+  "visibility": "Approved in chat on December 2 at revision 2569ac9479c98534"
  }
 }
 ```

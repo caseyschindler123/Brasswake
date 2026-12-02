@@ -2,6 +2,7 @@ const fs=require('node:fs/promises');
 const {test,expect}=require('@playwright/test');
 const {open}=require('./dev-helper');
 const {observeErrors,screenshot}=require('./flow');
+const {isRetiredArt}=require('../../retired-art');
 
 test('painted release · idle rear-quarter women retain both shirt and leather shoulders',async({page})=>{
  await open(page);
@@ -47,7 +48,8 @@ test('painted release · townspeople, ship crew and human encounters use fitted 
  page.on('request',request=>{
   const path=new URL(request.url()).pathname;
   if(/\/art\/p\//.test(path))speakerArt.add(path);
-  if(/\/art\/(?:heads\/|painted-(?:fitted|standard)-heads\/|painted\/heads-|chars\.webp|folk\.webp)/.test(path))retired.add(path);
+  const at=path.indexOf('/art/');
+  if(at>=0&&isRetiredArt(path.slice(at+1)))retired.add(path);
  });
  await open(page);
  const result=await page.evaluate(async()=>{
@@ -85,7 +87,8 @@ test('painted release · townspeople, ship crew and human encounters use fitted 
  expect(result.town).toBeGreaterThan(100);
  expect(result.roster).toBeGreaterThan(500);
  expect(result).toMatchObject({missing:[],unresolved:[],crew:3,portraits:6});
- expect([...speakerArt]).toEqual([]);
+ // The arrival can preload Tamsin's approved painting before the ship draws.
+ for(const path of speakerArt)expect(path).toMatch(/\/art\/p\/named\/tamsin\.webp$/);
  expect([...retired]).toEqual([]);
  expect(errors).toEqual([]);
  await page.evaluate(()=>Scene.resume());
