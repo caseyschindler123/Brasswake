@@ -14,7 +14,9 @@ The [combined design](2026-11-29-farming-harvesting-and-taming.md) supplies the 
 
 ## Milestone contracts and order
 
-All rows below are pending. Module names indicate reviewed integration points. New pure farm rules and catalogues can be registered in `game/build.js` once their dependencies are known.
+**December 2 implementation baseline.** Main `80a4b81` records the verified deployment of `b7ec178` (Actions 46875849823). The updated game has no farm wallet, land or profession records. Reuse the current stale-device guard, shared SQL workspace, surface life keys in `scene_b.js`, bank/house ownership, the authored market anchors in `scene_towns.js`, and the existing mounted travel adapter. Keep the already-shipped four-floor combat and deed behavior outside the farm change. Implementation and release checks are in progress.
+
+The listed gameplay milestones are implemented locally and undergoing verification. Module names indicate reviewed integration points. New pure farm rules and catalogues can be registered in `game/build.js` once their dependencies are known.
 
 | Milestone and dependency | Affected modules and durable records | What the player can do and how to prove it |
 |---|---|---|
@@ -249,6 +251,20 @@ Map rule tests to the current runner before development. Extend `test/progressio
 1. From `game/`, run `npm test` for authored SQL correctness and `npm run verify -- --defer-ui` for the selected core/build. Use the repository's core runner for the affected rule groups during development. Run `npm run test:protocol` for changes to test registration or selection. Verify new cases are discovered.
 2. Develop with `npm run test:ui -- --suites=worlds,world-buildings,venues,mounts,cartography` for the physical interfaces, `npm run test:ui -- --suites=journeys` for both normal journeys, and `npm run test:ui -- --suites=offline,offline-restart` for downloaded play, active-time behavior and save restoration. Add the new cases to these suites as part of the change. Record actual ledger rows and open the portrait, landscape phone and desktop evidence listed above.
 3. When implementation is authorized for release, require exact-commit CI's full selection for the shared save/runtime paths, all selected browser profiles/shards, passing aggregate and hosted checks, confirmed live SHA/HTML hash, verified changed flow and a tracked release record. A deferred local UI run alone leaves that gate pending.
+
+## December 2 local economy evidence
+
+The production rules completed ten paid simulated workdays in each case with 80% full, 10% usable and 10% failed harvests. The fixture starts with mature crops and tops up stock each workday. New seed purchases were zero in all runs.
+
+| Plots / workers / ask | Sold | Unsold | Seed reserve | Receipts | Supplies | Rent | Wages | Operating net |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 2 / 0 / 4 | 52 | 0 | 6 | 208 | 20 | 80 | 0 | 108 |
+| 4 / 1 / 4 | 100 | 4 | 13 | 400 | 40 | 80 | 120 | 160 |
+| 4 / 1 / 6 | 50 | 54 | 13 | 300 | 40 | 80 | 120 | 60 |
+| 4 / 0 / 4 | 100 | 4 | 13 | 400 | 40 | 80 | 0 | 280 |
+| 8 / 2 / 4 | 100 | 108 | 25 | 400 | 80 | 80 | 240 | 0 |
+
+The four-plot wage case lands at 16 gold per day, within the 12–20 target. The eight-plot case needs more selling outlets or fewer wages to earn an operating profit. The deterministic run compresses active time and prepares crops, so it does not measure travel or human timing.
 
 ## Recommended build order and Casey decisions
 

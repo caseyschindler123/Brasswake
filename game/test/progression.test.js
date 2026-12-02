@@ -87,7 +87,11 @@ test('mastery uses the current bracket, real opponent ceiling and the earned scr
 });
 
 test('skills use integer tenths at ordinary, expanded and shared caps', () => {
-  assert.equal(new Set(P.ids).size, 20);
+  assert.equal(new Set(P.ids).size, 23);
+  for(const profession of ['farming','harvesting','taming']){
+    assert.ok(P.ids.includes(profession));
+    assert.equal(P.skillCap({pcap:{[profession]:120}},profession),100);
+  }
   for (const id of ['eval', 'meditation', 'inscription', 'resisting', 'tactics', 'anatomy', 'parrying', 'stealth', 'lockpicking']) {
     assert.ok(P.ids.includes(id));
   }

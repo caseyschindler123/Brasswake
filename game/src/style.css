@@ -1751,3 +1751,24 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   .battle-query-reference .klist .li { min-width:0; overflow-wrap:anywhere; }
   #app:has(.battle-workspace:not([hidden])) #toast { bottom:calc(5 * var(--battle-key-height,40px) + 22px); }
 }
+/* Household farm and field guide */
+.farm-sheet { display: grid; gap: .65rem; }
+.farm-sheet header p, .farm-sheet .farm-goods p { margin: .25rem 0; }
+.farm-sheet details { padding: .55rem; border: 1px solid #5b6655; border-radius: .35rem; }
+.farm-sheet input { max-width: 8rem; margin: .3rem .55rem .3rem .25rem; color: #f6ecd6; background: #172322; border: 1px solid #778273; border-radius: .25rem; padding: .35rem; font: inherit; }
+.farm-goods li { padding: .55rem .2rem; border-bottom: 1px solid #515d50; }
+.farm-risk { color: #ffce9a; }
+.farm-guide-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(9rem,1fr)); gap: .55rem; }
+.farm-guide-grid > div { min-width: 0; padding: .5rem; display: grid; justify-items: center; align-content: end; background: #22332b; border-radius: .35rem; }
+.farm-portrait, .farm-plant-art { width: 5rem; height: 5rem; object-fit: contain; }
+.farm-plant-art { color: var(--plant); display: grid; place-items: center; font-size: 3.3rem; background: radial-gradient(ellipse,#425236,#23312b 72%); }
+.farm-range { display: block; max-width: min(100%,32rem); width: auto; max-height: 17rem; margin: .25rem auto; }
+.farm-plot-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(10rem,1fr)); gap: .5rem; }
+.farm-plot-grid button { min-height: 3.5rem; text-align: left; background: linear-gradient(165deg,#5f5435,#352d22); }
+.farm-guide-detail { display: grid; grid-template-columns: minmax(9rem,2fr) minmax(12rem,3fr); gap: 1rem; align-items: start; }
+.farm-guide-detail > div:first-child { text-align: center; }
+.farm-guide-detail .farm-range { max-height: 13rem; width: auto; }
+.farm-guide-detail .farm-portrait { float: right; margin: 0 0 .35rem .5rem; }
+.farm-guide-detail ul { padding-inline-start: 1.2rem; margin-top: .35rem; }
+.farm-guide-grid > div { background: #e3d3b2; }
+@media(max-width: 420px) { .farm-guide-detail { grid-template-columns: 1fr; } }

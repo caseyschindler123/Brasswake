@@ -1,0 +1,226 @@
+const {test,expect}=require('@playwright/test');
+const Worlds=require('../../src/character_worlds');
+const {observeErrors,screenshot}=require('./flow');
+const {query}=require('./first-day-helper');
+
+const open=page=>page.locator('#sheet');
+const click=(page,name)=>open(page).getByRole('button',{name,exact:true}).click();
+const state=page=>page.evaluate(()=>structuredClone(__bw.A.worlds[__bw.A.world].farm));
+const menu=page=>click(page,'Done');
+async function boot(page){
+  const a=Worlds.fresh(), w=a.worlds[0];
+  w.cur=w.main=0;
+  w.slots[0]={v:8,wv:3,uid:'farm-main',name:'Ada',path:'crafter',look:6,tut:3,g:'done',gd:99,hp:50,region:1,gold:350,seen:{hero:1,shop:1,bag:1}};
+  w.slots[1]={...w.slots[0],uid:'farm-support',name:'Rowan',gold:0};
+  await page.addInitScript(a=>{
+    if(!localStorage.getItem('brasswake.acct.v9'))localStorage.setItem('brasswake.acct.v9',JSON.stringify(a));
+  },JSON.parse(JSON.stringify(a)));
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').first().click();
+  await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
+  await page.evaluate(()=>{
+    const t=Scene.towns()[1];
+    let at;
+    for(let d=16;d<65&&!at;d++)for(const [x,y] of [[t[0]+d,t[1]+d],[t[0]-d,t[1]+d],[t[0]+d,t[1]-d]])if(!Scene.homeFits(x,y,3,2)){at=[x,y];break;}
+    if(!at)throw Error('Missing accessible home site');
+    const h={id:'farm-test-home',x:at[0],y:at[1],w:3,h:2,r:1,shape:0,mat:2,chest:[],garden:1,name:'Farm Cottage'};
+    __bw.S.homes.push(h);Scene.addHome(h);__bw.save();
+  });
+}
+async function approach(page,kind,region,species){
+  const dest=await page.evaluate(({kind,region,species})=>{
+    const {world}=Scene.debug(), e=world.ents.find(e=>e.kind===kind&&(!region||e.r===region)&&(!species||e.species===species||e.crop===species));
+    if(!e)throw Error('Missing '+kind+' '+region+' '+species);
+    const to=[[0,1],[1,0],[0,-1],[-1,0],[0,0]].map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>{
+      const i=y*world.w+x;return !world.solid[i]&&!world.occ.has(i)&&world.t[i]!==4;
+    });
+    if(!to)throw Error('No approach to '+kind);
+    Scene.hop(...to);
+    return {at:[e.x,e.y],name:e.name};
+  },{kind,region,species});
+  await page.waitForFunction(()=>!Scene.debug().map.pending);
+  // Address the real visible contact when several fixtures share a market square.
+  const contact=page.locator('#world-contact');
+  await expect(contact).toHaveAccessibleName(dest.name);
+  await contact.click();
+}
+async function home(page){
+  await approach(page,'myhome',1);
+  await click(page,'Household farm');
+}
+async function deposit(page,amount){
+  await open(page).getByText('Household funds',{exact:true}).click();
+  await open(page).getByRole('spinbutton',{name:'Gold'}).fill(String(amount));
+  await click(page,'Deposit cash');
+}
+async function advance(page,ms){
+  // Advance only the actual production clock. All game transactions still use their published controls.
+  await page.evaluate(ms=>{
+    Farm.advance(__bw.A.worlds[0].farm,ms,p=>__bw.gain('farming',Farm.crops[p.id].gate+8,1));
+    __bw.save();
+  },ms);
+}
+async function submit(page){
+  const sql=await page.evaluate(()=>__bw.Q.task.sql);
+  await query(page,sql);
+  await expect(page.locator('#enc')).toContainText('Full result');
+}
+async function grow(page,seed='Oats',minutes=12){
+  await home(page);
+  await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
+  if(await open(page).getByRole('button',{name:'Clear plot',exact:true}).isVisible())await click(page,'Clear plot');
+  if(await open(page).getByRole('button',{name:'Till',exact:true}).isVisible())await click(page,'Till');
+  await click(page,'Sow '+seed+' · 1 gold');
+  await click(page,'Water');await menu(page);
+  await advance(page,minutes*30000);
+  await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
+  await click(page,'Weed');if(minutes===18)await click(page,'Water');
+  await menu(page);await advance(page,minutes*30000);
+  await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();await click(page,'Harvest');await submit(page);
+  await page.locator('#enc [data-a=qleave]').last().click();
+}
+
+test('farm · fund an owned house, harvest oats, hire a hand and collect a priced sale',async({page},info)=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page);
+  await boot(page);await home(page);await deposit(page,20);
+  await screenshot(page,info,'land-quote');
+  const land=open(page).getByRole('button',{name:'Buy plot 0,0 · 12 gold'});
+  const stale=await land.evaluate(e=>({...e.dataset}));
+  await land.click();
+  await page.evaluate(stale=>__bw.ACT.farmcmd(stale),stale);
+  expect((await state(page)).gold).toBe(8);
+  await menu(page);await approach(page,'farmmarket',1);await click(page,'Buy oat seed · 3 gold');await menu(page);
+  await grow(page);
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:oats'])).toBe(3);
+  await home(page);await deposit(page,40);await click(page,'Farmhands');await click(page,'Hire · 12 gold');await click(page,'Assign 0,0');
+  await screenshot(page,info,'farmhand-paid');await menu(page);
+  await approach(page,'farmmarket',1);await click(page,'Rent · 8 gold');
+  await open(page).getByRole('spinbutton',{name:'Units'}).fill('3');
+  await open(page).getByRole('spinbutton',{name:'Ask per unit'}).fill('4');
+  await open(page).getByRole('button',{name:'Stock',exact:true}).last().click();
+  await open(page).getByText('Local rate 4.',{exact:false}).last().scrollIntoViewIfNeeded();
+  await screenshot(page,info,'listed-oats');
+  await menu(page);await advance(page,72001);await approach(page,'farmmarket',1);
+  await expect(open(page)).toContainText('Sold 1');
+  const f=await state(page);expect(f.stands[1].listings['crop:oats'].stock).toBe(2);
+  await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').nth(1).click();
+  await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
+  expect((await state(page)).stands[1].listings['crop:oats'].stock).toBe(2);
+  expect(await page.evaluate(()=>__bw.S.farmGoods?.['crop:oats']||0)).toBe(0);
+  expect(errors).toEqual([]);
+});
+
+test('farm · open both guides, grow a field seed, tame and release the marsh hart',async({page},info)=>{
+  test.setTimeout(180000);
+  const errors=observeErrors(page);
+  await boot(page);await home(page);await deposit(page,230);
+  await click(page,'Buy plot 0,0 · 12 gold');await click(page,'Farm stable');await click(page,'Build with one stall · 90 gold');await menu(page);
+  await approach(page,'farmmarket',1);await click(page,'Bookseller');
+  await click(page,'Herbalist’s Atlas · 40 gold');
+  await screenshot(page,info,'plant-atlas');await menu(page);
+  await approach(page,'farmmarket',1);await click(page,'Bookseller');
+  await click(page,'Field Guide to Creatures · 60 gold');await click(page,'Marsh hart');
+  await expect(open(page)).toContainText('Brackwater');await screenshot(page,info,'creature-range');
+  await click(page,'Open food entry');
+  await expect(open(page)).toContainText('Wet banks');await click(page,'Back');
+  await expect(open(page)).toContainText('Marsh hart');await menu(page);
+  // Prepare the specialist and guaranteed sightings. The query, harvest, sowing,
+  // food check, mount choice and release are real player actions.
+  await page.evaluate(()=>{
+    const f=__bw.A.worlds[0].farm;
+    Object.assign(__bw.S.sk,{farming:15,harvesting:15,taming:30});
+    __bw.S.farmGoods={'crop:oats':1};
+    const {world}=Scene.debug(),market=world.ents.find(e=>e.r===2&&e.kind==='farmmarket');
+    const pos=[];
+    for(let d=2;d<12&&pos.length<2;d++)for(const [x,y] of [[market.x+d,market.y+3],[market.x-d,market.y+3]]){
+      const i=y*world.w+x;
+      if(!world.solid[i]&&!world.occ.has(i)&&world.t[i]<=3)pos.push([x,y]);
+      if(pos.length===2)break;
+    }
+    if(pos.length<2)throw Error('Could not place prepared specimens');
+    f.patches['2:0']={id:'clover',life:Farm.nextId(f),pos:pos[0]};
+    f.sightings.hart={life:Farm.nextId(f),pos:pos[1]};
+    f.stable.animals[Farm.nextId(f)]={species:'pony',name:'Bracken',cargo:{},rider:null};
+    Scene.hop(market.x,market.y);Scene.farmRefresh();__bw.save();
+  });
+  await approach(page,'farmplant',2,'clover');await expect(open(page)).toContainText('Dusk clover');await click(page,'Harvest');await submit(page);
+  await page.locator('#enc [data-a=qleave]').last().click();
+  expect(await page.evaluate(()=>__bw.S.farmGoods['seed:clover'])).toBeGreaterThan(0);
+  await grow(page,'Dusk clover',18);
+  await page.evaluate(()=>{
+    const {world}=Scene.debug(), market=world.ents.find(e=>e.r===2&&e.kind==='farmmarket');
+    Scene.hop(market.x,market.y);Scene.farmRefresh();
+  });
+  await approach(page,'farmwild',2,'hart');
+  await click(page,'Offer Oat bundle');await expect(page.locator('#toast')).toContainText('only accepts');
+  const before=await page.evaluate(()=>__bw.S.farmGoods['crop:clover']);
+  await click(page,'Offer Dusk clover sprig');await expect(page.locator('#toast')).toContainText('Add or free a stall');
+  expect(await page.evaluate(()=>__bw.S.farmGoods['crop:clover'])).toBe(before);
+  await menu(page);await home(page);await click(page,'Farm stable');await click(page,'Release');await click(page,'Release Bracken');await menu(page);
+  await approach(page,'farmwild',2,'hart');
+  await click(page,'Offer Dusk clover sprig');await submit(page);
+  await screenshot(page,info,'taming-trust');
+  await page.getByRole('button',{name:'Continue taming'}).click();await submit(page);
+  await page.locator('#enc [data-a=qleave]').last().click();
+  expect(Object.keys((await state(page)).stable.animals)).toHaveLength(1);
+  await home(page);await click(page,'Farm stable');await click(page,'Ride');
+  expect(Object.values((await state(page)).stable.animals)[0].rider).toBe('farm-main');
+  await screenshot(page,info,'hart-mounted');
+  await home(page);await click(page,'Farm stable');await click(page,'Return to stall');
+  await home(page);await click(page,'Farm stable');await click(page,'Release');
+  await click(page,'Release Marsh hart');
+  const f=await state(page);expect(Object.values(f.stable.animals)).toHaveLength(0);expect(f.discoveries.hart).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('farm · clock pauses in sheets and a lethal harvest survives a failed save and reload',async({page},info)=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page);
+  await boot(page);await home(page);await deposit(page,20);
+  const paused=(await state(page)).time;
+  await page.waitForTimeout(750);
+  expect((await state(page)).time).toBe(paused);
+  await menu(page);
+  await expect.poll(async()=>(await state(page)).time).toBeGreaterThan(paused);
+  await home(page);await click(page,'Buy plot 0,0 · 12 gold');await menu(page);
+  await page.evaluate(()=>{
+    const farm=__bw.A.worlds[0].farm,tile=farm.parcels['farm-test-home'].tiles['0,0'];
+    tile.soil='tilled';tile.crop={id:'glassbell',life:Farm.nextId(farm),elapsed:48*60000,care:3};
+    __bw.S.sk.harvesting=95;__bw.S.hp=30;__bw.save();
+  });
+  await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();await click(page,'Harvest');
+  await screenshot(page,info,'lethal-harvest-risk');
+  await page.evaluate(()=>{
+    __bw.Q.farmRoll=0;
+    const original=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(k,v){
+      if(k==='brasswake.acct.v9')throw new DOMException('fixture','QuotaExceededError');
+      return original.call(this,k,v);
+    };
+    window.restoreFarmStorage=()=>{Storage.prototype.setItem=original;};
+  });
+  await query(page,'SELECT -1');
+  await expect(page.locator('#toast')).toContainText('could not be written');
+  expect((await state(page)).parcels['farm-test-home'].tiles['0,0'].crop.id).toBe('glassbell');
+  expect(await page.evaluate(()=>__bw.S.hp)).toBe(30);
+  await page.evaluate(()=>window.restoreFarmStorage());
+  await query(page,'SELECT -1');
+  await expect(page.locator('#enc')).toContainText('Poison overcame you');
+  const pending=await page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v9')));
+  expect(pending.worlds[0].slots[0].deathPending).toBeTruthy();
+  expect(pending.worlds[0].farm.gold).toBe(8);
+  expect(pending.worlds[0].farm.parcels['farm-test-home'].tiles['0,0'].crop).toBeNull();
+  await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').first().click();
+  await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
+  expect(await page.evaluate(()=>[__bw.S.deathPending,__bw.S.stats.falls,__bw.S.farmGoods||{}])).toEqual([null,1,{}]);
+  expect((await state(page)).parcels['farm-test-home'].tiles['0,0'].crop).toBeNull();
+  if(info.project.name==='phone-chromium'){
+    await page.setViewportSize({width:390,height:720});
+    await screenshot(page,info,'portrait-390x720');
+  }
+  expect(errors).toEqual([]);
+});

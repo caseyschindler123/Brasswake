@@ -8,6 +8,12 @@ let bad = 0; const fail = (...a) => { bad++; console.log('FAIL', ...a); };
 init().then(SQL => {
   Engine.init(SQL, World);
   require('./query-feedback-tests')(Engine);
+  const FarmTasks=require('../src/farm_tasks');
+  for(let circle=1;circle<=8;circle++)for(let index=0;index<3;index++){
+    const task=FarmTasks.at(circle,index);
+    const result=Engine.grade(task,task.sql);
+    if(!result.ok||!result.want?.rows.length)fail(task.id,'invalid profession task',result.err||result.msg);
+  }
   const verbose = process.argv.includes('-v');
   function vet(tag, t, quiet) {
     let want; try { want = Engine.target(t); } catch (e) { return fail(tag, 'target error', e.message, '\n   ', t.sql); }

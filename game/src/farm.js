@@ -1,0 +1,235 @@
+/* Household profession data and rules. Time values are foreground milliseconds. */
+const Farm = (() => {
+  const minute = 60000, day = 12 * minute;
+  const crops = {
+    oats: {name:'Oats', sample:'Oat bundle', gate:0, circle:1, time:12, price:4, demand:10, band:0, regions:[4,1,2,5,6,7,8], habitat:'Open verges and meadows', color:'#d6af64'},
+    clover: {name:'Dusk clover', sample:'Dusk clover sprig', gate:15, circle:2, time:18, price:8, demand:3, band:1, regions:[2], habitat:'Wet banks', color:'#b5a4d0', carrier:'b205'},
+    carrot: {name:'Hill carrot', sample:'Hill carrot', gate:30, circle:3, time:18, price:6, demand:6, band:0, regions:[3], habitat:'Open slopes', color:'#e88744', carrier:'a24'},
+    pear: {name:'Ember pear', sample:'Ember pear', gate:45, circle:4, time:24, price:12, demand:3, band:1, regions:[5], habitat:'Dry terraces', color:'#df8959', carrier:'b503'},
+    barley: {name:'Frost barley', sample:'Frost barley', gate:60, circle:5, time:24, price:14, demand:6, band:1, regions:[7], habitat:'Snow clearings', color:'#9fc8d8', carrier:'a36'},
+    silverthorn: {name:'Silverthorn', sample:'Silverthorn resin', gate:75, circle:6, time:36, price:24, demand:1, band:2, regions:[6], habitat:'Crystal cavern margins', color:'#bccec2', carrier:'cave-moth', poison:[.25,18]},
+    duskflower: {name:'Duskflower', sample:'Duskflower petals', gate:85, circle:7, time:48, price:36, demand:1, band:3, regions:[2], habitat:'Shaded pools', color:'#8657b3', carrier:'b204'},
+    glassbell: {name:'Glassbell', sample:'Glassbell flower', gate:95, circle:8, time:48, price:40, demand:1, band:3, regions:[7], habitat:'Sheltered mountain ledges', color:'#98edec', carrier:'b702', poison:[.35,30]},
+  };
+  const animals = {
+    pony:{name:'Pack pony', region:4, gate:0, circle:1, food:'oats', trust:2, chance:1, guarantee:1, sprite:'s4', speed:1.2, cargo:12, habitat:'Open fields'},
+    hart:{name:'Marsh hart', region:2, gate:30, circle:3, food:'clover', trust:3, chance:.25, guarantee:6, sprite:'a2', speed:1.35, habitat:'Reed banks'},
+    ram:{name:'Hill ram', region:3, gate:45, circle:4, food:'carrot', trust:3, chance:.6, guarantee:3, sprite:'a17', speed:1.15, cargo:20, habitat:'Grassy slopes'},
+    courser:{name:'Cinder courser', region:5, gate:60, circle:5, food:'pear', trust:4, chance:.45, guarantee:4, sprite:'s4', speed:1.7, habitat:'Dry terraces'},
+    elk:{name:'Snow elk', region:7, gate:75, circle:6, food:'barley', trust:4, chance:.3, guarantee:5, sprite:'a35', speed:1.45, habitat:'Snow clearings'},
+    glasshorn:{name:'Glasshorn', region:7, gate:95, circle:8, food:'glassbell', trust:5, chance:.1, guarantee:12, sprite:'a6', speed:1.6, habitat:'Sheltered ledges'},
+  };
+  const bands = [0,15,30,45,60,75,85,95], rarities = ['Common','Uncommon','Rare','Ultra-rare'];
+  const record = value => value && typeof value === 'object' && !Array.isArray(value);
+  const whole = n => Number.isSafeInteger(n) && n>=0 ? n : 0;
+  const seed = id => 'seed:'+id, sample = id => 'crop:'+id;
+  const good = key => typeof key === 'string' && /^(seed|crop):[a-z]+$/.test(key) && Object.hasOwn(crops,key.split(':')[1]);
+  const stack = value => Object.fromEntries(Object.entries(record(value)?value:{}).filter(([key,n])=>good(key)&&whole(n)>0));
+  const create = () => ({v:1, time:0, gold:0, serial:0, parcels:{}, workers:{}, stands:{}, patches:{}, draws:{}, sightings:{}, pity:{}, drops:{}, stable:{capacity:0,animals:{}}, books:{}, discoveries:{}, jobs:{}, baker:{day:0,sold:0}, chests:{}});
+  const validPosition=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isSafeInteger(n)&&n>=0);
+  function normalize(value) {
+    const out=create();
+    if (!record(value) || value.v!==1) return out;
+    for (const key of ['time','gold','serial']) out[key]=whole(value[key]);
+    for (const key of Object.keys(out)) if (record(out[key])&&record(value[key])) out[key]=JSON.parse(JSON.stringify(value[key]));
+    out.stable.capacity=whole(out.stable.capacity);
+    out.stable.animals=Object.fromEntries(Object.entries(record(out.stable.animals)?out.stable.animals:{}).filter(([,a])=>record(a)&&Object.hasOwn(animals,a.species)).map(([id,a])=>[id,{species:a.species,name:typeof a.name==='string'&&a.name.trim()?a.name.trim().slice(0,32):animals[a.species].name,cargo:stack(a.cargo),rider:typeof a.rider==='string'?a.rider:null}]));
+    for(const [home,p] of Object.entries(out.parcels)){
+      if(!record(p)||!record(p.tiles)){delete out.parcels[home];continue;}
+      for(const [key,t] of Object.entries(p.tiles)){
+        if(!/^-?\d+,-?\d+$/.test(key)||!record(t)){delete p.tiles[key];continue;}
+        t.id=tileId(home,key);
+        if(!['rough','clear','tilled'].includes(t.soil))t.soil='rough';
+        if(!record(t.crop)||!Object.hasOwn(crops,t.crop.id))t.crop=null;
+        if(t.crop){t.crop.elapsed=whole(t.crop.elapsed);t.crop.care=whole(t.crop.care);}
+      }
+      p.furrows=Array.isArray(p.furrows)?p.furrows.filter(v=>Array.isArray(v)&&v.length===2&&v.every(id=>typeof id==='string')):[];
+    }
+    for(const [id,w] of Object.entries(out.workers)){
+      if(!record(w)){delete out.workers[id];continue;}
+      w.paid=whole(w.paid);w.tiles=Array.isArray(w.tiles)?w.tiles.filter(t=>typeof t==='string').slice(0,2):[];
+    }
+    for(const [id,s] of Object.entries(out.stands)){
+      if(!/^[1-8]$/.test(id)||!record(s)){delete out.stands[id];continue;}
+      for(const k of ['paid','rent','spent','cursor'])s[k]=whole(s[k]);
+      s.day=Number.isSafeInteger(s.day)?s.day:-1;
+      s.listings=Object.fromEntries(Object.entries(record(s.listings)?s.listings:{}).filter(([k,l])=>good(k)&&record(l)).map(([k,l])=>[k,{price:whole(l.price),stock:whole(l.stock),sold:whole(l.sold),gross:whole(l.gross),progress:Number.isFinite(l.progress)?Math.max(0,Math.min(1,l.progress)):0}]));
+    }
+    for(const [k,patch] of Object.entries(out.patches))if(!record(patch)||!validPosition(patch.pos)||patch.id&&!Object.hasOwn(crops,patch.id))delete out.patches[k];
+    for(const [id,a] of Object.entries(out.sightings))if(!Object.hasOwn(animals,id)||!record(a)||!validPosition(a.pos))delete out.sightings[id];
+    for(const [id,chest] of Object.entries(out.chests))out.chests[id]=stack(chest);
+    return out;
+  }
+  const tileCount = f => Object.values(f.parcels).reduce((n,p)=>n+Object.keys(p.tiles).length,0);
+  const landPrice = count => count===0 ? 12 : count<4 ? 24 : count<8 ? 48 : 80;
+  const tileId = (home,key) => JSON.stringify([home,key]);
+  const tiles = f => Object.values(f.parcels).flatMap(p=>Object.values(p.tiles));
+  function adjacent(f,home) {
+    const cells=Object.keys(f.parcels[home]?.tiles || {});
+    if (!cells.length) return ['0,0'];
+    const next=new Set();
+    for (const key of cells) {
+      const [x,y]=key.split(',').map(Number);
+      for (const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]) {
+        const k=(x+dx)+','+(y+dy);
+        if (!cells.includes(k)) next.add(k);
+      }
+    }
+    return [...next].sort((a,b)=>{
+      const [ax,ay]=a.split(',').map(Number),[bx,by]=b.split(',').map(Number);
+      return Math.abs(ax)+Math.abs(ay)-Math.abs(bx)-Math.abs(by)||ay-by||ax-bx;
+    });
+  }
+  function buyTile(f, home, key, quote) {
+    if (quote!==landPrice(tileCount(f)) || f.gold<quote || !adjacent(f,home).includes(key)) return false;
+    f.gold-=quote;
+    const p=f.parcels[home] ||= {tiles:{},furrows:[]};
+    p.tiles[key]={id:tileId(home,key),soil:'rough',crop:null};
+    return true;
+  }
+  const nextId = f => ++f.serial;
+  const currentDay = f => Math.floor(f.time/day);
+  const change = (bag,key,n) => {
+    if (!good(key) || !Number.isSafeInteger(n)) return false;
+    const result=(bag[key]||0)+n;
+    if (!Number.isSafeInteger(result)||result<0) return false;
+    if (result) bag[key]=result;
+    else delete bag[key];
+    return true;
+  };
+  const size = bag => Object.values(bag).reduce((a,b)=>a+b,0);
+  function transfer(from,to,key,n,capacity=Infinity) {
+    if (!whole(n)||!n||!good(key)||(from[key]||0)<n||size(to)+n>capacity||!Number.isSafeInteger((to[key]||0)+n)) return false;
+    change(from,key,-n);
+    change(to,key,n);
+    return true;
+  }
+  function chores(c) {
+    const half=c.time*minute/2;
+    return [{at:0,kind:'Water'},{at:half,kind:'Weed'},...(c===crops.clover?[{at:half,kind:'Water'}]:[]),
+      ...(c.gate>=45?[{at:c.time*minute*.75,kind:'Water'}]:[])];
+  }
+  const ripe = plant => plant.elapsed>=crops[plant.id].time*minute;
+  const chore = plant => chores(crops[plant.id])[plant.care];
+  function tend(plant, uid) {
+    const due=chore(plant);
+    if (!due || plant.elapsed<due.at) return false;
+    plant.care++;
+    if (uid) plant.carer=uid;
+    return true;
+  }
+  function sow(f,t,bag,id,skill) {
+    const c=crops[id];
+    if (!c||skill<c.gate||t.soil!=='tilled'||t.crop||f.gold<1||!change(bag,seed(id),-1)) return false;
+    f.gold--;
+    t.crop={id,life:nextId(f),elapsed:0,care:0,carer:null};
+    return true;
+  }
+  function harvest(id,quality,roll) {
+    const c=crops[id], full=quality===1;
+    if (quality<.7) return {seeds:0,samples:0,hit:c.poison&&roll<c.poison[0]?c.poison[1]:0};
+    return {seeds:1+(full&&roll<[.25,.25,.1,.05][c.band]?1:0),samples:id==='oats'?(full?3:2):c.band<2&&full?2:1,hit:0};
+  }
+  function reference(region,key) {
+    const [kind,id]=key.split(':'),c=crops[id];
+    const base=kind==='seed'?(id==='oats'?1:c.price/2):c.price;
+    const local=id==='oats'?(region===4?.75:region===5?1.5:1):c.regions.includes(region)?.75:1.5;
+    return Math.round(base*local*4)/4;
+  }
+  function demand(region,key,price) {
+    if (!whole(price)||price<1||price>80||!good(key)) return 0;
+    const [kind,id]=key.split(':');
+    return (kind==='seed'?2:crops[id].demand)*Math.max(0,Math.min(1.25,2-price/reference(region,key)));
+  }
+  const shelf = () => ({price:0,stock:0,progress:0,sold:0,gross:0});
+  const stand = () => ({paid:0,renew:false,listings:{},rent:0,day:-1,spent:0,cursor:0});
+  function rent(f,s) {
+    if (f.gold<8||s.paid>f.time) return false;
+    f.gold-=8;s.rent+=8;s.paid=f.time+day;s.renew=true;
+    return true;
+  }
+  function hire(f) {
+    if (f.gold<12) return false;
+    f.gold-=12;
+    f.workers[nextId(f)]={paid:f.time+day,tiles:[]};
+    return true;
+  }
+  function assign(f,worker,tile) {
+    const w=f.workers[worker];
+    if (!w) return false;
+    if (w.tiles.includes(tile)) {w.tiles=w.tiles.filter(id=>id!==tile);return true;}
+    if (w.tiles.length>=2||Object.values(f.workers).some(other=>other.tiles.includes(tile))) return false;
+    w.tiles.push(tile);
+    return true;
+  }
+  const activeWorker = (f,tile) => Object.values(f.workers).some(w=>w.paid>f.time&&w.tiles.includes(tile));
+  function advance(f,elapsed,mature) {
+    const end=f.time+whole(elapsed);
+    while (f.time<end) {
+      const start=f.time, quota=currentDay(f);
+      for (const w of Object.values(f.workers)) if(w.paid===start&&f.gold>=12){f.gold-=12;w.paid=start+day;}
+      for (const s of Object.values(f.stands)) {
+        if(s.day!==quota){s.day=quota;s.spent=0;}
+        if(s.paid===start&&s.renew&&!rent(f,s))s.renew=false;
+      }
+      let dt=Math.min(end,(quota+1)*day)-start;
+      for(const w of Object.values(f.workers))if(w.paid>start)dt=Math.min(dt,w.paid-start);
+      const growing=[];
+      for(const p of Object.values(f.parcels))for(const t of Object.values(p.tiles)){
+        const plant=t.crop;
+        if(!plant||ripe(plant))continue;
+        const paid=activeWorker(f,t.id), irrigated=p.furrows.some(pair=>pair.includes(t.id));
+        let due=chore(plant);
+        while(due&&plant.elapsed>=due.at&&(paid||(irrigated&&due.kind==='Water'))){tend(plant);due=chore(plant);}
+        if(due&&plant.elapsed>=due.at)continue;
+        dt=Math.min(dt,(due?.at??crops[plant.id].time*minute)-plant.elapsed);
+        growing.push(plant);
+      }
+      const markets=[];
+      for (const [region,s] of Object.entries(f.stands)) {
+        if(s.paid<=start)continue;
+        dt=Math.min(dt,s.paid-start);
+        const rates=Object.entries(s.listings).map(([key,l])=>[l,l.stock?demand(+region,key,l.price):0]).filter(([,rate])=>rate>0);
+        for(const [l,rate] of rates)dt=Math.min(dt,Math.max(1,Math.ceil((1-l.progress)*day/rate-1e-8)));
+        markets.push([s,rates]);
+      }
+      f.time+=dt;
+      for(const plant of growing){plant.elapsed+=dt;if(ripe(plant)&&plant.carer)mature(plant);}
+      for(const [s,rates] of markets){
+        for(const [l,rate] of rates)l.progress+=rate*dt/day;
+        let lastBuyer=-1;
+        for(let j=0;j<rates.length;j++){
+          const index=(j+s.cursor)%rates.length, [l]=rates[index];
+          if(l.progress<1-1e-9)continue;
+          l.progress=Math.max(0,l.progress-1);
+          if(l.stock&&s.spent+l.price<=80){
+            lastBuyer=index;l.stock--;l.sold++;l.gross+=l.price;s.spent+=l.price;f.gold+=l.price;
+            if(!l.stock)l.progress=0;
+          }
+        }
+        if(lastBuyer>=0)s.cursor=(lastBuyer+1)%rates.length;
+      }
+    }
+  }
+  function seedDrop(f,species,roll) {
+    const id=Object.keys(crops).find(k=>crops[k].carrier===species);
+    if (!id) return null;
+    const band=crops[id].band, tries=(f.pity[id]||0)+1;
+    if(roll<[.20,.10,.04,.02][band]||(band===3&&tries>=50)){
+      delete f.pity[id];return seed(id);
+    }
+    if(band===3)f.pity[id]=tries;
+    return null;
+  }
+  function wildCrop(region,roll,choice) {
+    const band=roll<.65?0:roll<.92?1:roll<.99?2:3;
+    const local=Object.keys(crops).filter(id=>crops[id].regions.includes(region));
+    const exact=local.filter(id=>crops[id].band===band);
+    const pool=exact.length?exact:local.filter(id=>crops[id].band===0);
+    return pool[Math.floor(choice*pool.length)];
+  }
+  const occupied = f => Object.keys(f.stable.animals).length+Object.values(f.sightings).filter(a=>a.attempt?.step>0).length;
+  const stallFree = f => occupied(f)<f.stable.capacity;
+  return {minute,day,crops,animals,bands,rarities,create,normalize,seed,sample,good,stack,tileCount,landPrice,tileId,tiles,adjacent,buyTile,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,harvest,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree};
+})();
+if (typeof module!=='undefined') module.exports=Farm;
