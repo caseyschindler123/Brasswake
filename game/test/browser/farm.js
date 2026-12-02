@@ -55,6 +55,11 @@ async function deposit(page,amount){
   await click(page,'Deposit cash');
 }
 async function advance(page,ms){
+  if(process.env.BW_FARM_REALTIME==='1'){
+    const start=(await state(page)).time;
+    await expect.poll(async()=>(await state(page)).time,{timeout:ms+120000,intervals:[1000,2000,5000]}).toBeGreaterThanOrEqual(start+ms);
+    return;
+  }
   // Advance only the actual production clock. All game transactions still use their published controls.
   await page.evaluate(ms=>{
     Farm.advance(__bw.A.worlds[0].farm,ms,p=>__bw.gain('farming',Farm.crops[p.id].gate+8,1));
@@ -82,7 +87,7 @@ async function grow(page,seed='Oats',minutes=12){
 }
 
 test('farm · fund an owned house, harvest oats, hire a hand and collect a priced sale',async({page},info)=>{
-  test.setTimeout(150000);
+  test.setTimeout(process.env.BW_FARM_REALTIME==='1'?20*60000:150000);
   const errors=observeErrors(page);
   await boot(page);
   expect(await page.evaluate(()=>Scene.debug().world.ents.filter(e=>e.kind==='farmmarket').map(e=>e.r).sort())).toEqual([1,2,3,4,5,6,7,8]);
