@@ -33,9 +33,9 @@ const Poker = (() => {
   /* ---------- the rules, for two to six players ---------- */
   const zeros = n => new Array(n).fill(0);
   const put = (h, i, n) => { n = Math.max(0, Math.min(n, h.stack[i])); h.stack[i] -= n; h.in[i] += n; h.tot[i] += n; h.pot += n; return n; };
-  function deal(bb, stacks, btn) {
+  function deal(bb, stacks, btn, sb = bb >> 1) {
     const n = stacks.length, d = []; for (let i = 0; i < 52; i++) d.push(i); for (let i = 51; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)), x = d[i]; d[i] = d[j]; d[j] = x; }
-    const h = { n, bb, sb: bb >> 1, btn, hole: stacks.map((_, i) => [d[i], d[i + n]]), full: d.slice(2 * n, 2 * n + 5), board: [], street: 0, stack: stacks.slice(), start: stacks.slice(), in: zeros(n), tot: zeros(n), out: stacks.map(s => s <= 0), acted: stacks.map(() => false), open: stacks.map(() => true), pot: 0, cur: 0, last: bb, to: 0, over: false, raises: 0, limps: 0, pfAgg: -1, agg: -1, shown: false, won: zeros(n) };
+    const h = { n, bb, sb, btn, hole: stacks.map((_, i) => [d[i], d[i + n]]), full: d.slice(2 * n, 2 * n + 5), board: [], street: 0, stack: stacks.slice(), start: stacks.slice(), in: zeros(n), tot: zeros(n), out: stacks.map(s => s <= 0), acted: stacks.map(() => false), open: stacks.map(() => true), pot: 0, cur: 0, last: bb, to: 0, over: false, raises: 0, limps: 0, pfAgg: -1, agg: -1, shown: false, won: zeros(n) };
     const nx = i => { do i = (i + 1) % n; while (h.out[i]); return i; };
     h.sbp = n === 2 ? btn : nx(btn); h.bbp = nx(h.sbp); put(h, h.sbp, h.sb); put(h, h.bbp, bb); h.cur = bb; h.to = (h.bbp + 1) % n; return progress(h);   // two-handed, the button posts the small blind and acts first before the flop
   }
@@ -225,6 +225,10 @@ const Poker = (() => {
   // a read must be one SELECT COUNT(...) and nothing else: the house tells you how many, never which
   const isCount = sql => /^\s*select\s+count\s*\(\s*(\*|(distinct\s+)?[\w.]+)\s*\)\s*(as\s+\w+\s+)?from\b/i.test(sql);
 
-  return { SOLID, ARCH, ROOM, regulars, ev, catOf, CAT, R, SU, SUITS, SYM, RCH, name, deal, legal, act, posOf, equity, draws, mkTable, track, mkBot, botStart, botEnd, ask, decide, tables, isCount, qText, QS, PCT, cls, CA, CB, seed: f => { rnd = f; } };
+  return { SOLID, ARCH, ROOM, regulars, ev, catOf, CAT, R, SU, SUITS, SYM, RCH, name, deal, legal, act, posOf, equity, draws, mkTable, track, mkBot, botStart, botEnd, ask, decide, tables, isCount, qText, QS, PCT, cls, CA, CB, withRandom(fn, operation) {
+    const previous = rnd;
+    rnd = fn;
+    try { return operation(); } finally { rnd = previous; }
+  }, seed: f => { rnd = f; } };
 })();
 if (typeof module !== 'undefined') module.exports = Poker;

@@ -1596,6 +1596,11 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 .tally-dock>* { flex:none; }
 .tally-dock h3,.tally-guide h3 { color:#f1d7a3; font:400 clamp(18px,2.1vw,28px)/1.15 var(--display); }
 .tally-dock .tally-key { min-height:clamp(34px,6.1dvh,52px); }
+.capital-field { margin:0; color:#f0d89e; font-size:13px; line-height:1.15; font-variant-numeric:tabular-nums; }
+@media (orientation:landscape) and (max-height:300px) {
+  .capital-field br { display:none; }
+  .capital-field { font-size:11px; }
+}
 .tally-sizing { display:grid; gap:5px; }
 .tally-step { display:grid; align-items:center; grid-template-columns:auto 1fr auto; text-align:center; gap:4px; }
 .tally-step b { color:#f5d394; }

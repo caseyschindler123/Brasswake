@@ -132,6 +132,10 @@ Existing four-direction walk sheets keep their painted gait phases, with a fores
 
 ## Generating art
 
+### Aldermoot card-room upper floor
+
+The capital card room adds a row of lit upper windows by refitting the painted roof and window bays inside the registered casino facade. The original ground floor and door overlay use their established pixel anchors. The upper room uses Aldermoot limestone and floor materials, the existing flight of stairs and scaled painted poker fittings.
+
 ### Custom building footprints
 
 For every new ImageGen walk-in building, register the original full-resolution closed façade first. Record its crop, packed size, scale, world origin and painted sill. Draw the ground contact in native packed pixels. Trace the lowest structural wall across the entire front and around each visible side, including curved drums, recessed wings and annexes. Follow the supported floor at a stilt building. Leave roof overhangs, cast shadows, projecting trim, steps and plinths outside the indoor footprint. Mark the two inner jambs on the traced sill. Author the concealed rear edge once by continuing the visible side returns, and identify it as inferred in the review overlay.

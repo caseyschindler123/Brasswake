@@ -801,3 +801,138 @@ test('venues · casino exam areas, a resumed paid round and free Ledger review',
   await page.locator('#view details summary').first().click();
   await expect(page.locator('#view details[open] a')).toBeVisible();
 });
+
+test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',async({page},info)=>{
+  test.setTimeout(150000);
+  await page.clock.setFixedTime(new Date(2026,11,4,13));
+  await page.goto('/index.html?visual_test=1');
+  await page.locator('[data-a=newslot]').first().click();
+  await page.locator('[data-a=pick][data-id=warrior]').first().click();
+  await page.locator('[data-a=begin]').click();
+  await require('./intro-helper').skipArrival(page,'Open contender');
+  const marks=await page.evaluate(()=>{
+    window.__bwFast=true;
+    __bw.S.gold=25000;
+    const {world}=Scene.debug(),v=world.venues.get('casino-8'),b=v.building,d=b.plan.doors[0];
+    return {outside:[b.x+d.outside.x,b.y+d.outside.y],street:v.street,landing:v.landing,stair:[v.stair.x,v.stair.y]};
+  });
+  await stage(page,marks.outside);
+  await page.waitForTimeout(850); // Let the town name fade before inspecting the facade.
+  await screenshot(page,info,'aldermoot-casino-frontage');
+  await stage(page,marks.street);
+  await drivePath(page,[marks.stair,marks.landing],false);
+  await expect.poll(()=>page.evaluate(()=>Scene.venueState()?.id)).toBe('casino-8');
+
+  async function visit(name) {
+    await page.evaluate(name=>{
+      const world=Scene.debug().world,v=world.venues.get('casino-8'),m=v.room;
+      const e=m.ents.find(e=>e.name===name);
+      const at=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>{
+        const lx=x-v.building.x,ly=y-v.building.y,idx=ly*m.w+lx;
+        return lx>0&&lx<m.w-1&&ly>0&&ly<m.h-1&&!m.solid[idx]&&!m.occ.has(idx);
+      });
+      const start=Scene.venueState();
+      if(!at||!Scene.restoreVenue({...start,x:at[0]-v.building.x,y:at[1]-v.building.y}))throw Error('No approach to '+name);
+    },name);
+    const contact=page.locator('#world-contact');
+    await expect(contact).toHaveAccessibleName(name);
+    await contact.click();
+    await expect(page.locator('#sheet')).toBeVisible();
+  }
+
+  const reachable=await page.evaluate(()=>{
+    const v=Scene.debug().world.venues.get('casino-8'),m=v.room;
+    const start=m.entry[1]*m.w+m.entry[0],seen=new Set([start]),q=[start];
+    const steps=(x,y)=>[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].filter(([x,y])=>x>=0&&y>=0&&x<m.w&&y<m.h).map(([x,y])=>y*m.w+x);
+    for(const at of q)for(const next of steps(at%m.w,Math.floor(at/m.w))){
+      if(!seen.has(next)&&!m.solid[next]&&!m.occ.has(next)){seen.add(next);q.push(next);}
+    }
+    return m.ents.filter(e=>steps(e.x-v.building.x,e.y-v.building.y).some(i=>seen.has(i))).length;
+  });
+  expect(reachable).toBe(11);
+  await screenshot(page,info,'aldermoot-poker-floor');
+  if (info.project.use.hasTouch) {
+    const original=page.viewportSize();
+    await page.setViewportSize({width:390,height:720});
+    await expect(page.locator('#rotate-device')).toBeVisible();
+    await screenshot(page,info,'aldermoot-poker-portrait');
+    await page.setViewportSize(original);
+    await expect(page.locator('#rotate-device')).toBeHidden();
+  }
+  for(const [name,buy,bb] of [['Low stakes',40,2],['Mid stakes',200,10],['High stakes',1000,50],['High roller',4000,200]]){
+    await visit(name);
+    await expect(page.locator('#sheet h2')).toHaveText(name);
+    const before=await page.evaluate(()=>__bw.S.gold);
+    await page.locator('[data-a=pksit][data-n="'+buy+'"]').click();
+    const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
+    await expect(page.locator('.tally-head')).toContainText('Blinds '+bb/2+'/'+bb);
+    await expect.poll(()=>page.evaluate(()=>__bw.PK.h.over||__bw.PK.h.to===0)).toBe(true);
+    if(await page.locator('[data-t=call]').isVisible())await page.locator('[data-t=fold]').or(page.locator('[data-t=call]')).first().click();
+    await expect.poll(()=>page.evaluate(()=>__bw.PK.h.over||__bw.PK.h.to===0)).toBe(true);
+    const stack=await page.evaluate(()=>__bw.PK.h.stack[0]);
+    await page.locator('[data-a=pkleave]').click();
+    expect(await page.evaluate(()=>__bw.S.gold)).toBe(before-buy+stack);
+  }
+  await page.clock.setFixedTime(new Date(2026,11,6,23,50));
+  await visit('Capital Open registration');
+  await expect(page.locator('#sheet-body')).toContainText('10 tables · 60 seats');
+  const balance=await page.evaluate(()=>__bw.S.gold);
+  await page.locator('[data-a=capitalenter]').click();
+  const call=page.locator('[data-t=call]');
+  await expect(call).toBeVisible();
+  await expect(page.locator('.capital-field')).toContainText('60 left · 10 tables · 6 paid');
+  await page.locator('[data-a=pkread]').click();
+  await page.locator('#sql').fill('SELECT COUNT(*) FROM deal_log');
+  await page.locator('#kb [data-fn=run]').click();
+  await expect(page.locator('[data-a=pkread]')).toBeDisabled();
+  await screenshot(page,info,'aldermoot-open-table');
+  const dealt=await page.evaluate(()=>({cards:__bw.PK.h.hole[0],pot:__bw.PK.h.pot,call:Poker.legal(__bw.PK.h).call}));
+  await page.getByRole('button',{name:'Save & leave',exact:true}).click();
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(balance-500);
+  await page.clock.setFixedTime(new Date(2026,11,7,10));
+  await page.reload();
+  await page.locator('[data-a=playslot]').first().click();
+  await expect(page.locator('#title')).toBeHidden({timeout:45000});
+  await expect.poll(()=>page.evaluate(()=>Scene.venueState()?.id)).toBe('casino-8');
+  await visit('Capital Open registration');
+  await expect(page.locator('[data-a=capitalenter]')).toHaveCount(0);
+  await page.locator('[data-a=capitalresume]').click();
+  await expect(call).toBeVisible();
+  await expect(page.locator('[data-a=pkread]')).toBeDisabled();
+  expect(await page.evaluate(()=>({cards:__bw.PK.h.hole[0],pot:__bw.PK.h.pot,call:Poker.legal(__bw.PK.h).call}))).toEqual(dealt);
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(balance-500);
+  await page.getByRole('button',{name:'Save & leave',exact:true}).click();
+  await visit('Capital Open registration');
+  await page.locator('[data-a=capitalforfeit]').click();
+  await page.locator('[data-a=capitalconfirm]').click();
+  await expect(page.locator('#sheet-body')).toContainText('forfeited');
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(balance-500);
+  await page.locator('#sheet .sheet-x').click();
+
+  // Prepare the final two stacks. Enter through the registration desk and
+  // settle the final showdown with the regular table button.
+  await page.evaluate(()=>{
+    window.__bwFast=true;
+    const a=__bw.A,s=__bw.S;
+    const record=CapitalPoker.enter(a.capitalPoker,new Date(2026,11,12,13),a.world+':'+s.uid,s.name,s.gold,1);
+    record.run.round=112;
+    record.run.entrants.forEach(e=>{e.table=0;e.chips=e.id===0?119999:e.id===1?1:0;});
+    a.capitalPoker=record;s.gold-=CapitalPoker.fee;__bw.save();
+  });
+  await visit('Capital Open registration');
+  await page.locator('[data-a=capitalresume]').click();
+  await expect(call).toBeVisible();
+  await call.click();
+  await expect(page.locator('.pk-res')).toContainText('Place #1');
+  await expect(page.locator('.pk-res')).toContainText('12000 gold');
+  await screenshot(page,info,'capital-open-champion');
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(balance-1000+12000);
+  await page.getByRole('button',{name:'Return to room',exact:true}).click();
+  await visit('Capital Open registration');
+  await expect(page.locator('#sheet-body')).toContainText('placed #1 · 12000 gold');
+  await expect(page.locator('[data-a=capitalresume]')).toHaveCount(0);
+  await page.locator('#sheet .sheet-x').click();
+  await page.evaluate(()=>{const v=Scene.debug().world.venues.get('casino-8');Scene.restoreVenue({...Scene.venueState(),x:v.landing[0]-v.building.x,y:v.landing[1]-v.building.y});});
+  await drivePath(page,[marks.stair,marks.street],false);
+  expect(await page.evaluate(()=>Scene.venueState())).toBe(null);
+});

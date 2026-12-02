@@ -77,6 +77,13 @@ const CharacterWorlds = (() => {
     const snapshots=[value.examMastery,...account.worlds.flatMap(w=>w.slots.map(slot=>slot?.examMasterySnapshot))];
     const newest=snapshots.filter(s=>record(s)&&Number.isSafeInteger(s.rev)&&s.rev>=0&&record(s.history)&&record(s.points)&&record(s.towns)&&Array.isArray(s.recent)).sort((a,b)=>b.rev-a.rev)[0];
     if(newest)account.examMastery=clone(newest);
+    const capital=value.capitalPoker;
+    if(record(capital)&&Number.isSafeInteger(capital.weekend)&&Array.isArray(capital.results)
+      && (!capital.run || record(capital.run) && Array.isArray(capital.run.entrants) && capital.run.entrants.length===60
+        && typeof capital.run.owner==='string' && Number.isSafeInteger(capital.run.round)
+        && capital.run.entrants.every((e,i)=>record(e)&&e.id===i&&Number.isInteger(e.chips)&&e.chips>=0&&Number.isInteger(e.table)&&e.table>=0&&e.table<10)
+        && capital.run.entrants.reduce((sum,e)=>sum+e.chips,0)===120000))
+      account.capitalPoker=clone(capital);
     return account;
   }
   function select(account,index) {

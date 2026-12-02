@@ -343,6 +343,13 @@
       venueGroundStair(m,civic,'civic',civicSpec.room);
       venueGroundStair(m,bySlot('bank'),'bank','Records cellar',-1);
       venueGroundStair(m,bySlot('dojo'),'dojo','Study gallery');
+      if(r===8) {
+        const casino = bySlot('casino');
+        venueGroundStair(m,casino,'casino','Aldermoot poker room');
+        const up = m.venues.get(casino.plan.id);
+        const x = up.street[0]-1, y = up.street[1];
+        if(chartOpen(m,x,y)) venueResidentLook(addEnt(m,{kind:'capitalpoker',r,x,y,name:'Poker room schedule',venueId:up.id,spr:folkSprite(null,'capital-host')}));
+      }
     }
     townRepairEntrances(m);
     m.venueRoofs = new Map();
@@ -525,6 +532,26 @@
       m.galleryWell={x:4,y:3,w:4,h:2,props:world.props.filter(p=>p.venueId===mother.id)};
       const well=m.galleryWell;
       for(let y=well.y;y<well.y+well.h;y++)for(let x=well.x;x<well.x+well.w;x++)m.solid[y*w+x]=1;
+    }
+    if (type==='casino') {
+      m.reserved=protectedCells;
+      const fittings = [];
+      const order = [[10,3],[7,1],[4,1],[1,1],[10,1],[7,3],[4,3],[1,3],[4,5],[1,5]];
+      const add = (want,name,table) => {
+        const at=venueRoomSpot(m,want);
+        if(!at)throw Error('No reachable position for '+name);
+        const dealer = addEnt(m,{kind:'capitalpoker',r,x:at[0],y:at[1],name,table,venueId:mother.id,
+          dir:'b',venueActivity:'b',spr:folkSprite(null,'capital-poker-'+(table||0))});
+        venueResidentLook(dealer);
+        m.reserved.add(at[1]*w+at[0]);
+        if(table)fittings.push(['!venue_poker_upstairs',at[0]+.5,at[1]+.45]);
+      };
+      const labels = ['Low stakes','Mid stakes','High stakes','High roller'];
+      order.forEach((at,i)=>add(at,labels[i] || 'Poker table '+(i+1),i+1));
+      add([11,5],'Capital Open registration');
+      venueFit(b,fittings);
+      for(const e of m.ents){e.x+=building.x;e.fx=e.x;e.y+=building.y;e.fy=e.y;e.venueFloor=mother;}
+      return m;
     }
     const attendant = type === 'dojo' ? Interiors.dojo.attendants[r-1] : type === 'healer' ? 'Ward attendant' : type === 'tavern' ? 'Inn attendant' : 'Records clerk';
     const venueLine = type === 'bank' ? 'I keep the records down here. The teller can help you upstairs.'
@@ -723,6 +750,7 @@
   }
 
   function venueFittedProp(kind, r) {
+    if (kind === 'venue_poker_upstairs') return [venuePiece('venue_poker')?.c, 27, 15];
     if (kind === 'venue_medicine') {
       const source = kitPiece('w_herbs');
       if (!source && !IMG['kit/k1.webp']) img('kit/k1.webp');

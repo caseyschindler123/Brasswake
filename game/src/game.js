@@ -2450,15 +2450,147 @@
   const cardHTML = (c, cls) => c == null ? `<span class="cd bk ${cls || ''}"></span>` : `<span class="cd s${Poker.SU(c)} ${cls || ''}">${Poker.RCH[Poker.R(c)].replace('T', '10')}<i>${Poker.SYM[Poker.SU(c)]}</i></span>`;
   const pkT = () => Poker.tables(PK.h, 0, PK.room.guard, PK.names, PK.past, PK.handNo);
   const cashOut = () => { if (S.casino) { S.gold += S.casino.stack; S.casino = null; } };
-  function pkRules(r) {
-    const room = Poker.ROOM[r - 1], bb = room.bb, note = room.guard === 'open' ? '' : Poker.tables({ n: 2, hole: [[0, 1], [2, 3]], board: [], out: [false, false] }, 0, room.guard, ['You', 'x'], [], 1).note;
-    sheet(`<p class="eyebrow">${esc(region(r).name)} · the card room</p><h2>${PK_TITLE}</h2><p class="cap2">Six-handed no-limit Hold’em · ${bb / 2}/${bb} gold blinds</p><details><summary>Table rules and SQL reads</summary><ul class="pk-rules"><li>No-limit hold’em, six seats. Blinds ${bb / 2} and ${bb} gold.</li><li>Once on each street you may put one question to the other hands. It must be a <code>SELECT COUNT(*)</code>. The house tells you how many, never which.</li><li>A query with an error spends that street’s read.</li><li>The others question hands too. When one asks about yours, you see the question and what they were told.</li>${note ? `<li>${esc(note)}</li>` : ''}</ul></details><h3>Choose your buy-in</h3><p class="cap2">Purse · ${S.gold} gold</p><div class="row">${[20, 50, 100].map(n => `<button class="btn solid grow" data-a="pksit" data-r="${r}" data-n="${n * bb}"${S.gold < n * bb ? ' disabled' : ''}>${n * bb} gold · ${n} BB</button>`).join('')}</div>`);
+  const capitalOwner = () => A.world + ':' + S.uid;
+  const atPokerFloor = () => Scene.venueState()?.id === 'casino-8';
+  const capitalRecord = () => A.capitalPoker;
+  const capitalRun = () => capitalRecord()?.run;
+  const capitalUnit = () => PK.open ? 'chips' : 'gold';
+  const capitalOwnerExists = run => A.worlds.some((w,i)=>w.slots.some(s=>s && i+':'+s.uid===run.owner));
+
+  function capitalLock(operation) {
+    const owner = S;
+    const check = () => {
+      if (owner !== S || staleDevice()) {
+        if(PK?.open)pkHide();
+        return toast('Reload this game before returning to the Capital Open.');
+      }
+      return operation();
+    };
+    if (navigator.locks) return navigator.locks.request('brasswake-capital-poker',check);
+    check();
   }
-  function pkSit(r, buy) { coach('poker');
-    const room = Poker.ROOM[r - 1], bb = room.bb; if (!(buy >= 20 * bb) || S.gold < buy) return; closeSay(); closeSheet(); S.pk = S.pk || { n: 0, net: 0 };
-    const regs = Poker.regulars(r); S.gold -= buy; S.casino = { r, stack: buy }; save(); renderHud();
+  function capitalWrite(record, gold = 0) {
+    const prior = capitalRecord(), balance = S.gold;
+    A.capitalPoker = record;
+    S.gold += gold;
+    if (save()) { renderHud(); return true; }
+    A.capitalPoker = prior;
+    S.gold = balance;
+    syncA();
+    toast('The poker record could not be saved. Free device storage or reload.');
+    return false;
+  }
+  function capitalRoom() {
+    const record = capitalRecord(), run = record?.run, weekend = CapitalPoker.weekend(new Date());
+    const canEnter = weekend !== null && weekend > (record?.weekend || 0) && !run;
+    const owner = run && run.owner === capitalOwner();
+    const ownerExists = run && capitalOwnerExists(run);
+    const registration = owner ? '<button class="btn solid" data-a="capitalresume">Resume Capital Open</button><button class="btn quiet" data-a="capitalforfeit">Forfeit entry</button>'
+      : run && !ownerExists ? '<button class="btn quiet" data-a="capitalforfeit">Close the missing character’s entry</button>'
+      : canEnter ? `<button class="btn solid" data-a="capitalenter"${S.gold < CapitalPoker.fee?' disabled':''}>Enter · ${CapitalPoker.fee} gold</button>` : '';
+    const entryStatus = owner ? 'Your entry is saved.' : ownerExists ? `The entry belongs to ${esc(run.name)}.`
+      : weekend === null ? 'Registration opens Saturday.' : !canEnter ? 'This account has used its entry for the weekend.'
+        : atPokerFloor() ? `Purse · ${S.gold} gold` : 'Register upstairs.';
+    const cash = CapitalPoker.stakes.map(({name,bb})=>`<li><b>${name}</b> · ${bb/2}/${bb} blinds · ${20*bb}–${100*bb} gold</li>`).join('');
+    const results = (record?.results || []).slice(0,6).map(r=>`<li><b>${esc(r.champion)}</b> · ${r.weekend} · ${esc(r.player)} ${r.place ? 'placed #'+r.place+' · '+r.prize+' gold' : 'forfeited'}</li>`).join('');
+    sheet(`<h2>Aldermoot poker room</h2><h3>Capital Open</h3><p>Saturday and Sunday · 10 tables · 60 seats</p><p>500 gold to enter · 2,000 chips · 10/20 starting blinds</p><p>${entryStatus}</p><div class="row">${atPokerFloor()?registration:''}</div><details><summary>Prizes · 30,000 gold</summary><ol>${CapitalPoker.prizes.map(n=>'<li>'+n+' gold</li>').join('')}</ol></details><h3>Weekday tables</h3><ul class="pk-rules">${cash}</ul><h3>Winners’ board</h3>${results?'<ul class="pk-rules">'+results+'</ul>':'<p>The board awaits its first champion.</p>'}`);
+  }
+  function capitalStart(resume) {
+    if (!atPokerFloor() || PK) return;
+    if (resume) {
+      const run = capitalRun();
+      if (!run || run.owner !== capitalOwner()) return capitalRoom();
+      if (run.hand) {
+        try { PK = CapitalPoker.unpack(run.hand); }
+        catch (_) { return toast('This saved hand could not be opened.'); }
+        PK.open=true; PK.room=Poker.ROOM[7];
+        pkOpenTable();
+        return pkStep();
+      }
+      return capitalDeal();
+    }
+    const record = CapitalPoker.enter(capitalRecord(),new Date(),capitalOwner(),S.name,S.gold,rid());
+    if (record && capitalWrite(record,-CapitalPoker.fee)) capitalDeal();
+  }
+  function capitalDeal() {
+    const record = structuredClone(capitalRecord()), run = record.run;
+    const seats = CapitalPoker.tables(run).find(seats=>seats.some(e=>e.id===0));
+    const previousHand = PK?.h?.over ? {summary:pkRecord()} : undefined;
+    const h = CapitalPoker.deal(run,seats);
+    PK = {open:true, r:8, room:Poker.ROOM[7], bb:h.bb, buy:CapitalPoker.starting, h, handNo:run.round+1, tableNumber:seats[0].table+1,
+      names:['You',...seats.slice(1).map(e=>CapitalPoker.name(run,e.id))],
+      bots:[null,...seats.slice(1).map(e=>Poker.mkBot(CapitalPoker.profile(e.id),seats.length))], T:Poker.mkTable(seats.length),
+      previousHand,past:[],log:[],last:h.stack.map(()=>''),reads:[],theirs:[],readSt:-1,askSt:-1,reading:false,size:0,busy:false,settled:false,result:'',draft:''};
+    PK.bots.slice(1).forEach((bot,i)=>Poker.botStart(bot,h,i+1));
+    run.hand = CapitalPoker.pack(PK);
+    if (!capitalWrite(record)) return pkHide();
+    pkOpenTable();
+    pkStep();
+  }
+  function capitalCheckpoint() {
+    const record = structuredClone(capitalRecord());
+    record.run.hand = CapitalPoker.pack(PK);
+    if (!capitalWrite(record)) { pkHide(); return false; }
+    return true;
+  }
+  function capitalEnd() {
+    const record = structuredClone(capitalRecord()), run = record.run;
+    const before = CapitalPoker.tables(run).flat().length;
+    const hand = PK.h;
+    CapitalPoker.round(run,hand);
+    const remaining = CapitalPoker.tables(run).flat().length;
+    PK.settled = true;
+    const winners = hand.won.flatMap((amount,i)=>amount?[PK.names[i]+' +'+amount]:[]).join(' · ');
+    PK.result = winners+' chips';
+    if (before > 6 && remaining <= 6 && !run.finish) PK.result += ' · You reached the money and the final table.';
+    if (run.finish) {
+      while (run.champion === null) CapitalPoker.round(run);
+      const finish = run.finish, champion = CapitalPoker.name(run,run.champion);
+      PK.finish = true;
+      PK.result += ` · Place #${finish.place}${finish.tie>1?' (tie)':''} · ${finish.prize} gold · Champion ${champion}`;
+      if (!capitalWrite(record,CapitalPoker.complete(record))) return pkHide();
+    } else {
+      run.hand = CapitalPoker.pack(PK);
+      if (!capitalWrite(record)) return pkHide();
+    }
+    PK.busy = false;
+    PK.reading = false;
+    pkDraw();
+  }
+  function capitalForfeit(confirm) {
+    const current = capitalRun();
+    if (!current || !atPokerFloor() || PK) return;
+    if (current.owner !== capitalOwner() && capitalOwnerExists(current)) return;
+    if (!confirm) return sheet('<h2>Forfeit Capital Open?</h2><p>Your weekend entry is spent and pays no prize.</p><div class="row"><button class="btn quiet" data-a="capitalroom">Keep the entry</button><button class="btn solid" data-a="capitalconfirm">Forfeit</button></div>');
+    const record = structuredClone(capitalRecord());
+    CapitalPoker.withdraw(record.run);
+    while (record.run.champion === null) CapitalPoker.round(record.run);
+    CapitalPoker.complete(record,true);
+    if (capitalWrite(record)) capitalRoom();
+  }
+  function pkRoom(r,table) {
+    const room = Poker.ROOM[r - 1];
+    const stake = table && r===8 && atPokerFloor() && CapitalPoker.stakes[table-1];
+    return table ? stake && {...room,...stake} : room;
+  }
+  function pkRules(r,table=0) {
+    const room = pkRoom(r,table); if (!room || table && CapitalPoker.weekend(new Date())!==null) return capitalRoom();
+    const bb = room.bb, note = room.guard === 'open' ? '' : Poker.tables({ n: 2, hole: [[0, 1], [2, 3]], board: [], out: [false, false] }, 0, room.guard, ['You', 'x'], [], 1).note;
+    sheet(`<p class="eyebrow">${esc(region(r).name)} · the card room</p><h2>${room.name || PK_TITLE}</h2><p class="cap2">Six-handed no-limit Hold’em · ${bb / 2}/${bb} gold blinds</p><details><summary>Table rules and SQL reads</summary><ul class="pk-rules"><li>No-limit hold’em, six seats. Blinds ${bb / 2} and ${bb} gold.</li><li>Once on each street you may put one question to the other hands. It must be a <code>SELECT COUNT(*)</code>. The house tells you how many, never which.</li><li>A query with an error spends that street’s read.</li><li>The others question hands too. When one asks about yours, you see the question and what they were told.</li>${note ? `<li>${esc(note)}</li>` : ''}</ul></details><h3>Choose your buy-in</h3><p class="cap2">Purse · ${S.gold} gold</p><div class="row">${[20, 50, 100].map(n => `<button class="btn solid grow" data-a="pksit" data-r="${r}" data-table="${table}" data-n="${n * bb}"${S.gold < n * bb ? ' disabled' : ''}>${n * bb} gold · ${n} BB</button>`).join('')}</div>`);
+  }
+  function pkOpenTable() {
+    closeSay(); closeSheet(); Scene.pause(); $('#enc').hidden = false; $('#nav').hidden = true;
+  }
+  function pkSit(r, buy, table=0) {
+    const room = pkRoom(r,table);
+    if (!room || PK || staleDevice() || table && CapitalPoker.weekend(new Date())!==null) return;
+    const bb = room.bb;
+    if (![20,50,100].some(n=>buy===n*bb) || S.gold < buy) return;
+    coach('poker'); closeSay(); closeSheet(); S.pk = S.pk || { n: 0, net: 0 };
+    const regs = Poker.regulars(r); S.gold -= buy; S.casino = { r, stack: buy }; if(!save()){S.gold+=buy;S.casino=null;syncA();return toast('The table buy-in could not be saved.');} renderHud();
     PK = { r, room, bb, buy, names: ['You'].concat(regs.map(o => o.name)), bots: [null].concat(regs.map(o => Poker.mkBot(o, 6))), stacks: [buy].concat(regs.map(() => rint(40, 100) * bb)), btn: rint(0, 5), n: 0, past: [], handNo: rint(40, 90), h: null };
-    Scene.pause(); $('#enc').hidden = false; $('#nav').hidden = true; pkDeal();
+    PK.stake = room.name;
+    pkOpenTable(); pkDeal();
   }
   function pkDeal() {
     if (PK.stacks[0] < PK.bb) { toast('You are out of chips'); return pkClose(); }
@@ -2472,8 +2604,8 @@
     const h = PK.h; if (h.over) return pkEnd();
     if (PK.askSt !== h.street) { PK.askSt = h.street;
       PK.log.unshift(h.street ? STN[h.street] + '.' : `${PK.names[h.sbp]} posts ${h.in[h.sbp]} small blind. ${PK.names[h.bbp]} posts ${h.in[h.bbp]} big blind.`); if (h.street) PK.last = PK.last.map((x, i) => h.out[i] ? 'folded' : '');   // once a street each player still in puts a question to one hand
-      for (let i = 1; i < 6; i++) { const q = Poker.ask(PK.bots[i], h, PK.T); if (q && q.target === 0) { q.who = PK.names[i]; PK.theirs.unshift(q); } } }
-    if (h.to !== 0) { PK.busy = true; pkDraw(); return setTimeout(() => { if (PK?.h === h) pkBot(); }, FAST() ? 0 : h.out[0] ? 160 : 520 + rnd() * 520); }
+      for (let i = 1; i < h.n; i++) { const q = pkRandom(()=>Poker.ask(PK.bots[i], h, PK.T)); if (q && q.target === 0) { q.who = PK.names[i]; PK.theirs.unshift(q); } } }
+    if (h.to !== 0) { PK.busy = true; pkDraw(); return setTimeout(() => { if (PK?.h !== h) return; if (PK.open) capitalLock(()=>{if(PK?.h===h)pkBot();}); else pkBot(); }, FAST() ? 0 : h.out[0] ? 160 : 520 + rnd() * 520); }
     PK.busy = false; PK.size = pkPreset(Poker.legal(h), h.street === 0 && h.raises === 0 ? .75 : .5); pkDraw();
   }
   const pkKind = (m, L) => m === 'raise' && L.canRaise ? 'raise' : m === 'fold' && !L.check ? 'fold' : L.check ? 'check' : 'call';
@@ -2482,29 +2614,44 @@
     const h = PK.h, L = Poker.legal(h), board = h.board.slice(), st = h.street, cur = h.cur, t = pkKind(type, L), to = Math.max(L.minTo, Math.min(L.maxTo, Math.round(amt || 0)));
     Poker.act(h, type, to); if (t !== 'fold') Poker.track(PK.T, h, i, t, board, st); const w = pkWord(t, L, cur, to, h.stack[i] === 0, i ? 's' : ''); PK.last[i] = t === 'fold' ? 'folded' : w; PK.log.unshift(`${PK.names[i]} ${w}.`);
   }
-  function pkBot() { if (!PK || PK.h.over || PK.h.to === 0) return; const i = PK.h.to, m = Poker.decide(PK.bots[i], PK.h, PK.T); pkDo(i, m.type, m.amt); pkStep(); }
+  function pkRandom(operation) {
+    if (!PK.open) return operation();
+    PK.rng ??= capitalRun().seed;
+    const state = {seed:PK.rng};
+    const result = CapitalPoker.random(state,operation);
+    PK.rng = state.seed;
+    return result;
+  }
+  function pkBot() { if (!PK || PK.h.over || PK.h.to === 0) return; const i = PK.h.to, m = pkRandom(()=>Poker.decide(PK.bots[i], PK.h, PK.T)); pkDo(i, m.type, m.amt); pkStep(); }
   function pkMe(type) {
     if (!PK || PK.busy || PK.h.over || PK.h.to !== 0 || now() < (PK.lock || 0)) return; PK.lock = FAST() ? 0 : now() + 350;   // a double tap must not act twice
-    pkDo(0, type, PK.size); PK.reading = false; S.casino.stack = PK.h.stack[0]; save(); pkStep();
+    pkDo(0, type, PK.size); PK.reading = false;
+    if (PK.open) { if(capitalCheckpoint()) pkStep(); return; }
+    S.casino.stack = PK.h.stack[0]; save(); pkStep();
   }
   function pkEnd() {
+    if (PK.open) {
+      if (!PK.settled) return capitalEnd();
+      PK.busy=false; PK.reading=false; pkDraw(); return;
+    }
     const h = PK.h; if (!PK.settled) { PK.settled = true; const d = h.stack[0] - h.start[0]; PK.stacks = h.stack.slice(); S.casino.stack = h.stack[0]; S.pk.n++; S.pk.net += d; PK.n++; for (let i = 1; i < 6; i++) Poker.botEnd(PK.bots[i], h);
       const dealt = []; h.hole.forEach((cs, i) => cs.forEach(c => dealt.push([i, c]))); PK.past.push(dealt); if (PK.past.length > 3) PK.past.shift(); save();
       const ws = []; h.won.forEach((v, i) => { if (v > 0) ws.push(`${PK.names[i]} win${i ? 's' : ''} ${v}${h.shown ? ' with ' + Poker.CAT[Poker.catOf(h.score[i])] : ''}`); });
       PK.result = `${esc(ws.join('. '))}. <b class="${d >= 0 ? 'up' : 'dn'}">${d >= 0 ? '+' : ''}${d} gold this hand</b>`; }
     PK.busy = false; PK.reading = false; pkDraw();
   }
-  function pkClose() { felt(0); const net = S.casino ? S.casino.stack - PK.buy : -PK.buy; cashOut(); save(); PK = null; $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; closeSheet(); Scene.refresh(); render(); renderHud(); toast(`You leave the table ${net >= 0 ? 'up ' + net : 'down ' + -net} gold`); }
-  function pkLeave() { if (!PK) return; if (PK.h && !PK.h.over) { if (PK.busy && !PK.h.out[0]) return toast('Wait for your turn, or fold first'); S.casino.stack = PK.h.stack[0]; } pkClose(); }
+  function pkHide() { felt(0); PK = null; $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; closeSheet(); Scene.refresh(); render(); renderHud(); }
+  function pkClose() { const net = S.casino ? S.casino.stack - PK.buy : -PK.buy; cashOut(); save(); pkHide(); toast(`You leave the table ${net >= 0 ? 'up ' + net : 'down ' + -net} gold`); }
+  function pkLeave() { if (!PK) return; if (PK.open) return pkHide(); if (PK.h && !PK.h.over) { if (PK.busy && !PK.h.out[0]) return toast('Wait for your turn, or fold first'); S.casino.stack = PK.h.stack[0]; } pkClose(); }
   function pkRead() { const h = PK.h; if (PK.busy || h.over || h.to !== 0 || PK.readSt === h.street) return; PK.reading = true; pkDraw(); }
   function pkAsk() {
     const h = PK.h, sql = $('#sql').value.trim(); if (!sql || !PK.reading) return; let out;
     if (!Poker.isCount(Engine.uncomment(sql))) out = { err: 'The house answers only a count: SELECT COUNT(*) FROM …' };
     else { const db = Engine.scratch(pkT().script), r = db.read(sql); db.close(); if (r.err) out = { err: r.err }; else if (r.rows.length !== 1 || r.cols.length !== 1) out = { err: 'A read must come back as one number.' }; else { const n = +r.rows[0][0]; out = { ans: n > 10 ? 'more than 10' : String(n) }; } }
-    PK.readSt = h.street; PK.reads.unshift({ sql, ans: out.ans, err: out.err, st: h.street }); PK.reading = false; PK.draft = ''; pkDraw();
+    PK.readSt = h.street; PK.reads.unshift({ sql, ans: out.ans, err: out.err, st: h.street }); PK.reading = false; PK.draft = ''; if (!PK.open || capitalCheckpoint()) pkDraw();
   }
   function pkChips(amount, kind) {
-    return `<span class="tally-chips"><span class="tally-chip-art" aria-hidden="true">${ico(kind)}</span>${amount}</span>`;
+    return `<span class="tally-chips"><span class="tally-chip-art" aria-hidden="true">${ico(kind)}</span>${esc(amount)}</span>`;
   }
   function pkSeat(h, i) {
     const tag = i === h.btn ? ['D', 'Dealer'] : i === h.sbp ? ['SB', 'Small blind'] : i === h.bbp ? ['BB', 'Big blind'] : null;
@@ -2513,10 +2660,10 @@
     const cards = i === 0 || (h.shown && !h.out[i]) ? h.hole[i] : h.out[i] ? [] : [null, null];
     const action = winner ? 'Won ' + h.won[i] : h.out[i] ? 'Folded' : turn ? (i ? 'Thinking…' : 'Your turn') : PK.last[i];
     return `<div class="tally-seat seat-${i}${turn ? ' acting' : ''}${winner ? ' winner' : ''}${h.out[i] ? ' folded' : ''}" data-seat="${i}">
-      <div class="tally-player">${face}<span class="tally-identity"><b>${esc(PK.names[i])} ${tag ? `<abbr title="${tag[1]}">${tag[0]}</abbr>` : ''}</b><small>${h.stack[i]} gold</small></span>
+      <div class="tally-player">${face}<span class="tally-identity"><b>${esc(PK.names[i])} ${tag ? `<abbr title="${tag[1]}">${tag[0]}</abbr>` : ''}</b><small>${esc(h.stack[i])} ${capitalUnit()}</small></span>
       <span class="tally-hole">${cards.map(c => cardHTML(c,'sm')).join('')}</span></div>
       ${action ? `<span class="tally-action">${esc(action)}</span>` : ''}
-      ${!h.over && h.in[i] ? `<span class="tally-wager" aria-label="${h.in[i]} wagered">${pkChips(h.in[i], 'chips_red')}</span>` : ''}</div>`;
+      ${!h.over && h.in[i] ? `<span class="tally-wager" aria-label="${esc(h.in[i])} wagered">${pkChips(h.in[i], 'chips_red')}</span>` : ''}</div>`;
   }
   function pkRecord() {
     const h = PK.h;
@@ -2525,9 +2672,9 @@
       + (h.board.length ? `<div class="tally-record-cards"><span>Board</span><div>${face(h.board)}</div></div>` : '');
     const showdown = h.shown ? PK.names.map((name,i) => i && !h.out[i]
       ? `<div class="tally-record-cards opponent"><span>${esc(name)}</span><div>${face(h.hole[i])}</div></div>` : '').join('') : '';
-    const theirs = PK.theirs.map(r => `<p class="pk-q"><b>${esc(r.who)} asked about your hand</b><code>${esc(r.sql)}</code><span>${r.err ? 'The query failed. No answer.' : 'Told: ' + r.ans}</span></p>`).join('');
-    const mine = PK.reads.map(r => `<p class="pk-q me"><b>Your read, ${STN[r.st].toLowerCase()}</b><code>${esc(r.sql)}</code><span>${r.err ? esc(r.err) + ' The read is spent.' : 'Answer: ' + r.ans}</span></p>`).join('');
-    return `<p>Hand #${PK.handNo} · Blinds ${h.sb}/${h.bb} · Pot ${h.pot}</p>${cards}${showdown}${h.over ? '<p class="pk-res">'+PK.result+'</p>' : ''}<p class="pk-log">${PK.log.slice().reverse().map(esc).join('<br>')}</p>${mine}${theirs}`;
+    const theirs = PK.theirs.map(r => `<p class="pk-q"><b>${esc(r.who)} asked about your hand</b><code>${esc(r.sql)}</code><span>${r.err ? 'The query failed. No answer.' : 'Told: ' + esc(r.ans)}</span></p>`).join('');
+    const mine = PK.reads.map(r => `<p class="pk-q me"><b>Your read, ${STN[r.st].toLowerCase()}</b><code>${esc(r.sql)}</code><span>${r.err ? esc(r.err) + ' The read is spent.' : 'Answer: ' + esc(r.ans)}</span></p>`).join('');
+    return `<p>Hand #${esc(PK.handNo)} · Blinds ${esc(h.sb)}/${esc(h.bb)} · Pot ${h.pot}</p>${cards}${showdown}${h.over ? '<p class="pk-res">'+(PK.open?esc(PK.result):PK.result)+'</p>' : ''}<p class="pk-log">${PK.log.slice().reverse().map(esc).join('<br>')}</p>${mine}${theirs}`;
   }
   function pkHistory() {
     const last = PK.previousHand;
@@ -2538,7 +2685,9 @@
     const el = $('#enc'), h = PK.h, L = !h.over && h.to === 0 ? Poker.legal(h) : null;
     el.className = 'q pk tally' + (PK.reading ? ' reading' : '');
     const net = (h.over ? h.stack[0] : h.start[0]) - PK.buy;
-    const title = `<header class="tally-head"><h2>${PK_TITLE}</h2><span>Blinds ${h.sb}/${h.bb}</span><span class="tally-hand-id">Hand #${PK.handNo}</span><span class="tally-net" title="Net gold from completed hands">Session ${net >= 0 ? '+' : ''}${net}</span><button class="tally-key" data-a="pkhistory" aria-pressed="${!!PK.history}">${PK.history ? 'Back to table' : PK.theirs.length ? 'Hand history · ' + PK.theirs.length + (PK.theirs.length === 1 ? ' read' : ' reads') : 'Hand history'}</button><button class="tally-key" data-a="pkleave">Cash out</button></header>`;
+    const open = PK.open && capitalRun();
+    const field = open && CapitalPoker.tables(open);
+    const title = `<header class="tally-head"><h2>${PK.open?'Capital Open':PK.stake||PK_TITLE}</h2><span>Blinds ${esc(h.sb)}/${esc(h.bb)}</span><span class="tally-hand-id">Hand #${esc(PK.handNo)}</span>${PK.open?'':`<span class="tally-net" title="Net gold from completed hands">Session ${net >= 0 ? '+' : ''}${net}</span>`}<button class="tally-key" data-a="pkhistory" aria-pressed="${!!PK.history}">${PK.history ? 'Back to table' : PK.theirs.length ? 'Hand history · ' + PK.theirs.length + (PK.theirs.length === 1 ? ' read' : ' reads') : 'Hand history'}</button><button class="tally-key" data-a="pkleave">${PK.open?(PK.finish?'Leave':'Save & leave'):'Cash out'}</button></header>`;
     let main, dock;
     if (PK.reading) {
       const T = pkT(); Object.assign(COLS, T.cols);
@@ -2551,19 +2700,23 @@
         <div class="tally-board"><span class="tally-street">${h.shown ? 'Showdown' : STN[h.street]}</span><div class="tally-community" aria-label="Community cards">${slots.join('')}</div>
         <b class="tally-pot">Pot ${pkChips(h.pot, 'chips_gold')}</b></div>${PK.names.map((_, i) => pkSeat(h, i)).join('')}</div>`;
       if (PK.history) dock = pkHistory();
-      else if (h.over) dock = `<h3>Hand complete</h3><p class="pk-res">${PK.result}</p><button class="tally-key primary" data-a="pknext">Next hand</button>`;
+      else if (h.over) dock = `<h3>Hand complete</h3><p class="pk-res">${PK.open?esc(PK.result):PK.result}</p><button class="tally-key primary" data-a="${PK.finish?'pkleave':'pknext'}">${PK.finish?'Return to room':'Next hand'}</button>`;
       else if (L) {
         const read = PK.reads[0], spent = PK.readSt === h.street;
         const opening = h.street === 0 && h.raises === 0;
         const presets = opening ? [['2 BB', 2], ['2½ BB', 2.5], ['3 BB', 3]] : [['⅓', 1/3], ['½', .5], ['⅔', 2/3], ['Pot', 1]];
         const shortcuts = presets.map(([label, value]) => `<button class="tally-key" data-a="pksize" ${opening ? 'data-bb' : 'data-f'}="${value}" aria-label="${opening ? value+' big blinds' : label+' pot'}">${label}</button>`).join('');
-        const sizes = L.canRaise ? `<div class="tally-sizing"><div class="tally-step"><button class="tally-key" data-a="pksize" data-d="-1" aria-label="Decrease wager">−</button><label class="tally-range">${h.cur ? 'Raise to' : 'Bet'} <output>${PK.size}</output><input type="range" aria-label="Total wager in gold" min="${L.minTo}" max="${L.maxTo}" step="1" value="${PK.size}"></label><button class="tally-key" data-a="pksize" data-d="1" aria-label="Increase wager">+</button></div>
+        const sizes = L.canRaise ? `<div class="tally-sizing"><div class="tally-step"><button class="tally-key" data-a="pksize" data-d="-1" aria-label="Decrease wager">−</button><label class="tally-range">${h.cur ? 'Raise to' : 'Bet'} <output>${PK.size}</output><input type="range" aria-label="Total wager in ${capitalUnit()}" min="${L.minTo}" max="${L.maxTo}" step="1" value="${PK.size}"></label><button class="tally-key" data-a="pksize" data-d="1" aria-label="Increase wager">+</button></div>
           <div class="tally-presets">${shortcuts}<button class="tally-key" data-a="pksize" data-f="9">All in</button></div></div>` : '';
         dock = `<h3>Your turn</h3>${sizes}<div class="tally-acts">${L.check ? '' : '<button class="tally-key fold" data-a="pkact" data-t="fold">Fold</button>'}<button class="tally-key" data-a="pkact" data-t="call">${L.check ? 'Check' : 'Call ' + L.call}</button>
           ${L.canRaise ? `<button class="tally-key primary" data-a="pkact" data-t="raise">${h.cur ? 'Raise to' : 'Bet'} ${PK.size}</button>` : ''}</div>
           <button class="tally-key read" data-a="pkread"${spent ? ' disabled' : ''}>Read the hands</button>
-          ${spent ? `<p class="tally-answer" role="status">${read.err ? esc(read.err) + ' The read is spent.' : 'Answer: ' + read.ans}</p>` : ''}`;
+          ${spent ? `<p class="tally-answer" role="status">${read.err ? esc(read.err) + ' The read is spent.' : 'Answer: ' + esc(read.ans)}</p>` : ''}`;
       } else dock = `<h3>${h.out[0] ? 'You folded' : 'At the table'}</h3><p class="pk-res">${esc(PK.names[h.to])} is thinking…</p><p class="pk-log">${esc(PK.log[0] || '')}</p>`;
+    }
+    if (field && !PK.reading && !PK.history) {
+      const [sb,bb] = CapitalPoker.blinds(open.round+(h.over?0:1));
+      dock = `<p class="capital-field">${field.flat().length} left · ${field.length} tables · 6 paid<br>${h.over?'Next blinds '+sb+'/'+bb:'Table '+esc(PK.tableNumber)}</p>` + dock;
     }
     const historyScroll = PK.history ? el.querySelector('.tally-dock')?.scrollTop || 0 : 0;
     el.innerHTML = `${PK.reading ? '' : title}${main}<div class="dock tally-dock">${dock}</div>`;
@@ -2910,7 +3063,11 @@
       const t = here(), CS = ['weapon','armor','shield','head','hands','feet','cloak','ring','charm'], cp = bestPage('craft'), can = !!cp && cp.c >= t;
       sheet(`<p class="eyebrow">Workbench · ${CIRCLE[t]} Circle</p><h2>Craft</h2><div class="grid"><span class="cell">${ico('mat' + t, have(t))}</span><span class="cell">${ico('sigil', have('sigil'))}</span><span class="cell">${ico('draught', S.tonics)}</span><span class="cell">${ico('hintkey', S.hints)}</span></div>${can ? `<p class="cap2">Each piece is one query and one roll, asked at the circle of your best pattern page (${esc(cp.name)}). Blacksmithing ${rv('smith').toFixed(0)} makes gear, Alchemy ${rv('alchemy').toFixed(0)} makes draughts and keys. A spoiled piece wastes half the materials.</p>` : `<div class="verdict bad"><p>Working ${MATS[t]} needs a Pattern Book page of the ${CIRCLE[t]} Circle. ${esc(FOLK[t - 1][0][0])} sells one.</p></div>`}<div class="seg">${CS.map(c => `<button data-a="slot" data-s="${c}" aria-pressed="${benchSlot === c}">${c}</button>`).join('')}</div><ul class="inv">${RECIPES.filter(x => !x.minR || t >= x.minR).map(x => { const ok = can && have(t) >= x.mats && have('sigil') >= x.sigils, d = Math.min(100, diffOf(t) + ({ rare: 8, epic: 16, legendary: 24 }[x.id] || 0)); return `<li><span class="nm ${x.gear ? 'rar-' + x.id : ''}">${esc(x.id === 'scroll' ? 'Hint Key' : x.name)}${x.gear ? ' · ' + benchSlot : ''}</span><div class="row"><span class="meta grow">${x.mats} ${MATS[t]}${x.sigils ? ' + ' + x.sigils + ' sigil' : ''} · ${odds(rv(x.gear ? 'smith' : 'alchemy'), d, 'correct').p}% if correct</span><button class="btn sm" data-a="craft" data-id="${x.id}"${ok ? '' : ' disabled'}>Craft</button></div></li>`; }).join('')}</ul>${craftMaterialHTML()}<button class="btn quiet" data-a="enchantmenu">Enchant equipment</button>${professionHTML()}`);
     },
-    casino(e) { CE=e;if(e.station==='poker'){const room=Poker.ROOM[e.r-1];return shopSheet(e,'There is an open seat at the poker table. The blinds are posted beside the dealer.',[{ic:'cards',name:PK_TITLE,meta:'Six seats. Blinds '+room.bb/2+' and '+room.bb+'.',price:'Join table',a:'pkrules',d:{r:e.r},off:S.gold<20*room.bb},...examGames()]);}if(e.station==='blackjack')return bjOpen(e.r);if(e.station==='wheel')return whOpen(e.r);const r = e.r, room = Poker.ROOM[r - 1]; shopSheet(e, pick(['"Chips at the cage, questions at the table. Welcome."', '"The house deals straight. Query the cards all you like."', '"Find a seat. The blinds are posted on each table."']), [{ ic: 'chips_gold', name: PK_TITLE, meta: `Hold’em, six seats. Blinds ${room.bb / 2} and ${room.bb}. Sit with ${20 * room.bb} gold or more`, price: 'Table', a: 'pkrules', d: { r }, off: S.gold < 20 * room.bb },
+    capitalpoker(e) {
+      if(e.table && e.table<=4 && CapitalPoker.weekend(new Date())===null) return pkRules(8,e.table);
+      capitalRoom();
+    },
+    casino(e) { CE=e;if(e.station==='poker'){const room=Poker.ROOM[e.r-1];return shopSheet(e,'There is an open seat at the poker table. The blinds are posted beside the dealer.',[{ic:'cards',name:PK_TITLE,meta:'Six seats. Blinds '+room.bb/2+' and '+room.bb+'.',price:'Join table',a:'pkrules',d:{r:e.r},off:S.gold<20*room.bb},...examGames(),...(e.r===8?[{ic:'cards',name:'Upstairs poker and the Capital Open',meta:'Weekday cash games · Weekend tournament',price:'Schedule',a:'capitalroom'}]:[])]);}if(e.station==='blackjack')return bjOpen(e.r);if(e.station==='wheel')return whOpen(e.r);const r = e.r, room = Poker.ROOM[r - 1]; shopSheet(e, pick(['"Chips at the cage, questions at the table. Welcome."', '"The house deals straight. Query the cards all you like."', '"Find a seat. The blinds are posted on each table."']), [{ ic: 'chips_gold', name: PK_TITLE, meta: `Hold’em, six seats. Blinds ${room.bb / 2} and ${room.bb}. Sit with ${20 * room.bb} gold or more`, price: 'Table', a: 'pkrules', d: { r }, off: S.gold < 20 * room.bb },
       { ic: 'wheel', name: 'The Crooked Wheel', meta: `Bet with a query. The wheel has a flaw, and its history is a table. Bets from ${room.bb} gold`, price: 'Wheel', a: 'whopen', d: { r } }, { ic: 'shoe', name: 'The Count', meta: `Blackjack. Every card shown is logged, so you can count the shoe with a query. Bets from ${room.bb} gold`, price: 'Deal', a: 'bjopen', d: { r } },...examGames()]); },
     home(e) {
       const R = SETTLE[e.role], a = S.er.a[e.hid], opts = [], del = Object.values(S.er.a).find(x => x.type === 'deliver' && x.to === e.hid);
@@ -3434,7 +3591,7 @@
       sheet(`<h2>${esc(e.name)}’s prizes</h2>${lootHTML(v.item)}${!owned(pid) && !S.scr[pid] ? scrollHTML(pageById(pid)) : ''}<p>Carries ${v.gold} gold.</p><button class="btn" data-a="talk">Back to conversation</button>`);
     },
     sayreplies: d => { if (SB?.done) { SB.replies = Math.max(0, SB.replies + Number(d.step)); showReplies(); } },
-    closesheet: closeSheet, run: () => { if (DU) return duRun(); if (TR) return trRun(); if (FI) fiRun(); else if (WH) whRun(); else if (BJ) bjRun(); else if (PK) pkAsk(); else if (Q) runQ(); else if (F) runF(); },
+    closesheet: closeSheet, run: () => { if (DU) return duRun(); if (TR) return trRun(); if (FI) fiRun(); else if (WH) whRun(); else if (BJ) bjRun(); else if (PK?.open) capitalLock(()=>{if(PK?.open&&PK.reading)pkAsk();}); else if (PK) pkAsk(); else if (Q) runQ(); else if (F) runF(); },
     eroffer: () => { coach('errand'); const e = CE; if (!e) return; const E = errandFor(e); dlg(e, E.line, [{ t: 'I will do it', n: `${E.gold} gold`, a: 'eraccept' }, { t: 'Not today', a: 'closesheet' }]); },
     eraccept: () => { const e = CE; if (!e || S.er.a[e.hid]) return; const E = errandFor(e); S.er.a[e.hid] = E; save(); closeSay(); Scene.refresh(); toast('Errand taken: ' + E.what.split(',')[0]); },
     erdrop: d => { delete S.er.a[d.id]; save(); render(); },
@@ -3449,7 +3606,19 @@
     bjopen: d => bjOpen(+d.r), bjbet: d => bjBet(+d.m), bjmove: d => bjMove(d.m), bjcount: () => { BJ.counting = true; bjDraw(); }, bjback: () => { BJ.counting = false; bjDraw(); }, bjagain: () => bjRun(true),
     exammenu:d=>exams.menu(d.exam), examstart:d=>exams.start(d), examanswer:d=>exams.answer(d),
     examreview:d=>{examReviewTrack=d.exam;examReviewPage=+d.page||0;render();},
-    casino: () => CE && SH.casino(CE), pkrules: d => pkRules(+d.r || here()), pksit: d => pkSit(+d.r, +d.n), pkleave: pkLeave, pknext: () => { if (PK && PK.h.over) pkDeal(); }, pkact: d => pkMe(d.t), pkread: pkRead, pkback: () => { if (PK) { PK.reading = false; pkDraw(); } },
+    casino: () => CE && SH.casino(CE), pkrules: d => pkRules(+d.r || here()), pksit: d => pkSit(+d.r, +d.n, +d.table||0), pkleave: pkLeave,
+    pknext: () => {
+      const h=PK?.h;
+      if (!h?.over || PK.finish) return;
+      if(PK.open)capitalLock(()=>{if(PK?.h===h)capitalDeal();}); else pkDeal();
+    },
+    pkact: d => {
+      if (!PK?.open) return pkMe(d.t);
+      const hand=PK.h, action=PK.log.length;
+      capitalLock(()=>{if(PK?.h===hand && PK.log.length===action)pkMe(d.t);});
+    },
+    capitalroom: capitalRoom, capitalenter: () => capitalLock(()=>capitalStart(false)), capitalresume: () => capitalLock(()=>capitalStart(true)),
+    capitalforfeit: () => capitalForfeit(false), capitalconfirm: () => capitalLock(()=>capitalForfeit(true)), pkread: pkRead, pkback: () => { if (PK) { PK.reading = false; pkDraw(); } },
     pkhistory: () => { if (PK) { PK.history = !PK.history; PK.showPrevious = false; pkDraw(); } },
     pkrecord: d => { if (PK?.history) { PK.showPrevious = d.last === '1'; pkDraw(); $('.tally-dock').scrollTop = 0; } },
     pkname: d => { if ($('#sql')) { insert("'" + d.n + "'", true); PK.draft = $('#sql').value; kbFocus(); } },
