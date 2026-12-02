@@ -112,6 +112,18 @@ test('joystick · dead zone, walking and diagonal running use the stage control'
   await settled(frame);
   expect(await position(frame)).toEqual(offset(start, [2, 1]));
   await screenshot(page, info, 'directional-joystick');
+
+  if (info.project.use.hasTouch) {
+    await page.setViewportSize({width:390,height:720});
+    const upright = await pointerDriver(page, await stick.boundingBox(), info.project.name);
+    try {
+      await upright.start();
+      await upright.move(1, 0, .38);
+      await expect.poll(() => position(frame), { intervals: [20] }).toEqual(offset(start, [3, 1]));
+    } finally { await upright.end(); }
+    await settled(frame);
+    expect(await position(frame)).toEqual(offset(start, [3, 1]));
+  }
   expect(errors).toEqual([]);
 });
 
