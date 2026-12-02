@@ -45,7 +45,7 @@ function runtime(storage, revision) {
     document: { querySelectorAll: () => [] },
     $: () => null, boatActive: () => false, now: () => 1000, rid: () => ++itemId,
     region: quiet, esc: quiet, sheet: quiet, toast: quiet, render: quiet, closeSheet: quiet,
-    surfaceBodies: quiet,
+    surfaceBodies: quiet, fitPanel: quiet,
     resetTactics: quiet, CONCEAL: {}, Sneaking: { reveal: quiet },
     setTimeout(callback, delay) {
       timers.set(++timerId, { callback, delay });

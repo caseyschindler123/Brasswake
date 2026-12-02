@@ -1022,13 +1022,6 @@ html,body{background:#2b1c11;overscroll-behavior:none}
 @media (max-height: 650px) { #fight.st-prompt > .battle-question { max-height: 25vh; } }
 
 /* Landscape shell and action SQL. Resources remain outside every in-play panel. */
-#rotate-device { display:none; }
-@media (orientation:portrait) and (pointer:coarse) {
-  #app { opacity:0; }
-  #rotate-device { position:fixed; inset:0; z-index:1; display:grid; place-content:center; gap:10px; padding:24px; text-align:center; background:#2b1c11; color:#fff0cb; }
-  #rotate-device h1 { font-size:38px; }
-  #rotate-device p { font:400 18px/1.4 var(--body); }
-}
 #app { max-width:none; padding-left:env(safe-area-inset-left,0px); padding-right:env(safe-area-inset-right,0px); }
 #hud, #app.infight #hud, #app.prologue #hud { display:block; position:relative; z-index:24; flex:none; padding:5px 10px; border-bottom-width:1px; }
 .hud-row { align-items:flex-start; }
@@ -1380,10 +1373,9 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   #app { position:fixed; inset:0 0 auto; overflow:hidden; }
 }
 
-/* Keep every phone surface inside the same visible rectangle, including the
-   standalone launch screen and portrait rotation prompt. */
+/* Keep every phone surface inside the same visible rectangle, including the standalone launch screen. */
 @media (pointer:coarse) {
-  #app, #artload, #rotate-device {
+  #app, #artload {
     /* Keep painting and native hit testing on the same document surface when
        the browser pans for the keyboard or restores a backgrounded tab. */
     position:absolute;
@@ -1712,11 +1704,6 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 #sheet.road-directions-sheet .tale li { margin:0; }
 #sheet.road-directions-sheet .sheet-x { top:0; right:0; }
 #sheet.road-directions-sheet .sheet-back { opacity:.25; }
-@media (orientation:portrait) and (pointer:coarse) {
-  #app:has(.cmap-expanded) { opacity:1; }
-  #app:has(.cmap-expanded) #rotate-device,
-  body:has(.cmap-expanded) > #rotate-device { display:none; }
-}
 
 .bag-items + .bag-items { border-top:1px solid #b8965d; padding-top:7px; }
 
@@ -1750,6 +1737,21 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   .battle-query-editor .battle-query-run { grid-area:2 / 2; }
   .battle-query-reference .klist .li { min-width:0; overflow-wrap:anywhere; }
   #app:has(.battle-workspace:not([hidden])) #toast { bottom:calc(5 * var(--battle-key-height,40px) + 22px); }
+}
+@media (orientation:portrait) {
+  #hud .hud-resource { grid-template-columns:minmax(0,1fr); gap:1px; text-align:center; }
+  #app:has(#combat-bar:not([hidden])) .movement-joystick {
+    bottom:calc(var(--nav-height,32px) + var(--combat-bar-height,90px) + 16px);
+  }
+}
+@media (orientation:portrait) and (max-width:520px) and (min-height:500px) {
+  :is(#fight,#enc,#view).battle-workspace .battle-query-editor {
+    grid-template-columns:minmax(0,1fr);
+    grid-template-rows:minmax(0,1fr) minmax(0,1fr) auto;
+  }
+  .battle-query-editor .qbox { grid-area:1 / 1; }
+  .battle-query-reference { grid-area:2 / 1; }
+  .battle-query-controls { grid-area:3 / 1; }
 }
 /* Household farm and field guide */
 .farm-sheet { display: grid; gap: .65rem; }

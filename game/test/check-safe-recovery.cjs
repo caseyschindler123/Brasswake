@@ -166,11 +166,11 @@ async function check(baseURL, output) {
       try {
         if (touch) {
           await open(page);
-          const rotate = page.getByText('Turn your device sideways to play.');
-          await expect(rotate).toBeVisible();
+          await expect(page.locator('#movement-joystick')).toBeInViewport({ratio:1});
+          await expect(page.locator('#app')).not.toHaveAttribute('inert','');
           await capture(page, output, 'phone-portrait');
           await page.setViewportSize({ width: 720, height: 390 });
-          await expect(rotate).toBeHidden();
+          await expect(page.locator('#movement-joystick')).toBeInViewport({ratio:1});
         }
         for (const region of [1, 2]) console.log(JSON.stringify(await checkRegion(page, region, touch, output, label)));
         assert.deepEqual(errors, []);

@@ -466,7 +466,10 @@
     compass.time=now;
     // Keep the bearing next to the distance. Only its needle turns at corners.
     const width=Math.min(264*dpr,ov.width-24*dpr);
-    const left=(ov.width-width)/2, y=ov.height-111*dpr, needle=left+15*dpr;
+    const left=(ov.width-width)/2, needle=left+15*dpr;
+    // Narrow play puts the action bar at the bottom. Keep the guide below the map and floor label.
+    const narrow=ov.width<560*dpr || ov.width<ov.height;
+    const y=narrow?Math.min(128*dpr,ov.height*.45):ov.height-111*dpr;
     o.save();
     o.fillStyle='rgba(12,36,42,.92)';o.fillRect(left,y-13*dpr,width,26*dpr);
     o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;o.textAlign='center';

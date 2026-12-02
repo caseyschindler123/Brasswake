@@ -307,7 +307,8 @@ test('cartography · personal map puts Town, Region and World beside a full-heig
   await expect.poll(()=>frame.locator('#view').evaluate(node=>node.scrollTop)).toBe(0);
   if(info.project.use.hasTouch) {
     await page.setViewportSize({width:390,height:720});
-    await expect(frame.locator('#rotate-device')).toBeVisible();
+    await expect(map.getByRole('img',{name:'Brackwater regional chart'})).toBeVisible();
+    await close.tap({trial:true});
     await screenshot(page,info,'personal-map-portrait');
     await page.setViewportSize({width:844,height:390});
   } else {
@@ -459,7 +460,8 @@ test('cartography · local charts resolve roof outlines and protect undiscovered
   await chart.screenshot({path:info.outputPath('detailed-town-chart.png')});
   if(info.project.use.hasTouch) {
     await page.setViewportSize({width:390,height:720});
-    await expect(frame.locator('#rotate-device')).toBeVisible();
+    await expect(chart.locator('.cmap-service svg').first()).toBeVisible();
+    await chart.getByRole('button',{name:'Zoom in'}).tap({trial:true});
     await screenshot(page,info,'town-chart-portrait');
   }
   expect(errors).toEqual([]);
@@ -1021,14 +1023,17 @@ test('cartography · the Map Room waypoint stays visible and turns in place on t
     await captureGuide('waypoint-waiting-for-route');
     await frame.evaluate(()=>waypointTrace.reopen());
     await frame.waitForFunction(()=>waypointTrace.samples.at(-1)?.label?.includes('tiles') && waypointTrace.samples.at(-1)?.arrow);
+    if(info.project.name==='phone-chromium'){
+      await page.setViewportSize({width:390,height:720});
+      await expect.poll(()=>frame.locator('#app').boundingBox()).toEqual({x:0,y:0,width:390,height:720});
+      await frame.evaluate(()=>{waypointTrace.samples.length=0;});
+      await frame.waitForFunction(()=>waypointTrace.samples.at(-1)?.arrow && waypointTrace.samples.at(-1)?.label?.includes('tiles'));
+      expect(await frame.evaluate(()=>__bw.S.cartography.waypoint)).toEqual({id:'stairs1'});
+      await captureGuide('waypoint-portrait-rotation');
+      await page.setViewportSize({width:844,height:390});
+      await expect.poll(()=>frame.locator('#app').boundingBox()).toEqual({x:0,y:0,width:844,height:390});
+      expect(await frame.evaluate(()=>__bw.S.cartography.waypoint)).toEqual({id:'stairs1'});
+    }
   }finally{await frame.evaluate(()=>{waypointTrace.reopen?.();waypointTrace.restore();});}
-  if(info.project.name==='phone-chromium'){
-    await page.setViewportSize({width:390,height:720});
-    await expect(frame.locator('#rotate-device')).toBeVisible();
-    await screenshot(page,info,'waypoint-portrait-rotation');
-    await page.setViewportSize({width:844,height:390});
-    await expect(frame.locator('#rotate-device')).toBeHidden();
-    expect(await frame.evaluate(()=>__bw.S.cartography.waypoint)).toEqual({id:'stairs1'});
-  }
   expect(errors).toEqual([]);
 });

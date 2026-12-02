@@ -587,7 +587,8 @@ test('regional adventurers ride, fight, settle a death and replace the fallen li
   expect(await page.evaluate(()=>__bw.A.adventurers.people[hunt.a.id].theft)).toBeFalsy();
   if(info.project.name==='phone-chromium'){
     await page.setViewportSize({width:390,height:720});
-    await expect(page.locator('#rotate-device')).toBeVisible();
+    await expect(page.locator('#stage canvas.game')).toBeVisible();
+    await page.locator('#minimap').tap({trial:true});
     await screenshot(page,info,'adventurers-phone-portrait');
   }
   expect(errors).toEqual([]);

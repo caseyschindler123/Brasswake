@@ -95,7 +95,16 @@ test('phone controls follow the visible viewport through rotation and browser ch
   await page.setViewportSize({width:390,height:720});
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await expect(page.locator('#rotate-device')).toBeVisible();
+  const portrait = {x:0,y:0,width:390,height:720};
+  await expect.poll(()=>page.locator('#app').boundingBox()).toEqual(portrait);
+  await expect(page.locator('#title')).toBeVisible();
+  const manifestURL = await page.locator('link[rel=manifest]').getAttribute('href');
+  const manifestResponse = await page.request.get(manifestURL);
+  expect(manifestResponse.ok()).toBe(true);
+  expect([undefined,'any']).toContain((await manifestResponse.json()).orientation);
+  const world = page.locator('[data-a=worldpick][data-i="1"]');
+  await world.tap();
+  await expect(world).toHaveAttribute('aria-pressed','true');
   await screenshot(page,info,'phone-portrait-fit');
 
   await page.setViewportSize({width:812,height:375});
@@ -346,16 +355,21 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
   }
   if(info.project.use.hasTouch){
     await page.setViewportSize({width:390,height:720});
-    await expect(page.getByText('Turn your device sideways to play.')).toBeVisible();
-    await expect(page.locator('#app')).toHaveAttribute('inert','');
-    await page.keyboard.press('Control+Enter');
-    await expect(page.locator('#sql')).toHaveValue(draft);
+    const sql = page.locator('#sql');
+    await expect(sql).toBeInViewport({ratio:1});
+    await expect(sql).toHaveValue(draft);
+    expect(await sql.evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
+    await expect(page.locator('.battle-query-run [data-fn=run]')).toBeInViewport({ratio:1});
+    const tables = page.locator('#kb .kbar').getByRole('button',{name:'Tables',exact:true});
+    await tables.tap();
+    await expect(page.locator('#kb')).toHaveAttribute('data-view','tables');
+    await expect(sql).toHaveValue(draft);
+    expect(await sql.evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
     expect(await page.evaluate(()=>__bw.F.st)).toBe('prompt');
-    await screenshot(page,info,'portrait-turn-device');
+    await screenshot(page,info,'portrait-sql-tables');
   }
   for(const size of [{width:812,height:375},{width:740,height:320},{width:844,height:390}]){
     await page.setViewportSize(size);await expect(page.locator('#sql')).toHaveValue(draft);
-    await expect(page.locator('#rotate-device')).toBeHidden();
     await expect(page.locator('#app')).not.toHaveAttribute('inert','');
     const run=await page.locator('.battle-query-run [data-fn=run]').boundingBox();
     expect(run.y+run.height).toBeLessThanOrEqual(size.height);
@@ -589,6 +603,22 @@ test('rotation releases held movement instead of replaying the old input on the 
   const after=await page.evaluate(()=>Scene.pos());expect(Math.hypot(after[0]-stopped[0],after[1]-stopped[1])).toBeLessThan(.05);
   await page.keyboard.up('w');
   if(info.project.use.hasTouch){
+    await expect.poll(()=>page.locator('#app').boundingBox()).toEqual({x:0,y:0,width:390,height:720});
+    await heroVisible(page);
+    await expect(page.locator('#movement-joystick')).toHaveAttribute('aria-disabled','false');
+    const minimap = page.locator('#minimap');
+    await expect(minimap).toBeInViewport({ratio:1});
+    const joystick = await page.locator('#movement-joystick').boundingBox();
+    const actions = await page.locator('#combat-bar').boundingBox();
+    expect(joystick.y + joystick.height).toBeLessThan(actions.y);
+    const valuesFit = await page.locator('#hud .hpbar b').evaluateAll(values =>
+      values.length === 3 && values.every(value => value.scrollWidth <= value.clientWidth));
+    expect(valuesFit).toBe(true);
+    await screenshot(page,info,'portrait-world');
+    await minimap.tap();
+    await expect(page.locator('#view .cmap-frame')).toBeVisible();
+    await page.locator('#view .pclose').tap();
+    await expect(page.locator('#view')).toBeHidden();
     await page.evaluate(()=>{
       Object.defineProperty(visualViewport,'width',{configurable:true,value:390});
       Object.defineProperty(visualViewport,'height',{configurable:true,value:720});
