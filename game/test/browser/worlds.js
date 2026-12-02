@@ -9,6 +9,11 @@ async function returnCharacters(page){await page.locator('#nav [data-t=hero]').c
 async function chooseWorld(page,index){await page.locator(`[data-a=worldpick][data-i="${index}"]`).click();await expect(page.locator(`[data-a=worldpick][data-i="${index}"]`)).toHaveAttribute('aria-pressed','true');}
 
 test('free creation controls change the real turning and walking preview and persist appearance',async({page},info)=>{
+  const warmBackdrops=new Set();
+  page.on('requestfinished',request=>{
+    const path=new URL(request.url()).pathname;
+    if (/\/art\/bg\/S0[123]\.jpg$/.test(path)) warmBackdrops.add(path);
+  });
   const errors=observeErrors(page);await page.goto('/index.html?visual_test=1');await ready(page);
   await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="3"]').click();
   const styles=page.getByRole('combobox',{name:'Hair style',exact:true});
@@ -74,7 +79,11 @@ test('free creation controls change the real turning and walking preview and per
   }
   await page.locator('[data-a=begin]').click();
   expect(await page.evaluate(()=>({app:__bw.S.app,gold:__bw.S.gold}))).toMatchObject({gold:30,app:{body:0,build:2,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'gathered'}});
-  await require('./intro-helper').returnToCharacters(page);await page.reload();await ready(page);await page.locator('[data-a=playslot]').click();
+  await require('./intro-helper').returnToCharacters(page);
+  // The scene streams the remaining regions and mountain ranges in the
+  // background. Finish those requests before deliberately replacing the page.
+  await expect.poll(()=>warmBackdrops.size).toBe(3);
+  await page.reload();await ready(page);await page.locator('[data-a=playslot]').click();
   expect(await page.evaluate(()=>__bw.S.app)).toMatchObject({body:0,build:2,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'gathered'});expect(errors).toEqual([]);
 });
 

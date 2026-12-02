@@ -21,7 +21,7 @@ test('diagonal headwear uses its fitted quarter in all four running directions',
     const used=[];
     CanvasRenderingContext2D.prototype.drawImage=function(source,...args){
       if(source instanceof HTMLImageElement && source.src.includes('/painted-identities/')) {
-        used.push({file:new URL(source.src).pathname.split('/').at(-1),rect:args.slice(0,4)});
+        used.push({file:new URL(source.src).pathname.split('/').at(-1),rect:args.slice(0,4),mode:this.globalCompositeOperation});
       }
       return Reflect.apply(original,this,[source,...args]);
     };
@@ -46,7 +46,16 @@ test('diagonal headwear uses its fitted quarter in all four running directions',
               if(image?.gait==='run'&&!image.pendingParts)break;
               await new Promise(requestAnimationFrame);
             }while(performance.now()<deadline);
-            const match=used.slice(start).some(({file,rect})=>file===profile+'.webp'&&rect.every((value,i)=>value===rectangle[i]));
+            const draws=used.slice(start).filter(({file})=>file===profile+'.webp');
+            // On clothing the coif is drawn in two adjoining slices. The upper
+            // mail is free and the lower drape follows the garment silhouette.
+            const [x0,y0,w,h]=rectangle;
+            const match=id==='head-1' ? draws.some(({rect:[x,y,width,upper],mode},i)=>{
+              const lower=draws[i+1];
+              return x===x0&&y===y0&&width===w&&upper>0&&upper<h&&mode==='source-over'&&
+                lower?.mode==='source-atop'&&lower.rect[0]===x&&lower.rect[2]===w&&
+                Math.abs(lower.rect[1]-(y+upper))<1e-5&&Math.abs(upper+lower.rect[3]-h)<1e-5;
+            }) : draws.some(({rect})=>rect.every((value,i)=>value===rectangle[i]));
             checks.push({id,body,direction,ready:image?.gait==='run'&&!image.pendingParts,match});
             if(!image)continue;
             const x=(body*4+column)*98+49,y=row*130+103, scale=1.4;
