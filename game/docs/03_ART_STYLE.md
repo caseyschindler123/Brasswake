@@ -38,7 +38,7 @@ Town stairs use two registered paintings of one flight. From below, raised timbe
 
 Use the [artwork production and review protocol](ART_REVIEW_PROTOCOL.md) to connect the selected reference, packed source, renderer proof and Casey's decision. Its family table covers characters, wearables, mounts, creatures, scenery, interface and effects.
 
-Show art concepts directly in chat. Use a gameplay screenshot for scenery when judging how it fits the map. Reserve the phone approval gallery and its review tests for worn gear and mounts. For mixed batches, send only those items through the gallery.
+Show art concepts directly in chat. Use a gameplay screenshot for scenery when judging how it fits the map. Use the saved phone approval ledger for the entire character-art register. Preserve existing decisions, include pending proof requests and keep the affected views independently reachable. Other general art can use a direct chat preview.
 
 ## Curating world-object artwork
 
@@ -353,6 +353,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- 2026-12-02 — Casey expanded the saved phone ledger to all character art so review can happen incrementally. Agents can retrieve an individual flag immediately and return its revised proof under the same stable ID. This supersedes the earlier gallery scope for character art.
 - 2026-12-01 — The post-31 artwork audit reconciled the repair register with scoped chat decisions and gallery revisions. Retain the selected silhouette, its consumer and proof revision, and the bounds of each visual approval. [Audit and remaining gaps](character-assets/pilots/framework-audit-2026-12-01.md)
 
 - 2026-12-01 — Casey limited the phone approval gallery and its tests to worn gear and mounts. Other art uses direct image previews.
