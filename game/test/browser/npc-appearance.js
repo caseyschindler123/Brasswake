@@ -369,6 +369,19 @@ test('named dialogue and story portraits follow the person across legacy picture
   await expect(frame.locator('.tt-pt')).toHaveAttribute('src','art/p/named/ilva-thorne.webp');
 });
 
+test('human examiner cards show their illustrations and retain the Grand Audit entry requirement',async({page})=>{
+  const frame=await scene(page,'tallyport');
+  for(const [region,slug] of [[1,'varrick-stone'],[8,'the-council']]){
+    await frame.evaluate(r=>__bw.HOST.interact(Scene.debug().world.ents.find(e=>e.kind==='boss'&&e.r===r)),region);
+    const card=frame.locator('#enc.bcard');
+    const art=card.locator('.card-port');
+    await expect(art).toHaveAttribute('src','art/p/examiners/'+slug+'.webp');
+    await expect.poll(()=>art.evaluate(img=>img.naturalWidth)).toBe(512);
+    if(region===8)await expect(card.locator('[data-a=start]')).toBeDisabled();
+    await card.locator('[data-a=cardno]').click();
+  }
+});
+
 test('Sorrel’s travelling cape sits behind the front figure and covers the rear torso',async({page})=>{
   const frame=await scene(page,'tallyport');
   const pairs=await frame.evaluate(async()=>{

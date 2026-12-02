@@ -337,6 +337,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- 2026-12-01, local examination cards awaiting review. Varrick Stone opens the First Circle with his slate. The Grand Audit depicts the three seated councillors together, with the burgundy-clad representative matching the single world actor. Compare the historical encounter figure, new illustration, current actor and actual 170 px examination card. These two items have a separate approval batch from named dialogue.
+
 - 2026-12-01, local illustrated-portrait candidate awaiting approval. For every named portrait comparison, retrieve the original stylized painting by its historical picture ID, the new illustration from the live dialogue or story image, and the town sprite from the same actor. Keep this order on the phone. A fitted paper doll serves as a drawing reference. It cannot substitute for either portrait. Two speakers may share a historical painting and still need independent illustrations.
 
 - 2026-12-01, local named portrait redraws awaiting review. Begin a fresh head-and-shoulders composition from each actor’s rendered appearance. Use the actor for complexion, hair silhouette, headwear and garment color. Give each speaker an individual face, age, expression and pose informed by their role. The earlier color-only treatment preserved the wrong facial design. Check Jory Long’s ear and sideburn overlap. Check the weight and continuous shoulder drape of Calla Vane’s and the Archivist Under’s hoods. Review the previous picture, actual local dialogue image and town sprite together at detail and dialogue size.
