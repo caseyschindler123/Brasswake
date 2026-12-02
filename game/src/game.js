@@ -1929,6 +1929,7 @@
     if(!Number.isInteger(index) || index<0 || index>=CharacterWorlds.count)return;
     if(index===A.world){if(!entry&&!worldWarmup)warmSelectedWorld();return;}
     cancelEntry();
+    const rider=farmRider();if(rider)rider.rider=null;
     save(); discardEncounter(); closeSheet(); closeSay(); CharacterWorlds.select(A,index); loadCur(); cmdBackfill();learningBackfill();
     sceneOwner=null;
     if(sceneUp)Scene.resetWorld();
