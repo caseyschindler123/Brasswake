@@ -3488,7 +3488,7 @@
   const SKILL_GROUPS = [
     ['Combat',['swords','fencing','archery','tactics','parrying','anatomy','healing']],
     ['Magic',['magery','eval','meditation','resisting']],
-    ['Crafting & Gathering',['smith','alchemy','carpentry','inscription','fishing']],
+    ['Crafting & Gathering',['smith','alchemy','carpentry','inscription','fishing','farming','harvesting','taming']],
     ['Thievery',['hiding','stealth','stealing','lockpicking']],
   ];
   const STAT_ROWS = [
