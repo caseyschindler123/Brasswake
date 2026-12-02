@@ -1749,22 +1749,33 @@
   const ART = typeof ArtData !== 'undefined', LOOK0 = { warrior: 0, thief: 2, mage: 4, crafter: 6 };
   let portraitId=0;
   // Some original picture IDs belong to more than one speaker.
-  const illustratedComplexions=Object.freeze({
-    'Ambrose Tull':'dark','Brannoch Reeve':'dark','Bryn Okoro':'dark',
-    'Calla Vane':'standard','Corwin Dale':'dark','Dunstan Cole':'dark','Fen Abbot':'dark',
-    'Hob Sedge':'dark','Hob Wheatley':'dark','Ilse Fenn':'dark','Ivo Strand':'dark',
-    'Jory Long':'standard','Kit Spindle':'dark','Lew Cattail':'dark','Lorne Vey':'dark',
-    'Lune Farrow':'dark','Pell Rushing':'dark','Sefa Lund':'dark','Sela Marrow':'dark',
-    'Sister Calloway':'dark','Sorrel Ashby':'dark','Tam Osk':'dark',
-    'The Archivist Under':'light','Wex Carrow':'dark',
-  });
+  const illustratedSpeakers=new Set([
+    'Abbot Fenwright','Ambrose Tull','Ash Mott','Aurel Dunn',
+    'Bly Hobb','Bo Kettering','Bram Tull','Brannoch Reeve',
+    'Brick Dorran','Britta Lund','Bryn Okoro','Calla Vane',
+    'Cass Ferrow','Clara Penn','Corwin Dale','Davy Pruitt',
+    'Dregan Vosk','Dunstan Cole','Edmund Sallow','Fen Abbot',
+    'Granny Wick','Gus Harrow','Hale Verity','Hesper Coyle',
+    'Hob Sedge','Hob Wheatley','Ilse Fenn','Ilva Thorne',
+    'Ines Marlowe','Ivo Strand','Jessamy Crane','Jory Long',
+    'Kit Spindle','Lady Oriel Vant','Lavinia Stroud','Lew Cattail',
+    'Lorne Vey','Lune Farrow','Maren Holt','Marrow Pike',
+    'Master Ilgrave','Maud Tallow','Ness Corrigan','Nym Sable',
+    'Odalys Brine','Old Pell Marrow','Orrin Dusk','Oswin Gale',
+    'Pell Rushing','Percy Nib','Petra Voss','Pim Underhill',
+    'Pip Lowell','Polly Fairweather','Rosa Benn','Scrivener Hale Quarto',
+    'Sefa Lund','Sela Marrow','Signe Vale','Silla Grey',
+    'Sister Calloway','Sorrel Ashby','Tad Mossop','Tam Osk',
+    'Tamsin','Tessaly Roe','The Archivist Under','Tilde Rask',
+    'Tobin Ash','Wex Carrow','Ysolt Karn',
+  ]);
   function portraitHTML(entity,className=''){
     if(!entity)return '';
-    const look=ART&&(entity.npcLook||NpcAppearance.describe(entity));
-    if(look?.skinTone && illustratedComplexions[entity.name]===look.skinTone){
+    if(ART && illustratedSpeakers.has(entity.name)){
       const slug=entity.name.toLowerCase().replaceAll(' ','-');
       return paintedSpeaker('named/'+slug,className);
     }
+    const look=ART&&(entity.npcLook||NpcAppearance.describe(entity));
     if(look){
       const id='character-portrait-'+ ++portraitId;
       queueMicrotask(async()=>{

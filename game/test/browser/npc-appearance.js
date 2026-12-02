@@ -319,7 +319,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   expect(bounds.bottom).toBeLessThan(32);
   expect(Math.min(bounds.left,bounds.right)).toBeGreaterThanOrEqual(0);
   expect(bounds.fits).toBe(true);
-  const fitted = await frame.evaluate(name => Scene.humanPortrait(Scene.find(e => e.name === name).npcLook), staff.name);
+  const fitted = 'art/p/named/'+staff.name.toLowerCase().replaceAll(' ','-')+'.webp';
   await expect(frame.locator('#say .say-port')).toHaveAttribute('src', fitted);
   await expect.poll(()=>frame.locator('#say .say-port').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
   await screenshot(page,info,'authored-speaker-portrait');
@@ -345,7 +345,7 @@ test('named dialogue and story portraits follow the person across legacy picture
     const target=await frame.evaluate(async name=>{
       const actor=Scene.debug().world.ents.find(e=>e.name===name && e.kind==='npc');
       __bw.HOST.interact(actor);
-      const fitted=name==='Hob Sedge'?'art/p/named/hob-sedge.webp':await Scene.humanPortrait(actor.npcLook);
+      const fitted='art/p/named/'+name.toLowerCase().replaceAll(' ','-')+'.webp';
       return {legacy:actor.pt, fitted};
     },name);
     await expect(frame.locator('#say .say-port')).toHaveAttribute('src',target.fitted);
@@ -366,8 +366,7 @@ test('named dialogue and story portraits follow the person across legacy picture
   await frame.evaluate(()=>__bw.ACT.letter());
   await expect(frame.locator('.tt-pt')).toHaveCount(0);
   await frame.evaluate(()=>__bw.ACT.sbeat());
-  const ilva=await frame.evaluate(()=>Scene.humanPortrait(NpcAppearance.describe({name:'Ilva Thorne'})));
-  await expect(frame.locator('.tt-pt')).toHaveAttribute('src',ilva);
+  await expect(frame.locator('.tt-pt')).toHaveAttribute('src','art/p/named/ilva-thorne.webp');
 });
 
 test('Sorrel’s travelling cape sits behind the front figure and covers the rear torso',async({page})=>{
