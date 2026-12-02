@@ -1,0 +1,25 @@
+# Phone menus and the reading-first Great Ledger
+
+**Owner:** December 2 updates chat. **Status:** planned. This build covers the exploration menu, Settings entry and the Great Ledger on phones. The [regional taming plan](2026-12-02-regional-taming-and-creature-guide.md) is owned and released separately. This planning request makes documentation changes only.
+
+## Player-facing changes
+
+**Reading-first Great Ledger.** The Great Ledger starts on Sandbox today. In a landscape preview its query editor occupied 222 of 390 pixels, even with the keyboard collapsed. Default an ordinary Ledger opening to **Lessons**. Tables, Lessons, Lost tables and exam reference pages open with reading space and no editor or keyboard. Preserve deliberate quest links to a particular page. In Sandbox, **Write SQL** opens the editor and its input controls. Hiding the keyboard, changing reference tabs or rotating must preserve the draft, selection and query result. Keep the Learn/Practice routes and normal combat SQL input usable. Scope the change to Ledger entry and reading states.
+
+**Exploration menu.** Extract Settings from Skills into its own top-left gear. Keep **Skills, Techniques and Stats** together. Place **Bag, Skills, Journal and Ledger** beneath the existing landscape combat controls at bottom right. Use labeled buttons with at least 44-pixel touch targets. At 844×390 the prototype fit a 2×2 grid with about 17 pixels of clearance. At 720×320 a four-across strip left about 6 pixels. Choose the arrangement from usable space after safe areas, browser chrome and text wrapping. Preserve Attack, Recover, Bandage/supply, the contextual fourth action, all four technique slots, the joystick and target selection.
+
+Keep onboarding and battle/query navigation restrictions, modal close/back, focus return and existing Settings access to sound and other preferences. Keep portrait navigable through rotation and verify desktop. The portrait/landscape release remains separately owned. Bring in its current behavior before editing overlapping selectors. Visual references from the same chat are `landscape-menu-proposal.png` and `short-landscape-menu-proposal.png`.
+
+## Implementation and acceptance
+
+| Order | Work | Acceptance |
+| --- | --- | --- |
+| 1 · Reconcile current UI | Refresh main and the separately owned orientation changes. Trace the ordinary Ledger entry, directed quest entry, skill settings, exploration navigation and modal close/return in [game UI](../../src/game.js). Inspect the right-hand action rail and safe-area rules in [responsive styles](../../src/style.css). | Record the current default tab, input focus and available space at 844×390 and 720×320. Identify file overlap with the orientation owner before integrating. |
+| 2 · Open the Ledger for reading | Route ordinary entry to Lessons. Keep deliberate deep links working. Make Sandbox query entry explicit with **Write SQL**. Keep its draft, selection, results and the player's place when showing/hiding the editor or rotating. | Ordinary entry and read-only reference tabs show neither the on-screen nor native keyboard. Write SQL allows editing and running an actual query. Closing the editor restores reading space. Existing combat and lesson activities that request SQL still accept it. |
+| 3 · Extract Settings | Route the top-left gear directly to existing preferences. Preserve the underlying actions and stored values, and keep Skills, Techniques and Stats accessible in the Skills view. | Open Settings from exploration, change a sound preference, return to play and confirm the value after reload. Verify the gear's accessible name, touch target, focus return and onboarding restrictions. |
+| 4 · Reposition the menus | Reuse the existing Bag, Skills, Journal and Ledger actions. Put the four labeled controls under the landscape action rail. Use the 2×2 layout when it fits and a four-across row on short screens. | Exercise every button, modal return, joystick, combat action, contextual fourth action, technique slot and target. Keep active prompts and prologue restrictions intact. Verify safe areas, target size and hit testing with a short viewport and larger text. |
+| 5 · Verify and release the menu candidate | During implementation, run focused menu, Ledger and rotation checks, then use the [canonical release workflow](../05_CODING_WORKFLOW.md). Keep encounter and wildlife commits out of this release. | Open and inspect actual screenshots at 390×720 portrait, 844×390 and 720×320 landscape, and desktop. Cover phone Chromium and WebKit, label emulation, check the exact release candidate, and record the public SHA, HTML hash and live player-flow evidence after publication. |
+
+**Reference handoff.** The approved discussion and layout proposals are in the December 2 updates chat. The two menu proofs are in its visualization directory, `2026/12/02/01a23765-ba70-7261-b707-62ccfd28ab49`. The measured clearances describe the prototypes. Test the available height with the current game before setting breakpoints.
+
+**Current release status:** implementation, game verification and publication pending.

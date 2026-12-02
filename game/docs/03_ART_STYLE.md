@@ -93,7 +93,7 @@ World frames compose lazily through bounded caches and generated ground/head/han
 
 ## Creatures
 
-**Planned, not built.** Regional taming encounters will use reusable animal-free habitat paintings beneath an independently positioned transparent profile. Ground, perch or water contact and matching light should make each animal belong in the scene. The [regional shot list and Brackwater review handoff](plans/2026-12-02-taming-field-guide-and-phone-menus.md) cover all eight regions.
+**Planned, not built.** Regional taming encounters will use reusable animal-free habitat paintings beneath an independently positioned transparent profile. Ground, perch or water contact and matching light should make each animal belong in the scene. The [regional shot list and Brackwater review handoff](plans/2026-12-02-regional-taming-and-creature-guide.md) cover all eight regions.
 
 Existing four-direction walk sheets keep their painted gait phases, with a foreshortened side profile on diagonal steps. The directional creature atlases add five native paintings for creatures previously drawn from a single image. Opposite headings mirror where the silhouette allows it. Nineteen creatures with handed weapons or other asymmetric equipment have three independent right-facing paintings. The sheets preserve the original foot or flight baseline across headings. Each of the 86 species in these atlases has a short movement cycle in all eight bearings. Footed creatures alternate their visible contacts, while hoppers tuck, the bat folds its wings, and the wraith and swimming creatures move their trailing cloth, body or tentacles. Phase follows actual distance travelled. Heads, held items and tap targets stay registered. Surface and dungeon actors load the relevant atlas on first visibility and cache the articulated frames within a 12 MiB budget. The reproducible source and placement records are in `arttools/creature_facings_inputs.json` and `arttools/creature_facings.py`.
 
@@ -359,7 +359,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
-- 2026-12-02: Casey selected the layered Brackwater example for future taming encounters. The habitat provides regional variety and the separate animal profile allows movement without repainting the scene. [Artwork plan](plans/2026-12-02-taming-field-guide-and-phone-menus.md)
+- 2026-12-02: Casey selected the layered Brackwater example for future taming encounters. The habitat provides regional variety and the separate animal profile allows movement without repainting the scene. [Artwork plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
 
 - 2026-12-02. Casey approved the revised Cloth Hood and authorized deployment of the built character artwork. Remove superseded production pixels, references and outputs when their replacements are integrated. Retain historical comparisons in the review ledger. The [publication plan](plans/2026-12-02-character-art-publication.md) records the reviewed sources and outstanding combat painting coverage.
 

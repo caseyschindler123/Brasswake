@@ -434,7 +434,8 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
-- **Regional taming and phone menus.** A successful SQL answer will fill Tamed. Every submitted Tame attempt will cost Patience, and Soothe will spend the animal's food to restore it. Underleveled players can inspect a creature before approaching makes it flee. The six-row field guide will expand to the other regional wildlife. The Great Ledger will open for reading, and landscape exploration will gain a dedicated Settings gear and larger Bag, Skills, Journal and Ledger controls. [Build plan](plans/2026-12-02-taming-field-guide-and-phone-menus.md)
+- **Regional taming.** Successful SQL will fill Tamed. Tame attempts will cost Patience, and Soothe will spend food to restore it. Underleveled players can inspect an animal before close approach makes it flee. The paginated creature guide and expanded regional roster belong to the [taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md). Casey has placed its game deployment on hold.
+- **Phone menus and Great Ledger.** The Ledger will open for reading. Landscape exploration will gain a dedicated Settings gear and larger Bag, Skills, Journal and Ledger controls. [Phone menus and Ledger plan](plans/2026-12-02-phone-menus-and-ledger.md)
 
 - **Regional hunting and combat progression.** Town cartographers recommend local wilderness and dungeon hunts from the character’s active discipline and SQL readiness, with optional public waypoints. Floor signs show combat danger. Practice and loot come from ordinary hunts, and each dungeon has repeatable drops tied to its ordinary or deep quarry. The Sealed Stacks' optional Floor IV chamber houses the Borrower’s Wraith, recommended at 118–120. The existing Floor IV story and vault route is separate. [Build plan](plans/2026-12-01-hunting-progression-and-cartographers.md) · [Pre-build continuity and economy audit](plans/2026-12-01-hunting-continuity-audit.md)
 
@@ -456,7 +457,7 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 ## Decision log
 
-- 2026-12-02: Planned a choice between answering another taming query and spending a scarce offering to calm the animal. The compact paginated guide keeps level and rarity visible, and the proposed phone menus preserve room for reading and touch controls. [Encounter, catalog and UI decisions](plans/2026-12-02-taming-field-guide-and-phone-menus.md)
+- 2026-12-02: Casey assigned the encounter, wildlife, habitat art and guide to the taming agent and reserved deployment approval for that build. The December 2 updates chat owns the exploration menus and reading-first Ledger. [Taming plan](plans/2026-12-02-regional-taming-and-creature-guide.md) · [Phone UI plan](plans/2026-12-02-phone-menus-and-ledger.md)
 
 - 2026-12-02: The standalone profession build adds an explicit world treasury and a 12-minute active workday. Farm, wild harvesting, market and stable outcomes use the shared world save. Existing personal banks and horses retain their owners. See the [farm implementation plan](plans/2026-11-29-farm-professions-technical-spec.md).
 
