@@ -1364,7 +1364,7 @@
 
 ## Leather Cap
 
-[fit-cap](measurements/fit-cap.md)
+[fit-cap](measurements/fit-cap.md) · [Ear-clearance pilot and reproducible controls](pilots/leather-cap.md)
 
 ```json
 {
@@ -1378,11 +1378,13 @@
   "world": "directional head sprite (front, side, back)",
   "paperDoll": "frontal attachment",
   "actions": "visible when equipped",
-  "historicalFitScope": "Casey approved the refitted front and corrected front- and rear-quarter fit."
+  "historicalFitScope": "The six-view refit passed the original geometry tests. Casey subsequently preferred the historical dark man's paper-doll silhouette and flagged ear coverage. The revised lower band awaits visual review.",
+  "fitPilot": "pilots/leather-cap.md"
  },
  "requires": [
   "Bare, loose and compressed hair",
   "Seat, brim, temples and far-side edge",
+  "Compare the worn silhouette and exposed ear area against the bare head. Verify ear-clearance evidence for the applicable profile and projection.",
   "Paper doll, both quarters, sides and rear through walk/run"
  ],
  "fits": [

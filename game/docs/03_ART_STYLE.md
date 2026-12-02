@@ -347,6 +347,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- 2026-12-01 — Casey preferred the historical Leather Cap silhouette and flagged ear overlap on the dark man's paper doll. Keep width checks and an independent visible-ear check for open-ear headwear. Record the exact projection and visual decision. [Leather Cap pilot](character-assets/pilots/leather-cap.md)
+
 - 2026-12-01 — Casey designated the character art master register as the starting point for human pictures, movement, wearables, fits and mounts. Keep measurements and requirements under stable IDs. The phone ledger records decisions on individual proof revisions.
 
 - 2026-12-01. Each dungeon opening belongs to a physical exterior. The Bilge quay supports a dock building above its vault stair. The Sunken Sluice cuts into a waterfront embankment, and the Old Barrows enters a turf-covered burial ridge near grave markers. The Tanglewarren opens beneath mature trees on a rooted bank. Slagdeep has a freight works against the volcanic ridge. The Crystal Vaults enter a shale outcrop, the snow shed enters a snow-covered ridge, and the bronze records door opens into the capital archive building. The blocked footprint extends behind the threshold, with dry ground in front for entry and return. Use the existing packed paintings and materials for these settings.
