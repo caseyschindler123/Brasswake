@@ -95,6 +95,7 @@ async function barrowsRelease(page, info) {
       await expect(set).toBeInViewport({ratio:1});
       await set.tap();
       await expect(pin).toHaveClass(/waypoint/);
+      await chart.getByRole('button',{name:'Done',exact:true}).tap();
       await page.getByRole('button',{name:'Return to dungeon'}).tap();
     }
   }

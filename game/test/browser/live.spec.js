@@ -67,6 +67,7 @@ async function townChartPosition(page, checkWaypoint = false) {
     const dy = Math.max(marker.y-box.y-box.height,box.y-marker.y-marker.height,0);
     expect(Math.hypot(dx,dy)).toBeLessThanOrEqual(8);
     await card.getByRole('button',{name:'Close map place'}).tap();
+    await chart.getByRole('button',{name:'Done',exact:true}).tap();
   }
   const position = await page.locator('.cmap-frame .me[title="You are here"]').evaluate(marker => {
     const [width, height] = marker.closest('.cmap-frame').style.aspectRatio.split('/').map(Number);
