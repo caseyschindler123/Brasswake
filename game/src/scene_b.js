@@ -918,7 +918,7 @@
       e.spr = monSprite(e.tpl,true);
     } else if (e.kind === 'boss') e.spr = bossSprite(e.r,true);
     if(e.kind==='farmplant'||e.kind==='farmplot'&&e.crop){
-      const c=FarmArt.render(e.crop);if(c)e.obj={c,ax:12,ay:22};e.objectScale=.25;
+      const c=FarmArt.render(e.crop);if(c)e.obj={c,ax:48,ay:84};e.objectScale=.25;
     }else if(e.kind==='farmwild')e.spr=monSprite(e.sprite,true);
     else if (e.kind === 'roadsign') e.obj = roadSignArt(e) || spr('road_sign',e.r);
     else if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark'); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
