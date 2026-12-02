@@ -354,6 +354,17 @@ test('the Aldermoot side challenger shares the floor and awards no story or vaul
   assert.deepEqual(p.seals,{});
 });
 
+test('ordinary vault guardians keep native attacks and mastery training without the optional challenger guard',()=>{
+  for(let region=1;region<=7;region++){
+    const guardian=Dungeons.build(region,3).entities.find(e=>e.deepBoss);
+    const opponent=Dungeons.combatProfile(guardian);
+    assert.equal(opponent.special,true);
+    assert.equal(opponent.trial,undefined);
+    assert.ok(opponent.pattern);
+    assert.ok(opponent.ceiling>100);
+  }
+});
+
 test('Bilge preserves its three earlier plans and moves the story keeper to the Rope Cellars',()=>{
   const floors=[0,1,2].map(f=>Dungeons.build(1,f));
   assert.equal(new Set(floors.map(m=>m.w+'x'+m.h)).size,3);

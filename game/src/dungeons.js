@@ -223,7 +223,7 @@ const Dungeons = (() => {
     const routeCircle=throughRoute?routeCircles[region-1]?.[floor]||0:0;
     const dangerCircle=Math.max(circle,harmless?0:routeCircle);
     const trial=examiner?Trials.profile(region,'examiner'):
-      enemy?.mastery||enemy?.deepBoss&&!enemy?.storyKeeper?Trials.profile(region,'mastery'):
+      enemy?.mastery?Trials.profile(region,'mastery'):
       keeper&&enemy?.storyKeeper?Trials.profile(region,'keeper'):null;
     const dangerSkill=trial?.opposed??dangerSkills[dangerCircle];
     const overwhelmingDamage=throughRoute&&floor>0&&dangerCircle>=4;

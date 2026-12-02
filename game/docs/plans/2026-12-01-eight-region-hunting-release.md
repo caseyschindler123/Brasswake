@@ -1,6 +1,6 @@
 # Eight-region hunting implementation and release
 
-Status: integrated candidate under release verification. The live game remains on its previous release until the release checks pass.
+Status: local vault correction verified. The original candidate `18e5726` was pushed once. Its publication workflow is queued. A corrective push requires Casey's approval.
 
 1. Integrate the verified early Dev slice with current main. Extend actual hunt sites, floor signs, keeper opposition and personal ranked progression through Aldermoot.
 2. Qualify the main character for the Grand Audit with the prior seven marks and the final dojo. Preserve completed endings and legacy household tournaments. Prove that the early-skill Council and underprepared final-dojo controls cannot chip through the fight.
@@ -65,3 +65,7 @@ The skill-95 estimate depends on the particular earned gear sampled. A second te
 Tests with a skill-40 basic melee kit and perfect SQL produced 121/128 deaths against the Barnacle Guard on Floor II, and 128/128 against either the Wreck Diver on Floor III or the Anchor Crab on Floor IV. All deaths were on the first landed hit. On open ground, optimal ranged movement could still beat those isolated creatures. Authored corridors and a second pursuer remove much of that space. The floor route and pack tests retain this distinction.
 
 Current reproduction commands and sample policies are in the [balance runner instructions](../../test/balance/README.md).
+
+## Vault correction
+
+The first push applied the optional mastery guard to the existing deep vault guardians. The Cinderwick walking expedition exhausted its query budget on the Foundry Master with a skill-100 mage. In a matched combat comparison on three existing bosses (Cinderwick, Kell and Highwatch) and all four disciplines, the original source cleared 0/768 perfect-SQL attempts at skill 100 with the enchanted fixture and three draughts. Confining the guard to the new Aldermoot side encounter yielded 768/768 under the same settings. The correction preserves vault guardian telegraphs and practice ceilings. The standard Cinderwick and Highwatch phone browser cases passed on the corrected preview, including the actual vault claim, reload and return.
