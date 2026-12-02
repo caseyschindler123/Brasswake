@@ -1187,10 +1187,10 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
   #enc.action-query .q-head .q-steps { display:none; }
   #enc.action-query .q-body .tip,#enc.action-query .q-body .needs>span { display:none; }
   #enc #sql { min-height:42px; height:42px; --query-max-height:62; }
-  #enc.q:not(.action-query):has(#q-dock),#enc.pk:has(#sql) { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr); grid-template-rows:auto minmax(0,1fr); gap:0; }
-  #enc.q:not(.action-query):has(#q-dock)>.q-head,#enc.pk:has(#sql)>.q-head { grid-column:1; grid-row:1; }
-  #enc.q:not(.action-query):has(#q-dock)>.q-body,#enc.pk:has(#sql)>.pk-body { grid-column:1; grid-row:2; min-height:0; overflow:auto; padding:8px 10px; }
-  #enc.q:not(.action-query):has(#q-dock)>#q-dock,#enc.pk:has(#sql)>.dock { grid-column:2; grid-row:1 / span 2; position:static; min-height:0; overflow:auto; justify-content:flex-end; padding:6px; }
+  #enc.q:not(.action-query):has(#q-dock),#enc.pk:not(.battle-workspace):has(#sql) { display:grid; grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr); grid-template-rows:auto minmax(0,1fr); gap:0; }
+  #enc.q:not(.action-query):has(#q-dock)>.q-head,#enc.pk:not(.battle-workspace):has(#sql)>.q-head { grid-column:1; grid-row:1; }
+  #enc.q:not(.action-query):has(#q-dock)>.q-body,#enc.pk:not(.battle-workspace):has(#sql)>.pk-body { grid-column:1; grid-row:2; min-height:0; overflow:auto; padding:8px 10px; }
+  #enc.q:not(.action-query):has(#q-dock)>#q-dock,#enc.pk:not(.battle-workspace):has(#sql)>.dock { grid-column:2; grid-row:1 / span 2; position:static; min-height:0; overflow:auto; justify-content:flex-end; padding:6px; }
   #enc.pk .pk-body { min-height:0; overflow:auto; }
   #fight.duel .ask { max-height:80px; overflow:auto; }
   #view { margin:8px auto; width:min(1100px,calc(100% - 16px)); }
@@ -1394,7 +1394,7 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   :where(#app) :is(input:not([type]),input[type=text],input[type=search],input[type=number],select) { font-size:max(16px,1em); }
 }
 
-#fight.st-prompt.battle-workspace {
+:is(#fight.st-prompt,#enc,#view).battle-workspace:not([hidden]) {
   --battle-key-height:clamp(27px,8dvh,42px);
   --battle-inset:clamp(10px,2vw,24px);
   inset:0 0 var(--kb,0px);
@@ -1407,22 +1407,22 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   width:36px; height:32px; border:1px solid #cba664; border-radius:6px;
   color:#fff1cf; background:#412818; font:500 26px/1 var(--body);
 }
-#fight.battle-workspace > .battle-question {
+:is(#fight,#enc,#view).battle-workspace > .battle-question {
   max-height:clamp(64px,26dvh,155px); min-height:40px; padding:5px 46px 5px 9px;
   border:1px solid #997045; border-radius:6px; background:#24170e;
 }
-#fight.battle-workspace .ask { padding:0; border:0; background:none; }
-#fight.battle-workspace .ask .need { white-space:normal; }
-#fight.battle-workspace .battle-query-editor {
+:is(#fight,#enc,#view).battle-workspace .ask { padding:0; border:0; background:none; }
+:is(#fight,#enc,#view).battle-workspace .ask .need { white-space:normal; }
+:is(#fight,#enc,#view).battle-workspace .battle-query-editor {
   display:grid; grid-template-columns:minmax(0,2fr) minmax(0,3fr);
   grid-template-rows:minmax(0,1fr) auto; gap:6px 12px; min-height:0;
 }
 .battle-query-editor #kb { display:contents; }
 .battle-query-editor .qbox { grid-area:1 / 2; min-height:0; }
-#fight.battle-workspace .qbox #sql { display:block; width:100%; height:100%; min-height:0; resize:none; }
+:is(#fight,#enc,#view).battle-workspace .qbox #sql { display:block; width:100%; height:100%; min-height:0; resize:none; }
 .battle-query-reference { grid-area:1 / 1; display:grid; grid-template-columns:44px minmax(0,1fr); gap:6px; min-height:0; min-width:0; }
 .battle-query-reference .kbar { display:flex; flex-direction:column; gap:4px; z-index:1; }
-#fight.battle-workspace .battle-query-reference .kbar .k { flex:none; display:grid; place-items:center; height:clamp(32px,10.2dvh,43px); }
+:is(#fight,#enc,#view).battle-workspace .battle-query-reference .kbar .k { flex:none; display:grid; place-items:center; height:clamp(32px,10.2dvh,43px); }
 .sql-tool-icon { display:block; width:20px; height:20px; font:700 18px/1 var(--mono); }
 .sql-tool-tables {
   width:20px; height:18px; border:1.5px solid currentColor; border-radius:2px;
@@ -1431,9 +1431,9 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
     linear-gradient(currentColor,currentColor) 67% center / 1px 100% no-repeat,
     linear-gradient(currentColor,currentColor) center 68% / 100% 1px no-repeat;
 }
-#fight.battle-workspace .battle-query-reference :is(.klist,.query-reference) { flex:1; min-height:0; height:auto; }
-.native-keyboard #fight.battle-workspace .kb.sys .kbar { display:flex; min-height:0; overflow-y:auto; }
-.native-keyboard #fight.battle-workspace .battle-question { min-height:26px; max-height:44px; overflow-y:auto; }
+:is(#fight,#enc,#view).battle-workspace .battle-query-reference :is(.klist,.query-reference) { flex:1; min-height:0; height:auto; }
+.native-keyboard :is(#fight,#enc,#view).battle-workspace .kb.sys .kbar { display:flex; min-height:0; overflow-y:auto; }
+.native-keyboard :is(#fight,#enc,#view).battle-workspace .battle-question { min-height:26px; max-height:44px; overflow-y:auto; }
 .native-keyboard .battle-query-run :is(b,small) { display:none; }
 .battle-query-reference .query-reference { gap:4px; }
 .battle-query-reference .klist { display:flex; flex-direction:column; }
@@ -1466,19 +1466,19 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 .battle-query-keys:not(.symbols-mode) .row:nth-child(3) { padding-inline:7%; }
 .battle-query-keys.symbols-mode .row.r2 { padding-inline:0; }
 .battle-query-symbols { grid-area:1 / 1; display:grid; gap:3px; justify-self:end; align-self:end; width:clamp(48px,7vw,60px); margin-inline-end:9px; }
-#fight.battle-workspace :is(.battle-query-keys,.battle-query-symbols) .k { height:var(--battle-key-height); }
-#fight.battle-workspace .battle-query-symbols .k { border:1px solid #b48a53; background:#573822; color:#fff0cc; box-shadow:none; font:600 19px/1 var(--mono); }
-#fight.battle-workspace .battle-query-symbols .k.symbol-toggle { font:700 12px/1 var(--body); }
-#fight.battle-workspace .battle-query-symbols .k:is(.dn,:active) { background:#8a5630; }
+:is(#fight,#enc,#view).battle-workspace :is(.battle-query-keys,.battle-query-symbols) .k { height:var(--battle-key-height); }
+:is(#fight,#enc,#view).battle-workspace .battle-query-symbols .k { border:1px solid #b48a53; background:#573822; color:#fff0cc; box-shadow:none; font:600 19px/1 var(--mono); }
+:is(#fight,#enc,#view).battle-workspace .battle-query-symbols .k.symbol-toggle { font:700 12px/1 var(--body); }
+:is(#fight,#enc,#view).battle-workspace .battle-query-symbols .k:is(.dn,:active) { background:#8a5630; }
 .battle-query-editor .battle-query-run { grid-area:1 / 3; justify-self:end; align-self:start; width:clamp(70px,9vw,88px); display:grid; gap:2px; text-align:center; }
-#fight.battle-workspace .battle-query-run .k { height:32px; }
+:is(#fight,#enc,#view).battle-workspace .battle-query-run .k { height:32px; }
 .battle-query-run b { font:700 15px var(--body); }
 .battle-query-run small { font:500 11px/1.2 var(--body); }
-#app:has(#fight.battle-workspace:not([hidden])) #top { visibility:hidden; }
-#app:has(#fight.battle-workspace:not([hidden])) #sheet { top:env(safe-area-inset-top,0px); }
-#app:has(#fight.battle-workspace:not([hidden])) #toast { inset:auto clamp(10px,2vw,24px) calc(4 * clamp(27px,8dvh,42px) + 20px) auto; width:min(43vw,340px); max-width:none; max-height:32px; overflow:hidden; pointer-events:none; }
-#app:has(#fight.battle-workspace:not([hidden])) #toast > div { font:600 13px/1.1 var(--body); padding:2px 7px; }
-#app:has(#fight.battle-workspace:not([hidden])) #toast > div:not(:last-child) { display:none; }
+#app:has(:is(#fight,#enc).battle-workspace:not([hidden])) #top { visibility:hidden; }
+#app:has(:is(#fight,#enc,#view).battle-workspace:not([hidden])) #sheet { top:env(safe-area-inset-top,0px); }
+#app:has(:is(#fight,#enc,#view).battle-workspace:not([hidden])) #toast { inset:auto clamp(10px,2vw,24px) calc(4 * clamp(27px,8dvh,42px) + 20px) auto; width:min(43vw,340px); max-width:none; max-height:32px; overflow:hidden; pointer-events:none; }
+#app:has(:is(#fight,#enc,#view).battle-workspace:not([hidden])) #toast > div { font:600 13px/1.1 var(--body); padding:2px 7px; }
+#app:has(:is(#fight,#enc,#view).battle-workspace:not([hidden])) #toast > div:not(:last-child) { display:none; }
 
 .bag-inventory { gap:8px; }
 .bag-inventory .sec h2 { margin-bottom:3px; font-size:21px; }
@@ -1619,8 +1619,8 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 .tally-acts:not(:has(.fold)) { grid-template-columns:1fr; }
 .tally-key.read { background:transparent; border-style:dashed; color:#efdfb9; }
 .tally-answer { color:#fae4b7; line-height:1.1; overflow-wrap:anywhere; }
-#enc.tally.reading:has(#sql) { grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr); grid-template-rows:minmax(0,1fr); }
-#enc.tally.reading:has(#sql)>.dock { grid-row:1; justify-content:safe center; }
+#enc.tally.reading:not(.battle-workspace):has(#sql) { grid-template-columns:minmax(0,.8fr) minmax(0,1.7fr); grid-template-rows:minmax(0,1fr); }
+#enc.tally.reading:not(.battle-workspace):has(#sql)>.dock { grid-row:1; justify-content:safe center; }
 .tally-guide { justify-content:safe center; }
 .tally-guide .tally-key { align-self:flex-start; }
 .tally-guide p { line-height:1.25; }
@@ -1647,8 +1647,8 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   .tally-head { gap:5px; padding-inline:4px; }
   .tally-net { display:none; }
   #enc.tally .tally-dock { max-height:42dvh; }
-  #enc.tally.reading:has(#sql) { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto; }
-  #enc.tally.reading:has(#sql)>.dock { grid-column:1; grid-row:2; max-height:70dvh; }
+  #enc.tally.reading:not(.battle-workspace):has(#sql) { grid-template-columns:1fr; grid-template-rows:minmax(0,1fr) auto; }
+  #enc.tally.reading:not(.battle-workspace):has(#sql)>.dock { grid-column:1; grid-row:2; max-height:70dvh; }
 }
 
 .heal-outcome > div { flex:1; min-width:0; line-height:1.2; }
@@ -1714,3 +1714,35 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 }
 
 .bag-items + .bag-items { border-top:1px solid #b8965d; padding-top:7px; }
+
+#enc.battle-workspace .battle-question > .dock { position:static; overflow:visible; padding:4px 9px; }
+#enc.battle-workspace .battle-question :is(.pk-body,.tally-guide) { overflow:visible; padding:4px 9px; }
+#enc.battle-workspace:not([hidden]) {
+  width:auto; height:auto; max-width:none; grid-template-columns:1fr; background:var(--wood); color:var(--cream);
+}
+#enc.battle-workspace > .battle-question {
+  overflow:auto; padding:0;
+}
+#enc.battle-workspace .q-head { position:sticky; top:0; z-index:1; padding:0 6px; min-height:33px; }
+#enc.battle-workspace .q-head .q-x { min-height:31px; padding:2px 8px; }
+#enc.battle-workspace .q-body { overflow:visible; padding:4px 9px; }
+#enc.battle-workspace .q-body .ask { color:#fff3d0; }
+#enc.battle-workspace .q-body .needs { color:#e7d6b6; }
+#view.battle-workspace:not([hidden]) {
+  inset:var(--hud-bottom,64px) 0 var(--kb,0px); width:auto; height:auto;
+  background:var(--wood); color:var(--cream); padding-bottom:7px;
+}
+#view.battle-workspace > .battle-question {
+  color:#302215; background:#f6ecd0; overflow:auto;
+}
+@media (max-width: 520px) {
+  .battle-query-controls { grid-template-columns:minmax(0,1fr) auto; gap:4px 6px; }
+  .battle-query-keys { grid-area:1 / 1 / 2 / 3; }
+  .battle-query-symbols {
+    grid-area:2 / 1; width:auto; margin:0; justify-self:start;
+    grid-template-columns:repeat(3,minmax(34px,1fr)) minmax(56px,auto);
+  }
+  .battle-query-editor .battle-query-run { grid-area:2 / 2; }
+  .battle-query-reference .klist .li { min-width:0; overflow-wrap:anywhere; }
+  #app:has(.battle-workspace:not([hidden])) #toast { bottom:calc(5 * var(--battle-key-height,40px) + 22px); }
+}

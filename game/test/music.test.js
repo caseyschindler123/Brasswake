@@ -47,9 +47,9 @@ test('UI click cooldown advances even when a running device audio clock is stall
   assert.equal(f.ctx.currentTime,0,'actual device audio time never advanced');
 });
 
-test('loaded footfalls stay subtle with grass below dirt, wood and paving',async()=>{
+test('loaded footfalls use the playtest gains and keep grass below dirt, wood and paving',async()=>{
   const f=fixture();await f.complete();await f.drainEffects();
-  for(const [surface,level] of [['grass',.025],['sand',.07],['snow',.09],['earth',.1],['wood',.18],['stone',.25]]){
+  for(const [surface,level] of [['grass',.04],['sand',.098],['snow',.126],['earth',.14],['wood',.252],['stone',.35]]){
     f.ctx.currentTime+=1;f.Sound.sfx('step',surface);await f.drainEffects();
     f.ctx.currentTime+=1;f.Sound.sfx('step',surface);
     const voice=f.sources.at(-1);

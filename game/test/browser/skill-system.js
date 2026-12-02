@@ -468,6 +468,15 @@ test('skill system · optional locks disarm or force through queries and can be 
   const first = await standBy(f, 'cache');
   await expect(f.locator('#sheet')).toContainText('A locked container');
   await action(f, 'lockwork', '[data-kind=lock]').click();
+  const workspace = f.locator('#enc.battle-workspace');
+  await expect(workspace.locator('#sql')).toBeVisible();
+  await expect(workspace.getByRole('button',{name:'Tables',exact:true})).toBeVisible();
+  const [appBox,workspaceBox,editorBox]=await Promise.all([
+    f.locator('#app').boundingBox(),workspace.boundingBox(),workspace.locator('#sql').boundingBox(),
+  ]);
+  expect(workspaceBox.height).toBeGreaterThan(appBox.height * .9);
+  expect(editorBox.height).toBeGreaterThan(appBox.height * .18);
+  await screenshot(page,info,'lockpicking-workspace');
   const before = await f.evaluate(() => __bw.S.hp);
   await submit(f, 'Q', { sql: wrongSQL, roll: .99 });
   await expect(f.locator('#enc')).toContainText('The lock holds');

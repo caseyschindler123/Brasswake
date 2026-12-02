@@ -166,7 +166,7 @@ test('dojo learning · help preserves a draft, disclosure earns no readiness, an
   await show.click();
   await expect(help.getByRole('heading', { name: 'Practice help', exact: true })).toBeVisible();
   await expectSql(help.locator('pre.code'), task.sql);
-  await page.locator('#kb [data-fn="ldone"]').click();
+  await action(page, 'help', '#kb').click();
   await expect(help).toBeHidden();
   await expect(page.locator('#sql')).toHaveValue(draft);
 

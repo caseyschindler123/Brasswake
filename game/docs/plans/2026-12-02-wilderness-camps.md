@@ -1,0 +1,21 @@
+# Wilderness camps and December 2 playtest fixes
+
+Status: Local candidate. Exact-commit verification and publication pending.
+
+## Scope
+
+Refresh the sixteen existing named lairs and concentrate existing surface creatures into a seventeenth through twenty-fourth site, one additional hunting ground per region. Use separate habitat and patrol areas inside each camp, distinct painted landmarks, and optional higher-Circle encounters at Wreckers’ Beach, the Bog Witch’s Circle, the Marauder War Camp, the Dragon Roost and Troll Hollow.
+
+Use the battle SQL workspace for playable query prompts, including the lockpicking and forcing flows. Retain each action’s own validation, odds, submit and result behavior. Audit the entire raised-rock layer and the southbound approach to Brackwater. Keep travel and scenery clear where rock art would overlap them and align blocked tiles to the painted rock. Raise footstep gain modestly and check the in-game effects and music mix.
+
+## Implementation milestones
+
+- [x] Record authored camp artwork, per-site inhabitants, placement conditions, approach, spawn homes and leader tiers for all eight regions.
+- [x] Verify stable lair identities, separate encounter pockets, walkable approaches and regional populations in world generation. The former lair spawn keys carry forward recorded lifecycles.
+- [x] Exercise the shared workspace through lockpicking and forcing, contract help, dojo practice, battle, fishing, poker and the Ledger sandbox.
+- [x] Audit the world’s raised rock footprints and verify the mountain passes, flat-rock walking, Brackwater ferry approaches and all four bidirectional ferry routes in Chromium and WebKit.
+- [x] Verify loaded footfall gains, quiet cold fallback, surface routing and independent sound controls.
+- [x] Open all 24 camp captures at 390×720 and desktop sizes. Inspect the packed landmark art, lock workspace and mountain path captures.
+- [ ] Finish the exact-commit release gate and verify the public commit, HTML hash and player flows.
+
+The [layout definitions](../../src/wilderness_camps.js) record roster groups and footprints. The [source receipt](../../../arttools/wilderness_inputs.json) records prompts, crops and source hashes for all eight sheets.

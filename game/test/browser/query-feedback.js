@@ -359,7 +359,8 @@ test('query feedback · a requested contract answer gives reduced pay without SQ
     await hint.click();
   }
   await expect(f.locator('#kb .hintbox').last()).toContainText('ORDER BY unit_price DESC');
-  await f.locator('#kb [data-fn=ldone]').click();
+  await f.locator('#kb [data-a=help]').click();
+  await expect(f.locator('#kb')).toHaveAttribute('data-view','keyboard');
   const sqlPractice = () => f.evaluate(() => ({
     gold: __bw.S.gold, hints: __bw.S.hints, skills: __bw.S.skills, commands: __bw.A.cmds, completed: __bw.S.done.c103
   }));

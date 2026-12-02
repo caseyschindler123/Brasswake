@@ -1,0 +1,245 @@
+[
+  {
+    "file": "exec-56105eeb-4227-40a8-9221-b5759311ca5e.png",
+    "ids": [
+      "H1",
+      "L1a",
+      "L1b"
+    ],
+    "prompt": "Use case: game sprite sheet. Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Three distinct coastal world landmarks, one per occupied quadrant of a precise 2 by 2 sprite sheet, scaled consistently, very large readable shapes with fine hand-painted timber and scuffed surfaces. Top left: low crescent timber fish weir, one end broken over, a woven fish basket hanging from its post. Top right: a single broad weathered grounded medieval ship hull on short timber supports reused as a sealed storehouse, and a prominent wooden cargo boom visibly connected to the hull. Bottom left: a false beacon made from a broken old mast with a little iron beacon cup and stabilizing braces. Bottom right completely empty. Every landmark must stay inside its quadrant with margins, each centered in its cell and entirely visible, no touching. World camera from above and slightly in front at about 35 degrees, parallel frame, not diagonal isometric; every object’s base readable, realistic joins and thickness. Soft upper-left light, original in-game illustrated pixel-scale forms. Each is a single isolated prop, no people, no backgrounds. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+    "sha256": "fc2e6e0d974f97382a633713b6f321abc024377db42f76fdc41dbd1c423ff840",
+    "sourceCrops": [
+      [
+        27,
+        129,
+        604,
+        543
+      ],
+      [
+        650,
+        70,
+        1249,
+        545
+      ],
+      [
+        138,
+        639,
+        490,
+        1213
+      ]
+    ]
+  },
+  {
+    "file": "exec-bfa1a9cc-de9e-43a8-8fac-5f3b02705e9b.png",
+    "ids": [
+      "H2",
+      "L2b",
+      "L2a"
+    ],
+    "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Transparent game sprite sheet with three physically separate landmark props in large isolated quadrants. Top left: weathered bog-iron washing trough, rust orange residue, wooden riffles and two low sorted ore piles. Top right: broken water-powered eel wheel on a low frame with several attached wicker eel baskets. Bottom left: crooked reed-thatched eel-smoking hut raised on visible dark timber stilts, sealed front and a wicker trapping basket. Keep at least 8 percent padding from every cell boundary, no grid lines, empty bottom right quadrant. Each landmark is entirely visible and independently isolated, large readable silhouette, believable structure and hand-painted detailed texture. Same raised 35-degree frontal game camera from above and slightly in front, never diagonal isometric. Soft daylight from upper left. Clearly painted lowest supports, sealed buildings without a usable game interior. No separate scattered objects or people. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+    "sha256": "631dae293c4e2b9ba4f9e3f23bd45a8c45a184080e8bfd46a138d175641a3092",
+    "sourceCrops": [
+      [
+        53,
+        45,
+        594,
+        539
+      ],
+      [
+        653,
+        28,
+        1237,
+        564
+      ],
+      [
+        43,
+        623,
+        615,
+        1206
+      ]
+    ]
+  },
+  {
+    "file": "exec-600fb21b-0304-4af1-9833-d1053b63d2a6.png",
+    "topSplit": 526,
+    "ids": [
+      "H3",
+      "L3a",
+      "L3b"
+    ],
+    "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Transparent game sprite sheet with three physically separate landmark props in large isolated quadrants. Top left: leaning small stone dovecote with one collapsed side exposing nesting holes and a short sheep wall. Top right: large timber and turf gatehouse with a sealed wooden gate and split firing galleries. Bottom left: old low stone sheepfold patched with slate-blue sailcloth on timber poles, old fleeces hanging over a wall. Keep at least 8 percent padding from every cell boundary, no grid lines, empty bottom right quadrant. Each landmark is entirely visible and independently isolated, large readable silhouette, believable structure and hand-painted detailed texture. Same raised 35-degree frontal game camera from above and slightly in front, never diagonal isometric. Soft daylight from upper left. Clearly painted lowest supports, sealed buildings without a usable game interior. No separate scattered objects or people. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+    "sha256": "ed0cbf58de27cdcd08bd30575fd90dc808e800fcadc52bb41d88c8cf2d9dd3f7",
+    "sourceCrops": [
+      [
+        24,
+        32,
+        511,
+        591
+      ],
+      [
+        544,
+        26,
+        1284,
+        591
+      ],
+      [
+        24,
+        703,
+        648,
+        1137
+      ]
+    ]
+  },
+  {
+    "file": "exec-6c12c307-de08-44fe-8696-c240eda8e5e5.png",
+    "ids": [
+      "H4",
+      "L4b",
+      "L4a"
+    ],
+    "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Transparent game sprite sheet with three physically separate landmark props in large isolated quadrants. Top left: grounded medieval chain ferry with its low toll shelter and empty iron lantern hooks at the stern. Top right: raised wooden toll beam and rough open lean-to roof built from two old wagon doors with a small toll chest. Bottom left: large long siege shed on four oak wagon wheels with taut russet roof and battered timber side panels. Keep at least 8 percent padding from every cell boundary, no grid lines, empty bottom right quadrant. Each landmark is entirely visible and independently isolated, large readable silhouette, believable structure and hand-painted detailed texture. Same raised 35-degree frontal game camera from above and slightly in front, never diagonal isometric. Soft daylight from upper left. Clearly painted lowest supports, sealed buildings without a usable game interior. No separate scattered objects or people. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+    "sha256": "5aaaf706fbecb0d9dddb85ed757a3fb295953a5a6db13c4c8a7974b7d5504edd",
+    "sourceCrops": [
+      [
+        54,
+        25,
+        651,
+        533
+      ],
+      [
+        761,
+        73,
+        1416,
+        489
+      ],
+      [
+        16,
+        590,
+        716,
+        1059
+      ]
+    ]
+  },
+  {
+    "file": "exec-a8259abf-0593-4f1d-b79e-e9bccd9b3a20.png",
+    "ids": [
+      "H5",
+      "L5b",
+      "L5a"
+    ],
+    "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Transparent game sprite sheet with three physically separate landmark props in large isolated quadrants. Top left: low beehive charcoal kiln split slightly down the front with a subtle orange coal seam through its broken arch. Top right: a tall dark-timber egg picker derrick with winch and a dangling snapped wicker basket. Bottom left: black basalt twin rock chimney with glassy heat-scarred sides, a cream-colored shed reptilian skin draped low over one narrow shoulder. Keep at least 8 percent padding from every cell boundary, no grid lines, empty bottom right quadrant. Each landmark is entirely visible and independently isolated, large readable silhouette, believable structure and hand-painted detailed texture. Same raised 35-degree frontal game camera from above and slightly in front, never diagonal isometric. Soft daylight from upper left. Clearly painted lowest supports, sealed buildings without a usable game interior. No separate scattered objects or people. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+    "sha256": "319aaeddb1e85dfefeda45809c9963deb6884f04a4d35a6b0e842ddbf952b00f",
+    "sourceCrops": [
+      [
+        50,
+        115,
+        644,
+        557
+      ],
+      [
+        722,
+        8,
+        1267,
+        585
+      ],
+      [
+        45,
+        618,
+        625,
+        1180
+      ]
+    ]
+  },
+  {
+    "file": "exec-599a5430-d25b-426e-bf72-7eef409243d4.png",
+    "topSplit": 580,
+    "ids": [
+      "H6",
+      "L6a",
+      "L6b"
+    ],
+    "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Transparent game sprite sheet with three physically separate landmark props in large isolated quadrants. Top left: iron mine-warning bell hanging from a strong tripod with broken shale and a few purple crystals tight around the post bases. Top right: broken wooden trestle span and abutments, missing deck spanned by heavy white spider silk with suspended cocoons. Bottom left: huge upright timber frame for a quarry hammer, suspended split-stone hammer and chained ore-basket counterweight. Keep at least 8 percent padding from every cell boundary, no grid lines, empty bottom right quadrant. Each landmark is entirely visible and independently isolated, large readable silhouette, believable structure and hand-painted detailed texture. Same raised 35-degree frontal game camera from above and slightly in front, never diagonal isometric. Soft daylight from upper left. Clearly painted lowest supports, sealed buildings without a usable game interior. No separate scattered objects or people. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+    "sha256": "2edfcec634a2d2ae823a8d4082ff5da5e1feb65e8a52fecc9869ea531138a95e",
+    "sourceCrops": [
+      [
+        20,
+        10,
+        570,
+        541
+      ],
+      [
+        592,
+        79,
+        1292,
+        525
+      ],
+      [
+        15,
+        607,
+        626,
+        1183
+      ]
+    ]
+  },
+  {
+    "file": "exec-e994498b-4891-4764-a1a9-c3c9ee5e7de0.png",
+    "topSplit": 586,
+    "ids": [
+      "H7",
+      "L7a",
+      "L7b"
+    ],
+    "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Transparent game sprite sheet with three physically separate landmark props in large isolated quadrants. Top left: broken stone weather-spire section laid over on snow-dusted rubble, a green copper weather vane clearly visible, no snow plane. Top right: enormous old oak gatehouse door with iron straps pitched low over a giant's lean-to, supported by a rugged stone and log wall. Bottom left: tall uprooted spruce with snowy exposed roots, vertical near the front of a small crag, a dark low wolf shelter between roots. Keep at least 8 percent padding from every cell boundary, no grid lines, empty bottom right quadrant. Each landmark is entirely visible and independently isolated, large readable silhouette, believable structure and hand-painted detailed texture. Same raised 35-degree frontal game camera from above and slightly in front, never diagonal isometric. Soft daylight from upper left. Clearly painted lowest supports, sealed buildings without a usable game interior. No separate scattered objects or people. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+    "sha256": "af1bb39f3bd40f96e983c452f55120f2dae8d6c11d49b9f193c6ac4a81d5aad7",
+    "sourceCrops": [
+      [
+        14,
+        13,
+        578,
+        546
+      ],
+      [
+        597,
+        42,
+        1300,
+        551
+      ],
+      [
+        39,
+        607,
+        648,
+        1181
+      ]
+    ]
+  },
+  {
+    "file": "exec-9103ac84-1f93-43cd-a9b6-3c929d83b23e.png",
+    "ids": [
+      "H8",
+      "L8a",
+      "L8b"
+    ],
+    "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Transparent game sprite sheet with three physically separate landmark props in large isolated quadrants. Top left: ruined gray medieval rag mill with dry-rack beams and ragged bleaching sheets hanging over a low built stone millrace wall. Top right: ruined marble muster-clock tower with large old brass clock face, broken drill hall wall base, numbered shield shapes without any writing. Bottom left: closed compact masonry records-transfer station, distinctive copper document chute running down to the side of a covered cargo cart. Keep at least 8 percent padding from every cell boundary, no grid lines, empty bottom right quadrant. Each landmark is entirely visible and independently isolated, large readable silhouette, believable structure and hand-painted detailed texture. Same raised 35-degree frontal game camera from above and slightly in front, never diagonal isometric. Soft daylight from upper left. Clearly painted lowest supports, sealed buildings without a usable game interior. No separate scattered objects or people. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop.",
+    "sha256": "2e0c3bc41927323a0704084f271703ea61b952a22673a1a9b220d94e36ebabd2",
+    "sourceCrops": [
+      [
+        11,
+        46,
+        613,
+        612
+      ],
+      [
+        645,
+        8,
+        1241,
+        617
+      ],
+      [
+        29,
+        643,
+        596,
+        1195
+      ]
+    ]
+  }
+]

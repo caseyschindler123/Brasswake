@@ -490,7 +490,7 @@ const Sound = (() => {
     const variable = ['step', 'swing', 'thrust', 'bow', 'hit', 'miss', 'creature'].includes(name);
     if (node.playbackRate) node.playbackRate.value = variable ? .98 + Math.random() * .04 : 1;
     gain.gain.value = detail && detail.rare ? 1.1 : variable ? .94 + Math.random() * .12 : 1;
-    if (name === 'step') gain.gain.value *= stepGain(detail);
+    if (name === 'step') gain.gain.value *= stepGain(detail) * (detail === 'grass' ? 1.6 : 1.4);
     node.connect(gain); gain.connect(fxBus);
     const voice = { node, ambient: name === 'ambient', disconnect: () => { node.disconnect(); gain.disconnect(); } };
     fxVoices.add(voice);

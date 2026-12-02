@@ -287,7 +287,7 @@
     wheel: 'Choose a slot to bet on. You can query the wheel’s weights to see which slots are more likely to come up.',
     bj: 'Blackjack against the house. A query can count the cards left in the shoe.',
     stealth: 'A page from the Book of Shadows lets you try to steal from a creature that has not spotted you.',
-    lair: 'Lair leaders use queries from a Circle above the other creatures nearby. A leader can drop its best rewards once per day, sometimes including a teleport rune.',
+    lair: 'Some lair leaders ask for queries from a higher Circle than the creatures outside. Their best rewards can drop once a day and sometimes include a teleport rune.',
     bank: 'Gold and things kept here are safe when you die. Every town\u2019s banker reaches the same account.'
   };
   let COACH = null; const unCoach = (...ids) => { const el = $('#coach'); if (el && !el.hidden && (!ids.length || ids.includes(COACH))) el.hidden = true; };
@@ -373,6 +373,16 @@
     }
     return `<div class="qp${battle ? ' battle-query-editor' : ''}"><label for="sql" class="vh">Your query</label><div class="qbox"><pre id="sqlhl" class="sqlhl" aria-hidden="true"></pre><textarea id="sql" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" inputmode="${KB.sys ? 'text' : 'none'}" placeholder="Your query"></textarea></div><div id="kb" class="kb"></div></div>`;
   }
+  function mountQueryWorkspace(el) {
+    const editor=el.querySelector('.battle-query-editor');
+    if(!editor)return;
+    editor.remove();
+    const question=document.createElement('div');
+    question.className='battle-question';
+    question.append(...el.childNodes);
+    el.append(question,editor);
+    el.classList.add('battle-workspace');
+  }
   function kbView(view) {
     const ta = $('#sql'); if (!ta) return;
     KB.list = KB.list === view ? null : view;
@@ -384,6 +394,8 @@
     try {
       if (Q?.kind==='docket' && name==='docket') return docketDb().read('SELECT * FROM docket');
       if (Q?.kind==='fieldRecord' && Object.hasOwn(Q.record.cols,name)) return Q.db.read('SELECT * FROM "'+name+'"');
+      if(task.sandbox&&KB.tables.includes(name))return Engine.runSandbox('SELECT * FROM "'+name+'" LIMIT 12');
+      if(TR)return deepDb().read('SELECT * FROM "'+name+'" LIMIT 12');
       return task.practice ? manifestDb().read('SELECT * FROM manifest') : Engine.peek(name,12);
     }
     catch (_) { return null; }
@@ -391,7 +403,7 @@
   const kbInsertButton = (value,kind,label) => `<button type="button" class="li ${kind}" data-ins="${esc(value)}">${label || esc(value)}</button>`;
   const battleTableRows = name => tableHTML(queryTableData(KB.task,name),12) || '<p>No rows to show.</p>';
   function battleTableBrowser() {
-    const schema=KB.schema, other=TR?[]:World.ORDER.filter(name=>!KB.tables.includes(name));
+    const schema=KB.schema, other=TR||KB.task.schemaOnly||Q?.record?[]:World.ORDER.filter(name=>!KB.tables.includes(name));
     const entry = name => {
       const label=esc(name), open=schema.tables.has(name), preview=schema.previews.has(name);
       const columns=Q?.record?.cols[name] || COLS[name] || queryTableData(KB.task,name)?.cols || [];
@@ -433,6 +445,7 @@
   }
   function queryReferenceHTML(view) {
     const c = ctx(), t = c?.task || KB.task; if (!t) return '<p>No question is open.</p>';
+    if (t.sandbox && view==='help') return '<h3>Sandbox SQL</h3><p>Try a read or change on your own copy of the Ledger.</p>';
     if (view === 'tables') return (t.tables || KB.tables).map(n => {
       const data = queryTableData(t,n);
       return `<section class="query-table"><h3>${esc(n)}</h3><div class="ret">${(Q?.record?.cols[n] || COLS[n] || data?.cols || []).map(x=>`<code>${esc(x)}</code>`).join('')}</div>${data ? tableHTML(data,12) : ''}</section>`;
@@ -440,6 +453,7 @@
     if (Q?.kind === 'intro') return `<h3>Your first query</h3><p>SELECT chooses columns. FROM identifies the table.</p>${t.tip ? `<p>${esc(t.tip)}</p>` : ''}<details class="lesson"><summary>Study one answer</summary><div class="lb"><pre class="code">${codeHL(t.sql)}</pre></div></details>`;
     if (Q?.kind === 'learning') return `<h3>Practice help</h3><p>This attempt counts as assisted practice. Help costs no resources.</p>${KB.practiceAnswer?`<pre class="code">${codeHL(t.sql)}</pre>`:(t.concepts||[]).map(id=>conceptHTML(id,false)).join('')}<button class="btn sm" data-a="learnshow">Study one answer</button>`;
     if (F?.act === 'fight') return battleQueryHelp(F);
+    if(!c)return '<h3>Write a query</h3><p>Choose a command or a table to add it to your query.</p>';
     const hint = c?.hint || 0, max = c?.noHint ? 0 : Q?.kind === 'contract' ? 3 : 1, level = hint+1, cost = hintCost(level,c?.r || here());
     let expected = ''; try { const w=Engine.target(t); expected=`<details class="lesson"><summary>Expected result</summary><div class="lb">${Q&&!Q.roll?tableHTML(w,8):`<p>${w.rows.length} rows · ${esc(w.cols.join(', '))}</p>`}</div></details>`; } catch (_) {}
     return `<h3>Help with this query</h3>${t.tip?`<p>${esc(t.tip)}</p>`:''}${c?.hints?.join('')||''}${hint<max?`<button class="btn sm" data-a="hint">${level===1?'Hint':level===2?'Answer shape':'Show answer'} · ${cost?(S.hints>0?'1 Hint Key':cost+' gold'):'free'}</button>`:''}${expected}${Q?.lesson?lessonHTML(Q.lesson,false):''}`;
@@ -447,11 +461,13 @@
   function kbDraw() {
     const el = $('#kb'); if (!el) return; const key = (k, cls, lab, name) => `<button type="button" class="k ${cls || ''}" data-k="${esc(k)}"${name?` aria-label="${name}"`:''}>${lab || esc(k)}</button>`;
     const battle = el.parentElement.classList.contains('battle-query-editor');
+    const fight = battle && el.closest('#fight') && F?.st==='prompt' ? F : null;
+    const action = fight ? '<b>'+esc(KB.run)+'</b><small id="f-odds">'+fOdds()+'</small>' : KB.run==='Run' ? '' : '<b>'+esc(KB.run)+'</b>';
     const commonSymbols = [[',','Comma'],['*','Star'],["'",'Single quote']];
     const schemaScroll = el.querySelector('.battle-table-browser')?.scrollTop || 0;
-    const run = `<button type="button" class="k go" data-fn="run"${ready ? '' : ' disabled'}>${esc(ready ? (battle ? 'Run' : KB.run) : 'Opening…')}</button>`;
+    const run = `<button type="button" class="k go" ${KB.task.sandbox?'data-a="conrun"':'data-fn="run"'}${ready ? '' : ' disabled'}>${esc(ready ? (battle ? 'Run' : KB.run) : 'Opening…')}</button>`;
     const tool = (id, label, action, icon) => `<button type="button" class="k kb-b${KB.list === id ? ' on' : ''}" ${action} aria-label="${label}" title="${label}" aria-pressed="${KB.list===id}"><span class="sql-tool-icon sql-tool-${id}" aria-hidden="true">${icon}</span></button>`;
-    const bar = battle ? `<div class="kbar" aria-label="Query reference tools">${tool('cmd','Commands','data-fn="lcmd"','&gt;_')}${tool('tables','Tables','data-a="ftables"','')}${tool('help','Help','data-a="queryhelp"','?')}</div>`
+    const bar = battle ? `<div class="kbar" aria-label="Query reference tools">${tool('cmd','Commands','data-fn="lcmd"','&gt;_')}${tool('tables','Tables','data-a="ftables"','')}${tool('help','Help',el.closest('#enc.q')?'data-a="help"':'data-a="queryhelp"','?')}</div>`
       : `<div class="kbar${KB.list?' with-return':''}"><button type="button" class="k kb-b${KB.list === 'cmd' ? ' on' : ''}" data-fn="lcmd" aria-pressed="${KB.list==='cmd'}">Commands</button><button type="button" class="k kb-b${KB.list === 'fld' ? ' on' : ''}" data-fn="lfld" aria-pressed="${KB.list==='fld'}">Columns</button><button type="button" class="k kb-b" data-fn="fmt">Format</button>${KB.list?'<button type="button" class="k fn" data-fn="ldone">Keyboard ↵</button>':''}</div>`;
     let reference = '';
     if (KB.list === 'tables' || KB.list === 'help') {
@@ -484,7 +500,7 @@
     el.className = 'kb' + (KB.sys ? ' sys' : '');
     const keys = letters + `<div class="row last">${battle || KB.sys ? '' : `<button type="button" class="k fn" data-fn="sym">${KB.sym ? 'abc' : '123'}</button>`}<button type="button" class="k fn" data-fn="sys" aria-label="Switch between the game keyboard and the phone keyboard">${KB.sys ? 'game keys' : '⌨'}</button>${battle || KB.sys || KB.sym ? '' : commonSymbols.map(([k])=>key(k,'ksy')).join('')}${KB.sys ? del : key(' ', 'sp', 'space')}<button type="button" class="k fn ret" data-fn="ret" aria-label="New line">⏎</button>${battle ? '<button type="button" class="k fn" data-fn="fmt">Format</button>' : run}</div>`;
     const symbolRail = !battle || KB.sys ? '' : `<div class="battle-query-symbols" role="group" aria-label="SQL symbols">${commonSymbols.map(([symbol,name])=>key(symbol,'',null,name)).join('')}<button type="button" class="k symbol-toggle" data-fn="sym">${KB.sym?'Letters':'Symbols'}</button></div>`;
-    el.innerHTML = battle ? `<aside class="battle-query-reference" aria-label="SQL reference">${bar}${reference}</aside><div class="battle-query-controls">${symbolRail}<div class="battle-query-keys${KB.sym?' symbols-mode':''}">${keys}</div><div class="battle-query-run">${run}<b>${esc(F.verb)}</b><small id="f-odds">${fOdds()}</small></div></div>` : bar + keys;
+    el.innerHTML = battle ? `<aside class="battle-query-reference" aria-label="SQL reference">${bar}${reference}</aside><div class="battle-query-controls">${symbolRail}<div class="battle-query-keys${KB.sym?' symbols-mode':''}">${keys}</div><div class="battle-query-run">${run}${action}</div></div>` : bar + keys;
     if (battle && KB.list === 'tables') el.querySelector('.battle-table-browser').scrollTop = schemaScroll;
   }
   const kbFocus = () => { const ta = $('#sql'); if (ta && !KB.sys) { try { ta.focus({ preventScroll: true }); } catch (e) { } } };
@@ -495,7 +511,7 @@
   document.addEventListener('selectionchange', () => { if (document.activeElement && document.activeElement.id === 'sql') hlSync(); });
   document.addEventListener('scroll', e => { if (e.target && e.target.id === 'sql') { const pre = $('#sqlhl'); if (pre) pre.scrollTop = e.target.scrollTop; } }, true);
   function insert(text, word) {
-    const ta = $('#sql') || $('#con-sql'); if (!ta) return; let s = ta.selectionStart; const e = ta.selectionEnd, before = ta.value.slice(0, s), prev = before.slice(-1); let t = text;
+    const ta = $('#sql') || $('#view #sql'); if (!ta) return; let s = ta.selectionStart; const e = ta.selectionEnd, before = ta.value.slice(0, s), prev = before.slice(-1); let t = text;
     if (word) { if (prev && /[A-Za-z0-9_,)'*]/.test(prev)) t = ' ' + t; if (!/\($/.test(text)) t += ' '; }
     else if (text === ',') { if (prev === ' ' && /\S $/.test(before)) s--; t = ', '; }
     else if (text === '*') { t = (prev && /[A-Za-z0-9_,]/.test(prev) ? ' ' : '') + '* '; }
@@ -508,7 +524,7 @@
     if (cl.contains('sy')) { if (/^[,()]$/.test(v)) upWord(ta, v === '('); insert(v, false); return; }
     upWord(ta); if (SqlEd.STARTS_LINE.has(v) && line.trim()) { const sp = (/ +$/.exec(ta.value.slice(0, ta.selectionStart)) || [''])[0].length; if (sp) ta.setRangeText('', ta.selectionStart - sp, ta.selectionStart, 'end'); ta.setRangeText('\n' + (/^\s*/.exec(line) || [''])[0].replace(/  $/, ''), ta.selectionStart, ta.selectionEnd, 'end'); }
     insert(v, true); if (cl.contains('tb')) KB.tbl = v; }
-  const fitAll = () => { fitPanel(); fitQ(); };
+  const fitAll = () => fitPanel();
   function setKeyboardMode(ta, native) {
     const start = ta.selectionStart, end = ta.selectionEnd;
     KB.sys = native;
@@ -613,7 +629,6 @@
     app.style.setProperty('--kb', (editingSql ? covered : 0) + 'px');
     app.style.setProperty('--boat-kb', (document.activeElement?.id === 'boat-name' ? covered : 0) + 'px');
     fitPanel();
-    fitQ();
   }
   if (window.visualViewport) {
     window.visualViewport.addEventListener('resize', settlePhoneViewport);
@@ -783,7 +798,7 @@
   const ctx = () => Q || F || DU;
   function helpSheet(refresh=false) {
     if ($('#sql') && Q?.kind!=='learning') {if(refresh){KB.list='help';kbDraw();return fitAll();}return kbView('help');}
-    if(Q&&Q.kind==='learning')return learningHelp();
+    if(Q?.kind==='learning')return $('#sql')&&KB.list==='help'&&!refresh?kbView('help'):learningHelp();
     const c = ctx(), t = c && c.task; if (!t) return; if (Q && Q.kind === 'intro') return sheet(`<h2>Your first query</h2><p>SELECT chooses columns. FROM identifies the table. A comma separates column names; a star means every column.</p>${t.practice ? manifestHTML() : `<p>You are now reading the town Ledger. Open Columns to see the available names.</p>`}<p>${esc(t.tip)}</p><details class="lesson"><summary>Show a worked answer</summary><div class="lb"><pre class="code">${codeHL(t.sql)}</pre></div></details>`); const tabs = tablesIn(t.sql + ' ' + (t.check || '')), full = !!Q && !Q.roll; let w = null; try { w = Engine.target(t); } catch (e) { }
     const maxH = c.noHint ? 0 : Q && Q.kind === 'contract' ? 3 : 1, lv = c.hint + 1, cost = hintCost(lv, c.r), key = S.hints > 0 && cost > 0;
     sheet(`<h2>Help</h2><section class="sec"><h2>Tables</h2>${tabs.map(n => `<details class="lesson"><summary>${n}</summary><div class="lb"><div class="ret">${(COLS[n] || []).map(x => `<code>${x}</code>`).join('')}</div>${tableHTML(Engine.peek(n), 4)}</div></details>`).join('')}<div class="row"><button class="btn sm quiet" data-a="atlas">All tables</button></div></section>
@@ -808,8 +823,7 @@
   function tutTask(presented=[]) {return prepareLearning(Learning.next(learningState(),{circle:0,specialist:'intro',seed:rid(),presented})||{kind:'read',ask:'Show the name of every item in items.',ret:'name',sql:'SELECT name FROM items',tables:['items'],kw:['SELECT','FROM']});}
   function openQ(cfg) { closeSay(); closeSheet(); Q = Object.assign({ tries: 0, hint: 0, hints: [], i: 0 }, cfg);if(Q.task)Q.task=prepareLearning(Q.task);if(Q.lesson)introduceConcepts(Learning.conceptsFor(Q.lesson.code)); if (!Q.step) Q.step = Q.lesson && Q.first ? 'learn' : 'turn'; Scene.pause(); $('#enc').hidden = false; $('#nav').hidden = true; drawQ(); }
   function closeQ() { const then = Q && Q.then; if(Q?.kind==='fieldRecord')Q.db.close(); Q = null; $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; closeSheet(); Scene.refresh(); render(); if (then) then(); }
-  function fitQ() { const d = $('#q-dock'), b = $('#q-body'); if (d && b) b.style.paddingBottom = getComputedStyle(d).position==='absolute'?d.offsetHeight + 14 + 'px':'8px'; }
-  const showOut = () => { fitQ(); const o = $('#q-out'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'start', behavior: FAST() ? 'auto' : 'smooth' }); };
+  const showOut = () => { const o = $('#q-out'); if (o && o.scrollIntoView) o.scrollIntoView({ block: 'start', behavior: FAST() ? 'auto' : 'smooth' }); };
   function introTaskLesson() {
     const lessons = {2:['Choose two columns','A comma separates column names. The result keeps their written order.','SELECT name, quantity FROM manifest;'],3:['Read every column','The star (*) asks for every column. It does not change the table.','SELECT * FROM manifest;'],4:['From practice to the town records','For the rest of our lessons, we use a training copy of the company books, with larger tables of items, customers and other records. The dates in this copy have been set for the exercises, so use the dates you’re given. Tap Columns to see which ones you can use. The SELECT and FROM pattern still works.','SELECT name FROM items;']};
     const l = lessons[Q.i]; return l ? `<details class="lesson" open><summary>${l[0]}</summary><div class="lb"><p>${l[1]}</p><pre class="code">${codeHL(l[2])}</pre></div></details>` : '';
@@ -825,7 +839,7 @@
     if(Q.task)Q.task=prepareLearning(Q.task);
     const el = $('#enc'), t = Q.task, hasL = !!Q.lesson || Q.kind === 'intro', names = hasL ? ['Learn', 'Your turn', 'Result'] : ['Your turn', 'Result'];
     const head = cur => `<header class="q-head"><button class="q-x" data-a="qleave">‹ Leave</button><div class="q-steps">${names.map(s => `<span class="${s === cur ? 'on' : ''}">${s}</span>`).join('<i>›</i>')}</div></header>`;
-    el.className = 'q'+(Q.roll?' action-query':'');
+    el.className = 'q'+(Q.roll?' action-query':'')+(Q.step==='turn'?' battle-workspace':'');
     if (Q.step[0] === 'i') return drawIntro(el, head('Learn'));
     if (Q.step === 'practice-result') { el.innerHTML = head('Result') + `<div class="q-body">${Q.result}</div><footer class="q-foot"><button class="btn solid big" data-a="introcontinue">Continue</button></footer>`; return; }
     if (Q.step === 'learn') {
@@ -833,10 +847,9 @@
       el.innerHTML = head('Learn') + `<div class="q-body">${Q.prerequisites?.length?`<section class="sec"><h3>Earlier SQL concepts</h3><p>Read these examples first, or choose one to practise it before continuing.</p>${Q.prerequisites.map(id=>conceptHTML(id,true)).join('' )}</section>`:''}<p class="eyebrow">${CIRCLE[Q.r]} Circle</p><h2>${esc(l.title)}</h2><p>${esc(lead)}</p><p class="lab">Example</p><pre class="code" data-lesson-example>${codeHL(l.code)}</pre>${ex ? `<p class="lab">What it returns</p>${tableHTML(ex, 5)}` : ''}${rest ? `<details class="lesson"><summary>More</summary><div class="lb"><p>${esc(rest)}</p></div></details>` : ''}</div><footer class="q-foot"><button class="btn solid big" data-a="qturn">Try it</button></footer>`; return;
     }
     if (Q.step === 'turn') {
-      el.innerHTML = head('Your turn') + `<div class="q-body" id="q-body"><p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : Q.kind === 'firstpractice' ? `<p>Choose a basic attack, then write its query. You can learn special techniques at the dojo and equip them in your Technique Book.</p><div class="row">${fightPages().filter(p=>p.c===1&&!p.rare).map(p=>`<button class="btn" data-a="practicepage" data-id="${p.id}" aria-pressed="${Q.practicePage===p.id}">${p.book==='spell'?'Spark':'Attack'}${Q.practicePage===p.id?' · chosen':''}</button>`).join('')}</div>` : ''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}${queryOddsHTML()}<div id="q-out"></div></div>
-        <div class="dock" id="q-dock">${kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run')}</div>`;
-      $('#q-body .ask').insertAdjacentHTML('afterend','<div class="query-tools"><button class="btn sm quiet" data-a="ftables">Tables</button><button class="btn sm quiet" data-a="help">Help</button></div>');
-      kbDraw();if(Q.draft!=null){$('#sql').value=Q.draft;kbGrow();} kbFocus(); fitQ(); return;
+      el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body"><p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : Q.kind === 'firstpractice' ? `<p>Choose a basic attack, then write its query. You can learn special techniques at the dojo and equip them in your Technique Book.</p><div class="row">${fightPages().filter(p=>p.c===1&&!p.rare).map(p=>`<button class="btn" data-a="practicepage" data-id="${p.id}" aria-pressed="${Q.practicePage===p.id}">${p.book==='spell'?'Spark':'Attack'}${Q.practicePage===p.id?' · chosen':''}</button>`).join('')}</div>` : ''}${queryOddsHTML()}<div id="q-out"></div></div></div>
+        ${kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run', true)}`;
+      kbDraw();if(Q.draft!=null){$('#sql').value=Q.draft;kbGrow();} kbFocus(); return;
     }
     el.innerHTML = head('Result') + `<div class="q-body">${Q.result}</div><footer class="q-foot">${Q.nextId ? `<button class="btn big" data-a="qnext">Next exercise</button>` : ''}<button class="btn solid big" data-a="qleave">Continue</button></footer>`;
   }
@@ -1276,7 +1289,7 @@
     app.style.setProperty('--combat-result-height',($('#combat-result').hidden?0:$('#combat-result').offsetHeight)+'px');
     if(!sceneUp)return;
     const stage=$('#stage'), sr=stage.getBoundingClientRect();
-    const panel=$('#fight:not([hidden],.battle-workspace), #enc.action-query:not([hidden]), #onboard:not([hidden],.boat-hint)');
+    const panel=$('#fight:not([hidden],.battle-workspace), #onboard:not([hidden],.boat-hint)');
     let right=0,bottom=0;
     if(panel){
       const pr=panel.getBoundingClientRect();
@@ -1385,17 +1398,17 @@
     if(F.live&&!F.over&&(F.st==='choose'||F.st==='after')){$('#fight').hidden=true;$('#nav').hidden=false;$('#app').classList.remove('infight');renderCombatUI(true);fitPanel();return;}
     $('#fight').hidden=false;
     if(F.st==='prompt'&&F.task)F.task=prepareLearning(F.task);
-    const el = $('#fight'), f = F.foe, t = F.r, workspace = F.live && F.st === 'prompt'; let h;
+    const el = $('#fight'), f = F.foe, t = F.r, workspace = F.st === 'prompt'; let h;
     if (F.st === 'choose') {
       const pgs = fightPages();
       h = `<div class="f-head"><div><b>${esc(F.title)}</b><small>${CIRCLE[t]} Circle · choose one action</small></div><div class="f-btns">${qm('fight')}<button class="btn sm quiet" data-a="flee">${F.engaged?'Flee':'Back away'}</button></div></div><div class="f-pages">${pgs.map(attackChoices).join('') || '<p class="cap2">No attack page. Odalys Brine in Tallyport sells Strike and Spark.</p>'}</div>`;
     } else if (F.st === 'escape') {
       h='<div class="f-head"><b>Disengaging</b></div><p>The foe can respond while you pull away.</p>';
     } else if (F.st === 'prompt') {
-      const head = workspace
+      const head = workspace && F.live
         ? '<button type="button" class="battle-query-close" data-a="combatback" aria-label="Close">×</button>'
-        : `<div class="f-head"><div><b>${esc(F.verb)}</b><small id="f-odds">${fOdds()}</small></div><div class="f-btns query-tools"><button class="btn sm quiet${S.tut===1?' pulse':''}" data-a="ftables">Tables</button><button class="btn sm quiet" data-a="queryhelp">Help</button>${F.act==='fight'?'<button class="btn sm quiet" data-a="fchoose">Back</button>':''}</div></div>`;
-      h = head + `<div class="battle-question"><p class="ask">${esc(F.task.ask)} ${needLine(F.task)}</p>${!workspace&&F.task.teaching?`<details class="first-technique"><summary>A new SQL concept</summary>${F.task.teaching}</details>`:''}<div id="f-hint" hidden>${F.hints.join('')}</div><div id="f-out"></div></div>${kbHTML(F.task, F.kc, F.verb, workspace)}`;
+        : `<div class="f-head"><b>${esc(F.title)}</b><div class="f-btns">${F.act==='fight'?'<button class="btn sm quiet" data-a="fchoose">Back</button>':''}</div></div>`;
+      h = head + `<div class="battle-question"><p class="ask">${esc(F.task.ask)} ${needLine(F.task)}</p>${!F.live&&F.task.teaching?`<details class="first-technique"><summary>A new SQL concept</summary>${F.task.teaching}</details>`:''}<div id="f-hint" hidden>${F.hints.join('')}</div><div id="f-out"></div></div>${kbHTML(F.task, F.kc, F.verb, workspace)}`;
     } else {
       const controls=F.after.match(/<div class="row end">[\s\S]*<\/div>$/),body=controls?F.after.slice(0,controls.index):F.after;
       h = `<div class="f-head"><div><b class="g-${F.res.grade}">${F.instant?'Action resolved':GRADE_N[F.res.grade]}</b><small>${F.pline}</small></div>${F.act === 'fight' && !F.over ? `<button class="btn sm quiet" data-a="flee"${F.busy ? ' disabled' : ''}>Flee</button>` : ''}</div><div class="f-result">${F.instant?'':QueryFeedback.html(F.comparison, {power:F.queryPower,open:F.compareOpen,hidePower:F.act!=='fight',note:F.shown?'Shown answer · no practice':F.hint>=2?'Shape hint':F.utility&&F.hint?'Hint used':''})}<div class="swings" id="e-sw">${F.chips}</div><div id="f-after">${body}</div></div><div class="f-actions">${controls?controls[0]:''}</div>`;
@@ -1405,7 +1418,7 @@
       h+=combatTools();
     } if(F.act==='steal'&&F.st==='prompt'&&(F.kind!=='adventurer'||F.prizeGood))h=`<div class="row"><button class="btn sm quiet" data-a="fprize" data-id="purse"${F.kind==='adventurer'&&!F.ent.adventurer.purse?' disabled':''}>Purse · easier</button><button class="btn sm quiet" data-a="fprize" data-id="prize">${esc(F.prizeItem?F.prizeItem.name:F.kind==='rival'?rival(F.r).item.name:'Selected prize')} · −15 effective skill</button><span>${F.prize==='prize'?'Selected prize':'Purse'}</span></div>`+h;
     if (F.st !== 'choose') unCoach('fight', 'stealth'); if (F.st !== 'prompt') unCoach('fprompt');
-    el.innerHTML = (F.live?'':combatStatus())+h; el.className = 'st-' + F.st+(F.live?' live-query':'')+(workspace?' battle-workspace':''); if (F.st === 'prompt') { kbDraw();if(F.drafts?.[F.task.sql]!=null){$('#sql').value=F.drafts[F.task.sql];kbGrow();}const memory=F.editorState;if(memory){const input=$('#sql');input.setSelectionRange(Math.min(memory.start,input.value.length),Math.min(memory.end,input.value.length));input.scrollTop=memory.scroll||0;KB.list=memory.view||null;if(workspace&&memory.schema)KB.schema=memory.schema;kbDraw();hlSync();} kbFocus(); } renderCombatUI(true);fitPanel();
+    el.innerHTML = (F.live?'':combatStatus())+h; el.className = 'st-' + F.st+(F.live?' live-query':'')+(workspace?' battle-workspace':''); if (F.st === 'prompt') { if(!F.live||F.act==='steal')mountQueryWorkspace(el);kbDraw();if(F.drafts?.[F.task.sql]!=null){$('#sql').value=F.drafts[F.task.sql];kbGrow();}const memory=F.editorState;if(memory){const input=$('#sql');input.setSelectionRange(Math.min(memory.start,input.value.length),Math.min(memory.end,input.value.length));input.scrollTop=memory.scroll||0;KB.list=memory.view||null;if(workspace&&memory.schema)KB.schema=memory.schema;kbDraw();hlSync();} kbFocus(); } renderCombatUI(true);fitPanel();
   }
   // the columns the answer needs, in a few words, after the question
   const needLine = t => t.kind === 'dml' ? '<span class="need">Check the resulting records.</span>' : `<span class="need">Return: ${esc(t.ret)}${t.order ? ' · sorted as asked' : ''}</span>`;
@@ -1810,7 +1823,16 @@
     Scene.pause(); const v = $('#view'), keep = v.dataset.tab === tab + lsub ? v.scrollTop : 0;
     v.dataset.screen=tab;
     v.innerHTML = '<div class="view-close"><button class="pclose" data-a="tab" data-t="world" aria-label="Close">✕</button></div>' + ({ map: vMap, ledger: vLedger, hero: vHero, bag: vBag }[tab])(); v.dataset.tab = tab + lsub; v.scrollTop = keep;
-    if (tab === 'ledger' && lsub === 'sandbox') { const ta = $('#con-sql'); if (ta) ta.value = con.sql; }
+    const sandbox=tab==='ledger'&&lsub==='sandbox';
+    const view=$('#view');
+    view.classList.toggle('battle-workspace',sandbox);
+    if(sandbox){
+      mountQueryWorkspace(view);
+      const input=view.querySelector('#sql');
+      input.value=con.sql;
+      input.addEventListener('input',()=>{con.sql=input.value;});
+      kbDraw();hlSync();
+    }
     if(boatActive()){
       const note={map:'That white boat is us. When you go ashore, the map will fill in as you walk.',bag:'Your worn gear is on the left. Tap any item for details. Gold stays here in the Bag.',hero:'Tap a skill to see how it trains. Open Techniques to choose what goes in your four action slots.',ledger:'Try queries in the Sandbox or return to an explanation under Lessons.'}[tab];
       if(note)v.querySelector('.view-close').insertAdjacentHTML('afterend',`<aside class="boat-tool-note"><b>Tamsin</b><p>${esc(note)}</p></aside>`);
@@ -2390,7 +2412,7 @@
   const pips = n => '●'.repeat(n) + '○'.repeat(Math.max(0, 2 - n));
   function duDraw() {
     const el = $('#fight'), D = DU; let h = '';
-    if (D.mode === 'practice') h = `<div class="f-head"><div><b>Training dummy</b><small>${CIRCLE[D.c]} Circle · no risk, no reward but practice</small></div><div class="f-btns"><button class="btn sm quiet" data-a="ftables">Tables</button><button class="btn sm quiet" data-a="dudone">Done</button></div></div><p class="ask">${esc(D.task.ask)} ${needLine(D.task)}</p><div id="f-out">${D.out}</div>${kbHTML(D.task, D.c, 'Strike')}`;
+    if (D.mode === 'practice') h = `<div class="f-head"><div><b>Training dummy</b><small>${CIRCLE[D.c]} Circle · no risk, no reward but practice</small></div><div class="f-btns"><button class="btn sm quiet" data-a="dudone">Done</button></div></div><p class="ask">${esc(D.task.ask)} ${needLine(D.task)}</p><div id="f-out">${D.out}</div>${kbHTML(D.task, D.c, 'Strike', true)}`;
     else if (D.mode === 'watch') {
       const [x, y] = D.w.who ? [D.b, D.a] : [D.a, D.b];
       h = `<div class="f-head"><div><b>${esc(D.a.name)} ${pips(D.score[0])} · ${pips(D.score[1])} ${esc(D.b.name)}</b><small>Watching · round ${D.round}</small></div><div class="f-btns"><button class="btn sm quiet" data-a="dudone">Stop watching</button></div></div><p class="ask">${esc(D.task.ask)}</p>`;
@@ -2398,12 +2420,12 @@
       else h += `<p class="cap2"><b>${esc(x.name)}</b> wins the round with:</p><pre class="code du-oq">${hlq(SqlEd.format(D.task.sql))}</pre><div class="row end">${D.done ? '<button class="btn solid" data-a="dudone">Done</button>' : '<button class="btn solid" data-a="dunext">Next round</button>'}</div>`;
     } else {
       const o = D.opp, lab = D.bout === 4 ? 'Against the master' : ['Round of sixteen', 'Quarter-final', 'Semi-final', 'Final'][D.bout];
-      h = `<div class="f-head"><div><b>You ${pips(D.score[0])} · ${pips(D.score[1])} ${esc(o.name)}</b><small>${lab} · first to two rounds</small></div><div class="f-btns"><button class="btn sm quiet" data-a="ftables">Tables</button>${D.st === 'prompt' ? '<button class="btn sm quiet" data-a="duyield">Yield round</button>' : ''}</div></div><p class="ask">${esc(D.task.ask)} ${needLine(D.task)}</p>`;
-      if (D.st === 'prompt') h += `<div class="du-strip">${portraitHTML({kind:'rival',r:D.r,name:o.name,fs:o.row})}<div><small>${esc(o.name)} <span id="du-op"></span></small><pre class="code du-oq" id="du-oq"></pre><small id="du-ol" class="cap2"></small></div></div><div id="f-out"></div>${kbHTML(D.task, D.c, 'Strike')}`;
+      h = `<div class="f-head"><div><b>You ${pips(D.score[0])} · ${pips(D.score[1])} ${esc(o.name)}</b><small>${lab} · first to two rounds</small></div><div class="f-btns">${D.st === 'prompt' ? '<button class="btn sm quiet" data-a="duyield">Yield round</button>' : ''}</div></div><p class="ask">${esc(D.task.ask)} ${needLine(D.task)}</p>`;
+      if (D.st === 'prompt') h += `<div class="du-strip">${portraitHTML({kind:'rival',r:D.r,name:o.name,fs:o.row})}<div><small>${esc(o.name)} <span id="du-op"></span></small><pre class="code du-oq" id="du-oq"></pre><small id="du-ol" class="cap2"></small></div></div><div id="f-out"></div>${kbHTML(D.task, D.c, 'Strike', true)}`;
       else { const won = D.score[0] > D.score[1] && D.done, lost = D.done && !won;
         h += `<div class="verdict ${D.mine ? 'ok' : 'err'}"><p>${D.mine ? 'You took the round.' : `${esc(o.name)} took the round.`}</p></div><p class="cap2">${esc(o.name)}’s query:</p><pre class="code du-oq">${hlq(SqlEd.format(D.task.sql))}</pre>${D.mine ? `<p class="cap2">Yours:</p><pre class="code du-oq">${hlq(SqlEd.format(D.mine))}</pre>` : ''}<div class="row end">${D.done ? `<button class="btn solid" data-a="duover">${won ? 'You win the bout' : lost ? 'You lose the bout' : 'Go on'}</button>` : '<button class="btn solid" data-a="dunext">Next round</button>'}</div>`; }
     }
-    el.innerHTML = h; el.className = 'st-' + (D.st === 'prompt' && D.mode !== 'watch' ? 'prompt' : 'after') + ' duel'; if (D.st === 'prompt' && D.mode !== 'watch') { kbDraw(); kbFocus(); } duTick(); fitDU();
+    el.innerHTML = h; el.className = 'st-' + (D.st === 'prompt' && D.mode !== 'watch' ? 'prompt' : 'after') + ' duel'; if (D.st === 'prompt' && D.mode !== 'watch') { mountQueryWorkspace(el);kbDraw(); kbFocus(); } duTick(); fitDU();
   }
 
   /* ----- the tournament: sixteen in a bracket, four bouts to win it, then the master ----- */
@@ -2724,7 +2746,7 @@
       const T = pkT(); Object.assign(COLS, T.cols);
       const first = T.cols.hands ? 'hands' : 'deal_log', names = [first].concat(Object.keys(T.cols).filter(k => k !== first)), live = PK.names.filter((_, i) => i && !h.out[i]);
       main = `<div class="tally-guide"><button class="tally-key" data-a="pkback">‹ Table</button><h3>Read the hands</h3><p>Ask one count query per street. An error spends the read.</p><p>${esc(T.note)} J is 11, Q 12, K 13, A 14.</p><div class="pk-names chips">${live.map(n => `<button class="tally-key" data-a="pkname" data-n="${esc(n)}">'${esc(n)}'</button>`).join('')}</div></div>`;
-      dock = kbHTML({ tables: names, kw: PKKW }, 0, 'Ask');
+      dock = kbHTML({ tables: names, kw: PKKW, schemaOnly:true }, 0, 'Ask', true);
     } else {
       const slots = Array.from({length:5}, (_, i) => i < h.board.length ? cardHTML(h.board[i]) : '<span class="cd no"></span>');
       main = `<div class="tally-table">${ART && ArtData.tables ? '<img class="tally-felt" src="art/bg/S01.jpg" alt="">' : ''}
@@ -2758,7 +2780,7 @@
       el.querySelector('[data-t=raise]').textContent = (h.cur ? 'Raise to ' : 'Bet ') + PK.size;
     };
     if (historyScroll) el.querySelector('.tally-dock').scrollTop = historyScroll;
-    if (PK.reading) { kbDraw(); const ta = $('#sql'); ta.value = PK.draft || 'SELECT COUNT(*) FROM '; hlSync(); ta.addEventListener('input', () => { if (PK) PK.draft = ta.value; }); kbFocus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { } }
+    if (PK.reading) { mountQueryWorkspace(el);kbDraw(); const ta = $('#sql'); ta.value = PK.draft || 'SELECT COUNT(*) FROM '; hlSync(); ta.addEventListener('input', () => { if (PK) PK.draft = ta.value; }); kbFocus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { } }
   }
 
   /* ---------- the house games: the Crooked Wheel and the Count ---------- */
@@ -2845,8 +2867,8 @@
     const body = `<div class="pk-body"><p class="pk-log">${esc(CASTS[FI.i].n)}</p><div class="fi-ask">${t.teaching||''}<p>${esc(t.ask)}</p>${t.tip ? `<p class="cap2">${t.tip}</p>` : ''}</div>${FI.err && !res ? `<p class="pk-q"><span>${esc(FI.err)}</span></p>` : ''}${verdict}</div>`;
     let dock, after = null;
     if (res) dock = `<div class="row"><button class="btn quiet big" data-a="fileave">Leave the water</button>${left ? `<button class="btn solid big" data-a="fiagain">Cast again (${left} left)</button>` : ''}</div>`;
-    else { dock = `<div class="pk-rd"><button class="btn sm quiet" data-a="fileave">‹ Leave</button><span>Fishing ${rv('fishing').toFixed(1)} · ${CIRCLE[FI.c]} Circle question</span></div>` + kbHTML(t, FI.c, 'Cast'); after = () => { kbDraw(); const ta = $('#sql'); if (FI.draft) ta.value = FI.draft; kbFocus(); }; }
-    el.innerHTML = `<header class="q-head"><button class="q-x" data-a="fileave">‹ Leave</button><div class="q-steps"><span class="on">Fishing</span><i>·</i><span>${left} cast${left === 1 ? '' : 's'} left here</span></div></header>${body}<div class="dock pk-dock">${dock}</div>`; if (after) after();
+    else { dock = `<div class="pk-rd"><button class="btn sm quiet" data-a="fileave">‹ Leave</button><span>Fishing ${rv('fishing').toFixed(1)} · ${CIRCLE[FI.c]} Circle question</span></div>` + kbHTML(t, FI.c, 'Cast', true); after = () => { kbDraw(); const ta = $('#sql'); if (FI.draft) ta.value = FI.draft; kbFocus(); }; }
+    el.innerHTML = `<header class="q-head"><button class="q-x" data-a="fileave">‹ Leave</button><div class="q-steps"><span class="on">Fishing</span><i>·</i><span>${left} cast${left === 1 ? '' : 's'} left here</span></div></header>${body}<div class="dock pk-dock">${dock}</div>`; if (after) {mountQueryWorkspace(el);after();}
   }
 
   let WH = null, BJ = null;
@@ -2855,7 +2877,7 @@
   const houseOpen = () => { closeSay(); closeSheet(); Scene.pause(); $('#enc').hidden = false; $('#nav').hidden = true; };
   function houseClose(net) { felt(0); WH = BJ = null; $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; Scene.refresh(); render(); renderHud(); if (net) toast(`You leave ${net > 0 ? 'up ' + net : 'down ' + -net} gold`); }
   const resHTML = res => !res ? '' : res.err ? `<p class="pk-q"><span>${esc(res.err)}</span></p>` : `<div class="hs-res">${tableHTML(res, 8)}</div>`;
-  const houseKb = (T, draft, label, first) => { Object.assign(COLS, T.cols); const html = kbHTML({ tables: Object.keys(T.cols), kw: HKW }, 0, label); return { html, after() { kbDraw(); const ta = $('#sql'); ta.value = draft || first; kbFocus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { } } }; };
+  const houseKb = (T, draft, label, first) => { Object.assign(COLS, T.cols); const html = kbHTML({ tables: Object.keys(T.cols), kw: HKW, schemaOnly:true }, 0, label, true); return { html, after() { mountQueryWorkspace($('#enc'));kbDraw(); const ta = $('#sql'); ta.value = draft || first; kbFocus(); try { ta.setSelectionRange(ta.value.length, ta.value.length); } catch (e) { } } }; };
   function whOpen(r) { coach('wheel');
     const bb = Poker.ROOM[r - 1].bb, day = dayKey(); if (!S.wheel || S.wheel.day !== day) S.wheel = { day, won: {} };
     if ((S.wheel.won[r] || 0) >= 40 * bb) return toast('The pit boss has closed this wheel to you until tomorrow'); if (S.gold < bb) return toast(`The smallest bet here is ${bb} gold`);
@@ -2967,8 +2989,8 @@
     const body = `<div class="pk-body"><p class="pk-log">A Great Truth · ${esc(T.title)}</p><div class="fi-ask"><p>${esc(T.ask)}</p></div>${tabs}${verdict}${out}</div>`;
     let dock, after = null;
     if (ok) dock = `<div class="row"><button class="btn solid big" data-a="trclose">${T.id === 't12' ? 'Go down to the harbor' : 'Close'}</button></div>`;
-    else { dock = `<div class="pk-rd"><button class="btn sm quiet" data-a="trclose">‹ Leave</button><span>Your Ledger · ${names.length} lost tables</span></div>` + kbHTML({ tables: names, sql: T.sql }, 8, 'Ask'); after = () => { kbDraw(); const ta = $('#sql'); if (TR.draft) ta.value = TR.draft; kbFocus(); }; }
-    el.innerHTML = `<header class="q-head"><button class="q-x" data-a="trclose">‹ Leave</button><div class="q-steps"><span class="on">Great Truth</span></div></header>${body}<div class="dock pk-dock">${dock}</div>`; if (after) after(); }
+    else { dock = `<div class="pk-rd"><button class="btn sm quiet" data-a="trclose">‹ Leave</button><span>Your Ledger · ${names.length} lost tables</span></div>` + kbHTML({ tables: names, sql: T.sql }, 8, 'Ask', true); after = () => { kbDraw(); const ta = $('#sql'); if (TR.draft) ta.value = TR.draft; kbFocus(); }; }
+    el.innerHTML = `<header class="q-head"><button class="q-x" data-a="trclose">‹ Leave</button><div class="q-steps"><span class="on">Great Truth</span></div></header>${body}<div class="dock pk-dock">${dock}</div>`; if (after) {mountQueryWorkspace(el);after();} }
   function theDoor() { storyCards([{ bg: 'J11', t: 'On ' + Deep.RETURN_ON + ', forty days after the Marigold found you, the light appears beyond Tallyport’s harbour wall. Tamsin helps lower a rowboat. Odalys waits beside Ilva while you decide what to take.' },
     { bg: 'J11', who: 'Ilva Thorne', pt: 'ilva', t: '"The records give us one light for each rescue, so I don’t know if you’ll see one again after this. Sit with us if you need a moment. I stayed because I wanted a life with the people I’d met. I want you to be able to choose the life you want, too."', opts: [{ t: 'Row out to the light', a: 'gohome' }, { t: 'Stay in Brasswake', a: 'stay' }] }]); }
   /* ---------- houses: deeds from any banker, placed in the wilds, painted, with a chest, a bed and a shelf ---------- */
@@ -3278,7 +3300,7 @@
       else if(DG)DP.travel(e.id);
     },
     shipRescued:owner=>{if(owner===S && boatActive() && S.prologue.phase==='rescue')boatAdvance('rescued');},
-    moved(x, y, dun, run) { if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) gMoved(x, y, dun, run); if (!dun && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
+    moved(x, y, dun, run) { if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) gMoved(x, y, dun, run); if (!dun && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); if(!L.ground)coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
     hud(n,at) {
       const button=$('#world-contact'), aboard=boatActive();
       const rear=n && CONCEAL.hidden && Scene.behind(n) && Scene.sight(n) && backstabReason(n)!=='target';
@@ -3329,7 +3351,7 @@
   const examGames=()=>['800','820'].map(id=>({ic:'cards',name:'MB-'+id+' Mastery',meta:id==='800'?'Business Central functional consultant practice':'Business Central development in AL',price:'Choose area',a:'exammenu',d:{exam:id}}));
   function vLedger() {
     let h = `<section class="place"><p class="eyebrow">Free play</p><h1>The Great Ledger ${qm('ledger')}</h1></section><div class="seg">${(S.letter || Object.keys(S.tabs || {}).length ? [['lost', 'Lost tables']] : []).concat([['sandbox', 'Sandbox'], ['atlas', 'Tables'], ['grimoire', 'Lessons'],['exams','Exam practice']]).map(x => `<button data-a="lsub" data-s="${x[0]}" aria-pressed="${lsub === x[0]}">${x[1]}</button>`).join('')}</div>`;
-    if (lsub === 'sandbox') h += `<div class="editor"><label for="con-sql" class="vh">Sandbox SQL</label><textarea id="con-sql" rows="5" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" placeholder="SELECT * FROM bestiary"></textarea><div class="keys tabs"><span class="lab">try</span>${['SELECT * FROM my_skills ORDER BY value DESC', 'SELECT * FROM bestiary', 'SELECT * FROM my_bag', 'SELECT * FROM my_materials', 'SELECT * FROM recipes'].map(q => `<button data-a="conq" data-q="${esc(q)}">${q.split(' ')[3]}</button>`).join('')}</div><div class="runrow"><button class="btn quiet sm" data-a="conreset">Reset copy</button><button class="run" data-a="conrun"${ready ? '' : ' disabled'}>Run</button></div></div><div id="con-out" style="display:flex;flex-direction:column;gap:10px">${con.res ? conHTML(con.res) : '<p class="cap2">Besides the nine tables of the Ledger, the sandbox holds your own data as tables: my_skills, my_bag, my_materials, bestiary and recipes. Plan your farming with a query.</p>'}</div>`;
+    if (lsub === 'sandbox') h += `<div class="editor"><div class="keys tabs"><span class="lab">Try</span>${['SELECT * FROM my_skills ORDER BY value DESC', 'SELECT * FROM bestiary', 'SELECT * FROM my_bag', 'SELECT * FROM my_materials', 'SELECT * FROM recipes'].map(q => `<button data-a="conq" data-q="${esc(q)}">${q.split(' ')[3]}</button>`).join('')}<button class="btn quiet sm" data-a="conreset">Reset copy</button></div><div id="con-out">${con.res ? conHTML(con.res) : '<p class="cap2">The sandbox has a copy of the Ledger and tables about your character.</p>'}</div></div>${kbHTML({sandbox:true,tables:World.ORDER.concat(['my_skills','bestiary','my_bag','my_materials','recipes'])},0,'Run',true)}`;
     else if (lsub === 'atlas') h += atlasHTML();
     else if (lsub === 'lost') h += lostHTML();
     else if (lsub === 'exams') h += exams.ledger(examReviewTrack,examReviewPage);
@@ -3578,7 +3600,7 @@
     charactersettings:()=>{skillTab='settings';render();$('#view').scrollTop=0;},
     ...CMap.actions,
     snd: d => { const p = Sound.pref(); if (d.k === 'mu') Sound.setMu(!p.mu); else Sound.setFx(!p.fx); render(); },
-    tab: d => { if(rankedBout||!NAV.some(t=>t[0]===d.t))return;retireCombatResult();if(F||Q||DU)return; if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}if(tab==='ledger'&&$('#con-sql'))con.sql=$('#con-sql').value;if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);save();}tab = d.t;if(boatActive()&&tab==='ledger')lsub='grimoire'; if (tab === 'map') sel = S.region; closeSheet(); render(); $('#view').scrollTop = 0; },
+    tab: d => { if(rankedBout||!NAV.some(t=>t[0]===d.t))return;retireCombatResult();if(F||Q||DU)return; if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}if(tab==='ledger'&&$('#view #sql'))con.sql=$('#view #sql').value;if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);save();}tab = d.t;if(boatActive()&&tab==='ledger')lsub='grimoire'; if (tab === 'map') sel = S.region; closeSheet(); render(); $('#view').scrollTop = 0; },
     sketch: () => sheet(`<h2>Tamsin's sketch</h2>${boatChart()}<p>This rough chart helped you find Tallyport. Your Map records the ground and landmarks you actually discover. It does not grant a survey or fast travel.</p>`),
     learninghub: d => learningHub(+d.r||here()), learnspecialist:d=>specialistMenu(+d.r,d.id), learnconcept:d=>learnConcept(d), learnpractice:d=>learningPractice(d), learnshow:()=>learningHelp(true), learnnext:()=>{if(Q?.kind==='learning'){if(Q.boutDone)Q.practiceScore=[0,0];learningPractice({r:Q.r,spec:Q.specialist,continue:true});}},
     sub: d => { sub = d.s; render(); }, lsub: d => { lsub = d.s; render(); }, sel: d => { sel = +d.r; render(); },
@@ -3808,8 +3830,8 @@
       const [name,text]=details[d.k]||[MATS[+d.k],'Use this material at a workbench or other crafting station.'];
       if(name)sheet(`<h2>${esc(name)}</h2><p>${esc(text)}</p>`);
     },
-    conrun: () => { con.sql = $('#con-sql').value; heroTables(); con.res = Engine.runSandbox(con.sql); $('#con-out').innerHTML = conHTML(con.res); },
-    conq: d => { $('#con-sql').value = d.q; ACT.conrun(); },
+    conrun: () => { con.sql = $('#view #sql').value; heroTables(); con.res = Engine.runSandbox(con.sql); $('#con-out').innerHTML = conHTML(con.res);hlSync(); },
+    conq: d => { $('#view #sql').value = d.q; ACT.conrun(); },
     conreset: () => { Engine.resetSandbox(); con.res = null; render(); toast('Sandbox restored to the original ledger'); },
     export: () => { const code = saveCode(); sheet(`<h2>Save code</h2><p class="cap2">Copy this somewhere safe. Loading it on any device restores all three worlds, their characters and houses.</p><label class="vh" for="savebox">Save code</label><textarea id="savebox" class="savebox" readonly>${code}</textarea><div class="row end"><button class="btn solid" data-a="copy">Copy</button></div>`); },
     copy: async () => { const b = $('#savebox'); try { await navigator.clipboard.writeText(b.value); toast('Copied'); } catch (e) { b.focus(); b.select(); toast('Select all and copy'); } },
@@ -3921,7 +3943,7 @@
     const action=ACT[el.dataset.a];
     if (action) action(el.dataset, el, e);
   });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.cmap-expanded .cmap-done')) { $('.cmap-expanded .cmap-done').click(); return; } if (phonePortrait.matches) return; if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && $('#sheet').hidden) { if (Q || F) ACT.run(); else if ($('#con-sql')) ACT.conrun(); } if (e.key === 'Escape' && (!$('#sheet').hidden || SB)) closeSheet(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('.cmap-expanded .cmap-done')) { $('.cmap-expanded .cmap-done').click(); return; } if (phonePortrait.matches) return; if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && $('#sheet').hidden) { if (Q || F) ACT.run(); else if ($('#view #sql')) ACT.conrun(); } if (e.key === 'Escape' && (!$('#sheet').hidden || SB)) closeSheet(); });
   document.addEventListener('click', e => { if (SB && !ghost(e) && e.target.closest('#say') && !e.target.closest('[data-a]')) sayTap(); });
 
   /* ---------- boot ---------- */

@@ -191,8 +191,9 @@
       const facing=(P.fx-e.fx)*(DIRV[e.dir]?.[0]??0)+(P.fy-e.fy)*(DIRV[e.dir]?.[1]??1)>0;
       const concealed=!!host.visibility?.().hidden;
       const detectable=s.phase==='chase'?!concealed||(host.detects?host.detects(d,facing,true):true):(host.detects?host.detects(d,facing,!!e.agg):true);
+      const insideCamp=!e.terr?.camp||Math.hypot(P.fx-anchor[0],P.fy-anchor[1])<=(e.inst?.lead?4:5);
       LiveCombat.awareness(s,dt,{distance:d,homeDistance:Math.hypot(e.fx-anchor[0],e.fy-anchor[1]),visible,detectable,
-        aggressive:!!e.agg&&host.aggro(),safe:!!host.safeGround?.(e)},p);
+        aggressive:insideCamp&&!!e.agg&&host.aggro(),safe:!!host.safeGround?.(e)},p);
       if(s.phase==='chase'){
         e.engaged=true;e.chase=1;e.alert=4;e.hunt=true;
         if(oldPhase!=='chase'){e.pursuitAnchor=anchor.slice();host.noticed?.();host.combatSelect?.(e,true);}

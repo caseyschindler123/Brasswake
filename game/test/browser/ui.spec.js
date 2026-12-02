@@ -16,7 +16,7 @@ if(selected.has('canary'))test('release canary: boot, real SQL and device persis
   await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="0"]').click();await page.locator('[data-a=begin]').click();
   await require('./intro-helper').skipArrival(page,'Canary');
   await page.locator('#nav [data-t=ledger]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  await page.locator('[data-a=lsub][data-s=sandbox]').click();await page.locator('#con-sql').fill('SELECT 42 AS canary');await page.locator('[data-a=conrun]').click();
+  await page.locator('[data-a=lsub][data-s=sandbox]').click();await page.locator('#view #sql').fill('SELECT 42 AS canary');await page.locator('[data-a=conrun]').click();
   await expect(page.locator('#con-out td').first()).toHaveText('42');
   await page.locator('#nav [data-t=hero]').click();if(await coach.isVisible())await coach.click();
   await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=savenow]').click();

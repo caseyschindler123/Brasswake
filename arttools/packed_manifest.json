@@ -18208,5 +18208,221 @@
       1448,
       1263
     ]
+  },
+  {
+    "path": "art/camp/h1.webp",
+    "size": 67414,
+    "sha256": "a48b731c90f467b6d8dcfea2e43c4a7c26579e4a3bf23d89e84ae3157a6c693d",
+    "dimensions": [
+      480,
+      344
+    ]
+  },
+  {
+    "path": "art/camp/h2.webp",
+    "size": 84700,
+    "sha256": "dd9d8293647ed96f53c29d8c8aed5ee59cf84936c9353be0366e97db3bbc3ac8",
+    "dimensions": [
+      480,
+      438
+    ]
+  },
+  {
+    "path": "art/camp/h3.webp",
+    "size": 70364,
+    "sha256": "f5ffb89c1290b9e74e999c3f5ba4abe4799b6126b305225a4cb4c448c7c5a8f4",
+    "dimensions": [
+      418,
+      480
+    ]
+  },
+  {
+    "path": "art/camp/h4.webp",
+    "size": 80712,
+    "sha256": "2dd07ef7232df8ce9ef34537727282de503f1d3e62999ed3c6438b17c40682f2",
+    "dimensions": [
+      480,
+      408
+    ]
+  },
+  {
+    "path": "art/camp/h5.webp",
+    "size": 60782,
+    "sha256": "9fdd96871893e4208aefac389add90c63aa4bae0c6398510db93b2cbcc172358",
+    "dimensions": [
+      480,
+      357
+    ]
+  },
+  {
+    "path": "art/camp/h6.webp",
+    "size": 62302,
+    "sha256": "df7f67d1ef92dbe4402bd213626a7d07701a87806f4ddc3cad2b3eef6eab8f95",
+    "dimensions": [
+      480,
+      463
+    ]
+  },
+  {
+    "path": "art/camp/h7.webp",
+    "size": 57664,
+    "sha256": "c7e90e13426e65c9f81ad430401f3ecd20ee0a2fec11385a99be0c7095fbd2f6",
+    "dimensions": [
+      480,
+      454
+    ]
+  },
+  {
+    "path": "art/camp/h8.webp",
+    "size": 94532,
+    "sha256": "a5da5f090eb56ea3df066efbee62f28133ce7558cb8ecae59d98b9165493857d",
+    "dimensions": [
+      480,
+      451
+    ]
+  },
+  {
+    "path": "art/camp/l1a.webp",
+    "size": 75706,
+    "sha256": "5c2474af5d00862af0ec1a579d70079b8098adf88670f2f6fe60990e3bafb8d8",
+    "dimensions": [
+      480,
+      381
+    ]
+  },
+  {
+    "path": "art/camp/l1b.webp",
+    "size": 37066,
+    "sha256": "06c707a508f5a0df228157cc7279c634905685878d67661ad915b07806ea97d1",
+    "dimensions": [
+      294,
+      480
+    ]
+  },
+  {
+    "path": "art/camp/l2a.webp",
+    "size": 105932,
+    "sha256": "ebecdeee2668384b0fd382c62e94a5bf193740f679f138f1b6842c4e1eaec41d",
+    "dimensions": [
+      471,
+      480
+    ]
+  },
+  {
+    "path": "art/camp/l2b.webp",
+    "size": 100330,
+    "sha256": "6ef44f40f0e62f5c282a3662c88a382dd9470b667c84b868bee6f769acd73aee",
+    "dimensions": [
+      480,
+      441
+    ]
+  },
+  {
+    "path": "art/camp/l3a.webp",
+    "size": 81022,
+    "sha256": "32de5b2db70aafa37b95dbf5e2c6681eb7498e212c32b3ddbbb769439044b150",
+    "dimensions": [
+      480,
+      366
+    ]
+  },
+  {
+    "path": "art/camp/l3b.webp",
+    "size": 71248,
+    "sha256": "e9dfe642d00f388831b887f95b6e1fd17786ca623a92ba23e62f9dbbb064018b",
+    "dimensions": [
+      480,
+      334
+    ]
+  },
+  {
+    "path": "art/camp/l4a.webp",
+    "size": 68226,
+    "sha256": "6754a8b5ad55eb379c5e8ae54d741a76503f2e87e6d1e8dd42471769e3a7b6b4",
+    "dimensions": [
+      480,
+      322
+    ]
+  },
+  {
+    "path": "art/camp/l4b.webp",
+    "size": 49318,
+    "sha256": "fce59cadfa55c7d65796eb9a720597588907fb90b602a3c2cbed1496d14775d4",
+    "dimensions": [
+      480,
+      305
+    ]
+  },
+  {
+    "path": "art/camp/l5a.webp",
+    "size": 70308,
+    "sha256": "f063063eb0008fd33de5eb65e22a51094cf41f86a6fc663c0e1dc07c1d27d37f",
+    "dimensions": [
+      480,
+      465
+    ]
+  },
+  {
+    "path": "art/camp/l5b.webp",
+    "size": 79814,
+    "sha256": "c17e2f7d403705d6fb83ecf4c2c34015775407c1f38dc24941e567ec7db3f047",
+    "dimensions": [
+      453,
+      480
+    ]
+  },
+  {
+    "path": "art/camp/l6a.webp",
+    "size": 82654,
+    "sha256": "91e2aaffb823e89f6fe5c91d41daedb0ec25eda0c01690f011d7ae42600b0a0a",
+    "dimensions": [
+      480,
+      306
+    ]
+  },
+  {
+    "path": "art/camp/l6b.webp",
+    "size": 91532,
+    "sha256": "710bc430925690db7eb706b6fbf3e42339ca218435a224f1b8f75d4a75e6d5bf",
+    "dimensions": [
+      480,
+      453
+    ]
+  },
+  {
+    "path": "art/camp/l7a.webp",
+    "size": 76180,
+    "sha256": "92eedc55091c1b442c5b54d20aba271af4bb563d693b6a0e3d3a71fa6ea4a188",
+    "dimensions": [
+      480,
+      348
+    ]
+  },
+  {
+    "path": "art/camp/l7b.webp",
+    "size": 104262,
+    "sha256": "995cccc4ca4ce0262a2d8cce15871a9893dade79c748317a649d0719066b0c2a",
+    "dimensions": [
+      480,
+      452
+    ]
+  },
+  {
+    "path": "art/camp/l8a.webp",
+    "size": 72482,
+    "sha256": "16d1508b8a41269efdd50c5c43e9a922a6c0758db156e10e75804307f0a199ae",
+    "dimensions": [
+      470,
+      480
+    ]
+  },
+  {
+    "path": "art/camp/l8b.webp",
+    "size": 84024,
+    "sha256": "cf7274ed9269ae3e60284206823c39769a00f6b91dd818c91aa109e11b209b66",
+    "dimensions": [
+      480,
+      467
+    ]
   }
 ]

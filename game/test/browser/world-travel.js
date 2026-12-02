@@ -63,7 +63,7 @@ async function clickFerry(frame, id, side) {
 test('mountain passes remain walkable beside the rock face in two regions',async({page},info)=>{
   const errors=observeErrors(page),frame=await world(page);
   const clearance=await frame.evaluate(()=>{
-    const {world:m}=Scene.debug(),before=m.rockBefore;
+    const {world:m}=Scene.debug(),before=m.rockBefore,after=m.rockAudit;
     const raisedRange=m.ranges.map(r=>r.h/(r.w*ArtData.ranges[r.k][1]/ArtData.ranges[r.k][0]));
     const peakScales=m.props.filter(p=>/^sc_(?:peak[0-2]|snowpeak[01]|ridge[01])$/.test(p.kind))
       .map(p=>p.raisedHeight==null?1:p.raisedHeight/(ArtData.scen[p.kind.slice(3)][3]*(p.sc||1)/48));
@@ -73,16 +73,18 @@ test('mountain passes remain walkable beside the rock face in two regions',async
       ...m.ents.filter(e=>e.castAt).map(e=>at(e.castAt))]);
     let blockedReserve=0,lostRoutes=0;
     for(let i=0;i<m.solid.length;i++){
-      if(!before.solid[i]&&m.solid[i]
+      if(!before.solid[i]&&after.solid[i]
         &&(m.keep[i]||m.townPublic[i]||reserved.has(i)||[2,3,6,7,8].includes(m.t[i])))blockedReserve++;
-      if(before.seen[i]&&!m.solid[i]&&!m.seen[i])lostRoutes++;
+      if(before.seen[i]&&!after.solid[i]&&!after.seen[i])lostRoutes++;
     }
-    return {blockedReserve,lostRoutes,rangeMin:Math.min(...raisedRange),rangeMax:Math.max(...raisedRange),
+    return {blockedReserve,lostRoutes,audit:{surfaces:after.surfaces,gaps:after.collisionGaps,overlap:after.obstructions,bridges:after.bridges},rangeMin:Math.min(...raisedRange),rangeMax:Math.max(...raisedRange),
       peakMax:Math.max(...peakScales),raisedPeaks:peakScales.filter(k=>k>1.001).length,
       boulderGrowth:m.props.some(p=>p.kind==='sc_boulders'&&p.raisedHeight!=null)};
   });
   expect(clearance.blockedReserve).toBe(0);
   expect(clearance.lostRoutes).toBe(0);
+  expect(clearance.audit.surfaces).toBeGreaterThan(600);
+  expect(clearance.audit).toMatchObject({gaps:0,overlap:0,bridges:0});
   expect(clearance.rangeMax).toBeCloseTo(1.4);
   expect(clearance.rangeMin).toBeLessThan(1.4);
   expect(clearance.peakMax).toBeCloseTo(1.4);
@@ -98,7 +100,9 @@ test('mountain passes remain walkable beside the rock face in two regions',async
       let nearest=null,distance=Infinity;
       for(let y=3;y<m.h-3;y++)for(let x=3;x<m.w-3;x++){
         const d=Math.hypot(tx-x,ty-y);
-        if(d>=distance||![-1,0,1,2].every(dx=>trail(x+dx,y)&&rock(x+dx,y-1)))continue;
+        if(d>=distance||![-1,0,1,2].every(dx=>trail(x+dx,y)&&trail(x+dx,y+1)&&rock(x+dx,y-1)))continue;
+        if(m.ents.some(e=>e.agg&&Math.hypot(e.x-x,e.y-y)<9))continue;
+        if(m.camps.some(c=>Math.hypot(c.entry[0]-x,c.entry[1]-y)<16))continue;
         nearest=[x,y];distance=d;
       }
       if(!nearest)throw Error('No continuous mountain boundary in region '+region);
@@ -106,12 +110,14 @@ test('mountain passes remain walkable beside the rock face in two regions',async
       return nearest;
     },region);
     await focusMovement(frame);
+    await expect(frame.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
     await page.keyboard.down('ArrowUp');
     try{await page.waitForTimeout(600);}finally{await page.keyboard.up('ArrowUp');}
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(point);
     const adjacent=[point[0]+1,point[1]];
-    await drivePath(frame,[adjacent]);
-    expect(await frame.evaluate(()=>Scene.pos())).toEqual(adjacent);
+    await page.keyboard.down('ArrowRight');
+    try{await expect.poll(()=>frame.evaluate(()=>Scene.pos())).toEqual(adjacent);}
+    finally{await page.keyboard.up('ArrowRight');}
     await page.keyboard.down('ArrowUp');
     await page.keyboard.down('ArrowRight');
     try{await page.waitForTimeout(180);}finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');}
@@ -215,7 +221,7 @@ test('legacy errand sites and lairs retain their IDs and walkable approaches', a
       expected.fish.push(...Array.from({ length: 9 }, (_, k) => `f${r}-${k}`));
     }
     const actual = Object.fromEntries(Object.keys(expected).map(kind =>
-      [kind, sites.filter(site => site.kind === kind).map(site => site.id).sort()]));
+      [kind, sites.filter(site => site.kind === kind && !site.ground).map(site => site.id).sort()]));
     for (const ids of Object.values(expected)) ids.sort();
     const neighbors = [[0, 0], [1, 0], [0, 1], [-1, 0], [0, -1]];
     const unreachable = sites.filter(site => ['home', 'lair'].includes(site.kind) &&
@@ -234,6 +240,31 @@ test('legacy errand sites and lairs retain their IDs and walkable approaches', a
   expect(report.unreachable).toEqual([]);
   expect(report.crossBorderLairs).toEqual([]);
   expect(report.leaders).toEqual(report.expected.lair);
+  expect(errors).toEqual([]);
+});
+
+test('all 24 wilderness camps have distinct grounds and reachable encounter pockets',async({page})=>{
+  const errors=observeErrors(page),frame=await world(page);
+  const result=await frame.evaluate(()=>{
+    const m=Scene.debug().world, index=(x,y)=>y*m.w+x;
+    const regionalCounts=Array(8).fill(0), artIds=new Set(), campErrors=[];
+    const leaderTiers={L1b:3,L2a:4,L4a:6,L5a:8,L6b:8};
+    for(const camp of m.camps){
+      regionalCounts[camp.r-1]++;
+      artIds.add(camp.signature.kind);
+      const key=index(...camp.entry);
+      if(m.solid[key]||m.reg[key]!==camp.r)campErrors.push(camp.id+' entrance');
+      if(!camp.base.every(cell=>m.solid[index(...cell)]))campErrors.push(camp.id+' footing');
+      const entities=m.ents.filter(e=>e.terr?.camp===camp.id);
+      if(entities.length!==camp.groups.reduce((count,group)=>count+group.n,0))campErrors.push(camp.id+' population');
+      if(!entities.every(e=>Math.hypot(e.x-e.home[0],e.y-e.home[1])<=2.01))campErrors.push(camp.id+' spawn');
+      const lead=entities.find(e=>e.inst.lead);
+      if(leaderTiers[camp.id]&&lead?.inst.c!==leaderTiers[camp.id])campErrors.push(camp.id+' leader');
+      if(new Set(entities.map(e=>e.lifeKey)).size!==entities.length)campErrors.push(camp.id+' lifecycle');
+    }
+    return {regionalCounts, landmarks:artIds.size, campErrors};
+  });
+  expect(result).toEqual({regionalCounts:Array(8).fill(3),landmarks:24,campErrors:[]});
   expect(errors).toEqual([]);
 });
 

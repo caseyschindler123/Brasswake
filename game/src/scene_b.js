@@ -842,11 +842,13 @@
   function locationFacts(){
     if(!map||!P||map.ship)return null;
     if(map.dungeon&&!map.hall)return {id:'dungeon:'+map.r,name:host.dungeonName(map.r),town:false,region:map.r};
-    const c=musicContext();return {id:(c.town?'town:':'wild:')+c.region,name:c.town?host.regionName(c.region):'Wilderness',town:c.town,region:c.region};
+    const c=musicContext();
+    const camp=!c.town&&map.camps?.find(site=>Math.hypot(P.fx-site.x,P.fy-site.y)<10);
+    return {id:camp?'camp:'+camp.id:(c.town?'town:':'wild:')+c.region,name:camp?camp.name:c.town?host.regionName(c.region):'Wilderness',town:c.town,region:c.region,camp:!!camp};
   }
   function placePresentation(dt){
     const place=locationFacts();if(!place)return;
-    if(lastPlace&&lastPlace!==place.id&&!map.dungeon)banner={a:place.name,b:place.town?'You have entered town.':'Beyond the town boundary',t:3.2};
+    if(lastPlace&&lastPlace!==place.id&&!map.dungeon)banner={a:place.name,b:place.camp?'Wilderness':place.town?'You have entered town.':'Beyond the town boundary',t:3.2};
     lastPlace=place.id;
     if(locked||document.hidden)return;
     if((ambientWait-=dt)<=0){ambientWait=10+Math.random()*7;
@@ -869,7 +871,11 @@
     if (s && s.art && C && C.diag) { if (!IMG['diag.webp']) img('diag.webp'); if (have('diag.webp')) { const lk = host.look(), row = i => [0, 1, 2, 3].map(f => cut('diag.webp', (i * 4 + f) * C.cw, lk * C.ch, C.cw, C.ch)); s.dl = row(0); s.dr = row(1); s.ul = row(2); s.ur = row(3); } }   // the four diagonals, once that sheet is packed
     if (s && s.art && C && C.w8) { const lk = host.look(), f = 'w8/L' + lk + '.webp'; if (C.w8[lk]) { if (!IMG[f]) img(f); if (have(f)) { const W8 = C.w8[lk], n = W8.n || 4, dir = (d, o) => Array.from({ length: n }, (_, k) => cut(f, (o + k) * W8.cw, d * W8.ch, W8.cw, W8.ch)); s.w8 = [0, 1, 2, 3, 4, 5, 6, 7].map(d => dir(d, 0)); s.r8 = [0, 1, 2, 3, 4, 5, 6, 7].map(d => dir(d, n)); } } }   // walk and run in eight directions
     return s; }
-  function spr(kind, r) { if(kind.startsWith('venue_')) { const art=venueProp(kind,r); return art.c ? art : null; } if ((typeof WorldArt !== 'undefined' && WorldArt.at[kind]) || (typeof CartographyArt !== 'undefined' && CartographyArt.at[kind])) return worldProp(kind); const key = kind + '|' + r, c = SC[key]; if (c && c.v === artVer) return c.s; let s = artProp(kind, r); if (!s && XP[kind]) s = spr(XP[kind], r); else if (!s && kind.slice(0, 3) !== 'sc_' && kind.slice(0, 3) !== 'pi_' && kind.slice(0, 3) !== 'dj_') { const pk = { rock0: 'rock', rock1: 'rock', bush: 'rock', pillar: 'lamp', sign: 'board', fire: 'torch' }[kind] || kind; s = pk === 'flowers' || pk === 'bones' ? null : prop(pk, world ? world.pal[r] : map.pal[r], r, host.hue(r)); } SC[key] = { v: artVer, s }; return s; }
+  function spr(kind, r) { if(kind.startsWith('camp_')){
+    const id=kind.slice(5), dimensions=WildernessArt[id], file='camp/'+id.toLowerCase()+'.webp';
+    if(!IMG[file])img(file);
+    return artRect(file,[0,0,...dimensions]);
+  } if(kind.startsWith('venue_')) { const art=venueProp(kind,r); return art.c ? art : null; } if ((typeof WorldArt !== 'undefined' && WorldArt.at[kind]) || (typeof CartographyArt !== 'undefined' && CartographyArt.at[kind])) return worldProp(kind); const key = kind + '|' + r, c = SC[key]; if (c && c.v === artVer) return c.s; let s = artProp(kind, r); if (!s && XP[kind]) s = spr(XP[kind], r); else if (!s && kind.slice(0, 3) !== 'sc_' && kind.slice(0, 3) !== 'pi_' && kind.slice(0, 3) !== 'dj_') { const pk = { rock0: 'rock', rock1: 'rock', bush: 'rock', pillar: 'lamp', sign: 'board', fire: 'torch' }[kind] || kind; s = pk === 'flowers' || pk === 'bones' ? null : prop(pk, world ? world.pal[r] : map.pal[r], r, host.hue(r)); } SC[key] = { v: artVer, s }; return s; }
   function bldSpr(o) { if(!o.home){const painted=architectureScenery(o);if(painted)return painted;} if (o.v === artVer && o.s) return o.s; o.v = artVer; if (o.home) return o.s = homeSpr(o); const a = artBld(o.slot, o.w, o.r, o.enter); if (a) return o.s = a; if (!o.p) o.p = building(o.w, o.h, world.pal[o.r], o.r * 100 + o.x, o.sign, '-'); return o.s = o.p; }
   /* ---------- walk-in rooms: an enterable building fades out and its room is drawn in the same footprint ---------- */
   // Furniture per room, in tiles from the building's top-left. p: kit piece, x: centre column (may be fractional), y: row it stands on, s: tiles it blocks.
@@ -1055,16 +1061,48 @@
   };
   const ROCK_HEIGHTS=[1.4,1.35,1.3,1.25,1.2,1.15,1.1,1.05];
   const TALL_SCENERY=/^(?:peak[0-2]|snowpeak[01]|ridge[01])$/;
-  function rockSilhouette(m,{left,bottom,width,profile,flip},height){
+  function rockSilhouette(m,{left,bottom,width,profile,flip},height,clearance=false){
     const top=bottom-height,cells=[];
     const covers=(column,v)=>v>=0&&v<1&&((profile[Math.floor(v*ROCK_PROFILE_SIZE)]>>>column)&1);
     for(let y=Math.max(0,Math.floor(top));y<Math.min(m.h,Math.ceil(bottom));y++){
       for(let x=Math.max(0,Math.floor(left));x<Math.min(m.w,Math.ceil(left+width));x++){
-        const u=(x+.5-left)/width;
-        if(u<0||u>=1)continue;
-        const column=Math.floor(u*ROCK_PROFILE_SIZE),bit=flip?ROCK_PROFILE_SIZE-1-column:column;
-        if(covers(bit,(y+.5-top)/height)||covers(bit,(y+15/16-top)/height))cells.push(y*m.w+x);
+        if(clearance){
+          const first=Math.max(0,Math.floor((x-left)/width*ROCK_PROFILE_SIZE));
+          const last=Math.min(ROCK_PROFILE_SIZE-1,Math.ceil((x+1-left)/width*ROCK_PROFILE_SIZE)-1);
+          const row=Math.max(0,Math.floor((y-top)/height*ROCK_PROFILE_SIZE));
+          const end=Math.min(ROCK_PROFILE_SIZE-1,Math.ceil((y+1-top)/height*ROCK_PROFILE_SIZE)-1);
+          let hit=false;
+          for(let yy=row;yy<=end&&!hit;yy++)for(let xx=first;xx<=last;xx++){
+            const bit=flip?ROCK_PROFILE_SIZE-1-xx:xx;
+            if((profile[yy]>>>bit)&1){hit=true;break;}
+          }
+          if(hit)cells.push(y*m.w+x);
+          continue;
+        }
+        for(const side of [.2,.5,.8]){
+          const u=(x+side-left)/width;
+          if(u<0||u>=1)continue;
+          const column=Math.floor(u*ROCK_PROFILE_SIZE),bit=flip?ROCK_PROFILE_SIZE-1-column:column;
+          if(covers(bit,(y+.5-top)/height)||covers(bit,(y+15/16-top)/height)){
+            cells.push(y*m.w+x);
+            break;
+          }
+        }
       }
+    }
+    return cells;
+  }
+  function protectedRockCell(m,i,reserved){
+    return m.keep[i]||m.townPublic[i]||reserved.has(i)||m.occ.has(i)||[2,3,6,7,8].includes(m.t[i]);
+  }
+  function rockReservedCells(m){
+    const cells=new Set(m.doorApproaches);
+    const fixed=[...m.sites,...m.ents,...m.props.filter(prop=>prop.solid)];
+    const points=Object.values(m.spots).filter(point=>Number.isInteger(point[0])&&Number.isInteger(point[1]));
+    for(const [x,y] of [...points,...fixed.map(o=>[o.x,o.y])]){
+      if(!Number.isInteger(x)||!Number.isInteger(y))continue;
+      cells.add(y*m.w+x);
+      for(const [dx,dy] of D4)cells.add((y+dy)*m.w+x+dx);
     }
     return cells;
   }
@@ -1095,17 +1133,12 @@
     }
     return groups;
   }
-  function fitRockHeights(m,mountains,newSolids,fixedRocks){
+  function fitRockHeights(m,mountains,newSolids,fixedRocks,reserved){
     if(!mountains.length)return;
-    const fixed=m.solid.slice(),owners=new Uint8Array(m.solid.length),reserved=new Set(m.doorApproaches);
+    const fixed=m.solid.slice(),owners=new Uint8Array(m.solid.length);
     // Preserve collision from buildings, water and the original, unscaled scenery.
     for(const i of newSolids)if(!m.keep[i]&&!fixedRocks.has(i))fixed[i]=0;
     for(const rock of mountains)for(const i of rock.cells)owners[i]++;
-    const points=Object.values(m.spots).filter(point=>Number.isInteger(point[0])&&Number.isInteger(point[1]));
-    for(const [x,y] of [...points,...m.sites.map(s=>[s.x,s.y]),...m.ents.map(e=>[e.x,e.y])]){
-      reserved.add(y*m.w+x);
-      for(const [dx,dy] of D4)reserved.add((y+dy)*m.w+x+dx);
-    }
     for(const rock of mountains){
       // Allow local detours and require each existing passage to stay connected.
       const margin=4,x=Math.max(0,Math.floor(rock.left)-margin),y=Math.max(0,Math.floor(rock.bottom-rock.height*ROCK_HEIGHTS[0])-margin);
@@ -1115,7 +1148,7 @@
         const height=rock.height*factor;
         const cells=rockSilhouette(m,rock,height),next=new Set(cells);
         const added=cells.filter(i=>!old.has(i));
-        if(added.some(i=>m.keep[i]||m.townPublic[i]||reserved.has(i)||[2,3,6,7,8].includes(m.t[i])))continue;
+        if(rockSilhouette(m,rock,height,true).some(i=>protectedRockCell(m,i,reserved)))continue;
         const removed=rock.cells.filter(i=>!next.has(i));
         const opened=removed.filter(i=>m.solid[i]&&owners[i]===1&&!fixed[i]);
         const closed=added.filter(i=>!m.solid[i]);
@@ -1134,10 +1167,129 @@
         }
         for(const i of removed)owners[i]--;
         for(const i of added)owners[i]++;
+        rock.cells=cells;
         if(rock.range)rock.art.h=height;
         else rock.art.raisedHeight=height;
         break;
       }
+    }
+  }
+
+  function placeWildernessCamps(m, reachable) {
+    const index=(x,y)=>y*m.w+x, existing=m.terr.filter(t=>t.lair), originalSites=m.lairs.slice();
+    const occupied=new Set(m.props.map(p=>index(p.x,p.y)));
+    const camps=[...host.lairs(),...WildernessCamps.huntingGrounds];
+    m.terr=m.terr.filter(t=>!t.lair);
+    m.camps=[];
+    const road=t=>t===2||t===3||t===6||t===7||t===8;
+    const open=(x,y,r)=>{
+      if(x<1||y<1||x>=m.w-1||y>=m.h-1)return false;
+      const i=index(x,y);
+      return m.reg[i]===r&&reachable[i]&&!m.solid[i]&&!m.keep[i]&&!road(m.t[i])&&!m.occ.has(i);
+    };
+    const around=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
+    for(const camp of camps){
+      const {id,r,name}=camp, plan=WildernessCamps.sites[id];
+      const old=originalSites.find(site=>site.id===id);
+      const [tx,ty]=TOWN[r], candidates=[];
+      const publicPoints=m.sites.filter(site=>site.id!==id&&site.r===r&&site.kind!=='roam');
+      const nearWater=(x,y)=>[3,6,9,12].reduce((sum,d)=>sum+around.filter(([dx,dy])=>{
+        const i=index(x+dx*d,y+dy*d);
+        return plan.terrain==='water'?m.t[i]===4:m.t[i]===9;
+      }).length,0);
+      const pitch=(x,y)=>{
+        if(!open(x,y,r)||Geography.inTown(x,y,12))return;
+        if(publicPoints.some(s=>Math.hypot(s.x-x,s.y-y)<(s.kind==='lair'?23:13)))return;
+        if(m.camps.some(s=>Math.hypot(s.x-x,s.y-y)<23))return;
+        const roadNear=[3,6,9,12].find(d=>around.some(([dx,dy])=>road(m.t[index(x+dx*d,y+dy*d)])));
+        if(roadNear&&roadNear<9)return;
+        const locality=old?Math.hypot(x-old.x,y-old.y):Math.abs(Math.hypot(x-tx,y-ty)-43);
+        const terrain=plan.terrain==='field'?0:nearWater(x,y);
+        candidates.push({x,y,score:locality*.20-terrain*1.8-(roadNear&&!old?4:0)});
+      };
+      if(old)pitch(old.x,old.y);
+      const [cx,cy]=old?[old.x,old.y]:[tx,ty];
+      const limit=old?100:110;
+      for(let y=Math.max(14,cy-limit);y<Math.min(m.h-14,cy+limit);y+=3){
+        for(let x=Math.max(14,cx-limit);x<Math.min(m.w-14,cx+limit);x+=3)pitch(x,y);
+      }
+      candidates.sort((a,b)=>a.score-b.score);
+      let selected;
+      for(const at of candidates){
+        const {x,y}=at;
+        const base=plan.base.flatMap(([left,right,dy])=>Array.from({length:right-left+1},(_,j)=>[x+left+j,y+dy]));
+        const entry=[x,y+9];
+        if(!open(...entry,r)||base.some(([bx,by])=>!open(bx,by,r)||occupied.has(index(bx,by))))continue;
+        const blocked=new Set(base.map(([bx,by])=>index(bx,by)));
+        const local=new Set([index(...entry)]), queue=[entry];
+        for(const [sx,sy] of queue)for(const [dx,dy] of D4){
+          const nx=sx+dx,ny=sy+dy,i=index(nx,ny);
+          if(Math.abs(nx-x)>11||Math.abs(ny-y)>11||local.has(i)||blocked.has(i)||!open(nx,ny,r))continue;
+          local.add(i);queue.push([nx,ny]);
+        }
+        const used=new Set();
+        const groups=plan.groups.map(([tpl,n,dx,dy,c])=>{
+          const homes=queue.filter(([px,py])=>Math.hypot(px-x-dx,py-y-dy)<=3)
+            .sort((a,b)=>Math.hypot(a[0]-x-dx,a[1]-y-dy)-Math.hypot(b[0]-x-dx,b[1]-y-dy));
+          for(const [sx,sy] of homes){
+            if(used.has(index(sx,sy)))continue;
+            const spots=queue.filter(([px,py])=>Math.hypot(px-sx,py-sy)<=2&&!used.has(index(px,py)));
+            if(spots.length<n+1)continue;
+            for(const [px,py] of spots)used.add(index(px,py));
+            return {tpl,n,x:sx,y:sy,c,spots,lead:!!c};
+          }
+          return null;
+        });
+        if(groups.some(group=>!group))continue;
+        selected={...at,base,entry,groups,local};
+        break;
+      }
+      if(!selected)throw new Error("No safe wilderness site for "+name);
+      const {x,y,groups,base,entry,local}=selected;
+      const site=m.sites.find(s=>s.id===id) || {id,r,name,kind:'lair'};
+      if(!m.sites.includes(site)){m.sites.push(site);m.lairs.push(site);}
+      Object.assign(site,{x:entry[0],y:entry[1],ground:!old});
+      if(old)Object.assign(old,site);
+      const signature={x,y,r,kind:'camp_'+id,sc:plan.width*T*K/WildernessArt[id][0],solid:1};
+      m.props.push(signature);
+      for(const [px,py] of base){
+        const i=index(px,py);
+        m.solid[i]=m.keep[i]=1;
+        occupied.add(i);
+      }
+      const lamps=m.lights;
+      for(const [art,dx,dy] of plan.props||[]){
+        const px=x+dx,py=y+dy,i=index(px,py);
+        if(!local.has(i)||occupied.has(i))continue;
+        occupied.add(i);
+        m.props.push({x:px,y:py,kind:'pi_'+art,r,solid:0});
+        if(art==='fire')lamps.push({x:px+.5,y:py,r:48,c:2,fl:1});
+      }
+      const slots=new Map();
+      for(const group of groups){
+        const {tpl,c,lead,n}=group;
+        const prior=existing.find(t=>t.lair===id&&t.lk===tpl&&!!t.lead===lead);
+        if(old&&!prior)throw new Error('Missing original spawn for '+id+' '+tpl);
+        const tplCircle=lead?c:r, available=host.tpls(tplCircle);
+        const encounter=old?available[(x+y+slots.size)%available.length]:tpl;
+        const slotOffset=slots.get(tpl)||0;
+        slots.set(tpl,slotOffset+n);
+        m.terr.push({...group,r,c:tplCircle,tpl:encounter,lk:old?tpl:undefined,lair:old?id:undefined,camp:id,
+          agg:old?1:host.hunts(tpl),rad:2,stray:1,name:old?undefined:name,
+          lifeOrigin:prior?[prior.x,prior.y]:null,slotOffset:lead?0:slotOffset});
+        if(!old){
+          let remaining=n;
+          const sources=m.terr.filter(t=>t.r===r&&t.tpl===tpl&&!t.camp&&!t.lair&&t.n)
+            .sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+          for(const t of sources){
+            const count=Math.min(remaining,t.n);
+            t.n-=count;
+            remaining-=count;
+            if(!remaining)break;
+          }
+        }
+      }
+      m.camps.push({id,r,name,x,y,entry,base,groups,signature});
     }
   }
 
@@ -1411,8 +1563,7 @@
         for (let yy = y; yy < y + 7; yy++) for (let xx = x; xx < x + 9; xx++) { const i = ix(xx, yy); if (m.o[i]) { m.o[i] = 0; m.solid[i] = 0; } } const cx2 = x + 4, cy2 = y + 3; m.lairs.push({ id: L.id, r: L.r, name: L.name, x: cx2, y: cy2 }); m.sites.push({ id: L.id, kind: 'lair', name: L.name, x: cx2, y: cy2, r: L.r });
         const tp = host.tpls(c), tl = host.tpls(lc); for (const [lk, nn] of L.mob) m.terr.push({ r: L.r, tpl: tp[gi(tp.length)], x: cx2, y: cy2, n: nn, rad: 4, hab: 'any', agg: 1, lair: L.id, lk, c });
         m.terr.push({ r: L.r, tpl: tl[gi(tl.length)], x: cx2, y: cy2 - 1, n: 1, rad: 2, hab: 'any', agg: 1, lair: L.id, lk: L.lead, c: L.boss ? 8 : lc, lead: 1 });
-        L.props.forEach((k, q2) => { const a = q2 / L.props.length * 6.283 + g(), px = Math.round(cx2 + Math.cos(a) * 3.4), py = Math.round(cy2 + Math.sin(a) * 2.4); if (!inb(px, py) || m.solid[ix(px, py)] || m.occ.has(ix(px, py))) return; m.props.push({ x: px, y: py, kind: 'pi_' + k, r: L.r, solid: 0 }); });
-        if (L.props.includes('fire')) m.lights.push({ x: cx2 + .5, y: cy2, r: 52, c: 2, fl: 1 }); }
+        L.props.forEach(()=>g()); }
     }
     cartographyShops(m);
     venueSetup(m);
@@ -1421,7 +1572,7 @@
     g.putImageData(im, 0, 0); g.fillStyle = '#5a3a2a'; for (const b of m.blds) g.fillRect(b.x, b.y, b.w, b.h); m.mini = mini;
     // Open flat rock after site placement. Raised art stamps its measured silhouette.
     for(let i=0;i<n;i++)if(m.t[i]===9&&!m.keep[i])m.solid[i]=0;
-    const mountains=[],mountainSolids=new Set(),fixedRocks=new Set();
+    const mountains=[],stationaryRocks=[],mountainSolids=new Set(),fixedRocks=new Set(),rockReserved=rockReservedCells(m);
     // Keep separate rocky paintings from overlapping at their original packed size.
     let cov = null; m.ranges = [];
     if (AD && AD.ranges) { const RG = AD.ranges, hasR = k => !!RG[k]; cov = new Uint8Array(n);
@@ -1432,6 +1583,8 @@
         for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) cov[ix(xx, yy)] = 1;
         const range={x,y:y+d,w:sw,h:hh,k,flip:hash(x,y,72)<.5?1:0};
         const rock={art:range,left:x,bottom:range.y,width:sw,height:hh,profile:ROCK_PROFILES['range'+k],flip:range.flip,range:true};
+        if(rockSilhouette(m,rock,hh,true).some(i=>protectedRockCell(m,i,rockReserved)))continue;
+        for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) cov[ix(xx, yy)] = 1;
         rock.cells=rockSilhouette(m,rock,hh);
         stampRock(m,rock.cells,mountainSolids);
         mountains.push(rock);
@@ -1448,10 +1601,12 @@
           const scale=sc||1,profile=ROCK_PROFILES[k],width=SN[k][2]*scale/(K*T),height=SN[k][3]*scale/(K*T);
           const shape={art,left:x+.5-width/2,bottom:y+(15+scale)/T,width,height,profile};
           const cells=profile?rockSilhouette(m,shape,height):[];
+          if(profile&&rockSilhouette(m,shape,height,true).some(i=>protectedRockCell(m,i,rockReserved)))return;
           const grows=TALL_SCENERY.test(k);
           if(!stampRock(m,cells,grows?mountainSolids:undefined)){m.solid[i]=1;fixedRocks.add(i);}
           if(grows)mountains.push({...shape,cells});
-          else for(const at of cells)fixedRocks.add(at);
+          else if(profile)stationaryRocks.push({...shape,cells});
+          if(!grows)for(const at of cells)fixedRocks.add(at);
         }else if(solid)m.solid[i]=1;
         m.props.push(art);
       };
@@ -1530,8 +1685,23 @@
       m.keep[ix(...casting.at)]=1;
     }
     if(new URLSearchParams(location.search).has('visual_test'))m.rockBefore={solid:m.solid.slice(),seen:worldReach(m)};
-    fitRockHeights(m,mountains,mountainSolids,fixedRocks);
-    const fittedReachable=mountains.length?chartReachable(m):reachable;
+    fitRockHeights(m,mountains,mountainSolids,fixedRocks,rockReserved);
+    for(const rock of [...mountains,...stationaryRocks])stampRock(m,rock.cells);
+    if(m.rockBefore){
+      const counts={surfaces:0,collisionGaps:0,obstructions:0,bridges:0};
+      for(const rock of [...mountains,...stationaryRocks]){
+        const height=rock.range?rock.art.h:rock.art.raisedHeight??rock.height;
+        counts.surfaces++;
+        counts.collisionGaps+=rockSilhouette(m,rock,height).filter(i=>!m.solid[i]).length;
+        for(const i of rockSilhouette(m,rock,height,true)){
+          if(protectedRockCell(m,i,rockReserved))counts.obstructions++;
+          if(m.t[i]===6)counts.bridges++;
+        }
+      }
+      m.rockAudit={...counts,solid:m.solid.slice(),seen:worldReach(m)};
+    }
+    placeWildernessCamps(m,mountains.length?chartReachable(m):reachable);
+    const fittedReachable=chartReachable(m);
     // Wild populations arrive after fixed terrain and casting steps are settled.
     for (const t of m.terr) for (let slot = 0; slot < t.n; slot++) {
       const life=wildLife(t,slot);
@@ -1564,20 +1734,29 @@
     }
     return null;
   }
+  function campSpawn(m,t){
+    const spots=t.spots.filter(([x,y])=>{
+      const i=y*m.w+x;
+      if(m.solid[i]||m.occ.has(i))return false;
+      return !(P&&map===m&&Math.abs(x-P.fx)*T<vw/2+T&&Math.abs(y-P.fy)*T<vh/2+T);
+    });
+    return spots.length?spots[Math.floor(Math.random()*spots.length)]:null;
+  }
   function wildLife(t,slot) {
-    const lifeKey=['wild',t.r,t.x,t.y,t.lair||'',t.lk||t.tpl,+!!t.lead,slot].join(':');
+    const [x,y]=t.lifeOrigin||[t.x,t.y];
+    const lifeKey=['wild',t.r,x,y,t.lair||'',t.lk||t.tpl,+!!t.lead,slot+(t.slotOffset||0)].join(':');
     return {lifeKey,...(host.surfaceLife?.(lifeKey)||{generation:0,delay:0})};
   }
   function spawnMon(m,t,slot,life=wildLife(t,slot)) {
     if(life.delay)return false;
-    const p=freeNear(m,t,t.rad||7);
+    const p=t.camp?campSpawn(m,t):freeNear(m,t,t.rad||7);
     if(!p)return false;
     const inst=host.spawn(t.tpl);
     if(t.lair)Object.assign(inst,{lk:t.lk,nm:host.lairName(t.lk),c:t.c,lair:t.lair,lead:t.lead,elite:!!t.lead});
     addEnt(m,{kind:'mon',x:p[0],y:p[1],r:t.r,inst,terr:t,slot,lifeKey:life.lifeKey,lifeGeneration:life.generation,
       pocketsEmpty:!!life.pocketsEmpty,agg:t.agg&&Dungeons.combatProfile({inst}).hostile,name:host.monName(inst),
       spr:monSprite(inst.lk||inst.tpl),big:t.lead&&['l14','l12','l11'].includes(t.lk),wander:1,
-      home:[t.x,t.y],range:(t.rad||7)+2,alert:0,t:Math.random()*3});
+      home:[t.x,t.y],range:t.camp?2:(t.rad||7)+2,alert:0,t:Math.random()*3});
     return true;
   }
   function spawnNode(m, t) { const p = freeNear(m, t, (t.rad || 7) + 4); if (!p) return false; addEnt(m, { kind: 'node', x: p[0], y: p[1], r: t.r, terr: t, name: host.matName(t.r), sub: 'Gather', ok: 'node' }); return true; }
