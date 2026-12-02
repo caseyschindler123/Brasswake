@@ -1,6 +1,6 @@
 # Regional taming encounters, wildlife and the creature guide
 
-**Owner:** the Farming, Taming, Harvesting agent. **Status:** local candidate. **Game deployment is on hold until Casey explicitly says to deploy taming.** Keep the candidate off `main`, out of other release batches and away from publishing workflows while the hold is in effect.
+**Owner:** the Farming, Taming, Harvesting agent. **Status:** ready for local review. **Game deployment is on hold until Casey explicitly says to deploy taming.** Keep the candidate off `main`, out of other release batches and away from publishing workflows while the hold is in effect.
 
 The original six-species household system is shipped. Build the expanded guide, graded Tame and food-based Soothe, wildlife and habitat artwork for all eight regions. This is complex implementation because a paid encounter and a household stall must remain consistent across reloads, retries and character switches. The phone menus and Great Ledger have a separate owner. Refresh the December 2 baseline (`608cd67`) before editing shared files.
 
@@ -84,3 +84,26 @@ The animal is a **separate transparent profile layer**. Record the intended scal
 - **Layered artwork.** Three 1024×512 Brackwater plates and the 73×78 approved hart mockup layer were copied unchanged from the selected review kit and registered by hash in the packed manifest. The consuming renderer uses the same hart profile at 410×440 from `art/f/F12_2.webp` (SHA-256 `b781340ea13031a0182983f5c6017e9dd7dc4a1c0dd617a933ebbd9cf2dabb03`). The other 21 plates are composed from existing painted scenery with per-plate framing and contact coordinates. They are available for visual review as part of this candidate. [Layer choices and source paths](../../src/taming_habitats.js)
 - **Branch.** The work is isolated on `codex/regional-taming-and-creature-guide`. Preserve the phone menu and Ledger owners' changes when this branch is eventually integrated.
 - **Publication.** Deployment held by Casey. The existing paid-art approvals apply independently of the release hold.
+
+## Local verification
+
+The full local core and offline package checks passed. The wildlife SQL audit validated 432 species and prompt combinations. Save tests preserved the paid owner and one reserved stall alongside a named pony, its cargo, guide entitlements and an unrelated retreat. Rule tests covered exact-zero victory, food debit, replay guards, the pagination boundaries and a complete tame for every species.
+
+The generated-map audit found all 36 tameable species in their expected regions. The largest visible population was three per region. All five swimming species had water cells and open shore neighbors. The audit advanced the actual household day boundary in a prepared world. Natural travel time and sighting odds remain balance values for playtesting.
+
+The normal-control browser journeys used prepared characters and travel positions. They covered the wrong-food and full-stable cases, spotting below the gate, approaching at the exact gate, a rejected save and retry, another household member, the same question after reload, Soothe, retreat, riding and release. A separate journey caught Fish and a native Marsh pike, then tamed a Dock Cat, Pelican and River Otter. It also used the last Glassbell flower to open the ultra-rare Glasshorn encounter.
+
+The local release build ran from Chromium's verified offline cache with the network disabled and the localhost server stopped. It reopened the paid hart encounter on the same habitat and next turn, applied Soothe, saved the next answer and retained the updated outcome. Phone captures are from Chromium and WebKit emulation. Desktop uses Chromium. The local review images include the 320-pixel guide, the 390×720 and 720×320 encounter, the landscape query editor and each regional plate. Some plates share source paintings, especially in Highwatch. The additional 21 views await Casey's visual review.
+
+The local game candidate is `9f9c5731534ac1fd01084a219388a8db1bb1642b`. The final package passed the guide and hart journeys on phone Chromium, phone WebKit and desktop Chromium, plus the independent offline resume. Focused browser checks also passed for the market, harvest retry, companion tames, purchased horse reload/import and ordinary combat victory, loot, supplies, damage and death. The older pony fixture failed when it expected a SQL editor immediately after offering food. Its updated journey uses the three Tame turns and retains painted pasture, stable and ridden checks in all three profiles.
+
+### Answer-sequence tuning
+
+The deterministic checks used only full answers for strong play, repeating full, failed, usable and failed answers for mixed play, and repeated failed turns with occasional usable answers for novice play. Mixed runs began with up to four servings and used Soothe when Patience reached 24 or below. Figures are turns and total servings.
+
+| Species | Strong | Mixed | Novice |
+| --- | --- | --- | --- |
+| Dock Cat | 3 turns, 1 serving | 7 turns, 1 serving | Spooked on turn 7, 1 serving |
+| Marsh hart | 4 turns, 1 serving | 9 turns, 2 servings | Spooked on turn 6, 1 serving |
+| Badger | 4 turns, 1 serving | 9 turns, 3 servings | Spooked on turn 6, 1 serving |
+| Glasshorn | 5 turns, 1 serving | 13 turns, 4 servings | Spooked on turn 5, 1 serving |
