@@ -537,6 +537,7 @@
       for(let y=well.y;y<well.y+well.h;y++)for(let x=well.x;x<well.x+well.w;x++)m.solid[y*w+x]=1;
     }
     if (type==='casino') {
+      b.pokerGallery=true;
       m.reserved=protectedCells;
       const fittings = [];
       const order = [[23,10],[3,2],[8,2],[13,2],[18,2],[23,2],[3,10],[8,10],[13,10],[18,10]];
@@ -552,6 +553,20 @@
       for (const [x,y] of order) {
         for(let yy=y;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++)m.solid[yy*w+xx]=1;
         fittings.push(['!venue_poker',x+.5,y+1.75]);
+      }
+      const chairs = [[-2,0,'s'],[-2,1,'s'],[2,0,'l'],[2,1,'l'],[-1,2,'b'],[1,2,'b']];
+      for(const [table,[x,y]] of order.entries()){
+        for(const [seat,[dx,dy,dir]] of chairs.entries()){
+          const sx=x+dx,sy=y+dy,index=sy*w+sx;
+          if(m.solid[index]||protectedCells.has(index))throw Error('Poker chair overlaps a protected cell');
+          fittings.push(['!venue_seat',sx+.5,sy+.91]);
+          m.reserved.add(index);
+          if(table===4 || table===8 || seat!==table%4 && seat!==4+table%2)continue;
+          const id='capital-patron-'+table+'-'+seat, name=CapitalPoker.name(null,1+(table*6+seat)%59);
+          const patron=addEnt(m,{kind:'venuefolk',id,r,x:sx,y:sy,name,dir,venueId:mother.id,
+            venueSeated:true,venueActivity:dir,spr:folkSprite(null,id),venueLine:'The dealer can find you a seat.'});
+          venueResidentLook(patron);
+        }
       }
       order.forEach(([x,y],i)=>add([x,y+2],labels[i] || 'Poker table '+(i+1),i+1));
       add([25,13],'Capital Open registration');
@@ -649,6 +664,30 @@
     [P.x,P.y]=[P.fx,P.fy]=at;
     return true;
   }
+  function casinoGalleryFront(g,b,x,upperSill,groundSill) {
+    const width=b.w*T-6, left=x+3, depth=groundSill-upperSill;
+    const wall=architecturePiece(b.r,'wall_plain');
+    const trim=architecturePiece(b.r,'eave_front');
+    g.save();
+    // The upper edge sits above a complete wall face. Leave a shadow on
+    // the street so the gallery never appears to meet the paving.
+    const shade=g.createLinearGradient(0,groundSill,0,groundSill+9);
+    shade.addColorStop(0,'#30221980');
+    shade.addColorStop(1,'#30221900');
+    g.fillStyle=shade;
+    g.fillRect(left,groundSill,width,9);
+    g.beginPath();g.rect(left,upperSill,width,depth);g.clip();
+    if(wall)for(let dx=0;dx<width;dx+=T*2)g.drawImage(wall,left+dx,upperSill,T*2,depth);
+    g.fillStyle='#30241b70';
+    g.fillRect(left,upperSill,width,depth);
+    if(trim)g.drawImage(trim,left,upperSill,width,6);
+    g.restore();
+    g.fillStyle='#574632';
+    g.fillRect(left,upperSill-4,width,4);
+    g.fillStyle='#e2c38e';
+    g.fillRect(left,upperSill-4,width,1);
+  }
+
   function venueFloorLayers(g,list,ox,oy){
     const v=revealedVenue();
     if(!v)return;
@@ -696,6 +735,7 @@
         g.restore();
       }
     }else g.drawImage(view.floor,x-ox,y-oy,b.w*T,b.h*T);
+    if(v.type==='casino')casinoGalleryFront(g,b,x-ox,y-oy+b.h*T,b.y*T-oy+b.h*T);
     for(const a of view.walls.concat(view.furniture)){
       list.push([b.y*T+a.sortY+1000,a.image,x+a.x,y+a.y,false,1,0,a.front?.16:1]);
     }
