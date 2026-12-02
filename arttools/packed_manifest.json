@@ -6668,8 +6668,8 @@
   },
   {
     "path": "art/painted-identities/man-dark.webp",
-    "size": 450860,
-    "sha256": "997b641217a5caffa03fc1463fbcf3c870740d60d5af8ce9c283f11d60bb6b59",
+    "size": 432322,
+    "sha256": "b8fa79aa584c273b9b847f4bf3533a330228720e93865b81e5d2cdb38b7d8206",
     "dimensions": [
       768,
       982
@@ -6677,8 +6677,8 @@
   },
   {
     "path": "art/painted-identities/man-light.webp",
-    "size": 421182,
-    "sha256": "429c4e22c9375dbc30aaac73c9d4788acf85131e35ef91ab298867bc83400113",
+    "size": 402702,
+    "sha256": "7c03aae4dc277a4c4d9de1cb383d4f916dc4bc8dadbc2b793a4cfef7972dba4c",
     "dimensions": [
       768,
       1088
@@ -6686,8 +6686,8 @@
   },
   {
     "path": "art/painted-identities/man-standard.webp",
-    "size": 457310,
-    "sha256": "ce977bad46b6636d6a952224516c7cd27f4f7f4c0774f96c127a7b809a9950e2",
+    "size": 438946,
+    "sha256": "ab8f8c081ced471c1ce0d11b5d189f20bb795fe9f41a21f78991fb379c4d3b96",
     "dimensions": [
       768,
       1077
@@ -6695,8 +6695,8 @@
   },
   {
     "path": "art/painted-identities/woman-dark.webp",
-    "size": 395430,
-    "sha256": "bbbe08b0267c4375320c37d5c751281dc0fc654b56c5d73af27576588dcf4cc8",
+    "size": 376448,
+    "sha256": "ebfa3a3b5239752dd1ff337d758b6722f395c9e5ebb2554c1cb81466d26b32e9",
     "dimensions": [
       768,
       970
@@ -6704,8 +6704,8 @@
   },
   {
     "path": "art/painted-identities/woman-light.webp",
-    "size": 393660,
-    "sha256": "2a6f4afe65c209a45df69f2135c8c71b8fd7b4f3e611e1a41498d875f2794e9d",
+    "size": 380924,
+    "sha256": "46b0af58bc14ca77e90d30932c2958af45ec312a05b4b037bccbb925a40e6109",
     "dimensions": [
       768,
       1010
@@ -6713,8 +6713,8 @@
   },
   {
     "path": "art/painted-identities/woman-standard.webp",
-    "size": 466314,
-    "sha256": "3c40384e11ba379a1ba0edb1419c27951e59210f9f3baeae6ca42748857dd0e6",
+    "size": 449328,
+    "sha256": "bf0ffef902c6264a4cb9b594ab4a8677d307d614f3ab6b40bc7f0760181784c4",
     "dimensions": [
       768,
       1095
@@ -17822,11 +17822,11 @@
   },
   {
     "path": "art/painted-two-body/fitted-capes.webp",
-    "size": 167344,
-    "sha256": "3802de940cf997cd30d2111f40264b602fc00cee9db8d4b4bb32507c24289539",
+    "size": 284674,
+    "sha256": "479c5d7cadecc8f8d075b5ff9495329be108dc1183fa6c97b4ac7eeb350d46cf",
     "dimensions": [
       1120,
-      400
+      560
     ]
   },
   {
@@ -17885,8 +17885,12 @@
   },
   {
     "path": "art/painted-two-body/leather-idle-1-0.webp",
-    "size": 19120,
-    "sha256": "fc4bf36c699805682fee60be4d4cb801bf58a5754c8bb08961aeb4da95824336"
+    "size": 19288,
+    "sha256": "859c3ed9b22c28da2b8db82c9c94c5afc7c6a5e1326fff59c10b4d208fefd71a",
+    "dimensions": [
+      832,
+      164
+    ]
   },
   {
     "path": "art/painted-two-body/leather-sit-0-0.webp",
@@ -17990,11 +17994,11 @@
   },
   {
     "path": "art/painted-two-body/travelling-cape.webp",
-    "size": 26896,
-    "sha256": "9853c73beae0b8b32a04a3d9a860aad4e2f745aef5f87e3e76329db707318b9a",
+    "size": 43954,
+    "sha256": "811b39893da65b8cf43f3edec6cb8b88a0f85aa703aa9eff8ab6e825736a2122",
     "dimensions": [
       160,
-      400
+      560
     ]
   },
   {
@@ -18024,8 +18028,12 @@
   },
   {
     "path": "art/painted-two-body/tunic-idle-1-0.webp",
-    "size": 18506,
-    "sha256": "0dbd4dd090952b61f8667fa30d8447df9bb5bd8405b66910fa7e6a6a175b2afe"
+    "size": 18940,
+    "sha256": "0cf9c884b71b02e74ace90e0cf4677c41f9472b91d90ddaf5dfd35092c29185c",
+    "dimensions": [
+      832,
+      166
+    ]
   },
   {
     "path": "art/painted-two-body/tunic-sit-0-0.webp",

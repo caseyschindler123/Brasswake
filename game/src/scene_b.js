@@ -186,13 +186,14 @@
     const c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(IMG[file].im,...frame.r,0,0,c.width,c.height);const color=g.getImageData(0,0,c.width,c.height).data;g.clearRect(0,0,c.width,c.height);g.drawImage(IMG[file].im,...frame.m,0,0,c.width,c.height);const mask=g.getImageData(0,0,c.width,c.height).data;c.width=c.height=0;const packed=AD.bodyMaterials?.[file]?.[frame.r[0]+","+frame.r[1]];const materials=PaintedCharacterView.decodeMaterials(packed,color.length/4);const d={color,mask,materials};PAINTED_PIXELS.set(key,d);if(PAINTED_PIXELS.size>PAINTED_PIXEL_LIMIT)PAINTED_PIXELS.delete(PAINTED_PIXELS.keys().next().value);return d;}
   function paintedSlotBank(slot){return slot.bank||AD.painted.combos[slot.index];}
   const CAPE_TEXTURES=new Map();
-  function fittedCapeTexture(a) {
+  function fittedCapeTexture(a,mantle=false) {
     const material=a.cloakMaterial;
     const cloak=a.gear?.cloak,file=PaintedCape.textureFile(cloak);
-    const key=JSON.stringify([cloak,a.cloth,material?.palette]);
+    const key=JSON.stringify([cloak,a.cloth,material?.palette,mantle]);
     if(CAPE_TEXTURES.has(key))return CAPE_TEXTURES.get(key);
     const look={...a,cloth:material?.palette||file!==PaintedCape.file?null:a.cloth,armorMaterial:material};
-    const image=paintedLayer(file,PaintedCape.textureFrame(cloak),look,10);
+    const source=mantle?PaintedCape.mantleFrame(cloak):PaintedCape.textureFrame(cloak);
+    const image=paintedLayer(file,source,look,10);
     if(CAPE_TEXTURES.size>=12)CAPE_TEXTURES.delete(CAPE_TEXTURES.keys().next().value);
     CAPE_TEXTURES.set(key,image);
     return image;
@@ -232,7 +233,7 @@
     data.data.set(raw.color);
     PaintedCharacterView.tintPixels(data.data,raw.mask,a,!identity,face,only==null?raw.materials:null);
     if (only == null && face && identity) {
-      PaintedIdentity.clearBakedHead(data.data,raw.mask,face,identity);
+      PaintedIdentity.clearBakedHead(data.data,raw.mask,face,identity,raw.materials);
     } else if (only == null) {
       const tail=paintFittedStrands(data,raw.mask,a,face,paper,keepTail);
       if(tail)c.fittedTail=tail;
@@ -460,6 +461,7 @@
     if(!rear&&!solidCape)drawCloak();
     if(identity) PaintedIdentity.drawFace(g,identity,a,gearOptions.phase,true);
     drawBody();
+    if(solidCape&&!rear)drawFittedBody(g,frame,()=>PaintedCape.drawMantle(g,fittedCapeTexture(a,true),pose,sr,false));
     if(rear)drawCloak();
     const tail=bodyImage.fittedTail;
     if(tail){
@@ -791,6 +793,7 @@
         im.width=im.height=0;
       }
       q.drawImage(base,0,0);
+      if(layers.some(layer=>layer.fullCape))PaintedCape.drawMantle(q,fittedCapeTexture(a,true),pd,0,true);
       base.width=base.height=0;
       if(a.fx){const raw=paintedPixels(pd.file,frame),m=mk(300,450),mg=m.getContext('2d'),d=mg.createImageData(300,450);for(let i=0;i<d.data.length;i+=4)if(raw.materials?.[i/4] ? raw.materials[i/4]===1 : Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=raw.color[i+3];}mg.putImageData(d,0,0);image.mask=m;}
       if(fitted.bodyScale){

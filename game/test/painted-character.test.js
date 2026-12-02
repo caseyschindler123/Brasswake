@@ -16,6 +16,36 @@ test('shirt dye fills mislabelled weave while protecting the exposed neck',()=>{
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name)),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 
+test('coif keeps the full plate mantle and seats only the lower mail on lighter outfits', async () => {
+  class ReadyImage { set src(value) { queueMicrotask(()=>this.onload()); } }
+  const ctx=vm.createContext({ArtData:{},Image:ReadyImage});
+  for(const name of ['artpaintedgear','artfittedidentities','painted_identity','painted_gear']){
+    vm.runInContext(read('game/src/'+name+'.js').toString(),ctx);
+  }
+  const gear=vm.runInContext('PaintedGear',ctx);
+  await gear.preload();
+  for(const combo of [1,2,3,4,5,6,7,8,9,10]){
+    const sex=combo>5?'woman':'man',key=sex+'-standard-doll';
+    const source=ctx.ArtData.fittedIdentities.registration[key],calls=[];
+    const canvas={globalCompositeOperation:'source-over',save(){this.saved=this.globalCompositeOperation;},
+      restore(){this.globalCompositeOperation=this.saved;},translate(){},rotate(){},scale(){},
+      drawImage(image,...rect){calls.push({mode:this.globalCompositeOperation,rect});}};
+    const identity={key,source,x:0,top:0,image:{},scale:1};
+    const frame={head:[1,2,3],identity,sockets:{}};
+    assert.ok(gear.drawPaper(canvas,{combo,gear:{head:'head-1'}},frame));
+    const plate=combo===5||combo===10;
+    assert.deepEqual(calls.map(c=>c.mode),plate?['source-over']:['source-over','source-atop']);
+    const [x,y,w,h]=ctx.ArtData.fittedIdentities.items[key+'-head-1'];
+    assert.deepEqual(calls[0].rect.slice(0,3),[x,y,w]);
+    if(plate){assert.equal(calls[0].rect[3],h);continue;}
+    const upper=calls[0].rect,lower=calls[1].rect;
+    assert.ok(upper[3]>h*.3 && lower[3]>h*.2);
+    assert.equal(upper[1]+upper[3],lower[1]);
+    assert.ok(Math.abs(upper[3]+lower[3]-h)<1e-8);
+    assert.equal(canvas.globalCompositeOperation,'source-over');
+  }
+});
+
 test('clearing the baked ponytail restores the painted collar inside its two shoulder edges',()=>{
   const context=vm.createContext({PaintedCharacterView:View});
   const identity=vm.runInContext(read('game/src/painted_identity.js').toString()+'\nPaintedIdentity',context);
@@ -31,6 +61,26 @@ test('clearing the baked ponytail restores the painted collar inside its two sho
   assert.deepEqual([...pixels.slice(at(12,19),at(12,19)+4)],[124,118,112,255]);
   assert.equal(pixels[at(5,19)+3],0);
   assert.equal(pixels[at(18,19)+3],0);
+});
+
+test('a diagonal running sleeve keeps its authored edge beneath the fitted head',()=>{
+  const context=vm.createContext({ArtData:{},PaintedCharacterView:View});
+  for(const name of ['artpaintedtwo','artbodymaterials'])vm.runInContext(read('game/src/'+name+'.js').toString(),context);
+  const identity=vm.runInContext(read('game/src/painted_identity.js').toString()+'\nPaintedIdentity',context);
+  const art=context.ArtData.twoBodyMovement, index=TwoBody.indexFor(art,'run',1/8);
+  const [source]=art.frames['man/run/SE'][index],f=art.banks.tunic[source];
+  const [x,y,w,h]=f.r,owned=View.decodeMaterials(context.ArtData.bodyMaterials[f.file][[x,y]],w*h);
+  const mask=new Uint8ClampedArray(w*h*4),pixels=new Uint8ClampedArray(w*h*4);
+  const shoulder=(12*w+25)*4,jaw=(12*w+22)*4;
+  assert.equal(owned[shoulder/4],1);
+  assert.notEqual(owned[jaw/4],1);
+  // The legacy hair label occurs on the shirt at the raised shoulder's edge.
+  mask.set([240,0,168,255],shoulder);mask.set([96,0,96,255],jaw);
+  pixels.set([119,130,141,189],shoulder);pixels.set([162,113,89,255],jaw);
+  identity.clearBakedHead(pixels,mask,{rowWidth:w,x:18.885,y:2.15,width:9.495},
+    {key:'man-standard-southeast',gaitState:'run',source:{crown:[0,0],neckTop:10},scale:1},owned);
+  assert.deepEqual([...pixels.slice(shoulder,shoulder+4)],[119,130,141,189]);
+  assert.equal(pixels[jaw+3],0);
 });
 
 test('registered dye and complexion masks cover the whole outfit and protect the split hem',()=>{

@@ -207,7 +207,8 @@ const PaintedGear = (() => {
     const view = paper || direction === 0 ? '' : direction === 4 ? '-back' : '-side';
     const material = a.headMaterial || ([3,4].includes(Number(id.slice(-1))) && a.cloth
       && typeof EquipmentRules!=='undefined' ? EquipmentRules.MATERIALS.wool : null);
-    if (drawIdentityGear(g,frame,id,id,material,a.cloth)) return;
+    const seatOnClothing = id === 'head-1' && a.combo % 5 !== 0;
+    if (drawIdentityGear(g,frame,id,id,material,a.cloth,seatOnClothing)) return;
     if (!paper && drawQuarterHeadwear(g, id, frame, direction, material, a.cloth)) return;
     const part = sample(g,id+view,material,a.cloth);
     if (!part) return;
@@ -220,12 +221,12 @@ const PaintedGear = (() => {
     g.drawImage(part.image,...part.rect,-w/2,width*shape.y,w,h);
     g.restore();
   }
-  function drawIdentityGear(g,frame,id,layer,material,cloth) {
+  function drawIdentityGear(g,frame,id,layer,material,cloth,seatOnClothing=false) {
     const identity = frame.identity;
     const part = identity && PaintedIdentity.layer(identity,layer);
     if (!part) return false;
     const finish = finishPart(g,{...part,sprite:assets().entries[id]},identity.key+'|'+id,material,cloth);
-    return PaintedIdentity.draw(g,identity,finish);
+    return PaintedIdentity.draw(g,identity,finish,seatOnClothing);
   }
   function drawQuarterHeadwear(g, id, frame, direction, material, cloth) {
     const view = direction === 1 || direction === 7 ? 'frontQuarter'

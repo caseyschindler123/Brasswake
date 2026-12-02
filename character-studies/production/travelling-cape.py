@@ -2,6 +2,7 @@
 from pathlib import Path
 from PIL import Image,ImageDraw
 import numpy as np
+from cape_mantles import append_mantles
 root=Path(__file__).resolve().parents[2]/'game/art'
 robe=np.array(Image.open(root/'painted-two-body/doll-robe-0.webp').convert('RGB'))
 w,h=160,200
@@ -23,3 +24,4 @@ alpha=alpha.resize((w,h),Image.Resampling.LANCZOS);im.putalpha(alpha)
 mask=Image.new('RGBA',(w,h),(24,0,240,255));mask.putalpha(alpha)
 atlas=Image.new('RGBA',(w,h*2));atlas.paste(im,(0,0));atlas.paste(mask,(0,h))
 atlas.save(root/'painted-two-body/travelling-cape.webp',lossless=True,method=6)
+append_mantles(root.parent, root/'painted-two-body/travelling-cape.webp', ['cloak-travelling'])

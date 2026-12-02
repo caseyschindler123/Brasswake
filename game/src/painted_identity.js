@@ -76,7 +76,7 @@ const PaintedIdentity = (() => {
       neck: name==='identity' ? paperNecks[fit.key] : null };
   }
 
-  function draw(g, fit, part) {
+  function draw(g, fit, part, seatOnClothing=false) {
     if (!part) return false;
     const [cx,cy] = fit.source.crown;
     const [dx,dy] = part.offset;
@@ -92,8 +92,21 @@ const PaintedIdentity = (() => {
       g.lineTo(xx(w+1),yy(row));g.lineTo(xx(right),yy(row));g.lineTo(xx(right-.8),yy(h));
       g.lineTo(xx(left+.8),yy(h));g.lineTo(xx(left),yy(row));g.lineTo(xx(-1),yy(row));g.closePath();g.clip();
     }
-    g.drawImage(part.image, ...part.rect, (dx-cx)*fit.scale, (dy-cy)*fit.scale,
-      part.size[0]*fit.scale, part.size[1]*fit.scale);
+    const left=(dx-cx)*fit.scale, top=(dy-cy)*fit.scale;
+    const width=part.size[0]*fit.scale, height=part.size[1]*fit.scale;
+    if (seatOnClothing) {
+      // The lower mail follows the actual tunic, robe, leather or mail-shirt
+      // silhouette. Draw the crown and ears freely above this neckline.
+      const seam=fit.source.neckTop-(fit.source.neckTop-cy)*.24;
+      const ratio=Math.max(0,Math.min(1,(seam-dy)/part.size[1]));
+      const [sx,sy,sw,sh]=part.rect;
+      if (ratio>0) g.drawImage(part.image,sx,sy,sw,sh*ratio,left,top,width,height*ratio);
+      g.globalCompositeOperation='source-atop';
+      if (ratio<1) g.drawImage(part.image,sx,sy+sh*ratio,sw,sh*(1-ratio),
+        left,top+height*ratio,width,height*(1-ratio));
+    } else {
+      g.drawImage(part.image,...part.rect,left,top,width,height);
+    }
     g.restore();
     return true;
   }
@@ -221,12 +234,13 @@ const PaintedIdentity = (() => {
     }
   }
 
-  function clearBakedHead(pixels, mask, face, fit) {
+  function clearBakedHead(pixels, mask, face, fit, materials = null) {
     const {rowWidth, x, y, width} = face;
     const old = pixels.slice();
     const cos = Math.cos(face.angle || 0), sin = Math.sin(face.angle || 0);
     const neck = (fit.source.neckTop-fit.source.crown[1])*fit.scale;
     const nativeProfile = fit.gaitState && (fit.profileView || fit.key.endsWith('-southeast'));
+    const quarterGait = (fit.gaitState === 'walk' || fit.gaitState === 'run') && fit.key.endsWith('-southeast');
     const rear = fit.gaitState && (fit.key.endsWith('-north') || fit.key.endsWith('-northeast'));
     const garmentAt = i => old[i+3]>200 && [1,2,3,5].includes(Math.round(mask[i]/24));
     for (let index=0; index<pixels.length; index+=4) {
@@ -235,6 +249,10 @@ const PaintedIdentity = (() => {
       const p = index/4, row = Math.floor(p/rowWidth), col = p%rowWidth;
       const across = col+.5-x, down = row+.5-y;
       const horizontal = across*cos+down*sin, vertical = -across*sin+down*cos;
+      // A raised far sleeve can enter the baked jaw/hair mask on the two
+      // front diagonals. Its registered garment pixels already contain the
+      // correct dye, lighting and coverage, including the antialiased edge.
+      if (quarterGait && materials?.[p] === 1) continue;
       if (nativeProfile && vertical < width*.77 && vertical > -width*.44 && Math.abs(horizontal)<width*.94) {
         pixels[index+3]=0;
         continue;

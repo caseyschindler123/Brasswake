@@ -4,6 +4,7 @@ from argparse import ArgumentParser
 import json
 from PIL import Image,ImageFilter
 import numpy as np
+from cape_mantles import append_mantles
 
 def module(file):
     return json.loads(file.read_text().split('=',1)[1].strip().rstrip(';'))
@@ -81,6 +82,7 @@ def main():
         mask=Image.new('RGBA',(160,200),(24,0,240,255));mask.putalpha(tile.getchannel('A'))
         capes.paste(mask,(160*i,200))
     capes.save(out/'fitted-capes.webp',lossless=True,method=6)
+    append_mantles(G, out/'fitted-capes.webp', ids)
     fabrics={}
     for slot in ['hands','feet']:
         fabrics[slot]=[Image.open(src/(('gauntlet' if slot=='hands' else 'sabaton')+'-viewer-'+side+'.png')).convert('RGBA') for side in ('left','right')]

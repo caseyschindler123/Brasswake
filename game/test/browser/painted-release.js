@@ -3,6 +3,45 @@ const {test,expect}=require('@playwright/test');
 const {open}=require('./dev-helper');
 const {observeErrors,screenshot}=require('./flow');
 
+test('painted release · idle rear-quarter women retain both shirt and leather shoulders',async({page})=>{
+ await open(page);
+ await page.waitForFunction(()=>window.__bw?.HOST?.app && Scene.debug().world?.ents?.length);
+ const checked=await page.evaluate(async()=>{
+  Scene.pause();
+  const out=document.createElement('canvas');
+  out.width=300;out.height=220;
+  const g=out.getContext('2d',{willReadFrequently:true});
+  let coverage=0;
+  for(const combo of [6,8])for(const skinTone of ['standard','dark','light'])for(const source of [3,5]){
+   const a={...__bw.HOST.app(),combo,skinTone,skin:1,build:0,height:1,hairstyle:'bald',wpn:-1,hat:-1,
+    shield:-1,gear:PaintedGear.resolve({wpn:-1}),armorGear:null};
+   a.key=JSON.stringify(a);
+   let sprite;
+   const end=performance.now()+5000;
+   do{
+    sprite=Scene.debug().npcFrame(a,{source,frame:0,progress:.00625,row:-1});
+    if(sprite?.paintedTwoBody&&!sprite.pendingParts)break;
+    await new Promise(requestAnimationFrame);
+   }while(performance.now()<end);
+   if(!sprite?.paintedTwoBody||sprite.pendingParts)throw Error('Missing rear-quarter idle');
+   g.clearRect(0,0,300,220);
+   g.drawImage(sprite,150-Math.round(sprite.originX),200-Math.round(sprite.originY));
+   // At this native foot origin the five rows cross the two real shoulder seams.
+   const d=g.getImageData(128,141,47,5).data;
+   for(let y=0;y<5;y++){
+    const filled=[];
+    for(let x=0;x<47;x++)if(d[(y*47+x)*4+3]>128)filled.push(x);
+    if(filled.length<8 || filled.at(-1)-filled[0]+1!==filled.length){
+     throw Error('Missing shoulder coverage '+[combo,skinTone,source,y].join('/'));
+    }
+   }
+   coverage++;
+  }
+  return coverage;
+ });
+ expect(checked).toBe(12);
+});
+
 test('painted release · townspeople, ship crew and human encounters use fitted art including the arrival portrait',async({page},info)=>{
  const errors=observeErrors(page),retired=new Set(),speakerArt=new Set();
  page.on('request',request=>{

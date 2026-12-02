@@ -382,7 +382,7 @@ test('human examiner cards show their illustrations and retain the Grand Audit e
   }
 });
 
-test('Sorrel’s travelling cape sits behind the front figure and covers the rear torso',async({page})=>{
+test('Sorrel’s travelling cape fastens at the collar, leaving her arms free and covering the rear torso',async({page})=>{
   const frame=await scene(page,'tallyport');
   const pairs=await frame.evaluate(async()=>{
     const look=NpcAppearance.describe({kind:'sorrel',name:'Sorrel Ashby'});
@@ -396,27 +396,35 @@ test('Sorrel’s travelling cape sits behind the front figure and covers the rea
         const canvas=document.createElement('canvas');canvas.width=canvas.height=160;
         const ctx=canvas.getContext('2d');
         ctx.drawImage(image,80-Math.round(image.originX),115-Math.round(image.originY));
-        return ctx.getImageData(0,0,160,160).data;
+        return {rgba:ctx.getImageData(0,0,160,160).data,
+          center:80-Math.round(image.originX)+image.anchor[1],
+          crown:115-Math.round(image.originY)+image.anchor[0],width:image.anchor[2]};
       }
       throw Error('Missing travelling cape pose '+source);
     }
     const pairs=[];
     for(const heading of [0,6,4]){
-      const original=await pixels(bare,heading),equipped=await pixels(worn,heading);
-      let solidChanged=0,added=0,torsoChanged=0;
+      const {rgba:original,center,crown,width}=await pixels(bare,heading);
+      const {rgba:equipped}=await pixels(worn,heading);
+      let solidChanged=0,added=0,torsoChanged=0,beyondShoulders=0;
       for(let i=0;i<original.length;i+=4){
         const difference=[0,1,2].some(c=>Math.abs(original[i+c]-equipped[i+c])>4);
-        if(original[i+3]===255 && difference)solidChanged++;
+        if(original[i+3]===255 && difference){
+          solidChanged++;
+          const x=(i/4)%160,y=Math.floor(i/640);
+          if(Math.abs(x-center)>1.65*width||y<crown+.65*width||y>crown+2.40*width)beyondShoulders++;
+        }
         if(original[i+3]>220 && difference)torsoChanged++;
         if(original[i+3]<8 && equipped[i+3]>128)added++;
       }
-      pairs.push({solidChanged,added,torsoChanged});
+      pairs.push({solidChanged,added,torsoChanged,beyondShoulders});
     }
     return pairs;
   });
   expect(pairs.every(p=>p.added>0)).toBe(true);
-  expect(pairs[0].solidChanged).toBe(0);
-  expect(pairs[1].solidChanged).toBe(0);
+  expect(pairs[0].solidChanged).toBeGreaterThan(0);
+  expect(pairs[0].beyondShoulders).toBe(0);
+  expect(pairs[1].beyondShoulders).toBe(0);
   expect(pairs[2].torsoChanged).toBeGreaterThan(50);
 });
 
