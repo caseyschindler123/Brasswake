@@ -3601,6 +3601,15 @@
     ]
   },
   {
+    "path": "art/landmarks/casino-8-gallery.webp",
+    "size": 310150,
+    "sha256": "e4a99c2ef89d5270182a529443836734d0811e37934d75e92efafd1c8e498f11",
+    "dimensions": [
+      1344,
+      797
+    ]
+  },
+  {
     "path": "art/landmarks/casino-8-open.webp",
     "size": 9338,
     "sha256": "888ee025754f8693b204eef4e5ff3ebe53b33f6b4190c68202d5e3e248c7c618",

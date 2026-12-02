@@ -236,28 +236,13 @@
     if(o.townLandmark)g.globalAlpha=1;
   }
   const openLandmarkFacades = new Map();
-  let aldenCasinoFacade;
-  function capitalCasinoFacade(image) {
-    if(aldenCasinoFacade)return aldenCasinoFacade;
-    const w=image.naturalWidth,h=image.naturalHeight;
-    const raised=mk(w,h),g=raised.getContext('2d');
-    raised.hr=1;raised.sm=1;
-    // Refit the existing painted slate, limestone and lit windows inside the
-    // registered canvas. Ground-floor door and sill stay at their source pixels.
-    g.drawImage(image,0,0,w,246,0,0,w,170);
-    g.drawImage(image,0,246,w,160,0,170,w,76);
-    g.drawImage(image,89,272,197,128,276,183,132,60);
-    g.drawImage(image,0,246,w,h-246,0,246,w,h-246);
-    aldenCasinoFacade=raised;
-    return raised;
-  }
+
   function landmarkFacade(design, open) {
     const closed=img(design.file);
     if(!closed.ok)return null;
     closed.im.hr=1;
     closed.im.sm=1;
-    const face=design.file.endsWith('/casino-8.webp')?capitalCasinoFacade(closed.im):closed.im;
-    if(!open||!design.open)return face;
+    if(!open||!design.open)return closed.im;
     const patch=img(design.open);
     if(!patch.ok)return closed.im;
     if(openLandmarkFacades.has(design))return openLandmarkFacades.get(design);
@@ -266,7 +251,7 @@
     const image=mk(closed.im.naturalWidth,closed.im.naturalHeight),g=image.getContext('2d');
     image.hr=1;
     image.sm=1;
-    g.drawImage(face,0,0);
+    g.drawImage(closed.im,0,0);
     g.drawImage(patch.im,...design.openAt);
     openLandmarkFacades.set(design,image);
     return image;

@@ -153,7 +153,9 @@
   }
 
   function venueCasino(m, r, title, original) {
-    const {w,h,stations} = Interiors.casino, [cx,cy] = TOWN[r];
+    const {w,h} = Interiors.casino, [cx,cy] = TOWN[r];
+    const shift = ([x,y,...tail]) => r===8 ? [x+7,y+3,...tail] : [x,y,...tail];
+    const stations = Interiors.casino.stations.map(s=>({...s,table:shift(s.table),footprint:s.footprint.map(shift),dealer:shift(s.dealer),seats:s.seats.map(shift)}));
     const b = m.blds.find(b=>b.r===r&&b.slot==='casino') ||
       venueParcel(m,r,'casino',w,h,{name:title,id:'casino-'+r,doors:['south'],diagram:Interiors.landmarkPlan('casino',r).diagram});
     b.name=title;
@@ -528,15 +530,16 @@
     m.solid[(stair.y-building.y)*w+stair.x-building.x]=1;
     // An open well in the centre of the study gallery overlooks the mats
     // and equipment below. Reserve it before fitting the scribe and desks.
-    if(type==='dojo'){
-      m.galleryWell={x:4,y:3,w:4,h:2,props:world.props.filter(p=>p.venueId===mother.id)};
+    if(type==='dojo'||type==='casino'){
+      const opening=type==='casino'?{x:8,y:6,w:12,h:4}:{x:4,y:3,w:4,h:2};
+      m.galleryWell={...opening,props:world.props.filter(p=>p.venueId===mother.id)};
       const well=m.galleryWell;
       for(let y=well.y;y<well.y+well.h;y++)for(let x=well.x;x<well.x+well.w;x++)m.solid[y*w+x]=1;
     }
     if (type==='casino') {
       m.reserved=protectedCells;
       const fittings = [];
-      const order = [[10,3],[7,1],[4,1],[1,1],[10,1],[7,3],[4,3],[1,3],[4,5],[1,5]];
+      const order = [[23,10],[3,2],[8,2],[13,2],[18,2],[23,2],[3,10],[8,10],[13,10],[18,10]];
       const add = (want,name,table) => {
         const at=venueRoomSpot(m,want);
         if(!at)throw Error('No reachable position for '+name);
@@ -544,11 +547,14 @@
           dir:'b',venueActivity:'b',spr:folkSprite(null,'capital-poker-'+(table||0))});
         venueResidentLook(dealer);
         m.reserved.add(at[1]*w+at[0]);
-        if(table)fittings.push(['!venue_poker_upstairs',at[0]+.5,at[1]+.45]);
       };
       const labels = ['Low stakes','Mid stakes','High stakes','High roller'];
-      order.forEach((at,i)=>add(at,labels[i] || 'Poker table '+(i+1),i+1));
-      add([11,5],'Capital Open registration');
+      for (const [x,y] of order) {
+        for(let yy=y;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++)m.solid[yy*w+xx]=1;
+        fittings.push(['!venue_poker',x+.5,y+1.75]);
+      }
+      order.forEach(([x,y],i)=>add([x,y+2],labels[i] || 'Poker table '+(i+1),i+1));
+      add([25,13],'Capital Open registration');
       venueFit(b,fittings);
       for(const e of m.ents){e.x+=building.x;e.fx=e.x;e.y+=building.y;e.fy=e.y;e.venueFloor=mother;}
       return m;
@@ -676,6 +682,19 @@
       shadow.addColorStop(0,'#1c181aa8');shadow.addColorStop(.65,'#221b1b38');shadow.addColorStop(1,'#1a17152b');
       g.fillStyle=shadow;g.fillRect(left,top,width,height);
       if(beam)g.drawImage(beam,left,top+height-2,width,4);
+      if(v.type==='casino') {
+        // Thin rails keep the ground-floor games visible through the well.
+        g.save();
+        g.strokeStyle='#3a2922';g.lineWidth=3;
+        g.strokeRect(left,top-3,width,height);
+        g.strokeStyle='#c4a06a';g.lineWidth=1;
+        g.strokeRect(left,top-4,width,height);
+        for(let x=left;x<=left+width;x+=T){
+          g.beginPath();g.moveTo(x,top-4);g.lineTo(x,top+3);
+          g.moveTo(x,top+height-4);g.lineTo(x,top+height+3);g.stroke();
+        }
+        g.restore();
+      }
     }else g.drawImage(view.floor,x-ox,y-oy,b.w*T,b.h*T);
     for(const a of view.walls.concat(view.furniture)){
       list.push([b.y*T+a.sortY+1000,a.image,x+a.x,y+a.y,false,1,0,a.front?.16:1]);
@@ -750,7 +769,6 @@
   }
 
   function venueFittedProp(kind, r) {
-    if (kind === 'venue_poker_upstairs') return [venuePiece('venue_poker')?.c, 27, 15];
     if (kind === 'venue_medicine') {
       const source = kitPiece('w_herbs');
       if (!source && !IMG['kit/k1.webp']) img('kit/k1.webp');

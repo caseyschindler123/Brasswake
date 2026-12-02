@@ -103,3 +103,5 @@ if __name__ == "__main__":
     parser.add_argument("--open-dir", type=Path, required=True)
     args = parser.parse_args()
     pack(args.raw_dir, args.open_dir)
+    from capital_casino_gallery import pack_gallery
+    pack_gallery()

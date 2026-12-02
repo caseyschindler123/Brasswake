@@ -134,7 +134,9 @@ Existing four-direction walk sheets keep their painted gait phases, with a fores
 
 ### Aldermoot card-room upper floor
 
-The capital card room adds a row of lit upper windows by refitting the painted roof and window bays inside the registered casino facade. The original ground floor and door overlay use their established pixel anchors. The upper room uses Aldermoot limestone and floor materials, the existing flight of stairs and scaled painted poker fittings.
+The expanded Aldermoot casino uses a 28×15 footprint. The facade composes the existing limestone, roof, upper windows and original door around the wider entrance. The landmark packer regenerates the facade and registers its door overlay with the traced ground contacts.
+
+The upper floor is a gallery. A 12×4 opening framed by a rail exposes the actual downstairs tables and furnishings. The upstairs floor mask blocks movement into the opening and keeps a continuous aisle around it. Ten full-size poker tables reuse the downstairs table painting at its native playing scale. Dealers stand beside the table footprints. The final table and registration are near the landing. Future layout changes must verify the facade, aperture, staircase, room sightlines, table scale and accessible aisles together on desktop and phone.
 
 ### Custom building footprints
 

@@ -850,6 +850,17 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
     return m.ents.filter(e=>steps(e.x-v.building.x,e.y-v.building.y).some(i=>seen.has(i))).length;
   });
   expect(reachable).toBe(11);
+  const gallery=await page.evaluate(()=>{
+    const v=Scene.debug().world.venues.get('casino-8'),m=v.room;
+    const {x,y,w,h}=m.galleryWell;
+    const blocked=Array.from({length:w*h},(_,i)=>m.solid[(y+Math.floor(i/w))*m.w+x+i%w]).every(Boolean);
+    const upstairs=m.blds[0].furniture.filter(f=>f.p==='venue_poker').length;
+    const downstairs=v.building.furniture.filter(f=>f.p==='venue_poker'||f.p==='venue_blackjack'||f.p==='venue_wheel').length;
+    const ready=Scene.restoreVenue({...Scene.venueState(),x:13,y:5});
+    return {size:[m.w,m.h],opening:[w,h],blocked,upstairs,downstairs,ready};
+  });
+  expect(gallery).toEqual({size:[28,15],opening:[12,4],blocked:true,upstairs:10,downstairs:3,ready:true});
+  await page.waitForTimeout(750); // Let the transition settle before inspecting both floors.
   await screenshot(page,info,'aldermoot-poker-floor');
   if (info.project.use.hasTouch) {
     const original=page.viewportSize();
