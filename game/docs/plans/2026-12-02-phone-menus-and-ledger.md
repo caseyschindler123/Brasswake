@@ -1,6 +1,6 @@
 # Phone menus and the reading-first Great Ledger
 
-**Owner:** December 2 updates chat. **Status:** planned. This build covers the exploration menu, Settings entry and the Great Ledger on phones. The [regional taming plan](2026-12-02-regional-taming-and-creature-guide.md) is owned and released separately. This planning request makes documentation changes only.
+**Owner:** December 2 updates chat. **Status:** implemented on a local release candidate. This build covers the exploration menu, Settings entry and the Great Ledger on phones. The [regional taming plan](2026-12-02-regional-taming-and-creature-guide.md) is owned and released separately.
 
 ## Player-facing changes
 
@@ -22,4 +22,4 @@ Keep onboarding and battle/query navigation restrictions, modal close/back, focu
 
 **Reference handoff.** The approved discussion and layout proposals are in the December 2 updates chat. The two menu proofs are in its visualization directory, `2026/12/02/01a23765-ba70-7261-b707-62ccfd28ab49`. The measured clearances describe the prototypes. Test the available height with the current game before setting breakpoints.
 
-**Current release status:** implementation, game verification and publication pending.
+**Current release status:** local implementation prepared. Exact-commit verification and publication pending the preceding orientation release.

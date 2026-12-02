@@ -64,7 +64,7 @@ test('commented queries survive Format, grading, and sandbox execution', async (
   expect(await f.evaluate(() => __bw.S.gold)).toBe(paidGold);
   await f.locator('[data-a=qleave]').last().click();
   await f.locator('#nav [data-t=ledger]').click(); await coach(f);
-  await f.locator('[data-a=lsub][data-s=sandbox]').click();
+  await f.locator('[data-a=lsub][data-s=sandbox]').click();await f.getByRole('button',{name:'Write SQL'}).click();
   await f.locator('#view #sql').fill('/* practice; */ SELECT 42 AS answer; -- done;');
   await f.locator('[data-a=conrun]').click();
   await expect(f.locator('#con-out td').first()).toHaveText('42');

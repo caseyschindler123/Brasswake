@@ -6,6 +6,52 @@ async function openDev(page){
   await page.waitForFunction(()=>window.Dev||document.documentElement.dataset.devError,null,{timeout:45000});
   expect(await page.evaluate(()=>document.documentElement.dataset.devError)).toBeUndefined();
 }
+test('exploration menus fit the action rail and the Ledger preserves a reading session',async({page},info)=>{
+  await openDev(page);
+  const nav=page.locator('#nav'), view=page.locator('#view'), gear=nav.getByRole('button',{name:'Settings'});
+  for(const [width,height,rows] of (info.project.use.hasTouch?[[390,720,0],[844,390,2],[720,320,1]]:[[1280,800,2]])){
+    await page.setViewportSize({width,height});
+    await expect(gear).toBeInViewport({ratio:1});
+    if(rows){
+      await expect.poll(()=>nav.locator('.nav-destinations button').evaluateAll(buttons=>new Set(buttons.map(b=>b.offsetTop)).size)).toBe(rows);
+      const rail=await page.locator('#combat-bar').boundingBox(), menus=await nav.locator('.nav-destinations').boundingBox();
+      expect(rail.y+rail.height).toBeLessThanOrEqual(menus.y);
+      for(const button of await nav.locator('button').all()){
+        const box=await button.boundingBox();
+        expect(box.width).toBeGreaterThanOrEqual(44);expect(box.height).toBeGreaterThanOrEqual(44);
+        await button.click({trial:true});
+      }
+    }
+    await screenshot(page,info,'exploration-menus-'+width);
+  }
+  for(const [name,screen] of [['Bag','bag'],['Skills','hero'],['Settings','settings']]){
+    await nav.getByRole('button',{name,exact:true}).click();await expect(view).toHaveAttribute('data-screen',screen);
+    await view.locator('.pclose').click();await expect(nav.getByRole('button',{name,exact:true})).toBeFocused();
+  }
+  await nav.getByRole('button',{name:'Journal'}).click();await expect(page.locator('#sheet')).toBeVisible();await page.locator('#sheet .sheet-x').click();
+  await expect(nav.getByRole('button',{name:'Journal'})).toBeFocused();
+  await nav.getByRole('button',{name:'Ledger'}).click();
+  await expect(view.getByRole('button',{name:'Lessons'})).toHaveAttribute('aria-pressed','true');
+  await expect(view.locator('#sql,#kb')).toHaveCount(0);
+  await screenshot(page,info,'ledger-lessons');
+  const sandbox=view.getByRole('button',{name:'Sandbox'}), write=view.getByRole('button',{name:'Write SQL'});
+  await sandbox.click();await expect(view.locator('#sql,#kb')).toHaveCount(0);
+  await write.click();
+  const sql=view.locator('#sql');
+  await sql.fill('SELECT 17 AS result');await view.getByRole('button',{name:'Run',exact:true}).click();
+  await sql.evaluate(input=>input.setSelectionRange(7,9));
+  await view.getByRole('button',{name:'Hide editor'}).click();
+  await expect(view.locator('#sql,#kb')).toHaveCount(0);
+  await expect(view.locator('#con-out td')).toHaveText('17');
+  await view.getByRole('button',{name:'Tables',exact:true}).click();
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  await sandbox.click();await write.click();await expect(sql).toHaveValue('SELECT 17 AS result');
+  expect(await sql.evaluate(i=>[i.selectionStart,i.selectionEnd])).toEqual([7,9]);
+  await expect(view.locator('#con-out td')).toHaveText('17');
+  await view.locator('.pclose').click();await expect(page.locator('#sql,#kb')).toHaveCount(0);
+  await nav.getByRole('button',{name:'Ledger'}).click();
+  await expect(view.getByRole('button',{name:'Lessons'})).toHaveAttribute('aria-pressed','true');
+});
 test('creature nameplates stay selectable and players cross occupied actor cells',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
   const lane=await page.evaluate(()=>{

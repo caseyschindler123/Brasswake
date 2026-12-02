@@ -12,7 +12,7 @@
   let WOUNDS = Backstab.memory(), AMBUSH = null;
   function resetTactics(){WOUNDS=Backstab.memory();AMBUSH=null;if(sceneUp)Scene.clearPursuits();}
   let GearScreen,deletionEpoch=0;
-  let S, tab = 'world', sceneUp = false, sceneOwner = null, interiorSaveTimer = 0, sub = 'work', lsub = 'sandbox', sel = null, ready = false, engineErr = '', COLS = {}, benchSlot = 'weapon', con = { sql: '', res: null };
+  let S, tab = 'world', sceneUp = false, sceneOwner = null, interiorSaveTimer = 0, sub = 'work', lsub = 'grimoire', sel = null, ready = false, engineErr = '', COLS = {}, benchSlot = 'weapon', con = { sql: '', res: null, editing: false, start: 0, end: 0, scroll: {} };
   let startupPending=true,entry=null,worldWarmup=null,resetSceneForEntry=false;
   // Keep the additive v8 envelope readable by older account-v9 clients.
   const fresh = () => ({ v: 8, uid:'c'+rid(), horse: {owned:false,mounted:false}, wv: WorldProgress.revision, cartography: Cartography.create(), prologue:null, interior: null, dungeon: null, dungeons: {}, deathPending: null, seen: {}, gd: -1, gn: 0, bank: { gold: 0, items: [] }, homes: [], runes: 0, tabs: {}, tw: {}, vault: {}, letter: 0, archive: 0, cache: {}, campT: 0, meat: 0, met: {}, pk: { n: 0, net: 0 }, food: {}, er: { a: {}, d: {}, n: 0 }, poi: {}, fishd: {}, fishlog: {}, cs: {}, known: {}, name: '', tut: 0, pages: {}, techniques:{v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'}, scr: {}, jr: {}, hints: 1, page: null, gold: 30, path: null, look: null, hp: 50, sk: {}, wsk: null, been: { 1: 1 }, skills: {}, done: {}, seen: {}, boss: {}, rum: {}, inv: [], eq: {}, codex: {}, mats: {}, tonics: 1, bandages: 4, streak: 0, best: 0, stats: { q: 0, ok: 0, kills: 0, steals: 0, dungeons: 0, falls: 0 }, region: 1, pos: null, intro: 0, mv: 0, talked: 0, rival: {}, dpity: {}, rounds: null, stall: null, won: 0, rev: 0, at: 0 });
@@ -349,7 +349,7 @@
   }
   function toast(msg) { const d = document.createElement('div'), m = String(msg).match(/^(\+\d+) gold(?: · |$)/); if (m) { d.className = 'reward-gold'; d.innerHTML = ico('goldstack'); d.appendChild(document.createTextNode(String(msg))); } else d.textContent = msg; d.setAttribute('role', 'status'); $('#toast').appendChild(d); setTimeout(() => d.remove(), 3600); }
   function sheet(html) { closeSay(); $('#sheet').classList.remove('road-directions-sheet'); $('#sheet-body').innerHTML = html; $('#sheet').hidden = false; $('.sheet-card').scrollTop = 0; }
-  const closeSheet = () => { const details=!$('#sheet').hidden&&$('#sheet .combat-details'); pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; if(details&&hasResolvedCombat())retireLiveFight(); closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); };
+  const closeSheet = () => { const journal=!$('#sheet').hidden && $('#sheet .journal-next'); const details=!$('#sheet').hidden&&$('#sheet .combat-details'); pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; if(journal)$('#nav [data-a=journal]')?.focus({preventScroll:true}); if(details&&hasResolvedCombat())retireLiveFight(); closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); };
   const fmt = v => v === null || v === undefined ? '<span class="nul">NULL</span>' : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toFixed(4))) : esc(v);
   function tableHTML(res, max = 30) { if (!res || !res.cols.length) return ''; const rows = res.rows.slice(0, max); return `<div class="tw"><table class="res"><thead><tr>${res.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td${typeof v === 'number' ? ' class="num"' : ''}>${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="cap2">${res.rows.length} row${res.rows.length === 1 ? '' : 's'}${res.rows.length > max ? `, first ${max} shown` : ''}</p>`; }
   const coin = n => `<span class="coin"></span>${n}`;
@@ -563,6 +563,7 @@
     if (d.fn === 'sys') return setKeyboardMode(ta, !KB.sys);
     if (d.fn === 'del') { const s = ta.selectionStart, e = ta.selectionEnd; if (s !== e) ta.setRangeText('', s, e, 'end'); else if (s > 0) ta.setRangeText('', s - 1, s, 'end'); return kbGrow(); }
     if (d.tb != null) { if (d.tb === '+') KB.tables = World.ORDER.slice(); else { if (!new RegExp('\\b' + d.tb + '\\s*$', 'i').test(ta.value.slice(0, ta.selectionStart))) insert(d.tb, true); KB.tbl = d.tb; } kbDraw(); return kbGrow(); }
+    if (d.k == null) return; // Action buttons such as Sandbox Run have their own click handler.
     const word = b.classList.contains('kw') || b.classList.contains('cl'); if (/^[ ,()]$/.test(d.k)) upWord(ta, d.k === '('); insert(d.k, word); if (KB.shift && !word) { KB.shift = false; kbDraw(); } kbGrow();
   }
   // a touch that redraws the screen is followed by a click on whatever now sits under the finger: ignore that click
@@ -1304,6 +1305,14 @@
     app.style.setProperty('--nav-height',(nav.hidden?0:nav.offsetHeight)+'px');
     app.style.setProperty('--combat-bar-height',($('#combat-bar').hidden?0:$('#combat-bar').offsetHeight)+'px');
     app.style.setProperty('--combat-result-height',($('#combat-result').hidden?0:$('#combat-result').offsetHeight)+'px');
+    const rail=$('#combat-bar'), menus=nav.querySelector('.nav-destinations');
+    if(menus && !rail.hidden && !$('#stage').hidden && ar.width>=560 && ar.width>ar.height){
+      const room=ar.bottom-rail.getBoundingClientRect().bottom;
+      const bottom=parseFloat(getComputedStyle(menus).bottom)||0;
+      const row=Math.max(44,menus.querySelector('button')?.offsetHeight||0);
+      app.classList.toggle('short-rail',room<2*row+bottom+14);
+      app.classList.toggle('tight-rail',room<row+bottom+12);
+    }
     if(!sceneUp)return;
     const stage=$('#stage'), sr=stage.getBoundingClientRect();
     const panel=$('#fight:not([hidden],.battle-workspace), #onboard:not([hidden],.boat-hint)');
@@ -1827,36 +1836,51 @@
   }
 
   let skillTab='skills';
-  const NAV = [['world', 'Adventure'], ['map', 'Map'], ['bag', 'Bag', 'bag', '◈'], ['hero', 'Skills', 'sword', '⚔'], ['ledger', 'Ledger', 'tome', '❖']];
+  const NAV = [['world', 'Adventure'], ['map', 'Map'], ['settings', 'Settings'], ['bag', 'Bag', 'bag', '◈'], ['hero', 'Skills', 'sword', '⚔'], ['ledger', 'Ledger', 'tome', '❖']];
   function renderNav() {
     const aboard=boatActive(), rescue=aboard&&!Prologue.toolsAvailable(S.prologue), n=$('#nav'), key=[S.gn,aboard,rescue];
     if(n.dataset.k===String(key))return;n.dataset.k=key;
-    n.innerHTML=NAV.filter(x=>x[2]&&(!rescue||x[0]==='hero')).map(([id,label,icon,fallback])=>{
-      const name=rescue?'Character menu':label;
-      return `<button data-a="${rescue?'charactermenu':'tab'}" data-t="${id}" aria-label="${name}" title="${name}" class="${S.gn===id?'pulse':''}"><span class="slot">${ART?`<img alt="" src="art/i/${icon}.webp">`:`<i>${fallback}</i>`}</span></button>`;
-    }).join('');
-    if(!aboard)n.insertAdjacentHTML('beforeend',`<button data-a="journal" aria-label="Journal" title="Journal" aria-haspopup="dialog"><span class="slot journal-icon" aria-hidden="true">${ART?ico('jpage'):'✎'}</span></button>`);
+    const gear = rescue ? '' : '<button class="settings-gear" data-a="charactersettings" aria-label="Settings" title="Settings"><span class="slot" aria-hidden="true">⚙</span></button>';
+    const destinations=NAV.filter(x=>x[2]&&(!rescue||x[0]==='hero'));
+    if(!aboard)destinations.splice(destinations.findIndex(x=>x[0]==='ledger'),0,['journal','Journal','jpage','✎']);
+    const buttons=destinations.map(([id,label,icon,fallback])=>{
+      const name=rescue?'Character menu':label, journal=id==='journal';
+      const action=journal?'data-a="journal" aria-haspopup="dialog"':`data-a="${rescue?'charactermenu':'tab'}" data-t="${id}"`;
+      const art=ART?(journal?ico(icon):`<img alt="" src="art/i/${icon}.webp">`):`<i>${fallback}</i>`;
+      return `<button ${action} aria-label="${name}" title="${name}" class="${S.gn===id?'pulse':''}"><span class="slot${journal?' journal-icon':''}" aria-hidden="true">${art}</span><span class="nav-name">${name}</span></button>`;
+    });
+    n.innerHTML = gear + '<div class="nav-destinations">' + buttons.join('') + '</div>';
   }
   function render() {
     $('#app').classList.toggle('prologue',boatActive() && $('#title').hidden);
     if(!boatActive() || !$('#title').hidden) $('#onboard').hidden=true;
-    renderHud(); renderNav(); document.querySelectorAll('#nav button').forEach(b => b.dataset.t === tab ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    renderHud(); renderNav(); document.querySelectorAll('#nav button').forEach(b => (b.dataset.t === tab || (b.dataset.a==='charactersettings' && tab==='settings')) ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+    const v = $('#view');
+    if (!v.hidden && v.dataset.screen==='ledger') {
+      const input=v.querySelector('#sql');
+      if(input){con.sql=input.value;con.start=input.selectionStart;con.end=input.selectionEnd;}
+      con.scroll[v.dataset.tab]=(v.querySelector('.battle-question') || v).scrollTop;
+      if(tab==='world'){v.replaceChildren();v.classList.remove('battle-workspace');delete v.dataset.screen;}
+    }
     const world = tab === 'world'; $('#stage').hidden = !world; $('#view').hidden = world;renderCombatUI(true);
     if (!$('#title').hidden) return;
     if (world) { if (boatActive()){boatRender();return;} if (sceneUp) { if(!Q)Scene.resume(); gPlace(); } return; }
-    Scene.pause(); const v = $('#view'), keep = v.dataset.tab === tab + lsub ? v.scrollTop : 0;
+    Scene.pause();
+    const sandbox=tab==='ledger' && lsub==='sandbox' && con.editing;
+    const viewKey=tab+lsub+(sandbox?'Edit':'');
+    const keep=tab==='ledger' ? con.scroll[viewKey] || 0 : v.dataset.tab===viewKey ? v.scrollTop : 0;
     v.dataset.screen=tab;
-    v.innerHTML = '<div class="view-close"><button class="pclose" data-a="tab" data-t="world" aria-label="Close">✕</button></div>' + ({ map: vMap, ledger: vLedger, hero: vHero, bag: vBag }[tab])(); v.dataset.tab = tab + lsub; v.scrollTop = keep;
-    const sandbox=tab==='ledger'&&lsub==='sandbox';
+    v.innerHTML = '<div class="view-close"><button class="pclose" data-a="tab" data-t="world" aria-label="Close">✕</button></div>' + ({ map: vMap, ledger: vLedger, hero: vHero, settings: characterSettingsHTML, bag: vBag }[tab])(); v.dataset.tab = viewKey;
     const view=$('#view');
     view.classList.toggle('battle-workspace',sandbox);
     if(sandbox){
       mountQueryWorkspace(view);
       const input=view.querySelector('#sql');
       input.value=con.sql;
-      input.addEventListener('input',()=>{con.sql=input.value;});
+      input.setSelectionRange(con.start,con.end);
       kbDraw();hlSync();
     }
+    (v.querySelector('.battle-question') || v).scrollTop=keep;
     if(boatActive()){
       const note={map:'That white boat is us. When you go ashore, the map will fill in as you walk.',bag:'Your worn gear is on the left. Tap any item for details. Gold stays here in the Bag.',hero:'Tap a skill to see how it trains. Open Techniques to choose what goes in your four action slots.',ledger:'Try queries in the Sandbox or return to an explanation under Lessons.'}[tab];
       if(note)v.querySelector('.view-close').insertAdjacentHTML('afterend',`<aside class="boat-tool-note"><b>Tamsin</b><p>${esc(note)}</p></aside>`);
@@ -3420,7 +3444,7 @@
   const examGames=()=>['800','820'].map(id=>({ic:'cards',name:'MB-'+id+' Mastery',meta:id==='800'?'Business Central functional consultant practice':'Business Central development in AL',price:'Choose area',a:'exammenu',d:{exam:id}}));
   function vLedger() {
     let h = `<section class="place"><p class="eyebrow">Free play</p><h1>The Great Ledger ${qm('ledger')}</h1></section><div class="seg">${(S.letter || Object.keys(S.tabs || {}).length ? [['lost', 'Lost tables']] : []).concat([['sandbox', 'Sandbox'], ['atlas', 'Tables'], ['grimoire', 'Lessons'],['exams','Exam practice']]).map(x => `<button data-a="lsub" data-s="${x[0]}" aria-pressed="${lsub === x[0]}">${x[1]}</button>`).join('')}</div>`;
-    if (lsub === 'sandbox') h += `<div class="editor"><div class="keys tabs"><span class="lab">Try</span>${['SELECT * FROM my_skills ORDER BY value DESC', 'SELECT * FROM bestiary', 'SELECT * FROM my_bag', 'SELECT * FROM my_materials', 'SELECT * FROM recipes'].map(q => `<button data-a="conq" data-q="${esc(q)}">${q.split(' ')[3]}</button>`).join('')}<button class="btn quiet sm" data-a="conreset">Reset copy</button></div><div id="con-out">${con.res ? conHTML(con.res) : '<p class="cap2">The sandbox has a copy of the Ledger and tables about your character.</p>'}</div></div>${kbHTML({sandbox:true,tables:World.ORDER.concat(['my_skills','bestiary','my_bag','my_materials','recipes'])},0,'Run',true)}`;
+    if (lsub === 'sandbox') h += `<div class="editor"><button class="btn solid" data-a="conedit" aria-expanded="${con.editing}">${con.editing?'Hide editor':'Write SQL'}</button><div class="keys tabs"><span class="lab">Try</span>${['SELECT * FROM my_skills ORDER BY value DESC', 'SELECT * FROM bestiary', 'SELECT * FROM my_bag', 'SELECT * FROM my_materials', 'SELECT * FROM recipes'].map(q => `<button data-a="conq" data-q="${esc(q)}">${q.split(' ')[3]}</button>`).join('')}<button class="btn quiet sm" data-a="conreset">Reset copy</button></div><div id="con-out">${con.res ? conHTML(con.res) : '<p class="cap2">The sandbox has a copy of the Ledger and tables about your character.</p>'}</div></div>${con.editing?kbHTML({sandbox:true,tables:World.ORDER.concat(['my_skills','bestiary','my_bag','my_materials','recipes'])},0,'Run',true):''}`;
     else if (lsub === 'atlas') h += atlasHTML();
     else if (lsub === 'lost') h += lostHTML();
     else if (lsub === 'exams') h += exams.ledger(examReviewTrack,examReviewPage);
@@ -3531,9 +3555,8 @@
   const menuDetails = (title,body) => `<details class="lesson menu-disclosure"><summary>${esc(title)}</summary><div class="lb">${body}</div></details>`;
   function vHero() {
     const acc = S.stats.q ? Math.round(100*S.stats.ok/S.stats.q) : 0, weapon = armsSkill();
-    const tabs = `<div class="skill-screen-tabs compact-tabs" role="group" aria-label="Character views">${Object.entries({skills:'Skills',techniques:'Techniques',stats:'Stats'}).map(([id,label])=>`<button data-a="skilltab" data-id="${id}" aria-pressed="${id===skillTab}">${label}</button>`).join('')}<button class="skill-settings" data-a="charactersettings" aria-pressed="${skillTab==='settings'}">Settings</button></div>`;
+    const tabs = `<div class="skill-screen-tabs compact-tabs" role="group" aria-label="Character views">${Object.entries({skills:'Skills',techniques:'Techniques',stats:'Stats'}).map(([id,label])=>`<button data-a="skilltab" data-id="${id}" aria-pressed="${id===skillTab}">${label}</button>`).join('')}</div>`;
     const heading = '<h1 class="vh">Skills</h1>'+tabs;
-    if (skillTab==='settings') return heading+characterSettingsHTML();
     if (skillTab==='techniques') return heading+techniqueBookHTML()+rankedDojoRanks()+menuDetails('Crafting and covert books',bookHTML(false)+djTokens());
     if (skillTab==='stats') {
       const combat = `<div class="kv"><span>Weapon discipline</span><span>${rpgName(weapon)}</span><span>Damage with it</span><span>+${dmgPct(weapon)}%</span><span>Defence</span><span>${Math.min(60,bonus('def'))}%</span><span>Gold bonus</span><span>+${bonus('gold')}%</span><span>Skill gain bonus</span><span>+${learnPct()}%</span><span>Luck (streak ${S.streak})</span><span>+${luck()}%</span></div>`;
@@ -3843,13 +3866,29 @@
     queryhelp:()=>kbView('help'),
     skilltab:d=>{if(['skills','techniques','stats'].includes(d.id)){if(skillTab!==d.id)techniqueFilter=null;skillTab=d.id;render();$('#view').scrollTop=0;}},
     hidefromskills:()=>{ACT.tab({t:'world'});if(tab==='world')Combat.begin('hide');},
-    charactersettings:()=>{skillTab='settings';render();$('#view').scrollTop=0;},
+    charactersettings:()=>ACT.tab({t:'settings'}),
     ...CMap.actions,
     snd: d => { const p = Sound.pref(); if (d.k === 'mu') Sound.setMu(!p.mu); else Sound.setFx(!p.fx); render(); },
-    tab: d => { if(rankedBout||!NAV.some(t=>t[0]===d.t))return;retireCombatResult();if(F||Q||DU)return; if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}if(tab==='ledger'&&$('#view #sql'))con.sql=$('#view #sql').value;if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);save();}tab = d.t;if(boatActive()&&tab==='ledger')lsub='grimoire'; if (tab === 'map') sel = S.region; closeSheet(); render(); $('#view').scrollTop = 0; },
+    tab: d => {
+      if(rankedBout || !NAV.some(t=>t[0]===d.t))return;
+      retireCombatResult();
+      if(F||Q||DU)return;
+      const previous=tab;
+      if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}
+      if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);save();}
+      tab=d.t;
+      if(tab==='ledger'){lsub='grimoire';con.editing=false;}
+      if(tab==='map')sel=S.region;
+      closeSheet();render();
+      if(tab!=='ledger')$('#view').scrollTop=0;
+      if(tab==='world'&&previous!=='world'){
+        const trigger=previous==='map'?$('#minimap'):previous==='settings'?$('#nav .settings-gear'):$('#nav [data-t="'+previous+'"]');
+        trigger?.focus({preventScroll:true});
+      }
+    },
     sketch: () => sheet(`<h2>Tamsin's sketch</h2>${boatChart()}<p>This rough chart helped you find Tallyport. Your Map records the ground and landmarks you actually discover. It does not grant a survey or fast travel.</p>`),
     learninghub: d => learningHub(+d.r||here()), learnspecialist:d=>specialistMenu(+d.r,d.id), learnconcept:d=>learnConcept(d), learnpractice:d=>learningPractice(d), learnshow:()=>learningHelp(true), learnnext:()=>{if(Q?.kind==='learning'){if(Q.boutDone)Q.practiceScore=[0,0];learningPractice({r:Q.r,spec:Q.specialist,continue:true});}},
-    sub: d => { sub = d.s; render(); }, lsub: d => { lsub = d.s; render(); }, sel: d => { sel = +d.r; render(); },
+    sub: d => { sub = d.s; render(); }, lsub: d => { lsub = d.s; con.editing=false; render(); }, sel: d => { sel = +d.r; render(); },
     dojostudy() { lsub = 'grimoire'; ACT.tab({t:'ledger'}); },
     rankedoffer:openRankedOffer, rankedstart:startRankedBout, rankedconcede:()=>finishRankedBout(false,true),
     ferryboard: boardFerry,
@@ -4076,8 +4115,13 @@
       const [name,text]=details[d.k]||[MATS[+d.k],'Use this material at a workbench or other crafting station.'];
       if(name)sheet(`<h2>${esc(name)}</h2><p>${esc(text)}</p>`);
     },
-    conrun: () => { con.sql = $('#view #sql').value; heroTables(); con.res = Engine.runSandbox(con.sql); $('#con-out').innerHTML = conHTML(con.res);hlSync(); },
-    conq: d => { $('#view #sql').value = d.q; ACT.conrun(); },
+    conedit: () => {
+      con.editing=!con.editing; render();
+      const target=$('#view #sql') || $('#view [data-a=conedit]');
+      target.focus({preventScroll:true});
+    },
+    conrun: () => { const input=$('#view #sql'); if(input)con.sql=input.value; heroTables(); con.res=Engine.runSandbox(con.sql); $('#con-out').innerHTML=conHTML(con.res); if(input)hlSync(); },
+    conq: d => { con.sql=d.q;con.start=con.end=d.q.length;const input=$('#view #sql');if(input)input.value=d.q;ACT.conrun(); },
     conreset: () => { Engine.resetSandbox(); con.res = null; render(); toast('Sandbox restored to the original ledger'); },
     export: () => { const code = saveCode(); sheet(`<h2>Save code</h2><p class="cap2">Copy this somewhere safe. Loading it on any device restores all three worlds, their characters and houses.</p><label class="vh" for="savebox">Save code</label><textarea id="savebox" class="savebox" readonly>${code}</textarea><div class="row end"><button class="btn solid" data-a="copy">Copy</button></div>`); },
     copy: async () => { const b = $('#savebox'); try { await navigator.clipboard.writeText(b.value); toast('Copied'); } catch (e) { b.focus(); b.select(); toast('Select all and copy'); } },

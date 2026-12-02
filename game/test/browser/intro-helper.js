@@ -31,8 +31,7 @@ async function returnToCharacters(page){
     await expect(page.locator('#sheet-body')).toContainText('Progress saves automatically');
     await page.locator('#sheet [data-a=boatmenu]').click();
   }else{
-    await page.getByRole('button',{name:'Skills',exact:true}).click();
-    await page.locator('#view [data-a=charactersettings]').click();
+    await page.getByRole('button',{name:'Settings',exact:true}).click();
     await expect(page.locator('#view [data-save-status]')).toContainText('Saved on this device');
     await page.locator('#view [data-a=boatmenu]').click();
   }

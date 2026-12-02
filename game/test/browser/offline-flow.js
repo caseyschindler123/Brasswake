@@ -50,7 +50,7 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   for(const asset of assets){expect(asset).toBeTruthy();const bytes=await reopened.evaluate(async url=>[...new Uint8Array(await(await fetch(url)).arrayBuffer())],asset.url);expect(sha(Buffer.from(bytes))).toBe(asset.sha256);}
   await reopened.locator('[data-a=playslot]').click();await hero(reopened);await openMagery(reopened);
   await expect(reopened.locator('#sheet input[data-target=magery]')).toHaveValue('55');await reopened.locator('#sheet .sheet-x').click();
-  await reopened.locator('#nav [data-t=ledger]').click();await dismissCoach(reopened);await reopened.locator('[data-a=lsub][data-s=sandbox]').click();
+  await reopened.locator('#nav [data-t=ledger]').click();await dismissCoach(reopened);await reopened.locator('[data-a=lsub][data-s=sandbox]').click();await reopened.getByRole('button',{name:'Write SQL'}).click();
   await reopened.locator('#view #sql').fill('SELECT 43 AS airplane_check');await reopened.locator('[data-a=conrun]').click();await expect(reopened.locator('#con-out td')).toHaveText('43');
   await hero(reopened);await setMagery(reopened,'56');
   await reopened.locator('[data-a=charactersettings]').click();await reopened.locator('#view [data-a=savenow]').click();await expect(reopened.locator('#view [data-save-status]')).toContainText('Saved on this device');

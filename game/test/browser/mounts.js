@@ -267,7 +267,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await expect(page.locator('#toast > div')).toHaveCount(0);
   await screenshot(page,info,'purchased-cinder-draft');
   await hero(page);
-  await heroAction(page, 'charactersettings').click();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
   await heroAction(page, 'savenow').click();
   await heroAction(page, 'backup').click();
   await page.getByRole('button', { name: 'Copy a save code', exact: true }).click();
@@ -284,7 +284,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
   expect(await horse(page)).toEqual({ owned: true, mounted: true, gold: 50, breed });
   await toggleHorse(page, 'Dismount');
   await hero(page);
-  await heroAction(page, 'charactersettings').click();
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
   await heroAction(page, 'import').click();
   await page.locator('#savebox').fill(code);
   await named(page, 'doimport').click();
@@ -293,7 +293,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
 
   const returnToSlots = async () => {
     if (!(await page.locator('#view').isVisible())) await hero(page);
-    await heroAction(page, 'charactersettings').click();
+    await page.getByRole('button',{name:'Settings',exact:true}).click();
     await heroAction(page, 'reset').click();
     await expect(page.locator('#title')).toBeVisible();
   };

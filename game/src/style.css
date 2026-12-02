@@ -1235,6 +1235,10 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
 #app #nav button { justify-content:center; width:38px; min-height:31px; padding:0; }
 #app #nav .slot { width:27px; height:27px; border-width:1px; border-radius:6px; }
 #app #nav .slot img { width:23px; height:23px; object-fit:contain; }
+#nav .nav-destinations { display:flex; align-items:center; gap:2px; }
+#nav .nav-name { display:none; }
+#app #nav .settings-gear { width:44px; min-height:44px; }
+#nav .settings-gear .slot { font:20px/1 system-ui,sans-serif; }
 #app #nav .journal-icon { position:relative; overflow:hidden; }
 #app #nav .journal-icon .ico { position:absolute; top:50%; left:50%; margin:0; transform:translate(-50%,-50%) scale(.55); }
 #app #top #hud { flex:1; min-width:0; padding:3px 8px 3px 5px; display:flex; align-items:center; border:0; }
@@ -1350,6 +1354,34 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   #toast { right:calc(14px + var(--rail-width) + env(safe-area-inset-right,0px)); }
   #app.prologue #onboard { bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--boat-kb,0px))); }
   .movement-joystick { top:50%; bottom:auto; transform:translateY(-50%); }
+}
+@media (min-width:560px) and (orientation:landscape) {
+  #app:not(.prologue):has(#stage:not([hidden])) .nav-destinations {
+    position:absolute; z-index:6; right:calc(6px + env(safe-area-inset-right,0px)); bottom:calc(6px + env(safe-area-inset-bottom,0px));
+    width:var(--rail-width); display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:3px;
+    padding:3px; background:var(--wood); border:1px solid var(--trim,#a9803f); border-radius:8px;
+  }
+  #app:not(.prologue):has(#stage:not([hidden])) #nav .nav-destinations button {
+    width:100%; min-width:44px; min-height:44px; gap:1px; background:#3d291c; border:1px solid #93703f; border-radius:5px;
+  }
+  #app:not(.prologue):has(#stage:not([hidden])) .nav-name { display:block; line-height:1.05; }
+  #app:not(.prologue):has(#stage:not([hidden])) #nav .nav-destinations .slot { width:24px; height:24px; }
+  #app:not(.prologue) #combat-bar:not(.speech-theft) { top:calc(var(--hud-bottom,44px) + 3px); }
+  #app:not(.prologue) #combat-bar .combat-action { min-height:clamp(44px,12.8dvh,56px); padding:2px 2px 4px; gap:0; }
+  #app:not(.prologue) #combat-bar .action-art { height:18px; }
+  #app:not(.prologue) #combat-bar .action-art .ico { transform:scale(.48); }
+  #app.short-rail:not(.prologue):has(#stage:not([hidden])) .nav-destinations {
+    width:max(228px,var(--rail-width)); grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  #app.short-rail :is(#combat-context,#combat-result) { right:calc(240px + env(safe-area-inset-right,0px)); }
+  #app.tight-rail:not(.prologue):has(#stage:not([hidden])) .nav-destinations { right:calc(var(--rail-width) + 12px + env(safe-area-inset-right,0px)); }
+  #app.tight-rail #combat-context { bottom:calc(60px + env(safe-area-inset-bottom,0px)); }
+  #app:not(.prologue):has(#stage:not([hidden])):has(#say:not([hidden])) .nav-destinations { visibility:hidden; }
+}
+@media (min-width:560px) and (orientation:landscape) and (max-height:350px) {
+  #app:not(.prologue) #combat-bar .action-art { height:14px; }
+  #app:not(.prologue) #combat-bar .combat-action { padding:1px 2px 3px; }
+  #app:not(.prologue) #combat-bar .action-art .ico { transform:scale(.39); }
 }
 @media (max-width:559px), (orientation:portrait) {
   #hud .hud-id { display:none; }

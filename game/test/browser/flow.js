@@ -36,7 +36,10 @@ async function playerFlow(page, info) {
 
   await page.locator('#nav [data-t="ledger"]').click();
   await dismissCoach(page);
+  await expect(page.locator('#view [data-s=grimoire]')).toHaveAttribute('aria-pressed','true');
   await page.locator('[data-a="lsub"][data-s="sandbox"]').click();
+  await expect(page.locator('#view #sql,#view #kb')).toHaveCount(0);
+  await page.getByRole('button',{name:'Write SQL'}).click();
   await page.locator('#view #sql').fill('/* release check; */ SELECT 42 AS release_check; -- finished;');
   await page.locator('[data-a="conrun"]').click();
   await expect(page.locator('#con-out')).toContainText('release_check');
