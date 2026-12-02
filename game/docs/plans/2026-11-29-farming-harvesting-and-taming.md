@@ -1,8 +1,8 @@
 # Brasswake build plan for combat progression, the economy and household farming
 
-**Design plan · November 29, 2026 · Planned, not built**
+**Original design and tuning proposals · November 29, 2026**
 
-**Delivery status.** Planning complete. Implementation, playtesting and publication are pending. The accepted direction is a slower combat skill curve with hard enemy-Circle ceilings, gold and equipment from hostile creatures, more expensive homes, and a household business connecting adventurers, farmers and tamers. Numerical market settings, content names, intermediate house prices and income estimates are first-playtest proposals. Current shipped rules are recorded in the [gameplay master](../02_GAMEPLAY.md).
+**Delivery status.** Combat and homeownership shipped through the [combat implementation plan](2026-11-29-combat-progression-loot-and-homeownership.md). The household professions shipped through the [standalone profession plan](2026-11-29-farm-professions-technical-spec.md). The numerical settings and content names below preserve the initial proposals. Current rules are recorded in the [gameplay master](../02_GAMEPLAY.md).
 
 **Player journey.** Train on familiar regional enemies, sell loot and save for a house. Buy and tend a first plot, supply the baker, then decide whether a worker and a market stand can pay for themselves. Use the two illustrated guides to find a plant, acquire its seed and grow the exact food a wild creature accepts. Bring the animal home to its own stall. The existing roads, creatures, dungeons and respawns supply repeat combat practice. Players can earn the same progress in a thorough first expedition.
 

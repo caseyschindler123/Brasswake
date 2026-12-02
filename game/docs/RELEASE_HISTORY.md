@@ -6,9 +6,10 @@ Keep the released source commit distinct from any later documentation-only commi
 
 ## Household farming and audio settings
 
-- Published `072daa2ebd261b7848cdfffcdecea75004c531b2` on 2026-12-02. Core, all twelve browser jobs, the aggregate gate, Pages publication and all eight hosted checks passed. At 19:09 UTC the independently downloaded public HTML matched SHA-256 `9dbdeb3012cf5ef9255f7b3deaafe60dbfdee5c15bb74e94274f188c211519eb` and the public release record identified the exact commit. [Release Actions 46929582626](https://github.com/caseyschindler123/Brasswake/actions/runs/46929582626)
+- Published `072daa2ebd261b7848cdfffcdecea75004c531b2` on 2026-12-02. Core, all twelve browser jobs, the aggregate gate, Pages publication and all eight hosted checks passed, including the full offline download, cold reopen and save restore. At 19:09 UTC the independently downloaded public HTML matched SHA-256 `9dbdeb3012cf5ef9255f7b3deaafe60dbfdee5c15bb74e94274f188c211519eb` and the public release record identified the exact commit. [Release Actions 46929582626](https://github.com/caseyschindler123/Brasswake/actions/runs/46929582626)
 - Skills → Settings → Sound adds independent volume sliders beside the switches, with 45% default music and 70% default effects. Footsteps gain 20% over the wilderness release. Local and hosted browser checks exercised adjusting levels, mute and reload persistence. Local visual review included phone landscape, a 390×720 narrow layout and desktop. Phone tests used browser emulation.
-- The same release includes household farming, regional markets, fieldcraft and tameable mounts. [Farm implementation and local evidence](plans/2026-11-29-farm-professions-technical-spec.md)
+- The farm release includes household funds, plots, crop care, workers, eight markets, wild plants and creature seed drops, two illustrated guides, six tameable species and expandable stables. On the public build a prepared homeowner deposited 20 gold, bought the first plot and oat seed, sowed and watered it, and kept 4 household gold. The legacy garden and personal purse were checked after the transaction.
+- Local browser play covered the first farm sale, the guide-to-mounted-hart journey, stable capacity and release, and lethal harvest save failure and retry. The oats-to-sale journey also passed with the normal game clock. Longer scenarios prepared home and travel locations. [Farm implementation and local evidence](plans/2026-11-29-farm-professions-technical-spec.md)
 
 ## Wilderness camps and playtest fixes
 
