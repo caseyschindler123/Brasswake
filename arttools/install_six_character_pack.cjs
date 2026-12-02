@@ -8,7 +8,11 @@ const [source, flag] = process.argv.slice(2);
 assert(source && (!flag || flag === '--check'), 'Usage: node arttools/install_six_character_pack.cjs PACKET [--check]');
 const pending = JSON.parse(fs.readFileSync(path.join(source, 'static-fittings.json'), 'utf8'));
 const { pages, items, registration } = pending;
-assert.equal(Object.keys(items).length, 558);
+const hoodLinings = Object.keys(items).filter(key => key.endsWith('-head-3-rear'));
+assert.equal(Object.keys(items).length - hoodLinings.length, 558);
+if (hoodLinings.length) {
+  assert.deepEqual(hoodLinings.sort(), Object.keys(pages).map(p => p+'-southeast-head-3-rear').sort());
+}
 assert.equal(Object.keys(registration).length, 36);
 
 const root = path.resolve(__dirname, '..');

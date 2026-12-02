@@ -126,10 +126,23 @@ const PaintedIdentity = (() => {
     if(draped){
       // The cowl covers the compressed crown and temple. Only ends below its collar emerge.
       const exit=fit.source.neckTop+fit.source.figureHeight*.045;
+      let hoodColumns;
+      if(draped==='head-3' && fit.profileView){
+        const hood=layer(fit,'head-3');
+        const [hx,hy,hw,hh]=hood.rect;
+        paint.clearRect(0,0,w,h);
+        // Project the whole shell onto the hair's horizontal grid to find the
+        // columns where strands can emerge from underneath the profile drape.
+        paint.drawImage(hood.image,hx,hy,hw,hh,(hood.offset[0]-part.offset[0])*w/part.size[0],
+          0,hood.size[0]*w/part.size[0],h);
+        const shell=paint.getImageData(0,0,w,h).data;
+        hoodColumns=new Uint8Array(w);
+        for(let i=0;i<w*h;i++)if(shell[4*i+3]>=96)hoodColumns[i%w]=1;
+      }
       for(let y=0;y<h;y++){
         const headY=part.offset[1]+(y+.5)*part.size[1]/h;
         const coverage=Math.max(0,Math.min(1,(headY-exit)/5));
-        for(let x=0;x<w;x++)pixels.data[(y*w+x)*4+3]*=coverage;
+        for(let x=0;x<w;x++)pixels.data[(y*w+x)*4+3]*=hoodColumns&&!hoodColumns[x]?0:coverage;
       }
     }
     paint.putImageData(pixels,0,0);
@@ -186,7 +199,7 @@ const PaintedIdentity = (() => {
     const name = fit.style + (covered ? '-compressed' : '-free');
     if (!behind) draw(g,fit,faceLayer(g,fit));
     if (fit.style === 'bald') return false;
-    const hair = tintedHair(g,fit,name,appearance.hc,headwear==='head-1'||headwear==='head-3');
+    const hair = tintedHair(g,fit,name,appearance.hc,(headwear==='head-1'||headwear==='head-3')&&headwear);
     if (!fit.profileView || !hair) return draw(g,fit,hair);
     // The near shoulder covers the loose ends in profile. Keep the crown and
     // hairline in the head pass and put the ends into the pose's back pass.

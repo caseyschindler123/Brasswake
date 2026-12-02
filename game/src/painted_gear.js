@@ -200,13 +200,17 @@ const PaintedGear = (() => {
     g.restore();
     return painted;
   }
-  function drawHead(g,a,frame,direction,paper) {
+  function drawHead(g,a,frame,direction,paper,behind=false) {
     const id = a.gear.head, shape = headShape[Number(id?.slice(-1))];
     if (!shape || !frame.head) return;
     const useSide = !paper && [1,2,3,5,6,7].includes(direction);
     const view = paper || direction === 0 ? '' : direction === 4 ? '-back' : '-side';
     const material = a.headMaterial || ([3,4].includes(Number(id.slice(-1))) && a.cloth
       && typeof EquipmentRules!=='undefined' ? EquipmentRules.MATERIALS.wool : null);
+    if (behind) {
+      drawIdentityGear(g,frame,id,'head-3-rear',material,a.cloth);
+      return;
+    }
     const seatOnClothing = id === 'head-1' && a.combo % 5 !== 0;
     if (drawIdentityGear(g,frame,id,id,material,a.cloth,seatOnClothing)) return;
     if (!paper && drawQuarterHeadwear(g, id, frame, direction, material, a.cloth)) return;
@@ -225,7 +229,7 @@ const PaintedGear = (() => {
     const identity = frame.identity;
     const part = identity && PaintedIdentity.layer(identity,layer);
     if (!part) return false;
-    const finish = finishPart(g,{...part,sprite:assets().entries[id]},identity.key+'|'+id,material,cloth);
+    const finish = finishPart(g,{...part,sprite:assets().entries[id]},identity.key+'|'+layer,material,cloth);
     return PaintedIdentity.draw(g,identity,finish,seatOnClothing);
   }
   function drawQuarterHeadwear(g, id, frame, direction, material, cloth) {
@@ -465,6 +469,7 @@ const PaintedGear = (() => {
     handsLayer(g,a,frame,options,sockets);
     accessories(g,a,frame,options,sockets);
     if (layer==='front') drawHead(g,a,frame,direction,false);
+    else if(a.gear.head==='head-3' && (direction===1 || direction===7)) drawHead(g,a,frame,direction,false,true);
     return true;
   }
   function drawPaper(g,appearance,frame,{layer='front'}={}) {

@@ -31,6 +31,15 @@ node arttools/fitted_headwear_pack.cjs <source-archive> --check
 ```
 
 Substitute `SE`, `NE`, `N`, `S`, `W`, `SW` or `NW` for the last argument to capture that heading. The strict pack requires all outfit families, movement cells, everyday poses and dolls. The install writes the runtime index, WebP pages and the packed-art manifest. The initial pack adds approximately 4.6 MB of compressed art and keeps the fitted source and composed-frame cache limits. [Equipment coverage by stable ID](equipment-coverage.json) is regenerated with `node character-studies/production/inventory.cjs`.
+## Cloth Hood fitting
+
+For the Cloth Hood, restore the archived shell and front-quarter lining, then fit the lower folds to each rear-quarter shoulder. See the [worn shoulder guide](../../game/docs/character-assets/measurements/cloth-hood-shoulder-fit.md). Use a fresh output directory for the replay.
+
+```sh
+python character-studies/production/restore_cloth_hood.py <reviewed-coif-packet> <four-headwear-fits-archive> <output-packet>
+node arttools/install_six_character_pack.cjs <output-packet> --check
+```
+
 ## Body material and cape proofs
 
 The local portrait candidate uses native-pixel ownership masks for linen, exposed skin and protected details. The tunic and robe traces are measured on their own source paintings. The registration tool transfers those boundaries to each body and movement frame. Edge refinement is limited to the immediate contour. The game decodes the resulting mask when it loads a painted frame. The same mask drives ordinary dye and cloth effects.

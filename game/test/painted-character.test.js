@@ -149,7 +149,11 @@ test('every saved appearance resolves its six head views, two hair states and fi
     }
   }
   assert.equal(checked,189);
-  assert.equal(Object.keys(identities.items).length,558);
+  assert.equal(Object.keys(identities.items).length,564);
+  for(const profile of Object.keys(identities.pages)){
+    const lining=identities.items[profile+'-southeast-head-3-rear'];
+    assert.ok(lining && lining[2]>0 && lining[3]>0,profile+' missing front-quarter hood lining');
+  }
 });
 
 test('body profiles are authored from identity and occupation, independently of random appearance seeds',()=>{

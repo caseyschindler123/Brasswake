@@ -6668,56 +6668,56 @@
   },
   {
     "path": "art/painted-identities/man-dark.webp",
-    "size": 432322,
-    "sha256": "b8fa79aa584c273b9b847f4bf3533a330228720e93865b81e5d2cdb38b7d8206",
+    "size": 520514,
+    "sha256": "daf9b02fbfe4e98505185bd7f28b7904c040068c91f32911d82481e568b7cfa5",
     "dimensions": [
       768,
-      982
+      1150
     ]
   },
   {
     "path": "art/painted-identities/man-light.webp",
-    "size": 402702,
-    "sha256": "7c03aae4dc277a4c4d9de1cb383d4f916dc4bc8dadbc2b793a4cfef7972dba4c",
+    "size": 479368,
+    "sha256": "bc7ee1dcaba9ad2a728fc2ac83d7cc9c3ef399aa2b023adb1b3f9cbfa084019e",
     "dimensions": [
       768,
-      1088
+      1217
     ]
   },
   {
     "path": "art/painted-identities/man-standard.webp",
-    "size": 438946,
-    "sha256": "ab8f8c081ced471c1ce0d11b5d189f20bb795fe9f41a21f78991fb379c4d3b96",
+    "size": 526582,
+    "sha256": "6222382c4127f302503faa9a09b4bb26b97b225373293f1ddf05db6fd83db962",
     "dimensions": [
       768,
-      1077
+      1242
     ]
   },
   {
     "path": "art/painted-identities/woman-dark.webp",
-    "size": 376448,
-    "sha256": "ebfa3a3b5239752dd1ff337d758b6722f395c9e5ebb2554c1cb81466d26b32e9",
+    "size": 458186,
+    "sha256": "cce4607e77ca280ec01f6c2070ce62abd93ecb71172b9b0d9ea1016399329447",
     "dimensions": [
       768,
-      970
+      1124
     ]
   },
   {
     "path": "art/painted-identities/woman-light.webp",
-    "size": 380924,
-    "sha256": "46b0af58bc14ca77e90d30932c2958af45ec312a05b4b037bccbb925a40e6109",
+    "size": 469180,
+    "sha256": "8252dcfbe59186dbb645cd1064f337d49e3d502eb1518f07f96474c46307e351",
     "dimensions": [
       768,
-      1010
+      1142
     ]
   },
   {
     "path": "art/painted-identities/woman-standard.webp",
-    "size": 449328,
-    "sha256": "bf0ffef902c6264a4cb9b594ab4a8677d307d614f3ab6b40bc7f0760181784c4",
+    "size": 538640,
+    "sha256": "ae678dbcb45bda85d19b6b004f28252331569e1bc21111f6cc42ef124b568c7e",
     "dimensions": [
       768,
-      1095
+      1182
     ]
   },
   {
