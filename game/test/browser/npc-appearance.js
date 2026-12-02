@@ -470,7 +470,14 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
     return students.length === 2 && students.every(e => [0,2,3,4,5,6,7].every(ff=>{
       const pose=npcPose({...e,tx:null,npcFacing:6,ff,ffPose:null});
       return npcFrame(e.npcLook,pose)?.gait===PaintedCharacterView.state(e.npcLook,pose.row);
-    })) &&
+    })) && students.every(e=>{
+      const pose=npcPose({...e,tx:null,npcFacing:6,ff:2,ffPose:null});
+      const gait=PaintedCharacterView.state(e.npcLook,pose.row);
+      // Exercise every timed frame as its source warms. A held frame may be
+      // drawn during loading, but cannot pass for a different animation tick.
+      const frames=Array.from({length:ArtData.painted.actions},(_,frame)=>npcFrame(e.npcLook,{...pose,frame}));
+      return frames.every((image,frame)=>image&&!image.pendingParts&&image.gait===gait&&image.gaitFrame===frame);
+    }) &&
       map.blds.some(b => b.townLandmark === 'dojo' && b.r === 1 &&
         b.furniture.filter(f => f.p === 'venue_training_mat').length === 2 &&
         b.view?.furniture.filter(f => f.sortY === 0).length === 2);

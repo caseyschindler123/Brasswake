@@ -806,6 +806,8 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
   test.setTimeout(150000);
   const errors=observeErrors(page);
   await page.clock.setFixedTime(new Date(2026,11,4,13));
+  // The reload checks the saved poker hand. Silence the fixture before the first visit.
+  await page.addInitScript(()=>localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0})));
   await page.goto('/index.html?visual_test=1');
   await page.locator('[data-a=newslot]').first().click();
   await page.locator('[data-a=pick][data-id=warrior]').first().click();

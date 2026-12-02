@@ -522,8 +522,21 @@
     if (cached) { NPC_FRAMES.delete(key); NPC_FRAMES.set(key, cached); return cached; }
     if(!dollReady(a))return null;
     const image=paintedFrame(a,row,frame,source,fitIndex);
-    if(image?.pendingParts){if(drawingNpcFrames)npcRetired.push(image);return image;}
-    if(!image)return null;
+    if(!image || image.pendingParts){
+      if(image&&drawingNpcFrames)npcRetired.push(image);
+      // A decoded attack frame stays usable while another source sheet reloads.
+      // Never cache a held frame under the requested timing or direction.
+      if(row>=10&&row<23){
+        for(let distance=1;distance<AD.painted.actions;distance++){
+          for(const index of [frame-distance,frame+distance]){
+            if(index<0||index>=AD.painted.actions)continue;
+            const held=NPC_FRAMES.get([a.key,row,index,source,0].join('|'));
+            if(held)return held;
+          }
+        }
+      }
+      return image;
+    }
     NPC_FRAMES.set(key,image);
     retireNpcFrames();
     return image;
