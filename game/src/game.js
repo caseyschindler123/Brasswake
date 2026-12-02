@@ -856,7 +856,7 @@
       el.innerHTML = head('Learn') + `<div class="q-body">${Q.prerequisites?.length?`<section class="sec"><h3>Earlier SQL concepts</h3><p>Read these examples first, or choose one to practise it before continuing.</p>${Q.prerequisites.map(id=>conceptHTML(id,true)).join('' )}</section>`:''}<p class="eyebrow">${CIRCLE[Q.r]} Circle</p><h2>${esc(l.title)}</h2><p>${esc(lead)}</p><p class="lab">Example</p><pre class="code" data-lesson-example>${codeHL(l.code)}</pre>${ex ? `<p class="lab">What it returns</p>${tableHTML(ex, 5)}` : ''}${rest ? `<details class="lesson"><summary>More</summary><div class="lb"><p>${esc(rest)}</p></div></details>` : ''}</div><footer class="q-foot"><button class="btn solid big" data-a="qturn">Try it</button></footer>`; return;
     }
     if (Q.step === 'turn') {
-      el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body"><p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : Q.kind === 'firstpractice' ? `<p>Choose a basic attack, then write its query. You can learn special techniques at the dojo and equip them in your Technique Book.</p><div class="row">${fightPages().filter(p=>p.c===1&&!p.rare).map(p=>`<button class="btn" data-a="practicepage" data-id="${p.id}" aria-pressed="${Q.practicePage===p.id}">${p.book==='spell'?'Spark':'Attack'}${Q.practicePage===p.id?' · chosen':''}</button>`).join('')}</div>` : ''}${queryOddsHTML()}${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<div id="q-out"></div></div></div>
+      el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : Q.kind === 'firstpractice' ? `<p>Choose a basic attack, then write its query. You can learn special techniques at the dojo and equip them in your Technique Book.</p><div class="row">${fightPages().filter(p=>p.c===1&&!p.rare).map(p=>`<button class="btn" data-a="practicepage" data-id="${p.id}" aria-pressed="${Q.practicePage===p.id}">${p.book==='spell'?'Spark':'Attack'}${Q.practicePage===p.id?' · chosen':''}</button>`).join('')}</div>` : ''}${queryOddsHTML()}<div id="q-out"></div></div></div>
         ${kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run', true)}`;
       kbDraw();if(Q.draft!=null){$('#sql').value=Q.draft;kbGrow();} kbFocus(); return;
     }
@@ -1338,7 +1338,8 @@
     if (gOn() && S.gd <= gix('bank')) return;
     // worn gear falls with you unless it is blessed or insured; insurance is paid from the bank, per item, per death
     const keep = new Set(), D = S.lastDeath = { lost: [], ins: [], fee: 0, broke: [] };
-    for (const sl in (S.eq || {})) { const it = itemById(S.eq[sl]); if (!it) continue; if (it.unique || it.bless || S.farmBless?.item===it.id&&S.farmBless.until>farmState().time) { keep.add(it.id); continue; }
+    if(S.farmBless?.until>farmState().time&&S.inv.some(it=>it.id===S.farmBless.item))keep.add(S.farmBless.item);
+    for (const sl in (S.eq || {})) { const it = itemById(S.eq[sl]); if (!it) continue; if (it.unique || it.bless || keep.has(it.id)) { keep.add(it.id); continue; }
       if (it.ins) { const f = insFee(it); if (S.bank && S.bank.gold >= f) { S.bank.gold -= f; D.fee += f; D.ins.push(it.name); keep.add(it.id); continue; } D.broke.push(it.name); }
       it.was = sl; delete S.eq[sl]; D.lost.push(it.name); }
     delete S.farmBless;
@@ -3684,7 +3685,7 @@
         item.farmViolet=true;
         return true;
       }
-      if(op==='resin'&&item&&!item.bless&&Farm.change(bag,'crop:silverthorn',-1)){
+      if(op==='resin'&&item&&!item.bless&&['weapon','armor','shield','head','hands','feet','cloak'].includes(item.slot)&&Farm.change(bag,'crop:silverthorn',-1)){
         S.farmBless={item:item.id,until:farmState().time+Farm.day};
         return true;
       }
@@ -3736,15 +3737,29 @@
     farmFraction+=dt*1000;
     if(farmFraction<200)return;
     if(staleDevice()){farmFraction=0;return;}
-    const ms=Math.floor(farmFraction), gold=f.gold;
-    let skillChanged=false;
+    const ms=Math.floor(farmFraction), gold=f.gold, grown=[];
+    const paid=Object.values(f.stands).some(s=>s.paid>=f.time)||Object.values(f.workers).some(w=>w.paid>=f.time);
+    const cultivating=Farm.tiles(f).some(t=>t.crop&&!Farm.ripe(t.crop));
+    const before=paid||cultivating?structuredClone(f):null;
     farmFraction-=ms;
-    Farm.advance(f,ms,plant=>{
-      const actor=plant.carer===S.uid?S:A.slots.find(c=>c?.uid===plant.carer);
-      if(actor){farmGain(actor,'farming',Farm.crops[plant.id].gate,1);skillChanged=true;}
-    });
-    if(skillChanged||f.gold!==gold||(f.time-farmSavedAt>=5000&&(Farm.tileCount(f)||Object.keys(f.books).length||Object.keys(f.stands).length))){
-      farmSavedAt=f.time;save();if(f.gold!==gold)renderHud();
+    const settled=Farm.advance(f,ms,plant=>grown.push(plant));
+    if(settled||grown.length){
+      const world=A.worlds[A.world], oldSlot=world.slots[world.cur], skillSnapshots=new Map();
+      for(const plant of grown){
+        const actor=plant.carer===S.uid?S:A.slots.find(c=>c?.uid===plant.carer);
+        if(!actor)continue;
+        if(!skillSnapshots.has(actor))skillSnapshots.set(actor,structuredClone(actor));
+        farmGain(actor,'farming',Farm.crops[plant.id].gate,1);
+      }
+      if(!save()){
+        for(const [actor,snapshot] of skillSnapshots)Object.assign(actor,snapshot);
+        world.farm=before; world.slots[world.cur]=oldSlot;
+        return;
+      }
+      farmSavedAt=f.time;
+      if(f.gold!==gold)renderHud();
+    }else if(f.time-farmSavedAt>=5000&&(Farm.tileCount(f)||Object.keys(f.books).length||Object.keys(f.stands).length)){
+      if(save())farmSavedAt=f.time;
     }
   }
   function farmFieldEntities(region,site){

@@ -84,7 +84,9 @@ async function grow(page,seed='Oats',minutes=12){
 test('farm · fund an owned house, harvest oats, hire a hand and collect a priced sale',async({page},info)=>{
   test.setTimeout(150000);
   const errors=observeErrors(page);
-  await boot(page);await home(page);await deposit(page,20);
+  await boot(page);
+  expect(await page.evaluate(()=>Scene.debug().world.ents.filter(e=>e.kind==='farmmarket').map(e=>e.r).sort())).toEqual([1,2,3,4,5,6,7,8]);
+  await home(page);await deposit(page,20);
   await screenshot(page,info,'land-quote');
   const land=open(page).getByRole('button',{name:'Buy plot 0,0 · 12 gold'});
   const stale=await land.evaluate(e=>({...e.dataset}));
@@ -192,6 +194,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
     __bw.S.sk.harvesting=95;__bw.S.hp=30;__bw.save();
   });
   await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();await click(page,'Harvest');
+  await expect(page.locator('#enc .farm-risk')).toContainText('30 poison damage');
   await screenshot(page,info,'lethal-harvest-risk');
   await page.evaluate(()=>{
     __bw.Q.farmRoll=0;

@@ -100,8 +100,8 @@ const FarmScreen = (() => {
           ${plant?`<li>Water after sowing. ${c===crops.clover?'Water and weed at halfway.':'Weed at halfway.'} ${c.gate>=45?'Water again at three quarters.':''}</li>`:`<li>${farm.discoveries[key]?'Tamed in this household':'Wild sighting'}</li>`}</ul></div></div>`+
           (plant?risk(c)+button('Back','return'):farm.books.plants?button('Open food entry','food',c.food)+button('Back','return'):button('Back','return')));
       } else if(view==='bag'){
-        heading('Farm goods',list(Object.entries(s().farmGoods||{}).map(([k,n])=>`${esc(name(k))} × ${n} ${['crop:oats','crop:carrot','crop:barley','crop:glassbell'].includes(k)?button(k==='crop:glassbell'?'Reveal tracks':'Eat','use',k):''}`))+
-          (count(sample('duskflower'))||count(sample('silverthorn'))?list(s().inv.map(it=>`${esc(it.name)} ${count(sample('duskflower'))&&['cloak','armor'].includes(it.slot)?button('Dye violet','dye',it.id):''}${count(sample('silverthorn'))&&!it.bless?button('Protect for one death or 12 minutes','resin',it.id):''}`)):''));
+        heading('Farm goods',list(Object.entries(s().farmGoods||{}).map(([k,n])=>`${esc(name(k))} × ${n} ${['crop:oats','crop:carrot','crop:barley','crop:glassbell'].includes(k)?button(k==='crop:glassbell'?'Reveal tracks · 90 seconds':'Eat','use',k):''}`))+
+          (count(sample('duskflower'))||count(sample('silverthorn'))?list(s().inv.map(it=>`${esc(it.name)} ${count(sample('duskflower'))&&['cloak','armor'].includes(it.slot)?button('Dye violet','dye',it.id):''}${count(sample('silverthorn'))&&!it.bless&&['weapon','armor','shield','head','hands','feet','cloak'].includes(it.slot)?button('Protect for one death or 12 minutes','resin',it.id):''}`)):''));
       }
     }
     const portrait=c=>c.sprite?host.portrait(c.sprite):`<img class="farm-portrait" alt="" src="${FarmArt.render(Object.keys(crops).find(id=>crops[id]===c)).toDataURL()}">`;

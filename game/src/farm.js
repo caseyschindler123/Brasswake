@@ -165,12 +165,13 @@ const Farm = (() => {
   const activeWorker = (f,tile) => Object.values(f.workers).some(w=>w.paid>f.time&&w.tiles.includes(tile));
   function advance(f,elapsed,mature) {
     const end=f.time+whole(elapsed);
+    let settled=false;
     while (f.time<end) {
       const start=f.time, quota=currentDay(f);
-      for (const w of Object.values(f.workers)) if(w.paid===start&&f.gold>=12){f.gold-=12;w.paid=start+day;}
+      for (const w of Object.values(f.workers)) if(w.paid===start){settled=true;if(f.gold>=12){f.gold-=12;w.paid=start+day;}else w.paid=0;}
       for (const s of Object.values(f.stands)) {
         if(s.day!==quota){s.day=quota;s.spent=0;}
-        if(s.paid===start&&s.renew&&!rent(f,s))s.renew=false;
+        if(s.paid===start&&s.renew){settled=true;if(!rent(f,s))s.renew=false;}
       }
       let dt=Math.min(end,(quota+1)*day)-start;
       for(const w of Object.values(f.workers))if(w.paid>start)dt=Math.min(dt,w.paid-start);
@@ -203,13 +204,14 @@ const Farm = (() => {
           if(l.progress<1-1e-9)continue;
           l.progress=Math.max(0,l.progress-1);
           if(l.stock&&s.spent+l.price<=80){
-            lastBuyer=index;l.stock--;l.sold++;l.gross+=l.price;s.spent+=l.price;f.gold+=l.price;
+            settled=true;lastBuyer=index;l.stock--;l.sold++;l.gross+=l.price;s.spent+=l.price;f.gold+=l.price;
             if(!l.stock)l.progress=0;
           }
         }
         if(lastBuyer>=0)s.cursor=(lastBuyer+1)%rates.length;
       }
     }
+    return settled;
   }
   function seedDrop(f,species,roll) {
     const id=Object.keys(crops).find(k=>crops[k].carrier===species);

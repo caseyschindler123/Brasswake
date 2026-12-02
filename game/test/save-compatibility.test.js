@@ -30,6 +30,7 @@ function runtime(storage, revision) {
   const code = source('game', revision);
   const dependencies = ['geography', 'world_progress', 'cartography', 'progression',
     'prologue', 'character_worlds', 'dungeon_progress', 'interiors'];
+  if (!revision) dependencies.unshift('farm');
   if (!revision) dependencies.push('adventurers', 'equipment_rules', 'mounts', 'character_profiles', 'techniques');
   const timers = new Map();
   let timerId = 0, itemId = 99;
@@ -204,4 +205,32 @@ test('legacy dye discoveries convert once and the applied effects survive the sa
   delete slot.dyes.ember;
   game.writeFixture(first);
   assert.deepEqual(JSON.parse(storage.get(key)).worlds[0].slots[0].dyes,{iri:1});
+});
+
+test('an existing world acquires farm records without moving personal savings or old home contents',()=>{
+  const storage=new Map(), runtimeV9=runtime(storage), account=runtimeV9.account();
+  const world=account.worlds[0];
+  world.cur=world.main=0;
+  world.slots[0]=Object.assign(runtimeV9.fresh(),{path:'warrior',tut:3,name:'Longtime resident',bank:{gold:71,items:[]},horse:{owned:true}});
+  world.homes=[{id:'restored-cottage',shape:0,mat:2,region:1,r:1,w:3,h:2,x:181,y:912,garden:1,chest:[{id:'old-keepsake',slot:'cloak'}]}];
+  runtimeV9.writeFixture(account);
+  const fromOldReader=JSON.parse(storage.get(key));
+  const Farm=require('../src/farm');
+  const savedWorld=fromOldReader.worlds[0];
+  savedWorld.farm=Farm.create();
+  savedWorld.farm.gold=20;
+  Farm.buyTile(savedWorld.farm,'restored-cottage','0,0',12);
+  savedWorld.slots[0].farmGoods={'seed:oats':2};
+  const later=runtime(storage);
+  later.writeFixture(fromOldReader);
+  later.loadDevice();later.save();
+  const result=JSON.parse(storage.get(key));
+  assert.equal(result.worlds[0].farm.gold,8);
+  assert.deepEqual(Object.keys(result.worlds[0].farm.parcels['restored-cottage'].tiles),['0,0']);
+  assert.deepEqual(result.worlds[0].slots[0].farmGoods,{'seed:oats':2});
+  assert.equal(result.worlds[0].slots[0].bank.gold,71);
+  assert.equal(result.worlds[0].slots[0].horse.owned,true);
+  assert.equal(result.worlds[0].homes[0].garden,1);
+  assert.equal(result.worlds[0].homes[0].chest[0].id,'old-keepsake');
+  assert.equal(result.worlds[1].farm,undefined);
 });

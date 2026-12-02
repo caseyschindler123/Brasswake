@@ -177,6 +177,8 @@ The shell includes a standalone manifest, viewport-fit, an opaque status backing
 
 ## State and saves
 
+The profession build stores an optional version-1 `world.farm` record. It owns household gold and elapsed active time, parcels keyed by stable home and local cell, worker pay intervals, town leases and listings, field generations, seed counters, books, reservations and stable occupants. `Farm` and `FarmField` own rule transitions. `FarmScreen` validates UI sessions. Scene derives live interaction targets from those records through HOST. `S.farmGoods`, skills and temporary gear effects belong to the character. The v9 envelope reads older accounts with no farm record. New farm data requires a reader that understands `world.farm`.
+
 Each world stores an optional `landmarkSurvey` to keep landmark identities stable across town layout changes. Fresh worlds use one fixed survey. For an older world, discovery records, active errands and waypoints can identify the published survey. If that evidence is ambiguous the loader uses the legacy ordering of the current engine, then saves the selection. Older cross-engine saves do not always contain enough evidence to recover the original engine's choice. The account and character envelope versions are unchanged.
 
 The character record supports an optional zero-based `hideSlot`. Technique IDs stay in the existing four-entry array so existing loadouts retain their order. Live combat uses `S.techniques.v=1` with a one-time `legacyMigrated` marker, learned IDs, four ordered equipped IDs, dojo completion and the selected supply type. Knowledge stays per character. Lowered skill disables use without deleting knowledge or rearranging slots. The account and character stay at v9 and v8 respectively. Existing compatibility checks cover older-reader autosaves of Technique state, possessions and SQL learning. Runtime recovery, preparation drafts, awareness, living wounds and effect timers remain session state. See the [live combat and Techniques plan](plans/2026-11-27-live-combat-and-techniques.md).
@@ -290,6 +292,8 @@ The renderer uses a frontal 300×450 paper doll at the established 48 pixels/met
 Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded state sources at 48 MiB, paper-doll bodies at 24 and rendered frontal portraits at 48. State files load lazily, and a pending action temporarily retains the ready idle figure. Mirrors and frame-end retirement remain bounded. Individually authored named NPC builds and heights live in `CharacterProfiles`. Other residents use explicit role profiles.
 
 ## Decision log
+
+- 2026-12-02: Added an optional version-1 world farm record and personal farm goods within the existing account and character envelopes. Mutations that transfer value save the household and character together. A failed device write rolls back farm commands and can be retried.
 
 - 2026-11-30 playtest. The phone shell validates visual viewport measurements against the current layout during rotation. The scene observes its actual stage size so touch controls and painting use the same rectangle.
 
