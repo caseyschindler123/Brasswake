@@ -1,6 +1,6 @@
 # Wilderness camps and December 2 playtest fixes
 
-Status: Local candidate. Exact-commit verification and publication pending.
+Published and verified on 2026-12-02. [Release history](../RELEASE_HISTORY.md#wilderness-camps-and-playtest-fixes)
 
 ## Scope
 
@@ -16,7 +16,7 @@ Use the battle SQL workspace for playable query prompts, including the lockpicki
 - [x] Audit the world’s raised rock footprints and verify the mountain passes, flat-rock walking, Brackwater ferry approaches and all four bidirectional ferry routes in Chromium and WebKit.
 - [x] Verify loaded footfall gains, quiet cold fallback, surface routing and independent sound controls.
 - [x] Open all 24 camp captures at 390×720 and desktop sizes. Inspect the packed landmark art, lock workspace and mountain path captures.
-- [ ] Finish the exact-commit release gate and verify the public commit, HTML hash and player flows.
+- [x] Finish the exact-commit release gate and verify the public commit, HTML hash and player flows.
 
 The [layout definitions](../../src/wilderness_camps.js) record roster groups and footprints. The [source receipt](../../../arttools/wilderness_inputs.json) records prompts, crops and source hashes for all eight sheets.
 

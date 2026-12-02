@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the dungeon entrance and gameplay release at `22223d4fdd0cfd33327a5aeae1d9f2bdef22c158`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the wilderness camps and playtest release at `b7ec178913a3e7aa206ea51d0e263e14cd0e80d7`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Wilderness camps and playtest fixes
+
+- Published `b7ec178913a3e7aa206ea51d0e263e14cd0e80d7` on 2026-12-02. Core, all twelve browser jobs, the aggregate gate, Pages publication and all eight hosted checks passed, including the full offline download, cold reopen and save restore. At 13:33 UTC the independently downloaded HTML matched SHA-256 `4afa8c21f68b2753acc79226d6bd3044aaed824ada26351b05eb9c93d22302fd` and the public release record identified the exact commit. [Release Actions 46875849823](https://github.com/caseyschindler123/Brasswake/actions/runs/46875849823)
+- Shipped 24 camps with individually painted landmarks across all eight regions, with five optional Circle III to VIII leaders. A fresh hosted character discovered Smugglers’ Cove by walking and submitted a lockpick query in the shared full-screen editor. Local captures covered all 24 camps at 390×720 and 1280×800.
+- The world audit checked 1,507 raised rock silhouettes and 3,132 bridge deck tiles. Local movement checks covered mountain passes, solid rock faces and all four ferry routes in both directions, including Brackwater. The audio checks verified the footstep boost and independent controls. Phone coverage used browser emulation. [Closed build plan](plans/2026-12-02-wilderness-camps.md)
 
 ## Curated dungeon entrances and December gameplay
 
