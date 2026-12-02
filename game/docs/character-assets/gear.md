@@ -104,7 +104,7 @@
  "review": [
   {
    "id": "wardrobe-chain-shirt",
-   "revision": "da0f9662e6938aee"
+   "revision": "1a66156b742b8ef0"
   }
  ]
 }
@@ -149,7 +149,7 @@
  "review": [
   {
    "id": "wardrobe-knight-s-plate",
-   "revision": "61d0eff56860c24d"
+   "revision": "d042aae97be290f6"
   }
  ]
 }
@@ -193,7 +193,7 @@
  "review": [
   {
    "id": "wardrobe-leather-jerkin",
-   "revision": "9c2a2e6f59c32ed4"
+   "revision": "71dbedf291434e0e"
   }
  ]
 }
@@ -253,7 +253,7 @@
  "review": [
   {
    "id": "wardrobe-plate-cuirass",
-   "revision": "b9170edfe89fa7dc"
+   "revision": "03c11e4bc2d2b2e7"
   }
  ]
 }
@@ -344,7 +344,7 @@
  "review": [
   {
    "id": "wardrobe-tunic",
-   "revision": "2ed0ad1771aed339"
+   "revision": "e327783809d8a49a"
   }
  ]
 }
@@ -501,7 +501,7 @@
  "review": [
   {
    "id": "wardrobe-cloaks",
-   "revision": "81323a1a8fb5f3be"
+   "revision": "bd27d042fb9c8e9e"
   }
  ]
 }
@@ -542,7 +542,7 @@
  "review": [
   {
    "id": "wardrobe-cloaks",
-   "revision": "81323a1a8fb5f3be"
+   "revision": "bd27d042fb9c8e9e"
   }
  ]
 }
@@ -583,7 +583,7 @@
  "review": [
   {
    "id": "wardrobe-cloaks",
-   "revision": "81323a1a8fb5f3be"
+   "revision": "bd27d042fb9c8e9e"
   }
  ]
 }
@@ -624,7 +624,7 @@
  "review": [
   {
    "id": "wardrobe-cloaks",
-   "revision": "81323a1a8fb5f3be"
+   "revision": "bd27d042fb9c8e9e"
   }
  ]
 }
@@ -657,7 +657,7 @@
  "review": [
   {
    "id": "wardrobe-dojo-accessory",
-   "revision": "aa3a25cfdd47c4fe"
+   "revision": "2a51fcdc9232a431"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -691,7 +691,7 @@
  "review": [
   {
    "id": "wardrobe-dojo-accessory",
-   "revision": "aa3a25cfdd47c4fe"
+   "revision": "2a51fcdc9232a431"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -725,7 +725,7 @@
  "review": [
   {
    "id": "wardrobe-dojo-accessory",
-   "revision": "aa3a25cfdd47c4fe"
+   "revision": "2a51fcdc9232a431"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -759,7 +759,7 @@
  "review": [
   {
    "id": "wardrobe-dojo-accessory",
-   "revision": "aa3a25cfdd47c4fe"
+   "revision": "2a51fcdc9232a431"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -791,7 +791,8 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/worn-hand-foot-rows.md"
  ],
  "sources": [
   "gear",
@@ -801,7 +802,7 @@
  "review": [
   {
    "id": "wardrobe-dojo-accessory",
-   "revision": "aa3a25cfdd47c4fe"
+   "revision": "2a51fcdc9232a431"
   }
  ]
 }
@@ -834,7 +835,7 @@
  "review": [
   {
    "id": "wardrobe-dojo-accessory",
-   "revision": "aa3a25cfdd47c4fe"
+   "revision": "2a51fcdc9232a431"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -868,7 +869,7 @@
  "review": [
   {
    "id": "wardrobe-dojo-accessory",
-   "revision": "aa3a25cfdd47c4fe"
+   "revision": "2a51fcdc9232a431"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -906,7 +907,7 @@
  "review": [
   {
    "id": "headwear-gale-s-laurel",
-   "revision": "23af3e8c7aefc2dc"
+   "revision": "00f7eb6be216b7e6"
   }
  ]
 }
@@ -998,7 +999,8 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/worn-hand-foot-rows.md"
  ],
  "sources": [
   "gear",
@@ -1008,7 +1010,7 @@
  "review": [
   {
    "id": "wardrobe-boots-and-footwear",
-   "revision": "bbf071ba00c1a302"
+   "revision": "3477d806cb748470"
   }
  ]
 }
@@ -1049,7 +1051,7 @@
  "review": [
   {
    "id": "wardrobe-boots-and-footwear",
-   "revision": "bbf071ba00c1a302"
+   "revision": "3477d806cb748470"
   }
  ]
 }
@@ -1090,7 +1092,7 @@
  "review": [
   {
    "id": "wardrobe-boots-and-footwear",
-   "revision": "bbf071ba00c1a302"
+   "revision": "3477d806cb748470"
   }
  ]
 }
@@ -1121,7 +1123,8 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/worn-hand-foot-rows.md"
  ],
  "sources": [
   "gear",
@@ -1131,7 +1134,7 @@
  "review": [
   {
    "id": "wardrobe-boots-and-footwear",
-   "revision": "bbf071ba00c1a302"
+   "revision": "3477d806cb748470"
   }
  ]
 }
@@ -1223,7 +1226,8 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/worn-hand-foot-rows.md"
  ],
  "sources": [
   "gear",
@@ -1233,7 +1237,7 @@
  "review": [
   {
    "id": "wardrobe-gloves-and-gauntlets",
-   "revision": "bf0b7c75dd8335c4"
+   "revision": "33a93f2b47c8c122"
   }
  ]
 }
@@ -1274,7 +1278,7 @@
  "review": [
   {
    "id": "wardrobe-gloves-and-gauntlets",
-   "revision": "bf0b7c75dd8335c4"
+   "revision": "33a93f2b47c8c122"
   }
  ]
 }
@@ -1305,7 +1309,8 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/worn-hand-foot-rows.md"
  ],
  "sources": [
   "gear",
@@ -1315,7 +1320,7 @@
  "review": [
   {
    "id": "wardrobe-gloves-and-gauntlets",
-   "revision": "bf0b7c75dd8335c4"
+   "revision": "33a93f2b47c8c122"
   }
  ]
 }
@@ -1356,7 +1361,7 @@
  "review": [
   {
    "id": "wardrobe-gloves-and-gauntlets",
-   "revision": "bf0b7c75dd8335c4"
+   "revision": "33a93f2b47c8c122"
   }
  ]
 }
@@ -1399,7 +1404,7 @@
 
 ## Mail Coif
 
-[fit-head-1](measurements/fit-head-1.md)
+[fit-head-1](measurements/fit-head-1.md) · [Worn coif drape and contact](measurements/mail-coif-shoulder-fit.md)
 
 ```json
 {
@@ -1420,7 +1425,8 @@
   "Paper doll, both quarters, sides and rear through walk/run"
  ],
  "fits": [
-  "measurements/fit-head-1.md"
+  "measurements/fit-head-1.md",
+  "measurements/mail-coif-shoulder-fit.md"
  ],
  "sources": [
   "gear"
@@ -1428,7 +1434,7 @@
  "review": [
   {
    "id": "headwear-mail-coif",
-   "revision": "8efef8f6a1f88407"
+   "revision": "3f384cca6f08dac7"
   }
  ]
 }
@@ -1469,7 +1475,7 @@
 
 ## Cloth Hood
 
-[fit-head-3](measurements/fit-head-3.md)
+[fit-head-3](measurements/fit-head-3.md) · [Restore and rear-quarter exception](pilots/framework-audit-2026-12-01.md)
 
 ```json
 {
@@ -1482,7 +1488,8 @@
   "surfaces": "item surface, fixed details",
   "world": "directional head sprite (front, side, back)",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "fitScope": "Restore the archived front and front-quarter far-cheek lining behind the face, with the outer hood in front. Retain the side and straight-back registration. For rear quarter preserve the upper hood and fit the lower folds to the shoulder. Check both mirrored rear headings through walk and run. The revised drape requires its own review."
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -1490,7 +1497,8 @@
   "Paper doll, both quarters, sides and rear through walk/run"
  ],
  "fits": [
-  "measurements/fit-head-3.md"
+  "measurements/fit-head-3.md",
+  "measurements/cloth-hood-shoulder-fit.md"
  ],
  "sources": [
   "gear"
@@ -1498,7 +1506,7 @@
  "review": [
   {
    "id": "headwear-cloth-hood",
-   "revision": "160f799c629299a7"
+   "revision": "2569ac9479c98534"
   }
  ]
 }
@@ -1568,7 +1576,7 @@
  "review": [
   {
    "id": "headwear-silver-circlet",
-   "revision": "f6fd47f70a257b7c"
+   "revision": "625a2959db08096b"
   }
  ]
 }
@@ -1720,7 +1728,7 @@
  "review": [
   {
    "id": "headwear-examiner-s-monocle",
-   "revision": "dbd4fe38bf3dd6d1"
+   "revision": "3367a0f71870ce30"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -1754,7 +1762,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -1788,7 +1796,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -1830,7 +1838,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ]
 }
@@ -1863,7 +1871,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -1897,7 +1905,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -1931,7 +1939,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -1965,7 +1973,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -1999,7 +2007,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2033,7 +2041,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2067,7 +2075,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2109,7 +2117,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ]
 }
@@ -2142,7 +2150,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2176,7 +2184,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2210,7 +2218,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2252,7 +2260,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ]
 }
@@ -2285,7 +2293,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2319,7 +2327,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2353,7 +2361,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2387,7 +2395,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2421,7 +2429,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2455,7 +2463,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2497,7 +2505,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ]
 }
@@ -2530,7 +2538,7 @@
  "review": [
   {
    "id": "wardrobe-relic-accessories",
-   "revision": "dcab0425bf195449"
+   "revision": "2575241d1e9abb8a"
   }
  ],
  "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
@@ -2716,7 +2724,7 @@
  "review": [
   {
    "id": "shields-iron-shield",
-   "revision": "45f91a8275f2ed67"
+   "revision": "168eeae37207c717"
   },
   {
    "id": "shields-sword-and-shield-overlap",
@@ -2789,7 +2797,7 @@
  "review": [
   {
    "id": "shields-kite-shield",
-   "revision": "e5f679b89361e5b1"
+   "revision": "912b89f744c650c5"
   },
   {
    "id": "shields-sword-and-shield-overlap",
@@ -2862,7 +2870,7 @@
  "review": [
   {
    "id": "shields-red-tower-shield",
-   "revision": "3da2afda7d051a3a"
+   "revision": "84d140eb3a5e01e7"
   },
   {
    "id": "shields-sword-and-shield-overlap",
@@ -2935,7 +2943,7 @@
  "review": [
   {
    "id": "shields-wooden-shield",
-   "revision": "9c9b2f4a91b62ac6"
+   "revision": "5f93f1b11fa22b9b"
   },
   {
    "id": "shields-sword-and-shield-overlap",

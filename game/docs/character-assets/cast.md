@@ -37,35 +37,35 @@
  "review": [
   {
    "id": "world-characters-tallyport-npc-roster",
-   "revision": "db4b8d3dca08a5e6"
+   "revision": "1924fa293f89defc"
   },
   {
    "id": "world-characters-brackwater-npc-roster",
-   "revision": "06f5d2569d82b0a4"
+   "revision": "92e976039ca92824"
   },
   {
    "id": "world-characters-haverly-npc-roster",
-   "revision": "ab672ed286136637"
+   "revision": "2604694859ad0fac"
   },
   {
    "id": "world-characters-four-fords-npc-roster",
-   "revision": "beb41b728c0f1e54"
+   "revision": "c934a897d8073e18"
   },
   {
    "id": "world-characters-cinderwick-npc-roster",
-   "revision": "ffb798f0751e4254"
+   "revision": "2e636b000aa159e6"
   },
   {
    "id": "world-characters-kell-npc-roster",
-   "revision": "13d0eae7af9778a2"
+   "revision": "9ca20666fc4f0c6e"
   },
   {
    "id": "world-characters-highwatch-npc-roster",
-   "revision": "f6381a0b8b43e553"
+   "revision": "aa9e6157b8134216"
   },
   {
    "id": "world-characters-aldermoot-npc-roster",
-   "revision": "99161f4cb324a803"
+   "revision": "cb42941e262d680c"
   }
  ]
 }
@@ -84,17 +84,42 @@
    1.04,
    "An experienced regional examiner; physically substantial and trained."
   ],
-  "context": "Additional authored body profile outside the 71 named dialogue portrait requirements."
+  "context": "Additional authored body profile outside the 71 named dialogue portrait requirements.",
+  "encounterCard": {
+   "region": 1,
+   "historicalFigure": "art/f/F09_1.webp",
+   "target": "square painted encounter illustration",
+   "destinationPx": [
+    170,
+    170
+   ],
+   "sourcePx": [
+    512,
+    512
+   ],
+   "scene": "First Circle examination",
+   "actorPlacement": [
+    351,
+    924
+   ],
+   "webpSha256": "bcd571362561adee6017e71cefacf3c92ed049f0ed4075ec80f28f2abfe0b29f"
+  }
  },
  "requires": [
-  "Check applicable actor, body and picture consumer"
+  "Compare the archival encounter art, new encounter-card illustration and current ground actor.",
+  "Check the 170 px portrait on desktop and phone and preserve the encounter text and controls."
  ],
  "fits": [],
  "sources": [
   "runtimeProfiles"
  ],
- "review": [],
- "gap": "A separate named dialogue portrait requirement has not been established."
+ "review": [
+  {
+   "id": "examiner-cards:varrick-stone",
+   "revision": "cb5c46e1d4e7d80d"
+  }
+ ],
+ "gap": "Local encounter artwork awaits visual approval. Actor motion is outside this card review."
 }
 ```
 
@@ -111,16 +136,41 @@
    1.02,
    "A broad ceremonial representative silhouette."
   ],
-  "context": "Additional authored body profile outside the 71 named dialogue portrait requirements."
+  "context": "Additional authored body profile outside the 71 named dialogue portrait requirements.",
+  "encounterCard": {
+   "region": 8,
+   "historicalFigure": "art/f/F10_4.webp",
+   "target": "square painted encounter illustration",
+   "destinationPx": [
+    170,
+    170
+   ],
+   "sourcePx": [
+    512,
+    512
+   ],
+   "scene": "Grand Audit, three council members together",
+   "actorPlacement": [
+    336,
+    175
+   ],
+   "webpSha256": "c8a736f2c024bea05219d5886b02b51525a248b5a4f13ee920402b3b8f153613"
+  }
  },
  "requires": [
-  "Check applicable actor, body and picture consumer"
+  "Compare the archival encounter art, new encounter-card illustration and current ground actor.",
+  "Check the 170 px portrait on desktop and phone and preserve the encounter text and controls."
  ],
  "fits": [],
  "sources": [
   "runtimeProfiles"
  ],
- "review": [],
- "gap": "A separate named dialogue portrait requirement has not been established."
+ "review": [
+  {
+   "id": "examiner-cards:the-council",
+   "revision": "762862ea7b003882"
+  }
+ ],
+ "gap": "Local encounter artwork awaits visual approval. Actor motion is outside this card review."
 }
 ```

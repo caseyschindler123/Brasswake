@@ -2,6 +2,8 @@
 
 [Register and conventions](README.md)
 
+The observed portrait dimensions below measure the packed named illustration at local candidate `ed9b12b`. The appearance fields retain their cited roster evidence. The measurements cover all 71 illustrated files.
+
 ## Brick Dorran
 
 ```json
@@ -14,8 +16,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "bald",
@@ -36,12 +38,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:brick-dorran",
-   "revision": "de9be14f16dd7efcbf4b78ab"
+   "revision": "fb771bc2c169ed82"
   }
  ]
 }
@@ -59,8 +62,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -81,12 +84,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:granny-wick",
-   "revision": "fc16e5bea3cad94fb73ec332"
+   "revision": "07024c9025b8b6a4"
   }
  ]
 }
@@ -104,8 +108,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "story",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -126,12 +130,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:ilva-thorne",
-   "revision": "e3f2f93a09c73d2c841daf5a"
+   "revision": "9704e77609f0988e"
   }
  ]
 }
@@ -149,8 +154,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "short",
@@ -171,12 +176,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:pip-lowell",
-   "revision": "a9050aeeb4d8715cfe7e8397"
+   "revision": "8ed3b473cb01d4f4"
   }
  ]
 }
@@ -220,12 +226,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:sorrel-ashby",
-   "revision": "c87de809cc7c49195bc032f1"
+   "revision": "5e0d609dffe0c1fa"
   }
  ]
 }
@@ -243,8 +250,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "short",
@@ -265,12 +272,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:bo-kettering",
-   "revision": "03d0ed2e1afd7ff0e9faa7e5"
+   "revision": "526c13acbd86fc1d"
   }
  ]
 }
@@ -288,8 +296,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "shoulder",
@@ -310,12 +318,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:bram-tull",
-   "revision": "d697bb1efd882b42d8738dd6"
+   "revision": "5117abb51ce6173d"
   }
  ]
 }
@@ -333,8 +342,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "short",
@@ -355,12 +364,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:davy-pruitt",
-   "revision": "7e7df8ea12be24fb3a758ef6"
+   "revision": "b315677d6714517a"
   }
  ]
 }
@@ -378,8 +388,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "shoulder",
@@ -400,12 +410,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:dregan-vosk",
-   "revision": "30cddf28506c57a1c814aa91"
+   "revision": "d22e5981077e0be2"
   }
  ]
 }
@@ -423,8 +434,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "ponytail",
@@ -445,12 +456,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:hesper-coyle",
-   "revision": "a0b008cdcf8b9e459bb2c41c"
+   "revision": "19516b29984a9331"
   }
  ]
 }
@@ -468,8 +480,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "braid",
@@ -490,12 +502,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:ines-marlowe",
-   "revision": "9588d09070e9b083717b0157"
+   "revision": "b3dec6f24d20f600"
   }
  ]
 }
@@ -513,8 +526,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "ponytail",
@@ -535,12 +548,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:odalys-brine",
-   "revision": "86af488c18dfe49ec5572ee2"
+   "revision": "d6deacebcf11cd14"
   }
  ]
 }
@@ -558,8 +572,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "short",
@@ -580,12 +594,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:pim-underhill",
-   "revision": "0f3de82d52fa5c54f6ae2190"
+   "revision": "c5579c6955f6087b"
   }
  ]
 }
@@ -603,8 +618,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "ponytail",
@@ -625,12 +640,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:tamsin",
-   "revision": "a223690a5dc30c74f3224615"
+   "revision": "4a940c6291c9489e"
   }
  ]
 }
@@ -670,12 +686,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:wex-carrow",
-   "revision": "9da96a1d4cecfa10e44950b7"
+   "revision": "17674e1e6c813292"
   }
  ]
 }
@@ -715,12 +732,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:fen-abbot",
-   "revision": "6415d103d00923755a33a3de"
+   "revision": "7add9ce0919c091b"
   }
  ]
 }
@@ -760,12 +778,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:hob-sedge",
-   "revision": "6711148c0c0a8a0584e9dc73"
+   "revision": "d102e7de81cbf3de"
   }
  ]
 }
@@ -805,12 +824,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:ilse-fenn",
-   "revision": "ff5833f1d7e9b4c6a109dc08"
+   "revision": "f64da49ddd24e062"
   }
  ]
 }
@@ -850,12 +870,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:lew-cattail",
-   "revision": "3a9b5fd8e68f2aafd0d2a006"
+   "revision": "39427a0e3de94182"
   }
  ]
 }
@@ -895,12 +916,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:pell-rushing",
-   "revision": "0a76caf88d547fb7a1c3dabc"
+   "revision": "256f3138ad5f3171"
   }
  ]
 }
@@ -940,12 +962,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:sister-calloway",
-   "revision": "8656e577c97565ef3df2433c"
+   "revision": "d6477c344e663919"
   }
  ]
 }
@@ -963,8 +986,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "short",
@@ -985,12 +1008,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:tad-mossop",
-   "revision": "6da636888d2374da96bf72c3"
+   "revision": "10dccc50afaaf2af"
   }
  ]
 }
@@ -1030,12 +1054,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:tam-osk",
-   "revision": "4de80ea7ac2bd97cae1adbe7"
+   "revision": "b4a45492da1b1d7e"
   }
  ]
 }
@@ -1053,8 +1078,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "bald",
@@ -1075,12 +1100,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:abbot-fenwright",
-   "revision": "659bb6be01d3e9d90b463041"
+   "revision": "07ddf47f1e6e6129"
   }
  ]
 }
@@ -1120,12 +1146,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:ambrose-tull",
-   "revision": "94d2f427fc273208df0efe55"
+   "revision": "ea6551ab6ff19369"
   }
  ]
 }
@@ -1143,8 +1170,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -1165,12 +1192,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:clara-penn",
-   "revision": "f43f47c5b53e775b1a8b5e78"
+   "revision": "a7149c1070c3916f"
   }
  ]
 }
@@ -1188,8 +1216,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -1210,12 +1238,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:maud-tallow",
-   "revision": "2db3f8855d451eebb515121a"
+   "revision": "4bf0291b01864cf8"
   }
  ]
 }
@@ -1233,8 +1262,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "shoulder",
@@ -1255,12 +1284,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:old-pell-marrow",
-   "revision": "e148255a86257e3290b1a240"
+   "revision": "6b2fa0c80b345b0e"
   }
  ]
 }
@@ -1278,8 +1308,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "ponytail",
@@ -1300,12 +1330,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:polly-fairweather",
-   "revision": "eac9bac2aef0ba49aa2191b5"
+   "revision": "faafe1d821aa44a6"
   }
  ]
 }
@@ -1345,12 +1376,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:sela-marrow",
-   "revision": "8f8ed723a7069f420490d80d"
+   "revision": "a96e016bd18bce74"
   }
  ]
 }
@@ -1368,8 +1400,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "ponytail",
@@ -1390,12 +1422,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:tessaly-roe",
-   "revision": "73fe5706a9a9ecc3d7c4f2c8"
+   "revision": "0486f17cd842911b"
   }
  ]
 }
@@ -1413,8 +1446,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -1435,12 +1468,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:bly-hobb",
-   "revision": "c72498e36a2d03e54b2731ac"
+   "revision": "2f8e0e4e6ab651fe"
   }
  ]
 }
@@ -1480,12 +1514,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:corwin-dale",
-   "revision": "a4cbe7080839ab6811d81075"
+   "revision": "5f33572e1b644829"
   }
  ]
 }
@@ -1503,8 +1538,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "shoulder",
@@ -1525,12 +1560,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:gus-harrow",
-   "revision": "a0edc15495950f16a5cb57d7"
+   "revision": "30c7859caa2c3a4a"
   }
  ]
 }
@@ -1570,12 +1606,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:hob-wheatley",
-   "revision": "7875bd740f1b02e4ace826bf"
+   "revision": "284a7c7d6722457d"
   }
  ]
 }
@@ -1593,8 +1630,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "ponytail",
@@ -1615,12 +1652,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:jessamy-crane",
-   "revision": "4111f5aac33d059971c415e9"
+   "revision": "5bdd3ff18f310dd6"
   }
  ]
 }
@@ -1660,12 +1698,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:jory-long",
-   "revision": "9b10de64d5dce1b46bf3b8f6"
+   "revision": "2a0928c5c8670152"
   }
  ]
 }
@@ -1683,8 +1722,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -1705,12 +1744,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:rosa-benn",
-   "revision": "c021a7145ad39418d2ddad1d"
+   "revision": "07647a8bbc72d6c8"
   }
  ]
 }
@@ -1728,8 +1768,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "shoulder",
@@ -1750,12 +1790,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:tobin-ash",
-   "revision": "860d382f8385482782fae87e"
+   "revision": "10b5e07ba8e26af7"
   }
  ]
 }
@@ -1795,12 +1836,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:brannoch-reeve",
-   "revision": "1b71ca6349664fcfd57ff47e"
+   "revision": "f7aa8a694a63b1f5"
   }
  ]
 }
@@ -1818,8 +1860,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -1840,12 +1882,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:cass-ferrow",
-   "revision": "d828ba776aed960d1a4096f6"
+   "revision": "0533ad79151fce02"
   }
  ]
 }
@@ -1885,12 +1928,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:dunstan-cole",
-   "revision": "f142ae4ae124fb9b76583aec"
+   "revision": "b2e8cd6c922c3988"
   }
  ]
 }
@@ -1930,12 +1974,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:kit-spindle",
-   "revision": "e7379650717bcd4387a475e1"
+   "revision": "ae5522a8d5146311"
   }
  ]
 }
@@ -1953,8 +1998,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "shoulder",
@@ -1975,12 +2020,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:master-ilgrave",
-   "revision": "47ac85437df4d1aadf674b03"
+   "revision": "b3d961678fa5e7fd"
   }
  ]
 }
@@ -1998,8 +2044,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -2020,12 +2066,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:ness-corrigan",
-   "revision": "87f154f0a2f62f7371d8e0ff"
+   "revision": "484b271d5b82dffa"
   }
  ]
 }
@@ -2065,12 +2112,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:sefa-lund",
-   "revision": "a9891508c2e69b7fe30bd67e"
+   "revision": "fa81147149bdb5dd"
   }
  ]
 }
@@ -2088,8 +2136,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -2110,12 +2158,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:ysolt-karn",
-   "revision": "893345245ad7b36a91ec883e"
+   "revision": "3b32c97894ca9751"
   }
  ]
 }
@@ -2133,8 +2182,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "short",
@@ -2155,12 +2204,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:ash-mott",
-   "revision": "b02581976fb7d9a979085c9d"
+   "revision": "fb28571f2fa80269"
   }
  ]
 }
@@ -2178,8 +2228,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "shoulder",
@@ -2200,12 +2250,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:aurel-dunn",
-   "revision": "634aefa7463b91b01940a192"
+   "revision": "7931a341761a17c2"
   }
  ]
 }
@@ -2245,12 +2296,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:lorne-vey",
-   "revision": "cb48f3078de0e6bd931219df"
+   "revision": "397276e54adf5605"
   }
  ]
 }
@@ -2268,8 +2320,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "shoulder",
@@ -2290,12 +2342,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:marrow-pike",
-   "revision": "f0392e51036c1c89011629e2"
+   "revision": "27bb9ced315c6033"
   }
  ]
 }
@@ -2313,8 +2366,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "shoulder",
@@ -2335,12 +2388,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:nym-sable",
-   "revision": "a6c6e39d67353bcaab76f838"
+   "revision": "79f07b2c069d9732"
   }
  ]
 }
@@ -2358,8 +2412,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "shoulder",
@@ -2380,12 +2434,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:orrin-dusk",
-   "revision": "dffcc78e18d787acda97bc08"
+   "revision": "23a1e93343525101"
   }
  ]
 }
@@ -2403,8 +2458,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "ponytail",
@@ -2425,12 +2480,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:silla-grey",
-   "revision": "b5a180e119204854c9ad7374"
+   "revision": "28b1669b3851efb4"
   }
  ]
 }
@@ -2470,12 +2526,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:the-archivist-under",
-   "revision": "b7e5ddf9598b67eef61ea477"
+   "revision": "94a0d5fa02c04b45"
   }
  ]
 }
@@ -2493,8 +2550,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -2515,12 +2572,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:britta-lund",
-   "revision": "c5f889044ca99166f39b7278"
+   "revision": "1d39bae58034ccd6"
   }
  ]
 }
@@ -2560,12 +2618,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:calla-vane",
-   "revision": "26e6d5896f52b16fe1835a24"
+   "revision": "f2fee03051bb0eeb"
   }
  ]
 }
@@ -2583,8 +2642,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "short",
@@ -2605,12 +2664,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:hale-verity",
-   "revision": "5da3d7c9edd421692ea994da"
+   "revision": "313baad8a82e35bd"
   }
  ]
 }
@@ -2650,12 +2710,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:ivo-strand",
-   "revision": "1db0c5522db68e1409b512ce"
+   "revision": "bfbec402ac1c11aa"
   }
  ]
 }
@@ -2673,8 +2734,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "ponytail",
@@ -2695,12 +2756,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:lady-oriel-vant",
-   "revision": "14f68f72126642ce535324ef"
+   "revision": "13ea1c67b9919a2e"
   }
  ]
 }
@@ -2718,8 +2780,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "ponytail",
@@ -2740,12 +2802,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:maren-holt",
-   "revision": "52fb19fb915e9595811a741c"
+   "revision": "b2d5465854516405"
   }
  ]
 }
@@ -2763,8 +2826,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "ponytail",
@@ -2785,12 +2848,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:signe-vale",
-   "revision": "c35dadc594734a386c9ea922"
+   "revision": "cc51802418b87718"
   }
  ]
 }
@@ -2808,8 +2872,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "braid",
@@ -2830,12 +2894,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:tilde-rask",
-   "revision": "03dbe0065f98cdb4305aeeb4"
+   "revision": "3fce26917e1d2d68"
   }
  ]
 }
@@ -2875,12 +2940,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:bryn-okoro",
-   "revision": "42989df2541bc412372690eb"
+   "revision": "b406e203be9ebb59"
   }
  ]
 }
@@ -2898,8 +2964,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "short",
@@ -2920,12 +2986,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:edmund-sallow",
-   "revision": "45a0cde3ec89dc3c52fb5590"
+   "revision": "f60477b38fd3098f"
   }
  ]
 }
@@ -2943,8 +3010,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -2965,12 +3032,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:lavinia-stroud",
-   "revision": "51b06385765c36b585916b55"
+   "revision": "7de3bf6e7c50cf77"
   }
  ]
 }
@@ -3010,12 +3078,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:lune-farrow",
-   "revision": "e7f62e0cb7c0980d41bf176f"
+   "revision": "9b6337372ed7c579"
   }
  ]
 }
@@ -3033,8 +3102,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "shoulder",
@@ -3055,12 +3124,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:oswin-gale",
-   "revision": "fe76a92f0671f2dfd55e750c"
+   "revision": "558ff13c290b1a05"
   }
  ]
 }
@@ -3078,8 +3148,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "light",
   "hair": "short",
@@ -3100,12 +3170,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:percy-nib",
-   "revision": "61348d3fdf847373a05a6770"
+   "revision": "31d91d07eb0b23c7"
   }
  ]
 }
@@ -3123,8 +3194,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "ponytail",
@@ -3145,12 +3216,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:petra-voss",
-   "revision": "e539ff84ddc80eb58fbe6c22"
+   "revision": "8592bfbe6dc77d36"
   }
  ]
 }
@@ -3168,8 +3240,8 @@
   "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
   "presentation": "dialogue",
   "observedPortraitPx": [
-   120,
-   120
+   352,
+   352
   ],
   "complexion": "standard",
   "hair": "shoulder",
@@ -3190,12 +3262,13 @@
  "fits": [],
  "sources": [
   "castProfiles",
+  "namedPortraitFiles",
   "portraits"
  ],
  "review": [
   {
    "id": "named-portraits:scrivener-hale-quarto",
-   "revision": "c795690a975765fa207bfbcf"
+   "revision": "d7cccd6096f13f4d"
   }
  ]
 }

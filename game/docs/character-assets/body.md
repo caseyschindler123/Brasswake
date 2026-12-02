@@ -37,7 +37,7 @@
  "review": [
   {
    "id": "body-appearance-man-standard-hairstyles",
-   "revision": "1bd7fcaa3bf33f2c"
+   "revision": "41db33d6efd509d8"
   }
  ]
 }
@@ -78,7 +78,7 @@
  "review": [
   {
    "id": "body-appearance-man-dark-hairstyles",
-   "revision": "120ac20cd8de5e92"
+   "revision": "b1d2b4f853af8187"
   }
  ]
 }
@@ -119,7 +119,7 @@
  "review": [
   {
    "id": "body-appearance-man-light-hairstyles",
-   "revision": "ecbbb5c4305f2e87"
+   "revision": "b6f35877dbb782ab"
   }
  ]
 }
@@ -160,7 +160,7 @@
  "review": [
   {
    "id": "body-appearance-woman-standard-hairstyles",
-   "revision": "1ce3111b008572f9"
+   "revision": "e713665e79be8428"
   }
  ]
 }
@@ -201,7 +201,7 @@
  "review": [
   {
    "id": "body-appearance-woman-dark-hairstyles",
-   "revision": "a26c4685fe56aa34"
+   "revision": "0497a8150a3b7390"
   }
  ]
 }
@@ -242,7 +242,7 @@
  "review": [
   {
    "id": "body-appearance-woman-light-hairstyles",
-   "revision": "895e5aab92953a10"
+   "revision": "3e4447f9739e3333"
   }
  ]
 }

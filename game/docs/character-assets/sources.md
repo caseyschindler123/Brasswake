@@ -4,6 +4,10 @@ Hashes identify the imported reference revision. Runtime catalogs own equippabil
 
 ```json
 {
+ "namedPortraitFiles": {
+  "source": "codex/named-portrait-review ed9b12b, game/art/p/named/<person slug>.webp. Digest of sorted UTF-8 lines: slug, one ASCII space, lowercase file SHA-256, LF.",
+  "sha256": "b70e9d51d69fe7145b9e958cb1e787d70e6e4845ab116f8c195be19fb6964a50"
+ },
  "gear": {
   "source": "character-studies/production/equipment-coverage.json, candidate",
   "sha256": "1c5b805452a4fd4b8cc5c1a005e7edb8499e5ae2b886481c4cae9f5093f82864"

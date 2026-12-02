@@ -36,6 +36,8 @@ Town stairs use two registered paintings of one flight. From below, raised timbe
 
 ## Art previews
 
+Use the [artwork production and review protocol](ART_REVIEW_PROTOCOL.md) to connect the selected reference, packed source, renderer proof and Casey's decision. Its family table covers characters, wearables, mounts, creatures, scenery, interface and effects.
+
 Show art concepts directly in chat. Use a gameplay screenshot for scenery when judging how it fits the map. Reserve the phone approval gallery and its review tests for worn gear and mounts. For mixed batches, send only those items through the gallery.
 
 ## Curating world-object artwork
@@ -311,7 +313,7 @@ Casey approved up to $20 for this run. The two-image comparison and all 20 produ
 - Pixel-art walks sometimes come back with little leg movement. The packer compensates.
 - Mid-tone grips came back maroon once. The prompts now ask for natural brown.
 - The largest mountain ranges are upscaled up to 2.7× on a phone.
-- Cloak, glove and boot layers aren't drawn on the body yet.
+- The local character-review candidate draws worn cloak, glove and footwear layers. Verify the actual packed assets and renderer at the target game revision when integrating these layers. [Candidate history](character-assets/pilots/framework-audit-2026-12-01.md)
 
 ## Marigold deck
 
@@ -350,6 +352,8 @@ The stable and casino fittings use a new curated painted sheet, packed by `artto
 Casey requested complete generated paperdoll heads whose hair and beard are painted together. The final selection is a smaller curated set of complete styles for each body, with skin/hair colour choices retained and legacy appearances mapped to a close style. This replaces independent hair/beard selection in the paperdoll. Production follows a same-face proof, transparent isolated heads/neck, fixed skull landmarks, source receipts and reproducible packing. Headwear stays separately fitted. Existing tiny directional actors use matching curated hair/beard recipes and their calibrated attachments. The twenty-four selected heads are packed into two 1152×768 transparent atlases by `arttools/head_art.py`; `head_art_inputs.json` and `head_art_prompts.json` preserve exact source hashes, prompts, crops and skull landmarks, and `src/artheads.js` is generated. `HeadPortraits` uses bounded tinted complete-head canvases with one coherent face/hair/beard image; no beard or hairstyle bitmap is placed separately on the large paperdoll. The original generated horse/head filenames and receipts are archived in `C:/Users/caseys/source/SQL Game/brasswake_equipment_towns_2026_11_25/`. Replay with the pinned art environment and that directory as `--raw-dir`. Opened same-face, palette, full-body/collar, hat and material captures at 390×720 and 1280×800; source replays were byte-identical. Published source and verification evidence are in [release history](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) and the closed coordinated plan.
 
 ## Decision log
+
+- 2026-12-01 — The post-31 artwork audit reconciled the repair register with scoped chat decisions and gallery revisions. Retain the selected silhouette, its consumer and proof revision, and the bounds of each visual approval. [Audit and remaining gaps](character-assets/pilots/framework-audit-2026-12-01.md)
 
 - 2026-12-01 — Casey limited the phone approval gallery and its tests to worn gear and mounts. Other art uses direct image previews.
 
