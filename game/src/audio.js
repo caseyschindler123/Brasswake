@@ -261,10 +261,19 @@ const Sound = (() => {
     if (VENUE_MU[s.venue]) return VENUE_MU[s.venue];
     return s.town === false ? WILD_MU[Math.floor((s.region - 1) / 2)] : TOWN_MU[s.region - 1];
   }
-  const MU_VOL = .55, FX_VOL = .7, XFADE = 1.6, AREA_SETTLE = 5, CACHE = 2, PREF = 'brasswake.sound';
+  const DEFAULT_VOLUME = { mu: 45, fx: 70 };
+  const XFADE = 1.6, AREA_SETTLE = 5, CACHE = 2, PREF = 'brasswake.sound';
   let ctx = null, master = null, muBus = null, fxBus = null, noiseBuf = null, src = () => null, timer = 0;
-  let pref = { mu: 1, fx: 1 };
-  try { const p = JSON.parse(localStorage.getItem(PREF) || 'null'); if (p) pref = Object.assign(pref, p); } catch (e) { }
+  const percent = (value, fallback) => Number.isFinite(value) ? Math.max(0, Math.min(100, Math.round(value))) : fallback;
+  let saved = null;
+  try { saved = JSON.parse(localStorage.getItem(PREF) || 'null'); } catch (e) { }
+  const pref = {
+    mu: saved?.mu === 0 || saved?.mu === false ? 0 : 1,
+    fx: saved?.fx === 0 || saved?.fx === false ? 0 : 1,
+    muVolume: percent(saved?.muVolume, DEFAULT_VOLUME.mu),
+    fxVolume: percent(saved?.fxVolume, DEFAULT_VOLUME.fx)
+  };
+  const level = channel => pref[channel] ? pref[channel + 'Volume'] / 100 : 0;
   const savePref = () => { try { localStorage.setItem(PREF, JSON.stringify(pref)); } catch (e) { } };
   const buf = {}, order = [], retry = {}, pos = {};
   const musicLoads = new Map(), MUSIC_LOAD_LIMIT = 2;
@@ -279,8 +288,8 @@ const Sound = (() => {
     master = ctx.createGain();
     const limiter = ctx.createDynamicsCompressor(); limiter.threshold.value = -8; limiter.knee.value = 12; limiter.ratio.value = 6; limiter.attack.value = .003; limiter.release.value = .12;
     master.connect(limiter); limiter.connect(ctx.destination);
-    muBus = ctx.createGain(); muBus.gain.value = pref.mu ? MU_VOL : 0; muBus.connect(master);
-    fxBus = ctx.createGain(); fxBus.gain.value = pref.fx ? FX_VOL : 0; fxBus.connect(master);
+    muBus = ctx.createGain(); muBus.gain.value = level('mu'); muBus.connect(master);
+    fxBus = ctx.createGain(); fxBus.gain.value = level('fx'); fxBus.connect(master);
     const n = ctx.sampleRate; noiseBuf = ctx.createBuffer(1, n, n);
     const d = noiseBuf.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     return ctx;
@@ -363,7 +372,7 @@ const Sound = (() => {
   function tick() {
     if (!ctx) return;
     updateEffectContext();
-    if (!pref.mu || document.hidden) { want = cueId = surface = candidate = null; stopCur(.15); return; }
+    if (!level('mu') || document.hidden) { want = cueId = surface = candidate = null; stopCur(.15); return; }
     if (ctx.state !== 'running') { candidate = null; return; }
     let s = null; try { s = src(); } catch (e) { }
     const base = trackFor(s);
@@ -386,7 +395,7 @@ const Sound = (() => {
     }
   }
   function cue(id) {
-    if (!ctx || ctx.state !== 'running' || !pref.mu || document.hidden) return false;
+    if (!ctx || ctx.state !== 'running' || !level('mu') || document.hidden) return false;
     let active = null; try { active = src(); } catch (e) { }
     if (!trackFor(active)) return false;
     cueId = id; cueDeadline = ctx.currentTime + 4;
@@ -399,7 +408,7 @@ const Sound = (() => {
   let fxBytes = 0, fxWarmed = false, effectContext = '', effectSerial = 0, lastSample = null;
   const fxVariants = {};
   const STEP_GAIN = { grass: .025, earth: .1, soil: .1, sand: .07, snow: .09, wood: .18, stone: .25 };
-  const stepGain = surface => STEP_GAIN[surface] ?? STEP_GAIN.earth;
+  const stepGain = surface => (STEP_GAIN[surface] ?? STEP_GAIN.earth) * 1.2;
   function sampleFor(name, detail) {
     if (name === 'win' || name === 'death') return name === 'win' ? 'm_victory' : 'm_death';
     if (name === 'step') {
@@ -424,7 +433,7 @@ const Sound = (() => {
     }
   }
   function pumpEffects() {
-    if (!ctx || ctx.state !== 'running' || !pref.fx || document.hidden) return;
+    if (!ctx || ctx.state !== 'running' || !level('fx') || document.hidden) return;
     while (fxLoads.size < FX_LOADS && fxQueue.length) {
       const id = fxQueue.shift();
       if (fxBuffers.has(id) || fxLoads.has(id) || fxRetry[id] > ctx.currentTime) continue;
@@ -450,7 +459,7 @@ const Sound = (() => {
     pumpEffects();
   }
   function warmEffects() {
-    if (fxWarmed || !ctx || ctx.state !== 'running' || !pref.fx || document.hidden) return;
+    if (fxWarmed || !ctx || ctx.state !== 'running' || !level('fx') || document.hidden) return;
     fxWarmed = true;
     ['s_click', 's_door_open', 's_door_close', 's_step_stone_1', 's_step_wood_1', 's_step_soil_1', 's_swing', 's_thrust', 's_hit', 's_hurt', 's_bow', 's_miss'].forEach(id => loadEffect(id, false));
   }
@@ -584,7 +593,7 @@ const Sound = (() => {
     /* One musical phrase; effects-only cues remain available when music is muted. */
     if ((name === 'win' || name === 'death') && cue(name === 'win' ? 'm_victory' : 'm_death')) return;
     const effect = name === 'hoof' ? 'step' : name;
-    if (!ctx || ctx.state !== 'running' || document.hidden || !pref.fx || !SFX[effect]) return;
+    if (!ctx || ctx.state !== 'running' || document.hidden || !level('fx') || !SFX[effect]) return;
     /* Only repetitive world events are throttled; query and combat outcomes remain audible. */
     // Device audio clocks can remain at zero briefly after reporting running.
     // UI clicks follow real input time; world events retain the audio clock.
@@ -595,11 +604,28 @@ const Sound = (() => {
     try { if (!playSample(sampleFor(effect, detail), effect, detail)) SFX[effect](detail); } catch (e) { try { SFX[effect](detail); } catch (e) { } }
   }
 
-  function setMu(on) { pref.mu = on ? 1 : 0; savePref(); if (muBus) { muBus.gain.setTargetAtTime(on ? MU_VOL : 0, ctx.currentTime, .15); tick(); } }
-  function setFx(on) { pref.fx = on ? 1 : 0; savePref(); if (fxBus) { fxBus.gain.setTargetAtTime(on ? FX_VOL : 0, ctx.currentTime, .05); if (on) warmEffects(); else silenceEffects(); } }
+  function setLevel(channel, key, value) {
+    if (pref[key] === value) return;
+    const previous = level(channel);
+    pref[key] = value;
+    savePref();
+    const music = channel === 'mu', bus = music ? muBus : fxBus, next = level(channel);
+    if (!bus || previous === next) return;
+    bus.gain.setTargetAtTime(next, ctx.currentTime, music ? .15 : .05);
+    if (Boolean(previous) === Boolean(next)) return;
+    if (music) tick();
+    else if (next) warmEffects();
+    else silenceEffects();
+  }
+  function setVolume(channel, value) {
+    if (channel !== 'mu' && channel !== 'fx') return;
+    const key = channel + 'Volume';
+    setLevel(channel, key, percent(value, pref[key]));
+  }
   /* source() returns title/fight/boss/dun/region/town, or null for silence. */
   function init(source) { src = source; if (!timer) timer = setInterval(tick, 400); }
-  return { init, sfx, setMu, setFx, pref: () => Object.assign({}, pref), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
+  return { init, sfx, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
+    pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor,
     status: () => ({ wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,
       effects: { cached: [...fxBuffers.keys()], bytes: fxBytes, loading: [...fxLoads.keys()], queued: fxQueue.slice(), voices: fxVoices.size, synthVoices: synthVoices.size, lastSample, serial: effectSerial } }),

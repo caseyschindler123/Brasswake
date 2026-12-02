@@ -3476,10 +3476,22 @@
   function attributePanel() {
     return `<section class="sec progress-panel"><h2>Attributes <small>${Progression.statTotal(S).toFixed(1)} / 225</small></h2><ul class="skills progress-list">${STAT_ROWS.map(([id,name])=>progressRow(id,name,true)).join('')}</ul></section>`;
   }
+  function soundSettingsHTML() {
+    const prefs = Sound.pref();
+    const rows = [['mu', 'Music'], ['fx', 'Effects']].map(([channel, label]) => {
+      const volume = prefs[channel + 'Volume'];
+      return `<div class="sound-control">
+        <button class="btn sm quiet" data-a="snd" data-k="${channel}" aria-label="${label}" aria-pressed="${!!prefs[channel]}">${label}: ${prefs[channel] ? 'on' : 'off'}</button>
+        <input type="range" data-sound-volume="${channel}" min="0" max="100" value="${volume}" aria-label="${label} volume" aria-valuetext="${volume}%">
+        <span aria-hidden="true">${volume}%</span>
+      </div>`;
+    });
+    return `<section class="sec"><h2>Sound</h2>${rows.join('')}</section>`;
+  }
   function characterSettingsHTML() {
     return `<section id="character-settings"><h2>Character settings</h2>${savePanel()}${Offline.html()}
       <div class="character-return"><p class="eyebrow">World ${A.world+1} · ${isMain()?'Main character':'Supporting character'}</p><button class="btn solid" data-a="${boatActive()?'boatmenu':'reset'}">Return to characters</button></div>
-      <section class="sec"><h2>Sound</h2><div class="row" style="margin-top:10px"><button class="btn sm quiet" data-a="snd" data-k="mu">Music: ${Sound.pref().mu ? 'on' : 'off'}</button><button class="btn sm quiet" data-a="snd" data-k="fx">Effects: ${Sound.pref().fx ? 'on' : 'off'}</button></div></section>
+      ${soundSettingsHTML()}
       <section class="sec"><h2>Save codes</h2><button class="btn sm quiet" data-a="export">Save code</button></section>
       </section>`;
   }
@@ -3889,6 +3901,15 @@
     offlinehelp:()=>sheet(`<h2>Play offline</h2><p class="cap2">Download the game while you’re connected. Wait for “Ready for offline play” before leaving Wi-Fi. You can then close and reopen the game without a connection.</p><p class="cap2">On iPhone, use Safari’s Share menu to Add to Home Screen. Open that icon and download the offline copy there. Before flying, turn on airplane mode, turn Wi-Fi off, and reopen the game from the same icon.</p><p class="cap2">Progress saves automatically on this device. Save now keeps the latest position; Back up save makes a separate file. Clearing website data removes downloads and device saves, so keep a backup file somewhere safe.</p><button class="btn solid" data-a="closesheet">Done</button>`),
     reset: () => returnCharacters()
   };
+
+  $('#view').addEventListener('input', e => {
+    const slider = e.target.closest('input[data-sound-volume]');
+    if (!slider) return;
+    Sound.setVolume(slider.dataset.soundVolume, slider.valueAsNumber);
+    const percentage = slider.value + '%';
+    slider.setAttribute('aria-valuetext', percentage);
+    slider.nextElementSibling.textContent = percentage;
+  });
 
   document.addEventListener('change',e=>{
     const key=e.target.dataset?.create;

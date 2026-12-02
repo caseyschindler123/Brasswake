@@ -14,6 +14,13 @@ async function audioRelease(page, info, url) {
   await page.locator('#nav [data-t=hero]').click();
   if (await page.locator('[data-a=coachok]').isVisible()) await page.locator('[data-a=coachok]').click();
   await page.locator('[data-a=charactersettings]').click();
+  const music = page.getByRole('slider', { name: 'Music volume' });
+  const effects = page.getByRole('slider', { name: 'Effects volume' });
+  await music.scrollIntoViewIfNeeded();
+  await expect(music).toHaveValue('45');
+  await expect(effects).toHaveValue('70');
+  await music.press('ArrowLeft');
+  await expect(music).toHaveAttribute('aria-valuetext', '44%');
   expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
   const available = await page.evaluate(() => !!(window.AudioContext || window.webkitAudioContext));
   if (available) {
@@ -31,6 +38,8 @@ async function audioRelease(page, info, url) {
   await screenshot(page, info, 'audio-effects-only');
   await page.locator('[data-a=snd][data-k=fx]').click();
   expect(await page.evaluate(() => Sound.status().effects.voices)).toBe(0);
+  await effects.press('ArrowLeft');
+  await expect(effects).toHaveAttribute('aria-valuetext', '69%');
   await page.locator('[data-a=snd][data-k=mu]').click();
   await expect(page.locator('[data-a=snd][data-k=fx]')).toHaveText('Effects: off');
   if (available) await page.waitForFunction(() => Sound.playing() === 'm_tallyport', null, { timeout: 20000 });
@@ -43,6 +52,25 @@ async function audioRelease(page, info, url) {
   await page.locator('[data-a=charactersettings]').click();
   await expect(page.locator('[data-a=snd][data-k=mu]')).toHaveText('Music: on');
   await expect(page.locator('[data-a=snd][data-k=fx]')).toHaveText('Effects: off');
+  await expect(music).toHaveValue('44');
+  await expect(effects).toHaveValue('69');
+  await effects.scrollIntoViewIfNeeded();
+  await screenshot(page, info, 'sound-volume-settings');
+  if (info.project.use.hasTouch) {
+    const track = await music.boundingBox();
+    await music.tap({ position: { x: track.width / 4, y: track.height / 2 } });
+    const volume = Number(await music.inputValue());
+    expect(volume).toBeGreaterThan(15);
+    expect(volume).toBeLessThan(35);
+    expect(await effects.inputValue()).toBe('69');
+  } else {
+    await page.setViewportSize({ width: 390, height: 720 });
+    await page.getByRole('heading', { name: 'Sound', exact: true })
+      .evaluate(heading => heading.parentElement.scrollIntoView({ block: 'center' }));
+    await expect(music).toBeInViewport();
+    await expect(effects).toBeInViewport();
+    await screenshot(page, info, 'sound-volume-settings-390');
+  }
   expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
 }
 

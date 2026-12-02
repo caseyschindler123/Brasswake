@@ -5,14 +5,15 @@ const path = require('node:path');
 const { createHash } = require('node:crypto');
 const source = fs.readFileSync(path.join(__dirname, '../src/audio.js'), 'utf8');
 
-function fixture({ cachedDuration } = {}) {
-  const listeners = {}, windowListeners = {}, calls = [], fxCalls = [], sources = [], effectNodes = [], store = {}, timers = new Map();
+function fixture({ cachedDuration, preferences } = {}) {
+  const listeners = {}, windowListeners = {}, calls = [], fxCalls = [], sources = [], effectNodes = [], gains = [], timers = new Map();
+  const store = preferences ? { 'brasswake.sound': JSON.stringify(preferences) } : {};
   let interval, context = { region: 1 }, timerId = 0, clock = 0;
   const param = () => ({ value: 1, setValueAtTime(v) { this.value = v; }, linearRampToValueAtTime(v) { this.value = v; },
     exponentialRampToValueAtTime(v) { this.value = v; }, setTargetAtTime(v) { this.value = v; }, cancelScheduledValues() {} });
   const node = () => ({ connect(target) { this.target = target; }, disconnect() {}, gain: param(), frequency: param(), Q: param() });
   const ctx = { currentTime: 0, sampleRate: 100, state: 'running', destination: {},
-    createGain: node, createBuffer: () => ({ getChannelData: () => new Float32Array(100) }),
+    createGain() { const n = node(); gains.push(n.gain); return n; }, createBuffer: () => ({ getChannelData: () => new Float32Array(100) }),
     createDynamicsCompressor: () => ({ ...node(), threshold: param(), knee: param(), ratio: param(), attack: param(), release: param() }),
     createBiquadFilter: node,
     createOscillator() { const n = { ...node(), start() {}, stop() {} }; effectNodes.push(n); return n; },
@@ -22,7 +23,7 @@ function fixture({ cachedDuration } = {}) {
   const document = { hidden: false, addEventListener(k, fn) { listeners[k] = fn; } };
   const Sound = new Function('window', 'navigator', 'document', 'localStorage', 'setInterval', 'setTimeout', 'clearTimeout', 'fetch', 'AbortController', 'performance', source + '; return Sound;')(
     { AudioContext: function () { return ctx; }, addEventListener(k, fn) { windowListeners[k] = fn; } }, {}, document,
-    { getItem: () => null, setItem(k, v) { store[k] = v; } }, fn => { interval = fn; return 1; },
+    { getItem: k => store[k] ?? null, setItem(k, v) { store[k] = v; } }, fn => { interval = fn; return 1; },
     fn => { timers.set(++timerId, fn); return timerId; }, id => timers.delete(id),
     (url, options) => new Promise((resolve, reject) => {
       const effect = url.includes('/fx/');
@@ -35,6 +36,7 @@ function fixture({ cachedDuration } = {}) {
   const completeEffect = async id => { const call = fxCalls.find(c => !c.done && c.url.endsWith('/' + id + '.wav')); assert.ok(call, id); call.resolve(Sound.SAMPLES[id]); await settle(); };
   const drainEffects = async () => { for (let n = 0; n < 100; n++) { const waiting = fxCalls.filter(c => !c.done); if (!waiting.length) break; for (const c of waiting) { const id = path.basename(c.url, '.wav'); c.resolve(Sound.SAMPLES[id]); } await settle(); } };
   return { Sound, ctx, calls, fxCalls, sources, effectNodes, store, document, listeners, windowListeners, timers, settle, complete, completeEffect, drainEffects,
+    musicGain: gains[1], effectsGain: gains[2],
     tick: () => interval(), set: s => { context = s; interval(); }, advanceInput: ms => {clock+=ms;} };
 }
 
@@ -47,15 +49,54 @@ test('UI click cooldown advances even when a running device audio clock is stall
   assert.equal(f.ctx.currentTime,0,'actual device audio time never advanced');
 });
 
-test('loaded footfalls use the playtest gains and keep grass below dirt, wood and paving',async()=>{
+test('loaded footfalls use the louder gains and keep grass below dirt, wood and paving',async()=>{
   const f=fixture();await f.complete();await f.drainEffects();
-  for(const [surface,level] of [['grass',.04],['sand',.098],['snow',.126],['earth',.14],['wood',.252],['stone',.35]]){
+  for(const [surface,level] of [['grass',.048],['sand',.1176],['snow',.1512],['earth',.168],['wood',.3024],['stone',.42]]){
     f.ctx.currentTime+=1;f.Sound.sfx('step',surface);await f.drainEffects();
     f.ctx.currentTime+=1;f.Sound.sfx('step',surface);
     const voice=f.sources.at(-1);
     assert.ok(voice.started);
     assert.ok(voice.target.gain.value>=level*.94&&voice.target.gain.value<=level*1.06,surface);
   }
+});
+
+test('channel levels apply to the running mix and preserve choices through mute and reload', async () => {
+  const f = fixture({ preferences: { mu: 1, fx: 0 } });
+  assert.deepEqual(f.Sound.pref(), { mu: 1, fx: 0, muVolume: 45, fxVolume: 70 });
+  assert.equal(f.musicGain.value, .45);
+  assert.equal(f.effectsGain.value, 0);
+  await f.complete();
+  const track = f.sources.at(-1);
+  f.Sound.setVolume('mu', 34);
+  f.Sound.setVolume('fx', 83);
+  assert.equal(f.musicGain.value, .34);
+  assert.equal(f.effectsGain.value, 0);
+  assert.equal(f.sources.at(-1), track);
+  f.Sound.setFx(true);
+  assert.equal(f.effectsGain.value, .83);
+  f.Sound.setVolume('mu', 0);
+  assert.equal(f.Sound.playing(), null);
+  assert.equal(f.musicGain.value, 0);
+  assert.equal(f.Sound.pref().mu, 1);
+  f.Sound.setVolume('mu', 28);
+  assert.equal(f.Sound.playing(), 'm_tallyport');
+  f.Sound.setMu(false);
+  const saved = JSON.parse(f.store['brasswake.sound']);
+  const reloaded = fixture({ preferences: saved });
+  assert.deepEqual(reloaded.Sound.pref(), { mu: 0, fx: 1, muVolume: 28, fxVolume: 83 });
+  assert.equal(reloaded.musicGain.value, 0);
+  assert.equal(reloaded.effectsGain.value, .83);
+  reloaded.Sound.setMu(true);
+  assert.equal(reloaded.musicGain.value, .28);
+});
+
+test('saved and adjusted volume percentages are normalized', () => {
+  const f = fixture({ preferences: { muVolume: 'invalid', fxVolume: 132 } });
+  assert.deepEqual(f.Sound.pref(), { mu: 1, fx: 1, muVolume: 45, fxVolume: 100 });
+  f.Sound.setVolume('mu', -2);
+  f.Sound.setVolume('fx', 62.6);
+  f.Sound.setVolume('fx', NaN);
+  assert.deepEqual(f.Sound.pref(), { mu: 1, fx: 1, muVolume: 0, fxVolume: 63 });
 });
 
 test('actual scene contacts distinguish grass from paths and retain indoor surface precedence',()=>{
@@ -318,7 +359,7 @@ test('unavailable audio and inaccessible device preferences safely preserve sile
     { addEventListener(k, fn) { listeners[k] = fn; } },
     { getItem() { throw Error('storage blocked'); }, setItem() { throw Error('storage blocked'); } }, () => 1);
   Sound.init(() => ({ title: true })); listeners.pointerdown(); Sound.sfx('win'); Sound.sfx('death'); Sound.setMu(false); Sound.setFx(false);
-  assert.equal(Sound.state(), 'none'); assert.equal(Sound.playing(), null); assert.deepEqual(Sound.pref(), { mu: 0, fx: 0 });
+  assert.equal(Sound.state(), 'none'); assert.equal(Sound.playing(), null); assert.deepEqual(Sound.pref(), { mu: 0, fx: 0, muVolume: 45, fxVolume: 70 });
 });
 
 test('the former Suno themes retain their source recordings and playback metadata', () => {

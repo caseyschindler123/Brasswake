@@ -109,7 +109,7 @@ test('generated effects play on the effects bus and stop independently of music'
     expect(await f.evaluate(() => Sound.status().effects.voices)).toBe(0);
     await f.locator('[data-a=snd][data-k=mu]').click();
     await f.waitForFunction(() => Sound.playing() === 'm_tallyport', null, { timeout: 20000 });
-    expect(await f.evaluate(() => Sound.pref())).toEqual({ mu: 1, fx: 0 });
+    expect(await f.evaluate(() => Sound.pref())).toEqual({ mu: 1, fx: 0, muVolume: 45, fxVolume: 70 });
   }
   await screenshot(page, info, 'generated-sound-settings');
 });

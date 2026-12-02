@@ -400,7 +400,7 @@ Readiness advises the player when to try the same techniques in the wilderness o
   - Magic retains all eight spell identities and existing rare emphasis. Cast and impact samples are separate; spells/arrows still travel 0.26 seconds before hit/miss presentation. Misses fizzle; healing stays separate from damage flashes. No progression, damage or save rules change.
   - Subdued harbour/market/hearth/cave/drip/draft cues play at existing 10–17 second active-world opportunities, with the shared seven-second cooldown. They stop across context changes and obey effects mute; continuous ambience remains planned.
   - Effects use a 24-entry/4 MiB LRU, at most two downloads, 16 queued requests and 12 sample voices. Cold samples give immediate synthesis, load for a subsequent event and never produce delayed duplicate feedback. Frequent world cues remain throttled.
-  - Bus levels remain music 0.55/effects 0.7. Hero → Sound persists separate music/effects settings per device. Audio unlocks on touch/keyboard; iOS 17+ playback session is requested. Subjective listening and physical iPhone/silent-switch behavior remain unverified.
+  - Skills → Settings → Sound gives music and effects separate 0–100% sliders beside their on/off switches. Defaults are 45% for music and 70% for effects. The sliders update the live mix. Muting preserves the chosen level, and both settings are saved on the device. Audio unlocks on touch or keyboard input. The game requests an iOS 17+ playback session. Subjective listening and physical iPhone silent-switch behavior remain unverified.
 
 ### Professional work
 
@@ -445,6 +445,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-12-02. Casey asked for a slightly stronger footstep mix, quieter default music and separate volume controls beside the existing switches. Footsteps gain 20% over the wilderness release. Music defaults to 45% and effects to 70%. Muting keeps the selected level for that device.
 
 - 2026-12-02 — Casey approved all 24 wilderness sites and requested the battle SQL workspace for playable queries, including lockpicking. Raised rock paint must clear bridges and protected sites, with matching collision. Footsteps get a modest surface-dependent boost. [Implementation plan](plans/2026-12-02-wilderness-camps.md)
 

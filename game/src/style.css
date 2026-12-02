@@ -1313,6 +1313,11 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 #view:not([hidden]) ~ #coach { right:80px; }
 .hide-assignment { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:9px 11px; border:1px solid #b99b62; border-radius:6px; background:#fff4db; }
 #character-settings { display:grid; gap:16px; }
+.sound-control { display:grid; grid-template-columns:7.5rem minmax(0,1fr) 4ch; gap:10px; align-items:center; }
+.sound-control + .sound-control { margin-top:4px; }
+.sound-control .btn, .sound-control input { min-height:44px; }
+.sound-control input { display:block; width:100%; margin:0; accent-color:#85603d; cursor:pointer; }
+.sound-control span { text-align:right; font-variant-numeric:tabular-nums; }
 .bag-layout { display:grid; grid-template-columns:minmax(245px,.85fr) minmax(0,1.15fr); gap:16px; }
 .bag-worn { align-self:start; position:sticky; top:0; padding:10px; border:1px solid #ba985d; border-radius:8px; background:#e7d6ad; }
 .bag-worn h2 { font-size:22px; }
