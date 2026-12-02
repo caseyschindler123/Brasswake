@@ -8,6 +8,8 @@ Apply the workflow below to explicitly authorized implementation. No skill invoc
 
 ## Start every implementation task
 
+For any human artwork, animation, wearable, held item, fit, portrait or mount, look up the stable asset ID in [the character art master register](game/docs/character-assets/README.md) before designing or generating. Add a missing requirement there first. Follow its applicable measurements, then update the same record with changed evidence and the review revision.
+
 1. Read the relevant instructions before editing. For game implementation, read `game/docs/PROJECT_INSTRUCTIONS.md`, `game/docs/01_ARCHITECTURE.md` and required topic docs. For documentation/Codex rule edits, read the affected instructions and relevant sections of `game/docs/05_CODING_WORKFLOW.md`; do not reread unrelated game systems. Reuse context already read in this task.
 2. Inspect the working tree and the affected code. Preserve unrelated work.
 3. Default to **simple**. State the classification and one concrete reason in the first substantive update. Choose complex only for a named consequential risk or unresolved design decision. Casey can override it.

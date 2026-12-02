@@ -8,6 +8,8 @@ You are helping build Brasswake, a mobile SQL-learning RPG in the spirit of Ulti
 
 ## Read before you work
 
+- Start every human, wearable, held-item, movement or mount art build in the [character art master register](character-assets/README.md). Its entries connect the required artwork, measured fits, gaps and approval proofs.
+
 - Before changing code, read 01_ARCHITECTURE.md.
 - Follow [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) automatically; it owns detailed process and verification rules. Default to simple and name a concrete consequential risk or unresolved design decision before choosing complex. Planning and testing are independent. Tooling/reviewed-cosmetic paths use a short three-profile canary; other mapped feature paths can retain legacy smoke. Nightly/manual full and risky/unknown changes retain complete journeys. Documentation needs review/diff checks; tooling uses affected automation checks and does not deploy unchanged game output. Reuse successful CI hosted evidence. Honor local-only requests and use subagents economically.
 - The [scope-based testing plan](plans/2026-11-25-scope-based-testing-and-dev-mode.md) records implementation and evidence. Use verified scope mappings and direct Dev scenarios; Codex handles routine automation and opened captures.
