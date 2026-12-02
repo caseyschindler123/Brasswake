@@ -29,7 +29,7 @@
 
 ## Walk
 
-[man-walk-e](measurements/man-walk-e.md) · [man-walk-s](measurements/man-walk-s.md) · [man-walk-n](measurements/man-walk-n.md) · [man-walk-se](measurements/man-walk-se.md) · [man-walk-ne](measurements/man-walk-ne.md) · [man-walk-w](measurements/man-walk-w.md) · [man-walk-nw](measurements/man-walk-nw.md) · [man-walk-sw](measurements/man-walk-sw.md) · [woman-walk-e](measurements/woman-walk-e.md) · [woman-walk-s](measurements/woman-walk-s.md) · [woman-walk-n](measurements/woman-walk-n.md) · [woman-walk-se](measurements/woman-walk-se.md) · [woman-walk-ne](measurements/woman-walk-ne.md) · [woman-walk-w](measurements/woman-walk-w.md) · [woman-walk-nw](measurements/woman-walk-nw.md) · [woman-walk-sw](measurements/woman-walk-sw.md)
+[man-walk-e](measurements/man-walk-e.md) · [man-walk-s](measurements/man-walk-s.md) · [man-walk-n](measurements/man-walk-n.md) · [man-walk-se](measurements/man-walk-se.md) · [man-walk-ne](measurements/man-walk-ne.md) · [man-walk-w](measurements/man-walk-w.md) · [man-walk-nw](measurements/man-walk-nw.md) · [man-walk-sw](measurements/man-walk-sw.md) · [woman-walk-e](measurements/woman-walk-e.md) · [woman-walk-s](measurements/woman-walk-s.md) · [woman-walk-n](measurements/woman-walk-n.md) · [woman-walk-se](measurements/woman-walk-se.md) · [woman-walk-ne](measurements/woman-walk-ne.md) · [woman-walk-w](measurements/woman-walk-w.md) · [woman-walk-nw](measurements/woman-walk-nw.md) · [woman-walk-sw](measurements/woman-walk-sw.md) · [pose-man-mail-walk](measurements/pose-man-mail-walk.md) · [pose-man-plate-walk](measurements/pose-man-plate-walk.md) · [pose-man-robe-walk](measurements/pose-man-robe-walk.md) · [pose-woman-mail-walk](measurements/pose-woman-mail-walk.md) · [pose-woman-plate-walk](measurements/pose-woman-plate-walk.md) · [pose-woman-robe-walk](measurements/pose-woman-robe-walk.md)
 
 ```json
 {
@@ -62,10 +62,22 @@
   "measurements/woman-walk-ne.md",
   "measurements/woman-walk-w.md",
   "measurements/woman-walk-nw.md",
-  "measurements/woman-walk-sw.md"
+  "measurements/woman-walk-sw.md",
+  "measurements/pose-man-mail-walk.md",
+  "measurements/pose-man-plate-walk.md",
+  "measurements/pose-man-robe-walk.md",
+  "measurements/pose-woman-mail-walk.md",
+  "measurements/pose-woman-plate-walk.md",
+  "measurements/pose-woman-robe-walk.md"
  ],
  "sources": [
-  "views"
+  "views",
+  "pose-man-mail-walk",
+  "pose-man-plate-walk",
+  "pose-man-robe-walk",
+  "pose-woman-mail-walk",
+  "pose-woman-plate-walk",
+  "pose-woman-robe-walk"
  ],
  "review": []
 }
@@ -73,7 +85,7 @@
 
 ## Run
 
-[man-run-e](measurements/man-run-e.md) · [man-run-se](measurements/man-run-se.md) · [man-run-s](measurements/man-run-s.md) · [man-run-n](measurements/man-run-n.md) · [man-run-ne](measurements/man-run-ne.md) · [man-run-w](measurements/man-run-w.md) · [man-run-nw](measurements/man-run-nw.md) · [man-run-sw](measurements/man-run-sw.md) · [woman-run-e](measurements/woman-run-e.md) · [woman-run-se](measurements/woman-run-se.md) · [woman-run-s](measurements/woman-run-s.md) · [woman-run-n](measurements/woman-run-n.md) · [woman-run-ne](measurements/woman-run-ne.md) · [woman-run-w](measurements/woman-run-w.md) · [woman-run-nw](measurements/woman-run-nw.md) · [woman-run-sw](measurements/woman-run-sw.md) · [front-run](measurements/front-run.md)
+[man-run-e](measurements/man-run-e.md) · [man-run-se](measurements/man-run-se.md) · [man-run-s](measurements/man-run-s.md) · [man-run-n](measurements/man-run-n.md) · [man-run-ne](measurements/man-run-ne.md) · [man-run-w](measurements/man-run-w.md) · [man-run-nw](measurements/man-run-nw.md) · [man-run-sw](measurements/man-run-sw.md) · [woman-run-e](measurements/woman-run-e.md) · [woman-run-se](measurements/woman-run-se.md) · [woman-run-s](measurements/woman-run-s.md) · [woman-run-n](measurements/woman-run-n.md) · [woman-run-ne](measurements/woman-run-ne.md) · [woman-run-w](measurements/woman-run-w.md) · [woman-run-nw](measurements/woman-run-nw.md) · [woman-run-sw](measurements/woman-run-sw.md) · [front-run](measurements/front-run.md) · [pose-man-mail-run](measurements/pose-man-mail-run.md) · [pose-man-plate-run](measurements/pose-man-plate-run.md) · [pose-man-robe-run](measurements/pose-man-robe-run.md) · [pose-woman-mail-run](measurements/pose-woman-mail-run.md) · [pose-woman-plate-run](measurements/pose-woman-plate-run.md) · [pose-woman-robe-run](measurements/pose-woman-robe-run.md)
 
 ```json
 {
@@ -107,10 +119,22 @@
   "measurements/woman-run-w.md",
   "measurements/woman-run-nw.md",
   "measurements/woman-run-sw.md",
-  "measurements/front-run.md"
+  "measurements/front-run.md",
+  "measurements/pose-man-mail-run.md",
+  "measurements/pose-man-plate-run.md",
+  "measurements/pose-man-robe-run.md",
+  "measurements/pose-woman-mail-run.md",
+  "measurements/pose-woman-plate-run.md",
+  "measurements/pose-woman-robe-run.md"
  ],
  "sources": [
-  "views"
+  "views",
+  "pose-man-mail-run",
+  "pose-man-plate-run",
+  "pose-man-robe-run",
+  "pose-woman-mail-run",
+  "pose-woman-plate-run",
+  "pose-woman-robe-run"
  ],
  "review": []
 }
@@ -243,6 +267,8 @@
 
 ## One-hand slash
 
+[pose-man-plate-slash](measurements/pose-man-plate-slash.md) · [pose-woman-plate-slash](measurements/pose-woman-plate-slash.md)
+
 ```json
 {
  "id": "motion/slash",
@@ -258,9 +284,14 @@
   "Planted foot or other contact, body anchor, shoulder/elbow motion",
   "Relevant held item and clothing overlap"
  ],
- "fits": [],
+ "fits": [
+  "measurements/pose-man-plate-slash.md",
+  "measurements/pose-woman-plate-slash.md"
+ ],
  "sources": [
-  "views"
+  "views",
+  "pose-man-plate-slash",
+  "pose-woman-plate-slash"
  ],
  "review": [
   {
@@ -272,6 +303,8 @@
 ```
 
 ## One-hand thrust
+
+[pose-man-plate-thrust](measurements/pose-man-plate-thrust.md) · [pose-woman-plate-thrust](measurements/pose-woman-plate-thrust.md)
 
 ```json
 {
@@ -288,9 +321,14 @@
   "Planted foot or other contact, body anchor, shoulder/elbow motion",
   "Relevant held item and clothing overlap"
  ],
- "fits": [],
+ "fits": [
+  "measurements/pose-man-plate-thrust.md",
+  "measurements/pose-woman-plate-thrust.md"
+ ],
  "sources": [
-  "views"
+  "views",
+  "pose-man-plate-thrust",
+  "pose-woman-plate-thrust"
  ],
  "review": [
   {

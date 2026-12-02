@@ -25,7 +25,20 @@
    0.5,
    0.901
   ],
-  "designNotes": "A square blue-steel guard and russet grip mark the city watch."
+  "designNotes": "A square blue-steel guard and russet grip mark the city watch.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    1224,
+    996,
+    408,
+    1022,
+    1278,
+    1023,
+    408,
+    1007
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -38,7 +51,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": []
 }
@@ -46,7 +60,7 @@
 
 ## Chain Shirt
 
-[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md)
+[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md) · [bank-mail](measurements/bank-mail.md) · [pose-man-mail-run](measurements/pose-man-mail-run.md) · [pose-man-mail-walk](measurements/pose-man-mail-walk.md) · [pose-woman-mail-run](measurements/pose-woman-mail-run.md) · [pose-woman-mail-walk](measurements/pose-woman-mail-walk.md)
 
 ```json
 {
@@ -70,12 +84,22 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/bank-mail.md",
+  "measurements/pose-man-mail-run.md",
+  "measurements/pose-man-mail-walk.md",
+  "measurements/pose-woman-mail-run.md",
+  "measurements/pose-woman-mail-walk.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "outfitBanks",
+  "pose-man-mail-run",
+  "pose-man-mail-walk",
+  "pose-woman-mail-run",
+  "pose-woman-mail-walk"
  ],
  "review": [
   {
@@ -88,7 +112,7 @@
 
 ## Knight’s Plate
 
-[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md)
+[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md) · [bank-knight](measurements/bank-knight.md)
 
 ```json
 {
@@ -113,12 +137,14 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/bank-knight.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "outfitBanks"
  ],
  "review": [
   {
@@ -131,7 +157,7 @@
 
 ## Leather Jerkin
 
-[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md)
+[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md) · [bank-leather](measurements/bank-leather.md)
 
 ```json
 {
@@ -155,12 +181,14 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/bank-leather.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "outfitBanks"
  ],
  "review": [
   {
@@ -173,7 +201,7 @@
 
 ## Plate Cuirass
 
-[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md)
+[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md) · [bank-plate](measurements/bank-plate.md) · [pose-man-plate-slash](measurements/pose-man-plate-slash.md) · [pose-man-plate-thrust](measurements/pose-man-plate-thrust.md) · [pose-man-plate-run](measurements/pose-man-plate-run.md) · [pose-man-plate-walk](measurements/pose-man-plate-walk.md) · [pose-woman-plate-slash](measurements/pose-woman-plate-slash.md) · [pose-woman-plate-thrust](measurements/pose-woman-plate-thrust.md) · [pose-woman-plate-run](measurements/pose-woman-plate-run.md) · [pose-woman-plate-walk](measurements/pose-woman-plate-walk.md)
 
 ```json
 {
@@ -197,12 +225,30 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/bank-plate.md",
+  "measurements/pose-man-plate-slash.md",
+  "measurements/pose-man-plate-thrust.md",
+  "measurements/pose-man-plate-run.md",
+  "measurements/pose-man-plate-walk.md",
+  "measurements/pose-woman-plate-slash.md",
+  "measurements/pose-woman-plate-thrust.md",
+  "measurements/pose-woman-plate-run.md",
+  "measurements/pose-woman-plate-walk.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "outfitBanks",
+  "pose-man-plate-slash",
+  "pose-man-plate-thrust",
+  "pose-man-plate-run",
+  "pose-man-plate-walk",
+  "pose-woman-plate-slash",
+  "pose-woman-plate-thrust",
+  "pose-woman-plate-run",
+  "pose-woman-plate-walk"
  ],
  "review": [
   {
@@ -215,7 +261,7 @@
 
 ## Travelling Robe
 
-[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md)
+[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md) · [bank-robe](measurements/bank-robe.md) · [pose-man-robe-run](measurements/pose-man-robe-run.md) · [pose-man-robe-walk](measurements/pose-man-robe-walk.md) · [pose-woman-robe-run](measurements/pose-woman-robe-run.md) · [pose-woman-robe-walk](measurements/pose-woman-robe-walk.md)
 
 ```json
 {
@@ -239,12 +285,22 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/bank-robe.md",
+  "measurements/pose-man-robe-run.md",
+  "measurements/pose-man-robe-walk.md",
+  "measurements/pose-woman-robe-run.md",
+  "measurements/pose-woman-robe-walk.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "outfitBanks",
+  "pose-man-robe-run",
+  "pose-man-robe-walk",
+  "pose-woman-robe-run",
+  "pose-woman-robe-walk"
  ],
  "review": []
 }
@@ -252,7 +308,7 @@
 
 ## Tunic
 
-[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md)
+[man-sockets](measurements/man-sockets.md) · [woman-sockets](measurements/woman-sockets.md) · [bank-tunic](measurements/bank-tunic.md)
 
 ```json
 {
@@ -276,12 +332,14 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/bank-tunic.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "outfitBanks"
  ],
  "review": [
   {
@@ -877,7 +935,20 @@
    0.48,
    0.8988
   ],
-  "designNotes": "A broad single-edged blade and ochre, brass-pinned grip."
+  "designNotes": "A broad single-edged blade and ochre, brass-pinned grip.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    1731,
+    1372,
+    714,
+    1385,
+    1748,
+    1386,
+    722,
+    1375
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -890,7 +961,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -1088,7 +1160,20 @@
    0.5521,
    0.6513761467889908
   ],
-  "designNotes": "A crescent and a hook flank the beacon-shaped point."
+  "designNotes": "A crescent and a hook flank the beacon-shaped point.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    739,
+    679,
+    488,
+    687,
+    756,
+    685,
+    490,
+    678
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -1101,7 +1186,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -1291,7 +1377,8 @@
   "surfaces": "item surface, fixed details",
   "world": "directional head sprite (front, side, back)",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "historicalFitScope": "Casey approved the refitted front and corrected front- and rear-quarter fit."
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -1360,7 +1447,8 @@
   "surfaces": "item surface, fixed details",
   "world": "directional head sprite (front, side, back)",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "historicalFitScope": "Casey accepted the profile fit on the six heads; shoulder clearance in locomotion was a separate correction."
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -1429,7 +1517,8 @@
   "surfaces": "item surface, fixed details",
   "world": "directional head sprite (front, side, back)",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "historicalFitScope": "Casey accepted the lowered hat on all six characters across the reviewed angles."
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -1564,7 +1653,20 @@
    0.5,
    0.895
   ],
-  "designNotes": "An open brass finger guard sets off a slender silver blade."
+  "designNotes": "An open brass finger guard sets off a slender silver blade.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    722,
+    692,
+    359,
+    700,
+    734,
+    702,
+    360,
+    690
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -1577,7 +1679,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -2574,7 +2677,20 @@
    0.5,
    0.45
   ],
-  "socketKey": "shield-iron"
+  "socketKey": "shield-iron",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    17789,
+    13227,
+    3030,
+    13296,
+    17742,
+    13173,
+    3065,
+    13349
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -2592,7 +2708,8 @@
   "gear",
   "directional",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "directionChecks"
  ],
  "review": [
   {
@@ -2633,7 +2750,20 @@
    0.5,
    0.45
   ],
-  "socketKey": "shield-kite"
+  "socketKey": "shield-kite",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    9094,
+    6814,
+    1205,
+    6773,
+    8998,
+    6727,
+    1219,
+    6843
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -2651,7 +2781,8 @@
   "gear",
   "directional",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "directionChecks"
  ],
  "review": [
   {
@@ -2692,7 +2823,20 @@
    0.5,
    0.45
   ],
-  "socketKey": "shield-tower"
+  "socketKey": "shield-tower",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    12031,
+    8641,
+    1317,
+    8668,
+    12033,
+    8641,
+    1316,
+    8666
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -2710,7 +2854,8 @@
   "gear",
   "directional",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "directionChecks"
  ],
  "review": [
   {
@@ -2751,7 +2896,20 @@
    0.5,
    0.45
   ],
-  "socketKey": "shield-wooden"
+  "socketKey": "shield-wooden",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    17304,
+    12721,
+    2111,
+    12733,
+    17289,
+    12706,
+    2161,
+    12773
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -2769,7 +2927,8 @@
   "gear",
   "directional",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "directionChecks"
  ],
  "review": [
   {
@@ -2811,7 +2970,20 @@
    0.5,
    0.8689
   ],
-  "designNotes": "A broad leaf-shaped blade, bronze wheel pommel and navy grip."
+  "designNotes": "A broad leaf-shaped blade, bronze wheel pommel and navy grip.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    2436,
+    1878,
+    784,
+    1904,
+    2467,
+    1902,
+    782,
+    1875
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -2827,7 +2999,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -2869,7 +3042,20 @@
    0.5,
    0.9016
   ],
-  "designNotes": "A pale tapered blade with downturned brass quillons and a dark grip."
+  "designNotes": "A pale tapered blade with downturned brass quillons and a dark grip.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    1052,
+    825,
+    396,
+    849,
+    1092,
+    848,
+    393,
+    824
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -2885,7 +3071,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -2927,7 +3114,20 @@
    0.5,
    0.5555555555555556
   ],
-  "designNotes": "Brass calipers cradle a smoky violet crystal."
+  "designNotes": "Brass calipers cradle a smoky violet crystal.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    911,
+    731,
+    650,
+    735,
+    966,
+    735,
+    650,
+    732
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -2940,7 +3140,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -2978,7 +3179,20 @@
    0.496,
    0.5308641975308642
   ],
-  "designNotes": "An ivory crescent over a driftwood shaft."
+  "designNotes": "An ivory crescent over a driftwood shaft.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    1053,
+    912,
+    680,
+    919,
+    1069,
+    921,
+    664,
+    911
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -2991,7 +3205,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3029,7 +3244,20 @@
    0.4936,
    0.5502958579881656
   ],
-  "designNotes": "A tiny amber lantern warms the black iron silhouette."
+  "designNotes": "A tiny amber lantern warms the black iron silhouette.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    803,
+    840,
+    700,
+    851,
+    918,
+    851,
+    700,
+    769
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3042,7 +3270,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3080,7 +3309,20 @@
    0.5,
    0.79
   ],
-  "designNotes": "Rosewood, a silver spiral and a midnight-blue bead."
+  "designNotes": "Rosewood, a silver spiral and a midnight-blue bead.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    1505,
+    1562,
+    1476,
+    1563,
+    1516,
+    1560,
+    1480,
+    1558
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3093,7 +3335,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3131,7 +3374,20 @@
    0.4918,
    0.81
   ],
-  "designNotes": "Sea-green leather beneath a small, pale-metal crossguard."
+  "designNotes": "Sea-green leather beneath a small, pale-metal crossguard.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    2679,
+    2164,
+    1166,
+    2192,
+    2704,
+    2188,
+    1162,
+    2166
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3144,7 +3400,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3182,7 +3439,20 @@
    0.48,
    0.8933
   ],
-  "designNotes": "A tide-worn blue blade with a warm copper knuckle bow."
+  "designNotes": "A tide-worn blue blade with a warm copper knuckle bow.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    2032,
+    1642,
+    724,
+    1663,
+    2055,
+    1662,
+    740,
+    1646
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3195,7 +3465,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3233,7 +3504,20 @@
    0.4787,
    0.79
   ],
-  "designNotes": "A matched set with red-wrapped grips and ring pommels. One shown."
+  "designNotes": "A matched set with red-wrapped grips and ring pommels. One shown.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    3339,
+    2633,
+    1534,
+    2653,
+    3361,
+    2647,
+    1532,
+    2631
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3246,7 +3530,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3284,7 +3569,20 @@
    0.5,
    0.97
   ],
-  "designNotes": "Dark indigo binding and twin crescent lugs frame the long blade."
+  "designNotes": "Dark indigo binding and twin crescent lugs frame the long blade.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    902,
+    725,
+    366,
+    742,
+    934,
+    743,
+    366,
+    724
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3297,7 +3595,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3335,7 +3634,20 @@
    0.266,
    0.5
   ],
-  "designNotes": "A recurved golden-ash stave with a dark central wrap."
+  "designNotes": "A recurved golden-ash stave with a dark central wrap.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    632,
+    827,
+    877,
+    827,
+    633,
+    849,
+    910,
+    843
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3348,7 +3660,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3386,7 +3699,20 @@
    0.1486,
    0.54
   ],
-  "designNotes": "A tall yew arc with a wine-colored grip."
+  "designNotes": "A tall yew arc with a wine-colored grip.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    482,
+    707,
+    684,
+    697,
+    486,
+    713,
+    710,
+    711
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3399,7 +3725,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3437,7 +3764,20 @@
    0.497,
    0.86
   ],
-  "designNotes": "Steel limbs span a walnut stock with aged brass details."
+  "designNotes": "Steel limbs span a walnut stock with aged brass details.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    1981,
+    2059,
+    1943,
+    2064,
+    1979,
+    2058,
+    1941,
+    2064
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3450,7 +3790,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3488,7 +3829,20 @@
    0.1719,
    0.72
   ],
-  "designNotes": "A broad iron crescent on a short, cooper-brown haft."
+  "designNotes": "A broad iron crescent on a short, cooper-brown haft.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    3075,
+    2588,
+    1200,
+    2603,
+    3092,
+    2621,
+    1332,
+    2609
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3501,7 +3855,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": []
 }
@@ -3534,7 +3889,20 @@
    0.7717,
    0.91
   ],
-  "designNotes": "Frost-dark steel and a long haft with oxblood binding."
+  "designNotes": "Frost-dark steel and a long haft with oxblood binding.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    1571,
+    1329,
+    793,
+    1341,
+    1602,
+    1338,
+    758,
+    1327
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3547,7 +3915,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3585,7 +3954,20 @@
    0.4861,
    0.75
   ],
-  "designNotes": "A bell-shaped steel crown and warm ochre grip."
+  "designNotes": "A bell-shaped steel crown and warm ochre grip.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    1742,
+    1545,
+    1472,
+    1580,
+    1759,
+    1587,
+    1470,
+    1531
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3598,7 +3980,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {
@@ -3636,7 +4019,20 @@
    0.4861,
    0.95
   ],
-  "designNotes": "A squared iron head with brass fittings on blackened timber."
+  "designNotes": "A squared iron head with brass fittings on blackened timber.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    1397,
+    1266,
+    1050,
+    1271,
+    1401,
+    1272,
+    1054,
+    1265
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3649,7 +4045,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": []
 }
@@ -3682,7 +4079,20 @@
    0.5312,
    0.6292682926829268
   ],
-  "designNotes": "A narrow silver leaf and dark ash shaft."
+  "designNotes": "A narrow silver leaf and dark ash shaft.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    606,
+    596,
+    576,
+    597,
+    614,
+    597,
+    576,
+    596
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3695,7 +4105,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": []
 }
@@ -3728,7 +4139,20 @@
    0.4828,
    0.5706214689265536
   ],
-  "designNotes": "Honey ash, dark ferrules and a single blue band."
+  "designNotes": "Honey ash, dark ferrules and a single blue band.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    584,
+    588,
+    584,
+    588,
+    584,
+    587,
+    584,
+    587
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3741,7 +4165,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": []
 }
@@ -3774,7 +4199,20 @@
    0.4762,
    0.5476190476190477
   ],
-  "designNotes": "Twisting oak encloses a green glass bead."
+  "designNotes": "Twisting oak encloses a green glass bead.",
+  "directionStudy": {
+   "distinctImages": 8,
+   "occupiedPixelsBySample": [
+    778,
+    758,
+    644,
+    787,
+    815,
+    790,
+    638,
+    776
+   ]
+  }
  },
  "requires": [
   "Paper doll grip and profile",
@@ -3787,7 +4225,8 @@
  "sources": [
   "gear",
   "directional",
-  "grip"
+  "grip",
+  "directionChecks"
  ],
  "review": [
   {

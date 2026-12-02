@@ -115,6 +115,78 @@ Hashes identify the imported reference revision. Runtime catalogs own equippabil
  "casting": {
   "source": "game/src/npc_appearance.js at 5c3563e",
   "sha256": "3eaf8a793847fd5bf8b881fd6694dedf9969d4833dea973dd33226517bafba95"
+ },
+ "outfitBanks": {
+  "source": "Six-profile shoulder review / body.json",
+  "sha256": "2f463d88581b55c695695b0d0ed1198ef8a411f9c70f24f0a9bf643328ce7894"
+ },
+ "directionChecks": {
+  "source": "Directional equipment / proof/turn-checks.json",
+  "sha256": "1d566b0850f83a624f44427ee0e72da888d96c5f41b031534319a03c0ca0d902"
+ },
+ "pose-man-mail-run": {
+  "source": "Directional equipment / poses/man-mail-run.json",
+  "sha256": "a177c8c561326bfb48d292980d0c5ced19c4eeb0393a87fa6794078fcf0037dc"
+ },
+ "pose-man-mail-walk": {
+  "source": "Directional equipment / poses/man-mail-walk.json",
+  "sha256": "41ff31669651146302ed531b2450839fa30a0aaaba69b2660306fb080998635f"
+ },
+ "pose-man-plate-slash": {
+  "source": "Directional equipment / poses/man-plate-approvedslash.json",
+  "sha256": "461625a00d3c3372fcc9752fc49878d72e00368f0ca0536411c3bbe7ada87d6a"
+ },
+ "pose-man-plate-thrust": {
+  "source": "Directional equipment / poses/man-plate-approvedthrust.json",
+  "sha256": "6889e995432f515c77afdfad246cb56933e85341611fe2df7dc6de5e6230b240"
+ },
+ "pose-man-plate-run": {
+  "source": "Directional equipment / poses/man-plate-run.json",
+  "sha256": "1c3a45791171f3c5930074f846ecafdf83ca1fee18365c62e2e030c191dea995"
+ },
+ "pose-man-plate-walk": {
+  "source": "Directional equipment / poses/man-plate-walk.json",
+  "sha256": "35923d4328630e2f7ae676b9a93fa06e2c6711739891a1659a9a531ca2bc4452"
+ },
+ "pose-man-robe-run": {
+  "source": "Directional equipment / poses/man-robe-run.json",
+  "sha256": "f578379cfa69a06614cf818b5a15b53f56032a14ba85620ea24565f7feeca4b7"
+ },
+ "pose-man-robe-walk": {
+  "source": "Directional equipment / poses/man-robe-walk.json",
+  "sha256": "25e533fde3b37e4f69676adc95733d39f6e11432896feef0af77b56a1d1198d8"
+ },
+ "pose-woman-mail-run": {
+  "source": "Directional equipment / poses/woman-mail-run.json",
+  "sha256": "e93402d19bb23fffdf7e0d4cabed07e7758029c47a84a78913c55f73ef76508e"
+ },
+ "pose-woman-mail-walk": {
+  "source": "Directional equipment / poses/woman-mail-walk.json",
+  "sha256": "1f83b1ca26d717da2546866001a6a0586dd9c8e8024677d97b8aa6083e27c287"
+ },
+ "pose-woman-plate-slash": {
+  "source": "Directional equipment / poses/woman-plate-approvedslash.json",
+  "sha256": "93633534d60284d193c1b15f32f31abaefeb5512e2536eb5866a873ea2e71a98"
+ },
+ "pose-woman-plate-thrust": {
+  "source": "Directional equipment / poses/woman-plate-approvedthrust.json",
+  "sha256": "b9389d095b17a30c31a258f1a7b9710305f2b7eb4e0a01913548f133b9c983a4"
+ },
+ "pose-woman-plate-run": {
+  "source": "Directional equipment / poses/woman-plate-run.json",
+  "sha256": "1b626cb7bc727038e4904032128d8f91c93d1c545cc5f09007ba900a3d3eb385"
+ },
+ "pose-woman-plate-walk": {
+  "source": "Directional equipment / poses/woman-plate-walk.json",
+  "sha256": "c1f1039914cfcc8b5f4f2e0a9d6037f15d4bf9668efb05ec3242dbc2443e1514"
+ },
+ "pose-woman-robe-run": {
+  "source": "Directional equipment / poses/woman-robe-run.json",
+  "sha256": "12dad5a3ecb0a627826736fa787a89098ae0d89d23607ac7d8c55568406e6c09"
+ },
+ "pose-woman-robe-walk": {
+  "source": "Directional equipment / poses/woman-robe-walk.json",
+  "sha256": "e6566ebcb4af1ee7907986b68c33b80f9f1016976c7d79e427b4bb0611db566f"
  }
 }
 ```
