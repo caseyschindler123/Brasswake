@@ -359,6 +359,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 - 2026-12-02. Casey approved the revised Cloth Hood and authorized deployment of the built character artwork. Remove superseded production pixels, references and outputs when their replacements are integrated. Retain historical comparisons in the review ledger. The [publication plan](plans/2026-12-02-character-art-publication.md) records the reviewed sources and outstanding combat painting coverage.
 
+- 2026-12-02 — Fit long outer hair on a low cloth shoulder as well as a raised pauldron. Compare free and compressed hair with the same bald wearer and preserve the natural spaces between strands. [Fitting guide and review evidence](character-assets/measurements/loose-shoulder-contact.md)
 - 2026-12-02 — Casey expanded the saved phone ledger to all character art so review can happen incrementally. Agents can retrieve an individual flag immediately and return its revised proof under the same stable ID. This supersedes the earlier gallery scope for character art.
 - 2026-12-01 — The post-31 artwork audit reconciled the repair register with scoped chat decisions and gallery revisions. Retain the selected silhouette, its consumer and proof revision, and the bounds of each visual approval. [Audit and remaining gaps](character-assets/pilots/framework-audit-2026-12-01.md)
 

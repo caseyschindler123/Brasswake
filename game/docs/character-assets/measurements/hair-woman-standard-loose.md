@@ -86,3 +86,5 @@ Source: Six-character production / hair-registration.json (SHA-256 a03ce9c4a79b6
  }
 }
 ```
+
+For shoulder-tip placement after registration, apply the [December 2 cloth and plate fit](loose-shoulder-contact.md).

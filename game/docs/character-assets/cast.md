@@ -53,11 +53,11 @@
   },
   {
    "id": "world-characters-cinderwick-npc-roster",
-   "revision": "2e636b000aa159e6"
+   "revision": "7abb84e4e1ab1475"
   },
   {
    "id": "world-characters-kell-npc-roster",
-   "revision": "9ca20666fc4f0c6e"
+   "revision": "87c7d6048bc34315"
   },
   {
    "id": "world-characters-highwatch-npc-roster",
