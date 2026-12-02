@@ -1,6 +1,6 @@
 # December 1 gameplay build plan
 
-**Status** Implemented. Browser and release verification are in progress. Casey approved the eight designs and authorized building, testing and deployment. The entrance footprints must preserve nearby paths and crossings.
+**Status** Implemented and locally verified. Release verification is in progress. Casey approved the eight designs and authorized building, testing and deployment. The entrance footprints must preserve nearby paths and crossings.
 
 The build is complex because rare dyes change from a saved list of discoveries to consumable quantities, and because the visible entrance, collision and return landing must agree at eight existing travel points. Verify the Bilge Vaults placement and camera before applying the same method to the other seven sites.
 
@@ -54,8 +54,8 @@ Use each accepted screenshot as the visual target. Create **one large, self-cont
 - [x] Use **1.75 tiles** for talking to a person, measured from visible feet. Apply it to the nearby-candidate filter in `scene_b.js` and the final contact check in `interaction_rules.js`, including tap and interact controls. Keep the clear-line and blocked-corner rules. Scope by action so combat, object use, boarding and counter-only transactions retain their current requirements.
 - [ ] **Acceptance.** Talk across an open one-tile diagonal, check just inside and outside 1.75 tiles, and try the same exchange through a wall and a blocked corner. In a crowd, tapping the intended person opens their dialogue. Exercise a guide, a moving NPC and a counter service.
 
-## Verification and release when implementation is authorized
+## Verification and release
 
-Use focused rule checks for loot, migration, route branches and interaction distance. Reuse the cartography, equipment and dungeon browser scenarios for the affected controls and player journeys. Inspect representative gameplay captures at 390×720, landscape phone and desktop sizes, with WebKit emulation for touch/layout risk. These are implementation checks. Standalone art previews go directly in chat under the [art review rule](../03_ART_STYLE.md#art-previews).
+Local checks passed for chest dye pickup, legacy save conversion, conversation reach, the eight exterior routes and entry/return flows, map zoom, road signs, bag layout and equipment drops. Manual game inputs also crossed the Sunken Sluice and Crystal Vaults approaches without entering. The architecture check now verifies two backed rows, a dry rear apron and the dry front approach in all eight regions. Reuse the cartography, equipment and dungeon browser scenarios for the affected controls and player journeys. Inspect representative gameplay captures at 390×720, landscape phone and desktop sizes, with WebKit emulation for touch/layout risk. These are implementation checks. Standalone art previews go directly in chat under the [art review rule](../03_ART_STYLE.md#art-previews).
 
 For each increment, reconcile the owning gameplay/art descriptions, run the checks selected by the [coding workflow](../05_CODING_WORKFLOW.md), and let exact-commit CI determine release coverage. Shared save, movement, input or packaging changes may select the full gate. Verify the published commit, HTML hash and affected live flow. Record release evidence and close milestones only after verification.

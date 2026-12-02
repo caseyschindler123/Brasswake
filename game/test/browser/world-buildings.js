@@ -216,8 +216,10 @@ test('world and owned-house architecture retain regional materials, paint choice
     }
     const portalPads=world.ents.filter(e=>e.kind==='stairs').map(e=>{
       const solid=(dx,dy)=>world.solid[(e.y+dy)*world.w+e.x+dx];
-      return {r:e.r,clear:[-1,0,1].every(dx=>!solid(dx,0)&&!solid(dx,1)),
-        backed:[-1,-2,-3].every(dy=>solid(0,dy)===1)};
+      const dry = (dx,dy) => !solid(dx,dy) && world.t[(e.y+dy)*world.w+e.x+dx]!==4;
+      return {r:e.r,clear:[-1,0,1].every(dx=>[0,1].every(dy=>dry(dx,dy))),
+        backed:[-2,-3].every(dy=>[-1,0,1].every(dx=>solid(dx,dy)===1)),
+        apron:[-1,0,1].every(dx=>dry(dx,-1))};
     });
     Scene.debug().draw();
     return {scenery:scenery.length,missing,homes,collision:world.solid.every((v,i)=>v===before[i]),portalPads};
@@ -225,7 +227,7 @@ test('world and owned-house architecture retain regional materials, paint choice
   expect(result.scenery).toBeGreaterThan(50);expect(result.missing).toEqual([]);expect(result.collision).toBe(true);
   for(const home of result.homes)expect(home).toMatchObject({painted:true,material:true,recoloured:true,dimensions:true,unchanged:true});
   expect(result.portalPads).toHaveLength(8);
-  for(const pad of result.portalPads)expect(pad,'Region '+pad.r).toMatchObject({clear:true,backed:true});
+  for(const pad of result.portalPads)expect(pad,'Region '+pad.r).toMatchObject({clear:true,backed:true,apron:true});
   expect(errors).toEqual([]);
 });
 
