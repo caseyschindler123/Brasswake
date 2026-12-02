@@ -530,6 +530,9 @@ test('cartography · the dungeon map reveals surveyed stairs and routes on the c
 });
 
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
+  // This test reloads and switches characters. Keep audio warmup requests out
+  // of the navigation so the network assertion can focus on the map and save.
+  await page.addInitScript(() => localStorage.setItem('brasswake.sound', JSON.stringify({ mu: 0, fx: 0 })));
   const errors = observeErrors(page), frame = await adventure(page);
   const { start, route, newlyRevealed, far } = await frame.evaluate(() => {
     const m = Scene.debug().world, start = Scene.pos(), { mask } = __bw.CMap.visual();
