@@ -418,6 +418,8 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
+- **Aldermoot casino upstairs.** A poker-only upper floor is planned for weekday cash games and the weekend Capital Open. The [room and tournament plan](plans/2026-12-01-aldermoot-poker-room.md) covers the facade, stakes, prizes and saved tournaments.
+
 - **Regional hunting and combat progression.** Town cartographers recommend local wilderness and dungeon hunts from the character’s active discipline and SQL readiness, with optional public waypoints. Floor signs show combat danger. Practice and loot come from ordinary hunts, and each dungeon has repeatable drops tied to its ordinary or deep quarry. The Sealed Stacks' optional Floor IV chamber houses the Borrower’s Wraith, recommended at 118–120. The existing Floor IV story and vault route is separate. [Build plan](plans/2026-12-01-hunting-progression-and-cartographers.md) · [Pre-build continuity and economy audit](plans/2026-12-01-hunting-continuity-audit.md)
 
 - **Household professions.** The planned profession build begins with an owned, placed home. [Standalone profession plan](plans/2026-11-29-farm-professions-technical-spec.md)
@@ -443,6 +445,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-12-01. Casey requested a plan for a second floor at the capital casino with weekday cash tables and a ten-table tournament on real weekends.
 
 - **2026-12-01 · Eight-region hunting candidate.** Align story keepers, Examiners and ranked dojo fights with useful regional hunting. Apply 2.35× eligible primary combat practice below 100, with 3.25× for on-tier Cinderwick prey and 3.35× for on-tier Highwatch prey to smooth the largest pacing gaps. The Brackwater cartographer teaches players to clear the extra Marsh Goblin first. Dojo progression, the Grand Audit and repeatable named finds record per character. [Implementation and release plan](plans/2026-12-01-eight-region-hunting-release.md)
 
