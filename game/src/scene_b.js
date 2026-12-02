@@ -17,38 +17,8 @@
   /* ---------- the paper doll: recoloured outfits, head layers, and equipment ---------- */
   // D8 order is S, SW, W, NW, N, NE, E, SE. Only head/legacy sheets use mirrored five-view sources.
   const DSRC = [[0, 0], [1, 1], [2, 1], [3, 1], [4, 0], [3, 0], [2, 0], [1, 0]];
-  const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-  const DOLL_ORDERS={head:new Map(),body:new Map(),sprite:new Map(),portrait:new Map()};
-  const dollGroup=k=>k.startsWith('head|')?'head':k.startsWith('s{')?'sprite':k.startsWith('P')?'portrait':'body';
-  // Keep changing creation previews and fifteen character slots from retaining
-  // every recoloured atlas and complete animation forever. Live images survive
-  // ordinary cache eviction until the current scene releases them.
-  const DOLL=new Proxy(Object.create(null),{
-    get(target,key){const value=target[key];if(value){const order=DOLL_ORDERS[dollGroup(key)];order.delete(key);order.set(key,true);}return value;},
-    set(target,key,value){target[key]=value;const order=DOLL_ORDERS[dollGroup(key)];order.delete(key);order.set(key,true);while(order.size>3){const old=order.keys().next().value;order.delete(old);delete target[old];}return true;}
-  });
-  function tintSource(src, area, scratch) {
-    const [x, y, w, h] = area || [0, 0, src.width, src.height], c = scratch || mk(w, h);
-    if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
-    const g = c.getContext('2d', scratch ? { willReadFrequently: true } : undefined);
-    if (scratch) g.clearRect(0, 0, w, h);
-    g.drawImage(src, x, y, w, h, 0, 0, w, h);
-    return [c, g];
-  }
-  function recolor(src, cloth, metal, armour, wantMask, area, scratch) {   // off-white cloth takes the dye, plain grey metal takes the metal colour; skin, hair and leather keep theirs
-    const [c, g] = tintSource(src, area, scratch); if (!cloth && !metal) return c;
-    const d = g.getImageData(0, 0, c.width, c.height), p = d.data, C = cloth && hexRGB(cloth), M = metal && hexRGB(metal), sm = (a, b, x) => Math.max(0, Math.min(1, (x - a) / (b - a))), mc = wantMask && mk(c.width, c.height), md = mc && mc.getContext('2d').createImageData(c.width, c.height), mp = md && md.data;
-    for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 8) continue; const r = p[i], gg = p[i + 1], b = p[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), sat = mx ? (mx - mn) / mx : 0, l = (r + gg + b) / 765;
-      const grey = 1 - sm(.14, .24, sat), light = armour ? sm(.5, .64, l) : sm(.22, .34, l), wc = C ? grey * light : 0, wm = M && armour ? (1 - sm(.1, .17, sat)) * (1 - light) * sm(.06, .14, l) : 0;
-      if (wc > 0) { const k = Math.min(1.3, .2 + l * 1.12); for (let j = 0; j < 3; j++) p[i + j] = p[i + j] * (1 - wc) + Math.min(255, C[j] * k) * wc; if (mp) { mp[i] = mp[i + 1] = mp[i + 2] = Math.min(255, 70 + l * 230); mp[i + 3] = p[i + 3] * wc; } }
-      if (wm > 0) { const k = .3 + l * 1.3; for (let j = 0; j < 3; j++) p[i + j] = p[i + j] * (1 - wm) + Math.min(255, M[j] * k) * wm; } }
-    g.putImageData(d, 0, 0); if (mc) { mc.getContext('2d').putImageData(md, 0, 0); c.mask = mc; } return c;
-  }
-  function gradMap(src, lo, hi, area, scratch) {   // grey hair -> any colour, keeping the light and shade
-    const [c, g] = tintSource(src, area, scratch); const d = g.getImageData(0, 0, c.width, c.height), p = d.data, A = hexRGB(lo), B = hexRGB(hi);
-    for (let i = 0; i < p.length; i += 4) { if (p[i + 3] < 8) continue; const l = Math.min(1, (p[i] + p[i + 1] + p[i + 2]) / 765 * 1.15); for (let j = 0; j < 3; j++) p[i + j] = A[j] + (B[j] - A[j]) * l; }
-    g.putImageData(d, 0, 0); return c;
-  }
+  // Visible character slots share a bounded set of fitted sprite descriptors.
+  const fittedSprites = new Map();
   const PAINTED_ASSETS=new Map(),PAINTED_ASSET_LIMIT=48*1024*1024,PAINTED_LOADING=new Set();
   function paintedAsset(file){const entry=img(file);if(!entry.ok&&!PAINTED_LOADING.has(file)){PAINTED_LOADING.add(file);entry.p.then(ok=>{PAINTED_LOADING.delete(file);if(ok)paintedAsset(file);});}if(entry.ok){PAINTED_ASSETS.delete(file);PAINTED_ASSETS.set(file,entry.im.width*entry.im.height*4);let bytes=[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0);for(const [old,size]of PAINTED_ASSETS){if(bytes<=PAINTED_ASSET_LIMIT)break;if(old===file)continue;PAINTED_ASSETS.delete(old);delete IMG[old];bytes-=size;}}return entry;}
   const paintedProfile=a=>a?Math.floor((a.combo-1)/5)*3+(Number.isInteger(a.build)&&a.build>=0&&a.build<3?a.build:0):undefined;
@@ -498,7 +468,13 @@
   }
   const flipC = c => { const o = mk(c.width, c.height), g = o.getContext('2d'); g.translate(c.width, 0); g.scale(-1, 1); g.drawImage(c, 0, 0); o.hr = 1; if (c.mask) o.mask = flipC(c.mask); if(c.human)o.human=1;if(c.originX!=null){o.originX=c.width-c.originX;o.originY=c.originY;o.anchor=[c.anchor[0],c.width-c.anchor[1],c.anchor[2]];o.gait=c.gait;o.gaitFrame=c.gaitFrame;o.supports=(c.supports||[]).map(([x,y])=>[c.width-x,y]);o.flight=c.flight;o.feet=(c.feet||[]).map(([x,y,floor,height])=>[c.width-x,y,floor,height]);} return o; };
   function dollSprite(a) {
-    const key = JSON.stringify(a); if (DOLL['s' + key]) return DOLL['s' + key]; if (!dollReady(a)) return null;
+    const key = JSON.stringify(a), cached = fittedSprites.get(key);
+    if (cached) {
+      fittedSprites.delete(key);
+      fittedSprites.set(key,cached);
+      return cached;
+    }
+    if (!dollReady(a)) return null;
     const s={art:1,doll:1,fx:a.fx},look={...a,key:'hero:'+key};
     const lazy=(row,n,sources=AD.painted?.directions===8?Array.from({length:8},(_,i)=>[i,0]):DSRC)=>sources.map(([source,flip])=>{const frames=Array(n);for(let frame=0;frame<n;frame++)Object.defineProperty(frames,frame,{get(){const c=npcFrame(look,{row:AD.painted?.directions===8?row:row<0?-1:row<10?row+source:row,frame,source});return flip?mirroredHuman(c):c;},enumerable:true});return frames;});
     const count=AD.painted.frames;s.w8=lazy(0,count);s.r8=lazy(5,count);s.idle8=lazy(-1,1);
@@ -506,13 +482,15 @@
       s.moveFrame=(source,frame,running,progress)=>npcFrame(look,{row:running?5:0,source,frame,progress});
     const ar={swing:10,thrust:13,cast:16}[a.style]||10,attacks=lazy(ar,AD.painted?.actions||4,AD.painted?.directions===8?[[0,0],[6,0],[4,0],[2,0]]:[[0,0],[2,0],[4,0],[2,1]]);[s.af,s.as,s.ab,s.al]=attacks;
     if(AD.painted){s.attack8=lazy(ar,AD.painted.actions||4);s.recoil8=lazy(20,AD.painted.actions||4);s.block8=lazy(22,AD.painted.actions||4);s.seated8=lazy(23,1);}
-    s.f=s.idle8[0];s.s=s.idle8[6];s.l=s.idle8[2];s.b=s.idle8[4];s.fall=lazy(19,AD.painted?.actions||4,[[0,0]])[0];return DOLL['s'+key]=s;
+    s.f=s.idle8[0];s.s=s.idle8[6];s.l=s.idle8[2];s.b=s.idle8[4];s.fall=lazy(19,AD.painted?.actions||4,[[0,0]])[0];fittedSprites.set(key,s);
+    if (fittedSprites.size>3) fittedSprites.delete(fittedSprites.keys().next().value);
+    return s;
   }
   // NPCs compose only visible frames; native eight-view equipment preserves handedness.
   const NPC_FRAMES = new Map(), NPC_FRAME_LIMIT = 160, npcRetired = [];
   const HUMAN_MIRRORS=new WeakMap();
   function mirroredHuman(c){let mirror=HUMAN_MIRRORS.get(c);if(!mirror){mirror=flipC(c);HUMAN_MIRRORS.set(c,mirror);}return mirror;}
-  let npcBodyScratch, npcHeadScratch, drawingNpcFrames = false;
+  let drawingNpcFrames = false;
   const FACING_D8 = { f: 0, dl: 1, l: 2, ul: 3, b: 4, ur: 5, s: 6, dr: 7 };
   function npcPose(e) {
     const moving = e.tx != null;
@@ -873,7 +851,7 @@
     return e;
   };
 
-  // Each packed rock painting has a 32 Ã— 32 silhouette sampled from its alpha channel.
+  // Each packed rock painting has a 32 Ãƒâ€” 32 silhouette sampled from its alpha channel.
   // A bit marks a band where the mean opacity is at least 144/255.
   const ROCK_PROFILE_SIZE=32;
   const ROCK_PROFILES = {
@@ -2402,7 +2380,7 @@
       }
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && !bars.some(b => b.e === e)) {
         let y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
-        const txt = (e.agg&&!e.dead?'âš  ':'')+(e.inst && e.inst.elite ? 'Gilded ' : '') + e.name;
+        const txt = (e.agg&&!e.dead?'Ã¢Å¡Â  ':'')+(e.inst && e.inst.elite ? 'Gilded ' : '') + e.name;
         let width = o.measureText(txt).width + 6 * dpr;
         if (plate) {
           o.font = `700 ${14 * dpr}px 'Alegreya Sans', sans-serif`;
@@ -2498,8 +2476,8 @@
       o.font=`400 ${30*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#f3ead5';o.fillText(banner.a,ov.width/2,by,width-24*dpr);
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
-    if(map.dungeonFloor && !locked){ const area=Dungeons.roomAt(map.layout,P.x,P.y);o.textAlign='left';o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;const danger=HuntCharts.floorInfo(map.r,map.f,map.layout);const label=(danger?danger.caption:'Floor '+(map.f+1))+' Â· '+(area?area.name:map.layout.name);const tw=o.measureText(label).width;o.fillStyle='rgba(8,15,22,.85)';o.fillRect(8*dpr,84*dpr,Math.min(tw+16*dpr,ov.width-16*dpr),23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,ov.width-36*dpr);o.textAlign='center';}
-    if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:'Upper floor Â· '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
+    if(map.dungeonFloor && !locked){ const area=Dungeons.roomAt(map.layout,P.x,P.y);o.textAlign='left';o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;const danger=HuntCharts.floorInfo(map.r,map.f,map.layout);const label=(danger?danger.caption:'Floor '+(map.f+1))+' Ã‚Â· '+(area?area.name:map.layout.name);const tw=o.measureText(label).width;o.fillStyle='rgba(8,15,22,.85)';o.fillRect(8*dpr,84*dpr,Math.min(tw+16*dpr,ov.width-16*dpr),23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,ov.width-36*dpr);o.textAlign='center';}
+    if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:'Upper floor Ã‚Â· '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
     combatLabels(o,ox0,oy0,z);
     const contact = interactionAvailable() ? near : null;
     const at = contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
@@ -2541,7 +2519,7 @@
   function place(x, y) { near = null; labelTargets = []; renderCombatPlates([]); npcLabelTimes = new WeakMap(); nearbyNpcs.clear(); npcLabels.clear(); npcLabelLayer?.replaceChildren(); if (map && (playerBlocked(x,y)||!landmarkStepClear(map,x,y,x,y))) { let best = null; for (let rr = 1; rr < 16 && !best; rr++) for (let dy = -rr; dy <= rr && !best; dy++) for (let dx = -rr; dx <= rr; dx++) { const i = (y + dy) * map.w + x + dx; if (!playerBlocked(x+dx,y+dy) && landmarkStepClear(map,x+dx,y+dy,x+dx,y+dy) && (!map.seen || map.seen[i])) { best = [x + dx, y + dy]; break; } } if (best) { x = best[0]; y = best[1]; } }   // the world can gain a building where a saved game left the hero
     P = { x, y, fx: x, fy: y, dir: 'f', path: [], walk: 0, wd: 0, spr: heroArt() }; }
   let flies = [], flyT = 0, SHOWB = false;
-  function go(m, x, y) { adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} map = m; place(x, y); updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; flies = []; anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' Â· ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
+  function go(m, x, y) { adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} map = m; place(x, y); updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; flies = []; anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' Ã‚Â· ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
   function load(pos, r) {
     if (!world) world = genWorld(); for (const [, c] of world.chunks) c.width = c.height = 0; world.chunks.clear();
     const p = safePosition(r === 'dock' ? world.spots.dock : pos, r);
@@ -2760,7 +2738,7 @@
       return null;
     },
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
-    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:AD.painted?PAINTED_PIXELS.size:HUMAN_PIXELS.size, materialLimit:AD.painted?PAINTED_PIXEL_LIMIT:HUMAN_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
+    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
     hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], fsReady: () => !!(AD && AD.dojo && (IMG['dj/fs.webp'] || img('dj/fs.webp')) && have('dj/fs.webp')) };
