@@ -337,6 +337,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- 2026-12-01. For the local character review, compare the exact flagged edition and frame with the new consuming renderer. Check fitted heads on opposing backgrounds, including the nape in rear views. Test gloves at the cuff, palm and fingertips and boots through the lifted-foot phase. Check closed book carry against the upper arm in ordinary movement and the open book separately during use. The [review plan](plans/2026-12-01-character-review-repairs.md) records the applications and the game publication hold.
+
 - 2026-12-01, local examination cards awaiting review. Varrick Stone opens the First Circle with his slate. The Grand Audit depicts the three seated councillors together, with the burgundy-clad representative matching the single world actor. Compare the historical encounter figure, new illustration, current actor and actual 170 px examination card. These two items have a separate approval batch from named dialogue.
 
 - 2026-12-01, local illustrated-portrait candidate awaiting approval. For every named portrait comparison, retrieve the original stylized painting by its historical picture ID, the new illustration from the live dialogue or story image, and the town sprite from the same actor. Keep this order on the phone. A fitted paper doll serves as a drawing reference. It cannot substitute for either portrait. Two speakers may share a historical painting and still need independent illustrations.

@@ -31,6 +31,11 @@ const PaintedCharacterView = (() => {
   }
   const skinTables = Object.fromEntries(Object.entries(skinRamps).map(([tone, colors]) =>
     [tone, shadeTable(shadeStops, colors)]));
+  // The dark female identity has a deeper neutral-brown midtone than the
+  // male painting. Match the arms to her cheek without recoloring the face.
+  const darkWoman = shadeTable(shadeStops, [
+    [24,13,9],[72,40,25],[108,65,40],[145,94,59],[187,129,91],[227,172,136],[243,192,159],
+  ]);
   const hairStops = [0, 36, 64, 98, 147, 210];
   const hairRamps = {
     '#1a1412|#5c4a3e': [[17, 15, 15], [27, 24, 23], [42, 37, 34], [65, 57, 50], [104, 94, 82], [154, 144, 128]],
@@ -225,7 +230,7 @@ const PaintedCharacterView = (() => {
     const hair=dyeHair?paintedHair(a.hc):null,faceArea=facePixels(face);
     const outfit=(a.combo-1)%5,mat=a.armorMaterial,cloth=ramp(a.cloth?dye(a.cloth):mat?.family==='cloth'?mat.palette:null),leather=ramp(mat?.family==='leather'?mat.palette:null),metal=ramp(mat?.family==='metal'?mat.palette:a.metal?dye(a.metal):null),gloves=ramp(a.handMaterial?.palette),boots=ramp(a.footMaterial?.palette);
     const tone = validSkinTone(a.skinTone) ? a.skinTone : null;
-    const table = tone && tone !== 'standard' ? skinTables[tone] : null;
+    const table = tone === 'dark' && a.combo > 5 ? darkWoman : skinTables[tone];
     const legacy = skin[a.skin] || skin[1];
     const clothHoles = !materials && cloth && wovenTorso(masks,face,outfit);
     const skinArea = table || clothHoles ? skinPixels(face, outfit) : null;

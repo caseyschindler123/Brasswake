@@ -3,6 +3,17 @@ const PaintedIdentity = (() => {
   const directions = ['south', 'southeast', 'east', 'northeast', 'north', 'northeast', 'east', 'southeast'];
   const openHeadwear = new Set(['head-5', 'dojo-8']);
   const hairCache = new Map();
+  // Screen-right outline of the actual jaw in the six packed front-quarter
+  // paintings. Coordinates are local to the identity rectangle, before mirroring.
+  const jawEdges = {
+    'man-standard-southeast': [[35,28],[35,31],[34,33],[34,37],[32,40],[28,43],[25,44]],
+    'man-dark-southeast': [[35,28],[35,32],[34,35],[35,38],[33,41],[29,43],[26,45]],
+    'man-light-southeast': [[34,26],[34,29],[35,31],[33,33],[33,37],[31,40],[26,43]],
+    'woman-standard-southeast': [[31,29],[31,32],[30,34],[30,37],[29,40],[24,42],[22,44]],
+    'woman-dark-southeast': [[33,33],[33,35],[31,37],[31,40],[30,43],[26,45],[24,46]],
+    'woman-light-southeast': [[34,33],[34,35],[32,37],[32,40],[31,43],[28,45],[25,46]],
+  };
+  const faceCache = new WeakMap();
 
   function profile(appearance) {
     const body = appearance.combo > 5 ? 'woman' : 'man';
@@ -27,24 +38,42 @@ const PaintedIdentity = (() => {
     const key = body + '-' + view;
     const source = ArtData.fittedIdentities?.registration[key];
     if (!source || !frame.head || !image) return null;
-    const [top, x, width] = frame.head;
+    let [top, x, width] = frame.head;
     const woman = appearance.combo > 5;
     const nominal = (woman ? 126 : 133) * ArtData.twoBodyMovement.scale;
     const expected = nominal * (woman ? .116 : .121);
-    const scale = paper
+    let scale = paper
       ? width / (source.figureHeight * (woman ? .097 : .099))
       : nominal * Math.max(.88, Math.min(1.10, width / expected)) / source.figureHeight;
+    // The original standing front-quarter paintings have 13 (man) and 12
+    // (woman) destination pixels from bald crown to collar. Keep that collar
+    // fixed when projecting the larger independent portrait onto the town body.
+    if (frame.gaitState === 'idle' && view === 'southeast') {
+      const identity = ArtData.fittedIdentities.items[key+'-identity'];
+      const extent = identity[5]+identity[7]-source.crown[1];
+      const span = woman ? 12 : 13;
+      const next = span/extent;
+      top += (scale-next)*(source.neckTop-source.crown[1]);
+      scale = next;
+    }
     const mirror = !paper && direction > 0 && direction < 4;
     const profileView = !paper && (direction === 2 || direction === 6);
     return { key, x, top, width, scale, image, source, mirror, profileView,
-      angle: frame.angle || 0, style: style(appearance) };
+      gaitState:frame.gaitState, angle: frame.angle || 0, style: style(appearance) };
   }
 
+  // Last clean neck row and neck edges, in the packed frontal identity crop.
+  // Lower pixels outside these edges belong to the original portrait's shoulders.
+  const paperNecks = {
+    'woman-light-doll':[55,11,38], 'woman-standard-doll':[59,12,37], 'woman-dark-doll':[58,11,37],
+    'man-light-doll':[65,10,42], 'man-standard-doll':[64,10,43], 'man-dark-doll':[65,9,46],
+  };
   function layer(fit, name) {
     const data = ArtData.fittedIdentities.items[fit.key + '-' + name];
     if (!data) return null;
     const [x,y,w,h,dx,dy,fw,fh] = data;
-    return { rect: [x,y,w,h], offset: [dx,dy], size: [fw,fh], image: fit.image };
+    return { rect: [x,y,w,h], offset: [dx,dy], size: [fw,fh], image: fit.image,
+      neck: name==='identity' ? paperNecks[fit.key] : null };
   }
 
   function draw(g, fit, part) {
@@ -55,16 +84,24 @@ const PaintedIdentity = (() => {
     g.translate(fit.x,fit.top);
     g.rotate(fit.angle);
     if (fit.mirror) g.scale(-1,1);
+    if (part.neck) {
+      const [row,left,right]=part.neck;
+      const xx=i=>(dx-cx+i)*fit.scale, yy=j=>(dy-cy+j)*fit.scale;
+      const [w,h]=part.size;
+      g.beginPath();g.moveTo(xx(-1),yy(-1));g.lineTo(xx(w+1),yy(-1));
+      g.lineTo(xx(w+1),yy(row));g.lineTo(xx(right),yy(row));g.lineTo(xx(right-.8),yy(h));
+      g.lineTo(xx(left+.8),yy(h));g.lineTo(xx(left),yy(row));g.lineTo(xx(-1),yy(row));g.closePath();g.clip();
+    }
     g.drawImage(part.image, ...part.rect, (dx-cx)*fit.scale, (dy-cy)*fit.scale,
       part.size[0]*fit.scale, part.size[1]*fit.scale);
     g.restore();
     return true;
   }
 
-  function tintedHair(g, fit, name, colors) {
+  function tintedHair(g, fit, name, colors, draped) {
     const part = layer(fit,name);
-    if (!part || !colors) return part;
-    const key = [fit.key,name,...colors].join('|');
+    if (!part || !colors && !draped) return part;
+    const key = [fit.key,name,draped,...(colors||[])].join('|');
     if (hairCache.has(key)) return hairCache.get(key);
     const [x,y,w,h] = part.rect;
     const image = g.canvas.ownerDocument.createElement('canvas');
@@ -73,6 +110,15 @@ const PaintedIdentity = (() => {
     paint.drawImage(part.image,x,y,w,h,0,0,w,h);
     const pixels = paint.getImageData(0,0,w,h);
     PaintedCharacterView.tintStrands(pixels.data,colors);
+    if(draped){
+      // The cowl covers the compressed crown and temple. Only ends below its collar emerge.
+      const exit=fit.source.neckTop+fit.source.figureHeight*.045;
+      for(let y=0;y<h;y++){
+        const headY=part.offset[1]+(y+.5)*part.size[1]/h;
+        const coverage=Math.max(0,Math.min(1,(headY-exit)/5));
+        for(let x=0;x<w;x++)pixels.data[(y*w+x)*4+3]*=coverage;
+      }
+    }
     paint.putImageData(pixels,0,0);
     const result = { ...part, image, rect: [0,0,w,h] };
     hairCache.set(key,result);
@@ -80,14 +126,54 @@ const PaintedIdentity = (() => {
     return result;
   }
 
+  function faceLayer(g, fit) {
+    const face = layer(fit,'identity');
+    const jaw = jawEdges[fit.key];
+    if (!face || !jaw) return face;
+    let faces = faceCache.get(fit.image);
+    if (!faces) {
+      faces = new Map();
+      faceCache.set(fit.image,faces);
+    }
+    if (faces.has(fit.key)) return faces.get(fit.key);
+    const [x,y,w,h] = face.rect;
+    const canvas = g.canvas.ownerDocument.createElement('canvas');
+    canvas.width=w;
+    canvas.height=h;
+    const paint=canvas.getContext('2d');
+    paint.drawImage(face.image,x,y,w,h,0,0,w,h);
+    paint.globalCompositeOperation='destination-out';
+    paint.beginPath();
+    paint.moveTo(...jaw[0]);
+    for (const [px,py] of jaw.slice(1)) paint.lineTo(px,py);
+    paint.lineTo(jaw.at(-1)[0],h);
+    paint.lineTo(w,h);
+    paint.lineTo(w,jaw[0][1]);
+    paint.closePath();
+    paint.fill();
+    const corrected={...face,image:canvas,rect:[0,0,w,h]};
+    faces.set(fit.key,corrected);
+    return corrected;
+  }
+
   function drawFace(g, fit, appearance, phase = 0, behind = false) {
+    if (behind && fit.gaitState && (fit.key.endsWith('-north') || fit.key.endsWith('-northeast'))) {
+      // Extend only the middle of the painted nape behind the moving collar.
+      // Body/pauldron pixels are composited over this strip in their own pose.
+      const skin=layer(fit,'identity'),[sx,sy,sw,sh]=skin.rect;
+      const [ox,oy]=skin.offset,[w,h]=skin.size;
+      const [cx]=fit.source.crown, y=fit.source.neckTop-8;
+      const span=fit.key.startsWith('woman-')?27:32, x=cx-span/2;
+      draw(g,fit,{image:skin.image,rect:[sx+(x-ox)*sw/w,sy+(y-oy)*sh/h,span*sw/w,9*sh/h],
+        offset:[x,y],size:[span,40]});
+    }
     if (behind && !fit.profileView) return;
     const headwear = appearance.gear?.head || PaintedGear.resolve({hat:appearance.hat}).head;
     const covered = headwear && !openHeadwear.has(headwear);
     const name = fit.style + (covered ? '-compressed' : '-free');
-    if (!behind) draw(g, fit, layer(fit,'identity'));
+    if (!behind) draw(g,fit,faceLayer(g,fit));
     if (fit.style === 'bald') return false;
-    const hair = tintedHair(g,fit,name,appearance.hc);
+    const hair = tintedHair(g,fit,name,appearance.hc,headwear==='head-1'||headwear==='head-3');
     if (!fit.profileView || !hair) return draw(g,fit,hair);
     // The near shoulder covers the loose ends in profile. Keep the crown and
     // hairline in the head pass and put the ends into the pose's back pass.
@@ -109,29 +195,86 @@ const PaintedIdentity = (() => {
     return visible;
   }
 
+  function clearPaperUnderlay(pixels, face, woman) {
+    // On the six 300 × 450 paper-doll underlays, the original scalp is
+    // wholly above the jaw at source row 69 (men) or 85 (women). Lens
+    // antialiasing outside the encoded material matte still carries alpha.
+    const stride = face.rowWidth;
+    const cx = Math.round(face.x);
+    const jaw = Math.floor(face.y + (woman ? 39 : 41));
+    for (let y = Math.max(0,Math.floor(face.y)-4); y < jaw; y++) {
+      for (let x = cx-52; x <= cx+52; x++) pixels[(y*stride+x)*4+3] = 0;
+    }
+    // Pixel widths below the jaw were measured on the clean neck edge of
+    // the 300px underlays. Widen into the collar before the shoulder caps.
+    const contour = woman ? [[39,14],[44,12],[50,11],[54,11],[57,13],[60,17],[64,25],[69,39]]
+      : [[41,16],[47,15],[52,13],[57,15],[60,19],[64,25],[69,41]];
+    for(let band=1; band<contour.length; band++) {
+      const [start,narrow]=contour[band-1], [end,wide]=contour[band];
+      for(let dy=start;dy<end;dy++) {
+        const half=narrow+(wide-narrow)*(dy-start)/(end-start);
+        const row=(Math.floor(face.y)+dy)*stride;
+        for(let x=cx-45;x<=cx+45;x++) {
+          if(Math.abs(x-face.x)>half) pixels[(row+x)*4+3]=0;
+        }
+      }
+    }
+  }
+
   function clearBakedHead(pixels, mask, face, fit) {
     const {rowWidth, x, y, width} = face;
     const old = pixels.slice();
     const cos = Math.cos(face.angle || 0), sin = Math.sin(face.angle || 0);
     const neck = (fit.source.neckTop-fit.source.crown[1])*fit.scale;
+    const nativeProfile = fit.gaitState && (fit.profileView || fit.key.endsWith('-southeast'));
+    const rear = fit.gaitState && (fit.key.endsWith('-north') || fit.key.endsWith('-northeast'));
+    const garmentAt = i => old[i+3]>200 && [1,2,3,5].includes(Math.round(mask[i]/24));
     for (let index=0; index<pixels.length; index+=4) {
-      if (!pixels[index+3] || mask[index+3] < 64) continue;
+      if (!pixels[index+3]) continue;
       const material = Math.round(mask[index]/24);
-      if (material !== 4 && material !== 10) continue;
       const p = index/4, row = Math.floor(p/rowWidth), col = p%rowWidth;
       const across = col+.5-x, down = row+.5-y;
       const horizontal = across*cos+down*sin, vertical = -across*sin+down*cos;
+      if (nativeProfile && vertical < width*.77 && vertical > -width*.44 && Math.abs(horizontal)<width*.94) {
+        pixels[index+3]=0;
+        continue;
+      }
+      if (fit.gaitState && fit.profileView && vertical>=width*.77 && vertical<width*1.58 &&
+          horizontal>width*.23 && horizontal<width*.98) {
+        pixels[index+3]=0;
+        continue;
+      }
+      if (mask[index+3]<64 || material !== 4 && material !== 10) continue;
       if (Math.abs(horizontal) > width*1.64 || vertical < -width*.5 || vertical > width*2.8) continue;
       const bakedHair = material === 10 && PaintedCharacterView.component(mask,index) === 7;
-      if (!bakedHair && (material !== 4 || vertical >= neck-width*.38 || Math.abs(horizontal)>width*.99)) continue;
+      // A preserved strip of the previous jaw used to protrude from the
+      // newly fitted face. Clear the source down to its measured neckline;
+      // do not use the smaller replacement face to decide where skin ends.
+      const jawLimit = nativeProfile ? width*(horizontal>width*.14?1.38:1.05) : neck-width*.38;
+      if (!bakedHair && (material !== 4 || vertical >= jawLimit || Math.abs(horizontal)>width*.99)) continue;
       const below = index+rowWidth*4*Math.max(2,Math.round(width*.25));
       const garment = Math.round(mask[below]/24);
+      if (rear && bakedHair && vertical>neck && Math.abs(horizontal)<width*1.25) {
+        // A long source ponytail can cover several complete rows of armor.
+        // Interpolate across the same-row garment, inside its two real edges.
+        let left=0,right=0;
+        const reach=Math.ceil(width*1.4);
+        for(let d=1;d<=reach && (!left||!right);d++) {
+          if (!left && col>=d && garmentAt(index-d*4)) left=d;
+          if (!right && col+d<rowWidth && garmentAt(index+d*4)) right=d;
+        }
+        if (left && right) {
+          for(let c=0;c<3;c++)pixels[index+c]=(right*old[index-left*4+c]+left*old[index+right*4+c])/(left+right);
+          continue;
+        }
+      }
       if (bakedHair && vertical>neck && [1,2,3,5].includes(garment) && old[below+3]>200) {
         pixels.set(old.subarray(below,below+4),index);
       } else {
         pixels[index+3] = 0;
       }
     }
+    if (fit.key.endsWith('-doll') && rowWidth === 300) clearPaperUnderlay(pixels,face,fit.key.startsWith('woman-'));
   }
 
   return { file, fit, layer, draw, drawFace, clearBakedHead };

@@ -70,8 +70,11 @@
     if (identity) files.push(identity);
     else if (AD.fittedHair?.entries[a.hairstyle]) files.push(AD.fittedHair.file);
     for(const slot of PaintedCharacterView.slotSources(a)){
-      if(PaintedCape.isFitted(slot))files.push(PaintedCape.file);
-      else for(const state of states)files.push(paintedSlotBank(slot).states[state]?.file);
+      if(PaintedCape.isFitted(slot))files.push(PaintedCape.textureFile(a.gear?.cloak));
+      else if(AD.twoBodyMovement&&metalSlot(a,slot)){
+        const armored={...fittedBodyLook(a),combo:a.combo>5?10:5,armorGear:null};
+        files.push(...PaintedTwoBody.sourceFiles(AD.twoBodyMovement,armored,states));
+      }else for(const state of states)files.push(paintedSlotBank(slot).states[state]?.file);
     }
     return files;
   }
@@ -185,10 +188,11 @@
   const CAPE_TEXTURES=new Map();
   function fittedCapeTexture(a) {
     const material=a.cloakMaterial;
-    const key=JSON.stringify([a.cloth,material?.palette]);
+    const cloak=a.gear?.cloak,file=PaintedCape.textureFile(cloak);
+    const key=JSON.stringify([cloak,a.cloth,material?.palette]);
     if(CAPE_TEXTURES.has(key))return CAPE_TEXTURES.get(key);
-    const look={...a,cloth:material?.palette?null:a.cloth,armorMaterial:material};
-    const image=paintedLayer(PaintedCape.file,PaintedCape.frame,look,10);
+    const look={...a,cloth:material?.palette||file!==PaintedCape.file?null:a.cloth,armorMaterial:material};
+    const image=paintedLayer(file,PaintedCape.textureFrame(cloak),look,10);
     if(CAPE_TEXTURES.size>=12)CAPE_TEXTURES.delete(CAPE_TEXTURES.keys().next().value);
     CAPE_TEXTURES.set(key,image);
     return image;
@@ -328,6 +332,76 @@
     g.putImageData(image,0,0);
     return crop;
   }
+  const fittedExtremities='painted-two-body/fitted-extremities.webp';
+  const metalSlot=(a,slot)=>slot.id===8?['hands-gilded','hands-plated','dojo-5'].includes(a.gear?.hands):
+    slot.id===9&&['feet-gilded','feet-steel'].includes(a.gear?.feet);
+  function registeredSlot(a,slot) {
+    return AD.wornFits?.[[PaintedTwoBody.outfit(a),a.combo>5?1:0,slot.slot].join('-')];
+  }
+  function drawRegisteredPaper(g,a,layer) {
+    const part=registeredSlot(a,layer), image=layer.entry.im;
+    const [,,w,h]=part.q, surface=mk(w,h), q=surface.getContext('2d');
+    q.drawImage(image,...part.q,0,0,w,h);
+    const key=a.gear?.[layer.slot];
+    const material=layer.material||(key?.includes('gilded')?EquipmentRules.MATERIALS.gilded:null);
+    if(material?.palette){
+      const color=q.getImageData(0,0,w,h),mask=q.createImageData(w,h);
+      for(let i=0;i<mask.data.length;i+=4){
+        if(!color.data[i+3]||color.data[i]-color.data[i+2]>48)continue;
+        mask.data[i]=72;mask.data[i+2]=layer.id*24;mask.data[i+3]=255;
+      }
+      const source=color.data.slice();
+      PaintedCharacterView.tintPixels(color.data,mask.data,{combo:5,armorMaterial:material});
+      for(let i=0;i<color.data.length;i+=4)for(let c=0;c<3;c++)color.data[i+c]=source[i+c]*.56+color.data[i+c]*.44;
+      q.putImageData(color,0,0);
+    }
+    if(layer.id===8){
+      g.save();g.globalCompositeOperation='destination-out';
+      g.drawImage(image,part.q[0],part.q[1]+image.height/2,w,h,...part.p,w,h);
+      g.restore();
+    }
+    g.drawImage(surface,...part.p);
+    surface.width=surface.height=0;
+  }
+  function fitMovingMetal(bodyImage,body,raw,source,a,layer) {
+    const id=layer.id,mask=raw.mask,from=paintedPixels(layer.file,source);
+    const hands=id===8, equip=a.gear[layer.slot], gilded=equip.includes('gilded');
+    const palette=layer.material?.palette||EquipmentRules.MATERIALS[gilded?'gilded':'steel'].palette;
+    const stops=[palette.shadow,palette.mid,palette.light].map(value=>[1,3,5].map(i=>parseInt(value.slice(i,i+2),16)));
+    const point=hands?'Palm':'Foot';
+    const anchors=['right','left'].map(side=>body.sockets[side+point]).filter(socket=>socket?.p&&(!hands||socket.visible!==false)).map(socket=>socket.p);
+    const [bx,by]=body.offset,[sx,sy]=source.offset,weight=gilded?.73:.46;
+    const w=bodyImage.width,sw=source.r[2],sh=source.r[3],ctx=bodyImage.getContext('2d');
+    const picture=ctx.getImageData(0,0,w,bodyImage.height),paint=picture.data;
+    const sampleRange=hands?body.head[2]*.60:body.head[2]*1.28;
+    for(let y=0;y<bodyImage.height;y++)for(let x=0;x<w;x++){
+      const i=(y*w+x)*4,j=(y*w+(body.mirror?w-1-x:x))*4;
+      if(paint[i+3]<12)continue;
+      const part=PaintedCharacterView.component(mask,j),material=Math.round(mask[j]/24);
+      const X=x+bx+.5,Y=y+by+.5;
+      const close=anchors.some(p=>{
+        const dx=X-p[0],dy=Y-p[1]+(hands?0:sampleRange*.21);
+        return (dx/(hands?sampleRange:sampleRange*.80))**2+(dy/sampleRange)**2<1;
+      });
+      // These are projected owner/coverage pixels on the actual painted pose.
+      // Include the lifted foot even when its toe sits above the old horizontal foot band.
+      if(part!==id&&!(close&&(hands?material===4:(material===6||material===5))))continue;
+      if(hands&&!close)continue;
+      let lx=Math.floor(X-sx),ly=Math.floor(Y-sy);
+      if(source.mirror)lx=sw-1-lx;
+      const at=(ly*sw+lx)*4;
+      const sourcePart=lx>=0&&lx<sw&&ly>=0&&ly<sh&&from.color[at+3]>=128&&PaintedCharacterView.component(from.mask,at)===id;
+      const related=sourcePart?from.color:raw.color,ri=sourcePart?at:j;
+      const luminance=related[ri]*.299+related[ri+1]*.587+related[ri+2]*.114;
+      const t=Math.min(1,Math.max(0,(luminance-18)/178))*2,low=Math.min(1,Math.floor(t)),blend=t-low;
+      for(let c=0;c<3;c++){
+        const metal=stops[low][c]+(stops[low+1][c]-stops[low][c])*blend;
+        const steel=sourcePart&&Math.round(from.mask[at]/24)===3?from.color[at+c]:luminance*.96+15;
+        paint[i+c]=metal*weight+steel*(1-weight);
+      }
+    }
+    ctx.putImageData(picture,0,0);
+  }
   function paintedFrame(a,row,k,sr,fitIndex=0){
     const H=AD.painted,art=AD.twoBodyMovement,state=PaintedCharacterView.state(a,row);
     const bodyLook=fittedBodyLook(a),action=PaintedTwoBody.actionSource(art,bodyLook,state,sr,k);
@@ -348,7 +422,12 @@
       return waiting;
     }
     const layers=PaintedCharacterView.slotSources(a).map(slot=>{
-      if(PaintedCape.isFitted(slot))return {...slot,fullCape:true,ready:paintedAsset(PaintedCape.file).ok};
+      if(PaintedCape.isFitted(slot))return {...slot,fullCape:true,ready:paintedAsset(PaintedCape.textureFile(a.gear?.cloak)).ok};
+      if(metalSlot(a,slot)&&!action){
+        const armored={...bodyLook,combo:(a.combo>5?10:5),armorGear:null};
+        const plate=PaintedTwoBody.motion(art,armored,state,sr,fitIndex,legacy);
+        if(plate)return {...slot,fittedMetal:true,file:plate.file,frame:plate,ready:paintedAsset(plate.file).ok};
+      }
       const b=paintedSlotBank(slot).states[state];
       return {...slot,file:b.file,frame:b.frames[source][k%b.frames[source].length],ready:paintedAsset(b.file).ok};
     });
@@ -363,11 +442,12 @@
     const c=mk(H.width,H.height),g=c.getContext('2d'),gearOptions={direction:sr,state,phase:k/Math.max(1,poses.length-1)};
     PaintedGear.drawWorld(g,a,frame,{...gearOptions,layer:'back'});
     for(const layer of readyLayers.filter(l=>l.id!==10)){
+      if(layer.fittedMetal){fitMovingMetal(bodyImage,pose,raw,layer.frame,a,layer);continue;}
       const image=paintedLayer(layer.file,layer.frame,paintedLayerLook(a,layer),layer.id);
       fitPaintedSlot(bodyImage,pose,image,layer.frame,layer.id,layer.frame.offset);image.width=image.height=0;
     }
     const drawLayer=layer=>{
-      if(layer.fullCape){PaintedCape.draw(g,fittedCapeTexture(a),pose,sr,state,gearOptions.phase);return;}
+      if(layer.fullCape){PaintedCape.draw(g,fittedCapeTexture(a),pose,sr,state,gearOptions.phase,false,a.gear?.cloak);return;}
       const image=paintedLayer(layer.file,layer.frame,paintedLayerLook(a,layer),layer.id);
       paintedSlot(g,image,layer.frame,pose,layer.id,layer.frame.offset);image.width=image.height=0;
     };
@@ -687,7 +767,8 @@
   function drawPaintedDoll(cv,a){
     const body=paintedBody(a),legacy=body?.doll;if(!legacy)return false;
     const layers=PaintedCharacterView.slotSources(a).map(slot=>({...slot,pd:paintedSlotBank(slot).doll,
-      fullCape:PaintedCape.isFitted(slot),entry:paintedAsset(PaintedCape.isFitted(slot)?PaintedCape.file:paintedSlotBank(slot).doll.file)}));
+      registered:metalSlot(a,slot)&&!!registeredSlot(a,slot),fullCape:PaintedCape.isFitted(slot),
+      entry:paintedAsset(PaintedCape.isFitted(slot)?PaintedCape.textureFile(a.gear?.cloak):metalSlot(a,slot)&&registeredSlot(a,slot)?fittedExtremities:paintedSlotBank(slot).doll.file)}));
     const pd=paintedDollFitting(a,legacy);
     const entry=paintedAsset(pd.file),fitted={...PaintedTwoBody.widen(pd,a.build,150)};
     const profileFile=PaintedIdentity.file(a);
@@ -702,7 +783,8 @@
     if(!image){
       image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame=pd,base=paintedLayer(pd.file,frame,a,null,integratedFace(frame,0),true,false,identity);
       for(const layer of layers){
-        if(layer.fullCape){PaintedCape.draw(q,fittedCapeTexture(a),pd,0,'idle',0,true);continue;}
+        if(layer.fullCape){PaintedCape.draw(q,fittedCapeTexture(a),pd,0,'idle',0,true,a.gear?.cloak);continue;}
+        if(layer.registered){drawRegisteredPaper(base.getContext('2d'),a,layer);continue;}
         const im=paintedLayer(layer.pd.file,frame,paintedLayerLook(a,layer),layer.id);
         if(layer.id!==10)fitPaintedSlot(base,pd,im,layer.pd,layer.id,[0,0]);
         else paintedSlot(q,im,layer.pd,pd,layer.id,[0,0]);
@@ -753,7 +835,7 @@
       const profileFile=PaintedIdentity.file(appearance);
       const hair=profileFile ? paintedAsset(profileFile) : fittedHairAsset(appearance);
       const ready=await Promise.all([paintedAsset(fit.file).p,PaintedGear.preload(),...(hair?[hair.p]:[]),
-        ...PaintedCharacterView.slotSources(appearance).map(slot=>paintedAsset(PaintedCape.isFitted(slot)?PaintedCape.file:paintedSlotBank(slot).doll.file).p)]);
+        ...PaintedCharacterView.slotSources(appearance).map(slot=>paintedAsset(PaintedCape.isFitted(slot)?PaintedCape.textureFile(appearance.gear?.cloak):metalSlot(appearance,slot)&&registeredSlot(appearance,slot)?fittedExtremities:paintedSlotBank(slot).doll.file).p)]);
       if(!ready.every(Boolean))return '';
       const doll=mk(300,450);
       if(!drawPaintedDoll(doll,appearance))return '';

@@ -309,6 +309,43 @@ const PaintedGear = (() => {
     }
     return Math.max(0,scale);
   }
+  // A closed book rests against the ribs. It follows the shoulder, not the
+  // swinging palm. The page block narrows in a frontal or rear projection.
+  function tuckedBook(g,frame,options,sockets,leftArm,material) {
+    const {direction,paper,layer}=options, side=leftArm?'left':'right';
+    const ribs=sockets.torso?.p, waist=sockets.waist?.p, collar=sockets.collar?.p;
+    const arm=sockets[side+'Forearm'], hand=sockets[side+'Palm'];
+    if(!ribs||!waist||!collar||!arm?.p||!hand?.p)return;
+    const yaw=direction*Math.PI/4, sign=leftArm?1:-1;
+    const near=sign*Math.sin(yaw);
+    // At each pure profile one side is completely behind the torso.
+    const visibleSide=near>=-.3;
+    if(layer!==(visibleSide?'front':'back'))return;
+    const part=sample(g,'relic-u_r5',material);
+    if(!part)return;
+    const length=pixelsPerMetre(paper)*.32;
+    const distance=paper?frame.head[2]*.94:frame.head[2]*.87;
+    const shoulderX=collar[0]+sign*distance*Math.cos(yaw);
+    const height=paper?Math.max(length,waist[1]-collar[1])*.79:length;
+    const center=[shoulderX+sign*height*.095*Math.cos(yaw),collar[1]+(waist[1]-collar[1])*.71];
+    const width=height*(.38+.34*Math.abs(Math.sin(yaw)));
+    g.save();
+    if(visibleSide){
+      // Preserve the near sleeve and arm across the cover. Use the upper-arm
+      // to forearm segment for this pose to keep the book under the arm.
+      const wrist=paper?[hand.p[0],hand.p[1]-height*.45]:arm.p;
+      const shoulder=[shoulderX,collar[1]+height*.08];
+      const end=[wrist[0],wrist[1]];
+      const axis=unit(end[0]-shoulder[0],end[1]-shoulder[1]);
+      const radius=height*(paper ? .125 : .11), nx=-axis[1]*radius,ny=axis[0]*radius;
+      g.beginPath();g.rect(-1000,-1000,2000,2000);
+      g.moveTo(shoulder[0]+nx,shoulder[1]+ny);g.lineTo(end[0]+nx,end[1]+ny);
+      g.lineTo(end[0]-nx,end[1]-ny);g.lineTo(shoulder[0]-nx,shoulder[1]-ny);g.closePath();
+      g.clip('evenodd');
+    }
+    drawPart(g,part,center,width,height,{angle:sign*.10*Math.cos(yaw),flip:leftArm?-1:1});
+    g.restore();
+  }
   function handsLayer(g,a,frame,options,sockets) {
     const {state,paper,direction,layer,phase} = options;
     const worldScale = pixelsPerMetre(paper);
@@ -320,6 +357,10 @@ const PaintedGear = (() => {
     const draw = (id,entry,off) => {
       if (!entry || !entry.length) return;
       const family=entry.kind, two=['two','staff'].includes(family);
+      if (family==='book' && state!=='book') {
+        tuckedBook(g,frame,options,sockets,off||!secondary,off?a.shieldMaterial:a.weaponMaterial);
+        return;
+      }
       const stowed = off && family==='shield' && twoHandAction && sockets.torso?.p;
       const forearm=sockets.leftForearm || left;
       const reader = family==='book' && state==='book' && left?.p?.length===2 && right?.p?.length===2;

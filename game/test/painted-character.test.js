@@ -16,6 +16,23 @@ test('shirt dye fills mislabelled weave while protecting the exposed neck',()=>{
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'../..'),read=name=>fs.readFileSync(path.join(root,name)),hash=b=>crypto.createHash('sha256').update(b).digest('hex');
 
+test('clearing the baked ponytail restores the painted collar inside its two shoulder edges',()=>{
+  const context=vm.createContext({PaintedCharacterView:View});
+  const identity=vm.runInContext(read('game/src/painted_identity.js').toString()+'\nPaintedIdentity',context);
+  const width=24,height=32,mask=new Uint8ClampedArray(width*height*4),pixels=new Uint8ClampedArray(mask.length);
+  const at=(x,y)=>(y*width+x)*4;
+  for(let y=12;y<=24;y++)for(let x=6;x<=17;x++){
+    const i=at(x,y),hair=x>=10&&x<=13;
+    pixels.set(hair?[45,36,30,255]:[100+x*2,94+x*2,88+x*2,255],i);
+    mask.set(hair?[240,0,168,255]:[72,0,72,255],i);
+  }
+  identity.clearBakedHead(pixels,mask,{rowWidth:width,x:12,y:2,width:9},
+    {source:{neckTop:10,crown:[0,0]},scale:1,key:'woman-dark-northeast',gaitState:'walk'});
+  assert.deepEqual([...pixels.slice(at(12,19),at(12,19)+4)],[124,118,112,255]);
+  assert.equal(pixels[at(5,19)+3],0);
+  assert.equal(pixels[at(18,19)+3],0);
+});
+
 test('registered dye and complexion masks cover the whole outfit and protect the split hem',()=>{
   const ctx=vm.createContext({ArtData:{},atob});
   for(const name of ['artpaintedtwo','artbodymaterials'])vm.runInContext(read('game/src/'+name+'.js').toString(),ctx);
