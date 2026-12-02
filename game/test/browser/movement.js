@@ -25,7 +25,10 @@ async function drivePath(frame, path, run = true) {
       // Input, the collision authority and the actual crossing remain intact.
       await frame.evaluate(({target,dx,dy,precision,from,tiles,running})=>{
         const n=document.querySelector('.movement-joystick');n.dataset.driverReached='';
-        const started=performance.now(),deadline=started+(tiles+1)*(running?600:900)+1200;
+        // Distance advances on clamped scene time. A busy WebKit frame can take
+        // longer to paint than the simulation step it contributes.
+        const started=performance.now(), sceneStart=Scene.tacticalTime();
+        const budget=(tiles+1)*(running?600:900)+1200;
         let last=from.join(','),progressed=started;
         window.__bwDriverLeg=new Promise(resolve=>{
           function stopAtCentre(){
@@ -34,7 +37,7 @@ async function drivePath(frame, path, run = true) {
             if((dx?(p.fx-target[0])*dx>=0:Math.abs(p.fx-target[0])<=precision)&&(dy?(p.fy-target[1])*dy>=0:Math.abs(p.fy-target[1])<=precision)){
               n.dataset.driverReached='true';n.dispatchEvent(new PointerEvent('pointercancel',{pointerId:+n.dataset.driverPointer}));resolve(true);return;
             }
-            if(__bw.F||__bw.SB||__bw.Q||now>=deadline){resolve(false);return;}
+            if(__bw.F||__bw.SB||__bw.Q||Scene.tacticalTime()-sceneStart>=budget||now-started>=4*budget){resolve(false);return;}
             const current=[p.fx,p.fy].join(',');
             if(current!==last){last=current;progressed=now;}
             else if(now-progressed>1000){resolve(false);return;}
