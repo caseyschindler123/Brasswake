@@ -13,7 +13,7 @@ Use this register when planning, generating, fitting, packing, changing or revie
 
 ## Build from an entry
 
-Follow the [artwork review protocol](../ART_REVIEW_PROTOCOL.md) when selecting a source, capturing the consumer and recording a decision. The [post-31 audit](pilots/framework-audit-2026-12-01.md) identifies the repaired defects, remaining coverage gaps and held game candidate.
+Follow the [artwork review protocol](../ART_REVIEW_PROTOCOL.md) when selecting a source, capturing the consumer and recording a decision. The [post-31 audit](pilots/framework-audit-2026-12-01.md) identifies the original defects and coverage gaps. The [December 2 publication record](../RELEASE_HISTORY.md#reviewed-character-art-and-farm-horses) identifies the artwork installed in the game.
 
 1. **Find or add the stable ID.** Use the underlying design or named person. Keep saved IDs and alternative display names in its record. Add a new record before drawing anything that has no existing match. Record whether the change requires an icon, new painting, shared layer, dye, fitted projection, motion or review proof. When a body, outfit, motion or finish is reused, reference that ID.
 2. **Read the dimensions in their own coordinate system.** Open the linked fit, choose the matching body, view, item, outfit and phase, and record the source revision. Distinguish physical centimeters, normalized grip coordinates, atlas rectangles and destination pixels. Preserve axes, origin, handedness, camera, pivot, scale, frame timing and occlusion order. If the fit or projection is missing, measure it and update the entry before building that variant. Unresolved or hidden landmarks stay unresolved.
@@ -31,8 +31,8 @@ Each section contains one JSON object per fenced block. The stable `id`, `group`
 
 When changing a gameplay catalog or adding art, compare its affected IDs against this directory. Check that each applicable ID resolves to one entry, aliases resolve to the same design, required views are represented or marked open, linked files exist, and every review link resolves to the intended item and revision. Historical records keep their IDs when a source is superseded.
 
-[December 1 local fitting evidence](measurements/2026-12-01-reviewed-fits.md) covers the shared head, nape, extremity and book-carry repairs now in phone review.
+[December 1 local fitting evidence](measurements/2026-12-01-reviewed-fits.md) covers the shared head, nape, extremity and book-carry repairs included in the December 2 release.
 
 The [mail coif shoulder measurements](measurements/mail-coif-shoulder-fit.md) describe the frontal drape for both bodies. The [cloak fastening and sleeve checks](measurements/shared-cape-and-shoulder-fit.md) identify the affected gait and hair layers and their approval evidence. The [Cloth Hood guide](measurements/cloth-hood-shoulder-fit.md) records the restored registration and rear-quarter exception. Use the [portable register check](pilots/register-check.md) to reconcile a checkout with a review-site snapshot.
 
-The [loose-hair shoulder guide](measurements/loose-shoulder-contact.md) records the selected cloth control, skin-profile exceptions and how to reproduce the December 2 review candidate at local game commit 156ce4d.
+The [loose-hair shoulder guide](measurements/loose-shoulder-contact.md) records the selected cloth control, profile-specific fits and the approved source tiles from commit 156ce4d.
