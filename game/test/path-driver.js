@@ -361,25 +361,23 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     dismiss();
   }
   function buyCottage(r){
-    const bank=vendor(r,'banker'), before=snapshot(), deeds=B.S.deeds?.length||0;
-    B.SH.banker(bank);
-    act('deeds');
-    act('dmat',{i:'2'});
-    const quote=document.querySelector('[data-a=buydeed][data-i="0"][data-mat="2"]');
+    const architect=vendor(r,'architect'), before=snapshot(), deeds=B.S.deeds?.length||0;
+    B.SH.architect(architect);
+    const quote=document.querySelector(`[data-a=quoteestate][data-id="${r}-cottage"]`);
     if(!quote||quote.disabled)throw Error('Cottage quote unavailable with earned funds');
-    act('buydeed',quote.dataset);
-    const confirm=document.querySelector('[data-a=confirmdeed]');
+    act('quoteestate',quote.dataset);
+    const confirm=document.querySelector('[data-a=confirmestate]');
     if(!confirm)throw Error('Missing cottage confirmation');
-    act('confirmdeed',confirm.dataset);
-    if(B.S.deeds.length!==deeds+1||B.S.gold+B.S.bank.gold!==before.gold+before.bank-5000)
+    act('confirmestate',confirm.dataset);
+    if(B.S.deeds.length!==deeds+1||B.S.gold+B.S.bank.gold!==before.gold+before.bank-4000)
       throw Error('Cottage payment did not reconcile');
-    record('campaign-cottage',before,{price:5000});
+    record('campaign-cottage',before,{price:4000});
     dismiss();
-    const [cx,cy]=Scene.towns()[r], {world:map}=Scene.debug();
+    const [cx,cy]=Scene.towns()[r],blueprint=Estates.plan(r+'-cottage');
     let plot;
     for(let radius=24;!plot&&radius<70;radius++)for(let dy=-radius;!plot&&dy<=radius;dy+=3)for(const dx of [-radius,radius]){
-      const x=cx+dx,y=cy+dy,at=[x+1,y+4],cell=at[1]*map.w+at[0];
-      if(map.seen[cell]&&!map.solid[cell]&&!map.occ.has(cell)&&!Scene.homeFits(x,y,3,2)){plot={x,y,at};break;}
+      const x=cx+dx,y=cy+dy,q=Scene.estateFits({kind:'house',blueprint,x,y});
+      if(!q.why&&!q.price){plot={x,y,at:Estates.xy(q.gate.to)};break;}
     }
     if(!plot)throw Error('No cottage site near the campaign banker');
     Scene.warp(...plot.at);
@@ -388,6 +386,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     if(!deed)throw Error('Purchased cottage missing from bag');
     act('bagdeed',deed.dataset);
     act('placedeed',document.querySelector('[data-a=placedeed]').dataset);
+    Scene.ghost({...Scene.ghostNow(),x:plot.x,y:plot.y});B.HOST.ghostMoved();
     const homeCount=B.S.homes.length;
     act('placego');
     const home=B.S.homes.at(-1);
@@ -519,13 +518,18 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
       for(let r=1;r<=until;r++){
         travel(r);
         const opening=ledger(), journal=log.length, hunts=[], dungeon=Dungeons.get(r), ceiling=Progression.combatCeilings[r];
+        const score=e=>{
+          const profile=Dungeons.combatProfile(e);
+          return profile.hostile?Progression.practiceMatch(B.S.sk[discipline]||0,profile.trainingDifficulty).weight:0;
+        };
+        const matching=list=>list.toSorted((a,b)=>score(b)-score(a));
         const budget=route==='exhaustive'?Infinity:Math.ceil(Content.CONTRACTS.filter(c=>c.r===r).length*.75);
         for(const c of Content.CONTRACTS.filter(c=>c.r===r).slice(0,budget))if(!B.S.done[c.id])contract(c.id);
         const rumor=Content.RUMORS.find(item=>item.r===r);
         if(route!=='lean'&&rumor){seeded(()=>B.START.rumor({id:rumor.id}));if(B.Q)answer('campaign-rumor');}
         supplies(r,3);
         const nearby=Scene.ents().filter(e=>e.kind==='mon'&&e.r===r&&!e.dead&&!e.inst.elite&&Dungeons.combatProfile(e).circle===r&&clearApproach(e));
-        for(const e of nearby.slice(0,4))
+        for(const e of matching(nearby).slice(0,4))
           hunts.push(await hunt(e,'surface'));
         liquidate(r,liquidation,quoted);
         B.DP.enter(r);
@@ -545,7 +549,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
           if(f)B.DP.travel(Scene.find(e=>e.kind==='dtravel'&&e.to===f).id);
           const ordinary=Scene.ents().filter(e=>e.kind==='mon'&&!e.lieutenant&&Dungeons.combatProfile(e).circle===r);
           const quota=f===dungeon.storyFloor?(r<5?22:30):route==='exhaustive'?6:0;
-          for(const target of ordinary.slice(0,quota)){
+          for(const target of matching(ordinary).slice(0,quota)){
             hunts.push(await hunt(target,'story'));
             if(!B.DG)break;
           }
@@ -589,8 +593,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
             if(!B.DG)B.DP.enter(r,false,dungeon.storyFloor);
             B.DP.floor(dungeon.storyFloor);
             const eligible=Scene.ents().filter(e=>['mon','keeper'].includes(e.kind)&&!e.dead&&Dungeons.combatProfile(e).circle===r);
-            const choices=eligible.filter(e=>Dungeons.combatProfile(e).special).slice(0,1)
-              .concat(eligible.filter(e=>!Dungeons.combatProfile(e).special).slice(0,10));
+            const choices=matching(eligible).slice(0,10);
             for(const e of choices){
               if((B.S.sk[discipline]||0)>=ceiling||!B.DG)break;
               hunts.push(await hunt(e,'repeat'));
@@ -604,13 +607,13 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
         let running=opening.balance;
         for(const transaction of paid){
           running+=transaction.deltaGold+transaction.deltaBank;
-          if(!firstAffordable&&running>=5000)firstAffordable={r,balance:running,transaction};
+          if(!firstAffordable&&running>=4000)firstAffordable={r,balance:running,transaction};
         }
         const reconciled=running-opening.balance;
         rows.push({r,opening,firstClear,close,hunts,transactions,reconciled,
           unexplained:close.balance-opening.balance-reconciled});
         await window.auditCheckpoint?.({region:r,balance:close.balance,skill:close.skill});
-        if(placeCottage&&close.balance>=5000){
+        if(placeCottage&&close.balance>=4000){
           cottage=window.auditHousing?await window.auditHousing(r):buyCottage(r);
           break;
         }

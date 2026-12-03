@@ -1,0 +1,369 @@
+  /* Physical countryside parcels share the surface map and camera. */
+  function estateMap(m) {
+    return m.estates ||= {owners:new Map(),gates:new Map(),fences:new Map(),removed:new Map(),stalls:new Map()};
+  }
+  const estateIndex = (m,key) => {
+    const [x,y]=Estates.xy(key);
+    return y*m.w+x;
+  };
+  const estateEdge = (a,b) => a<b ? a+'|'+b : b+'|'+a;
+  const estateDoor = h => Estates.cell(h.x+estateDoorOffset(h),h.y+h.h);
+  function estateDoorOffset(h) {
+    const picture = typeof EstateArt==='undefined' ? null : EstateArt.entries[h.blueprint];
+    return picture ? Math.min(h.w-1,Math.floor(h.w*picture.door)) : h.w>>1;
+  }
+  function estateFits(g) {
+    if (!world || map!==world) return {why:'inside'};
+    const m=world, state=estateMap(m), {kind,x,y,home,blueprint}=g;
+    let request, footprint=[], fixed=[];
+    if (kind==='house'||kind==='upgrade') {
+      request=Estates.starter(blueprint,x,y);
+      footprint=Estates.rect(x,y,blueprint.w,blueprint.h);
+    } else if (kind==='land') {
+      const [a,b]=g.origin||[x,y], width=Math.abs(a-x)+1, height=Math.abs(b-y)+1;
+      if (width*height>512) return {why:'extent'};
+      request=Estates.rect(Math.min(x,a),Math.min(y,b),width,height);
+    } else if (kind==='stall') {
+      request=[];
+      footprint=Estates.rect(x,y,2,3);
+    } else if (kind==='plot') {
+      request=[];
+      footprint=[Estates.cell(x,y)];
+    } else return {why:'ground'};
+    const structure = new Set();
+    const ownerCell = state.owners;
+    const formerHouse=new Set(home?Estates.rect(home.x,home.y,home.w,home.h):[]);
+    if (home && kind!=='house') {
+      if(kind!=='upgrade')for (const key of formerHouse) structure.add(key);
+      for (const stall of Object.values(home.stalls||{}))
+        for (const key of Estates.rect(stall.x,stall.y,2,3)) structure.add(key);
+      if(kind==='upgrade')for(const key of Object.keys(host.farmParcels?.()[home.id]?.tiles||{})){
+        const [dx,dy]=Estates.xy(key);
+        structure.add(Estates.cell(home.x+dx,home.y+dy));
+      }
+      fixed=[...structure];
+    }
+    const door=blueprint ? estateDoor({x,y,h:blueprint.h,w:blueprint.w,blueprint:blueprint.id}) : estateDoor(home);
+    if(kind==='stall'){
+      const front=Estates.cell(x,y+3), owned=new Set(home.land);
+      if(!owned.has(front))return {why:'path'};
+      const i=estateIndex(m,front);
+      if(m.solid[i]||m.occ.has(i))return {why:'path'};
+    }
+    function read(key,construction,prior) {
+      const [wx,wy]=Estates.xy(key);
+      if(wx<2||wy<2||wx>=m.w-2||wy>=m.h-2)return {why:'edge'};
+      const index=wy*m.w+wx;
+      if(Geography.inTown(wx,wy,4)||m.townPublic?.[index]||m.districts.some(d=>wx>=d.box[0]&&wx<=d.box[2]&&wy>=d.box[1]&&wy<=d.box[3]))return {why:'town'};
+      if (ownerCell.has(index)&&ownerCell.get(index)!==home?.id) return {why:'occupied'};
+      if(prior&&!construction)return {impassable:!!m.solid[index]};
+      const marsh=m.b[index]===2&&m.gk?.[index]===1;
+      if(m.t[index]>1||marsh||m.keep[index]||m.doorApproaches?.has(index)||!m.seen[index])return {why:'ground'};
+      const scenery=m.o[index];
+      const object=scenery>0&&scenery<7?{id:key+':'+scenery,key,scenery,type:scenery<4?'tree':'rock'}:null;
+      if(m.solid[index]&&!object&&!(kind==='upgrade'&&formerHouse.has(key))||m.occ.has(index))return {why:'occupied'};
+      if(construction&&P?.x===wx&&P.y===wy&&kind!=='plot')return {why:'you'};
+      if(kind==='plot'&&object)return {why:'ground'};
+      if(construction&&kind!=='house'&&key===door)return {why:'path'};
+      return {object,impassable:!!m.solid[index]};
+    }
+    const exit=key=>{
+      const i=estateIndex(m,key);
+      return m.seen[i]&&!m.solid[i]&&!ownerCell.has(i)&&m.t[i]!==4&&!m.doorApproaches?.has(i);
+    };
+    if(blueprint?.floors===3&&kind==='house'){
+      const building=new Set(footprint);
+      if(!footprint.some(key=>read(key,true,false).why)){
+        const legal=new Set(request.filter(key=>building.has(key)||!read(key,false,false).why));
+        const connected=Estates.flood(door,legal);
+        if(connected.size<building.size+40)return {why:'yard'};
+        request=[...connected];
+      }
+    }
+    const quote=Estates.quote({kind,owned:home?.land||[],request,footprint,fixed,door,preferred:home?.gate,read,exit});
+    if(kind==='upgrade'&&!quote.why)quote.price+=blueprint.price-Estates.plan(home.blueprint).price;
+    return quote;
+  }
+  function estateRemoveScenery(m, home) {
+    const state=estateMap(m);
+    for(const {key,scenery} of Object.values(home.cleared||{})) {
+      const i=estateIndex(m,key);
+      if(m.o[i]!==scenery)continue;
+      state.removed.set(i,{scenery,forest:m.fo[i],solid:m.solid[i]});
+      m.o[i]=0;
+      m.fo[i]=0;
+      m.solid[i]=0;
+      estateRedraw(m,key);
+    }
+  }
+  function estateRedraw(m,key) {
+    const [x,y]=Estates.xy(key), id=Math.floor(x/CS)+1000*Math.floor(y/CS), canvas=m.chunks.get(id);
+    if(canvas){canvas.width=canvas.height=0;m.chunks.delete(id);}
+  }
+  function estateAddLand(m,h) {
+    if (!h.land) return;
+    const state=estateMap(m), cells=new Set(h.land);
+    for(const key of cells)state.owners.set(estateIndex(m,key),h.id);
+    for(const edge of Estates.boundary(cells)){
+      const id=estateEdge(estateIndex(m,edge.from),estateIndex(m,edge.to));
+      const gate=edge.from===h.gate?.from&&edge.to===h.gate?.to;
+      (gate?state.gates:state.fences).set(id,{...edge,home:h.id});
+    }
+    for(const stall of Object.values(h.stalls||{})){
+      state.stalls.set(stall.id,{...stall,home:h.id});
+      for(const key of Estates.rect(stall.x,stall.y,2,3))m.solid[estateIndex(m,key)]=1;
+      addEnt(m,{kind:'estatestall',solid:0,homeId:h.id,stallId:stall.id,x:stall.x,y:stall.y+3,r:h.r,
+        name:'Stable stall',sub:'Tended animals'});
+    }
+  }
+  function estateDropLand(m,h) {
+    if (!h.land) return;
+    const state=estateMap(m);
+    for(const key of h.land)state.owners.delete(estateIndex(m,key));
+    for(const edges of [state.gates,state.fences])
+      for(const [id,edge] of edges)if(edge.home===h.id)edges.delete(id);
+    for(const stall of Object.values(h.stalls||{})){
+      state.stalls.delete(stall.id);
+      for(const key of Estates.rect(stall.x,stall.y,2,3))m.solid[estateIndex(m,key)]=0;
+    }
+    m.ents=m.ents.filter(e=>e.homeId!==h.id||e.kind!=='estatestall'&&e.kind!=='estateanimal');
+  }
+  function estateSyncAnimals(m) {
+    if(!m?.estates)return;
+    const animals=host.estateAnimals?.()||{};
+    const visible=new Map(Object.entries(animals).filter(([,a])=>a.stall&&!a.rider));
+    m.ents=m.ents.filter(e=>{
+      if(e.kind!=='estateanimal')return true;
+      const a=visible.get(e.animalId);
+      if(!a||e.stallId!==a.stall)return false;
+      e.name=a.name;visible.delete(e.animalId);return true;
+    });
+    for(const [id,a] of visible){
+      const stall=m.estates.stalls.get(a.stall), species=Farm.animals[a.species];
+      if(!stall||!species)continue;
+      const i=stall.y*m.w+stall.x;
+      addEnt(m,{kind:'estateanimal',solid:0,animalId:id,stallId:a.stall,homeId:stall.home,species:a.species,
+        sprite:species.sprite,tpl:species.sprite,x:stall.x,y:stall.y+2,ax:.5,ay:-.63,r:m.reg[i],name:a.name,sub:'Your stable'});
+    }
+  }
+  function estateCrossesFence(m,x,y,nx,ny) {
+    if(!m?.estates?.fences.size)return false;
+    x=Math.round(x);y=Math.round(y);nx=Math.round(nx);ny=Math.round(ny);
+    if(x===nx&&y===ny)return false;
+    const i=y*m.w+x,j=ny*m.w+nx;
+    const blocked=(a,b)=>m.estates.fences.has(estateEdge(a,b));
+    if(x===nx||y===ny)return blocked(i,j);
+    const h=y*m.w+nx,v=ny*m.w+x;
+    return blocked(i,h)||blocked(i,v)||blocked(h,j)||blocked(v,j);
+  }
+  function estateRoom(h,floor) {
+    const blueprint=Estates.plan(h.blueprint);
+    if(!blueprint||floor<0||floor>=blueprint.floors)return null;
+    const r=blueprint.style,w=h.w+4,height=h.h+4,n=w*height;
+    const m={w,h:height,r,estateRoom:{id:h.id,floor,name:h.name},venue:{name:h.name},t:new Uint8Array(n).fill(1),
+      b:new Uint8Array(n).fill(r),reg:new Uint8Array(n).fill(h.r),solid:new Uint8Array(n).fill(1),
+      keep:new Uint8Array(n),o:new Uint8Array(n),occ:new Map(),pal:[],chunks:new Map(),ents:[],
+      props:[],blds:[],lights:[],terr:[],dungeon:false};
+    m.pal[r]={...BIO[r],amb:0,fx:null,liquid:'none'};
+    const b={x:0,y:0,w,h:height,r,slot:'home',by:height*T-1,indoor:true,inside:true,fa:0};
+    const court=blueprint.tier==='castle'&&floor===0;
+    worldBuilding(m,b,{id:'estate-room-'+h.id+'-'+floor,name:h.name,shape:court?'courtyard':'rect'});
+    b.indoor=true;b.inside=true;b.fa=0;b.room.fl='floor';m.blds.push(b);
+    for(let j=0;j<n;j++)m.solid[j]=[Buildings.FLOOR,Buildings.COURT].includes(b.plan.tiles[j])?0:1;
+    m.mini=mk(w,height);
+    const mini=m.mini.getContext('2d');
+    for(let y=0;y<height;y++)for(let x=0;x<w;x++){
+      mini.fillStyle=m.solid[y*w+x]?'#44372e':'#a3855f';
+      mini.fillRect(x,y,1,1);
+    }
+    const open=(x,y)=>x>0&&x<w-1&&y>0&&y<height-1&&!m.solid[y*w+x];
+    const center=w>>1,bottom=height-2;
+    m.entry=[center,bottom];
+    const controls=[
+      {kind:'estateinterior',x:center,y:bottom,action:'leave',name:floor?'Stairs down':'Exit house'},
+      {kind:'estateinterior',x:w-2,y:2,action:'above',name:'Stairs up'},
+      {kind:'estateinterior',x:2,y:2,action:'manage',name:floor?'Household furnishings':'Household chest'},
+    ];
+    for(const e of controls){
+      if(e.action==='above'&&floor+1>=blueprint.floors || !open(e.x,e.y))continue;
+      addEnt(m,{...e,solid:0,r,homeId:h.id,ok:e.action==='manage'?'chest':'stairs'});
+    }
+    const wide=blueprint.floors>1;
+    const fittings=floor===2?[
+      ['shelf',1.7,1.8],['shelf',w-2,1.8],['rtable',center-.6,3.4],
+      ['stool',center+1.3,3.7],['rug',center+.5,bottom-1],['chest',w-2,bottom-1],
+    ]:floor===1?[
+      ['bed',1.6,3.4],['bed',w-2,3.5],['shelf',2.1,2.2],['chest',w-2.4,bottom-1],
+      ['rug',center+.5,bottom-1],['rtable',2.4,bottom-2],['stool',3.4,bottom-2],
+    ]:[
+      ['chest',2.3,2.5],['rtable',w-2.5,4.5],['stool',w-3.2,4.9],['rug',center+.5,bottom-1],
+      ...(wide?[['shelf',1.8,1.9],['bench',2.2,height/2],['bench',w-2.3,height/2],
+        ['rtable',center+.5,3.1],['stool',center-1.3,3.6],['stool',center+1.8,3.6]]:[['bed',1.6,4.6]]),
+    ];
+    venueFit(b,fittings.filter(([,x,y])=>b.plan.tiles[Math.floor(y)*w+Math.floor(x)]===Buildings.FLOOR));
+    if(court)m.estateCourt=b.plan.tiles;
+    return m;
+  }
+  function enterEstate(h,floor=0,at=null) {
+    const m=estateRoom(h,floor);
+    if(!m)return false;
+    const [x,y]=at||m.entry;
+    const valid=Number.isInteger(x)&&Number.isInteger(y)&&x>0&&y>0&&x<m.w-1&&y<m.h-1&&!m.solid[y*m.w+x];
+    go(m,...(valid?[x,y]:m.entry));
+    host.venueChanged?.();
+    return true;
+  }
+  function estateInteriorState() {
+    if(!map?.estateRoom||!P)return null;
+    const {id,floor}=map.estateRoom,back=homeDoor(id);
+    return back?{v:1,id:'estate:'+id,r:curReg,f:floor,x:P.x,y:P.y,back}:null;
+  }
+  function leaveEstate(h) {
+    const at=homeDoor(h.id);
+    if(!at)return false;
+    go(world,...at);
+    host.venueChanged?.();
+    return true;
+  }
+  function drawEstateCourt(g,m,ox,oy) {
+    if(!m.estateCourt)return;
+    const turf=img('g/meadow.webp');
+    for(const [i,tile] of m.estateCourt.entries()){
+      if(tile!==Buildings.COURT)continue;
+      const x=i%m.w*T-ox,y=Math.floor(i/m.w)*T-oy;
+      if(turf.ok)g.drawImage(turf.im,x,y,T,T);
+      else {g.fillStyle='#657455';g.fillRect(x,y,T,T);}
+    }
+  }
+  function estatePicture(filename) {
+    if(!filename)return null;
+    const path='estates/'+filename+'.webp';
+    if(!IMG[path])img(path);
+    return have(path)?IMG[path].im:null;
+  }
+  function estateHomeSprite(o) {
+    const id=o.home.blueprint;
+    const picture=typeof EstateArt==='undefined'?null:EstateArt.entries[id];
+    const source=picture&&estatePicture(id);
+    const c=source&&estateHomeFinish(source,o.home);
+    if(!c)return null;
+    c.sm=1;
+    const width=o.w*T+4;
+    const k=width/c.width;
+    const anchor=(estateDoorOffset(o.home)+.5)*T;
+    return {c,k,ax:width*picture.door-anchor,ay:c.height*k-1};
+  }
+  function estateHomeFinish(source,home) {
+    if(home.wall===PAINT_COLORS.wall&&home.roof===PAINT_COLORS.roof||!home.wall&&!home.roof)return source;
+    const c=mk(source.width,source.height),g=c.getContext('2d');
+    g.drawImage(source,0,0);
+    const im=g.getImageData(0,0,c.width,c.height),a=im.data;
+    const wall=home.wall&&home.wall!==PAINT_COLORS.wall?hexRgb(home.wall):null;
+    const roof=home.roof&&home.roof!==PAINT_COLORS.roof?hexRgb(home.roof):null;
+    for(let i=0;i<a.length;i+=4){
+      if(a[i+3]<8)continue;
+      const y=Math.floor(i/4/c.width)/c.height, color=y<.46?roof:y>.57?wall:null;
+      if(!color)continue;
+      const light=(a[i]*.2126+a[i+1]*.7152+a[i+2]*.0722)/255;
+      if(light<.18)continue;
+      for(let ch=0;ch<3;ch++)a[i+ch]=Math.round(.42*a[i+ch]+.58*Math.min(255,color[ch]*light/.55));
+    }
+    g.putImageData(im,0,0);
+    return c;
+  }
+  const PAINT_COLORS={wall:Content.PAINT.wall[0][1],roof:Content.PAINT.roof[0][1]};
+  function drawEstateEdge(g,edge,ox,oy,tone,gate=false) {
+    const [x,y]=Estates.xy(edge.from);
+    const n=edge.side===0||edge.side===2, bx=x*T-ox, by=y*T-oy;
+    const x1=bx+(edge.side===1?T:0),y1=by+(edge.side===2?T:0);
+    const x2=x1+(n?T:0),y2=y1+(n?0:T);
+    const art=estatePicture('fence-kit');
+    if(gate&&art) {
+      const post=art.width*.058, at=n?[[x1,y1],[x2,y2]]:[[x1,y1],[x1,y2]];
+      for(const [px,py] of at)g.drawImage(art,0,0,post,art.height,px-1.5,py-9,3,10);
+      return;
+    }
+    if(gate) {
+      for(const x3 of [x1,x2]){
+        g.fillStyle=tone;g.fillRect(x3-2,y1-9,4,11);
+      }
+      return;
+    }
+    if(art){
+      if(n)g.drawImage(art,x1,y1-8,T,9);
+      else {
+        g.save();
+        g.transform(.13,1,-.5,.1,x1+3,y1-4);
+        g.drawImage(art,0,0,T,9);
+        g.restore();
+      }
+      return;
+    }
+    g.lineWidth=2;
+    g.strokeStyle=tone;
+    for(const offset of [-3,-8]){
+      g.beginPath();g.moveTo(x1,y1+offset);g.lineTo(x2,y2+offset);g.stroke();
+    }
+    for(const [x3,y3] of [[x1,y1],[x2,y2]]){
+      g.fillStyle=tone;g.fillRect(x3-1,y3-10,3,12);
+    }
+  }
+  function drawEstatePreview(g,ghost,ox,oy) {
+    const quote=ghost.quote;
+    const tone=quote?.why?'#f1745f':'#cfe395';
+    g.save();
+    for(const edge of quote?.edges||[])drawEstateEdge(g,edge,ox,oy,tone,edge.from===quote.gate?.from&&edge.to===quote.gate?.to);
+    for(const object of quote?.objects||[]){
+      const [x,y]=Estates.xy(object.key);
+      g.fillStyle='#d6a24d80';g.fillRect(x*T-ox,y*T-oy,T,T);
+    }
+    for(const error of quote?.errors||[]){
+      if(!error.key)continue;
+      const [x,y]=Estates.xy(error.key);
+      g.fillStyle='#d8433970';g.fillRect(x*T-ox,y*T-oy,T,T);
+    }
+    if(ghost.blueprint){
+      const o={...ghost,r:ghost.blueprint.style,home:{id:'preview',blueprint:ghost.blueprint.id,shape:ghost.blueprint.shape,mat:0,w:ghost.w}};
+      const sprite=estateHomeSprite(o);
+      if(sprite){
+        const {c,k,ax,ay}=sprite;
+        g.globalAlpha=.65;
+        g.drawImage(c,ghost.x*T-ox-ax,(ghost.y+ghost.h)*T-oy-ay,c.width*k,c.height*k);
+      }
+    }else if(ghost.kind==='stall'||ghost.kind==='plot'){
+      g.globalAlpha=.62;
+      const sprite=estatePicture(ghost.kind==='stall'?'stable-kit':'tilled-soil');
+      if(sprite)g.drawImage(sprite,ghost.x*T-ox,ghost.y*T-oy,ghost.w*T,ghost.h*T);
+    }
+    g.restore();
+  }
+  function drawEstateGround(g,m,ox,oy,x0,y0,x1,y1) {
+    if(!m.estates?.owners.size)return;
+    const soil=estatePicture('tilled-soil');
+    for(const e of m.ents){
+      if(e.kind!=='farmplot'||e.soil!=='tilled'||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;
+      const x=e.x*T-ox,y=e.y*T-oy;
+      if(soil)g.drawImage(soil,x,y,T+.25,T+.25);
+      else {g.fillStyle='#5c3e2b';g.fillRect(x,y,T,T);}
+      if(e.watered){g.fillStyle='#23191040';g.fillRect(x,y,T,T);}
+    }
+    for(const [edges,gate] of [[m.estates.fences,false],[m.estates.gates,true]]){
+      for(const edge of edges.values()){
+        const [x,y]=Estates.xy(edge.from);
+        if(x>=x0-1&&x<=x1+1&&y>=y0-1&&y<=y1+1)
+          drawEstateEdge(g,edge,ox,oy,'#634628',gate);
+      }
+    }
+  }
+  function appendEstateStalls(list,m,x0,y0,x1,y1) {
+    if(!m.estates?.stalls.size)return;
+    const art=estatePicture('stable-kit');
+    if(!art)return;
+    const rails=estatePicture('fence-kit');
+    const k=2*T/art.width;
+    for(const s of m.estates.stalls.values()){
+      if(s.x+3<x0||s.x>x1+1||s.y+3<y0||s.y>y1+3)continue;
+      list.push([(s.y+2)*T,art,s.x*T,(s.y+3)*T-art.height*k,false,k]);
+      if(rails)list.push([(s.y+3)*T,rails,s.x*T,(s.y+3)*T-9,false,2*T/rails.width,0,1]);
+    }
+  }

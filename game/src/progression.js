@@ -94,6 +94,57 @@ const Progression = (() => {
   const baseGain = (v,diff) => 2.4*Math.max(.2,1-Math.abs(v-finite(diff,v))/45)*(v<30?1.6:1)
     *(v>=100?.01:Math.min(1,Math.max(.015,Math.pow((100-v)/60,2.2))));
   const gainBoost = options => (1+Math.max(0,finite(options.learn))/100)*(options.study?2:1)*(options.rest?1.25:1);
+  const practiceKnots = [[-20,.95],[0,.75],[8,.5],[15,.2],[20,0]];
+  const tenthScale = Array.from({length:10}, (_, i) => 6**(i/590))
+    .reduce((sum, factor) => sum + factor, 0) / 10;
+  function practiceMatch(skill, difficulty) {
+    const gap = finite(difficulty) - finite(skill);
+    let hit = 0;
+    for (let i=1; i<practiceKnots.length; i++) {
+      const [right, high] = practiceKnots[i];
+      if (gap > right) continue;
+      const [left, low] = practiceKnots[i-1];
+      hit = low + (high-low)*Math.max(0, (gap-left)/(right-left));
+      break;
+    }
+    const phase = (gap-8)/(gap<8 ? 28 : 12);
+    const weight = Math.abs(phase)<1 ? Math.cos(Math.PI*phase/2)**2 : 0;
+    const chance = hit>0 ? Math.min(1, .1*tenthScale*6**((40-skill)/59)*weight/hit) : 0;
+    return {hit, weight, chance};
+  }
+  function primaryPractice(s, id, opponent, share, quality, options) {
+    const before = s.sk[id] || 0;
+    const difficulty = opponent.trainingDifficulty ?? opponent.diff;
+    const random = options.random || Math.random;
+    const result = {id,before,after:before,capped:true,losses:[]};
+    if (!available(s,id) || before >= skillCap(s,id)) return result;
+    if (opponent.hostile===false || !practiceMatch(before,difficulty).weight) return null;
+    if (options.attributes!==false) trainAttribute(s,id,quality,random);
+    const practice = options.life ? (options.life.practice ||= {}) : {};
+    const work = practice[id] ||= {used:0, threshold:null, gained:false};
+    let amount = Math.min(1,share)*Math.min(1,quality)*10;
+    let gain = null;
+    while (amount>1e-9 && (s.sk[id]||0)<100 && available(s,id)>0) {
+      if (work.threshold===null) {
+        const chance = Math.min(1,practiceMatch(s.sk[id]||0,difficulty).chance*gainBoost(options));
+        if (!chance) break;
+        work.threshold = random()/chance;
+      }
+      const step = Math.min(amount,1-work.used);
+      const next = work.used+step;
+      if (!work.gained && work.threshold<next) {
+        const award = change(s,id,.1);
+        if (award && award.after>award.before) {
+          gain = {...award,before,losses:[...(gain?.losses||[]),...award.losses]};
+        }
+        work.gained = true;
+      }
+      amount -= step;
+      work.used = next;
+      if (work.used>=1-1e-9) Object.assign(work,{used:0, threshold:null, gained:false});
+    }
+    return gain;
+  }
   function combatRate(skill, opponent, startingSkill = skill) {
     if(skill<40)return .6*baseGain(Math.min(startingSkill,39.9),opponent.diff);
     if(skill>=100)return 1/[50,60,75,100][Math.floor((skill-100)/5)];
@@ -103,6 +154,8 @@ const Progression = (() => {
   function combatGain(s,id,opponent,share,quality,options={}) {
     if(!ids.includes(id)||!(share>0)||!(quality>0)||mode(s,id)!=='up')return null;
     const before=s.sk[id]||0, room=available(s,id);
+    if (before<100 && huntingDisciplines.has(id) && !opponent.tutorial)
+      return primaryPractice(s,id,opponent,share,quality,options);
     const ceiling=Math.min(before+room, opponent.ceiling??combatCeilings[opponent.circle]);
     if(before>=ceiling)return {id,before,after:before,capped:true,losses:[]};
     if(options.attributes!==false)trainAttribute(s,id,quality,options.random);
@@ -111,11 +164,7 @@ const Progression = (() => {
     let work=share*quality*(opponent.special?2:1)*gainBoost(options);
     const milestones=[40,100,105,110,115,120];
     while(work>1e-9&&earned<ceiling-1e-9){
-      const accelerated=opponent.circle>=1 && opponent.circle<=8 && s.region>=1 && s.region<=8
-        && huntingDisciplines.has(id) && earned<100;
-      // On-tier quarry in Cinderwick and Highwatch fills gaps between the surrounding bands.
-      const regionalRate=opponent.circle===s.region?(s.region===5?3.25:s.region===7?3.35:2.35):2.35;
-      const rate=combatRate(earned,opponent,options.startingSkill)*(accelerated?regionalRate:1);
+      const rate=combatRate(earned,opponent,options.startingSkill);
       const next=Math.min(ceiling,milestones.find(point=>point>earned));
       const step=Math.min(work,(next-earned)/rate);
       earned=Math.min(next,earned+step*rate);
@@ -155,6 +204,6 @@ const Progression = (() => {
     return s.mana - before;
   }
   const castCost = circle => 3+Math.max(1,Math.min(8,circle))*2;
-  return {CAP,STAT_CAP,STAT_MIN,STAT_MAX,skills,ids,stats,presets,affinity,normalize,normalizeAccount,mode,total,statTotal,skillCap,target,setMode,setTarget,available,change,gain,combatGain,combatRate,combatEntries,combatCeilings,usefulDamage,training,trainAttribute,maxHp,maxMana,maxStamina,physicalFactor,spellFactor,resistFactor,parryChance,bandage,ward,recover,castCost};
+  return {CAP,STAT_CAP,STAT_MIN,STAT_MAX,skills,ids,stats,presets,affinity,normalize,normalizeAccount,mode,total,statTotal,skillCap,target,setMode,setTarget,available,change,gain,combatGain,practiceMatch,combatRate,combatEntries,combatCeilings,usefulDamage,training,trainAttribute,maxHp,maxMana,maxStamina,physicalFactor,spellFactor,resistFactor,parryChance,bandage,ward,recover,castCost};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Progression;

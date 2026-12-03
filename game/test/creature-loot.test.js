@@ -10,8 +10,8 @@ test('source-specific dungeon finds have exact independent roll thresholds', () 
   const names=new Set(), disciplines=new Set();
   for(let r=1;r<=8;r++){
     const ordinary={r,inst:{dungeon:1}}, deep={...ordinary,deepBoss:true};
-    assert.equal(Loot.huntFinds(ordinary,()=>1/250).length,0);
-    const [keepsake]=Loot.huntFinds(ordinary,()=>1/250-Number.EPSILON);
+    assert.equal(Loot.huntFinds(ordinary,()=>1/500).length,0);
+    const [keepsake]=Loot.huntFinds(ordinary,()=>1/500-Number.EPSILON);
     assert.equal(keepsake.kind,'keepsake');
     assert.equal(keepsake.region,r);
     assert.deepEqual(Loot.huntFinds(deep,()=>1/1000),[]);

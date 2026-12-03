@@ -109,7 +109,7 @@ const Interiors = (() => {
   }
   function normalizeProgress(data) {
     const coord = (n, limit) => Number.isInteger(n) && n >= 0 && n < limit;
-    if (!data || data.v !== 1 || (data.f !== 1 && data.f !== -1) || typeof data.id !== 'string'
+    if (!data || data.v !== 1 || !([1,-1].includes(data.f)||typeof data.id==='string'&&data.id.startsWith('estate:')&&coord(data.f,3)) || typeof data.id !== 'string'
       || !data.id.length || data.id.length > 96 || !/^[a-zA-Z]/.test(data.id) || /[^a-zA-Z0-9:_-]/.test(data.id)
       || !Number.isInteger(data.r) || data.r < 1 || data.r > 8 || !coord(data.x,128) || !coord(data.y,128)
       || !Array.isArray(data.back) || data.back.length !== 2 || !coord(data.back[0],768) || !coord(data.back[1],1152)) return null;

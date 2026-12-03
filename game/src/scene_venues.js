@@ -644,6 +644,7 @@
     if(floor!==(P.venueFloor||null)){P.venueFloor=floor;host.venueChanged?.();}
   }
   function venueState(){
+    if(map?.estateRoom)return estateInteriorState();
     const v=P&&(P.venueSteps||P.venueFloor);
     if(!v||map!==world)return null;
     const b=v.building;
@@ -653,6 +654,10 @@
   }
   function restoreVenue(data){
     if(!world?.venues||!data)return false;
+    if(data.id.startsWith('estate:')){
+      const home=world.blds.find(b=>b.home?.id===data.id.slice(7))?.home;
+      return !!home&&enterEstate(home,data.f,[data.x,data.y]);
+    }
     const v=world.venues.get(data.id);
     if(!v||v.r!==data.r||data.f!==v.floor)return false;
     const room=venueRoom(v), b=v.building;
@@ -907,9 +912,15 @@
     for (const [index,d] of b.plan.doors.entries()) {
       const motion=b.doorMotion[index], x=b.x+d.x,y=b.y+d.y;
       let open=Math.hypot(P.fx-x,P.fy-y)<1.65;
-      if (!open) for (const [dx,dy] of [[0,0],...chartSteps]) {
-        const e=map.occ.get((y+dy)*map.w+x+dx);
-        if(e && e.wander && e.tx!=null && Math.hypot(e.fx-x,e.fy-y)<1.5) {open=true;break;}
+      if(!open){
+        const cells=[d,d.inside,d.outside].filter(Boolean);
+        const touches=(fx,fy)=>cells.some(p=>Math.abs(b.x+p.x-fx)<.57&&Math.abs(b.y+p.y-fy)<.57);
+        for(const p of cells){
+          const e=map.occ.get((b.y+p.y)*map.w+b.x+p.x);
+          if(e?.npcLook&&!e.venueFloor&&(touches(e.fx,e.fy)||e.tx!=null&&touches(e.tx,e.ty))){
+            open=true;break;
+          }
+        }
       }
       if (open!==motion.open && Math.hypot(P.fx-x,P.fy-y)<4) emit('door', open ? 'opening' : 'closing');
       motion.open=open;

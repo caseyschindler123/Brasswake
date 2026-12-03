@@ -41,15 +41,15 @@ test('local floor advice rates the through-route and finds each story keeper on 
   assert.equal(Hunts.floorInfo(9,0), null);
 });
 
-test('local advice uses the equipped discipline and its eligible quarry ceiling', () => {
+test('local advice uses the equipped discipline and the quarry rating', () => {
   const s = {sk:{swords:53,fencing:0},boss:{1:true},bandages:4};
   const input = {weapon:'fencing',learning:{introduced:{},ready:{}}};
   const fresh = Hunts.profile(s,input), alternate = Hunts.profile(s,input,'swords');
   const rats = [Dungeons.combatProfile({species:'b101'})];
   assert.deepEqual([fresh.discipline,fresh.skill,fresh.mark,alternate.discipline,alternate.skill], ['fencing',0,1,'swords',53]);
-  assert.match(Hunts.guidance(fresh,rats).practice,/Fencing to 53/);
+  assert.equal(Hunts.guidance(fresh,rats).practice,'Strong practice at this skill.');
   assert.match(Hunts.guidance(fresh,rats).sql,/new to you/);
-  assert.equal(Hunts.guidance(alternate,rats).practice,'');
+  assert.equal(Hunts.guidance(alternate,rats).practice,'No matching quarry for practice.');
 });
 
 test('walking adds a bounded circle of cells and retains previously charted ground', () => {

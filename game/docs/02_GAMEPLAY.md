@@ -166,6 +166,8 @@ Creation offers free body, build, skin tone, hairstyle and hair color choices wi
 
 ## 5. Combat and covert work
 
+Primary combat practice in swords, fencing, archery and magery comes from useful damage to the individual opponent. Practice peaks against a monster rated about eight points above the discipline and tapers on either side. The expected cost grows from five fully credited, ideally matched monsters for 40→41 to thirty for 99→100.
+
 **Live combat.** Movement and enemy attack timing run between actions. Opening an action’s SQL prompt pauses the whole world. Query entry, menus, background and loading advance no combat clocks. A committed wrong answer spends costs and recovery; the first execution error retains its free repair. Returning to the same prepared action restores its question and draft. Switching actions draws from the applicable Circle and accounts for questions already presented. Target toggling cannot erase that budget. No full enemy retaliation is automatically attached to a query. Existing death penalties and unlimited SQL thinking time remain.
 
 Query power and battle comparisons shipped as `9853ea2`, independently verified on 2026-11-24 UTC. The closed [SQL battle feedback plan](plans/2026-11-24-sql-battle-feedback.md) and [release history](RELEASE_HISTORY.md#sql-answer-power-and-battle-comparisons) preserve verification and UX observations.
@@ -238,6 +240,8 @@ Optional surface treasure and dungeon caches offer Lockpicking with disarming or
 - Bless and insure from the item sheet, or from the banker's "Protect your gear" section.
 
 ## 7. Rewards (the faucets)
+
+Named dungeon keepsakes roll at one in 500 eligible ordinary kills. Deep-boss weapons, armor and trophies retain their independent rolls. Ordinary gear can still carry early enchantments, with fewer items receiving the Rare grade over a full campaign.
 
 - **Hostile creatures.** Ordinary hostiles roll independently for gold at 65% and gear at 12% on the surface or 20% in a dungeon. Equipment is 40% weapons and 60% armor, shields, headwear, gloves, footwear or cloaks. The base purse follows the creature’s Circle. Circles I and II add two gold to the original base. Dungeon gold is 40% higher. Elites, seal bearers and keepers have a guaranteed double purse and a 50% gear roll. Passive wildlife keeps its natural drops if provoked. Corpse collection pays each component once.
 - **Steal:** (12 × circle + 8) purse gold and double materials; selecting an identified prize gives that item at half gold and −15 effective skill. Rewards are limited to one successful lift per living creature.
@@ -312,7 +316,7 @@ The coordinated equipment, horse, town-interaction, appearance and deletion rele
 | Insurance | 20% of shop price per fall |
 | Dojo entry | 15 × circle |
 | Dojo lessons (`TRAIN_CAP` 45) | 10 + 1.5 × current skill per point. Healing 30→35 is about 255; 0→45 is about 1,900 |
-| House deeds | 300 (log cottage) to 10,500 (stone manor) |
+| Architect blueprints | Cottage 4,000, homestead 14,000, great house 32,000, manor 60,000, Aldermoot castle 150,000 |
 | House upgrades | extra chest 400 × n (up to 4 more), feather bed 900, garden 700, paint 40 a coat |
 | Card room and games | the stakes |
 
@@ -322,8 +326,9 @@ Every town has a staffed stable. The stable offers a bay and ten named breeds fo
 
 ## 10. Houses
 
-- **Buying.** Bankers quote all ten deed shapes in log, timber and stone. A log cottage costs 5,000 gold and a stone manor costs 120,000. Timber costs 1.25 times the log price and stone costs 1.5 times the log price, rounded to the nearest ten gold. The confirmation shows how much comes from the purse and the bank. A paid deed can be placed outside town without another charge.
-- **Restoration:** a safe saved plot stays fixed. An invalid plot searches all four sides of expanding bounded rings in its saved region, retaining collision, clearance, protected-ground, reachability and occupant restrictions; house identity and stored contents persist.
+- **Buying.** Each of the eight architects sells four original home designs in the local style. The Aldermoot architect also sells the castle. Buy a blueprint from your purse and bank, then open it from your bag. Drag the translucent home onto legal countryside. Each tree or loose rock moved for construction costs 100 gold. Water, bog, mountains, paths, towns and fixed objects block construction. The confirmation shows the total before spending.
+- **Property.** Every new home includes a fenced parcel with a walkable gate. Manor and castle yards can follow the surrounding terrain. Choose Expand property at the home and drag a connected area at 25 gold per added square from the world household wallet. Fences follow the new outer boundary. Preview an in-place upgrade from the home to see the price difference, clearance and fit. Great houses have two furnished floors. Manors and the capital castle have three.
+- **Estate reset.** The estate update starts existing worlds with empty home lots, cultivation, stalls, and no pending taming offers or old deeds. Your character, skills, bank, funds in the household wallet, portable farm goods, market listings, guide discoveries and separate riding horse carry forward. The Grand Atlas remains owned and can be installed in a new home. A new-system estate saves with its buildings, gates, crops, animals and furnishings. [Implementation and release record](plans/2026-12-03-estates-farming-and-hunt-progression.md)
 - **What every house has:**
   - a chest (10–40 slots, +10 per extra chest) whose contents survive death and are shared by all your characters
   - a bed for full health
@@ -338,13 +343,13 @@ Every town has a staffed stable. The stable offers a bay and ten named breeds fo
 
 A world household starts with an empty farm wallet. At an owned home, move gold explicitly between the household and a character's carried cash or bank. The wallet pays for farmland, growing supplies, wages, market rent, guides and stable stalls. The baker and farm stands pay into that same balance. Households in different worlds have independent land, inventory, books and operating time.
 
-The first tile costs 12 gold. Tiles 2–4 cost 24 each, 5–8 cost 48 each, and later tiles cost 80 each. Quote and tend tiles through the farm at the home. Usable exterior cells show crops in the world. The home's connected plot panel gives access to obstructed land. Moving a home preserves its parcel. Oat seed costs 3, and planting takes one seed and 1 gold. Clear and till each plot first. Water new crops and weed them halfway. Overdue care pauses growth. A ripe crop waits for its SQL harvest. A paid farmhand tends two assigned plots for 12 gold per active workday. At Farming 30, tend adjoining plots together. At 60, a 40-gold furrow waters two plots.
+Till eligible owned ground for free. Adjacent tiles show aligned rows in the yard, and crops and watering show on the plots themselves. Oat seed costs 3, and planting takes one seed and 1 gold. Water new crops and weed them halfway. Overdue care pauses growth. A ripe crop waits for its SQL harvest. A paid farmhand tends two assigned plots for 12 gold per active workday. At Farming 30, tend adjoining plots together. At 60, a 40-gold furrow waters two plots.
 
 An active workday is 12 minutes of eligible visible play in the household. SQL, menus, character selection and closed sessions pause it. The baker buys five oat bundles per workday at 2 gold each. Eight towns offer individual stalls for 8 gold per paid interval. Sellers carry their own stock, set per-unit prices and recover unsold stock in person. Local reference rates and the 80-gold town spending limit govern sales. An unpaid stand retains its goods for recovery.
 
 Cultivated and wild plants each give seeds plus a sample after a successful SQL harvest. A failed submitted harvest consumes the plant. Silverthorn and glassbell can inflict lethal poison on failure. Previews show the damage and probability. Creature seeds are linked to actual species. Brackwater's Fen Toad carries dusk clover, the Dusk Moth carries duskflower, and Highwatch's Ice Wisp carries glassbell. The farm's three personal skills share the ordinary 700-point limit. The town nursery offers supplied exercises, with two successful jobs per profession per household workday.
 
-The 40-gold Herbalist's Atlas and 60-gold Field Guide to Creatures are household purchases. The creature guide shows 36 species across eight regions, six per page, with portraits, habitat, food, skill requirements and household discoveries. Plant offerings link to the Herbalist's Atlas. A household stable costs 90 with one stall. Further stalls cost 60 apiece.
+The 40-gold Herbalist's Atlas and 60-gold Field Guide to Creatures are household purchases. The creature guide shows 36 species across eight regions, six per page, with portraits, habitat, food, skill requirements and household discoveries. Plant offerings link to the Herbalist's Atlas. Place each 2×3 stable stall on owned land for 400 gold plus necessary clearance. Each holds one specific animal, drawn inside the pen. A mount that is out with a rider keeps its place reserved.
 
 Approach a wild animal with the required Taming skill, its preferred food and a free stall. The first submitted Tame answer spends one offering and reserves the stall. Graded SQL fills Tamed while each attempt spends Patience. Soothe spends an additional serving of the preferred food to restore Patience. Reach 100% Tamed to stable the animal. If Patience reaches zero first, the animal retreats and frees the reservation. A paid attempt resumes with its original owner and progress. Riding keeps the stall reserved. Named release frees it and preserves discovery. [Taming build and release checks](plans/2026-12-02-regional-taming-and-creature-guide.md)
 
@@ -437,8 +442,6 @@ Battle SQL fills the viewport. The question spans the top, Commands, Tables and 
 The Bag shows the paper doll and worn slots on the left, with item icons, supply counts and gold on the right. Tap an item to inspect, equip or use it. Skills, Techniques and Stats have compact tabs. Skills are grouped into Combat, Magic, Crafting & Gathering, and Thievery. Techniques are grouped by discipline and display their training requirements. Hide is under Utility and can be assigned to an action slot.
 
 ## 13. Planned, not built
-
-- **Town housing and working estates.** Eight architects will sell four individually illustrated home sizes each, with a separate Aldermoot castle. Fenced land will support tilled fields and visible occupied stalls. The same release will introduce monster-matched combat practice and revise ordinary loot for the longer campaign. [Integrated build, gameplay test and deployment plan](plans/2026-12-03-estates-farming-and-hunt-progression.md)
 
 - **Regional hunting and combat progression.** Town cartographers recommend local wilderness and dungeon hunts from the character’s active discipline and SQL readiness, with optional public waypoints. Floor signs show combat danger. Practice and loot come from ordinary hunts, and each dungeon has repeatable drops tied to its ordinary or deep quarry. The Sealed Stacks' optional Floor IV chamber houses the Borrower’s Wraith, recommended at 118–120. The existing Floor IV story and vault route is separate. [Build plan](plans/2026-12-01-hunting-progression-and-cartographers.md) · [Pre-build continuity and economy audit](plans/2026-12-01-hunting-continuity-audit.md)
 

@@ -230,7 +230,9 @@ const Dungeons = (() => {
     const diff=trial?.opposed??(harmless?4:Math.min(100,8+12*(dangerCircle-1)+adjustment-Math.min(4,dangerCircle-circle)));
     const mult=examiner?3.5:keeper?2.4:record.mult||({armored:1.35,caster:.95,brute:1.6,skirmisher:1.1}[role]||1);
     const known=record.id||examiner||/^b[1-8]0[1-4]$/.test(id)||id==='b205'||/^l(?:0[1-9]|[12][0-9]|3[0-2])$/.test(id);
+    const trainingDifficulty=trial?.opposed??(harmless?4:Math.min(100,8+12*(circle-1)+adjustment));
     return {id,circle,sql:circle,dangerCircle,dangerSkill,overwhelmingDamage,ceiling:record.ceiling,diff,mult,role,special:!!special,hostile:!harmless&&!!known,
+      trainingDifficulty,tutorial:!!enemy?.tutorial,
       tell:record.tell,pattern:record.pattern,animal:harmless,fixedHealth:trial?.health??(record.starter||wildlife?18:harmless?58:null),...(trial&&{trial})};
   }
 

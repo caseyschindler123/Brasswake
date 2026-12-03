@@ -1,0 +1,257 @@
+{
+  "1-cottage": {
+    "file": "exec-01394de1-e886-4583-b976-18959a6d2da0.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Tallyport housing style using weathered harbor red brick, reclaimed ship timbers and sea green slate. This specific cottage occupies 3×3 one usable story: low hipped fisherman cottage with one side chimney.",
+    "sha256": "024574914b61ef23a1abccfa6860583dafcc9c8a5dd2aa88e7725979456c1d5e"
+  },
+  "1-great-house": {
+    "file": "exec-773ed5a8-dbbc-4c9c-9b24-c7457b89aa6a.png",
+    "door": 0.5,
+    "width": 400,
+    "prompt": "Original transparent two-story coastal merchant house with red-brown brick, carved ship timber, sea green slates and a balcony.",
+    "sha256": "4b4473f234ae579ac7478a29b8d10c4de869d25be2ec7c9d14558716dc77c012"
+  },
+  "1-homestead": {
+    "file": "exec-2de4f4cf-c7f8-4ed5-8bdd-94ce45bb77c3.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Tallyport housing style using weathered harbor red brick, reclaimed ship timbers and sea green slate. This specific homestead occupies 5×4 one usable story: long merchant homestead with asymmetric cross wing and steep gable.",
+    "sha256": "eff085204df9f936b1dd97b969bbebdf4b35b3f3f4237918d8016e0c854960a0"
+  },
+  "1-manor": {
+    "file": "exec-526187af-2e40-4b58-b731-d97e09284029.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Tallyport housing style using weathered harbor red brick, reclaimed ship timbers and sea green slate. This specific manor occupies 9×7 three usable stories: three-storey U-shaped merchant manor with projecting wings and captains walk.",
+    "sha256": "8b6e7c51a54ffa15fabd205064f331663172c5d53b14095276140963269cf2f2"
+  },
+  "2-cottage": {
+    "file": "exec-fd85a4c4-c777-4e34-bfb7-28ff5c99bc6a.png",
+    "door": 0.51,
+    "width": 336,
+    "prompt": "Original transparent Brasswake world sprite of a tiny Brackwater marsh cottage with dark aged oak, storm-grey shingles, stone piers, a centered door and narrow boardwalk porch.",
+    "sha256": "bffbfb48d1e48c387276876a14d2c8d7c455436055ec8cfbcb4225826fa865c2"
+  },
+  "2-great-house": {
+    "file": "exec-98da725c-ff48-441d-b6df-217b7da8f204.png",
+    "width": 420,
+    "door": 0.49,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Brackwater housing style using marsh oak piles, silver weathered boards, dark greying shingles and muted moss. This specific great-house occupies 7×5 two usable stories: two-story timber house with raised lower story and bright upper lantern gallery.",
+    "sha256": "7fae4c6916fd3acd353170d6b2b0e71e04836272679a1c0cc44a1630658bd40a"
+  },
+  "2-homestead": {
+    "file": "exec-43cdb71b-9313-4e47-ab93-90fc454b2735.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Brackwater housing style using marsh oak piles, silver weathered boards, dark greying shingles and muted moss. This specific homestead occupies 5×4 one usable story: broad one-story raised house on wide low piers with split roof and center stoop.",
+    "sha256": "103abd05b13b99a1fb6f09ef9a11e3b9bb1a65f05d608c5e1a16237195cb9890"
+  },
+  "2-manor": {
+    "file": "exec-2095b537-7f10-4bdb-8a85-d60326f860dd.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Brackwater housing style using marsh oak piles, silver weathered boards, dark greying shingles and muted moss. This specific manor occupies 9×7 three usable stories: three usable stories with an extended reed-country great hall between two timber wings.",
+    "sha256": "31d8dada7540cf78f6a7a0ea1b0059ccb5db05ffca6827846f02bef0b762b423"
+  },
+  "3-cottage": {
+    "file": "exec-72e5b60a-4dc8-4292-82fa-9bd9eb5b3da1.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Haverly housing style using golden quarried fieldstone, ochre limewash, honey oak and straw thatch. This specific cottage occupies 3×3 one usable story: low thatched beekeeper cottage with convex roof ridge.",
+    "sha256": "279f795006c57ad820c844511228ac6c5df1334005b0f07f47f17610fd024351"
+  },
+  "3-great-house": {
+    "file": "exec-50b51441-7829-47f8-90aa-9389ebf97f02.png",
+    "width": 420,
+    "door": 0.485,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Haverly housing style using golden quarried fieldstone, ochre limewash, honey oak and straw thatch. This specific great-house occupies 7×5 two usable stories: two stories, long warm stone section and open bench porch below pronounced upper gable.",
+    "sha256": "0656296d1e9609e086a8cc25e48d3126308618a5e936e3cf5f0382410e5aa168"
+  },
+  "3-homestead": {
+    "file": "exec-824a190f-d936-4ea1-9c28-28530174f736.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Haverly housing style using golden quarried fieldstone, ochre limewash, honey oak and straw thatch. This specific homestead occupies 5×4 one usable story: single-story T-shaped thatched farmhouse with a built-in dairy wing.",
+    "sha256": "4aa281f77ee6352183fa724c0dd4cdbecf192daceb77ba0c8e31b57a8c7f5220"
+  },
+  "3-manor": {
+    "file": "exec-a510ecb9-9628-4562-9119-3885a0d605db.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Haverly housing style using golden quarried fieldstone, ochre limewash, honey oak and straw thatch. This specific manor occupies 9×7 three usable stories: three-storey estate with two wide wings, formal central gable, and carved oak windows.",
+    "sha256": "e82dbb41b101aaf26512cbcca9fa1a8ac531ddc87588a1f000bcf42cdda71a11"
+  },
+  "4-cottage": {
+    "file": "exec-94439a06-4bf3-4ee8-a776-9b20c4c88cdd.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Four Fords housing style using grey river rubble, blue-grey slates, pale ash timber and subtle indigo. This specific cottage occupies 3×3 one usable story: compact bridgekeeper dwelling with skirt of water-worn fieldstones.",
+    "sha256": "a28eb495ca70287731d5357eb85ee7bc27021b4b36273f1e43c3b3f9e79da88c"
+  },
+  "4-great-house": {
+    "file": "exec-633a11d2-bf06-4650-b99a-f327dafbaa3c.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Four Fords housing style using grey river rubble, blue-grey slates, pale ash timber and subtle indigo. This specific great-house occupies 7×5 two usable stories: two-story masonry dwelling with shallow projecting oriel and paired grey gables.",
+    "sha256": "db1db5ec3f54ba0716004a1b25d7155c688cb96bb28edb491ff8bb76d8bb0bd2"
+  },
+  "4-homestead": {
+    "file": "exec-b609b2a2-733e-470e-a82b-3063310ccee0.png",
+    "width": 420,
+    "door": 0.55,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Four Fords housing style using grey river rubble, blue-grey slates, pale ash timber and subtle indigo. This specific homestead occupies 5×4 one usable story: single-story ferryman homestead with cross-gabled kitchen.",
+    "sha256": "cc62bec0bf6d17ca90aa05d44d803e5fe08b9cd84b8e23027ab7ef5d2815ae9e"
+  },
+  "4-manor": {
+    "file": "exec-7af6d3d3-8adf-4406-82c4-ceb015e0c787.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Four Fords housing style using grey river rubble, blue-grey slates, pale ash timber and subtle indigo. This specific manor occupies 9×7 three usable stories: three-storey riverside manor with twin round side bays and a broad ash gate.",
+    "sha256": "8c8c5d9e2f8a3addb4e6f2b2f4734685d4eeaa909cef7f838507f485a83614d3"
+  },
+  "5-cottage": {
+    "file": "exec-764966fc-33da-44d6-bbc8-a57b66c5aa80.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Cinderwick housing style using warm black basalt, dusty plum red clay tiles, rough charred oak and copper lintels. This specific cottage occupies 3×3 one usable story: compact squat cottager forge house with one tall dark chimney.",
+    "sha256": "56e4849e24e6539be1264d52766bc5ae02692150248fb2cbd3f4d5110455c263"
+  },
+  "5-great-house": {
+    "file": "exec-4d7b022c-96ad-4fde-9a5f-f918064f5027.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Cinderwick housing style using warm black basalt, dusty plum red clay tiles, rough charred oak and copper lintels. This specific great-house occupies 7×5 two usable stories: two octagonal-bay masonry floors and steep stepped front gables.",
+    "sha256": "eaa22e8f424c08d9117e2b8399843dbb24884c28c41f61bd6f7900879c55008d"
+  },
+  "5-homestead": {
+    "file": "exec-76f1a8e5-1943-4887-9ded-29c75318fdea.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Cinderwick housing style using warm black basalt, dusty plum red clay tiles, rough charred oak and copper lintels. This specific homestead occupies 5×4 one usable story: one floor plus the unoccupied deep pitched roof over a broad hearth and an appended store room.",
+    "sha256": "47b060bba404b3e94ca19e8adad8e7564f5472686b94928424ab12915a895521"
+  },
+  "5-manor": {
+    "file": "exec-c86d7f75-b806-4485-a687-bbfa03bd9eef.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Cinderwick housing style using warm black basalt, dusty plum red clay tiles, rough charred oak and copper lintels. This specific manor occupies 9×7 three usable stories: three massive black masonry floors, formal copper-trimmed bay windows and staggered ridge.",
+    "sha256": "5b687748957076f1b8d2b24eff4d153ba871aa9c6ee73e640a08e7cb8d64f12c"
+  },
+  "6-cottage": {
+    "file": "exec-6537ad58-c8cc-4d07-9545-96217d7a2fc6.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Kell housing style using silver granite, dark slate, weathered spruce and geometric stone lintels. This specific cottage occupies 3×3 one usable story: small quarryman cottage with wedge roof and blocky low chimney.",
+    "sha256": "4d2bb915bb0805ef865dfb5068875cb1495629ed6f5daed8e2a0543b4b8f9d5b"
+  },
+  "6-great-house": {
+    "file": "exec-ef438762-ae5d-49d9-99c5-85f0489a25b3.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Kell housing style using silver granite, dark slate, weathered spruce and geometric stone lintels. This specific great-house occupies 7×5 two usable stories: two-storey stone hall with heavy north-facing gable and a framed window row.",
+    "sha256": "67e1c6dcef8da94c1e61bbe9bd40a188613c161ee09fe26f04ef161ec55242dd"
+  },
+  "6-homestead": {
+    "file": "exec-bd32359b-ee62-436b-93bb-9380fd303541.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Kell housing style using silver granite, dark slate, weathered spruce and geometric stone lintels. This specific homestead occupies 5×4 one usable story: single-story L-wing stone dwelling with offset slate roof.",
+    "sha256": "3af09d9640c263ead203b16466e112d36052f8e9f455adc74189b9f5f92ab56c"
+  },
+  "6-manor": {
+    "file": "exec-3f264bb8-2037-4e00-824e-0c0e4a787411.png",
+    "width": 420,
+    "door": 0.565,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Kell housing style using silver granite, dark slate, weathered spruce and geometric stone lintels. This specific manor occupies 9×7 three usable stories: three-storey grey stone manor with an asymmetrical stair tower and east wing.",
+    "sha256": "ec47ef49102a86559a396da33d6017c1061731268f02fa13a9fc35a29999e25e"
+  },
+  "7-cottage": {
+    "file": "exec-eda9d89b-254b-46b8-baba-9b5c49f6b76c.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Highwatch housing style using cold pale blue grey stone, dark silver slate and pine red accents. This specific cottage occupies 3×3 one usable story: tiny snow-country chalet with very steep roof and squared pine stoop.",
+    "sha256": "5dbaaf700bd0bbdc3d3c4b43f64b60e7c41c354bd03567b21cb1713aaa86a44e"
+  },
+  "7-great-house": {
+    "file": "exec-d1326131-9046-4a2f-addb-dadac7f9612f.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Highwatch housing style using cold pale blue grey stone, dark silver slate and pine red accents. This specific great-house occupies 7×5 two usable stories: two-storey mountain lodge with carved pine balcony and twin steep gables.",
+    "sha256": "16ffe2120cefde36b034bc8701a5be52d0d46ed82242028e1ce3d0e9d3d69555"
+  },
+  "7-homestead": {
+    "file": "exec-8d9fef82-f503-4f36-9a6c-7f71d9304872.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Highwatch housing style using cold pale blue grey stone, dark silver slate and pine red accents. This specific homestead occupies 5×4 one usable story: long single-storey alpine lodge with protective shingle roof over wide entrance.",
+    "sha256": "25ee6070b86df6bf6ba1b3f5cb5751f461563631c9a92c58177ecf816fa634e0"
+  },
+  "7-manor": {
+    "file": "exec-d1f143b9-5338-4893-86e0-55fe825711d2.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Highwatch housing style using cold pale blue grey stone, dark silver slate and pine red accents. This specific manor occupies 9×7 three usable stories: three-storey highland stone residence with generous pine balcony and tall roof towers.",
+    "sha256": "ee94a6c5c2e826211e1a601f5849de110acd61140129239936a4d2f7d7e7dcec"
+  },
+  "8-castle": {
+    "file": "exec-0924be68-d0db-4323-9e87-f5cea6df8f2e.png",
+    "width": 560,
+    "door": 0.505,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Aldermoot capital’s singular impressive occupiable countryside castle, 14×10 world tiles. Pale limestone, steep muted burgundy tiled roofs, capacious center gatehouse, two flanking stone towers, an inner courtyard partly visible through the high perspective and linked wings with three levels of real windows. Formal oak gate along exact horizontal center.",
+    "sha256": "bab70f4e9d28a67a84226e674dee86d030c82abb145d610a42224f883615f998"
+  },
+  "8-cottage": {
+    "file": "exec-f643b2ef-116b-4bfa-a97f-ac35e8b88475.png",
+    "door": 0.365,
+    "width": 336,
+    "prompt": "Original transparent Aldermoot cottage with pale limestone, warm red tiles, a short chimney, oak doorway in a formal arch and a mullioned window.",
+    "sha256": "6266de97f446a64324d7a5aec235f2cd0b8febc8fc7c58634b343b3c26d10b24"
+  },
+  "8-great-house": {
+    "file": "exec-fc12ceec-8bf7-4e9f-bed5-8fc29a235896.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Aldermoot housing style using pale limestone masonry, warm red tile, arched oak doors and deliberate classical proportions. This specific great-house occupies 7×5 two usable stories: two-storey classical great house with symmetrical bay windows and loggia.",
+    "sha256": "257cb437313bffb74ca69285d2349fc70dea534a2303b726b507ca58c4a2c0f4"
+  },
+  "8-homestead": {
+    "file": "exec-89d9de26-53ae-4ad1-b06a-8f618c44a2ea.png",
+    "width": 420,
+    "door": 0.5,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Aldermoot housing style using pale limestone masonry, warm red tile, arched oak doors and deliberate classical proportions. This specific homestead occupies 5×4 one usable story: one-story limestone courtyard-facing homestead with twin modest gables and wrought brackets.",
+    "sha256": "367704a5eb6487f38837cd7b40ddbb2b7d4ac5a1168ce0d47ee9f201069f9a9a"
+  },
+  "8-manor": {
+    "file": "exec-558670fb-8443-4465-9b12-85f017e5c955.png",
+    "width": 420,
+    "door": 0.507,
+    "prompt": "Original Brasswake video game building sprite, painterly medieval RPG realism with crisp edges, muted material color and softly textured stone/wood. Transparent checkerless backdrop. Near orthogonal 2D camera elevated over a straight-on southern facade, roof visible, walls parallel and vertical, level ground line, subtle key upper left. Full sprite with padding around its edges. MAKE THE ONLY SOUTH-FACING MAIN DOOR EXACTLY AT THE HORIZONTAL MIDPOINT, threshold by lower edge. Include no landscape, extraneous objects, shadows outside silhouette, text, signs or humans. Aldermoot housing style using pale limestone masonry, warm red tile, arched oak doors and deliberate classical proportions. This specific manor occupies 9×7 three usable stories: three-storey limestone manor with stepped wings and restrained gilded cornice.",
+    "sha256": "009c88401280a97157f20fd1d4652ebf30a0d1e859278ab8adc152284dde86b9"
+  },
+  "fence-kit": {
+    "file": "exec-77568646-6306-4036-a97a-716bd4415b41.png",
+    "width": 144,
+    "prompt": "Transparent straight-on oak split-rail farm fence with two thin posts, two widely spaced horizontal rails and empty gaps.",
+    "sha256": "5bd755a052c8f715546ba47a40d81155339b828015e2cbb30f6f7dc0e05cc221"
+  },
+  "stable-kit": {
+    "file": "exec-cb4a0397-8b96-46c2-a63d-d8f2ad00f3d1.png",
+    "width": 176,
+    "prompt": "Original transparent empty modular rural stall with rear plank wall, oak side rails and partial shallow shingle roof.",
+    "sha256": "c1d3ca963fc901b7235b2d33aa4451943572c74136bf17df20f43d3b527b4464"
+  },
+  "tilled-soil": {
+    "file": "exec-cff3f210-6731-4e2b-9b92-5041636664fa.png",
+    "width": 96,
+    "crop": {
+      "left": 1002,
+      "top": 118,
+      "width": 656,
+      "height": 648
+    },
+    "prompt": "Overhead square tilled earth texture with parallel east-west furrows of freshly turned soil.",
+    "sha256": "65673e62e8691cec076baa3334de05c3913a4e40f63abe36c9e853e81addf75e"
+  }
+}

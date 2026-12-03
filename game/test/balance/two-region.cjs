@@ -25,11 +25,14 @@ const approachSeconds = { surface: 60, dungeon: 90, betweenFights: 15, keeper: 9
 const args = process.argv.slice(2);
 const options = args.filter(arg => arg.startsWith('--'));
 assert(options.every(arg => /^--start-skill=\d+(?:\.\d)?$/.test(arg) ||
+  /^--hunt-style=(optimal|casual)$/.test(arg) || arg==='--estate-spending' ||
   /^--recovery=(previous|reserve|candidate)$/.test(arg) || /^--regions=[1-8]$/.test(arg) ||
   /^--build=(swords|fencing|archery|magery)$/.test(arg) || arg === '--workbench'), 'Unknown campaign option');
 assert.equal(new Set(options.map(arg=>arg.split('=')[0])).size,options.length,'Duplicate campaign option');
 const startingSkill = Number(options.find(arg=>arg.startsWith('--start-skill='))?.split('=')[1] ?? 40);
 const recoveryPolicy = options.find(arg=>arg.startsWith('--recovery='))?.split('=')[1] ?? 'candidate';
+const huntStyle=options.find(arg=>arg.startsWith('--hunt-style='))?.split('=')[1];
+const estateSpending=options.includes('--estate-spending');
 const regionCount = Number(options.find(arg => arg.startsWith('--regions='))?.split('=')[1] ?? 2);
 const regionIds = Array.from({ length: regionCount }, (_, i) => i + 1);
 const fullCampaign = regionCount > 2;
@@ -180,7 +183,7 @@ function runRegion(journey, r, saves) {
   const goldAtEntry = journey.state.gold;
   const bankAtEntry = journey.state.bank.gold;
   const timeAtEntry = { ...clock };
-  const earned = { huntGold: 0, trialGold: 0, lessonGold: 0, sales: 0, draughtCost: 0, restCost: 0, gearCost: 0,
+  const earned = { huntGold: 0, trialGold: 0, lessonGold: 0, sales: 0, draughtCost: 0, restCost: 0, gearCost: 0, estateCost:0,
     ...(fullCampaign && { enchantCost: 0 }) };
   const stages = { firstKeeper: null, firstDojo: null, ready: null };
   const checkpoints = [];
@@ -189,7 +192,7 @@ function runRegion(journey, r, saves) {
   let serial = 0, trips = 0, killCount = 0, deathCount = 0, lessons = 0, questMistakes = 0, huntSeconds = 0, serviceVisits = 0;
   const recovery = { queries: 0, wrong: 0, activeSeconds: 0, sqlSeconds: 0 };
   const finds = Object.fromEntries(['hunt', 'lesson', 'keeper', 'store', ...(fullCampaign ? ['examiner'] : [])].map(source => [source, {
-    rarity: {}, enchantmentLevel: {}, ...(fullCampaign && { named: {} }),
+    rarity: {}, baseRarity: {}, enchantmentLevel: {}, matchingMagic:{}, ordinaryRarePlus:0, ...(fullCampaign && { named: {} }),
   }]));
   journey.state.region = r;
 
@@ -242,7 +245,14 @@ function runRegion(journey, r, saves) {
   function collect(it, rng, source) {
     const bag = finds[source];
     bag.rarity[it.rarity] = (bag.rarity[it.rarity] || 0) + 1;
+    const base=it.equipment?.baseRarity||it.rarity;
+    bag.baseRarity[base]=(bag.baseRarity[base]||0)+1;
+    if(!it.huntFind&&it.slot!=='relic'&&['rare','epic','legendary'].includes(it.rarity))bag.ordinaryRarePlus++;
     const magic = it.equipment?.enchantment?.level;
+    if(magic&&it.slot==='weapon'&&!it.huntFind){
+      const key=it.w===discipline?'own'+magic:'other'+magic;
+      bag.matchingMagic[key]=(bag.matchingMagic[key]||0)+1;
+    }
     if (magic) bag.enchantmentLevel[magic] = (bag.enchantmentLevel[magic] || 0) + 1;
     if (fullCampaign && it.huntFind) bag.named[it.huntFind] = (bag.named[it.huntFind] || 0) + 1;
     journey.pendingSales += equipIfBetter(journey.state, discipline, it, rng);
@@ -339,7 +349,7 @@ function runRegion(journey, r, saves) {
     const s = journey.state;
     const spendable = s.gold + s.bank.gold;
     assert.equal(spendable, goldAtEntry + bankAtEntry + earned.huntGold + earned.trialGold + earned.lessonGold + earned.sales -
-      earned.draughtCost - earned.restCost - earned.gearCost - (earned.enchantCost ?? 0));
+      earned.draughtCost - earned.restCost - earned.gearCost - earned.estateCost - (earned.enchantCost ?? 0));
     const scopedClock = Object.fromEntries(Object.entries(clock).map(([key, value]) => [key, round(value - timeAtEntry[key])]));
     return { trips, kills: killCount, gold: spendable, ...(fullCampaign && { purse: s.gold, bankGold: s.bank.gold }),
       netGold: spendable - goldAtEntry - bankAtEntry, ...earned, deaths: deathCount,
@@ -348,6 +358,32 @@ function runRegion(journey, r, saves) {
       tonics: s.tonics, gear: gearReceipt(s), recovery: { ...recovery }, finds: structuredClone(finds) };
   }
 
+  const catalog=require('./catalog.cjs');
+  const groups=[region.surface.concat(catalog.opponents().filter(a=>a.region===r&&a.place==='lair'&&!a.special&&a.hostile).map(a=>catalog.entity(a.id))),...region.dungeon.map(pool=>pool.filter(o=>!o.entity.mastery).map(o=>o.entity))];
+  const setbacks=new Map();
+  let lastDeepLoss=-2;
+  function chooseTargets(){
+    if(huntStyle==='casual'){
+      const roll=randomSeed(seed,r,trips,804)/4294967296;
+      const choice=roll<.25?'outdoors':roll<.4 && trips-lastDeepLoss>1?'deep':'guided';
+      const alternatives=choice==='outdoors'?groups[0]:choice==='deep'?groups.at(-1):[];
+      const pool=alternatives.filter(e=>Dungeons.combatProfile(e).hostile && (!e.inst?.dungeon||DungeonProgress.alive(DungeonProgress.ensure(journey.state,r,'day-'+Math.floor(totalSeconds(clock)/86400)),e,1+Math.round(1000*totalSeconds(clock)))));
+      if(pool.length)return {place:choice==='deep'?'dungeon':'surface',pool,choice};
+    }
+    const skill=journey.state.sk[discipline], preferred=trips%2===0?'surface':'dungeon';
+    const compare=(e)=>{
+      const p=Dungeons.combatProfile(e), gap=p.trainingDifficulty-skill, phase=(gap-8)/(gap<8?28:12);
+      // Same route policy for both curves. Withdraw from repeatedly losing matchups.
+      return Math.abs(phase)>=1||!p.hostile?0:Progression.practiceMatch(skill,p.trainingDifficulty??p.diff).weight/(1+(setbacks.get(e.name)||0)*2);
+    };
+    const pools=groups.map((g,i)=>{
+      const ready=g.filter(e=>!e.inst?.dungeon||DungeonProgress.alive(DungeonProgress.ensure(journey.state,r,'day-'+Math.floor(totalSeconds(clock)/86400)),e,1+Math.round(1000*totalSeconds(clock))));
+      const best=Math.max(0,...ready.map(compare));
+      const place=i?'dungeon':'surface';
+      return {place,rank:best*(place===preferred?1:.8),pool:ready.filter(e=>compare(e)>0&&compare(e)>=best*.7)};
+    }).filter(g=>g.pool.length).sort((a,b)=>b.rank-a.rank);
+    return pools[0]??{place:'surface',pool:region.surface};
+  }
   function dungeonPool() {
     if (r <= 2) return region.earlyFloor;
     const skill = journey.state.sk[discipline];
@@ -358,22 +394,30 @@ function runRegion(journey, r, saves) {
       ?? onTier.find(roster => roster.length) ?? region.dungeon.find(roster => roster.length);
   }
 
+  const lastPoint={starts:0,kills:0};
   function outing() {
     const started = totalSeconds(clock);
-    const place = trips % 2 === 0 ? 'surface' : 'dungeon';
-    const pool = place === 'surface' ? region.surface : dungeonPool().map(row => row.entity);
+    const legacyPlace=trips%2===0?'surface':'dungeon';
+    const {place,pool,choice}=huntStyle?chooseTargets():{place:legacyPlace,pool:legacyPlace==='surface'?region.surface:dungeonPool().map(row=>row.entity)};
     trips++;
     travel(journey, approachSeconds[place] + (place === 'dungeon' ? 45 * pool[0].floor : 0));
     for (let i = 0; i < battlesPerOuting; i++) {
       travel(journey, approachSeconds.betweenFights);
       const seedStep = (trips - 1) * battlesPerOuting + i;
-      const target = pool[i % pool.length];
+      const target = pool[(i+(huntStyle?trips-1:0)) % pool.length];
       if (target.inst?.dungeon) {
         const t = totalSeconds(clock);
         const progress = DungeonProgress.ensure(journey.state, r, 'day-' + Math.floor(t / 86400));
         if (!DungeonProgress.alive(progress, target, 1 + Math.round(t * 1000))) continue;
       }
+      const beforeHunt=journey.state.sk[discipline];
       const result = fight(target, 'hunt', seedStep);
+      if(beforeHunt>=99&&beforeHunt<100){
+        lastPoint.starts++;
+        if(result.status==='win')lastPoint.kills++;
+      }
+      if(choice==='deep'&&result.status!=='win')lastDeepLoss=trips-1;
+      if(result.status!=='win')setbacks.set(target.name,1+(setbacks.get(target.name)||0));
       hunts.push({ trips, place, name: target.name, ...(fullCampaign && { floor: target.floor }), ...fightReceipt(result) });
       if (result.status !== 'win') break;
       killCount++;
@@ -392,7 +436,7 @@ function runRegion(journey, r, saves) {
   for (let index = 0; index <= (journey.control ? 0 : maxOutings); index++) {
     if (index) outing();
     const checkpoint = snapshot();
-    const before = trialPack(journey, r, index, 0);
+    const before = huntStyle ? {bothWon:0} : trialPack(journey, r, index, 0);
     const confirmation = before.bothWon >= threshold ? trialPack(journey, r, index, 1) : null;
     const readyNow = confirmation?.bothWon >= threshold && !stages.ready;
     if (readyNow) stages.ready = checkpoint;
@@ -402,7 +446,7 @@ function runRegion(journey, r, saves) {
     }
     const actual = {};
     for (const kind of trialKinds) {
-      if (firstBattleWins.has(kind)) continue;
+      if(firstBattleWins.has(kind)||huntStyle&&journey.state.sk[discipline]<SliceTrials.profile(r,kind).opposed-6)continue;
       restock();
       travel(journey, approachSeconds[kind]);
       const ready = snapshot();
@@ -416,14 +460,15 @@ function runRegion(journey, r, saves) {
     }
     restock();
     checkpoints.push({ index, ...checkpoint, before, confirmation, actual });
-    if (stages.ready && firstBattleWins.size === trialKinds.length) break;
+    if ((huntStyle||stages.ready) && firstBattleWins.size === trialKinds.length) break;
   }
   let examiner = null;
   if (fullCampaign && !journey.control && firstBattleWins.size === trialKinds.length &&
     (r < 8 || regionIds.slice(0, 7).every(prior => journey.state.boss[prior]))) {
     const attempts = [];
     const before = snapshot();
-    for (let attempt = 0; attempt < 5; attempt++) {
+    for(let attempt=0;attempt<(huntStyle?maxOutings+1:5)&&(!huntStyle||attempt===0||trips<maxOutings);attempt++){
+      if(huntStyle&&attempt)outing();
       restock();
       travel(journey, approachSeconds.keeper);
       const result = fight(region.examiner, 'examiner', attempt);
@@ -433,13 +478,24 @@ function runRegion(journey, r, saves) {
     restock();
     examiner = { attempts, before, after: snapshot(), won: !!journey.state.boss[r] };
   }
+  const story=snapshot();
+  if(huntStyle&&r===8&&examiner?.won)
+    while(journey.state.sk[discipline]<100&&trips<maxOutings)outing();
+  if(estateSpending&&r>=2&&examiner?.won){
+    const purchase=[4400,500,10000,18000,28000,90000][journey.estateTier||0];
+    if(purchase&&journey.state.gold+journey.state.bank.gold>=purchase+80*r) {
+      spend(purchase,'estateCost');
+      journey.estateTier=(journey.estateTier||0)+1;
+      journey.estateSpent=(journey.estateSpent||0)+purchase;
+    }
+  }
   if (fullCampaign && !journey.control) {
     const reserve = 33 * Math.min(8, r + 1);
     const deposit = Math.max(0, journey.state.gold - reserve);
     journey.state.gold -= deposit;
     journey.state.bank.gold += deposit;
   }
-  journey.regions.push({ r, goldAtEntry, lessons, questMistakes, stages, checkpoints, hunts, exit: snapshot(),
+  journey.regions.push({ lastPoint,story,estateSpent:journey.estateSpent||0,r,goldAtEntry, lessons, questMistakes, stages, checkpoints, hunts, exit: snapshot(),
     keeperDefeated: !!journey.state.dungeons?.[r]?.storyKeeper, ...(fullCampaign && { bankAtEntry, examiner }) });
 }
 
@@ -455,7 +511,7 @@ function runCampaign(discipline, seed, control, saves) {
         'Ranked result differs from dojo save after region ' + r);
     }
     const { stages } = journey.regions.at(-1);
-    if (!control && (!stages.firstKeeper || !stages.firstDojo)) break;
+    if(!control&&(!stages.firstKeeper||!stages.firstDojo||huntStyle&&!journey.regions.at(-1).examiner?.won))break;
   }
   if (fullCampaign && journey.regions.at(-1)?.r === 8 && !control) {
     const last = journey.regions.at(-1);
@@ -536,6 +592,24 @@ function sourceFingerprint() {
   return createHash('sha256').update(JSON.stringify(hashes)).digest('hex');
 }
 
+if(huntStyle){
+  const receipt=[];
+  for(const discipline of disciplines)for(let i=0;i<samples;i++){
+    const seed=firstSeed+i;
+    const regions=runCampaign(discipline,seed,false,[]);
+    const rows=regions.map(x=>({r:x.r,clear:!!x.examiner?.won,lastPoint:x.lastPoint,exit:x.exit,
+      story:x.story,estateSpent:x.estateSpent,quarry:Object.fromEntries(
+        Object.entries(Object.groupBy(x.hunts,h=>h.name)).map(([name,hunts])=>[name,
+          {starts:hunts.length,wins:hunts.filter(h=>h.status==='win').length}]))}));
+    receipt.push({discipline,seed,rows});
+    console.log(huntStyle,discipline,seed,rows.map(r=>[r.exit.trips,r.exit.skill,r.clear].join('/')).join(' '));
+  }
+  fs.mkdirSync(path.dirname(output),{recursive:true});
+  fs.writeFileSync(output,receipt.map(row=>JSON.stringify(row)).join('\n')+'\n');
+  fs.writeFileSync(output+'.meta.json',JSON.stringify({revision:execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim(),
+    source:sourceFingerprint(),huntStyle,estateSpending,firstSeed,samples,disciplines,startingSkill,regionCount,battlePolicy,battlesPerOuting})+'\n');
+  process.exit(0);
+}
 const started = process.hrtime.bigint();
 const runtimeSha256 = sourceFingerprint();
 const raw = [];

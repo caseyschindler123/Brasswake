@@ -56,7 +56,8 @@ const Farm = (() => {
       return {v:1,owner:value.owner,step,rev:step,tamed:Math.min(99,Math.floor(100*whole(value.trust)/(animal.trust||3))),patience:100,plate:null};
     }
     return {v:1,owner:value.owner,step,rev:Math.max(step,whole(value.rev)),tamed:Math.min(99,bar(value.tamed)),
-      patience:Math.max(1,bar(value.patience)),plate:typeof value.plate==='string'?value.plate:null};
+      patience:Math.max(1,bar(value.patience)),plate:typeof value.plate==='string'?value.plate:null,
+      ...(typeof value.stall==='string'?{stall:value.stall}:{})};
   }
   const seed = id => 'seed:'+id, sample = id => 'crop:'+id;
   const good = key => typeof key === 'string' && /^(seed|crop):[a-z]+$/.test(key) && Object.hasOwn(crops,key.split(':')[1]);
@@ -69,7 +70,12 @@ const Farm = (() => {
     for (const key of ['time','gold','serial']) out[key]=whole(value[key]);
     for (const key of Object.keys(out)) if (record(out[key])&&record(value[key])) out[key]=JSON.parse(JSON.stringify(value[key]));
     out.stable.capacity=whole(out.stable.capacity);
-    out.stable.animals=Object.fromEntries(Object.entries(record(out.stable.animals)?out.stable.animals:{}).filter(([,a])=>record(a)&&Object.hasOwn(animals,a.species)).map(([id,a])=>[id,{species:a.species,name:typeof a.name==='string'&&a.name.trim()?a.name.trim().slice(0,32):animals[a.species].name,cargo:stack(a.cargo),rider:typeof a.rider==='string'?a.rider:null}]));
+    if(record(out.stable.stalls)){
+      out.stable.stalls=Object.fromEntries(Object.entries(out.stable.stalls).filter(([id,s])=>/^stall-\d+$/.test(id)&&typeof s?.home==='string'));
+      out.stable.capacity=Object.keys(out.stable.stalls).length;
+    }
+    out.stable.animals=Object.fromEntries(Object.entries(record(out.stable.animals)?out.stable.animals:{}).filter(([,a])=>record(a)&&Object.hasOwn(animals,a.species)).map(([id,a])=>[id,{species:a.species,name:typeof a.name==='string'&&a.name.trim()?a.name.trim().slice(0,32):animals[a.species].name,cargo:stack(a.cargo),rider:typeof a.rider==='string'?a.rider:null,
+      ...(Object.hasOwn(out.stable.stalls||{},a.stall)?{stall:a.stall}:{})}]));
     for(const [home,p] of Object.entries(out.parcels)){
       if(!record(p)||!record(p.tiles)){delete out.parcels[home];continue;}
       for(const [key,t] of Object.entries(p.tiles)){
@@ -273,7 +279,11 @@ const Farm = (() => {
     return pool[Math.floor(choice*pool.length)];
   }
   const occupied = f => Object.keys(f.stable.animals).length+Object.values(f.sightings).filter(a=>a.attempt?.step>0).length;
-  const stallFree = f => occupied(f)<f.stable.capacity;
-  return {minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,create,normalize,seed,sample,good,stack,tileCount,landPrice,tileId,tiles,adjacent,buyTile,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,harvest,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree};
+  function freeStalls(f) {
+    const used=new Set([...Object.values(f.stable.animals).map(a=>a.stall),...Object.values(f.sightings).map(s=>s.attempt?.stall)]);
+    return Object.keys(f.stable.stalls||{}).filter(id=>!used.has(id));
+  }
+  const stallFree = f => f.stable.stalls ? freeStalls(f).length>0 : occupied(f)<f.stable.capacity;
+  return {minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,create,normalize,seed,sample,good,stack,tileCount,landPrice,tileId,tiles,adjacent,buyTile,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,harvest,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree,freeStalls};
 })();
 if (typeof module!=='undefined') module.exports=Farm;

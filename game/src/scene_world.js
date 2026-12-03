@@ -65,6 +65,7 @@
     return buildingContains(b,b.foundation?P.fx:P.x,b.foundation?P.fy:P.y,roofOnly);
   }
   function landmarkStepClear(m,x,y,nx,ny,sealed=false){
+    if(estateCrossesFence(m,x,y,nx,ny))return false;
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return true;
     for(const b of nearby){

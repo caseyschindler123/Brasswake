@@ -38,10 +38,11 @@ const CharacterWorlds = (() => {
     return kinds[2]==='graves'?2:1;
   }
   const clone = value => JSON.parse(JSON.stringify(value));
-  const freshWorld = () => ({landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}});
+  const freshWorld = () => ({estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}});
   const supports = value => [6,7,8,version].includes(value);
   function normalizeWorld(value, index) {
     const source = record(value) ? value : {}, world = freshWorld();
+    world.estateVersion=source.estateVersion===1?1:0;
     world.slots = Array.from({length:slots}, (_, index) => record(source.slots?.[index]) ? clone(source.slots[index]) : null);
     if(source.landmarkSurvey===1||source.landmarkSurvey===2)world.landmarkSurvey=source.landmarkSurvey;
     else if(world.slots.some(Boolean))world.landmarkSurvey=legacySurvey(world.slots);

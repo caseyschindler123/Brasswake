@@ -133,10 +133,11 @@ const EquipmentRules = (() => {
     return Object.values(MATERIALS).filter(entry => entry.family === original.family && entry.tier <= max && !entry.legacyOnly);
   }
 
-  function rollMaterial(item, danger, luck, random, selected) {
+  function rollMaterial(item, danger, luck, random, selected, ordinaryHunt) {
     const options = eligibleMaterials(item, danger);
     return options.find(entry => entry.id === selected) || weighted(options.map(entry => [entry, entry.tier === 1 ? 68 :
-      (18 - 2 * (entry.tier - 3)) * (1 + luck / MAX_LUCK) * (1 + (danger - entry.tier) * .15)]), random);
+      (18 - 2 * (entry.tier - 3)) * (1 + luck / MAX_LUCK) * (1 + (danger - entry.tier) * .15) *
+      (ordinaryHunt&&entry.tier===8?.55:1)]), random);
   }
 
   function craftingQuality({ skill = 0, queryQuality = 1, difficulty = 0, rarePage = false } = {}, random = Math.random) {
@@ -231,9 +232,9 @@ const EquipmentRules = (() => {
     const { random = Math.random, source = 'loot' } = options;
     const danger = circle(options.dangerTier ?? item.tier);
     const luck = clamp(finite(options.luck), 0, MAX_LUCK);
-    const chosen = source === 'starter' ? inferredMaterial(item) : rollMaterial(item, danger, luck, random, options.material);
+    const chosen = source === 'starter' ? inferredMaterial(item) : rollMaterial(item, danger, luck, random, options.material, options.ordinaryHunt);
     const quality = source === 'craft' ? craftingQuality(options, random) : source === 'starter' ? 'standard' :
-      weighted(Object.entries({ standard: 77, fine: 18, exceptional: danger >= 3 ? 4 + luck / 30 : 1, masterwork: danger >= 6 ? 1 : 0 }), random);
+      weighted(Object.entries({ standard: 77, fine: 18, exceptional: danger >= 3 ? 4 + luck / 30 : 1, masterwork: danger >= 6 ? options.ordinaryHunt?.55:1 : 0 }), random);
     const next = {
       ...item,
       equipment: {

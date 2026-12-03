@@ -51,22 +51,18 @@ async function walkToCottage(page,r){
     Scene.resume();
     return {gold:__bw.S.gold,bank:__bw.S.bank.gold,deeds:(__bw.S.deeds||[]).length,homes:__bw.S.homes.length};
   });
-  await visit(page,'banker',stats,{r});
-  if(await page.locator('#say').isVisible())await speech(page,'[data-a=bankopen]');
+  await visit(page,'architect',stats,{r});
   const dismiss=async()=>{
     const coach=page.locator('#coach [data-a=coachok]');
     if(await coach.isVisible())await coach.click();
   };
   await dismiss();
-  await expect(page.locator('#sheet [data-a=deeds]')).toBeVisible();
-  await page.locator('[data-a=deeds]').click();
-  await page.locator('[data-a=dmat][data-i="2"]').click();
-  await page.locator('[data-a=buydeed][data-i="0"]').click();
-  await expect(page.locator('#sheet-body')).toContainText('Buy a Log cottage deed',{useInnerText:true,ignoreCase:true});
-  await expect(page.locator('[data-a=confirmdeed]')).toHaveText('Buy · 5000 gold');
-  await page.locator('[data-a=confirmdeed]').click();
+  await page.locator(`[data-a=quoteestate][data-id="${r}-cottage"]`).click();
+  await expect(page.locator('#sheet-body')).toContainText(/buy.+cottage blueprint/i);
+  await expect(page.locator('[data-a=confirmestate]')).toHaveText('Buy · 4,000 gold');
+  await page.locator('[data-a=confirmestate]').click();
   const funds=await page.evaluate(()=>__bw.S.gold+__bw.S.bank.gold);
-  assert.equal(funds,before.gold+before.bank-5000);
+  assert.equal(funds,before.gold+before.bank-4000);
   await page.locator('#sheet .sheet-x').click();
   await dismiss();
   await page.evaluate(()=>document.body.focus());
@@ -76,11 +72,13 @@ async function walkToCottage(page,r){
   for(let attempt=0;attempt<4;attempt++){
     const candidate=await page.evaluate(({r,tried})=>{
       const [cx,cy]=Scene.towns()[r],{world:map}=Scene.debug();
+      const blueprint=Estates.plan(r+'-cottage');
       const threats=map.ents.filter(e=>e.agg&&!e.dead&&!e.dying&&e.r===r);
       for(let radius=24;radius<70;radius++)for(let dy=-radius;dy<=radius;dy+=3)for(const dx of [-radius,radius]){
-        const x=cx+dx,y=cy+dy,at=[x+1,y+4],cell=at[1]*map.w+at[0];
+        const x=cx+dx,y=cy+dy;
         if(tried.some(p=>p.x===x&&p.y===y)||threats.some(e=>Math.abs(e.x-x)+Math.abs(e.y-y)<8))continue;
-        if(map.seen[cell]&&!map.solid[cell]&&!map.occ.has(cell)&&!Scene.homeFits(x,y,3,2))return {x,y,at};
+        const q=Scene.estateFits({kind:'house',blueprint,x,y});
+        if(!q.why&&!q.price)return {x,y,at:Estates.xy(q.gate.to)};
       }
       throw Error('No clear roadside plot near the banker');
     },{r,tried});
@@ -88,6 +86,7 @@ async function walkToCottage(page,r){
     await page.locator('#nav [data-t=bag]').click();await dismiss();
     await page.locator(`[data-a=bagdeed][data-k="${before.deeds}"]`).click();
     await page.locator('[data-a=placedeed]').click();
+    await page.evaluate(({x,y})=>{Scene.ghost({...Scene.ghostNow(),x,y});__bw.HOST.ghostMoved();},candidate);
     if(await placement.isEnabled()){
       await placement.click();await dismiss();plot=candidate;break;
     }
@@ -99,7 +98,7 @@ async function walkToCottage(page,r){
     homes:__bw.S.homes.length,home:__bw.S.homes.at(-1)}));
   assert.equal(after.deeds,before.deeds);
   assert.equal(after.homes,before.homes+1);
-  assert.deepEqual([after.home.x,after.home.y,after.home.shape,after.home.mat],[plot.x,plot.y,0,2]);
+  assert.deepEqual([after.home.x,after.home.y,after.home.blueprint],[plot.x,plot.y,r+'-cottage']);
   return {r,home:after.home,before,after,stats:{steps:stats.steps,fights:stats.fights,queries:stats.queries}};
 }
 async function openCottage(page,home){
@@ -111,7 +110,7 @@ async function openCottage(page,home){
   await walk(page,door,{steps:0,fights:0,queries:0,solveVisibleFight:liveFight});
   const context=page.locator('#world-contact').filter({hasText:home.name});
   await context.click();
-  await expect(page.locator('#sheet-body')).toContainText('Log cottage',{ignoreCase:true});
+  await expect(page.locator('#sheet-body')).toContainText(home.name);
   await expect(page.locator('#sheet-body')).toContainText('Chest');
 }
 async function move(page,path,run,purpose) {

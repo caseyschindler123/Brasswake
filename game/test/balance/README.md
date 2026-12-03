@@ -1,5 +1,15 @@
 # Earned regional campaigns
 
+Run the estate balance studies on the selected code with a common seed block:
+
+```powershell
+node game/test/balance/two-region.cjs 12 8 160 1729 work/estate-casual.jsonl --regions=8 --workbench --hunt-style=casual
+node game/test/balance/two-region.cjs 12 8 160 1729 work/estate-optimal.jsonl --regions=8 --workbench --hunt-style=optimal
+node game/test/balance/two-region.cjs 6 8 160 1729 work/estate-spending.jsonl --regions=8 --workbench --hunt-style=casual --estate-spending
+```
+
+The hunt styles select quarry through the runtime practice matrix. Casual outings sometimes choose open country or deeper floors. The focused policy chooses stronger local practice and alternates between surface and dungeon when comparable. Both continue through skill 100 after the Council. Append `--start-skill=0` for the early-game stress cohort. The spending variant deducts a clear-ground cottage and stall, a modest extension and successive home upgrades while holding a reserve. Its household spending is separate from expedition costs and assumes the player already found suitable land. The JSONL output includes regional checkpoints, quarry outcomes, sale income and drops at acquisition. Its metadata gives the source fingerprint, seed block, cohort size and pacing policy.
+
 For two-hour survival on the first recommended wilderness quarry in each town, use the earned readiness saves from the eight-region campaign.
 
 ~~~powershell

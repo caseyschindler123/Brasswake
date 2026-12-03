@@ -64,7 +64,7 @@
     localStorage.setItem(AKEY,data);
     deviceSnapshot=data;
   }
-  function loadCur() { resetTactics();for(const w of A.worlds){WorldProgress.migrateAccount(w);equipmentTree(w.homes);w.slots=w.slots.map(c=>c?migrate(c):null);} S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){clearInterval(GSAY);Scene.guideOff();} }
+  function loadCur() { resetTactics();for(const w of A.worlds){Estates.resetLegacy(w,()=>null);WorldProgress.migrateAccount(w);equipmentTree(w.homes);w.slots=w.slots.map(c=>c?migrate(c):null);} S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){clearInterval(GSAY);Scene.guideOff();} }
   function syncA() { const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
   function save() {
     if(staleDevice()){deviceSave.ok=false;drawSaveStatus();return false;}
@@ -228,7 +228,17 @@
     return EquipmentRules.decorate(it,{random:rnd,luck:S?.inv?luck():0,baseName,...options});
   }
   const worth = it => Math.round(Object.values(it.stats).reduce((a, b) => a + b, 0) * 3 + { common: 4, uncommon: 12, rare: 35, epic: 90, legendary: 250 }[it.rarity]);
-  function rollRarity(lk, min = 0) { const w = [60, 26, 10 * (1 + lk / 50), 3.3 * (1 + lk / 50), 0.7 * (1 + lk / 50)].map((x, i) => i < min ? 0 : x); let t = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < 5; i++) { t -= w[i]; if (t <= 0) return RAR[i]; } return RAR[min]; }
+  function rollRarity(lk, min = 0, ordinaryHunt = false) {
+    const luckWeight=1+lk/50;
+    const base=ordinaryHunt?[66,26,5.8,1.8,.4]:[60,26,10,3.3,.7];
+    const weights=base.map((weight,i)=>i<min?0:weight*(i>=2?luckWeight:1));
+    let roll=rnd()*weights.reduce((a,b)=>a+b,0);
+    for(const [i,weight] of weights.entries()){
+      if(roll<weight)return RAR[i];
+      roll-=weight;
+    }
+    return RAR[min];
+  }
   const uniq = id => { const i = UNIQUES.findIndex(u => u.id === id), u = JSON.parse(JSON.stringify(UNIQUES[i])); u.slot = 'relic'; u.ic = 'u' + (i + 1); return u; };
   function give(it) {
     if (it.unique) { if (S.codex[it.id]) return null; S.codex[it.id] = now(); }
@@ -1048,7 +1058,7 @@
     if(!id||!work||!quality)return;
     const trained=id==='magery'?['magery','eval']:[id,'tactics','anatomy'];
     const starting=life.starting ||= {};
-    const opts={random:rnd,learn:learnPct(),study:gainBoost(),rest:(S.rest||0)>now()};
+    const opts={random:rnd,learn:learnPct(),study:gainBoost(),rest:(S.rest||0)>now(),life};
     for (const skill of trained){
       const primary=skill===id;
       starting[skill] ??= rv(skill);
@@ -1098,7 +1108,7 @@
     if(opponent?.hostile){
       const roll=CreatureLoot.hostileRoll(t,dungeon,special,rnd);
       o.gold=roll.gold;
-      if(roll.slot)o.items.push(makeItem(rollRarity(luckValue,special?1:0),t,roll.slot));
+      if(roll.slot)o.items.push(makeItem(rollRarity(luckValue,special?1:0,true),t,roll.slot,undefined,{ordinaryHunt:true}));
     }
     if(special&&opponent?.hostile){
       o.sigils=1;
@@ -1211,7 +1221,11 @@
       const skill=rv(d.discipline),spell=d.discipline==='magery',es=e.combat,W=WEAP[d.discipline];
       const trial=f.opponent?.trial, opposed=trial?SliceTrials.attack(skill,trial,d.discipline):null;
       if(SliceTrials.guardHolds(skill,trial))return {damage:0,hits:[],accuracy:0,guardLimited:true,guardHeld:true};
-      const acc=Math.min(95,(opposed?.accuracy??odds(skill,f.diff,'correct').p)-(f.hint===1?15:0)+(d.effect==='precision'?20:0));
+      const profile=f.opponent;
+      const matched=profile?.hostile&&!profile.tutorial&&skill<100
+        ? Progression.practiceMatch(skill,profile.trainingDifficulty).hit*100 : null;
+      if (!opposed && matched===0) return {damage:0,hits:[],accuracy:0};
+      const acc=Math.min(95,(opposed?.accuracy??matched??odds(skill,f.diff,'correct').p)-(f.hint===1?15:0)+(d.effect==='precision'?20:0));
       const intent=BattleRules.intent({role:f.drole,boss:!!f.boss,magic:es.profile.magic,circle:f.r},es.round),armor=spell?1:(f.drole==='armored'?.8:1)*intent.physicalArmor;
       const physical=['pierce','expose'].includes(d.effect)||es.exposed>0?1:spell?(es.profile.magic?.85:1):armor;
       const depthPower=SliceTrials.deepNovice(e,f.opponent,skill,bonus('def'))?.32:1;
@@ -2133,7 +2147,7 @@
     state: () => S, account: () => A, scene: Scene, region, esc, sheet, save:()=>{if(S?.path)save();}, toast, render,
     world: () => { tab = 'world'; render(); }, close: closeSheet, homes: () => S.homes || [],
     huntProfile: () => ({ weapon: itemById(S.eq.weapon)?.w || null, learning: learningState() }),
-    houseSize: h => [HOUSES[h.shape][1], HOUSES[h.shape][2]], entity: () => CE,
+    houseSize: h => h.blueprint ? [h.w,h.h] : [HOUSES[h.shape][1], HOUSES[h.shape][2]], entity: () => CE,
     blocked: () => !!(Q || F || DU || DG || gOn() || PL || (sceneUp && Scene.find(e => e.chase > 0))),
     guidancePaused: () => !!(Q || F || DU || DG || gOn() || PL),
     activeMap: () => tab === 'map', resized:fitPanel, sheetOpen: () => !$('#sheet').hidden, afterTravel: surfaceBodies
@@ -2925,7 +2939,7 @@
     st.items.forEach((it, i) => goods.push({ ic: it.ic, name: it.name, cls: 'rar-' + it.rarity, meta: `${it.slot} · ${statLine(it)}`, price: price(it) + ' gold', a: 'buygear', d: { i }, off: S.gold < price(it) }));
     if (R.pages) goods.push(...pageGoods(r));
     const hd = have('hide');
-    const extra = R.materials ? '<button class="btn sm solid" data-a="deeds">Browse house deeds</button>' :
+    const extra = R.materials ? '' :
       R.hides ? `<button class="btn sm quiet" data-a="sellhides"${hd ? '' : ' disabled'}>Sell ${hd || 'no'} hide${hd === 1 ? '' : 's'} at ${R.hides * r} gold</button>` :
       specialty && R.gear && !st.items.length ? '<span class="cap2 grow">Sold out for today.</span>' : '';
     shopSheet(e, specialty ? R.line : R.say[1], goods, extra);
@@ -3022,7 +3036,7 @@
       <section class="sec"><h2>In the bank <small>${B.items.length} / ${BANK_SLOTS}</small></h2>${B.items.length ? `<ul class="goods">${B.items.map(it => row(it, 'btake', 'Take')).join('')}</ul>` : '<p class="cap2">Empty.</p>'}</section>
       <section class="sec"><h2>In your bag</h2>${free.length ? `<ul class="goods">${free.map(it => row(it, 'bstore', 'Store')).join('')}</ul>` : '<p class="cap2">You’re wearing everything you carry.</p>'}</section>
       ${guardHTML()}
-      <div class="row end"><button class="btn sm" data-a="deeds">Homes for sale</button></div>`); }
+      <div class="row end"><button class="btn sm" data-a="closesheet">Done</button></div>`); }
   // bless deeds and insurance: what keeps worn gear on you when you fall
   const BLESS_C = 1500;
   function guardHTML() { const wn = Object.values(S.eq || {}).map(itemById).filter(Boolean), tot = wn.filter(it => it.ins && !it.bless && !it.unique).reduce((a, it) => a + insFee(it), 0);
@@ -3084,55 +3098,129 @@
   function theDoor() { storyCards([{ bg: 'J11', t: 'On ' + Deep.RETURN_ON + ', forty days after the Marigold found you, the light appears beyond Tallyport’s harbour wall. Tamsin helps lower a rowboat. Odalys waits beside Ilva while you decide what to take.' },
     { bg: 'J11', who: 'Ilva Thorne', pt: 'ilva', t: '"The records give us one light for each rescue, so I don’t know if you’ll see one again after this. Sit with us if you need a moment. I stayed because I wanted a life with the people I’d met. I want you to be able to choose the life you want, too."', opts: [{ t: 'Row out to the light', a: 'gohome' }, { t: 'Stay in Brasswake', a: 'stay' }] }]); }
   /* ---------- houses: deeds from any banker, placed in the wilds, painted, with a chest, a bed and a shelf ---------- */
-  let DM = 0, PL = null, deedQuote = null, deedPlacementOffer = null, deedQuoteSerial = 0;
+  let PL = null, deedQuote = null, deedPlacementOffer = null, deedQuoteSerial = 0;
   const lc = t => /^[A-Z]-/.test(t) ? t : t[0].toLowerCase() + t.slice(1);
-  const hPrice = (sh, mt) => WorldServices.deedPrice(HOUSES[sh][3], HMAT[mt][1]);
   const hName = (sh, mt) => HMAT[mt][0].toLowerCase() + ' ' + lc(HOUSES[sh][0]);
   const funds = () => S.gold + ((S.bank && S.bank.gold) || 0), pay = n => { const a = Math.min(S.gold, n); S.gold -= a; S.bank.gold -= n - a; };
-  const deedMaterials = e => e?.kind === 'banker' ? HMAT.map((_, i) => i) : marketSpecialty(e)?.materials || [];
-  const deedVendor = () => deedMaterials(CE).length && liveService(CE.kind);
-  function deedsSheet() {
-    deedQuote = null;
-    if (!deedVendor()) return;
-    const specialty = marketSpecialty(CE), materials = deedMaterials(CE);
-    if (!materials.includes(DM)) DM = materials[0];
-    const mats = materials.map(i => `<button class="btn sm${i === DM ? ' solid' : ' quiet'}" data-a="dmat" data-i="${i}">${HMAT[i][0]}</button>`).join('');
-    sheet(`<p class="eyebrow">Deeds · paid from your purse, then your account</p><h2>Homes for sale</h2><p class="cap2">You have ${funds()} gold. Buy a deed, walk somewhere open outside town, and set it down from your bag.</p><div class="row">${mats}</div>
-      <ul class="goods">${HOUSES.map((h, i) => { const c = hPrice(i, DM); return `<li class="good">${ico('deed')}<div><b>${HMAT[DM][0]} ${lc(h[0])}</b><small>${h[1]} × ${h[2]} · chest holds ${h[4]}</small></div><button class="btn sm" data-a="buydeed" data-i="${i}" data-mat="${DM}"${funds() >= c ? '' : ' disabled'}>${c} gold</button></li>`; }).join('')}</ul>
-      <div class="row end"><button class="btn sm quiet" data-a="${specialty ? 'talk' : 'bankback'}">${specialty ? 'Back to the stall' : 'Back to your account'}</button></div>`); }
-  function quoteDeed({i, mat}) {
-    const shape = Number(i), material = Number(mat);
-    if (!deedVendor() || !HOUSES[shape] || material !== DM || !deedMaterials(CE).includes(material)) return;
-    const cost = hPrice(shape, material);
-    if (funds() < cost) return toast(`You need ${cost - funds()} more gold.`);
-    const token = String(++deedQuoteSerial);
-    const purse = Math.min(S.gold, cost);
-    deedQuote = { token, shape, material, cost, purse, owner:S, vendor:CE, world:A.world };
-    sheet(`<h2>Buy a ${esc(hName(shape, material))} deed</h2><p>${purse} gold from your purse and ${cost - purse} gold from your account.</p><div class="row end"><button class="btn quiet" data-a="deeds">Back</button><button class="btn solid" data-a="confirmdeed" data-token="${token}">Buy · ${cost} gold</button></div>`);
+  const blueprintName=p=>p.tier==='castle'?p.town+' Castle':p.town+' '+p.name.toLowerCase();
+  const estateStyle=h=>Estates.plan(h.blueprint);
+  const estateMoney=n=>n.toLocaleString('en-US')+' gold';
+  const nextEstateTier=h=>Estates.stock(estateStyle(h)?.style).find(p=>p.price>estateStyle(h)?.price);
+  function architectSheet(){
+    deedQuote=null;
+    if(!liveService('architect'))return;
+    const stock=Estates.stock(CE.r);
+    sheet(`<h2>${esc(CE.name)}, architect</h2><p>Buy a local blueprint and carry it in your bag. ${estateMoney(funds())} available from your purse and bank.</p><ul class="goods estate-stock">${stock.map(p=>
+      `<li class="good"><img alt="" loading="lazy" src="art/estates/${p.id}.webp"><div><b>${esc(blueprintName(p))}</b><small>${p.w} × ${p.h} · ${p.floors} ${p.floors===1?'floor':'floors'} · ${p.lotW} × ${p.lotH} fenced yard</small></div><button class="btn sm" data-a="quoteestate" data-id="${p.id}"${funds()<p.price?' disabled':''}>${estateMoney(p.price)}</button></li>`).join('')}</ul>`);
   }
-  function confirmDeed(token) {
-    const quote = deedQuote;
-    if (!quote || quote.token !== token || !$('#sheet-body [data-a="confirmdeed"]')) return;
-    if(staleDevice())return toast('A newer save is open. Reload before continuing.');
-    deedQuote = null;
-    const {shape, material, cost, purse, owner, vendor, world} = quote;
-    if (owner !== S || world !== A.world || vendor !== CE || !deedVendor() || DM !== material
-      || !deedMaterials(CE).includes(material) || hPrice(shape, material) !== cost) return;
-    if (funds() < cost) return toast(`You need ${cost - funds()} more gold.`);
-    if(Math.min(S.gold,cost)!==purse)return quoteDeed({i:shape,mat:material});
-    pay(cost);
-    (S.deeds ||= []).push({ shape, mat:material });
-    save(); renderHud();
-    toast(`Bought: ${hName(shape, material)} deed. It is in your bag.`);
-    deedsSheet();
+  function estateQuoteBlueprint(id){
+    const p=Estates.plan(id);
+    if(!p||!liveService('architect')||CE.r!==p.style||funds()<p.price)return;
+    const token=String(++deedQuoteSerial), purse=Math.min(S.gold,p.price);
+    deedQuote={token,blueprint:p.id,purse,owner:S,vendor:CE,world:A.world};
+    sheet(`<h2>Buy ${esc(blueprintName(p))} blueprint</h2><p>${estateMoney(purse)} from your purse and ${estateMoney(p.price-purse)} from your bank.</p><div class="row end"><button class="btn quiet" data-a="architectstock">Back</button><button class="btn solid" data-a="confirmestate" data-token="${token}">Buy · ${estateMoney(p.price)}</button></div>`);
+  }
+  function estateConfirmBlueprint(token){
+    const q=deedQuote,p=Estates.plan(q?.blueprint);
+    if(!p||q.token!==token||q.owner!==S||q.world!==A.world||CE!==q.vendor||!liveService('architect'))return;
+    if(funds()<p.price||Math.min(S.gold,p.price)!==q.purse)return architectSheet();
+    const result=farmCommit(()=>{
+      pay(p.price);
+      (S.deeds||=[]).push({blueprint:p.id});
+      return true;
+    });
+    if(result!==true)return toast(result);
+    architectSheet();
+    toast('Blueprint added to your bag.');
+  }
+  function startEstatePreview(kind,options){
+    PL={kind,owner:S,world:A.world,...options};
+    closeSheet();tab='world';render();
+    const {blueprint,home}=options;
+    Scene.ghost({kind,blueprint,home,w:blueprint?.w||(kind==='stall'?2:1),h:blueprint?.h||(kind==='stall'?3:1),
+      ...(kind==='upgrade'?{x:home.x,y:home.y}:{})});
+    placeBar();
+  }
+  const estateQuoteText=q=>JSON.stringify([q.why,q.price,q.cells,q.gate,q.objects?.map(o=>o.id)]);
+  function estatePlaceBar(g){
+    const q=g?.quote;
+    const el=$('#placebar');
+    const why={town:'Choose a site outside town.',ground:'This ground is protected or cannot be built on.',path:'The door needs a clear route to a gate and the countryside.',edge:'This parcel crosses the map edge.',you:'Step off the construction site.',inside:'Step outside to build.',disconnected:'Begin the extension at your property edge.',occupied:'An existing structure or object blocks this tile.',extent:'Choose a smaller extension.',property:'The whole footprint must be on your property.',yard:'Choose a site with more usable ground around the building.'}[q?.why];
+    const personal=['house','upgrade'].includes(PL.kind), available=personal?funds():farmState().gold;
+    const label={house:'Build here',upgrade:'Buy upgrade',land:'Buy land',stall:'Place stall',plot:'Till here'}[PL.kind];
+    const title=personal?blueprintName(PL.blueprint):{land:'Expand property',stall:'Place a stall',plot:'Till a plot'}[PL.kind];
+    const cost=q&&!q.why?`${q.added&&PL.kind==='land'?q.added+' new squares · ':''}${q.objects.length?q.objects.length+' objects to move · ':''}${estateMoney(q.price)} · ${personal?'purse and bank':'farm wallet'}${available<(q.price||0)?' · short '+estateMoney(q.price-available):''}`:'';
+    el.innerHTML=`<b>${esc(title)}</b><span aria-live="polite">${esc(why||cost)}</span><div class="row"><button class="btn sm quiet" data-a="placecancel">Cancel</button><button class="btn sm solid" data-a="placego"${q&&!q.why&&available>=q.price&&(PL.kind!=='land'||q.added)?'':' disabled'}>${label}</button></div>`;
+  }
+  function beginEstateGround(kind,id){
+    const h=homeById(id);
+    if(!h?.blueprint||CE?.hid!==id||!farmReach(CE))return;
+    startEstatePreview(kind,{home:h});
+  }
+  function confirmEstatePlacement(g){
+    const {kind,owner,world,blueprint,home,deed}=PL;
+    if(owner!==S||world!==A.world||kind!=='house'&&homeById(home?.id)!==home)return ACT.placecancel();
+    const index=S.deeds?.indexOf(deed)??-1;
+    if(kind==='house'&&index<0)return ACT.placecancel();
+    const quote=Scene.estateFits(g);
+    if(estateQuoteText(quote)!==estateQuoteText(g.quote)){
+      g.quote=quote;g.why=quote.why;placeBar();return;
+    }
+    if(quote.why||kind==='land'&&!quote.added)return;
+    const personal=kind==='house'||kind==='upgrade';
+    const wallet=personal?funds():farmState().gold;
+    if(wallet<quote.price)return placeBar();
+    const {x,y}=g;
+    const record=kind==='house'?{
+      id:'h'+Date.now().toString(36)+'-'+rid().toString(36),blueprint:blueprint.id,
+      shape:blueprint.shape,mat:0,x,y,w:blueprint.w,h:blueprint.h,r:Scene.estateRegion(x,y),
+      wall:PAINT.wall[0][1],roof:PAINT.roof[0][1],pad:0,chest:[],name:blueprintName(blueprint),
+    }:{...home};
+    if(kind==='upgrade')Object.assign(record,{blueprint:blueprint.id,shape:blueprint.shape,
+      w:blueprint.w,h:blueprint.h,name:blueprintName(blueprint)});
+    const cleared={...record.cleared};
+    for(const object of quote.objects)cleared[object.id]=object;
+    Object.assign(record,{land:quote.cells,gate:quote.gate,cleared});
+    const homeIndex=home?S.homes.indexOf(home):S.homes.length;
+    if(kind!=='plot')S.homes[homeIndex]=record;
+    const result=farmCommit(()=>{
+      if(kind==='house'){pay(quote.price);S.deeds.splice(index,1);}
+      else if(kind==='upgrade')pay(quote.price);
+      else if(kind==='stall'){
+        const f=farmState(),id='stall-'+Farm.nextId(f);
+        record.stalls={...record.stalls,[id]:{id,x,y}};
+        (f.stable.stalls||={})[id]={home:record.id};
+        f.stable.capacity=Object.keys(f.stable.stalls).length;
+      }else if(kind==='plot'){
+        const f=farmState(),key=Estates.cell(x-record.x,y-record.y);
+        const p=f.parcels[record.id]||={tiles:{},furrows:[]};
+        if(p.tiles[key])return 'That tile is already a plot.';
+        p.tiles[key]={id:Farm.tileId(record.id,key),soil:'tilled',crop:null};
+        farmGain(S,'farming',0,.6);
+      }
+      if(!personal)farmState().gold-=quote.price;
+      return true;
+    });
+    if(result!==true){
+      if(kind==='house')S.homes.pop();
+      else if(kind!=='plot')S.homes[homeIndex]=home;
+      return toast(result);
+    }
+    if(home&&kind!=='plot')Scene.dropHome(home.id);
+    if(kind!=='plot')Scene.addHome(record);
+    ACT.placecancel();Scene.farmRefresh();CMap.restore();
+    toast({house:'Home built. Walk through the gate to the door.',upgrade:'Home upgraded.',land:'Your fence marks the added land.',stall:'The stall is ready for an animal.',plot:'You tilled a plot.'}[kind]);
   }
   function placeBar() { let el = $('#placebar'); if (!PL) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'placebar'; el.className = 'placebar'; document.body.appendChild(el); }
+    if(PL.kind)return estatePlaceBar(Scene.ghostNow());
     const g = Scene.ghostNow(), why = g && g.why, msg = { town: 'Too close to a town.', ground: 'The ground there is not clear.', path: 'You could not reach the door.', edge: 'Too close to the edge of the map.', you: 'You are standing there.', inside: 'Houses go outdoors.' }[why] || 'Tap the map to move it. The small square is the door.';
     el.innerHTML = `<b>${esc(HMAT[PL.mat][0])} ${esc(lc(HOUSES[PL.shape][0]))}</b><span>${why ? esc(msg) : 'Clear ground. ' + esc(msg)}</span><div class="row"><button class="btn sm quiet" data-a="placecancel">Cancel</button><button class="btn sm solid" data-a="placego"${why ? ' disabled' : ''}>Build here</button></div>`; }
   function startPlace(token) {
     const offer=deedPlacementOffer;
     if(!offer||offer.token!==token||offer.owner!==S||offer.world!==A.world||!S.deeds?.includes(offer.deed))return;
     const deed=offer.deed;
+    const blueprint=Estates.plan(deed.blueprint);
+    if(blueprint){deedPlacementOffer=null;return startEstatePreview('house',{deed,blueprint});}
     if(!HOUSES[deed.shape]||!HMAT[deed.mat])return;
     if (Scene.inDungeon()) return toast('Houses go outdoors.');
     PL = { deed, owner:S, world:A.world, shape:deed.shape, mat:deed.mat };
@@ -3145,9 +3233,10 @@
     const sw = (kind, list, cur) => `<div class="swatches">${list.map(p => `<button class="sw${p[1] === cur ? ' on' : ''}" style="background:${p[1]}" data-a="paint" data-h="${h.id}" data-k="${kind}" data-c="${p[1]}" aria-label="${esc(p[0])}"></button>`).join('')}</div>`;
     const troph = Object.keys(S.boss).map(r => BOSSES[r - 1].name)
       .concat(Object.keys(S.lairday || {}).map(id => LAIRS.find(L => L.id === id)?.name).filter(Boolean),Object.values(S.dungeonTrophies||{}));
-    sheet(`<p class="eyebrow">${esc(region(h.r).name)} · ${esc(hName(h.shape, h.mat))}</p><h2>${esc(h.name)}</h2>
+    sheet(`<p class="eyebrow">${esc(region(h.r).name)} · ${esc(estateStyle(h)?.name||hName(h.shape, h.mat))}</p><h2>${esc(h.name)}</h2>
       <div class="row"><button class="btn sm" data-a="hbed" data-h="${h.id}"${S.hp < maxHp() ? '' : ' disabled'}>Sleep in the bed</button>${h.pad ? '<span class="pill ok">Teleport pad</span>' : `<button class="btn sm" data-a="hpad" data-h="${h.id}"${S.runes > 0 ? '' : ' disabled'}>Install a teleport pad (1 rune, you have ${S.runes || 0})</button>`}</div>
       <button class="btn" data-a="farmhome" data-id="${esc(h.id)}">Household farm</button>
+      ${h.blueprint&&!Scene.inInterior()?`<div class="row"><button class="btn sm" data-a="estateenter" data-id="${esc(h.id)}">Enter house</button><button class="btn sm" data-a="estateexpand" data-id="${esc(h.id)}">Expand property</button><button class="btn sm" data-a="estatestall" data-id="${esc(h.id)}">Place stall · 400 gold</button><button class="btn sm" data-a="estateplot" data-id="${esc(h.id)}">Till ground</button>${nextEstateTier(h)?`<button class="btn sm" data-a="estateupgrade" data-id="${esc(h.id)}">Preview upgrade</button>`:''}</div>`:''}
       <section class="sec"><h2>Chest <small>${h.chest.length} / ${hCap(h)}</small></h2><p class="cap2">Things in here stay put when you die.</p>${h.chest.length ? `<ul class="goods">${h.chest.map(it => row(it, 'htake', 'Take')).join('')}</ul>` : ''}${free.length ? `<details class="lesson"><summary>Put something in</summary><div class="lb"><ul class="goods">${free.map(it => row(it, 'hput', 'Store')).join('')}</ul></div></details>` : ''}</section>
       <section class="sec"><h2>Trophy shelf</h2>${troph.length ? `<ul class="tale plain">${troph.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="cap2">Empty. Examiners and lair leaders you beat end up here.</p>'}</section>
       ${furnitureHTML(h)}
@@ -3155,7 +3244,7 @@
       ${upHTML(h)}
       <section class="sec"><h2>Paint <small>${PAINT_C} gold a coat</small></h2><p class="lab">Walls · ${esc(wn ? wn[0] : '')}</p>${sw('wall', PAINT.wall, h.wall)}<p class="lab">Roof · ${esc(rn ? rn[0] : '')}</p>${sw('roof', PAINT.roof, h.roof)}</section>`); }
   // upgrades bought from inside the house
-  const PAINT_C = 40, hCap = h => HOUSES[h.shape][4] + 10 * (h.xch || 0), xchC = h => 400 * ((h.xch || 0) + 1), BED_C = 900, GARDEN_C = 700;
+  const PAINT_C = 40, hCap = h => (estateStyle(h)?.chest||HOUSES[h.shape][4]) + 10 * (h.xch || 0), xchC = h => 400 * ((h.xch || 0) + 1), BED_C = 900, GARDEN_C = 700;
   function upHTML(h) { const today = h.gday === dayKey();
     return `<section class="sec"><h2>Upgrades</h2><ul class="goods">
       ${(h.xch || 0) < 4 ? `<li class="good">${ico('chest')}<div><b>Another chest</b><small>Ten more slots that stay put when you die</small></div><button class="btn sm" data-a="hup" data-k="xch" data-h="${h.id}"${funds() >= xchC(h) ? '' : ' disabled'}>${xchC(h)} gold</button></li>` : ''}
@@ -3166,6 +3255,16 @@
   const SH = {
     farmmarket:e=>farmScreen.open('market',e),
     farmplot:e=>farmScreen.open('plot',e,e.cell),
+    estatestall:e=>farmScreen.open('stable',e),
+    estateanimal:e=>farmScreen.open('stable',e),
+    estateinterior(e){
+      const h=homeById(e.homeId), floor=Scene.estateFloor();
+      if(!h||floor==null)return;
+      if(e.action==='manage')return homeSheet(h);
+      if(e.action==='above')Scene.enterEstate(h,floor+1);
+      else if(floor>0)Scene.enterEstate(h,floor-1);
+      else Scene.leaveEstate(h);
+    },
     farmbookseller:e=>farmScreen.open('books',e),
     farmnursery:e=>farmScreen.open('practice',e),
     farmplant:e=>farmScreen.open('wild',e),
@@ -3181,6 +3280,7 @@
       if (e.place === 'marigold') dlg(e, 'The Marigold is moored at Tallyport’s quay.', [bye]);
     },
     specialist(e) { if (marketSpecialty(e)) countryStock(e); },
+    architect:architectSheet,
     banker(e) { if (gid() === 'bank' && !S.gbk) { S.gbk = 1; return dlg(e, '"If you fall out there, you’ll have ten minutes to recover whatever you dropped. I can look after your gold and any gear you leave with me. Open the bank and choose Deposit all to put your gold away."', [{ t: 'Open the bank', a: 'bankopen' }, bye]); } bankSheet(e); },
     guide(e) { const g = gOn() && GD[S.gd]; dlg(e, (g && g.say) || '"Keep going. I’m right here."', [g && g.id === 'fish' && { t: 'Skip the fishing', a: 'gnext' }, { t: 'Skip the rest of the guide', n: 'you can always ask the townsfolk', a: 'gskip' }, bye]); },
     lookout(e) { if (gid() === 'tower') { gDone('tower'); return dlg({name:'The view from the harbor tower'}, ['"See the road past those roofs? It runs up to Varrick’s ring, where he examines people for the First Circle. Look out for old signposts as you travel. Ilva Thorne left pages of her journal at some of them."','"Open the Map to see where you’ve walked. The cartographer can show you where the roads go and sell you a survey if you want to see farther."'], [{ t: 'Open the Map', a: 'tab', d: { t: 'map' } }, bye]); } sheet(`<p class="eyebrow">Tallyport · the harbor</p><h2>Harbor tower</h2><p class="story">From the top you can see the coast and where the road turns north.</p><div class="row end"><button class="btn quiet" data-a="closesheet">Climb down</button><button class="btn solid" data-a="tab" data-t="map">Open the Map</button></div>`); },
@@ -3320,6 +3420,7 @@
   const BRASS = '#f3c95a';
   const HOST = {
     farmTick, farmField:farmFieldEntities, farmMount:()=>Farm.animals[farmRider()?.species], farmParcels:()=>A?.worlds[A.world].farm?.parcels, farmTracking:()=>S.farmTracks>farmState().time, farmSenses:()=>farmRider()?.species,
+    estateAnimals:()=>A?.worlds[A.world].farm?.stable.animals,
     farmTamingSkill:()=>farmSkill('taming'),farmStartle:(name,level)=>toast(name+' shies away. Animal Taming '+level+' is required.'),
     combatUi:()=>renderCombatUI(),
     combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>!rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false,combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
@@ -3623,7 +3724,12 @@
       ...(have('hide') ? [bagStack('Hides','pelt',have('hide'),'supplyinfo','hides')] : []),
       ...[1,2,3,4,5,6,7,8].filter(have).map(k => bagStack(MATS[k],'mat'+k,have(k),'supplyinfo',k)),
     ];
-    const deeds = (S.deeds || []).map((d,k) => bagStack(HMAT[d.mat][0]+' '+lc(HOUSES[d.shape][0]),'deed',null,'bagdeed',k));
+    const deeds = (S.deeds || []).flatMap((d,k) => {
+      const blueprint=Estates.plan(d.blueprint);
+      const name=blueprint?blueprintName(blueprint)+' blueprint':
+        HOUSES[d.shape]&&HMAT[d.mat]&&HMAT[d.mat][0]+' '+lc(HOUSES[d.shape][0]);
+      return name?[bagStack(name,'deed',null,'bagdeed',k)]:[];
+    });
     const dyes = SPECIAL.filter(d => S.dyes?.[d.id]).map(d => bagStack(d.n+' dye','dye-'+d.id,S.dyes[d.id],'bagdye',d.id));
     const gear = spare.filter(item=>!item.trophy).map(bagItemButton);
     const trophies = spare.filter(item=>item.trophy).map(bagItemButton);
@@ -3733,7 +3839,7 @@
     if(!animal?.speed&&!a.rider)return 'This animal stays at the farm as a companion.';
     if(a.rider){if(a.rider!==S.uid)return 'This animal is out with another rider.';a.rider=null;return true;}
     if(!Mounts.canRide(mountContext()))return 'Step outside to mount.';
-    for(const other of Object.values(farmState().stable.animals))if(other.rider)other.rider=null;
+    for(const other of Object.values(farmState().stable.animals))if(other.rider===S.uid)other.rider=null;
     a.rider=S.uid;S.horse=Mounts.dismount(S.horse);
     if(animal.sprite==='s4')MountView.preload(true,Mounts.regionalBreed(animal.region));
     return true;
@@ -3748,6 +3854,7 @@
   };
   const farmScreen=FarmScreen.create({
     esc,sheet,toast,close:closeSheet,farm:farmState,character:()=>S,world:()=>A.world,skill:farmSkill,reach:farmReach,
+    estate:e=>homeById(e?.homeId||e?.hid),
     closeEnough:e=>Scene.farmOfferReach(e),region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:100,commit:farmCommit,
     query:beginFarmQuery,ride:farmRide,portrait:farmAnimalPortrait,
     range:regions=>`<img class="farm-range" alt="Common range: ${esc(regions.map(r=>region(r).name).join(', '))}" src="${Scene.farmRange(regions)}">`,
@@ -4063,12 +4170,23 @@
     dpeek: d => { const t = Deep.TABLES[+d.i]; if (!t || !haveT(+d.i)) return; const r = deepDb().read(`SELECT * FROM ${t.name} LIMIT 8`); sheet(`<h2>${t.name}</h2><p class="cap2">${esc(t.note)} First eight rows.</p>${tableHTML(r, 8)}<div class="row end"><button class="btn sm quiet" data-a="closesheet">Close</button></div>`); },
     ltable: () => {}, gohome: () => { S.ending = 'home'; save(); STY = null; storyCards([{ bg: 'J11', t: 'You row toward the light. Tamsin lifts a lantern on the harbour wall and keeps it raised until you can no longer see her. When the light clears, you recognise the shore of your homeland.' }, { t: 'You are home. Thank you for playing Brasswake. Your save is still here: you can keep playing as if you stayed.' }], () => render()); },
     stay: () => { S.ending = 'stay'; save(); STY = null; storyCards([{ bg: 'J11', t: 'You tell Ilva you’re staying. The two of you watch from the harbour wall until the light fades. Tamsin has saved you a place at breakfast aboard the Marigold. Tomorrow you can decide what you want to do next.' }], () => render()); },
-    deeds: () => deedsSheet(), dmat: d => { DM = +d.i; deedsSheet(); }, bankback: () => bankSheet(),
-    buydeed: quoteDeed, confirmdeed: d => confirmDeed(d.token),
+    bankback: () => bankSheet(),
+    architectstock:architectSheet,quoteestate:d=>estateQuoteBlueprint(d.id),confirmestate:d=>estateConfirmBlueprint(d.token),
+    estateexpand:d=>beginEstateGround('land',d.id),estatestall:d=>beginEstateGround('stall',d.id),estateplot:d=>beginEstateGround('plot',d.id),
+    estateupgrade:d=>{
+      const h=homeById(d.id), blueprint=h&&nextEstateTier(h);
+      if(blueprint&&CE?.hid===h.id&&farmReach(CE))startEstatePreview('upgrade',{home:h,blueprint});
+    },
+    estateenter:d=>{
+      const h=homeById(d.id);
+      if(!h?.blueprint||CE?.hid!==h.id||!farmReach(CE))return;
+      closeSheet();Scene.enterEstate(h);
+    },
     placedeed: d => startPlace(d.token), placecancel: () => { PL = null; Scene.ghost(null); placeBar(); },
     placego: () => {
       const g = Scene.ghostNow();
       if (!PL || !g) return;
+      if(PL.kind)return confirmEstatePlacement(g);
       if(staleDevice())return toast('A newer save is open. Reload before continuing.');
       const index = S.deeds?.indexOf(PL.deed) ?? -1;
       if (PL.owner !== S || PL.world !== A.world || index < 0) return ACT.placecancel();
@@ -4079,7 +4197,7 @@
       S.deeds.splice(index, 1); S.homes.push(h); Scene.addHome(h);
       ACT.placecancel(); save(); toast('Built. Tap the door to go in.');
     },
-    paint: d => { const h = homeById(d.h); if (!h || h[d.k] === d.c) return; if (funds() < PAINT_C) return toast(`A coat of paint costs ${PAINT_C} gold`); pay(PAINT_C); h[d.k] = d.c; Scene.dropHome(h.id); Scene.addHome(h); CMap.restore(); save(); homeSheet(h); },
+    paint: d => { const h = homeById(d.h); if (!h || !['roof','wall'].includes(d.k) || !PAINT[d.k].some(p=>p[1]===d.c) || h[d.k] === d.c) return; if (funds() < PAINT_C) return toast(`A coat of paint costs ${PAINT_C} gold`); pay(PAINT_C); h[d.k] = d.c; Scene.dropHome(h.id); Scene.addHome(h); CMap.restore(); save(); homeSheet(h); },
     hbed: d => {if(activePursuit())return toast('Lose your pursuer before resting.'); const h = homeById(d.h); heal(maxHp()); S.mana=Progression.maxMana(S);S.stamina=maxStamina(); if (h && h.fbed) S.rest = Date.now() + 60 * 60000; save(); renderHud(); toast(h && h.fbed ? 'You sleep well. Full health, and well rested for an hour.' : 'You sleep. Full health.'); homeSheet(h); },
     hup: d => { const h = homeById(d.h); if (!h) return; const k = d.k, c = k === 'xch' ? xchC(h) : k === 'fbed' ? BED_C : GARDEN_C; if (funds() < c || (k === 'xch' && (h.xch || 0) >= 4) || (k !== 'xch' && h[k])) return; pay(c); if (k === 'xch') h.xch = (h.xch || 0) + 1; else h[k] = 1; save(); renderHud(); toast('Done. ' + (k === 'xch' ? 'Another chest.' : k === 'fbed' ? 'A feather bed.' : 'A garden out back.')); homeSheet(h); },
     hpick: d => { const h = homeById(d.h); if (!h || !h.garden || h.gday === dayKey()) return; h.gday = dayKey(); const o = { food: {}, mats: { [h.r]: rint(2, 3) } }; o.food[pick(['apple', 'loaf', 'honey', 'cheese'])] = 2; const g = grant(o); save(); renderHud(); toast(bitsOf(g).join(' · ')); homeSheet(h); },
@@ -4137,7 +4255,13 @@
     sellcommon: () => saleChoices(), sellpick:d=>previewCommonSale(d.id), sellallcommon:()=>previewCommonSale(), sellconfirm:()=>confirmCommonSale(),
     bagslot: d => bagSlotContents(d.k),
     bagdeed: d => {
-      const deed=S.deeds?.[+d.k];if(!deed||!HOUSES[deed.shape]||!HMAT[deed.mat])return;
+      const deed=S.deeds?.[+d.k],blueprint=Estates.plan(deed?.blueprint);
+      if(!deed||!blueprint&&(!HOUSES[deed.shape]||!HMAT[deed.mat]))return;
+      if(blueprint){
+        const token=String(++deedQuoteSerial);
+        deedPlacementOffer={token,owner:S,world:A.world,deed};
+        return sheet(`<h2>${esc(blueprintName(blueprint))}</h2><p>${blueprint.w} × ${blueprint.h} building · ${blueprint.lotW} × ${blueprint.lotH} starter property</p><button class="btn solid" data-a="placedeed" data-token="${token}">Place home</button>`);
+      }
       const [shape,width,height]=HOUSES[deed.shape];
       const token=String(++deedQuoteSerial);
       deedPlacementOffer={token,deed,owner:S,world:A.world};

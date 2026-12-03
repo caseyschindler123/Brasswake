@@ -20,36 +20,43 @@ test('safe early-region Recover doubles earned mana within the existing resource
   }
 });
 
-test('regional hunting practice accelerates eligible weapon use and respects the source ceiling',()=>{
-  function credit(region,circle,id,start=40) {
-    const s=hero({region,sk:{[id]:start}});
-    for(let i=0;i<10;i++)P.combatGain(s,id,{circle,diff:8},1,1,{attributes:false});
-    return s.sk[id]+(s.combatFractions?.[id]||0)-start;
-  }
+test('primary practice is location independent and unattainable and trivial quarry earn nothing',()=>{
   for(const region of [1,2,3,4,5,6,7,8])for(const id of ['swords','fencing','archery','magery']){
-    assert.ok(Math.abs(credit(region,1,id)-2.35*credit(undefined,1,id))<1e-8);
-    assert.equal(credit(region,1,id,52.5),.5);
+    const s=hero({region,sk:{[id]:52.5}});
+    const options={attributes:false,random:()=>0};
+    assert.equal(P.combatGain(s,id,{circle:1,diff:10},1,1,options),null);
+    assert.equal(P.combatGain(s,id,{circle:8,diff:73},1,1,options),null);
+    assert.equal(P.combatGain(s,id,{circle:1,diff:60,ceiling:53},1,1,options).after,53.5);
   }
-  assert.equal(credit(1,3,'archery'),credit(3,3,'archery'));
-  assert.equal(credit(2,1,'tactics'),credit(undefined,1,'tactics'));
-  assert.equal(credit(2,0,'swords',40),0);
 });
 
-test('all eight combat bands reproduce the first-clear and repeat benchmarks at useful HP',()=>{
-  const firstClear=[43,55.0,63.8,71.8,79.6,86.3,92.1,96.9];
-  for(let circle=1;circle<=8;circle++){
-    const s=hero({sk:{swords:P.combatEntries[circle]}});
-    const foe={circle,diff:8+12*(circle-1)}, late=circle>=5;
-    const fight=special=>P.combatGain(s,'swords',{...foe,special},1,1,{attributes:false});
-    for(let n=0;n<(late?34:26);n++)fight(false);
-    fight(true);fight(true);
-    assert.equal(s.sk.swords,firstClear[circle-1],String(circle));
-    for(let n=0;n<(late?106:84);n++)fight(false);
-    for(let n=0;n<(late?10:8);n++)fight(true);
-    assert.equal(s.sk.swords,P.combatCeilings[circle]);
-    assert.equal(fight(false).capped,true);
+test('the selected exponential curve has the exact whole-point anchors and boundaries',()=>{
+  for(let s=40;s<100;s++){
+    const cost=Array.from({length:10},(_,i)=>s+i/10).reduce((sum,v)=>sum+.1/P.practiceMatch(v,v+8).chance,0);
+    assert.ok(Math.abs(cost-5*6**((s-40)/59))<1e-9);
+    assert.equal(P.practiceMatch(s,s-20).chance,0);
+    assert.equal(P.practiceMatch(s,s+20).chance,0);
+    assert.equal(P.practiceMatch(s,s+20).hit,0);
+    assert.equal(P.practiceMatch(s,s+8).weight,1);
   }
 });
+
+test('hit packet size and a saved opportunity cannot reroll the same skill chance',()=>{
+  const credit=(packets)=>{
+    const s=hero({sk:{swords:40}});
+    let life={},draws=0;
+    for(const part of packets){
+      P.combatGain(s,'swords',{circle:4,diff:48},part,1,{life,attributes:false,random:()=>[.18,.9,.21][draws++%3]});
+      life=JSON.parse(JSON.stringify(life));
+    }
+    return [s.sk.swords,draws,life.practice.swords.used];
+  };
+  const whole=credit([1]), split=credit(Array(100).fill(.01));
+  assert.equal(whole[0],split[0]);
+  assert.equal(whole[1],split[1]);
+  assert.ok(Math.abs(whole[2]-split[2])<1e-8);
+});
+
 
 test('limited useful HP belongs to the physical life and survives a save and heal',()=>{
   const life={};
@@ -64,15 +71,13 @@ test('limited useful HP belongs to the physical life and survives a save and hea
   assert.equal(P.combatGain(s,'swords',foe,1,1,{random:()=>assert.fail('ceiling must precede RNG')}).capped,true);
   assert.equal(P.combatGain(s,'fencing',foe,0,1),null);
   assert.equal(P.combatGain(s,'fencing',foe,1,0),null);
-  assert.ok(P.combatGain(s,'fencing',foe,1,1,{attributes:false}).after>5);
+  assert.ok(P.combatGain(s,'fencing',foe,1,1,{attributes:false,random:()=>0}).after>5);
 });
 
 test('mastery uses the current bracket, real opponent ceiling and the earned scroll cap',()=>{
   const ordinary={circle:8,diff:92};
   const s=hero({sk:{swords:99}});
-  for(let i=0;i<40;i++)P.combatGain(s,'swords',ordinary,1,1,{attributes:false});
-  assert.equal(s.sk.swords,99.9);
-  P.combatGain(s,'swords',ordinary,1,1,{attributes:false});
+  P.combatGain(s,'swords',ordinary,1,1,{attributes:false,random:()=>0});
   assert.equal(s.sk.swords,100);
   for(const [ceiling,lives] of [[105,250],[110,300],[115,375],[120,500]]){
     const mastery={...ordinary,ceiling};

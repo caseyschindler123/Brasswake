@@ -478,9 +478,9 @@ test('Grand Market specialists sell their own goods at existing prices', async (
   await expect(frame.locator('#sheet [data-a=buygear]')).toHaveCount(0);
   await open(9);
   await dismissCoach(frame);
-  await frame.locator('#sheet [data-a=deeds]').click();
-  await expect(frame.locator('#sheet [data-a=dmat]')).toHaveText(['Stone']);
-  await expect(frame.locator('#sheet .goods')).toContainText('Stone cottage');
-  await screenshot(page, info, 'stone-house-deeds');
+  await expect(frame.locator('#sheet h2')).toHaveText('Stonemason');
+  await expect(frame.locator('#sheet [data-a=deeds]')).toHaveCount(0);
+  await expect(frame.locator('#sheet [data-a=buymat]')).toHaveCount(1);
+  await screenshot(page, info, 'capital-stonemason');
   expect(errors).toEqual([]);
 });

@@ -165,8 +165,10 @@ const FarmField = (() => {
     const species=req.page.entity.species, a=animals[species],sight=f.sightings[species];
     const tuning=gradeTuning[species==='hart'?1:a.rarity];
     if(!sight.attempt){
+      const stall=Farm.freeStalls(f)[0];
+      if(f.stable.stalls&&!stall)return null;
       if(!Farm.spendFood(s,req.key))return null;
-      sight.attempt={v:1,owner:s.uid,tamed:0,patience:100,step:0,rev:0,plate:req.plate};
+      sight.attempt={v:1,owner:s.uid,tamed:0,patience:100,step:0,rev:0,plate:req.plate,...(stall?{stall}:{})};
     }
     const attempt=sight.attempt;
     attempt.plate=req.plate;
@@ -178,7 +180,7 @@ const FarmField = (() => {
     attempt.patience=Math.max(0,attempt.patience-(quality>=.7?5:tuning.miss));
     const bars={tamed:attempt.tamed,patience:attempt.patience,plate:attempt.plate};
     if(attempt.tamed===100){
-      f.stable.animals[sight.life]={species,name:a.name,cargo:{},rider:null};
+      f.stable.animals[sight.life]={species,name:a.name,cargo:{},rider:null,...(attempt.stall?{stall:attempt.stall}:{})};
       f.discoveries[species]=true;
       retire(f,species);
       return {message:a.name+' is tamed and has a place in your stable.',tamed:true,bars};

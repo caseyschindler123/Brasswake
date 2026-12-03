@@ -1,6 +1,28 @@
 # Town houses, working farms and hunt progression
 
-**Status** · Planned December 3, 2026. One integrated game release. The plan covers development, art production, full testing, publication and hosted acceptance. Implementation and game deployment are pending. Code reviewed at `f02cadbce2c6c6bbb0f2e97283522e71950d146c`.
+**Status** · Implementation in progress on `codex/estate-and-hunt-release`. Casey authorized implementation and deployment on December 3, 2026. Refreshed main at `b7f48e6` after the verified regional taming release and confirmed that the only changes since the original `f02cadbce2c6c6bbb0f2e97283522e71950d146c` review were the plan and index. This remains one integrated game release.
+
+The local candidate has the 33 distinct exterior images, the modular stall and tilled-soil art, architect stock, estate placement and ownership, farm integration, progression and loot changes, and both presentation fixes. Initial focused rule checks passed 45 cases. Browser gameplay, full verification, the balance analysis and publication are in progress.
+
+Nine focused browser cases passed across phone Chromium, phone WebKit and desktop Chromium. The estate journey covered buying, paying once, placing, tilling, saving an occupied stall and reopening inside a house. A census of the actual generated world found no fully rectangular 22×18 castle parcels. The castle retains its 14×10 building, while its fence can enclose a connected irregular yard with at least 40 cells beyond the footprint. The same rule admits more manor sites. Three verified castle anchors are (343,468), (427,529) and (300,571).
+
+The first complete balance pass used 48 casual and 48 focused campaigns across four disciplines on the actual roster. All reached the Council and skill 100. The 30-curve and revised loot funds below exclude estate expenses. Figures are medians.
+
+| Current-roster campaign | Casual | Focused |
+|---|---:|---:|
+| Outings to 100 | 178 | 135 |
+| Hours through the Council | 66.4 | 50.2 |
+| Hours through 100 | 74.4 | 56.9 |
+| Cinderwick outings | 38 | 24.5 |
+| Actual kills for 99→100 | 56 | 46.5 |
+| Gold after Brackwater | 5,324 | 4,924 |
+| Gold after the Council | 50,894 | 48,157 |
+| Gold at 100 | 66,317 | 61,965 |
+| Ordinary displayed Rare or better by 100 | 60.5 | 57 |
+| Naturally enchanted weapons by 100 | 34 | 31 |
+| Matching level III–V weapons by 100 | 1 | 1 |
+
+A matching level V weapon appeared for four of 96 simulated characters. The clear-site cottage and first stall cost 4,400 gold. Brackwater's 10th-percentile balances were about 4,565 casual and 4,241 focused, so some players will need Haverly or a cheaper gear budget. Cinderwick still has the longest pre-cap stretch for casual players. These simulations model recoverable deaths and solo fights and measure many shorter skill-gain points under actual equipment and research bonuses.
 
 A player should be able to earn a town blueprint by hunting, carry it into the countryside, see exactly what it will cost to build, and come back later to the same fenced yard, cultivated rows and occupied stalls. The hunt that funds that purchase should reward increasingly difficult, attainable fights. A longer campaign should still produce memorable item finds. The two independent presentation fixes in this release are the window close seal and doors used by NPCs.
 
@@ -30,8 +52,8 @@ Eight architects serve Tallyport, Brackwater, Haverly, Four Fords, Cinderwick, K
 | Cottage | 3×3 | 1 | 7×7 | 4,000 | Brackwater for a saver. Haverly with competing purchases. |
 | Homestead | 5×4 | 1 | 9×8 | 14,000 | Four Fords, with a real choice between building and equipment. |
 | Great house | 7×5 | 2 | 13×11 | 32,000 | Around Highwatch. |
-| Manor | 9×7 | 3 | 17×13 | 60,000 | After the Council for a typical hunting saver. |
-| Aldermoot castle | 14×10 | 3 plus towers and courtyard | 22×18 | 150,000 | Long-term prestige beyond a typical Grandmaster campaign. |
+| Manor | 9×7 | 3 | Up to 17×13 | 60,000 | After the Council for a typical hunting saver. |
+| Aldermoot castle | 14×10 | 3 plus towers and courtyard | Up to 22×18 | 150,000 | Long-term prestige beyond a typical Grandmaster campaign. |
 
 Prior 30-curve model, rounded median gold on exiting each region, **cash plus personal bank after hunting expenses, before buying property**:
 

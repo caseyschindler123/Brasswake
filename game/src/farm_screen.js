@@ -16,7 +16,7 @@ const FarmScreen = (() => {
     const heading=(title,body)=>sheet(`<section class="farm-sheet${page.view==='creatures'||page.view==='creature'||parentCreature&&page.view==='plant'?' creature-book':''}"><header><h2>${esc(title)}</h2>${['plants','creatures','plant','creature'].includes(page.view)?'':`<p>Household gold ${f().gold} · Workday ${Farm.currentDay(f())+1}</p>`}</header>${body}<div class="row end">${button('Done','close')}</div></section>`);
     const wallet=()=>`<details><summary>Household funds</summary><p>Carried ${s().gold} · Personal bank ${s().bank.gold}</p>${input('gold','Gold')}<div class="row">${button('Deposit cash','cashin')}${button('Deposit from bank','bankin')}${button('Withdraw to bag','cashout')}${button('Withdraw to bank','bankout')}</div></details>`;
     function open(view,entity,key) {
-      if(entity?.kind==='farmplot')entity.hid=entity.homeId;
+      if(entity?.homeId)entity.hid=entity.homeId;
       page={view,entity,key,owner:s(),world:host.world()};
       draw();
     }
@@ -40,7 +40,10 @@ const FarmScreen = (() => {
         const parcel=farm.parcels[entity.hid], choices=Farm.adjacent(farm,entity.hid);
         const quote=Farm.landPrice(Farm.tileCount(farm));
         const show=key==='all'?choices:choices.slice(0,5);
-        heading('Household farm',wallet()+`<p>Choose an adjoining plot. The farm entrance stays with this house.</p><div class="row">${show.map(cell=>button(`Buy plot ${cell} · ${quote} gold`,'land',JSON.stringify([cell,quote]),farm.gold<quote)).join('')}${choices.length>show.length?button('More plots','all'):''}</div>`+
+        const h=host.estate?.(entity);
+        const land=h?.blueprint?`<div class="row"><button class="btn sm" data-a="estateexpand" data-id="${esc(h.id)}">Expand property</button><button class="btn sm" data-a="estateplot" data-id="${esc(h.id)}">Till ground</button></div>`:
+          `<p>Choose an adjoining plot. The farm entrance stays with this house.</p><div class="row">${show.map(cell=>button(`Buy plot ${cell} · ${quote} gold`,'land',JSON.stringify([cell,quote]),farm.gold<quote)).join('')}${choices.length>show.length?button('More plots','all'):''}</div>`;
+        heading('Household farm',wallet()+land+
           `<div class="farm-plot-grid">${Object.entries(parcel?.tiles||{}).map(([cell,t])=>button(`Plot ${cell} · ${cropStatus(t)}`,'plot',cell)).join('')}</div>`+
           `<div class="row">${button('Farm chest','chest')}${button('Farmhands','workers')}${button('Farm stable','stable')}</div>`);
       } else if(view==='plot'){
@@ -74,10 +77,15 @@ const FarmScreen = (() => {
         heading('Nursery and stable practice',`<p>The venue supplies the materials. Each profession has two jobs per household workday.</p>`+Object.entries(skills).map(([id,label])=>`<h3>${label}</h3><div class="row">${Farm.bands.map((gate,i)=>button('Circle '+(i+1),'job',id+':'+i,host.skill(id)<gate)).join('')}</div>`).join('')+button('Market','market'));
       } else if(view==='stable') {
         const stable=farm.stable, occupied=Farm.occupied(farm);
+        const h=host.estate?.(entity);
+        const build=h?.blueprint?`<button class="btn sm" data-a="estatestall" data-id="${esc(h.id)}">Place stall · 400 gold</button>`:
+          button(stable.capacity?'Add a stall · 60 gold':'Build with one stall · 90 gold','stall','',farm.gold<(stable.capacity?60:90));
+        const assignments=Object.entries(stable.animals).filter(([,a])=>!entity.stallId||a.stall===entity.stallId);
         heading('Farm stable',`<p>${occupied} of ${stable.capacity} stalls reserved or occupied.</p>`+
-          button(stable.capacity?'Add a stall · 60 gold':'Build with one stall · 90 gold','stall','',farm.gold<(stable.capacity?60:90))+
-          list(Object.entries(stable.animals).map(([id,a])=>`${portrait(animals[a.species])}<b>${esc(a.name)}</b> · ${esc(animals[a.species].name)}
-            <div class="row">${animals[a.species].speed||a.rider?button(a.rider?'Return to stall':'Ride','ride',id):'<span>Farm companion</span>'}${animals[a.species].cargo?button('Cargo','cargo',id):''}${button('Release','releaseAsk',id)}${button('Name','nameAsk',id)}</div>`))+button('Farm','home'));
+          (entity.stallId?'':build)+
+          list(assignments.map(([id,a])=>`${portrait(animals[a.species])}<b>${esc(a.name)}</b> · ${esc(animals[a.species].name)}
+            <div class="row">${animals[a.species].speed||a.rider?button(a.rider?'Return to stall':'Ride','ride',id):'<span>Farm companion</span>'}${animals[a.species].cargo?button('Cargo','cargo',id):''}${button('Release','releaseAsk',id)}${button('Name','nameAsk',id)}
+            ${a.rider?'':Farm.freeStalls(farm).map(stall=>button('Move to '+stall.replace('-',' '),'restall',id+':'+stall)).join('')}</div>`))+button('Farm','home'));
       } else if(view==='release'||view==='rename'||view==='cargo'){
         const a=farm.stable.animals[key];if(!a)return open('stable',entity);
         if(view==='release')heading('Release '+a.name,`<p>Release ${esc(a.name)} into the wild? Their stall will open and their species will stay in your guide.</p>`+button('Release '+a.name,'release',key)+button('Cancel','stable'));
@@ -204,7 +212,7 @@ const FarmScreen = (() => {
         if(!Number.isSafeInteger(farm.gold+delta)||!Number.isSafeInteger(holder.gold-delta))return fail;
         farm.gold+=delta;holder.gold-=delta;return true;
       }
-      if(op==='land'&&view==='home'){
+      if(op==='land'&&view==='home'&&!host.estate?.(entity)?.blueprint){
         const [cell,quote]=JSON.parse(key);
         return Farm.buyTile(farm,entity.hid,cell,quote)||fail;
       }
@@ -263,8 +271,16 @@ const FarmScreen = (() => {
         }
       }
       if(view==='books'&&op==='buybook'&&['plants','creatures'].includes(key)&&!farm.books[key]&&spend(key==='plants'?40:60)){farm.books[key]=true;return true;}
-      if(view==='stable'&&op==='stall'&&spend(farm.stable.capacity?60:90)){
+      if(view==='stable'&&op==='stall'&&!farm.stable.stalls&&!host.estate?.(entity)?.blueprint&&spend(farm.stable.capacity?60:90)){
         farm.stable.capacity++;return true;
+      }
+      if(view==='stable'&&op==='restall'){
+        const [id,stall]=key.split(':');
+        const moving=farm.stable.animals[id];
+        if(moving&&!moving.rider&&Farm.freeStalls(farm).includes(stall)){
+          moving.stall=stall;return true;
+        }
+        return 'Choose an empty stall for an animal that is at home.';
       }
       const animal=farm.stable.animals[view==='cargo'?page.key:key];
       if(animal&&view==='cargo'){

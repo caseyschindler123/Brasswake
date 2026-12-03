@@ -12,7 +12,20 @@ async function surface(page) {
 
 const at = frame => frame.evaluate(() => Scene.pos());
 
-test('a stale tab cannot confirm its own copy of a deed quote',async({page,context})=>{
+async function atArchitect(frame, style) {
+  return frame.evaluate(style=>{
+    const architect=Scene.find(e=>e.kind==='architect'&&e.r===style),{world:m}=Scene.debug();
+    if(!architect)throw Error('No architect in town '+style);
+    const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[architect.x+x,architect.y+y])
+      .find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));
+    if(!at)throw Error('No architect approach in town '+style);
+    Scene.warp(...at);
+    __bw.setCE(architect);
+    __bw.SH.architect(architect);
+  },style);
+}
+
+test('a stale tab cannot confirm its own blueprint quote',async({page,context})=>{
   const original=await surface(page);
   const opening=await original.evaluate(()=>{
     __bw.S.gold=0;
@@ -22,94 +35,185 @@ test('a stale tab cannot confirm its own copy of a deed quote',async({page,conte
     return __bw.A.cur;
   });
   async function quote(frame){
-    await frame.evaluate(()=>{
-      const banker=Scene.find(e=>e.kind==='banker'&&e.r===1),{world:m}=Scene.debug();
-      const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[banker.x+x,banker.y+y])
-        .find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));
-      Scene.warp(...at);
-      __bw.setCE(banker);
-      __bw.SH.banker(banker);
-    });
-    const coach=frame.locator('#coach [data-a=coachok]');
-    if(await coach.isVisible())await coach.click();
-    await frame.locator('[data-a=deeds]').click();
-    await frame.locator('[data-a=dmat][data-i="2"]').click();
-    await frame.locator('[data-a=buydeed][data-i="0"]').click();
-    return frame.locator('[data-a=confirmdeed]');
+    await atArchitect(frame,1);
+    await frame.locator('[data-a=quoteestate][data-id="1-cottage"]').click();
+    return frame.locator('[data-a=confirmestate]');
   }
   const stale=await quote(original);
+  await original.evaluate(()=>Scene.pause());
   const newest=await context.newPage();
+  await newest.bringToFront();
   await newest.goto('/index.html?visual_test=1');
   await expect(newest.locator('#artload')).toBeHidden({timeout:45000});
-  await newest.locator(`[data-a=playslot][data-i="${opening}"]`).click();
-  await newest.waitForFunction(()=>!!Scene.debug().map,null,{polling:100,timeout:45000});
-  await (await quote(newest.mainFrame())).click();
-  await expect.poll(()=>newest.evaluate(()=>({gold:__bw.S.bank.gold,deeds:__bw.S.deeds.length})))
-    .toEqual({gold:5000,deeds:1});
+  await newest.evaluate(slotIndex=>{
+    const key='brasswake.acct.v9', save=JSON.parse(localStorage.getItem(key));
+    const slot=save.worlds[save.world].slots[slotIndex];
+    slot.bank.gold-=4000;
+    slot.deeds.push({blueprint:'1-cottage'});
+    slot.rev++;save.rev++;
+    localStorage.setItem(key,JSON.stringify(save));
+  },opening);
   await page.bringToFront();
   await stale.click();
-  await expect(original.locator('#toast')).toContainText('A newer save is open');
+  await expect(original.locator('#toast')).toContainText('Reload to use the newer save');
   const saved=await original.evaluate(()=>{
     const account=JSON.parse(localStorage.getItem('brasswake.acct.v9')), world=account.worlds[account.world];
     const slot=world.slots[world.cur];
     return {gold:slot.bank.gold,deeds:slot.deeds};
   });
-  expect(saved).toEqual({gold:5000,deeds:[{shape:0,mat:2}]});
+  expect(saved).toEqual({gold:6000,deeds:[{blueprint:'1-cottage'}]});
 });
 
-test('banker quotes and debits all 30 deeds, with one purchase per confirmation',async({page},info)=>{
+test('eight architects sell only their 33 local blueprints and debit once per purchase',async({page},info)=>{
   test.setTimeout(180000);
   const errors=observeErrors(page),frame=await surface(page);
-  await frame.evaluate(()=>{
-    const banker=Scene.find(e=>e.kind==='banker'&&e.r===1);
-    const {world:m}=Scene.debug();
-    const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[banker.x+x,banker.y+y])
-      .find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));
-    Scene.warp(...at);__bw.setCE(banker);__bw.SH.banker(banker);
-  });
-  const coach=frame.locator('#coach [data-a=coachok]');
-  if(await coach.isVisible())await coach.click();
-  await frame.locator('#sheet [data-a=deeds]').click();
-  const expected=[
-    [7500,12000,18000,24000,30000,34500,40500,45000,84000,120000],
-    [6250,10000,15000,20000,25000,28750,33750,37500,70000,100000],
-    [5000,8000,12000,16000,20000,23000,27000,30000,56000,80000]
-  ];
-  await expect(frame.locator('[data-a=buydeed][data-i="0"]')).toBeDisabled();
-  await screenshot(page,info,'banker-deed-insufficient-funds');
-  await frame.evaluate(()=>{__bw.S.gold=200;__bw.S.bank.gold=4_000_000;__bw.ACT.deeds();});
-  for(let material=0;material<expected.length;material++){
-    await frame.locator(`[data-a=dmat][data-i="${material}"]`).click();
-    for(let shape=0;shape<expected[material].length;shape++){
-      const cost=expected[material][shape];
-      const row=frame.locator(`[data-a=buydeed][data-i="${shape}"]`);
-      await expect(row).toHaveText(cost+' gold');
+  await atArchitect(frame,1);
+  await expect(frame.locator('[data-a=quoteestate][data-id="1-cottage"]')).toBeDisabled();
+  await frame.evaluate(()=>{__bw.S.gold=200;__bw.S.bank.gold=4_000_000;__bw.S.deeds=[];});
+  const ids=['cottage','homestead','great-house','manor','castle'];
+  const prices=[4000,14000,32000,60000,150000];
+  let count=0;
+  for(let town=1;town<=8;town++){
+    await atArchitect(frame,town);
+    await expect(frame.locator('[data-a=quoteestate]')).toHaveCount(town===8?5:4);
+    for(let i=0;i<(town===8?5:4);i++){
+      const id=town+'-'+ids[i],cost=prices[i];
+      const row=frame.locator(`[data-a=quoteestate][data-id="${id}"]`);
+      await expect(row).toHaveText(cost.toLocaleString('en-US')+' gold');
       const before=await frame.evaluate(()=>__bw.S.gold+__bw.S.bank.gold);
       await row.click();
-      const button=frame.locator('[data-a=confirmdeed]');
-      await expect(button).toHaveText('Buy · '+cost+' gold');
+      const button=frame.locator('[data-a=confirmestate]');
+      await expect(button).toHaveText('Buy · '+cost.toLocaleString('en-US')+' gold');
       const token=await button.getAttribute('data-token');
-      if(material===0&&shape===0){
-        await screenshot(page,info,'banker-split-deed-confirmation');
+      if(town===1&&i===0){
+        await screenshot(page,info,'architect-split-confirmation');
         if(info.project.name.startsWith('phone-')){
           const landscape=page.viewportSize();
           await page.setViewportSize({width:390,height:720});
           await expect(button).toHaveAttribute('data-token',token);
-          await button.tap({trial:true});
-          await screenshot(page,info,'banker-confirmation-portrait-390x720');
+          await screenshot(page,info,'architect-portrait-390x720');
           await page.setViewportSize(landscape);
-          await expect(button).toHaveAttribute('data-token',token);
         }
       }
       await button.click();
-      await frame.evaluate(token=>__bw.ACT.confirmdeed({token}),token);
+      await frame.evaluate(token=>__bw.ACT.confirmestate({token}),token);
       const after=await frame.evaluate(()=>({
-        purse:__bw.S.gold,bank:__bw.S.bank.gold,deed:__bw.S.deeds.at(-1),
-        count:__bw.S.deeds.length
+        purse:__bw.S.gold,bank:__bw.S.bank.gold,deed:__bw.S.deeds.at(-1),count:__bw.S.deeds.length
       }));
-      expect(after).toEqual({purse:0,bank:before-cost,deed:{shape,mat:material},count:10*material+shape+1});
+      expect(after).toEqual({purse:0,bank:before-cost,deed:{blueprint:id},count:++count});
     }
   }
+  expect(errors).toEqual([]);
+});
+
+
+test('an estate blueprint builds once and saves a physical stall and tilled ground',async({page},info)=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page),frame=await surface(page);
+  if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
+  await frame.evaluate(()=>{__bw.S.gold=5000;__bw.S.bank.gold=0;});
+  await atArchitect(frame,1);
+  await frame.locator('[data-a=quoteestate][data-id="1-cottage"]').click();
+  await frame.locator('[data-a=confirmestate]').click();
+  await frame.locator('#sheet .sheet-x').click();
+  const site=await frame.evaluate(()=>{
+    const [cx,cy]=Scene.towns()[1],blueprint=Estates.plan('1-cottage'), {world}=Scene.debug();
+    for(let radius=24;radius<125;radius++)for(let dy=-radius;dy<=radius;dy+=2)for(const dx of [-radius,radius]){
+      const x=cx+dx,y=cy+dy;
+      const quote=Scene.estateFits({kind:'house',blueprint,x,y});
+      if(quote.why||quote.price)continue;
+      const at=Estates.xy(quote.gate.to);
+      if(!world.occ.has(at[1]*world.w+at[0]))return {x,y,at};
+    }
+    throw Error('No clear estate fixture site.');
+  });
+  await frame.evaluate(site=>Scene.warp(...site.at),site);
+  await frame.locator('#nav [data-t=bag]').click();
+  const coach=frame.locator('#coach [data-a=coachok]');
+  if(await coach.isVisible())await coach.click();
+  await frame.locator('[data-a=bagdeed]').first().click();
+  await frame.locator('[data-a=placedeed]').click();
+  async function choose([x,y]){
+    await frame.evaluate(([x,y])=>{
+      Scene.ghost({...Scene.ghostNow(),x,y});__bw.HOST.ghostMoved();
+    },[x,y]);
+  }
+  await choose([site.x,site.y]);
+  const confirm=frame.locator('#placebar [data-a=placego]');
+  await expect(confirm).toBeEnabled();
+  await screenshot(page,info,'estate-cottage-preview');
+  await confirm.click();
+  const id=await frame.evaluate(()=>__bw.S.homes.at(-1).id);
+  async function atHome(){
+    await frame.evaluate(id=>{
+      const e=Scene.find(e=>e.kind==='myhome'&&e.hid===id);
+      Scene.warp(e.x,e.y+1);__bw.setCE(e);__bw.SH.myhome(e);
+    },id);
+  }
+  await frame.evaluate(()=>{__bw.A.worlds[0].farm.gold=1200;__bw.save();});
+  for(const action of ['estatestall','estateplot']){
+    await atHome();
+    await frame.locator('[data-a='+action+']').click();
+    const position=await frame.evaluate(()=>{
+      const g=Scene.ghostNow();
+      for(const key of g.home.land){
+        const [x,y]=Estates.xy(key);
+        const q=Scene.estateFits({...g,x,y});
+        if(!q.why&&!q.objects?.length)return [x,y];
+      }
+      throw Error('No space for '+g.kind);
+    });
+    await choose(position);
+    await expect(confirm).toBeEnabled();
+    await confirm.click();
+  }
+  await frame.evaluate(id=>{
+    const stable=__bw.A.worlds[0].farm.stable;
+    stable.animals.test={species:'pony',name:'Hazel',cargo:{},rider:null,stall:Object.keys(stable.stalls)[0]};
+    __bw.save();Scene.farmRefresh();
+    const home=__bw.S.homes.find(h=>h.id===id);
+    Scene.warp(...Estates.xy(home.gate.from));
+  },id);
+  await expect.poll(()=>frame.evaluate(()=>!!Scene.find(e=>e.kind==='estateanimal'&&e.name==='Hazel'))).toBe(true);
+  await screenshot(page,info,'estate-pony-and-tilled-field');
+  await atHome();
+  await frame.locator('[data-a=estateenter]').click();
+  await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(0);
+  await screenshot(page,info,'estate-cottage-interior');
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').first().click();
+  await expect.poll(()=>page.evaluate(()=>Scene.estateFloor()),{timeout:45000}).toBe(0);
+  expect(await page.evaluate(()=>({
+    purse:__bw.S.gold,wallet:__bw.A.worlds[0].farm.gold,
+    animal:__bw.A.worlds[0].farm.stable.animals.test.name,plots:Farm.tileCount(__bw.A.worlds[0].farm)
+  }))).toEqual({purse:1000,wallet:800,animal:'Hazel',plots:1});
+  expect(errors).toEqual([]);
+});
+
+test('a painted NPC on a landmark threshold holds the physical door open',async({page},info)=>{
+  const errors=observeErrors(page),frame=await surface(page);
+  const marker=await frame.evaluate(()=>{
+    const {world}=Scene.debug(), b=world.blds.find(b=>b.r===1&&b.townLandmark==='bank');
+    const d=b.plan.doors[0], x=b.x+d.x, y=b.y+d.y;
+    Scene.warp(...Scene.safePosition([x,y+5],1));
+    const original=world.ents.find(e=>e.kind==='folk'&&e.npcLook&&e.r===1);
+    if(!original)throw Error('No painted Tallyport resident.');
+    const resident={...original,id:'estate-door-probe',x,y,fx:x,fy:y,wander:0,tx:null,ty:null};
+    const key=y*world.w+x;
+    world.ents.push(resident);
+    world.occ.set(key,resident);
+    return {key,slot:b.townLandmark};
+  });
+  const amount=()=>frame.evaluate(slot=>Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark===slot).doorMotion?.[0]?.amount??0,marker.slot);
+  await expect.poll(amount).toBeGreaterThan(.8);
+  await screenshot(page,info,'door-held-by-npc');
+  await frame.evaluate(key=>{
+    const {world}=Scene.debug();
+    world.occ.delete(key);
+    world.ents=world.ents.filter(e=>e.id!=='estate-door-probe');
+  },marker.key);
+  await expect.poll(amount).toBeLessThan(.1);
   expect(errors).toEqual([]);
 });
 

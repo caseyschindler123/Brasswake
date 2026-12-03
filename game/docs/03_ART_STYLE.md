@@ -116,6 +116,8 @@ Existing four-direction walk sheets keep their painted gait phases, with a fores
 
 ## Buildings, homes, places
 
+The estate catalog uses a separate generated exterior for each of the eight towns' cottage, homestead, great house and manor and for Aldermoot's castle. The packed images share the ground contact and entry points used by placement previews, world art and collision. The estate source receipts record the selected inputs, crop and door registration. The modular stall, split-rail fence and soil use the same estate pack. [Estate implementation and visual evidence](plans/2026-12-03-estates-farming-and-hunt-progression.md)
+
 - **Buildings (C, X banks, DX dojos):** each building stands alone with no yard, fence or path. The roof and the front wall with its door both show. Each town has its own materials:
   - Tallyport: timber frames, cream plaster and clay tile roofs by the harbour
   - Brackwater: stilt houses

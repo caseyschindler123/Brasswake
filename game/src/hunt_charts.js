@@ -88,25 +88,30 @@ const HuntCharts = (() => {
     const skillNeeded = Math.max(...quarry.map(q => q.dangerSkill));
     const concepts = [...new Set(quarry.flatMap(q => learning.regionConcepts(q.sql)))];
     const ceiling = Math.max(...quarry.map(q => q.ceiling ?? progression.combatCeilings[q.circle]));
+    const weight = Math.max(0,...quarry.map(q=>progression.practiceMatch(p.skill,q.trainingDifficulty??q.diff).weight));
+    const practice=p.skill<100
+      ? weight>=.75?'Strong practice at this skill.':weight>=.5?'Useful practice at this skill.':weight>0?'Limited practice at this skill.':'No matching quarry for practice.'
+      :p.skill<ceiling?`Quarry can train ${disciplines[p.discipline]} to ${ceiling}.`:'';
     return {
       risk: p.skill < skillNeeded ? 'High for this skill' : 'Manageable one at a time',
-      practice: p.canTrain && p.skill < ceiling ? `Quarry can train ${disciplines[p.discipline]} to ${ceiling}.` : '',
+      practice: p.canTrain ? practice : '',
       sql: learning.missing(p.learning, concepts).length ? 'Some SQL concepts here may be new to you.' :
         concepts.some(id => !learning.ready(p.learning, id)) ? 'You can review this Circle’s SQL at the dojo before going.' : ''
     };
   }
 
   function selectSites(p, r, sites) {
+    const score = site => {
+      const g = guidance(p, site.quarry);
+      const best=Math.max(0,...site.quarry.map(q=>progression.practiceMatch(p.skill,q.trainingDifficulty??q.diff).weight));
+      return (p.canTrain&&p.skill<100?best*6:0) + (g.risk!=='High for this skill'?2:0) +
+        (site.role==='Steady coin'?1:0);
+    };
     if (r <= 2) {
       const early = p.skill < 10 && p.canTrain;
       return sites.filter(s => r !== 1 || s.hunt?.tpl !== (early ? 'b104' : 'b102'))
-        .sort((a,b) => early ? Number(b.hunt?.tpl==='b102')-Number(a.hunt?.tpl==='b102') : 0);
+        .sort((a,b) => early ? Number(b.hunt?.tpl==='b102')-Number(a.hunt?.tpl==='b102') : score(b)-score(a));
     }
-    const score = site => {
-      const g = guidance(p, site.quarry);
-      return (g.practice ? 3 : 0) + (g.risk !== 'High for this skill' ? 2 : 0) +
-        (site.role === 'Steady coin' ? 1 : 0);
-    };
     const camps = sites.filter(s => s.hunt).sort((a,b) => score(b)-score(a)).slice(0,2);
     const expedition = sites.find(s => s.kind === 'stairs');
     return expedition ? [...camps,expedition] : camps;

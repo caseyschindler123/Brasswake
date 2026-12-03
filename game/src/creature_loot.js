@@ -52,7 +52,7 @@ const CreatureLoot = (() => {
     ['Roper’s Silver Hook', 'White Hart Longbow', 'Winter Court Mantle', 'White Hart’s Ivory Tine', 'archery','precision','vitality'],
     ['Copper Borrower’s Token', 'Archivist’s Staff', 'Sealed Chapter Harness', 'The Missing Borrower’s Register', 'magery','focus','warding'],
   ];
-  const findRates = Object.freeze({ keepsake: 250, gear: 1000, trophy: 10000 });
+  const findRates = Object.freeze({ keepsake: 500, gear: 1000, trophy: 10000 });
   const dungeonFinds = Object.freeze(regionalFinds.flatMap((row,index)=>{
     const [keepsake,weapon,armor,trophy,discipline,weaponMagic,armorMagic]=row, region=index+1;
     const longFind = (kind, name, slot, rarity, enchantment, w) => Object.freeze({
