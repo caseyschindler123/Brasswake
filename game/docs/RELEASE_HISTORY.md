@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is portrait and landscape phone play at `742819be1901dc27e304e132f567cfd333a0f554`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the phone menus and reading-first Great Ledger at `bd65b229a860582049bdf6b876dc430b92667356`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Phone menus and reading-first Great Ledger
+
+- Released `bd65b229a860582049bdf6b876dc430b92667356` after the portrait release completed. Core verification, all twelve browser jobs, Pages deployment and eight hosted checks passed. At 03:56 UTC on 2026-12-03, the downloaded public HTML matched the release record’s SHA-256 `f9a96d946ee1d36f08cab8ee3dde6964db537ca189614c93a17f299e3305cef4`. [Release Actions 47021044555](https://github.com/caseyschindler123/Brasswake/actions/runs/47021044555)
+- The live player flow opened Lessons, entered Sandbox with its keyboard closed, chose Write SQL and ran a query. Hosted checks also exercised Settings and offline save restoration. Local visual review covered 390×720 portrait, 844×390 and 720×320 landscape, and 1280×800 desktop. Phone Chromium and WebKit used emulation. [Completed build plan](plans/2026-12-02-phone-menus-and-ledger.md)
 
 ## Portrait and landscape phone play
 

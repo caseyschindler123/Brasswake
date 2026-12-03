@@ -1,10 +1,10 @@
 # Phone menus and the reading-first Great Ledger
 
-**Owner:** December 2 updates chat. **Status:** implemented on a local release candidate. This build covers the exploration menu, Settings entry and the Great Ledger on phones. The [regional taming plan](2026-12-02-regional-taming-and-creature-guide.md) is owned and released separately.
+**Owner:** December 2 updates chat. **Status:** released and verified. This build covers the exploration menu, Settings entry and the Great Ledger on phones. The [regional taming plan](2026-12-02-regional-taming-and-creature-guide.md) is owned and released separately.
 
 ## Player-facing changes
 
-**Reading-first Great Ledger.** The Great Ledger starts on Sandbox today. In a landscape preview its query editor occupied 222 of 390 pixels, even with the keyboard collapsed. Default an ordinary Ledger opening to **Lessons**. Tables, Lessons, Lost tables and exam reference pages open with reading space and no editor or keyboard. Preserve deliberate quest links to a particular page. In Sandbox, **Write SQL** opens the editor and its input controls. Hiding the keyboard, changing reference tabs or rotating must preserve the draft, selection and query result. Keep the Learn/Practice routes and normal combat SQL input usable. Scope the change to Ledger entry and reading states.
+**Reading-first Great Ledger.** Before this release the Great Ledger opened on Sandbox. In a landscape preview its query editor occupied 222 of 390 pixels, even with the keyboard collapsed. Default an ordinary Ledger opening to **Lessons**. Tables, Lessons, Lost tables and exam reference pages open with reading space and no editor or keyboard. Preserve deliberate quest links to a particular page. In Sandbox, **Write SQL** opens the editor and its input controls. Hiding the keyboard, changing reference tabs or rotating must preserve the draft, selection and query result. Keep the Learn/Practice routes and normal combat SQL input usable. Scope the change to Ledger entry and reading states.
 
 **Exploration menu.** Extract Settings from Skills into its own top-left gear. Keep **Skills, Techniques and Stats** together. Place **Bag, Skills, Journal and Ledger** beneath the existing landscape combat controls at bottom right. Use labeled buttons with at least 44-pixel touch targets. At 844×390 the prototype fit a 2×2 grid with about 17 pixels of clearance. At 720×320 a four-across strip left about 6 pixels. Choose the arrangement from usable space after safe areas, browser chrome and text wrapping. Preserve Attack, Recover, Bandage/supply, the contextual fourth action, all four technique slots, the joystick and target selection.
 
@@ -22,4 +22,4 @@ Keep onboarding and battle/query navigation restrictions, modal close/back, focu
 
 **Reference handoff.** The approved discussion and layout proposals are in the December 2 updates chat. The two menu proofs are in its visualization directory, `2026/12/02/01a23765-ba70-7261-b707-62ccfd28ab49`. The measured clearances describe the prototypes. Test the available height with the current game before setting breakpoints.
 
-**Current release status:** local implementation prepared. Exact-commit verification and publication pending the preceding orientation release.
+**Release completed.** The preceding orientation deployment finished before the menu release. The responsive controls, separate Settings screen and reading-first Ledger shipped and passed hosted player checks. During conversations and house placement, the shortcuts use the top bar to keep both menus and prompts reachable. [Release record](../RELEASE_HISTORY.md#phone-menus-and-reading-first-great-ledger)
