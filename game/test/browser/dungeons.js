@@ -80,10 +80,25 @@ test('the White Hart telegraphs a charge from outside contact and the player can
   expect(boss.beyondContact).toBe(true);
   await dismiss(frame);
   await frame.locator(`.creature-plate[data-creature-id="${boss.id}"]`).click();
-  await frame.evaluate(id=>Scene.combatEngage(Scene.find(e=>e.id===id)),boss.id);
-  await expect(frame.locator('#combat-target')).toContainText('The hart lowers its antlers. Step out of the lane.');
+  const tell='The hart lowers its antlers. Step out of the lane.';
+  const hp=await frame.evaluate(id=>{
+    Scene.combatEngage(Scene.find(e=>e.id===id));
+    return __bw.S.hp;
+  },boss.id);
+  await frame.waitForFunction(({id,tell})=>{
+    const combat=Scene.find(e=>e.id===id).combat;
+    if(!combat.windup||!document.querySelector('#combat-target').textContent.includes(tell))return false;
+    // Pause this evidence frame so the screenshot cannot consume the dodge window.
+    Scene.pause();
+    return true;
+  },{id:boss.id,tell});
+  await expect(frame.locator('#combat-target')).toContainText(tell);
+  expect(await frame.evaluate(id=>Scene.find(e=>e.id===id).combat.round,boss.id)).toBe(0);
   await screenshot(page,info,'white-hart-charge-tell');
-  const hp=await frame.evaluate(()=>__bw.S.hp);
+  await frame.locator('.movement-joystick').evaluate(joystick=>{
+    // Resume real scene time at the native input that initiates the sidestep.
+    joystick.addEventListener('pointerdown',()=>Scene.resume(),{capture:true,once:true});
+  });
   await drivePath(frame,boss.escape,true);
   expect(await frame.evaluate(()=>Scene.pos())).toEqual(boss.escape.at(-1));
   await frame.waitForFunction(id=>Scene.find(e=>e.id===id).combat.round>0,boss.id);
