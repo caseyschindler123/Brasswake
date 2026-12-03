@@ -179,7 +179,7 @@ The shell includes a standalone manifest, viewport-fit, an opaque status backing
 
 The profession build stores an optional version-1 `world.farm` record. It owns household gold and elapsed active time, parcels keyed by stable home and local cell, worker pay intervals, town leases and listings, field generations, seed counters, books, reservations and stable occupants. `Farm` and `FarmField` own rule transitions. `FarmScreen` validates UI sessions. Scene derives live interaction targets from those records through HOST. `S.farmGoods`, skills and temporary gear effects belong to the character. The v9 envelope reads older accounts with no farm record. New farm data requires a reader that understands `world.farm`.
 
-The regional taming release candidate adds a versioned paid-attempt payload inside each relevant sighting. A sighting life and attempt generation identify the encounter. A monotonic revision guards the next answer, Soothe, and leaving. The first answered turn saves the serving and stall reservation together. The stored turn, bars and plate restore with the same owner. The account and character versions stay at v9 and v8. [Taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
+Regional taming stores a versioned paid-attempt payload inside each relevant sighting. A sighting life and attempt generation identify the encounter. A monotonic revision guards the next answer, Soothe, and leaving. The first answered turn saves the serving and stall reservation together. The stored turn, bars and plate restore with the same owner. The account and character versions stay at v9 and v8. [Taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
 
 Each world stores an optional `landmarkSurvey` to keep landmark identities stable across town layout changes. Fresh worlds use one fixed survey. For an older world, discovery records, active errands and waypoints can identify the published survey. If that evidence is ambiguous the loader uses the legacy ordering of the current engine, then saves the selection. Older cross-engine saves do not always contain enough evidence to recover the original engine's choice. The account and character envelope versions are unchanged.
 
@@ -295,7 +295,7 @@ Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded s
 
 ## Decision log
 
-- 2026-12-02. The regional taming release candidate keeps the account and character versions and migrates legacy Trust attempts within the sighting record. The paid owner, turn, stall reservation and encounter art live in the shared world snapshot. [Taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
+- 2026-12-02. Regional taming keeps the account and character versions and migrates legacy Trust attempts within the sighting record. The paid owner, turn, stall reservation and encounter art live in the shared world snapshot. [Taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
 
 - 2026-12-02: Added an optional version-1 world farm record and personal farm goods within the existing account and character envelopes. Mutations that transfer value save the household and character together. A failed device write rolls back farm commands and can be retried.
 

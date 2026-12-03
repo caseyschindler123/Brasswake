@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the phone menus and reading-first Great Ledger at `bd65b229a860582049bdf6b876dc430b92667356`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is regional taming and the Field Guide to Creatures at `8b428770961540a4fb548f4299b91f9ce220890b`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Regional taming and the Field Guide to Creatures
+
+- Released `8b428770961540a4fb548f4299b91f9ce220890b` after the phone-menu and Great Ledger release passed hosted verification. Core, all twelve browser jobs, the aggregate gate, Pages and all 8 hosted checks passed. At 05:15 UTC on 2026-12-03, the independently downloaded HTML matched SHA-256 `41d07f1f982ae983eeacf02b14fb7e6887d04a5d44fdad1586002f4b3ee91c8c` and the versioned game script matched its reference. [Release Actions 47032082780](https://github.com/caseyschindler123/Brasswake/actions/runs/47032082780)
+- The guide has 36 tameable species and the encounters use 24 layered habitat views. The live game exposed all 36 guide entries and let a prepared household spend one dusk clover sprig to begin a Marsh hart tame, spend one to Soothe, resume the same encounter after reload, and record one stabled hart and its discovery. Local visual checks covered all 67 compatible animal and habitat pairs, including ground shadow contact. Phone checks used browser emulation. The independent replay used public release bytes through the Windows HTTP client after direct browser requests timed out. [Closed build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
 
 ## Phone menus and reading-first Great Ledger
 

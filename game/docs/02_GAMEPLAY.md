@@ -344,7 +344,9 @@ An active workday is 12 minutes of eligible visible play in the household. SQL, 
 
 Cultivated and wild plants each give seeds plus a sample after a successful SQL harvest. A failed submitted harvest consumes the plant. Silverthorn and glassbell can inflict lethal poison on failure. Previews show the damage and probability. Creature seeds are linked to actual species. Brackwater's Fen Toad carries dusk clover, the Dusk Moth carries duskflower, and Highwatch's Ice Wisp carries glassbell. The farm's three personal skills share the ordinary 700-point limit. The town nursery offers supplied exercises, with two successful jobs per profession per household workday.
 
-The 40-gold Herbalist's Atlas and 60-gold Field Guide to Creatures are household purchases. They show species pictures, regions and requirements. The creature guide links its food to the plant guide. A household stable costs 90 with one stall. Further stalls cost 60 apiece. A tame checks skill, the exact food and space, then spends one offering on submission. Full answers give two trust, usable answers give one, and failure ends the attempt. Ponies, marsh harts, hill rams, cinder coursers, snow elk and glasshorns use their own food and skill gates. Riding keeps the stall reserved. Named release frees it and preserves the guide discovery.
+The 40-gold Herbalist's Atlas and 60-gold Field Guide to Creatures are household purchases. The creature guide shows 36 species across eight regions, six per page, with portraits, habitat, food, skill requirements and household discoveries. Plant offerings link to the Herbalist's Atlas. A household stable costs 90 with one stall. Further stalls cost 60 apiece.
+
+Approach a wild animal with the required Taming skill, its preferred food and a free stall. The first submitted Tame answer spends one offering and reserves the stall. Graded SQL fills Tamed while each attempt spends Patience. Soothe spends an additional serving of the preferred food to restore Patience. Reach 100% Tamed to stable the animal. If Patience reaches zero first, the animal retreats and frees the reservation. A paid attempt resumes with its original owner and progress. Riding keeps the stall reserved. Named release frees it and preserves discovery. [Taming build and release checks](plans/2026-12-02-regional-taming-and-creature-guide.md)
 
 Duskflower petals dye clothing violet. Glassbell flowers reveal nearby tracks for 90 active seconds or feed a glasshorn. Silverthorn resin protects one piece from the next death for up to 12 active minutes.
 
@@ -436,8 +438,6 @@ The Bag shows the paper doll and worn slots on the left, with item icons, supply
 
 ## 13. Planned, not built
 
-- **Regional taming.** The release candidate uses graded SQL to fill Tamed, spends Patience on resolved attempts, and lets players offer extra food through Soothe. The paginated guide covers 36 species. Casey authorized publication after the phone-menu and Great Ledger release. [Taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
-
 - **Regional hunting and combat progression.** Town cartographers recommend local wilderness and dungeon hunts from the character’s active discipline and SQL readiness, with optional public waypoints. Floor signs show combat danger. Practice and loot come from ordinary hunts, and each dungeon has repeatable drops tied to its ordinary or deep quarry. The Sealed Stacks' optional Floor IV chamber houses the Borrower’s Wraith, recommended at 118–120. The existing Floor IV story and vault route is separate. [Build plan](plans/2026-12-01-hunting-progression-and-cartographers.md) · [Pre-build continuity and economy audit](plans/2026-12-01-hunting-continuity-audit.md)
 
 - **Walk-in town landmarks.** Every town has a walk-in three-tier dojo with a rounded or faceted ground floor, a counting house with a records cellar, and a broad, shallow card room. The ground floors follow the painted foundations. The upstairs dojo has an open gallery overlooking the training floor and its furnishings. Physical stairs link 24 upper rooms and eight bank records cellars in the same town view. Nearby creatures show a 0 or Roman numeral for their SQL Circle. The badge stays neutral until the first regional mixed-dojo win, then compares the creature with the highest Circle won. The Technique Book gives learned moves a visible skill lock and exact requirement. The current weapon supplies the basic Attack or Spark. The health-restoring Magery spell is Mend. [Verified release](RELEASE_HISTORY.md#eight-town-landmarks-and-combat-readability)
@@ -458,7 +458,7 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 ## Decision log
 
-- 2026-12-02. The regional taming candidate assigns a companion stall to each new regional species. River Otters take a Marsh pike caught using the normal Brackwater fishing action. Other offerings use the existing supplies and crop inventories. [Taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
+- 2026-12-02. Regional taming assigns a companion stall to each new regional species. River Otters take a Marsh pike caught using the normal Brackwater fishing action. Other offerings use the existing supplies and crop inventories. [Taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
 
 - 2026-12-02. Players can start and continue playing with the phone upright or sideways. Rotating the phone keeps the current activity open.
 
