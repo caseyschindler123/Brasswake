@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the reviewed character art and farm horse release at `9bd271cb53dbba426964cc7173abcd1ee5e17e3f`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is portrait and landscape phone play at `742819be1901dc27e304e132f567cfd333a0f554`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Portrait and landscape phone play
+
+- Released `742819be1901dc27e304e132f567cfd333a0f554`. The full core checks, twelve browser jobs, Pages deployment and eight hosted checks passed. At 01:19 UTC on 2026-12-03 the public release record and downloaded HTML matched SHA-256 `3f3841e1879a4b9f5f200fc984b87f4d1af77d9af561d540ae1fc859098b2b03`. The served manifest allows any orientation. [Release Actions 46996818795](https://github.com/caseyschindler123/Brasswake/actions/runs/46996818795)
+- On the public game a new character started in portrait, entered a name, rotated into landscape and retained the draft through reload. Local portrait checks covered joystick movement, map and waypoint visibility, equipped gear and SQL editing across rotation. Visual review covered 390×720 portrait, landscape and 1280×800 desktop. Phone checks used browser emulation.
 
 ## Reviewed character art and farm horses
 
