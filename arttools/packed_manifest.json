@@ -2412,6 +2412,24 @@
     ]
   },
   {
+    "path": "art/estates/fence-post.webp",
+    "sha256": "90668e732965e9f76e68cdd1a3f8fe83dd167413e3aa6532ff9f6dfec24438fa",
+    "size": 1930,
+    "dimensions": [
+      18,
+      54
+    ]
+  },
+  {
+    "path": "art/estates/fence-side.webp",
+    "sha256": "785fc6e5b0c2d6003774823977e23e35fed5e77a2d4f2794c5a88b291f3d9280",
+    "size": 7176,
+    "dimensions": [
+      24,
+      132
+    ]
+  },
+  {
     "path": "art/estates/stable-kit.webp",
     "sha256": "bd0e5d4b11c3cfd117817e13f6a5b147bea279c53356dc829fcb9979a60b5f1c",
     "size": 12050,

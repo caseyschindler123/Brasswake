@@ -1,0 +1,38 @@
+{
+  "file": "exec-599fface-28f8-4296-ac9a-2a9b3f638f7d.png",
+  "sha256": "c953d8bf4da69ad1b6a267c6bc9166ccf25d6014423c1f46c28664d40e65518b",
+  "tool": "Built-in image generation with transparent PNG",
+  "reference": "game/art/estates/fence-kit.webp",
+  "prompt": "Art for a 2D top-down fantasy role-playing game. Bright, colorful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. No text, no borders, no watermarks, no drop shadows. Draw a single isolated NORTH–SOUTH split-rail timber fence bay for Brasswake as a production game sprite. The input is the shipped EAST–WEST bay and serves only as the reference for the exact wood, soft upper-left light, two split rails, proportions, grain and pixel-painted finish. Paint the perpendicular direction from the same fixed raised game camera, 35 degrees above and slightly in front, which is orthographic and is not diagonal isometric. The new bay is seen receding away along the image's vertical axis. One near post and one far post have BASES separated vertically, very nearly on the same image x-axis. Put the far base around 35% down the frame and the near base around 76% down, with both near the horizontal center. Show the solid side faces of two foreshortened rails between them, upper and lower, with sturdy weathered square posts. Each post is physically UPRIGHT, with its own grain, flat cap, joinery and light/shade on its length. Render the far post nearly the same size as the near post. The rails and tops reveal depth without a diagonal grid; you may favor one visible rail face by a few pixels, while the two ground feet line up. The part must read as a slender, deliberately side-view timber fence when reduced to about 24 pixels high. Match the gray-brown aged wood, dark in-cut mortises and warm worn highlights of the reference. No decorative vine, nail heads only if subtle, no extra fence, no diagonally leaning posts, no gate hardware, no rocks. Center this one assembled object with generous margin. No ground, no shadow, no grass, nothing behind the character or object. No glow, haze or backdrop. Real transparent alpha.",
+  "alphaFloor": 24,
+  "finish": {
+    "brightness": 0.86,
+    "saturation": 0.8
+  },
+  "cuts": {
+    "fence-side": {
+      "crop": {
+        "left": 441,
+        "top": 249,
+        "width": 135,
+        "height": 1104
+      },
+      "size": [
+        24,
+        132
+      ]
+    },
+    "fence-post": {
+      "crop": {
+        "left": 443,
+        "top": 1050,
+        "width": 132,
+        "height": 303
+      },
+      "size": [
+        18,
+        54
+      ]
+    }
+  }
+}

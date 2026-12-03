@@ -3145,7 +3145,7 @@
   function estatePlaceBar(g){
     const q=g?.quote;
     const el=$('#placebar');
-    const why={town:'Choose a site outside town.',ground:'This ground is protected or cannot be built on.',path:'The door needs a clear route to a gate and the countryside.',edge:'This parcel crosses the map edge.',you:'Step off the construction site.',inside:'Step outside to build.',disconnected:'Begin the extension at your property edge.',occupied:'An existing structure or object blocks this tile.',extent:'Choose a smaller extension.',property:'The whole footprint must be on your property.',yard:'The full starter yard needs '+(q?.missing||'more')+' additional usable tiles at this site.'}[q?.why];
+    const why={town:'Choose a site outside town.',ground:'This ground is protected or cannot be built on.',path:'The door needs a clear route to a gate and the countryside.',edge:'This parcel crosses the map edge.',you:'Step off the construction site.',inside:'Step outside to build.',disconnected:'Begin the extension at your property edge.',occupied:'An existing structure or object blocks this tile.',extent:'Choose a smaller extension.',property:'The whole footprint must be on your property.',setback:'Leave one buildable square around every side and corner.',yard:'The full starter yard needs '+(q?.missing||'more')+' additional usable tiles at this site.'}[q?.why];
     const personal=['house','upgrade','relocate'].includes(PL.kind), available=personal?funds():farmState().gold;
     const label={house:'Build here',upgrade:'Buy upgrade',relocate:'Move estate',land:'Buy land',stall:'Place stall',plot:'Till here'}[PL.kind];
     const title=personal?blueprintName(PL.blueprint):{land:'Expand property',stall:'Place a stall',plot:'Till a plot'}[PL.kind];

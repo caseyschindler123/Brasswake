@@ -20,6 +20,10 @@ const Estates = (() => {
   const cell = (x,y) => x+','+y;
   const xy = key => key.split(',').map(Number);
   const rect = (x,y,w,h) => Array.from({length:w*h},(_,i)=>cell(x+i%w,y+Math.floor(i/w)));
+  function setback(x,y,w,h) {
+    const foundation=new Set(rect(x,y,w,h));
+    return rect(x-1,y-1,w+2,h+2).filter(key=>!foundation.has(key));
+  }
   const neighbors = key => {
     const [x,y]=xy(key);
     return directions.map(([dx,dy])=>cell(x+dx,y+dy));
@@ -35,19 +39,20 @@ const Estates = (() => {
     return seen;
   }
   const nominalYards = new Map();
-  function starter(blueprint, x, y, door, read=()=>({}), owned=[]) {
-    if(owned.length)return growYard(blueprint,x,y,door,read,owned);
+  function starter(blueprint, x, y, door, read=()=>({}), owned=[], required=[]) {
+    if(owned.length)return growYard(blueprint,x,y,door,read,owned,undefined,required);
     const [dx,dy]=xy(door), localDoor=cell(dx-x,dy-y);
-    const id=[blueprint.w,blueprint.h,blueprint.yard,localDoor].join('/');
+    const id=[blueprint.w,blueprint.h,blueprint.yard,localDoor,required.length].join('/');
     if(!nominalYards.has(id)){
-      const nominal=growYard(blueprint,0,0,localDoor,()=>({}),[],null);
+      const localRequired=required.map(key=>{const [a,b]=xy(key);return cell(a-x,b-y);});
+      const nominal=growYard(blueprint,0,0,localDoor,()=>({}),[],null,localRequired);
       nominalYards.set(id,nominal.cells.slice(blueprint.w*blueprint.h).map(xy));
     }
     const nearby=nominalYards.get(id).map(([a,b])=>cell(x+a,y+b)).filter(key=>!read(key).why);
     const retained=flood(door,new Set(nearby));
-    return growYard(blueprint,x,y,door,read,[],retained);
+    return growYard(blueprint,x,y,door,read,[],retained,required);
   }
-  function growYard(blueprint, x, y, door, read, owned, preferred=new Set()) {
+  function growYard(blueprint, x, y, door, read, owned, preferred=new Set(), required=[]) {
     const { w, h, yard } = blueprint;
     const footprint = rect(x, y, w, h), building = new Set(footprint);
     const prior = new Set(owned.filter(key => !building.has(key)));
@@ -78,9 +83,15 @@ const Estates = (() => {
     }
     offer(door);
     let count = prior.size;
+    for(const key of flood(door,new Set(required))){
+      const candidate=frontier.get(key);
+      if(!candidate)continue;
+      take(key,candidate.side);
+      if(!prior.has(key))count++;
+    }
     // Reserve one usable stall-sized patch and its approach on a fresh lot
     // when the terrain permits. A uniformly thin apron can strand every stall.
-    if(preferred===null&&frontier.has(door)){
+    if(preferred===null&&(frontier.has(door)||selected.has(door))){
       const candidates=[];
       for(const sideX of [x-2,x+w])for(let top=y;top<=y+h-3;top++)candidates.push(rect(sideX,top,2,4));
       for(let left=x;left<x+w-1;left++)candidates.push(rect(left,y+h,2,4));
@@ -152,7 +163,7 @@ const Estates = (() => {
       Object.values(home.stalls||{}).every(s=>typeof s?.id==='string'&&valid(cell(s.x,s.y))&&
         rect(s.x,s.y,2,3).every(key=>cells.has(key)));
   }
-  function quote({kind,owned=[],request,footprint=[],fixed=[],door,preferred,read,exit,shore=()=>false}) {
+  function quote({kind,owned=[],request,footprint=[],setback=[],fixed=[],door,preferred,read,exit,shore=()=>false}) {
     const prior = new Set(owned);
     const cells = new Set([...prior,...request]);
     const objects = new Map();
@@ -160,16 +171,20 @@ const Estates = (() => {
     if (cells.size>4096) return {why:'extent',errors,price:0,objects:[],cells:[...cells]};
     if (!cells.size || flood(cells.values().next().value,cells).size!==cells.size)
       return {why:'disconnected',errors,price:0,objects:[],cells:[...cells]};
-    const building = new Set(footprint), reserved = new Set(fixed);
+    const building = new Set(footprint), ring = new Set(setback), reserved = new Set(fixed);
     const walkable = new Set();
     for (const key of cells) {
       const construction=building.has(key);
+      const clearance=ring.has(key);
       const {why,object,impassable}=read(key,construction,prior.has(key));
-      if (why || construction && reserved.has(key)) errors.push({key,why:why||'occupied'});
-      if (construction && object && !why) objects.set(object.id,object);
-      if (!why&&!impassable&&!construction&&!reserved.has(key)) walkable.add(key);
+      const blocked=reserved.has(key);
+      if(clearance&&(why||blocked||impassable&&!object))errors.push({key,why:'setback'});
+      else if(why||construction&&blocked)errors.push({key,why:why||'occupied'});
+      if((construction||clearance)&&object&&!why&&!blocked)objects.set(object.id,object);
+      if(!why&&(!impassable||clearance&&object)&&!construction&&!blocked)walkable.add(key);
     }
     if (footprint.some(key=>!cells.has(key))) errors.push({why:'property'});
+    for(const key of ring)if(!cells.has(key))errors.push({key,why:'setback'});
     const gate = errors.length ? null : seedGate(door,cells,walkable,exit,preferred);
     const added = cells.size-prior.size;
     const price = (kind==='land'?added*prices.land:kind==='stall'?prices.stall:0) + objects.size*prices.clearance;
@@ -199,6 +214,6 @@ const Estates = (() => {
     }
     return world;
   }
-  return {catalog,plan,stock,architect,prices,cell,xy,rect,starter,expansion,boundary,neighbors,flood,quote,validHome,resetLegacy};
+  return {catalog,plan,stock,architect,prices,cell,xy,rect,setback,starter,expansion,boundary,neighbors,flood,quote,validHome,resetLegacy};
 })();
 if (typeof module!=='undefined') module.exports = Estates;

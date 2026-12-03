@@ -209,6 +209,88 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
   expect(errors).toEqual([]);
 });
 
+test('a coastal cottage requires a dry perimeter and can be walked around',async({page},info)=>{
+  test.setTimeout(90000);
+  const errors=observeErrors(page),frame=await surface(page);
+  if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
+  const sites=await frame.evaluate(()=>{
+    const blueprint=Estates.plan('1-cottage'),{world}=Scene.debug();
+    let accepted,blocked;
+    for(let y=810;y<875&&(!accepted||!blocked);y++){
+      for(let x=390;x<455&&(!accepted||!blocked);x++){
+        const q=Scene.estateFits({kind:'house',blueprint,x,y});
+        if(!accepted&&!q.why&&q.edges.some(e=>e.shore)){
+          accepted={x,y,price:q.price,gate:Estates.xy(q.gate.to)};
+        }
+        if(!blocked&&q.why==='setback'&&q.errors.some(({key})=>{
+          const [xx,yy]=Estates.xy(key);
+          return world.t[yy*world.w+xx]===4;
+        }))blocked={x,y};
+      }
+    }
+    if(!accepted||!blocked)throw Error('Need one accepted coastal lot and one with water in its setback');
+    __bw.S.gold=2000;
+    __bw.S.bank.gold=0;
+    __bw.S.deeds=[{blueprint:blueprint.id}];
+    Scene.warp(...accepted.gate);
+    return {accepted,blocked,before:__bw.S.homes.length};
+  });
+  await frame.locator('#nav [data-t=bag]').click();
+  await frame.locator('[data-a=bagdeed]').first().click();
+  await frame.locator('[data-a=placedeed]').click();
+  const choose=site=>frame.evaluate(({x,y})=>{
+    Scene.ghost({...Scene.ghostNow(),x,y});__bw.HOST.ghostMoved();
+  },site);
+  const confirm=frame.locator('#placebar [data-a=placego]');
+  await choose(sites.blocked);
+  await expect(confirm).toBeDisabled();
+  await expect(frame.locator('#placebar')).toContainText('Leave one buildable square');
+  expect(await frame.evaluate(()=>[__bw.S.homes.length,__bw.S.gold])).toEqual([sites.before,2000]);
+  await choose(sites.accepted);
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  const corners=await frame.evaluate(price=>{
+    const h=__bw.S.homes.at(-1),{world}=Scene.debug();
+    const ring=Estates.setback(h.x,h.y,h.w,h.h);
+    if(__bw.S.gold!==2000-price||h.land.length!==65||
+       !ring.every(key=>{
+         const [x,y]=Estates.xy(key),i=y*world.w+x;
+         return h.land.includes(key)&&world.t[i]<=1&&!world.solid[i];
+       }))throw Error('The complete dry ring must be inside the 65-tile parcel');
+    const [left,top,right,bottom]=[h.x-1,h.y-1,h.x+h.w,h.y+h.h];
+    // The feet sit toward the bottom of each tile. Offset into the dry strip
+    // along the back wall while keeping the entire route in the same tiles.
+    const north=top-.18;
+    const corners=[[left,north],[right,north],[right,bottom],[left,bottom],[left,north]];
+    Scene.hop(left,top);
+    return corners;
+  },sites.accepted.price);
+  await frame.waitForFunction(()=>!Scene.debug().map.pending);
+  await expect(frame.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
+  for(const [i,corner] of corners.entries()){
+    const axis=i%2===0?1:0;
+    const route=await frame.evaluate(({axis,corner})=>{
+      const {P}=Scene.debug(), point=[P.fx,P.fy];
+      const from=point[axis], to=corner[axis], sign=Math.sign(to-from), points=[];
+      for(let cell=Math.round(from)+sign;(to-cell)*sign>0;cell+=sign){
+        const tile=point.slice();
+        tile[axis]=cell;
+        points.push(tile);
+      }
+      point[axis]=to;
+      return points.concat([point]);
+    },{axis,corner});
+    await drivePath(frame,route,axis===0);
+    const actual=await frame.evaluate(()=>({cell:Scene.pos(),feet:[Scene.debug().P.fx,Scene.debug().P.fy]}));
+    expect(actual.cell,'perimeter position with feet at '+JSON.stringify(actual.feet)).toEqual(corner.map(Math.round));
+  }
+  await frame.waitForFunction(()=>['fence-side','fence-post'].every(name=>
+    performance.getEntriesByType('resource').some(e=>e.name.endsWith('/art/estates/'+name+'.webp'))));
+  await frame.waitForTimeout(3600);
+  await screenshot(page,info,'estate-coastal-setback-and-side-fence');
+  expect(errors).toEqual([]);
+});
+
 test('a coastal castle keeps its full yard and stairs on the surface',async({page},info)=>{
   test.setTimeout(150000);
   const errors=observeErrors(page),frame=await surface(page);
@@ -275,7 +357,8 @@ test('a prior-release cottage expands in place with paid land and contents intac
     const p=Estates.plan('1-cottage'), {world}=Scene.debug();
     const old={...p,w:p.old[0],h:p.old[1]};
     for(let y=900;y<950;y+=2)for(let x=330;x<390;x+=2){
-      const both=[old,p].map(blueprint=>Scene.estateFits({kind:'house',blueprint,x,y}));
+      const both=[Scene.estateFits({kind:'house',blueprint:old,x,y},true),
+        Scene.estateFits({kind:'house',blueprint:p,x,y},true)];
       if(both.some(q=>q.why||q.price))continue;
       const q=both[0];
       const h={id:'prior-cottage',blueprint:p.id,name:'Prior cottage',x,y,w:old.w,h:old.h,
@@ -302,7 +385,7 @@ test('an obstructed legacy rebuild can relocate with its stall and household con
   const setup=await frame.evaluate(()=>{
     const p=Estates.plan('1-cottage'),old={...p,w:p.old[0],h:p.old[1]};
     for(let y=900;y<976;y+=2)for(let x=330;x<396;x+=2){
-      const quote=Scene.estateFits({kind:'house',blueprint:old,x,y});
+      const quote=Scene.estateFits({kind:'house',blueprint:old,x,y},true);
       if(quote.why)continue;
       const land=new Set(quote.cells), sx=x+3, sy=y;
       if(!Estates.rect(sx,sy,2,4).every(key=>land.has(key)))continue;

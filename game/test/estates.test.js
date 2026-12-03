@@ -51,6 +51,39 @@ test('coastal starter property replaces lost yard cells and stays connected outs
   assert.ok(E.starter(plan,5,5,door,key=>key===door?{}:{why:'ground'}).missing>0);
 });
 
+test('new foundations reserve all four sides and corners within the existing yard budgets',()=>{
+  for(const plan of E.catalog){
+    const x=30,y=30, door=E.cell(x+(plan.w>>1),y+plan.h);
+    const ring=E.setback(x,y,plan.w,plan.h);
+    assert.equal(ring.length,2*(plan.w+plan.h)+4,plan.id);
+    const coast=key=>E.xy(key)[0]<x-1?{why:'ground'}:{};
+    const lot=E.starter(plan,x,y,door,coast,[],ring);
+    assert.equal(lot.missing,0,plan.id);
+    assert.equal(lot.cells.length,plan.w*plan.h+plan.yard,plan.id);
+    assert.ok(ring.every(key=>lot.cells.includes(key)),plan.id);
+    assert.ok(lot.cells.every(key=>!coast(key).why),plan.id);
+  }
+});
+
+test('a setback must be walkable and quotes existing clearance fees for removable scenery',()=>{
+  const plan=E.plan('1-cottage'),x=30,y=30,door='32,35';
+  const footprint=E.rect(x,y,plan.w,plan.h),setback=E.setback(x,y,plan.w,plan.h);
+  const options={kind:'house',request:E.starter(plan,x,y,door,()=>({}),[],setback).cells,
+    footprint,setback,door,exit:()=>true};
+  for(const key of ['29,29','35,35','29,32','35,32','32,29','32,35']){
+    const quote=E.quote({...options,read:k=>k===key?{why:'ground',impassable:true}:{}});
+    assert.equal(quote.why,'setback',key);
+    assert.ok(quote.errors.some(error=>error.key===key),key);
+  }
+  const tree={id:'tree',key:door};
+  const quote=E.quote({...options,read:key=>key===door?{object:tree,impassable:true}:{}});
+  assert.equal(quote.why,null);
+  assert.deepEqual(quote.objects,[tree]);
+  assert.equal(quote.price,E.prices.clearance);
+  assert.equal(E.quote({...options,fixed:['29,29'],read:()=>({})}).why,'setback');
+  assert.equal(E.quote({...options,request:options.request.filter(key=>key!=='29,29'),read:()=>({})}).why,'setback');
+});
+
 test('coastal land expansion adds only selected dry tiles connected to the parcel',()=>{
   const owned=['5,5'];
   const drag=['5,5','6,5','7,5','8,5','5,6','5,7'];

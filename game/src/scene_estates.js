@@ -25,6 +25,9 @@
     if(kind==='relocate'&&!g.assetShift){
       const ax=blueprint.w-home.w,ay=blueprint.h-home.h;
       const shifts=[[0,0],[ax,0],[0,ay],[-ax,0],[0,-ay],[ax,ay],[ax,-ay],[-ax,ay],[-ax,-ay]];
+      // A formerly adjacent stall or plot may need one more tile to clear the new path.
+      for(const sx of [0,ax,-ax,ax+1,-ax-1])for(const sy of [0,ay,-ay,ay+1,-ay-1])
+        if(Math.abs(sx)>ax||Math.abs(sy)>ay)shifts.push([sx,sy]);
       let first;
       for(const assetShift of shifts){
         const result=estateFits({...g,assetShift},restoring);
@@ -34,8 +37,10 @@
       return first;
     }
     let request, footprint=[], fixed=[];
+    const setback=new Set();
     if (kind==='house'||kind==='upgrade'||kind==='relocate') {
       footprint=Estates.rect(x,y,blueprint.w,blueprint.h);
+      if(!restoring)for(const key of Estates.setback(x,y,blueprint.w,blueprint.h))setback.add(key);
     } else if (kind==='land') {
       const [a,b]=g.origin||[x,y], width=Math.abs(a-x)+1, height=Math.abs(b-y)+1;
       if (width*height>512) return {why:'extent'};
@@ -92,7 +97,7 @@
       if(Geography.inTown(wx,wy,4)||m.townPublic?.[index]||m.districts.some(d=>wx>=d.box[0]&&wx<=d.box[2]&&wy>=d.box[1]&&wy<=d.box[3]))return {why:'town'};
       if(relocating&&oldLand.has(key))return {why:'occupied'};
       if (ownerCell.has(index)&&ownerCell.get(index)!==home?.id) return {why:'occupied'};
-      if(prior&&!construction&&!relocating)return {impassable:!!m.solid[index]};
+      if(prior&&!construction&&!relocating&&!setback.has(key))return {impassable:!!m.solid[index]};
       const marsh=m.b[index]===2&&m.gk?.[index]===1;
       const scenery=m.o[index];
       const object=scenery>0&&scenery<7?{id:key+':'+scenery,key,scenery,type:scenery<4?'tree':'rock'}:null;
@@ -114,14 +119,20 @@
       const bad=footprint.map(key=>({key,why:read(key,true,false).why})).filter(e=>e.why);
       if(bad.length)return {why:bad[0].why,errors:bad};
       const prior=new Set(priorLand);
-      const lot=Estates.starter(blueprint,x,y,door,key=>read(key,false,prior.has(key)),priorLand);
+      const readYard=key=>read(key,false,prior.has(key));
+      const blocked=[...setback].filter(key=>{
+        const {why,impassable,object}=readYard(key);
+        return why||structure.has(key)||impassable&&!object;
+      });
+      if(blocked.length)return {why:'setback',errors:blocked.map(key=>({key,why:'setback'}))};
+      const lot=Estates.starter(blueprint,x,y,door,readYard,priorLand,[...setback]);
       if(lot.missing)return {why:'yard',missing:lot.missing};
       request=lot.cells;
     }else if(kind==='land'){
       request=Estates.expansion(home.land,request,key=>read(key,false,false));
       if(!request.length)return {why:'disconnected'};
     }
-    const quote=Estates.quote({kind,owned:priorLand,request,footprint,fixed,door,preferred:relocating?null:home?.gate,read,exit,
+    const quote=Estates.quote({kind,owned:priorLand,request,footprint,setback,fixed,door,preferred:relocating?null:home?.gate,read,exit,
       shore:key=>estateWater(m,key)});
     if(kind==='upgrade'&&!quote.why)quote.price+=blueprint.price-Estates.plan(home.blueprint).price;
     if(relocating&&!quote.why)quote.price=0;
@@ -475,15 +486,12 @@
     const bx=x+Number(edge.side===1),by=y+Number(edge.side===2);
     return [[bx,by],[bx+Number(horizontal),by+Number(!horizontal)]];
   }
-  function drawEstatePost(g,x,y,tone) {
-    const art=estatePicture('fence-kit');
-    if(art)g.drawImage(art,0,0,art.width*.058,art.height,x-1.5,y-9,3,10);
-    else {g.fillStyle=tone;g.fillRect(x-1.5,y-9,3,10);}
+  function drawEstatePost(g,x,y) {
+    const art=estatePicture('fence-post');
+    if(art)g.drawImage(art,x-1.5,y-9,3,9);
   }
-  function drawEstateEdge(g,edge,ox,oy,tone,gate=false) {
+  function drawEstateEdge(g,edge,ox,oy,gate=false) {
     const [[x1,y1],[x2,y2]]=estateEdgeEnds(edge).map(([x,y])=>[x*T-ox,y*T-oy]);
-    const n=y1===y2;
-    const art=estatePicture('fence-kit');
     if(edge.shore){
       g.strokeStyle='#8be6ef';
       g.lineWidth=1.5;
@@ -491,34 +499,20 @@
       return;
     }
     if(gate) {
-      drawEstatePost(g,x1,y1,tone);
-      drawEstatePost(g,x2,y2,tone);
+      drawEstatePost(g,x1,y1);
+      drawEstatePost(g,x2,y2);
       return;
     }
-    if(art){
-      if(n)g.drawImage(art,x1,y1-8,T,9);
-      else {
-        g.save();
-        g.transform(.13,1,-.5,.1,x1+3,y1-4);
-        g.drawImage(art,0,0,T,9);
-        g.restore();
-      }
-      return;
-    }
-    g.lineWidth=2;
-    g.strokeStyle=tone;
-    for(const offset of [-3,-8]){
-      g.beginPath();g.moveTo(x1,y1+offset);g.lineTo(x2,y2+offset);g.stroke();
-    }
-    for(const [x3,y3] of [[x1,y1],[x2,y2]]){
-      g.fillStyle=tone;g.fillRect(x3-1,y3-10,3,12);
-    }
+    const horizontal=y1===y2;
+    const art=estatePicture(horizontal?'fence-kit':'fence-side');
+    if(!art)return;
+    if(horizontal)g.drawImage(art,x1,y1-8,T,9);
+    else g.drawImage(art,x1-2,y1-6,4,T+6);
   }
   function drawEstatePreview(g,ghost,ox,oy) {
     const quote=ghost.quote;
-    const tone=quote?.why?'#f1745f':'#cfe395';
     g.save();
-    for(const edge of quote?.edges||[])drawEstateEdge(g,edge,ox,oy,tone,edge.from===quote.gate?.from&&edge.to===quote.gate?.to);
+    for(const edge of quote?.edges||[])drawEstateEdge(g,edge,ox,oy,edge.from===quote.gate?.from&&edge.to===quote.gate?.to);
     for(const object of quote?.objects||[]){
       const [x,y]=Estates.xy(object.key);
       g.fillStyle='#d6a24d80';g.fillRect(x*T-ox,y*T-oy,T,T);
@@ -565,11 +559,11 @@
       for(const edge of edges.values()){
         const [x,y]=Estates.xy(edge.from);
         if(x>=x0-1&&x<=x1+1&&y>=y0-1&&y<=y1+1){
-          drawEstateEdge(g,edge,ox,oy,'#634628',gate);
+          drawEstateEdge(g,edge,ox,oy,gate);
           if(!gate)for(const [px,py] of estateEdgeEnds(edge)){
             const corner=Estates.cell(px,py);
             if(shoreCorners.has(corner)&&!terminals.has(corner)){
-              drawEstatePost(g,px*T-ox,py*T-oy,'#634628');
+              drawEstatePost(g,px*T-ox,py*T-oy);
               terminals.add(corner);
             }
           }
