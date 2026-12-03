@@ -111,6 +111,20 @@ const Farm = (() => {
   const tileCount = f => Object.values(f.parcels).reduce((n,p)=>n+Object.keys(p.tiles).length,0);
   const landPrice = count => count===0 ? 12 : count<4 ? 24 : count<8 ? 48 : 80;
   const tileId = (home,key) => JSON.stringify([home,key]);
+  function shiftParcel(f,home,dx,dy) {
+    const parcel=f.parcels[home];
+    if(!parcel||!dx&&!dy)return;
+    const ids=new Map();
+    parcel.tiles=Object.fromEntries(Object.entries(parcel.tiles).map(([key,tile])=>{
+      const [x,y]=key.split(',').map(Number);
+      const next=(x+dx)+','+(y+dy), id=tileId(home,next);
+      ids.set(tile.id,id);
+      return [next,{...tile,id}];
+    }));
+    const shifted=id=>ids.get(id)||id;
+    parcel.furrows=parcel.furrows.map(pair=>pair.map(shifted));
+    for(const worker of Object.values(f.workers))worker.tiles=worker.tiles.map(shifted);
+  }
   const tiles = f => Object.values(f.parcels).flatMap(p=>Object.values(p.tiles));
   function adjacent(f,home) {
     const cells=Object.keys(f.parcels[home]?.tiles || {});
@@ -284,6 +298,6 @@ const Farm = (() => {
     return Object.keys(f.stable.stalls||{}).filter(id=>!used.has(id));
   }
   const stallFree = f => f.stable.stalls ? freeStalls(f).length>0 : occupied(f)<f.stable.capacity;
-  return {minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,create,normalize,seed,sample,good,stack,tileCount,landPrice,tileId,tiles,adjacent,buyTile,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,harvest,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree,freeStalls};
+  return {minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,create,normalize,seed,sample,good,stack,tileCount,landPrice,tileId,shiftParcel,tiles,adjacent,buyTile,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,harvest,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree,freeStalls};
 })();
 if (typeof module!=='undefined') module.exports=Farm;

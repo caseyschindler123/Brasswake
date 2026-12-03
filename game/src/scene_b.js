@@ -2085,6 +2085,7 @@
   const creatureEdgeClear = (x,y,nx,ny) => landmarkStepClear(map,x,y,nx,ny);
   function npcStepClear(e,dx,dy) {
     const nx=e.x+dx, ny=e.y+dy;
+    if(map.estates?.building.has(ny*map.w+nx))return false;
     if (blocked(nx,ny,e)||heroOverlaps(nx,ny)) return false;
     if (dx && dy && (blocked(nx,e.y)||blocked(e.x,ny)||heroOverlaps(nx,e.y)||heroOverlaps(e.x,ny))) return false;
     return creatureEdgeClear(e.x,e.y,nx,ny);
@@ -2102,7 +2103,8 @@
   const CHASE_SECONDS=20,CHASE_LEAD=1.3,CHASE_LEASH=8,HIDE_OBSERVATION=6.5;
   const hostile = e => ['mon','rival','boss','guard','keeper'].includes(e.kind);
   const behind = e => !!(e&&P)&&Backstab.rear(P.fx-e.fx,P.fy-e.fy,e.npcLook?npcPose(e).direction:(FACING_D8[e.dir]??0));
-  const sight = e => !!(e&&P)&&!P.venueFloor&&!P.venueSteps&&clearSight(e.fx,e.fy,P.fx,P.fy);
+  const sight = e => !!(e&&P)&&!P.venueFloor&&!P.venueSteps&&
+    !map.estates?.building.has(P.y*map.w+P.x)&&clearSight(e.fx,e.fy,P.fx,P.fy);
   const observed = () => !!(map&&P)&&map.ents.some(e=>hostile(e)&&!e.dead&&!e.dying&&(e.alert>0||e.chase>0)&&Math.hypot(e.fx-P.fx,e.fy-P.fy)<HIDE_OBSERVATION&&sight(e));
   function endChase(e) {
     if(!e)return;e.chase=0;e.alert=0;e.hunt=false;e.wait=0;e.engaged=false;e.forced=false;e.battleRound=0;e.lastSeen=null;
@@ -2317,7 +2319,7 @@
       if(o<4&&map.pal[r].tree==='shroom'&&(x+y)%2===0)vl.push({x:x+.5,y:y-.5,r:22,c:3});
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
-    for (const o of map.props) { if (vFloor && o.venueId === vFloor.id) continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
+    for (const o of map.props) { if (map.estates?.building.has(o.y*map.w+o.x))continue; if (vFloor && o.venueId === vFloor.id) continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
       if(o.kind==='sc_oasis'){
         g.drawImage(s.c,px-ox0,py-oy0,lw(s.c)*sc,h);
         continue;
@@ -2330,7 +2332,7 @@
       const layer=[o.y*T-1,im,o.x*T,(o.y-o.h)*T,o.flip,o.w*T/im.width];
       layer.drawnHeight=o.h*T;list.push(layer);
     } }
-    for (const o of map.blds) { if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + 10) continue; if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
+    for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
         list.push([ty + T - 2, ra.wl, bx, ty + T - WALLH * T]); list.push([o.by - 2, ra.sd, bx - 2, ty - (WALLH - 1) * T]); list.push([o.by - 2, ra.sd, bx + o.w * T - 4, ty - (WALLH - 1) * T]); list.push([o.by - 1.5, ra.fr, bx, o.by - 5]);
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
       list.push([o.by, s.c, o.x * T - (s.ax || 0), o.by - s.ay + 1, false, s.k, 0, o.enter ? o.fa : undefined]); }
@@ -2415,7 +2417,7 @@
       const b=vFloor.building, projectedY=e.fy+vFloor.floor*VENUE_STOREY_HEIGHT/T;
       return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
     }).concat(venueRoom(vFloor).ents):map.ents;
-    for (const e of visibleActors) { if(e.hidden)continue; if (Math.abs(e.fx * T - ox0 - vw / 2) > vw / 2 + 60 || Math.abs(e.fy * T - oy0 - vh / 2) > vh / 2 + 70) continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; ent(e); }
+    for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue; if (Math.abs(e.fx * T - ox0 - vw / 2) > vw / 2 + 60 || Math.abs(e.fy * T - oy0 - vh / 2) > vh / 2 + 70) continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; ent(e); }
     if(P.spr&&P.spr.doll&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
     if (P.flash > 0) P.flash -= .016; ent(P, true);
     livingLayers(list,now);serviceLayers(list);

@@ -619,7 +619,7 @@ const BuildingView = (() => {
 
   // Raise the cutaway wall from each registered ground segment. Oblique
   // returns shear the wall texture while the uprights stay vertical.
-  function registeredInterior(plan, kit, foundation, height) {
+  function registeredInterior(plan, kit, foundation, height, estate) {
     const {image:floor,g}=canvas(plan.w*T,plan.h*T), walls=[];
     const vertices=foundation.points.map(([x,y])=>[x*T,y*T]);
     g.beginPath();
@@ -652,7 +652,7 @@ const BuildingView = (() => {
       if(edge.door && plan.doors.length)draw(g,kit.cap(15),a[0],a[1]-2,b[0]-a[0],2);
       else panel(a,b);
     }
-    for(const {x,y} of plan.walls){
+    if(estate)for(const {x,y} of plan.walls){
       if(x===0||x===plan.w-1||y===0||y===plan.h-1)continue;
       if(plan.edges.some(e=>e.x===x&&e.y===y))continue;
       const {image,g}=canvas(T,16);
@@ -663,7 +663,7 @@ const BuildingView = (() => {
     return {floor,walls};
   }
 
-  function create(plan, { piece, r = 1, roofFamily = 1, furniture = [], painted = false, storeyLift = 0, belowGround = false, foundation, landmark }) {
+  function create(plan, { piece, r = 1, roofFamily = 1, furniture = [], painted = false, storeyLift = 0, belowGround = false, foundation, landmark, estate = false }) {
     const paintedPiece=name=>painted&&piece('architecture_'+r+'_'+name);
     const kit = {
       painted, paintedPiece, belowGround,
@@ -676,7 +676,7 @@ const BuildingView = (() => {
     const roofEdges = runs(plan.roofEdges);
     const roofLift = (x, y) => T * ROOF_PITCH * roofInset(roofEdges, x / T, y / T);
     const wallHeight=landmark==='dojo'?26:landmark==='casino'?16:landmark==='bank'?22:WALL_HEIGHT;
-    const interior=foundation && registeredInterior(plan,kit,foundation,wallHeight);
+    const interior=foundation && registeredInterior(plan,kit,foundation,wallHeight,estate);
     const floor=interior?interior.floor:renderFloor(plan,kit);
     const walls=interior?interior.walls:renderWalls(plan,kit);
     const roof=landmark?canvas(1,1).image:renderRoof(plan,kit,roofEdges,roofLift);

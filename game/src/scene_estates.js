@@ -22,6 +22,17 @@
   function estateFits(g,restoring=false) {
     if (!world || map!==world&&!restoring) return {why:'inside'};
     const m=world, state=estateMap(m), {kind,x,y,home,blueprint}=g;
+    if(kind==='relocate'&&!g.assetShift){
+      const ax=blueprint.w-home.w,ay=blueprint.h-home.h;
+      const shifts=[[0,0],[ax,0],[0,ay],[-ax,0],[0,-ay],[ax,ay],[ax,-ay],[-ax,ay],[-ax,-ay]];
+      let first;
+      for(const assetShift of shifts){
+        const result=estateFits({...g,assetShift},restoring);
+        first??=result;
+        if(!result.why)return {...result,assetShift};
+      }
+      return first;
+    }
     let request, footprint=[], fixed=[];
     if (kind==='house'||kind==='upgrade'||kind==='relocate') {
       footprint=Estates.rect(x,y,blueprint.w,blueprint.h);
@@ -40,7 +51,8 @@
     const ownerCell = state.owners;
     const relocating=kind==='relocate';
     const oldLand=new Set(home?.land||[]);
-    const [dx,dy]=home?[x-home.x,y-home.y]:[0,0];
+    const [sx,sy]=g.assetShift||[0,0];
+    const [dx,dy]=home?[x-home.x+sx,y-home.y+sy]:[0,0];
     const translate=key=>{
       const [xx,yy]=Estates.xy(key);
       return Estates.cell(xx+dx,yy+dy);
@@ -53,9 +65,18 @@
         for (const key of Estates.rect(stall.x,stall.y,2,3)) structure.add(relocating?translate(key):key);
       if(kind==='upgrade'||relocating)for(const key of Object.keys(host.farmParcels?.()[home.id]?.tiles||{})){
         const [ox,oy]=Estates.xy(key);
-        structure.add(Estates.cell(x+ox,y+oy));
+        structure.add(Estates.cell(x+ox+sx,y+oy+sy));
       }
       fixed=[...structure];
+    }
+    if(relocating){
+      const planned=new Set(priorLand);
+      for(const stall of Object.values(home.stalls||{})){
+        const front=translate(Estates.cell(stall.x,stall.y+3));
+        if(!planned.has(front)||structure.has(front)||footprint.includes(front))return {why:'path'};
+        const i=estateIndex(m,front);
+        if(m.solid[i]||m.occ.has(i))return {why:'path'};
+      }
     }
     const door=blueprint ? estateDoor({x,y,h:blueprint.h,w:blueprint.w,blueprint:blueprint.id}) : estateDoor(home);
     if(kind==='stall'){
@@ -209,7 +230,7 @@
     for(const key of Estates.rect(b.x,b.y,b.w,b.h))reservation.set(estateIndex(m,key),b);
     const chest={x:h.x+1,y:h.y+1};
     addEnt(m,{...chest,kind:'estateinterior',action:'manage',name:'Household chest',
-      solid:0,r:b.r,hid:h.id,homeId:h.id,ok:'chest'});
+      solid:0,r:b.r,hid:h.id,homeId:h.id,furnishingAnchor:true});
     const stairs=[];
     for(let floor=1;floor<design.floors;floor++){
       const x=h.x+h.w-2-(floor-1)*2, y=h.y+h.h-3;
@@ -236,12 +257,17 @@
   }
   function estateFurnish(m,b,design,floor) {
     const {w,h}=b, center=Math.floor(w/2)+.5;
-    const pieces=floor===0?[
+    const pieces=floor>0?[
+      ['bed',1.55,2.6],['bed',w-1.75,2.6],['shelf',center,1.7],
+      ['rtable',center,h/2],['rug',center,h-1.8],
+    ]:design.floors===1?[
       ['chest',1.5,1.8],['bed',1.55,h-1.15],['rtable',w-1.55,2.75],
       ...(w>5?[['stool',w-2.6,3.1],['rug',center,h-1.4],['shelf',w-1.7,1.65]]:[]),
     ]:[
-      ['bed',1.55,2.6],['bed',w-1.75,2.6],['shelf',center,1.7],
-      ['rtable',center,h/2],['rug',center,h-1.8],
+      ['chest',1.5,1.8],['shelf',2.7,1.65],['rug',center,h-1.4],
+      ['rtable',design.tier==='castle'?w-2.2:center-1.5,3],
+      ['stool',design.tier==='castle'?w-3.25:center-2.5,3.15],
+      ['bench',1.6,h-1.3],
     ];
     if(design.tier==='castle'&&floor===0)pieces.push(['bench',1.65,h/2],['bench',w-1.65,h/2]);
     const fitted=pieces.filter(([,x,y])=>b.plan.tiles[Math.floor(y)*w+Math.floor(x)]===Buildings.FLOOR);
@@ -256,7 +282,7 @@
     const {building:b,landing,stair}=v, {w,h,r}=b, n=w*h;
     const m={w,h,r,venue:v,t:new Uint8Array(n),solid:new Uint8Array(n),keep:new Uint8Array(n),
       o:new Uint8Array(n),b:new Uint8Array(n),reg:new Uint8Array(n),occ:new Map(),ents:[],blds:[]};
-    const upper={x:0,y:0,w,h,r,slot:'upper',by:h*T-1};
+    const upper={x:0,y:0,w,h,r,slot:'upper',by:h*T-1,estateUpper:true};
     worldBuilding(m,upper,{id:v.id+'-room',doors:[],name:v.name,foundation:b.foundation,
       diagram:estatePartitions(Estates.plan(b.home.blueprint),v.floor)});
     upper.indoor=true;
@@ -274,7 +300,7 @@
       venueDoors(b,list,true);
       if(b.fa>0){
         const facade=estateHomeFinish(landmarkFacade(art,b.doorMotion?.[0]?.amount>=.45)||s.c,b.home);
-        list.push([b.by+1,facade,b.x*T-s.ax,b.by+1-s.ay,false,s.k*(facade.hr?K:1),0,b.fa]);
+        list.push([b.by+1,facade,b.x*T-s.ax,b.by+1-s.ay,false,s.k,0,b.fa]);
       }
     }else{
       venueDoors(b,list,true);
@@ -397,9 +423,10 @@
     if(registered){
       const source=estatePicture(id+'-walk-in');
       if(!source)return null;
+      source.hr=1;
       const c=estateHomeFinish(source,o.home);
       c.sm=1;
-      return {c,k:1/K,ax:registered.offset/K,ay:registered.grade/K};
+      return {c,k:1,ax:registered.offset/K,ay:registered.grade/K};
     }
     const picture=typeof EstateArt==='undefined'?null:EstateArt.entries[id];
     const source=picture&&estatePicture(id);
@@ -507,7 +534,7 @@
       if(sprite){
         const {c,k,ax,ay}=sprite;
         g.globalAlpha=.65;
-        g.drawImage(c,ghost.x*T-ox-ax,(ghost.y+ghost.h)*T-oy-ay,c.width*k,c.height*k);
+        g.drawImage(c,ghost.x*T-ox-ax,(ghost.y+ghost.h)*T-oy-ay,lw(c)*k,lh(c)*k);
       }
     }else if(ghost.kind==='stall'||ghost.kind==='plot'){
       g.globalAlpha=.62;

@@ -1,6 +1,6 @@
 # Walk-in estates and coastal property
 
-**Status – implementation authorized, December 3, 2026.** The design was reviewed against main `6bea923a80462ae4ac30eebaf96eed79668b3884`. Development rechecked main at `4159b0e651c927dd1fb90213ada996d5085807ca`. The preceding [estate release](2026-12-03-estates-farming-and-hunt-progression.md) is the shipped baseline.
+**Status – candidate under verification, December 3, 2026.** The design was reviewed against main `6bea923a80462ae4ac30eebaf96eed79668b3884`. Development rechecked main at `4159b0e651c927dd1fb90213ada996d5085807ca`. The preceding [estate release](2026-12-03-estates-farming-and-hunt-progression.md) is the live baseline.
 
 ## What the player should experience
 
@@ -10,7 +10,7 @@ A house by the bay earns the same starter yard area as its inland counterpart. E
 
 ## Size and land budgets
 
-The cottage and castle dimensions are Casey's decisions. The middle three are proposed working dimensions for a logical progression. Measure width and depth on the ground between the structural exterior walls. Upper decks, stairs and the courtyard are authored within those extents. Roof projections and shadows may extend outside them. Count the castle's courtyard in its building reservation.
+The cottage and castle dimensions are Casey's decisions. The implemented middle tiers use the proposed 7×6, 9×7 and 12×9 dimensions. Measure width and depth on the ground between the structural exterior walls. Upper decks, stairs and the courtyard are authored within those extents. Roof projections and shadows may extend outside them. Count the castle's courtyard in its building reservation.
 
 | Tier | Current exterior → planned foundation | Floors | Intended usable layout | Proposed included yard tiles, outside foundation |
 | --- | --- | ---: | --- | ---: |
@@ -29,9 +29,11 @@ The yard budgets use the current nominal lot rectangle minus the old building ar
 - [x] Fetched main at `4159b0e651c927dd1fb90213ada996d5085807ca` before implementation and compared its affected paths with the planning snapshot. The published game remained the preceding estate release, `5dd8e144cfc0ad54cec356c98facd53e3d19a39e`.
 - [x] Traced architect purchase, deed, quote, confirm and restore through `game/src/estates.js`, `game.js`, `scene_estates.js` and `scene_b.js`. Traced the curated doorway, stair, cutaway and floor restore through `scene_world.js`, `scene_venues.js`, `landmark_footprints.js`, `building_view.js` and `interiors.js`. Reviewed current [architecture](../01_ARCHITECTURE.md), [gameplay](../02_GAMEPLAY.md), [art registration](../03_ART_STYLE.md#custom-building-footprints) and [review protocol](../ART_REVIEW_PROTOCOL.md).
 - [ ] Inventory the baseline. The home renderer marks the exterior rectangle solid. The management action switches to a separate map four tiles wider and deeper. Restore checks saved dimensions against today's catalog. The parcel solver uses a centered rectangle, a three-floor clipping exception and one reachable gate. Every other edge gets a blocking rail. These are distinct contracts to replace.
-- [ ] Run a native world-map census with the production terrain, occupation, scenery, protected access and proposed parcel solver. Report legal anchors and distinct non-overlapping build sites per tier, broken out by inland/coastal locations and region. Locate several genuinely separate viable castle sites, revisit the three prior castle coordinates, and retain reproducible player-accessible examples. Sample failed sites by reason. If the 18×14 foundation or full-yard rule produces zero or impractically few sites, identify which constraint fails. First try compact solver improvements. If authored legal clearings or a revised yard budget are needed, record the specific design decision before mass production. Preserve the selected castle dimensions and protected terrain rules.
+- [x] Surveyed the native world with production terrain, occupation, scenery and protected access. Confirmed multiple distinct castle areas and rechecked the earlier castle coordinates.
 
-The prototype sampled every second castle anchor and every fourth anchor for the other tiers. With the original apron solver it found 2,761 inland castle anchors, 260 coastal castle anchors and 81 greedily spaced examples. A coastal fixture is near (383,363) and an inland fixture near (259,469). The solver now also reserves a usable stall-sized patch when the terrain permits. Repeat the census using the final registration, parcel rules and gate constraints before release.
+The production-map survey sampled every second castle anchor and every fourth anchor for the other tiers. With the compact dry-yard solver and stall-sized apron, it found 2,724 inland castle anchors, 273 coastal castle anchors and 81 greedily spaced examples. A coastal fixture is near (383,363) and an inland fixture near (259,469). Tallyport, Haverly and Four Fords supplied inland castle anchors. Kell and Aldermoot also supplied coastal anchors. The same sampled survey found 6,204 valid cottage anchors, 4,745 homestead anchors, 3,503 great-house anchors and 2,149 manor anchors. A blueprint can be carried to another region when its town has few local large sites. These are sampled anchors before players occupy parcels.
+
+Final placement rechecks found that old castle anchors (427,529) and (300,571) each fit all 508 owned tiles. The larger foundation at (343,468) overlaps protected ground. The new coastal example at (383,363) has eleven open water edges and the full allowance. Across 120 queries of five reproducible anchors, local phone-profile Chromium took a median 5.5 ms and a 95th percentile of 7.2 ms per castle quote. These timings measure quotation computation on the development machine.
 
 ### 2. Implement one complete cottage and castle as scale proofs
 
@@ -62,6 +64,8 @@ The prototype sampled every second castle anchor and every fourth anchor for the
 - [ ] Resolve saved indoor positions by instance and floor. Map an old separate-room position to a usable corresponding location if possible, otherwise restore at that floor’s reachable landing or a legal exterior threshold. An unplaced blueprint resolves to its current design. Apply conversion once per world and commit property, occupants, charges and version atomically. Check old imports, interrupted writes, repeat confirms, reloads and stale tabs for double charging, lost land, repeated resets and duplicate homes.
 
 ### 6. Verify the change through play
+
+The working build passed a local phone journey through a coastal architect purchase, 5×5 placement, gate-to-room walk, save/reopen, and paid drag over a wet/dry selection. The local castle purchase and third-floor save also passed. Additional browser checks exercised animal and plot persistence, prior-release conversion, free re-siting, the public-stair control journey and NPC door animation. Native point traces and close/open/cutaway captures provide the art evidence. The release gate below records the exact-candidate results.
 
 | Check | Required evidence |
 | --- | --- |

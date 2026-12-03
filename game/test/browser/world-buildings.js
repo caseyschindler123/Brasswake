@@ -125,6 +125,14 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
       if(roaming.some(e=>Math.abs(e.x-x)+Math.abs(e.y-y)<12))continue;
       const quote=Scene.estateFits({kind:'house',blueprint,x,y});
       if(quote.why||quote.price)continue;
+      const parcel={id:'fixture-quote',blueprint:blueprint.id,w:blueprint.w,h:blueprint.h,x,y,
+        land:quote.cells,gate:quote.gate};
+      const stall=quote.cells.some(key=>{
+        const [sx,sy]=Estates.xy(key);
+        const offer=Scene.estateFits({kind:'stall',home:parcel,x:sx,y:sy});
+        return !offer.why&&!offer.objects.length;
+      });
+      if(!stall)continue;
       const at=Estates.xy(quote.gate.to);
       if(!world.occ.has(at[1]*world.w+at[0]))return {x,y,at};
     }
@@ -287,6 +295,60 @@ test('a prior-release cottage expands in place with paid land and contents intac
     throw Error('No estate fixture for a legal in-place conversion');
   });
   expect(result).toEqual({layout:2,width:5,depth:5,allLand:true,item:'heirloom',walkIn:true,convertedAgain:false});
+});
+
+test('an obstructed legacy rebuild can relocate with its stall and household contents',async({page})=>{
+  const frame=await surface(page);
+  const setup=await frame.evaluate(()=>{
+    const p=Estates.plan('1-cottage'),old={...p,w:p.old[0],h:p.old[1]};
+    for(let y=900;y<976;y+=2)for(let x=330;x<396;x+=2){
+      const quote=Scene.estateFits({kind:'house',blueprint:old,x,y});
+      if(quote.why)continue;
+      const land=new Set(quote.cells), sx=x+3, sy=y;
+      if(!Estates.rect(sx,sy,2,4).every(key=>land.has(key)))continue;
+      const h={id:'refit-test',blueprint:p.id,name:'Farm cottage',x,y,w:old.w,h:old.h,
+        r:Scene.estateRegion(x,y),shape:p.shape,mat:0,land:quote.cells,gate:quote.gate,
+        chest:[],xch:1,stalls:{'stall-1':{id:'stall-1',x:sx,y:sy}},
+        cleared:Object.fromEntries(quote.objects.map(o=>[o.id,o]))};
+      __bw.S.homes.push(h);
+      Scene.restoreHomes(__bw.S.homes);
+      if(h.layout)throw Error('Obstructed footprint was incorrectly replaced');
+      const f=__bw.A.worlds[0].farm;
+      f.stable.stalls={'stall-1':{home:h.id}};
+      f.stable.capacity=1;
+      f.stable.animals={pet:{species:'pony',name:'Hazel',cargo:{},rider:null,stall:'stall-1'}};
+      __bw.save();
+      Scene.warp(...Scene.homeDoor(h.id));
+      const e=Scene.find(e=>e.kind==='myhome'&&e.hid===h.id);
+      __bw.setCE(e);
+      __bw.SH.myhome(e);
+      return {id:h.id,x,y,owned:h.land.length};
+    }
+    throw Error('No legacy fixture with an obstructing stall');
+  });
+  await frame.locator('[data-a=estaterelocate]').click();
+  const at=await frame.evaluate(()=>{
+    const ghost=Scene.ghostNow();
+    for(let y=900;y<976;y+=2)for(let x=330;x<396;x+=2){
+      const q=Scene.estateFits({...ghost,x,y});
+      if(q.why)continue;
+      Scene.ghost({...ghost,x,y});
+      __bw.HOST.ghostMoved();
+      return {point:[x,y],shift:q.assetShift};
+    }
+    throw Error('No safe relocation fixture');
+  });
+  await expect(frame.locator('#placebar')).toContainText('0 gold');
+  await frame.locator('#placebar [data-a=placego]').click();
+  const result=await frame.evaluate(id=>{
+    const h=__bw.S.homes.find(h=>h.id===id),{world}=Scene.debug();
+    return {id:h.id,at:[h.x,h.y],layout:h.layout,owned:h.land.length,chest:h.xch,
+      stall:[h.stalls['stall-1'].x,h.stalls['stall-1'].y],animal:Scene.find(e=>e.kind==='estateanimal'&&e.stallId==='stall-1')?.name,
+      buildings:world.blds.filter(b=>b.home?.id===id).length};
+  },setup.id);
+  expect(result).toEqual({id:setup.id,at:at.point,layout:2,owned:expect.any(Number),chest:1,
+    stall:[at.point[0]+3+at.shift[0],at.point[1]+at.shift[1]],animal:'Hazel',buildings:1});
+  expect(result.owned).toBeGreaterThanOrEqual(setup.owned);
 });
 
 test('an estate can pay to clear five generated trees',async({page},info)=>{

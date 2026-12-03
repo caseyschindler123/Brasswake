@@ -3141,7 +3141,7 @@
       ...(kind==='upgrade'?{x:home.x,y:home.y}:{})});
     placeBar();
   }
-  const estateQuoteText=q=>JSON.stringify([q.why,q.price,q.cells,q.gate,q.edges,q.objects?.map(o=>o.id)]);
+  const estateQuoteText=q=>JSON.stringify([q.why,q.price,q.cells,q.gate,q.edges,q.assetShift,q.objects?.map(o=>o.id)]);
   function estatePlaceBar(g){
     const q=g?.quote;
     const el=$('#placebar');
@@ -3179,7 +3179,7 @@
     if(kind==='upgrade')Object.assign(record,{blueprint:blueprint.id,shape:blueprint.shape,layout:2,
       w:blueprint.w,h:blueprint.h,name:blueprintName(blueprint)});
     if(kind==='relocate'){
-      const dx=x-home.x,dy=y-home.y;
+      const dx=x-home.x+quote.assetShift[0],dy=y-home.y+quote.assetShift[1];
       record.stalls=Object.fromEntries(Object.entries(home.stalls||{}).map(([id,s])=>[id,{...s,x:s.x+dx,y:s.y+dy}]));
       Object.assign(record,{layout:2,x,y,w:blueprint.w,h:blueprint.h,r:Scene.estateRegion(x,y)});
     }
@@ -3191,6 +3191,7 @@
     const result=farmCommit(()=>{
       if(kind==='house'){pay(quote.price);S.deeds.splice(index,1);}
       else if(kind==='upgrade')pay(quote.price);
+      else if(kind==='relocate')Farm.shiftParcel(farmState(),record.id,...quote.assetShift);
       else if(kind==='stall'){
         const f=farmState(),id='stall-'+Farm.nextId(f);
         record.stalls={...record.stalls,[id]:{id,x,y}};
@@ -4273,7 +4274,7 @@
       if(blueprint){
         const token=String(++deedQuoteSerial);
         deedPlacementOffer={token,owner:S,world:A.world,deed};
-        return sheet(`<h2>${esc(blueprintName(blueprint))}</h2><p>${blueprint.w} × ${blueprint.h} building · ${blueprint.yard} included yard tiles</p><button class="btn solid" data-a="placedeed" data-token="${token}">Place home</button>`);
+        return sheet(`<h2>${esc(blueprintName(blueprint))}</h2><div class="estate-stock"><div class="good"><img alt="" src="art/${EstateArt.walkIn?.[blueprint.id]?.file||'estates/'+blueprint.id+'.webp'}"><p>${blueprint.w} × ${blueprint.h} building · ${blueprint.yard} included yard tiles</p></div></div><button class="btn solid" data-a="placedeed" data-token="${token}">Place home</button>`);
       }
       const [shape,width,height]=HOUSES[deed.shape];
       const token=String(++deedQuoteSerial);

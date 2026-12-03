@@ -231,7 +231,8 @@
     const meadow=o.walkInEstate&&o.plan.shape==='courtyard'&&img('g/meadow.webp');
     return WORLD_BUILDING_CACHE.get(o, artVer, () => BuildingView.create(o.plan, { piece: key => key==='estate_courtyard'&&meadow?.ok ? meadow.im : key.startsWith('venue_') ? venueProp(key,o.r).c : worldPiece(o.pokerGallery&&key==='floor8'?'floor1':key), r: o.r,
         roofFamily: o.roofFamily || (o.r === 2 || o.r === 4 ? 3 : o.r === 5 || o.r === 8 ? 4 : o.r === 6 || o.r === 7 ? 2 : 1),
-        furniture: o.furniture, painted: true, foundation:o.foundation, landmark:o.townLandmark, storeyLift: o.storeyLift || 0, belowGround: o.belowGround }));
+        furniture: o.furniture, painted: true, foundation:o.foundation, landmark:o.townLandmark, estate:o.walkInEstate||o.estateUpper,
+        storeyLift: o.storeyLift || 0, belowGround: o.belowGround }));
   }
   function worldBuildingFloor(o, g, ox0, oy0, dt) {
     if (o.enter) roomFade(o, dt);

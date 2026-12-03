@@ -1,12 +1,38 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 const E = require('../src/estates');
+const Farm = require('../src/farm');
+const Footprint = require('../src/landmark_footprints');
+const Movement = require('../src/movement');
 
 test('every town offers four unique house designs and Aldermoot offers the castle',()=>{
   assert.equal(new Set(E.catalog.map(p=>p.id)).size,33);
   for(let r=1;r<=8;r++)assert.equal(E.stock(r).length,r===8?5:4);
   assert.equal(E.plan('8-castle').price,150000);
   assert.equal(E.starter(E.plan('2-cottage'),5,5,'7,10').cells.length,65);
+});
+
+test('every estate has a fitted open door at the centre of its physical approach',()=>{
+  const src=path.resolve(__dirname,'../src/artestates.js');
+  const art=vm.runInNewContext(fs.readFileSync(src,'utf8')+'\nEstateArt.walkIn');
+  assert.equal(Object.keys(art).length,E.catalog.length);
+  for(const {id,w,h} of E.catalog){
+    const design=art[id];
+    assert.ok(design,id);
+    assert.ok(fs.statSync(path.resolve(__dirname,'../art',design.file)).size>0,id);
+    assert.ok(fs.statSync(path.resolve(__dirname,'../art',design.open)).size>0,id);
+    const shape=Footprint.compileTrace(design.trace);
+    assert.equal(shape.w,w,id);
+    assert.equal(shape.h,h,id);
+    assert.ok(shape.points.every(([x,y])=>x>=0&&x<=w&&y>=0&&y<=h),id);
+    const door=design.door, radius=Movement.radius;
+    assert.ok(Footprint.footClear(shape,door,h,door,h-2,radius),id);
+    assert.ok(Footprint.footClear(shape,door,h-2,door,h,radius),id);
+    assert.equal(Footprint.footClear(shape,door,h,door,h-2,radius,true),false,id);
+  }
 });
 
 test('coastal starter property replaces lost yard cells and stays connected outside the house',()=>{
@@ -34,6 +60,20 @@ test('coastal land expansion adds only selected dry tiles connected to the parce
   const quote=E.quote({kind:'land',owned,request,door:'5,5',read:()=>({}),exit:()=>true,shore:key=>shore.has(key)});
   assert.equal(quote.price,25);
   assert.deepEqual(quote.edges.filter(edge=>edge.shore).map(edge=>edge.to).sort(),['5,6','7,5']);
+});
+
+test('relocating farm assets keeps cultivation, furrows and paid workers attached',()=>{
+  const state=Farm.create(), a=Farm.tileId('home','3,1'), b=Farm.tileId('home','3,2');
+  state.parcels.home={tiles:{'3,1':{id:a,soil:'tilled',crop:{id:'oats',elapsed:97}},
+    '3,2':{id:b,soil:'tilled',crop:null}},furrows:[[a,b]]};
+  state.workers.one={paid:125,tiles:[a,'another-estate-tile']};
+  Farm.shiftParcel(state,'home',2,-1);
+  const moved=state.parcels.home;
+  const first=Farm.tileId('home','5,0'), second=Farm.tileId('home','5,1');
+  assert.equal(moved.tiles['5,0'].crop.elapsed,97);
+  assert.equal(moved.tiles['5,0'].id,first);
+  assert.deepEqual(moved.furrows,[[first,second]]);
+  assert.deepEqual(state.workers.one,{paid:125,tiles:[first,'another-estate-tile']});
 });
 
 test('placement deduplicates large trees, preserves the yard and uses an accessible gate',()=>{
