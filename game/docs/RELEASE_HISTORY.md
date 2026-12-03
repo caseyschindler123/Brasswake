@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is walk-in estates and coastal property at `bb5991ef34d347a680344d152e38cf1594b1d444`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is estate fence art and the one-tile building setback at `db005d94a34f811973e623699e3a1fba801936df`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Estate fence art and one-tile building setback
+
+- Published `db005d94a34f811973e623699e3a1fba801936df` on 2026-12-03. Core, all 1,011 browser cases across twelve jobs, the aggregate gate and Pages passed. The first hosted attempt timed out after a slow browser install. The exact-commit retry verified the already published build and passed all eight hosted checks, including download, cold offline start and save restoration. [Release Actions 47203657535](https://github.com/caseyschindler123/Brasswake/actions/runs/47203657535)
+- At 22:44:35 UTC the independent public replay matched HTML SHA-256 `4b94cab136204fe53f40194d444239af388d9e763ca869708fcc6fb8ea818a15`, the versioned game bundle, and both new fence images against the packed assets and offline manifest. A public save from the preceding release reopened with the same coastal house and land. The same site rejected a new house because one square of the required ring was water. A nearby build kept 65 owned tiles and a full dry ring, which was walked with the native joystick. Reviewed the live fence and local desktop view. Phone checks used browser emulation. [Closed implementation plan](plans/2026-12-03-estate-fence-and-setback.md)
 
 ## Walk-in estates and coastal property
 

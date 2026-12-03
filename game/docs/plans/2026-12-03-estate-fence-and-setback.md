@@ -1,6 +1,6 @@
 # Estate fence art and one-tile building setback
 
-**Status – implementation under verification, December 3, 2026.** Main `6fbdb6d4473cd19905fbeb70bcfb90471ddfe5ae` was rechecked after the [walk-in estate release](2026-12-03-walk-in-estates-and-coastal-property.md) passed hosted verification.
+**Status – shipped and verified December 3, 2026.** Pages serves `db005d94a34f811973e623699e3a1fba801936df`. Main `6fbdb6d4473cd19905fbeb70bcfb90471ddfe5ae` was rechecked before development, after the [walk-in estate release](2026-12-03-walk-in-estates-and-coastal-property.md) passed hosted verification. [Exact Actions run](https://github.com/caseyschindler123/Brasswake/actions/runs/47203657535) · [Release record](../RELEASE_HISTORY.md#estate-fence-art-and-one-tile-building-setback)
 
 ## Player experience
 
@@ -15,6 +15,7 @@
 - [x] Packed a new built-in painting as the north–south rail and matching gate and terminal post. Reviewed the assembled coastal fence, corners and gates at 390×720 and 1280×800. The old horizontal sprite remains in its original orientation.
 - [x] Reserved the ring before filling the starter yard and used the same checks in preview and confirmation. Clearance uses the existing component IDs, charges and save transaction. The data shape for existing homes stays the same. The free move searches additional offsets so a stall previously beside a wall can move with its animal and leave the new path clear.
 - [x] Pure checks cover all 33 design IDs, six blocked ring positions, the four corners, reserved cells and a paid clearance on the walking route. Local gameplay rejected a dry foundation with water in its ring, confirmed a valid coastal cottage, and walked the full perimeter with the joystick in all three browser profiles. The prior-cottage in-place refit and obstructed-stall move also passed in those profiles.
-- [ ] Run the applicable exact-commit matrix and publish with the standard release workflow. Verify the public commit, HTML and side-fence image, inspect the live setback and an older parcel, then close the release record.
+- [x] Full local core, all 1,011 exact-commit browser cases, the aggregate gate and Pages passed. The initial hosted job reached the public game before its runner deadline. Retrying only that job ran all eight hosted checks successfully against the exact deployed revision, including its offline save flow.
+- [x] Independently matched the served HTML, application script and both fence assets, including their offline manifest entries. Reopened the preceding release's disposable home at (422,824) with identical saved land. A new quote rejected that same site because (427,829) was water. Built a compliant coastal cottage at (441,828), then walked the entire ring using the joystick. Inspected both phone captures. Desktop review was local. The phone was emulated.
 
 The stride-based production-map sample found 387 coastal cottage anchors, 243 homestead anchors, 265 great house anchors, 115 manor anchors and 160 castle anchors. It also found 2,097 inland castle anchors and 64 spaced castle examples. These figures are sampled placement candidates before player claims. They use the complete setback and reachable-gate rules.
