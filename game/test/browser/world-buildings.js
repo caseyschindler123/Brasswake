@@ -94,10 +94,10 @@ test('banker quotes and debits all 30 deeds, with one purchase per confirmation'
         if(info.project.name.startsWith('phone-')){
           const landscape=page.viewportSize();
           await page.setViewportSize({width:390,height:720});
-          await expect(frame.locator('#rotate-device')).toBeVisible();
+          await expect(button).toHaveAttribute('data-token',token);
+          await button.tap({trial:true});
           await screenshot(page,info,'banker-confirmation-portrait-390x720');
           await page.setViewportSize(landscape);
-          await expect(frame.locator('#rotate-device')).toBeHidden();
           await expect(button).toHaveAttribute('data-token',token);
         }
       }

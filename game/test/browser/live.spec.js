@@ -196,12 +196,17 @@ if (selected.has('arrival')) test('the published rescue reaches Tallyport and a 
 
 if (selected.has('arrival')) test('the published intro keeps character selection in its portrait menu and resumes a name draft',async({page},info)=>{
   const expected=process.env.BW_EXPECT_COMMIT;expect(expected).toMatch(/^[a-f0-9]{40}$/);const errors=observeErrors(page);
+  const landscape=page.viewportSize();
+  await page.setViewportSize({width:390,height:720});
   await page.goto('./?commit='+expected);await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="0"]').click();await page.locator('[data-a=begin]').click();
+  await page.locator('[data-a=newslot]').first().tap();await page.locator('[data-a=pick][data-look="0"]').tap();await page.locator('[data-a=begin]').tap();
   const rescue=page.locator('[data-a=boatskiprescue]'), name=page.locator('#boat-name');
   await expect(rescue.or(name).first()).toBeVisible();
-  if(await rescue.isVisible())await rescue.click();
-  await expect(page.locator('#boat-name')).toBeVisible();await page.locator('#boat-name').fill('Menu Traveller');
+  if(await rescue.isVisible())await rescue.tap();
+  await expect(name).toBeInViewport({ratio:1});await name.fill('Menu Traveller');
+  await screenshot(page,info,'published-portrait-arrival');
+  await page.setViewportSize(landscape);
+  await expect(name).toHaveValue('Menu Traveller');
   await expect(page.locator('#onboard [data-a=boatmenu]')).toHaveCount(0);
   await page.getByRole('button',{name:'Character menu',exact:true}).click();await expect(page.locator('#sheet-body')).toContainText('Progress saves automatically');await screenshot(page,info,'published-intro-character-menu');
   await page.getByRole('button',{name:'Continue playing',exact:true}).click();await expect(page.locator('#sheet')).toBeHidden();await expect(page.locator('#boat-name')).toHaveValue('Menu Traveller');

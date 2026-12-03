@@ -236,9 +236,13 @@ test('four additional painted weapons equip from normal loot and show their own 
   expect(result.failures).toEqual([]);
   expect(result.observed).toEqual(['Watchman’s Arming Sword','Lantern Court Rapier','Orchard Falchion','Beacon Halberd']);
   if(info.project.use.hasTouch){
-    await expect(frame.getByText('Turn your device sideways to play.')).toBeVisible();
+    const doll = frame.locator('#doll');
+    await expect(doll).toBeInViewport();
+    await expect(frame.locator('#view .pclose')).toBeEnabled();
+    await screenshot(page,info,'armory-bag-halberd-portrait');
     await page.setViewportSize({width:720,height:390});
-    await expect(frame.getByText('Turn your device sideways to play.')).toBeHidden();
+    await expect(doll).toBeInViewport();
+    expect(await frame.evaluate(()=>__bw.HOST.app().gear.weapon)).toBe('w31');
   }
   await screenshot(page,info,'armory-bag-halberd');
 });

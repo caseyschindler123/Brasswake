@@ -878,10 +878,11 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
   if (info.project.use.hasTouch) {
     const original=page.viewportSize();
     await page.setViewportSize({width:390,height:720});
-    await expect(page.locator('#rotate-device')).toBeVisible();
+    await expect(page.locator('#stage canvas.game')).toBeVisible();
+    await expect(page.locator('#movement-joystick')).toBeInViewport({ratio:1});
     await screenshot(page,info,'aldermoot-poker-portrait');
     await page.setViewportSize(original);
-    await expect(page.locator('#rotate-device')).toBeHidden();
+    await expect(page.locator('#movement-joystick')).toBeInViewport({ratio:1});
   }
   for(const [name,buy,bb] of [['Low stakes',40,2],['Mid stakes',200,10],['High stakes',1000,50],['High roller',4000,200]]){
     await visit(name);

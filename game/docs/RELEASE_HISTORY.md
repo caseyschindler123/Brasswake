@@ -1,8 +1,21 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the household farming and audio settings release at `072daa2ebd261b7848cdfffcdecea75004c531b2`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is portrait and landscape phone play at `742819be1901dc27e304e132f567cfd333a0f554`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Portrait and landscape phone play
+
+- Released `742819be1901dc27e304e132f567cfd333a0f554`. The full core checks, twelve browser jobs, Pages deployment and eight hosted checks passed. At 01:19 UTC on 2026-12-03 the public release record and downloaded HTML matched SHA-256 `3f3841e1879a4b9f5f200fc984b87f4d1af77d9af561d540ae1fc859098b2b03`. The served manifest allows any orientation. [Release Actions 46996818795](https://github.com/caseyschindler123/Brasswake/actions/runs/46996818795)
+- On the public game a new character started in portrait, entered a name, rotated into landscape and retained the draft through reload. Local portrait checks covered joystick movement, map and waypoint visibility, equipped gear and SQL editing across rotation. Visual review covered 390×720 portrait, landscape and 1280×800 desktop. Phone checks used browser emulation.
+
+## Reviewed character art and farm horses
+
+- Published `9bd271cb53dbba426964cc7173abcd1ee5e17e3f` on 2026-12-02. Core, all 981 browser cases across twelve jobs, the aggregate gate, Pages and all eight hosted checks passed. The hosted checks included downloading the game, reopening offline and restoring a save. The independently downloaded public HTML matched SHA-256 `60524f50da8a25109c5c2c5497314092b874e4f88c199b9ccabfad945b93f4a3`. [Release Actions 46975789470](https://github.com/caseyschindler123/Brasswake/actions/runs/46975789470)
+- The release includes 71 named NPC illustrations, two examiner portraits, six fitted identities, the reviewed wardrobe and headwear, 24 weapon designs and four shields. Desktop and phone-sized Chromium reached Tamsin’s new illustrated dialogue through character creation. An independent public creation and Worn Gear check verified the standard and light women’s approved loose hair on the actual dolls. The two public atlases matched their approved hashes. Chromium and WebKit checks used emulated viewports.
+- Farm horses use the painted mount herd in wild encounters, farmyards, the field guide, stalls and riding. The Pack Pony uses Tideglass Grey and the Cinder Courser uses Cinder Draft. On Pages, the Household Farm of a prepared homeowner showed Ember’s Cinder Draft coat. Selecting Ride drew that same breed under the rider and saved the assignment. Shop purchases continue to use personal horse ownership.
+- The public offline manifest matched all 3,036 packed artwork hashes. A direct download verified 102 representative public files including every named portrait. All 196 replaced URLs from the preceding published manifest returned HTTP 404. Six additional obsolete source atlas paths also returned 404. The shared gear atlas and livestock sheet retain the current items and animals beside the removed tiles.
+- The directional equipment ships on the existing combat bodies. The personalized attack and reaction body paintings that remain open are listed in the [motion register](character-assets/motion.md). The [publication plan](plans/2026-12-02-character-art-publication.md) records the fits, source cleanup and local checks.
 
 ## Household farming and audio settings
 

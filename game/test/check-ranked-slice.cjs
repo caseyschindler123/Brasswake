@@ -130,10 +130,11 @@ async function check(baseURL, output) {
       try{
         await open(page);
         if(label==='phone'){
-          await expect(page.getByText('Turn your device sideways to play.')).toBeVisible();
+          await expect(page.locator('#movement-joystick')).toBeInViewport({ratio:1});
+          await expect(page.locator('#app')).not.toHaveAttribute('inert','');
           await page.screenshot({path:path.join(output,'phone-portrait.png')});
           await page.setViewportSize({width:720,height:390});
-          await expect(page.getByText('Turn your device sideways to play.')).toBeHidden();
+          await expect(page.locator('#movement-joystick')).toBeInViewport({ratio:1});
         }
         for(const region of [1,2]){
           const original=await page.evaluate(region=>{

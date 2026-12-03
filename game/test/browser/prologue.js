@@ -56,7 +56,8 @@ test('the launch screen paints before the game and world selection stays respons
     if(info.project.name==='phone-chromium'){
       const landscape=page.viewportSize();
       await page.setViewportSize({width:390,height:720});
-      await expect(page.locator('#rotate-device')).toBeVisible();
+      await expect(worlds).toBeInViewport({ratio:1});
+      await page.locator('[data-a=worldpick][data-i="1"]').tap({trial:true});
       await screenshot(page,info,'launch-portrait-390x720');
       await page.setViewportSize(landscape);
     }
