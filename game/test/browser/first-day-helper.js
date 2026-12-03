@@ -124,9 +124,13 @@ async function visit(f,kind,stats,extra={}){
   }
   else if(plate&&await plate.isVisible())await plate.click();
   else if(await f.locator('#world-contact').isVisible()&&(await f.locator('#world-contact').innerText()).includes(e.name))await f.locator('#world-contact').click();
-  else await clickWorld(f,e.at);
+  else await clickWorld(f,e.at,kind==='banker'?kind:undefined);
   await f.waitForTimeout(500);
   if(kind==='guide'){if(await guideSpeaking())return;continue;}
+  if(kind==='banker'){
+    if(await f.locator('#say [data-a=bankopen]').isVisible()||(await speaker.allTextContents()).includes(e.name))return;
+    continue;
+  }
   if(!['mon','guard'].includes(kind)||await f.locator('#fight').isVisible()||await f.evaluate(id=>__bw.Combat?.snapshot().target?.id===id,e.id))return;
   }
   throw Error('Could not approach and engage '+kind);
@@ -195,7 +199,13 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await visit(f,'mon',stats,{r:1,template:'b101'});await beginnerFight(f,stats);await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(6);
   await speech(f);await f.locator('#nav [data-t=bag]').click();
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  const gift=await f.evaluate(()=>__bw.S.gk);await f.locator(`[data-a=item][data-id="${gift}"]`).click();await f.locator('[data-a=equip]').click();await speech(f);
+  const gift=await f.evaluate(()=>__bw.S.gk);
+  await f.locator(`[data-a=item][data-id="${gift}"]`).click();
+  await f.locator('[data-a=equip]').click();
+  expect(await f.evaluate(()=>__bw.S.eq.weapon)).toBe(gift);
+  // The next guide line is queued until the world view resumes and Tamsin is near.
+  await expect(f.locator('#say')).toContainText(/old weapon.*fetch much/);
+  await speech(f);
   await f.locator('#nav [data-t=hero]').click();if(await coach.isVisible())await coach.click();await f.locator('[data-a=skilltab][data-id=stats]').click();await expect(f.getByRole('heading',{name:'New arrival',exact:true})).toBeVisible();
   await f.locator('#nav [data-t=bag]').click();if(await coach.isVisible())await coach.click();await expect(f.locator('#doll')).toBeVisible();await expect(f.locator('.bag-worn [data-a=item]').first()).toBeVisible();await screenshot(f,info,'equipped-weapon-after-first-fight');await f.locator('#view .pclose').click();
   await visit(f,'stallkeep',stats,{r:1});await f.locator('#sheet [data-a=sellcommon]').click();await expect(f.locator('#sheet')).toContainText('Choose goods to sell');await f.locator('#sheet [data-a=sellallcommon]').click();await expect(f.locator('#sheet')).toContainText('Review this sale');await f.locator('#sheet [data-a=sellconfirm]').click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(8);await speech(f);
