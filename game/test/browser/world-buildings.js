@@ -118,8 +118,10 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
   await frame.locator('#sheet .sheet-x').click();
   const site=await frame.evaluate(()=>{
     const [cx,cy]=Scene.towns()[1],blueprint=Estates.plan('1-cottage'), {world}=Scene.debug();
+    const roaming=world.ents.filter(e=>e.wander||e.adventurer||e.agg);
     for(let radius=24;radius<125;radius++)for(let dy=-radius;dy<=radius;dy+=2)for(const dx of [-radius,radius]){
       const x=cx+dx,y=cy+dy;
+      if(roaming.some(e=>Math.abs(e.x-x)+Math.abs(e.y-y)<12))continue;
       const quote=Scene.estateFits({kind:'house',blueprint,x,y});
       if(quote.why||quote.price)continue;
       const at=Estates.xy(quote.gate.to);
@@ -189,6 +191,67 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
     animal:__bw.A.worlds[0].farm.stable.animals.test.name,plots:Farm.tileCount(__bw.A.worlds[0].farm)
   }))).toEqual({purse:1000,wallet:800,animal:'Hazel',plots:1});
   expect(errors).toEqual([]);
+});
+
+test('an estate can pay to clear five generated trees',async({page},info)=>{
+  test.setTimeout(90000);
+  const frame=await surface(page);
+  const site=await frame.evaluate(()=>{
+    const blueprint=Estates.plan('1-great-house'),{world}=Scene.debug();
+    for(let y=12;y<world.h-20;y++)for(let x=12;x<world.w-20;x++){
+      let trees=0;
+      for(let row=0;row<blueprint.h;row++)for(let col=0;col<blueprint.w;col++){
+        const scenery=world.o[(y+row)*world.w+x+col];
+        if(scenery>0&&scenery<4)trees++;
+      }
+      if(trees!==5)continue;
+      const quote=Scene.estateFits({kind:'house',blueprint,x,y});
+      if(quote.why||quote.objects.length!==5||quote.objects.some(object=>object.type!=='tree'))continue;
+      const at=Estates.xy(quote.gate.to);
+      const keys=quote.objects.map(object=>object.key);
+      const blocked=keys.filter(key=>{
+        const [tx,ty]=Estates.xy(key),i=ty*world.w+tx;
+        return world.solid[i]&&!world.seen[i];
+      });
+      __bw.S.gold=500;
+      __bw.S.bank.gold=0;
+      __bw.S.deeds=[{blueprint:blueprint.id}];
+      Scene.warp(...at);
+      return {x,y,keys,blocked};
+    }
+    throw Error('No legal estate site with five trees on the generated map');
+  });
+  expect(site.blocked).toEqual(site.keys);
+  await frame.locator('#nav [data-t=bag]').click();
+  const coach=frame.locator('#coach [data-a=coachok]');
+  if(await coach.isVisible())await coach.click();
+  await frame.locator('[data-a=bagdeed]').first().click();
+  await frame.locator('[data-a=placedeed]').click();
+  await frame.evaluate(({x,y})=>{
+    Scene.ghost({...Scene.ghostNow(),x,y});
+    __bw.HOST.ghostMoved();
+  },site);
+  const preview=frame.locator('#placebar');
+  await expect(preview).toContainText('5 objects to move');
+  await expect(preview).toContainText('500 gold');
+  await screenshot(page,info,'five-tree-clearance-quote');
+  await preview.getByRole('button',{name:'Build here',exact:true}).click();
+  function storedSite(){
+    const h=__bw.S.homes.at(-1),m=Scene.debug().world;
+    const cleared=Object.values(h.cleared).map(o=>o.key);
+    const present=cleared.filter(key=>{
+      const [x,y]=Estates.xy(key);
+      return m.o[y*m.w+x]!==0;
+    });
+    return {cleared,present,purse:__bw.S.gold,deeds:__bw.S.deeds.length};
+  }
+  const expected={cleared:site.keys,present:[],purse:0,deeds:0};
+  expect(await frame.evaluate(storedSite)).toEqual(expected);
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').first().click();
+  await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
+  expect(await page.evaluate(storedSite)).toEqual(expected);
 });
 
 test('a painted NPC on a landmark threshold holds the physical door open',async({page},info)=>{

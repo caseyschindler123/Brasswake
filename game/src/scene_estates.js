@@ -58,10 +58,12 @@
       if (ownerCell.has(index)&&ownerCell.get(index)!==home?.id) return {why:'occupied'};
       if(prior&&!construction)return {impassable:!!m.solid[index]};
       const marsh=m.b[index]===2&&m.gk?.[index]===1;
-      if(m.t[index]>1||marsh||m.keep[index]||m.doorApproaches?.has(index)||!m.seen[index])return {why:'ground'};
       const scenery=m.o[index];
       const object=scenery>0&&scenery<7?{id:key+':'+scenery,key,scenery,type:scenery<4?'tree':'rock'}:null;
-      if(m.solid[index]&&!object&&!(kind==='upgrade'&&formerHouse.has(key))||m.occ.has(index))return {why:'occupied'};
+      const built=kind==='upgrade'&&formerHouse.has(key);
+      // Reachability omits solid scenery. The quote still needs a reachable gate.
+      if(m.t[index]>1||marsh||m.keep[index]||m.doorApproaches?.has(index)||!m.seen[index]&&!object&&!built)return {why:'ground'};
+      if(m.solid[index]&&!object&&!built||m.occ.has(index))return {why:'occupied'};
       if(construction&&P?.x===wx&&P.y===wy&&kind!=='plot')return {why:'you'};
       if(kind==='plot'&&object)return {why:'ground'};
       if(construction&&kind!=='house'&&key===door)return {why:'path'};
