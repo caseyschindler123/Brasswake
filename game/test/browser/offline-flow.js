@@ -63,7 +63,7 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   await reopened.locator('#save-file').setInputFiles({name:backup.name,mimeType:'text/plain',buffer:backup.bytes});
   await expect(reopened.locator('#save-file-status')).toContainText('Choose Load');
   await screenshot(reopened,info,'offline-load-file');
-  await reopened.locator('[data-a=doimport]').click();await reopened.locator('[data-a=skilltab][data-id=skills]').click();await openMagery(reopened);
+  await reopened.locator('[data-a=doimport]').click();await hero(reopened);await openMagery(reopened);
   await expect(reopened.locator('#sheet input[data-target=magery]')).toHaveValue('55');
   await reopened.waitForLoadState('networkidle');await reopened.reload();
   await expect(reopened.locator('[data-a=playslot]')).toContainText('Plane Traveller');
