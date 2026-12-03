@@ -306,8 +306,8 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
       await win(f,stats);recent.length=0;continue;
     }
     if(await f.locator('#fight').isVisible()){await win(f,stats);recent.length=0;continue;}
-    const step=await f.evaluate(({goal,adjacent})=>{
-      const {map:m,P,cam,zoom}=Scene.debug(),start=P.y*m.w+P.x;
+    const step=await f.evaluate(({goal,adjacent,fullSurfaceJourney})=>{
+      const {map:m,world,P,cam,zoom}=Scene.debug(),start=P.y*m.w+P.x;
       const e=typeof goal==='string'?(m.ents.find(e=>e.id===goal&&!e.dead&&!e.dying)||m.ents.find(e=>e.id===goal)):null;
       if(typeof goal==='string'&&!e)return {missing:goal};
       const tx=e?e.x:goal[0],ty=e?e.y:goal[1],done=(x,y)=>adjacent?Math.abs(x-tx)+Math.abs(y-ty)===1:x===tx&&y===ty;
@@ -327,6 +327,9 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
       let path=route(false);
       const from=[P.x,P.y];
       if(!path){path=route(true);if(!path)return {blocked:{goal,at:from}};const mon=path.map(([x,y])=>m.occ.get(y*m.w+x)).find(Boolean);if(mon)return {fight:mon.id,first:path[0],from};}
+      // A held joystick can follow the surface camera past the current viewport.
+      // Batch the long guided walks while checking real collision and replanning.
+      if(fullSurfaceJourney&&m===world)return {run:true,first:path[0],path:path.slice(0,14),from};
       let at=null;
       for(const pos of path.slice(0,7)){
         const sx=(pos[0]*16+8-cam.x)*zoom,sy=(pos[1]*16+8-cam.y)*zoom;
@@ -335,8 +338,8 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
         if(m.occ.has(pos[1]*m.w+pos[0]))break;
         if(!m.ents.some(e=>Math.hypot(e.fx+.5-(pos[0]+.5),e.fy+(e.big?-.2:.2)-(pos[1]+.5))<1.12))at=pos;
       }
-      return {at,first:path[0],path:at?path.slice(0,path.findIndex(p=>p[0]===at[0]&&p[1]===at[1])+1):path.slice(0,1),from};
-    },{goal,adjacent});
+      return {run:!!at,first:path[0],path:at?path.slice(0,path.findIndex(p=>p[0]===at[0]&&p[1]===at[1])+1):path.slice(0,1),from};
+    },{goal,adjacent,fullSurfaceJourney:!!stats.fullSurfaceJourney});
     if(step.missing)throw Error('Missing destination '+step.missing);
     if(step.blocked)throw Error('Unreachable UI destination '+JSON.stringify(step.blocked));
     if(step.done)return step.e;
@@ -353,7 +356,7 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
       },goal);
       if(nearby){await engage(f,nearby,stats,true);continue;}
     }
-    if(repeated||!step.at){
+    if(repeated||!step.run){
       await drivePath(f,[step.first],false);
     }else await drivePath(f,step.path,true);
     // Roaming creatures can step into a route and stop ground movement.
