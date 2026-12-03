@@ -139,7 +139,8 @@ test('a gesture starts actual music, contexts crossfade, and music mute persists
     await f.waitForFunction(() => Sound.playing() === Sound.trackFor(Scene.musicContext()), null, { timeout: 20000 });
     await f.evaluate(() => Sound.sfx('death'));
     await f.waitForFunction(() => Sound.playing() === 'm_death', null, { timeout: 20000 });
-    await f.evaluate(() => { Sound.setFx(true); __bw.ACT.tab({ t: 'hero' }); });
+    await f.evaluate(() => Sound.setFx(true));
+    await f.getByRole('button', {name:'Settings',exact:true}).click();
   } else expect(await f.evaluate(() => Sound.state())).toBe('none');
   await dismissCoach(f);
   await f.locator('[data-a=snd][data-k=mu]').click();
