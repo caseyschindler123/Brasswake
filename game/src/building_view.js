@@ -627,12 +627,12 @@ const BuildingView = (() => {
     g.closePath();
     g.clip();
     repeat(g,kit.floor,plan.w*T,plan.h*T,'#927052');
+    g.strokeStyle='#483428';g.lineWidth=3;g.stroke();
     g.save();
     tilePath(plan,i=>plan.tiles[i]===Buildings.COURT,g);
     g.clip();
     repeat(g,kit.court,plan.w*T,plan.h*T,'#657455');
     g.restore();
-    g.strokeStyle='#483428';g.lineWidth=3;g.stroke();
 
     function panel([x0,y0],[x1,y1]){
       if(x1<x0){panel([x1,y1],[x0,y0]);return;}
