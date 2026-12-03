@@ -773,6 +773,10 @@
   let lastPlace='',ambientWait=8;
   function locationFacts(){
     if(!map||!P||map.ship)return null;
+    if(map.estateRoom){
+      const {id,name,floor}=map.estateRoom;
+      return {id:'estate:'+id+':'+floor,name,town:false,region:curReg,estate:true,floor};
+    }
     if(map.dungeon&&!map.hall)return {id:'dungeon:'+map.r,name:host.dungeonName(map.r),town:false,region:map.r};
     const c=musicContext();
     const camp=!c.town&&map.camps?.find(site=>Math.hypot(P.fx-site.x,P.fy-site.y)<10);
@@ -780,7 +784,7 @@
   }
   function placePresentation(dt){
     const place=locationFacts();if(!place)return;
-    if(lastPlace&&lastPlace!==place.id&&!map.dungeon)banner={a:place.name,b:place.camp?'Wilderness':place.town?'You have entered town.':'Beyond the town boundary',t:3.2};
+    if(lastPlace&&lastPlace!==place.id&&!map.dungeon)banner={a:place.name,b:place.estate?(place.floor?'Floor '+(place.floor+1):'Ground floor'):place.camp?'Wilderness':place.town?'You have entered town.':'Beyond the town boundary',t:3.2};
     lastPlace=place.id;
     if(locked||document.hidden)return;
     if((ambientWait-=dt)<=0){ambientWait=10+Math.random()*7;
@@ -2353,6 +2357,10 @@
         return;
       }
       const depth=me?heroDepth:e.venueFloor?e.fy*T+1015:actorFootprint(e)&&Math.abs(e.fx-P.fx)<.65&&Math.abs(e.fy-P.fy)<.65?Math.min(by,heroDepth-.25):by;
+      if(e.kind==='estateanimal'){
+        const shadow=humanShadow();
+        list.push([depth-.1,shadow,bx-lw(shadow)/2,by-2]);
+      }
       if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list);return;}
       if (e.fs != null) { const c = fsCut(e.fs, e.ff | 0); if (c) list.push([depth, c, bx - lw(c) / 2 + (e.ox || 0), by - lh(c) + 2, !!e.flip]); else if (e.spr) list.push([depth, (e.spr.f || e.spr)[0], bx - 8, by - 15]); return; }
       if(pastureHorse(e)){
@@ -2470,6 +2478,7 @@
         }
         continue;
       }
+      if(e.kind==='estatestall'&&e!==near)continue;
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && !bars.some(b => b.e === e)) {
         let y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
         const txt = (e.agg&&!e.dead?'Ã¢Å¡Â  ':'')+(e.inst && e.inst.elite ? 'Gilded ' : '') + e.name;

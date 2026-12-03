@@ -936,6 +936,7 @@
   }
 
   function venueOpenAir(b, list) {
+    if(b.estateCourt)return;
     if (b.openAir === undefined) {
       b.openAir = null;
       const tiles = b.plan.tiles, sample = (x,y) => x>=0 && y>=0 && x<b.w && y<b.h ? tiles[y*b.w+x] : Buildings.VOID;

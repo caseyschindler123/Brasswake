@@ -143,7 +143,7 @@
       if(!stall||!species)continue;
       const i=stall.y*m.w+stall.x;
       addEnt(m,{kind:'estateanimal',solid:0,animalId:id,stallId:a.stall,homeId:stall.home,species:a.species,
-        sprite:species.sprite,tpl:species.sprite,x:stall.x,y:stall.y+2,ax:.5,ay:-.63,r:m.reg[i],name:a.name,sub:'Your stable'});
+        sprite:species.sprite,tpl:species.sprite,x:stall.x,y:stall.y+2,ax:.5,ay:-.63,dir:'s',r:m.reg[i],name:a.name,sub:'Your stable'});
     }
   }
   function estateCrossesFence(m,x,y,nx,ny) {
@@ -201,7 +201,7 @@
         ['rtable',center+.5,3.1],['stool',center-1.3,3.6],['stool',center+1.8,3.6]]:[['bed',1.6,4.6]]),
     ];
     venueFit(b,fittings.filter(([,x,y])=>b.plan.tiles[Math.floor(y)*w+Math.floor(x)]===Buildings.FLOOR));
-    if(court)m.estateCourt=b.plan.tiles;
+    if(court){m.estateCourt=b.plan.tiles;b.estateCourt=true;}
     return m;
   }
   function enterEstate(h,floor=0,at=null) {
@@ -339,7 +339,13 @@
   }
   function drawEstateGround(g,m,ox,oy,x0,y0,x1,y1) {
     if(!m.estates?.owners.size)return;
-    const soil=estatePicture('tilled-soil');
+    const soil=estatePicture('tilled-soil'), bedding=m.estates.stalls.size&&img('g/dry.webp');
+    if(bedding?.ok)for(const stall of m.estates.stalls.values()){
+      if(stall.x+2<x0||stall.x>x1||stall.y+3<y0||stall.y>y1)continue;
+      g.globalAlpha=.72;
+      g.drawImage(bedding.im,stall.x*T-ox,stall.y*T-oy,2*T,3*T);
+      g.globalAlpha=1;
+    }
     for(const e of m.ents){
       if(e.kind!=='farmplot'||e.soil!=='tilled'||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;
       const x=e.x*T-ox,y=e.y*T-oy;
@@ -363,7 +369,10 @@
     const k=2*T/art.width;
     for(const s of m.estates.stalls.values()){
       if(s.x+3<x0||s.x>x1+1||s.y+3<y0||s.y>y1+3)continue;
-      list.push([(s.y+2)*T,art,s.x*T,(s.y+3)*T-art.height*k,false,k]);
+      const height=3.15*T;
+      const shell=[(s.y+2)*T,art,s.x*T,(s.y+3)*T-height,false,k];
+      shell.drawnHeight=height;
+      list.push(shell);
       if(rails)list.push([(s.y+3)*T,rails,s.x*T,(s.y+3)*T-9,false,2*T/rails.width,0,1]);
     }
   }
