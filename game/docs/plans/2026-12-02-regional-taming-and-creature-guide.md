@@ -97,6 +97,8 @@ The local release build ran from Chromium's verified offline cache with the netw
 
 The local game candidate is `9f9c5731534ac1fd01084a219388a8db1bb1642b`. The final package passed the guide and hart journeys on phone Chromium, phone WebKit and desktop Chromium, plus the independent offline resume. Focused browser checks also passed for the market, harvest retry, companion tames, purchased horse reload/import and ordinary combat victory, loot, supplies, damage and death. The older pony fixture failed when it expected a SQL editor immediately after offering food. Its updated journey uses the three Tame turns and retains painted pasture, stable and ridden checks in all three profiles.
 
+Casey's contact review identified animals above their shadows. The encounter measures the lowest opaque support pixels in each displayed portrait or horse atlas cut, places them on the authored ground point, and centers the ground shadow on the feet. The Pack pony showed up to an 18-pixel gap before correction. The visual audit checked all 67 compatible animal and habitat pairings in desktop Chromium, phone Chromium and phone WebKit. The ground silhouettes and shadows matched their authored height within one CSS pixel. Perch, water and flight poses used their own contact treatments.
+
 ### Answer-sequence tuning
 
 The deterministic checks used only full answers for strong play, repeating full, failed, usable and failed answers for mixed play, and repeated failed turns with occasional usable answers for novice play. Mixed runs began with up to four servings and used Soothe when Patience reached 24 or below. Figures are turns and total servings.

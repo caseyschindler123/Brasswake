@@ -288,6 +288,16 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
   await expectHorse(false);
   await click(page,'Offer Oat bundle');
   const ponyEncounter=page.locator('#enc');
+  const profile=ponyEncounter.locator('.taming-profile.ground');
+  await expect(profile).toHaveAttribute('data-contact','fitted');
+  const contact=await profile.evaluate(node=>{
+    const art=node.closest('.taming-art'), picture=node.getBoundingClientRect(), plate=art.getBoundingClientRect();
+    const foot=parseFloat(node.style.getPropertyValue('--tame-contact'));
+    const ground=plate.top+plate.height*parseFloat(art.style.getPropertyValue('--tame-y'))/100;
+    return {foot,gap:Math.abs(picture.top+picture.height*foot/100-ground)};
+  });
+  expect(contact.foot).toBeLessThan(90);
+  expect(contact.gap).toBeLessThan(1);
   for(let turn=0;turn<3;turn++){
     await ponyEncounter.getByRole('button',{name:'Tame Answer with SQL',exact:true}).click();
     await query(page,await page.evaluate(()=>__bw.Q.task.sql));

@@ -3769,6 +3769,7 @@
     el.innerHTML='<header class="q-head"><button class="q-x" data-a="farmleave">‹ Leave</button><div class="q-steps"><span class="on">Taming</span></div></header>'+
       '<div class="taming-body">'+TamingView.scene({req,state:view,stock:Farm.foodCount(S,req.key),esc,
         region:r=>region(r).name,portrait:farmAnimalPortrait,answer:Q.result||'',outcome})+'</div>';
+    TamingView.fitGround(el);
   }
   function currentTame() {
     if(Q?.req?.op!=='offer'||Q.owner!==S||Q.world!==A.world||!farmReach(Q.req.page.entity)||!Scene.farmOfferReach(Q.req.page.entity))return null;
