@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is town estates, working farms and hunt progression at `5dd8e144cfc0ad54cec356c98facd53e3d19a39e`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is walk-in estates and coastal property at `bb5991ef34d347a680344d152e38cf1594b1d444`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Walk-in estates and coastal property
+
+- Published `bb5991ef34d347a680344d152e38cf1594b1d444` on 2026-12-03. Core, all 1,008 browser cases across twelve jobs, the aggregate gate, Pages, and all eight hosted checks passed. At 20:35:13 UTC the independently fetched HTML matched SHA-256 `87e3d9ac31594f4f276bfa734fe78a9da3faecd7bf7ee2b2a09226599553380f`. The served game script and all 66 walk-in estate images matched their references. Each image was also present by hash in the 3,150-file offline manifest. [Release Actions 47182666208](https://github.com/caseyschindler123/Brasswake/actions/runs/47182666208)
+- The release replaces the separate estate-room view with continuous walk-in buildings, including a 5×5 cottage and an 18×14 castle with three floors and a courtyard. Each of the eight towns has four individually illustrated blueprints. Coastal estates receive the same starter area as inland estates, with spare ground redistributed onto connected dry land. Existing estates refit when they fit safely and otherwise offer a free move with their saved farm.
+- The public phone replay bought and placed a coastal cottage, walked and reloaded inside, bought only the dry squares from a drag crossing water, then bought and climbed the castle and reopened its third floor. Reviewed captures show the outside world from the cottage cutaway, the three-square shoreline expansion at 75 gold, and the castle's top landing. Local proofs covered all 33 closed doors, open doors and cutaways. Other local checks covered both castle descents, earlier save refits, free re-siting and animals saved in their stalls. The local release payload restored a third-floor castle save with networking disabled. Phone checks used browser emulation. [Implementation plan and measurements](plans/2026-12-03-walk-in-estates-and-coastal-property.md)
 
 ## Town estates, working farms and hunt progression
 
