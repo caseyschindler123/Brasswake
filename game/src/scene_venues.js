@@ -408,7 +408,10 @@
 
   function venueHiddenEntity(e) {
     if (!e || !world || map !== world || !world.venueRoofs) return false;
-    const room = world.venueRoofs.get(e.y * world.w + e.x);
+    const i=e.y*world.w+e.x;
+    const estate=world.landmarkCells?.get(i);
+    if(estate?.walkInEstate&&e.kind==='estateinterior')return estate.fa>.5;
+    const room = world.venueRoofs.get(i);
     return !!(room && room.fa > .5 && !room.inside &&
       !(P && buildingContainsPlayer(room)));
   }
@@ -600,25 +603,32 @@
     return m;
   }
 
-  function venueRoom(v){return v.room ||= venueUpper(v);}
-  function venueProgress(v){return clamp((v.street[1]-P.fy)*v.floor-.5,0,1);}
+  function venueRoom(v){return v.room ||= v.type==='estate'?estateUpper(v):venueUpper(v);}
+  function venueProgress(v){return clamp((v.street[1]-P.fy)*Math.sign(v.floor)-.5,0,1);}
   function venueLift(){
-    if(P?.venueSteps)return (P.venueSteps.floor*VENUE_STOREY_HEIGHT*venueProgress(P.venueSteps))||0;
+    if(P?.venueSteps){
+      const v=P.venueSteps, from=v.parent?.floor||0;
+      return VENUE_STOREY_HEIGHT*(from+(v.floor-from)*venueProgress(v));
+    }
     return (P?.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT;
   }
   function revealedVenue(){
-    if(P?.venueSteps)return venueProgress(P.venueSteps)>=.55?P.venueSteps:null;
+    if(P?.venueSteps)return venueProgress(P.venueSteps)>=.55?P.venueSteps:P.venueSteps.parent||null;
     return P?.venueFloor||null;
   }
   function venueBlocks(x,y){
     if(map!==world)return null;
     const climb=P?.venueSteps, upper=P?.venueFloor;
     if(climb)return x!==climb.stair.x||Math.abs(y-climb.stair.y)>1;
+    const stair=world.venueStairs?.get(y*world.w+x);
+    if(stair?.type==='estate'){
+      const from=upper===stair?stair.landing:(upper||null)===stair.parent?stair.street:null;
+      return !from||P.x!==from[0]||P.y!==from[1];
+    }
     if(upper){
       if(x===upper.stair.x&&y===upper.stair.y)return P.x!==upper.landing[0]||P.y!==upper.landing[1];
       return venueCollision(upper,x,y).solid;
     }
-    const stair=world.venueStairs?.get(y*world.w+x);
     if(stair)return P.x!==stair.street[0]||P.y!==stair.street[1];
     return null;
   }
@@ -632,19 +642,21 @@
     const x=Math.round(P.fx),y=Math.round(P.fy);
     if(!P.venueSteps){
       const stair=world.venueStairs.get(y*world.w+x);
-      const from=stair&&(P.venueFloor===stair?stair.landing:stair.street);
+      const from=stair&&(P.venueFloor===stair?stair.landing:
+        stair.type!=='estate'||(P.venueFloor||null)===stair.parent?stair.street:null);
       if(!from||oldX!==from[0]||oldY!==from[1])return;
       P.venueSteps=stair;
       venueRoom(stair);
     }
     const stair=P.venueSteps, progress=venueProgress(stair);
     if(y===stair.stair.y||progress>0&&progress<1)return;
-    const floor=progress>=1?stair:null;
+    const floor=progress>=1?stair:stair.parent||null;
     P.venueSteps=null;
     if(floor!==(P.venueFloor||null)){P.venueFloor=floor;host.venueChanged?.();}
   }
   function venueState(){
-    if(map?.estateRoom)return estateInteriorState();
+    const estate=estateInteriorState();
+    if(estate)return estate;
     const v=P&&(P.venueSteps||P.venueFloor);
     if(!v||map!==world)return null;
     const b=v.building;
@@ -656,7 +668,7 @@
     if(!world?.venues||!data)return false;
     if(data.id.startsWith('estate:')){
       const home=world.blds.find(b=>b.home?.id===data.id.slice(7))?.home;
-      return !!home&&enterEstate(home,data.f,[data.x,data.y]);
+      return !!home&&enterEstate(home,data.f,home.layout===2&&data.layout!==2?null:[data.x,data.y]);
     }
     const v=world.venues.get(data.id);
     if(!v||v.r!==data.r||data.f!==v.floor)return false;
@@ -737,6 +749,8 @@
         }
         g.restore();
       }
+    }else if(v.type==='estate'){
+      list.push([b.y*T+999,view.floor,x,y]);
     }else g.drawImage(view.floor,x-ox,y-oy,b.w*T,b.h*T);
     if(v.type==='casino')casinoGalleryFront(g,b,x-ox,y-oy+b.h*T,b.y*T-oy+b.h*T);
     for(const a of view.walls.concat(view.furniture)){
@@ -744,7 +758,7 @@
     }
   }
   function venueFlight(v){
-    const low=(v.stair.y+.5)*T+15+(v.floor<0?VENUE_STOREY_HEIGHT:0);
+    const low=(v.stair.y+.5)*T+15+(v.floor<0?VENUE_STOREY_HEIGHT:0)-(v.parent?.floor||0)*VENUE_STOREY_HEIGHT;
     return {center:v.stair.x*T+T/2,bottom:low,top:low-T-VENUE_STOREY_HEIGHT};
   }
 
@@ -757,10 +771,21 @@
   }
 
   function venueStairLayers(b,list){
+    if(b.walkInEstate){
+      const viewingRoom=revealedVenue();
+      if(!b.inside&&viewingRoom?.building!==b)return;
+      for(const v of b.estateStairs){
+        if(viewingRoom===v||viewingRoom===v.parent)drawVenueFlight(v,list,viewingRoom===v);
+      }
+      return;
+    }
     const v=world?.venues?.get(b.plan.id);
     if(!v||(!b.inside&&revealedVenue()!==v))return;
     const viewingRoom=revealedVenue()===v;
     const above=v.floor>0?viewingRoom:!viewingRoom;
+    drawVenueFlight(v,list,above);
+  }
+  function drawVenueFlight(v,list,above){
     const {center,top,bottom}=venueFlight(v);
     // Standing above the stair, the opening occupies floor space. During
     // traversal the exposed full flight follows the hero's change in height.
@@ -769,7 +794,7 @@
     if(!art)return;
     const height=lh(art),width=lw(art);
     const y=opening?top-3:bottom-height+1;
-    const depth=Math.min(v.street[1],v.landing[1])*T+7+(viewingRoom?1000:0);
+    const depth=Math.min(v.street[1],v.landing[1])*T+7+(revealedVenue()?1000:0);
     list.push([depth,art,center-width/2,y]);
   }
 

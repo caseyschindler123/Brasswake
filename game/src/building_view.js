@@ -627,6 +627,11 @@ const BuildingView = (() => {
     g.closePath();
     g.clip();
     repeat(g,kit.floor,plan.w*T,plan.h*T,'#927052');
+    g.save();
+    tilePath(plan,i=>plan.tiles[i]===Buildings.COURT,g);
+    g.clip();
+    repeat(g,kit.court,plan.w*T,plan.h*T,'#657455');
+    g.restore();
     g.strokeStyle='#483428';g.lineWidth=3;g.stroke();
 
     function panel([x0,y0],[x1,y1]){
@@ -647,6 +652,14 @@ const BuildingView = (() => {
       if(edge.door && plan.doors.length)draw(g,kit.cap(15),a[0],a[1]-2,b[0]-a[0],2);
       else panel(a,b);
     }
+    for(const {x,y} of plan.walls){
+      if(x===0||x===plan.w-1||y===0||y===plan.h-1)continue;
+      if(plan.edges.some(e=>e.x===x&&e.y===y))continue;
+      const {image,g}=canvas(T,16);
+      wallPanel(g,kit.face(0),0,T,16);
+      draw(g,kit.cap(0),0,0,T,6);
+      walls.push({image,x:x*T,y:y*T,sortY:(y+1)*T,front:true});
+    }
     return {floor,walls};
   }
 
@@ -658,7 +671,7 @@ const BuildingView = (() => {
       cap: i => paintedPiece(i===1?'cornice':i===15?'foundation':i===12||i===13?'post_front':'foundation') || piece(`wc${r}_${i}`) || piece(`wc1_${i}`),
       roof: i => paintedPiece(i===0?'roof_surface':'eave_front') || piece(`wr${roofFamily}_${i}`) || piece(`wr1_${i}`),
       floor: (belowGround&&piece('plaza')) || piece(`floor${r}`) || piece('floor1'),
-      court: piece('plaza'),
+      court: plan.shape==='courtyard' ? piece('estate_courtyard') || piece('plaza') : piece('plaza'),
     };
     const roofEdges = runs(plan.roofEdges);
     const roofLift = (x, y) => T * ROOF_PITCH * roofInset(roofEdges, x / T, y / T);

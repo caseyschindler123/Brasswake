@@ -31,7 +31,7 @@
   function landscapeLayers(list,now,x0,y0,x1,y1,actors) {
     if(map!==world||!map.landscape)return;
     for(const o of Landscape.visible(map.landscape,x0-4,y0-1,x1+4,y1+8)){
-      if(o.ground||map.solid[o.anchor]||(!o.tended&&map.keep[o.anchor])||map.o[o.anchor]||map.occ.has(o.anchor))continue;
+      if(o.ground||map.solid[o.anchor]||map.estates?.building.has(o.anchor)||(!o.tended&&map.keep[o.anchor])||map.o[o.anchor]||map.occ.has(o.anchor))continue;
       const item=landscapeEntry(o,o.y*T+15,actors,now);if(item)list.push(item);
     }
   }

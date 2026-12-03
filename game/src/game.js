@@ -3111,7 +3111,7 @@
     if(!liveService('architect'))return;
     const stock=Estates.stock(CE.r);
     sheet(`<h2>${esc(CE.name)}, architect</h2><p>Buy a local blueprint and carry it in your bag. ${estateMoney(funds())} available from your purse and bank.</p><ul class="goods estate-stock">${stock.map(p=>
-      `<li class="good"><img alt="" loading="lazy" src="art/estates/${p.id}.webp"><div><b>${esc(blueprintName(p))}</b><small>${p.w} × ${p.h} · ${p.floors} ${p.floors===1?'floor':'floors'} · ${p.lotW} × ${p.lotH} fenced yard</small></div><button class="btn sm" data-a="quoteestate" data-id="${p.id}"${funds()<p.price?' disabled':''}>${estateMoney(p.price)}</button></li>`).join('')}</ul>`);
+      `<li class="good"><img alt="" loading="lazy" src="art/${EstateArt.walkIn?.[p.id]?.file||'estates/'+p.id+'.webp'}"><div><b>${esc(blueprintName(p))}</b><small>${p.w} × ${p.h} · ${p.floors} ${p.floors===1?'floor':'floors'} · ${p.yard} included yard tiles</small></div><button class="btn sm" data-a="quoteestate" data-id="${p.id}"${funds()<p.price?' disabled':''}>${estateMoney(p.price)}</button></li>`).join('')}</ul>`);
   }
   function estateQuoteBlueprint(id){
     const p=Estates.plan(id);
@@ -3141,13 +3141,13 @@
       ...(kind==='upgrade'?{x:home.x,y:home.y}:{})});
     placeBar();
   }
-  const estateQuoteText=q=>JSON.stringify([q.why,q.price,q.cells,q.gate,q.objects?.map(o=>o.id)]);
+  const estateQuoteText=q=>JSON.stringify([q.why,q.price,q.cells,q.gate,q.edges,q.objects?.map(o=>o.id)]);
   function estatePlaceBar(g){
     const q=g?.quote;
     const el=$('#placebar');
-    const why={town:'Choose a site outside town.',ground:'This ground is protected or cannot be built on.',path:'The door needs a clear route to a gate and the countryside.',edge:'This parcel crosses the map edge.',you:'Step off the construction site.',inside:'Step outside to build.',disconnected:'Begin the extension at your property edge.',occupied:'An existing structure or object blocks this tile.',extent:'Choose a smaller extension.',property:'The whole footprint must be on your property.',yard:'Choose a site with more usable ground around the building.'}[q?.why];
-    const personal=['house','upgrade'].includes(PL.kind), available=personal?funds():farmState().gold;
-    const label={house:'Build here',upgrade:'Buy upgrade',land:'Buy land',stall:'Place stall',plot:'Till here'}[PL.kind];
+    const why={town:'Choose a site outside town.',ground:'This ground is protected or cannot be built on.',path:'The door needs a clear route to a gate and the countryside.',edge:'This parcel crosses the map edge.',you:'Step off the construction site.',inside:'Step outside to build.',disconnected:'Begin the extension at your property edge.',occupied:'An existing structure or object blocks this tile.',extent:'Choose a smaller extension.',property:'The whole footprint must be on your property.',yard:'The full starter yard needs '+(q?.missing||'more')+' additional usable tiles at this site.'}[q?.why];
+    const personal=['house','upgrade','relocate'].includes(PL.kind), available=personal?funds():farmState().gold;
+    const label={house:'Build here',upgrade:'Buy upgrade',relocate:'Move estate',land:'Buy land',stall:'Place stall',plot:'Till here'}[PL.kind];
     const title=personal?blueprintName(PL.blueprint):{land:'Expand property',stall:'Place a stall',plot:'Till a plot'}[PL.kind];
     const cost=q&&!q.why?`${q.added&&PL.kind==='land'?q.added+' new squares · ':''}${q.objects.length?q.objects.length+' objects to move · ':''}${estateMoney(q.price)} · ${personal?'purse and bank':'farm wallet'}${available<(q.price||0)?' · short '+estateMoney(q.price-available):''}`:'';
     el.innerHTML=`<b>${esc(title)}</b><span aria-live="polite">${esc(why||cost)}</span><div class="row"><button class="btn sm quiet" data-a="placecancel">Cancel</button><button class="btn sm solid" data-a="placego"${q&&!q.why&&available>=q.price&&(PL.kind!=='land'||q.added)?'':' disabled'}>${label}</button></div>`;
@@ -3167,18 +3167,23 @@
       g.quote=quote;g.why=quote.why;placeBar();return;
     }
     if(quote.why||kind==='land'&&!quote.added)return;
-    const personal=kind==='house'||kind==='upgrade';
+    const personal=['house','upgrade','relocate'].includes(kind);
     const wallet=personal?funds():farmState().gold;
     if(wallet<quote.price)return placeBar();
     const {x,y}=g;
     const record=kind==='house'?{
-      id:'h'+Date.now().toString(36)+'-'+rid().toString(36),blueprint:blueprint.id,
+      id:'h'+Date.now().toString(36)+'-'+rid().toString(36),blueprint:blueprint.id,layout:2,
       shape:blueprint.shape,mat:0,x,y,w:blueprint.w,h:blueprint.h,r:Scene.estateRegion(x,y),
       wall:PAINT.wall[0][1],roof:PAINT.roof[0][1],pad:0,chest:[],name:blueprintName(blueprint),
     }:{...home};
-    if(kind==='upgrade')Object.assign(record,{blueprint:blueprint.id,shape:blueprint.shape,
+    if(kind==='upgrade')Object.assign(record,{blueprint:blueprint.id,shape:blueprint.shape,layout:2,
       w:blueprint.w,h:blueprint.h,name:blueprintName(blueprint)});
-    const cleared={...record.cleared};
+    if(kind==='relocate'){
+      const dx=x-home.x,dy=y-home.y;
+      record.stalls=Object.fromEntries(Object.entries(home.stalls||{}).map(([id,s])=>[id,{...s,x:s.x+dx,y:s.y+dy}]));
+      Object.assign(record,{layout:2,x,y,w:blueprint.w,h:blueprint.h,r:Scene.estateRegion(x,y)});
+    }
+    const cleared=kind==='relocate'?{}:{...record.cleared};
     for(const object of quote.objects)cleared[object.id]=object;
     Object.assign(record,{land:quote.cells,gate:quote.gate,cleared});
     const homeIndex=home?S.homes.indexOf(home):S.homes.length;
@@ -3206,10 +3211,13 @@
       else if(kind!=='plot')S.homes[homeIndex]=home;
       return toast(result);
     }
-    if(home&&kind!=='plot')Scene.dropHome(home.id);
-    if(kind!=='plot')Scene.addHome(record);
+    if(kind==='relocate')Scene.restoreHomes(S.homes);
+    else if(kind!=='plot'){
+      if(home)Scene.dropHome(home.id);
+      Scene.addHome(record);
+    }
     ACT.placecancel();Scene.farmRefresh();CMap.restore();
-    toast({house:'Home built. Walk through the gate to the door.',upgrade:'Home upgraded.',land:'Your fence marks the added land.',stall:'The stall is ready for an animal.',plot:'You tilled a plot.'}[kind]);
+    toast({house:'Home built. Walk through the gate to the door.',upgrade:'Home upgraded.',relocate:'Your estate moved to the new site.',land:'Your fence marks the added land.',stall:'The stall is ready for an animal.',plot:'You tilled a plot.'}[kind]);
   }
   function placeBar() { let el = $('#placebar'); if (!PL) { if (el) el.remove(); return; } if (!el) { el = document.createElement('div'); el.id = 'placebar'; el.className = 'placebar'; document.body.appendChild(el); }
     if(PL.kind)return estatePlaceBar(Scene.ghostNow());
@@ -3236,7 +3244,7 @@
     sheet(`<p class="eyebrow">${esc(region(h.r).name)} · ${esc(estateStyle(h)?.name||hName(h.shape, h.mat))}</p><h2>${esc(h.name)}</h2>
       <div class="row"><button class="btn sm" data-a="hbed" data-h="${h.id}"${S.hp < maxHp() ? '' : ' disabled'}>Sleep in the bed</button>${h.pad ? '<span class="pill ok">Teleport pad</span>' : `<button class="btn sm" data-a="hpad" data-h="${h.id}"${S.runes > 0 ? '' : ' disabled'}>Install a teleport pad (1 rune, you have ${S.runes || 0})</button>`}</div>
       <button class="btn" data-a="farmhome" data-id="${esc(h.id)}">Household farm</button>
-      ${h.blueprint&&!Scene.inInterior()?`<div class="row"><button class="btn sm" data-a="estateenter" data-id="${esc(h.id)}">Enter house</button><button class="btn sm" data-a="estateexpand" data-id="${esc(h.id)}">Expand property</button><button class="btn sm" data-a="estatestall" data-id="${esc(h.id)}">Place stall · 400 gold</button><button class="btn sm" data-a="estateplot" data-id="${esc(h.id)}">Till ground</button>${nextEstateTier(h)?`<button class="btn sm" data-a="estateupgrade" data-id="${esc(h.id)}">Preview upgrade</button>`:''}</div>`:''}
+      ${h.blueprint&&!Scene.inInterior()?`<div class="row">${h.layout===2?'':`<button class="btn sm" data-a="estateenter" data-id="${esc(h.id)}">Enter house</button>`}${h.layout===2?'':`<button class="btn sm" data-a="estaterelocate" data-id="${esc(h.id)}">Preview free relocation</button>`}<button class="btn sm" data-a="estateexpand" data-id="${esc(h.id)}">Expand property</button><button class="btn sm" data-a="estatestall" data-id="${esc(h.id)}">Place stall · 400 gold</button><button class="btn sm" data-a="estateplot" data-id="${esc(h.id)}">Till ground</button>${nextEstateTier(h)?`<button class="btn sm" data-a="estateupgrade" data-id="${esc(h.id)}">Preview upgrade</button>`:''}</div>`:''}
       <section class="sec"><h2>Chest <small>${h.chest.length} / ${hCap(h)}</small></h2><p class="cap2">Things in here stay put when you die.</p>${h.chest.length ? `<ul class="goods">${h.chest.map(it => row(it, 'htake', 'Take')).join('')}</ul>` : ''}${free.length ? `<details class="lesson"><summary>Put something in</summary><div class="lb"><ul class="goods">${free.map(it => row(it, 'hput', 'Store')).join('')}</ul></div></details>` : ''}</section>
       <section class="sec"><h2>Trophy shelf</h2>${troph.length ? `<ul class="tale plain">${troph.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="cap2">Empty. Examiners and lair leaders you beat end up here.</p>'}</section>
       ${furnitureHTML(h)}
@@ -4179,8 +4187,13 @@
     },
     estateenter:d=>{
       const h=homeById(d.id);
-      if(!h?.blueprint||CE?.hid!==h.id||!farmReach(CE))return;
+      if(!h?.blueprint||h.layout===2||CE?.hid!==h.id||!farmReach(CE))return;
       closeSheet();Scene.enterEstate(h);
+    },
+    estaterelocate:d=>{
+      const h=homeById(d.id), blueprint=estateStyle(h||{});
+      if(!blueprint||h.layout===2||CE?.hid!==h.id||!farmReach(CE))return;
+      startEstatePreview('relocate',{home:h,blueprint});
     },
     placedeed: d => startPlace(d.token), placecancel: () => { PL = null; Scene.ghost(null); placeBar(); },
     placego: () => {
@@ -4260,7 +4273,7 @@
       if(blueprint){
         const token=String(++deedQuoteSerial);
         deedPlacementOffer={token,owner:S,world:A.world,deed};
-        return sheet(`<h2>${esc(blueprintName(blueprint))}</h2><p>${blueprint.w} × ${blueprint.h} building · ${blueprint.lotW} × ${blueprint.lotH} starter property</p><button class="btn solid" data-a="placedeed" data-token="${token}">Place home</button>`);
+        return sheet(`<h2>${esc(blueprintName(blueprint))}</h2><p>${blueprint.w} × ${blueprint.h} building · ${blueprint.yard} included yard tiles</p><button class="btn solid" data-a="placedeed" data-token="${token}">Place home</button>`);
       }
       const [shape,width,height]=HOUSES[deed.shape];
       const token=String(++deedQuoteSerial);

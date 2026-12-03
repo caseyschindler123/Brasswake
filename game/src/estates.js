@@ -2,11 +2,11 @@
 const Estates = (() => {
   const prices = Object.freeze({ land:25, stall:400, clearance:100 });
   const tiers = Object.freeze([
-    {id:'cottage',name:'Cottage',w:3,h:3,lotW:7,lotH:7,floors:1,price:4000,chest:10,shape:0},
-    {id:'homestead',name:'Homestead',w:5,h:4,lotW:9,lotH:8,floors:1,price:14000,chest:20,shape:4},
-    {id:'great-house',name:'Great house',w:7,h:5,lotW:13,lotH:11,floors:2,price:32000,chest:30,shape:7},
-    {id:'manor',name:'Manor',w:9,h:7,lotW:17,lotH:13,floors:3,price:60000,chest:40,shape:9},
-    {id:'castle',name:'Castle',w:14,h:10,lotW:22,lotH:18,floors:3,price:150000,chest:60,shape:9},
+    {id:'cottage',name:'Cottage',w:5,h:5,old:[3,3],yard:40,floors:1,price:4000,chest:10,shape:0},
+    {id:'homestead',name:'Homestead',w:7,h:6,old:[5,4],yard:52,floors:1,price:14000,chest:20,shape:4},
+    {id:'great-house',name:'Great house',w:9,h:7,old:[7,5],yard:108,floors:2,price:32000,chest:30,shape:7},
+    {id:'manor',name:'Manor',w:12,h:9,old:[9,7],yard:158,floors:3,price:60000,chest:40,shape:9},
+    {id:'castle',name:'Castle',w:18,h:14,old:[14,10],yard:256,floors:3,price:150000,chest:60,shape:9},
   ].map(Object.freeze));
   const names = Object.freeze(['Tallyport','Brackwater','Haverly','Four Fords','Cinderwick','Kell','Highwatch','Aldermoot']);
   const catalog = Object.freeze(names.flatMap((town,i)=>tiers.slice(0,i===7?5:4).map(tier=>
@@ -34,10 +34,94 @@ const Estates = (() => {
     }
     return seen;
   }
-  function starter(blueprint,x,y) {
-    const lotX=x-Math.floor((blueprint.lotW-blueprint.w)/2);
-    const lotY=y-Math.floor((blueprint.lotH-blueprint.h)/2);
-    return rect(lotX,lotY,blueprint.lotW,blueprint.lotH);
+  const nominalYards = new Map();
+  function starter(blueprint, x, y, door, read=()=>({}), owned=[]) {
+    if(owned.length)return growYard(blueprint,x,y,door,read,owned);
+    const [dx,dy]=xy(door), localDoor=cell(dx-x,dy-y);
+    const id=[blueprint.w,blueprint.h,blueprint.yard,localDoor].join('/');
+    if(!nominalYards.has(id)){
+      const nominal=growYard(blueprint,0,0,localDoor,()=>({}),[],null);
+      nominalYards.set(id,nominal.cells.slice(blueprint.w*blueprint.h).map(xy));
+    }
+    const nearby=nominalYards.get(id).map(([a,b])=>cell(x+a,y+b)).filter(key=>!read(key).why);
+    const retained=flood(door,new Set(nearby));
+    return growYard(blueprint,x,y,door,read,[],retained);
+  }
+  function growYard(blueprint, x, y, door, read, owned, preferred=new Set()) {
+    const { w, h, yard } = blueprint;
+    const footprint = rect(x, y, w, h), building = new Set(footprint);
+    const prior = new Set(owned.filter(key => !building.has(key)));
+    if (read(door).why) return { cells: footprint, missing: yard };
+    const radius = Math.ceil((Math.sqrt((w-h)**2 + 4*(w*h+yard)) - w - h) / 4) + 2;
+    const frontier = new Map(), visited = new Set(), selected = new Set();
+    const sides = [0, 0, 0, 0];
+    const rank = (a,b)=>a.distance-b.distance || b.shared-a.shared ||
+      sides[a.side]-sides[b.side] || a.yy-b.yy || a.xx-b.xx;
+    function offer(key) {
+      if (visited.has(key) || building.has(key)) return;
+      visited.add(key);
+      const [xx,yy] = xy(key);
+      const dx = Math.max(x-xx, 0, xx-x-w+1), dy = Math.max(y-yy, 0, yy-y-h+1);
+      if (Math.max(dx,dy)>radius || read(key).why) return;
+      const side = dy>=dx ? (yy<y ? 0 : 2) : (xx<x ? 3 : 1);
+      frontier.set(key,{key,xx,yy,side,distance:dx+dy,
+        shared:neighbors(key).filter(next=>selected.has(next)||building.has(next)).length});
+    }
+    function take(key, side) {
+      frontier.delete(key);
+      selected.add(key);
+      sides[side]++;
+      for (const next of neighbors(key)) {
+        if(frontier.has(next))frontier.get(next).shared++;
+        else offer(next);
+      }
+    }
+    offer(door);
+    let count = prior.size;
+    // Reserve one usable stall-sized patch and its approach on a fresh lot
+    // when the terrain permits. A uniformly thin apron can strand every stall.
+    if(preferred===null&&frontier.has(door)){
+      const candidates=[];
+      for(const sideX of [x-2,x+w])for(let top=y;top<=y+h-3;top++)candidates.push(rect(sideX,top,2,4));
+      for(let left=x;left<x+w-1;left++)candidates.push(rect(left,y+h,2,4));
+      const anchor=[...candidates].filter(patch=>!patch.includes(door)&&patch.every(key=>!read(key).why))
+        .sort((a,b)=>a.filter(key=>read(key).impassable).length-b.filter(key=>read(key).impassable).length)
+        .at(0);
+      if(anchor){
+        const target=new Set(anchor);
+        const [dx,dy]=xy(door);
+        for(let ix=x-1;ix<=x+w;ix++)target.add(cell(ix,dy));
+        for(const xx of [x-1,x+w])for(let yy=y;yy<dy;yy++)target.add(cell(xx,yy));
+        const apron=flood(door,new Set([...target].filter(key=>!building.has(key)&&!read(key).why)));
+        if(anchor.every(key=>apron.has(key))){
+          for(const key of apron){
+            const candidate=frontier.get(key);
+            if(candidate&&(anchor.includes(key)||count<yard-8)){
+              take(key,candidate.side);
+              count++;
+            }
+          }
+        }
+      }
+    }
+    if(preferred)for(const key of preferred){
+      const candidate=frontier.get(key);
+      if(!candidate)continue;
+      take(key,candidate.side);
+      count++;
+    }
+    while (frontier.size && (!selected.has(door) || count < yard)) {
+      let best=null;
+      for(const candidate of frontier.values())if(!best||rank(candidate,best)<0)best=candidate;
+      take(best.key,best.side);
+      if (!prior.has(best.key)) count++;
+    }
+    return { cells:[...footprint,...selected], missing:Math.max(0,yard-count) };
+  }
+  function expansion(owned, request, read) {
+    const prior = new Set(owned);
+    const eligible = new Set([...prior,...request.filter(key=>!prior.has(key)&&!read(key).why)]);
+    return [...flood(owned[0],eligible)].filter(key=>!prior.has(key));
   }
   function boundary(cells) {
     return [...cells].flatMap(from=>neighbors(from).flatMap((to,side)=>cells.has(to)?[]:[{from,to,side}]));
@@ -55,7 +139,9 @@ const Estates = (() => {
       const [x,y]=xy(key);
       return x>=2&&y>=2&&x<width-2&&y<height-2;
     };
-    if(!blueprint||home.w!==blueprint.w||home.h!==blueprint.h||
+    const matching = blueprint && (home.w===blueprint.w&&home.h===blueprint.h ||
+      !home.layout&&home.w===blueprint.old[0]&&home.h===blueprint.old[1]);
+    if(!matching||
       !valid(cell(home.x,home.y))||!valid(cell(home.x+home.w-1,home.y+home.h))||
       !Array.isArray(home.land)||home.land.length>4096||!home.land.every(valid))return false;
     const cells=new Set(home.land);
@@ -66,7 +152,7 @@ const Estates = (() => {
       Object.values(home.stalls||{}).every(s=>typeof s?.id==='string'&&valid(cell(s.x,s.y))&&
         rect(s.x,s.y,2,3).every(key=>cells.has(key)));
   }
-  function quote({kind,owned=[],request,footprint=[],fixed=[],door,preferred,read,exit}) {
+  function quote({kind,owned=[],request,footprint=[],fixed=[],door,preferred,read,exit,shore=()=>false}) {
     const prior = new Set(owned);
     const cells = new Set([...prior,...request]);
     const objects = new Map();
@@ -88,7 +174,7 @@ const Estates = (() => {
     const added = cells.size-prior.size;
     const price = (kind==='land'?added*prices.land:kind==='stall'?prices.stall:0) + objects.size*prices.clearance;
     return {kind,why:errors[0]?.why||(!gate?'path':null),errors,cells:[...cells],
-      gate,edges:boundary(cells),objects:[...objects.values()],added,price};
+      gate,edges:boundary(cells).map(edge=>shore(edge.to)?{...edge,shore:true}:edge),objects:[...objects.values()],added,price};
   }
   function resetLegacy(world, regionAt = n => n) {
     if (world.estateVersion===1) return world;
@@ -113,6 +199,6 @@ const Estates = (() => {
     }
     return world;
   }
-  return {catalog,plan,stock,architect,prices,cell,xy,rect,starter,boundary,neighbors,flood,quote,validHome,resetLegacy};
+  return {catalog,plan,stock,architect,prices,cell,xy,rect,starter,expansion,boundary,neighbors,flood,quote,validHome,resetLegacy};
 })();
 if (typeof module!=='undefined') module.exports = Estates;

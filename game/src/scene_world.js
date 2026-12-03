@@ -116,6 +116,10 @@
       door: o.plan.doors.length ? o.plan.doors[0].x : Math.floor(o.w / 2), fur: [] };
     for (let y = 0; y < o.h; y++) for (let x = 0; x < o.w; x++) {
       const i = (o.y + y) * m.w + o.x + x, tile = o.plan.tiles[y * o.w + x];
+      if(options.estate){
+        m.solid[i] = tile === Buildings.WALL ? 1 : 0;
+        continue;
+      }
       m.keep[i] = 1; m.o[i] = 0; m.b[i] = o.r; m.reg[i] = o.r;
       if(options.foundation){
         if(m.t[i]===8||m.t[i]===9)m.t[i]=0;
@@ -224,17 +228,19 @@
     }
   }
   function worldView(o) {
-    return WORLD_BUILDING_CACHE.get(o, artVer, () => BuildingView.create(o.plan, { piece: key => key.startsWith('venue_') ? venueProp(key,o.r).c : worldPiece(o.pokerGallery&&key==='floor8'?'floor1':key), r: o.r,
+    const meadow=o.walkInEstate&&o.plan.shape==='courtyard'&&img('g/meadow.webp');
+    return WORLD_BUILDING_CACHE.get(o, artVer, () => BuildingView.create(o.plan, { piece: key => key==='estate_courtyard'&&meadow?.ok ? meadow.im : key.startsWith('venue_') ? venueProp(key,o.r).c : worldPiece(o.pokerGallery&&key==='floor8'?'floor1':key), r: o.r,
         roofFamily: o.roofFamily || (o.r === 2 || o.r === 4 ? 3 : o.r === 5 || o.r === 8 ? 4 : o.r === 6 || o.r === 7 ? 2 : 1),
         furniture: o.furniture, painted: true, foundation:o.foundation, landmark:o.townLandmark, storeyLift: o.storeyLift || 0, belowGround: o.belowGround }));
   }
   function worldBuildingFloor(o, g, ox0, oy0, dt) {
     if (o.enter) roomFade(o, dt);
-    if(o.townLandmark && (o.fa===1 || revealedVenue()?.building===o))return;
+    const paintedFacade=o.townLandmark||o.walkInEstate;
+    if(paintedFacade && (o.fa===1 || revealedVenue()?.building===o))return;
     const v = worldView(o);
-    if(o.townLandmark)g.globalAlpha=1-o.fa;
+    if(paintedFacade)g.globalAlpha=1-o.fa;
     g.drawImage(v.floor, o.x * T - ox0, o.y * T - oy0, o.w * T, o.h * T);
-    if(o.townLandmark)g.globalAlpha=1;
+    if(paintedFacade)g.globalAlpha=1;
   }
   const openLandmarkFacades = new Map();
 
@@ -260,6 +266,17 @@
   function worldBuildingLayers(o, list) {
     if(revealedVenue()?.building===o){venueStairLayers(o,list);return;}
     const inside = o.inside, bx = o.x * T, by = o.y * T;
+    if(o.walkInEstate) {
+      estateFacadeLayers(o,list);
+      if(o.fa<1){
+        const v=worldView(o);
+        for(const a of v.walls.concat(v.furniture)){
+          list.push([by+a.sortY,a.image,bx+a.x,by+a.y,false,1,0,(1-o.fa)*(a.front?.16:1)]);
+        }
+        venueStairLayers(o,list);
+      }
+      return;
+    }
     const design=o.townLandmark&&LandmarkArt[o.townLandmark+'-'+o.r];
     if(design){
       venueDoors(o,list,true);

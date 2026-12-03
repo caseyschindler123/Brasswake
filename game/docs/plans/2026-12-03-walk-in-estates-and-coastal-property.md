@@ -1,6 +1,6 @@
 # Walk-in estates and coastal property
 
-**Status – planned, December 3, 2026.** Design and source review completed against main `6bea923a80462ae4ac30eebaf96eed79668b3884`. Implementation, new art, gameplay verification and game publication are pending. The preceding [estate release](2026-12-03-estates-farming-and-hunt-progression.md) is the shipped baseline.
+**Status – implementation authorized, December 3, 2026.** The design was reviewed against main `6bea923a80462ae4ac30eebaf96eed79668b3884`. Development rechecked main at `4159b0e651c927dd1fb90213ada996d5085807ca`. The preceding [estate release](2026-12-03-estates-farming-and-hunt-progression.md) is the shipped baseline.
 
 ## What the player should experience
 
@@ -26,10 +26,12 @@ The yard budgets use the current nominal lot rectangle minus the old building ar
 
 ### 1. Refresh main and prove sites before bulk artwork
 
-- [ ] Immediately before development, fetch current main in a clean implementation checkout. Record its exact revision and current public release. Diff changes since the planning baseline in housing, town buildings, map terrain, save loading, farm/stall ownership, art tooling, offline packaging and affected tests. Reconcile this plan with the actual entry points and any concurrently released features before editing.
-- [ ] Trace one architect purchase, deed, quote, confirm and restore through `game/src/estates.js`, `game.js`, `scene_estates.js` and `scene_b.js`. Trace a real curated door, stair, cutaway and restored upper floor through `scene_world.js`, `scene_venues.js`, `landmark_footprints.js`, `building_view.js` and `interiors.js`. Read the current [architecture](../01_ARCHITECTURE.md), [gameplay](../02_GAMEPLAY.md), [art registration](../03_ART_STYLE.md#custom-building-footprints) and [review protocol](../ART_REVIEW_PROTOCOL.md).
+- [x] Fetched main at `4159b0e651c927dd1fb90213ada996d5085807ca` before implementation and compared its affected paths with the planning snapshot. The published game remained the preceding estate release, `5dd8e144cfc0ad54cec356c98facd53e3d19a39e`.
+- [x] Traced architect purchase, deed, quote, confirm and restore through `game/src/estates.js`, `game.js`, `scene_estates.js` and `scene_b.js`. Traced the curated doorway, stair, cutaway and floor restore through `scene_world.js`, `scene_venues.js`, `landmark_footprints.js`, `building_view.js` and `interiors.js`. Reviewed current [architecture](../01_ARCHITECTURE.md), [gameplay](../02_GAMEPLAY.md), [art registration](../03_ART_STYLE.md#custom-building-footprints) and [review protocol](../ART_REVIEW_PROTOCOL.md).
 - [ ] Inventory the baseline. The home renderer marks the exterior rectangle solid. The management action switches to a separate map four tiles wider and deeper. Restore checks saved dimensions against today's catalog. The parcel solver uses a centered rectangle, a three-floor clipping exception and one reachable gate. Every other edge gets a blocking rail. These are distinct contracts to replace.
 - [ ] Run a native world-map census with the production terrain, occupation, scenery, protected access and proposed parcel solver. Report legal anchors and distinct non-overlapping build sites per tier, broken out by inland/coastal locations and region. Locate several genuinely separate viable castle sites, revisit the three prior castle coordinates, and retain reproducible player-accessible examples. Sample failed sites by reason. If the 18×14 foundation or full-yard rule produces zero or impractically few sites, identify which constraint fails. First try compact solver improvements. If authored legal clearings or a revised yard budget are needed, record the specific design decision before mass production. Preserve the selected castle dimensions and protected terrain rules.
+
+The prototype sampled every second castle anchor and every fourth anchor for the other tiers. With the original apron solver it found 2,761 inland castle anchors, 260 coastal castle anchors and 81 greedily spaced examples. A coastal fixture is near (383,363) and an inland fixture near (259,469). The solver now also reserves a usable stall-sized patch when the terrain permits. Repeat the census using the final registration, parcel rules and gate constraints before release.
 
 ### 2. Implement one complete cottage and castle as scale proofs
 
@@ -76,3 +78,7 @@ Start with the existing estate and building rule tests, then extend the farm, ve
 - [ ] Review the complete diff against the accepted layouts, coast examples and all 33 art registrations. Update the owning gameplay, art and architecture docs and dated decisions. Recheck current main, integrate concurrent changes, inspect test selection and use the [canonical workflow](../05_CODING_WORKFLOW.md). Run focused development checks and the relevant release verification. Shared save, movement and packaging changes require broad coverage including journeys. Keep the exact-commit CI browser matrix and aggregate gate.
 - [ ] When the candidate passes, verify Pages published that exact revision and compare the fetched HTML hash against its release record. Verify current asset files and offline manifest, then use disposable hosted saves to buy and place a coastal cottage, walk between yard and house, buy land along the shore, and save/reopen on a castle upper floor. Verify gate, outside visibility, living farm and shoreline in the hosted phone captures.
 - [ ] Record commit, Actions URL, UTC verification date, HTML hash, reviewed capture locations, device coverage and remaining limitations in release history. Close milestones only against observed results. Until then this plan describes future behavior.
+
+### 8. Deliver the monster-diversity handoff
+
+- [x] Prepare a copy-ready [monster-diversity analysis prompt](2026-12-03-monster-diversity-handoff.md) with the earlier findings, the source paths and the requested level-by-region outputs. Give Casey the prompt with the estate outcome.

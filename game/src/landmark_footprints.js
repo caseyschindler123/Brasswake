@@ -95,8 +95,8 @@ const LandmarkFootprints = (() => {
     }
     return start<end;
   }
-  function compile(id){
-    const {front,rear,opening,w,h,grade}=traces[id];
+  function compile(id){return compileTrace(traces[id]);}
+  function compileTrace({front,rear,opening,w,h,grade}){
     const points=front.concat(rear.slice().reverse()).map(([x,y])=>[x/scale,h+(y-grade)/scale]);
     const edges=points.map((a,i)=>({a,b:points[(i+1)%points.length],door:i===opening,front:i<front.length-1}));
     const diagram=Array.from({length:h},(_,row)=>Array.from({length:w},(_,col)=>
@@ -143,6 +143,6 @@ const LandmarkFootprints = (() => {
     const projection=((nx-x)*dx+(ny-y)*dy)/length;
     return [dx*projection,dy*projection];
   }
-  return {compile,contains,clear,footInside,footClear,footSlide,traces};
+  return {compile,compileTrace,contains,clear,footInside,footClear,footSlide,traces};
 })();
 if(typeof module!=='undefined')module.exports=LandmarkFootprints;

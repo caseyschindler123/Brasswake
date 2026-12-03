@@ -2298,10 +2298,10 @@
     const ph = now / 520 | 0, vl = [];
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * map.w + x; if (map.t[i] !== 4) continue; const b = map.pal[map.b[i]], lava = b.liquid === 'lava'; if (lava && x % 3 === 2 && y % 3 === 2) vl.push({ x: x + .5, y: y + .5, r: 34, c: 2 }); for (let k = 0; k < 3; k++) { const hx = hash(x * 3 + k, y, ph) * 13 | 0, hy = hash(x, y * 3 + k, ph + 7) * 15 | 0; g.fillStyle = lava ? (k ? '#f0a03a' : '#ffe08a') : (b.fx === 'snow' ? 'rgba(255,255,255,.5)' : 'rgba(190,220,225,.34)'); g.fillRect(x * T + hx - ox0, y * T + hy - oy0, lava ? 2 : 3, 1); } }
     const rdt = Math.min(.1, (now - (roomT || now)) / 1000); roomT = now;
+    landscapeGround(g,ox0,oy0,x0,y0,x1,y1);
     for (const o of map.blds) if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, Math.round((o.x * T - ox0) * K) / K, Math.round((o.y * T - oy0) * K) / K, o.w * T, o.h * T); } }
     if(map.estateCourt)drawEstateCourt(g,map,ox0,oy0);
     livingDraw(g,ox0,oy0,now);
-    landscapeGround(g,ox0,oy0,x0,y0,x1,y1);
     const list = [];
     const vFloor=revealedVenue(), lift=venueLift();
     const plantActors=map===world?landscapeActors():[];
@@ -2578,7 +2578,7 @@
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
     if(map.dungeonFloor && !locked){ const area=Dungeons.roomAt(map.layout,P.x,P.y);o.textAlign='left';o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;const danger=HuntCharts.floorInfo(map.r,map.f,map.layout);const label=(danger?danger.caption:'Floor '+(map.f+1))+' Ã‚Â· '+(area?area.name:map.layout.name);const tw=o.measureText(label).width;o.fillStyle='rgba(8,15,22,.85)';o.fillRect(8*dpr,84*dpr,Math.min(tw+16*dpr,ov.width-16*dpr),23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,ov.width-36*dpr);o.textAlign='center';}
-    if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:'Upper floor Ã‚Â· '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
+    if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:(vFloor.type==='estate'?'Floor '+(vFloor.floor+1):'Upper floor')+' · '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
     combatLabels(o,ox0,oy0,z);
     const contact = interactionAvailable() ? near : null;
     const at = contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
@@ -2867,14 +2867,42 @@
     const dx = x + (w >> 1), dy = y + h; if (!P) return null; const solid0 = m.solid.slice(); for (let yy = y; yy < y + h; yy++) for (let xx = x; xx < x + w; xx++) m.solid[yy * m.w + xx] = 1; const seen = reach(m, P.x, P.y); m.solid.set(solid0); return seen[dy * m.w + dx] ? null : 'path'; }
   function addHome(h) { const m = world; if (!m || m.blds.some(b => b.home && b.home.id === h.id)) return; const { x, y, w, h: hh } = h;
     estateRemoveScenery(m,h);
-    for (let yy = y; yy < y + hh; yy++) for (let xx = x; xx < x + w; xx++) m.solid[yy * m.w + xx] = 1; const r = m.reg[y * m.w + x] || 1;
-    const o = { x, y, w, h: hh, slot: 'home', home: h, r, by: (y + hh) * T - 1 }; m.blds.push(o); m.lights.push({ x: x + w / 2, y: y + hh - .6, r: 22, c: 1, hid: h.id });
+    const r = m.reg[y * m.w + x] || 1;
+    const o = { x, y, w, h: hh, slot: 'home', home: h, r:h.layout===2?Estates.plan(h.blueprint).style:r, by: (y + hh) * T - 1 };
+    if(h.layout===2)estateBuilding(m,o);
+    else for (let yy = y; yy < y + hh; yy++) for (let xx = x; xx < x + w; xx++) m.solid[yy * m.w + xx] = 1;
+    m.blds.push(o); m.lights.push({ x: x + w / 2, y: y + hh - .6, r: 22, c: 1, hid: h.id });
     const s = homeSpr(o), old=AD&&AD.homes&&AD.homes[h.mat*10+h.shape], oldScale=old?Math.min(1,(w+.7)*T/(old[2]/K)):1, oldHeight=old?old[3]/K*oldScale:lh(s.c)*(s.k||1), ext = h.blueprint?0:Math.max(0, Math.floor(oldHeight / T - hh - .9)); o.ext = []; for (let yy = y - 1; yy >= y - ext; yy--) for (let xx = x; xx < x + w; xx++) { if (yy < 1) continue; const i = yy * m.w + xx; if (m.solid[i] || m.occ.has(i)) continue; m.solid[i] = 1; o.ext.push(i); }
     const dx=x+estateDoorOffset(h);
     addEnt(m, { kind: 'myhome', x:dx, y:y+hh, r, hid:h.id, name:h.name||'Your home', sub:'Your house', solid:0, ok:h.pad?'pi_tpad':null });
     estateAddLand(m,h);
     if (m.seen&&!h.blueprint) { const sn = reach(m, dx, y + hh); for (let i = 0; i < sn.length; i++) if (sn[i]) m.seen[i] = 1; } }
-  function dropHome(id) { const m = world; if (!m) return; const k = m.blds.findIndex(b => b.home && b.home.id === id); if (k < 0) return; const o = m.blds[k]; estateDropLand(m,o.home); for (let yy = o.y; yy < o.y + o.h; yy++) for (let xx = o.x; xx < o.x + o.w; xx++) m.solid[yy * m.w + xx] = 0; for (const i of o.ext || []) m.solid[i] = 0; m.blds.splice(k, 1); m.lights = m.lights.filter(l => l.hid !== id); m.ents = m.ents.filter(e => !(e.kind === 'myhome' && e.hid === id)); }
+  function dropHome(id) {
+    const m=world, k=m?.blds.findIndex(b=>b.home?.id===id)??-1;
+    if(k<0)return;
+    const o=m.blds[k];
+    estateDropLand(m,o.home);
+    for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++){
+      const i=y*m.w+x;
+      m.solid[i]=0;
+      m.estates.building.delete(i);
+    }
+    for(const i of o.ext||[])m.solid[i]=0;
+    for(const v of o.estateStairs||[]){
+      m.venues.delete(v.id);
+      m.venueStairs.delete(v.stair.y*m.w+v.stair.x);
+    }
+    if(o.foundation)for(let y=o.y-1;y<=o.y+o.h;y++)for(let x=o.x-1;x<=o.x+o.w;x++){
+      const i=y*m.w+x;
+      if(m.landmarkCells.get(i)===o)m.landmarkCells.delete(i);
+      const remaining=m.landmarkProximity.get(i)?.filter(b=>b!==o);
+      if(remaining?.length)m.landmarkProximity.set(i,remaining);
+      else m.landmarkProximity.delete(i);
+    }
+    m.blds.splice(k,1);
+    m.lights=m.lights.filter(l=>l.hid!==id);
+    m.ents=m.ents.filter(e=>e.hid!==id||!['myhome','estateinterior'].includes(e.kind));
+  }
   function clearHomes() { if (!world) return; cartographyAtlas(null); for (const b of world.blds.filter(b => b.home)) dropHome(b.home.id);
     for(const [i,s] of estateMap(world).removed){
       world.o[i]=s.scenery;world.fo[i]=s.forest;world.solid[i]=s.solid;
@@ -2910,9 +2938,23 @@
       }
       addHome(h);
     }
+    for(const b of world.blds.filter(o=>o.home?.blueprint&&!o.home.layout)){
+      const h=b.home, blueprint=Estates.plan(h.blueprint);
+      if(!EstateArt.walkIn?.[blueprint.id])continue;
+      const {x,y}=h;
+      const quote=estateFits({kind:'upgrade',blueprint,home:h,x,y},true);
+      if(quote.why||quote.price)continue;
+      dropHome(h.id);
+      Object.assign(h,{w:blueprint.w,h:blueprint.h,layout:2,land:quote.cells,gate:quote.gate});
+      addHome(h);
+      changed=true;
+    }
     return changed;
   }
-  function homeDoor(id) { const o = world && world.blds.find(b => b.home && b.home.id === id); return o ? [o.x + estateDoorOffset(o.home), o.y + o.h + 1] : null; }
+  function homeDoor(id) {
+    const o=world?.blds.find(b=>b.home?.id===id);
+    return o?[o.x+estateDoorOffset(o.home),o.y+o.h+Number(!o.walkInEstate)]:null;
+  }
   let GHOST = null;
   function ghost(o) { GHOST = o; if (o && P && o.x == null) { o.x = P.x - (o.w >> 1); o.y = P.y - o.h - 2; }
     if (o?.kind){o.quote=estateFits(o);o.why=o.quote.why;}
@@ -3020,8 +3062,8 @@
   return { farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=>estateInteriorState()?.back||(P?.venueSteps||P?.venueFloor)?.street.slice()||null,
-    enterEstate,leaveEstate,estateFloor:()=>map?.estateRoom?.floor,
-    inInterior: () => !!(map?.estateRoom||P?.venueFloor||P?.venueSteps), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
+    enterEstate,leaveEstate,estateFloor:()=>estateInteriorState()?.f,
+    inInterior: () => !!(P?.venueFloor||P?.venueSteps||estateInteriorState()), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
     traveling: () => !!(P && (P.moving||P.path.length)),
     townEntranceAudit: () => world ? townEntrances(world) : [],
     serviceSignBounds: id => {

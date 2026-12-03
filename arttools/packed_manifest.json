@@ -1512,6 +1512,24 @@
     ]
   },
   {
+    "path": "art/estates/1-cottage-walk-in-open.webp",
+    "sha256": "e273de2ef5731b750fc9e9ba927df363d59805618dda243da07120f43b542fdf",
+    "size": 4984,
+    "dimensions": [
+      47,
+      95
+    ]
+  },
+  {
+    "path": "art/estates/1-cottage-walk-in.webp",
+    "sha256": "597141966af79e9b6b30f613383c4d12b72d49c5794a236bb9e3f58a5c9b33ba",
+    "size": 85210,
+    "dimensions": [
+      271,
+      247
+    ]
+  },
+  {
     "path": "art/estates/1-cottage.webp",
     "sha256": "08f4176e9671cf24990bcff7bea7e36b7a27d25860d77cc762a2183cd052eed4",
     "size": 54414,
@@ -1761,6 +1779,24 @@
     "dimensions": [
       420,
       338
+    ]
+  },
+  {
+    "path": "art/estates/8-castle-walk-in-open.webp",
+    "sha256": "3b84924f05b1f93afd00f704ef7ea3c39349f3b3ae0aeea7c0c5ab608dc32005",
+    "size": 6694,
+    "dimensions": [
+      66,
+      97
+    ]
+  },
+  {
+    "path": "art/estates/8-castle-walk-in.webp",
+    "sha256": "37c2b3e2da121b16ca8614778abe38cd8821ce702b0e0db22edc7f697e78ad8f",
+    "size": 915324,
+    "dimensions": [
+      893,
+      694
     ]
   },
   {

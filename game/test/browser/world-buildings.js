@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
+const { drivePath } = require('./movement');
 
 async function surface(page) {
   await page.goto('/__visual?scene=tallyport');
@@ -178,9 +179,16 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
   },id);
   await expect.poll(()=>frame.evaluate(()=>!!Scene.find(e=>e.kind==='estateanimal'&&e.name==='Hazel'))).toBe(true);
   await screenshot(page,info,'estate-pony-and-tilled-field');
-  await atHome();
-  await frame.locator('[data-a=estateenter]').click();
+  const entrance=await frame.evaluate(id=>{
+    const b=Scene.debug().world.blds.find(o=>o.home?.id===id);
+    const d=b.plan.doors[0], outside=[b.x+d.outside.x,b.y+d.outside.y];
+    Scene.warp(...outside);
+    return [d,d.inside].map(cell=>[b.x+cell.x,b.y+cell.y]);
+  },id);
+  await drivePath(frame,entrance);
   await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(0);
+  expect(await frame.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
+  await frame.evaluate(()=>__bw.save());
   await screenshot(page,info,'estate-cottage-interior');
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -191,6 +199,94 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
     animal:__bw.A.worlds[0].farm.stable.animals.test.name,plots:Farm.tileCount(__bw.A.worlds[0].farm)
   }))).toEqual({purse:1000,wallet:800,animal:'Hazel',plots:1});
   expect(errors).toEqual([]);
+});
+
+test('a coastal castle keeps its full yard and stairs on the surface',async({page},info)=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page),frame=await surface(page);
+  if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
+  const site=await frame.evaluate(()=>{
+    const blueprint=Estates.plan('8-castle'),{world}=Scene.debug();
+    for(const [x,y] of [[343,353],[383,363],[431,363],[231,441],[309,449],[337,451],[393,477]]){
+      const q=Scene.estateFits({kind:'house',blueprint,x,y});
+      if(q.why||!q.edges.some(e=>e.shore))continue;
+      const h={id:'castle-test',name:'Aldermoot Castle',layout:2,blueprint:blueprint.id,
+        x,y,w:blueprint.w,h:blueprint.h,shape:blueprint.shape,r:Scene.estateRegion(x,y),
+        land:q.cells,gate:q.gate,chest:[],cleared:Object.fromEntries(q.objects.map(o=>[o.id,o]))};
+      __bw.S.homes.push(h);
+      Scene.addHome(h);
+      const b=world.blds.find(o=>o.home?.id===h.id),d=b.plan.doors[0];
+      Scene.warp(b.x+d.outside.x,b.y+d.outside.y+1);
+      const coastal=q.edges.filter(e=>e.shore);
+      return {owned:h.land.length, expected:blueprint.w*blueprint.h+blueprint.yard,
+        shore:coastal.length,matchingShore:world.estates.shore.size,
+        railAtWater:[...world.estates.fences.values()].some(r=>coastal.some(e=>e.from===r.from&&e.to===r.to)),
+        doorway:[d.outside,d,d.inside].map(p=>[b.x+p.x,b.y+p.y]),
+        stairs:b.estateStairs.map(v=>({street:v.street,landing:v.landing,stair:[v.stair.x,v.stair.y]}))};
+    }
+    throw Error('No qualified coastal castle fixture site');
+  });
+  expect(site.owned).toBe(site.expected);
+  expect(site.shore).toBeGreaterThan(0);
+  expect(site.matchingShore).toBe(site.shore);
+  expect(site.railAtWater).toBe(false);
+  await screenshot(page,info,'castle-coast-exterior');
+  await drivePath(frame,site.doorway);
+  await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(0);
+  await screenshot(page,info,'castle-coast-interior');
+  const first=site.stairs[0],second=site.stairs[1];
+  await drivePath(frame,[[first.street[0],site.doorway[2][1]],first.street,first.stair,first.landing]);
+  await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(1);
+  const aisle=second.street[0]-1;
+  await drivePath(frame,[[aisle,first.landing[1]],[aisle,second.street[1]],second.street]);
+  expect(await at(frame)).toEqual(second.street);
+  await drivePath(frame,[second.stair,second.landing]);
+  await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(2);
+  expect(await frame.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
+  await frame.evaluate(()=>__bw.save());
+  await screenshot(page,info,'castle-coast-upper-floor');
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=playslot]').first().click();
+  await expect.poll(()=>page.evaluate(()=>Scene.estateFloor()),{timeout:45000}).toBe(2);
+  expect(await page.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
+  await drivePath(page,[second.stair,second.street]);
+  await expect.poll(()=>page.evaluate(()=>Scene.estateFloor())).toBe(1);
+  const homeAisle=first.street[0]-1;
+  await drivePath(page,[[homeAisle,second.street[1]],[homeAisle,first.landing[1]],first.landing,
+    first.stair,first.street]);
+  await expect.poll(()=>page.evaluate(()=>Scene.estateFloor())).toBe(0);
+  await drivePath(page,[[site.doorway[2][0],first.street[1]],...site.doorway.slice().reverse()]);
+  await expect.poll(()=>page.evaluate(()=>Scene.estateFloor())).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
+test('a prior-release cottage expands in place with paid land and contents intact',async({page})=>{
+  const frame=await surface(page);
+  const result=await frame.evaluate(()=>{
+    const p=Estates.plan('1-cottage'), {world}=Scene.debug();
+    const old={...p,w:p.old[0],h:p.old[1]};
+    for(let y=900;y<950;y+=2)for(let x=330;x<390;x+=2){
+      const both=[old,p].map(blueprint=>Scene.estateFits({kind:'house',blueprint,x,y}));
+      if(both.some(q=>q.why||q.price))continue;
+      const q=both[0];
+      const h={id:'prior-cottage',blueprint:p.id,name:'Prior cottage',x,y,w:old.w,h:old.h,
+        r:Scene.estateRegion(x,y),shape:p.shape,chest:[{id:'heirloom'}],land:q.cells,gate:q.gate};
+      const prior=new Set(h.land);
+      __bw.S.homes.push(h);
+      const changed=Scene.restoreHomes(__bw.S.homes);
+      const b=world.blds.find(o=>o.home?.id===h.id);
+      if(!changed){
+        __bw.S.homes.pop();
+        Scene.restoreHomes(__bw.S.homes);
+        continue;
+      }
+      return {layout:h.layout,width:h.w,depth:h.h,allLand:[...prior].every(key=>h.land.includes(key)),
+        item:h.chest[0].id,walkIn:b.walkInEstate,convertedAgain:Scene.restoreHomes(__bw.S.homes)};
+    }
+    throw Error('No estate fixture for a legal in-place conversion');
+  });
+  expect(result).toEqual({layout:2,width:5,depth:5,allLand:true,item:'heirloom',walkIn:true,convertedAgain:false});
 });
 
 test('an estate can pay to clear five generated trees',async({page},info)=>{

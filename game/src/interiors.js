@@ -113,7 +113,9 @@ const Interiors = (() => {
       || !data.id.length || data.id.length > 96 || !/^[a-zA-Z]/.test(data.id) || /[^a-zA-Z0-9:_-]/.test(data.id)
       || !Number.isInteger(data.r) || data.r < 1 || data.r > 8 || !coord(data.x,128) || !coord(data.y,128)
       || !Array.isArray(data.back) || data.back.length !== 2 || !coord(data.back[0],768) || !coord(data.back[1],1152)) return null;
-    return { v:1, id:data.id, r:data.r, f:data.f, x:data.x, y:data.y, back:data.back.slice() };
+    const record={v:1,id:data.id,r:data.r,f:data.f,x:data.x,y:data.y,back:data.back.slice()};
+    if(data.layout===2&&data.id.startsWith('estate:'))record.layout=2;
+    return record;
   }
   return { civic, civicLines, districts, timber, trim, casino, casinoFor, stable, dojo, roomUses, diagram, frontage, landmarkPlan, upper, normalizeProgress };
 })();
