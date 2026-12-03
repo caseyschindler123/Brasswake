@@ -2914,9 +2914,17 @@
   }
   function restoreHomes(homes) {
     if (!world) world = genWorld();
-    clearHomes(); let changed = false;
+    clearHomes();
+    let changed=false;
+    const previousEstates=[];
     for (const h of Array.isArray(homes) ? homes : []) {
-      if(h?.blueprint){if(Estates.validHome(h,world.w,world.h))addHome(h);continue;}
+      if(h?.blueprint){
+        if(Estates.validHome(h,world.w,world.h)){
+          addHome(h);
+          if(!h.layout)previousEstates.push(h);
+        }
+        continue;
+      }
       if (!h || typeof h !== 'object' || !Number.isInteger(h.w) || !Number.isInteger(h.h) || h.w < 1 || h.w > 6 || h.h < 1 || h.h > 4) continue;
       const valid=(x,y,occupants=false)=>!houseGround(world,x,y,h.w,h.h,occupants,false);
       if (!valid(h.x, h.y)) {
@@ -2940,8 +2948,8 @@
       }
       addHome(h);
     }
-    for(const b of world.blds.filter(o=>o.home?.blueprint&&!o.home.layout)){
-      const h=b.home, blueprint=Estates.plan(h.blueprint);
+    for(const h of previousEstates){
+      const blueprint=Estates.plan(h.blueprint);
       if(!EstateArt.walkIn?.[blueprint.id])continue;
       const {x,y}=h;
       const quote=estateFits({kind:'upgrade',blueprint,home:h,x,y},true);

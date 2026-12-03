@@ -655,7 +655,7 @@
     if(floor!==(P.venueFloor||null)){P.venueFloor=floor;host.venueChanged?.();}
   }
   function venueState(){
-    const estate=estateInteriorState();
+    const estate=(map?.estateRoom||map?.estates?.building.size)&&estateInteriorState();
     if(estate)return estate;
     const v=P&&(P.venueSteps||P.venueFloor);
     if(!v||map!==world)return null;
