@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is regional taming and the Field Guide to Creatures at `8b428770961540a4fb548f4299b91f9ce220890b`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is town estates, working farms and hunt progression at `5dd8e144cfc0ad54cec356c98facd53e3d19a39e`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Town estates, working farms and hunt progression
+
+- Released `5dd8e144cfc0ad54cec356c98facd53e3d19a39e` on 2026-12-03 after the regional taming release. Full core and build, 999 browser cases across 12 jobs, the aggregate gate, Pages and all eight hosted checks passed. Hosted checks included downloading the game, reopening offline and restoring a save. At 11:21:50 UTC the downloaded HTML matched SHA-256 `f5594008186db3bfcc82f1596894ef88446eaeec5d55311383b39f26d9713d05`. The independently fetched versioned game script and all 36 estate art files matched their expected hashes. [Release Actions 47081994017](https://github.com/caseyschindler123/Brasswake/actions/runs/47081994017)
+- The live game reset the disposable legacy estate once and kept the personal bank, household wallet and owned riding horse. The test bought a cottage from the architect, dragged its preview, placed a physical stall, harvested wild oats by SQL, tamed a prepared Four Fords pony sighting with the harvest and verified that the occupied stall and house interior survived reopening. In a separate seeded live encounter, Swordsmanship rose from 8 to 9 and a Wharf Rat yielded ten gold and one equipment drop.
+- The release contains 32 town-style homes, Aldermoot Castle, working fenced parcels, physical stalls, tilled rows, quarry-matched progression, revised ordinary loot, the centred close seal and NPC-operated doors. Phone checks used browser emulation. Seven optional dungeon expeditions passed with the standard prepared mage. Tallyport passed on a better-equipped replay after the default run stalled in automated healing. [Closed implementation plan](plans/2026-12-03-estates-farming-and-hunt-progression.md)
 
 ## Regional taming and the Field Guide to Creatures
 

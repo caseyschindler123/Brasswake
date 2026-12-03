@@ -463,7 +463,7 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 ## Decision log
 
-- 2026-12-03. Casey selected the exponential 30-monster benchmark at 99→100, approved the loot direction, requested higher housing prices and authorized a one-time reset of existing estate property. Each of the 32 town houses and the capital castle requires its own generated exterior. Prices in the plan are proposed playtest values. [Estate and hunt plan](plans/2026-12-03-estates-farming-and-hunt-progression.md)
+- 2026-12-03. Casey selected the exponential 30-monster benchmark at 99→100, approved the loot direction, requested higher housing prices and authorized a one-time reset of existing estate property. The release shipped its tested prices and an individual generated exterior for each of the 32 town houses and the capital castle. [Closed estate and hunt plan](plans/2026-12-03-estates-farming-and-hunt-progression.md)
 
 - 2026-12-02. Regional taming assigns a companion stall to each new regional species. River Otters take a Marsh pike caught using the normal Brackwater fishing action. Other offerings use the existing supplies and crop inventories. [Taming build plan](plans/2026-12-02-regional-taming-and-creature-guide.md)
 
