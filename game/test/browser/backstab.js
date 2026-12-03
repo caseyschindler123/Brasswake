@@ -224,19 +224,25 @@ async function noHints(frame){await action(frame,'queryhelp').click();await expe
 
 
 test('Backstab · real concealed rear walk at Stealth 10 unlocks two Fencing thrusts',async({page},info)=>{
-  const errors=observeErrors(page),{frame,lane}=await fixture(page);await hideAndApproach(frame,lane);await engage(frame);await waitAttack(frame);await beginBackstab(frame);const initial=await combatState(frame);expect(initial.sk.stealth).toBe(10);expect(await frame.evaluate(()=>Object.keys(__bw.S.pages).some(id=>/^a[1-8]r?$/.test(id)))).toBe(false);await finishAction(frame);
+  const errors=observeErrors(page),{frame,lane}=await fixture(page,{region:3});
+  const trainingWeight=await frame.evaluate(()=>{
+    const difficulty=Dungeons.combatProfile(backstabFixtureTarget).trainingDifficulty;
+    return Progression.practiceMatch(__bw.S.sk.fencing,difficulty).weight;
+  });
+  expect(trainingWeight).toBeGreaterThan(0);
+  await hideAndApproach(frame,lane);await engage(frame);await waitAttack(frame);await beginBackstab(frame);const initial=await combatState(frame);expect(initial.sk.stealth).toBe(10);expect(await frame.evaluate(()=>Object.keys(__bw.S.pages).some(id=>/^a[1-8]r?$/.test(id)))).toBe(false);await finishAction(frame);
   const result=await combatState(frame),hits=await frame.evaluate(()=>__bw.F.strikes);expect(hits).toHaveLength(2);expect(hits.every(n=>n>=25)).toBe(true);expect(initial.foe-result.foe).toBe(hits.reduce((a,b)=>a+b,0));expect(result.hidden).toBe(false);expect(result.round).toBe(1);expect(result.sk.fencing).toBeGreaterThan(initial.sk.fencing);expect(result.sk.tactics).toBeGreaterThan(0);expect(result.sk.anatomy).toBeGreaterThan(0);
   expect(result.stamina).toBeCloseTo(initial.stamina-8+(result.clock-initial.clock)/1000*LiveStaminaRate,1);await screenshot(page,info,'backstab-live-thrusts');await frame.evaluate(()=>__bw.Combat.cancel());expect(await frame.evaluate(()=>__bw.Combat.descriptor('backstab').eligible)).toBe(false);expect(errors).toEqual([]);
 });
 const LiveStaminaRate=3;
 for(const method of ['wrong','shown','low stamina'])test('Backstab · '+method+' cannot award a bonus thrust or RPG gain',async({page})=>{
-  const errors=observeErrors(page),{frame,lane}=await fixture(page,{elite:method!=='shown'});await hideAndApproach(frame,lane);await engage(frame);await beginBackstab(frame);if(method==='shown')await showAnswer(frame);else await noHints(frame);if(method==='low stamina')await frame.evaluate(()=>__bw.S.stamina=7);const before=await combatState(frame);
+  const errors=observeErrors(page),{frame,lane}=await fixture(page,{region:3,elite:method!=='shown'});await hideAndApproach(frame,lane);await engage(frame);await beginBackstab(frame);if(method==='shown')await showAnswer(frame);else await noHints(frame);if(method==='low stamina')await frame.evaluate(()=>__bw.S.stamina=7);const before=await combatState(frame);
   if(method==='low stamina'){await frame.locator('#sql').fill(await frame.evaluate(()=>__bw.F.task.sql));await frame.locator('#kb [data-fn=run]').click();await expect(frame.locator('#toast')).toContainText('stamina');expect(await combatState(frame)).toEqual(before);}
   else{await finishAction(frame,method==='wrong'?wrongAnswer:undefined);const after=await combatState(frame);expect(after.sk).toEqual(before.sk);expect(after.attr).toEqual(before.attr);expect(after.sql).toEqual(before.sql);expect(after.hidden).toBe(false);expect(after.round).toBe(before.round+1);expect(after.stamina).toBeCloseTo(before.stamina-8+(after.clock-before.clock)/1000*3,1);if(method==='wrong'){expect(after.foe).toBe(before.foe);expect(await frame.evaluate(()=>__bw.F.strikes)).toEqual([]);}else{expect(before.foe-after.foe).toBeGreaterThan(0);expect(before.foe-after.foe).toBeLessThan(32);}}
   expect(errors).toEqual([]);
 });
 for(const method of ['wrong','shown'])test('Backstab · '+method+' answer preserves damage and training protections',async({page})=>{
-  const errors=observeErrors(page),{frame,lane}=await fixture(page,{elite:method!=='shown'});await hideAndApproach(frame,lane);await engage(frame);await frame.evaluate(()=>{backstabFixtureTarget.combat.hp=1;__bw.S.hp=__bw.maxHp()-20;});await beginBackstab(frame);if(method==='shown')await showAnswer(frame);const before=await combatState(frame);await finishAction(frame,method==='wrong'?wrongAnswer:undefined);const after=await combatState(frame);
+  const errors=observeErrors(page),{frame,lane}=await fixture(page,{region:3,elite:method!=='shown'});await hideAndApproach(frame,lane);await engage(frame);await frame.evaluate(()=>{backstabFixtureTarget.combat.hp=1;__bw.S.hp=__bw.maxHp()-20;});await beginBackstab(frame);if(method==='shown')await showAnswer(frame);const before=await combatState(frame);await finishAction(frame,method==='wrong'?wrongAnswer:undefined);const after=await combatState(frame);
   if(method==='wrong'){expect(after.foe).toBe(before.foe);expect(after.kills).toBe(before.kills);expect(await frame.evaluate(()=>__bw.F.queryPower)).toBe(0);expect(await frame.evaluate(()=>__bw.Combat.active())).toBe(true);}else{expect(after.foe).toBeLessThanOrEqual(0);expect(after.kills).toBe(before.kills+1);expect(after.hp).toBe(before.hp);}expect(after.bandages).toBe(before.bandages);expect(after.sk).toEqual(before.sk);expect(after.attr).toEqual(before.attr);expect(after.sql).toEqual(before.sql);expect(errors).toEqual([]);
 });
 

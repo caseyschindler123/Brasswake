@@ -172,7 +172,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   let f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const id=await f.evaluate(()=>{
-    __bw.S.sk.swords=52.9;
+    __bw.S.sk.swords=8;
     const weapon=__bw.makeItem('common',1,'weapon','swords');
     __bw.S.inv.push(weapon);__bw.S.eq.weapon=weapon.id;
     const m=Scene.debug().map;
@@ -201,8 +201,13 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     finally{await f.evaluate(()=>Math.random=window.trainingRandom);}
   };
   await commit();
-  const wounded=await f.evaluate(id=>({used:__bw.S.combatLives['d:'+id].used,maximum:__bw.F.foe.max,dead:!!__bw.F.over}),id);
+  const wounded=await f.evaluate(id=>{
+    const life=__bw.S.combatLives['d:'+id];
+    return {used:life.used,practice:life.practice?.swords,skill:__bw.S.sk.swords,maximum:__bw.F.foe.max,dead:!!__bw.F.over};
+  },id);
   expect(wounded.dead).toBe(false);expect(wounded.used).toBeGreaterThan(0);expect(wounded.used).toBeLessThan(wounded.maximum);
+  expect(wounded.skill).toBeGreaterThan(8);
+  expect(wounded.practice).toBeDefined();
   await screenshot(page,info,'training-useful-hit');
   const reopen=async()=>{
     const saved=await f.evaluate(()=>{
@@ -216,7 +221,10 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     await f.waitForFunction(()=>!!window.__bw?.DG&&Scene.inDungeonMap(),null,{polling:100,timeout:45000});
   };
   await reopen();
-  expect(await f.evaluate(id=>__bw.S.combatLives['d:'+id].used,id)).toBe(wounded.used);
+  expect(await f.evaluate(id=>{
+    const life=__bw.S.combatLives['d:'+id];
+    return {used:life.used,practice:life.practice?.swords,skill:__bw.S.sk.swords};
+  },id)).toEqual({used:wounded.used,practice:wounded.practice,skill:wounded.skill});
   for(let attempts=0;attempts<10;attempts++){
     const status=await f.evaluate(id=>{
       if(__bw.F?.over)return true;
@@ -229,7 +237,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     await commit();
   }
   const victory=await f.evaluate(id=>({skill:__bw.S.sk.swords,used:__bw.S.combatLives['d:'+id].used,body:__bw.F?.body?.id}),id);
-  expect(victory).toEqual({skill:53,used:wounded.maximum,body:id});
+  expect(victory).toEqual({skill:9,used:wounded.maximum,body:id});
   await f.locator('[data-a=floot]').click();await dismiss(f);
   const cash=f.locator('.lootbox [aria-label="Gold"]');
   await expect(cash).toBeVisible();await cash.click();
@@ -243,8 +251,8 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   },id);
   expect(rest).toHaveLength(1);
   await f.locator('[data-a=lootall]').click();
-  expect(await f.evaluate(item=>({balance:__bw.S.gold,owned:__bw.S.inv.filter(it=>it.id===item).length}),rest[0]))
-    .toEqual({balance,owned:1});
+  expect(await f.evaluate(item=>({balance:__bw.S.gold,owned:__bw.S.inv.filter(it=>it.id===item).length,skill:__bw.S.sk.swords}),rest[0]))
+    .toEqual({balance,owned:1,skill:victory.skill});
   expect(errors).toEqual([]);
 });
 test('version six accounts migrate without losing their character or bank',async({page})=>{

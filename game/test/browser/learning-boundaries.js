@@ -411,7 +411,7 @@ test('first-day boundaries · battle gains stay visible after an exchange and vi
     weapon.stats={};
     __bw.S.inv.push(weapon);__bw.S.eq.weapon=weapon.id;
     __bw.S.boost=Date.now()+60000;
-    const [id]=Dev.spawn({monster:'b101'});Dev.battle(id);
+    const [id]=Dev.spawn({monster:'b401'});Dev.battle(id);
     const e=Scene.find(e=>e.id===id);
     e.combat.hp=e.combat.max=50;
     e.combat.cooldown=100;
