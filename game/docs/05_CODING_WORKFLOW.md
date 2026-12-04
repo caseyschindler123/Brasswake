@@ -1,6 +1,6 @@
 # Automatic coding and release workflow
 
-Last updated: 2026-11-30. Scope-based testing and local development scenarios are implemented. The [implementation plan](plans/2026-11-25-scope-based-testing-and-dev-mode.md) records evidence and limitations. Current code owns executable behavior; historical decisions below describe earlier gates.
+Last updated: 2026-12-04. Scope-based testing and local development scenarios are implemented. The [implementation plan](plans/2026-11-25-scope-based-testing-and-dev-mode.md) records evidence and limitations. Current code owns executable behavior; historical decisions below describe earlier gates.
 
 ## Classify and scope
 
@@ -8,7 +8,7 @@ Default to **simple** for understood fixes, presentation, isolated features and 
 
 Treat ideas, questions, investigations and requests for recommendations as read-only. Start implementation only on Casey's explicit instruction to build, fix or change the requested scope. Agreement with a proposal is feedback. A request to update docs or save a plan authorizes that artifact only.
 
-Before editing, inspect status and relevant instructions. Briefly state the changed behavior, risk, checks and stop condition. Preserve unrelated work. Authorized implementation includes applicable verification and automatic game release. Explicit local-only, hold-deployment or stop requests take precedence.
+Before editing, inspect status and relevant instructions. Briefly state the changed behavior, risk, checks and stop condition. Preserve unrelated work. Authorized implementation ends with local verification, a commit and queue registration. Casey selects what reaches main in a deploy chat. Explicit local-only, hold-deployment or stop requests take precedence.
 
 ## Scope-based criteria
 
@@ -42,7 +42,7 @@ These commands select different things: an explicit `test:ui -- --suites=...` ad
 
 select-tests.js records selected suites, core groups, scenes and capture profiles. ui-suites.js validates scope metadata and complete full inventory; the aggregate rejects malformed plans and failed/cancelled/skipped selected browser jobs. Current canary covers public character setup, actual SQL and device save/reload in all three profiles. Legacy smoke and every existing scenario remain in full coverage.
 
-Actions runs four required Playwright shards per selected browser profile, using the same suites, scenes and profile selection in all twelve jobs. Each passes `--shard=1/4` through `--shard=4/4`, runs one worker (`BW_UI_WORKERS=1`) on its own runner, and retains a distinct `browser-<project>-<shard>` artifact. Heavy journeys do not compete on the same runner. The aggregate still requires the browser matrix result to succeed before publication. Discovery checks prove that all shard pairs are disjoint and their union retains the complete full inventory. The 90-minute browser-job limit and zero retries remain unchanged. The coordinated exact-commit release passed this distribution; [release history](RELEASE_HISTORY.md#landscape-techniques-live-combat-and-dungeon-redesign) records the source and verification evidence.
+Actions selects scope and verifies the published baseline once. Core verification and the twelve selected browser jobs can then run concurrently on the exact candidate. Each browser profile has four required jobs with a single worker, zero retries, a 90-minute limit and distinct evidence. Full runs with timing data distribute tests by estimated duration. Each timed shard verifies its actual Playwright case IDs against the intended selection. Focused runs and profiles missing timings use Playwright’s native sharding. Discovery checks compare the union and every shard pair with the complete inventory. The aggregate requires scope, core and all selected browser jobs before publication.
 
 Complete profession journeys retain failure traces with action history and DOM snapshots, named checkpoint captures, and failure screenshots. Their traces omit continuous frame images to reduce recording load during real-time movement. Each journey keeps its full path and 750-second deadline.
 
@@ -89,17 +89,15 @@ Call setup commands while no fight/query is active; use `reset(seed)` before pre
 
 ## Commit, CI and publication
 
-Finish the intended diff and scope review before pushing. Commit only intended files. Honor local-only and deployment holds, and use fast-forward updates to `main`. Documentation-only pushes skip Pages. Tooling/test-only changes validate without publishing unchanged game output.
+### Development and release selection
 
-### Current coordination
+Use an isolated branch and worktree for each task. Commit after local checks and register each source SHA, its originating chat, its checks and any prerequisite SHAs with `git bw-release ready`. Work queued in this clone stays available across worktrees and chat restarts. It remains on this machine until Casey approves a batch.
 
-- Give each independent implementation task its own checkout, branch and any needed dev-server ports. Coordinate integration when tasks touch the same files or shared contracts. Unrelated work can continue while a game release runs.
-- Before advancing `main`, check the latest `origin/main`, the main-branch Actions runs and any known release handoffs. A solo task agent can serve as release owner. When tasks run concurrently, use the existing release owner or agree on one among the agents. That owner coordinates updates to `main` and keeps a game release under single ownership through hosted verification or a recorded blocker.
-- When handing off changes, record the branch and commit, scope, checks, and dependencies or conflicts in a pull request or the existing shared release record. The task agent follows through with the release owner until a live-verified release includes its changes. Diagnose and retry recoverable failures, and record a concrete blocker when release requires external access or a decision.
+A fresh chat in Brasswake interprets **deploy** as a request for an inventory and a choice. Use the [release procedure](../../.agents/skills/brasswake-release/SKILL.md) for exact commands. Fetch main, verify the hosted baseline, show ready commits and dependencies, identify legacy work and disclose any unpublished main history. Wait for Casey to choose all or a subset before preparing or pushing. One deploy chat follows the exact candidate through CI, routes attributable failures to their originating chats and verifies the outcome. The queue retains held entries. Markdown-only pushes skip Pages. Tooling-only changes validate without publishing unchanged game output.
 
-### Planned GitHub release queue
+The queue uses local Git refs under `refs/brasswake/`. Ready refs retain source objects and chat metadata locally. An atomic active ref records the exact selection and candidate for recovery. The deploy chat updates main with a normal fast-forward push after checking for a running publisher. An existing release keeps its owner. An unfinished batch remains visible until its exact CI and applicable hosted checks pass. Repair pushes retain the original batch and live baselines so a test-only repair still exercises the selected batch. Private chat IDs stay in the local refs. No GitHub callback or secret is required.
 
-The automated queue is planned. Once implemented, release-ready tasks will submit their pull requests automatically. One automated publisher will advance `main`, may batch compatible changes, and will wait for exact-commit CI and hosted verification before advancing `main` again. Each pull request will retain its release status and the verified release commit that includes it, or a visible failure to resolve. The current agent-led coordination applies until the queue ships.
+From a checkout containing the queue, run `node game/test/install-release-queue.js` to install or update the shared Git alias and the Brasswake release skill for this machine. The tracked skill works in current checkouts. The installed copy gives older Brasswake worktrees the same entry point without changing their branches. The helper requires Node, Git, authenticated GitHub CLI access for inventory and CI, and the Codex desktop chat tools for handoffs.
 
 ### Verification and release records
 
@@ -114,6 +112,8 @@ For releases, monitor the exact commit through deployment/live verification; a g
 Report classification, outcome, actual checks, commit/local status, applicable deployment status and material limitations. No routine cost attribution. Discuss costs only when requested or needed for paid-action approval; existing paid-image/settings approval boundaries remain unchanged. Never expose credentials, overwrite unrelated work, force-push or bypass sandbox controls. Delegate only bounded independent work when the benefit warrants it; prefer one agent for coupled/simple work.
 
 ## Decision log
+
+- 2026-12-04: Casey chose local commits after testing, explicit batch selection in a fresh deploy chat, parallel CI on the combined candidate and failure handoffs to the originating chats. The deploy chat owns integration and hosted verification. This supersedes the automatic per-task publication rule.
 
 - 2026-11-30. Casey set investigation and recommendations as the default for ideas and questions. An explicit build, fix or change request starts implementation and includes the applicable release. Use isolated task branches and one release owner under the current workflow. A durable GitHub release queue with automatic handoff and per-task release status is planned.
 

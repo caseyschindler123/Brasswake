@@ -135,15 +135,24 @@ function selection({ forceFull = false, env = process.env, runGit = git, assertO
       files=[...new Set([...files,...historical,...fixtureDelta])];
       releaseChanged=historical.length>0;
     }
+    // CI validates this ancestor before setting it. A repair to hosted tests can
+    // arrive after the faulty game was published and its hosted checks failed.
+    const batchLive = env.BW_BATCH_LIVE_BASE;
+    if (batchLive) {
+      const batchDelta = collectChanges(batchLive, undefined, runGit);
+      files = [...new Set([...files, ...batchDelta])];
+      currentFiles = [...new Set([...currentFiles, ...batchDelta])];
+      releaseChanged ||= batchDelta.some(isGame);
+    }
     const readAt = (at,file) => JSON.parse(runGit('show', at + ':' + file));
     const read = file => JSON.parse(fs.readFileSync(path.join(root, file), 'utf8'));
-    for(const at of new Set([base,coverageBase].filter(Boolean))) {
+    for(const at of new Set([base,coverageBase,batchLive].filter(Boolean))) {
       const before=readAt(at,'game/package.json'),current=read('game/package.json');
       const runtimeDelta = JSON.stringify(before.dependencies||{}) !== JSON.stringify(current.dependencies||{}) ||
         JSON.stringify(runtimePackages(readAt(at,'game/package-lock.json'))) !== JSON.stringify(runtimePackages(read('game/package-lock.json')));
       const packagingDelta = JSON.stringify(packagingScripts(before)) !== JSON.stringify(packagingScripts(current));
       runtimeChanged ||= runtimeDelta; packagingChanged ||= packagingDelta;
-      if (at === coverageBase) releaseChanged ||= runtimeDelta || packagingDelta;
+      if (at === coverageBase || at === batchLive) releaseChanged ||= runtimeDelta || packagingDelta;
     }
   } catch { baselineAvailable = false; releaseChanged = undefined; }
   const candidate = runGit('rev-parse','HEAD').trim();

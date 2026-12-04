@@ -33,7 +33,7 @@ npm ci
 npm run verify
 ```
 
-The test must print `ALL GOOD`. On this PC, use the existing checkout. Edit `game/src/`, build and test, update the relevant master docs and their dated Decision log, then commit. Never hand-edit `game/dist/index.html`. Push to `main` to run validation and deploy through GitHub Actions; pull requests validate without deploying. The base64 restore and backup workflow is retired.
+The test must print `ALL GOOD`. On this PC, use the existing checkout. Edit `game/src/`, build and test, update the relevant master docs and their dated Decision log, then commit. Never hand-edit `game/dist/index.html`. Queue the local commit. The deploy chat pushes Casey’s selected batch to `main` for GitHub Actions validation and publication; pull requests validate without deploying. The base64 restore and backup workflow is retired.
 
 | What | Where | Notes |
 |---|---|---|
@@ -221,7 +221,7 @@ For isolated battle/gear/building iteration, prepare the situation with Dev comm
    - `npm run test:dungeons` runs all eight complete dungeon expeditions in phone Chromium, using actual canvas movement and visible controls after initial character/surface setup. The runner builds into a fresh ignored snapshot and serves it through the Node fixture on a separate loopback port, so another build cannot truncate assets being read by a browser. It records candidate commit/HTML hash and JSON expedition evidence under `work/`; screenshots go to `game/test-results-expeditions/`. `BW_UI_WORKERS` adjusts concurrency; `-- --list` validates setup without playing. Full verification and affected dungeon suites run all-floor component fixtures in all three browser projects, including exact packed-texture pixel checks, migration, atomic death and body recovery. Prepared component positions and frozen unrelated patrols do not count as complete expeditions.
    - `npm run test:paths` is an opt-in localhost compressed warrior/mage/thief campaign tool. It starts fresh characters and invokes actual query/action transactions with normal gains and earned resources; it shortens travel/service access/SQL entry/presentation and drives real stealth/escape movement. `--paths=thief`, `--seeds=1729,31415`, `--mistake-every=7`, `--encounters=12`, `--label=<name>` and an existing `--snapshot=<absolute path>` select a run. Isolated builds, action/checkpoint data, earned saves and screenshots stay under ignored `work/path-audit/`. [The audit](PATH_PLAYTHROUGH_AUDIT.md) distinguishes campaigns, prepared cap/interaction fixtures and pure simulations; none establish human learning or natural travel time. Action rolls are seeded, while native patrol timing can vary.
 4. Existing `test/p8.py`, `p9.py`, `dbg.py` and scenario scripts document playthroughs and expose debug handles through localhost-only `window.__bw`. They retain older Linux path/browser assumptions; use the current local visual harness or port those paths before invoking them on Windows. `__bw` must remain unavailable on hosted production origins. Do not describe unrun legacy tests as passing.
-5. Update owning master docs/Decision logs for changed documented behavior or lasting decisions. Unless Casey requests local-only/no-deploy work, commit intended files and push main normally. Never commit raw art, sliced pieces, environments or build output. Markdown-only pushes are excluded from Pages; tooling/test-only changes validate without publishing unchanged output. See 05 and the deployment workflow below.
+5. Update owning master docs/Decision logs for changed documented behavior or lasting decisions. Commit locally tested work and register it for Casey’s next release selection. Never commit raw art, sliced pieces, environments or build output. Markdown-only pushes are excluded from Pages; tooling/test-only changes validate without publishing unchanged output. See 05 and the deployment workflow below.
 
 Browser movement fixtures reuse unchanged joystick geometry and the last observed stopped position within a route, while re-reading feet after any alignment. They retain trusted pointer starts, native collision, fractional-endpoint checks and real distance accounting. Public ship-arrival checks count capped animation-frame time for short key holds and use visible interaction landmarks to clear the mast, including the real joystick run range for the long clear crossing; they do not read scene/debug state to navigate. Prepared farewell phase checks reveal dialogue through the normal tap before checking its complete text. All gameplay, assertions, test deadlines and retry policy remain unchanged.
 
@@ -256,12 +256,13 @@ The default hosted build loads the game from a compact HTML shell and a deferred
 
 The public repository is `https://github.com/caseyschindler123/Brasswake` and GitHub Pages hosts `https://caseyschindler123.github.io/Brasswake/`. The repository is the source of truth. The artifact remains available while Casey checks the hosted game on his phone and moves his characters.
 
-### Automatic deployment
+### Selected batch deployment
 
 Detailed selection/publication rules and default environment choices live in [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md). The executable owners are:
 
 | Responsibility | Source |
 |---|---|
+| Local queue, batch selection and chat handoffs | `test/release-queue.js`, `.agents/skills/brasswake-release/SKILL.md` |
 | Commands and core execution | `game/package.json`, `test/verify.js` |
 | Scope, mappings and bounded extraction proof | `test/select-tests.js`, `test/scope-policy.js` |
 | Inventory, selected-scene validation and profile filtering | `test/ui-suites.js`, `test/run-ui.js`, `playwright.config.js` |

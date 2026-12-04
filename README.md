@@ -14,8 +14,9 @@ Mobile SQL-learning RPG.
 ## Automatic coding workflow
 
 Codex reads root `AGENTS.md` automatically and defaults to simple for understood
-work. Planning and checks follow actual risk. Game output deploys after required
-checks; documentation and tooling-only changes do not publish unchanged output.
+work. Development ends with a locally tested, queued commit. Say **deploy** in a
+new Brasswake chat to see the outstanding commits and choose all or a subset.
+GitHub tests that batch and publishes game output after its required checks pass.
 Discussion, planning-only work and deployment holds take precedence. The main
 agent uses bounded delegation only when useful. Detailed current commands and
 scope criteria live in [`05_CODING_WORKFLOW.md`](game/docs/05_CODING_WORKFLOW.md).

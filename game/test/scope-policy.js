@@ -30,8 +30,8 @@ function registrationEquivalent({readOld,readNow}={}){
     return true;
   }catch{return false;}
 }
-const tooling = file => /^game\/test\/(?:scope-policy|dev-mode|dev-storage|scope\.test|registration\.test)\.js$/.test(file)||
-  /^game\/test\/dev\.html$/.test(file)||file==='game/test/server.js'||file==='game/test/server.test.js'||file==='game/test/browser/dev-mode.js';
+const tooling = file => /^game\/test\/(?:scope-policy|browser-shard|release-queue(?:\.test)?|install-release-queue|dev-mode|dev-storage|scope\.test|registration\.test)\.js$/.test(file)||
+  /^game\/test\/dev\.html$/.test(file)||file==='game/test/browser-shard-timings.json'||file==='game/test/server.js'||file==='game/test/server.test.js'||file==='game/test/browser/dev-mode.js';
 const registrationFiles=new Set(['game/test/browser/first-day.js','game/test/browser/journeys.js','game/test/browser/dungeons.js','game/test/browser/first-day-helper.js','game/test/browser/dungeon-helper.js']);
 function scopePlan(plan,files,{equivalent=registrationEquivalent}={}){
   const p={...plan,profiles:PROFILES.slice(),scenes:plan.suites.includes('scenes')?SCENES.slice():[],coreGroups:plan.core?['all']:['protocol']};

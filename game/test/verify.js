@@ -1,8 +1,12 @@
 const { spawnSync } = require('node:child_process');
 const path = require('node:path');
 const { selection, saveSelection } = require('./select-tests');
+const { decodeSelection } = require('./selection-transport');
+const { validSelection } = require('./ui-suites');
 const deferUI = process.argv.includes('--defer-ui');
+const useSelection = process.argv.includes('--use-selection');
 if (deferUI && process.argv.includes('--ui')) throw new Error('Cannot defer an explicit --ui request');
+if (useSelection && !deferUI) throw new Error('Shared CI selection requires --defer-ui.');
 process.chdir(path.resolve(__dirname, '..'));
 delete process.env.BW_LIVE;
 
@@ -12,7 +16,9 @@ function run(label, args) {
   if (result.error) throw result.error;
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
-const selected = selection({ forceFull: process.argv.includes('--ui') });
+const selected = useSelection ? decodeSelection(process.env.BW_SELECTION)
+  : selection({ forceFull: process.argv.includes('--ui') });
+if (!validSelection(selected)) throw new Error('Invalid verification selection.');
 const groups=new Set(selected.coreGroups);
 const entries=[
   ['Packed art', ['../arttools/check_packed_art.js']],
@@ -28,14 +34,14 @@ const entries=[
   ['Music routing, assets and playback lifecycle', ['--test', 'test/music.test.js']],
   ['World ownership, continuous motion and presentation', ['--test', 'test/worlds_test.js', 'test/movement.test.js', 'test/interaction-rules.test.js', 'test/actor-rig.test.js', 'test/painted-character.test.js', 'test/fitted-head-integration.test.js', 'test/paper-hand.test.js', 'test/painted-book-carry.test.js', 'test/human-locomotion.test.js', 'test/human-costume.test.js', 'test/human-sprites.test.js', 'test/living-places.test.js', 'test/landscape.test.js', 'test/respawn.test.js','test/attachment-fit.test.js','test/deletion-rules.test.js','test/mounts.test.js','test/save-compatibility.test.js']],
   ['Build', ['build.js']],
-  ['Workflow tooling', ['--test', 'test/workflow.test.js', 'test/protocol.test.js', 'test/scope.test.js']],
+  ['Workflow tooling', ['--test', 'test/workflow.test.js', 'test/protocol.test.js', 'test/scope.test.js', 'test/release-queue.test.js']],
   ['Offline storage and server', ['--test','test/server.test.js','test/offline.test.js']],
 ];
 const names=['assets','engine','actors','world','engine','world','cards','cards','effects','world','audio','actors','build','protocol','packaging'];
 for(let i=0;i<entries.length;i++)if(groups.has('all')||groups.has(names[i]))run(...entries[i]);
 if(selected.ui&&!deferUI&&!groups.has('all')&&!groups.has('build'))run('Build for selected local browser checks',['build.js']);
 console.log('\nVerification tier: ' + selected.tier + '. ' + selected.reason);
-saveSelection(selected);
+if (!useSelection) saveSelection(selected);
 if (selected.ui && deferUI) {
   console.log('Selected browser suites are deferred to the authoritative CI release gate.');
 } else if (selected.ui) {

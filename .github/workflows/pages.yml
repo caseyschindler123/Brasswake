@@ -1,4 +1,5 @@
 name: Test and deploy Brasswake
+run-name: ${{ github.event_name == 'workflow_dispatch' && (inputs.publish && 'Publish verified Brasswake release' || 'Validate Brasswake without publication') || '' }}
 
 on:
   push:
@@ -34,11 +35,12 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  core:
+  scope:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 15
     outputs:
       ui: ${{ steps.select.outputs.ui }}
+      core: ${{ steps.select.outputs.core }}
       release: ${{ steps.select.outputs.release }}
       live: ${{ steps.select.outputs.live }}
       coverage_base: ${{ steps.select.outputs.coverage_base }}
@@ -60,6 +62,47 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+          ref: ${{ github.sha }}
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+      - name: Verify the published coverage baseline
+        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.publish
+        working-directory: game
+        run: node test/deployment-baseline.js
+      - name: Restore original batch coverage for a repair push
+        if: github.event_name == 'push'
+        working-directory: game
+        run: node test/release-queue.js ci-base
+      - name: Select verification and publication scope
+        id: select
+        working-directory: game
+        run: node test/select-tests.js
+      - name: Retain verification selection
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: build-verification
+          path: |
+            work/test-selection.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+  core:
+    needs: scope
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - name: Check out the same source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 0
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -69,40 +112,20 @@ jobs:
       - name: Install game dependencies
         working-directory: game
         run: npm ci
-      - name: Verify the published coverage baseline
-        if: github.event_name == 'push' || github.event_name == 'pull_request' || inputs.publish
+      - name: Verify selected core and release tooling
         working-directory: game
-        run: node test/deployment-baseline.js
-      - name: Select verification and publication scope
-        id: select
-        working-directory: game
-        run: node test/select-tests.js
-      - name: Verify game core and build
-        if: steps.select.outputs.core == 'true'
-        working-directory: game
-        run: node test/verify.js --defer-ui
-      - name: Verify affected release tooling
-        if: steps.select.outputs.core != 'true'
-        working-directory: game
-        run: node --test test/workflow.test.js test/protocol.test.js test/scope.test.js
+        env:
+          BW_SELECTION: ${{ needs.scope.outputs.plan }}
+        run: node test/verify.js --defer-ui --use-selection
       - name: Build only for selected browser-tooling checks
-        if: steps.select.outputs.core != 'true' && steps.select.outputs.ui == 'true'
+        if: needs.scope.outputs.core != 'true' && needs.scope.outputs.ui == 'true'
         working-directory: game
         run: node build.js
-      - name: Retain core test selection
-        if: always()
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: build-verification
-          path: |
-            work/test-selection.json
-          if-no-files-found: ignore
-          retention-days: 14
       - name: Configure Pages
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.select.outputs.release == 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.scope.outputs.release == 'true'
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Upload site
-        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.select.outputs.release == 'true'
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.scope.outputs.release == 'true'
         uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: game/dist
@@ -110,12 +133,12 @@ jobs:
   browser:
     env:
       BW_UI_WORKERS: '1'
-      BW_UI_SUITES: ${{ needs.core.outputs.suites }}
-      BW_SCENES: ${{ needs.core.outputs.scenes }}
-      BW_SCENE_PROFILES: ${{ needs.core.outputs.scene_profiles }}
-      BW_UI_SESSION_PROFILE: ${{ needs.core.outputs.ui_session_profile }}
-    if: needs.core.outputs.ui == 'true'
-    needs: core
+      BW_UI_SUITES: ${{ needs.scope.outputs.suites }}
+      BW_SCENES: ${{ needs.scope.outputs.scenes }}
+      BW_SCENE_PROFILES: ${{ needs.scope.outputs.scene_profiles }}
+      BW_UI_SESSION_PROFILE: ${{ needs.scope.outputs.ui_session_profile }}
+    if: needs.scope.outputs.ui == 'true'
+    needs: scope
     runs-on: ubuntu-latest
     timeout-minutes: 90
     strategy:
@@ -135,6 +158,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.sha }}
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -152,7 +176,7 @@ jobs:
         run: npx playwright install --with-deps ${{ matrix.browser }}
       - name: Verify every selected suite in this profile
         working-directory: game
-        run: npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4
+        run: node test/browser-shard.js ${{ matrix.project }} ${{ matrix.shard }}/4
       - name: Retain profile evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -166,7 +190,7 @@ jobs:
 
   build:
     if: always() && !cancelled()
-    needs: [core, browser]
+    needs: [scope, core, browser]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -174,20 +198,22 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ github.sha }}
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: '24'
-      - name: Require core and every selected browser profile
+      - name: Require scope, core and every selected browser profile
         env:
+          BW_SCOPE_RESULT: ${{ needs.scope.result }}
           BW_CORE_RESULT: ${{ needs.core.result }}
-          BW_SELECTION: ${{ needs.core.outputs.plan }}
+          BW_SELECTION: ${{ needs.scope.outputs.plan }}
           BW_BROWSER_RESULT: ${{ needs.browser.result }}
         run: node game/test/release-gate.js
 
   deploy:
-    if: always() && !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.core.result == 'success' && needs.build.result == 'success' && needs.core.outputs.live == 'true'
-    needs: [core, build]
+    if: always() && !cancelled() && github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && needs.scope.result == 'success' && needs.build.result == 'success' && needs.scope.outputs.live == 'true'
+    needs: [scope, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -203,6 +229,7 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+          ref: ${{ github.sha }}
       - name: Set up Node
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -213,13 +240,13 @@ jobs:
         working-directory: game
         run: npm ci
       - name: Install live browser when UI verification is relevant
-        if: needs.core.outputs.ui == 'true'
+        if: needs.scope.outputs.ui == 'true'
         working-directory: game
         run: npx playwright install --with-deps chromium
       - name: Reject stale or divergent publication
         id: order
         env:
-          BW_VERIFIED_BASE: ${{ needs.core.outputs.coverage_base }}
+          BW_VERIFIED_BASE: ${{ needs.scope.outputs.coverage_base }}
         working-directory: game
         run: node test/deployment-baseline.js --guard
       - name: Deploy to GitHub Pages
@@ -231,8 +258,8 @@ jobs:
         env:
           BW_BASE_URL: ${{ steps.deployment.outputs.page_url || 'https://caseyschindler123.github.io/Brasswake/' }}
           BW_EXPECT_COMMIT: ${{ github.sha }}
-          BW_LIVE_UI: ${{ needs.core.outputs.ui }}
-          BW_SELECTION: ${{ needs.core.outputs.plan }}
+          BW_LIVE_UI: ${{ needs.scope.outputs.ui }}
+          BW_SELECTION: ${{ needs.scope.outputs.plan }}
         run: node test/live.js
       - name: Retain live verification evidence
         if: always()

@@ -11,6 +11,7 @@ const { registrationEquivalent } = require('./scope-policy');
 const { LIVE_SUITES, liveSuites, suitesFromLiveEnvironment } = require('./live-suites');
 const { FILE: SESSION_FILE, loadSession, webkitGrep } = require('./release-session');
 const { encodeSelection, decodeSelection, PREFIX, MAX_ENCODED_BYTES, MAX_DECODED_BYTES } = require('./selection-transport');
+const { timedPartition } = require('./browser-shard');
 
 for (const file of ['AGENTS.md', 'game/docs/05_CODING_WORKFLOW.md']) {
   test('tooling/docs do not publish or run game UI: ' + file, () => {
@@ -177,18 +178,21 @@ test('coverage unions failed pushes; publication uses only actual live differenc
   const previous='a'.repeat(40),live='b'.repeat(40),candidate='c'.repeat(40);
   const currentPackage=fs.readFileSync(path.join(__dirname,'../package.json'),'utf8');
   const currentLock=fs.readFileSync(path.join(__dirname,'../package-lock.json'),'utf8');
-  function plan({pushFiles,liveFiles,event='push',published=live}){
-    return selection({env:{CI:'true',GITHUB_EVENT_NAME:event,BW_DIFF_BASE:previous,BW_RELEASE_BASE:published,BW_RELEASE_VERIFIED:'true'},
+  function plan({pushFiles,liveFiles,event='push',published=live,batchLive,batchFiles=[]}){
+    return selection({env:{CI:'true',GITHUB_EVENT_NAME:event,BW_DIFF_BASE:previous,BW_RELEASE_BASE:published,BW_RELEASE_VERIFIED:'true',BW_BATCH_LIVE_BASE:batchLive},
       assertOrder:(a,b)=>{assert.notEqual(event,'pull_request','PRs do not attempt rollback checks');assert.equal(a,published);assert.equal(b,candidate);},
       runGit:(...args)=>{
         if(args[0]==='rev-parse')return candidate;
-        if(args[0]==='diff')return (args.includes(published)?liveFiles:pushFiles).join('\0')+'\0';
+        if(args[0]==='diff')return (batchLive && args.includes(batchLive)?batchFiles:args.includes(published)?liveFiles:pushFiles).join('\0')+'\0';
         if(args[0]==='show')return args[1].endsWith('package-lock.json')?currentLock:currentPackage;
         return '';
       }});
   }
   const repaired=plan({pushFiles:['game/test/browser/worlds.js'],liveFiles:['game/src/character_worlds.js','game/test/browser/worlds.js']});
   assert.equal(repaired.tier,'full');assert.equal(repaired.release,true);assert.equal(repaired.coverageBase,live);
+  const hostedRepair=plan({pushFiles:['game/test/browser/worlds.js'],liveFiles:['game/test/browser/worlds.js'],
+    batchLive:'d'.repeat(40),batchFiles:['game/src/game.js','game/test/browser/worlds.js']});
+  assert.equal(hostedRepair.tier,'full');assert.equal(hostedRepair.release,true);assert.equal(hostedRepair.live,true);
   const reverted=plan({pushFiles:['game/src/game.js'],liveFiles:[]});
   assert.equal(reverted.tier,'full');assert.equal(reverted.release,false);assert.equal(reverted.live,false);
   const rerun=plan({pushFiles:['game/src/audio.js'],liveFiles:[],published:candidate});
@@ -228,17 +232,19 @@ test('unknown, empty and malformed requests cannot hide required UI',()=>{
 test('CI aggregate rejects failed or skipped required results',()=>{
   const plans=[chooseUI({files:['AGENTS.md']}),chooseUI({files:['game/src/audio.js']}),
     chooseUI({files:['game/src/game.js']}),chooseUI({event:'schedule',scope:'full'})];
-  for(const plan of plans)for(const core of ['success','failure','cancelled',undefined])
-    for(const browser of ['success','failure','cancelled','skipped',undefined])
-      assert.equal(releaseGate({core,plan,browser}),core==='success'&&(plan.ui?browser==='success':browser==='skipped'));
-  assert.equal(releaseGate({core:'success',browser:'success'}),false);
+  const statuses=['success','failure','cancelled','skipped',undefined];
+  for(const plan of plans)for(const scope of statuses)for(const core of statuses)for(const browser of statuses)
+    assert.equal(releaseGate({scope,core,plan,browser}),
+      scope==='success'&&core==='success'&&(plan.ui?browser==='success':browser==='skipped'));
+  assert.equal(releaseGate({scope:'success',core:'success',browser:'success'}),false);
 });
 test('aggregate CLI reads the validated Actions plan and job results',()=>{
-  for(const [plan,browser,approved] of [[chooseUI({files:['game/src/audio.js']}),'success',true],
-    [chooseUI({files:['AGENTS.md']}),'skipped',true],[null,'success',false],
-    [chooseUI({files:['game/src/audio.js']}),'skipped',false]]){
+  for(const [plan,scope,browser,approved] of [[chooseUI({files:['game/src/audio.js']}),'success','success',true],
+    [chooseUI({files:['AGENTS.md']}),'success','skipped',true],[null,'success','success',false],
+    [chooseUI({files:['game/src/audio.js']}),'success','skipped',false],
+    [chooseUI({files:['game/src/audio.js']}),'failure','success',false]]){
     const result=spawnSync(process.execPath,[path.join(__dirname,'release-gate.js')],{encoding:'utf8',
-      env:{...process.env,BW_CORE_RESULT:'success',BW_SELECTION:JSON.stringify(plan),BW_BROWSER_RESULT:browser}});
+      env:{...process.env,BW_SCOPE_RESULT:scope,BW_CORE_RESULT:'success',BW_SELECTION:JSON.stringify(plan),BW_BROWSER_RESULT:browser}});
     assert.equal(result.status===0,approved);
   }
 });
@@ -252,7 +258,7 @@ test('deployment-sized verification transports every path under the Actions envi
   assert.deepEqual(decodeSelection(legacy),plan);
   for(const [payload,browser,approved] of [[encoded,'success',true],[encoded,'skipped',false],[PREFIX+'invalid!','success',false]]){
     const result=spawnSync(process.execPath,[path.join(__dirname,'release-gate.js')],{encoding:'utf8',
-      env:{...process.env,BW_CORE_RESULT:'success',BW_SELECTION:payload,BW_BROWSER_RESULT:browser}});
+      env:{...process.env,BW_SCOPE_RESULT:'success',BW_CORE_RESULT:'success',BW_SELECTION:payload,BW_BROWSER_RESULT:browser}});
     assert.equal(result.status===0,approved);
   }
 });
@@ -276,6 +282,15 @@ test('deferred execution cannot suppress explicitly requested full UI',()=>{
   assert.notEqual(result.status,0);assert.match(result.stderr,/Cannot defer an explicit --ui request/);
   assert.doesNotMatch(result.stdout,/Packed art/);
 });
+test('CI core execution rejects a missing or invalid shared plan before running checks',()=>{
+  for(const [payload,error] of [[undefined,/Missing verification plan/],[encodeSelection({}),/Invalid verification selection/]]){
+    const env={...process.env};
+    delete env.BW_SELECTION;
+    if(payload!==undefined)env.BW_SELECTION=payload;
+    const result=spawnSync(process.execPath,[path.join(__dirname,'verify.js'),'--defer-ui','--use-selection'],{encoding:'utf8',env});
+    assert.notEqual(result.status,0);assert.match(result.stderr,error);assert.equal(result.stdout,'');
+  }
+});
 test('schedule CLI is full and non-publishing without a comparison SHA',()=>{
   const receipt=path.join(__dirname,'../../work/test-selection.json');
   const before=fs.existsSync(receipt)?fs.readFileSync(receipt,'utf8'):null;
@@ -291,20 +306,20 @@ test('Actions retains all profiles, validates the plan and isolates nightly queu
   const browser=workflow.split('\n  browser:\n')[1]?.split('\n  build:\n')[0];assert.ok(browser);
   const profiles=[...browser.matchAll(/- project: ([\w-]+)\n\s+browser: ([\w-]+)/g)].map(m=>[m[1],m[2]]).sort();
   assert.deepEqual(profiles,config.projects.map(p=>[p.name,p.use.browserName]).sort());assert.equal(config.retries,0);
-  assert.match(browser,/BW_UI_SUITES: \$\{\{ needs\.core\.outputs\.suites \}\}/);assert.match(browser,/fail-fast: false/);
+  assert.match(browser,/BW_UI_SUITES: \$\{\{ needs\.scope\.outputs\.suites \}\}/);assert.match(browser,/fail-fast: false/);
   const aggregate=workflow.split('\n  build:\n')[1]?.split('\n  deploy:\n')[0];
-  assert.match(aggregate,/needs: \[core, browser\]/);assert.match(aggregate,/always\(\) && !cancelled\(\)/);
+  assert.match(aggregate,/needs: \[scope, core, browser\]/);assert.match(aggregate,/always\(\) && !cancelled\(\)/);
   assert.match(aggregate,/BW_BROWSER_RESULT: \$\{\{ needs\.browser\.result \}\}/);
-  assert.match(aggregate,/BW_SELECTION: \$\{\{ needs\.core\.outputs\.plan \}\}/);assert.match(aggregate,/node game\/test\/release-gate\.js/);
-  const deploy=workflow.split('\n  deploy:\n')[1];assert.match(deploy,/needs: \[core, build\]/);
-  assert.match(deploy,/needs\.build\.result == 'success'/);assert.match(deploy,/needs\.core\.outputs\.live == 'true'/);
+  assert.match(aggregate,/BW_SELECTION: \$\{\{ needs\.scope\.outputs\.plan \}\}/);assert.match(aggregate,/node game\/test\/release-gate\.js/);
+  const deploy=workflow.split('\n  deploy:\n')[1];assert.match(deploy,/needs: \[scope, build\]/);
+  assert.match(deploy,/needs\.build\.result == 'success'/);assert.match(deploy,/needs\.scope\.outputs\.live == 'true'/);
   assert.match(deploy,/github.ref == 'refs\/heads\/main'/);assert.match(deploy,/!cancelled\(\)/);
   assert.match(deploy,/node test\/deployment-baseline\.js --guard/);assert.match(deploy,/fetch-depth: 0/);
-  assert.match(deploy,/BW_VERIFIED_BASE: \$\{\{ needs\.core\.outputs\.coverage_base \}\}/);
+  assert.match(deploy,/BW_VERIFIED_BASE: \$\{\{ needs\.scope\.outputs\.coverage_base \}\}/);
   assert.match(workflow,/run: node test\/deployment-baseline\.js\n/);
   assert.doesNotMatch(workflow,/run: npm run (build|verify|test:protocol|test:live)/);
   assert.equal((workflow.match(/run: node build\.js/g)||[]).length,2);
-  assert.equal((workflow.match(/steps\.select\.outputs\.release == 'true'/g)||[]).length,2);
+  assert.equal((workflow.match(/needs\.scope\.outputs\.release == 'true'/g)||[]).length,2);
   assert.match(workflow,/schedule:\n    - cron: '20 9 \* \* \*'/);assert.match(workflow,/'nightly'.*'validation'.*'release'/);
   assert.match(workflow,/publish:[\s\S]*?default: false/);assert.doesNotMatch(workflow,/continue-on-error: true/);
 });
@@ -316,11 +331,30 @@ test('workflow YAML rejects duplicate keys and preserves baseline/publication wi
   const guard=jobs.deploy.steps.find(s=>s.id==='order'),deploy=jobs.deploy.steps.find(s=>s.id==='deployment');
   assert.ok(jobs.deploy.steps.indexOf(guard)<jobs.deploy.steps.indexOf(deploy));
   assert.equal(deploy.if,"steps.order.outputs.publish == 'true'");
-  assert.equal(jobs.core.outputs.coverage_base,'${{ steps.select.outputs.coverage_base }}');
-  assert.equal(jobs.core.outputs.ui_session_profile,'${{ steps.select.outputs.ui_session_profile }}');
-  assert.equal(jobs.browser.env.BW_UI_SESSION_PROFILE,'${{ needs.core.outputs.ui_session_profile }}');
-  assert.equal(jobs.core.steps.find(s=>s.id==='select').run,'node test/select-tests.js');
-  assert.equal(jobs.deploy.steps.find(s=>s.run==='node test/live.js').env.BW_SELECTION,'${{ needs.core.outputs.plan }}');
+  assert.equal(jobs.scope.outputs.coverage_base,'${{ steps.select.outputs.coverage_base }}');
+  assert.equal(jobs.scope.outputs.ui_session_profile,'${{ steps.select.outputs.ui_session_profile }}');
+  assert.equal(jobs.browser.env.BW_UI_SESSION_PROFILE,'${{ needs.scope.outputs.ui_session_profile }}');
+  assert.equal(jobs.scope.steps.find(s=>s.id==='select').run,'node test/select-tests.js');
+  assert.ok(jobs.scope.steps.findIndex(s=>s.run==='node test/deployment-baseline.js')<
+    jobs.scope.steps.findIndex(s=>s.id==='select'));
+  assert.equal(jobs.deploy.steps.find(s=>s.run==='node test/live.js').env.BW_SELECTION,'${{ needs.scope.outputs.plan }}');
+});
+test('core and browser share one selection on the exact commit and can start independently',()=>{
+  const {jobs}=require('yaml').parse(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8'));
+  const {scope,core,browser,build,deploy}=jobs;
+  assert.equal(scope.needs,undefined);
+  assert.equal(core.needs,'scope');
+  assert.equal(browser.needs,'scope');
+  assert.ok(Object.values(jobs).every(job=>job.steps[0].with.ref==='${{ github.sha }}'));
+  const selectors=Object.values(jobs).flatMap(job=>job.steps).filter(s=>s.run==='node test/select-tests.js');
+  assert.deepEqual(selectors,[scope.steps.find(s=>s.id==='select')]);
+  assert.equal(scope.outputs.plan,'${{ steps.select.outputs.plan }}');
+  const verify=core.steps.find(s=>s.run==='node test/verify.js --defer-ui --use-selection');
+  assert.equal(verify.env.BW_SELECTION,'${{ needs.scope.outputs.plan }}');
+  assert.equal(browser.env.BW_SCENES,'${{ needs.scope.outputs.scenes }}');
+  assert.equal(browser.env.BW_SCENE_PROFILES,'${{ needs.scope.outputs.scene_profiles }}');
+  assert.deepEqual(build.needs,['scope','core','browser']);
+  assert.deepEqual(deploy.needs,['scope','build']);
 });
 test('required browser shards cross all profiles and keep independent evidence and fail-closed aggregation',()=>{
   const {jobs}=require('yaml').parse(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8'));
@@ -335,18 +369,19 @@ test('required browser shards cross all profiles and keep independent evidence a
   assert.equal(rows.length,12);assert.ok(rows.every(row=>row.browser));
   assert.equal(browser.strategy['fail-fast'],false);assert.equal(browser['timeout-minutes'],90);
   assert.equal(browser.env.BW_UI_WORKERS,'1');
-  assert.equal(browser.if,"needs.core.outputs.ui == 'true'");assert.equal(browser.needs,'core');
+  assert.equal(browser.if,"needs.scope.outputs.ui == 'true'");assert.equal(browser.needs,'scope');
   const verify=browser.steps.find(s=>s.name==='Verify every selected suite in this profile');
-  assert.equal(verify.run,'npx playwright test --project=${{ matrix.project }} --shard=${{ matrix.shard }}/4');
+  assert.equal(verify.run,'node test/browser-shard.js ${{ matrix.project }} ${{ matrix.shard }}/4');
   const evidence=browser.steps.find(s=>s.name==='Retain profile evidence');
   assert.equal(evidence.if,'always()');assert.equal(evidence.with.name,'browser-${{ matrix.project }}-${{ matrix.shard }}');
   const names=rows.map(row=>evidence.with.name.replace('${{ matrix.project }}',row.project).replace('${{ matrix.shard }}',row.shard));
   assert.equal(new Set(names).size,12);
-  assert.deepEqual(build.needs,['core','browser']);
+  assert.deepEqual(build.needs,['scope','core','browser']);
   const gate=build.steps.find(s=>s.run==='node game/test/release-gate.js');
+  assert.equal(gate.env.BW_SCOPE_RESULT,'${{ needs.scope.result }}');
   assert.equal(gate.env.BW_BROWSER_RESULT,'${{ needs.browser.result }}');
   assert.equal(gate.env.BW_CORE_RESULT,'${{ needs.core.result }}');
-  assert.equal(gate.env.BW_SELECTION,'${{ needs.core.outputs.plan }}');
+  assert.equal(gate.env.BW_SELECTION,'${{ needs.scope.outputs.plan }}');
   assert.equal(require('../playwright.config').retries,0);
   for(const job of Object.values(jobs)){
     assert.ok(!job['continue-on-error']);
@@ -386,7 +421,7 @@ test('painted session requires a matching active main push and retains full core
   assert.equal(selected.tier,'session');assert.equal(selected.sessionProfile.candidate,candidate);
   assert.deepEqual(selected.coreGroups,['all']);assert.deepEqual(selected.suites,record.chromiumSuites);
   assert.deepEqual(liveSuites(selected),LIVE_SUITES);
-  const gate=(plan,browser='success',expectedCommit=candidate)=>releaseGate({core:'success',plan,browser,expectedCommit});
+  const gate=(plan,browser='success',expectedCommit=candidate)=>releaseGate({scope:'success',core:'success',plan,browser,expectedCommit});
   assert.equal(gate(selected),true);
   assert.equal(gate(selected,'failed'),false);assert.equal(gate(selected,'skipped'),false);
   assert.equal(gate(selected,'success','f'.repeat(40)),false);
@@ -458,8 +493,8 @@ test('intro hotfix binds baseline, expiry, paths, all profiles and every relevan
   assert.equal(selected.tier,'session');assert.equal(validSelection(selected),true);
   assert.deepEqual(selected.coreGroups,['assets','actors','world','build','protocol']);
   assert.deepEqual(liveSuites(selected),LIVE_SUITES);
-  assert.equal(releaseGate({core:'success',plan:selected,browser:'success',expectedCommit:candidate}),true);
-  for(const browser of ['failure','skipped','cancelled'])assert.equal(releaseGate({core:'success',plan:selected,browser,expectedCommit:candidate}),false);
+  assert.equal(releaseGate({scope:'success',core:'success',plan:selected,browser:'success',expectedCommit:candidate}),true);
+  for(const browser of ['failure','skipped','cancelled'])assert.equal(releaseGate({scope:'success',core:'success',plan:selected,browser,expectedCommit:candidate}),false);
   for(const full of [simulate(files,'d'.repeat(40)),simulate(files,base,Date.parse(record.expiresAt)),simulate(files,base,Date.parse(record.startsAt)-1),
     ...sources.map(file=>simulate(files.filter(f=>f!==file))),
     ...['game/src/service-worker.js','game/build.js','game/package-lock.json','game/art/new.webp'].map(file=>simulate([...files,file]))]){
@@ -467,18 +502,21 @@ test('intro hotfix binds baseline, expiry, paths, all profiles and every relevan
   }
   for(const key of ['coreGroups','profiles','sessionProfile']){
     const altered={...selected,[key]:key==='coreGroups'?['assets']:key==='profiles'?['phone-chromium']:{...selected.sessionProfile,candidate:'c'.repeat(40)}};
-    assert.equal(releaseGate({core:'success',plan:altered,browser:'success',expectedCommit:candidate}),false);
+    assert.equal(releaseGate({scope:'success',core:'success',plan:altered,browser:'success',expectedCommit:candidate}),false);
   }
 });
 
-function listSuites(suites,{live=false,session,project,shard,workers}={}){
+function listSuites(suites,{live=false,session,project,shard,workers,workflowShard=false,sceneProfiles}={}){
   const env={...process.env,[live?'BW_LIVE_SUITES':'BW_UI_SUITES']:JSON.stringify(suites)};
   if(workers)env.BW_UI_WORKERS=String(workers);
   if(live)env.BW_LIVE='1';else delete env.BW_LIVE;
   if(session)env.BW_UI_SESSION_PROFILE=session;else delete env.BW_UI_SESSION_PROFILE;
-  const args=['test','--list','--reporter=json'];
-  if(project)args.push('--project='+project);if(shard)args.push('--shard='+shard);
-  const result=spawnSync(process.execPath,[require.resolve('@playwright/test/cli'),...args],{
+  if(sceneProfiles)env.BW_SCENE_PROFILES=JSON.stringify(sceneProfiles);
+  const args=workflowShard ? [path.join(__dirname,'browser-shard.js'),project,shard,'--list']
+    : [require.resolve('@playwright/test/cli'),'test','--list','--reporter=json'];
+  if(!workflowShard&&project)args.push('--project='+project);
+  if(!workflowShard&&shard)args.push('--shard='+shard);
+  const result=spawnSync(process.execPath,args,{
     cwd:path.resolve(__dirname,'..'),encoding:'utf8',env,maxBuffer:16*1024*1024});
   assert.equal(result.status,0,result.stderr);const report=JSON.parse(result.stdout);assert.deepEqual(report.errors,[]);
   if(workers)assert.equal(report.config.workers,Number(workers),'discovery must use the workflow worker limit');
@@ -521,7 +559,7 @@ test('actual required shard discovery is disjoint and exactly preserves the full
   const expected=full.map(key).sort();assert.equal(new Set(expected).size,expected.length);
   const combined=[];
   for(const project of matrix.project){
-    const discovered=matrix.shard.map(shard=>listSuites(ALL_SUITES,{project,shard:shard+'/'+matrix.shard.length,workers}));
+    const discovered=matrix.shard.map(shard=>listSuites(ALL_SUITES,{project,shard:shard+'/'+matrix.shard.length,workers,workflowShard:true}));
     const sets=discovered.map(cases=>new Set(cases.map(key)));
     assert.ok(sets.every(set=>set.size>0));
     for(let i=0;i<sets.length;i++)for(let j=i+1;j<sets.length;j++)
@@ -529,10 +567,36 @@ test('actual required shard discovery is disjoint and exactly preserves the full
     const union=discovered.flat().map(key).sort();
     assert.deepEqual(union,full.filter(c=>c.project===project).map(key).sort(),project+' has missing or extra cases');
     combined.push(...union);
-    t.diagnostic(project+': '+discovered.map(cases=>cases.length).join(' + ')+' = '+union.length);
+    const journeys=discovered.map(cases=>cases.filter(test=>test.file==='journeys.js').length);
+    t.diagnostic(project+': '+discovered.map(cases=>cases.length).join(' + ')+' = '+union.length+'; journeys per shard: '+journeys.join(', '));
   }
   assert.deepEqual(combined.sort(),expected);
   t.diagnostic('All required shards preserve '+expected.length+' full cases, including all profession journeys.');
+});
+
+test('timed partition is deterministic and leaves the whole profile to native sharding for missing timing data',()=>{
+  const project='phone-webkit';
+  const files=['journeys.js','worlds.js','ui.spec.js'];
+  const cases=Array.from({length:12},(_,i)=>({id:String(i).padStart(2,'0'),file:files[i%files.length]}));
+  const known=timedPartition(cases,project,4);
+  assert.deepEqual(known,timedPartition(cases.toReversed(),project,4));
+  assert.deepEqual(known.flatMap(shard=>shard.cases.map(test=>test.id)).sort(),cases.map(test=>test.id));
+  assert.ok(known.every(shard=>shard.cases.filter(test=>test.file==='journeys.js').length===1));
+  assert.ok(known.every(shard=>shard.cases.some(test=>test.file==='ui.spec.js')));
+  assert.equal(timedPartition([...cases,{id:'new',file:'new-test.js'}],project,4),undefined);
+  assert.equal(timedPartition(cases,'a-new-browser',4),undefined);
+});
+
+test('workflow shards preserve every filtered case and allow empty shards',()=>{
+  const suites=['canary','scenes'],sceneProfiles=['desktop-chromium'];
+  const key=test=>JSON.stringify([test.project,test.file,test.title]);
+  const full=listSuites(suites,{sceneProfiles});
+  for(const project of ['phone-chromium','phone-webkit','desktop-chromium']){
+    const expected=full.filter(test=>test.project===project).map(key).sort();
+    const discovered=[1,2,3,4].map(shard=>listSuites(suites,{project,shard:shard+'/4',sceneProfiles,workflowShard:true}));
+    assert.deepEqual(discovered.flat().map(key).sort(),expected);
+    assert.equal(discovered.some(shard=>shard.length===0),project!=='desktop-chromium');
+  }
 });
 
 test('real discovery separates the four profession days without losing targeted first-day regressions',()=>{
