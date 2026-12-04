@@ -531,7 +531,7 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
     const d = Scene.debug();
     d.draw();
     const room = d.map.blds.find(b => b.townLandmark === 'dojo' && b.r === 1);
-    const mats = room.measured ? [d.measuredBuildingCache().lastInterior.trainingMat]
+    const mats = room.measured ? [d.measuredBuildingCache().lastInterior.floorLayer]
       : room.view.furniture.filter(f => f.sortY === 0).map(f => f.image);
     const fighters = Scene.ents().filter(e => e.spar).flatMap(e => {
       const pose=d.npcPose(e,!!room.measured);
@@ -543,14 +543,15 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
     const context = document.querySelector('#stage canvas.game').getContext('2d'), original = context.drawImage;
     const order = [];
     context.drawImage = function (image, ...args) {
-      if (mats.includes(image)) order.push('mat');
+      if (mats.includes(image)) order.push(room.measured?'floor':'mat');
       if (fighters.includes(image)) order.push('fighter');
       return original.call(this, image, ...args);
     };
     try { d.draw(); } finally { context.drawImage = original; }
-    return order;
+    return {order,measured:!!room.measured,mats:room.measured?d.measuredBuildingCache().lastInterior.paintedTrainingMats:mats.length};
   });
-  expect(order).toEqual(['mat', 'mat', 'fighter', 'fighter']);
+  expect(order.mats).toBe(2);
+  expect(order.order).toEqual(order.measured?['floor','fighter','fighter']:['mat','mat','fighter','fighter']);
   await frame.waitForTimeout(1100); // Let the venue name clear above the ring.
   await screenshot(page, info, 'npc-directional-dojo');
   expect(errors).toEqual([]);

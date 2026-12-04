@@ -866,7 +866,7 @@
       const x=vertices.map(p=>p[0]),y=vertices.map(p=>p[1]);
       return [Math.min(...x)-8,Math.min(...y)-8,Math.max(...x)+8,Math.max(...y)+8];
     }
-    function roomCache(facade,lev,geo,pr){
+    function roomCache(facade,lev,geo,pr,interior){
       if(!facade)return null;
       const [ox,oy]=pr(0,0),[u,v]=pr(1,0),[a,b]=pr(0,1),scale=(u-ox)/16;
       if(Math.abs(a-ox+16*scale)>.01||Math.abs(v-oy-8*scale)>.01||
@@ -894,9 +894,14 @@
             if(item){bytes-=item.bytes;cache.delete(key);}
             const canvas=mk(w*shellScale,h*shellScale),p=canvas.getContext('2d');
             p.setTransform(stride,0,0,stride,-ox*stride-x*shellScale,-oy*stride-y*shellScale);
-            p.imageSmoothingEnabled=true;p.imageSmoothingQuality='high';paint(p);
-            item={x,y,w,h,canvas,bytes:cost,version:artVer};
+            p.imageSmoothingEnabled=true;p.imageSmoothingQuality='high';
+            const painted=paint(p);
+            item={x,y,w,h,canvas,bytes:cost,version:artVer,painted};
             cache.set(key,item);bytes+=cost;builds++;trimShells();
+          }
+          if(interior&&part==='floor'){
+            interior.floorLayer=item.canvas;
+            interior.paintedTrainingMats=item.painted;
           }
           const x=ox+item.x*scale,y=oy+item.y*scale,w=item.w*scale,h=item.h*scale;
           if(!focus||focus.x+focus.r<=x||focus.x-focus.r>=x+w||
@@ -941,6 +946,7 @@
     function floorMat(g,pr,x,y,z) {
       const mat=trainingMatArt();
       if(mat)surface(g,mat,pr(x-1.16,y-3.24,z+.02),pr(x+1.16,y-3.24,z+.02),pr(x-1.16,y,z+.02));
+      return !!mat;
     }
     function gallery(g,pr,b,well,z,ground) {
       const {x,y,w,h}=well,rect=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
@@ -971,14 +977,12 @@
       const measured=levelGeometry(b,lev),partitions=measured.dividers,flight=geo?.measuredStair||measured.flight;
       const base=b.x+b.y,walls=measured.walls;
       const apron=lev.name==='Cellar'?worldPiece('plaza'):worldPiece('floor1');
-      const cached=roomCache(facade,lev,geo,pr);
-      const reuse=(part,box,paint)=>cached?cached(part,box,paint):paint;
       const mats=(geo?.furniture||[]).filter(f=>f.p==='venue_training_mat');
-      if(!preview){
-        const trainingMat=mats.length?trainingMatArt():null;
-        lastInterior={id:b.id,level:lev.name,partitions:partitions.length,fittings:lev.fit.length,
-          floorPainted:!!apron,paintedTrainingMats:trainingMat?mats.length:0,trainingMat};
-      }
+      const interior=preview?null:{id:b.id,level:lev.name,partitions:partitions.length,
+        fittings:lev.fit.length,floorPainted:!!apron,paintedTrainingMats:0};
+      if(interior)lastInterior=interior;
+      const cached=roomCache(facade,lev,geo,pr,interior);
+      const reuse=(part,box,paint)=>cached?cached(part,box,paint):paint;
       const floorBox=wallBox(pr,{a:[0,0],b:[b.w,0],ia:[0,b.h],ib:[b.w,b.h]},z,z);
       if(b.id===3&&lev.name==='Upper'){
         const shoulder=scaleRim(b,points,1.025);
@@ -991,18 +995,23 @@
           g.clip('evenodd');drumRoof(g,pr,b,shoulder,z);g.restore();
         });
       }
-      add(base-2,reuse('floor',floorBox,g=>clip(g,measured.points.map(p=>pr(...p,z)),()=>{
-        floorFace(g,pr,apron,0,0,b.w,b.h,z,lev.name==='Cellar'?.17:0);
-        if(lev.name==='Ground'&&g.createLinearGradient)for(const d of b.doors){
-          const {a,e}=doorFace(b,d,pr),n=d.side==='S'?[0,-1]:[-1,0];
-          const farA=shift(a,n,2.2),farE=shift(e,n,2.2),start=pr(...mix(a,e,.5),z),end=pr(...mix(farA,farE,.5),z);
-          const light=g.createLinearGradient(...start,...end);
-          light.addColorStop(0,'rgba(255,224,151,.32)');light.addColorStop(1,'rgba(255,225,162,0)');
-          path(g,[a,e,farE,farA].map(p=>pr(...p,z)));g.fillStyle=light;g.fill();
-        }
-        for(const f of mats)floorMat(g,pr,f.x,f.y,z);
-        if(room?.galleryWell)gallery(g,pr,b,room.galleryWell,z,facade.furniture);
-      })));
+      add(base-2,reuse('floor',floorBox,g=>{
+        let paintedTrainingMats=0;
+        clip(g,measured.points.map(p=>pr(...p,z)),()=>{
+          floorFace(g,pr,apron,0,0,b.w,b.h,z,lev.name==='Cellar'?.17:0);
+          if(lev.name==='Ground'&&g.createLinearGradient)for(const d of b.doors){
+            const {a,e}=doorFace(b,d,pr),n=d.side==='S'?[0,-1]:[-1,0];
+            const farA=shift(a,n,2.2),farE=shift(e,n,2.2),start=pr(...mix(a,e,.5),z),end=pr(...mix(farA,farE,.5),z);
+            const light=g.createLinearGradient(...start,...end);
+            light.addColorStop(0,'rgba(255,224,151,.32)');light.addColorStop(1,'rgba(255,225,162,0)');
+            path(g,[a,e,farE,farA].map(p=>pr(...p,z)));g.fillStyle=light;g.fill();
+          }
+          for(const f of mats)if(floorMat(g,pr,f.x,f.y,z))paintedTrainingMats++;
+          if(room?.galleryWell)gallery(g,pr,b,room.galleryWell,z,facade.furniture);
+        });
+        if(interior)interior.paintedTrainingMats=paintedTrainingMats;
+        return paintedTrainingMats;
+      }));
       if(room?.galleryWell)galleryRails(b,room.galleryWell,pr,add,z);
       if(z>0){
         const below=b.levels.find(l=>l.name==='Ground'),beam=b.id===3?drum(273,129,81,21):arch('cornice');
