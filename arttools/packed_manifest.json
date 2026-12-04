@@ -1513,20 +1513,20 @@
   },
   {
     "path": "art/estates/1-cottage-walk-in-open.webp",
-    "sha256": "e273de2ef5731b750fc9e9ba927df363d59805618dda243da07120f43b542fdf",
-    "size": 4984,
+    "sha256": "3226219cd689d1834003939c0c5163248ebcd9f08d5cf263e86abcbb37c7aca0",
+    "size": 4644,
     "dimensions": [
-      47,
+      45,
       95
     ]
   },
   {
     "path": "art/estates/1-cottage-walk-in.webp",
-    "sha256": "597141966af79e9b6b30f613383c4d12b72d49c5794a236bb9e3f58a5c9b33ba",
-    "size": 85210,
+    "sha256": "d188b762a597514ee4425ceb18d7814e4eb8d2b7d68ad2911c44f232a1278c9a",
+    "size": 90060,
     "dimensions": [
-      271,
-      247
+      285,
+      235
     ]
   },
   {
@@ -1540,20 +1540,20 @@
   },
   {
     "path": "art/estates/1-great-house-walk-in-open.webp",
-    "sha256": "46ebf779a021f8377b7a9517cbe36b6ba66098321c32b8c66ab4287104b5e3dc",
-    "size": 3924,
+    "sha256": "174e01ea613da4363ec75278a55fce3fd33f3ec4f32443d8595e9de10dcb6322",
+    "size": 4698,
     "dimensions": [
-      40,
-      79
+      47,
+      100
     ]
   },
   {
     "path": "art/estates/1-great-house-walk-in.webp",
-    "sha256": "c249c9e90e2a07b530f3c902e2dba1dd3ce424d59cdeadbb9830d8b637e36f6d",
-    "size": 199352,
+    "sha256": "d9509a44d2f20fd0c48007c3baf0c92ef7568cc245d0b163137cc247549318e1",
+    "size": 263486,
     "dimensions": [
-      466,
-      311
+      450,
+      450
     ]
   },
   {
@@ -1567,20 +1567,20 @@
   },
   {
     "path": "art/estates/1-homestead-walk-in-open.webp",
-    "sha256": "255bab4c3f244e088a8587d784ac109e4fe5161564c6880749c5e9e729a07fa4",
-    "size": 3952,
+    "sha256": "ced5541c2ac30d48ae9ce09cf2926c213fb9689b2f46d054032aa0e5f9614314",
+    "size": 3094,
     "dimensions": [
-      40,
-      72
+      35,
+      71
     ]
   },
   {
     "path": "art/estates/1-homestead-walk-in.webp",
-    "sha256": "f5c556e8ebe423add95ed0717e3515ec6e4098f69884ee26650653fa65664984",
-    "size": 99752,
+    "sha256": "a363b7b587717190a893919f1a69c9dca645eef258b134102111610b19522c72",
+    "size": 116376,
     "dimensions": [
-      358,
-      239
+      349,
+      349
     ]
   },
   {
@@ -1594,20 +1594,20 @@
   },
   {
     "path": "art/estates/1-manor-walk-in-open.webp",
-    "sha256": "7edcb101c84e2e75e196d6b434608f6065dce472f60e2df3fe311b6214201000",
-    "size": 5246,
+    "sha256": "8377ea9eceb6b7bacfbfc9bbf84c921a7045f11a1f944e1ed6059142e5137366",
+    "size": 6158,
     "dimensions": [
-      51,
-      79
+      54,
+      113
     ]
   },
   {
     "path": "art/estates/1-manor-walk-in.webp",
-    "sha256": "f2307148365ac174d8ce02c8fd434137eb0653e3b210e6fba56ae3d3521f79df",
-    "size": 407946,
+    "sha256": "7c3947f27731e3c2fb87d3978c0b797b49543551ea1e6e101b677e1117be09e8",
+    "size": 534958,
     "dimensions": [
-      621,
-      466
+      600,
+      600
     ]
   },
   {
@@ -1621,20 +1621,20 @@
   },
   {
     "path": "art/estates/2-cottage-walk-in-open.webp",
-    "sha256": "45f6c13ec143a714b5850aedcc90ee60f23b5d38600ae81e2c84f72f97510858",
-    "size": 3608,
+    "sha256": "ddcd8dcb0ab20e3d2fe51c25af4ac264c57c8ca6337975237379635d652941e4",
+    "size": 3288,
     "dimensions": [
-      38,
-      83
+      36,
+      85
     ]
   },
   {
     "path": "art/estates/2-cottage-walk-in.webp",
-    "sha256": "bdf87f354f886929abb08134ee1adbfd0b54eedb70877f58f8de2dd7d2c0cec1",
-    "size": 77062,
+    "sha256": "75127d58b0b6ebb355aa4fb444d16079841d35b74e7c9e5499c5dcdb067d93d7",
+    "size": 93654,
     "dimensions": [
-      300,
-      224
+      259,
+      259
     ]
   },
   {
@@ -1648,20 +1648,20 @@
   },
   {
     "path": "art/estates/2-great-house-walk-in-open.webp",
-    "sha256": "ec345798b94c9a8a0ffe8f4b8af1ceaf2026ca3c25b10744b17a6240a0c6f5ca",
-    "size": 3488,
+    "sha256": "c92b5d9aaf049d7bd9aca652af9561f55732c098b6e361df671f6ed991f9e645",
+    "size": 4500,
     "dimensions": [
-      38,
-      78
+      52,
+      97
     ]
   },
   {
     "path": "art/estates/2-great-house-walk-in.webp",
-    "sha256": "89a9fe81e7fda3a22a9cf575ebe1cc8d30030e9926fc42a19d8e6af88c5a2887",
-    "size": 205004,
+    "sha256": "15b947d6a07f5fa3b0f7b14091f5e5586f8cae77b0d1f74e7856b22fdde10ac2",
+    "size": 287140,
     "dimensions": [
-      476,
-      317
+      452,
+      453
     ]
   },
   {
@@ -1675,20 +1675,20 @@
   },
   {
     "path": "art/estates/2-homestead-walk-in-open.webp",
-    "sha256": "d5f6f9b57a29ab9732ea228a3b358af493eea7908b6d3e15f34a3996f21bae50",
-    "size": 3008,
+    "sha256": "ee6a8bed2def70e4e533b5899bcca026ece264862e66095006fdaac764732e45",
+    "size": 3204,
     "dimensions": [
-      40,
-      63
+      43,
+      72
     ]
   },
   {
     "path": "art/estates/2-homestead-walk-in.webp",
-    "sha256": "825ff044396af45b5f4cd5413e1c887479483cc73be0517900fb11f0eba9ba17",
-    "size": 96616,
+    "sha256": "366ffe857d2bdc9ef234f82f188b1acbb4795ec770339edb7bd11187f346ffcd",
+    "size": 115854,
     "dimensions": [
-      362,
-      241
+      350,
+      349
     ]
   },
   {
@@ -1702,20 +1702,20 @@
   },
   {
     "path": "art/estates/2-manor-walk-in-open.webp",
-    "sha256": "627d1e231040026c9cce2d0812ecd7dc70ca04c8630b8b0ebfdf227e6edfbe9d",
-    "size": 4704,
+    "sha256": "e29bb358c2b1b4ff85b04733ea727a644a8a6f3eaf6cd557173ccdc61e85718a",
+    "size": 5156,
     "dimensions": [
-      49,
-      92
+      56,
+      101
     ]
   },
   {
     "path": "art/estates/2-manor-walk-in.webp",
-    "sha256": "ac2d1bd864fbb848eb8092a2d522eba38954e0a8ceb5c9667039bd4b7b9008b6",
-    "size": 376162,
+    "sha256": "ee24221868fb2bd669cf6fed25fea86ff51121d5738fe3d6da91035e4fe23868",
+    "size": 582242,
     "dimensions": [
-      634,
-      476
+      615,
+      616
     ]
   },
   {
@@ -1729,20 +1729,20 @@
   },
   {
     "path": "art/estates/3-cottage-walk-in-open.webp",
-    "sha256": "2db7b32782446ab632babc8a4ec461f703936ad4c3cf210a93950a5fdb947d9e",
-    "size": 3732,
+    "sha256": "af9fb9de2cbf931421d5a3cbd455631a353241255c01d9bbad8c54c4e9e1a9b3",
+    "size": 4050,
     "dimensions": [
-      39,
-      77
+      44,
+      86
     ]
   },
   {
     "path": "art/estates/3-cottage-walk-in.webp",
-    "sha256": "37362a3f6419b6ff9e45939523bdb209d44f391328ba8937025e5a168986cddc",
-    "size": 62688,
+    "sha256": "8703355115962271a819ed4b06bdd91e822666ce487bdd3ff444c3e9a4862082",
+    "size": 87730,
     "dimensions": [
-      305,
-      203
+      259,
+      259
     ]
   },
   {
@@ -1756,20 +1756,20 @@
   },
   {
     "path": "art/estates/3-great-house-walk-in-open.webp",
-    "sha256": "7269dba9869308810463a66f8dc046083334f7b168da3e14afb1912421d28f0f",
-    "size": 3080,
+    "sha256": "40699c3c0e08e02406d9a599bf9f04a9e37a3c41d86ce68cc32118914be7f30e",
+    "size": 4144,
     "dimensions": [
-      37,
-      67
+      48,
+      88
     ]
   },
   {
     "path": "art/estates/3-great-house-walk-in.webp",
-    "sha256": "456009a47bdb6d1c302e4227911f2b63041f140678d14ce7acb5e098e8884014",
-    "size": 187138,
+    "sha256": "99b50833f82fa6093ff0c44d9d22c3bd975849679c0022dc03916e0ce1bcff15",
+    "size": 247128,
     "dimensions": [
-      479,
-      319
+      445,
+      445
     ]
   },
   {
@@ -1783,20 +1783,20 @@
   },
   {
     "path": "art/estates/3-homestead-walk-in-open.webp",
-    "sha256": "0094b6a8cde219f575b48d9e3d8a6e0e3df0b16ba2718650e58f2fadb1a14c7f",
-    "size": 3752,
+    "sha256": "3872081ff35f473a4594b9adf141c53b23b73b0f75db80cfa779c1085e460a15",
+    "size": 3408,
     "dimensions": [
-      39,
-      72
+      37,
+      75
     ]
   },
   {
     "path": "art/estates/3-homestead-walk-in.webp",
-    "sha256": "49c8d2d38e544f82ed01e3cf605f09892cde408a5d21592ccf4072a38fa8425f",
-    "size": 105978,
+    "sha256": "4b43d9de75af6438b52697e0e369debf0da5ec98fc7ab8e931be2acab496e56e",
+    "size": 123140,
     "dimensions": [
-      368,
-      246
+      346,
+      346
     ]
   },
   {
@@ -1810,20 +1810,20 @@
   },
   {
     "path": "art/estates/3-manor-walk-in-open.webp",
-    "sha256": "94a84024202c27c76210ff8279499f6568fd5c1b0f88a5baf442bed0c41a0068",
-    "size": 5466,
+    "sha256": "65cf7c002a20f5ac550f84a8dfcd10baeef6bd5d7401750e05d30a4ecced52d6",
+    "size": 6610,
     "dimensions": [
-      50,
-      87
+      57,
+      110
     ]
   },
   {
     "path": "art/estates/3-manor-walk-in.webp",
-    "sha256": "22fb5527256c4075723d58ee2a3f72be7be85a67700fad8e4f3a948e9998454f",
-    "size": 455338,
+    "sha256": "3cefa640f9af849d11b1bfc0497f6cf47500802b8d673ad194fe91b3d2a5903a",
+    "size": 563738,
     "dimensions": [
-      677,
-      508
+      614,
+      614
     ]
   },
   {
@@ -1837,20 +1837,20 @@
   },
   {
     "path": "art/estates/4-cottage-walk-in-open.webp",
-    "sha256": "84b4cfb8148a1f6bb83bfde1a33c4dcac1b917c5492bd9e81f2eaeb54d7f392b",
-    "size": 3728,
+    "sha256": "33feb6a95b4d08d56c92df2fe1fcb1f8d4aba9c1f2d9a1508db5fb42aac72c86",
+    "size": 3494,
     "dimensions": [
-      41,
-      71
+      38,
+      80
     ]
   },
   {
     "path": "art/estates/4-cottage-walk-in.webp",
-    "sha256": "54b641f96b7f427e28dd6a28a61eb17047f71e082c81245233d8da6659ae6f2f",
-    "size": 67284,
+    "sha256": "8b214654f325556297b913f9f72e1c3f63ab10b302389f87273bf86e0b1987ed",
+    "size": 84350,
     "dimensions": [
-      294,
-      196
+      260,
+      260
     ]
   },
   {
@@ -1864,20 +1864,20 @@
   },
   {
     "path": "art/estates/4-great-house-walk-in-open.webp",
-    "sha256": "7cb7eb73cee6496672ec98f6c89374b8c63e937d09561ea5e1b11c8bb854a8d5",
-    "size": 3616,
+    "sha256": "d74ce27bd7eb28ee0a041b0d3b5a61f915a8b543d6778f2d3b12d5062b6f9609",
+    "size": 4356,
     "dimensions": [
-      40,
-      78
+      51,
+      89
     ]
   },
   {
     "path": "art/estates/4-great-house-walk-in.webp",
-    "sha256": "cf6f828f2f0feb8be1e48dd048414f6801c339926289f0b4f99e6acafef80cdc",
-    "size": 200510,
+    "sha256": "97824927acb4d75c4ba93bf89d5acb9353bb2b71b365c54431852370d57e28f6",
+    "size": 266474,
     "dimensions": [
-      503,
-      335
+      443,
+      443
     ]
   },
   {
@@ -1891,20 +1891,20 @@
   },
   {
     "path": "art/estates/4-homestead-walk-in-open.webp",
-    "sha256": "aead85484f7ddb8f701c4314a952728153ea401fb98809483b227f03f9f1390a",
-    "size": 3388,
+    "sha256": "3fc00e8486d4a32ee4c8963dc965e8e8cdbfc2de4918e647be702a21177a88aa",
+    "size": 2782,
     "dimensions": [
-      39,
-      60
+      31,
+      65
     ]
   },
   {
     "path": "art/estates/4-homestead-walk-in.webp",
-    "sha256": "bce36b4f9910285b32761fd0fd165ac3fca6ec2ed5ba1656a6f1dc2d67bdc1d1",
-    "size": 98330,
+    "sha256": "c810bcb3870d477dda375a4a707e2984e5ac9c9f46926a8de1376b0e7424306c",
+    "size": 119830,
     "dimensions": [
-      359,
-      240
+      348,
+      348
     ]
   },
   {
@@ -1918,20 +1918,20 @@
   },
   {
     "path": "art/estates/4-manor-walk-in-open.webp",
-    "sha256": "653512cd0fdc564167496ad2f5094e88aab8b48d960ef3da5dd030fbd8268f4a",
-    "size": 5434,
+    "sha256": "3a725fbe14808a4cb28b746d8fbe26be411805d7d0164468f9b2998f9a9d26dc",
+    "size": 6960,
     "dimensions": [
-      54,
-      86
+      65,
+      115
     ]
   },
   {
     "path": "art/estates/4-manor-walk-in.webp",
-    "sha256": "9d0a9e4a67fcac7f9d188fd9ad60a3c61881b7f4919f3d62d97421794cf11348",
-    "size": 399326,
+    "sha256": "47d0fed0168224b6b64236d4383f6cba55c84f823266bacf2512c0127fa41342",
+    "size": 540624,
     "dimensions": [
-      627,
-      470
+      606,
+      605
     ]
   },
   {
@@ -1945,20 +1945,20 @@
   },
   {
     "path": "art/estates/5-cottage-walk-in-open.webp",
-    "sha256": "4cd26aae6e1434945e9892340aa89c08ec5c7c521fb965b47d2abf8d77d8e97a",
-    "size": 4092,
+    "sha256": "34b5434c4b0045928b8864aac7ff7ada0f64270b01e39f531340faeccf3f7916",
+    "size": 3836,
     "dimensions": [
-      40,
-      75
+      38,
+      81
     ]
   },
   {
     "path": "art/estates/5-cottage-walk-in.webp",
-    "sha256": "99bd57203b4edcc579820a40f01688e05ebe1a96b3eeb48a84186e0ab0f8c680",
-    "size": 68618,
+    "sha256": "06a34063ff9f4193976371508bdf25824bbcf1943eaaec8855538f2ea2ea7c97",
+    "size": 92184,
     "dimensions": [
-      330,
-      220
+      261,
+      261
     ]
   },
   {
@@ -1972,20 +1972,20 @@
   },
   {
     "path": "art/estates/5-great-house-walk-in-open.webp",
-    "sha256": "ffd347bad2521dbf60c806a05853535381c18ff73a0e596bc49202a788f6e5a9",
-    "size": 4172,
+    "sha256": "829aaccffcb3a7ffb933959be56d1970dfcd903ff6e2288940385850fc618148",
+    "size": 4826,
     "dimensions": [
-      38,
-      86
+      46,
+      97
     ]
   },
   {
     "path": "art/estates/5-great-house-walk-in.webp",
-    "sha256": "ddf6259f12f42ffadddd5fe755a035af3f1154b92d321211f1ff06b1ec42e3b0",
-    "size": 248372,
+    "sha256": "f77b4f43f6b2945f1c5692ecb0be71ce5e269ed642367e1ef7d7115ef9dd7513",
+    "size": 295014,
     "dimensions": [
-      471,
-      353
+      440,
+      439
     ]
   },
   {
@@ -1999,20 +1999,20 @@
   },
   {
     "path": "art/estates/5-homestead-walk-in-open.webp",
-    "sha256": "cf4a047d3e007f3c9137ca09b4f87d0da41f09c9180bcc6ac0ff477c400cf99a",
-    "size": 3542,
+    "sha256": "08bf3fb927fd8d57ae1533ea5e72330b37f5cea6a054f8d9a23d6a4fa73de8e9",
+    "size": 3222,
     "dimensions": [
-      40,
-      66
+      36,
+      72
     ]
   },
   {
     "path": "art/estates/5-homestead-walk-in.webp",
-    "sha256": "28b6684ab9be2a58caae8bb386af48c8f64fa4f5b1c342e0ab35e4c9d9211bb9",
-    "size": 91608,
+    "sha256": "0c755ab78372b3bd32ef39c7e572ee5b8e61eadc773a27213fdc9cfe20931ae6",
+    "size": 116452,
     "dimensions": [
-      359,
-      240
+      354,
+      355
     ]
   },
   {
@@ -2026,20 +2026,20 @@
   },
   {
     "path": "art/estates/5-manor-walk-in-open.webp",
-    "sha256": "b4108c12220c789c13fe797a5643ec0f2fed8a7817530c4e916fc28131713cc5",
-    "size": 5164,
+    "sha256": "1d076c124f3be264c28f2507fae82218d183a8b5f07ee7b71e517162b2c2b794",
+    "size": 5790,
     "dimensions": [
-      55,
-      81
+      56,
+      110
     ]
   },
   {
     "path": "art/estates/5-manor-walk-in.webp",
-    "sha256": "a745eee0871793a33e3bdb7637e6f9f6146b1408541551ce6ad1e3c0edf4309d",
-    "size": 404408,
+    "sha256": "521faba07e5875e6e716ab7948c2ff0387826dc2f747e8860ec24f305651cc64",
+    "size": 569856,
     "dimensions": [
-      608,
-      455
+      609,
+      609
     ]
   },
   {
@@ -2053,20 +2053,20 @@
   },
   {
     "path": "art/estates/6-cottage-walk-in-open.webp",
-    "sha256": "24a23268ded53b0a7aba1ea41447c3ba326a6810c85ef9c4b28bad0a44f00ee8",
-    "size": 3750,
+    "sha256": "b67104a0e98f57500f8ec08c87d44bfe0d55f8e431a70fc7dbd18901344721de",
+    "size": 3632,
     "dimensions": [
-      40,
-      77
+      42,
+      83
     ]
   },
   {
     "path": "art/estates/6-cottage-walk-in.webp",
-    "sha256": "96177a4971cdb809281c7cd254c483d86794535ffa0ba4c7a13f051049ec82fc",
-    "size": 71502,
+    "sha256": "f4fc74719047fd79f086e2a2583826667ef3508aba9a6e6b7ec89c54d90b9fd7",
+    "size": 87174,
     "dimensions": [
-      320,
-      214
+      259,
+      258
     ]
   },
   {
@@ -2080,20 +2080,20 @@
   },
   {
     "path": "art/estates/6-great-house-walk-in-open.webp",
-    "sha256": "85f7ee5ccd11d01c729220d1627097d4b378b61b38a052e5760a1ad90f558adb",
-    "size": 4090,
+    "sha256": "0cd1c95189d0d5afc2726a82fd578f2668d2495d5f34b9d36171bbbfd92f1260",
+    "size": 5190,
     "dimensions": [
-      43,
-      75
+      53,
+      94
     ]
   },
   {
     "path": "art/estates/6-great-house-walk-in.webp",
-    "sha256": "74e0209e23f64f59a0b80fcb195a22b94e80cdfcaf182ff5834f2045bc6a5e90",
-    "size": 197100,
+    "sha256": "76a82fc2d413e59052da10a541b881e38ff19fe08a591a0346bdfafdcac088f3",
+    "size": 254618,
     "dimensions": [
-      475,
-      317
+      454,
+      453
     ]
   },
   {
@@ -2107,20 +2107,20 @@
   },
   {
     "path": "art/estates/6-homestead-walk-in-open.webp",
-    "sha256": "457a3886d22be930cdab7b34eb6f8cfc5a062b7709778650816692ee55046358",
-    "size": 3106,
+    "sha256": "7521d7867d5b6f2b55c5d04257c72bcdc15e38140bb99a053b12fbe0384f1379",
+    "size": 2898,
     "dimensions": [
-      40,
-      57
+      36,
+      64
     ]
   },
   {
     "path": "art/estates/6-homestead-walk-in.webp",
-    "sha256": "e8352aa2ed7178bb356a04aabc2586b0cb1a6b97b32be6309eab268bc3b4c9d4",
-    "size": 93976,
+    "sha256": "50abcfba0fcf2ba4458de1fa4efda0af87db0d8262afb23926c583f07a2b3065",
+    "size": 113894,
     "dimensions": [
-      361,
-      241
+      353,
+      353
     ]
   },
   {
@@ -2134,20 +2134,20 @@
   },
   {
     "path": "art/estates/6-manor-walk-in-open.webp",
-    "sha256": "9c16d1f52d46d7ef46cae6519062ecae2811499d74da08707a96a006d55a2793",
-    "size": 4792,
+    "sha256": "328a6092f8259307ee82ee5b75015b104da447d5d9609e3635cbbe8f8c403db9",
+    "size": 5248,
     "dimensions": [
-      56,
-      98
+      62,
+      114
     ]
   },
   {
     "path": "art/estates/6-manor-walk-in.webp",
-    "sha256": "4de00fb2ed8f93d2e8de01ce64219870507ad0e6b627054225086ff2df47a05d",
-    "size": 430760,
+    "sha256": "196e5db3d1a18c3a94c08f87d2a08b8765eafef1aaabc764602a347798d6752d",
+    "size": 537548,
     "dimensions": [
-      668,
-      501
+      612,
+      612
     ]
   },
   {
@@ -2161,20 +2161,20 @@
   },
   {
     "path": "art/estates/7-cottage-walk-in-open.webp",
-    "sha256": "52023726a5d8d1eb5ef06dd95d33ddd635aeba254a5a85c70f161c64f1f27395",
-    "size": 3800,
+    "sha256": "c181193411667c6e91e8dc0523ce9fdf05f0799d55cc48c31d69879339c47bb0",
+    "size": 3554,
     "dimensions": [
-      39,
-      77
+      41,
+      76
     ]
   },
   {
     "path": "art/estates/7-cottage-walk-in.webp",
-    "sha256": "e2be7756fd338300793666d5fa0626aa70b3c22fdfb0cb739b96ea96aca73128",
-    "size": 70428,
+    "sha256": "f958aaca634336f602069b9e886aa1de807a3ed64444c9a30d0a284127886d9e",
+    "size": 92094,
     "dimensions": [
-      321,
-      214
+      263,
+      263
     ]
   },
   {
@@ -2188,20 +2188,20 @@
   },
   {
     "path": "art/estates/7-great-house-walk-in-open.webp",
-    "sha256": "e3cd420d14402e28b846f0f44b9ce6458880065a6206b50b4f551b12a13e004b",
-    "size": 7124,
+    "sha256": "7039d73409c79ac6668ff7d7f442fcd653e9584e63db10c7e41e430e25431b8c",
+    "size": 5650,
     "dimensions": [
-      59,
-      91
+      49,
+      94
     ]
   },
   {
     "path": "art/estates/7-great-house-walk-in.webp",
-    "sha256": "1b85788eb42d44e45b63674262323bf4c78fab4cfcc7f871e71d0fd0baa4ab82",
-    "size": 227312,
+    "sha256": "809f8008e0a45785021c8589d79ffd8aa448f68d73707bbfc927503cee8a5f4c",
+    "size": 283802,
     "dimensions": [
-      476,
-      357
+      444,
+      444
     ]
   },
   {
@@ -2215,20 +2215,20 @@
   },
   {
     "path": "art/estates/7-homestead-walk-in-open.webp",
-    "sha256": "abcfebd7da14ffc2f406b1fe3d07398bbbbe4bf6ae05a6d0c5424e31d73ca39c",
-    "size": 3404,
+    "sha256": "011149f282373dd39002c4c737a1a614fadbd9da3446dbcd5f8819aaba009466",
+    "size": 2324,
     "dimensions": [
-      39,
-      60
+      31,
+      52
     ]
   },
   {
     "path": "art/estates/7-homestead-walk-in.webp",
-    "sha256": "c1620c504bf55a62372f2814aa01566b7969d003623cc8349f82c8b776f17f68",
-    "size": 94938,
+    "sha256": "446ce7272186c0a849c53a16f00985d0a939fcc27d0720c24603b0a76b6dc9f5",
+    "size": 85168,
     "dimensions": [
-      366,
-      244
+      352,
+      176
     ]
   },
   {
@@ -2242,20 +2242,20 @@
   },
   {
     "path": "art/estates/7-manor-walk-in-open.webp",
-    "sha256": "a8f03516bfc81eaa971257159383346e60f9ae8e6445db5d8a03ce86475743e1",
-    "size": 4310,
+    "sha256": "50264f8a6155ff0ce23f205597ca9ee4b59db7b692c0a28464a9fad4fa925635",
+    "size": 5386,
     "dimensions": [
-      45,
-      82
+      55,
+      106
     ]
   },
   {
     "path": "art/estates/7-manor-walk-in.webp",
-    "sha256": "b5338a2f5828f1dfeb081967e262dbb36f44aeedb91405a2820a44f48c55e01a",
-    "size": 401242,
+    "sha256": "5d562a7afa9d3e33e9c5b86539686e5ecf3b65db01fd43fd3c64807336cf97da",
+    "size": 542498,
     "dimensions": [
-      630,
-      472
+      598,
+      598
     ]
   },
   {
@@ -2269,20 +2269,20 @@
   },
   {
     "path": "art/estates/8-castle-walk-in-open.webp",
-    "sha256": "3b84924f05b1f93afd00f704ef7ea3c39349f3b3ae0aeea7c0c5ab608dc32005",
-    "size": 6694,
+    "sha256": "89126453e3b9a69bcfe478b17f6c07cedb293782e9af1c20e79a0c7807ead35a",
+    "size": 9948,
     "dimensions": [
-      66,
-      97
+      86,
+      146
     ]
   },
   {
     "path": "art/estates/8-castle-walk-in.webp",
-    "sha256": "37c2b3e2da121b16ca8614778abe38cd8821ce702b0e0db22edc7f697e78ad8f",
-    "size": 915324,
+    "sha256": "45bbc2b8d279c604228acca9b9534d6f191fc999ae73d1c2e2db6ced964aca40",
+    "size": 786146,
     "dimensions": [
-      893,
-      694
+      905,
+      705
     ]
   },
   {
@@ -2296,20 +2296,20 @@
   },
   {
     "path": "art/estates/8-cottage-walk-in-open.webp",
-    "sha256": "663251ec8c2874a8a729d3630419be70e333a965ea49976eb7321206c4bc58cf",
-    "size": 4236,
+    "sha256": "373417c30bcaa4f6492c9f6b84b6bd0b8dc0efa3247105401dd6f512eddbe97b",
+    "size": 4102,
     "dimensions": [
-      40,
-      74
+      37,
+      90
     ]
   },
   {
     "path": "art/estates/8-cottage-walk-in.webp",
-    "sha256": "eb1b87d96123c6c4991d25766b1767c3363092a75fcb6bccb7e665bf659295c6",
-    "size": 68348,
+    "sha256": "cf794c9418c435451aac8514b05a194651b686a67eff236c015479389c10e185",
+    "size": 84198,
     "dimensions": [
-      311,
-      207
+      254,
+      254
     ]
   },
   {
@@ -2323,19 +2323,19 @@
   },
   {
     "path": "art/estates/8-great-house-walk-in-open.webp",
-    "sha256": "0fb8d60c82ee6e119da6d69633b76c812c62b378e57fbe271dc668fa9ce200b2",
-    "size": 6094,
+    "sha256": "cc8c5d5bf0d88345dcd449cbfbdc1ee021397ff644b23b4f14af49274b7b90f4",
+    "size": 4358,
     "dimensions": [
-      49,
-      99
+      43,
+      91
     ]
   },
   {
     "path": "art/estates/8-great-house-walk-in.webp",
-    "sha256": "6dc71bd7627e47154f9841c44d8a987d7c9951bcfce6666ab8a2d2e9fe42d312",
-    "size": 222510,
+    "sha256": "5ba9460271cfd672872c3c668523cfd7477232c2516aa19db4c9007d33c501af",
+    "size": 245160,
     "dimensions": [
-      485,
+      468,
       364
     ]
   },
@@ -2350,20 +2350,20 @@
   },
   {
     "path": "art/estates/8-homestead-walk-in-open.webp",
-    "sha256": "e4ecae01fa24d1665b6761bb83494cdd92cdd54bbcd13d283843119ec713d3c0",
-    "size": 4008,
+    "sha256": "4f9a2873f30e6c8fb436d550026e1eb21c313a6347d4b1d1c6a4aefe74f96091",
+    "size": 3126,
     "dimensions": [
-      40,
-      65
+      35,
+      68
     ]
   },
   {
     "path": "art/estates/8-homestead-walk-in.webp",
-    "sha256": "290fa14952fe17574e46026f357155399eccf19d3380eb5ee3eafd0d6d2e34f0",
-    "size": 104768,
+    "sha256": "bd932c6a6c0071f95240911b8678314c6218d0bc74e9585fced7217ad1ce84ea",
+    "size": 116538,
     "dimensions": [
-      362,
-      241
+      350,
+      350
     ]
   },
   {
@@ -2377,20 +2377,20 @@
   },
   {
     "path": "art/estates/8-manor-walk-in-open.webp",
-    "sha256": "7039eed2b358cd177e14f930c5076dc521b015045a5136fdc1a161b38c79b184",
-    "size": 5270,
+    "sha256": "c4009fd4944bbaaf8e3ccff2ed8d79e15828e77d8ed311653b9deb3cc711ad08",
+    "size": 7076,
     "dimensions": [
-      40,
-      92
+      57,
+      106
     ]
   },
   {
     "path": "art/estates/8-manor-walk-in.webp",
-    "sha256": "e4afb76fd82b27d2fef0269659e3edeac94da8db822bd10b4714753793023d6e",
-    "size": 398062,
+    "sha256": "3326fc6d817edd78d19b974d9d9044c37c68356fd0982c3e323722de99976372",
+    "size": 510772,
     "dimensions": [
-      600,
-      450
+      595,
+      595
     ]
   },
   {

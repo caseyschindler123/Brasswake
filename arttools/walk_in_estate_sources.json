@@ -1,2172 +1,2466 @@
 {
   "1-cottage": {
-    "closed": "exec-d951bbd8-a311-4d71-98b4-3d2fa0b162ae.png",
-    "open": "exec-2cfc1c26-6ed0-4a84-a670-9a9db42daae6.png",
+    "closed": "exec-2c6617fc-a4b6-42fc-b903-9153b015dd9a.png",
+    "open": "1-cottage-painted-open.webp",
+    "closedSha256": "5c3254146d77e2f538a3b10ff11d0f1a908f8c21e174b9b87f852d41bd50ad57",
+    "openSha256": "e273de2ef5731b750fc9e9ba927df363d59805618dda243da07120f43b542fdf",
     "size": [
       5,
       5
     ],
     "origin": [
-      70,
-      1168
-    ],
-    "span": 1163,
-    "door": 2,
-    "opening": 1,
-    "front": [
-      [
-        70,
-        1168
-      ],
-      [
-        524,
-        1124
-      ],
-      [
-        751,
-        1124
-      ],
-      [
-        1105,
-        1168
-      ],
-      [
-        1233,
-        1038
-      ]
-    ],
-    "rearX": [
-      70,
-      1233
-    ],
-    "patch": [
-      [
-        528,
-        665
-      ],
-      [
-        750,
-        665
-      ],
-      [
-        750,
-        1121
-      ],
-      [
-        528,
-        1121
-      ]
-    ],
-    "reference": "Tallyport 5×5 cabin layout and curated-door scale"
-  },
-  "1-great-house": {
-    "closed": "exec-39db88d7-1293-4fb1-9f28-dccad071f5d9.png",
-    "open": "exec-64bc5d5d-4e29-4ca8-9b9a-533c9fcccb60.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Tallyport great-house. Weathered oak, off-white limewash and slate-blue roofs over dark tidal granite. Two floors with a welcoming entrance, larger hall bays, clearly visible upper windows and a roof with gable; front width 9–10 door widths. Actual structural base is a simple 9×7 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Tallyport great-house. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
-    "size": [
-      9,
-      7
-    ],
-    "origin": [
-      58,
-      963
-    ],
-    "span": 1424,
-    "door": 4,
-    "opening": 2,
-    "front": [
-      [
-        58,
-        959
-      ],
-      [
-        245,
-        959
-      ],
-      [
-        677,
-        947
-      ],
-      [
-        805,
-        947
-      ],
-      [
-        1295,
-        959
-      ],
-      [
-        1482,
-        863
-      ]
-    ],
-    "rearX": [
-      58,
-      1482
-    ],
-    "patch": [
-      [
-        677,
-        685
-      ],
-      [
-        805,
-        685
-      ],
-      [
-        805,
-        942
-      ],
-      [
-        677,
-        942
-      ]
-    ]
-  },
-  "1-homestead": {
-    "closed": "exec-0a4bf387-80e2-4871-b806-4daad4d34fad.png",
-    "open": "exec-bda8d9ec-93fe-474f-a596-402a1af1eb2c.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Tallyport homestead. Weathered oak, off-white limewash and slate-blue roofs over dark tidal granite. Longer single-storey family house, windows on either side of a central adult door, a practical distinct roof form and chimney; front width 7–8 door widths. Actual structural base is a simple 7×6 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Tallyport homestead. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
-    "size": [
-      7,
-      6
-    ],
-    "origin": [
-      42,
-      951
-    ],
-    "span": 1440,
-    "door": 3,
-    "opening": 2,
-    "front": [
-      [
-        42,
-        942
-      ],
-      [
-        228,
-        947
-      ],
-      [
-        660,
-        930
-      ],
-      [
-        826,
-        930
-      ],
-      [
-        1295,
-        947
-      ],
-      [
-        1482,
-        851
-      ]
-    ],
-    "rearX": [
-      42,
-      1482
-    ],
-    "patch": [
-      [
-        660,
-        623
-      ],
-      [
-        826,
-        623
-      ],
-      [
-        826,
-        926
-      ],
-      [
-        660,
-        926
-      ]
-    ]
-  },
-  "1-manor": {
-    "closed": "exec-37e4b662-3302-4d03-82f1-8435175f4699.png",
-    "open": "exec-ac8c920b-56dd-4bf6-847d-bc869f61321b.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Tallyport manor. Weathered oak, off-white limewash and slate-blue roofs over dark tidal granite. Impressive three-storey country manor with a central entrance, balanced windows and strong elaborate terraced roof; front width 12–14 door widths. Keep wings within the simple base. Actual structural base is a simple 12×9 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Tallyport manor. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
-    "size": [
-      12,
-      9
-    ],
-    "origin": [
-      55,
-      1061
-    ],
-    "span": 1342,
-    "door": 5,
-    "opening": 2,
-    "front": [
-      [
-        55,
-        1045
-      ],
-      [
-        231,
-        1057
-      ],
-      [
-        642,
-        1045
-      ],
-      [
-        759,
-        1045
-      ],
-      [
-        1221,
-        1057
-      ],
-      [
-        1397,
-        978
-      ]
-    ],
-    "rearX": [
-      55,
-      1397
-    ],
-    "patch": [
-      [
-        642,
-        861
-      ],
-      [
-        759,
-        861
-      ],
-      [
-        759,
-        1041
-      ],
-      [
-        642,
-        1041
-      ]
-    ]
-  },
-  "2-cottage": {
-    "closed": "exec-cc61ab97-be72-42d7-88f3-5d43d0c4df0d.png",
-    "open": "exec-1962ba3f-dcb4-4296-898b-942cf4ec20c5.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Brackwater cottage. Dark swamp timber, grey-green shingles, moss-washed stucco and marsh stone. Small single-storey one-room building, one window, straightforward gabled roof and a simple adult door; front wall 5–6 door widths wide. Actual structural base is a simple 5×5 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Brackwater cottage. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
-    "size": [
-      5,
-      5
-    ],
-    "origin": [
-      141,
-      994
+      109,
+      1089
     ],
     "span": 1162,
     "door": 2,
     "opening": 2,
     "front": [
       [
-        141,
-        994
+        109,
+        1089
       ],
       [
-        294,
-        990
+        578,
+        1089
       ],
       [
-        646,
-        978
+        587,
+        1023
       ],
       [
-        822,
-        978
+        796,
+        1023
       ],
       [
-        1151,
-        994
+        805,
+        1089
       ],
       [
-        1303,
-        939
+        1271,
+        1089
       ]
     ],
     "rearX": [
-      141,
-      1303
+      109,
+      1271
     ],
     "patch": [
       [
-        646,
-        579
+        587,
+        1023
       ],
       [
-        822,
-        579
+        587,
+        565
       ],
       [
-        822,
-        974
+        796,
+        565
       ],
       [
-        646,
-        974
+        796,
+        1023
+      ]
+    ]
+  },
+  "1-great-house": {
+    "closed": "exec-c898d2ca-4c16-4223-8263-55ffea0b5c2f.png",
+    "open": "1-great-house-painted-open.webp",
+    "closedSha256": "50b21d63c5469d8970bc6e87150d8ebe684b193ef33a809430e1dcb414a64e9e",
+    "openSha256": "46ebf779a021f8377b7a9517cbe36b6ba66098321c32b8c66ab4287104b5e3dc",
+    "size": [
+      9,
+      7
+    ],
+    "origin": [
+      24,
+      1092
+    ],
+    "span": 1205,
+    "door": 4,
+    "opening": 2,
+    "front": [
+      [
+        24,
+        1092
+      ],
+      [
+        555,
+        1092
+      ],
+      [
+        565,
+        1072
+      ],
+      [
+        693,
+        1072
+      ],
+      [
+        703,
+        1092
+      ],
+      [
+        1229,
+        1092
+      ]
+    ],
+    "rearX": [
+      24,
+      1229
+    ],
+    "patch": [
+      [
+        565,
+        1072
+      ],
+      [
+        565,
+        834
+      ],
+      [
+        597,
+        804
+      ],
+      [
+        629,
+        797
+      ],
+      [
+        661,
+        804
+      ],
+      [
+        693,
+        834
+      ],
+      [
+        693,
+        1072
+      ]
+    ]
+  },
+  "1-homestead": {
+    "closed": "exec-5a74182b-6224-4c56-96ec-3f0a84c7bc04.png",
+    "open": "1-homestead-painted-open.webp",
+    "closedSha256": "3464318d79e2c8d666c5660b659d514957f874dcbba89caf8d44d3e3ec399433",
+    "openSha256": "255bab4c3f244e088a8587d784ac109e4fe5161564c6880749c5e9e729a07fa4",
+    "size": [
+      7,
+      6
+    ],
+    "origin": [
+      22,
+      1023
+    ],
+    "span": 1208,
+    "door": 3,
+    "opening": 2,
+    "front": [
+      [
+        22,
+        1023
+      ],
+      [
+        559,
+        1023
+      ],
+      [
+        569,
+        991
+      ],
+      [
+        689,
+        991
+      ],
+      [
+        699,
+        1023
+      ],
+      [
+        1230,
+        1023
+      ]
+    ],
+    "rearX": [
+      22,
+      1230
+    ],
+    "patch": [
+      [
+        569,
+        991
+      ],
+      [
+        569,
+        743
+      ],
+      [
+        599,
+        739
+      ],
+      [
+        629,
+        739
+      ],
+      [
+        659,
+        739
+      ],
+      [
+        689,
+        743
+      ],
+      [
+        689,
+        991
+      ]
+    ]
+  },
+  "1-manor": {
+    "closed": "exec-8f8723ef-6113-4ede-9782-a87cb351de9d.png",
+    "open": "1-manor-painted-open.webp",
+    "closedSha256": "2eae957359da43673ff94bb752c0de8b72c188ed39aba9f18a9fc5998cada8c0",
+    "openSha256": "7edcb101c84e2e75e196d6b434608f6065dce472f60e2df3fe311b6214201000",
+    "size": [
+      12,
+      9
+    ],
+    "origin": [
+      25,
+      1201
+    ],
+    "span": 1204,
+    "door": 5,
+    "opening": 2,
+    "front": [
+      [
+        25,
+        1201
+      ],
+      [
+        560,
+        1201
+      ],
+      [
+        570,
+        1177
+      ],
+      [
+        681,
+        1177
+      ],
+      [
+        691,
+        1201
+      ],
+      [
+        1229,
+        1201
+      ]
+    ],
+    "rearX": [
+      25,
+      1229
+    ],
+    "patch": [
+      [
+        570,
+        1177
+      ],
+      [
+        570,
+        988
+      ],
+      [
+        598,
+        951
+      ],
+      [
+        625,
+        942
+      ],
+      [
+        653,
+        951
+      ],
+      [
+        681,
+        988
+      ],
+      [
+        681,
+        1177
+      ]
+    ]
+  },
+  "2-cottage": {
+    "closed": "exec-258c9317-3b98-4865-94d3-6ed2eec9deed.png",
+    "open": "2-cottage-painted-open.webp",
+    "closedSha256": "c85d1f1ddb22faaac5dfad5824f5fb6e536b9e73613b51ac006b317c1bcce83c",
+    "openSha256": "45f6c13ec143a714b5850aedcc90ee60f23b5d38600ae81e2c84f72f97510858",
+    "size": [
+      5,
+      5
+    ],
+    "origin": [
+      46,
+      1159
+    ],
+    "span": 1161,
+    "door": 2,
+    "opening": 2,
+    "front": [
+      [
+        46,
+        1159
+      ],
+      [
+        544,
+        1159
+      ],
+      [
+        553,
+        1127
+      ],
+      [
+        724,
+        1127
+      ],
+      [
+        733,
+        1159
+      ],
+      [
+        1207,
+        1159
+      ]
+    ],
+    "rearX": [
+      46,
+      1207
+    ],
+    "patch": [
+      [
+        553,
+        1127
+      ],
+      [
+        553,
+        721
+      ],
+      [
+        724,
+        721
+      ],
+      [
+        724,
+        1127
       ]
     ]
   },
   "2-great-house": {
-    "closed": "exec-d30daf49-e6d1-430a-a1f0-2e378ae1a7b2.png",
-    "open": "exec-882ff155-4af4-49fc-9054-873421ecd86e.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Brackwater great-house. Dark swamp timber, grey-green shingles, moss-washed stucco and marsh stone. Two floors with a welcoming entrance, larger hall bays, clearly visible upper windows and a roof with gable; front width 9–10 door widths. Actual structural base is a simple 9×7 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Brackwater great-house. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-5e458858-b015-4239-b1ce-bbe3af65a2b8.png",
+    "open": "2-great-house-painted-open.webp",
+    "closedSha256": "06f5ce81406fcb2b299dbc455826aeedb2474a08dd19897bae3b4b4bb45da22c",
+    "openSha256": "ec345798b94c9a8a0ffe8f4b8af1ceaf2026ca3c25b10744b17a6240a0c6f5ca",
     "size": [
       9,
       7
     ],
     "origin": [
-      75,
-      984
+      28,
+      1136
     ],
-    "span": 1395,
+    "span": 1197,
     "door": 4,
     "opening": 2,
     "front": [
       [
-        75,
-        984
+        28,
+        1136
       ],
       [
-        257,
-        984
+        546,
+        1136
       ],
       [
-        664,
-        967
+        556,
+        1116
       ],
       [
-        785,
-        967
+        697,
+        1116
       ],
       [
-        1287,
-        984
+        707,
+        1136
       ],
       [
-        1470,
-        930
+        1225,
+        1136
       ]
     ],
     "rearX": [
-      75,
-      1470
+      28,
+      1225
     ],
     "patch": [
       [
-        664,
-        714
+        556,
+        1116
       ],
       [
-        785,
-        714
+        556,
+        883
       ],
       [
-        785,
-        963
+        591,
+        856
       ],
       [
-        664,
-        963
+        627,
+        850
+      ],
+      [
+        662,
+        856
+      ],
+      [
+        697,
+        883
+      ],
+      [
+        697,
+        1116
       ]
     ]
   },
   "2-homestead": {
-    "closed": "exec-1ce0659f-3dcb-446a-b986-f38fcbe98080.png",
-    "open": "exec-eab8ea07-0887-4cc8-9c71-66555d6294b6.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Brackwater homestead. Dark swamp timber, grey-green shingles, moss-washed stucco and marsh stone. Longer single-storey family house, windows on either side of a central adult door, a practical distinct roof form and chimney; front width 7–8 door widths. Actual structural base is a simple 7×6 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Brackwater homestead. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-ca2a6f61-0d05-48db-8afb-0b6b86425e76.png",
+    "open": "2-homestead-painted-open.webp",
+    "closedSha256": "e4117773d3c5533a0cabfd913f90cea5ec99d4fca3d9fe00c643f0821dc7f4a4",
+    "openSha256": "d5f6f9b57a29ab9732ea228a3b358af493eea7908b6d3e15f34a3996f21bae50",
     "size": [
       7,
       6
     ],
     "origin": [
-      54,
-      901
+      24,
+      997
     ],
-    "span": 1428,
+    "span": 1206,
     "door": 3,
     "opening": 2,
     "front": [
       [
-        54,
-        901
+        24,
+        997
       ],
       [
-        241,
-        901
+        542,
+        997
       ],
       [
-        681,
-        884
+        552,
+        977
       ],
       [
-        847,
-        884
+        702,
+        977
       ],
       [
-        1295,
-        901
+        712,
+        997
       ],
       [
-        1482,
-        826
+        1230,
+        997
       ]
     ],
     "rearX": [
-      54,
-      1482
+      24,
+      1230
     ],
     "patch": [
       [
-        681,
-        614
+        552,
+        977
       ],
       [
-        847,
-        614
+        552,
+        727
       ],
       [
-        847,
-        880
+        589,
+        723
       ],
       [
-        681,
-        880
+        627,
+        723
+      ],
+      [
+        665,
+        723
+      ],
+      [
+        702,
+        727
+      ],
+      [
+        702,
+        977
       ]
     ]
   },
   "2-manor": {
-    "closed": "exec-e184ca05-ff95-4f5a-8040-c228588c0121.png",
-    "open": "exec-944395be-49cc-475c-a764-613a146cddf3.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Brackwater manor. Dark swamp timber, grey-green shingles, moss-washed stucco and marsh stone. Impressive three-storey country manor with a central entrance, balanced windows and strong elaborate terraced roof; front width 12–14 door widths. Keep wings within the simple base. Actual structural base is a simple 12×9 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Brackwater manor. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-02cb7dc6-d5dd-4954-8c44-5565fbccb461.png",
+    "open": "2-manor-painted-open.webp",
+    "closedSha256": "43228833381a4b2b4e834dc3eb5e13c58c367ef4945a4eac6003170695ca820f",
+    "openSha256": "627d1e231040026c9cce2d0812ecd7dc70ca04c8630b8b0ebfdf227e6edfbe9d",
     "size": [
       12,
       9
     ],
     "origin": [
-      70,
-      1002
+      40,
+      1235
     ],
-    "span": 1315,
+    "span": 1173,
     "door": 6,
     "opening": 2,
     "front": [
       [
-        70,
-        998
+        40,
+        1235
       ],
       [
-        243,
-        998
+        560,
+        1235
       ],
       [
-        673,
-        990
+        569,
+        1215
       ],
       [
-        783,
-        990
+        681,
+        1215
+      ],
+      [
+        690,
+        1235
       ],
       [
         1213,
-        998
-      ],
-      [
-        1385,
-        947
+        1235
       ]
     ],
     "rearX": [
-      70,
-      1385
+      40,
+      1213
     ],
     "patch": [
       [
-        673,
-        779
+        569,
+        1215
       ],
       [
-        783,
-        779
+        569,
+        1041
       ],
       [
-        783,
-        986
+        597,
+        1018
       ],
       [
-        673,
-        986
+        625,
+        1012
+      ],
+      [
+        653,
+        1018
+      ],
+      [
+        681,
+        1041
+      ],
+      [
+        681,
+        1215
       ]
     ]
   },
   "3-cottage": {
-    "closed": "exec-11dd649e-2fe7-4426-8ac4-b5b0d4a8eb8f.png",
-    "open": "exec-6bdd3256-49ab-4f3c-9ce2-4ec0baba2806.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Haverly cottage. Honeyed oak, cream plaster, fieldstone, pale reddish earthen tile. Small single-storey one-room building, one window, straightforward gabled roof and a simple adult door; front wall 5–6 door widths wide. Actual structural base is a simple 5×5 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Haverly cottage. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-d5b5f73b-1e97-46bb-aaa9-12c799ffd229.png",
+    "open": "3-cottage-painted-open.webp",
+    "closedSha256": "d7452c0253b9d66e2b14c4a54b2a633d7964551afbf9e34e3939fafa29cfecf6",
+    "openSha256": "2db7b32782446ab632babc8a4ec461f703936ad4c3cf210a93950a5fdb947d9e",
     "size": [
       5,
       5
     ],
     "origin": [
-      170,
-      959
+      45,
+      1133
     ],
-    "span": 1208,
+    "span": 1162,
     "door": 2,
     "opening": 2,
     "front": [
       [
-        170,
-        955
+        45,
+        1133
       ],
       [
-        328,
-        955
+        521,
+        1133
       ],
       [
-        660,
-        938
+        530,
+        1098
       ],
       [
-        851,
-        938
+        740,
+        1098
       ],
       [
-        1220,
-        959
+        749,
+        1133
       ],
       [
-        1378,
-        880
+        1207,
+        1133
       ]
     ],
     "rearX": [
-      170,
-      1378
+      45,
+      1207
     ],
     "patch": [
       [
-        660,
-        552
+        530,
+        1098
       ],
       [
-        851,
-        552
+        530,
+        690
       ],
       [
-        851,
-        934
+        582,
+        687
       ],
       [
-        660,
-        934
+        635,
+        686
+      ],
+      [
+        687,
+        687
+      ],
+      [
+        740,
+        690
+      ],
+      [
+        740,
+        1098
       ]
     ]
   },
   "3-great-house": {
-    "closed": "exec-95ccb05d-d0a7-44d0-b98d-a6bd8cd44a7b.png",
-    "open": "exec-2d4b22e0-90cb-4d28-8314-995ef0b63d51.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Haverly great-house. Honeyed oak, cream plaster, fieldstone, pale reddish earthen tile. Two floors with a welcoming entrance, larger hall bays, clearly visible upper windows and a roof with gable; front width 9–10 door widths. Actual structural base is a simple 9×7 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Haverly great-house. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-aeac58c2-eb80-41e4-9886-25507440cd0e.png",
+    "open": "3-great-house-painted-open.webp",
+    "closedSha256": "644cd13f8962db4e391be184bf079ceed9917bb42559c7873a8f55682bc44fa9",
+    "openSha256": "7269dba9869308810463a66f8dc046083334f7b168da3e14afb1912421d28f0f",
     "size": [
       9,
       7
     ],
     "origin": [
-      71,
-      934
+      18,
+      1086
     ],
-    "span": 1386,
+    "span": 1217,
     "door": 4,
     "opening": 2,
     "front": [
       [
-        71,
-        930
+        18,
+        1086
       ],
       [
-        249,
-        930
+        551,
+        1086
       ],
       [
-        714,
-        913
+        561,
+        1070
       ],
       [
-        830,
-        913
+        694,
+        1070
       ],
       [
-        1279,
-        930
+        704,
+        1086
       ],
       [
-        1457,
-        884
+        1235,
+        1086
       ]
     ],
     "rearX": [
-      71,
-      1457
+      18,
+      1235
     ],
     "patch": [
       [
-        714,
-        697
+        561,
+        1070
       ],
       [
-        830,
-        697
+        561,
+        852
       ],
       [
-        830,
-        909
+        594,
+        832
       ],
       [
-        714,
-        909
+        628,
+        827
+      ],
+      [
+        661,
+        832
+      ],
+      [
+        694,
+        852
+      ],
+      [
+        694,
+        1070
       ]
     ]
   },
   "3-homestead": {
-    "closed": "exec-b2e77a75-1261-413b-b4f5-2886261dbcae.png",
-    "open": "exec-0bda74ec-6a02-45d2-a4f5-614416056ccf.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Haverly homestead. Honeyed oak, cream plaster, fieldstone, pale reddish earthen tile. Longer single-storey family house, windows on either side of a central adult door, a practical distinct roof form and chimney; front width 7–8 door widths. Actual structural base is a simple 7×6 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Haverly homestead. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-591bf1ee-5462-4d80-b26b-72c6be6e50db.png",
+    "open": "3-homestead-painted-open.webp",
+    "closedSha256": "3e8022f8f41d4c87d845e64143a58d85a683c0cc56e6cd9f88916b190e9f3469",
+    "openSha256": "0094b6a8cde219f575b48d9e3d8a6e0e3df0b16ba2718650e58f2fadb1a14c7f",
     "size": [
       7,
       6
     ],
     "origin": [
-      54,
-      926
+      18,
+      1012
     ],
-    "span": 1399,
+    "span": 1219,
     "door": 3,
     "opening": 2,
     "front": [
       [
-        54,
-        926
+        18,
+        1012
       ],
       [
-        237,
-        926
+        551,
+        1012
       ],
       [
-        652,
-        909
+        561,
+        980
       ],
       [
-        810,
-        909
+        693,
+        980
       ],
       [
-        1270,
-        926
+        703,
+        1012
       ],
       [
-        1453,
-        847
+        1237,
+        1012
       ]
     ],
     "rearX": [
-      54,
-      1453
+      18,
+      1237
     ],
     "patch": [
       [
-        652,
-        606
+        561,
+        980
       ],
       [
-        810,
-        606
+        561,
+        717
       ],
       [
-        810,
-        905
+        594,
+        711
       ],
       [
-        652,
-        905
+        627,
+        709
+      ],
+      [
+        660,
+        711
+      ],
+      [
+        693,
+        717
+      ],
+      [
+        693,
+        980
       ]
     ]
   },
   "3-manor": {
-    "closed": "exec-ac1102af-d3b4-4365-acf1-0c02925c0963.png",
-    "open": "exec-ba091caa-a35f-44cf-876b-1a9a1d90c11c.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Haverly manor. Honeyed oak, cream plaster, fieldstone, pale reddish earthen tile. Impressive three-storey country manor with a central entrance, balanced windows and strong elaborate terraced roof; front width 12–14 door widths. Keep wings within the simple base. Actual structural base is a simple 12×9 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Haverly manor. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-c7dc1514-ea2d-4bbe-a6c9-d091ade58b3a.png",
+    "open": "3-manor-painted-open.webp",
+    "closedSha256": "e98ffb95f63ab97a65b97dd3bb6d302529480f77c8d18a14ef405253464be66c",
+    "openSha256": "94a84024202c27c76210ff8279499f6568fd5c1b0f88a5baf442bed0c41a0068",
     "size": [
       12,
       9
     ],
     "origin": [
-      106,
-      1041
+      38,
+      1206
     ],
-    "span": 1232,
+    "span": 1177,
     "door": 5,
     "opening": 2,
     "front": [
       [
-        106,
-        1037
+        38,
+        1206
       ],
       [
-        266,
-        1033
+        561,
+        1206
       ],
       [
-        650,
-        1033
+        570,
+        1186
       ],
       [
-        755,
-        1033
+        685,
+        1186
       ],
       [
-        1178,
-        1033
+        694,
+        1206
       ],
       [
-        1338,
-        982
+        1215,
+        1206
       ]
     ],
     "rearX": [
-      106,
-      1338
+      38,
+      1215
     ],
     "patch": [
       [
-        650,
-        845
+        570,
+        1186
       ],
       [
-        755,
-        845
+        570,
+        997
       ],
       [
-        755,
-        1029
+        599,
+        971
       ],
       [
-        650,
-        1029
+        628,
+        965
+      ],
+      [
+        656,
+        971
+      ],
+      [
+        685,
+        997
+      ],
+      [
+        685,
+        1186
       ]
     ]
   },
   "4-cottage": {
-    "closed": "exec-e974ed66-ea9e-4869-a209-3532879ee767.png",
-    "open": "exec-cc8f5163-6d5a-4aa7-bfd5-8d30cbaa48ec.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Four Fords cottage. Sandstone foundations, umber timber and red-brown clay roof tiles. Small single-storey one-room building, one window, straightforward gabled roof and a simple adult door; front wall 5–6 door widths wide. Actual structural base is a simple 5×5 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Four Fords cottage. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-5a2577fb-11cf-4fb9-8068-1b722c802e66.png",
+    "open": "4-cottage-painted-open.webp",
+    "closedSha256": "763194bba973a6a3ed315b6d17c15424c76a63278112cc4aec06b6c21072b727",
+    "openSha256": "84b4cfb8148a1f6bb83bfde1a33c4dcac1b917c5492bd9e81f2eaeb54d7f392b",
     "size": [
       5,
       5
     ],
     "origin": [
-      133,
-      942
+      47,
+      1133
     ],
-    "span": 1254,
+    "span": 1159,
     "door": 2,
     "opening": 2,
     "front": [
       [
-        133,
-        934
+        47,
+        1133
       ],
       [
-        295,
-        934
+        536,
+        1133
       ],
       [
-        598,
-        922
+        545,
+        1093
       ],
       [
-        801,
-        922
+        725,
+        1093
       ],
       [
-        1225,
-        938
+        734,
+        1133
       ],
       [
-        1387,
-        859
+        1206,
+        1133
       ]
     ],
     "rearX": [
-      133,
-      1387
+      47,
+      1206
     ],
     "patch": [
       [
-        598,
-        552
+        545,
+        1093
       ],
       [
-        801,
-        552
+        545,
+        713
       ],
       [
-        801,
-        917
+        725,
+        713
       ],
       [
-        598,
-        917
+        725,
+        1093
       ]
     ]
   },
   "4-great-house": {
-    "closed": "exec-72676977-f214-4ba8-8d47-33bda1bb57d0.png",
-    "open": "exec-074d0b27-e5f7-4adb-9451-23553e053cb7.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Four Fords great-house. Sandstone foundations, umber timber and red-brown clay roof tiles. Two floors with a welcoming entrance, larger hall bays, clearly visible upper windows and a roof with gable; front width 9–10 door widths. Actual structural base is a simple 9×7 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Four Fords great-house. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-907a7226-3a22-4bf2-b04d-50bed9dbab16.png",
+    "open": "4-great-house-painted-open.webp",
+    "closedSha256": "31f6577827aacd5327254e26f7af5beb7f3dc0edf3069823854b1e4737608816",
+    "openSha256": "7cb7eb73cee6496672ec98f6c89374b8c63e937d09561ea5e1b11c8bb854a8d5",
     "size": [
       9,
       7
     ],
     "origin": [
-      108,
-      947
+      15,
+      1124
     ],
-    "span": 1320,
+    "span": 1222,
     "door": 4,
     "opening": 2,
     "front": [
       [
-        108,
-        947
+        15,
+        1124
       ],
       [
-        278,
-        947
+        546,
+        1124
       ],
       [
-        681,
-        934
+        556,
+        1096
       ],
       [
-        801,
-        934
+        697,
+        1096
       ],
       [
-        1258,
-        947
+        707,
+        1124
       ],
       [
-        1428,
-        905
+        1237,
+        1124
       ]
     ],
     "rearX": [
-      108,
-      1428
+      15,
+      1237
     ],
     "patch": [
       [
-        681,
-        693
+        556,
+        1096
       ],
       [
-        801,
-        693
+        556,
+        863
       ],
       [
-        801,
-        930
+        591,
+        850
       ],
       [
-        681,
-        930
+        627,
+        847
+      ],
+      [
+        662,
+        850
+      ],
+      [
+        697,
+        863
+      ],
+      [
+        697,
+        1096
       ]
     ]
   },
   "4-homestead": {
-    "closed": "exec-1b2eb3b3-cfd5-47fc-a315-a994efe280c0.png",
-    "open": "exec-51a3d39b-021e-4dc2-9557-a6e36d96d736.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Four Fords homestead. Sandstone foundations, umber timber and red-brown clay roof tiles. Longer single-storey family house, windows on either side of a central adult door, a practical distinct roof form and chimney; front width 7–8 door widths. Actual structural base is a simple 7×6 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Four Fords homestead. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-7d5af3c0-9c35-484d-ad34-3f9cafa03194.png",
+    "open": "4-homestead-painted-open.webp",
+    "closedSha256": "a559b93a4e590a5e933f27a82c6ee23f609f44616a4be2583cc3b0db4d98c932",
+    "openSha256": "aead85484f7ddb8f701c4314a952728153ea401fb98809483b227f03f9f1390a",
     "size": [
       7,
       6
     ],
     "origin": [
-      42,
-      876
+      21,
+      1013
     ],
-    "span": 1436,
+    "span": 1211,
     "door": 3,
     "opening": 2,
     "front": [
       [
-        42,
-        872
+        21,
+        1013
       ],
       [
-        228,
-        876
+        563,
+        1013
       ],
       [
-        643,
-        863
+        573,
+        981
       ],
       [
-        805,
-        863
+        681,
+        981
       ],
       [
-        1291,
-        876
+        691,
+        1013
       ],
       [
-        1478,
-        805
+        1232,
+        1013
       ]
     ],
     "rearX": [
-      42,
-      1478
+      21,
+      1232
     ],
     "patch": [
       [
-        643,
-        606
+        573,
+        981
       ],
       [
-        805,
-        606
+        573,
+        754
       ],
       [
-        805,
-        859
+        600,
+        751
       ],
       [
-        643,
-        859
+        627,
+        750
+      ],
+      [
+        654,
+        751
+      ],
+      [
+        681,
+        754
+      ],
+      [
+        681,
+        981
       ]
     ]
   },
   "4-manor": {
-    "closed": "exec-5fd265e7-6415-489e-a654-99631e055a22.png",
-    "open": "exec-59368f97-a521-4ee5-8898-b0a13bed04c4.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Four Fords manor. Sandstone foundations, umber timber and red-brown clay roof tiles. Impressive three-storey country manor with a central entrance, balanced windows and strong elaborate terraced roof; front width 12–14 door widths. Keep wings within the simple base. Actual structural base is a simple 12×9 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Four Fords manor. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-a388a8ac-62c7-4a42-9e51-0dcb02ff3016.png",
+    "open": "4-manor-painted-open.webp",
+    "closedSha256": "d9617862276fd77360d283570e2ca03801b526e0dbf8669ecf13a8a427fc6091",
+    "openSha256": "653512cd0fdc564167496ad2f5094e88aab8b48d960ef3da5dd030fbd8268f4a",
     "size": [
       12,
       9
     ],
     "origin": [
-      59,
-      1045
+      30,
+      1173
     ],
-    "span": 1330,
+    "span": 1193,
     "door": 6,
     "opening": 2,
     "front": [
       [
-        59,
-        1037
+        30,
+        1173
       ],
       [
-        231,
-        1037
+        551,
+        1173
       ],
       [
-        665,
-        1029
+        561,
+        1153
       ],
       [
-        787,
-        1029
+        694,
+        1153
       ],
       [
-        1217,
-        1037
+        704,
+        1173
       ],
       [
-        1389,
-        990
+        1223,
+        1173
       ]
     ],
     "rearX": [
-      59,
-      1389
+      30,
+      1223
     ],
     "patch": [
       [
-        665,
-        830
+        561,
+        1153
       ],
       [
-        787,
-        830
+        561,
+        959
       ],
       [
-        787,
-        1025
+        594,
+        925
       ],
       [
-        665,
-        1025
+        628,
+        917
+      ],
+      [
+        661,
+        925
+      ],
+      [
+        694,
+        959
+      ],
+      [
+        694,
+        1153
       ]
     ]
   },
   "5-cottage": {
-    "closed": "exec-9feaa428-c329-401a-b773-c0b73771faac.png",
-    "open": "exec-48aaa287-6ea2-4f34-a200-a049eb64727c.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Cinderwick cottage. Volcanic basalt masonry, weathered hammered copper and charcoal gutters. Small single-storey one-room building, one window, straightforward gabled roof and a simple adult door; front wall 5–6 door widths wide. Actual structural base is a simple 5×5 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Cinderwick cottage. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-6adf5c61-4e99-4409-9c27-aa27140df72f.png",
+    "open": "5-cottage-painted-open.webp",
+    "closedSha256": "eed24689f2b7b763f8cccad3dd6603a9be84b4a4cb4ccfbc13b42b06a8a11ac7",
+    "openSha256": "4cd26aae6e1434945e9892340aa89c08ec5c7c521fb965b47d2abf8d77d8e97a",
     "size": [
       5,
       5
     ],
     "origin": [
-      216,
-      963
+      50,
+      1092
     ],
-    "span": 1117,
+    "span": 1152,
     "door": 2,
     "opening": 2,
     "front": [
       [
-        216,
-        959
+        50,
+        1092
       ],
       [
-        361,
-        959
+        556,
+        1092
       ],
       [
-        681,
-        947
+        565,
+        1069
       ],
       [
-        863,
-        947
+        741,
+        1069
       ],
       [
-        1187,
-        963
+        750,
+        1092
       ],
       [
-        1333,
-        868
+        1202,
+        1092
       ]
     ],
     "rearX": [
-      216,
-      1333
+      50,
+      1202
     ],
     "patch": [
       [
-        681,
-        598
+        565,
+        1069
       ],
       [
-        863,
-        598
+        565,
+        681
       ],
       [
-        863,
-        942
+        741,
+        681
       ],
       [
-        681,
-        942
+        741,
+        1069
       ]
     ]
   },
   "5-great-house": {
-    "closed": "exec-fcd54dc6-fff0-455c-ba2e-bf2e68038c71.png",
-    "open": "exec-91721a7f-c8b9-45a5-918a-950ff62bf51e.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Cinderwick great-house. Volcanic basalt masonry, weathered hammered copper and charcoal gutters. Two floors with a welcoming entrance, larger hall bays, clearly visible upper windows and a roof with gable; front width 9–10 door widths. Actual structural base is a simple 9×7 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Cinderwick great-house. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-0574c2d4-82a3-4763-98ec-e744b4dd2d29.png",
+    "open": "5-great-house-painted-open.webp",
+    "closedSha256": "521c06cd437fd551227bc5ef77592e86c8a8c1cab88d1c0e8721a49a17bb90dd",
+    "openSha256": "ffd347bad2521dbf60c806a05853535381c18ff73a0e596bc49202a788f6e5a9",
     "size": [
       9,
       7
     ],
     "origin": [
-      55,
-      1021
+      10,
+      1096
     ],
-    "span": 1330,
+    "span": 1233,
     "door": 4,
     "opening": 2,
     "front": [
       [
-        55,
-        1014
+        10,
+        1096
       ],
       [
-        227,
-        1018
+        550,
+        1096
       ],
       [
-        665,
-        1002
+        560,
+        1076
       ],
       [
-        779,
-        1002
+        689,
+        1076
       ],
       [
-        1213,
-        1014
+        699,
+        1096
       ],
       [
-        1385,
-        971
+        1243,
+        1096
       ]
     ],
     "rearX": [
-      55,
-      1385
+      10,
+      1243
     ],
     "patch": [
       [
-        665,
-        736
+        560,
+        1076
       ],
       [
-        779,
-        736
+        560,
+        843
       ],
       [
-        779,
-        998
+        593,
+        810
       ],
       [
-        665,
-        998
+        625,
+        802
+      ],
+      [
+        657,
+        810
+      ],
+      [
+        689,
+        843
+      ],
+      [
+        689,
+        1076
       ]
     ]
   },
   "5-homestead": {
-    "closed": "exec-465d2aa9-d930-4dfd-9236-7ad5f7d339bd.png",
-    "open": "exec-a8cbe603-9917-4975-b638-da925550cf5b.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Cinderwick homestead. Volcanic basalt masonry, weathered hammered copper and charcoal gutters. Longer single-storey family house, windows on either side of a central adult door, a practical distinct roof form and chimney; front width 7–8 door widths. Actual structural base is a simple 7×6 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Cinderwick homestead. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-f7b07642-6e21-4e1d-9232-9a7dc157145f.png",
+    "open": "5-homestead-painted-open.webp",
+    "closedSha256": "629f7396c287cef3f8332c2ef4b0957345cfc171cc9b65db278d0e62a53186c4",
+    "openSha256": "cf4a047d3e007f3c9137ca09b4f87d0da41f09c9180bcc6ac0ff477c400cf99a",
     "size": [
       7,
       6
     ],
     "origin": [
-      42,
-      893
+      33,
+      996
     ],
-    "span": 1436,
+    "span": 1188,
     "door": 3,
     "opening": 2,
     "front": [
       [
-        42,
-        876
+        33,
+        996
       ],
       [
-        228,
-        893
+        555,
+        996
       ],
       [
-        635,
-        876
+        565,
+        968
       ],
       [
-        801,
-        876
+        688,
+        968
       ],
       [
-        1291,
-        893
+        698,
+        996
       ],
       [
-        1478,
-        843
+        1221,
+        996
       ]
     ],
     "rearX": [
-      42,
-      1478
+      33,
+      1221
     ],
     "patch": [
       [
-        635,
-        594
+        565,
+        968
       ],
       [
-        801,
-        594
+        565,
+        718
       ],
       [
-        801,
-        872
+        688,
+        718
       ],
       [
-        635,
-        872
+        688,
+        968
       ]
     ]
   },
   "5-manor": {
-    "closed": "exec-f9ab2ad2-4e82-4bb3-81c6-089e0a6b6ef9.png",
-    "open": "exec-1e325f60-2cdc-4a94-9c24-c118d87ae014.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Cinderwick manor. Volcanic basalt masonry, weathered hammered copper and charcoal gutters. Impressive three-storey country manor with a central entrance, balanced windows and strong elaborate terraced roof; front width 12–14 door widths. Keep wings within the simple base. Actual structural base is a simple 12×9 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Cinderwick manor. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-f67a86a4-1a10-433c-b5d8-a2ac295400e4.png",
+    "open": "5-manor-painted-open.webp",
+    "closedSha256": "1e3389ec0a2275295b6e56482bc4363afb5dd4f0a5906965a5e8727bd205851c",
+    "openSha256": "b4108c12220c789c13fe797a5643ec0f2fed8a7817530c4e916fc28131713cc5",
     "size": [
       12,
       9
     ],
     "origin": [
-      35,
-      1053
+      33,
+      1170
     ],
-    "span": 1374,
+    "span": 1187,
     "door": 5,
     "opening": 2,
     "front": [
       [
-        35,
-        1049
+        33,
+        1170
       ],
       [
-        215,
-        1049
+        561,
+        1170
       ],
       [
-        650,
-        1033
+        570,
+        1142
       ],
       [
-        779,
-        1033
+        684,
+        1142
       ],
       [
-        1229,
-        1049
+        693,
+        1170
       ],
       [
-        1409,
-        978
+        1220,
+        1170
       ]
     ],
     "rearX": [
-      35,
-      1409
+      33,
+      1220
     ],
     "patch": [
       [
-        650,
-        837
+        570,
+        1142
       ],
       [
-        779,
-        837
+        570,
+        951
       ],
       [
-        779,
-        1029
+        598,
+        925
       ],
       [
-        650,
-        1029
+        627,
+        918
+      ],
+      [
+        656,
+        925
+      ],
+      [
+        684,
+        951
+      ],
+      [
+        684,
+        1142
       ]
     ]
   },
   "6-cottage": {
-    "closed": "exec-721b5dd7-cd28-4430-959e-1c07e4675430.png",
-    "open": "exec-71819a2c-21bb-482c-8097-1e1799d730d5.png",
-    "prompt": "Edit this Brasswake Kell cottage sprite to match Kell’s established quarry architecture. Keep the entire geometric silhouette, ground contacts, adult door, jambs, sill, windows and frame in the same positions. Replace warm terracotta roof color and texture with cold silver-gray and charcoal slate. Preserve warm light in small windows and natural stone/wood texture. Strengthen the existing cool silver granite blockwork and deep blue-slate roof. Add two small, muted blue crystal lamp fixtures against the stones beside the door on larger tiers, with no glow spill on the alpha background. Preserve frame and transparent background. Keep the wooden front door closed.",
-    "doorEditPrompt": "Edit the existing wooden entry leaf only for this Brasswake Kell cottage. Keep every stone, bronze band, slate roof, crystal lamp, timber, threshold and all door jamb pixels in place. Open the timber door inward and reveal a dark passage and one small warm strip of floorboards. Match the input transparent image exactly outside the wooden doorway. Preserve the exact canvas dimensions and original camera registration. The output is a precision door-aperture edit for the same closed asset.",
-    "reference": "exec-f31ca71a-28fd-4070-a64e-b9651a3ca35a.png",
+    "closed": "exec-a790384f-78c2-40bc-ae1d-1a9f153eea96.png",
+    "open": "6-cottage-painted-open.webp",
+    "closedSha256": "5816c56ab3af73eaa76a27a7a27cc7b6564df38c7fdb8769854014f817b73b58",
+    "openSha256": "24a23268ded53b0a7aba1ea41447c3ba326a6810c85ef9c4b28bad0a44f00ee8",
     "size": [
       5,
       5
     ],
     "origin": [
-      195,
-      967
+      44,
+      1151
     ],
-    "span": 1150,
+    "span": 1165,
     "door": 2,
     "opening": 2,
     "front": [
       [
-        195,
-        959
+        44,
+        1151
       ],
       [
-        345,
-        963
+        539,
+        1151
       ],
       [
-        652,
-        942
+        548,
+        1127
       ],
       [
-        839,
-        942
+        747,
+        1127
       ],
       [
-        1196,
-        959
+        756,
+        1151
       ],
       [
-        1345,
-        888
+        1209,
+        1151
       ]
     ],
     "rearX": [
-      195,
-      1345
+      44,
+      1209
     ],
     "patch": [
       [
-        652,
-        573
+        548,
+        1127
       ],
       [
-        839,
-        573
+        548,
+        728
       ],
       [
-        839,
-        938
+        747,
+        728
       ],
       [
-        652,
-        938
+        747,
+        1127
       ]
     ]
   },
   "6-great-house": {
-    "closed": "exec-ae5b56eb-0005-483b-97e5-c207646ec72f.png",
-    "open": "exec-aeb417b3-df79-4530-bf99-ea38874c8d3d.png",
-    "prompt": "Edit this Brasswake Kell great-house sprite to match Kell’s established quarry architecture. Keep the entire geometric silhouette, ground contacts, adult door, jambs, sill, windows and frame in the same positions. Replace warm terracotta roof color and texture with cold silver-gray and charcoal slate. Preserve warm light in small windows and natural stone/wood texture. Strengthen the existing cool silver granite blockwork and deep blue-slate roof. Add two small, muted blue crystal lamp fixtures against the stones beside the door on larger tiers, with no glow spill on the alpha background. Preserve frame and transparent background. Keep the wooden front door closed.",
-    "doorEditPrompt": "Edit the existing wooden entry leaf only for this Brasswake Kell great-house. Keep every stone, bronze band, slate roof, crystal lamp, timber, threshold and all door jamb pixels in place. Open the timber door inward and reveal a dark passage and one small warm strip of floorboards. Match the input transparent image exactly outside the wooden doorway. Preserve the exact canvas dimensions and original camera registration. The output is a precision door-aperture edit for the same closed asset.",
-    "reference": "exec-7869ed96-4bf8-44b0-9cce-f13619251436.png",
+    "closed": "exec-45e6548a-0e40-43ff-aae2-f1cd671ba02d.png",
+    "open": "6-great-house-painted-open.webp",
+    "closedSha256": "ed08f64b9880a4088b82f3fc331329a376964dd5dd499ff4f426db85dc087aee",
+    "openSha256": "85f7ee5ccd11d01c729220d1627097d4b378b61b38a052e5760a1ad90f558adb",
     "size": [
       9,
       7
     ],
     "origin": [
-      66,
-      942
+      29,
+      1094
     ],
-    "span": 1395,
+    "span": 1195,
     "door": 4,
     "opening": 2,
     "front": [
       [
-        66,
-        938
+        29,
+        1094
       ],
       [
-        249,
-        938
+        543,
+        1094
       ],
       [
-        664,
-        922
+        553,
+        1066
       ],
       [
-        797,
-        922
+        697,
+        1066
       ],
       [
-        1279,
-        938
+        707,
+        1094
       ],
       [
-        1461,
-        880
+        1224,
+        1094
       ]
     ],
     "rearX": [
-      66,
-      1461
+      29,
+      1224
     ],
     "patch": [
       [
-        664,
-        677
+        553,
+        1066
       ],
       [
-        797,
-        677
+        553,
+        840
       ],
       [
-        797,
-        917
+        589,
+        814
       ],
       [
-        664,
-        917
+        625,
+        808
+      ],
+      [
+        661,
+        814
+      ],
+      [
+        697,
+        840
+      ],
+      [
+        697,
+        1066
       ]
     ]
   },
   "6-homestead": {
-    "closed": "exec-82f89e67-3495-42f0-a3fa-4086b4ab622e.png",
-    "open": "exec-33ec1cf7-1b64-445a-ae36-92ae52eaac52.png",
-    "prompt": "Edit this Brasswake Kell homestead sprite to match Kell’s established quarry architecture. Keep the entire geometric silhouette, ground contacts, adult door, jambs, sill, windows and frame in the same positions. Replace warm terracotta roof color and texture with cold silver-gray and charcoal slate. Preserve warm light in small windows and natural stone/wood texture. Strengthen the existing cool silver granite blockwork and deep blue-slate roof. Add two small, muted blue crystal lamp fixtures against the stones beside the door on larger tiers, with no glow spill on the alpha background. Preserve frame and transparent background. Keep the wooden front door closed.",
-    "doorEditPrompt": "Edit the existing wooden entry leaf only for this Brasswake Kell homestead. Keep every stone, bronze band, slate roof, crystal lamp, timber, threshold and all door jamb pixels in place. Open the timber door inward and reveal a dark passage and one small warm strip of floorboards. Match the input transparent image exactly outside the wooden doorway. Preserve the exact canvas dimensions and original camera registration. The output is a precision door-aperture edit for the same closed asset.",
-    "reference": "exec-df04cebd-6a7b-4faf-b9a1-7c17022e54a7.png",
+    "closed": "exec-88bfce47-3abe-47f1-b507-6639408314f0.png",
+    "open": "6-homestead-painted-open.webp",
+    "closedSha256": "2517002733ce758f6dc5f71aee541a14db6db943018951f76f96d2c012732872",
+    "openSha256": "457a3886d22be930cdab7b34eb6f8cfc5a062b7709778650816692ee55046358",
     "size": [
       7,
       6
     ],
     "origin": [
-      54,
-      888
+      29,
+      979
     ],
-    "span": 1428,
+    "span": 1193,
     "door": 3,
     "opening": 2,
     "front": [
       [
-        54,
-        880
+        29,
+        979
       ],
       [
-        241,
-        884
+        555,
+        979
       ],
       [
-        664,
-        872
+        565,
+        951
       ],
       [
-        830,
-        872
+        689,
+        951
       ],
       [
-        1295,
-        884
+        699,
+        979
       ],
       [
-        1482,
-        847
+        1222,
+        979
       ]
     ],
     "rearX": [
-      54,
-      1482
+      29,
+      1222
     ],
     "patch": [
       [
-        664,
-        627
+        565,
+        951
       ],
       [
-        830,
-        627
+        565,
+        743
       ],
       [
-        830,
-        868
+        596,
+        730
       ],
       [
-        664,
-        868
+        627,
+        727
+      ],
+      [
+        658,
+        730
+      ],
+      [
+        689,
+        743
+      ],
+      [
+        689,
+        951
       ]
     ]
   },
   "6-manor": {
-    "closed": "exec-631f3dea-8d2a-4ef9-8288-f11629e2585b.png",
-    "open": "exec-b1a0fac7-0c5d-460b-a62c-89af2cc00746.png",
-    "prompt": "Edit this Brasswake Kell manor sprite to match Kell’s established quarry architecture. Keep the entire geometric silhouette, ground contacts, adult door, jambs, sill, windows and frame in the same positions. Replace warm terracotta roof color and texture with cold silver-gray and charcoal slate. Preserve warm light in small windows and natural stone/wood texture. Strengthen the existing cool silver granite blockwork and deep blue-slate roof. Add two small, muted blue crystal lamp fixtures against the stones beside the door on larger tiers, with no glow spill on the alpha background. Preserve frame and transparent background. Keep the wooden front door closed.",
-    "doorEditPrompt": "Edit the existing wooden entry leaf only for this Brasswake Kell manor. Keep every stone, bronze band, slate roof, crystal lamp, timber, threshold and all door jamb pixels in place. Open the timber door inward and reveal a dark passage and one small warm strip of floorboards. Match the input transparent image exactly outside the wooden doorway. Preserve the exact canvas dimensions and original camera registration. The output is a precision door-aperture edit for the same closed asset.",
-    "reference": "exec-7707c424-4fff-4251-b51e-ac22a2110bc0.png",
+    "closed": "exec-1cfcd761-25ec-4ea0-902b-600fcc6faf29.png",
+    "open": "6-manor-painted-open.webp",
+    "closedSha256": "38ddb49ed71e6cc0cdb4bfd977ef6d5f023e93df44da2792b754e6c5c586346e",
+    "openSha256": "9c16d1f52d46d7ef46cae6519062ecae2811499d74da08707a96a006d55a2793",
     "size": [
       12,
       9
     ],
     "origin": [
-      113,
-      1049
+      36,
+      1178
     ],
-    "span": 1249,
+    "span": 1181,
     "door": 5,
     "opening": 2,
     "front": [
       [
-        113,
-        1037
+        36,
+        1178
       ],
       [
-        274,
-        1045
+        556,
+        1178
       ],
       [
-        642,
-        1041
+        565,
+        1158
       ],
       [
-        763,
-        1041
+        689,
+        1158
       ],
       [
-        1201,
-        1045
+        698,
+        1178
       ],
       [
-        1362,
-        1010
+        1217,
+        1178
       ]
     ],
     "rearX": [
-      113,
-      1362
+      36,
+      1217
     ],
     "patch": [
       [
-        642,
-        826
+        565,
+        1158
       ],
       [
-        763,
-        826
+        565,
+        955
       ],
       [
-        763,
-        1037
+        596,
+        932
       ],
       [
-        642,
-        1037
+        627,
+        926
+      ],
+      [
+        658,
+        932
+      ],
+      [
+        689,
+        955
+      ],
+      [
+        689,
+        1158
       ]
     ]
   },
   "7-cottage": {
-    "closed": "exec-2b467573-d8d5-4c21-a7d9-004ec18a35a5.png",
-    "open": "exec-9a3ba568-b786-4de9-afc4-012e11ab3ab7.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Highwatch cottage. Cool light stone, blue slate, pale plaster and thick weathered dark beams. Small single-storey one-room building, one window, straightforward gabled roof and a simple adult door; front wall 5–6 door widths wide. Actual structural base is a simple 5×5 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Highwatch cottage. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-23c4126d-1fc4-45e3-87a3-fd1842dcb6a1.png",
+    "open": "7-cottage-painted-open.webp",
+    "closedSha256": "e0c67c074f9ca4972c29766d8f6d1a86916a705db5475fb44fb97184095515e9",
+    "openSha256": "52023726a5d8d1eb5ef06dd95d33ddd635aeba254a5a85c70f161c64f1f27395",
     "size": [
       5,
       5
     ],
     "origin": [
-      195,
-      959
+      53,
+      1161
     ],
     "span": 1146,
     "door": 2,
     "opening": 2,
     "front": [
       [
-        195,
-        955
+        53,
+        1161
       ],
       [
-        345,
-        955
+        522,
+        1161
       ],
       [
-        685,
-        938
+        531,
+        1122
       ],
       [
-        868,
-        938
+        723,
+        1122
       ],
       [
-        1191,
-        959
+        732,
+        1161
       ],
       [
-        1341,
-        901
+        1199,
+        1161
       ]
     ],
     "rearX": [
-      195,
-      1341
+      53,
+      1199
     ],
     "patch": [
       [
-        685,
-        569
+        531,
+        1122
       ],
       [
-        868,
-        569
+        531,
+        764
       ],
       [
-        868,
-        934
+        723,
+        764
       ],
       [
-        685,
-        934
+        723,
+        1122
       ]
     ]
   },
   "7-great-house": {
-    "closed": "exec-4c9ecd2c-e11c-4aa4-8932-ec8d3a057a0f.png",
-    "open": "exec-c9a28e41-1457-4c50-adfe-a774b8ff4fa1.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Highwatch great-house. Cool light stone, blue slate, pale plaster and thick weathered dark beams. Two floors with a welcoming entrance, larger hall bays, clearly visible upper windows and a roof with gable; front width 9–10 door widths. Actual structural base is a simple 9×7 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Highwatch great-house. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-e8003fbd-f3be-4932-b2fe-b1cbec93c712.png",
+    "open": "7-great-house-painted-open.webp",
+    "closedSha256": "ceb0aefc71535ffcdf61cfd8a78ab901897b6f457d899b7f16884614cf5af0bc",
+    "openSha256": "e3cd420d14402e28b846f0f44b9ce6458880065a6206b50b4f551b12a13e004b",
     "size": [
       9,
       7
     ],
     "origin": [
-      67,
-      1014
+      17,
+      1132
     ],
-    "span": 1314,
+    "span": 1219,
     "door": 4,
     "opening": 2,
     "front": [
       [
-        67,
-        1014
+        17,
+        1132
       ],
       [
-        239,
-        1010
+        547,
+        1132
       ],
       [
-        599,
-        1002
+        557,
+        1104
       ],
       [
-        775,
-        1002
+        694,
+        1104
       ],
       [
-        1209,
-        1010
+        704,
+        1132
       ],
       [
-        1381,
-        955
+        1236,
+        1132
       ]
     ],
     "rearX": [
-      67,
-      1381
+      17,
+      1236
     ],
     "patch": [
       [
-        599,
-        724
+        557,
+        1104
       ],
       [
-        775,
-        724
+        557,
+        871
       ],
       [
-        775,
-        998
+        591,
+        848
       ],
       [
-        599,
-        998
+        625,
+        842
+      ],
+      [
+        660,
+        848
+      ],
+      [
+        694,
+        871
+      ],
+      [
+        694,
+        1104
       ]
     ]
   },
   "7-homestead": {
-    "closed": "exec-1f8fcb98-a5f0-41c1-be87-ab4c5415f5b6.png",
-    "open": "exec-576b3400-ae44-4fba-97f8-053565055951.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Highwatch homestead. Cool light stone, blue slate, pale plaster and thick weathered dark beams. Longer single-storey family house, windows on either side of a central adult door, a practical distinct roof form and chimney; front width 7–8 door widths. Actual structural base is a simple 7×6 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Highwatch homestead. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-d70769bb-3c81-40f9-a698-49f6a79ca957.png",
+    "open": "7-homestead-painted-open.webp",
+    "closedSha256": "59cf60d752d7e8a4ec2838acd727e17ad3c40b66420eb0804e2b6dfdaa797f9f",
+    "openSha256": "abcfebd7da14ffc2f406b1fe3d07398bbbbe4bf6ae05a6d0c5424e31d73ca39c",
     "size": [
       7,
       6
     ],
     "origin": [
-      54,
-      901
+      40,
+      848
     ],
-    "span": 1411,
+    "span": 1694,
     "door": 3,
     "opening": 2,
     "front": [
       [
-        54,
-        897
+        40,
+        848
       ],
       [
-        237,
-        897
+        799,
+        848
       ],
       [
-        643,
-        884
+        813,
+        798
       ],
       [
-        805,
-        884
+        967,
+        798
       ],
       [
-        1283,
-        897
+        981,
+        848
       ],
       [
-        1465,
-        834
+        1734,
+        848
       ]
     ],
     "rearX": [
-      54,
-      1465
+      40,
+      1734
     ],
     "patch": [
       [
-        643,
-        635
+        813,
+        798
       ],
       [
-        805,
-        635
+        813,
+        563
       ],
       [
-        805,
-        880
+        851,
+        545
       ],
       [
-        643,
-        880
+        890,
+        540
+      ],
+      [
+        928,
+        545
+      ],
+      [
+        967,
+        563
+      ],
+      [
+        967,
+        798
       ]
     ]
   },
   "7-manor": {
-    "closed": "exec-7589fb48-4a5e-4145-8318-d291254685ea.png",
-    "open": "exec-6f3d5c5d-6313-4341-9dd8-16e089164e01.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Highwatch manor. Cool light stone, blue slate, pale plaster and thick weathered dark beams. Impressive three-storey country manor with a central entrance, balanced windows and strong elaborate terraced roof; front width 12–14 door widths. Keep wings within the simple base. Actual structural base is a simple 12×9 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Highwatch manor. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
-    "size": [
-      12,
-      9
-    ],
-    "origin": [
-      55,
-      1045
-    ],
-    "span": 1324,
-    "door": 5,
-    "opening": 2,
-    "front": [
-      [
-        55,
-        1041
-      ],
-      [
-        227,
-        1041
-      ],
-      [
-        650,
-        1029
-      ],
-      [
-        751,
-        1029
-      ],
-      [
-        1217,
-        1041
-      ],
-      [
-        1379,
-        1041
-      ]
-    ],
-    "rearX": [
-      55,
-      1379
-    ],
-    "patch": [
-      [
-        650,
-        837
-      ],
-      [
-        751,
-        837
-      ],
-      [
-        751,
-        1025
-      ],
-      [
-        650,
-        1025
-      ]
-    ]
-  },
-  "8-castle": {
-    "closed": "exec-9cebc8af-d65a-4c33-b86d-b98763d36291.png",
-    "open": "exec-a1c4f058-92da-4ee3-bda0-33fde786e171.png",
-    "size": [
-      18,
-      14
-    ],
-    "origin": [
-      25,
-      1090
-    ],
-    "span": 1377,
-    "door": 9,
-    "opening": 3,
-    "front": [
-      [
-        25,
-        1051
-      ],
-      [
-        55,
-        1084
-      ],
-      [
-        208,
-        1084
-      ],
-      [
-        660,
-        1072
-      ],
-      [
-        764,
-        1072
-      ],
-      [
-        1217,
-        1086
-      ],
-      [
-        1381,
-        1086
-      ],
-      [
-        1402,
-        1054
-      ]
-    ],
-    "rearX": [
-      25,
-      1402
-    ],
-    "patch": [
-      [
-        663,
-        1070
-      ],
-      [
-        663,
-        965
-      ],
-      [
-        673,
-        943
-      ],
-      [
-        695,
-        923
-      ],
-      [
-        717,
-        917
-      ],
-      [
-        740,
-        930
-      ],
-      [
-        757,
-        950
-      ],
-      [
-        766,
-        972
-      ],
-      [
-        766,
-        1070
-      ]
-    ],
-    "reference": "Shown 18×14 courtyard interior and curated-door scale"
-  },
-  "8-cottage": {
-    "closed": "exec-339b2cc5-0923-4863-8fbf-423afae1e524.png",
-    "open": "exec-72711b39-fea8-497f-824c-b7a1ca0a653e.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Aldermoot cottage. Warm pale limestone, dark blue slate, aged brass and refined carved stone. Small single-storey one-room building, one window, straightforward gabled roof and a simple adult door; front wall 5–6 door widths wide. Actual structural base is a simple 5×5 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Aldermoot cottage. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
-    "size": [
-      5,
-      5
-    ],
-    "origin": [
-      170,
-      926
-    ],
-    "span": 1187,
-    "door": 2,
-    "opening": 2,
-    "front": [
-      [
-        170,
-        917
-      ],
-      [
-        324,
-        922
-      ],
-      [
-        598,
-        909
-      ],
-      [
-        789,
-        909
-      ],
-      [
-        1204,
-        922
-      ],
-      [
-        1357,
-        876
-      ]
-    ],
-    "rearX": [
-      170,
-      1357
-    ],
-    "patch": [
-      [
-        598,
-        544
-      ],
-      [
-        789,
-        544
-      ],
-      [
-        789,
-        905
-      ],
-      [
-        598,
-        905
-      ]
-    ]
-  },
-  "8-great-house": {
-    "closed": "exec-c56f6213-b0b9-4c10-98a4-aada243be984.png",
-    "open": "exec-84de9c9f-5c77-4921-8df1-4c23bcb5aded.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Aldermoot great-house. Warm pale limestone, dark blue slate, aged brass and refined carved stone. Two floors with a welcoming entrance, larger hall bays, clearly visible upper windows and a roof with gable; front width 9–10 door widths. Actual structural base is a simple 9×7 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Aldermoot great-house. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
-    "size": [
-      9,
-      7
-    ],
-    "origin": [
-      82,
-      1006
-    ],
-    "span": 1288,
-    "door": 4,
-    "opening": 2,
-    "front": [
-      [
-        82,
-        1002
-      ],
-      [
-        250,
-        1006
-      ],
-      [
-        634,
-        994
-      ],
-      [
-        775,
-        994
-      ],
-      [
-        1201,
-        1006
-      ],
-      [
-        1370,
-        963
-      ]
-    ],
-    "rearX": [
-      82,
-      1370
-    ],
-    "patch": [
-      [
-        634,
-        697
-      ],
-      [
-        775,
-        697
-      ],
-      [
-        775,
-        990
-      ],
-      [
-        634,
-        990
-      ]
-    ]
-  },
-  "8-homestead": {
-    "closed": "exec-4b04f8c1-f0af-482e-bdc8-0e33d63cc2c7.png",
-    "open": "exec-76933121-007f-4288-b4f4-85fc5b40b4dc.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Aldermoot homestead. Warm pale limestone, dark blue slate, aged brass and refined carved stone. Longer single-storey family house, windows on either side of a central adult door, a practical distinct roof form and chimney; front width 7–8 door widths. Actual structural base is a simple 7×6 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Aldermoot homestead. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
-    "size": [
-      7,
-      6
-    ],
-    "origin": [
-      50,
-      926
-    ],
-    "span": 1428,
-    "door": 3,
-    "opening": 2,
-    "front": [
-      [
-        50,
-        917
-      ],
-      [
-        237,
-        922
-      ],
-      [
-        639,
-        905
-      ],
-      [
-        805,
-        905
-      ],
-      [
-        1291,
-        922
-      ],
-      [
-        1478,
-        876
-      ]
-    ],
-    "rearX": [
-      50,
-      1478
-    ],
-    "patch": [
-      [
-        639,
-        627
-      ],
-      [
-        805,
-        627
-      ],
-      [
-        805,
-        901
-      ],
-      [
-        639,
-        901
-      ]
-    ]
-  },
-  "8-manor": {
-    "closed": "exec-78d5997b-13f6-4cf2-98b0-745755de35ec.png",
-    "open": "exec-a27ee465-dddb-4727-9ab6-6ac394ee1278.png",
-    "prompt": "Paint one original closed-door game-world sprite for Brasswake, the Aldermoot manor. Warm pale limestone, dark blue slate, aged brass and refined carved stone. Impressive three-storey country manor with a central entrance, balanced windows and strong elaborate terraced roof; front width 12–14 door widths. Keep wings within the simple base. Actual structural base is a simple 12×9 rectangular plan, no porches, setback or annex beyond that area. Keep a single front door at center of the front elevation. All rows of features, lintels, windows and adult door have believable human scale. At the sill show clear inner jambs, and every structural contact on the ground is readable. Front elevation faces the viewer and is horizontal, with slightly raised but front-facing orthographic view, see roof and a small return along right side. Hand-painted textured medieval fantasy RPG architecture. Natural diffuse daylight, clear silhouette, transparent background. Sprite alone centered in frame with transparent margins on ALL sides. No floor tile, terrain, vegetation, background, people, furniture, text or external shadows.",
-    "doorEditPrompt": "Edit a single sprite, the Brasswake Aldermoot manor. The only change is the wooden leaf of the ground-level front entrance. Swing the existing leaf inward in perspective, exposing a dark walk-in opening with a hint of warm floorboards just behind its sill. Keep the existing jambs, arches, lintel, steps and sill entirely intact. Retain the original size, pixel registration, framing, wall detail, roof, windows, stones, colors, camera and transparent backdrop exactly. Change nothing outside the doorway. The game uses a small aperture crop of this exact matched sprite.",
+    "closed": "exec-707b4e9f-5b33-450a-acce-84a3350b7904.png",
+    "open": "7-manor-painted-open.webp",
+    "closedSha256": "815e7fcc172d6e6c07547da98c62031578f117e31131a7602a4d2066870dbc3f",
+    "openSha256": "a8f03516bfc81eaa971257159383346e60f9ae8e6445db5d8a03ce86475743e1",
     "size": [
       12,
       9
     ],
     "origin": [
       23,
-      1061
+      1189
     ],
-    "span": 1390,
+    "span": 1207,
     "door": 5,
     "opening": 2,
     "front": [
       [
         23,
-        1049
+        1189
       ],
       [
-        204,
-        1057
+        559,
+        1189
       ],
       [
-        618,
-        1041
+        569,
+        1165
       ],
       [
-        712,
-        1041
+        681,
+        1165
       ],
       [
-        1233,
-        1057
+        691,
+        1189
       ],
       [
-        1413,
-        1025
+        1230,
+        1189
       ]
     ],
     "rearX": [
       23,
-      1413
+      1230
     ],
     "patch": [
       [
-        618,
-        818
+        569,
+        1165
       ],
       [
-        712,
-        818
+        569,
+        983
       ],
       [
-        712,
+        597,
+        953
+      ],
+      [
+        625,
+        945
+      ],
+      [
+        653,
+        953
+      ],
+      [
+        681,
+        983
+      ],
+      [
+        681,
+        1165
+      ]
+    ]
+  },
+  "8-castle": {
+    "closed": "exec-5312c679-c8d8-4961-b99e-88c1cd970220.png",
+    "open": "8-castle-painted-open.webp",
+    "closedSha256": "b371f8bc87589aa9a640882d0a800fceb75dc017336feeec5266043ab633a52b",
+    "openSha256": "3b84924f05b1f93afd00f704ef7ea3c39349f3b3ae0aeea7c0c5ab608dc32005",
+    "size": [
+      18,
+      14
+    ],
+    "origin": [
+      32,
+      1034
+    ],
+    "span": 1357,
+    "door": 9,
+    "opening": 2,
+    "front": [
+      [
+        32,
+        1034
+      ],
+      [
+        631,
+        1034
+      ],
+      [
+        642,
+        1012
+      ],
+      [
+        775,
+        1012
+      ],
+      [
+        786,
+        1034
+      ],
+      [
+        1389,
+        1034
+      ]
+    ],
+    "rearX": [
+      32,
+      1389
+    ],
+    "patch": [
+      [
+        642,
+        1012
+      ],
+      [
+        642,
+        834
+      ],
+      [
+        675,
+        793
+      ],
+      [
+        708,
+        783
+      ],
+      [
+        741,
+        793
+      ],
+      [
+        775,
+        834
+      ],
+      [
+        775,
+        1012
+      ]
+    ]
+  },
+  "8-cottage": {
+    "closed": "exec-8e0b8128-3c0e-440e-b173-8ae0b82fb79d.png",
+    "open": "8-cottage-painted-open.webp",
+    "closedSha256": "ef4879a66a2d37bed58544c4a450fceb13e6beeb57c81b1f3fae23776ee96990",
+    "openSha256": "663251ec8c2874a8a729d3630419be70e333a965ea49976eb7321206c4bc58cf",
+    "size": [
+      5,
+      5
+    ],
+    "origin": [
+      34,
+      1122
+    ],
+    "span": 1184,
+    "door": 2,
+    "opening": 2,
+    "front": [
+      [
+        34,
+        1122
+      ],
+      [
+        532,
+        1122
+      ],
+      [
+        541,
+        1103
+      ],
+      [
+        721,
+        1103
+      ],
+      [
+        730,
+        1122
+      ],
+      [
+        1218,
+        1122
+      ]
+    ],
+    "rearX": [
+      34,
+      1218
+    ],
+    "patch": [
+      [
+        541,
+        1103
+      ],
+      [
+        541,
+        687
+      ],
+      [
+        586,
+        668
+      ],
+      [
+        631,
+        663
+      ],
+      [
+        676,
+        668
+      ],
+      [
+        721,
+        687
+      ],
+      [
+        721,
+        1103
+      ]
+    ]
+  },
+  "8-great-house": {
+    "closed": "exec-c1d90031-ebfe-4cd0-964e-a5e77b058e34.png",
+    "open": "8-great-house-painted-open.webp",
+    "closedSha256": "54d8be42a40439a92e1b1f4b01fc86673e58d98201f93a1354807bb476aca556",
+    "openSha256": "0fb8d60c82ee6e119da6d69633b76c812c62b378e57fbe271dc668fa9ce200b2",
+    "size": [
+      9,
+      7
+    ],
+    "origin": [
+      53,
+      1037
+    ],
+    "span": 1312,
+    "door": 4,
+    "opening": 2,
+    "front": [
+      [
+        53,
         1037
       ],
       [
-        618,
+        631,
         1037
+      ],
+      [
+        644,
+        1015
+      ],
+      [
+        774,
+        1015
+      ],
+      [
+        788,
+        1037
+      ],
+      [
+        1365,
+        1037
+      ]
+    ],
+    "rearX": [
+      53,
+      1365
+    ],
+    "patch": [
+      [
+        644,
+        1015
+      ],
+      [
+        644,
+        809
+      ],
+      [
+        653,
+        773
+      ],
+      [
+        676,
+        751
+      ],
+      [
+        712,
+        742
+      ],
+      [
+        743,
+        751
+      ],
+      [
+        765,
+        773
+      ],
+      [
+        774,
+        809
+      ],
+      [
+        774,
+        1015
+      ]
+    ]
+  },
+  "8-homestead": {
+    "closed": "exec-2f76d368-37f7-4df8-ad7a-c83c4d3dad99.png",
+    "open": "8-homestead-painted-open.webp",
+    "closedSha256": "a4362baf3a8040a07e2bdca41605fdb291ba7f44703749d2ff463d4691f70cb4",
+    "openSha256": "e4ecae01fa24d1665b6761bb83494cdd92cdd54bbcd13d283843119ec713d3c0",
+    "size": [
+      7,
+      6
+    ],
+    "origin": [
+      25,
+      1003
+    ],
+    "span": 1205,
+    "door": 3,
+    "opening": 2,
+    "front": [
+      [
+        25,
+        1003
+      ],
+      [
+        555,
+        1003
+      ],
+      [
+        565,
+        971
+      ],
+      [
+        689,
+        971
+      ],
+      [
+        699,
+        1003
+      ],
+      [
+        1230,
+        1003
+      ]
+    ],
+    "rearX": [
+      25,
+      1230
+    ],
+    "patch": [
+      [
+        565,
+        971
+      ],
+      [
+        565,
+        765
+      ],
+      [
+        596,
+        739
+      ],
+      [
+        627,
+        732
+      ],
+      [
+        658,
+        739
+      ],
+      [
+        689,
+        765
+      ],
+      [
+        689,
+        971
+      ]
+    ]
+  },
+  "8-manor": {
+    "closed": "exec-431a0370-fdbb-4eab-9a18-22ec7d3b832d.png",
+    "open": "8-manor-painted-open.webp",
+    "closedSha256": "da3468e973a390641c4a5111acdacf0cad507acc0d20e040acbef31e6f39b90f",
+    "openSha256": "7039eed2b358cd177e14f930c5076dc521b015045a5136fdc1a161b38c79b184",
+    "size": [
+      12,
+      9
+    ],
+    "origin": [
+      20,
+      1162
+    ],
+    "span": 1214,
+    "door": 5,
+    "opening": 2,
+    "front": [
+      [
+        20,
+        1162
+      ],
+      [
+        556,
+        1162
+      ],
+      [
+        566,
+        1138
+      ],
+      [
+        685,
+        1138
+      ],
+      [
+        695,
+        1162
+      ],
+      [
+        1234,
+        1162
+      ]
+    ],
+    "rearX": [
+      20,
+      1234
+    ],
+    "patch": [
+      [
+        566,
+        1138
+      ],
+      [
+        566,
+        946
+      ],
+      [
+        596,
+        923
+      ],
+      [
+        625,
+        917
+      ],
+      [
+        655,
+        923
+      ],
+      [
+        685,
+        946
+      ],
+      [
+        685,
+        1138
       ]
     ]
   }

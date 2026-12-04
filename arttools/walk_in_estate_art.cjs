@@ -22,9 +22,9 @@ async function write(name,img){
 }
 async function pack(id,d){
   const closed=fs.readFileSync(path.join(raw,d.closed)), open=fs.readFileSync(path.join(raw,d.open));
-  const source=await sharp(closed).metadata(), alt=await sharp(open).metadata();
-  if(!source.hasAlpha||source.width!==alt.width||source.height!==alt.height)
-    throw Error('Door edit needs the original transparent framing: '+id);
+  const source=await sharp(closed).metadata();
+  if(!source.hasAlpha||hash(closed)!==d.closedSha256||hash(open)!==d.openSha256)
+    throw Error('Unexpected estate source or missing transparency: '+id);
   const [w,h]=d.size, native=w*48, [originX,originY]=d.origin;
   const split=Math.round((d.front[d.opening][0]+d.front[d.opening+1][0])/2);
   const sill=(d.door+.5)*48;
@@ -52,8 +52,11 @@ async function pack(id,d){
     return sharp({create:{width,height,channels:4,background:'#00000000'}})
       .composite(strips.map((input,i)=>({input,left:i?join:0,top:0}))).png().toBuffer();
   }
-  const [original,matched]=await Promise.all([align(closed),align(open)]);
-  const leaf=await sharp(matched).extract({left:px,top:py,width:pw,height:ph}).ensureAlpha().toBuffer();
+  const original=await align(closed);
+  // Refit this design's individually painted open leaf and shaded passage to
+  // the new jambs. Only the measured aperture is changed in the open frame.
+  const leaf=await sharp(open).flatten({background:'#1c160f'})
+    .resize(pw,ph,{fit:'fill'}).ensureAlpha().png().toBuffer();
   const name=id+'-walk-in';
   await write(name,sharp(original));
   await write(name+'-open',sharp(leaf).composite([{input:mask,blend:'dest-in'}]));

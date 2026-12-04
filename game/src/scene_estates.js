@@ -228,13 +228,12 @@
   }
   function estateBuilding(m,b) {
     const {home:h}=b, design=Estates.plan(h.blueprint);
-    const id='estate:'+h.id, castle=design.tier==='castle';
+    const id='estate:'+h.id;
     const door={side:'south',offset:estateDoorOffset(h)};
-    const shape=castle?'courtyard':'rect';
     const registered=EstateArt.walkIn?.[h.blueprint];
     const foundation=registered&&LandmarkFootprints.compileTrace(registered.trace);
     b.walkInEstate=true;
-    worldBuilding(m,b,{id:id+':0',name:h.name,estate:true,shape,doors:[door],foundation,
+    worldBuilding(m,b,{id:id+':0',name:h.name,estate:true,shape:'rect',doors:[door],foundation,
       diagram:estatePartitions(design,0)});
     estateFurnish(m,b,design,0);
     const reservation=estateMap(m).building;
@@ -280,7 +279,10 @@
       ['stool',design.tier==='castle'?w-3.25:center-2.5,3.15],
       ['bench',1.6,h-1.3],
     ];
-    if(design.tier==='castle'&&floor===0)pieces.push(['bench',1.65,h/2],['bench',w-1.65,h/2]);
+    if(design.tier==='castle'&&floor===0){
+      pieces.push(['rug',center,h/2],['rtable',center,3.1]);
+      for(const x of [center-3,center+3])pieces.push(['bench',x,h/2],['bench',x,h/2+2]);
+    }
     const fitted=pieces.filter(([,x,y])=>b.plan.tiles[Math.floor(y)*w+Math.floor(x)]===Buildings.FLOOR);
     venueFit(b,fitted);
     for(const [piece,x,y] of fitted){
@@ -328,8 +330,7 @@
       props:[],blds:[],lights:[],terr:[],dungeon:false};
     m.pal[r]={...BIO[r],amb:0,fx:null,liquid:'none'};
     const b={x:0,y:0,w,h:height,r,slot:'home',by:height*T-1,indoor:true,inside:true,fa:0};
-    const court=blueprint.tier==='castle'&&floor===0;
-    worldBuilding(m,b,{id:'estate-room-'+h.id+'-'+floor,name:h.name,shape:court?'courtyard':'rect'});
+    worldBuilding(m,b,{id:'estate-room-'+h.id+'-'+floor,name:h.name,shape:'rect'});
     b.indoor=true;b.inside=true;b.fa=0;b.room.fl='floor';m.blds.push(b);
     for(let j=0;j<n;j++)m.solid[j]=[Buildings.FLOOR,Buildings.COURT].includes(b.plan.tiles[j])?0:1;
     m.mini=mk(w,height);

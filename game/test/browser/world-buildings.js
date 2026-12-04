@@ -13,6 +13,13 @@ async function surface(page) {
 
 const at = frame => frame.evaluate(() => Scene.pos());
 
+async function estateScreenshot(frame,page,info,name){
+  // Warps legitimately trigger a region title and a fade. Wait for the world
+  // camera and placement receipts to clear before capturing the property.
+  await frame.waitForFunction(()=>Scene.debug().viewSettled&&!document.querySelector('#toast > *'),null,{timeout:45000});
+  await screenshot(page,info,name);
+}
+
 async function atArchitect(frame, style) {
   return frame.evaluate(style=>{
     const architect=Scene.find(e=>e.kind==='architect'&&e.r===style),{world:m}=Scene.debug();
@@ -127,14 +134,20 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
       if(quote.why||quote.price)continue;
       const parcel={id:'fixture-quote',blueprint:blueprint.id,w:blueprint.w,h:blueprint.h,x,y,
         land:quote.cells,gate:quote.gate};
-      const stall=quote.cells.some(key=>{
-        const [sx,sy]=Estates.xy(key);
-        const offer=Scene.estateFits({kind:'stall',home:parcel,x:sx,y:sy});
-        return !offer.why&&!offer.objects.length;
-      });
-      if(!stall)continue;
+      const origin=[x-5,y+1],end=[x-1,y+6];
+      const land=Scene.estateFits({kind:'land',home:parcel,origin,x:end[0],y:end[1]});
+      if(land.why||!land.added)continue;
+      parcel.land=land.cells;
+      parcel.stalls={};
+      const stalls=[[x-4,y+2],[x-2,y+2]];
+      for(const [sx,sy] of stalls){
+        const q=Scene.estateFits({kind:'stall',home:parcel,x:sx,y:sy});
+        if(q.why||q.objects.length)break;
+        parcel.stalls[sx]={x:sx,y:sy};
+      }
+      if(Object.keys(parcel.stalls).length!==2)continue;
       const at=Estates.xy(quote.gate.to);
-      if(!world.occ.has(at[1]*world.w+at[0]))return {x,y,at};
+      if(!world.occ.has(at[1]*world.w+at[0]))return {x,y,at,origin,end,stalls,added:land.added};
     }
     throw Error('No clear estate fixture site.');
   });
@@ -161,14 +174,21 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
       Scene.warp(e.x,e.y+1);__bw.setCE(e);__bw.SH.myhome(e);
     },id);
   }
-  await frame.evaluate(()=>{__bw.A.worlds[0].farm.gold=1200;__bw.save();});
-  for(const action of ['estatestall','estateplot']){
+  await frame.evaluate(()=>{__bw.A.worlds[0].farm.gold=2500;__bw.save();});
+  await atHome();
+  await frame.locator('[data-a=estateexpand]').click();
+  await frame.evaluate(origin=>{Scene.ghost({...Scene.ghostNow(),origin});},site.origin);
+  await choose(site.end);
+  await expect(confirm).toBeEnabled();
+  await confirm.click();
+  for(const [index,action] of ['estatestall','estatestall','estateplot'].entries()){
     await atHome();
     await frame.locator('[data-a='+action+']').click();
-    const position=await frame.evaluate(()=>{
+    const position=site.stalls[index]||await frame.evaluate(()=>{
       const g=Scene.ghostNow();
       for(const key of g.home.land){
         const [x,y]=Estates.xy(key);
+        if(g.kind==='plot'&&Math.abs(x-g.home.x-2)+Math.abs(y-g.home.y-5)<4)continue;
         const q=Scene.estateFits({...g,x,y});
         if(!q.why&&!q.objects?.length)return [x,y];
       }
@@ -180,13 +200,16 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
   }
   await frame.evaluate(id=>{
     const stable=__bw.A.worlds[0].farm.stable;
-    stable.animals.test={species:'pony',name:'Hazel',cargo:{},rider:null,stall:Object.keys(stable.stalls)[0]};
+    const [first,second]=Object.keys(stable.stalls);
+    stable.animals.test={species:'pony',name:'Hazel',cargo:{},rider:null,stall:first};
+    stable.animals.hart={species:'hart',name:'Willow',cargo:{},rider:null,stall:second};
     __bw.save();Scene.farmRefresh();
     const home=__bw.S.homes.find(h=>h.id===id);
-    Scene.warp(...Estates.xy(home.gate.from));
+    Scene.warp(home.x,home.y+home.h);
   },id);
-  await expect.poll(()=>frame.evaluate(()=>!!Scene.find(e=>e.kind==='estateanimal'&&e.name==='Hazel'))).toBe(true);
-  await screenshot(page,info,'estate-pony-and-tilled-field');
+  await expect.poll(()=>frame.evaluate(()=>Scene.debug().world.ents.filter(e=>e.kind==='estateanimal')
+    .map(e=>e.name).sort())).toEqual(['Hazel','Willow']);
+  await estateScreenshot(frame,page,info,'estate-pony-and-tilled-field');
   const entrance=await frame.evaluate(id=>{
     const b=Scene.debug().world.blds.find(o=>o.home?.id===id);
     const d=b.plan.doors[0], outside=[b.x+d.outside.x,b.y+d.outside.y];
@@ -196,16 +219,19 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
   await drivePath(frame,entrance);
   await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(0);
   expect(await frame.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
+  await drivePath(frame,[[site.x+2,site.y+2],[site.x+1,site.y+2]]);
   await frame.evaluate(()=>__bw.save());
-  await screenshot(page,info,'estate-cottage-interior');
+  await estateScreenshot(frame,page,info,'estate-cottage-interior');
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=playslot]').first().click();
   await expect.poll(()=>page.evaluate(()=>Scene.estateFloor()),{timeout:45000}).toBe(0);
   expect(await page.evaluate(()=>({
     purse:__bw.S.gold,wallet:__bw.A.worlds[0].farm.gold,
-    animal:__bw.A.worlds[0].farm.stable.animals.test.name,plots:Farm.tileCount(__bw.A.worlds[0].farm)
-  }))).toEqual({purse:1000,wallet:800,animal:'Hazel',plots:1});
+    animals:Object.values(__bw.A.worlds[0].farm.stable.animals).map(a=>a.name).sort(),
+    occupied:new Set(Object.values(__bw.A.worlds[0].farm.stable.animals).map(a=>a.stall)).size,
+    plots:Farm.tileCount(__bw.A.worlds[0].farm)
+  }))).toEqual({purse:1000,wallet:2500-800-site.added*25,animals:['Hazel','Willow'],occupied:2,plots:1});
   expect(errors).toEqual([]);
 });
 
@@ -310,20 +336,24 @@ test('a coastal castle keeps its full yard and stairs on the surface',async({pag
       const coastal=q.edges.filter(e=>e.shore);
       return {owned:h.land.length, expected:blueprint.w*blueprint.h+blueprint.yard,
         shore:coastal.length,matchingShore:world.estates.shore.size,
+        enclosed:b.plan.tiles.every(tile=>tile!==Buildings.COURT),
+        hall:b.plan.tiles[Math.floor(b.h/2)*b.w+Math.floor(b.w/2)]===Buildings.FLOOR,
         railAtWater:[...world.estates.fences.values()].some(r=>coastal.some(e=>e.from===r.from&&e.to===r.to)),
         doorway:[d.outside,d,d.inside].map(p=>[b.x+p.x,b.y+p.y]),
         stairs:b.estateStairs.map(v=>({street:v.street,landing:v.landing,stair:[v.stair.x,v.stair.y]}))};
     }
     throw Error('No qualified coastal castle fixture site');
   });
+  expect(site.enclosed).toBe(true);
+  expect(site.hall).toBe(true);
   expect(site.owned).toBe(site.expected);
   expect(site.shore).toBeGreaterThan(0);
   expect(site.matchingShore).toBe(site.shore);
   expect(site.railAtWater).toBe(false);
-  await screenshot(page,info,'castle-coast-exterior');
+  await estateScreenshot(frame,page,info,'castle-coast-exterior');
   await drivePath(frame,site.doorway);
   await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(0);
-  await screenshot(page,info,'castle-coast-interior');
+  await estateScreenshot(frame,page,info,'castle-coast-interior');
   const first=site.stairs[0],second=site.stairs[1];
   await drivePath(frame,[[first.street[0],site.doorway[2][1]],first.street,first.stair,first.landing]);
   await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(1);
@@ -334,7 +364,7 @@ test('a coastal castle keeps its full yard and stairs on the surface',async({pag
   await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(2);
   expect(await frame.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
   await frame.evaluate(()=>__bw.save());
-  await screenshot(page,info,'castle-coast-upper-floor');
+  await estateScreenshot(frame,page,info,'castle-coast-upper-floor');
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=playslot]').first().click();

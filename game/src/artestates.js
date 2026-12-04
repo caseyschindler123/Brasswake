@@ -6,1918 +6,1914 @@ EstateArt.walkIn = {
     "file": "estates/1-cottage-walk-in.webp",
     "open": "estates/1-cottage-walk-in-open.webp",
     "openAt": [
-      112,
-      137
+      120,
+      117
     ],
-    "offset": 15,
-    "grade": 241,
-    "height": 247,
+    "offset": 22,
+    "grade": 225,
+    "height": 235,
     "door": 2,
     "trace": {
       "w": 5,
       "h": 5,
-      "grade": 241,
+      "grade": 225,
       "front": [
         [
           0,
-          241
+          225
         ],
         [
-          96,
-          232
+          97,
+          225
+        ],
+        [
+          98,
+          211
+        ],
+        [
+          142,
+          211
         ],
         [
           143,
-          232
-        ],
-        [
-          214,
-          241
+          225
         ],
         [
           240,
-          214
+          225
         ]
       ],
       "rear": [
         [
           0,
-          1
+          -15
         ],
         [
           240,
-          1
+          -15
         ]
       ],
-      "opening": 1
+      "opening": 2
     },
     "source": [
-      "6b254c981b9627a774d7bd6df0fe8c2f0c7b0814a262c65c2b6673f6fc36a69f",
-      "c71c783c54f3ff12af07aaee984e371087a88b12d447174d516bfd98feb94915"
+      "5c3254146d77e2f538a3b10ff11d0f1a908f8c21e174b9b87f852d41bd50ad57",
+      "e273de2ef5731b750fc9e9ba927df363d59805618dda243da07120f43b542fdf"
     ]
   },
   "1-great-house": {
     "file": "estates/1-great-house-walk-in.webp",
     "open": "estates/1-great-house-walk-in-open.webp",
     "openAt": [
-      214,
-      208
+      202,
+      286
     ],
-    "offset": 18,
-    "grade": 292,
-    "height": 311,
+    "offset": 9,
+    "grade": 392,
+    "height": 450,
     "door": 4,
     "trace": {
       "w": 9,
       "h": 7,
-      "grade": 292,
+      "grade": 392,
       "front": [
         [
           0,
-          291
+          392
         ],
         [
-          59,
-          291
+          190,
+          392
         ],
         [
-          196,
-          288
+          193,
+          385
         ],
         [
-          235,
-          288
+          239,
+          385
         ],
         [
-          377,
-          291
+          243,
+          392
         ],
         [
           432,
-          262
+          392
         ]
       ],
       "rear": [
         [
           0,
-          -44
+          56
         ],
         [
           432,
-          -44
+          56
         ]
       ],
       "opening": 2
     },
     "source": [
-      "7e979a25c445ea811a2aefe584d721a912890510394c65f89d4b22c398d1a18e",
-      "214a04c7906c6fc7e1f7f5f429a8fa43cae5a750439b9b641d02e10769d894d2"
+      "50b21d63c5469d8970bc6e87150d8ebe684b193ef33a809430e1dcb414a64e9e",
+      "46ebf779a021f8377b7a9517cbe36b6ba66098321c32b8c66ab4287104b5e3dc"
     ]
   },
   "1-homestead": {
     "file": "estates/1-homestead-walk-in.webp",
     "open": "estates/1-homestead-walk-in-open.webp",
     "openAt": [
-      158,
-      145
+      157,
+      206
     ],
-    "offset": 10,
-    "grade": 222,
-    "height": 239,
+    "offset": 6,
+    "grade": 285,
+    "height": 349,
     "door": 3,
     "trace": {
       "w": 7,
       "h": 6,
-      "grade": 222,
+      "grade": 285,
       "front": [
         [
           0,
-          220
+          285
         ],
         [
-          45,
-          221
+          149,
+          285
         ],
         [
-          148,
-          217
+          151,
+          276
         ],
         [
-          187,
-          217
+          185,
+          276
         ],
         [
-          293,
-          221
+          188,
+          285
         ],
         [
           336,
-          199
+          285
         ]
       ],
       "rear": [
         [
           0,
-          -66
+          -3
         ],
         [
           336,
-          -66
+          -3
         ]
       ],
       "opening": 2
     },
     "source": [
-      "02502cda2aad9cc1323e1fb5dc31db9ed6e991b2b517030cf013bb97805ff783",
-      "579332f585c05eb69514afa30ca468c21458b5c2760b2d0c5ebc8379e66adb64"
+      "3464318d79e2c8d666c5660b659d514957f874dcbba89caf8d44d3e3ec399433",
+      "255bab4c3f244e088a8587d784ac109e4fe5161564c6880749c5e9e729a07fa4"
     ]
   },
   "1-manor": {
     "file": "estates/1-manor-walk-in.webp",
     "open": "estates/1-manor-walk-in-open.webp",
     "openAt": [
-      262,
-      369
+      250,
+      451
     ],
-    "offset": 22,
-    "grade": 455,
-    "height": 466,
+    "offset": 11,
+    "grade": 575,
+    "height": 600,
     "door": 5,
     "trace": {
       "w": 12,
       "h": 9,
-      "grade": 455,
+      "grade": 575,
       "front": [
         [
           0,
-          448
+          575
         ],
         [
-          72,
-          454
+          235,
+          575
         ],
         [
-          240,
-          448
+          239,
+          563
         ],
         [
-          290,
-          448
+          292,
+          563
         ],
         [
-          497,
-          454
+          298,
+          575
         ],
         [
           576,
-          420
+          575
         ]
       ],
       "rear": [
         [
           0,
-          23
+          143
         ],
         [
           576,
-          23
+          143
         ]
       ],
       "opening": 2
     },
     "source": [
-      "ee27695bd0fed1b55acdd9e28ac0f02f3bfd6a3bc8d443cbdfc2952f67b64308",
-      "ba76e49c211f0eef925255c23249ecd7b4697af698f4b07b9002f28c9e763df7"
+      "2eae957359da43673ff94bb752c0de8b72c188ed39aba9f18a9fc5998cada8c0",
+      "7edcb101c84e2e75e196d6b434608f6065dce472f60e2df3fe311b6214201000"
     ]
   },
   "2-cottage": {
     "file": "estates/2-cottage-walk-in.webp",
     "open": "estates/2-cottage-walk-in-open.webp",
     "openAt": [
-      131,
-      119
+      112,
+      149
     ],
-    "offset": 29,
-    "grade": 205,
-    "height": 224,
+    "offset": 9,
+    "grade": 239,
+    "height": 259,
     "door": 2,
     "trace": {
       "w": 5,
       "h": 5,
-      "grade": 205,
+      "grade": 239,
       "front": [
         [
           0,
-          205
+          239
         ],
         [
-          31,
-          204
+          101,
+          239
         ],
         [
-          102,
-          202
+          103,
+          233
         ],
         [
-          139,
-          202
+          138,
+          233
         ],
         [
-          208,
-          205
+          140,
+          239
         ],
         [
           240,
-          194
+          239
         ]
       ],
       "rear": [
         [
           0,
-          -35
+          -1
         ],
         [
           240,
-          -35
+          -1
         ]
       ],
       "opening": 2
     },
     "source": [
-      "8a0f624b4159faefee4de4e66cb67d3c3f170897addfbb4b7ee56f72f9946251",
-      "8d15bce6a51f0672554a8a1977bcf8735ec3c8f44c31612e6313462419c75442"
+      "c85d1f1ddb22faaac5dfad5824f5fb6e536b9e73613b51ac006b317c1bcce83c",
+      "45f6c13ec143a714b5850aedcc90ee60f23b5d38600ae81e2c84f72f97510858"
     ]
   },
   "2-great-house": {
     "file": "estates/2-great-house-walk-in.webp",
     "open": "estates/2-great-house-walk-in-open.webp",
     "openAt": [
-      221,
-      221
+      200,
+      307
     ],
-    "offset": 25,
-    "grade": 305,
-    "height": 317,
+    "offset": 10,
+    "grade": 410,
+    "height": 453,
     "door": 4,
     "trace": {
       "w": 9,
       "h": 7,
-      "grade": 305,
+      "grade": 410,
       "front": [
         [
           0,
-          305
-        ],
-        [
-          60,
-          305
-        ],
-        [
-          196,
-          299
-        ],
-        [
-          233,
-          299
-        ],
-        [
-          379,
-          305
-        ],
-        [
-          432,
-          288
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -31
-        ],
-        [
-          432,
-          -31
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "b03a8a65b43ec2ae14e38f5f326bfc66488be917a16d5e19129ad09f3d444a4d",
-      "21d8c0fb50374016466fff2e452c12f1fa46697e741156e20ad50fa08832a224"
-    ]
-  },
-  "2-homestead": {
-    "file": "estates/2-homestead-walk-in.webp",
-    "open": "estates/2-homestead-walk-in-open.webp",
-    "openAt": [
-      161,
-      145
-    ],
-    "offset": 13,
-    "grade": 212,
-    "height": 241,
-    "door": 3,
-    "trace": {
-      "w": 7,
-      "h": 6,
-      "grade": 212,
-      "front": [
-        [
-          0,
-          212
-        ],
-        [
-          44,
-          212
-        ],
-        [
-          148,
-          208
+          410
         ],
         [
           187,
-          208
+          410
         ],
         [
-          292,
-          212
-        ],
-        [
-          336,
-          194
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -76
-        ],
-        [
-          336,
-          -76
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "f65af6eb8e6fc0e42327d072bf6066a46f7a4092a39e50efc1fdbe73130ccc4f",
-      "d356094ade053161046648635947342a8169b3d623a619d7be2c98d929cff42a"
-    ]
-  },
-  "2-manor": {
-    "file": "estates/2-manor-walk-in.webp",
-    "open": "estates/2-manor-walk-in-open.webp",
-    "openAt": [
-      319,
-      341
-    ],
-    "offset": 33,
-    "grade": 439,
-    "height": 476,
-    "door": 6,
-    "trace": {
-      "w": 12,
-      "h": 9,
-      "grade": 439,
-      "front": [
-        [
-          0,
-          437
-        ],
-        [
-          82,
-          437
-        ],
-        [
-          286,
-          434
-        ],
-        [
-          334,
-          434
-        ],
-        [
-          507,
-          437
-        ],
-        [
-          576,
-          415
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          7
-        ],
-        [
-          576,
-          7
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "d41c25d7c33cd0f97b6cb64a70a13802f75f4a24cf2461cfa9aa3a09727bb55f",
-      "6e3de42f90c10c8147ba1d405a8432a213d3081f471d85e1474228e73963085b"
-    ]
-  },
-  "3-cottage": {
-    "file": "estates/3-cottage-walk-in.webp",
-    "open": "estates/3-cottage-walk-in-open.webp",
-    "openAt": [
-      135,
-      109
-    ],
-    "offset": 35,
-    "grade": 190,
-    "height": 203,
-    "door": 2,
-    "trace": {
-      "w": 5,
-      "h": 5,
-      "grade": 190,
-      "front": [
-        [
-          0,
-          189
-        ],
-        [
-          32,
-          189
-        ],
-        [
-          100,
-          186
-        ],
-        [
-          138,
-          186
-        ],
-        [
-          210,
-          190
-        ],
-        [
-          240,
-          174
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -50
-        ],
-        [
-          240,
-          -50
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "a5385ca1d1fbd046aa7c1ecc94a8eee6e02d6752579c0cbade435af372da59d6",
-      "f1a70bf06ed481dfdad619338e15538a2f195f54513ca62d8420450bf6626448"
-    ]
-  },
-  "3-great-house": {
-    "file": "estates/3-great-house-walk-in.webp",
-    "open": "estates/3-great-house-walk-in-open.webp",
-    "openAt": [
-      220,
-      217
-    ],
-    "offset": 22,
-    "grade": 291,
-    "height": 319,
-    "door": 4,
-    "trace": {
-      "w": 9,
-      "h": 7,
-      "grade": 291,
-      "front": [
-        [
-          0,
-          290
-        ],
-        [
-          55,
-          290
-        ],
-        [
-          198,
-          284
-        ],
-        [
-          234,
-          284
-        ],
-        [
-          376,
-          290
-        ],
-        [
-          432,
-          275
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -45
-        ],
-        [
-          432,
-          -45
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "c417d93ad0027d5ab6117e3a9fc3e09ab76829646e3bfc985df9a2ff9c611058",
-      "cad9c7981487d49de35f75419756cb2098b3204b0e399dfc573dfd9b72cd7d81"
-    ]
-  },
-  "3-homestead": {
-    "file": "estates/3-homestead-walk-in.webp",
-    "open": "estates/3-homestead-walk-in-open.webp",
-    "openAt": [
-      161,
-      146
-    ],
-    "offset": 13,
-    "grade": 222,
-    "height": 246,
-    "door": 3,
-    "trace": {
-      "w": 7,
-      "h": 6,
-      "grade": 222,
-      "front": [
-        [
-          0,
-          222
-        ],
-        [
-          45,
-          222
-        ],
-        [
-          148,
-          218
-        ],
-        [
-          186,
-          218
-        ],
-        [
-          293,
-          222
-        ],
-        [
-          336,
-          203
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -66
-        ],
-        [
-          336,
-          -66
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "fe075d8c9397b15c5113a487c516052f51ecdb238b72d2e7730d81ec0c5facfe",
-      "c75ed40f850ec2b79e46acdf058a4c746ff3d2e2d21f3fa1dba5f108690b6c04"
-    ]
-  },
-  "3-manor": {
-    "file": "estates/3-manor-walk-in.webp",
-    "open": "estates/3-manor-walk-in-open.webp",
-    "openAt": [
-      288,
-      395
-    ],
-    "offset": 47,
-    "grade": 487,
-    "height": 508,
-    "door": 5,
-    "trace": {
-      "w": 12,
-      "h": 9,
-      "grade": 487,
-      "front": [
-        [
-          0,
-          485
-        ],
-        [
-          71,
-          483
+          190,
+          403
         ],
         [
           241,
-          483
+          403
         ],
         [
-          290,
-          483
-        ],
-        [
-          497,
-          483
-        ],
-        [
-          576,
-          459
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          55
-        ],
-        [
-          576,
-          55
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "8fe21fdbe4a5155f6a59eb4fb1389640cb61c019651c8e2372f60574fe4a4a1d",
-      "ac848f7b7cb7f1b2c71fd8fa1a4281303eb1ed90412d178fe37b3b1e1f137a3b"
-    ]
-  },
-  "4-cottage": {
-    "file": "estates/4-cottage-walk-in.webp",
-    "open": "estates/4-cottage-walk-in-open.webp",
-    "openAt": [
-      126,
-      106
-    ],
-    "offset": 28,
-    "grade": 180,
-    "height": 196,
-    "door": 2,
-    "trace": {
-      "w": 5,
-      "h": 5,
-      "grade": 180,
-      "front": [
-        [
-          0,
-          179
-        ],
-        [
-          34,
-          179
-        ],
-        [
-          98,
-          176
-        ],
-        [
-          138,
-          176
-        ],
-        [
-          212,
-          180
-        ],
-        [
-          240,
-          164
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -60
-        ],
-        [
-          240,
-          -60
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "52ca7a102f1877a3f67c88392cf4e3728340ad6feeb7043d3f664bd0b6fdc5be",
-      "dd8307ada9fdb25b4f91da60474cc3d42fad1b785dcf895021c5ee72e0523527"
-    ]
-  },
-  "4-great-house": {
-    "file": "estates/4-great-house-walk-in.webp",
-    "open": "estates/4-great-house-walk-in-open.webp",
-    "openAt": [
-      233,
-      227
-    ],
-    "offset": 37,
-    "grade": 310,
-    "height": 335,
-    "door": 4,
-    "trace": {
-      "w": 9,
-      "h": 7,
-      "grade": 310,
-      "front": [
-        [
-          0,
-          310
-        ],
-        [
-          58,
-          310
-        ],
-        [
-          196,
-          306
-        ],
-        [
-          235,
-          306
-        ],
-        [
-          379,
-          310
+          245,
+          410
         ],
         [
           432,
-          296
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -26
-        ],
-        [
-          432,
-          -26
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "0d07d7a68a6e5237c8d0f7181423e82fcaec3c8807d3f9c866ac090e5e4c6924",
-      "f1e7c5e2503769df59ef7296eb6421dcd9342db7d2e969974bb3c341ef4b493d"
-    ]
-  },
-  "4-homestead": {
-    "file": "estates/4-homestead-walk-in.webp",
-    "open": "estates/4-homestead-walk-in-open.webp",
-    "openAt": [
-      158,
-      142
-    ],
-    "offset": 10,
-    "grade": 205,
-    "height": 240,
-    "door": 3,
-    "trace": {
-      "w": 7,
-      "h": 6,
-      "grade": 205,
-      "front": [
-        [
-          0,
-          204
-        ],
-        [
-          46,
-          205
-        ],
-        [
-          148,
-          202
-        ],
-        [
-          186,
-          202
-        ],
-        [
-          294,
-          205
-        ],
-        [
-          336,
-          189
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -83
-        ],
-        [
-          336,
-          -83
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "aa03809112beb50663a27e45f16d05ea897025ff541f35b01bf2a75ae64f50ed",
-      "f85e5305185e11682b5714085c8684cae363df04c3e68a72c4da927dcbe58d03"
-    ]
-  },
-  "4-manor": {
-    "file": "estates/4-manor-walk-in.webp",
-    "open": "estates/4-manor-walk-in-open.webp",
-    "openAt": [
-      311,
-      359
-    ],
-    "offset": 28,
-    "grade": 452,
-    "height": 470,
-    "door": 6,
-    "trace": {
-      "w": 12,
-      "h": 9,
-      "grade": 452,
-      "front": [
-        [
-          0,
-          449
-        ],
-        [
-          80,
-          449
-        ],
-        [
-          283,
-          445
-        ],
-        [
-          336,
-          445
-        ],
-        [
-          508,
-          449
-        ],
-        [
-          576,
-          428
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          20
-        ],
-        [
-          576,
-          20
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "eb5f4d9c22c3fe0bdcda289f12bcf5f1950bb408327181eedd2882ca79afadd7",
-      "264773fa8888351014e9be884655668eb4ab039cc7ebe5e1307fd4905d064452"
-    ]
-  },
-  "5-cottage": {
-    "file": "estates/5-cottage-walk-in.webp",
-    "open": "estates/5-cottage-walk-in-open.webp",
-    "openAt": [
-      147,
-      128
-    ],
-    "offset": 47,
-    "grade": 207,
-    "height": 220,
-    "door": 2,
-    "trace": {
-      "w": 5,
-      "h": 5,
-      "grade": 207,
-      "front": [
-        [
-          0,
-          206
-        ],
-        [
-          31,
-          206
-        ],
-        [
-          100,
-          203
-        ],
-        [
-          139,
-          203
-        ],
-        [
-          209,
-          207
-        ],
-        [
-          240,
-          186
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -33
-        ],
-        [
-          240,
-          -33
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "b6885dc3d0e47fa48dd1d492fc376e957e6ea9c87118522c59d20c70822f0789",
-      "f46cf4b9c5912a3c4c17a13891dfe7064b8ce8e5446cd1bf18be0b7cebf62a26"
-    ]
-  },
-  "5-great-house": {
-    "file": "estates/5-great-house-walk-in.webp",
-    "open": "estates/5-great-house-walk-in-open.webp",
-    "openAt": [
-      216,
-      239
-    ],
-    "offset": 18,
-    "grade": 332,
-    "height": 353,
-    "door": 4,
-    "trace": {
-      "w": 9,
-      "h": 7,
-      "grade": 332,
-      "front": [
-        [
-          0,
-          330
-        ],
-        [
-          56,
-          331
-        ],
-        [
-          198,
-          326
-        ],
-        [
-          235,
-          326
-        ],
-        [
-          376,
-          330
-        ],
-        [
-          432,
-          316
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -4
-        ],
-        [
-          432,
-          -4
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "6f89c2874bee1665755e42eba0d60086f81f37dbd8cf9a973423e8c754f36f32",
-      "b08431034b645653ce238ed639770bde7f0b7f741fb93e5782d66ac371c6b6be"
-    ]
-  },
-  "5-homestead": {
-    "file": "estates/5-homestead-walk-in.webp",
-    "open": "estates/5-homestead-walk-in-open.webp",
-    "openAt": [
-      157,
-      139
-    ],
-    "offset": 10,
-    "grade": 209,
-    "height": 240,
-    "door": 3,
-    "trace": {
-      "w": 7,
-      "h": 6,
-      "grade": 209,
-      "front": [
-        [
-          0,
-          205
-        ],
-        [
-          46,
-          209
-        ],
-        [
-          147,
-          205
-        ],
-        [
-          186,
-          205
-        ],
-        [
-          295,
-          209
-        ],
-        [
-          336,
-          198
-        ]
-      ],
-      "rear": [
-        [
-          0,
-          -79
-        ],
-        [
-          336,
-          -79
-        ]
-      ],
-      "opening": 2
-    },
-    "source": [
-      "5cbbeab2fda72afa32f63108a9b40e46412185dbd4097e85dd76a5f50f87f1ad",
-      "6ee01a6514ab10b6e8881c3a090a61e88d947b437f7ca3373ba65c057154c581"
-    ]
-  },
-  "5-manor": {
-    "file": "estates/5-manor-walk-in.webp",
-    "open": "estates/5-manor-walk-in-open.webp",
-    "openAt": [
-      253,
-      351
-    ],
-    "offset": 14,
-    "grade": 441,
-    "height": 455,
-    "door": 5,
-    "trace": {
-      "w": 12,
-      "h": 9,
-      "grade": 441,
-      "front": [
-        [
-          0,
-          439
-        ],
-        [
-          70,
-          439
-        ],
-        [
-          239,
-          433
-        ],
-        [
-          293,
-          433
-        ],
-        [
-          495,
-          439
-        ],
-        [
-          576,
           410
         ]
       ],
       "rear": [
         [
           0,
-          9
+          74
         ],
         [
-          576,
-          9
+          432,
+          74
         ]
       ],
       "opening": 2
     },
     "source": [
-      "76097481a65028686b900d9f7bbedca4bb5361534e4c53ef2a36f4b8c0cddb68",
-      "f3215d43d6890e2444daa34081ec5ba15d7405915e004d70cff18a922f8604b4"
+      "06f5ce81406fcb2b299dbc455826aeedb2474a08dd19897bae3b4b4bb45da22c",
+      "ec345798b94c9a8a0ffe8f4b8af1ceaf2026ca3c25b10744b17a6240a0c6f5ca"
+    ]
+  },
+  "2-homestead": {
+    "file": "estates/2-homestead-walk-in.webp",
+    "open": "estates/2-homestead-walk-in-open.webp",
+    "openAt": [
+      154,
+      201
+    ],
+    "offset": 7,
+    "grade": 277,
+    "height": 349,
+    "door": 3,
+    "trace": {
+      "w": 7,
+      "h": 6,
+      "grade": 277,
+      "front": [
+        [
+          0,
+          277
+        ],
+        [
+          144,
+          277
+        ],
+        [
+          147,
+          272
+        ],
+        [
+          189,
+          272
+        ],
+        [
+          192,
+          277
+        ],
+        [
+          336,
+          277
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          -11
+        ],
+        [
+          336,
+          -11
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "e4117773d3c5533a0cabfd913f90cea5ec99d4fca3d9fe00c643f0821dc7f4a4",
+      "d5f6f9b57a29ab9732ea228a3b358af493eea7908b6d3e15f34a3996f21bae50"
+    ]
+  },
+  "2-manor": {
+    "file": "estates/2-manor-walk-in.webp",
+    "open": "estates/2-manor-walk-in-open.webp",
+    "openAt": [
+      303,
+      497
+    ],
+    "offset": 21,
+    "grade": 607,
+    "height": 616,
+    "door": 6,
+    "trace": {
+      "w": 12,
+      "h": 9,
+      "grade": 607,
+      "front": [
+        [
+          0,
+          607
+        ],
+        [
+          277,
+          607
+        ],
+        [
+          282,
+          597
+        ],
+        [
+          337,
+          597
+        ],
+        [
+          341,
+          607
+        ],
+        [
+          576,
+          607
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          175
+        ],
+        [
+          576,
+          175
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "43228833381a4b2b4e834dc3eb5e13c58c367ef4945a4eac6003170695ca820f",
+      "627d1e231040026c9cce2d0812ecd7dc70ca04c8630b8b0ebfdf227e6edfbe9d"
+    ]
+  },
+  "3-cottage": {
+    "file": "estates/3-cottage-walk-in.webp",
+    "open": "estates/3-cottage-walk-in-open.webp",
+    "openAt": [
+      108,
+      142
+    ],
+    "offset": 9,
+    "grade": 234,
+    "height": 259,
+    "door": 2,
+    "trace": {
+      "w": 5,
+      "h": 5,
+      "grade": 234,
+      "front": [
+        [
+          0,
+          234
+        ],
+        [
+          97,
+          234
+        ],
+        [
+          99,
+          227
+        ],
+        [
+          142,
+          227
+        ],
+        [
+          144,
+          234
+        ],
+        [
+          240,
+          234
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          -6
+        ],
+        [
+          240,
+          -6
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "d7452c0253b9d66e2b14c4a54b2a633d7964551afbf9e34e3939fafa29cfecf6",
+      "2db7b32782446ab632babc8a4ec461f703936ad4c3cf210a93950a5fdb947d9e"
+    ]
+  },
+  "3-great-house": {
+    "file": "estates/3-great-house-walk-in.webp",
+    "open": "estates/3-great-house-walk-in-open.webp",
+    "openAt": [
+      198,
+      293
+    ],
+    "offset": 6,
+    "grade": 385,
+    "height": 445,
+    "door": 4,
+    "trace": {
+      "w": 9,
+      "h": 7,
+      "grade": 385,
+      "front": [
+        [
+          0,
+          385
+        ],
+        [
+          189,
+          385
+        ],
+        [
+          192,
+          380
+        ],
+        [
+          239,
+          380
+        ],
+        [
+          243,
+          385
+        ],
+        [
+          432,
+          385
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          49
+        ],
+        [
+          432,
+          49
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "644cd13f8962db4e391be184bf079ceed9917bb42559c7873a8f55682bc44fa9",
+      "7269dba9869308810463a66f8dc046083334f7b168da3e14afb1912421d28f0f"
+    ]
+  },
+  "3-homestead": {
+    "file": "estates/3-homestead-walk-in.webp",
+    "open": "estates/3-homestead-walk-in-open.webp",
+    "openAt": [
+      155,
+      196
+    ],
+    "offset": 5,
+    "grade": 279,
+    "height": 346,
+    "door": 3,
+    "trace": {
+      "w": 7,
+      "h": 6,
+      "grade": 279,
+      "front": [
+        [
+          0,
+          279
+        ],
+        [
+          147,
+          279
+        ],
+        [
+          150,
+          270
+        ],
+        [
+          186,
+          270
+        ],
+        [
+          189,
+          279
+        ],
+        [
+          336,
+          279
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          -9
+        ],
+        [
+          336,
+          -9
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "3e8022f8f41d4c87d845e64143a58d85a683c0cc56e6cd9f88916b190e9f3469",
+      "0094b6a8cde219f575b48d9e3d8a6e0e3df0b16ba2718650e58f2fadb1a14c7f"
+    ]
+  },
+  "3-manor": {
+    "file": "estates/3-manor-walk-in.webp",
+    "open": "estates/3-manor-walk-in-open.webp",
+    "openAt": [
+      255,
+      472
+    ],
+    "offset": 17,
+    "grade": 590,
+    "height": 614,
+    "door": 5,
+    "trace": {
+      "w": 12,
+      "h": 9,
+      "grade": 590,
+      "front": [
+        [
+          0,
+          590
+        ],
+        [
+          234,
+          590
+        ],
+        [
+          238,
+          581
+        ],
+        [
+          294,
+          581
+        ],
+        [
+          299,
+          590
+        ],
+        [
+          576,
+          590
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          158
+        ],
+        [
+          576,
+          158
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "e98ffb95f63ab97a65b97dd3bb6d302529480f77c8d18a14ef405253464be66c",
+      "94a84024202c27c76210ff8279499f6568fd5c1b0f88a5baf442bed0c41a0068"
+    ]
+  },
+  "4-cottage": {
+    "file": "estates/4-cottage-walk-in.webp",
+    "open": "estates/4-cottage-walk-in-open.webp",
+    "openAt": [
+      112,
+      148
+    ],
+    "offset": 10,
+    "grade": 235,
+    "height": 260,
+    "door": 2,
+    "trace": {
+      "w": 5,
+      "h": 5,
+      "grade": 235,
+      "front": [
+        [
+          0,
+          235
+        ],
+        [
+          100,
+          235
+        ],
+        [
+          102,
+          227
+        ],
+        [
+          139,
+          227
+        ],
+        [
+          141,
+          235
+        ],
+        [
+          240,
+          235
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          -5
+        ],
+        [
+          240,
+          -5
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "763194bba973a6a3ed315b6d17c15424c76a63278112cc4aec06b6c21072b727",
+      "84b4cfb8148a1f6bb83bfde1a33c4dcac1b917c5492bd9e81f2eaeb54d7f392b"
+    ]
+  },
+  "4-great-house": {
+    "file": "estates/4-great-house-walk-in.webp",
+    "open": "estates/4-great-house-walk-in-open.webp",
+    "openAt": [
+      196,
+      299
+    ],
+    "offset": 5,
+    "grade": 397,
+    "height": 443,
+    "door": 4,
+    "trace": {
+      "w": 9,
+      "h": 7,
+      "grade": 397,
+      "front": [
+        [
+          0,
+          397
+        ],
+        [
+          187,
+          397
+        ],
+        [
+          191,
+          387
+        ],
+        [
+          241,
+          387
+        ],
+        [
+          244,
+          397
+        ],
+        [
+          432,
+          397
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          61
+        ],
+        [
+          432,
+          61
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "31f6577827aacd5327254e26f7af5beb7f3dc0edf3069823854b1e4737608816",
+      "7cb7eb73cee6496672ec98f6c89374b8c63e937d09561ea5e1b11c8bb854a8d5"
+    ]
+  },
+  "4-homestead": {
+    "file": "estates/4-homestead-walk-in.webp",
+    "open": "estates/4-homestead-walk-in-open.webp",
+    "openAt": [
+      159,
+      208
+    ],
+    "offset": 6,
+    "grade": 281,
+    "height": 348,
+    "door": 3,
+    "trace": {
+      "w": 7,
+      "h": 6,
+      "grade": 281,
+      "front": [
+        [
+          0,
+          281
+        ],
+        [
+          150,
+          281
+        ],
+        [
+          153,
+          272
+        ],
+        [
+          183,
+          272
+        ],
+        [
+          186,
+          281
+        ],
+        [
+          336,
+          281
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          -7
+        ],
+        [
+          336,
+          -7
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "a559b93a4e590a5e933f27a82c6ee23f609f44616a4be2583cc3b0db4d98c932",
+      "aead85484f7ddb8f701c4314a952728153ea401fb98809483b227f03f9f1390a"
+    ]
+  },
+  "4-manor": {
+    "file": "estates/4-manor-walk-in.webp",
+    "open": "estates/4-manor-walk-in-open.webp",
+    "openAt": [
+      293,
+      442
+    ],
+    "offset": 16,
+    "grade": 566,
+    "height": 605,
+    "door": 6,
+    "trace": {
+      "w": 12,
+      "h": 9,
+      "grade": 566,
+      "front": [
+        [
+          0,
+          566
+        ],
+        [
+          272,
+          566
+        ],
+        [
+          277,
+          556
+        ],
+        [
+          341,
+          556
+        ],
+        [
+          346,
+          566
+        ],
+        [
+          576,
+          566
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          134
+        ],
+        [
+          576,
+          134
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "d9617862276fd77360d283570e2ca03801b526e0dbf8669ecf13a8a427fc6091",
+      "653512cd0fdc564167496ad2f5094e88aab8b48d960ef3da5dd030fbd8268f4a"
+    ]
+  },
+  "5-cottage": {
+    "file": "estates/5-cottage-walk-in.webp",
+    "open": "estates/5-cottage-walk-in-open.webp",
+    "openAt": [
+      112,
+      142
+    ],
+    "offset": 10,
+    "grade": 227,
+    "height": 261,
+    "door": 2,
+    "trace": {
+      "w": 5,
+      "h": 5,
+      "grade": 227,
+      "front": [
+        [
+          0,
+          227
+        ],
+        [
+          101,
+          227
+        ],
+        [
+          102,
+          222
+        ],
+        [
+          139,
+          222
+        ],
+        [
+          141,
+          227
+        ],
+        [
+          240,
+          227
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          -13
+        ],
+        [
+          240,
+          -13
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "eed24689f2b7b763f8cccad3dd6603a9be84b4a4cb4ccfbc13b42b06a8a11ac7",
+      "4cd26aae6e1434945e9892340aa89c08ec5c7c521fb965b47d2abf8d77d8e97a"
+    ]
+  },
+  "5-great-house": {
+    "file": "estates/5-great-house-walk-in.webp",
+    "open": "estates/5-great-house-walk-in-open.webp",
+    "openAt": [
+      197,
+      281
+    ],
+    "offset": 4,
+    "grade": 384,
+    "height": 439,
+    "door": 4,
+    "trace": {
+      "w": 9,
+      "h": 7,
+      "grade": 384,
+      "front": [
+        [
+          0,
+          384
+        ],
+        [
+          190,
+          384
+        ],
+        [
+          193,
+          377
+        ],
+        [
+          238,
+          377
+        ],
+        [
+          242,
+          384
+        ],
+        [
+          432,
+          384
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          48
+        ],
+        [
+          432,
+          48
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "521c06cd437fd551227bc5ef77592e86c8a8c1cab88d1c0e8721a49a17bb90dd",
+      "ffd347bad2521dbf60c806a05853535381c18ff73a0e596bc49202a788f6e5a9"
+    ]
+  },
+  "5-homestead": {
+    "file": "estates/5-homestead-walk-in.webp",
+    "open": "estates/5-homestead-walk-in-open.webp",
+    "openAt": [
+      159,
+      203
+    ],
+    "offset": 9,
+    "grade": 282,
+    "height": 355,
+    "door": 3,
+    "trace": {
+      "w": 7,
+      "h": 6,
+      "grade": 282,
+      "front": [
+        [
+          0,
+          282
+        ],
+        [
+          148,
+          282
+        ],
+        [
+          150,
+          274
+        ],
+        [
+          185,
+          274
+        ],
+        [
+          188,
+          282
+        ],
+        [
+          336,
+          282
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          -6
+        ],
+        [
+          336,
+          -6
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "629f7396c287cef3f8332c2ef4b0957345cfc171cc9b65db278d0e62a53186c4",
+      "cf4a047d3e007f3c9137ca09b4f87d0da41f09c9180bcc6ac0ff477c400cf99a"
+    ]
+  },
+  "5-manor": {
+    "file": "estates/5-manor-walk-in.webp",
+    "open": "estates/5-manor-walk-in-open.webp",
+    "openAt": [
+      254,
+      446
+    ],
+    "offset": 15,
+    "grade": 568,
+    "height": 609,
+    "door": 5,
+    "trace": {
+      "w": 12,
+      "h": 9,
+      "grade": 568,
+      "front": [
+        [
+          0,
+          568
+        ],
+        [
+          235,
+          568
+        ],
+        [
+          239,
+          555
+        ],
+        [
+          294,
+          555
+        ],
+        [
+          299,
+          568
+        ],
+        [
+          576,
+          568
+        ]
+      ],
+      "rear": [
+        [
+          0,
+          136
+        ],
+        [
+          576,
+          136
+        ]
+      ],
+      "opening": 2
+    },
+    "source": [
+      "1e3389ec0a2275295b6e56482bc4363afb5dd4f0a5906965a5e8727bd205851c",
+      "b4108c12220c789c13fe797a5643ec0f2fed8a7817530c4e916fc28131713cc5"
     ]
   },
   "6-cottage": {
     "file": "estates/6-cottage-walk-in.webp",
     "open": "estates/6-cottage-walk-in-open.webp",
     "openAt": [
-      142,
-      120
+      109,
+      150
     ],
-    "offset": 42,
-    "grade": 202,
-    "height": 214,
+    "offset": 9,
+    "grade": 237,
+    "height": 258,
     "door": 2,
     "trace": {
       "w": 5,
       "h": 5,
-      "grade": 202,
+      "grade": 237,
       "front": [
         [
           0,
-          200
+          237
         ],
         [
-          33,
-          201
+          98,
+          237
         ],
         [
           100,
-          197
+          232
         ],
         [
-          139,
-          197
+          141,
+          232
         ],
         [
-          210,
-          200
+          143,
+          237
         ],
         [
           240,
-          186
+          237
         ]
       ],
       "rear": [
         [
           0,
-          -38
+          -3
         ],
         [
           240,
-          -38
+          -3
         ]
       ],
       "opening": 2
     },
     "source": [
-      "d1d8becade635a928c14e3c0beffa86d107ddf9b3e65ba70b3e7cc175a31dbb0",
-      "b8fb8ba08f02600493e4aaf5c3f67d1a9e8e5010d1661467e884efa75c4b96c8"
+      "5816c56ab3af73eaa76a27a7a27cc7b6564df38c7fdb8769854014f817b73b58",
+      "24a23268ded53b0a7aba1ea41447c3ba326a6810c85ef9c4b28bad0a44f00ee8"
     ]
   },
   "6-great-house": {
     "file": "estates/6-great-house-walk-in.webp",
     "open": "estates/6-great-house-walk-in-open.webp",
     "openAt": [
-      215,
-      210
+      201,
+      292
     ],
-    "offset": 21,
-    "grade": 292,
-    "height": 317,
+    "offset": 11,
+    "grade": 395,
+    "height": 453,
     "door": 4,
     "trace": {
       "w": 9,
       "h": 7,
-      "grade": 292,
+      "grade": 395,
       "front": [
         [
           0,
-          290
+          395
         ],
         [
-          59,
-          290
+          186,
+          395
         ],
         [
-          194,
-          285
+          190,
+          385
         ],
         [
-          236,
-          285
+          242,
+          385
         ],
         [
-          378,
-          290
+          246,
+          395
         ],
         [
           432,
-          272
+          395
         ]
       ],
       "rear": [
         [
           0,
-          -44
+          59
         ],
         [
           432,
-          -44
+          59
         ]
       ],
       "opening": 2
     },
     "source": [
-      "60f597f9d1d90c2b6d13bda5b5555b7f473ede89ebbc66fa4f5f9c91e213b377",
-      "fbd009b2824296cda3af878d81edc1137192c2e25c48c8d2ae99c24073ccfe46"
+      "ed08f64b9880a4088b82f3fc331329a376964dd5dd499ff4f426db85dc087aee",
+      "85f7ee5ccd11d01c729220d1627097d4b378b61b38a052e5760a1ad90f558adb"
     ]
   },
   "6-homestead": {
     "file": "estates/6-homestead-walk-in.webp",
     "open": "estates/6-homestead-walk-in-open.webp",
     "openAt": [
-      161,
-      148
+      159,
+      205
     ],
-    "offset": 13,
-    "grade": 209,
-    "height": 241,
+    "offset": 8,
+    "grade": 276,
+    "height": 353,
     "door": 3,
     "trace": {
       "w": 7,
       "h": 6,
-      "grade": 209,
+      "grade": 276,
       "front": [
         [
           0,
-          207
-        ],
-        [
-          45,
-          208
+          276
         ],
         [
           148,
-          205
+          276
         ],
         [
-          187,
-          205
+          151,
+          268
         ],
         [
-          293,
-          208
+          186,
+          268
+        ],
+        [
+          188,
+          276
         ],
         [
           336,
-          199
+          276
         ]
       ],
       "rear": [
         [
           0,
-          -79
+          -12
         ],
         [
           336,
-          -79
+          -12
         ]
       ],
       "opening": 2
     },
     "source": [
-      "63998dbc3b31d2f598dbe52c9b3e85bd6c3ea2f3a5f38ce22f8e09844cbe7142",
-      "7cbf2493655242a333337db417021e297b6805762b793de83fba79c3987de0d5"
+      "2517002733ce758f6dc5f71aee541a14db6db943018951f76f96d2c012732872",
+      "457a3886d22be930cdab7b34eb6f8cfc5a062b7709778650816692ee55046358"
     ]
   },
   "6-manor": {
     "file": "estates/6-manor-walk-in.webp",
     "open": "estates/6-manor-walk-in-open.webp",
     "openAt": [
-      288,
-      381
+      252,
+      452
     ],
-    "offset": 51,
-    "grade": 484,
-    "height": 501,
+    "offset": 16,
+    "grade": 575,
+    "height": 612,
     "door": 5,
     "trace": {
       "w": 12,
       "h": 9,
-      "grade": 484,
+      "grade": 575,
       "front": [
         [
           0,
-          478
+          575
         ],
         [
-          72,
-          482
+          232,
+          575
         ],
         [
-          237,
-          480
+          236,
+          565
         ],
         [
-          292,
-          480
+          297,
+          565
         ],
         [
-          500,
-          482
+          302,
+          575
         ],
         [
           576,
-          466
+          575
         ]
       ],
       "rear": [
         [
           0,
-          52
+          143
         ],
         [
           576,
-          52
+          143
         ]
       ],
       "opening": 2
     },
     "source": [
-      "cd94109bce5b13d3e932060e487dcc3d25e7bb6a841a9add767c3f8700eac2c8",
-      "4dcbbcf3d9050828b917e61d475326d8903d6b48d9516f788119e69d431e71b8"
+      "38ddb49ed71e6cc0cdb4bfd977ef6d5f023e93df44da2792b754e6c5c586346e",
+      "9c16d1f52d46d7ef46cae6519062ecae2811499d74da08707a96a006d55a2793"
     ]
   },
   "7-cottage": {
     "file": "estates/7-cottage-walk-in.webp",
     "open": "estates/7-cottage-walk-in-open.webp",
     "openAt": [
-      141,
-      119
+      111,
+      160
     ],
-    "offset": 40,
-    "grade": 200,
-    "height": 214,
+    "offset": 11,
+    "grade": 243,
+    "height": 263,
     "door": 2,
     "trace": {
       "w": 5,
       "h": 5,
-      "grade": 200,
+      "grade": 243,
       "front": [
         [
           0,
-          200
+          243
         ],
         [
-          31,
-          200
+          98,
+          243
         ],
         [
-          101,
-          196
+          100,
+          235
         ],
         [
-          139,
-          196
+          140,
+          235
         ],
         [
-          208,
-          200
+          142,
+          243
         ],
         [
           240,
-          188
+          243
         ]
       ],
       "rear": [
         [
           0,
-          -40
+          3
         ],
         [
           240,
-          -40
+          3
         ]
       ],
       "opening": 2
     },
     "source": [
-      "6adedcdb0eb9d9a846f9f4c755cbe2b8629efc343b92b07f9d0d01c1a9a8aef2",
-      "127d3e0d04cc7e2eeaa4b52950a89a800b32fa750e07383c4c8ad58c386aa4f6"
+      "e0c67c074f9ca4972c29766d8f6d1a86916a705db5475fb44fb97184095515e9",
+      "52023726a5d8d1eb5ef06dd95d33ddd635aeba254a5a85c70f161c64f1f27395"
     ]
   },
   "7-great-house": {
     "file": "estates/7-great-house-walk-in.webp",
     "open": "estates/7-great-house-walk-in-open.webp",
     "openAt": [
-      208,
-      238
+      198,
+      298
     ],
-    "offset": 23,
-    "grade": 333,
-    "height": 357,
+    "offset": 6,
+    "grade": 401,
+    "height": 444,
     "door": 4,
     "trace": {
       "w": 9,
       "h": 7,
-      "grade": 333,
+      "grade": 401,
       "front": [
         [
           0,
-          333
+          401
         ],
         [
-          60,
-          332
+          188,
+          401
         ],
         [
-          185,
-          329
+          192,
+          391
         ],
         [
-          243,
-          329
+          240,
+          391
         ],
         [
-          378,
-          332
+          244,
+          401
         ],
         [
           432,
-          314
+          401
         ]
       ],
       "rear": [
         [
           0,
-          -3
+          65
         ],
         [
           432,
-          -3
+          65
         ]
       ],
       "opening": 2
     },
     "source": [
-      "7a9b4b8f4a960f23065d267f7bb9fe2a20d80063e4f5507429094a9056627766",
-      "cffa0d37fffe8baea7f99d985301ee581fbb79af11b2bfbb097661910120b249"
+      "ceb0aefc71535ffcdf61cfd8a78ab901897b6f457d899b7f16884614cf5af0bc",
+      "e3cd420d14402e28b846f0f44b9ce6458880065a6206b50b4f551b12a13e004b"
     ]
   },
   "7-homestead": {
     "file": "estates/7-homestead-walk-in.webp",
     "open": "estates/7-homestead-walk-in-open.webp",
     "openAt": [
-      162,
-      151
+      161,
+      107
     ],
-    "offset": 14,
-    "grade": 215,
-    "height": 244,
+    "offset": 8,
+    "grade": 168,
+    "height": 176,
     "door": 3,
     "trace": {
       "w": 7,
       "h": 6,
-      "grade": 215,
+      "grade": 168,
       "front": [
         [
           0,
-          214
+          168
         ],
         [
-          46,
-          214
+          150,
+          168
         ],
         [
-          148,
-          211
+          153,
+          158
+        ],
+        [
+          183,
+          158
         ],
         [
           186,
-          211
-        ],
-        [
-          295,
-          214
+          168
         ],
         [
           336,
-          199
+          168
         ]
       ],
       "rear": [
         [
           0,
-          -73
+          -120
         ],
         [
           336,
-          -73
+          -120
         ]
       ],
       "opening": 2
     },
     "source": [
-      "a3f8aa5c4c91115b5d1ae938b5d97dfeadb1a06ddd27aa5c57e7249eb74b98bc",
-      "d7d61aae7ed3a5c653b88111593b46e70f66fdbca6e59ae3f712299d73fc91a7"
+      "59cf60d752d7e8a4ec2838acd727e17ad3c40b66420eb0804e2b6dfdaa797f9f",
+      "abcfebd7da14ffc2f406b1fe3d07398bbbbe4bf6ae05a6d0c5424e31d73ca39c"
     ]
   },
   "7-manor": {
     "file": "estates/7-manor-walk-in.webp",
     "open": "estates/7-manor-walk-in-open.webp",
     "openAt": [
-      265,
-      364
+      249,
+      451
     ],
-    "offset": 22,
-    "grade": 454,
-    "height": 472,
+    "offset": 10,
+    "grade": 567,
+    "height": 598,
     "door": 5,
     "trace": {
       "w": 12,
       "h": 9,
-      "grade": 454,
+      "grade": 567,
       "front": [
         [
           0,
-          452
+          567
         ],
         [
-          70,
-          452
+          235,
+          567
         ],
         [
-          243,
-          447
+          239,
+          556
         ],
         [
-          287,
-          447
+          293,
+          556
         ],
         [
-          501,
-          452
+          298,
+          567
         ],
         [
           576,
-          452
+          567
         ]
       ],
       "rear": [
         [
           0,
-          22
+          135
         ],
         [
           576,
-          22
+          135
         ]
       ],
       "opening": 2
     },
     "source": [
-      "b05c53651d2a572050ac0153c689a0705de4b877fa2e2755b1302a516b8ccd99",
-      "2b5b7c86046afe2e34de2ae9f474be021657d1bffc066ed8d5339c00940cf926"
+      "815e7fcc172d6e6c07547da98c62031578f117e31131a7602a4d2066870dbc3f",
+      "a8f03516bfc81eaa971257159383346e60f9ae8e6445db5d8a03ce86475743e1"
     ]
   },
   "8-castle": {
     "file": "estates/8-castle-walk-in.webp",
     "open": "estates/8-castle-walk-in-open.webp",
     "openAt": [
-      440,
-      575
+      433,
+      499
     ],
-    "offset": 17,
-    "grade": 684,
-    "height": 694,
+    "offset": 22,
+    "grade": 659,
+    "height": 705,
     "door": 9,
     "trace": {
       "w": 18,
       "h": 14,
-      "grade": 684,
+      "grade": 659,
       "front": [
         [
           0,
           659
         ],
         [
-          20,
-          680
+          403,
+          659
         ],
         [
-          121,
-          680
+          411,
+          644
         ],
         [
-          421,
-          673
+          496,
+          644
         ],
         [
-          487,
-          673
-        ],
-        [
-          755,
-          681
-        ],
-        [
-          852,
-          681
+          502,
+          659
         ],
         [
           864,
-          661
+          659
         ]
       ],
       "rear": [
         [
           0,
-          12
+          -13
         ],
         [
           864,
-          12
+          -13
         ]
       ],
-      "opening": 3
+      "opening": 2
     },
     "source": [
-      "8024a501ff1b3a54904ddd657b598a12737de5568b35ddc9853191af5c89f5be",
-      "0b19e67a8fa10e69a60ff3848f8210820f1716859e984378152c37bbd7b9ce7f"
+      "b371f8bc87589aa9a640882d0a800fceb75dc017336feeec5266043ab633a52b",
+      "3b84924f05b1f93afd00f704ef7ea3c39349f3b3ae0aeea7c0c5ab608dc32005"
     ]
   },
   "8-cottage": {
     "file": "estates/8-cottage-walk-in.webp",
     "open": "estates/8-cottage-walk-in-open.webp",
     "openAt": [
-      137,
-      110
+      109,
+      134
     ],
-    "offset": 39,
-    "grade": 187,
-    "height": 207,
+    "offset": 7,
+    "grade": 227,
+    "height": 254,
     "door": 2,
     "trace": {
       "w": 5,
       "h": 5,
-      "grade": 187,
+      "grade": 227,
       "front": [
         [
           0,
-          185
+          227
         ],
         [
-          35,
-          186
+          100,
+          227
         ],
         [
-          98,
-          184
+          102,
+          223
         ],
         [
-          137,
-          184
+          138,
+          223
         ],
         [
-          212,
-          186
+          140,
+          227
         ],
         [
           240,
-          177
+          227
         ]
       ],
       "rear": [
         [
           0,
-          -53
+          -13
         ],
         [
           240,
-          -53
+          -13
         ]
       ],
       "opening": 2
     },
     "source": [
-      "b71c22c93c6d56ddd3543ede3a9590958f1ddd8f6c9e6e5d9a601c6ffbe14c26",
-      "919b06d3d912007f51de126fe37293c0283a89aa9100b50daa77389ab98ba03e"
+      "ef4879a66a2d37bed58544c4a450fceb13e6beeb57c81b1f3fae23776ee96990",
+      "663251ec8c2874a8a729d3630419be70e333a965ea49976eb7321206c4bc58cf"
     ]
   },
   "8-great-house": {
     "file": "estates/8-great-house-walk-in.webp",
     "open": "estates/8-great-house-walk-in-open.webp",
     "openAt": [
-      219,
-      234
+      212,
+      244
     ],
-    "offset": 28,
-    "grade": 337,
+    "offset": 17,
+    "grade": 341,
     "height": 364,
     "door": 4,
     "trace": {
       "w": 9,
       "h": 7,
-      "grade": 337,
+      "grade": 341,
       "front": [
         [
           0,
-          336
+          341
         ],
         [
-          58,
-          337
+          190,
+          341
         ],
         [
-          191,
-          333
+          195,
+          334
         ],
         [
-          239,
-          333
+          237,
+          334
         ],
         [
-          377,
-          337
+          242,
+          341
         ],
         [
           432,
-          323
+          341
         ]
       ],
       "rear": [
         [
           0,
-          1
+          5
         ],
         [
           432,
-          1
+          5
         ]
       ],
       "opening": 2
     },
     "source": [
-      "21ca87d2e685ad446f40bf6e3b53d266931f05226ebbf69a71af5d4e927c3f7f",
-      "411edcf73d7f81df9fb8bcea423ee34a522459dba9d6d22c81790fe4362005d7"
+      "54d8be42a40439a92e1b1f4b01fc86673e58d98201f93a1354807bb476aca556",
+      "0fb8d60c82ee6e119da6d69633b76c812c62b378e57fbe271dc668fa9ce200b2"
     ]
   },
   "8-homestead": {
     "file": "estates/8-homestead-walk-in.webp",
     "open": "estates/8-homestead-walk-in-open.webp",
     "openAt": [
-      160,
-      148
+      158,
+      204
     ],
-    "offset": 13,
-    "grade": 218,
-    "height": 241,
+    "offset": 7,
+    "grade": 280,
+    "height": 350,
     "door": 3,
     "trace": {
       "w": 7,
       "h": 6,
-      "grade": 218,
+      "grade": 280,
       "front": [
         [
           0,
-          216
+          280
         ],
         [
-          47,
-          217
+          148,
+          280
         ],
         [
-          147,
-          213
+          151,
+          271
         ],
         [
-          186,
-          213
+          185,
+          271
         ],
         [
-          294,
-          217
+          188,
+          280
         ],
         [
           336,
-          206
+          280
         ]
       ],
       "rear": [
         [
           0,
-          -70
+          -8
         ],
         [
           336,
-          -70
+          -8
         ]
       ],
       "opening": 2
     },
     "source": [
-      "052375ac47da18426af4012e111d1376d25fcd83c3c021f679035bdacecd2ed8",
-      "4e4baf3fa585ac31c19a952c22007bfa5f410fad6621b025ae132e862cda314b"
+      "a4362baf3a8040a07e2bdca41605fdb291ba7f44703749d2ff463d4691f70cb4",
+      "e4ecae01fa24d1665b6761bb83494cdd92cdd54bbcd13d283843119ec713d3c0"
     ]
   },
   "8-manor": {
     "file": "estates/8-manor-walk-in.webp",
     "open": "estates/8-manor-walk-in-open.webp",
     "openAt": [
-      254,
-      339
+      247,
+      435
     ],
     "offset": 9,
-    "grade": 440,
-    "height": 450,
+    "grade": 551,
+    "height": 595,
     "door": 5,
     "trace": {
       "w": 12,
       "h": 9,
-      "grade": 440,
+      "grade": 551,
       "front": [
         [
           0,
-          435
+          551
         ],
         [
-          74,
-          438
+          234,
+          551
         ],
         [
-          245,
-          431
+          238,
+          540
         ],
         [
-          284,
-          431
+          294,
+          540
         ],
         [
-          501,
-          438
+          299,
+          551
         ],
         [
           576,
-          425
+          551
         ]
       ],
       "rear": [
         [
           0,
-          8
+          119
         ],
         [
           576,
-          8
+          119
         ]
       ],
       "opening": 2
     },
     "source": [
-      "36744742b4cff079cb965352100e054d7784a60f98dc419485f038df644f4b67",
-      "ad30632f38012fafd60ff5a5f6add166ad681c5898c8a5b800f59a4d256ee957"
+      "da3468e973a390641c4a5111acdacf0cad507acc0d20e040acbef31e6f39b90f",
+      "7039eed2b358cd177e14f930c5076dc521b015045a5136fdc1a161b38c79b184"
     ]
   }
 };
