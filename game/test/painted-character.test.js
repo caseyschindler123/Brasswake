@@ -113,6 +113,52 @@ test('registered dye and complexion masks cover the whole outfit and protect the
   assert.deepEqual(blue.slice(8),neutral.slice(8));
 });
 
+test('walk and run assign each exposed palm to skin through the authored cycle', () => {
+  const ctx = vm.createContext({ArtData: {}});
+  for (const file of ['artpaintedtwo','artbodymaterials']) {
+    vm.runInContext(read('game/src/'+file+'.js').toString(),ctx);
+  }
+  const art = ctx.ArtData.twoBodyMovement, atlas = ctx.ArtData.bodyMaterials;
+  function owners(frame) {
+    const [x,y,w,h] = frame.r;
+    return View.decodeMaterials(atlas[frame.file][[x,y]],w*h);
+  }
+  // In these rear views the robe sleeve completely covers the turned-away hand.
+  // The grip socket still exists for equipment. Its presence cannot expose skin.
+  const closedCuffs = new Set(['33/0','34/0','97/0','98/0','100/1']);
+  for (const family of ['tunic','robe','leather','mail']) {
+    for (const [pose,frame] of Object.entries(art.banks[family])) {
+      const mask = owners(frame), [,,w,h] = frame.r;
+      for (const [hand,[px,py,visible]] of frame.palms.entries()) {
+        if (!visible) continue;
+        const x = art.origin[0]+(px-art.cell/2)*art.scale-frame.offset[0];
+        const y = art.origin[1]+(py-art.ground)*art.scale-frame.offset[1];
+        let coverage = 0;
+        for (let j=Math.max(0,Math.floor(y)-5);j<=Math.min(h-1,Math.ceil(y)+5);j++) {
+          for (let i=Math.max(0,Math.floor(x)-5);i<=Math.min(w-1,Math.ceil(x)+5);i++) {
+            if ((i-x)**2+(j-y)**2<25 && mask[j*w+i]===2) coverage++;
+          }
+        }
+        const label = [family,pose,hand].join('/');
+        if (family==='robe' && closedCuffs.has(pose+'/'+hand)) assert.equal(coverage,0,label);
+        else assert.ok(coverage>=2,label+' requires painted skin at the visible hand');
+      }
+    }
+  }
+  // Native swatches in the reported southeast run pose. The robe covers the
+  // forearm at (40,32), where the other three outfits expose it.
+  for (const family of ['tunic','robe','leather','mail']) {
+    for (const body of ['man','woman']) {
+      const [index] = art.frames[body+'/run/SE'][2], frame = art.banks[family][index];
+      const mask = owners(frame), at = (x,y)=>mask[y*frame.r[2]+x];
+      assert.equal(at(24,23),family==='mail'?3:1,body+' '+family+' sleeve');
+      assert.equal(at(40,32),family==='robe'?1:2,body+' '+family+' forearm');
+      const [x,y] = body==='man' && family==='tunic' ? [47,31] : [43,29];
+      assert.equal(at(x,y),2,body+' '+family+' reaching hand');
+    }
+  }
+});
+
 test('every saved appearance resolves its six head views, two hair states and fitted items', () => {
   const context=vm.createContext({ArtData:{},PaintedCharacterView:View});
   for (const file of ['artfittedidentities.js','artpaintedtwo.js','painted_identity.js']) {

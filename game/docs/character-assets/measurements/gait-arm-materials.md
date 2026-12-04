@@ -1,0 +1,15 @@
+# Skin and sleeve registration in walk and run
+
+Both town gaits use the native movement paintings. The [eight indexed guides](../../../../character-studies/production/guides/gait-materials/) own the material boundaries for the tunic, split robe, leather jerkin and mail shirt on both bodies. Each guide uses the coordinates of its own color atlas. Each has 64 native poses. The gait bank selects the pose and mirror for each of the eight screen headings and eight displayed phases.
+
+## What failed
+
+In southeast run frame 3, the reaching hand on the dark man in a tunic still showed the underlying pale painting. At native crop coordinate (47,31) the old material guide marked the pixel as protected. The shirt dye also crossed part of the forearm. The former guide estimated an arm from another pose and followed nearby paint edges. Its outline could miss a swinging hand entirely. The woman's leather wrist and several robe and mail hands showed the same error. A full suit of plate can legitimately show bright gauntlets.
+
+## How to register a changed painting
+
+1. Resolve the outfit, body, authored frame and mirror in `ArtData.twoBodyMovement`. Use the frame's original color rectangle. Inspect each source wrist against its own sleeve edge and palm location. A turned-away hand can be hidden by the robe cuff even when its equipment socket is present.
+2. Edit the corresponding grayscale guide at native size. A value of 2 assigns exposed skin, 1 assigns dyeable fabric, 3 protects the original material, and 0 leaves the original identity/material handling in place. Follow the sleeve, elbow, wrist and fingers to their painted edges. Preserve the neck, shirt, belt and transparency. Distinguish the jerkin's woven undersleeve from its leather shell and the robe's long sleeve from its bare hand.
+3. After a source painting changes, review the guide against its new crop and record the source WebP digest in `sources.json`. Repack with `python character-studies/production/body-materials.py --gait-only` from the repository root. This uses the same guide reader as a full material bake and preserves the stationary and paper-doll records. Check a second pack produces identical output.
+4. Run `node --test game/test/painted-character.test.js`. It checks exposed palms, occluded robe cuffs and the southeast hand, forearm and sleeve controls in the packed game data. Separately inspect the actual actor from `Scene.debug().npcFrame` at the midpoint of each authored duration. Hold the outfit, lighting, hairstyle, dye, camera and phase fixed while switching between dark, standard and light. Check both directions of mirrored poses, the complete silhouette and a contrasting shirt dye at native and enlarged scale.
+5. Compare plates against their previous rendered frames as covered-arm controls. Check each exposed skin patch takes the selected tone through the swing while the cuff and garment keep their own finish. Record the heading, one-based phase, outfit, body and native pixel for any recurrence. Attach new proofs to the existing gait card and retain its previous revision and reviewer notes.

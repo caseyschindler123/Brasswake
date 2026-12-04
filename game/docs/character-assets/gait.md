@@ -4,6 +4,8 @@ The per-heading delays below describe the authored reference strips. The game ad
 
 [Register and conventions](README.md)
 
+For exposed arms and hands, use the [native gait material guides and regression procedure](measurements/gait-arm-materials.md). The same motion can expose a forearm in the tunic and cover it in the robe.
+
 ## man walk · E
 
 [man-walk-e](measurements/man-walk-e.md)
