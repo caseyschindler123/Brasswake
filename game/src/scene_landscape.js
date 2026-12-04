@@ -15,7 +15,7 @@
     const scale=o.scale||1,w=lw(s.c)*scale*(o.width||1),h=lh(s.c)*scale;
     const originX=o.flip?w-s.ax*scale*(o.width||1):s.ax*scale*(o.width||1),originY=s.ay*scale;
     const x=o.x*T+8-originX,y=foot-originY;
-    const al=!tallyView&&o.key.startsWith('tree')?Landscape.alpha({x,y,w,h,foot},actors):1;
+    const al=actors.length&&o.key.startsWith('tree')?Landscape.alpha({x,y,w,h,foot},actors):1;
     const item=[foot,s.c,x,y,o.flip,scale,0,al,0,null,{...o,w,h,originX,originY}];
     if(!o.ground)landscapeRoot(item,o.x,o.y,foot);
     return item;
