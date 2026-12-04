@@ -1,6 +1,6 @@
 # Tallyport streets and interiors
 
-**Status, December 4, 2026.** Casey authorized implementation, game testing and release. Work proceeds in milestone order. Record the resulting commit, evidence and any remaining limitations below.
+**Status, December 4, 2026.** Casey authorized implementation, game testing and release. The candidate implements all seven milestones. Exact-commit CI and live verification are pending.
 
 ## Starting point
 
@@ -66,6 +66,13 @@ Capture before/after from the same character position, camera zoom and viewport.
 - [ ] Record cache hits, rebuilds and peak bytes through repeated room/floor changes using existing diagnostics where possible. Compare cached and uncached appearance at the same actor position, including actors behind a rail, floors visible through a doorway and partial wall transparency. Require repeatable improvement in median and slow-frame time on the crowded route without visible stutter on entry or a budget regression. Report actual measurements and test hardware. If gains fall within run-to-run variation, profile the remaining transfers and affected layers before marking performance complete.
 
 ## Verification and release handoff
+
+### Local evidence
+
+- Touch replay on the packaged candidate went up and back at the centre and at 0.18, 0.32 and 0.42 tiles on either side. The widest right approach now slides inside the tread at its mouth. The west approach clears the bevel before the floor changes. Phone WebKit and desktop Chromium also passed the normal-control stair regression.
+- The exterior cache has 26 open apertures with independently painted previews. The renderer tests cover the east wall plane and the floor-first stone sill. Inspected both phone and desktop captures. The three dock junctions passed the quay pixel check in WebKit. The dock ladder now meets the middle pier lip on the water side.
+- Town, Region and World charts retained right angles in the browser. Checked the front of the Card Room and Map Room with real sign taps, including after pinching. On WebKit’s short viewport, walk one step closer at full zoom to bring the hanging panel below the HUD.
+- The package walkthrough crossed the dojo threshold, climbed and descended from the west rail, opened the Card Room information from its sign, and checked the occupied room and Town chart. This was a local walkthrough. Public Pages verification follows the release.
 
 - [ ] For the implementation run, work from `game/`. Use `node --test test/tallyport-plan.test.js test/tallyport-architecture.test.js test/cartography.test.js` for focused rules and renderer checks. Add regression coverage to the existing owning tests for the rail trap, correct door composition, projecting sign geometry/taps, map metric, and bounded cache invalidation. Select runnable browser suites with `npm run test:ui -- --suites=venues,joystick,cartography,settlements,world-buildings`. Narrow to the case under development with Playwright’s `--grep`. Build the candidate with `npm run build` before exercising its packaged game.
 - [ ] Actually open paired 390×720 and desktop captures of the dojo door and landing, an east-facing shop sign, map, square board, waterfront and an occupied casino with a foreground wall. Check a quiet interior and a busy one at base zoom and after a pinch. Keep existing HUD layout, Steal availability, movement speed, boat orientation, tree exclusion and sign/waypoint behavior intact. Record physical-device coverage accurately.

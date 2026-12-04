@@ -320,13 +320,16 @@
       return {a,e,low,high,polygon};
     }
     function eastDoorLeaf(g,pr,a,e,high,reverse){
-      const wood=arch('post_inner'),seam='rgba(46,29,21,.43)';
-      face(g,pr,wood,a,e,.015,high,null,.02,'#795133');
+      // Use the uninterrupted brown timber from the dojo wall. The inner
+      // post artwork includes pale infill that reads as plaster across a leaf.
+      const wood=drum(176,524,36,148),seam='rgba(43,24,16,.64)';
+      face(g,pr,wood,a,e,.015,high,null,.14,'#69432a');
       for(const u of [.23,.47,.72]){
         face(g,pr,null,mix(a,e,u),mix(a,e,u+.023),.09,high-.08,null,0,seam);
       }
       for(const z of [.18,high-.25]){
-        face(g,pr,wood,mix(a,e,.05),mix(a,e,.95),z,z+.11,null,.19,'#533e2d');
+        const start=mix(a,e,.05),end=mix(a,e,.95);
+        surface(g,wood,pr(...start,z+.11),pr(...start,z),pr(...end,z+.11),null,.40,'#533420');
       }
       const handle=reverse?.27:.73;
       face(g,pr,null,mix(a,e,handle-.075),mix(a,e,handle+.075),.88,1.07,null,0,'#3b3227');

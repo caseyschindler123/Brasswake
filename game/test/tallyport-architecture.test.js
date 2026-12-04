@@ -111,9 +111,11 @@ test('every east entrance follows the east wall plane at its full width and heig
 });
 test('stone thresholds are laid down before the east door leaves',()=>{
   const {layers}=paint(5);
+  const timber='landmarks/dojo-1.webp/176,524,36,148';
   const door=layers.find(layer=>layer.images.some(i=>i.name==='foundation')&&
-    layer.images.some(i=>i.name==='side_wall')&&layer.images.some(i=>i.name==='post_inner'));
+    layer.images.some(i=>i.name==='side_wall')&&layer.images.some(i=>i.name===timber));
   assert.ok(door);
   const names=door.images.map(i=>i.name);
-  assert.ok(names.indexOf('foundation')<names.indexOf('post_inner'));
+  assert.ok(names.indexOf('foundation')<names.indexOf(timber));
+  assert.ok(!names.includes('post_inner'));
 });
