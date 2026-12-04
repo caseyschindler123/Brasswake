@@ -579,12 +579,19 @@
       if(covered)clocks.set(key,now+200);
       return covered||(clocks.get(key)||0)>now;
     }
+    const trainingMats=new WeakMap();
     function floorMat(g,pr,x,y,z) {
       const art=worldPiece('f1_rug');
-      if(!art)return false;
-      for(const end of [y-1.62,y])
-        surface(g,art,pr(x-1.16,end-1.62,z+.02),pr(x+1.16,end-1.62,z+.02),pr(x-1.16,end,z+.02));
-      return true;
+      if(!art)return null;
+      let mat=trainingMats.get(art);
+      if(!mat){
+        mat=mk(art.width,art.height*2);
+        const ctx=mat.getContext('2d');
+        ctx.drawImage(art,0,0);ctx.drawImage(art,0,art.height);
+        trainingMats.set(art,mat);
+      }
+      surface(g,mat,pr(x-1.16,y-3.24,z+.02),pr(x+1.16,y-3.24,z+.02),pr(x-1.16,y,z+.02));
+      return mat;
     }
     function gallery(g,pr,b,well,z,ground) {
       const {x,y,w,h}=well,rect=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
@@ -628,10 +635,13 @@
       }
       add(base-2,g=>clip(g,measured.points.map(p=>pr(...p,z)),()=>{
         floorFace(g,pr,apron,0,0,b.w,b.h,z,lev.name==='Cellar'?.17:0);
-        let paintedTrainingMats=0;
-        for(const f of geo?.furniture||[])if(f.p==='venue_training_mat'&&floorMat(g,pr,f.x,f.y,z))paintedTrainingMats++;
+        let paintedTrainingMats=0,trainingMat=null;
+        for(const f of geo?.furniture||[])if(f.p==='venue_training_mat'){
+          trainingMat=floorMat(g,pr,f.x,f.y,z);
+          if(trainingMat)paintedTrainingMats++;
+        }
         if(room?.galleryWell)gallery(g,pr,b,room.galleryWell,z,facade.furniture);
-        lastInterior={id:b.id,level:lev.name,partitions:partitions.length,fittings:lev.fit.length,floorPainted:!!apron,paintedTrainingMats};
+        lastInterior={id:b.id,level:lev.name,partitions:partitions.length,fittings:lev.fit.length,floorPainted:!!apron,paintedTrainingMats,trainingMat};
       }));
       if(room?.galleryWell)galleryRails(b,room.galleryWell,pr,add,z);
       if(z>0){

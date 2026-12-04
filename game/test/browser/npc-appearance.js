@@ -479,9 +479,12 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
       const frames=Array.from({length:ArtData.painted.actions},(_,frame)=>npcFrame(e.npcLook,{...pose,frame}));
       return frames.every((image,frame)=>image&&!image.pendingParts&&image.gait===gait&&image.gaitFrame===frame);
     }) &&
-      map.blds.some(b => b.townLandmark === 'dojo' && b.r === 1 &&
-        b.furniture.filter(f => f.p === 'venue_training_mat').length === 2 &&
-        b.view?.furniture.filter(f => f.sortY === 0).length === 2);
+      map.blds.some(b => {
+        if(b.townLandmark!=='dojo'||b.r!==1||b.furniture.filter(f=>f.p==='venue_training_mat').length!==2)return false;
+        if(!b.measured)return b.view?.furniture.filter(f=>f.sortY===0).length===2;
+        const floor=Scene.debug().measuredBuildingCache().lastInterior;
+        return floor?.id===b.measured.id && floor.level==='Ground' && floor.paintedTrainingMats===2;
+      });
   });
   const poses = await frame.evaluate(() => {
     const e = Scene.find(e => e.kind === 'student' && e.spar), { npcPose, npcFrame } = Scene.debug();
@@ -524,9 +527,10 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
     const d = Scene.debug();
     d.draw();
     const room = d.map.blds.find(b => b.townLandmark === 'dojo' && b.r === 1);
-    const mats = room.view.furniture.filter(f => f.sortY === 0).map(f => f.image);
+    const mats = room.measured ? [d.measuredBuildingCache().lastInterior.trainingMat]
+      : room.view.furniture.filter(f => f.sortY === 0).map(f => f.image);
     const fighters = Scene.ents().filter(e => e.spar).flatMap(e => {
-      const pose=d.npcPose(e);
+      const pose=d.npcPose(e,!!room.measured);
       if (pose.row<10||pose.row>=19) return [d.npcFrame(e.npcLook,pose)];
       // The render may advance within this attack quarter between the probe and draw.
       const first=Math.floor(pose.frame/3)*3;

@@ -251,7 +251,8 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
   await frame.evaluate(()=>{__bw.S.gd=3;__bw.S.tut=0;Scene.enterHall(1);});
   // Keep the real first-day instructor and dummy. Let the existing welcome
   // dialogue arrive before preparing the interrupted-movement position.
-  await frame.waitForTimeout(900);await frame.evaluate(()=>__bw.ACT.closesheet());
+  await expect(frame.locator('#say-text')).toContainText('have a look at you');
+  await frame.evaluate(()=>__bw.ACT.closesheet());
   await expect(stick).toHaveAttribute('aria-disabled','false');
   const dummy=await frame.evaluate(()=>{
     const actor=Scene.find(e=>e.kind==='dummy'&&e.i===9),{world}=Scene.debug();

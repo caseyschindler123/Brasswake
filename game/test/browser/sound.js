@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 const fs = require('node:fs');
 const path = require('node:path');
 const { screenshot, observeErrors } = require('./flow');
+const { drivePath } = require('./movement');
 const audioSource = fs.readFileSync(path.join(__dirname, '../../src/audio.js'), 'utf8');
 const effectSource = fs.readFileSync(path.join(__dirname, '../../src/effects.js'), 'utf8');
 
@@ -262,17 +263,10 @@ test('crafting and fishing outcomes and walked room crossings have contextual so
   expect(start).toEqual({ position: result.far, inside: false });
   const dx = result.door[0] - result.outside[0], dy = result.door[1] - result.outside[1];
   expect(Math.abs(dx) + Math.abs(dy)).toBe(1);
-  const key = dx > 0 ? 'ArrowRight' : dx < 0 ? 'ArrowLeft' : dy > 0 ? 'ArrowDown' : 'ArrowUp';
-  await f.locator('body').evaluate(body => { body.tabIndex = -1; body.focus({ preventScroll: true }); });
   // Contact-driven footsteps need not land on the threshold itself. Walk onto
   // the actual room floor before requiring a wood footfall.
   for (const at of [result.outside, result.door, result.inside]) {
-    await page.keyboard.down(key);
-    try {
-      await f.waitForFunction(({at,dx,dy}) => {const p=Scene.debug().P;return (dx ? (p.fx-at[0])*dx>=0 : Math.round(p.fx)===at[0]) && (dy ? (p.fy-at[1])*dy>=0 : Math.round(p.fy)===at[1]);}, {at,dx,dy}, { timeout: 3500 });
-    } finally {
-      await page.keyboard.up(key);
-    }
+    await drivePath(f,[at],false);
     await expect.poll(() => f.evaluate(() => Scene.pos())).toEqual(at);
     await f.waitForFunction(() => !Scene.traveling());
   }
@@ -287,11 +281,7 @@ test('crafting and fishing outcomes and walked room crossings have contextual so
     __sounds.length = 0;
     document.body.focus({ preventScroll: true });
   });
-  const reverse = dx > 0 ? 'ArrowLeft' : dx < 0 ? 'ArrowRight' : dy > 0 ? 'ArrowUp' : 'ArrowDown';
-  await page.keyboard.down(reverse);
-  try {
-    await f.waitForFunction(({at,dx,dy}) => { const p=Scene.debug().P; return (dx ? (at[0]-p.fx)*dx>=0 : Math.round(p.fx)===at[0]) && (dy ? (at[1]-p.fy)*dy>=0 : Math.round(p.fy)===at[1]); }, {at:result.far,dx,dy}, {timeout:3500});
-  } finally { await page.keyboard.up(reverse); }
+  await drivePath(f,[result.door,result.outside,result.far],false);
   await expect.poll(() => f.evaluate(() => Scene.pos())).toEqual(result.far);
   await f.waitForFunction(() => __sounds.some(x => x.name === 'door' && x.detail === 'closing'), null, {timeout:5000});
   await f.evaluate(() => Scene.pause());
