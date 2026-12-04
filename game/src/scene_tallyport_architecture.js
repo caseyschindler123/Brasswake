@@ -3,7 +3,8 @@
     const cache = new Map(), swatches = new Map(), doorStates = new WeakMap();
     const shellBudget = 32 * 1024 * 1024, shellScale = 2;
     let bytes = 0, lastInterior = null, underlay;
-    const bufferBytes=()=>underlay?underlay.width*underlay.height*4:0;
+    // Reserve the scratch canvas and the one RGBA region in transit to it.
+    const bufferBytes=()=>underlay?underlay.width*underlay.height*8:0;
     function trimShells(){
       while(bytes+bufferBytes()>shellBudget&&cache.size>1){
         const [old,v]=cache.entries().next().value;cache.delete(old);bytes-=v.bytes;
@@ -445,8 +446,9 @@
         trimShells();
       }
       const q=underlay.getContext('2d'),cx=x*scale+m.e-x0,cy=y*scale+m.f-y0;
-      q.clearRect(0,0,w,h);
-      q.drawImage(g.canvas,x0,y0,w,h,0,0,w,h);
+      // Copy only the intersecting device pixels. A canvas-to-canvas draw can
+      // snapshot the entire live scene for every foreground wall bay in WebKit.
+      q.putImageData(g.getImageData(x0,y0,w,h),0,0);
       const brush=q.createRadialGradient(cx,cy,r*scale*.60,cx,cy,r*scale);
       brush.addColorStop(0,'rgba(0,0,0,'+transparency+')');brush.addColorStop(1,'transparent');
       q.save();q.globalCompositeOperation='destination-in';q.fillStyle=brush;q.fillRect(0,0,w,h);q.restore();
