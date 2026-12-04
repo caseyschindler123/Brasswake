@@ -59,7 +59,7 @@ const Scene = (() => {
   const creatureTurns = new Map();
   function paintedCreatureTurns(id,scale,requestTurns) {
     if (typeof CreatureFacingArt === 'undefined') return null;
-    const entry = CreatureFacingArt.at[id];
+    const entry = MonsterFamilyArt[id] || CreatureFacingArt.at[id];
     if (!entry) return null;
     if (creatureTurns.has(id)) return creatureTurns.get(id);
     // World creation also calls monSprite for offscreen actors. Start the
@@ -74,6 +74,13 @@ const Scene = (() => {
       ur:[backRight || flipC(backLeft)],s:[right || flipC(left)],dr:[frontRight || flipC(frontLeft)],
       art:1,gaitId:id,msc:scale,big:AD?.mobs?.big?.[id]
     };
+    if(entry.anchor){
+      for(const key of ['f','dl','l','ul','b','ur','s','dr']){
+        const frame=sprite[key][0];
+        [frame.originX,frame.originY]=entry.anchor;
+      }
+      sprite.registered=true;
+    }
     creatureTurns.set(id,sprite);
     return sprite;
   }
@@ -192,7 +199,22 @@ const Scene = (() => {
   }
   const imp = col => hum({ skin: col, hair: sh(col, .6), top: '#3a3028', legs: '#2a2420' }), bandit = col => hum({ skin: '#a88a70', hair: '#2a2420', top: col, legs: '#2a2622', hood: sh(col, .8), cloak: sh(col, .7) });
   const LFB = { l01: 'b401', l02: 'b401', l03: 'b401', l04: 'b401', l05: 'b401', l06: 'b401', l07: 'b401', l08: 'b402', l09: 'b202', l10: 'b504', l11: 'b504', l12: 'b501', l13: 'b303', l14: 'boss5', l15: 'b601', l16: 'b601', k1: 'b104', k2: 'b204', k3: 'b304', k4: 'b404', k5: 'b504', k6: 'b604', k7: 'b704', k8: 'b804', l17: 'b401', l18: 'b401', l19: 'b501', l20: 'b501', l21: 'b303', l22: 'b303', l23: 'b501', l24: 'b303', l25: 'b601', l26: 'b401', l27: 'b601', l28: 'b601', l29: 'b303', l30: 'b402', l31: 'b401', l32: 'b402' };   // lair creatures until their own pictures arrive
-  function monSprite(tpl,requestTurns=false) { const art = artMob(tpl,requestTurns); if (art) return art; if (LFB[tpl]) return monSprite(LFB[tpl],requestTurns); const a = ART[tpl] || ['rat', '#666']; return a[0] === 'imp' ? imp(a[1]) : a[0] === 'bandit' ? bandit(a[1]) : beast(a[0], a[1]); }
+  const familySprites = new Map();
+  function monSprite(tpl,requestTurns=false) {
+    const spec=Dungeons.species[tpl];
+    if(MonsterFamilyArt[tpl])return paintedCreatureTurns(tpl,spec.scale,requestTurns);
+    if(spec?.rating){
+      const base=artMob(spec.art,requestTurns);
+      if(!base)return null;
+      if(familySprites.get(tpl)?.base!==base)familySprites.set(tpl,{base,sprite:{...base,msc:spec.scale,big:undefined}});
+      return familySprites.get(tpl).sprite;
+    }
+    const art=artMob(tpl,requestTurns);
+    if(art)return art;
+    if(LFB[tpl])return monSprite(LFB[tpl],requestTurns);
+    const a=ART[tpl]||['rat','#666'];
+    return a[0]==='imp'?imp(a[1]):a[0]==='bandit'?bandit(a[1]):beast(a[0],a[1]);
+  }
   function bossSprite(r,requestTurns=false) { const art = artMob('boss' + r,requestTurns); if (art) return art; const a = BOSSART[r]; return a[0] === 'hum' ? hum(a[1]) : beast(a[0], a[1], true); }
   function lookOf(name, extra) { const r = rng([...name].reduce((a, c) => a * 31 + c.charCodeAt(0) | 0, 7)), pk = a => a[Math.floor(r() * a.length)]; return Object.assign({ skin: pk(['#c2a084', '#a8846a', '#8a6a52', '#d0b090', '#6a4e3c']), hair: pk(['#2a2420', '#4a3a2a', '#6a5a4a', '#8a8a8a', '#3a2a1c', '#7a4a2a']), top: pk(['#5a4a3a', '#4a5a4a', '#5a3a3a', '#3a4a5a', '#6a6048', '#4a4458', '#6a5a2a']), legs: pk(['#2e2a26', '#3a3228', '#2a2e34', '#40382c']), beard: r() < .3 ? pk(['#4a3a2a', '#8a8a8a', '#2a2420']) : null, hat: r() < .22 ? pk(['#3a3228', '#4a3a2a', '#2a2e34']) : null, apron: r() < .2 ? '#8a7a5a' : null }, extra || {}); }
   const HERO = { null: { top: '#5a5246', legs: '#33302a' }, warrior: { top: '#6a6f78', legs: '#33363c', cloak: '#4a2a2a', shield: 1 }, thief: { top: '#2e3230', legs: '#24262a', hood: '#262a28', cloak: '#1e2220' }, crafter: { top: '#6a4a32', legs: '#3a3228', apron: '#8a7a5a' }, mage: { top: '#3a4266', legs: '#2a2e44', cloak: '#2e3454', hood: '#343a5c' } };

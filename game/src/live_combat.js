@@ -81,6 +81,11 @@ const LiveCombat = (() => {
     }
     return false;
   }
+  const cones = {
+    breath: { range: 2.8, angle: Math.PI / 7 },
+    sweep: { range: 4.6, angle: Math.PI / 3.5 },
+  };
+  const cone = pattern => cones[pattern];
   function hitsPattern(pattern, origin, aim, target) {
     if(!pattern||!aim||pattern==='line-of-sight')return true;
     const [ax,ay]=[aim[0]-origin[0],aim[1]-origin[1]], [tx,ty]=[target[0]-origin[0],target[1]-origin[1]];
@@ -88,6 +93,8 @@ const LiveCombat = (() => {
     const length=Math.hypot(ax,ay);
     if(length<.01)return Math.hypot(tx,ty)<1;
     const along=(tx*ax+ty*ay)/length, across=Math.abs(tx*ay-ty*ax)/length;
+    const shape=cone(pattern);
+    if(shape)return Math.hypot(tx,ty)<=shape.range&&along>=0&&across<=along*Math.tan(shape.angle);
     if(pattern==='front')return along>0&&across<1.05;
     return along>0&&across<(pattern==='charge'?.8:1.25);
   }
@@ -140,6 +147,6 @@ const LiveCombat = (() => {
     }
     return null;
   }
-  return { RULES, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
+  return { RULES, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LiveCombat;

@@ -40,7 +40,9 @@ test('cartography free hunt advice previews an equipped weapon and marks a real 
     });
     await action(frame,'cmaphunt','#sheet').click();
     await expect(frame.locator('#sheet h2')).toHaveText('Where can I hunt?');
-    await expect(action(frame,'cmaphuntwaypoint','#sheet')).toHaveCount(3);
+    const mixed=r===1?['hunt:1:L1a','hunt:1:L1b']:['hunt:2:H2'];
+    await expect(action(frame,'cmaphuntwaypoint','#sheet')).toHaveCount(3+mixed.length);
+    for(const id of mixed)await expect(frame.locator(`#sheet [data-a=cmaphuntwaypoint][data-id="${id}"]`)).toBeVisible();
     await expect(frame.locator('#sheet')).toContainText(r===1?'Wharf Rat':'Marsh Goblin');
     await expect(frame.locator('#sheet')).toContainText(r===1?'Floor I · Combat Circle I':'Floor I · Combat Circle II');
     const discipline = frame.locator('#sheet #hunt-discipline');
@@ -58,6 +60,17 @@ test('cartography free hunt advice previews an equipped weapon and marks a real 
       return {gold:__bw.S.gold,explored,maps,waypoint,realTerritory:!!t,dry:route?.path.every(([x,y])=>!m.solid[y*m.w+x]&&m.t[y*m.w+x]!==4)};
     },camp);
     expect(after).toEqual({...before,waypoint:{id:camp},realTerritory:true,dry:true});
+    await standBy(frame,'cartographer',{r},true);
+    await action(frame,'cmaphunt','#sheet').click();
+    await frame.locator(`#sheet [data-a=cmaphuntwaypoint][data-id="${mixed[0]}"]`).click();
+    await expect(frame.locator('#sheet')).toBeHidden();
+    const expanded=await frame.evaluate(id=>{
+      const route=Scene.cartographyRoute(id),world=Scene.debug().world;
+      const actual=world.camps.find(c=>c.id===route?.target.hunt?.campId);
+      return {selected:__bw.CMap.snapshot().waypoint?.id,arrival:route?.path.at(-1),entry:actual?.entry,dry:route?.path.every(([x,y])=>!world.solid[y*world.w+x])};
+    },mixed[0]);
+    expect(expanded).toMatchObject({selected:mixed[0],entry:expect.any(Array),dry:true});
+    expect(expanded.arrival).toEqual(expanded.entry);
   }
   expect(errors).toEqual([]);
 });
@@ -78,6 +91,11 @@ test('cartography gives reachable hunts in all later towns and identifies option
     await expect(frame.locator('#sheet')).toBeHidden();
     expect(await frame.evaluate(id=>{
       const route=Scene.cartographyRoute(id), world=Scene.debug().world, target=route?.target;
+      if(target?.hunt?.campId){
+        const camp=world.camps.find(c=>c.id===target.hunt.campId);
+        return camp&&camp.entry.join()===target.at.join()&&target.hunt.species.every(id=>
+          world.terr.some(group=>group.camp===camp.id&&group.species===id&&group.n>0));
+      }
       return target?.hunt && world.terr.some(t=>t.tpl===target.hunt.tpl&&t.x===target.site[0]&&t.y===target.site[1]) &&
         Math.hypot(target.at[0]-target.site[0],target.at[1]-target.site[1]) >= target.hunt.radius+3;
     },camp)).toBe(true);

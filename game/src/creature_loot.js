@@ -14,6 +14,11 @@ const CreatureLoot = (() => {
   assign('hide','cairn-hound ossuary-giant mire-crocodile bellows-drake root-dragon shelf-stalker rime-mammoth deep7 seal7-0');
   assign('meat','snow-rat cinder-mouse anchor-crab flood-eel');
   assign('none','root-strangler tomb-beetle burrow-bat blind-burrower silk-hunter hollowback iron-mantis cave-moth quartz-beetle chime-bat bookworm paper-moth deep4 weir-hydra keelbreaker seal4-0 seal4-2');
+  assign('carrier','cove-sentry wreck-hook barnacle-warden barrow-champion vent-custodian charter-enforcer');
+  assign('material','slag-ram kiln-sentinel dross-breaker foundry-juggernaut vault-tome-golem registry-automaton');
+  assign('hide','great-cairn-hound');
+  assign('game','cinder-drake ashwing-wyvern ashwing-dragon');
+  assign('none','reedback-leech sluice-maw silk-weaver hedge-stalker');
   // Hawks and harpies yield meat; leeches, insects and spiders have no useful
   // resource in the current inventory. New species default to no carried goods.
   function identity(enemy) {

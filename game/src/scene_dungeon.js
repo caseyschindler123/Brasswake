@@ -336,7 +336,7 @@
         m.spawnDefs.push(e);
         if(!DungeonProgress.alive(p,e,opt.now||Date.now())){
           const body=p.bodies&&p.bodies[e.id];if(body&&body.until>Date.now()){
-            const sp=Dungeons.species[e.species]||{},art=sp.art||e.species;
+            const sp=Dungeons.species[e.species]||{},art=sp.rating?e.species:sp.art||e.species;
             addEnt(m,Object.assign({},e,body,{kind:'corpse',name:e.name+', dead',dead:1,solid:0,decay:(body.until-Date.now())/1000,spr:dungeonMob(art)||monSprite(art),inst:{dungeon:1,tpl:sp.tpl,art}}));
           }
           continue;
@@ -433,7 +433,7 @@
     return sites;
   }
   function dungeonSpawn(m,source,tutorial) {
-    const sp=Dungeons.species[source.species]||{},art=sp.art||source.species||'k'+m.r,keeper=source.kind==='keeper';
+    const sp=Dungeons.species[source.species]||{},art=sp.rating?source.species:sp.art||source.species||'k'+m.r,keeper=source.kind==='keeper';
     const profile=Dungeons.combatProfile(source);
       const e=Object.assign({},source,{r:m.r,floor:m.f,kind:keeper?'keeper':source.tutorial&&tutorial?'guard':'mon',sub:source.mastery?'Optional mastery hunt · Skill 118–120':source.deepBoss?'Vault boss':keeper?'Story keeper':source.lieutenant?'Seal bearer':sp.description||sp.desc||'Dungeon creature',inst:{dungeon:1,tpl:sp.tpl||'b'+m.r+'01',art,role:source.role||sp.role||'skirmisher',elite:!!source.lieutenant},spr:dungeonMob(art)||monSprite(art),home:[source.x,source.y],range:source.lieutenant||keeper||source.mastery?2:4,wander:keeper||source.tutorial||source.mastery?0:1,t:2+Math.random()*4,agg:!keeper&&!source.mastery&&!(tutorial&&source.tutorial)&&profile.hostile?1:0,dir:'l'});
     if(m.occ.has(e.y*m.w+e.x))return false;

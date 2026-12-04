@@ -24,6 +24,8 @@ const CombatController = (() => {
       if(config.opponent?.tell){
         const pattern=config.opponent.pattern;
         p.windup=1.5;
+        const cone=LiveCombat.cone(pattern);
+        if(cone)p.range=cone.range;
         if(['lane','charge','emergence'].includes(pattern))p.range=pattern==='charge'?4.5:6;
       }
       if(config.opponent?.trial)p.range=config.opponent.trial.range;

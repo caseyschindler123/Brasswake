@@ -23,8 +23,8 @@ test('local camps are pinnable without granting survey or atlas travel', () => {
 test('local floor advice rates the through-route and finds each story keeper on the real floor', () => {
   const expected = [
     ['I','II–III','V–VII','VIII'], ['II','III–IV','V–VI','VIII'],
-    ['II–III','III–IV','V–VI','VIII'], ['III–IV','IV','V–VI','VIII'],
-    ['IV','V','VI','VIII'], ['V','VI','VI','VIII'],
+    ['II–III','III–V','V–VI','VIII'], ['III–IV','IV–VI','V–VI','VIII'],
+    ['IV','V–VII','VI–VII','VIII'], ['V','VI','VI','VIII'],
     ['VI','VI','VII','VIII'], ['VII','VII','VII–VIII','VIII'],
   ];
   for(let r=1;r<=8;r++){

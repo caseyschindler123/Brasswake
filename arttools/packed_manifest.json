@@ -756,6 +756,16 @@
     ]
   },
   {
+    "path": "art/creatures/ashwing-dragon.webp",
+    "size": 98500,
+    "sha256": "07724e6f6d526ab10c7c65cdbb40591540f128325e5146e5b2095ab992b3ac30"
+  },
+  {
+    "path": "art/creatures/cinder-drake.webp",
+    "size": 46488,
+    "sha256": "22f0044c682456652fce4496be535aa35b176e8f4d76708c29365f516578e17a"
+  },
+  {
     "path": "art/creatures/facing-00.webp",
     "size": 59234,
     "sha256": "17201c82d90c03c0bbcad8e14731ad07a4a337b64a73dc77db3b20aa10703f65",

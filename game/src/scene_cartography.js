@@ -177,6 +177,14 @@
         }
       }
     }
+    for(const camp of m.camps){
+      const species=[...new Set(m.terr.filter(t=>t.camp===camp.id&&t.species).map(t=>t.species))];
+      if(!species.length)continue;
+      const site=destination('hunt:'+camp.r+':'+camp.id,camp.r,'hunt',camp.name,[camp.x,camp.y],camp.entry);
+      site.hunt={campId:camp.id,species,agg:true,role:'Mixed hunting ground',
+        reason:'Start at the edge and draw one creature into open ground.'};
+      m.keep[camp.entry[1]*m.w+camp.entry[0]]=1;
+    }
     const roads = (x, y) => accessible(x, y) && [2, 3, 6].includes(m.t[y * m.w + x]) &&
       !m.blds.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
     for(const b of m.blds){

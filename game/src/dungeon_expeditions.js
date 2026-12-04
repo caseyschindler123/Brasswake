@@ -225,7 +225,7 @@ const DungeonExpeditions = (() => {
     const gateAxis=eastWest>=northSouth?'vertical':'horizontal';
     const gateCells=Array.from({length:SCALE},(_,i)=>gateAxis==='vertical'?[gate[0],gy+i]:[gx+i,gate[1]]);
     for (const [x,y] of gateCells) taken.add(y*w+x);
-    const ordinary=templates.filter(e=>e.kind==='dmon'&&!e.lieutenant&&!e.mastery);
+    const ordinary=templates.filter(e=>e.kind==='dmon'&&!e.lieutenant&&!e.mastery&&!e.huntPocket);
     const stations=rooms.filter(room=>/^[1-9]$/.test(room.id));
     const reserve=(point)=>{if(point)taken.add(point[1]*w+point[0]);};
     for (const ch of ['g','v','s','c','l','q']) reserve(marker(p,ch));
@@ -282,6 +282,11 @@ const DungeonExpeditions = (() => {
       const sign=choose([cache.cx-5,cache.cy-3],cache);
       add({id:'r8-mastery-notice',r,f,kind:'dlore',name:'Borrower’s passage',
         text:'The Borrower’s Wraith waits in this side chamber. Recommended fighting skill 118–120. The vault lies on the main route.'},sign);
+    }
+    for(const e of templates.filter(e=>e.huntPocket)){
+      const room=stations.find(room=>room.id===e.huntRoom);
+      if(!room)throw Error('Unknown hunting room '+e.huntRoom+' in '+r+'/'+f);
+      add(e,choose([room.cx,room.cy+4],room),{room:room.id});
     }
     const keeper=entities.find(e=>e.kind==='keeper');
     const props=p.props.slice();

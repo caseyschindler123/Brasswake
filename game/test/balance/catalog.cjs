@@ -3,6 +3,7 @@
 // Study fixtures use the same identities, progression checks and item factory as play.
 const Content = require('../../src/quests');
 const Dungeons = require('../../src/dungeons');
+const WildernessCamps = require('../../src/wilderness_camps');
 const Progression = require('../../src/progression');
 const Equipment = require('../../src/equipment_rules');
 const Techniques = require('../../src/techniques');
@@ -46,6 +47,16 @@ function collectOpponents() {
     }
     for (const [id] of lair.mob) inhabitant(id, false);
     inhabitant(lair.lead, true);
+  }
+  const grounds = [...Content.LAIRS, ...WildernessCamps.huntingGrounds];
+  for(const {id:camp,r} of grounds){
+    const species=new Set(WildernessCamps.sites[camp].groups.map(([id])=>id));
+    for(const id of species){
+      const spec=Dungeons.species[id];
+      if(!spec?.rating)continue;
+      add('camp:'+camp+':'+id,'lair',{kind:'mon',species:id,name:spec.name,r,
+        inst:{art:id,tpl:spec.tpl,nm:spec.name,c:spec.circle}});
+    }
   }
 
   for (const region of Content.REGIONS) {
