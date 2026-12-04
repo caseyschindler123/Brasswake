@@ -74,8 +74,25 @@
         const p=project(...a),q=project(...b),low=project(...a,-.8);
         const count=5,segment=(east?y:x)%count;
         const u=Math.floor(segment*edge.width/count),end=Math.floor((segment+1)*edge.width/count);
+        // The vertical projection extends forward on screen. Near a junction
+        // its lower edge can cross the stone quay even with water at its foot.
+        const quay=[];
+        for(let dy=0;dy<=2;dy++)for(let dx=0;dx<=2;dx++){
+          const tx=x+dx,ty=y+dy;
+          if(world.surface[ty*world.w+tx]===1)
+            quay.push([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]].map(at=>project(...at)));
+        }
         list.push([x+y+1.5-.02,null,g=>{
           g.save();
+          if(quay.length){
+            g.beginPath();
+            const left=Math.min(p[0],q[0])-1,top=Math.min(p[1],q[1])-1;
+            g.rect(left,top,Math.abs(p[0]-q[0])+2,Math.abs(p[1]-q[1])+low[1]-p[1]+2);
+            for(const poly of quay){
+              g.moveTo(...poly[0]);for(const at of poly.slice(1))g.lineTo(...at);g.closePath();
+            }
+            g.clip('evenodd');
+          }
           g.transform(q[0]-p[0],q[1]-p[1],0,low[1]-p[1],p[0],p[1]);
           g.drawImage(edge,u,0,end-u,edge.height,0,0,1,1);
           g.restore();

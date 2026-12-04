@@ -650,6 +650,25 @@
     const open=xx>=0&&xx<room.w&&yy>=0&&yy<room.h, i=yy*room.w+xx;
     return {solid:!open||!!room.solid[i],occupant:open?room.occ.get(i):null};
   }
+  function measuredLandingX(stair, floor, x, y) {
+    const b = stair.building, source = P.venueFloor;
+    const shapeFor = venue => venue ? venueRoom(venue).blds[0].measuredCollision : b.measuredCollision;
+    const sourceShape = shapeFor(source), destinationShape = shapeFor(floor);
+    const [landingX, landingY] = floor === stair ? stair.landing : stair.street;
+    const tile = floor ? venueCollision(floor, landingX, landingY) : null;
+    if (tile?.solid || (tile?.occupant && !tile.occupant.wander)) return null;
+    const clear = (shape, fromX, fromY, toX, toY, sealed) =>
+      !shape || LandmarkFootprints.footClear(shape, fromX-b.x, fromY-b.y,
+        toX-b.x, toY-b.y, Movement.radius, sealed);
+    // Keep the reported foot position if it clears both floors. Ease an
+    // edge approach towards the centre only as much as the destination needs.
+    for (let i = 0; i <= 8; i++) {
+      const nextX = x + (landingX-x)*i/8;
+      if (clear(sourceShape,x,y,nextX,y,!!source) &&
+          clear(destinationShape,nextX,y,landingX,landingY,!!floor)) return nextX;
+    }
+    return null;
+  }
   function moveOnStairs(oldX,oldY){
     if(map!==world||!world.venueStairs||!P)return;
     const x=Math.round(P.fx),y=Math.round(P.fy);
@@ -658,12 +677,27 @@
       const from=stair&&(P.venueFloor===stair?stair.landing:
         stair.type!=='estate'||(P.venueFloor||null)===stair.parent?stair.street:null);
       if(!from||oldX!==from[0]||oldY!==from[1])return;
+      if(stair.measuredFlight){
+        // A cell boundary can admit fractional feet wider than the actual
+        // stair tread. Bring the foot circle inside the tread at its mouth.
+        const clearance=.5-Movement.radius-.001,center=stair.stair.x;
+        const nextX=clamp(P.fx,center-clearance,center+clearance);
+        if(nextX!==P.fx&&landmarkStepClear(world,P.fx,P.fy,nextX,P.fy,!!P.venueFloor))
+          P.fx=nextX;
+      }
       P.venueSteps=stair;
       venueRoom(stair);
     }
     const stair=P.venueSteps, progress=venueProgress(stair);
     if(stair.measuredFlight?y!==stair.street[1]&&y!==stair.landing[1]:y===stair.stair.y||progress>0&&progress<1)return;
     const floor=(stair.measuredFlight?y===stair.landing[1]:progress>=1)?stair:stair.parent||null;
+    if(stair.measuredFlight&&floor!==(P.venueFloor||null)){
+      const nextX=measuredLandingX(stair,floor,P.fx,P.fy);
+      if(nextX===null)return;
+      P.fx=nextX;
+      P.x=Math.round(nextX);
+      P.y=y;
+    }
     P.venueSteps=null;
     if(floor!==(P.venueFloor||null)){P.venueFloor=floor;host.venueChanged?.();}
   }

@@ -1053,7 +1053,8 @@ test('building canvases stay within 32 MiB after visiting every modular building
     const { world, draw, buildingCache, measuredBuildingCache } = Scene.debug();
     const buildings = world.blds.filter(b => b.modular).sort((a, b) => (b.r === 8) - (a.r === 8) || a.r - b.r || a.y - b.y || a.x - b.x);
     let peakBytes = 0, measuredPeakBytes = 0;
-    const measuredExteriors = [], measuredRooms = [];
+    const measuredExteriors = [], measuredRooms = [], blockedApertures = [];
+    let apertures = 0;
     const sample = document.createElement('canvas');sample.width = sample.height = 32;
     const probe = sample.getContext('2d', {willReadFrequently:true});
     const missing = [];
@@ -1062,12 +1063,25 @@ test('building canvases stay within 32 MiB after visiting every modular building
       Scene.hop(...Scene.safePosition(outside, b.r));
       draw();
       if (b.measured) {
-        const shell = measuredBuildingCache().shells.find(s => s.id === b.measured.id)?.canvas;
+        const entry = measuredBuildingCache().shells.find(s => s.id === b.measured.id),shell=entry?.canvas;
         if (shell) {
           probe.clearRect(0,0,32,32);probe.drawImage(shell,0,0,32,32);
           const pixels=probe.getImageData(0,0,32,32).data,colors=new Set();
           for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>200)colors.add((pixels[i]<<16)|(pixels[i+1]<<8)|pixels[i+2]);
           if(colors.size>24)measuredExteriors.push(b.measured.id);
+          for(const [i,door] of entry.previews.entries()){
+            const [a,b,c,d]=door.polygon;
+            const shellPixels=shell.getContext('2d'),roomPixels=door.canvas.getContext('2d');
+            const scale=shell.width/entry.w;
+            apertures++;
+            for(const u of [.20,.50,.80])for(const v of [.25,.50,.75]){
+              const x=(a[0]+(b[0]-a[0])*u)*(1-v)+(d[0]+(c[0]-d[0])*u)*v;
+              const y=(a[1]+(b[1]-a[1])*u)*(1-v)+(d[1]+(c[1]-d[1])*u)*v;
+              if(shellPixels.getImageData(x*scale,y*scale,1,1).data[3]!==0||
+                roomPixels.getImageData((x-door.x)*scale,(y-door.y)*scale,1,1).data[3]<240)
+                blockedApertures.push([entry.id,i,u,v]);
+            }
+          }
         }
         Scene.hop(b.x+d.inside.x,b.y+d.inside.y);
         draw();
@@ -1094,10 +1108,10 @@ test('building canvases stay within 32 MiB after visiting every modular building
         ...(b.view.upperWalls||[]).map(w=>w.image), ...b.view.furniture.map(f => f.image)]) canvases.add(c);
     }
     const observedBytes = Array.from(canvases, c => c.width * c.height * 4).reduce((total, bytes) => total + bytes, 0);
-    const measured=measuredBuildingCache(), measuredCanvases=new Set(measured.shells.map(s=>s.canvas));
+    const measured=measuredBuildingCache(), measuredCanvases=new Set(measured.surfaces);
     return { peakBytes, missing, visited: buildings.length, retained, retainedVisited:buildings.filter(b=>b.view).length,
-      measuredPeakBytes,measuredExteriors,measuredRooms,measuredIds:buildings.filter(b=>b.measured).map(b=>b.measured.id),
-      measured:{bytes:measured.bytes,canvases:measured.canvases,budgetBytes:measured.budgetBytes},
+      measuredPeakBytes,measuredExteriors,measuredRooms,apertures,blockedApertures,measuredIds:buildings.filter(b=>b.measured).map(b=>b.measured.id),
+      measured:{bytes:measured.bytes,canvases:measured.canvases,budgetBytes:measured.budgetBytes,hits:measured.hits,builds:measured.builds},
       measuredBytes:[...measuredCanvases].reduce((total,c)=>total+c.width*c.height*4,0),measuredCount:measuredCanvases.size,
       cache: buildingCache(), observedBytes, canvasCount: canvases.size };
   });
@@ -1109,12 +1123,62 @@ test('building canvases stay within 32 MiB after visiting every modular building
   expect(facts.measuredIds).toHaveLength(18);
   expect(facts.measuredExteriors).toEqual(facts.measuredIds);
   expect(facts.measuredRooms).toEqual(facts.measuredIds);
+  expect(facts.apertures).toBe(26);
+  expect(facts.blockedApertures).toEqual([]);
   expect(facts.measured.budgetBytes).toBe(32 * 1024 * 1024);
   expect(facts.measuredPeakBytes).toBeGreaterThan(0);
   expect(facts.measuredPeakBytes).toBeLessThanOrEqual(facts.measured.budgetBytes);
   expect(facts.measured).toMatchObject({bytes:facts.measuredBytes,canvases:facts.measuredCount});
+  expect(facts.measured.hits).toBeGreaterThan(0);
+  expect(facts.measured.builds).toBeGreaterThan(0);
   expect(facts.retainedVisited).toBeLessThan(facts.visited);
   expect(errors).toEqual([]);
+});
+
+test('world buildings · Tallyport timber faces leave the stone quay pixels clear',async({page},info)=>{
+  await page.goto('/__visual?scene=tallyport');
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'))||
+    await page.locator('iframe').contentFrame().locator('#stage').waitFor().then(()=>page.frames().find(f=>f.url().includes('visual_test=1')));
+  const result=await frame.evaluate(async()=>{
+    const locations=[[293,930],[294,949],[292,972]],counts=[];
+    for(const at of locations){
+      Scene.hop(...at);
+      while(!Scene.debug().viewSettled)await new Promise(requestAnimationFrame);
+      const {world,draw}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),ctx=canvas.getContext('2d');
+      const ratio=canvas.width/canvas.getBoundingClientRect().width,now=performance.now();
+      const ran=Math.random,clock=performance.now,drawImage=ctx.drawImage;
+      const probes=[];
+      for(let y=at[1]-5;y<at[1]+6;y++)for(let x=292;x<300;x++){
+        if(world.surface[y*world.w+x]!==1)continue;
+        for(const u of [.12,.32,.52,.72,.92])for(const v of [.12,.32,.52,.72,.92]){
+          const [px,py]=Scene.projectGround(x+u,y+v).map(n=>Math.floor(n*ratio));
+          if(px>=0&&py>=0&&px<canvas.width&&py<canvas.height)probes.push((py*canvas.width+px)*4);
+        }
+      }
+      let skipped=0;
+      try{
+        Math.random=()=>.5;performance.now=()=>now;
+        draw();
+        const before=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        ctx.drawImage=function(img,...args){
+          if(args.length===8&&args[4]===0&&args[5]===0&&args[6]===1&&args[7]===1){skipped++;return;}
+          return drawImage.call(this,img,...args);
+        };
+        draw();
+        const after=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        const overlaps=probes.filter(i=>Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+
+          Math.abs(before[i+2]-after[i+2])>24).length;
+        counts.push({checked:probes.length,skipped,overlaps});
+      }finally{Math.random=ran;performance.now=clock;ctx.drawImage=drawImage;}
+    }
+    return counts;
+  });
+  for(const row of result){
+    expect(row.checked).toBeGreaterThan(100);
+    expect(row.skipped).toBeGreaterThan(0);
+    expect(row.overlaps).toBe(0);
+  }
+  await screenshot(page,info,'tallyport-quay-junction');
 });
 
 async function frontDoor(frame, r, name) {

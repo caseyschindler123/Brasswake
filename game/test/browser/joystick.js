@@ -132,6 +132,10 @@ test('joystick · two fingers zoom the scene without activating the street sign 
     const {P}=Scene.debug(),[x,y]=Scene.projectGround(P.fx+.5,P.fy+.5);
     return Math.hypot(x-center[0],y-center[1])<5;
   },center);
+  // Walk one step closer at full zoom. A projecting sign can sit above the
+  // world viewport from the far approach on a short landscape screen.
+  await drivePath(frame,[entry],false);
+  expect(await position(frame)).toEqual(entry);
   const at=await frame.evaluate(id=>Scene.measuredSign(id).reduce(([x,y],p,_,face)=>[x+p[0]/face.length,y+p[1]/face.length],[0,0]),signId);
   if(client){await touch('touchStart',[at]);await touch('touchEnd',[]);}
   else await page.touchscreen.tap(bounds.x+at[0],bounds.y+at[1]);
@@ -139,8 +143,6 @@ test('joystick · two fingers zoom the scene without activating the street sign 
   await expect(sheet).toContainText('Harbour Card Room');
   await sheet.getByRole('button',{name:'Done'}).click();
   await expect(sheet).toBeHidden();
-  await drivePath(frame,[entry],false);
-  expect(await position(frame)).toEqual(entry);
   expect(await frame.evaluate(()=>Scene.debug().zoom)).toBe(2*base);
   await touch('touchStart',pair(48));
   await touch('touchMove',pair(8));

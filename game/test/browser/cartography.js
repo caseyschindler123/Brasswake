@@ -303,6 +303,14 @@ test('cartography · personal map puts Town, Region and World beside a full-heig
     await expect(map.getByRole('heading')).toHaveCount(0);
     await expect(button).toHaveAttribute('aria-pressed','true');
     await expect(map.getByRole('img',{name:alt,exact:true})).toBeVisible();
+    const metric=await map.getByRole('img',{name:alt,exact:true}).evaluate(img=>{
+      const {a,b,c,d}=new DOMMatrix(getComputedStyle(img).transform);
+      return {east:Math.hypot(a,b),south:Math.hypot(c,d),dot:a*c+b*d,northX:-c};
+    });
+    expect(metric.east).toBeCloseTo(1,5);
+    expect(metric.south).toBeCloseTo(1,5);
+    expect(metric.dot).toBeCloseTo(0,5);
+    expect(metric.northX).toBeGreaterThan(.6);
     const layout=await map.evaluate(map=>{
       const panel=map.closest('#view').getBoundingClientRect(),chart=map.querySelector('.cmap-frame').getBoundingClientRect();
       const rail=map.querySelector('nav').getBoundingClientRect();

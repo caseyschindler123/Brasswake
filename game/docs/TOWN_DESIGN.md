@@ -36,6 +36,8 @@ Register a footprint for each storey. Use its outline for the exterior walls, in
 
 Use regional painted materials and daylight. Add wear where it has a cause, such as polished thresholds, replaced boards or damp masonry at grade. Check the finish at the actual play scale.
 
+Keep roof axes and measured eave endpoints fixed. Vary a few tile lips or finish a short run with replacement tiles. Use small overlap shadows and recessed joints to give surfaces depth. Choose one or two visible repairs or wear marks per building based on its use and exposure. Anchor them to the building so they stay fixed during movement and zoom.
+
 Give exterior walls and interior partitions a physical thickness. Draw the inner face, outer face, top and exposed ends from shared corners. Return the jambs and sills into openings. Keep the wall cap and the thickness of the jamb visible during an interior reveal. Check both elevations of a room with an example containing a single, recognizable furnishing. Window glass can show that furnishing only where the actual room places it.
 
 Register each upper floor against its own exterior outline. Include stair enclosures and roof shoulders in the section drawing. Compare the closed exterior, exposed floor edge, collision boundary and standing room at the stair landing. Treat projecting items as solids too. A chimney needs a roof intersection, rising sides and a cap. A quay needs a vertical face between its deck and the water.

@@ -1,5 +1,9 @@
   /* Surface charts and physical navigation live inside Scene, alongside world generation. */
-  function chartAxes(){return tallyView?[1,tallyView.b,tallyView.c,tallyView.d]:[1,0,0,1];}
+  function chartAxes(){
+    const angle=(tallyView?.weight||0)*Math.PI/4;
+    const c=Math.cos(angle),s=Math.sin(angle);
+    return [c,s,-s,c];
+  }
   const chartSteps = [[0, 1], [1, 0], [-1, 0], [0, -1]];
   const chartDry = (m, x, y) => x >= 0 && y >= 0 && x < m.w && y < m.h
     && !m.solid[y * m.w + x] && m.t[y * m.w + x] !== 4;

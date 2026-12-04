@@ -16,7 +16,7 @@ function paint(id,level,actor) {
       transform(a,b,c,d,e,f){
         const [u,v,w,x,y,z]=m;
         m=[u*a+w*b,v*a+x*b,u*c+w*d,v*c+x*d,u*e+w*f+y,v*e+x*f+z];
-      },scale(x,y){this.transform(x,0,0,y,0,0);},createPattern(){return {};},
+      },scale(x,y){this.transform(x,0,0,y,0,0);},translate(x,y){this.transform(1,0,0,1,x,y);},createPattern(){return {};},
       drawImage(source,...box){
         if(source.file&&box.length===8)c.name=source.file+'/'+box.slice(0,4).join(',');
         if(source.name)images.push({name:source.name,xx:m[0],xy:m[1]});
@@ -34,14 +34,16 @@ function paint(id,level,actor) {
   const [town,render]=vm.runInContext('[TallyportPlan,tallyArchitectureLayers]',runtime);
   const building=town.buildings.find(b=>b.id===id),queue=[];
   const player=actor&&{x:building.x+actor[0],y:building.y+actor[1],z:actor[2]};
-  render({building,level,player,occupied:!!level,project:(x,y,z=0)=>{
+  const faces=render({building,level,player,occupied:!!level,project:(x,y,z=0)=>{
     x-=building.x;y-=building.y;points.push([x,y,z]);return [(x-y)*16,(x+y)*8-z*13.064];
   },add:(depth,draw)=>queue.push([depth,draw])});
   const g=canvas(1200,900).getContext('2d');
   const layers=queue.sort((a,b)=>a[0]-b[0]).map(([depth,draw])=>{
-    const from=points.length;draw(g);return {depth,points:points.slice(from)};
+    const from=points.length,firstImage=images.length;
+    draw(g);
+    return {depth,points:points.slice(from),images:images.slice(firstImage)};
   });
-  return {building,points,images,layers};
+  return {building,points,images,layers,faces};
 }
 function has(points,x,y,z) {
   return points.some(p=>[x,y,z].every((v,i)=>Math.abs(p[i]-v)<1e-5));
@@ -81,4 +83,37 @@ test('the tower corner walls sort behind the ascending player on the upper landi
   const cornerY=1.2527955815461829,hero=building.x+building.y+location[0]+location[1];
   const rear=layers.filter(l=>has(l.points,.35,cornerY,z));
   assert.ok(rear.length>=2);assert.ok(rear.every(l=>l.depth<hero));
+});
+test('projecting service faces follow the outward wall normal on either frontage',()=>{
+  for(const id of [3,5]){
+    const {building,faces}=paint(id);
+    const [a,b]=faces.signs[0].polygon;
+    const slope=(b[1]-a[1])/(b[0]-a[0]);
+    assert.ok(Math.abs(slope-(building.doors[0].side==='S'?-.5:.5))<1e-6);
+    assert.equal(faces.doors.length,building.doors.length);
+  }
+});
+test('every east entrance follows the east wall plane at its full width and height',()=>{
+  let checked=0;
+  for(let id=1;id<=18;id++){
+    const {building,faces}=paint(id);
+    for(const [i,d] of building.doors.entries()){
+      if(d.side!=='E')continue;
+      const [a,b,c,d0]=faces.doors[i].polygon;
+      assert.ok(Math.abs((b[1]-a[1])/(b[0]-a[0])+.5)<1e-6);
+      assert.ok(Math.abs(d0[1]-a[1]-13.064*d.heightMetres)<1e-6);
+      assert.ok(Math.abs(b[0]-a[0]-16*d.widthTiles)<1e-6);
+      assert.equal(c[0],b[0]);
+      checked++;
+    }
+  }
+  assert.ok(checked>=10);
+});
+test('stone thresholds are laid down before the east door leaves',()=>{
+  const {layers}=paint(5);
+  const door=layers.find(layer=>layer.images.some(i=>i.name==='foundation')&&
+    layer.images.some(i=>i.name==='side_wall')&&layer.images.some(i=>i.name==='post_inner'));
+  assert.ok(door);
+  const names=door.images.map(i=>i.name);
+  assert.ok(names.indexOf('foundation')<names.indexOf('post_inner'));
 });

@@ -5,6 +5,47 @@ const { landmarkProof } = require('./landmark-proof');
 
 const position = frame => frame.evaluate(() => Scene.pos());
 
+test('venues · the dojo west stair rail clears the gallery wall in both directions',async({page},info)=>{
+  const errors=observeErrors(page),frame=await surface(page);
+  const {street,landing}=await frame.evaluate(()=>{
+    const v=Scene.venues().find(v=>v.type==='dojo'&&v.r===1);
+    return {street:v.street,landing:v.landing};
+  });
+  const floor=()=>frame.evaluate(()=>Scene.debug().P.venueFloor?.floor||0);
+  const box=await frame.locator('.movement-joystick').boundingBox();
+  const cx=box.x+box.width/2,cy=box.y+box.height/2;
+  async function steer(dx,dy,goal){
+    const heading=await frame.evaluate(([x,y])=>Scene.projectHeading(x,y),[dx,dy]);
+    await page.mouse.move(cx,cy);
+    await page.mouse.down();
+    try{
+      await page.mouse.move(cx+heading[0]*box.width*.20,cy+heading[1]*box.height*.20);
+      await frame.waitForFunction(({dx,dy,goal})=>{
+        const {P}=Scene.debug();
+        return (dx?(P.fx-goal)*dx:(P.fy-goal)*dy)>=0;
+      },{dx,dy,goal},{timeout:7000});
+    }finally{await page.mouse.up();}
+  }
+  for(const offset of [-.25,0,.20]){
+    await stage(frame,street);
+    if(offset)await steer(Math.sign(offset),0,street[0]+offset);
+    await steer(0,-1,street[1]-1);
+    await steer(0,1,street[1]-.05);
+    expect(await floor()).toBe(0);
+    // A tapped tile centre would hide the edge case. Approach through the
+    // normal joystick, holding the world north direction at the rail.
+    await steer(0,-1,landing[1]+.04);
+    expect(await floor()).toBe(1);
+    await steer(1,0,landing[0]+.65);
+    await steer(-1,0,landing[0]+Math.max(-.06,offset));
+    await steer(0,1,street[1]-.04);
+    expect(await floor()).toBe(0);
+    expect(await position(frame)).toEqual(street);
+  }
+  await screenshot(page,info,'dojo-stair-return');
+  expect(errors).toEqual([]);
+});
+
 async function surface(page) {
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
@@ -1184,18 +1225,19 @@ test('venues · lit measured doorways and a full-height foreground wall respond 
     const b=Scene.debug().world.blds.find(b=>b.measured?.id===1);
     return b.doorMotion?.[0].amount>.98&&Scene.debug().viewSettled;
   });
-  // Compare the room baked into the aperture with the real open and closed leaves.
+  // Compare the separately cached room with the real open and closed leaves.
   const opening=await frame.evaluate(()=>{
     const {world,measuredBuildingCache,draw}=Scene.debug(),facade=world.blds.find(b=>b.measured?.id===1),b=facade.measured,d=b.doors[0];
-    const c=measuredBuildingCache().shells.find(item=>item.id===b.id).canvas,ctx=c.getContext('2d');
+    const shell=measuredBuildingCache().shells.find(item=>item.id===b.id);
+    const c=shell.canvas,preview=shell.previews[0],ctx=preview.canvas.getContext('2d');
     const scale=c.width/((b.w+b.h)*16+14),px=b.h*16+6;
     const py=20+Math.ceil((b.levels.filter(l=>l.name!=='Cellar').reduce((n,l)=>n+l.height+.25,0)+4)*14);
     const live=document.querySelector('#stage canvas.game'),g=live.getContext('2d'),zoom=live.width/live.clientWidth;
     const [a,e,,bottom]=Scene.measuredDoors(facade.plan.id)[0].polygon,probes=[],colors=new Set();let lit=0,n=0;
     for(let u=.13;u<.9;u+=.07)for(let h=.15;h<.92;h+=.075){
       const k=d.k+d.span/2+(u-.5)*d.widthTiles,x=d.side==='S'?k:b.w,y=d.side==='S'?b.h:k;
-      const [r,g,blue,alpha]=ctx.getImageData(Math.floor((px+(x-y)*16)*scale),
-        Math.floor((py+(x+y)*8-h*d.heightMetres*(16*Math.sqrt(1.5)/1.5))*scale),1,1).data;
+      const [r,g,blue,alpha]=ctx.getImageData(Math.floor((px+(x-y)*16-preview.x)*scale),
+        Math.floor((py+(x+y)*8-h*d.heightMetres*(16*Math.sqrt(1.5)/1.5)-preview.y)*scale),1,1).data;
       n++;if(alpha>240&&r+g+blue>195)lit++;colors.add([r,g,blue].join(','));
       probes.push([u,h,[r,g,blue]]);
     }

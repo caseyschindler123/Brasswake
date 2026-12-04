@@ -340,6 +340,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- 2026-12-04. Tallyport hangs service signs perpendicular to solid frontage piers. Project waterfront supports, platforms, ladders and caps from physical planes. Vary tile lips and material repairs with the use and exposure of the building. [Town design](TOWN_DESIGN.md)
+
 - 2026-12-04 — The character register distinguishes shipped doll pivots, directional sockets and historical armory-board coordinates. Use the packed consumer for each surface and retain the exact scope of each approval. [Fit lookup](character-assets/README.md#which-fit-to-use)
 
 - 2026-12-04. Tallyport's open doors show the registered room. Keep the full thickness of occupied walls visible and apply a feathered reveal to surfaces that obscure the character. Model the vessels' bows, gunwales and decks along their moorings, with upright masts. Give the dojo stair treads a visible leading edge at playing scale. [Town design](TOWN_DESIGN.md)

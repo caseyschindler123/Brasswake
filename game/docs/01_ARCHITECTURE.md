@@ -298,6 +298,8 @@ World and doll composition use bounded caches, lazy atlas decoding and semantic 
 
 ## Decision log
 
+- 2026-12-04. Tallyport’s personal chart and minimap rotate in their own top-down plane, with the same scale in both directions. Floor changes require a clear landing on the destination storey. Occupied-room surfaces use the measured building cache and retain separate depth and visibility. [Tallyport streets and interiors](plans/2026-12-04-tallyport-streets-and-interiors.md)
+
 - 2026-12-04. A pinch scales the world camera between its normal fit and twice that fit. World touch queries use the current zoom. The personal chart and minimap follow the active camera’s ground axes, including the transition at the edge of Tallyport. World tile distance continues to set movement speed and stamina. Scene rendering reads the two device-local obstruction preferences from the host. [Camera and visibility plan](plans/2026-12-04-tallyport-camera-polish.md)
 
 - 2026-12-03. The Tallyport rebuild uses a measured register shared by world placement, collision, the 2:1 camera and architectural painting. Stored positions stay in world coordinates. The camera projects walking directions, touch targets, actors and floor elevations at render time. Each storey supplies its own occupied outline. Wall sections use their physical thickness at cutaways, and tree roots and crowns respect building footprints. See [measured town design](TOWN_DESIGN.md).

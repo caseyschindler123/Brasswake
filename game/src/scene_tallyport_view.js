@@ -194,6 +194,15 @@
       tallyLayer(layer,ground[0],ground[1],ground[0]*T,layer.tallyFoot??ground[1]*T,0,1);
     }
   }
+  function tallyWaterfrontFixture(list,kind,x,y,entity){
+    const pr=tallyView.project;
+    const shape=TallyportArchitecture.waterfrontFixture(pr,(key,paint)=>list.push([key,null,paint]),
+      kind,x+.5,y+.5,entity?.obj?.c);
+    if(!entity||!shape)return;
+    const [cx,cy]=pr(x+.5,y+.5),[,topY]=pr(x+.5,y+.5,shape.height);
+    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K,half=shape.width*T*.52;
+    entity.rendered={headX:left+cx,topY:top+topY,left:left+cx-half,right:left+cx+half,bottom:top+cy+T/2};
+  }
   function tallyBuildings(list,visible,now){
     tallyLayers=list;
     for(const facade of visible){
@@ -215,8 +224,7 @@
       for(const [index,door] of (hits?.doors||[]).entries())
         tallyDoorFaces.push({...door,index,planId:facade.plan.id});
       if(!occupied)for(const sign of hits?.signs||[]){
-        const [a,b]=sign.polygon.slice(2),bottom=tallyView.unproject((a[0]+b[0])/2,(a[1]+b[1])/2,1.12);
-        tallySignFaces.push({...sign,depth:bottom[0]+bottom[1],doorFaces:hits.doors,facade});
+        tallySignFaces.push({...sign,doorFaces:hits.doors,facade});
       }
     }
   }

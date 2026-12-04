@@ -2427,6 +2427,15 @@
       }
       const fades=o.fade&&actorX>=px&&actorX<=px+lw(s.c)*sc&&actorY>=py&&actorY<o.y*T+10;
       const layer=[o.y*T+15,s.c,px,py,false,o.sc||0,0,fades ? .34 : 1];
+      if(tallyView&&map===world&&o.r===1&&o.x===297&&
+          (o.y===939&&o.kind==='dock_5'||o.y===949&&o.kind==='dock_7')){
+        if(o.kind==='dock_7'){
+          const [,x,y,w,h]=TallyportPlan.roads.find(([name])=>name==='Middle pier');
+          // Move the painted ladder to a usable water edge below its staging tile.
+          tallyWaterfrontFixture(list,o.kind,x+w-4,y+h-.72);
+        }else tallyWaterfrontFixture(list,o.kind,o.x,o.y);
+        continue;
+      }
       if(map===world&&/^tree[0-2]$/.test(o.kind))landscapeRoot(layer,o.x,o.y,o.y*T+15);
       if(tallyView){
         const ship=o.kind.startsWith('ship_');
@@ -2537,6 +2546,9 @@
       return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
     }).concat(venueRoom(vFloor).ents):map.ents;
     for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue; if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
+      if(tallyView&&e.r===1&&(e.kind==='lookout'&&e.x===293&&e.y===929||e.kind==='board'&&e.x===323&&e.y===934)){
+        e.tallyShear=0;tallyWaterfrontFixture(list,e.kind,e.x,e.y,e);continue;
+      }
       if(tallyView&&e.measuredFitting){tallyStreetLayer(list,e.measuredFitting,[e.x,e.y,1,1],e);continue;}
       ent(e);if(tallyView)tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT); }
     const heroStart=list.length;
