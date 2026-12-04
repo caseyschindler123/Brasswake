@@ -310,7 +310,9 @@ const CartographyScreen = (() => {
     function huntSites(r) {
       const all = catalogue().filter(site => site.r === r);
       const camps = all.filter(site => site.hunt).map(site => ({ ...site,
-        quarry: [{ name:site.hunt.quarry, ...Dungeons.combatProfile({inst:{tpl:site.hunt.tpl}}) }],
+        quarry: site.hunt.species
+          ? site.hunt.species.map(species=>({name:Dungeons.species[species].name,...Dungeons.combatProfile({species})}))
+          : [{ name:site.hunt.quarry, ...Dungeons.combatProfile({inst:{tpl:site.hunt.tpl}}) }],
         role:site.hunt.role, reason:site.hunt.reason }));
       const entrance = all.find(site => site.id === 'stairs'+r), floor = HuntCharts.floorInfo(r,0);
       if (entrance && floor) camps.push({ ...entrance, quarry:floor.quarry, role:'Dungeon practice',

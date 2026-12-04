@@ -268,6 +268,59 @@ test('all 24 wilderness camps have distinct grounds and reachable encounter pock
   expect(errors).toEqual([]);
 });
 
+test('the Cove and Roost support mixed hunting routes and grounded dragon forms',async({page},info)=>{
+  test.setTimeout(120000);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page),frame=await world(page);
+  for(const [campId,wanted] of [
+    ['L1a',['cove-sentry','wreck-hook']],
+    ['L5a',['cinder-drake','ashwing-wyvern','ashwing-dragon']],
+  ]){
+    const camp=await frame.evaluate(({campId,wanted})=>{
+      const m=Scene.debug().world,camp=m.camps.find(c=>c.id===campId);
+      const index=(x,y)=>y*m.w+x;
+      const dry=point=>!m.solid[index(...point)]&&m.reg[index(...point)]===camp.r;
+      const routes=camp.exits.map(exit=>m.cartography.navigator.route(camp.entry,exit).path);
+      const quarry=m.ents.filter(e=>e.terr?.camp===camp.id&&wanted.includes(e.species));
+      const site=m.cartography.named.get('hunt:'+camp.r+':'+camp.id);
+      const roster=[...new Set(quarry.map(e=>e.species))].sort();
+      const exact=quarry.every(e=>!Dungeons.combatProfile(e).special&&e.agg&&!e.inst.lead&&!e.inst.elite);
+      const adults=quarry.filter(e=>e.species==='ashwing-dragon').map(e=>e.home);
+      return {radius:camp.radius,entry:camp.entry,exits:camp.exits,routes:routes.map(path=>path.at(-1)),adults,
+        allDry:[...camp.exits,...quarry.map(e=>e.home)].every(dry),
+        leader:m.ents.filter(e=>e.terr?.camp===camp.id&&e.inst.lead).map(e=>e.inst.lk),
+        roster,exact,advice:site.hunt.species.slice().sort(),waypoint:site.at};
+    },{campId,wanted});
+    expect(camp.radius).toBeGreaterThan(15);
+    expect(camp.exits).toHaveLength(2);
+    expect(camp.routes).toEqual(camp.exits);
+    expect(camp.allDry&&camp.exact).toBe(true);
+    expect(camp.leader).toEqual([campId==='L1a'?'l05':'l14']);
+    expect(camp.roster).toEqual(wanted.slice().sort());
+    expect(camp.advice).toEqual(camp.roster);
+    expect(camp.waypoint).toEqual(camp.entry);
+    if(campId==='L5a'){
+      expect(camp.adults).toHaveLength(2);
+      expect(Math.hypot(camp.adults[0][0]-camp.adults[1][0],camp.adults[0][1]-camp.adults[1][1])).toBeGreaterThan(7);
+    }
+    for(const species of campId==='L1a'?['cove-sentry']:['cinder-drake','ashwing-dragon']){
+      await frame.evaluate(({campId,species})=>{
+        const m=Scene.debug().world;
+        for(const e of m.ents){if(e.terr?.camp!==campId||e.kind!=='mon')continue;e.agg=e.wander=0;}
+        const e=m.ents.find(e=>e.terr?.camp===campId&&e.species===species);
+        const stand=[[0,2],[2,0],[-2,0],[0,-2]].map(([dx,dy])=>[e.x+dx,e.y+dy])
+          .find(([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x));
+        Scene.load(stand,e.r);
+      },{campId,species});
+      await frame.waitForFunction(({campId,species})=>Scene.find(e=>e.terr?.camp===campId&&e.species===species)?.rendered?.topY>0&&
+        (species==='cove-sentry'||Scene.find(e=>e.terr?.camp===campId&&e.species===species)?.spr?.registered),{campId,species});
+      await frame.waitForFunction(()=>Scene.debug().viewSettled);
+      await screenshot(page,info,'camp-'+species);
+    }
+  }
+  expect(errors).toEqual([]);
+});
+
 test('all four ferry routes sail both ways for free and chart their actual sea lanes', async ({ page }, info) => {
   test.setTimeout(120000);
   const errors = observeErrors(page), frame = await world(page);

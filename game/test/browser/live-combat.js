@@ -4,6 +4,70 @@ async function open(page){await page.goto('/__dev/game?visual_test=1');await pag
 async function ready(page,id){await page.waitForFunction(id=>__bw.Combat.descriptor(id).ready,id,{timeout:15000});}
 async function run(page,sql){await page.locator('#fight #sql').fill(sql);await page.locator('#kb [data-fn=run]').click();await page.waitForTimeout(350);}
 
+test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary reward',async({page},info)=>{
+  test.setTimeout(120000);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page);
+  await open(page);
+  const setup=await page.evaluate(()=>{
+    Dev.skills({swords:95,tactics:80});
+    Dev.attributes({str:90,dex:70,int:30});
+    Dev.resources({hp:Progression.maxHp(__bw.S),stamina:Progression.maxStamina(__bw.S)});
+    Dev.grant({weapon:'swords',tier:8,rarity:'legendary'});
+    Dev.grant({slot:'armor',tier:8,rarity:'legendary'});
+    const {world}=Scene.debug();
+    const e=world.ents.find(e=>e.terr?.camp==='L5a'&&e.species==='cinder-drake');
+    const at=(x,y)=>y*world.w+x;
+    const stand=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>
+      !world.solid[at(x,y)]&&!world.occ.has(at(x,y))&&world.seen[at(x,y)]);
+    for(const enemy of world.ents)if(enemy.kind==='mon')enemy.agg=enemy.wander=0;
+    Dev.teleport({region:5,x:stand[0],y:stand[1]});
+    const c=__bw.Combat.enemy(e);
+    return {id:e.id,key:e.lifeKey,profile:c.config.opponent};
+  });
+  expect(setup.profile).toMatchObject({trainingDifficulty:73,sql:6,special:false,pattern:'breath'});
+  const plate=page.locator(`.creature-plate[data-creature-id="${setup.id}"]`);
+  await expect(plate).toBeVisible();
+  await plate.click();
+  await page.evaluate(id=>{
+    const e=Scene.find(e=>e.id===id);
+    LiveCombat.engage(e.combat);
+  },setup.id);
+  await expect(page.locator('#combat-target')).toContainText('The drake draws a breath.');
+  await screenshot(page,info,'drake-breath');
+  await page.locator('#combat-bar [data-id="basic.swords"]').click();
+  await expect(page.locator('#fight #sql')).toBeVisible();
+  expect(await page.evaluate(()=>__bw.F.definition.target)).toBe('enemy');
+  const stats={queries:0};
+  await require('./dungeon-helper').win(page,stats);
+  expect(stats.queries).toBeGreaterThan(0);
+  const saved=await page.evaluate(({key,id})=>{
+    const s=__bw.S, e=Scene.find(e=>e.id===id);
+    const life=s.combatLives[key];
+    return {dead:!!e?.dead,cooldown:life.respawnAt>Date.now(),generation:life.generation,
+      matching:Object.keys(s.combatLives).filter(item=>item===key).length,leader:!!s.lairday?.L5a};
+  },setup);
+  expect(saved).toEqual({dead:true,cooldown:true,generation:0,matching:1,leader:false});
+  await page.evaluate(()=>{
+    __bw.S.pos=Scene.pos();
+    __bw.ACT.export();
+    const code=document.querySelector('#savebox').value;
+    __bw.ACT.import();
+    document.querySelector('#savebox').value=code;
+    __bw.ACT.doimport();
+  });
+  await page.waitForFunction(key=>Scene.find(e=>e.bodyKey===key+':0')?.spr?.registered,setup.key);
+  const restored=await page.evaluate(key=>{
+    const corpse=Scene.find(e=>e.bodyKey===key+':0');
+    return {kind:corpse?.kind,identity:corpse?.inst.art,live:!!Scene.find(e=>e.kind==='mon'&&e.lifeKey===key),
+      empty:!corpse?.loot.gold&&!corpse?.loot.hide&&!(corpse?.loot.items?.length),
+      respawnAt:__bw.S.combatLives[key].respawnAt};
+  },setup.key);
+  expect(restored).toEqual({kind:'corpse',identity:'cinder-drake',live:false,empty:true,respawnAt:expect.any(Number)});
+  expect(restored.respawnAt).toBeGreaterThan(Date.now());
+  expect(errors).toEqual([]);
+});
+
 test('one press runs into melee range and manual movement cancels an approach',async({page},info)=>{
   const errors=observeErrors(page);
   await open(page);

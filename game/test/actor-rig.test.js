@@ -95,18 +95,18 @@ test('each fitted stature keeps its own sole-contact stride through pace changes
 });
 
 test('every painted creature has a movement cycle and registered equipment belongs to a facing',()=>{
-  const script=['artcreaturefacings','creature_gaits','creature_motion'].map(file=>
+  const script=['artcreaturefacings','artmonsterfamilies','creature_gaits','creature_motion'].map(file=>
     fs.readFileSync(require.resolve('../src/'+file+'.js'),'utf8')).join('\n');
-  const {art,gaits,motion}=vm.runInNewContext(script+';({art:CreatureFacingArt,gaits:CreatureGaits,motion:CreatureMotion})');
-  assert.deepEqual(Object.keys(gaits.at).sort(),Object.keys(art.at).sort());
+  const {art,gaits,motion}=vm.runInNewContext(script+';({art:{...CreatureFacingArt.at,...MonsterFamilyArt},gaits:CreatureGaits,motion:CreatureMotion})');
+  assert.deepEqual(Object.keys(gaits.at).sort(),Object.keys(art).sort());
   const headings=['f','dl','l','ul','b','ur','s','dr'];
-  for(const id of Object.keys(art.at)){
+  for(const id of Object.keys(art)){
     assert.ok(motion.stride(id)>0 && Number.isFinite(motion.stride(id)),id+' movement cycle');
     const base={};
     for(const key of headings)assert.equal(motion.frame(id,key,base,0),base,id+' resting pose');
   }
   for(const [id,views] of Object.entries(gaits.pins)){
-    assert.ok(art.at[id],id);
+    assert.ok(art[id],id);
     for(const [key,pins] of Object.entries(views)){
       assert.ok(headings.includes(key),id+' '+key);
       for(const [x,y,r] of pins)assert.ok(x>=0 && x<=1 && y>=0 && y<=1 && r>0 && r<.5,id+' '+key);

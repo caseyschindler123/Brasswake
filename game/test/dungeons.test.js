@@ -17,6 +17,32 @@ const entityId = (m, e) => id(m, e.x, e.y);
 const around = (x, y) => [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]];
 const passable = tile => tile === Dungeons.FLOOR || tile === Dungeons.BRIDGE;
 
+test('the twenty family variants all spawn with their explicit ordinary training ratings',()=>{
+  const camps=require('../src/wilderness_camps').sites;
+  const surfaces=Object.entries(camps).flatMap(([camp,plan])=>plan.groups.map(([id])=>[Number(camp[1]),id]));
+  const dungeon=Array.from({length:8},(_,i)=>i+1).flatMap(r=>Dungeons.get(r).floors.flatMap(({f})=>
+    Dungeons.build(r,f).entities.filter(e=>e.huntPocket).map(e=>[r,e.species])));
+  const rated={1:[35,39,44],2:[39,45],3:[52,59],4:[59,65],5:[73,76,77,79,82,85,86,90],8:[98,99,100]};
+  const variants=new Set();
+  for(const [r,ratings] of Object.entries(rated)){
+    const ids=[...new Set(surfaces.concat(dungeon).filter(([region,id])=>region===+r&&Dungeons.species[id]?.rating)
+      .map(([,id])=>id))];
+    const actual=ids.map(species=>{
+      variants.add(species);
+      const surface=Dungeons.combatProfile({r:+r,inst:{art:species}});
+      const below=Dungeons.combatProfile({r:+r,species,floor:1,room:'2'});
+      assert.equal(surface.hostile,true,species);
+      assert.equal(surface.special,false,species);
+      assert.equal(below.trainingDifficulty,surface.trainingDifficulty,species);
+      assert.equal(below.sql,surface.sql,species);
+      return surface.trainingDifficulty;
+    }).sort((a,b)=>a-b);
+    assert.deepEqual(actual,ratings);
+  }
+  assert.equal(variants.size,20);
+  assert.equal(Object.values(Dungeons.species).filter(s=>s.rating).length,variants.size);
+});
+
 test('all floors have physical cover and sight barriers, and Bilge shortcuts reduce retreat',()=>{
   for(const {r,f}of floors){
     const m=Dungeons.build(r,f),label=r+'/'+f;
@@ -287,13 +313,17 @@ test('encounter territories resolve to real bounties and native art with exactly
   for (const { r, f } of floors) {
     const m = Dungeons.build(r, f), label = `${r}/${f}`;
     const dungeon=Dungeons.get(r), roster=dungeon.floorRosters[f];
-    assert.equal(roster.length,3);
     const monsters = m.entities.filter(e => e.kind === 'dmon' && !e.tutorial && !e.mastery);
     const ordinary = monsters.filter(e => !e.lieutenant);
+    const original=ordinary.filter(e=>!e.huntPocket);
+    const pockets=ordinary.filter(e=>e.huntPocket);
     const final = !Dungeons.floor(r, f + 1);
-    assert.ok(ordinary.length >= 24 && ordinary.length <= 32, label);
-    if(m.authored)assert.ok(new Set(ordinary.map(e => e.room)).size >= 12, label);
-    else assert.deepEqual([...new Set(ordinary.map(e=>e.room))].sort(),m.expedition.stations.map((_,i)=>String(i+1)),label);
+    assert.equal(new Set(original.map(e=>e.species)).size,3,label);
+    assert.ok(original.length >= 24 && original.length <= 32, label);
+    if(m.authored)assert.ok(new Set(original.map(e => e.room)).size >= 12, label);
+    else assert.deepEqual([...new Set(original.map(e=>e.room))].sort(),m.expedition.stations.map((_,i)=>String(i+1)),label);
+    assert.equal(roster.length,3+pockets.length,label);
+    for(const e of pockets)assert.ok(e.id.endsWith('-hunt-'+e.species)&&!Dungeons.combatProfile(e).special,e.id);
     assert.deepEqual([...new Set(ordinary.map(e=>e.species))].sort(),[...roster].sort());
     assert.ok(new Set(ordinary.map(e=>Dungeons.combatProfile(e).diff)).size>=2,label+' has varied threat');
     if(final)assert.ok(ordinary.every(e=>Dungeons.combatProfile(e).circle===8),label);
@@ -313,7 +343,7 @@ test('encounter territories resolve to real bounties and native art with exactly
     const tutorial = m.entities.filter(e => e.tutorial);
     assert.deepEqual(tutorial.map(e => e.kind), r === 1 && f === 0 ? ['dmon', 'dcache'] : [], label);
   }
-  assert.equal(used.size,8*4*3+17+15);
+  assert.equal(used.size,8*4*3+17+15+11);
 });
 
 test('late entrances announce actual higher combat danger and preserve native SQL',()=>{

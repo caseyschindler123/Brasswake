@@ -109,7 +109,8 @@ const HuntCharts = (() => {
     };
     if (r <= 2) {
       const early = p.skill < 10 && p.canTrain;
-      return sites.filter(s => r !== 1 || s.hunt?.tpl !== (early ? 'b104' : 'b102'))
+      return sites.filter(s => (!early||!s.hunt?.species) &&
+        (r !== 1 || s.hunt?.tpl !== (early ? 'b104' : 'b102')))
         .sort((a,b) => early ? Number(b.hunt?.tpl==='b102')-Number(a.hunt?.tpl==='b102') : score(b)-score(a));
     }
     const camps = sites.filter(s => s.hunt).sort((a,b) => score(b)-score(a)).slice(0,2);

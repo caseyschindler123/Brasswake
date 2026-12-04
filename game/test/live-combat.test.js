@@ -1,5 +1,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
+test('dragon breaths share their visible cone bounds with damage and permit a flank',()=>{
+  const combat=require('../src/live_combat');
+  const from=[0,0], aim=[1,0];
+  assert.ok(combat.hitsPattern('breath',from,aim,[2,.5]));
+  assert.ok(!combat.hitsPattern('breath',from,aim,[2,1.4]));
+  assert.ok(combat.hitsPattern('sweep',from,aim,[2,1.4]));
+  assert.ok(combat.hitsPattern('sweep',from,aim,[4,1]));
+  assert.ok(!combat.hitsPattern('sweep',from,aim,[4,3]));
+  assert.ok(!combat.hitsPattern('sweep',from,aim,[-1,0]));
+});
 const LiveCombat = require('../src/live_combat');
 test('only ordinary surface Harbor Gulls and Shore Crabs default to SQL Circle 0', () => {
   for (const tpl of ['b102','b103']) {

@@ -182,6 +182,47 @@ const Dungeons = (() => {
     species[id] = {id,name,art,role,scale,circle,ceiling,tpl:'b'+Math.max(1,circle)+'01',...extra};
   }
   for (const row of authoredSpecies) addSpecies(...row);
+  // Training ratings name the useful practice band independently of the SQL lesson.
+  // Existing paintings supply the related forms unless the species has its own cut.
+  const families = [
+    ['cove-sentry', 'Cove Sentry', 'l04', 'skirmisher', .95, 3, 35],
+    ['wreck-hook', 'Wrecker Hookman', 'l06', 'brute', 1.06, 3, 39],
+    ['barnacle-warden', 'Barnacle Warden', 'd12', 'armored', 1.10, 4, 44, 'front', 'The warden braces. Step around the shield before it strikes.'],
+    ['reedback-leech', 'Reedback Leech', 'l09', 'skirmisher', .93, 3, 39, 'charge', 'The leech coils. Step to the side before it lunges.'],
+    ['sluice-maw', 'Sluice Maw', 'l09', 'brute', 1.18, 4, 45, 'charge', 'The maw draws back. Leave the channel before it lunges.'],
+    ['barrow-champion', 'Barrow Champion', 'd31', 'armored', 1.16, 5, 52, 'front', 'The champion raises its shield. Get to its side.'],
+    ['great-cairn-hound', 'Great Cairn Hound', 'd51', 'skirmisher', 1.12, 5, 59, 'charge', 'The hound lowers its head. Step clear of its charge.'],
+    ['silk-weaver', 'Silk Weaver', 'd42', 'caster', .91, 5, 59, 'emergence', 'The weaver aims at the ground beneath you. Keep moving.'],
+    ['hedge-stalker', 'Hedge Stalker', 'l10', 'skirmisher', 1.07, 6, 65, 'charge', 'The stalker gathers its legs. Step away from its leap.'],
+    ['cinder-drake', 'Cinder Drake', 'cinder-drake', 'caster', 1.15, 6, 73, 'breath', 'The drake draws a breath. Step out of the cone.'],
+    ['slag-ram', 'Slag Ram', 'b501', 'armored', 1.02, 6, 76, 'charge', 'The ram digs in. Sidestep the charge.'],
+    ['vent-custodian', 'Vent Custodian', 'd52', 'caster', 1.08, 6, 77, 'lane', 'The custodian raises a hot ladle. Leave the lane.'],
+    ['ashwing-wyvern', 'Ashwing Wyvern', 'l13', 'skirmisher', 1.48, 7, 79, 'charge', 'The wyvern dips its head. Leave its flight line.'],
+    ['kiln-sentinel', 'Kiln Sentinel', 'd81', 'armored', 1.21, 7, 82, 'front', 'The sentinel locks its feet. Step aside from the hammer.'],
+    ['dross-breaker', 'Dross Breaker', 'b501', 'brute', 1.35, 7, 85, 'front', 'The breaker raises both arms. Move to its side.'],
+    ['ashwing-dragon', 'Ashwing Dragon', 'ashwing-dragon', 'caster', 1.76, 7, 86, 'sweep', 'The dragon turns its throat toward you. Leave the wide cone or break sight.'],
+    ['foundry-juggernaut', 'Foundry Juggernaut', 'k5', 'brute', 1.58, 8, 90, 'lane', 'The juggernaut lifts its furnace arm. Clear the lane.'],
+    ['charter-enforcer', 'Charter Enforcer', 'l28', 'armored', 1.24, 8, 98, 'front', 'The enforcer plants its feet. Move around its guard.'],
+    ['vault-tome-golem', 'Vault Tome Golem', 'b804', 'brute', 1.32, 8, 99, 'lane', 'The golem pulls back its arm. Leave the aisle.'],
+    ['registry-automaton', 'Registry Automaton', 'd81', 'armored', 1.24, 8, 100, 'charge', 'The automaton winds its spring. Step clear of the charge.'],
+  ];
+  for (const [id,name,art,role,scale,circle,rating,pattern,tell] of families) {
+    addSpecies(id,name,art,role,scale,circle,100,{rating,pattern,tell,description:tell});
+  }
+
+  // Add mixed pockets without changing the meaning or position of an existing
+  // spawn key. The room is an exact legacy chamber or an authored station.
+  const huntPockets = {
+    '1:1': [['barnacle-warden','x'],['cove-sentry','C'],['d11','y']],
+    '2:1': [['sluice-maw','2'],['reedback-leech','4'],['b201','6']],
+    '3:1': [['barrow-champion','2'],['great-cairn-hound','5'],['b304','7']],
+    '3:2': [['barrow-champion','4'],['d32','6']],
+    '4:1': [['silk-weaver','2'],['hedge-stalker','5'],['d41','7']],
+    '4:2': [['silk-weaver','4'],['d42','6']],
+    '5:1': [['vent-custodian','3'],['dross-breaker','7'],['b503','5']],
+    '5:2': [['vent-custodian','4'],['dross-breaker','7'],['d51','6']],
+    '8:2': [['registry-automaton','8'],['d81','4'],['l31','6']],
+  };
   addSpecies('l09','Giant Leech','l09','skirmisher',.7,3);
   addSpecies('l12','Frost Giant','l12','brute',1.48,7);
   addSpecies('l31','Archivist Guard','l31','armored',.83,4);
@@ -227,10 +268,11 @@ const Dungeons = (() => {
       keeper&&enemy?.storyKeeper?Trials.profile(region,'keeper'):null;
     const dangerSkill=trial?.opposed??dangerSkills[dangerCircle];
     const overwhelmingDamage=throughRoute&&floor>0&&dangerCircle>=4;
-    const diff=trial?.opposed??(harmless?4:Math.min(100,8+12*(dangerCircle-1)+adjustment-Math.min(4,dangerCircle-circle)));
+    const baseDiff=record.rating??8+12*(circle-1)+adjustment;
+    const diff=trial?.opposed??(harmless?4:Math.min(100,baseDiff+12*(dangerCircle-circle)-Math.min(4,dangerCircle-circle)));
     const mult=examiner?3.5:keeper?2.4:record.mult||({armored:1.35,caster:.95,brute:1.6,skirmisher:1.1}[role]||1);
     const known=record.id||examiner||/^b[1-8]0[1-4]$/.test(id)||id==='b205'||/^l(?:0[1-9]|[12][0-9]|3[0-2])$/.test(id);
-    const trainingDifficulty=trial?.opposed??(harmless?4:Math.min(100,8+12*(circle-1)+adjustment));
+    const trainingDifficulty=trial?.opposed??(harmless?4:Math.min(100,baseDiff));
     return {id,circle,sql:circle,dangerCircle,dangerSkill,overwhelmingDamage,ceiling:record.ceiling,diff,mult,role,special:!!special,hostile:!harmless&&!!known,
       trainingDifficulty,tutorial:!!enemy?.tutorial,
       tell:record.tell,pattern:record.pattern,animal:harmless,fixedHealth:trial?.health??(record.starter||wildlife?18:harmless?58:null),...(trial&&{trial})};
@@ -370,7 +412,7 @@ const Dungeons = (() => {
       }
     });
     return {r,name,theme:themes[r],species:rosters[r],keeper:'k'+r,storyFloor,deepBoss:r===8?'k8':'deep'+r,
-      floorRosters:floorRosters[i],
+      floorRosters:floorRosters[i].map((base,f)=>base.concat((huntPockets[r+':'+f]||[]).map(([id])=>id))),
       floors:levels.map((level,f)=>{
         const plan=Expeditions.plan(r,f);
         const [w,h]=plan?Expeditions.size(plan):Layouts.size(r,f)||[W,H];
@@ -475,7 +517,7 @@ const Dungeons = (() => {
       const sp = species[id];
       anchor(key, 'dmon', point, sp.name, { species: id, tpl: sp.tpl, role: sp.role, room: room.id, lieutenant: false, ...data });
     };
-    const roster = dungeon.floorRosters[f];
+    const roster = floorRosters[r-1][f];
     const encounterPoint=(room,id,side)=>{
       const incoming=links.find(l=>l.kind==='main'&&l.to===room.id),origin=incoming&&byId[incoming.from]||first;
       const dx=room.cx-origin.cx,dy=room.cy-origin.cy,v=Math.abs(dx)>Math.abs(dy)?[Math.sign(dx)||1,0]:[0,Math.sign(dy)||1];
@@ -501,6 +543,12 @@ const Dungeons = (() => {
       mob('tutorial-guard', position(first, -2, -1), first, 'cellar-rat', {tutorial:true});
       anchor('tutorial-chest', 'dcache', position(first, -3, -3), 'Starter chest', { room: first.id, tutorial: true });
     }
+    if(!Expeditions.plan(r,f)){
+      for(const [id,code] of huntPockets[r+':'+f]||[]){
+        const room=byId[code];
+        mob('hunt-'+id,position(room,4,2),room,id,{huntPocket:true});
+      }
+    }
 
     return { ...g, w, h, entry, entities, theme, name: spec.name, dungeon: dungeon.name, r, f,revision:spec.revision };
   }
@@ -525,7 +573,7 @@ const Dungeons = (() => {
     add('secret','dsecret',theme.secret,{type:theme.id});
     add('cache','dcache',theme.cache);
     add('lore','dlore','Local note',{text:spec.note});
-    const roster=dungeon.floorRosters[f],route=routeOf(spec);
+    const roster=floorRosters[r-1][f],route=routeOf(spec);
     route.slice(1).forEach((code,i)=>{
       makeMob(code+'-1',roster[(i+1)%roster.length]);
       makeMob(code+'-2',roster[i%roster.length]);
@@ -534,6 +582,7 @@ const Dungeons = (() => {
       makeMob(code+'-1',roster[(i+2+f)%roster.length]);
     });
     if(next&&f!==dungeon.storyFloor)makeMob('lieutenant','seal'+r+'-'+f,{lieutenant:true});
+    for(const [id,huntRoom] of huntPockets[r+':'+f]||[])makeMob('hunt-'+id,id,{huntRoom,huntPocket:true});
     return entries;
   }
   function build(r,f=0){

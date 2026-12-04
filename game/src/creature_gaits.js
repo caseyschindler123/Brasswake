@@ -49,6 +49,8 @@ const CreatureGaits = { at: {
   l28: 'stride',   // Brass Marshal
 
   // Four grounded limbs, including articulated forelimbs on the Shardling.
+  'cinder-drake': 'trot',
+  'ashwing-dragon': 'trot',
   s1: 'trot',      // Cow
   s3: 'trot',      // Pig
   s5: 'trot',      // Sheepdog

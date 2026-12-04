@@ -1,0 +1,201 @@
+{
+  "production": "Built-in ImageGen transparent source and matched four-heading sheet for each creature. Source anchors mark bearing claws independently of the tail silhouette.",
+  "cell": [
+    240,
+    168
+  ],
+  "species": [
+    {
+      "species": "cinder-drake",
+      "anchor": [
+        120,
+        120
+      ],
+      "files": [
+        {
+          "name": "exec-9b874713-9d7c-4366-ab9f-51ee1bcd50bc.png",
+          "sha256": "9cd6b39d845d0a405ffc9a7e46b6f6e04d6e763f1a97c556685e546c1c40cee0",
+          "prompt": "Use case: stylized-concept. An isolated game creature sprite for Brasswake, a realistic medieval fantasy raised-camera 2D RPG. Paint ONE small stocky predatory Cinder Drake, a grounded four-legged young volcanic dragon with leathery folded stubby wings, a rust-orange throat and dark basalt-blue scales, short horns, thick haunches, and a low blunt muzzle. The head faces toward the lower left diagonal. The camera is above and in front at 35 degrees, like classic hand-painted top-down PC RPG world sprites, clear upper-left light. All visible feet are natural and firmly planted at a common believable ground level, fully within the frame, tail fully visible. Compact readable silhouette at 40 to 60 pixels. The subject fills the square with generous edge margins. Transparent background, no ground, no shadow, no grass, nothing behind the character, no glow, haze, flame, lettering or borders."
+        },
+        {
+          "name": "exec-413814f1-a9f9-4b43-ae52-5f9d6aa26ade.png",
+          "sha256": "e0abcd3b5d4e8042281bc234afc670fd1d0800579e7a445d2c258ece95aac53f",
+          "prompt": "Use case: stylized-concept. An isolated game creature sprite for Brasswake, a realistic medieval fantasy raised-camera 2D RPG. Paint ONE small stocky predatory Cinder Drake, a grounded four-legged young volcanic dragon with leathery folded stubby wings, a rust-orange throat and dark basalt-blue scales, short horns, thick haunches, and a low blunt muzzle. The head faces toward the lower left diagonal. The camera is above and in front at 35 degrees, like classic hand-painted top-down PC RPG world sprites, clear upper-left light. All visible feet are natural and firmly planted at a common believable ground level, fully within the frame, tail fully visible. Compact readable silhouette at 40 to 60 pixels. The subject fills the square with generous edge margins. Transparent background, no ground, no shadow, no grass, nothing behind the character, no glow, haze, flame, lettering or borders. Match the referenced painting's precise silhouette, markings and scale. Create a production sprite sheet with FOUR full specimens in a clean transparent 2 by 2 grid with wide margins and no guide grid. Upper left is straight south facing the viewer, upper right left-facing with the raised camera, lower left is upper-left diagonal viewed from behind with the face directed away, lower right is straight north facing directly away. Repeat the same neutral four-foot stance and creature proportions in each cell. For this sheet follow these four orientations in priority over the draft's lower-left orientation. Keep the tips and feet well within each cell."
+        }
+      ],
+      "views": [
+        [
+          "f",
+          1,
+          [
+            0,
+            0,
+            624,
+            624
+          ],
+          [
+            321,
+            507
+          ],
+          0.17
+        ],
+        [
+          "dl",
+          0,
+          [
+            0,
+            0,
+            1254,
+            1254
+          ],
+          [
+            551,
+            886
+          ],
+          0.16
+        ],
+        [
+          "l",
+          1,
+          [
+            624,
+            0,
+            1254,
+            624
+          ],
+          [
+            856,
+            505
+          ],
+          0.175
+        ],
+        [
+          "ul",
+          1,
+          [
+            0,
+            624,
+            624,
+            1254
+          ],
+          [
+            299,
+            1085
+          ],
+          0.17
+        ],
+        [
+          "b",
+          1,
+          [
+            624,
+            624,
+            1254,
+            1254
+          ],
+          [
+            927,
+            1068
+          ],
+          0.17
+        ]
+      ]
+    },
+    {
+      "species": "ashwing-dragon",
+      "anchor": [
+        120,
+        120
+      ],
+      "files": [
+        {
+          "name": "exec-acd080c4-e126-4c27-83e6-f7069d3bd8bd.png",
+          "sha256": "9d6db6f21567ccc4f6fee05ab7b33836d6a9deec56e21920235027b90d40f6e2",
+          "prompt": "Use case: stylized-concept. An isolated game creature sprite for Brasswake, a realistic medieval fantasy raised-camera 2D RPG. Paint ONE large grounded adult Ashwing Dragon facing toward the lower left diagonal. Long arched neck, bold swept-back pair of horns, four weight-bearing legs, long tail, broad charcoal and ash-blue wings half opened away from the body, deep rust color underneath the neck and in the wing membranes. Powerful realistic adult reptile proportions, recognizably much more mature than a stocky young drake. Camera from above and slightly in front at 35 degrees, as a detailed hand-painted pixel-style world sprite in a classic top-down PC RPG, soft clear upper-left light. Plant all visible feet realistically; keep every wing and tail tip within the square with wide margins. Use a simple strong readable silhouette at 80 pixels. Transparent background, no ground, no shadow, no grass, nothing behind the character, no glow, haze, fire, lettering or borders."
+        },
+        {
+          "name": "exec-f0b1690e-62d0-411c-88e6-dc8f1f8f66aa.png",
+          "sha256": "2b3742c06a8c6c63e75751211b7e9300e5f63c02ead5b96ffcf18f80dcd61d0a",
+          "prompt": "Use case: stylized-concept. An isolated game creature sprite for Brasswake, a realistic medieval fantasy raised-camera 2D RPG. Paint ONE large grounded adult Ashwing Dragon facing toward the lower left diagonal. Long arched neck, bold swept-back pair of horns, four weight-bearing legs, long tail, broad charcoal and ash-blue wings half opened away from the body, deep rust color underneath the neck and in the wing membranes. Powerful realistic adult reptile proportions, recognizably much more mature than a stocky young drake. Camera from above and slightly in front at 35 degrees, as a detailed hand-painted pixel-style world sprite in a classic top-down PC RPG, soft clear upper-left light. Plant all visible feet realistically; keep every wing and tail tip within the square with wide margins. Use a simple strong readable silhouette at 80 pixels. Transparent background, no ground, no shadow, no grass, nothing behind the character, no glow, haze, fire, lettering or borders. Match the referenced painting's precise silhouette, markings and scale. Create a production sprite sheet with FOUR full specimens in a clean transparent 2 by 2 grid with wide margins and no guide grid. Upper left is straight south facing the viewer, upper right left-facing with the raised camera, lower left is upper-left diagonal viewed from behind with the face directed away, lower right is straight north facing directly away. Repeat the same neutral four-foot stance and creature proportions in each cell. For this sheet follow these four orientations in priority over the draft's lower-left orientation. Keep the tips and feet well within each cell."
+        }
+      ],
+      "views": [
+        [
+          "f",
+          1,
+          [
+            0,
+            0,
+            624,
+            624
+          ],
+          [
+            301,
+            512
+          ],
+          0.238
+        ],
+        [
+          "dl",
+          0,
+          [
+            0,
+            0,
+            1254,
+            1254
+          ],
+          [
+            451,
+            1035
+          ],
+          0.124
+        ],
+        [
+          "l",
+          1,
+          [
+            624,
+            0,
+            1254,
+            624
+          ],
+          [
+            864,
+            506
+          ],
+          0.233
+        ],
+        [
+          "ul",
+          1,
+          [
+            0,
+            624,
+            624,
+            1254
+          ],
+          [
+            300,
+            1111
+          ],
+          0.233
+        ],
+        [
+          "b",
+          1,
+          [
+            624,
+            624,
+            1254,
+            1254
+          ],
+          [
+            950,
+            1084
+          ],
+          0.238
+        ]
+      ]
+    }
+  ]
+}

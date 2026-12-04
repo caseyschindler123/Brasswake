@@ -55,7 +55,8 @@ const CreatureMotion = (() => {
       left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);
     }
     const w=Math.max(1,right-left), h=Math.max(1,bottom-top), type=CreatureGaits.at[id];
-    const rig={width,height,pixels,left,top,w,h,type,dir:vector[key],frames:new Map(),bytes:pixels.byteLength};
+    const rig={width,height,pixels,left,top,w,h,type,dir:vector[key],frames:new Map(),bytes:pixels.byteLength,
+      originX:source.originX,originY:source.originY};
     rig.hinge=CreatureGaits.hinge?.[id] ?? (type==='stride'?.58:type==='scuttle'?.51:.55);
     rig.pins=(CreatureGaits.pins?.[id]?.[key] || []).map(([x,y,r])=>[left+x*w,top+y*h,r*h]);
     if(type==='stride'||type==='trot'||type==='scuttle') {
@@ -135,6 +136,7 @@ const CreatureMotion = (() => {
   function paint(r,beat) {
     const {width,height,pixels}=r, canvas=document.createElement('canvas');
     canvas.width=width; canvas.height=height; canvas.hr=1;
+    canvas.originX=r.originX;canvas.originY=r.originY;
     const ctx=canvas.getContext('2d'),image=ctx.createImageData(width,height),out=image.data;
     // Inverse-map a small lattice, then interpolate between lattice points.
     // Sampling in premultiplied alpha keeps fine fur and transparent edges clean.

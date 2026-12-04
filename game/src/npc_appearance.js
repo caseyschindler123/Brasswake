@@ -102,6 +102,9 @@ const NpcAppearance = (() => {
     crystalStaff: [10,'staff','cast'],
   };
   const ENCOUNTERS = {
+    'cove-sentry':[2, 0, 2, '#554a62', 0, 'sword'],
+    'wreck-hook':[3, 1, 2, '#7d5537', -1, 'axe'],
+    'vent-custodian':[2, 0, 2, '#704039', 3, 'staff'],
     b401:[3, 1, 2, '#656a4b', 3, 'dagger'],
     l01:[3, 1, 2, '#795441', -1, 'axe', 20],
     l02:[3, 0, 1, '#6f583a', 3, 'bow'],

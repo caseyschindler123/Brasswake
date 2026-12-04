@@ -779,7 +779,13 @@
     }
     if(map.dungeon&&!map.hall)return {id:'dungeon:'+map.r,name:host.dungeonName(map.r),town:false,region:map.r};
     const c=musicContext();
-    const camp=!c.town&&map.camps?.find(site=>Math.hypot(P.fx-site.x,P.fy-site.y)<10);
+    let camp,nearest=Infinity;
+    if(!c.town)for(const site of map.camps||[]){
+      if(site.r!==c.region)continue;
+      const dx=Math.abs(P.fx-site.x),dy=Math.abs(P.fy-site.y),distance=Math.hypot(dx,dy);
+      const within=site.exits.length?Math.max(dx,dy)<=site.radius:distance<10;
+      if(within&&distance<nearest){camp=site;nearest=distance;}
+    }
     return {id:camp?'camp:'+camp.id:(c.town?'town:':'wild:')+c.region,name:camp?camp.name:c.town?host.regionName(c.region):'Wilderness',town:c.town,region:c.region,camp:!!camp};
   }
   function placePresentation(dt){
@@ -847,7 +853,8 @@
     e.sv = artVer;
     if (e.wk || e.ak) {
       if (e.hop && e.spr && !e.spr.l) e.spr.one = 1;
-    } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst?.dungeon || e.kind === 'keeper') {
+    } else if (e.kind === 'mon' || e.kind === 'guard' && e.inst?.dungeon || e.kind === 'keeper' ||
+      e.kind==='corpse'&&Dungeons.species[e.inst?.art]?.rating) {
       e.spr = monSprite(e.inst?.art || e.inst?.lk || e.inst?.tpl || 'k'+e.r,true);
     } else if (e.kind === 'stock' || e.kind === 'guard') {
       e.spr = pastureHorse(e) ? null : monSprite(e.tpl,true);
@@ -1128,6 +1135,7 @@
     const around=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
     for(const camp of camps){
       const {id,r,name}=camp, plan=WildernessCamps.sites[id];
+      const radius=plan.radius||11;
       const old=originalSites.find(site=>site.id===id);
       const [tx,ty]=TOWN[r], candidates=[];
       const publicPoints=m.sites.filter(site=>site.id!==id&&site.r===r&&site.kind!=='roam');
@@ -1137,7 +1145,8 @@
       }).length,0);
       const pitch=(x,y)=>{
         if(!open(x,y,r)||Geography.inTown(x,y,12))return;
-        if(publicPoints.some(s=>Math.hypot(s.x-x,s.y-y)<(s.kind==='lair'?23:13)))return;
+        if(publicPoints.some(s=>Math.hypot(s.x-x,s.y-y)<
+          (s.kind==='lair'?23:s.kind==='home'&&plan.radius?radius+6:13)))return;
         if(m.camps.some(s=>Math.hypot(s.x-x,s.y-y)<23))return;
         const roadNear=[3,6,9,12].find(d=>around.some(([dx,dy])=>road(m.t[index(x+dx*d,y+dy*d)])));
         if(roadNear&&roadNear<9)return;
@@ -1157,21 +1166,24 @@
         const {x,y}=at;
         const base=plan.base.flatMap(([left,right,dy])=>Array.from({length:right-left+1},(_,j)=>[x+left+j,y+dy]));
         const entry=[x,y+9];
+        const exits=(plan.exits||[]).map(([dx,dy])=>[x+dx,y+dy]);
         if(!open(...entry,r)||base.some(([bx,by])=>!open(bx,by,r)||occupied.has(index(bx,by))))continue;
         const blocked=new Set(base.map(([bx,by])=>index(bx,by)));
         const local=new Set([index(...entry)]), queue=[entry];
         for(const [sx,sy] of queue)for(const [dx,dy] of D4){
           const nx=sx+dx,ny=sy+dy,i=index(nx,ny);
-          if(Math.abs(nx-x)>11||Math.abs(ny-y)>11||local.has(i)||blocked.has(i)||!open(nx,ny,r))continue;
+          if(Math.abs(nx-x)>radius||Math.abs(ny-y)>radius||local.has(i)||blocked.has(i)||!open(nx,ny,r))continue;
           local.add(i);queue.push([nx,ny]);
         }
+        if(exits.some(([ex,ey])=>!local.has(index(ex,ey))))continue;
         const used=new Set();
         const groups=plan.groups.map(([tpl,n,dx,dy,c])=>{
           const homes=queue.filter(([px,py])=>Math.hypot(px-x-dx,py-y-dy)<=3)
             .sort((a,b)=>Math.hypot(a[0]-x-dx,a[1]-y-dy)-Math.hypot(b[0]-x-dx,b[1]-y-dy));
           for(const [sx,sy] of homes){
             if(used.has(index(sx,sy)))continue;
-            const spots=queue.filter(([px,py])=>Math.hypot(px-sx,py-sy)<=2&&!used.has(index(px,py)));
+            const spots=queue.filter(([px,py])=>Math.hypot(px-sx,py-sy)<=2&&!used.has(index(px,py))&&
+              exits.every(([ex,ey])=>Math.abs(px-ex)+Math.abs(py-ey)>1));
             if(spots.length<n+1)continue;
             for(const [px,py] of spots)used.add(index(px,py));
             return {tpl,n,x:sx,y:sy,c,spots,lead:!!c};
@@ -1179,11 +1191,11 @@
           return null;
         });
         if(groups.some(group=>!group))continue;
-        selected={...at,base,entry,groups,local};
+        selected={...at,base,entry,exits,groups,local};
         break;
       }
       if(!selected)throw new Error("No safe wilderness site for "+name);
-      const {x,y,groups,base,entry,local}=selected;
+      const {x,y,groups,base,entry,exits,local}=selected;
       const site=m.sites.find(s=>s.id===id) || {id,r,name,kind:'lair'};
       if(!m.sites.includes(site)){m.sites.push(site);m.lairs.push(site);}
       Object.assign(site,{x:entry[0],y:entry[1],ground:!old});
@@ -1206,12 +1218,18 @@
       const slots=new Map();
       for(const group of groups){
         const {tpl,c,lead,n}=group;
+        const spec=Dungeons.species[tpl];
+        const slotOffset=slots.get(tpl)||0;
+        slots.set(tpl,slotOffset+n);
+        if(spec?.rating){
+          m.terr.push({...group,r,c:spec.circle,tpl:spec.tpl,species:spec.id,camp:id,lair:old?id:undefined,
+            agg:1,rad:2,stray:1,name,slotOffset,lifeOrigin:[id,0]});
+          continue;
+        }
         const prior=existing.find(t=>t.lair===id&&t.lk===tpl&&!!t.lead===lead);
         if(old&&!prior)throw new Error('Missing original spawn for '+id+' '+tpl);
         const tplCircle=lead?c:r, available=host.tpls(tplCircle);
         const encounter=old?available[(x+y+slots.size)%available.length]:tpl;
-        const slotOffset=slots.get(tpl)||0;
-        slots.set(tpl,slotOffset+n);
         m.terr.push({...group,r,c:tplCircle,tpl:encounter,lk:old?tpl:undefined,lair:old?id:undefined,camp:id,
           agg:old?1:host.hunts(tpl),rad:2,stray:1,name:old?undefined:name,
           lifeOrigin:prior?[prior.x,prior.y]:null,slotOffset:lead?0:slotOffset});
@@ -1227,7 +1245,7 @@
           }
         }
       }
-      m.camps.push({id,r,name,x,y,entry,base,groups,signature});
+      m.camps.push({id,r,name,x,y,entry,exits,radius,base,groups,signature});
     }
   }
 
@@ -1669,7 +1687,7 @@
     for (const [bodyKey,body] of host.wildBodies?.()||[]) {
       const {x,y,inst}=body;
       if(!inst||!Number.isInteger(x)||!Number.isInteger(y)||x<0||y<0||x>=m.w||y>=m.h)continue;
-      addEnt(m,{...body,bodyKey,kind:'corpse',dead:1,solid:0,sub:'Body',spr:monSprite(inst.lk||inst.tpl),decay:(body.until-Date.now())/1000});
+      addEnt(m,{...body,bodyKey,kind:'corpse',dead:1,solid:0,sub:'Body',spr:monSprite(inst.art||inst.lk||inst.tpl),decay:(body.until-Date.now())/1000});
     }
     for (const t of m.terr) if (!t.stray) spawnNode(m, t);
     cartographySetup(m,fittedReachable);
@@ -1702,7 +1720,7 @@
   }
   function wildLife(t,slot) {
     const [x,y]=t.lifeOrigin||[t.x,t.y];
-    const lifeKey=['wild',t.r,x,y,t.lair||'',t.lk||t.tpl,+!!t.lead,slot+(t.slotOffset||0)].join(':');
+    const lifeKey=['wild',t.r,x,y,t.lair||'',t.species||t.lk||t.tpl,+!!t.lead,slot+(t.slotOffset||0)].join(':');
     return {lifeKey,...(host.surfaceLife?.(lifeKey)||{generation:0,delay:0})};
   }
   function spawnMon(m,t,slot,life=wildLife(t,slot)) {
@@ -1710,10 +1728,11 @@
     const p=t.camp?campSpawn(m,t):freeNear(m,t,t.rad||7);
     if(!p)return false;
     const inst=host.spawn(t.tpl);
-    if(t.lair)Object.assign(inst,{lk:t.lk,nm:host.lairName(t.lk),c:t.c,lair:t.lair,lead:t.lead,elite:!!t.lead});
-    addEnt(m,{kind:'mon',x:p[0],y:p[1],r:t.r,inst,terr:t,slot,lifeKey:life.lifeKey,lifeGeneration:life.generation,
+    if(t.species)Object.assign(inst,{art:t.species,nm:Dungeons.species[t.species].name,c:t.c,lair:t.lair,elite:false});
+    else if(t.lair)Object.assign(inst,{lk:t.lk,nm:host.lairName(t.lk),c:t.c,lair:t.lair,lead:t.lead,elite:!!t.lead});
+    addEnt(m,{kind:'mon',x:p[0],y:p[1],r:t.r,species:t.species,inst,terr:t,slot,lifeKey:life.lifeKey,lifeGeneration:life.generation,
       pocketsEmpty:!!life.pocketsEmpty,agg:t.agg&&Dungeons.combatProfile({inst}).hostile,name:host.monName(inst),
-      spr:monSprite(inst.lk||inst.tpl),big:t.lead&&['l14','l12','l11'].includes(t.lk),wander:1,
+      spr:monSprite(inst.art||inst.lk||inst.tpl),big:t.lead&&['l14','l12','l11'].includes(t.lk),wander:1,
       home:[t.x,t.y],range:t.camp?2:(t.rad||7)+2,alert:0,t:Math.random()*3});
     return true;
   }
@@ -2304,6 +2323,21 @@
     for (const o of map.blds) if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, Math.round((o.x * T - ox0) * K) / K, Math.round((o.y * T - oy0) * K) / K, o.w * T, o.h * T); } }
     if(map.estateCourt)drawEstateCourt(g,map,ox0,oy0);
     livingDraw(g,ox0,oy0,now);
+    for(const e of map.ents){
+      const combat=e.combat, cone=combat?.windup&&LiveCombat.cone(combat.config.opponent?.pattern);
+      if(!cone||!combat.aim||!e.chase||e.dead||e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6)continue;
+      const [ax,ay]=combat.aim, heading=Math.atan2(ay-e.fy,ax-e.fx);
+      const x=e.fx*T+8-ox0, y=e.fy*T+15-oy0;
+      g.beginPath();
+      g.moveTo(x,y);
+      g.arc(x,y,cone.range*T,heading-cone.angle,heading+cone.angle);
+      g.closePath();
+      g.fillStyle='rgba(223,98,39,.26)';
+      g.strokeStyle='rgba(255,187,103,.78)';
+      g.lineWidth=1;
+      g.fill();
+      g.stroke();
+    }
     const list = [];
     const vFloor=revealedVenue(), lift=venueLift();
     const plantActors=map===world?landscapeActors():[];
@@ -2404,6 +2438,10 @@
       const flip = me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : s.left ? (DIRV[direction]?.[0] > 0 && !e.flip) : ((left && !s.l) || e.flip), bob = s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
       const px=bx-(im.originX!=null?im.originX/K:lw(im)/2)*sc,
         py=by-(im.originY!=null?im.originY/K:lh(im))*sc+(s.art?1:2+(s.beast?3*sc:0))+(s.one&&moving?-bob:bob);
+      if(s.registered){
+        const shadow=humanShadow(), scale=sc*1.35;
+        list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale*.58,false,scale]);
+      }
       if(creature || e.kind === 'stock'){
         // A lifted foot or folded wing does not move the tap target or nameplate.
         const {left,right,top,bottom}=actorBounds(s.gaitId ? actorImage : im), factor=sc/(im.hr?K:1);
