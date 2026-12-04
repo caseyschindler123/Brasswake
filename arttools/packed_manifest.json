@@ -17570,6 +17570,15 @@
     ]
   },
   {
+    "path": "art/painted-two-body/held-hands.webp",
+    "size": 86688,
+    "sha256": "0a932a897787d9b122737c779753ba83ad3ff219ccba7a680a317ce16fc04e21",
+    "dimensions": [
+      984,
+      1068
+    ]
+  },
+  {
     "path": "art/painted-two-body/knight-0-0.webp",
     "size": 283968,
     "sha256": "0f720c5af63873db33055eada18b648d879c40f8c392a1d246896a02314127e9"

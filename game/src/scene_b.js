@@ -605,11 +605,13 @@
       entry:paintedAsset(PaintedCape.isFitted(slot)?PaintedCape.textureFile(a.gear?.cloak):metalSlot(a,slot)&&registeredSlot(a,slot)?fittedExtremities:paintedSlotBank(slot).doll.file)}));
     const pd=paintedDollFitting(a,legacy);
     const entry=paintedAsset(pd.file),fitted={...PaintedTwoBody.widen(pd,a.build,150)};
+    const handFit=PaperHand.fit(a,fitted);
+    const handAtlas=handFit?paintedAsset(AD.paperHand.file):null;
     const profileFile=PaintedIdentity.file(a);
     const hair=profileFile ? paintedAsset(profileFile) : fittedHairAsset(a);
-    if(!entry.ok||hair&&!hair.ok||layers.some(l=>!l.entry.ok)||!PaintedGear.ready()){
+    if(!entry.ok||handAtlas&&!handAtlas.ok||hair&&!hair.ok||layers.some(l=>!l.entry.ok)||!PaintedGear.ready()){
       if(DOLL_PAINT.get(cv)?.a===a)return false;const request={a};DOLL_PAINT.set(cv,request);
-      Promise.all([entry.p,...(hair?[hair.p]:[]),...layers.map(l=>l.entry.p),PaintedGear.preload()]).then(ok=>{if(ok.every(Boolean)&&cv.isConnected&&DOLL_PAINT.get(cv)===request){DOLL_PAINT.delete(cv);drawPaintedDoll(cv,a);}});return false;
+      Promise.all([entry.p,...(handAtlas?[handAtlas.p]:[]),...(hair?[hair.p]:[]),...layers.map(l=>l.entry.p),PaintedGear.preload()]).then(ok=>{if(ok.every(Boolean)&&cv.isConnected&&DOLL_PAINT.get(cv)===request){DOLL_PAINT.delete(cv);drawPaintedDoll(cv,a);}});return false;
     }
     const identity=profileFile ? PaintedIdentity.fit(a,fitted,0,true,hair?.im) : null;
     if(identity) fitted.identity=identity;
@@ -622,26 +624,35 @@
       });
       return false;
     }
-    const grip=PaintedIdentity.paperGrip(a,identity);
+    const grip=handFit||PaintedIdentity.paperGrip(a,identity);
     if(grip){
       fitted.paperGrip=grip;
       fitted.sockets={...fitted.sockets,[grip.side]:{...fitted.sockets[grip.side],p:grip.p}};
     }
-    DOLL_PAINT.delete(cv);const key=[pd.file,CharacterProfiles.index(a),a.hairstyle,a.cloth,a.skin,a.skinTone,a.hc,a.metal,a.armorMaterial?.id,a.handMaterial?.id,a.footMaterial?.id,a.cloakMaterial?.id,a.gear?.hands,a.gear?.feet,a.gear?.cloak,PaintedGear.crownFit(a)?.depth,!!a.fx,grip?.side].join('|');let image=PAINTED_DOLLS.get(key);
+    DOLL_PAINT.delete(cv);const key=[pd.file,CharacterProfiles.index(a),a.hairstyle,a.cloth,a.skin,a.skinTone,a.hc,a.metal,a.armorMaterial?.id,a.handMaterial?.id,a.footMaterial?.id,a.cloakMaterial?.id,a.gear?.hands,a.gear?.feet,a.gear?.cloak,PaintedGear.crownFit(a)?.depth,!!a.fx,a.build,handFit?handFit.side+'-fitted':grip?.side].join('|');let image=PAINTED_DOLLS.get(key);
     if(!image){
       image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame=pd,base=paintedLayer(pd.file,frame,a,null,integratedFace(frame,0),true,false,identity);
       for(const layer of layers){
         if(layer.fullCape){PaintedCape.draw(q,fittedCapeTexture(a),pd,0,'idle',0,true,a.gear?.cloak);continue;}
-        if(layer.registered){drawRegisteredPaper(base.getContext('2d'),a,layer);continue;}
-        const im=paintedLayer(layer.pd.file,frame,paintedLayerLook(a,layer),layer.id);
-        if(layer.id!==10)fitPaintedSlot(base,pd,im,layer.pd,layer.id,[0,0]);
-        else paintedSlot(q,im,layer.pd,pd,layer.id,[0,0]);
-        im.width=im.height=0;
+        const bodyCtx=base.getContext('2d'),handSide=handFit?.registered.mirror?150:0;
+        // The curved grip supplies its own glove. Keep the hanging glove on
+        // the free hand only, including gauntlets wider than the resting skin.
+        const rest=handFit&&layer.id===8?bodyCtx.getImageData(handSide,160,150,130):null;
+        if(layer.registered)drawRegisteredPaper(bodyCtx,a,layer);
+        else{
+          const im=paintedLayer(layer.pd.file,frame,paintedLayerLook(a,layer),layer.id);
+          if(layer.id!==10)fitPaintedSlot(base,pd,im,layer.pd,layer.id,[0,0]);
+          else paintedSlot(q,im,layer.pd,pd,layer.id,[0,0]);
+          im.width=im.height=0;
+        }
+        if(rest)bodyCtx.putImageData(rest,handSide,160);
       }
+      const fingers=handFit?PaperHand.apply(base,handAtlas.im,handFit):null;
       q.drawImage(base,0,0);
       if(layers.some(layer=>layer.fullCape))PaintedCape.drawMantle(q,fittedCapeTexture(a,true),pd,0,true);
       base.width=base.height=0;
       if(a.fx){const raw=paintedPixels(pd.file,frame),m=mk(300,450),mg=m.getContext('2d'),d=mg.createImageData(300,450);for(let i=0;i<d.data.length;i+=4)if(raw.materials?.[i/4] ? raw.materials[i/4]===1 : Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=raw.color[i+3];}mg.putImageData(d,0,0);image.mask=m;}
+      if(handFit&&image.mask)PaperHand.fitClothEffect(image.mask,handAtlas.im,handFit);
       if(fitted.bodyScale){
         const surface=mk(300,450),g=surface.getContext('2d');
         drawIntegratedFigure(g,image,pd,fitted,0,0);
@@ -655,12 +666,13 @@
         image=surface;
       }
       solidPaperPalms(image,fitted.sockets);
-      if(grip){
+      if(grip&&!handFit){
         const body=image.getContext('2d');
         body.save();body.globalCompositeOperation='destination-out';
         drawGripPart(body,grip.pieces[0]);body.restore();
         drawGripPart(body,grip.pieces[1]);
       }
+      image.gripFingers=fingers;
       PAINTED_DOLLS.set(key,image);if(PAINTED_DOLLS.size>24)PAINTED_DOLLS.delete(PAINTED_DOLLS.keys().next().value);
     }
     const g=cv.getContext('2d'),scale=Math.min(cv.width/300,cv.height/450);g.clearRect(0,0,cv.width,cv.height);g.save();g.translate((cv.width-300*scale)/2,(cv.height-450*scale)/2);g.scale(scale,scale);
@@ -669,8 +681,18 @@
     if(fitted.carryPose)CharacterPoses.drawCarry(g,fitted.carryPose,fitted);
     if(identity) PaintedIdentity.drawFace(g,identity,a);
     if(a.fx&&image.mask)dollFx(g,a.fx,image.mask,0,0,300,450,false,performance.now());
-    PaintedGear.drawPaper(g,a,fitted,{layer:'front'});
-    if(grip)drawGripPart(g,grip.pieces[2]);
+    const coverHandle=handFit?ctx=>{
+      // Wide axe and bow heads can cross the face. Long side hair lies behind
+      // the forward hand and blade, so only restore the central facial area.
+      if(identity){
+        const [top,x,width]=fitted.head;
+        ctx.save();ctx.beginPath();ctx.ellipse(x,top+width*.73,width*.39,width*.64,0,0,Math.PI*2);ctx.clip();
+        PaintedIdentity.drawFace(ctx,identity,a);ctx.restore();
+      }
+      drawGripPart(ctx,image.gripFingers);
+    }:null;
+    PaintedGear.drawPaper(g,a,fitted,{layer:'front',afterPrimary:coverHandle});
+    if(grip&&!handFit)drawGripPart(g,grip.pieces[2]);
     for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(!fitted.carryPose?.image&&(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book')?['leftPalm']:[])){
       const palm=fitted.sockets?.[side]?.p;
       if(!palm || grip?.side===side)continue;

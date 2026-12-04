@@ -65,12 +65,24 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
     const fingers=new Set(Object.entries(ArtData.fittedIdentities.items)
       .filter(([id])=>/-paper-(?:right|left)-fingers$/.test(id))
       .map(([,v])=>v.slice(0,4).join(',')));
+    // Observe the final finger draw even when the Bag already warmed its body cache.
+    const paintGear=PaintedGear.drawPaper;
+    let fingerRect=null;
+    PaintedGear.drawPaper=(ctx,look,frame,options)=>{
+      if(!options.afterPrimary)return paintGear(ctx,look,frame,options);
+      return paintGear(ctx,look,frame,{...options,afterPrimary:g=>{
+        const {registered,scale}=frame.paperGrip;
+          const [x,y]=registered.at,[,,w,h]=registered.bare;
+          fingerRect=[0,0,w,h,150+(x-150)*scale,y,w*scale,h];
+        try{options.afterPrimary(g);}finally{fingerRect=null;}
+      }});
+    };
     let cradled=false, authoredFingers=false, beforeFingers;
     const draw = g.drawImage.bind(g);
     // Replay just the weapon draw on a larger canvas. Its real opaque pixels
     // expose clipping and show which original fingers cover the grip.
     g.drawImage = (im, ...rect) => {
-      if(im.src?.includes('/painted-identities/') && fingers.has(rect.slice(0,4).join(','))){
+      if(fingerRect && im instanceof HTMLCanvasElement && rect.length===8 && rect.every((v,i)=>v===fingerRect[i]) || im.src?.includes('/painted-identities/') && fingers.has(rect.slice(0,4).join(','))){
         authoredFingers=true;
         beforeFingers=g.getImageData(0,0,300,450).data;
         fingerImage.setTransform(g.getTransform());
@@ -165,6 +177,8 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
         // A closed spellbook is tucked against the ribs; its movement independence
         // and opening are checked in painted-book-carry.test.js.
         const heldByFingers = wpn>=0 || gearSelection.shield==='off-orb';
+        if (ArtData.paperHand.weapons[gearSelection.weapon] && !authoredFingers)
+          failures.push({combo,build,name,issue:'missing painted finger pass'});
         if (!drawn || visible < 100 || (heldByFingers && preserved < 3) || clipped) {
           failures.push({ combo, build, name, drawn, visible, preserved, clipped });
         }
@@ -184,6 +198,7 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
         s.drawImage(figure, x, y + 12, 150, 225);
       }
     }
+    PaintedGear.drawPaper=paintGear;
     bare.remove();
     return { failures, sheets: plates.map(plate => plate.toDataURL()) };
   }, { weapons, makeSheets: info.project.name === 'phone-chromium', styleIndex });
@@ -191,6 +206,29 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
     fs.writeFile(info.outputPath('arming-matrix-' + (i + 1) + '.png'), Buffer.from(sheet.split(',')[1], 'base64'))));
   expect(failures).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('a raised glove leaves no second gauntlet below either robe sleeve', async ({page})=>{
+  const frame=await equipment(page);
+  const checks=await frame.evaluate(async()=>{
+    const result=[];
+    for(const combo of [2,7])for(const wpn of [1,25]){
+      const cv=Object.assign(document.createElement('canvas'),{width:300,height:450});
+      const look={...__bw.HOST.app(),combo,build:0,skinTone:'dark',wpn,armorGear:null,gear:PaintedGear.resolve({wpn})};
+      async function crop(appearance){
+        const until=performance.now()+10000;
+        while(!Scene.drawDoll(cv,appearance)){
+          if(performance.now()>until)throw Error('Equipped robe did not become ready');
+          await new Promise(requestAnimationFrame);
+        }
+        return cv.getContext('2d').getImageData(wpn===25?150:0,216,150,68).data;
+      }
+      const base=await crop(look),worn=await crop({...look,gear:{...look.gear,hands:'hands-gilded'}});
+      result.push(base.every((v,i)=>v===worn[i]));
+    }
+    return result;
+  });
+  expect(checks).toEqual([true,true,true,true]);
 });
 
 test('four additional painted weapons equip from normal loot and show their own eight heading cuts', async ({page},info)=>{
