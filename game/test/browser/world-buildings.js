@@ -1137,14 +1137,15 @@ test('building canvases stay within 32 MiB after visiting every modular building
 
 test('world buildings · Tallyport timber faces leave the stone quay pixels clear',async({page},info)=>{
   await page.goto('/__visual?scene=tallyport');
-  const frame=page.frames().find(f=>f.url().includes('visual_test=1'))||
-    await page.locator('iframe').contentFrame().locator('#stage').waitFor().then(()=>page.frames().find(f=>f.url().includes('visual_test=1')));
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
   const result=await frame.evaluate(async()=>{
     const locations=[[293,930],[294,949],[292,972]],counts=[];
     for(const at of locations){
       Scene.hop(...at);
       while(!Scene.debug().viewSettled)await new Promise(requestAnimationFrame);
       const {world,draw}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),ctx=canvas.getContext('2d');
+      draw();
       const ratio=canvas.width/canvas.getBoundingClientRect().width,now=performance.now();
       const ran=Math.random,clock=performance.now,drawImage=ctx.drawImage;
       const probes=[];
@@ -1168,13 +1169,13 @@ test('world buildings · Tallyport timber faces leave the stone quay pixels clea
         const after=ctx.getImageData(0,0,canvas.width,canvas.height).data;
         const overlaps=probes.filter(i=>Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+
           Math.abs(before[i+2]-after[i+2])>24).length;
-        counts.push({checked:probes.length,skipped,overlaps});
+        counts.push({at,checked:probes.length,skipped,overlaps});
       }finally{Math.random=ran;performance.now=clock;ctx.drawImage=drawImage;}
     }
     return counts;
   });
   for(const row of result){
-    expect(row.checked).toBeGreaterThan(100);
+    expect(row.checked,`Stone probes at ${row.at}`).toBeGreaterThan(100);
     expect(row.skipped).toBeGreaterThan(0);
     expect(row.overlaps).toBe(0);
   }

@@ -2432,7 +2432,7 @@
         if(o.kind==='dock_7'){
           const [,x,y,w,h]=TallyportPlan.roads.find(([name])=>name==='Middle pier');
           // Move the painted ladder to a usable water edge below its staging tile.
-          tallyWaterfrontFixture(list,o.kind,x+w-4,y+h-.72);
+          tallyWaterfrontFixture(list,o.kind,x+w-7,y+h-.72);
         }else tallyWaterfrontFixture(list,o.kind,o.x,o.y);
         continue;
       }
