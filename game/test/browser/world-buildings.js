@@ -350,17 +350,35 @@ test('a coastal castle keeps its full yard and stairs on the surface',async({pag
   expect(site.shore).toBeGreaterThan(0);
   expect(site.matchingShore).toBe(site.shore);
   expect(site.railAtWater).toBe(false);
+  // The thumb driver budgets movement per tile. Supply every tile between
+  // turns on these long castle aisles, including the return after reloading.
+  async function walkCastle(view, turns) {
+    const path = [];
+    let [x, y] = await at(view);
+    for (const [nextX, nextY] of turns) {
+      const dx = nextX - x, dy = nextY - y;
+      if (!dx || !dy) {
+        for (let step = 1; step < Math.abs(dx || dy); step++) {
+          path.push([x + step * Math.sign(dx), y + step * Math.sign(dy)]);
+        }
+      }
+      path.push([nextX, nextY]);
+      x = nextX;
+      y = nextY;
+    }
+    await drivePath(view, path);
+  }
   await estateScreenshot(frame,page,info,'castle-coast-exterior');
-  await drivePath(frame,site.doorway);
+  await walkCastle(frame,site.doorway);
   await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(0);
   await estateScreenshot(frame,page,info,'castle-coast-interior');
   const first=site.stairs[0],second=site.stairs[1];
-  await drivePath(frame,[[first.street[0],site.doorway[2][1]],first.street,first.stair,first.landing]);
+  await walkCastle(frame,[[first.street[0],site.doorway[2][1]],first.street,first.stair,first.landing]);
   await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(1);
   const aisle=second.street[0]-1;
-  await drivePath(frame,[[aisle,first.landing[1]],[aisle,second.street[1]],second.street]);
+  await walkCastle(frame,[[aisle,first.landing[1]],[aisle,second.street[1]],second.street]);
   expect(await at(frame)).toEqual(second.street);
-  await drivePath(frame,[second.stair,second.landing]);
+  await walkCastle(frame,[second.stair,second.landing]);
   await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(2);
   expect(await frame.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
   await frame.evaluate(()=>__bw.save());
@@ -370,13 +388,13 @@ test('a coastal castle keeps its full yard and stairs on the surface',async({pag
   await page.locator('[data-a=playslot]').first().click();
   await expect.poll(()=>page.evaluate(()=>Scene.estateFloor()),{timeout:45000}).toBe(2);
   expect(await page.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
-  await drivePath(page,[second.stair,second.street]);
+  await walkCastle(page,[second.stair,second.street]);
   await expect.poll(()=>page.evaluate(()=>Scene.estateFloor())).toBe(1);
   const homeAisle=first.street[0]-1;
-  await drivePath(page,[[homeAisle,second.street[1]],[homeAisle,first.landing[1]],first.landing,
+  await walkCastle(page,[[homeAisle,second.street[1]],[homeAisle,first.landing[1]],first.landing,
     first.stair,first.street]);
   await expect.poll(()=>page.evaluate(()=>Scene.estateFloor())).toBe(0);
-  await drivePath(page,[[site.doorway[2][0],first.street[1]],...site.doorway.slice().reverse()]);
+  await walkCastle(page,[[site.doorway[2][0],first.street[1]],...site.doorway.slice().reverse()]);
   await expect.poll(()=>page.evaluate(()=>Scene.estateFloor())).toBeUndefined();
   expect(errors).toEqual([]);
 });
