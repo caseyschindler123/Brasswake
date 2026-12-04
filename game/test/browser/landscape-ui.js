@@ -394,8 +394,15 @@ test('landscape SQL reference views keep the keyboard and preserve the selected 
     expect(await page.locator('#sql').evaluate(el=>[el.selectionStart,el.selectionEnd])).toEqual([27,31]);
     if(view==='help'){
       const help=page.getByRole('region',{name:'Query help'});
+      const lesson=await page.evaluate(()=>{
+        const ids=__bw.F.noHint?[]:__bw.F.task.concepts||[];
+        const id=ids.find(id=>id!=='select')||'select';
+        const {title,body}=Learning.CONCEPTS.find(c=>c.id===id);
+        return {title,body};
+      });
       await expect(help.locator('.battle-help-concept h4').first()).toBeInViewport();
-      await expect(help.locator('.battle-help-concept p').first()).toContainText(/DISTINCT|ORDER BY|LIMIT|FROM/);
+      await expect(help.locator('.battle-help-concept h4').first()).toHaveText(lesson.title);
+      await expect(help.locator('.battle-help-concept p').first()).toHaveText(lesson.body);
       expect(await page.evaluate(()=>!!__bw.F.readinessHelp)).toBe(false);
     }
     if(view==='tables'||view==='help')await screenshot(page,info,'landscape-'+view);
