@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is estate fence art and the one-tile building setback at `db005d94a34f811973e623699e3a1fba801936df`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the rebuilt estate catalog and enclosed Aldermoot Keep at `885b8e107c1cf3b94b96dfe44a51dc594b092331`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Square-on estate façades and Aldermoot Keep
+
+- Published `885b8e107c1cf3b94b96dfe44a51dc594b092331` on December 4, 2026 UTC. Core, all twelve browser jobs, the aggregate gate, Pages, and all eight hosted checks passed on the first attempt. [Release Actions 47239512021](https://github.com/caseyschindler123/Brasswake/actions/runs/47239512021)
+- At 02:35 UTC, public HTML matched SHA-256 `5e8cc25ef1f6f4a6c9c518e803cdcc72c35f452b4f9e890d230afb36fe289d85`. All 66 served closed and open-door assets matched the tracked art receipt and the offline manifest. A 390×720 Chromium replay restored the placed Tallyport cottage at (375, 977), 86 owned cells and the pony and marsh hart in separate stalls. The player walked through the front door at (377, 981) and entered ground floor zero with the yard visible. Reviewed phone screenshots from the public build and local screenshots from WebKit and desktop Chromium. Phone testing used emulation. [Build plan](plans/2026-12-03-square-estate-facades.md)
 
 ## Estate fence art and one-tile building setback
 
