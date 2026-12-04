@@ -553,12 +553,20 @@ test('cartography · the dungeon map reveals surveyed stairs and routes on the c
 });
 
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
-  // This scenario exports, imports, boots twice and decodes three full world-chart rasters.
-  test.setTimeout(120000);
-  // This test reloads and switches characters. Keep audio warmup requests out
-  // of the navigation so the network assertion can focus on the map and save.
-  await page.addInitScript(() => localStorage.setItem('brasswake.sound', JSON.stringify({ mu: 0, fx: 0 })));
-  const errors = observeErrors(page), frame = await adventure(page);
+  // Resume an established cartographer in the town square. Seed only the
+  // first visit so the imported save must survive a fresh document.
+  const account=require('../../src/character_worlds').fresh();
+  account.cur=account.main=0;
+  account.slots[0]={v:8,wv:3,name:'Harbour Cartographer',path:'warrior',look:4,region:1,
+    pos:[320,933],tut:3,g:'done',tabs:{bag:1,hero:1,map:1,ledger:1}};
+  await page.addInitScript(account=>{
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+    if(!localStorage.getItem('brasswake.acct.v9'))localStorage.setItem('brasswake.acct.v9',JSON.stringify(account));
+  },JSON.parse(JSON.stringify(account)));
+  const errors=observeErrors(page),frame=page.mainFrame();
+  await page.goto('/index.html?visual_test=1');
+  await page.getByRole('button',{name:/Harbour Cartographer/}).click();
+  await expect(page.locator('#title')).toBeHidden();
   const { start, route, newlyRevealed, far } = await frame.evaluate(() => {
     const m = Scene.debug().world, start = Scene.pos(), { mask } = __bw.CMap.visual();
     const open = ([x, y]) => !m.solid[y * m.w + x] && !m.occ.has(y * m.w + x) && m.t[y * m.w + x] !== 4;

@@ -43,3 +43,54 @@ Keep the round Training Hall inside the 13 × 7 parcel at (329,922). The south p
 The dojo gallery has 2.40 m of clear height. Its main drum measures 10 × 5 modules (15.0 × 7.5 m), starting at local (1.5,1), with rounded corner radii of 2.5 × 1.5 modules. The west stair enclosure meets the drum at local x=2.611, between y=1.253 and 5.747. It returns to x=0.35 at those two ends and x=0.05 along the flight between y=2 and 5. The resulting upper outline includes 55 tile centres, compared with 87 downstairs. The lower roof shoulders remain outside the gallery.
 
 Within that outline the stair hall uses the 2 × 5 planning rectangle at (0,1), the study gallery uses 7 × 5 at (2,1), and the practice room uses 3 × 5 at (9,1). The curved shell trims each rectangle. The flight rises north from the ground approach at (0,5) to the upper landing at (0,1). The study desks occupy (4,1) through (7,1). The guarded 4 × 2 opening at (4,3) overlooks the mats. A save on the former upper rim restores to the nearest clear gallery module.
+
+## Tallyport parcel and street schedule
+
+Each dimension below counts 1.50 m modules from the northwest tile. Entrance codes give the face and zero-based bay. S6–7 spans two adjacent bays on the south face. The register also includes each level’s room boundaries, internal openings, fittings and elevations. Update these tables when changing the surveyed parcels or public spaces.
+
+| Premises | Northwest tile | Width × depth | Floors | Exterior entrances |
+| --- | --- | --- | --- | --- |
+| Harbour Counting House | (300, 922) | 10 × 6 | cellar, ground, upper | S4 customers · E1 staff |
+| Harbour Guildhall | (313, 923) | 7 × 5 | ground | S3 guild entrance |
+| Harbour Training Hall | (329, 922) | 13 × 7 | ground, upper | S6–7 pupils · E4 court exit |
+| Harbour Exchange | (300, 935) | 12 × 9 | ground, upper | E4 public counter · S1–2 cargo entry |
+| Harbour Card Room | (315, 936) | 14 × 7 | ground | E5 evening entrance |
+| The Brass Anchor | (323, 949) | 7 × 7 | ground, upper | E4 guests · S3 kitchen delivery |
+| Harbour Workshop | (332, 936) | 6 × 4 | ground | E1–2 cart doors |
+| Harbour Provisioners | (340, 936) | 6 × 5 | ground | S2 customers · E1 stock |
+| Harbour Infirmary | (314, 911) | 7 × 5 | ground, upper | E3 patients |
+| Tallyport Map Room | (323, 910) | 8 × 7 | ground | S4 cartographer |
+| Harbour Stables | (314, 901) | 12 × 8 | ground | S5–6 horse doors · E6 keeper |
+| Netmaker’s house | (300, 909) | 5 × 4 | ground | S1 home |
+| Pilot’s cottage | (307, 909) | 5 × 4 | ground | E2 home |
+| Chandler’s house | (334, 910) | 5 × 4 | ground | S3 home |
+| Ferryman’s cottage | (341, 910) | 5 × 4 | ground | E2 home |
+| Marigold Stores | (300, 953) | 13 × 9 | ground | S6–7 cargo · E1 tally clerk |
+| Harbour Warehouse | (320, 970) | 12 × 9 | ground | S4–5 freight · E6 dispatch |
+| Harbour Office | (284, 989) | 11 × 8 | ground | S6 port business |
+
+| Public space | Northwest tile | Width × depth |
+| --- | --- | --- |
+| Town square | (309, 929) | 17 × 6 |
+| Quay Street | (299, 929) | 50 × 3 |
+| Chandlers’ Lane | (299, 918) | 48 × 2 |
+| Counting Lane | (310, 918) | 2 × 11 |
+| School Lane | (326, 918) | 2 × 18 |
+| East Road | (346, 909) | 2 × 36 |
+| South Market Lane | (299, 944) | 49 × 2 |
+| Exchange Lane | (312, 932) | 2 × 13 |
+| Card Room Bend | (329, 932) | 2 × 13 |
+| Smiths’ Lane | (338, 932) | 2 × 13 |
+| Quayside | (292, 908) | 8 × 77 |
+| North pier | (238, 931) | 57 × 3 |
+| Cargo apron | (278, 931) | 17 × 11 |
+| Middle pier | (238, 950) | 57 × 3 |
+| Ferry pier | (238, 972) | 57 × 3 |
+| Examiner’s court | (348, 921) | 7 × 7 |
+| Gate turn | (346, 907) | 4 × 3 |
+| Stable Mews | (312, 909) | 15 × 1 |
+| Wick Alley | (312, 909) | 2 × 11 |
+| Warehouse cartway | (332, 946) | 2 × 35 |
+| Stores loading apron | (299, 962) | 11 × 2 |
+| Warehouse turning apron | (323, 979) | 11 × 2 |
+| Horse yard | (316, 909) | 7 × 2 |

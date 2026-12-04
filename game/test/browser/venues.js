@@ -57,8 +57,8 @@ async function clickActor(frame, [x, y]) {
   await frame.locator('#stage').click({ position: point });
 }
 
-async function drive(frame, path) {
-  await drivePath(frame, path, false);
+async function drive(frame, path, run=false) {
+  await drivePath(frame, path, run);
   await expect.poll(() => position(frame)).toEqual(path.at(-1));
   await frame.waitForFunction(() => !Scene.traveling());
 }
@@ -532,9 +532,16 @@ test('venues · a physical stair restores its upper room and returns to the same
   expect(errors).toEqual([]);
 });
 
-for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-in landmarks and connected floors',async({page},info)=>{
-  // Tallyport includes the full gallery study, restore and return walk in addition to six stair connections.
-  test.setTimeout(region===1?360000:120000);
+const townWalks=Array.from({length:8},(_,i)=>({
+  region:i+1,name:'town '+(i+1)+' has walk-in landmarks and connected floors',landmarks:true,
+  floor:i===0?v=>v.type==='bank':()=>true,
+}));
+townWalks.push(
+  {region:1,name:'Tallyport dojo study is reachable from the street and back',floor:v=>v.type==='dojo'},
+  {region:1,name:'Tallyport service floors connect to their surveyed landings',floor:v=>!['bank','dojo'].includes(v.type)},
+);
+for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,async({page},info)=>{
+  test.setTimeout(120000);
   const errors=observeErrors(page),frame=await surface(page);
   const town=await frame.evaluate(r=>{
     const {world}=Scene.debug(),routes=Scene.venues().filter(v=>v.r===r).map(v=>({
@@ -550,7 +557,8 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
   },region);
   expect(town.rooms.map(b=>b.kind).sort()).toEqual(['bank','casino','dojo']);
   expect(town.routes.map(b=>b.floor).sort()).toEqual(region===1||region===8?[-1,1,1,1,1,1]:[-1,1,1,1,1]);
-  for(const b of town.rooms){
+  if(region===1)expect(town.routes.map(b=>b.type).sort()).toEqual(['bank','bank','civic','dojo','healer','tavern']);
+  for(const b of landmarks?town.rooms:[]){
     expect(b.access,b.name+' approach from town').toBe(true);
     await walkAgainstFront(frame,b);
     await stage(frame,b.unit[0]);
@@ -594,7 +602,7 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
     }
     await drive(frame,[b.unit[1],b.unit[0]]);
   }
-  for(const [i,v] of town.routes.entries()){
+  for(const v of town.routes.filter(floor)){
     if(v.type==='dojo'){
       const room=town.rooms.find(b=>b.id===v.id);
       await stage(frame,room.unit[0]);
@@ -610,7 +618,7 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
         return floor.route(local(Scene.pos()),local(ground),[])?.path.slice(1).map(([x,y])=>[b.x+x,b.y+y]);
       },v);
       expect(path).toBeTruthy();
-      await drive(frame,path);
+      await drive(frame,path,region===1);
       if(region===1)await screenshot(page,info,'dojo-training-hall');
     } else await stage(frame,v.ground);
     if(v.floor<0&&region===1){
@@ -656,10 +664,19 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
         expect(approach).toBeTruthy();
         // The five-second nameplate can appear across the open gallery before
         // the player finishes walking around the well to the scribe's desk.
-        await Promise.all([
-          drive(frame,approach),
-          expect(frame.locator('.npc-nameplate').filter({hasText:gallery.scribe})).toContainText('Dojo scribe',{timeout:60000}),
-        ]);
+        const nameplate=await frame.evaluateHandle(name=>{
+          const found=()=>Array.from(document.querySelectorAll('.npc-nameplate')).find(el=>
+            el.textContent.includes(name)&&el.textContent.includes('Dojo scribe'))?.textContent;
+          const sighting={text:found()};
+          const observer=new MutationObserver(()=>{
+            sighting.text||=found();
+            if(sighting.text)observer.disconnect();
+          });
+          if(!sighting.text)observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+          return sighting;
+        },gallery.scribe);
+        await drive(frame,approach,true);
+        await expect.poll(()=>nameplate.evaluate(sighting=>sighting.text)).toContain('Dojo scribe');
         await screenshot(page,info,'dojo-study-gallery');
         if(!info.project.use.hasTouch){
           await page.setViewportSize({width:390,height:720});
@@ -674,7 +691,7 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
         const saved=await frame.evaluate(()=>Scene.venueState());
         expect(await frame.evaluate(state=>Scene.restoreVenue(state),saved)).toBe(true);
         expect(await frame.evaluate(()=>Scene.venueState())).toEqual(saved);
-        await drive(frame,[...approach.slice(0,-1).reverse(),v.landing]);
+        await drive(frame,[...approach.slice(0,-1).reverse(),v.landing],true);
       }
     }
     await drive(frame,[v.step,v.ground]);
@@ -801,8 +818,16 @@ test('venues · the north pier fascia follows the deck and descends vertically t
   await screenshot(page,info,'tallyport-pier-waterline');
 });
 
+test('venues · public quay reaches Chandlers’ Lane beside the Netmaker', async ({page},info)=>{
+  const errors=observeErrors(page),frame=await surface(page);
+  await stage(frame,[297,917]);
+  await drive(frame,[[297,918],[298,918],[299,918],[300,918]]);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual([300,918]);
+  await screenshot(page,info,'tallyport-clear-quay');
+  expect(errors).toEqual([]);
+});
+
 test('venues · rendered harbor basins are deep while neighboring natural coast is shallow', async ({ page }, info) => {
-  test.setTimeout(120000);
   const errors = observeErrors(page), frame = await surface(page);
   const facts = await frame.evaluate(() => {
     const { world: m, GCL, gclass } = Scene.debug(), cardinal = [[0, 1], [1, 0], [-1, 0], [0, -1]];
@@ -854,10 +879,6 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
     return {crossing:riverCrossing(),basins:[scene(1),scene(8)]
       .map(basin=>({...basin,lighthouse:m.props.some(p=>p.r===basin.r&&p.kind==='land_lighthouse')}))};
   });
-  // Walk the public quay into Chandlers' Lane beside the Netmaker's house.
-  await stage(frame,[297,917]);
-  await drive(frame,[[297,918],[298,918],[299,918],[300,918]]);
-  await screenshot(page,info,'tallyport-clear-quay');
   for (const basin of facts.basins) {
     expect(basin.lighthouse).toBe(basin.r===8);
     expect(basin.count).toBeGreaterThan(10);

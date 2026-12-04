@@ -143,14 +143,23 @@ test('joystick · dead zone, walking and diagonal running use the stage control'
 });
 
 async function tapCanvas(frame, coords, touch) {
-  const position = await frame.evaluate(({ x, y, banker }) => {
-    if(banker){
-      const e=Scene.find(e=>e.kind==='banker'&&e.r===1),r=e.rendered,{cam,zoom}=Scene.debug();
-      if(r)return {x:(r.headX-cam.x)*zoom,y:((r.topY+(r.bottomY??r.bottom))/2-cam.y)*zoom};
+  // A scene hop starts an input-blocking fade. Slow frames advance that fade
+  // in capped simulation steps, so elapsed wall time cannot guarantee a live tap.
+  const point = await frame.waitForFunction(({ x, y, banker }) => {
+    const { viewSettled, cam, zoom } = Scene.debug();
+    if (!viewSettled) return false;
+    if (banker) {
+      const body = Scene.find(e => e.kind === 'banker' && e.r === 1)?.rendered;
+      if (!body) return false;
+      const bottom = body.bottomY ?? body.bottom;
+      if (!Number.isFinite(body.headX) || !(bottom > body.topY)) return false;
+      return { x: (body.headX - cam.x) * zoom, y: ((body.topY + bottom) / 2 - cam.y) * zoom };
     }
-    const [px,py]=Scene.projectGround(x,y);
-    return { x:px, y:py };
+    const [px, py] = Scene.projectGround(x, y);
+    return { x: px, y: py };
   }, coords);
+  const position = await point.jsonValue();
+  await point.dispose();
   const canvas = frame.locator('#stage');
   if (touch) await canvas.tap({ position });
   else await canvas.click({ position });
@@ -160,7 +169,6 @@ test('joystick · taps interact only in reach and a bank modal blocks movement',
   const errors = observeErrors(page), { frame, stick } = await adventure(page);
   const touch = info.project.use.hasTouch;
   const start = await emptyLane(frame);
-  await frame.waitForTimeout(420);
   await tapCanvas(frame, { x: start[0] + 2.5, y: start[1] + .5 }, touch);
   await settled(frame);
   expect(await position(frame)).toEqual(start);
@@ -173,10 +181,9 @@ test('joystick · taps interact only in reach and a bank modal blocks movement',
     const close=at(1);
     const [keys,target]=[[['ArrowRight','ArrowDown'],1,0],[['ArrowLeft','ArrowUp'],-1,0],[['ArrowLeft','ArrowDown'],0,1],[['ArrowRight','ArrowUp'],0,-1]]
       .map(([keys,dx,dy])=>[keys,[close[0]+dx,close[1]+dy]]).find(([,tile])=>inside(tile)&&legal(tile));
-    return { distant:at(3),close,keys,target,tap:{banker:true,x:actor.fx+.5,y:actor.fy+.2} };
+    return { distant:at(3),close,keys,target,tap:{banker:true} };
   });
   await frame.evaluate(at => Scene.hop(...at), distant);
-  await frame.waitForTimeout(420);
   await tapCanvas(frame, tap, touch);
   await expect(frame.locator('#toast')).toContainText('Move closer to interact.');
   await settled(frame);
@@ -185,7 +192,6 @@ test('joystick · taps interact only in reach and a bank modal blocks movement',
   await expect(frame.locator('#say')).toBeHidden();
 
   await frame.evaluate(at => Scene.hop(...at), close);
-  await frame.waitForTimeout(420);
   await tapCanvas(frame, tap, touch);
   const bank = frame.locator('#sheet');
   await expect(bank).toBeVisible();

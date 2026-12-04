@@ -79,6 +79,9 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   });
   await frame.waitForFunction(({ name, position }) => {
     const rival = Scene.find(e => e.name === name);
+    // This is a gait measurement. Retry an idle rival's ordinary wander choice
+    // immediately if the previous direction met a wall or another resident.
+    if(rival.tx==null)rival.t=0;
     return rival.tx != null && rival.walk > 1 &&
       Math.hypot(rival.fx - position[0], rival.fy - position[1]) > .1;
   }, town);
@@ -88,6 +91,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
       const samples = [];let previous=null,maxDistanceError=0;
       const start = performance.now();
       function sample() {
+        if(e.tx==null)e.t=0;
         const point=[e.fx,e.fy,e.wd||0];
         if(previous)maxDistanceError=Math.max(maxDistanceError,Math.abs(point[2]-previous[2]-Math.hypot(point[0]-previous[0],point[1]-previous[1])));
         previous=point;
