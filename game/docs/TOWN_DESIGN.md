@@ -18,6 +18,18 @@ Plan a clear walk from arrival to the square. Put quieter homes and patient room
 
 Draw every level in parcel-local tile coordinates. Record each room’s width, depth, origin, clear height and connecting openings. Subtract open courts from walls, upper floors and roofs. Keep furniture width, depth and occupied cells with the room plan. Leave space to use each object. Register the stair footprint, uphill heading, foot, landing and corresponding opening. Fit its flight into every linked level. Room dimensions describe gross planning modules where a curved perimeter cuts their corners.
 
+### Projecting building signs
+
+Anchor a short rail in a solid pier or timber beside the entrance and hang a double-sided sign beneath it. In plan, the rail extends outward and the board stands at 90° to its supporting wall. A south-wall rail extends south and an east-wall rail extends east. On a curved frontage use the local wall segment at the mounting point.
+
+Reserve the bracket, board width, thickness and hanging height when laying out the door and windows. Leave clearance for the open door, shutters and passing characters. Check the projected silhouette from the street at playing scale so the sign reads from either approach and leaves the window and doorway legible. Register its tap target to the visible board and preserve the existing business interaction.
+
+### Stair transitions
+
+At the floor-change line, sweep the character’s full collision radius along the centre and both usable edges of the flight. Use each storey’s actual wall outline, including bevels, rails and fixed obstacles. Switch floors only at a position that fits on the destination floor and connects to a walkable landing. If the landing narrows, guide the approach into that clearance while the player can still back down.
+
+Keep the Tallyport dojo’s west rail as a regression case. A climb roughly one third of a tile west of centre cleared the lower wall but placed the player inside the upper gallery bevel. For each new or changed stair, walk up and down along both rails and the centre with ordinary movement controls. Pause or reverse at the last tread and walk away from both landings. Check save and resume near the transition, including recovery from a previously invalid landing position.
+
 ## Author from the ground outline
 
 Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof and keep the walls at their measured heights. When a foreground surface overlaps the character, fade its pixels inside a feathered circle around the character. Preserve wall detail beyond the circle and keep surfaces behind the character solid. Through an opening door, show the room and furnishings registered behind the sill. Preserve collision through the transition.
@@ -29,6 +41,14 @@ Give exterior walls and interior partitions a physical thickness. Draw the inner
 Register each upper floor against its own exterior outline. Include stair enclosures and roof shoulders in the section drawing. Compare the closed exterior, exposed floor edge, collision boundary and standing room at the stair landing. Treat projecting items as solids too. A chimney needs a roof intersection, rising sides and a cap. A quay needs a vertical face between its deck and the water.
 
 Check trees at both root and crown. Walk around the intact building and inspect each occupied floor from the nearest tree. Apply the same check after placing or restoring an owned home.
+
+## Plan the interior render cache
+
+For each occupied floor, identify stationary work reused every frame. Start with the floor finish, fixed rugs, threshold wear and other painted floor details. Wall faces and caps, fixed counters, shelves, stair treads and rails are also candidates. Keep separate pieces wherever a character can pass behind or in front, or where a wall can fade. Composite those pieces in scene depth order. Keep people, moving doors, changing contents, animated light and the player’s transparency circle live.
+
+Reuse completed layers in a bounded memory cache shared with the building artwork. Identify each entry by building instance, floor and the layout and artwork it represents. Refresh affected pieces when furnishings move, a layout changes or final art replaces a temporary image. Save persistent gameplay facts such as furniture placement through their owning system. Recreate rendered layers from those facts on load.
+
+Profile a furnished room before choosing more layers. Compare frame times at the same camera position, then walk past a foreground wall and between furnishings with NPCs present. Check slow frames, cache memory across floor changes, and the view through an open door.
 
 ## Check the assembled town
 
@@ -98,3 +118,7 @@ Each dimension below counts 1.50 m modules from the northwest tile. Entrance cod
 | Stores loading apron | (299, 962) | 11 × 2 |
 | Warehouse turning apron | (323, 979) | 11 × 2 |
 | Horse yard | (316, 909) | 7 × 2 |
+
+## Decision log
+
+- 2026-12-04 — Adopt projecting building signs, full-body clearance checks at stair transitions and a bounded interior render cache as town design rules. The Tallyport sign refit, dojo landing correction and occupied-room caching are planned.
