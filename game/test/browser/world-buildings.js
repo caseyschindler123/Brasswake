@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { observeErrors, screenshot } = require('./flow');
+const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
 
 async function surface(page) {
@@ -318,6 +318,7 @@ test('a coastal cottage requires a dry perimeter and can be walked around',async
 });
 
 test('a coastal castle keeps its full yard and stairs on the surface',async({page},info)=>{
+  const waitForRequests=waitForWorldRequests(page);
   test.setTimeout(150000);
   const errors=observeErrors(page),frame=await surface(page);
   if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
@@ -383,6 +384,8 @@ test('a coastal castle keeps its full yard and stairs on the surface',async({pag
   expect(await frame.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
   await frame.evaluate(()=>__bw.save());
   await estateScreenshot(frame,page,info,'castle-coast-upper-floor');
+  await frame.evaluate(()=>Scene.pause());
+  await waitForRequests();
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=playslot]').first().click();

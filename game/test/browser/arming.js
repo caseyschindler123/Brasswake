@@ -1,6 +1,6 @@
 const fs = require('node:fs/promises');
 const { test, expect } = require('@playwright/test');
-const { observeErrors, screenshot } = require('./flow');
+const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 
 const weapons = [
   'Short sword', 'Longsword', 'Greatsword', 'Broad axe', 'Battle axe', 'Mace', 'War hammer', 'Spear',
@@ -294,6 +294,7 @@ async function waitForDoll(frame) {
 }
 
 test('paper doll in the Bag reflects equip, unequip, legacy gear and reload', async ({ page }, info) => {
+  const waitForRequests=waitForWorldRequests(page);
   const errors = observeErrors(page), frame = await equipment(page);
   const current = () => frame.locator('#doll').evaluate(cv => cv.toDataURL());
   await waitForDoll(frame);
@@ -356,6 +357,8 @@ test('paper doll in the Bag reflects equip, unequip, legacy gear and reload', as
 
   // The fixture's parent clears saves on navigation, so reload the game frame.
   await page.evaluate(() => { document.querySelector('iframe').onload = null; });
+  await frame.evaluate(()=>Scene.pause());
+  await waitForRequests();
   await frame.goto('/index.html?visual_test=1');
   await expect(frame.locator('#artload')).toBeHidden({ timeout: 45000 });
   await frame.locator('[data-a=playslot]').click();

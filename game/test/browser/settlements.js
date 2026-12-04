@@ -63,7 +63,7 @@ test('settlements · a street sign identifies its games and a player walks to ea
     return {entry,door:[b.x+d.x,b.y+d.y],inside:[b.x+d.inside.x,b.y+d.inside.y],signId:p.id};
   });
   await frame.waitForFunction(()=>!Scene.debug().map.pending);
-  await frame.waitForTimeout(3400); // The area banner briefly covers the sign.
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
   const sign=await frame.evaluate(id=>{
     const face=Scene.measuredSign(id);
     return {x:face.reduce((s,p)=>s+p[0],0)/face.length,y:face.reduce((s,p)=>s+p[1],0)/face.length};
@@ -119,19 +119,23 @@ test('settlements · a street sign identifies its games and a player walks to ea
       await expect(encounter).toBeHidden();
     }
   }
+  expect(errors).toEqual([]);
+});
+
+test('settlements · the working stable and town paving are visible from their registered positions',async({page},info)=>{
+  const errors=observeErrors(page),frame=await settlement(page);
   await frame.evaluate(()=>{
     const p=Scene.debug().world.cartography.destinations.find(p=>p.r===1&&p.type==='stable');
     Scene.hop(p.building.x+p.door.inside.x,p.building.y+p.door.inside.y);
   });
   await frame.waitForFunction(()=>MountView.standing(1)&&Scene.debug().world.blds.some(b=>b.r===1&&b.stalls&&b.inside&&b.fa===0));
   await expect.poll(()=>frame.evaluate(()=>Scene.location().name)).toBe('Tallyport');
-  await frame.waitForTimeout(3400);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
   await screenshot(page,info,'settlement-working-stable');
   await frame.evaluate(()=>{
     const [x,y]=Scene.towns()[1];Scene.hop(...Scene.safePosition([x-7,y+5],1));
   });
-  await frame.waitForFunction(()=>!Scene.debug().map.pending);
-  await frame.waitForTimeout(3400);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
   await screenshot(page,info,'settlement-paving-and-earth');
   expect(errors).toEqual([]);
 });
