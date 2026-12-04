@@ -641,6 +641,9 @@ const BuildingView = (() => {
       const {image,g}=canvas(width,height+Math.abs(dy)+1);
       if(span){
         g.transform(1,dy/span,0,1,0,y0-height-top);
+        // The painted bays have transparent seams at their posts. A closed
+        // timber wall still has backing there when vegetation stands behind it.
+        g.fillStyle='#5d4637';g.fillRect(0,0,span,height);
         const bays=Math.max(1,Math.round(span/(2*T)));
         for(let i=0;i<bays;i++)wallPanel(g,kit.face(i%2?1:0),span*i/bays,span/bays+.15,height);
         draw(g,kit.cap(15),0,height-3,span,3);

@@ -138,6 +138,25 @@
     if(relocating&&!quote.why)quote.price=0;
     return quote;
   }
+  function estateReserveFoundation(m,b) {
+    const footprint=estateMap(m).building;
+    for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){
+      const i=y*m.w+x;
+      footprint.set(i,b);
+      // Paid clearances have already been applied. An older restored foundation
+      // can still cover seeded scenery. Save it for when the home is removed.
+      if(!m.o[i])continue;
+      (b.coveredScenery||=[]).push({i,object:m.o[i],forest:m.fo[i],solid:m.solid[i]});
+      m.o[i]=0;m.fo[i]=0;m.solid[i]=0;
+      estateRedraw(m,Estates.cell(x,y));
+    }
+  }
+  function estateReleaseScenery(m,b) {
+    for(const {i,object,forest,solid} of b.coveredScenery||[]){
+      m.o[i]=object;m.fo[i]=forest;m.solid[i]=solid;
+      estateRedraw(m,Estates.cell(i%m.w,Math.floor(i/m.w)));
+    }
+  }
   function estateRemoveScenery(m, home) {
     const state=estateMap(m);
     for(const {key,scenery} of Object.values(home.cleared||{})) {
@@ -236,8 +255,6 @@
     worldBuilding(m,b,{id:id+':0',name:h.name,estate:true,shape:'rect',doors:[door],foundation,
       diagram:estatePartitions(design,0)});
     estateFurnish(m,b,design,0);
-    const reservation=estateMap(m).building;
-    for(const key of Estates.rect(b.x,b.y,b.w,b.h))reservation.set(estateIndex(m,key),b);
     const chest={x:h.x+1,y:h.y+1};
     addEnt(m,{...chest,kind:'estateinterior',action:'manage',name:'Household chest',
       solid:0,r:b.r,hid:h.id,homeId:h.id,furnishingAnchor:true});

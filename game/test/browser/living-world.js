@@ -103,7 +103,11 @@ test('living world · names follow rendered heads and town boundaries update loc
   const errors=observeErrors(page),f=await scene(page);
   const actor=await f.evaluate(()=>{const e=Scene.find(e=>e.npcLook&&e.r===1&&e.kind==='banker');Scene.hop(...Scene.safePosition([e.x,e.y+1],1));return e.name;});
   await f.waitForFunction(name=>!!Scene.find(e=>e.name===name).rendered,actor);
-  const bounds=await f.evaluate(name=>{const e=Scene.find(e=>e.name===name);return {x:e.rendered.headX,top:e.rendered.topY,footX:e.fx*16+8,footY:e.fy*16+15};},actor);
+  const bounds=await f.evaluate(name=>{
+    const e=Scene.find(e=>e.name===name),{cam,zoom}=Scene.debug();
+    const [sx,sy]=Scene.projectGround(e.fx+.5,e.fy+.5);
+    return {x:e.rendered.headX-cam.x,top:e.rendered.topY-cam.y,footX:sx/zoom,footY:sy/zoom};
+  },actor);
   expect(Math.abs(bounds.x-bounds.footX)).toBeLessThan(5);expect(bounds.top).toBeLessThan(bounds.footY-12);
   expect(await f.evaluate(()=>Scene.location().name)).toBe('Tallyport');await screenshot(page,info,'living-town-entrances-and-names');
   await f.evaluate(()=>{const {world:m}=Scene.debug(),[cx,cy]=Scene.towns()[1];for(let d=40;d<100;d++)for(const [x,y]of [[cx+d,cy],[cx-d,cy],[cx,cy-d],[cx,cy+d]])if(!Geography.inTown(x,y)&&m.seen[y*m.w+x]&&!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x)){Scene.hop(x,y);return;}throw Error('No wilderness landing');});
@@ -622,10 +626,12 @@ test('selected civilian explains unavailable Steal and replaces the previous cre
   });
   const contact=page.locator('#world-contact');
   await expect(contact).toContainText(resident);
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
   const point=await page.evaluate(name=>{
-    const e=Scene.find(person=>person.name===name),{cam,zoom}=Scene.debug();
-    const [x,y]=Scene.projectGround(e.fx+.5,e.fy+.5);
-    return {x,y:y-5*zoom};
+    const {cam,zoom,interactionTarget:e}=Scene.debug();
+    if(e?.name!==name||!e.rendered)throw Error('The visible civilian must remain in contact');
+    const r=e.rendered;
+    return {x:(r.headX-cam.x)*zoom,y:((r.topY+r.bottomY)/2-cam.y)*zoom};
   },resident);
   const stage=page.locator('#stage');
   if(info.project.use.hasTouch)await stage.tap({position:point});else await stage.click({position:point});

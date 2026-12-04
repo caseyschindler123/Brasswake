@@ -17,7 +17,59 @@
     const x=o.x*T+8-originX,y=foot-originY;
     const al=o.key.startsWith('tree')?Landscape.alpha({x,y,w,h,foot},actors):1;
     const item=[foot,s.c,x,y,o.flip,scale,0,al,0,null,{...o,w,h,originX,originY}];
+    if(!o.ground)landscapeRoot(item,o.x,o.y,foot);
     return item;
+  }
+  function landscapeRoot(layer,x,y,foot) {
+    layer.plantRoot=[x+.5,y+.5];
+    layer.tallyAnchor=layer.plantRoot;
+    layer.tallyFoot=foot;
+    return layer;
+  }
+  function landscapeOcclusion(list,buildings,ox,oy) {
+    if(!buildings.length)return;
+    const plants=list.filter(layer=>layer.plantRoot);
+    if(!plants.length)return;
+    const firstPaint=new Map();
+    for(const layer of list)if(layer.tallyFacade){
+      const previous=firstPaint.get(layer.tallyFacade)??Infinity;
+      firstPaint.set(layer.tallyFacade,Math.min(previous,layer[0]));
+    }
+    for(const b of buildings){
+      const active=b.inside||revealedVenue()?.building===b;
+      // In the diagonal view a northern or western trunk stands behind this
+      // parcel, even when its x+y depth exceeds that of the nearest wall bay.
+      if(!active&&!(tallyView&&b.measured))continue;
+      const projected=!!(tallyView&&b.measured);
+      const level=active&&revealedVenue()?.building===b?tallyPlayerElevation():0;
+      const points=b.foundation?.points||[[0,0],[b.w,0],[b.w,b.h],[0,b.h]];
+      const ground=points.map(([x,y])=>sceneGroundPoint(b.x+x,b.y+y,level));
+      const xs=ground.map(p=>p[0]),ys=ground.map(p=>p[1]),left=Math.min(...xs),right=Math.max(...xs),
+        top=Math.min(...ys)-(projected?b.measured.levels.filter(l=>l.name!=='Cellar').reduce((v,l)=>v+l.height+.25,3)*TALLY_METRE:WALLH*T),
+        bottom=Math.max(...ys);
+      let floorClip;
+      for(const plantLayer of plants){
+        const [tx,ty]=plantLayer.plantRoot;
+        const behind=tx<b.x+b.w&&ty<b.y+b.h&&(tx<b.x||ty<b.y);
+        if(!active&&!behind)continue;
+        const x=plantLayer[2]-ox,y=plantLayer[3]-oy,plant=plantLayer[10],
+          w=plant?.w??lw(plantLayer[1])*(plantLayer[5]||1),h=plant?.h??lh(plantLayer[1])*(plantLayer[5]||1);
+        if(x+w+1<left||x-1>right||y+h<top||y>bottom)continue;
+        if(projected){
+          const first=firstPaint.get(b);
+          if(first!==undefined)plantLayer[0]=Math.min(plantLayer[0],first-.001);
+        }else{
+          // Legacy floors are painted with the ground pass. Leave the exposed
+          // floor clear, then let the actual wall and furniture layers occlude the crown.
+          if(!floorClip){
+            floorClip=new Path2D();floorClip.rect(-1,-1,vw+2,vh+2);
+            ground.forEach(([px,py],i)=>i?floorClip.lineTo(px,py):floorClip.moveTo(px,py));floorClip.closePath();
+          }
+          plantLayer.floorClip=floorClip;
+          plantLayer[0]=Math.min(plantLayer[0],tallyView?b.x+b.y-3:b.y*T-1);
+        }
+      }
+    }
   }
   function landscapeActors() {
     const actors=[{x:P.fx*T+8,y:P.fy*T-3,foot:P.fy*T+15}];
@@ -56,7 +108,7 @@
       g.save();g.globalAlpha=.55;g.drawImage(s.c,x*T+8-w/2-ox0,y*T+17-h/2-oy0,w,h);g.restore();
     }
     for(const o of Landscape.visible(map.landscape,x0-2,y0-2,x1+2,y1+2)){
-      if(!o.ground||map.solid[o.anchor]||map.keep[o.anchor]||map.o[o.anchor])continue;
+      if(!o.ground||map.solid[o.anchor]||map.keep[o.anchor]||map.o[o.anchor]||map.estates?.building.has(o.anchor))continue;
       const s=landscapePiece(o.r,o.key);if(!s)continue;const w=lw(s.c)*o.scale,h=lh(s.c)*o.scale;
       const x=o.x*T+8-w/2-ox0,y=o.y*T+15-h-oy0;
       g.save();g.globalAlpha=o.slot===4?.7:.87;
@@ -100,5 +152,5 @@
     const width=o.width||1,root=o.flip?lw(s.c)-s.ax:s.ax;
     const x=o.x*T+8+((o.flip?.45:.55)*lw(s.c)-root)*o.scale*width+direction*flight*19;
     const y=foot-s.ay*o.scale+lh(s.c)*o.scale*.23-flight*7;
-    list.push([foot+.1,im,x-3,y-3,direction<0,.17,0,t>13?14-t:1]);
+    list.push(landscapeRoot([foot+.1,im,x-3,y-3,direction<0,.17,0,t>13?14-t:1],o.x,o.y,foot));
   }

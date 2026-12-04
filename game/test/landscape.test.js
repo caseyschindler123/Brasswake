@@ -152,3 +152,14 @@ test('packed regional vegetation has complete bounded, padded source rectangles'
     }
   }
 });
+
+test('occupied building parcels exclude natural and tended plant roots',()=>{
+  const m=world();
+  m.sites.push({kind:'home',x:70,y:40,r:2});
+  m.blds=[{x:26,y:31,w:20,h:15}];
+  const data=Landscape.build(m),parcel=m.blds[0];
+  assert.equal(data.buildingCells.size,parcel.w*parcel.h);
+  for(const i of data.buildingCells)assert.equal(data.trees.has(i),false);
+  for(const items of data.chunks.values())for(const plant of items)assert.equal(data.buildingCells.has(plant.anchor),false);
+  assert.ok(data.trees.size&&data.stats.gardens);
+});

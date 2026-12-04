@@ -24,18 +24,20 @@ const Landscape = (() => {
   const family=(region,biome)=>biome>=1&&biome<=8?biome:biome===9?3:biome===10?7:region||1;
   function build(m) {
     const chunks=new Map(),trees=new Map(),trails=[],orchards=[],stats={trees:0,details:0,ground:0,gardens:0,regions:Array(9).fill(0)};
+    const buildingCells=new Set();
+    for(const b of m.blds||[])for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)buildingCells.add(y*m.w+x);
     const add=o=>{const key=Math.floor(o.x/CHUNK)+','+Math.floor(o.y/CHUNK),a=chunks.get(key)||[];
       if(a.length>=MAX_CHUNK)return false;a.push(o);chunks.set(key,a);stats.details++;stats.regions[o.r]++;if(o.ground)stats.ground++;if(o.tended)stats.gardens++;return true;};
     const inside=(x,y)=>x>1&&y>1&&x<m.w-2&&y<m.h-2;
     const free=(x,y)=>{if(!inside(x,y))return false;const i=y*m.w+x;
-      return m.t[i]<2&&!m.keep[i]&&!m.solid[i]&&!m.o[i];};
+      return !buildingCells.has(i)&&m.t[i]<2&&!m.keep[i]&&!m.solid[i]&&!m.o[i];};
     const gardenFree=(x,y)=>{if(!inside(x,y))return false;const i=y*m.w+x;
-      return m.t[i]<2&&!m.solid[i]&&!m.o[i]&&!m.doorApproaches?.has(i)
+      return !buildingCells.has(i)&&m.t[i]<2&&!m.solid[i]&&!m.o[i]&&!m.doorApproaches?.has(i)
         &&!(m.props||[]).some(p=>Math.hypot(p.x-x,p.y-y)<1.1)
         &&!(m.fields||[]).some(([a,b,w,h])=>x>=a&&x<a+w&&y>=b&&y<b+h);};
     for(let y=2;y<m.h-2;y++)for(let x=2;x<m.w-2;x++){
       const i=y*m.w+x,b=m.b[i],r=family(m.reg[i],b);
-      if(m.o[i]>0&&m.o[i]<4){const t=tree(x,y,r,b);trees.set(i,t);stats.trees++;}
+      if(!buildingCells.has(i)&&m.o[i]>0&&m.o[i]<4){const t=tree(x,y,r,b);trees.set(i,t);stats.trees++;}
       if(!free(x,y))continue;
       const wet=[-m.w,m.w,-1,1].some(d=>m.t[i+d]===4),forest=field(x/11,y/11,271),u=hash(x,y,281);
       let nearTree=false;
@@ -106,7 +108,7 @@ const Landscape = (() => {
         stats.details--;stats.regions[o.r]--;if(o.tended)stats.gardens--;return false;
       }));
     }
-    return {chunks,trees,trails,orchards,stats};
+    return {chunks,trees,trails,orchards,stats,buildingCells};
   }
   function visible(data,x0,y0,x1,y1) {
     const out=[];if(!data)return out;

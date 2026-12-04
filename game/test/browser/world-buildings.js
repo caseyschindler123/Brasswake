@@ -1287,3 +1287,88 @@ test('a displaced saved house relocates once without altering permanent collisio
   expect(result.position).toEqual(result.movedTo);
   expect(errors).toEqual([]);
 });
+
+test('world buildings · occupied rooms occlude exterior trees and restored foundations preserve their roots',async({page},info)=>{
+  const errors=observeErrors(page);
+  await page.setViewportSize(info.project.use.hasTouch?{width:390,height:720}:{width:1280,height:800});
+  await page.goto('/__dev/game?visual_test=1');
+  await page.waitForFunction(()=>window.Dev);
+  const survey=await page.evaluate(()=>{
+    __bw.ACT.closesheet();delete __bw.S.guide;
+    const {world}=Scene.debug(),stable=world.blds.find(b=>b.measured?.name==='Harbour Stables');
+    const misplaced=[];
+    for(const b of world.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){
+      const i=y*world.w+x;
+      if(world.o[i]>0&&world.o[i]<4||world.landscape.trees.has(i))misplaced.push([x,y]);
+    }
+    for(const p of world.props)if(/^tree[0-2]$/.test(p.kind)&&world.blds.some(b=>
+      p.x>=b.x&&p.x<b.x+b.w&&p.y>=b.y&&p.y<b.y+b.h))misplaced.push([p.x,p.y]);
+    Scene.hop(stable.x+6,stable.y+4);
+    return {misplaced,buildings:world.blds.length};
+  });
+  expect(survey.buildings).toBeGreaterThan(100);expect(survey.misplaced).toEqual([]);
+  await estateScreenshot(page,page,info,'tree-canopies-stable-floor');
+  // Recolour vegetation in one real frame. A marker pixel on the floor or back
+  // wall can only come from outdoor foliage drawn through the room.
+  const plantPixels=estate=>page.evaluate(estate=>{
+    const d=Scene.debug(),building=d.world.blds.find(b=>estate?b.home?.id==='canopy-cottage':b.measured?.name==='Harbour Stables');
+    const canvas=document.querySelector('#stage canvas.game'),ctx=canvas.getContext('2d'),paint=new Map();
+    const original=ctx.drawImage;
+    for(const sprite of d.landscape.images.values()){
+      const copy=document.createElement('canvas');copy.width=sprite.c.width;copy.height=sprite.c.height;
+      const color=copy.getContext('2d');color.drawImage(sprite.c,0,0);color.globalCompositeOperation='source-in';
+      color.fillStyle='#ff00ff';color.fillRect(0,0,copy.width,copy.height);paint.set(sprite.c,copy);
+    }
+    let data;
+    try{ctx.drawImage=function(image,...args){return original.call(this,paint.get(image)||image,...args);};
+      d.draw();data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    }finally{ctx.drawImage=original;d.draw();}
+    const ratio=canvas.width/canvas.clientWidth;
+    const project=(x,y,z=0)=>{const p=Scene.projectGround(building.x+x,building.y+y);
+      return [p[0]*ratio,(p[1]-z*Math.sqrt(384)/1.5*d.zoom)*ratio];};
+    const {w,h}=building;
+    const floor=[project(.2,.2),project(w-.2,.2),project(w-.2,h-.2),project(.2,h-.2)];
+    const back=[project(.2,0,.18),project(w-.2,0,.18),project(w-.2,0,2.1),project(.2,0,2.1)];
+    function within(px,py,polygon){
+      let sign=0;
+      for(let i=0;i<polygon.length;i++){const [x,y]=polygon[i],[u,v]=polygon[(i+1)%polygon.length];
+        const next=Math.sign((u-x)*(py-y)-(v-y)*(px-x));if(!next)continue;if(sign&&next!==sign)return false;sign=next;}
+      return true;
+    }
+    let inside=0,outside=0;
+    for(let p=0;p<data.length;p+=4){if(data[p]<220||data[p+1]>25||data[p+2]<220)continue;
+      const i=p/4,x=i%canvas.width,y=Math.floor(i/canvas.width);
+      if(within(x,y,floor)||within(x,y,back))inside++;else outside++;
+    }
+    return {inside,outside};
+  },estate);
+  const pixels=await plantPixels(false);
+  expect(pixels.inside).toBe(0);expect(pixels.outside).toBeGreaterThan(50);
+  await page.evaluate(()=>{const stable=Scene.debug().world.blds.find(b=>b.measured?.name==='Harbour Stables');Scene.hop(stable.x+stable.w,stable.y+stable.h);});
+  await estateScreenshot(page,page,info,'tree-canopies-stable-exterior');
+  await page.evaluate(()=>{const b=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];Scene.hop(b.x+d.outside.x,b.y+d.outside.y+1);});
+  await estateScreenshot(page,page,info,'tree-canopies-dojo-exterior');
+  // Exercise an older footprint without a saved clearing receipt. Its seeded tree
+  // must leave collision and rendering during occupancy, and return on removal.
+  const home=await page.evaluate(()=>{
+    const world=Scene.debug().world,design=Estates.plan('1-cottage');
+    const spot=[...world.landscape.trees.values()].find(t=>t.r===1&&t.x>20&&t.y>20&&t.x<world.w-20&&t.y<world.h-20
+      &&Math.hypot(t.x-320,t.y-930)<140&&!Geography.inTown(t.x,t.y,16)
+      &&!world.blds.some(b=>Math.abs(b.x-t.x)<18&&Math.abs(b.y-t.y)<18)
+      &&world.t[t.y*world.w+t.x]===0&&!Scene.estateFits({kind:'house',blueprint:design,x:t.x-2,y:t.y-2}).why);
+    if(!spot)throw Error('No wooded cottage fixture');
+    const x=spot.x-2,y=spot.y-2,i=spot.y*world.w+spot.x;
+    const before=[world.o[i],world.fo[i],world.solid[i]];
+    const home={id:'canopy-cottage',name:'Woodland cottage',r:1,x,y,w:design.w,h:design.h,blueprint:design.id,layout:2};
+    Scene.addHome(home);
+    Scene.hop(x+Math.floor(design.w/2),y+design.h-2);
+    return {i,before,during:[world.o[i],world.fo[i]],reserved:world.estates.building.get(i)?.home.id};
+  });
+  expect(home.before[0]).toBeGreaterThan(0);expect(home.before[2]).toBe(1);
+  expect(home.during).toEqual([0,0]);expect(home.reserved).toBe('canopy-cottage');
+  await estateScreenshot(page,page,info,'tree-canopies-estate-floor');
+  const cottage=await plantPixels(true);
+  expect(cottage.inside).toBe(0);expect(cottage.outside).toBeGreaterThan(50);
+  const restored=await page.evaluate(i=>{const {world}=Scene.debug();Scene.dropHome('canopy-cottage');return [world.o[i],world.fo[i],world.solid[i]];},home.i);
+  expect(restored).toEqual(home.before);expect(errors).toEqual([]);
+});

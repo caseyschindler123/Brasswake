@@ -1641,6 +1641,7 @@
     if (AD) for (const o of m.blds) { const cb = AD.cbld && AD.cbld[o.slot], B = AD.bld && AD.bld[o.r], rc = cb || (B && (B[o.slot] || B[{ work: 'shop', house: 'healer' }[o.slot]])); if (!rc || o.enter || o.modular) continue;
       const k = cb ? Math.min(1, (o.w + .7) * T * K / rc[2]) : 1, ext = Math.floor(rc[3] / K / T * k - o.h - .9);
       for (let yy = o.y - 1; yy >= o.y - ext; yy--) for (let xx = o.x; xx < o.x + o.w; xx++) { if (!inb(xx, yy)) continue; const i = ix(xx, yy); if (m.solid[i] || m.t[i] === 4 || m.occ.has(i) || m.ents.some(e => e.x === xx && e.y === yy)) continue; m.solid[i] = 1; } }
+    clearHarbourSlips(m);
     // the guided first day: a lookout at the foot of Tallyport's pier, and a cast off its end. Added last so nothing else moves.
     { const dk = m.spots.dock, px = dk[0] + 3, py = dk[1], ok = (x, y) => inb(x, y) && m.t[ix(x, y)] !== 4 && !m.solid[ix(x, y)] && !m.occ.has(ix(x, y)) && m.seen[ix(x, y)];
       let tw = null; for (const [dx, dy] of [[2, -2], [3, -2], [2, -3], [3, 2], [2, 3], [4, -2], [4, 2]]) if (ok(px + dx, py + dy)) { tw = [px + dx, py + dy]; break; }
@@ -1931,7 +1932,7 @@
     const shell=continuous && map.landmarkCells?.get(index);
     const coarseWall=shell && shell.plan.tiles[(y-shell.y)*shell.w+x-shell.x]===Buildings.WALL;
     if(map===world&&P?.venueFloor&&shell===P.venueFloor.building&&coarseWall&&!P.venueSteps)return false;
-    const venue=venueBlocks(x,y);
+    const venue=venueBlocks(x,y,continuous);
     if(venue!==null)return venue;
     const occupant=map.occ.get(index);
     const doorway=occupant?.kind==='stairs'||occupant?.kind==='dtravel';
@@ -2037,7 +2038,7 @@
     const scale=e.objectScale||1;
     const baseX=(e.fx+(e.ax||0))*T+8, baseY=(e.fy+(e.ay||0))*T+16-(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT;
     const u=tallyView&&e.rendered?(x-e.rendered.left)/scale:(x-baseX)/scale+sprite.ax;
-    const skew=tallyView&&e.rendered&&e.kind==='board'?(e.tallyShear||0)*(x-e.rendered.headX):0;
+    const skew=tallyView&&e.rendered?(e.tallyShear||0)*(x-e.rendered.headX):0;
     const v=tallyView&&e.rendered?(y-e.rendered.topY-skew)/scale:(y-baseY)/scale+sprite.ay;
     const w=lw(sprite.c),h=lh(sprite.c);
     if(u<0||v<0||u>=w||v>=h)return false;
@@ -2369,40 +2370,44 @@
       g.stroke();
     }
     if(tallyView)g.restore();
-    const list = [], measuredVisible=[];
+    const list = [], measuredVisible=[], woodedParcels=[];
     const vFloor=revealedVenue(), lift=venueLift();
     const plantActors=map===world?landscapeActors():[];
     for (let y = y0; y <= Math.min(map.h - 1, y1 + 8); y++) for (let x = Math.max(0, x0 - 7); x <= Math.min(map.w - 1, x1 + 7); x++) {
-      const i=y*map.w+x,o=map.o[i];if(!o)continue;
+      const i=y*map.w+x,o=map.o[i];if(!o||map.estates?.building.has(i))continue;
       if(map===world&&o<4){
+        if(map.landscape?.buildingCells.has(i))continue;
         const plant=map.landscape&&map.landscape.trees.get(i),foot=y*T+15;
         if(plant){const item=landscapeEntry(plant,foot,plantActors,now);if(item){list.push(item);landscapeBird(list,plant,foot,now);continue;}}
       }
       const pb=map.pal[map.b[i]],r=(pb&&pb.ar)||map.reg[i]||curReg,s=spr(OBJK[o],r);if(!s)continue;
       if(map===world&&o===6){const item=landscapeEntry({x,y,r,key:'detail0',scale:.8,slot:0,phase:Landscape.hash(x,y,4)*6.283},y*T+15,plantActors,now);if(item){list.push(item);continue;}}
-      list.push([y*T+(o===7||o===10?2:15),s.c,x*T+8-s.ax,y*T+15-s.ay]);
+      const scenery=[y*T+(o===7||o===10?2:15),s.c,x*T+8-s.ax,y*T+15-s.ay];
+      list.push(map===world&&(o<4||o===6)?landscapeRoot(scenery,x,y,y*T+15):scenery);
       if(o<4&&map.pal[r].tree==='shroom'&&(x+y)%2===0)vl.push({x:x+.5,y:y-.5,r:22,c:3});
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
     for (const o of map.props) { if (map.estates?.building.has(o.y*map.w+o.x))continue;
+      if(tallyView&&o.r===1&&o.kind.startsWith('dock_')&&o.x>=x0-2&&o.x<=x1+2&&o.y>=y0-2&&o.y<=y1+2&&harbourCargo(list,o))continue;
       if(tallyView&&o.measuredBox){
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
         continue;
       } if (vFloor && o.venueId === vFloor.id) continue;
-      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (tallyView ? o.x<x0-12||o.x>x1+12||o.y<y0-12||o.y>y1+12 : px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
+      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){if(map.landscape?.buildingCells.has(o.y*map.w+o.x))continue;const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (tallyView ? o.x<x0-12||o.x>x1+12||o.y<y0-12||o.y>y1+12 : px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
       if(o.kind==='sc_oasis'){
         g.drawImage(s.c,px-ox0,py-oy0,lw(s.c)*sc,h);
         continue;
       }
       const fades=o.fade&&actorX>=px&&actorX<=px+lw(s.c)*sc&&actorY>=py&&actorY<o.y*T+10;
       const layer=[o.y*T+15,s.c,px,py,false,o.sc||0,0,fades ? .34 : 1];
+      if(map===world&&/^tree[0-2]$/.test(o.kind))landscapeRoot(layer,o.x,o.y,o.y*T+15);
       if(tallyView){
         const ship=o.kind.startsWith('ship_');
         // Each berth anchor is the last water cell before the deck. The ferry
         // painting's lowest edge is its gangplank, which rests on the first plank.
         const contact=ship?(o.kind==='ship_ferry'?1.12:.94):.5;
         layer.tallyAnchor=[o.x+.5,o.y+contact];layer.tallyFoot=o.y*T+15;
-        if(ship)layer.tallyShear=true;
+        if(ship||['dock_5','dock_7','pi_fence','fence','gate'].includes(o.kind))layer.tallyShear=true;
       }
       if(o.raisedHeight!=null)layer.drawnHeight=h;
       list.push(layer); }
@@ -2410,13 +2415,13 @@
       const layer=[o.y*T-1,im,o.x*T,(o.y-o.h)*T,o.flip,o.w*T/im.width];
       layer.drawnHeight=o.h*T;list.push(layer);
     } }
-    for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if(tallyView&&o.measured){measuredVisible.push(o);continue;} if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
+    for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if(map===world&&(o.inside||vFloor?.building===o||tallyView&&o.measured))woodedParcels.push(o); if(tallyView&&o.measured){measuredVisible.push(o);continue;} if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
         list.push([ty + T - 2, ra.wl, bx, ty + T - WALLH * T]); list.push([o.by - 2, ra.sd, bx - 2, ty - (WALLH - 1) * T]); list.push([o.by - 2, ra.sd, bx + o.w * T - 4, ty - (WALLH - 1) * T]); list.push([o.by - 1.5, ra.fr, bx, o.by - 5]);
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
       list.push([o.by, s.c, o.x * T - (s.ax || 0), o.by - s.ay + 1, false, s.k, 0, o.enter ? o.fa : undefined]); }
     if(map===world)appendEstateStalls(list,map,x0,y0,x1,y1);
     if(!(tallyView&&vFloor?.building.measured))venueFloorLayers(g,list,ox0,oy0);
-    if(tallyView){tallySceneryLayers(list);tallyBuildings(list,measuredVisible,now);}
+    if(tallyView){tallySceneryLayers(list);tallyPierEdges(list);tallyBuildings(list,measuredVisible,now);}
     const fr=(now/260|0)%2,heroDepth=worldHeroSort(P.fy*T+15)+(vFloor?1000:0);
     const ent = (e, me) => {
       const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38);
@@ -2436,7 +2441,7 @@
           P.fx*T+8>=bx-e.obj.ax && P.fx*T+8<bx-e.obj.ax+lw(e.obj.c) &&
           P.fy*T+15>=by-e.obj.ay;
         const object=[by,e.obj.c,bx-e.obj.ax*sc,by-e.obj.ay*sc+1,!!e.obj.flip,sc,0,rear ? .45 : 1];
-        if(tallyView&&e.kind==='board'){object.tallyShear=true;e.tallyShear=tallyView.b;}
+        if(tallyView&&(e.kind==='board'||e.kind==='lookout')){object.tallyShear=true;e.tallyShear=tallyView.b;}
         list.push(object);
         return;
       }
@@ -2511,8 +2516,14 @@
     if(P.spr&&P.spr.doll&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
     if (P.flash > 0) P.flash -= .016; ent(P, true);
     if(tallyView){tallyActorLayers(P,list,heroStart,true,lift);serviceFrame=null;}else{livingLayers(list,now);serviceLayers(list);}
+    landscapeOcclusion(list,woodedParcels,ox0,oy0);
     list.sort((a, c2) => a[0] - c2[0]);
-    for (const layer of list) { if(tallyView&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.tallyShear){g.save();g.transform(1,tallyView.b,0,1,0,-tallyView.b*(X+w/2));g.drawImage(im,X,Y,w,h);g.restore();continue;}if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
+    for (const layer of list) { if(tallyView&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
+      g.save();g.clip(layer.floorClip,'evenodd');
+      if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now);
+      else{g.globalAlpha=al??1;g.translate(flip?X+w:X,Y);if(flip)g.scale(-1,1);g.drawImage(im,0,0,w,h);}
+      g.restore();continue;
+    }if(layer.tallyShear){g.save();g.transform(1,tallyView.b,0,1,0,-tallyView.b*(X+w/2));g.drawImage(im,X,Y,w,h);g.restore();continue;}if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
     if (map.ship) shipOverlay(g, ox0, oy0);
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
@@ -2964,6 +2975,7 @@
     estateRemoveScenery(m,h);
     const r = m.reg[y * m.w + x] || 1;
     const o = { x, y, w, h: hh, slot: 'home', home: h, r:h.layout===2?Estates.plan(h.blueprint).style:r, by: (y + hh) * T - 1 };
+    estateReserveFoundation(m,o);
     if(h.layout===2)estateBuilding(m,o);
     else for (let yy = y; yy < y + hh; yy++) for (let xx = x; xx < x + w; xx++) m.solid[yy * m.w + xx] = 1;
     m.blds.push(o); m.lights.push({ x: x + w / 2, y: y + hh - .6, r: 22, c: 1, hid: h.id });
@@ -2983,6 +2995,7 @@
       m.estates.building.delete(i);
     }
     for(const i of o.ext||[])m.solid[i]=0;
+    estateReleaseScenery(m,o);
     for(const v of o.estateStairs||[]){
       m.venues.delete(v.id);
       m.venueStairs.delete(v.stair.y*m.w+v.stair.x);
