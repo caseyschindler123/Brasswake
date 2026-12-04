@@ -497,7 +497,7 @@ test('cartography · local charts resolve roof outlines and protect undiscovered
     return {axes:[ground.a,ground.b,ground.c,ground.d].map(n=>n/scale),heroError:Math.hypot(hero[0]-player.x,hero[1]-player.y),
       serviceErrors:visible.map(p=>Math.min(...marks.map(([x,y])=>Math.hypot(x-p.x,y-p.y))))};
   });
-  mini.axes.forEach((n,i)=>expect(n).toBeCloseTo([1,.5,-1,.5][i],5));
+  mini.axes.forEach((n,i)=>expect(n).toBeCloseTo([1,1,-1,1][i]*Math.SQRT1_2,5));
   expect(mini.heroError).toBeLessThan(.01);
   expect(mini.serviceErrors.length).toBeGreaterThan(2);
   for(const error of mini.serviceErrors)expect(error).toBeLessThan(.01);
@@ -511,15 +511,20 @@ test('cartography · local charts resolve roof outlines and protect undiscovered
     const marks=[...chart.querySelectorAll('.cmap-service')].map(button=>{
       const site=sites.find(site=>site.id===button.dataset.id);
       return {x:parseFloat(button.style.left)*layer.width/100,y:parseFloat(button.style.top)*layer.height/100,
-        world:Scene.projectGround(site.x+.5,site.y+.5)};
+        world:[site.x,site.y]};
     });
     return marks.slice(1).map(p=>{
       const screen=[p.x-marks[0].x,p.y-marks[0].y],world=p.world.map((n,i)=>n-marks[0].world[i]);
-      return (screen[0]*world[0]+screen[1]*world[1])/(Math.hypot(...screen)*Math.hypot(...world));
+      const flat=[world[0]-world[1],world[0]+world[1]].map(n=>n*Math.SQRT1_2);
+      return {agreement:(screen[0]*flat[0]+screen[1]*flat[1])/(Math.hypot(...screen)*Math.hypot(...flat)),
+        scale:Math.hypot(...screen)/Math.hypot(...flat)};
     });
   });
   expect(orientation.length).toBeGreaterThan(2);
-  for(const agreement of orientation)expect(agreement).toBeCloseTo(1,3);
+  for(const {agreement,scale} of orientation){
+    expect(agreement).toBeCloseTo(1,3);
+    expect(scale/orientation[0].scale).toBeCloseTo(1,2);
+  }
   await expect(chart.locator('.cmap-north')).toBeVisible();
   await chart.screenshot({path:info.outputPath('detailed-town-chart.png')});
   if(info.project.use.hasTouch) {
