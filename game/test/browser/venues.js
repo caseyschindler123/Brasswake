@@ -1273,11 +1273,12 @@ test('venues · lit measured doorways and a full-height foreground wall respond 
       performance.now=()=>now;Math.random=()=>.5;
       const buffer=(r,t)=>{set(radius,r);set(opacity,t);draw();return g.getImageData(0,0,canvas.width,canvas.height).data;};
       buffer(32,0);const solid=buffer(32,0),normal=buffer(32,80),clear=buffer(32,95),wider=buffer(60,80);
+      const redrawn=buffer(32,0);
       const [sx,sy]=Scene.projectGround(P.fx+.5,P.fy+.5),{zoom,TS}=Scene.debug(),pixel=TS/16;
       // The Settings sheet can hide the world canvas from DOM layout. Sample
       // in the renderer's own raster units even when clientWidth is zero.
       const center=[sx/zoom*pixel,(sy/zoom-.90*16*Math.sqrt(1.5)/1.5)*pixel];
-      let core=0,outer=0,widened=0,strength=0,reference=0;
+      let core=0,outer=0,widened=0,strength=0,reference=0,repeat=0;
       let left=canvas.width,right=0,top=canvas.height,bottom=0;
       for(let yy=0;yy<canvas.height;yy++)for(let xx=0;xx<canvas.width;xx++){
         const i=(yy*canvas.width+xx)*4,d=Math.hypot(xx+.5-center[0],yy+.5-center[1])/pixel;
@@ -1286,12 +1287,14 @@ test('venues · lit measured doorways and a full-height foreground wall respond 
         if(change>6){left=Math.min(left,xx);top=Math.min(top,yy);right=Math.max(right,xx);bottom=Math.max(bottom,yy);}
         if(d<15&&change>6){core++;strength+=change;reference+=delta(clear);}
         if(d>34&&change>4)outer++;
+        if(d>34&&delta(redrawn)>4)repeat++;
         if(d>34&&d<58&&delta(wider)>8)widened++;
       }
-      return {core,outer,widened,ratio:strength/reference,center,pixel,changed:[left,top,right,bottom],position:[P.fx,P.fy]};
+      return {core,outer,widened,repeat,ratio:strength/reference,center,pixel,changed:[left,top,right,bottom],position:[P.fx,P.fy]};
     }finally{performance.now=originalNow;Math.random=random;__bw.ACT.tab({t:'world'});Scene.resume();}
   });
   const verify=result=>{
+    expect(result.repeat,JSON.stringify(result)).toBe(0);
     expect(result.core,JSON.stringify(result)).toBeGreaterThan(35);expect(result.outer,JSON.stringify(result)).toBe(0);
     expect(result.widened).toBeGreaterThan(25);expect(result.ratio).toBeGreaterThan(.76);expect(result.ratio).toBeLessThan(.91);
   };

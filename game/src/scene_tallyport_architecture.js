@@ -544,7 +544,6 @@
     // over the finished wall fades all of its plaster, trim and windows together.
     function reveal(g,draw,focus,box){
       if(!focus||!focus.transparency||!box||!g.getTransform||g.canvas.width<2){draw(g);return;}
-      if(draw.masked){draw.masked(g,focus);return;}
       const {x,y,r,transparency}=focus;
       const m=g.getTransform(),scale=m.a;
       const x0=Math.max(0,Math.floor(Math.max(x-r,box[0])*scale+m.e)-1);
@@ -880,54 +879,29 @@
         }
         state={furniture:geo?.furniture,keys:new Map()};levels.set(lev,state);
       }
-      return (part,box,paint)=>{
-        const draw=(g,focus)=>{
-          let key=state.keys.get(part);
-          if(!key){key={};state.keys.set(part,key);}
-          let item=cache.get(key);
-          if(item&&item.version===artVer){hits++;cache.delete(key);cache.set(key,item);}
-          else{
-            const x=Math.floor((box[0]-ox)/scale),y=Math.floor((box[1]-oy)/scale);
-            const w=Math.ceil((box[2]-ox)/scale)-x,h=Math.ceil((box[3]-oy)/scale)-y;
-            const stride=shellScale/scale,cost=w*h*shellScale**2*4;
-            if(cost+bufferBytes()>shellBudget){reveal(g,paint,focus,box);return;}
-            if(item){bytes-=item.bytes;cache.delete(key);}
-            const canvas=mk(w*shellScale,h*shellScale),p=canvas.getContext('2d');
-            p.setTransform(stride,0,0,stride,-ox*stride-x*shellScale,-oy*stride-y*shellScale);
-            p.imageSmoothingEnabled=true;p.imageSmoothingQuality='high';
-            const painted=paint(p);
-            item={x,y,w,h,canvas,bytes:cost,version:artVer,painted};
-            cache.set(key,item);bytes+=cost;builds++;trimShells();
-          }
-          if(interior&&part==='floor'){
-            interior.floorLayer=item.canvas;
-            interior.paintedTrainingMats=item.painted;
-          }
-          const x=ox+item.x*scale,y=oy+item.y*scale,w=item.w*scale,h=item.h*scale;
-          if(!focus||focus.x+focus.r<=x||focus.x-focus.r>=x+w||
-            focus.y+focus.r<=y||focus.y-focus.r>=y+h){
-            g.drawImage(item.canvas,x,y,w,h);return;
-          }
-          const sw=item.canvas.width,sh=item.canvas.height,ratio=shellScale/scale;
-          const cx=(focus.x-x)*ratio,cy=(focus.y-y)*ratio,r=focus.r*ratio;
-          underlay ||= mk(1,1);
-          if(underlay.width<sw||underlay.height<sh){
-            if(underlay.width<sw)underlay.width=sw;
-            if(underlay.height<sh)underlay.height=sh;
-            trimShells();
-          }
-          // Fade just this surface before composition. The live scene never
-          // needs to be copied back to reveal the character underneath it.
-          const p=underlay.getContext('2d');
-          p.clearRect(0,0,sw,sh);p.drawImage(item.canvas,0,0);
-          const brush=p.createRadialGradient(cx,cy,r*.60,cx,cy,r);
-          brush.addColorStop(0,rgb(0,0,0,focus.transparency));brush.addColorStop(1,'transparent');
-          p.save();p.globalCompositeOperation='destination-out';p.fillStyle=brush;p.fillRect(0,0,sw,sh);p.restore();
-          g.drawImage(underlay,0,0,sw,sh,x,y,w,h);
-        };
-        const paintStatic=g=>draw(g,null);
-        paintStatic.masked=draw;
-        return paintStatic;
+      return (part,box,paint)=>g=>{
+        let key=state.keys.get(part);
+        if(!key){key={};state.keys.set(part,key);}
+        let item=cache.get(key);
+        if(item&&item.version===artVer){hits++;cache.delete(key);cache.set(key,item);}
+        else{
+          const x=Math.floor((box[0]-ox)/scale),y=Math.floor((box[1]-oy)/scale);
+          const w=Math.ceil((box[2]-ox)/scale)-x,h=Math.ceil((box[3]-oy)/scale)-y;
+          const stride=shellScale/scale,cost=w*h*shellScale**2*4;
+          if(cost+bufferBytes()>shellBudget){paint(g);return;}
+          if(item){bytes-=item.bytes;cache.delete(key);}
+          const canvas=mk(w*shellScale,h*shellScale),p=canvas.getContext('2d');
+          p.setTransform(stride,0,0,stride,-ox*stride-x*shellScale,-oy*stride-y*shellScale);
+          p.imageSmoothingEnabled=true;p.imageSmoothingQuality='high';
+          const painted=paint(p);
+          item={x,y,w,h,canvas,bytes:cost,version:artVer,painted};
+          cache.set(key,item);bytes+=cost;builds++;trimShells();
+        }
+        if(interior&&part==='floor'){
+          interior.floorLayer=item.canvas;
+          interior.paintedTrainingMats=item.painted;
+        }
+        g.drawImage(item.canvas,ox+item.x*scale,oy+item.y*scale,item.w*scale,item.h*scale);
       };
     }
     const trainingMats=new WeakMap();
