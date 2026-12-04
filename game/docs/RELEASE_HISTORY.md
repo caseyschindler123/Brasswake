@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the combined Tallyport and equipped paper-doll release at `cb47d3e81496b0f19a813ab33c4c2017d168f2f0`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the Tallyport camera and visibility release at `05884c0ad8d576f682548974bfac3d42342f84cb`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Tallyport camera, visibility and harbour
+
+- Published `05884c0ad8d576f682548974bfac3d42342f84cb` on December 4, 2026 UTC. The full core suite and all 1,062 browser cases passed across twelve jobs. All eight hosted checks passed, including the zoomed walk from the arrival pier to a dojo lesson, settings persistence and offline save restoration. [Release Actions 47373820644](https://github.com/caseyschindler123/Brasswake/actions/runs/47373820644)
+- Independently verified the served HTML SHA-256 `caad1cc002d7d6d7f1641cce102fae438ab734fa9f658a1531dacc678fec05a7` and the game bundle it references. Visual review covered 390×720 and desktop layouts. Pinch checks used browser-emulated mobile input. Physical iPhone testing remains unverified. [Completed plan](plans/2026-12-04-tallyport-camera-polish.md)
 
 ## Measured Tallyport town and harbour
 
