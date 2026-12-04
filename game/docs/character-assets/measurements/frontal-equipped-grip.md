@@ -1,15 +1,26 @@
-# Frontal equipped grip
+# Frontal equipped arm and grip
 
-Local review candidate, December 3, 2026. Casey approved the male tunic hand and the corrected straight blue cylinder in chat. The SHA-256 of that enlarged reference is `C4F8B5F5C8F130AB347BC5D67646C0698408034B271F615B78EEB15DCBFD2311`. The derived cylinder-free palm and finger master is `character-studies/production/guides/paper-grip-bare.png`, SHA-256 `7898E980E060CA0ADBDF3153C5780E5070960539CF7256DEB4B9004759BF8940`. Each transferred fit awaits its own review.
+Casey approved the December 3 option 2 bent elbow with the subsequent proportion correction. This entry covers the stationary frontal paper doll, both body templates, all six outfits and the 24 primary weapons. Each equipped item retains its reviewed painting and measured handle. Resting hands, the closed book, cradled orb, shield poses and world motions retain their own registrations.
 
-## Registration and paint
+## Native coordinates
 
-The 300 × 450 doll uses a top-left origin. The reference wrist is centered at (93.5, 219), the grip axis crosses (101.893, 237), and the cylinder is 9.04 native pixels in diameter at 10.66° from vertical. This tilt describes the registration photograph. For the equipped paper doll, Casey selected a vertical weapon. Straighten the hand about its fixed cuff, apply the same transform to the grip socket, then draw the upright weapon painting at zero rotation. The bow mirrors the holding hand. After removing the reference cylinder, restore the thumb web on the rear palm layer. Keep the curved inside edge of the thumb pad on the foreground layer. Check a thin rapier or staff as well as the longsword for a background-colored slit. Preserve the painted thumb, web, and finger silhouette. The opposite hand mirrors the reference for bows. The standard female tunic wrist is 11 pixels wide at (99.5, 225). At each outfit's cuff, register with the [hand row measurements](worn-hand-foot-rows.md). The robe opening is wider than the wrist inside it. Use the anatomical width for scaling and the cuff only for position. Plate and equipped metal gauntlets use the articulated paint from the existing plate grip guide. The surrounding wrist supplies the worn skin or material color.
+The canvas is 300 × 450, origin upper left. The right hand appears on the viewer's left. Angles below are the projected shoulder-to-elbow tilt from vertical. Use the upper arm of the actual wearer at the sleeve seam, even when exchanging outfits.
 
-`character-studies/production/pack-paper-hand.cjs` samples each painted handle near its registered main-hand pivot. It measures eleven transverse rows and uses their median center for the grip pivot. Guard branches and curved or offset heads belong to the weapon silhouette and do not set the paper-doll angle. Keep actual item length and the paper frame's existing canvas bounds. The build-width transform applies to the attached hand and its socket together. A vertical shaft stays vertical on every build. The 24 outfit/body/side wrist records and 24 individual item fits are generated in `game/src/artpaperhand.js`. Rebuild using Node and the directory from which Sharp can be resolved as the single argument.
+| Body | Shoulder reference | Elbow | Grip center | Upper-arm tilt | Tunic upper-arm breadth |
+| --- | --- | --- | --- | --- | --- |
+| Man | (104,113) | (94.2,174.1) | (129.9,188.1) | 9.1° | 22 px at y=156 |
+| Woman | (116,128) | (104.0,180.4) | (131.7,191.3) | 12.9° | 17 px at y=164 |
 
-## Layer and test requirements
+The earlier woman's elbow was at (95.4,177.2), with a 22.7° tilt. The earlier man's projected fist spanned 29.2 px. The reviewed span is 32.2 px. Compare the open hand by anatomical landmarks. Spread fingertips and a closed fist give different bounding boxes.
 
-Remove the outgoing fingers on the body surface before placing it over the back of the cape. The cloth ownership matte protects adjoining sleeves and hems. Preserve the painted transition at the wrist. Draw the palm, main-hand item, face and crossing fingers, then the offhand and accessories. Check that the raised longsword clears the eyes on both bodies and that the shield covers the hand at actual overlaps. Keep the original empty hand on unequip. The orb cradle and the closed book have their own poses.
+## Source, pack and draw
 
-Inspect the enlarged contact **and the entire equipped figure** on the two bodies. Compare all items in tunic, robe, leather, mail, plate and knight’s plate. Vary all three skin profiles and builds. Cycle through the soft gloves and gauntlets with clothing, shield and headwear. Include weapon changes on a warm paper doll, plus an empty-hand control. The browser test independently replays the actual item and finger draws to check intersection, visible paint and clipping. Approval of this frontal pose has no bearing on a moving or two-handed combat action.
+The editable transparent [arm sheet](../../../../character-studies/production/guides/equipped-arm/raised-arms.png) contains twelve 82 × 104 columns in tunic, robe, leather, mail, plate and knight order, man then woman. Four rows hold the raised arm, its material ownership, bare closed fingers and armored closed fingers. The neutral registration begins at (70,113). The sample sword was removed from the shipping art. The mail column uses the wearer's ring sleeve. Knight's plate retains the accented upper armor.
+
+Run `node character-studies/production/pack-paper-hand.cjs <directory-containing-sharp>` from the checkout. It reconstructs the removal masks for both sides of each original outfit, uses the two resting palm landmarks for left-side bow placement, measures eleven cross-sections of each handle and records atlas dimensions and SHA-256. Widen the body layer, fingers and socket together. Only the physical item and its own pivot determine item size, subject to paper-doll canvas clearance.
+
+The everyday arm is removed inside its registered outline. Garment, skin and metal each take the wearer's finish. A glove or gauntlet supplies a closed foreground hand, and its resting counterpart stays on the other arm. Draw the raised arm, palm, item and crossing fingers in that order. Loose hair falls behind the upright blade. Preserve the face where broad equipment overlaps it. Shield and support gear keep their foreground order. Cloth effects follow the sleeve onto the bent arm.
+
+## Verification
+
+Check both bodies at native size and with enlarged elbow and palm crops, all outfits, both hand sides, skin tones, builds, dyed sleeves, gloves, gauntlets, a shield and long hair. Equip, swap, unequip and reload through the Bag. Check for a second glove below the raised arm against a bare-glove control and inspect consecutive visible blade pixels alongside long hair. Record release or review evidence against the precise source revision.

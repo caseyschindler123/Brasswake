@@ -632,17 +632,25 @@
       image=mk(300,450);image.painted=1;const q=image.getContext('2d'),frame=pd,base=paintedLayer(pd.file,frame,a,null,integratedFace(frame,0),true,false,identity);
       for(const layer of layers){
         if(layer.fullCape){PaintedCape.draw(q,fittedCapeTexture(a),pd,0,'idle',0,true,a.gear?.cloak);continue;}
-        if(layer.registered){drawRegisteredPaper(base.getContext('2d'),a,layer);continue;}
-        const im=paintedLayer(layer.pd.file,frame,paintedLayerLook(a,layer),layer.id);
-        if(layer.id!==10)fitPaintedSlot(base,pd,im,layer.pd,layer.id,[0,0]);
-        else paintedSlot(q,im,layer.pd,pd,layer.id,[0,0]);
-        im.width=im.height=0;
+        const bodyCtx=base.getContext('2d'),handSide=handFit?.registered.mirror?150:0;
+        // The curved grip supplies its own glove. Keep the hanging glove on
+        // the free hand only, including gauntlets wider than the resting skin.
+        const rest=handFit&&layer.id===8?bodyCtx.getImageData(handSide,160,150,130):null;
+        if(layer.registered)drawRegisteredPaper(bodyCtx,a,layer);
+        else{
+          const im=paintedLayer(layer.pd.file,frame,paintedLayerLook(a,layer),layer.id);
+          if(layer.id!==10)fitPaintedSlot(base,pd,im,layer.pd,layer.id,[0,0]);
+          else paintedSlot(q,im,layer.pd,pd,layer.id,[0,0]);
+          im.width=im.height=0;
+        }
+        if(rest)bodyCtx.putImageData(rest,handSide,160);
       }
       const fingers=handFit?PaperHand.apply(base,handAtlas.im,handFit):null;
       q.drawImage(base,0,0);
       if(layers.some(layer=>layer.fullCape))PaintedCape.drawMantle(q,fittedCapeTexture(a,true),pd,0,true);
       base.width=base.height=0;
       if(a.fx){const raw=paintedPixels(pd.file,frame),m=mk(300,450),mg=m.getContext('2d'),d=mg.createImageData(300,450);for(let i=0;i<d.data.length;i+=4)if(raw.materials?.[i/4] ? raw.materials[i/4]===1 : Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=raw.color[i+3];}mg.putImageData(d,0,0);image.mask=m;}
+      if(handFit&&image.mask)PaperHand.fitClothEffect(image.mask,handAtlas.im,handFit);
       if(fitted.bodyScale){
         const surface=mk(300,450),g=surface.getContext('2d');
         drawIntegratedFigure(g,image,pd,fitted,0,0);
@@ -669,11 +677,16 @@
     PaintedGear.drawPaper(g,a,fitted,{layer:'back'});
     g.drawImage(image,0,0);
     if(fitted.carryPose)CharacterPoses.drawCarry(g,fitted.carryPose,fitted);
-    if(identity&&!handFit) PaintedIdentity.drawFace(g,identity,a);
+    if(identity) PaintedIdentity.drawFace(g,identity,a);
     if(a.fx&&image.mask)dollFx(g,a.fx,image.mask,0,0,300,450,false,performance.now());
     const coverHandle=handFit?ctx=>{
-      // The raised tip passes behind the face. Keep the approved wrist and shaft angle.
-      if(identity)PaintedIdentity.drawFace(ctx,identity,a);
+      // Wide axe and bow heads can cross the face. Long side hair lies behind
+      // the forward hand and blade, so only restore the central facial area.
+      if(identity){
+        const [top,x,width]=fitted.head;
+        ctx.save();ctx.beginPath();ctx.ellipse(x,top+width*.73,width*.39,width*.64,0,0,Math.PI*2);ctx.clip();
+        PaintedIdentity.drawFace(ctx,identity,a);ctx.restore();
+      }
       drawGripPart(ctx,image.gripFingers);
     }:null;
     PaintedGear.drawPaper(g,a,fitted,{layer:'front',afterPrimary:coverHandle});

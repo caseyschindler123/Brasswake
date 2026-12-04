@@ -1,6 +1,6 @@
 # gear records
 
-[Register and conventions](README.md) · [Frontal equipped grip candidate and fitting procedure](measurements/frontal-equipped-grip.md)
+[Register and conventions](README.md) · [Frontal equipped arm, grip and fittings](measurements/frontal-equipped-grip.md)
 
 ## Watchmanâ€™s Arming Sword
 

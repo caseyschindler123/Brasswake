@@ -72,8 +72,8 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
       if(!options.afterPrimary)return paintGear(ctx,look,frame,options);
       return paintGear(ctx,look,frame,{...options,afterPrimary:g=>{
         const {registered,scale}=frame.paperGrip;
-        const [x,y]=registered.erase;
-        fingerRect=[0,0,52,56,150+(x-150)*scale,y,52*scale,56];
+          const [x,y]=registered.at,[,,w,h]=registered.bare;
+          fingerRect=[0,0,w,h,150+(x-150)*scale,y,w*scale,h];
         try{options.afterPrimary(g);}finally{fingerRect=null;}
       }});
     };
@@ -206,6 +206,29 @@ for(const styleIndex of [0,1])test(`paper doll grips preserve fingers and fit ev
     fs.writeFile(info.outputPath('arming-matrix-' + (i + 1) + '.png'), Buffer.from(sheet.split(',')[1], 'base64'))));
   expect(failures).toEqual([]);
   expect(errors).toEqual([]);
+});
+
+test('a raised glove leaves no second gauntlet below either robe sleeve', async ({page})=>{
+  const frame=await equipment(page);
+  const checks=await frame.evaluate(async()=>{
+    const result=[];
+    for(const combo of [2,7])for(const wpn of [1,25]){
+      const cv=Object.assign(document.createElement('canvas'),{width:300,height:450});
+      const look={...__bw.HOST.app(),combo,build:0,skinTone:'dark',wpn,armorGear:null,gear:PaintedGear.resolve({wpn})};
+      async function crop(appearance){
+        const until=performance.now()+10000;
+        while(!Scene.drawDoll(cv,appearance)){
+          if(performance.now()>until)throw Error('Equipped robe did not become ready');
+          await new Promise(requestAnimationFrame);
+        }
+        return cv.getContext('2d').getImageData(wpn===25?150:0,216,150,68).data;
+      }
+      const base=await crop(look),worn=await crop({...look,gear:{...look.gear,hands:'hands-gilded'}});
+      result.push(base.every((v,i)=>v===worn[i]));
+    }
+    return result;
+  });
+  expect(checks).toEqual([true,true,true,true]);
 });
 
 test('four additional painted weapons equip from normal loot and show their own eight heading cuts', async ({page},info)=>{
