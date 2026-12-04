@@ -168,6 +168,8 @@ Creation offers free body, build, skin tone, hairstyle and hair color choices wi
 
 ## 5. Combat and covert work
 
+The [world creature combat build plan](plans/2026-12-04-world-creature-combat.md) covers proposed movement, attack poses, regional ranged attacks and damage tuning for all eight regions.
+
 Primary combat practice in swords, fencing, archery and magery comes from useful damage to the individual opponent. Practice peaks against a monster rated about eight points above the discipline and tapers on either side. The expected cost grows from five fully credited, ideally matched monsters for 40→41 to thirty for 99→100.
 
 **Live combat.** Movement and enemy attack timing run between actions. Opening an action’s SQL prompt pauses the whole world. Query entry, menus, background and loading advance no combat clocks. A committed wrong answer spends costs and recovery; the first execution error retains its free repair. Returning to the same prepared action restores its question and draft. Switching actions draws from the applicable Circle and accounts for questions already presented. Target toggling cannot erase that budget. No full enemy retaliation is automatically attached to a query. Existing death penalties and unlimited SQL thinking time remain.
@@ -466,6 +468,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-12-04. Planned a world-wide creature combat review covering roaming encounters, outdoor hunts, lairs, all 32 dungeon floors and special fights. The build will use existing species and test damage and healing across skills and builds. [Scope and acceptance checks](plans/2026-12-04-world-creature-combat.md)
 
 - 2026-12-04. Tallyport’s charts rotate on a top-down plane. Projecting signs open service information and the dojo gallery and bank stairs require a clear landing. Nearby nameplates leave room to tap other characters. [Tallyport streets and interiors](plans/2026-12-04-tallyport-streets-and-interiors.md)
 

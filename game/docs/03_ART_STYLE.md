@@ -76,6 +76,8 @@ World frames compose lazily through bounded caches and generated ground/head/han
 
 ## Creatures
 
+The [world creature combat build plan](plans/2026-12-04-world-creature-combat.md) sets the proposed gait and attack-pose review for every creature family across all eight regions.
+
 Cinder Drakes and Ashwing Dragons have separate painted bodies and five authored headings. Their three opposite headings mirror the corresponding paintings. The packer registers the bearing claws to a common origin so wings and tails can extend around the feet without lifting the creature off its shadow. Variant humanoids can use existing fitted equipment, while other related forms use the accepted family sprite at a species-specific scale. The [source receipt](../../arttools/monster_family_sources.json) records the four built-in ImageGen sources, their prompts, hashes and ground points. Replay with `python arttools/monster_families.py <raw-dir>`.
 
 **Regional taming.** The encounter layers a transparent profile over an animal-free habitat. Ground poses use the opaque support pixels of each profile to align the feet and shadow on the habitat's ground point. Water, perch and overhead poses use independent placement. The three selected Brackwater paintings and 21 additional framings of existing scenery cover eight regions. [Regional shot list and review record](plans/2026-12-02-regional-taming-and-creature-guide.md)
