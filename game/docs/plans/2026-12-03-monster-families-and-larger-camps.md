@@ -1,6 +1,6 @@
 # Monster families and larger hunting camps
 
-Status: published and verified on 2026-12-04 UTC at `8576bf32ba212f670f11dd6fde8a6eebed2a462b`. The release was based on the reviewed estate closure `9e16523`, which added two documentation files to the original review base `885b8e1`. [Release history](../RELEASE_HISTORY.md#monster-families-and-larger-hunting-camps)
+Status: published and verified on 2026-12-04 UTC at `8576bf32ba212f670f11dd6fde8a6eebed2a462b`. The release was based on the reviewed estate closure `9e16523`, which updated two documentation files from the original review base `885b8e1`. [Release history](../RELEASE_HISTORY.md#monster-families-and-larger-hunting-camps)
 
 ## Build
 
