@@ -268,17 +268,17 @@
     if (!world || !world.cartography || (!position && (map !== world || !P))) return null;
     const chart = world.cartography, recorded = chart.named.get(destId);
     const dest = recorded?.kind === 'hunt' && !chartRouteOpen(world,...recorded.at)
-      ? chartDiscovery(recorded) : recorded || chartDiscovery(discovery);
+      ? chartDiscovery(recorded,recorded.at) : recorded || chartDiscovery(discovery);
     if (!dest) return null;
     const plan = chartPlan(dest, position || [P.x, P.y], chart.ferryLinks);
     return plan && recorded && recorded !== dest ? {...plan, adjusted:true} : plan;
   }
 
-  function chartDiscovery(site) {
+  function chartDiscovery(site,approach) {
     if (!site) return null;
     const home = world.blds.find(b => b.home && 'owned-' + b.home.id === site.id);
     const door = home?.plan?.doors[0];
-    const [x, y] = home ? [home.x + (door?.outside.x ?? (home.w >> 1)), home.y + (door?.outside.y ?? home.h)] : [site.x,site.y];
+    const [x, y] = home ? [home.x + (door?.outside.x ?? (home.w >> 1)), home.y + (door?.outside.y ?? home.h)] : approach || [site.x,site.y];
     // Prefer the entrance or a nearby walkable approach to the recorded place.
     for (let distance = 0; distance <= 8; distance++) for (let dy = -distance; dy <= distance; dy++) {
       const dx = distance - Math.abs(dy);

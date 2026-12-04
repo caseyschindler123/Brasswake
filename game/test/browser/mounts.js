@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const Worlds = require('../../src/character_worlds');
-const { observeErrors, screenshot } = require('./flow');
+const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
 const { open: openDev } = require('./dev-helper');
 
@@ -242,6 +242,7 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
 
 test('mounts · a purchased horse survives device reload and import in its original world and slot', async ({ page },info) => {
   test.setTimeout(120000);
+  const settleRequests=waitForWorldRequests(page);
   const errors = observeErrors(page), account = Worlds.fresh();
   const character = name => ({
     v: 8, wv: 3, name, path: 'warrior', look: 0, tut: 3, g: 'done', gd: 99, hp: 80,
@@ -284,6 +285,8 @@ test('mounts · a purchased horse survives device reload and import in its origi
   expect(saved.worlds[0].slots[1].horse?.owned).not.toBe(true);
   expect(saved.worlds[1].slots[0].horse?.owned).not.toBe(true);
 
+  await page.evaluate(()=>Scene.pause());
+  await settleRequests();
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await slot(page, 0).click();

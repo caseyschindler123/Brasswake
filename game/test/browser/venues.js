@@ -14,12 +14,13 @@ test('venues · the dojo west stair rail clears the gallery wall in both directi
   const floor=()=>frame.evaluate(()=>Scene.debug().P.venueFloor?.floor||0);
   const box=await frame.locator('.movement-joystick').boundingBox();
   const cx=box.x+box.width/2,cy=box.y+box.height/2;
-  async function steer(dx,dy,goal){
+  async function steer(dx,dy,goal,run=false){
     const heading=await frame.evaluate(([x,y])=>Scene.projectHeading(x,y),[dx,dy]);
     await page.mouse.move(cx,cy);
     await page.mouse.down();
     try{
-      await page.mouse.move(cx+heading[0]*box.width*.20,cy+heading[1]*box.height*.20);
+      const distance=box.width*(run?.41:.20);
+      await page.mouse.move(cx+heading[0]*distance,cy+heading[1]*distance);
       await frame.waitForFunction(({dx,dy,goal})=>{
         const {P}=Scene.debug();
         return (dx?(P.fx-goal)*dx:(P.fy-goal)*dy)>=0;
@@ -34,11 +35,11 @@ test('venues · the dojo west stair rail clears the gallery wall in both directi
     expect(await floor()).toBe(0);
     // A tapped tile centre would hide the edge case. Approach through the
     // normal joystick, holding the world north direction at the rail.
-    await steer(0,-1,landing[1]+.04);
+    await steer(0,-1,landing[1]+.04,true);
     expect(await floor()).toBe(1);
     await steer(1,0,landing[0]+.65);
     await steer(-1,0,landing[0]+Math.max(-.06,offset));
-    await steer(0,1,street[1]-.04);
+    await steer(0,1,street[1]-.04,true);
     expect(await floor()).toBe(0);
     expect(await position(frame)).toEqual(street);
   }
@@ -1261,9 +1262,7 @@ test('venues · lit measured doorways and a full-height foreground wall respond 
   await stage(frame,bank.inside);
   await frame.waitForFunction(()=>Scene.debug().measuredBuildingCache().lastInterior?.id===1&&Scene.debug().viewSettled);
   const compare=()=>frame.evaluate(()=>{
-    const {P,draw,zoom}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
-    const [sx,sy]=Scene.projectGround(P.fx+.5,P.fy+.5),scale=canvas.width/canvas.clientWidth;
-    const center=[sx*scale,(sy-.90*16*Math.sqrt(1.5)/1.5*zoom)*scale],pixel=zoom*scale;
+    const {P,draw}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
     const originalNow=performance.now.bind(performance),now=originalNow(),random=Math.random;
     Scene.pause();
     try{
@@ -1274,20 +1273,26 @@ test('venues · lit measured doorways and a full-height foreground wall respond 
       performance.now=()=>now;Math.random=()=>.5;
       const buffer=(r,t)=>{set(radius,r);set(opacity,t);draw();return g.getImageData(0,0,canvas.width,canvas.height).data;};
       buffer(32,0);const solid=buffer(32,0),normal=buffer(32,80),clear=buffer(32,95),wider=buffer(60,80);
+      const [sx,sy]=Scene.projectGround(P.fx+.5,P.fy+.5),{zoom,TS}=Scene.debug(),pixel=TS/16;
+      // The Settings sheet can hide the world canvas from DOM layout. Sample
+      // in the renderer's own raster units even when clientWidth is zero.
+      const center=[sx/zoom*pixel,(sy/zoom-.90*16*Math.sqrt(1.5)/1.5)*pixel];
       let core=0,outer=0,widened=0,strength=0,reference=0;
+      let left=canvas.width,right=0,top=canvas.height,bottom=0;
       for(let yy=0;yy<canvas.height;yy++)for(let xx=0;xx<canvas.width;xx++){
         const i=(yy*canvas.width+xx)*4,d=Math.hypot(xx+.5-center[0],yy+.5-center[1])/pixel;
         const delta=im=>Math.abs(solid[i]-im[i])+Math.abs(solid[i+1]-im[i+1])+Math.abs(solid[i+2]-im[i+2]);
         const change=delta(normal);
+        if(change>6){left=Math.min(left,xx);top=Math.min(top,yy);right=Math.max(right,xx);bottom=Math.max(bottom,yy);}
         if(d<15&&change>6){core++;strength+=change;reference+=delta(clear);}
         if(d>34&&change>4)outer++;
         if(d>34&&d<58&&delta(wider)>8)widened++;
       }
-      return {core,outer,widened,ratio:strength/reference};
+      return {core,outer,widened,ratio:strength/reference,center,pixel,changed:[left,top,right,bottom],position:[P.fx,P.fy]};
     }finally{performance.now=originalNow;Math.random=random;__bw.ACT.tab({t:'world'});Scene.resume();}
   });
   const verify=result=>{
-    expect(result.core).toBeGreaterThan(35);expect(result.outer).toBe(0);
+    expect(result.core,JSON.stringify(result)).toBeGreaterThan(35);expect(result.outer,JSON.stringify(result)).toBe(0);
     expect(result.widened).toBeGreaterThan(25);expect(result.ratio).toBeGreaterThan(.76);expect(result.ratio).toBeLessThan(.91);
   };
   verify(await compare());

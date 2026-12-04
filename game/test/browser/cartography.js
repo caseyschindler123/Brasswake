@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { PNG } = require('playwright-core/lib/utilsBundle');
-const { observeErrors, screenshot } = require('./flow');
+const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
 
 const nav = (frame, tab) => frame.locator(tab==='map'?'#minimap':tab==='world'?'#view .pclose':`#nav [data-t=${tab}]`);
@@ -738,22 +738,34 @@ test('cartography · eight real shops have reachable keepers and road signs read
           Number.isFinite(arm.angle) && Math.hypot(dx,dy)>=2};
     });
     const sites = Scene.cartographyCatalogue();
+    const validDestination = site => {
+      const [x,y]=site.at,i=y*m.w+x;
+      if(dry(x,y))return true;
+      // A hunt pin can keep its recorded location while current traffic
+      // blocks the approach. The real waypoint must still route to dry ground
+      // in that region. All registered approaches must remain structurally dry.
+      if(site.kind!=='hunt'||m.solid[i]||m.t[i]===4||!m.occ.has(i))return false;
+      const start=cardinal.map(([dx,dy])=>[x+dx,y+dy]).find(at=>dry(...at));
+      const route=start&&Scene.cartographyRoute(site.id,start);
+      return !!route?.adjusted&&route.target.r===site.r&&dry(...route.target.at);
+    };
     const hunt=sites.find(d=>d.id==='hunt:5:H5'),[hx,hy]=hunt.at,key=hy*m.w+hx;
     const previous=m.occ.get(key),animal=m.ents.find(e=>e.kind==='mon'&&e.wander);
     const keeper=m.ents.find(e=>e.kind==='cartographer'&&!e.wander);
     if(!animal||!keeper)throw Error('Missing mobile animal or staffed map shop in the live world');
-    let moving,fixed;
+    let moving,fixed,fixedRerouted;
     try{
       m.occ.set(key,animal);
       moving=dry(hx,hy);
       m.occ.set(key,keeper);
       fixed=dry(hx,hy);
+      fixedRerouted=validDestination(hunt);
     }finally{if(previous)m.occ.set(key,previous);else m.occ.delete(key);}
-    return { shops, traffic:{moving,fixed}, sign: sign && { r: sign.r, name: sign.name, x: sign.x, y: sign.y }, labels,
+    return { shops, traffic:{moving,fixed,fixedRerouted}, sign: sign && { r: sign.r, name: sign.name, x: sign.x, y: sign.y }, labels,
       missingGateways: regions.filter(r => !['town', 'stairs'].every(kind => sites.some(d => d.r === r && d.kind === kind)) ||
         !['shop', 'civic'].every(prefix => sites.some(d => d.r === r && d.id === prefix + r))),
       leaks: sites.filter(d => !Cartography.isPublicDestination(d) || d.secret || /^(dlore|dsecret|lair|home)/.test(d.id)),
-      blocked: sites.filter(d => !dry(...d.at)).map(d => d.id) };
+      blocked: sites.filter(d => !validDestination(d)).map(d => d.id) };
   });
   expect(result.shops).toHaveLength(8);
   for (const shop of result.shops) {
@@ -763,7 +775,7 @@ test('cartography · eight real shops have reachable keepers and road signs read
   expect(result.missingGateways).toEqual([]);
   expect(result.leaks).toEqual([]);
   expect(result.blocked).toEqual([]);
-  expect(result.traffic).toEqual({moving:true,fixed:false});
+  expect(result.traffic).toEqual({moving:true,fixed:false,fixedRerouted:true});
   expect(result.labels.length).toBeGreaterThan(0);
   for (const label of result.labels) expect(label.consistent, label.name).toBe(true);
   await standBy(frame, 'roadsign', result.sign, true);
@@ -813,6 +825,7 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
 });
 
 test('cartography · buying a map charges once and only permits local regional travel', async ({ page }) => {
+  const settleRequests=waitForWorldRequests(page);
   const errors = observeErrors(page), frame = await adventure(page);
   await frame.evaluate(() => { __bw.S.gold = 599; });
   const original = await standBy(frame, 'cartographer', { r: 1 }, true);
@@ -850,6 +863,7 @@ test('cartography · buying a map charges once and only permits local regional t
     const world = stored.worlds[stored.world], s = world.slots[world.cur];
     return { at: s.pos, region: s.region, gold: s.gold, owns: s.cartography.maps[1], surface: !Scene.inDungeon() };
   })).toEqual({ at: arrival, region: 1, gold: 400, owns: true, surface: true });
+  await settleRequests();
   await reloadCharacter(page);
   expect(await page.evaluate(() => ({ at: Scene.pos(), gold: __bw.S.gold, owns: __bw.S.cartography.maps[1] })))
     .toEqual({ at: arrival, gold: 400, owns: true });
