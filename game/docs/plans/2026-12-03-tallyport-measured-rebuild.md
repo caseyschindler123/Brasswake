@@ -1,6 +1,6 @@
 # Tallyport measured rebuild
 
-Requested December 3, 2026. Implemented in the release worktree. Playthrough and publication gates are in progress.
+Requested December 3, 2026. Released and verified December 4, 2026 UTC.
 
 Keep Tallyport on the existing world grid. Rebuild the 18 approved parcels and 24 levels with their measured rooms, doors, paths and furniture. Fit the round dojo into the approved 13 × 7 lot, preserving its two entrances and working gallery. Keep all harbour and regional connections. The shared risk is registration of the camera, movement, interaction, floors, stairs and saved places.
 
@@ -8,8 +8,8 @@ Keep Tallyport on the existing world grid. Rebuild the 18 approved parcels and 2
 - [x] Connect parcels, public ground, staff, signs, stairs and fittings to the running game. Preserve stable service identities, old saves and other regions.
 - [x] Render the town and harbours on a 2:1 camera, including raised architecture, round hall, local cutaways, ships, stairs, fittings, actors and hit testing.
 - [x] Document the repeatable town design method, shared dimensions, source art and acceptance checks.
-- [ ] Review camera movement, door approaches, service use and all levels in-game. Open relevant 390 × 720 and desktop captures and exercise the full release suite.
-- [ ] Publish the exact tested commit, verify live interactions, and record the source, Actions run, date, HTML hash and limitations.
+- [x] Review camera movement, door approaches, service use and all levels in-game. Open relevant 390 × 720 and desktop captures and exercise the full release suite.
+- [x] Publish the exact tested commit, verify live interactions, and record the source, Actions run, date, HTML hash and limitations.
 
 ## Verification in the release worktree
 
@@ -21,6 +21,10 @@ A fresh warrior completed Tamsin’s full guided day through the cellar and road
 
 ## Preview corrections
 
-Casey requested visible construction depth on both sides of walls, a chimney aligned with the roof, clean east windows on the card room, tree exclusion and a dojo gallery matching its narrower exterior. The updated register preserves the 13 × 7 ground parcel and uses a 10 × 5 upper drum with a western stair enclosure. The 4 × 1 desk shifts one module east. Desktop and 390 × 720 captures verified the recessed east windows, masonry flues, wall sections and upper gallery. The stable and a restored woodland cottage showed zero marked outdoor plant pixels on the tested floor and rear wall, with nearby vegetation visible. The harbour review checked raised deck edges, cargo and gangways. Full local core passed and the exact main release gate is pending.
+Casey requested visible construction depth on both sides of walls, a chimney aligned with the roof, clean east windows on the card room, tree exclusion and a dojo gallery matching its narrower exterior. The updated register preserves the 13 × 7 ground parcel and uses a 10 × 5 upper drum with a western stair enclosure. The 4 × 1 desk shifts one module east. Desktop and 390 × 720 captures verified the recessed east windows, masonry flues, wall sections and upper gallery. The stable and a restored woodland cottage showed zero marked outdoor plant pixels on the tested floor and rear wall, with nearby vegetation visible. The harbour review checked raised deck edges, cargo and gangways. The full local core checks passed.
 
 The first main run held publication after a banker tap landed during the fade and an NPC motion sample caught a random rest. The revised fixtures wait for the painted actor and sample its normal walking steps. The gallery, other service floors and quay walk have independent cases with the original time budgets. In paired 390 × 720 software Chromium captures, excluding fully offscreen costume cells and reusing measured silhouette bounds reduced mean frame times from 42.6 to 25.9 ms in the square and from 42.0 to 30.2 ms in the bank. The before-and-after game canvases matched byte for byte. [First release gate](https://github.com/caseyschindler123/Brasswake/actions/runs/47292248054)
+
+The second gate found that the castle test supplied a seven-tile aisle as one joystick step. Registering each tile preserved the per-tile budget, both stair flights and the upstairs save. WebKit reached all three card-room dealers but timed out during the final town screenshot wait. Two unchanged local WebKit replays and the final exact-commit suite completed that scenario. [Second release gate](https://github.com/caseyschindler123/Brasswake/actions/runs/47302489561)
+
+The published town and its public walkthrough passed on December 4. The [release record](../RELEASE_HISTORY.md#measured-tallyport-town-and-harbour) identifies the commit, HTML hash, browser coverage and device limits.

@@ -365,7 +365,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
-- 2026-12-03 — Casey approved the measured Tallyport plan, south and east entrances, restrained wear and human-scale floors, with a round two-door dojo. Use the [town method](TOWN_DESIGN.md) for future towns. Implementation is pending release.
+- 2026-12-03 — Casey approved the measured Tallyport plan, south and east entrances, restrained wear and human-scale floors, with a round two-door dojo. Use the [town method](TOWN_DESIGN.md) for future towns. Tallyport shipped on December 4 UTC.
 
 - 2026-12-03. Casey’s preview review established visible thickness for inside and outside walls, glass and sills free of repeated room tableaux, and grid-aligned chimney, sign and dock faces. An occupied upper level must match the storey visible from the street. Keep vegetation out of buildings and their cutaways.
 

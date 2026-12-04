@@ -4,6 +4,11 @@ Dates below are UTC. The November 23 reconciliation used existing receipts and s
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
 
+## Measured Tallyport town and harbour
+
+- Published `cb47d3e81496b0f19a813ab33c4c2017d168f2f0` on December 4, 2026 UTC. The full core, all 1,044 browser cases across twelve jobs, the aggregate gate and Pages passed. All eight hosted checks passed, including the public pier-to-dojo walk and sorting lesson, cold offline start and save restoration. [Release Actions 47311532731](https://github.com/caseyschindler123/Brasswake/actions/runs/47311532731)
+- At 11:20 UTC, the public receipt, HTML SHA-256 `e4114401e682b8a9a5045007275a783b2feb858c3683756ca7c70db79c918faf` and versioned game script matched the release. A rebuild using the source line endings from Git reproduced the public HTML hash. The town has 18 surveyed parcels, 24 floors and six working stair connections. Desktop and 390 × 720 checks covered the wall sections, inset dojo gallery and vegetation around occupied buildings. Phone checks used emulation. [Closed build plan](plans/2026-12-03-tallyport-measured-rebuild.md) · [Town design and dimensions](TOWN_DESIGN.md)
+
 ## Equipped paper dolls
 
 - The approved bent-elbow pose reached Pages with Tallyport on 2026-12-04 at `cb47d3e81496b0f19a813ab33c4c2017d168f2f0`. Core, all twelve browser jobs, the aggregate gate, and all eight hosted checks passed. The public HTML matched SHA-256 `e4114401e682b8a9a5045007275a783b2feb858c3683756ca7c70db79c918faf`. [Release Actions 47311532731](https://github.com/caseyschindler123/Brasswake/actions/runs/47311532731)
