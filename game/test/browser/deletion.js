@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const Worlds = require('../../src/character_worlds');
 const { skipArrival } = require('./intro-helper');
-const { observeErrors, screenshot } = require('./flow');
+const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 
 const titleAction = (page, name) => page.locator(`#title [data-a="${name}"]`);
 const sheetAction = (page, name) => page.locator(`#sheet [data-a="${name}"]`);
@@ -201,6 +201,7 @@ for (const unavailable of [false, true]) test(unavailable
 
 test('deletion · the device persists deletion before attempting scene restoration', async ({ page }) => {
   test.setTimeout(120000);
+  const settleRequests = waitForWorldRequests(page);
   const errors = observeErrors(page), injected = 'Intentional deletion scene restore failure';
   await existingRider(page);
   await page.goto('/index.html?visual_test=1');
@@ -224,6 +225,7 @@ test('deletion · the device persists deletion before attempting scene restorati
   const device = await stored(page);
   expect(device.worlds[0]).toMatchObject({ cur: -1, main: -1 });
   expect(device.worlds[0].slots[0]).toBeNull();
+  await settleRequests();
   await page.reload();
   await ready(page);
   expect(await page.evaluate(() => __bw.A.worlds[0].slots[0])).toBeNull();
