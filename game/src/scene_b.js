@@ -451,6 +451,11 @@
       g.save();g.globalCompositeOperation='destination-over';drawCloak();g.restore();
     }
     const bounds=actorBounds(c),left=Math.max(0,bounds.left-1),top=Math.max(0,bounds.top-1),out=mk(bounds.right-left+2,bounds.bottom-top+2);out.getContext('2d').drawImage(c,-left,-top);out.hr=out.human=1;
+    // This is an integer-aligned crop of the finished painting. Preserve its measured
+    // silhouette for drawing and hit testing without reading back the cropped canvas.
+    if(bounds.right>=bounds.left&&bounds.bottom>=bounds.top)ACTOR_BOUNDS.set(out,{
+      left:bounds.left-left,right:bounds.right-left,top:bounds.top-top,bottom:bounds.bottom-top
+    });
     const origin=frame.origin||H.origin;out.originX=origin[0]-left;out.originY=origin[1]-top;out.anchor=[frame.head[0]-top,frame.head[1]-left,frame.head[2]];out.gait=state;out.gaitFrame=k;out.paintedTwoBody=true;out.integratedHair=pose.integratedHair;out.supports=(frame.supports||[]).map(([x,y])=>[x-left,y-top]);out.flight=frame.flight;out.feet=(frame.feet||[]).map(([x,y,floor,height])=>[x-left,y-top,floor-top,height]);
     if(a.fx){const [,,w,h]=frame.r,m=mk(w,h),mg=m.getContext('2d'),md=mg.createImageData(w,h);for(let i=0;i<raw.mask.length;i+=4)if(raw.materials?.[i/4] ? raw.materials[i/4]===1 : Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);md.data[i]=md.data[i+1]=md.data[i+2]=v;md.data[i+3]=raw.color[i+3];}mg.putImageData(md,0,0);out.mask=mk(out.width,out.height);const effect=out.mask.getContext('2d');effect.translate(-left,-top);drawFittedBody(effect,frame,()=>{effect.translate(frame.offset[0],frame.offset[1]);if(frame.mirror){effect.translate(m.width,0);effect.scale(-1,1);}effect.drawImage(m,0,0);});out.mask.hr=1;m.width=m.height=0;}
     out.riderAppearance=a;out.riderIdentity=identity;
@@ -553,6 +558,14 @@
   }
   function releaseHumanFrame(canvas){const mirror=HUMAN_MIRRORS.get(canvas);if(mirror){if(mirror.mask)mirror.mask.width=mirror.mask.height=0;mirror.width=mirror.height=0;}if(canvas.mask)canvas.mask.width=canvas.mask.height=0;canvas.width=canvas.height=0;}
   function npcDraw(e, bx, by, sort, list) {
+    // The world-space camera rectangle includes the corners outside a diamond view.
+    // Test the entire uncropped costume cell before requesting an animated pose.
+    if(tallyView&&AD.painted&&!e.mounted&&!(npcLabelTimes.get(e)>performance.now())&&!bars.some(b=>b.e===e)){
+      const [x,y]=tallyView.project(e.fx+(e.ax||0)+.5,e.fy+(e.ay||0)+.5,tallyElevation(e.venueFloor));
+      const scale=(e.npcLook.height||1)/K,margin=12; // Includes the shadow, lean and a painted edge.
+      const dx=AD.painted.width*scale+Math.abs(e.ox||0)+margin,dy=AD.painted.height*scale+margin;
+      if(x+dx<0||x-dx>vw||y+dy<0||y-dy>vh)return false;
+    }
     const pose = npcPose(e,!!tallyView);
     const riding = e.mounted && !e.dead && !e.quarry;
     const sourceImage = npcFrame(e.npcLook, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose);
@@ -747,9 +760,15 @@
   function humanShadow(){if(HUMAN_SHADOW)return HUMAN_SHADOW;const c=mk(36,10);c.hr=1;const g=c.getContext('2d');g.fillStyle='rgba(13,19,15,.32)';g.beginPath();g.ellipse(18,5,17,4,0,0,Math.PI*2);g.fill();return HUMAN_SHADOW=c;}
   function actorBounds(image){
     let bounds=ACTOR_BOUNDS.get(image);if(bounds)return bounds;
-    const g=image.getContext('2d'),pixels=g.getImageData(0,0,image.width,image.height).data;
-    let left=image.width,right=0,top=image.height,bottom=0;
-    for(let y=0;y<image.height;y++)for(let x=0;x<image.width;x++)if(pixels[(y*image.width+x)*4+3]>45){left=Math.min(left,x);right=Math.max(right,x);top=Math.min(top,y);bottom=Math.max(bottom,y);}
+    const w=image.width,h=image.height,pixels=image.getContext('2d').getImageData(0,0,w,h).data;
+    let left=w,right=0,top=h,bottom=0;
+    for(let y=0;y<h;y++){
+      const alpha=y*w*4+3;
+      let first=0;while(first<w&&pixels[alpha+first*4]<=45)first++;
+      if(first===w)continue;
+      let last=w-1;while(last>first&&pixels[alpha+last*4]<=45)last--;
+      left=Math.min(left,first);right=Math.max(right,last);top=Math.min(top,y);bottom=y;
+    }
     bounds={left,right,top,bottom};ACTOR_BOUNDS.set(image,bounds);return bounds;
   }
   // In the oblique town projection, the long axis of a diagonal profile
