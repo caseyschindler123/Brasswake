@@ -330,15 +330,16 @@
     return out;
   }
 
-  function roadSignArt(e) {
-    if (e.signArt) return e.signArt;
+  function roadSignArt(e,projected=false) {
+    const cache=projected?'projectedSignArt':'signArt';
+    if (e[cache]) return e[cache];
     if (map !== world || !world?.cartography) return null;
     const image = img('cartography/boards.webp');
     if (!image.ok) return null;
     const directions = [...new Set(cartographySign(e).map(arm=>arm.heading))].sort();
     if (!directions.length) return null;
-    const key = 'board-sign:'+directions.join('');
-    if (ACUT[key]) return (e.signArt=ACUT[key]);
+    const key = (projected?'projected-board:':'board-sign:')+directions.join('');
+    if (ACUT[key]) return (e[cache]=ACUT[key]);
     const post = worldProp('road_sign');
     if (!post?.c) return null;
     const c = mk(126,112), g = c.getContext('2d');
@@ -346,11 +347,18 @@
     // Extract the foot of the existing painted post, excluding its generic board.
     g.drawImage(post.c,post.c.width*.42,post.c.height*.50,post.c.width*.18,post.c.height*.48,57,31,13,78);
     for (const [index,direction] of directions.entries()) {
+      if(projected){
+        // South/east arms descend left/right. North/west arms point uphill.
+        const right=direction===1||direction===3, slope=direction===1||direction===2?.5:-.5;
+        g.save();g.translate(63,18+index*13);g.transform(1,slope,0,1,0,0);
+        g.drawImage(image.im,(right?1:0)*96,0,96,72,right?-2:-53,-9,55,27);
+        g.restore();continue;
+      }
       const x = direction===1 ? 59 : direction===2 ? 5 : 32;
       const cell = [3,1,0,2][direction];
       g.drawImage(image.im,cell*96,0,96,72,x,5+index*16,61,38);
     }
-    return (e.signArt=ACUT[key]={c,ax:21,ay:36});
+    return (e[cache]=ACUT[key]={c,ax:21,ay:36});
   }
 
   function showRoadDirections(arms) {

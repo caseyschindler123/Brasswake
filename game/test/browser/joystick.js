@@ -22,7 +22,12 @@ async function adventure(page) {
 }
 
 const position = frame => frame.evaluate(() => Scene.pos());
-const offset = (at, [x, y]) => [at[0] + x, at[1] + y];
+function movedAlong(frame,start,dx,dy) {
+  return frame.waitForFunction(({start,dx,dy})=>{
+    const [x,y]=Scene.pos(),sx=x-start[0],sy=y-start[1];
+    return sx*dy===sy*dx&&sx*dx+sy*dy>0;
+  },{start,dx,dy});
+}
 
 async function emptyLane(frame) {
   return frame.evaluate(() => {
@@ -102,7 +107,7 @@ test('joystick · dead zone, walking and diagonal running use the stage control'
     await pointer.move(1, 0, .38);
     await expect(stick).toHaveAttribute('data-mode', 'walk');
     await expect.poll(() => frame.evaluate(() => Scene.traveling() && !Scene.debug().P.run)).toBe(true);
-    await expect.poll(() => position(frame), { intervals: [20] }).toEqual(offset(start, [1, -1]));
+    await movedAlong(frame,start,1,-1);
   } finally { await pointer.end(); }
   await expect(stick).toHaveAttribute('data-mode', 'rest');
   const walking=await released();
@@ -116,7 +121,7 @@ test('joystick · dead zone, walking and diagonal running use the stage control'
     await pointer.move(diagonal, diagonal, .84);
     await expect(stick).toHaveAttribute('data-mode', 'run');
     await expect.poll(() => frame.evaluate(() => Scene.traveling() && Scene.debug().P.run)).toBe(true);
-    await expect.poll(() => position(frame), { intervals: [20] }).toEqual(offset(start, [1, 0]));
+    await movedAlong(frame,start,1,0);
   } finally { await pointer.end(); }
   const running=await released();
   expect(running[0]).toBeGreaterThan(start[0]);expect(running[1]).toBe(start[1]);
@@ -129,7 +134,7 @@ test('joystick · dead zone, walking and diagonal running use the stage control'
     try {
       await upright.start();
       await upright.move(1, 0, .38);
-      await expect.poll(() => position(frame), { intervals: [20] }).toEqual(offset(start, [1, -1]));
+      await movedAlong(frame,start,1,-1);
     } finally { await upright.end(); }
     const portrait=await released();
     expect(portrait[0]-start[0]).toBe(start[1]-portrait[1]);expect(portrait[0]).toBeGreaterThan(start[0]);

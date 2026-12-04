@@ -30,7 +30,7 @@ function runtime(storage, revision) {
   const code = source('game', revision);
   const dependencies = ['geography', 'world_progress', 'cartography', 'progression',
     'prologue', 'character_worlds', 'dungeon_progress', 'interiors'];
-  if (!revision) dependencies.unshift('taming_catalog','farm','estates');
+  if (!revision) dependencies.unshift('tallyport_plan','taming_catalog','farm','estates');
   if (!revision) dependencies.push('adventurers', 'equipment_rules', 'horse_catalog', 'mounts', 'character_profiles', 'techniques');
   const timers = new Map();
   let timerId = 0, itemId = 99;

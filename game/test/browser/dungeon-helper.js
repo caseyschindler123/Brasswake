@@ -170,7 +170,7 @@ async function win(f, stats) {
   await closeSheet(f);
 }
 async function canvasClick(f, x, y) {
-  const point=await f.evaluate(({x,y})=>{const d=Scene.debug();return {x:(x*16+8-d.cam.x)*d.zoom,y:(y*16+8-d.cam.y)*d.zoom};},{x,y});
+  const point=await f.evaluate(({x,y})=>{const [sx,sy]=Scene.projectGround(x+.5,y+.5);return {x:sx,y:sy};},{x,y});
   for(let attempt=0;attempt<3;attempt++){try{await f.locator('#stage').click({position:point,timeout:1500});return;}catch(error){if(!await f.locator('#say').isVisible())throw error;await closeSheet(f);}}
   throw Error('Dialogue repeatedly interrupted the ground click');
 }
@@ -307,10 +307,10 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
     }
     if(await f.locator('#fight').isVisible()){await win(f,stats);recent.length=0;continue;}
     const step=await f.evaluate(({goal,adjacent,fullSurfaceJourney})=>{
-      const {map:m,world,P,cam,zoom}=Scene.debug(),start=P.y*m.w+P.x;
+      const {map:m,world,P,movementClear}=Scene.debug(),start=P.y*m.w+P.x;
       const e=typeof goal==='string'?(m.ents.find(e=>e.id===goal&&!e.dead&&!e.dying)||m.ents.find(e=>e.id===goal)):null;
       if(typeof goal==='string'&&!e)return {missing:goal};
-      const tx=e?e.x:goal[0],ty=e?e.y:goal[1],done=(x,y)=>adjacent?Math.abs(x-tx)+Math.abs(y-ty)===1:x===tx&&y===ty;
+      const tx=e?e.x:goal[0],ty=e?e.y:goal[1],done=(x,y)=>adjacent?Math.abs(x-tx)+Math.abs(y-ty)===1&&movementClear(x,y,tx,ty):x===tx&&y===ty;
       if(done(P.x,P.y))return {done:true,e:e?{x:e.x,y:e.y,kind:e.kind,id:e.id}:null};
       function route(ignoreMonsters){
         const prev=new Int32Array(m.w*m.h).fill(-1),q=[start];prev[start]=start;let end=-1;
@@ -319,6 +319,7 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
           for(const [dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){
             const X=x+dx,Y=y+dy,j=Y*m.w+X,occ=m.occ.get(j);
             if(X<0||Y<0||X>=m.w||Y>=m.h||m.solid[j]||prev[j]>=0||occ&&!(ignoreMonsters&&['mon','guard','keeper'].includes(occ.kind)))continue;
+            if(!movementClear(x,y,X,Y))continue;
             prev[j]=a;q.push(j);
           }
         }
@@ -332,7 +333,7 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
       if(fullSurfaceJourney&&m===world)return {run:true,first:path[0],path:path.slice(0,14),from};
       let at=null;
       for(const pos of path.slice(0,7)){
-        const sx=(pos[0]*16+8-cam.x)*zoom,sy=(pos[1]*16+8-cam.y)*zoom;
+        const [sx,sy]=Scene.projectGround(pos[0]+.5,pos[1]+.5);
         const box=document.querySelector('#stage').getBoundingClientRect();
         if(sx<28||sx>box.width-28||sy<115||sy>box.height-70)break;
         if(m.occ.has(pos[1]*m.w+pos[0]))break;
@@ -413,7 +414,7 @@ async function interact(f,id,stats,recovering=false,beforeClick){
     else{
       const camera=await f.evaluate(({x,y})=>{
         const {cam,zoom}=Scene.debug(),canvas=document.querySelector('#stage canvas.over'),rect=canvas.getBoundingClientRect();
-        const point=[rect.left+(x*16+8-cam.x)*zoom,rect.top+(y*16+8-cam.y)*zoom];
+        const [sx,sy]=Scene.projectGround(x+.5,y+.5),point=[rect.left+sx,rect.top+sy];
         return {open:document.elementFromPoint(...point)===canvas,from:Scene.pos()};
       },e);
       if(!camera.open){

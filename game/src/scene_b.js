@@ -2037,7 +2037,8 @@
     const scale=e.objectScale||1;
     const baseX=(e.fx+(e.ax||0))*T+8, baseY=(e.fy+(e.ay||0))*T+16-(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT;
     const u=tallyView&&e.rendered?(x-e.rendered.left)/scale:(x-baseX)/scale+sprite.ax;
-    const v=tallyView&&e.rendered?(y-e.rendered.topY)/scale:(y-baseY)/scale+sprite.ay;
+    const skew=tallyView&&e.rendered&&e.kind==='board'?(e.tallyShear||0)*(x-e.rendered.headX):0;
+    const v=tallyView&&e.rendered?(y-e.rendered.topY-skew)/scale:(y-baseY)/scale+sprite.ay;
     const w=lw(sprite.c),h=lh(sprite.c);
     if(u<0||v<0||u>=w||v>=h)return false;
     // Several fixtures have large transparent margins around a narrow painted shape.
@@ -2422,11 +2423,14 @@
         e.rendered={headX:x,topY:y-10};
         return;
       }
+      if(e.kind==='roadsign')e.obj=roadSignArt(e,!!tallyView)||e.obj;
       if (e.obj?.c) {
         const sc=e.objectScale||1, rear=e.curatedEntrance && P.fy<e.y &&
           P.fx*T+8>=bx-e.obj.ax && P.fx*T+8<bx-e.obj.ax+lw(e.obj.c) &&
           P.fy*T+15>=by-e.obj.ay;
-        list.push([by,e.obj.c,bx-e.obj.ax*sc,by-e.obj.ay*sc+1,!!e.obj.flip,sc,0,rear ? .45 : 1]);
+        const object=[by,e.obj.c,bx-e.obj.ax*sc,by-e.obj.ay*sc+1,!!e.obj.flip,sc,0,rear ? .45 : 1];
+        if(tallyView&&e.kind==='board'){object.tallyShear=true;e.tallyShear=tallyView.b;}
+        list.push(object);
         return;
       }
       const depth=me?heroDepth:e.venueFloor?e.fy*T+1015:actorFootprint(e)&&Math.abs(e.fx-P.fx)<.65&&Math.abs(e.fy-P.fy)<.65?Math.min(by,heroDepth-.25):by;
@@ -3164,7 +3168,7 @@
       return null;
     },
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
-    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
+    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
     hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], fsReady: () => !!(AD && AD.dojo && (IMG['dj/fs.webp'] || img('dj/fs.webp')) && have('dj/fs.webp')) };

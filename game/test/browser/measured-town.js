@@ -43,7 +43,12 @@ async function measuredTownAudit(frame) {
       for(const d of b.plan.doors)for(let k=0;k<d.span;k++){
         const dx=d.facing.x,dy=d.facing.y,x=d.x+k*dy,y=d.y+k*dx;
         const from=[b.x+x+dx,b.y+y+dy];
-        if(!world.cartography.navigator.route([310,931],from,[])||
+        const onward=[[-dx,-dy],[dy,dx],[-dy,-dx]].some(([sx,sy])=>{
+          const xx=x+sx,yy=y+sy,i=(b.y+yy)*world.w+b.x+xx;
+          return xx>=0&&yy>=0&&xx<b.w&&yy<b.h&&b.plan.roof[yy*b.w+xx]&&!world.solid[i]&&!world.occ.has(i)
+            &&LandmarkFootprints.footClear(b.measuredCollision,x,y,xx,yy,Movement.radius);
+        });
+        if(!onward||!world.cartography.navigator.route([310,931],from,[])||
           !LandmarkFootprints.footClear(b.measuredCollision,x+dx,y+dy,x,y,Movement.radius))
           errors.push('Blocked door bay: '+spec.name+' '+d.use+' '+k);
         doors++;

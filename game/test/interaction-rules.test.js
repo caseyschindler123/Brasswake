@@ -113,12 +113,15 @@ function keyboardFixture() {
   const host = { inputBlocked: () => fixture.modal };
   const source = fs.readFileSync(path.join(__dirname, '../src/scene_controls.js'), 'utf8');
   let cancellations=0;
-  const direction = new Function('window', 'document', 'Movement', 'host', 'P', 'el', 'stopCombatApproach',
+  const view = fs.readFileSync(path.join(__dirname, '../src/scene_tallyport_view.js'), 'utf8');
+  const direction = new Function('window', 'document', 'Movement', 'host', 'P', 'el', 'stopCombatApproach', 'TallyportPlan',
     `let running = true, map = {}, locked = false, near = null;
       const playerBlocked = () => false;
+      const T = 16;
+      ${view}
       ${source}
       initSceneControls(el);
-      return {direction:manualMovement,sync:syncSceneControls};`)(window, document, Movement, host, p, element(),()=>cancellations++);
+      return {direction:manualMovement,sync:syncSceneControls};`)(window, document, Movement, host, p, element(),()=>cancellations++,require('../src/tallyport_plan'));
   const fixture = {
     direction: direction.direction, sync: direction.sync, document, window, p, modal: false,
     cancellations:()=>cancellations,

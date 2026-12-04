@@ -237,7 +237,10 @@
       b.room.door=door.x;b.street={at:address,joins:address.slice(),paving:3};
       if(spec.id===3)m.spots.dojo1=address;
       if(spec.id===10)m.spots.cartographer1=address;
-      if(b.stalls)b.stalls=[[1,2],[5,2],[9,2]];
+      if(b.stalls){
+        b.stalls=[[1,2],[5,2],[9,2]];
+        for(const [x,y] of b.stalls)measuredCells(b.x+x,b.y+y,2,1,(xx,yy)=>{m.solid[yy*m.w+xx]=1;});
+      }
       measuredStairs(m,b,oldStair);
     }
     // Move town workers and street furniture against the surveyed rectangles.

@@ -285,16 +285,31 @@
         front=Math.max(front,depth(mix(s.a,s.b,(dx-a)/(b-a))));
       }return front;
     }
-    function drawShell(b,points,pr,add){
+    function drawShell(b,points,pr,add,player){
       const item=shell(b,points),origin=pr(0,0,0),scale=(pr(1,0,0)[0]-origin[0])/16,edges=spans(points).filter(s=>s.front);
       const unit=shellScale,cols=Math.ceil(item.w/16),base=b.x+b.y;
+      const focus=player&&pr(player.x-b.x,player.y-b.y,(player.z||0)+.91);
+      const rx=13*scale,ry=20*scale;
       for(let i=0;i<cols;i++){
         const x=i*16,w=Math.min(16,item.w-x),dx=(x+w/2-item.px)/16;
         const d=frontDepth(edges,Math.max(-b.h+.01,Math.min(b.w-.01,dx)));
         if(!Number.isFinite(d)&&Math.abs(dx)>.5+Math.max(b.w,b.h))continue;
-        add(base+(Number.isFinite(d)?d:b.w+b.h)-.04,g=>{
-          g.drawImage(item.canvas,x*unit,0,w*unit,item.canvas.height,origin[0]+(x-item.px)*scale,
-            origin[1]-item.py*scale,w*scale+.015,item.h*scale);
+        const depth=base+(Number.isFinite(d)?d:b.w+b.h)-.04;
+        add(depth,g=>{
+          const left=origin[0]+(x-item.px)*scale,top=origin[1]-item.py*scale,width=w*scale+.015,height=item.h*scale;
+          const draw=()=>g.drawImage(item.canvas,x*unit,0,w*unit,item.canvas.height,left,top,width,height);
+          if(!focus||depth<=player.x+player.y||focus[0]+rx<left||focus[0]-rx>left+width||
+              focus[1]+ry<top||focus[1]-ry>top+height){draw();return;}
+          // Feather just the silhouette of the passer-by. Each annulus uses the
+          // original image once, so nearby roof tiles retain all of their paint.
+          let previous=0;
+          for(const [radius,opacity] of [[.66,.10],[.79,.28],[.90,.56],[1,.81],[0,1]]){
+            g.save();g.beginPath();
+            if(radius)g.ellipse(...focus,rx*radius,ry*radius,0,0,Math.PI*2);
+            else g.rect(left-1,top-1,width+2,height+2);
+            if(previous){g.moveTo(focus[0]+rx*previous,focus[1]);g.ellipse(...focus,rx*previous,ry*previous,0,0,Math.PI*2);}
+            g.clip('evenodd');g.globalAlpha*=opacity;draw();g.restore();previous=radius;
+          }
         });
       }
     }
@@ -516,7 +531,7 @@
       const lev=typeof level==='object'?level:b.levels.find(l=>l.name===level)||b.levels.find(l=>l.name==='Ground');
       const points=outline(b,facade),hit={signs:[],doors:[]};
       if(occupied)occupiedRoom(b,lev,facade,points,pr,add,player,now);
-      else drawShell(b,points,pr,add);
+      else drawShell(b,points,pr,add,player);
       if(occupied&&lev.name!=='Ground')return hit;
       for(const [i,d] of b.doors.entries()){
         const center=axis(b,d.side,d.k+d.span/2),worldMid=[b.x+center[0],b.y+center[1]];

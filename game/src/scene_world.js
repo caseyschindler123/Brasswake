@@ -197,8 +197,27 @@
       ||Geography.inTown(b.x,b.y,8)||m.districts.some(({box})=>b.x>=box[0]&&b.x<=box[2]&&b.y>=box[1]&&b.y<=box[3]));
     const blocked=[];
     for(const b of buildings)for(const d of b.plan?.doors||[]){
-      const obstacle=b.measured?null:townEntranceBlocker(b,d,buildings);
-      const at=(b.y+d.outside.y)*m.w+b.x+d.outside.x;
+      if(b.measured){
+        // Measured façades use world-space portals. Sweep each leaf and inspect
+        // both approaches in the registered coordinate system.
+        for(let k=0;k<d.span;k++){
+          const x=d.x+k*d.facing.y,y=d.y+k*d.facing.x,dx=d.facing.x,dy=d.facing.y;
+          const open=(xx,yy)=>{
+            const i=(b.y+yy)*m.w+b.x+xx,e=m.occ.get(i);
+            return !m.solid[i]&&(!e||e.wander||e.kind==='dojo');
+          };
+          const clear=(xx,yy)=>LandmarkFootprints.footClear(b.measuredCollision,x,y,xx,yy,Movement.radius);
+          // A cart may turn along the interior wall beside a work surface.
+          const canEnter=[[-dx,-dy],[dy,dx],[-dy,-dx]].some(([sx,sy])=>{
+            const xx=x+sx,yy=y+sy;
+            return xx>=0&&yy>=0&&xx<b.w&&yy<b.h&&b.plan.roof[yy*b.w+xx]&&open(xx,yy)&&clear(xx,yy);
+          });
+          const blockedBay=!open(x,y)||!open(x+dx,y+dy)||!clear(x+dx,y+dy)||!canEnter;
+          if(blockedBay){blocked.push({b,d,obstacle:null});break;}
+        }
+        continue;
+      }
+      const obstacle=townEntranceBlocker(b,d,buildings),at=(b.y+d.outside.y)*m.w+b.x+d.outside.x;
       if(obstacle||m.solid[at]||[d,d.outside,d.inside].some(p=>{const e=m.occ.get((b.y+p.y)*m.w+b.x+p.x);return e&&!e.wander;}))blocked.push({b,d,obstacle});
     }
     return blocked;

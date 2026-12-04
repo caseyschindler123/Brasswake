@@ -1,5 +1,7 @@
   // Camera units are logical canvas pixels; the surface and all saved positions remain in world tiles.
-  const TALLY_METRE = Math.sqrt(2 * T * T - 2 * (T / 2) ** 2) / 1.5;
+  const TALLY_METRE = Math.sqrt(2*T*T-2*(T/2)**2)/TallyportPlan.tileMetres;
+  // The unarmoured standing reference occupies 80 painted pixels at source scale 3.
+  const TALLY_ADULT_SCALE = 1.75*TALLY_METRE/(80/3);
   let tallyView = null, tallySignFaces = [], tallyDoorFaces = [];
   function tallyCameraWeight() {
     if (!P || !world || map !== world) return 0;
@@ -135,7 +137,7 @@
     const z=me?tallyPlayerElevation():tallyElevation(e.venueFloor);
     const groundX=e.pool?.x??e.fx+(e.ax||0)+.5,groundY=e.pool?.y??e.fy+(e.ay||0)+.5;
     const oldX=groundX*T,oldY=e.pool?groundY*T:(e.fy+(e.ay||0))*T+15-legacyLift;
-    const scale=e.npcLook||me ? 1-.19*tallyView.weight : 1;
+    const scale=e.npcLook||me ? 1+(TALLY_ADULT_SCALE-1)*tallyView.weight : 1;
     for(let i=start;i<list.length;i++)tallyLayer(list[i],groundX,groundY,oldX,oldY,z,scale,(i-start)*.0001);
     const [sx,sy]=tallyView.project(groundX,groundY,z);
     const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
@@ -180,7 +182,7 @@
       const layer=occupied?revealedVenue()?.floor||0:0;
       venueDoors(facade,[],true);
       const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,
-        project:tallyView.project,add:(depth,paint)=>list.push([depth,null,paint]),player:{x:P.fx+.5,y:P.fy+.5},now,facade});
+        project:tallyView.project,add:(depth,paint)=>list.push([depth,null,paint]),player:{x:P.fx+.5,y:P.fy+.5,z:tallyPlayerElevation()},now,facade});
       for(const [index,door] of (hits?.doors||[]).entries())
         tallyDoorFaces.push({...door,index,planId:facade.plan.id});
       for(const sign of hits?.signs||[])tallySignFaces.push({...sign,doorFaces:hits.doors,facade});

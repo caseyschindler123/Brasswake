@@ -1029,22 +1029,40 @@ test('building canvases stay within 32 MiB after visiting every modular building
   const facts = await frame.evaluate(async () => {
     await Promise.all(Array.from({ length: 8 }, (_, i) => Scene.preload(i + 1)));
     Scene.pause();
-    const { world, draw, buildingCache } = Scene.debug();
+    const { world, draw, buildingCache, measuredBuildingCache } = Scene.debug();
     const buildings = world.blds.filter(b => b.modular).sort((a, b) => (b.r === 8) - (a.r === 8) || a.r - b.r || a.y - b.y || a.x - b.x);
-    let peakBytes = 0;
+    let peakBytes = 0, measuredPeakBytes = 0;
+    const measuredExteriors = [], measuredRooms = [];
+    const sample = document.createElement('canvas');sample.width = sample.height = 32;
+    const probe = sample.getContext('2d', {willReadFrequently:true});
     const missing = [];
     for (const b of buildings) {
       const d = b.plan.doors[0], outside = d ? [b.x + d.outside.x, b.y + d.outside.y] : [b.x + (b.w >> 1), b.y + b.h];
       Scene.hop(...Scene.safePosition(outside, b.r));
       draw();
-      if (b.townLandmark) {
+      if (b.measured) {
+        const shell = measuredBuildingCache().shells.find(s => s.id === b.measured.id)?.canvas;
+        if (shell) {
+          probe.clearRect(0,0,32,32);probe.drawImage(shell,0,0,32,32);
+          const pixels=probe.getImageData(0,0,32,32).data,colors=new Set();
+          for(let i=0;i<pixels.length;i+=4)if(pixels[i+3]>200)colors.add((pixels[i]<<16)|(pixels[i+1]<<8)|pixels[i+2]);
+          if(colors.size>24)measuredExteriors.push(b.measured.id);
+        }
+        Scene.hop(b.x+d.inside.x,b.y+d.inside.y);
+        draw();
+        const interior=measuredBuildingCache().lastInterior;
+        if(interior?.id===b.measured.id && interior.level==='Ground' && interior.floorPainted &&
+           interior.partitions===b.measuredWalls.length && interior.fittings===b.measuredLevel.fit.length)
+          measuredRooms.push(interior.id);
+      } else if (b.townLandmark) {
         // Bespoke façades render independently. Visit the cutaway to allocate
         // the interior canvases and exercise their real cache lifecycle.
         Scene.hop(b.x + d.inside.x, b.y + d.inside.y);
         draw();
         for (let frame = 0; !b.view && frame < 16; frame++) draw();
       }
-      if (!b.view?.floor.width || !b.view?.roof.width) missing.push(b.plan.id);
+      if (!b.measured && (!b.view?.floor.width || !b.view?.roof.width)) missing.push(b.plan.id);
+      measuredPeakBytes = Math.max(measuredPeakBytes, measuredBuildingCache().bytes);
       peakBytes = Math.max(peakBytes, buildingCache().bytes);
     }
     const canvases = new Set();
@@ -1055,7 +1073,11 @@ test('building canvases stay within 32 MiB after visiting every modular building
         ...(b.view.upperWalls||[]).map(w=>w.image), ...b.view.furniture.map(f => f.image)]) canvases.add(c);
     }
     const observedBytes = Array.from(canvases, c => c.width * c.height * 4).reduce((total, bytes) => total + bytes, 0);
+    const measured=measuredBuildingCache(), measuredCanvases=new Set(measured.shells.map(s=>s.canvas));
     return { peakBytes, missing, visited: buildings.length, retained, retainedVisited:buildings.filter(b=>b.view).length,
+      measuredPeakBytes,measuredExteriors,measuredRooms,measuredIds:buildings.filter(b=>b.measured).map(b=>b.measured.id),
+      measured:{bytes:measured.bytes,canvases:measured.canvases,budgetBytes:measured.budgetBytes},
+      measuredBytes:[...measuredCanvases].reduce((total,c)=>total+c.width*c.height*4,0),measuredCount:measuredCanvases.size,
       cache: buildingCache(), observedBytes, canvasCount: canvases.size };
   });
   expect(facts.visited).toBeGreaterThan(130);
@@ -1063,6 +1085,13 @@ test('building canvases stay within 32 MiB after visiting every modular building
   expect(facts.cache.budgetBytes).toBe(32 * 1024 * 1024);
   expect(facts.peakBytes).toBeLessThanOrEqual(facts.cache.budgetBytes);
   expect(facts.cache).toMatchObject({ bytes: facts.observedBytes, views: facts.retained, canvases: facts.canvasCount });
+  expect(facts.measuredIds).toHaveLength(18);
+  expect(facts.measuredExteriors).toEqual(facts.measuredIds);
+  expect(facts.measuredRooms).toEqual(facts.measuredIds);
+  expect(facts.measured.budgetBytes).toBe(32 * 1024 * 1024);
+  expect(facts.measuredPeakBytes).toBeGreaterThan(0);
+  expect(facts.measuredPeakBytes).toBeLessThanOrEqual(facts.measured.budgetBytes);
+  expect(facts.measured).toMatchObject({bytes:facts.measuredBytes,canvases:facts.measuredCount});
   expect(facts.retainedVisited).toBeLessThan(facts.visited);
   expect(errors).toEqual([]);
 });

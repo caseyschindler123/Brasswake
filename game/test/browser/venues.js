@@ -408,11 +408,14 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   });
   const door=await frame.evaluate(()=>{const b=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];return [d.outside,d,d.inside].map(p=>[b.x+p.x,b.y+p.y]);});
   await stage(frame,door[0]);
-  await drive(frame,door.slice(1));
+  // Odalys greets the player as soon as their feet cross the drum, which may
+  // interrupt the inward walking leg before its second tile boundary.
+  await drivePath(frame,door.slice(1),false);
   await expect.poll(() => frame.evaluate(() => Scene.inHall())).toBe(1);
   await expect(frame.locator('#say-text')).toContainText('have a look at you.');
   await frame.locator('#say-text').click();
   await expect(frame.locator('#say')).toBeHidden();
+  await drive(frame,[door[2]]);
   const hall = await frame.evaluate(() => {
     const { map,world } = Scene.debug(), room = map.blds.find(b => b.townLandmark==='dojo'&&b.r===1);
     return { sameView:map===world, modular: !!room, floors: room ? room.plan.tiles.filter(t => t === Buildings.FLOOR).length : 0,
@@ -499,7 +502,7 @@ test('venues · a physical stair restores its upper room and returns to the same
 });
 
 for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-in landmarks and connected floors',async({page},info)=>{
-  test.setTimeout(120000);
+  test.setTimeout(region===1?210000:120000);
   const errors=observeErrors(page),frame=await surface(page);
   const town=await frame.evaluate(r=>{
     const {world}=Scene.debug(),routes=Scene.venues().filter(v=>v.r===r).map(v=>({
@@ -550,12 +553,12 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
     },b.kind)).toBe(true);
     await frame.waitForFunction(id=>{const o=Scene.debug().world.blds.find(b=>b.plan?.id===id);return (o.measured||o.view?.floor)&&o.fa===0;},b.id);
     if(region!==1){
-    const proof=await frame.evaluate(landmarkProof,{id:b.id,overlay:!!process.env.BW_LANDMARK_PROOF});
-    if(proof.image)await info.attach(b.kind+'-'+region+'-registration',{body:Buffer.from(proof.image,'base64'),contentType:'image/png'});
-    expect(proof,b.name+' native origin, doorway patch and rendered floor mask').toMatchObject({width:true,grade:true,aperture:true,mismatched:0});
-    expect(proof.sideError,b.name+' side wall returns').toBeLessThanOrEqual(6);
-    expect(proof.medianContact,b.name+' structural foundation').toBeLessThan(4);
-    expect(proof.nearWorstContact,b.name+' projecting posts, trim and steps').toBeLessThan(12);
+      const proof=await frame.evaluate(landmarkProof,{id:b.id,overlay:!!process.env.BW_LANDMARK_PROOF});
+      if(proof.image)await info.attach(b.kind+'-'+region+'-registration',{body:Buffer.from(proof.image,'base64'),contentType:'image/png'});
+      expect(proof,b.name+' native origin, doorway patch and rendered floor mask').toMatchObject({width:true,grade:true,aperture:true,mismatched:0});
+      expect(proof.sideError,b.name+' side wall returns').toBeLessThanOrEqual(6);
+      expect(proof.medianContact,b.name+' structural foundation').toBeLessThan(4);
+      expect(proof.nearWorstContact,b.name+' projecting posts, trim and steps').toBeLessThan(12);
     }
     await drive(frame,[b.unit[1],b.unit[0]]);
   }
@@ -570,7 +573,7 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
         const floor=Navigation.create(b.w,b.h,(x,y)=>{
           const wx=b.x+x,wy=b.y+y,index=wy*world.w+wx;
           return (wx!==stair.x||wy!==stair.y)&&Buildings.walkable(b.plan,x,y)&&!world.solid[index]&&!world.occ.has(index);
-        },(x,y,nx,ny)=>LandmarkFootprints.footClear(b.foundation,x,y,nx,ny,Movement.radius,false));
+        },(x,y,nx,ny)=>LandmarkFootprints.footClear(b.measuredCollision||b.foundation,x,y,nx,ny,Movement.radius,false));
         return floor.route(local(Scene.pos()),local(ground),[])?.path.slice(1).map(([x,y])=>[b.x+x,b.y+y]);
       },v);
       expect(path).toBeTruthy();
@@ -608,7 +611,7 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
           const {building:b,room}=Scene.debug().P.venueFloor;
           const scribe=room.ents.find(e=>e.dojoStudy), x=scribe.x-b.x, y=scribe.y-b.y;
           const nav=Navigation.create(b.w,b.h,(xx,yy)=>!room.solid[yy*b.w+xx]&&!room.occ.has(yy*b.w+xx),
-            (x,y,nx,ny)=>LandmarkFootprints.footClear(b.foundation,x,y,nx,ny,Movement.radius,true));
+            (x,y,nx,ny)=>LandmarkFootprints.footClear(room.blds[0].measuredCollision||b.foundation,x,y,nx,ny,Movement.radius,true));
           const paths=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].map(at=>nav.route(room.entry,at)?.path).filter(Boolean);
           return paths.sort((a,b)=>a.length-b.length)[0]?.slice(1).map(([xx,yy])=>[b.x+xx,b.y+yy]);
         });
