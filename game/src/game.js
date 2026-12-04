@@ -3,6 +3,17 @@
   const { CMDS, HOUSES, HMAT, PAINT, LAIRS, LAIRMON, SKILLS, REGIONS, CONTRACTS, BOUNTIES, BOSSES, RUMORS, UNIQUES, MATS, MONSTERS, WILD, DUNGEONS, RIVALS, ROLES, RECIPES, HUES, FOLK, TAVERNS, SAY, GOSSIP, CIRCLE, JOURNAL, BOOKS, PAGES, FOLKN, HAB, HUNT, TALK, FOOD, SETTLE, HOMES, ROAMERS, FIRST, STOCK, STOCKSAY, PLACES, TALES, FISH, JUNK, CASTS, FISHNEED, ERR, LOST } = Content;
   const KEY = 'brasswake.save.v4', ROMAN = ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
   const $ = (s, r = document) => r.querySelector(s);
+  const revealControls = {
+    radius: {label:'Reveal radius', min:16, max:64, initial:32, unit:' px'},
+    transparency: {label:'Obstruction transparency', min:0, max:95, initial:80, unit:'%'}
+  };
+  const revealPrefs = {};
+  let storedReveal;
+  try { storedReveal = JSON.parse(localStorage.getItem('brasswake.visibility')); } catch {}
+  for (const [key, control] of Object.entries(revealControls)) {
+    const value = storedReveal?.[key];
+    revealPrefs[key] = Number.isFinite(value) ? Math.max(control.min, Math.min(control.max, Math.round(value))) : control.initial;
+  }
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const now = () => Date.now(), rnd = () => Math.random(), rid = () => Math.floor(rnd() * 2147483647) + 1;
   const pick = a => a[Math.floor(rnd() * a.length)], rint = (a, b) => a + Math.floor(rnd() * (b - a + 1));
@@ -1188,6 +1199,7 @@
       return '';
     },
     theftFacts:e=>Scene.theftFacts(e),
+    theftUnlocked:()=>!!bestPage('shadow'),
     offersTheft:e=>{
       const candidate=!rankedBout&&(NpcAppearance.isHuman(e)||['mon','guard','keeper','boss'].includes(e.kind));
       return candidate&&sceneUp&&(Scene.theftFacts(e)?.distance??Infinity)<=LiveCombat.RULES.trackRange;
@@ -3496,6 +3508,7 @@
     services:()=>S.services||(S.services={}), discoverService:id=>{if(!S.services)S.services={};if(!S.services[id]){S.services[id]=1;save();}},
     relocated: () => Sneaking.reveal(CONCEAL),
     visibility: () => ({hidden:CONCEAL.hidden,stealth:rv('stealth')}),
+    visibilitySettings: () => ({radius:revealPrefs.radius, transparency:revealPrefs.transparency / 100}),
     detects: (d,facing,agg) => Sneaking.detection(CONCEAL,rv('stealth'),d,facing,agg),
     noticed: () => {if(Sneaking.reveal(CONCEAL)){renderHud();toast('You have been spotted');}},
     safeGround: e => !e.rankedOpponent&&!Scene.inDungeonMap()&&e.kind!=='boss'&&Geography.inTown(...Scene.pos()),
@@ -3678,9 +3691,16 @@
     return `<section class="sec"><h2>Sound</h2>${rows.join('')}</section>`;
   }
   function characterSettingsHTML() {
+    const revealRows = Object.entries(revealControls).map(([key, control]) => {
+      const value = revealPrefs[key], display = value + control.unit;
+      return `<div class="sound-control"><label for="reveal-${key}">${control.label}</label>
+        <input id="reveal-${key}" type="range" data-reveal="${key}" min="${control.min}" max="${control.max}" value="${value}" aria-valuetext="${display}">
+        <span aria-hidden="true">${display}</span></div>`;
+    }).join('');
     return `<section id="character-settings"><h2>Character settings</h2>${savePanel()}${Offline.html()}
       <div class="character-return"><p class="eyebrow">World ${A.world+1} · ${isMain()?'Main character':'Supporting character'}</p><button class="btn solid" data-a="${boatActive()?'boatmenu':'reset'}">Return to characters</button></div>
       ${soundSettingsHTML()}
+      <section class="sec"><h2>Character visibility</h2><p>Adjust how much of an obstruction fades when it covers you.</p>${revealRows}</section>
       <section class="sec"><h2>Save codes</h2><button class="btn sm quiet" data-a="export">Save code</button></section>
       </section>`;
   }
@@ -4353,6 +4373,16 @@
   };
 
   $('#view').addEventListener('input', e => {
+    const reveal = e.target.closest('input[data-reveal]');
+    if (reveal) {
+      const key = reveal.dataset.reveal, control = revealControls[key];
+      revealPrefs[key] = reveal.valueAsNumber;
+      try { localStorage.setItem('brasswake.visibility', JSON.stringify(revealPrefs)); } catch {}
+      const display = revealPrefs[key] + control.unit;
+      reveal.setAttribute('aria-valuetext', display);
+      reveal.nextElementSibling.textContent = display;
+      return;
+    }
     const slider = e.target.closest('input[data-sound-volume]');
     if (!slider) return;
     Sound.setVolume(slider.dataset.soundVolume, slider.valueAsNumber);

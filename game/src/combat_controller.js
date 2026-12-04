@@ -117,7 +117,7 @@ const CombatController = (() => {
       actions.push(descriptor('recover'),descriptor('supply'));
       if(h.hideUnlocked?.())actions.push(descriptor('hide'));
       if(e&&!h.backstab(e))actions.push(descriptor('backstab'));
-      if(theftTarget&&h.offersTheft?.(theftTarget))actions.push({...descriptor('steal'),targetName:theftTarget.name});
+      if(h.theftUnlocked?.()||theftTarget&&h.offersTheft?.(theftTarget))actions.push({...descriptor('steal'),targetName:theftTarget?.name});
       return {version:1,active:active(),locked:active()||h.paused(),worldPaused:h.paused(),
         target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:targetCircle(e),
           ceiling:enemy(e)?.config.opponent?.ceiling, tell:enemy(e)?.config.opponent?.tell,reason:h.targetReason?.(e)||''}:null,

@@ -1,6 +1,6 @@
   /* Painted vegetation uses its own stable presentation data; collision stays authoritative. */
   const LANDSCAPE_IMAGES=new Map();
-  const LANDSCAPE_TRUNKS=new WeakMap();
+  const LANDSCAPE_TRUNKS=new WeakMap(), LANDSCAPE_SILHOUETTES=new WeakMap();
   const landscapeReduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
   function landscapePiece(r,key) {
     if(typeof LandscapeArt==='undefined')return null;
@@ -15,7 +15,7 @@
     const scale=o.scale||1,w=lw(s.c)*scale*(o.width||1),h=lh(s.c)*scale;
     const originX=o.flip?w-s.ax*scale*(o.width||1):s.ax*scale*(o.width||1),originY=s.ay*scale;
     const x=o.x*T+8-originX,y=foot-originY;
-    const al=o.key.startsWith('tree')?Landscape.alpha({x,y,w,h,foot},actors):1;
+    const al=!tallyView&&o.key.startsWith('tree')?Landscape.alpha({x,y,w,h,foot},actors):1;
     const item=[foot,s.c,x,y,o.flip,scale,0,al,0,null,{...o,w,h,originX,originY}];
     if(!o.ground)landscapeRoot(item,o.x,o.y,foot);
     return item;
@@ -115,8 +115,35 @@
       if(o.flip){g.translate(x+w,y);g.scale(-1,1);g.drawImage(s.c,0,0,w,h);}else g.drawImage(s.c,x,y,w,h);g.restore();
     }
   }
-  function landscapePaint(g,im,x,y,flip,al,plant,now) {
+  function canopyOverHero(im,x,y,plant,flip,shear,focus){
+    const {w,h}=plant,margin=Math.abs(shear)*h;
+    if(focus.x+4<x-margin||focus.x-4>x+w+margin||focus.y+9<y||focus.y-9>y+h)return false;
+    let solid=LANDSCAPE_SILHOUETTES.get(im);
+    if(!solid){
+      const alpha=im.getContext('2d').getImageData(0,0,im.width,im.height).data;
+      solid=new Uint8Array(Math.ceil(im.width*im.height/8));
+      for(let i=0;i<alpha.length/4;i++)if(alpha[i*4+3]>100)solid[i>>3]|=1<<(i&7);
+      LANDSCAPE_SILHOUETTES.set(im,solid);
+    }
+    for(let dy=-9;dy<=9;dy+=3)for(let dx=-3;dx<=3;dx+=2){
+      const v=focus.y+dy-y,u=focus.x+dx-x-shear*(v-plant.originY);
+      if(u<0||u>=w||v<0||v>=h)continue;
+      const col=Math.min(im.width-1,Math.floor((flip?1-u/w:u/w)*im.width)),row=Math.floor(v/h*im.height);
+      const i=row*im.width+col;if(solid[i>>3]&(1<<(i&7)))return true;
+    }
+    return false;
+  }
+  function landscapePaint(g,im,x,y,flip,al,plant,now,depth) {
     const {w,h}=plant,shear=Landscape.wind(plant,now/1000,landscapeReduced&&landscapeReduced.matches);
+    const focus=tallyView?.focus;
+    if(focus&&depth>focus.depth&&plant.key.startsWith('tree')&&canopyOverHero(im,x,y,plant,flip,shear,focus)){
+      const draw=q=>landscapeBrush(q,im,x,y,flip,1,plant,shear);
+      const margin=Math.abs(shear)*h+1;
+      TallyportArchitecture.reveal(g,draw,focus,[x-margin,y-1,x+w+margin,y+h+1]);
+    }else landscapeBrush(g,im,x,y,flip,al,plant,shear);
+  }
+  function landscapeBrush(g,im,x,y,flip,al,plant,shear){
+    const {w,h}=plant;
     g.save();g.globalAlpha=al==null?1:al;g.translate(x,y);
     g.transform(1,0,shear,1,-shear*plant.originY,0);
     if(flip){g.translate(w,0);g.scale(-1,1);}

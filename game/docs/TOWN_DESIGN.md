@@ -20,17 +20,21 @@ Draw every level in parcel-local tile coordinates. Record each room’s width, d
 
 ## Author from the ground outline
 
-Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof and lower foreground bays where they cover the character and nearby walking surface. At the southeast corner both faces can lower. Preserve collision through the transition.
+Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof and keep the walls at their measured heights. When a foreground surface overlaps the character, fade its pixels inside a feathered circle around the character. Preserve wall detail beyond the circle and keep surfaces behind the character solid. Through an opening door, show the room and furnishings registered behind the sill. Preserve collision through the transition.
 
 Use regional painted materials and daylight. Add wear where it has a cause, such as polished thresholds, replaced boards or damp masonry at grade. Check the finish at the actual play scale.
 
-Give exterior walls and interior partitions a physical thickness. Draw the inner face, outer face, top and exposed ends from shared corners. Return the jambs and sills into openings. A cutaway should reveal the wall section at the height of the cut. Check both elevations of a room with an example containing a single, recognizable furnishing. Window glass can show that furnishing only where the actual room places it.
+Give exterior walls and interior partitions a physical thickness. Draw the inner face, outer face, top and exposed ends from shared corners. Return the jambs and sills into openings. Keep the wall cap and the thickness of the jamb visible during an interior reveal. Check both elevations of a room with an example containing a single, recognizable furnishing. Window glass can show that furnishing only where the actual room places it.
 
 Register each upper floor against its own exterior outline. Include stair enclosures and roof shoulders in the section drawing. Compare the closed exterior, exposed floor edge, collision boundary and standing room at the stair landing. Treat projecting items as solids too. A chimney needs a roof intersection, rising sides and a cap. A quay needs a vertical face between its deck and the water.
 
 Check trees at both root and crown. Walk around the intact building and inspect each occupied floor from the nearest tree. Apply the same check after placing or restoring an owned home.
 
 ## Check the assembled town
+
+Sight the staircase from the foot, midpoint and upper landing with a standing character. Project and sort each tread, riser and rail along the run. Keep the near rail open enough to read the ascent and check that the rear walls of the stair tower paint behind the character at the landing.
+
+For moored vessels, register the bow, stern, beam and deck height against the pier. Project the deck and hull faces separately, build the rigging up from the mast feet and meet the actual pier approach with the gangway. Check the waterline and deck planking at playing scale.
 
 Compare the registered lots, door bays, routes and stair landings to the generated world. Walk from arrival through the square, approach doors on both orientations, turn a corner, use each service and walk each linked stair both ways. Include staff and actual furnishings. Check an upstairs save, an old surface save inside a moved parcel, dungeon return, regional gates and ferry. Check screen-direction controls and taps near the view edges. Open phone and desktop captures for the quay, street, cutaway, doorway, stair and furnished room. Record the released commit, verification and device limitations.
 

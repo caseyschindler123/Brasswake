@@ -467,6 +467,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 
 ## Decision log
 
+- 2026-12-04. The Tallyport follow-up adds camera-only pinch zoom, camera-aligned personal maps and an adjustable foreground reveal. Settings stores the reveal size and strength on the device. Learning a Book of Shadows page reserves the Steal action in the basic action bar. Its availability follows the selected target, reach, line of sight and theft opening. [Release plan](plans/2026-12-04-tallyport-camera-polish.md)
+
 - 2026-12-03. Adopted the measured Tallyport plan for the rebuild. Its 18 lots share the existing world grid. Entrances, furnishings and stairs occupy surveyed positions, including the two approaches to the round training hall. See [town design](TOWN_DESIGN.md).
 
 - **2026-12-03 · Monster families and larger hunting grounds.** Add 20 repeatable variants across Tallyport, Brackwater, Haverly, Four Fords, Cinderwick and Aldermoot. Expand nine hunting floors and two camps, with readable dragon breath arcs and ordinary methods for earning loot and practice. [Build and checks](plans/2026-12-03-monster-families-and-larger-camps.md)

@@ -39,7 +39,10 @@
     };
     const corners=[[0,0],[vw,0],[vw,vh],[0,vh]].map(([x,y])=>unproject(x,y));
     const xs=corners.map(q=>q[0]),ys=corners.map(q=>q[1]);
-    tallyView={weight,b,c,d,project,unproject,bounds:[
+    const preferences=host.visibilitySettings?.(),[heroX,heroY]=project(P.fx+.5,P.fy+.5,height+.90);
+    const focus=(preferences?.transparency??.8)>0?{x:heroX,y:heroY,r:preferences?.radius??32,
+      depth:P.fx+P.fy+1,transparency:preferences?.transparency??.8}:null;
+    tallyView={weight,b,c,d,project,unproject,focus,bounds:[
       Math.max(0,Math.floor(Math.min(...xs))-1),Math.max(0,Math.floor(Math.min(...ys))-1),
       Math.min(map.w-1,Math.ceil(Math.max(...xs))+1),Math.min(map.h-1,Math.ceil(Math.max(...ys))+1)
     ]};
@@ -208,7 +211,7 @@
       const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,
         project:tallyView.project,add:(depth,paint)=>{
           const item=[depth,null,paint];item.tallyFacade=facade;item.tallyBox=box;list.push(item);
-        },player:{x:P.fx+.5,y:P.fy+.5,z:tallyPlayerElevation()},now,facade});
+        },player:{x:P.fx+.5,y:P.fy+.5,z:tallyPlayerElevation()},visibility:host.visibilitySettings?.(),now,facade});
       for(const [index,door] of (hits?.doors||[]).entries())
         tallyDoorFaces.push({...door,index,planId:facade.plan.id});
       if(!occupied)for(const sign of hits?.signs||[]){

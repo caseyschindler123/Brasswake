@@ -95,7 +95,7 @@ test('wild species follow the ground biome across political borders, including s
 });
 
 function renderer(){
-  const state={Landscape,Map,T:16,K:3,matchMedia:()=>({matches:false}),IMG:{},
+  const state={tallyView:null,Landscape,Map,T:16,K:3,matchMedia:()=>({matches:false}),IMG:{},
     LandscapeArt:{files:['landscape/test.webp'],at:{1:{tree2:[2,2,180,240],detail0:[190,2,48,54]}},anchors:{1:{tree2:[124,238],detail0:[23,53]}}},
     img:n=>{state.IMG[n]={ok:false};},have:n=>state.IMG[n]?.ok,
     cut:(n,x,y,w,h)=>({width:w,height:h,hr:1}),lw:c=>c.width/3,lh:c=>c.height/3,
@@ -162,4 +162,25 @@ test('occupied building parcels exclude natural and tended plant roots',()=>{
   for(const i of data.buildingCells)assert.equal(data.trees.has(i),false);
   for(const items of data.chunks.values())for(const plant of items)assert.equal(data.buildingCells.has(plant.anchor),false);
   assert.ok(data.trees.size&&data.stats.gardens);
+});
+
+test('diagonal canopies reveal only solid foreground paint overlapping the player',()=>{
+  const s=renderer(),focus={x:20,y:20,r:32,depth:30,transparency:.8};
+  s.tallyView={focus};let revealed=0,reads=0;
+  s.TallyportArchitecture={reveal(g,draw){revealed++;draw(g);}};
+  const makeTree=opaque=>({width:40,height:40,getContext:()=>({getImageData(){
+    reads++;const data=new Uint8ClampedArray(40*40*4);
+    if(opaque)for(let i=3;i<data.length;i+=4)data[i]=255;
+    return {data};
+  }})});
+  const g={save(){},restore(){},translate(){},transform(){},scale(){},drawImage(){}};
+  const plant={key:'tree2',x:0,y:0,w:40,h:40,originX:20,originY:40,phase:0};
+  const solid=makeTree(true);
+  s.api.landscapePaint(g,solid,0,0,false,1,plant,0,29);
+  s.api.landscapePaint(g,solid,90,0,false,1,plant,0,31);
+  assert.equal(reads,0);assert.equal(revealed,0);
+  s.api.landscapePaint(g,makeTree(false),0,0,false,1,plant,0,31);
+  assert.equal(revealed,0);
+  s.api.landscapePaint(g,solid,0,0,false,1,plant,0,31);
+  assert.equal(revealed,1);
 });

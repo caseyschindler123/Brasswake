@@ -76,15 +76,39 @@ async function townChartPosition(page, checkWaypoint = false) {
     await chart.getByRole('button',{name:'Done',exact:true}).tap();
   }
   const position = await page.locator('.cmap-frame .me[title="You are here"]').evaluate(marker => {
-    const [width, height] = marker.closest('.cmap-frame').style.aspectRatio.split('/').map(Number);
-    return [marker.style.left, marker.style.top].map((percent, axis) =>
-      Math.round(parseFloat(percent) * (axis ? height : width) / 100));
+    const frame = marker.closest('.cmap-frame'), terrain = frame.querySelector('img');
+    const [width, height] = frame.style.aspectRatio.split('/').map(Number);
+    const x = width * (parseFloat(marker.style.left) - (parseFloat(terrain.style.left) || 0)) / 100;
+    const y = height * parseFloat(marker.style.top) / 100;
+    const matrix = terrain.style.transform ? new DOMMatrix(terrain.style.transform) : new DOMMatrix();
+    const tile = new DOMPoint(x, y).matrixTransform(matrix.inverse());
+    return [Math.floor(tile.x), Math.floor(tile.y)];
   });
   await page.locator('#view .pclose').click();
   return position;
 }
 
-async function walkToDojo(page) {
+async function zoomAtPier(page, info) {
+  await dismissTravelTalk(page);
+  const stick = page.getByRole('group', {name:'Movement joystick'});
+  const hud = await stick.boundingBox(), world = page.locator('#stage canvas.game');
+  const baseline = await world.evaluate(canvas => canvas.width);
+  const stage = await page.locator('#stage').boundingBox();
+  const x = stage.x + stage.width / 2, y = stage.y + stage.height / 2;
+  const fingers = radius => [{x:x-radius,y,id:1}, {x:x+radius,y,id:2}];
+  const touch = await page.context().newCDPSession(page);
+  try {
+    await touch.send('Emulation.setTouchEmulationEnabled', {enabled:true,maxTouchPoints:5});
+    await touch.send('Input.dispatchTouchEvent', {type:'touchStart',touchPoints:fingers(23)});
+    await touch.send('Input.dispatchTouchEvent', {type:'touchMove',touchPoints:fingers(35)});
+    await touch.send('Input.dispatchTouchEvent', {type:'touchEnd',touchPoints:[]});
+    await expect.poll(() => world.evaluate(canvas => canvas.width)).toBeLessThan(baseline * .75);
+    expect(await stick.boundingBox()).toEqual(hud);
+    await screenshot(page,info,'published-zoomed-harbour');
+  } finally { await touch.detach(); }
+}
+
+async function walkToDojo(page, info) {
   const plan=require('../../src/tallyport_plan');
   const [,ax,ay]=plan.anchors.find(([name])=>name==='Arrival');
   const [,quayX]=plan.roads.find(([name])=>name==='Quayside');
@@ -92,6 +116,7 @@ async function walkToDojo(page) {
   const dojo=plan.buildings.find(b=>b.name==='Harbour Training Hall');
   const door=dojo.doors.find(d=>d.use==='Pupils');
   const origin=await townChartPosition(page,true);
+  await zoomAtPier(page,info);
   const onChart=([x,y])=>[origin[0]+x-ax,origin[1]+y-ay];
   // Pass the mooring sign along the pier's middle row, then turn onto Quay Street.
   const roadY=streetY+Math.floor(streetWidth/2);
@@ -141,7 +166,7 @@ const sortingAnswers = [
 ];
 
 async function learnSorting(page, info) {
-  await walkToDojo(page);
+  await walkToDojo(page,info);
   const menu = page.locator('#sheet');
   await expect(menu).toContainText('Davy Pruitt');
   await menu.getByRole('button', { name: 'Explain and try it' }).click();

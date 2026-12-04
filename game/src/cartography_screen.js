@@ -158,7 +158,14 @@ const CartographyScreen = (() => {
       if(town&&center)for(const p of sites)if(p.r===r&&p.kind==='service'&&['casino','stable'].includes(p.type)){bounds[0]=Math.max(0,Math.min(bounds[0],p.x-7));bounds[1]=Math.max(0,Math.min(bounds[1],p.y-7));bounds[2]=Math.min(C.width,Math.max(bounds[2],p.x+8));bounds[3]=Math.min(C.height,Math.max(bounds[3],p.y+8));}
       const [x, y, x1, y1] = bounds, w = x1 - x, h = y1 - y;
       const url = town&&scene.pos()?scene.townChart(bounds,mask,cart.maps,revision):raster(bounds, preview, cart);
-      const at = (px, py) => `left:${100 * (px - x) / w}%;top:${100 * (py - y) / h}%`;
+      const [a,b,c,d]=mode==='map'&&scene.chartAxes?scene.chartAxes():[1,0,0,1];
+      const left=Math.min(0,c*h),width=a*w+Math.abs(c)*h,height=b*w+d*h;
+      const plot=(px,py)=>[a*(px-x)+c*(py-y)-left,b*(px-x)+d*(py-y)];
+      const at=(px,py,inset=0)=>{
+        const [sx,sy]=plot(px+.5,py+.5);
+        const inside=n=>Math.max(inset,Math.min(100-inset,n));
+        return `left:${inside(100*sx/width)}%;top:${inside(100*sy/height)}%`;
+      };
       const within = (px, py) => px >= x && px < x1 && py >= y && py < y1;
       const coordinate = site => at(site.x, site.y);
       const marks = sites.filter(p => within(p.x, p.y)).map(p => {
@@ -170,18 +177,21 @@ const CartographyScreen = (() => {
         return `<button class="cmap-dot ${p.kind}${waypoint}" ${attrs}></button>`;
       });
       const pos = surface() && scene.pos();
-      const here = pos && within(pos[0], pos[1]) ? `<i class="me" style="${`left:${Math.max(2,Math.min(98,100*(pos[0]-x)/w))}%;top:${Math.max(2,Math.min(98,100*(pos[1]-y)/h))}%`}" title="You are here"></i>` : '';
+      const here = pos && within(pos[0], pos[1]) ? `<i class="me" style="${at(pos[0],pos[1],2)}" title="You are here"></i>` : '';
       const ferries = sites.filter(p => p.kind === 'ferry');
       const routes = !r && !preview ? scene.ferries().filter(leg => leg.path && leg.path.length > 1 &&
         ['from', 'to'].every(side => ferries.some(p => p.id === `ferry:${leg.id}:${side}`))) : [];
-      const paths = routes.length ? `<svg class="ferry-routes" aria-hidden="true" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${routes.map(leg => `<polyline data-route="${esc(leg.id)}" points="${leg.path.map(p => p.join(',')).join(' ')}" fill="none" stroke="#b8d6de" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`).join('')}</svg>` : '';
-      const image = url ? `<img alt="${r ? esc(name(r)) + (town ? ' town chart' : ' regional chart') : 'Chart of Brasswake'}" src="${url}" draggable="false">` : '';
-      return zoomChart(image+paths+marks.join('')+here,w,h,mode,r ? 'cmap-region'+(town?' cmap-local':'') : '',ticket);
+      const paths = routes.length ? `<svg class="ferry-routes" aria-hidden="true" viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">${routes.map(leg => `<polyline data-route="${esc(leg.id)}" points="${leg.path.map(([x,y])=>plot(x+.5,y+.5).join(',')).join(' ')}" fill="none" stroke="#b8d6de" stroke-width="2" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`).join('')}</svg>` : '';
+      const oriented=b||c;
+      const imageStyle=oriented?`position:absolute;left:${-100*left/width}%;top:0;width:${100*w/width}%;height:${100*h/height}%;transform-origin:0 0;transform:matrix(${a},${b},${c},${d},0,0)`:'';
+      const image = url ? `<img style="${imageStyle}" alt="${r ? esc(name(r)) + (town ? ' town chart' : ' regional chart') : 'Chart of Brasswake'}" src="${url}" draggable="false">` : '';
+      const compass=oriented?`<span class="cmap-north" aria-label="North"><i aria-hidden="true" style="transform:rotate(${Math.atan2(-c,d)}rad)">↑</i>N</span>`:'';
+      return zoomChart(image+paths+marks.join('')+here,width,height,mode,r ? 'cmap-region'+(town?' cmap-local':'') : '',ticket,compass);
     }
 
-    function zoomChart(content, w, h, mode, css = '', ticket = 0) {
+    function zoomChart(content, w, h, mode, css = '', ticket = 0, compass = '') {
       return `<div class="wmap cmap-frame ${css}" style="aspect-ratio:${w}/${h};--chart-ratio:${w/h}" data-mode="${mode}" data-ticket="${ticket}">
-        <div class="cmap-viewport"><div class="cmap-layer">${content}</div></div>
+        <div class="cmap-viewport"><div class="cmap-layer">${content}</div></div>${compass}
         <div class="cmap-zoom" role="group" aria-label="Map zoom"><button class="cmap-done" data-a="cmapdone">Done</button><button data-a="cmapzoom" data-step="-1" aria-label="Zoom out" disabled>−</button><button data-a="cmapzoom" data-step="1" aria-label="Zoom in">+</button></div>
         <div class="cmap-popover" role="group" aria-label="Selected map place" hidden></div></div>`;
     }
@@ -434,8 +444,9 @@ const CartographyScreen = (() => {
       const layer = frame.querySelector('.cmap-layer');
       const before = viewport.getBoundingClientRect();
       const [x, y] = anchor || [before.width / 2, before.height / 2];
-      const mapX = (viewport.scrollLeft + x - layer.offsetLeft) / layer.offsetWidth;
-      const mapY = (viewport.scrollTop + y - layer.offsetTop) / layer.offsetHeight;
+      const previousLayer=layer.getBoundingClientRect();
+      const mapX=(before.left+x-previousLayer.left)/previousLayer.width;
+      const mapY=(before.top+y-previousLayer.top)/previousLayer.height;
       frame.dataset.zoom = index;
       frame.style.setProperty('--cmap-scale', scale);
       frame.classList.toggle('cmap-expanded', index > 0);
@@ -450,8 +461,9 @@ const CartographyScreen = (() => {
       const after = viewport.getBoundingClientRect();
       const nextX = anchor ? before.left + x - after.left : after.width / 2;
       const nextY = anchor ? before.top + y - after.top : after.height / 2;
-      viewport.scrollTo(layer.offsetLeft + mapX * layer.offsetWidth - nextX,
-        layer.offsetTop + mapY * layer.offsetHeight - nextY);
+      const nextLayer=layer.getBoundingClientRect();
+      viewport.scrollBy(nextLayer.left+mapX*nextLayer.width-after.left-nextX,
+        nextLayer.top+mapY*nextLayer.height-after.top-nextY);
       frame.querySelector('[data-step="-1"]').disabled = index === 0;
       frame.querySelector('[data-step="1"]').disabled = index === zoomLevels.length - 1;
       positionMarkerCard(frame);
@@ -486,6 +498,22 @@ const CartographyScreen = (() => {
       card.style.top = Math.max(y0 + pad, Math.min(top, y1 - height - pad)) - viewport.top + 'px';
     }
     function bindInput() {
+      // On a narrow screen the town chart opens on the walker, with the rest of
+      // the town available by panning. Region and World retain their full extent.
+      const townViewport=new ResizeObserver(entries=>{
+        for(const {target:viewport} of entries){
+          if(!viewport.isConnected||viewport.closest('.cmap-expanded'))continue;
+          const mark=viewport.querySelector('.me'),layer=viewport.querySelector('.cmap-layer');
+          if(layer&&viewport.scrollWidth>viewport.clientWidth){
+            const fraction=mark?parseFloat(mark.style.left)/100:.5;
+            viewport.scrollLeft=layer.clientWidth*fraction-viewport.clientWidth/2;
+          }
+        }
+      });
+      document.addEventListener('load',e=>{
+        const viewport=e.target.closest?.('.cmap-reader .cmap-local:has(.cmap-north) .cmap-viewport');
+        if(viewport&&e.target.tagName==='IMG'){townViewport.disconnect();townViewport.observe(viewport);}
+      },true);
       const inMapPanels = (event, listener, options) => {
         for (const id of ['view','sheet-body']) document.getElementById(id).addEventListener(event,listener,options);
       };

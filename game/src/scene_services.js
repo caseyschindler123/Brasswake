@@ -97,11 +97,11 @@
     const saved=host.services?host.services():{};
     for(const p of world.cartography.destinations)if(p.kind==='service'&&!saved[p.id]&&buildingContainsPlayer(p.building))host.discoverService(p.id);
   }
-  function serviceMini(o,mx,my,sx,sy,ms,mw,mh){
+  function serviceMini(o,point,sx,sy,ms,mw,mh){
     if(map!==world||!world.cartography)return;const saved=host.services?host.services():{};
     for(const p of world.cartography.destinations){
       if(p.kind!=='service'||!saved[p.id]||p.x<sx||p.y<sy||p.x>=sx+mw||p.y>=sy+mh)continue;
-      const x=mx+(p.x+.5-sx)*ms,y=my+(p.y+.5-sy)*ms,size=ms*4.6;
+      const [x,y]=point(p.x+.5,p.y+.5),size=ms*4.6;
       o.fillStyle='#efe0b6';o.fillRect(x-size/2-1,y-size/2-1,size+2,size+2);o.strokeStyle='#27312c';ServicePlaces.paint(o,p.type,x-size/2,y-size/2,size);
     }
   }

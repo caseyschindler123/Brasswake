@@ -2350,7 +2350,14 @@
     WORLD_BUILDING_CACHE.beginFrame();
     try {
     const g = cx, visibleW=Math.max(60,vw-(viewportInsets.left+viewportInsets.right)/zoom), vv = Math.max(60, vh - (viewportInsets.top+Math.max(inset,viewportInsets.bottom)) / zoom), now = performance.now();
-    const centerX=viewportInsets.left/zoom+visibleW/2,centerY=viewportInsets.top/zoom+vv/2,target=viewportFocus&&viewportFocus.hp!==0?viewportFocus:null;
+    const baseX=viewportInsets.left+visibleW*zoom/2,baseY=viewportInsets.top+vv*zoom/2;
+    cameraCenter=[baseX,baseY];
+    if(!pinch&&now>wheelZoomUntil){
+      const keep=Math.exp(-Math.min(250,now-cameraDrawTime)/110);
+      cameraShift=cameraShift.map(n=>Math.abs(n)<.1?0:n*keep);
+    }
+    cameraDrawTime=now;
+    const centerX=(baseX+cameraShift[0])/zoom,centerY=(baseY+cameraShift[1])/zoom,target=viewportFocus&&viewportFocus.hp!==0?viewportFocus:null;
     const focusX=target&&Math.abs((target.fx??target.x)-P.fx)*T<visibleW-32?(P.fx+(target.fx??target.x))/2:P.fx;
     const focusY=target&&Math.abs((target.fy??target.y)-P.fy)*T<vv-32?(P.fy+(target.fy??target.y))/2:P.fy;
     setTallyCamera(focusX,focusY,centerX,centerY);
@@ -2391,7 +2398,7 @@
     if(tallyView)g.restore();
     const list = [], measuredVisible=[], woodedParcels=[];
     const vFloor=revealedVenue(), lift=venueLift();
-    const plantActors=map===world?landscapeActors():[];
+    const plantActors=map===world&&!tallyView?landscapeActors():[];
     for (let y = y0; y <= Math.min(map.h - 1, y1 + 8); y++) for (let x = Math.max(0, x0 - 7); x <= Math.min(map.w - 1, x1 + 7); x++) {
       const i=y*map.w+x,o=map.o[i];if(!o||map.estates?.building.has(i))continue;
       if(map===world&&o<4){
@@ -2407,6 +2414,7 @@
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
     for (const o of map.props) { if (map.estates?.building.has(o.y*map.w+o.x))continue;
+      if(tallyView&&o.berth){tallyHarbourVessel(list,o);continue;}
       if(tallyView&&o.r===1&&o.kind.startsWith('dock_')&&o.x>=x0-2&&o.x<=x1+2&&o.y>=y0-2&&o.y<=y1+2&&harbourCargo(list,o))continue;
       if(tallyView&&o.measuredBox){
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
@@ -2539,10 +2547,10 @@
     list.sort((a, c2) => a[0] - c2[0]);
     for (const layer of list) { if(tallyView&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
       g.save();g.clip(layer.floorClip,'evenodd');
-      if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now);
+      if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0]);
       else{g.globalAlpha=al??1;g.translate(flip?X+w:X,Y);if(flip)g.scale(-1,1);g.drawImage(im,0,0,w,h);}
       g.restore();continue;
-    }if(layer.tallyShear){g.save();g.transform(1,tallyView.b,0,1,0,-tallyView.b*(X+w/2));g.drawImage(im,X,Y,w,h);g.restore();continue;}if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
+    }if(layer.tallyShear){g.save();g.transform(1,tallyView.b,0,1,0,-tallyView.b*(X+w/2));g.drawImage(im,X,Y,w,h);g.restore();continue;}if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0]);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
     if (map.ship) shipOverlay(g, ox0, oy0);
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
@@ -2657,22 +2665,29 @@
     o.globalAlpha = 1; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
     if (!locked && !map.ship && miniCanvas && !miniCanvas.parentElement.hidden) {
       const o = miniContext, MS = 44, ms = miniCanvas.width/MS;
-      const sx0 = clamp(P.x-MS/2,0,Math.max(0,map.w-MS)), sy0 = clamp(P.y-MS/2,0,Math.max(0,map.h-MS));
-      const mw = Math.min(MS,map.w), mh = Math.min(MS,map.h), mx=(MS-mw)*ms/2, my=(MS-mh)*ms/2;
+      const [a,b,c,d]=chartAxes(), det=a*d-b*c;
+      const spanX=Math.ceil(MS*(Math.abs(d)+Math.abs(c))/det),spanY=Math.ceil(MS*(Math.abs(b)+a)/det);
+      const mw=Math.min(spanX,map.w),mh=Math.min(spanY,map.h);
+      const sx0=clamp(P.x-Math.floor(mw/2),0,map.w-mw),sy0=clamp(P.y-Math.floor(mh/2),0,map.h-mh);
+      const center=miniCanvas.width/2,midX=sx0+mw/2,midY=sy0+mh/2;
+      const point=(x,y)=>[center+ms*(a*(x-midX)+c*(y-midY)),center+ms*(b*(x-midX)+d*(y-midY))];
       const cd = map===world && host.cartography ? host.cartography() : null;
       o.imageSmoothingEnabled = true;
       o.fillStyle = '#0a0c0e';
       o.fillRect(0,0,miniCanvas.width,miniCanvas.height);
+      o.save();
+      o.translate(center,center);o.transform(a,b,c,d,0,0);o.scale(ms,ms);o.translate(-midX,-midY);
       if(cd) {
         // Keep walking frames on the same sheet until the view crosses an eight-tile band.
         const left=Math.floor(sx0/8)*8, top=Math.floor(sy0/8)*8;
         const bounds=[left,top,Math.min(map.w,left+mw+8),Math.min(map.h,top+mh+8)];
         const scale=Math.ceil(ms),chart=localChart(bounds,scale,cd.mask,cd.maps,cd.revision,'miniDetail');
-        o.drawImage(chart,(sx0-left)*scale,(sy0-top)*scale,mw*scale,mh*scale,mx,my,mw*ms,mh*ms);
+        o.drawImage(chart,(sx0-left)*scale,(sy0-top)*scale,mw*scale,mh*scale,sx0,sy0,mw,mh);
       } else {
         const scale=map.mini.width/map.w;
-        o.drawImage(map.mini,sx0*scale,sy0*scale,mw*scale,mh*scale,mx,my,mw*ms,mh*ms);
+        o.drawImage(map.mini,sx0*scale,sy0*scale,mw*scale,mh*scale,sx0,sy0,mw,mh);
       }
+      o.restore();
       for (const e of map.ents) {
         if (e.x<sx0 || e.y<sy0 || e.x>=sx0+mw || e.y>=sy0+mh) continue;
         if (map.dungeonFloor && !map.discovered[e.y*map.w+e.x]) continue;
@@ -2680,12 +2695,12 @@
         const color = e.kind==='npc' ? (host.mark(e)?'#f3c95a':'#d8d0c0') : e.kind==='node' ? host.hue(e.r)
           : e.kind==='cache'&&e.ok==='chest' ? '#a98be6' : trackedFarmEntity(e)?'#a4f7c9':miniMarkerColors[e.kind];
         if (!color) continue;
-        o.fillStyle=color;o.beginPath();o.arc(mx+(e.fx+.5-sx0)*ms,my+(e.fy+.5-sy0)*ms,ms*.62,0,2*Math.PI);o.fill();
+        o.fillStyle=color;o.beginPath();o.arc(...point(e.fx+.5,e.fy+.5),ms*.62,0,2*Math.PI);o.fill();
       }
-      serviceMini(o,mx,my,sx0,sy0,ms,mw,mh);
-      const radius=ms*1.55;
-      o.beginPath();o.arc(clamp(mx+(P.fx+.5-sx0)*ms,mx+radius,mx+mw*ms-radius),
-        clamp(my+(P.fy+.5-sy0)*ms,my+radius,my+mh*ms-radius),radius,0,2*Math.PI);
+      serviceMini(o,point,sx0,sy0,ms,mw,mh);
+      const radius=ms*1.55,[heroX,heroY]=point(P.fx+.5,P.fy+.5);
+      o.beginPath();o.arc(clamp(heroX,radius,miniCanvas.width-radius),
+        clamp(heroY,radius,miniCanvas.height-radius),radius,0,2*Math.PI);
       o.fillStyle='#fff9e5';o.fill();o.strokeStyle='#462f24';o.lineWidth=ms*.65;o.stroke(); }
     drawLocation(o);
     // Short landscape screens already have the location label in the corner.
@@ -2874,7 +2889,8 @@
     if(ts>=farmRefreshAt){farmRefreshAt=ts+1000;farmRefresh();}
     step(Math.min(.05,elapsed));draw();raf=requestAnimationFrame(loop);
   }
-  function size() { if (!wrap) return; const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;const nextZoom=w>=1100?3:2,nextDpr=Math.min(3,window.devicePixelRatio||1);if(vw===Math.ceil(w/nextZoom)&&vh===Math.ceil(h/nextZoom)&&dpr===nextDpr)return;dpr=nextDpr;zoom=nextZoom; vw = Math.ceil(w / zoom); vh = Math.ceil(h / zoom); cv.width = vw * K; cv.height = vh * K; cv.style.width = vw * zoom + 'px'; cv.style.height = vh * zoom + 'px'; ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr); cx.imageSmoothingEnabled = false; lightCv = mk(vw, vh);if(!running&&map&&P)draw(); }
+  let cameraScale=1,cameraCenter=[0,0],cameraShift=[0,0],cameraDrawTime=0,wheelZoomUntil=0,pinch=null;
+  function size() { if (!wrap) return; const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;const nextZoom=(w>=1100?3:2)*cameraScale,nextDpr=Math.min(3,window.devicePixelRatio||1);if(zoom===nextZoom&&vw===Math.ceil(w/nextZoom)&&vh===Math.ceil(h/nextZoom)&&dpr===nextDpr&&ov.width===Math.round(w*nextDpr)&&ov.height===Math.round(h*nextDpr))return;dpr=nextDpr;zoom=nextZoom; vw = Math.ceil(w / zoom); vh = Math.ceil(h / zoom); cv.width = vw * K; cv.height = vh * K; cv.style.width = vw * zoom + 'px'; cv.style.height = vh * zoom + 'px'; ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr); cx.imageSmoothingEnabled = false; lightCv = mk(vw, vh);if(!running&&map&&P)draw(); }
 
   /* ---------- public ---------- */
   function init(el, h) {
@@ -2893,16 +2909,17 @@
       if(event.detail)tapAt(event.clientX-rect.left,event.clientY-rect.top,near);
       else act();
     });
-    // A world tap is handled on pointerdown. WebKit can retarget its subsequent
-    // mouse click to a nearby nameplate even after a rejected, out-of-reach tap.
-    for(const canvas of [ov,cv])canvas.addEventListener('touchend',e=>e.preventDefault(),{passive:false});
+    // Keep WebKit's compatibility click from retargeting a completed world touch.
+    for(const canvas of [ov,cv])canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
     let placementPointer=null;
     const placeAtPointer=e=>{
       const rect=wrap.getBoundingClientRect();
       tapAt(e.clientX-rect.left,e.clientY-rect.top);
     };
+    initWorldPinch(el,cv,ov,placeAtPointer);
     el.addEventListener('pointerdown', e => {
       if (e.button !== 0 || (e.target !== ov && e.target !== cv)) return;
+      if(e.pointerType==='touch'&&!GHOST?.kind)return;
       if(GHOST?.kind){
         if(placementPointer!==null)return;
         placementPointer=e.pointerId;
@@ -3194,7 +3211,7 @@
     return { region: r, town: !!Geography.inTown(P.x,P.y) || !!map.publicVenueDistrict?.has(P.y*map.w+P.x) || !!(map.districts&&map.districts.some(d=>P.x>=d.box[0]&&P.x<=d.box[2]&&P.y>=d.box[1]&&P.y<=d.box[3])),
       venue: room && room.slot === 'tavern' ? 'tavern' : null };
   }
-  return { projectGround,projectHeading,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { projectGround,projectHeading,chartAxes,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=>estateInteriorState()?.back||(P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     enterEstate,leaveEstate,estateFloor:()=>estateInteriorState()?.f,

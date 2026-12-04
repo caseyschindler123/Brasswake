@@ -818,6 +818,56 @@ test('venues · the north pier fascia follows the deck and descends vertically t
   await screenshot(page,info,'tallyport-pier-waterline');
 });
 
+test('venues · measured vessels have painted decks, upright masts and registered quay landings',async({page})=>{
+  const frame=await surface(page);
+  const vessels=await frame.evaluate(()=>[...new Set(Scene.debug().world.props.filter(p=>p.berth).map(p=>p.kind))].sort());
+  expect(vessels).toEqual(['pi_rowboat','pi_sailboat','ship_cog','ship_ferry','ship_three']);
+  for(const [kind,view] of [['ship_three',[270,932]],['ship_cog',[262,951]],['ship_ferry',[284,973]],['pi_sailboat',[274,933]],['pi_rowboat',[250,904]]]){
+    await stage(frame,view);
+    const evidence=await frame.evaluate(kind=>{
+      const {draw,world,zoom,P}=Scene.debug(),o=world.props.filter(v=>v.kind===kind&&v.berth)
+        .sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
+      const {x,y,spec,water,gangway}=o.berth;
+      const z=water?spec.deck:Math.max(.15,spec.deck),metre=Math.sqrt(384)/1.5;
+      function projected(dx,dy,height){
+        const [px,py]=Scene.projectGround(x+dx,y+dy);
+        return [px,py-zoom*metre*height];
+      }
+      const points=[[.28,-.17],[.52,.18],[.79,-.19]].map(([f,b])=>projected(f*spec.length,b*spec.beam,z));
+      const mast=spec.masts?.[0];
+      if(mast)for(const f of [.25,.53,.79])points.push(projected(mast[0]*spec.length,0,z+mast[4]*f));
+      const canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d'),original=g.drawImage;
+      const sx=canvas.width/canvas.clientWidth,sy=canvas.height/canvas.clientHeight;
+      let painted=false,matte=0;
+      g.drawImage=function(im,...args){
+        if(!painted&&args.length===4&&im instanceof HTMLCanvasElement){
+          const [left,top,width,height]=args,inverse=this.getTransform().inverse();
+          const probes=points.map(([px,py])=>{
+            const pos=inverse.transformPoint(new DOMPoint(px*sx,py*sy));
+            return [Math.round((pos.x-left)*im.width/width),Math.round((pos.y-top)*im.height/height)];
+          });
+          if(probes.every(([u,v])=>u>=0&&v>=0&&u<im.width&&v<im.height)){
+            const layer=im.getContext('2d');
+            painted=probes.every(([u,v])=>layer.getImageData(u,v,1,1).data[3]>140);
+            if(painted){
+              const data=layer.getImageData(0,0,im.width,im.height).data;
+              for(let i=0;i<data.length;i+=4)if(data[i+3]>200&&data[i+1]>135&&data[i+1]>data[i]*1.5&&data[i+1]>data[i+2]*1.45)matte++;
+            }
+          }
+        }
+        return original.call(this,im,...args);
+      };
+      try{draw();}finally{g.drawImage=original;}
+      const landing=gangway&&[Math.floor(gangway.x),Math.floor(gangway.y)],i=landing&&landing[1]*world.w+landing[0];
+      return {painted,matte,wet:water,landing,plank:i==null?null:world.surface[i],blocked:i==null?null:!!world.solid[i]};
+    },kind);
+    expect(evidence,kind).toMatchObject({painted:true,matte:0,wet:kind!=='pi_rowboat'});
+    if(kind.startsWith('ship_'))expect(evidence,kind).toMatchObject({plank:2,blocked:false});
+    if(kind==='ship_ferry')expect(evidence.landing).toEqual([289,973]);
+    if(kind==='ship_three')expect(evidence.landing).toEqual([288,931]);
+  }
+});
+
 test('venues · public quay reaches Chandlers’ Lane beside the Netmaker', async ({page},info)=>{
   const errors=observeErrors(page),frame=await surface(page);
   await stage(frame,[297,917]);
@@ -1118,5 +1168,95 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
   await page.evaluate(()=>{const v=Scene.debug().world.venues.get('casino-8');Scene.restoreVenue({...Scene.venueState(),x:v.landing[0]-v.building.x,y:v.landing[1]-v.building.y});});
   await drivePath(page,[marks.stair,marks.street],false);
   expect(await page.evaluate(()=>Scene.venueState())).toBe(null);
+  expect(errors).toEqual([]);
+});
+
+test('venues · lit measured doorways and a full-height foreground wall respond to the circular reveal',async({page},info)=>{
+  const errors=observeErrors(page),frame=await surface(page);
+  const bank=await frame.evaluate(()=>{
+    const b=Scene.debug().world.blds.find(b=>b.measured?.id===1),d=b.plan.doors[0];
+    return {outside:[b.x+d.outside.x,b.y+d.outside.y],inside:[b.x+3,b.y+b.h-1],behind:[b.x-1,b.y+2]};
+  });
+  await stage(frame,bank.outside);
+  await frame.waitForFunction(()=>{
+    const b=Scene.debug().world.blds.find(b=>b.measured?.id===1);
+    return b.doorMotion?.[0].amount>.98&&Scene.debug().viewSettled;
+  });
+  // Compare the room baked into the aperture with the real open and closed leaves.
+  const opening=await frame.evaluate(()=>{
+    const {world,measuredBuildingCache,draw}=Scene.debug(),facade=world.blds.find(b=>b.measured?.id===1),b=facade.measured,d=b.doors[0];
+    const c=measuredBuildingCache().shells.find(item=>item.id===b.id).canvas,ctx=c.getContext('2d');
+    const scale=c.width/((b.w+b.h)*16+14),px=b.h*16+6;
+    const py=20+Math.ceil((b.levels.filter(l=>l.name!=='Cellar').reduce((n,l)=>n+l.height+.25,0)+4)*14);
+    const live=document.querySelector('#stage canvas.game'),g=live.getContext('2d'),zoom=live.width/live.clientWidth;
+    const [a,e,,bottom]=Scene.measuredDoors(facade.plan.id)[0].polygon,probes=[],colors=new Set();let lit=0,n=0;
+    for(let u=.13;u<.9;u+=.07)for(let h=.15;h<.92;h+=.075){
+      const k=d.k+d.span/2+(u-.5)*d.widthTiles,x=d.side==='S'?k:b.w,y=d.side==='S'?b.h:k;
+      const [r,g,blue,alpha]=ctx.getImageData(Math.floor((px+(x-y)*16)*scale),
+        Math.floor((py+(x+y)*8-h*d.heightMetres*(16*Math.sqrt(1.5)/1.5))*scale),1,1).data;
+      n++;if(alpha>240&&r+g+blue>195)lit++;colors.add([r,g,blue].join(','));
+      probes.push([u,h,[r,g,blue]]);
+    }
+    const distance=()=>{
+      const data=g.getImageData(0,0,live.width,live.height).data;
+      return probes.map(([u,h,rgb])=>{
+        const x=Math.floor((a[0]+(e[0]-a[0])*u)*zoom),y=Math.floor((bottom[1]+(e[1]-a[1])*u+(a[1]-bottom[1])*h)*zoom);
+        const i=(y*live.width+x)*4;return rgb.reduce((sum,c,k)=>sum+Math.abs(c-data[i+k]),0);
+      });
+    };
+    const open=distance(),motion=facade.doorMotion[0],saved=motion.amount;
+    let closed;
+    try{motion.amount=0;motion.last=performance.now()+20;draw();closed=distance();}
+    finally{motion.amount=saved;motion.last=performance.now();draw();}
+    const matches=open.filter((delta,i)=>delta<55&&delta+12<closed[i]).length/n;
+    return {diversity:colors.size,lit:lit/n,matches};
+  });
+  expect(opening.diversity).toBeGreaterThan(20);expect(opening.lit).toBeGreaterThan(.65);
+  expect(opening.matches,'open leaf exposes the registered room pixels').toBeGreaterThan(.22);
+  await screenshot(page,info,'tallyport-lit-open-door');
+  await stage(frame,bank.inside);
+  await frame.waitForFunction(()=>Scene.debug().measuredBuildingCache().lastInterior?.id===1&&Scene.debug().viewSettled);
+  const compare=()=>frame.evaluate(()=>{
+    const {P,draw,zoom}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
+    const [sx,sy]=Scene.projectGround(P.fx+.5,P.fy+.5),scale=canvas.width/canvas.clientWidth;
+    const center=[sx*scale,(sy-.90*16*Math.sqrt(1.5)/1.5*zoom)*scale],pixel=zoom*scale;
+    const originalNow=performance.now.bind(performance),now=originalNow(),random=Math.random;
+    Scene.pause();
+    try{
+      __bw.ACT.charactersettings();
+      const radius=document.querySelector('#reveal-radius'),opacity=document.querySelector('#reveal-transparency');
+      if(!radius||!opacity)throw Error('Missing real visibility controls');
+      const set=(input,v)=>{input.value=v;input.dispatchEvent(new Event('input',{bubbles:true}));};
+      performance.now=()=>now;Math.random=()=>.5;
+      const buffer=(r,t)=>{set(radius,r);set(opacity,t);draw();return g.getImageData(0,0,canvas.width,canvas.height).data;};
+      buffer(32,0);const solid=buffer(32,0),normal=buffer(32,80),clear=buffer(32,95),wider=buffer(60,80);
+      let core=0,outer=0,widened=0,strength=0,reference=0;
+      for(let yy=0;yy<canvas.height;yy++)for(let xx=0;xx<canvas.width;xx++){
+        const i=(yy*canvas.width+xx)*4,d=Math.hypot(xx+.5-center[0],yy+.5-center[1])/pixel;
+        const delta=im=>Math.abs(solid[i]-im[i])+Math.abs(solid[i+1]-im[i+1])+Math.abs(solid[i+2]-im[i+2]);
+        const change=delta(normal);
+        if(d<15&&change>6){core++;strength+=change;reference+=delta(clear);}
+        if(d>34&&change>4)outer++;
+        if(d>34&&d<58&&delta(wider)>8)widened++;
+      }
+      return {core,outer,widened,ratio:strength/reference};
+    }finally{performance.now=originalNow;Math.random=random;__bw.ACT.tab({t:'world'});Scene.resume();}
+  });
+  const verify=result=>{
+    expect(result.core).toBeGreaterThan(35);expect(result.outer).toBe(0);
+    expect(result.widened).toBeGreaterThan(25);expect(result.ratio).toBeGreaterThan(.76);expect(result.ratio).toBeLessThan(.91);
+  };
+  verify(await compare());
+  await stage(frame,bank.behind);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  verify(await compare());
+  await stage(frame,[318,930]);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  expect((await compare()).core,'a clear sightline across the square').toBe(0);
+  const cache=await frame.evaluate(()=>{
+    const {bytes,temporaryBytes,budgetBytes}=Scene.debug().measuredBuildingCache();
+    return {used:bytes+temporaryBytes,temporaryBytes,budgetBytes};
+  });
+  expect(cache.temporaryBytes).toBeGreaterThan(0);expect(cache.used).toBeLessThanOrEqual(cache.budgetBytes);
   expect(errors).toEqual([]);
 });

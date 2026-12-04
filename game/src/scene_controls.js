@@ -57,6 +57,68 @@
     joystickVisual(x * scale, y * scale, joy.run ? 'run' : 'walk');
   }
 
+  function initWorldPinch(el,canvas,overlay,tap){
+    const touches=new Map();
+    let consumed=false,suppressClickUntil=0;
+    function pair(){
+      const [a,b]=touches.values(),rect=el.getBoundingClientRect();
+      return {distance:Math.max(1,Math.hypot(a.x-b.x,a.y-b.y)),
+        midpoint:[(a.x+b.x)/2-rect.left,(a.y+b.y)/2-rect.top]};
+    }
+    const reset=()=>{touches.clear();pinch=null;consumed=false;};
+    el.addEventListener('pointerdown',e=>{
+      const surface=e.target===canvas||e.target===overlay;
+      if(e.pointerType!=='touch'||GHOST?.kind||!inputAvailable()||(!surface&&!e.target.closest('#world-contact,.npc-nameplate,.combat-nameplate')))return;
+      touches.set(e.pointerId,{x:e.clientX,y:e.clientY,startX:e.clientX,startY:e.clientY,surface,moved:false});
+      // Touch pointers implicitly capture their original target until release.
+      if(touches.size===2){
+        const {distance,midpoint}=pair();
+        pinch={distance,scale:cameraScale,offset:midpoint.map((n,i)=>n-cameraCenter[i]-cameraShift[i])};
+        consumed=true;
+      }else if(touches.size>2)pinch=null;
+    });
+    el.addEventListener('pointermove',e=>{
+      const finger=touches.get(e.pointerId);
+      if(!finger)return;
+      finger.x=e.clientX;finger.y=e.clientY;
+      finger.moved||=Math.hypot(finger.x-finger.startX,finger.y-finger.startY)>12;
+      if(!pinch||touches.size!==2)return;
+      const {distance,midpoint}=pair();
+      cameraScale=Math.round(100*clamp(pinch.scale*distance/pinch.distance,1,2))/100;
+      cameraShift=midpoint.map((n,i)=>n-cameraCenter[i]-pinch.offset[i]*cameraScale/pinch.scale);
+      size();
+    });
+    // Desktop trackpad pinches arrive as a modified wheel gesture.
+    el.addEventListener('wheel',e=>{
+      if(!(e.ctrlKey||e.metaKey)||GHOST?.kind||!inputAvailable()||(e.target!==canvas&&e.target!==overlay))return;
+      e.preventDefault();
+      const rect=el.getBoundingClientRect(),mid=[e.clientX-rect.left,e.clientY-rect.top],previous=cameraScale;
+      const pixels=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?rect.height:1);
+      cameraScale=clamp(previous*Math.exp(-pixels*.009),1,2);
+      cameraShift=mid.map((n,i)=>n-cameraCenter[i]-(n-cameraCenter[i]-cameraShift[i])*cameraScale/previous);
+      wheelZoomUntil=performance.now()+120;size();
+    },{passive:false});
+    function finish(e){
+      const finger=touches.get(e.pointerId);
+      if(!finger)return;
+      if(consumed)suppressClickUntil=performance.now()+500;
+      const singleTap=e.type==='pointerup'&&!consumed&&!finger.moved&&finger.surface&&inputAvailable();
+      touches.delete(e.pointerId);
+      if(touches.size<2)pinch=null;
+      if(!touches.size)consumed=false;
+      if(singleTap)tap(e);
+    }
+    for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,finish);
+    el.addEventListener('click',e=>{
+      if(performance.now()<suppressClickUntil&&(e.target===canvas||e.target===overlay||e.target.closest('#world-contact,.npc-nameplate,.combat-nameplate'))){
+        e.preventDefault();e.stopImmediatePropagation();
+      }
+    },true);
+    window.addEventListener('blur',reset);
+    window.addEventListener('pagehide',reset);
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)reset();});
+  }
+
   function initSceneControls(el) {
     const base = document.createElement('div'), thumb = document.createElement('i');
     base.id = 'movement-joystick';

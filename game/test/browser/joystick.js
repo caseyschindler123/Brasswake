@@ -81,6 +81,86 @@ async function settled(frame) {
   expect(await frame.evaluate(() => Scene.traveling())).toBe(false);
 }
 
+
+test('joystick · two fingers zoom the scene without activating the street sign or resizing controls',async({page,browserName},info)=>{
+  if(info.project.name==='phone-chromium')await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page),{frame,stick}=await adventure(page);
+  const signId=await frame.evaluate(()=>{
+    const p=Scene.debug().world.cartography.destinations.find(p=>p.type==='casino'&&p.r===1);
+    const b=p.building,d=p.door;
+    Scene.hop(b.x+d.outside.x+d.facing.x,b.y+d.outside.y+d.facing.y);
+    return p.id;
+  });
+  await frame.waitForFunction(id=>Scene.debug().viewSettled&&Scene.measuredSign(id),signId);
+  const stage=frame.locator('#stage'),bounds=await stage.boundingBox(),control=await stick.boundingBox();
+  const {sign,base,point,anchor,center,entry}=await frame.evaluate(id=>{
+    const face=Scene.measuredSign(id),{P,zoom}=Scene.debug(),point=[P.fx+1.5,P.fy+.5];
+    const {building:b,door:d}=Scene.debug().world.cartography.destinations.find(p=>p.id===id);
+    return {sign:face.reduce(([x,y],p)=>[x+p[0]/face.length,y+p[1]/face.length],[0,0]),base:zoom,point,anchor:Scene.projectGround(...point),
+      center:Scene.projectGround(P.fx+.5,P.fy+.5),entry:[b.x+d.outside.x,b.y+d.outside.y]};
+  },signId);
+  const client=browserName==='chromium'?await page.context().newCDPSession(page):null;
+  if(client)await client.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5});
+  async function touch(type,points){
+    if(client)return client.send('Input.dispatchTouchEvent',{type,touchPoints:points.map(([x,y],id)=>({x:x+bounds.x,y:y+bounds.y,id:id+1}))});
+    // Playwright WebKit exposes native single taps. Exercise its two-pointer DOM handlers separately.
+    await frame.evaluate(({type,points})=>{
+      const canvas=document.querySelector('#stage canvas.over'),rect=canvas.getBoundingClientRect();
+      const previous=window.__zoomPoints||[];
+      if(type==='touchEnd')previous.forEach(([x,y],i)=>canvas.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,pointerType:'touch',pointerId:i+1,clientX:rect.x+x,clientY:rect.y+y})));
+      else points.forEach(([x,y],i)=>{
+        if(type==='touchStart'&&previous[i])return;
+        canvas.dispatchEvent(new PointerEvent(type==='touchStart'?'pointerdown':'pointermove',{bubbles:true,pointerType:'touch',pointerId:i+1,clientX:rect.x+x,clientY:rect.y+y}));
+      });
+      window.__zoomPoints=points;
+    },{type,points});
+  }
+  const dir=sign[0]<bounds.width/2?1:-1;
+  const mid=[sign[0]+24*dir,sign[1]],pair=span=>[[mid[0]-span*dir,mid[1]],[mid[0]+span*dir,mid[1]]];
+  await touch('touchStart',[sign]);
+  await touch('touchStart',pair(24));
+  await touch('touchMove',pair(51));
+  await frame.waitForFunction(base=>Scene.debug().zoom===2*base,base);
+  const after=await frame.evaluate(point=>Scene.projectGround(...point),point);
+  expect(Math.hypot(...after.map((n,i)=>n-(mid[i]+2*(anchor[i]-mid[i]))))).toBeLessThan(5);
+  await expect(frame.locator('#sheet')).toBeHidden();
+  expect(await stick.boundingBox()).toEqual(control);
+  await screenshot(page,info,'tallyport-camera-pinched');
+  await touch('touchEnd',[]);
+  await expect(frame.locator('#sheet')).toBeHidden();
+  await frame.waitForFunction(center=>{
+    const {P}=Scene.debug(),[x,y]=Scene.projectGround(P.fx+.5,P.fy+.5);
+    return Math.hypot(x-center[0],y-center[1])<5;
+  },center);
+  const at=await frame.evaluate(id=>Scene.measuredSign(id).reduce(([x,y],p,_,face)=>[x+p[0]/face.length,y+p[1]/face.length],[0,0]),signId);
+  if(client){await touch('touchStart',[at]);await touch('touchEnd',[]);}
+  else await page.touchscreen.tap(bounds.x+at[0],bounds.y+at[1]);
+  const sheet=frame.locator('#sheet');
+  await expect(sheet).toContainText('Harbour Card Room');
+  await sheet.getByRole('button',{name:'Done'}).click();
+  await expect(sheet).toBeHidden();
+  await drivePath(frame,[entry],false);
+  expect(await position(frame)).toEqual(entry);
+  expect(await frame.evaluate(()=>Scene.debug().zoom)).toBe(2*base);
+  await touch('touchStart',pair(48));
+  await touch('touchMove',pair(8));
+  await frame.waitForFunction(base=>Scene.debug().zoom===base,base);
+  await touch('touchEnd',[]);
+  expect(await stick.boundingBox()).toEqual(control);
+  await expect(sheet).toBeHidden();
+  if(info.project.name==='desktop-chromium'){
+    await page.mouse.move(bounds.x+sign[0],bounds.y+sign[1]);
+    await page.keyboard.down('Control');
+    try{
+      await page.mouse.wheel(0,-90);
+      await frame.waitForFunction(base=>Scene.debug().zoom>base,base);
+      await page.mouse.wheel(0,200);
+      await frame.waitForFunction(base=>Scene.debug().zoom===base,base);
+    }finally{await page.keyboard.up('Control');}
+  }
+  expect(errors).toEqual([]);
+});
+
 test('joystick · dead zone, walking and diagonal running use the stage control', async ({ page }, info) => {
   const errors = observeErrors(page), { frame, stick } = await adventure(page);
   const start = await emptyLane(frame), box = await stick.boundingBox();
@@ -311,6 +391,49 @@ test('joystick · fixture routes centre stopped feet before the dojo dummy lane 
   expect(errors).toEqual([]);
 });
 
+
+
+test('joystick · all eight projected run headings cover equal ground per second',async({page},info)=>{
+  const errors=observeErrors(page),{frame,stick}=await adventure(page),box=await stick.boundingBox();
+  const start=await frame.evaluate(()=>{
+    const {world:m}=Scene.debug(),[cx,cy]=Scene.towns()[1];
+    for(let y=cy-20;y<cy+24;y++)for(let x=cx-34;x<cx+34;x++){
+      let open=true;
+      for(let sy=y-3;sy<=y+3&&open;sy++)for(let sx=x-3;sx<=x+3;sx++){
+        const i=sy*m.w+sx;
+        if(m.solid[i]||m.occ.has(i)||m.venueRoofs.has(i)||m.measuredStairs.has(i)){open=false;break;}
+      }
+      if(open)return [x,y];
+    }
+    throw Error('No open level ground in the Tallyport camera');
+  });
+  const driver=await pointerDriver(page,box,info.project.name),samples=[];
+  for(const [dx,dy] of [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]]){
+    const heading=await frame.evaluate(({start,dx,dy})=>{Scene.hop(...start);Scene.debug().draw();return Scene.projectHeading(dx,dy);},{start,dx,dy});
+    await driver.start();
+    try{
+      await driver.move(...heading,.9);
+      await frame.waitForFunction(()=>Scene.debug().P.run&&Scene.debug().P.moving);
+      const sample=await frame.evaluate(async()=>{
+        const {P,zoom}=Scene.debug(),x=P.fx,y=P.fy,time=Scene.tacticalTime();
+        while(Scene.tacticalTime()-time<180)await new Promise(requestAnimationFrame);
+        const [sx,sy]=Scene.projectGround(x+.5,y+.5),[ex,ey]=Scene.projectGround(P.fx+.5,P.fy+.5);
+        const seconds=(Scene.tacticalTime()-time)/1000,wx=P.fx-x,wy=P.fy-y,ground=Math.hypot(wx,wy);
+        return {physical:ground/seconds,screen:Math.hypot(ex-sx,ey-sy)/zoom/seconds,
+          heading:[wx/ground,wy/ground],expected:ActorRig.speed(true)*__bw.HOST.runMul()};
+      });
+      expect(sample.physical).toBeCloseTo(sample.expected,4);
+      expect(sample.heading[0]).toBeCloseTo(dx/Math.hypot(dx,dy),4);
+      expect(sample.heading[1]).toBeCloseTo(dy/Math.hypot(dx,dy),4);
+      samples.push({dx,dy,...sample});
+    }finally{await driver.end();}
+  }
+  const ground=samples.map(s=>s.physical),screen=samples.map(s=>s.screen);
+  expect(Math.max(...ground)/Math.min(...ground)).toBeCloseTo(1,4);
+  expect(Math.max(...screen)/Math.min(...screen)).toBeCloseTo(2,3);
+  await info.attach('directional-run-speeds',{body:JSON.stringify(samples,null,2),contentType:'application/json'});
+  expect(errors).toEqual([]);
+});
 
 test('joystick · slower gaits keep travel, contact sounds and distance events synchronized',async({page},info)=>{
   const errors=observeErrors(page),{frame,stick}=await adventure(page),box=await stick.boundingBox();

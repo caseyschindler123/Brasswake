@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 // Record actual canvas draw transforms and projection requests. Different textures applied
 // to a flat sprite cannot satisfy the return, aperture or chimney face checks.
-function paint(id,level) {
+function paint(id,level,actor) {
   const points=[],images=[],folder=path.join(__dirname,'../src');
   const art=name=>({name,width:60,height:50});
   function canvas(width,height) {
@@ -33,12 +33,15 @@ function paint(id,level) {
     vm.runInContext(fs.readFileSync(path.join(folder,file+'.js'),'utf8'),runtime);
   const [town,render]=vm.runInContext('[TallyportPlan,tallyArchitectureLayers]',runtime);
   const building=town.buildings.find(b=>b.id===id),queue=[];
-  render({building,level,occupied:!!level,project:(x,y,z=0)=>{
+  const player=actor&&{x:building.x+actor[0],y:building.y+actor[1],z:actor[2]};
+  render({building,level,player,occupied:!!level,project:(x,y,z=0)=>{
     x-=building.x;y-=building.y;points.push([x,y,z]);return [(x-y)*16,(x+y)*8-z*13.064];
   },add:(depth,draw)=>queue.push([depth,draw])});
   const g=canvas(1200,900).getContext('2d');
-  queue.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw(g));
-  return {building,points,images};
+  const layers=queue.sort((a,b)=>a[0]-b[0]).map(([depth,draw])=>{
+    const from=points.length;draw(g);return {depth,points:points.slice(from)};
+  });
+  return {building,points,images,layers};
 }
 function has(points,x,y,z) {
   return points.some(p=>[x,y,z].every((v,i)=>Math.abs(p[i]-v)<1e-5));
@@ -71,4 +74,11 @@ test('the occupied dojo gallery is painted to its inset surveyed drum and stair 
   assert.ok(has(points,upper.drum.x+upper.drum.w,upper.drum.y+upper.drum.ry,z));
   assert.ok(has(points,upper.stairTower.west,upper.stairTower.springNorth,z));
   assert.ok(!has(points,building.w,building.roundCorners[1],z));
+});
+test('the tower corner walls sort behind the ascending player on the upper landing',()=>{
+  const location=[.50,1.49,3.25],{building,layers}=paint(3,'Upper',location);
+  const upper=building.levels.find(l=>l.name==='Upper'),z=location[2]+upper.height;
+  const cornerY=1.2527955815461829,hero=building.x+building.y+location[0]+location[1];
+  const rear=layers.filter(l=>has(l.points,.35,cornerY,z));
+  assert.ok(rear.length>=2);assert.ok(rear.every(l=>l.depth<hero));
 });

@@ -473,11 +473,45 @@ test('cartography · local charts resolve roof outlines and protect undiscovered
   expect(rgb(explored,1,1)).not.toEqual(rgb(explored,cx,cy));
   expect(rgb(surveyed,cx,cy)).not.toEqual([0,0,0]);
   expect(rgb(surveyed,cx,cy).reduce((a,b)=>a+b)).toBeLessThan(rgb(explored,cx,cy).reduce((a,b)=>a+b));
+  const mini=await frame.evaluate(()=>{
+    const canvas=document.querySelector('#minimap canvas'),ctx=canvas.getContext('2d'),scale=canvas.width/44;
+    const {drawImage,arc,fillRect}=ctx,marks=[];
+    let ground,hero;
+    ctx.drawImage=function(...args){ground=this.getTransform();return drawImage.apply(this,args);};
+    ctx.arc=function(x,y,r,...args){if(Math.abs(r-scale*1.55)<.001)hero=[x,y];return arc.call(this,x,y,r,...args);};
+    ctx.fillRect=function(x,y,w,h){if(this.fillStyle==='#efe0b6')marks.push([x+w/2,y+h/2]);return fillRect.call(this,x,y,w,h);};
+    try{Scene.debug().draw();}finally{ctx.drawImage=drawImage;ctx.arc=arc;ctx.fillRect=fillRect;}
+    const {P}=Scene.debug();
+    const project=(x,y)=>new DOMPoint(x+.5,y+.5).matrixTransform(ground);
+    const player=project(P.fx,P.fy),sites=Scene.cartographyCatalogue().filter(s=>s.kind==='service');
+    const visible=sites.map(s=>project(s.x,s.y)).filter(p=>p.x>4&&p.x<canvas.width-4&&p.y>4&&p.y<canvas.height-4);
+    return {axes:[ground.a,ground.b,ground.c,ground.d].map(n=>n/scale),heroError:Math.hypot(hero[0]-player.x,hero[1]-player.y),
+      serviceErrors:visible.map(p=>Math.min(...marks.map(([x,y])=>Math.hypot(x-p.x,y-p.y))))};
+  });
+  mini.axes.forEach((n,i)=>expect(n).toBeCloseTo([1,.5,-1,.5][i],5));
+  expect(mini.heroError).toBeLessThan(.01);
+  expect(mini.serviceErrors.length).toBeGreaterThan(2);
+  for(const error of mini.serviceErrors)expect(error).toBeLessThan(.01);
   await frame.locator('#minimap').screenshot({path:info.outputPath('detailed-minimap.png')});
   await openTab(frame,'map');
   await frame.getByRole('button',{name:'Town',exact:true}).click();
   const chart=frame.locator('.cmap-frame');
   await expect(chart.locator('.cmap-service svg').first()).toBeVisible();
+  const orientation=await chart.evaluate(chart=>{
+    const layer=chart.querySelector('.cmap-layer').getBoundingClientRect(),sites=Scene.cartographyCatalogue();
+    const marks=[...chart.querySelectorAll('.cmap-service')].map(button=>{
+      const site=sites.find(site=>site.id===button.dataset.id);
+      return {x:parseFloat(button.style.left)*layer.width/100,y:parseFloat(button.style.top)*layer.height/100,
+        world:Scene.projectGround(site.x+.5,site.y+.5)};
+    });
+    return marks.slice(1).map(p=>{
+      const screen=[p.x-marks[0].x,p.y-marks[0].y],world=p.world.map((n,i)=>n-marks[0].world[i]);
+      return (screen[0]*world[0]+screen[1]*world[1])/(Math.hypot(...screen)*Math.hypot(...world));
+    });
+  });
+  expect(orientation.length).toBeGreaterThan(2);
+  for(const agreement of orientation)expect(agreement).toBeCloseTo(1,3);
+  await expect(chart.locator('.cmap-north')).toBeVisible();
   await chart.screenshot({path:info.outputPath('detailed-town-chart.png')});
   if(info.project.use.hasTouch) {
     await page.setViewportSize({width:390,height:720});
@@ -590,9 +624,11 @@ test('cartography · walking reveals the actual fog raster and persists by chara
   expect(before).toEqual(black);
   expect(remote).toEqual(black);
   const exploredPointInView = await frame.locator('#view .cmap-frame img').evaluate((image, [x, y]) => {
-    const chart = image.getBoundingClientRect(), panel = document.querySelector('#view').getBoundingClientRect();
-    const screenX = chart.left + (x + 0.5) * chart.width / image.naturalWidth;
-    const screenY = chart.top + (y + 0.5) * chart.height / image.naturalHeight;
+    const layer=image.parentElement.getBoundingClientRect(),panel=document.querySelector('#view').getBoundingClientRect();
+    const css=getComputedStyle(image),matrix=css.transform==='none'?new DOMMatrix():new DOMMatrix(css.transform);
+    const tile=new DOMPoint((x+.5)*parseFloat(css.width)/image.naturalWidth,(y+.5)*parseFloat(css.height)/image.naturalHeight).matrixTransform(matrix);
+    const screenX=layer.left+(parseFloat(css.left)||0)+tile.x;
+    const screenY=layer.top+(parseFloat(css.top)||0)+tile.y;
     return screenX >= panel.left && screenX <= panel.right && screenY >= panel.top && screenY <= panel.bottom;
   }, start);
   expect(exploredPointInView, 'The world chart initially shows the explored ground around the player').toBe(true);

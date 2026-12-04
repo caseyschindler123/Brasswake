@@ -16,6 +16,15 @@ async function audioRelease(page, info, url) {
   await page.locator('[data-a=charactersettings]').click();
   const music = page.getByRole('slider', { name: 'Music volume' });
   const effects = page.getByRole('slider', { name: 'Effects volume' });
+  const radius = page.getByRole('slider', { name: 'Reveal radius' });
+  const transparency = page.getByRole('slider', { name: 'Obstruction transparency' });
+  await expect(radius).toHaveValue('32');
+  await expect(transparency).toHaveValue('80');
+  await radius.press('ArrowRight');
+  await transparency.press('ArrowLeft');
+  await expect(radius).toHaveAttribute('aria-valuetext', '33 px');
+  await expect(transparency).toHaveAttribute('aria-valuetext', '79%');
+  await screenshot(page, info, 'character-visibility-settings');
   await music.scrollIntoViewIfNeeded();
   await expect(music).toHaveValue('45');
   await expect(effects).toHaveValue('70');
@@ -54,6 +63,8 @@ async function audioRelease(page, info, url) {
   await expect(page.locator('[data-a=snd][data-k=fx]')).toHaveText('Effects: off');
   await expect(music).toHaveValue('44');
   await expect(effects).toHaveValue('69');
+  await expect(radius).toHaveValue('33');
+  await expect(transparency).toHaveValue('79');
   await effects.scrollIntoViewIfNeeded();
   await screenshot(page, info, 'sound-volume-settings');
   if (info.project.use.hasTouch) {

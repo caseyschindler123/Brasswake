@@ -610,6 +610,38 @@ test('regional adventurers ride, fight, settle a death and replace the fallen li
   expect(errors).toEqual([]);
 });
 
+test('a learned Steal keeps its slot and leaves Bag reachable at either distance',async({page},info)=>{
+  await stageRegionalHunt(page);
+  const steal=page.locator('#combat-bar [data-id=steal]'),bag=page.locator('#nav').getByRole('button',{name:'Bag',exact:true});
+  await expect(steal).toBeVisible();
+  await expect(steal).toHaveAttribute('aria-disabled','true');
+  await page.evaluate(()=>{
+    const {x,y}=hunt;
+    const [id]=Dev.spawn({monster:'b401'});
+    const foe=Scene.find(e=>e.id===id);
+    foe.agg=foe.wander=0; foe.unseen=true;
+    hunt.theftMark=foe;
+    Scene.hallMove(foe,x+4,y);
+    __bw.Combat.selectTarget(foe);
+  });
+  for(const [width,height] of info.project.use.hasTouch?[[390,720],[844,390],[667,375],[568,320]]:[[1280,800]]){
+    await page.setViewportSize({width,height});
+    await expect(steal).toHaveAccessibleName(/Move within range/);
+    await bag.click({trial:true});
+    const before=await steal.boundingBox(),navBefore=await bag.boundingBox();
+    await page.evaluate(()=>Scene.hallMove(hunt.theftMark,hunt.x+2,hunt.y+1));
+    await expect(steal).toHaveAttribute('aria-disabled','false');
+    expect(await steal.boundingBox()).toEqual(before);
+    expect(await bag.boundingBox()).toEqual(navBefore);
+    await bag.click();
+    await expect(page.locator('#view')).toHaveAttribute('data-screen','bag');
+    await page.locator('#view .pclose').click();
+    await page.evaluate(()=>Scene.hallMove(hunt.theftMark,hunt.x+4,hunt.y));
+    await expect(steal).toHaveAttribute('aria-disabled','true');
+    await screenshot(page,info,'thief-action-rail-'+width);
+  }
+});
+
 test('selected civilian explains unavailable Steal and replaces the previous creature target',async({page},info)=>{
   await stageRegionalHunt(page);
   const resident=await page.evaluate(()=>{
