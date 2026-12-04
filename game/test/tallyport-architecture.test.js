@@ -1,0 +1,74 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+// Record actual canvas draw transforms and projection requests. Different textures applied
+// to a flat sprite cannot satisfy the return, aperture or chimney face checks.
+function paint(id,level) {
+  const points=[],images=[],folder=path.join(__dirname,'../src');
+  const art=name=>({name,width:60,height:50});
+  function canvas(width,height) {
+    const c={width,height},stack=[];
+    let m=[1,0,0,1,0,0];
+    const g={save(){stack.push(m.slice());},restore(){m=stack.pop();},
+      transform(a,b,c,d,e,f){
+        const [u,v,w,x,y,z]=m;
+        m=[u*a+w*b,v*a+x*b,u*c+w*d,v*c+x*d,u*e+w*f+y,v*e+x*f+z];
+      },scale(x,y){this.transform(x,0,0,y,0,0);},createPattern(){return {};},
+      drawImage(source,...box){
+        if(source.file&&box.length===8)c.name=source.file+'/'+box.slice(0,4).join(',');
+        if(source.name)images.push({name:source.name,xx:m[0],xy:m[1]});
+      }};
+    for(const op of ['beginPath','closePath','moveTo','lineTo','ellipse','rect','clip','fill','fillRect'])g[op]=()=>{};
+    c.getContext=()=>g;
+    return c;
+  }
+  const runtime=vm.createContext({artVer:1,IMG:{},P:{},performance:{now:()=>1},mk:canvas,
+    img:file=>({ok:true,im:{file}}),architecturePiece:(_r,name)=>art(name),worldPiece:art,
+    venuePiece:name=>({c:art(name)}),artProp:name=>({c:art(name)}),serviceSign:()=>art('sign'),
+    clamp:(v,lo,hi)=>Math.min(hi,Math.max(lo,v))});
+  for(const file of ['buildings','landmark_footprints','measured_floor','tallyport_plan','scene_tallyport_architecture'])
+    vm.runInContext(fs.readFileSync(path.join(folder,file+'.js'),'utf8'),runtime);
+  const [town,render]=vm.runInContext('[TallyportPlan,tallyArchitectureLayers]',runtime);
+  const building=town.buildings.find(b=>b.id===id),queue=[];
+  render({building,level,occupied:!!level,project:(x,y,z=0)=>{
+    x-=building.x;y-=building.y;points.push([x,y,z]);return [(x-y)*16,(x+y)*8-z*13.064];
+  },add:(depth,draw)=>queue.push([depth,draw])});
+  const g=canvas(1200,900).getContext('2d');
+  queue.sort((a,b)=>a[0]-b[0]).forEach(([,draw])=>draw(g));
+  return {building,points,images};
+}
+function has(points,x,y,z) {
+  return points.some(p=>[x,y,z].every((v,i)=>Math.abs(p[i]-v)<1e-5));
+}
+function slopes(images,name) {
+  return images.filter(i=>i.name===name&&Math.abs(i.xx)>.001).map(i=>i.xy/i.xx);
+}
+test('both street elevations use recessed unoccupied glass, and the masonry chimney faces follow the two town axes',()=>{
+  const card=paint(5),chimney=paint(6);
+  for(const [images,material] of [[card.images,'architecture/region-1.webp/383,62,26,78'],
+    [chimney.images,'architecture/region-1.webp/307,590,81,76']]){
+    const s=slopes(images,material);
+    assert.ok(s.some(v=>Math.abs(v-.5)<1e-6));
+    assert.ok(s.some(v=>Math.abs(v+.5)<1e-6));
+  }
+  assert.ok(!card.images.some(i=>i.name==='landmarks/casino-1.webp/465,240,158,129'));
+});
+test('exterior caps meet at the shared inner mitre and open interior doorways have two solid jamb returns',()=>{
+  const {points,building}=paint(1,'Ground'),h=building.levels.find(l=>l.name==='Ground').height;
+  assert.ok(has(points,.30,.30,h)&&has(points,0,0,h));
+  const gate=building.levels.find(l=>l.name==='Ground').links[0],z=h-.18;
+  for(const edge of [1/6,5/6]){
+    const x=gate.x+(gate.side==='S'?edge:0),y=gate.y+(gate.side==='E'?edge:0);
+    for(const side of [-1,1])assert.ok(has(points,x+(gate.side==='E'?side*.07:0),y+(gate.side==='S'?side*.07:0),z));
+  }
+});
+test('the occupied dojo gallery is painted to its inset surveyed drum and stair tower at the upper ceiling',()=>{
+  const {building,points}=paint(3,'Upper'),upper=building.levels.find(l=>l.name==='Upper');
+  const ground=building.levels.find(l=>l.name==='Ground'),z=ground.height+.25+upper.height;
+  assert.ok(has(points,upper.drum.x+upper.drum.w,upper.drum.y+upper.drum.ry,z));
+  assert.ok(has(points,upper.stairTower.west,upper.stairTower.springNorth,z));
+  assert.ok(!has(points,building.w,building.roundCorners[1],z));
+});

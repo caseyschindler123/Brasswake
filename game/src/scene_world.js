@@ -344,6 +344,7 @@
     const edge = worldPiece('pier_edge');
     if (edge) for (let y = y0; y < Math.min(m.h - 1, y0 + CS); y++) for (let x = x0; x < Math.min(m.w, x0 + CS); x++) {
       if (m.surface[y * m.w + x] !== 2 || m.t[(y + 1) * m.w + x] !== 4) continue;
+      if (m.measuredStairs && m.townPublic[y*m.w+x]===1 && m.reg[y*m.w+x]===1) continue;
       const sx = x * TS % edge.width;
       const first = Math.min(TS, edge.width - sx);
       g.drawImage(edge, sx, 0, first, edge.height, x * TS, (y + 1) * TS - 8, first, edge.height);

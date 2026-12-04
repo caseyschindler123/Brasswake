@@ -2,6 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const town = require('../src/tallyport_plan');
 const geography = require('../src/geography');
+const geometry = require('../src/landmark_footprints');
+const measured = require('../src/measured_floor');
 const steps = [[1,0],[0,1],[-1,0],[0,-1]];
 const key = (x,y) => x+','+y;
 
@@ -55,7 +57,15 @@ test('the floor register preserves usable room shapes, uniquely adjacent opening
       assert.ok(x>=0 && y>=0 && x<b.w && y<b.h && !cellRoom.has(key(x,y)), b.name+' '+room.n);
       cellRoom.set(key(x,y),room);
     }
-    assert.equal(cellRoom.size,b.w*b.h);
+    if(floor.drum){
+      const perimeter=measured.outline(b,floor);
+      for(const point of perimeter)assert.ok(geometry.contains(measured.outline(b,b.levels[0]),...point),'upper fits inside lower drum');
+      for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){
+        if(geometry.contains(perimeter,x+.5,y+.5))
+          assert.ok(cellRoom.has(key(x,y)),b.name+' unassigned occupied module');
+      }
+      assert.ok(cellRoom.size<b.w*b.h);
+    }else assert.equal(cellRoom.size,b.w*b.h);
     for (const link of floor.links) {
       assert.equal(cellRoom.get(key(link.x,link.y)),link.b);
       assert.equal(cellRoom.get(key(link.x-Number(link.side==='E'),link.y-Number(link.side==='S'))),link.a);

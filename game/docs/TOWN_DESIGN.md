@@ -20,9 +20,15 @@ Draw every level in parcel-local tile coordinates. Record each room’s width, d
 
 ## Author from the ground outline
 
-Use one outline for foundation, exterior, interior, collision and occlusion. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof and lower foreground bays where they cover the character and nearby walking surface. At the southeast corner both faces can lower. Preserve collision through the transition.
+Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof and lower foreground bays where they cover the character and nearby walking surface. At the southeast corner both faces can lower. Preserve collision through the transition.
 
 Use regional painted materials and daylight. Add wear where it has a cause, such as polished thresholds, replaced boards or damp masonry at grade. Check the finish at the actual play scale.
+
+Give exterior walls and interior partitions a physical thickness. Draw the inner face, outer face, top and exposed ends from shared corners. Return the jambs and sills into openings. A cutaway should reveal the wall section at the height of the cut. Check both elevations of a room with an example containing a single, recognizable furnishing. Window glass can show that furnishing only where the actual room places it.
+
+Register each upper floor against its own exterior outline. Include stair enclosures and roof shoulders in the section drawing. Compare the closed exterior, exposed floor edge, collision boundary and standing room at the stair landing. Treat projecting items as solids too. A chimney needs a roof intersection, rising sides and a cap. A quay needs a vertical face between its deck and the water.
+
+Check trees at both root and crown. Walk around the intact building and inspect each occupied floor from the nearest tree. Apply the same check after placing or restoring an owned home.
 
 ## Check the assembled town
 
@@ -32,4 +38,8 @@ Compare the registered lots, door bays, routes and stair landings to the generat
 
 The formal core is 53 × 36 tiles from (294,909) through (346,944). Keep the stable, tavern and three detached harbour premises on their surveyed outer lots. The square is 17 × 6. The three 57 × 3 piers meet the 8 × 77 quay. Preserve the Marigold arrival (288,931), ferry (289,973) and fishing stance (238,932). The westward piers read up-left with the 2:1 camera.
 
-Keep the round Training Hall inside the 13 × 7 parcel at (329,922). The south pupil opening occupies bays 6–7 and the east exit uses bay 4. The 2 × 1 equipment rack moves to local (10,1). The 1 × 3 flight begins at local (0,2) inside its 2-tile-wide stair hall, clear of the curved shoulder. Keep its upstairs study gallery. The bank keeps its records cellar and gains an occupied clerks’ floor.
+Keep the round Training Hall inside the 13 × 7 parcel at (329,922). The south pupil opening occupies bays 6–7 and the east exit uses bay 4. The 2 × 1 equipment rack moves to local (10,1). The 1 × 3 flight begins at local (0,2) inside its 2-tile-wide stair hall, clear of the curved shoulder. The bank keeps its records cellar and gains an occupied clerks’ floor.
+
+The dojo gallery has 2.40 m of clear height. Its main drum measures 10 × 5 modules (15.0 × 7.5 m), starting at local (1.5,1), with rounded corner radii of 2.5 × 1.5 modules. The west stair enclosure meets the drum at local x=2.611, between y=1.253 and 5.747. It returns to x=0.35 at those two ends and x=0.05 along the flight between y=2 and 5. The resulting upper outline includes 55 tile centres, compared with 87 downstairs. The lower roof shoulders remain outside the gallery.
+
+Within that outline the stair hall uses the 2 × 5 planning rectangle at (0,1), the study gallery uses 7 × 5 at (2,1), and the practice room uses 3 × 5 at (9,1). The curved shell trims each rectangle. The flight rises north from the ground approach at (0,5) to the upper landing at (0,1). The study desks occupy (4,1) through (7,1). The guarded 4 × 2 opening at (4,3) overlooks the mats. A save on the former upper rim restores to the nearest clear gallery module.

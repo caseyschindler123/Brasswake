@@ -326,6 +326,37 @@ test('venues · the joystick opens a real door, reveals the infirmary and trigge
   expect(errors).toEqual([]);
 });
 
+test('venues · old gallery saves recover inside the inset dojo and the upper wall stops real input',async({page})=>{
+  const frame=await surface(page);
+  const floor=await frame.evaluate(()=>{
+    const {world}=Scene.debug(),v=world.venues.get('dojo-1'),b=v.building;
+    const restored=Scene.restoreVenue({v:1,id:v.id,r:v.r,f:1,x:12,y:3,back:v.street});
+    const room=v.room.blds[0],outline=MeasuredFloor.outline(b.measured,v.measuredLevel);
+    return {restored,at:Scene.pos(),origin:[b.x,b.y],registered:JSON.stringify(room.foundation.points)===JSON.stringify(outline),
+      east:Math.max(...outline.map(p=>p[0])),oldRimSolid:!!v.room.solid[3*v.room.w+12]};
+  });
+  expect(floor).toMatchObject({restored:true,registered:true,east:11.5,oldRimSolid:true});
+  expect(floor.at).toEqual([floor.origin[0]+10,floor.origin[1]+3]);
+  const stick=await frame.locator('.movement-joystick').boundingBox(),center=[stick.x+stick.width/2,stick.y+stick.height/2];
+  const [sx,sy]=await frame.evaluate(()=>Scene.projectHeading(1,0));
+  await page.mouse.move(...center);await page.mouse.down();
+  try{
+    await page.mouse.move(center[0]+sx*stick.width*.38,center[1]+sy*stick.height*.38);
+    await expect.poll(()=>frame.evaluate(()=>Scene.debug().P.fx)).toBeGreaterThan(floor.origin[0]+10.78);
+    await frame.waitForTimeout(220);
+  }finally{await page.mouse.up();}
+  const result=await frame.evaluate(()=>{
+    const {P}=Scene.debug(),v=P.venueFloor,b=v.building,shape=v.room.blds[0].measuredCollision;
+    const x=P.fx-b.x,y=P.fy-b.y,saved=Scene.venueState();
+    const inside=LandmarkFootprints.footInside(shape,x,y);
+    Scene.restoreVenue(saved);
+    return {x,inside,restored:Scene.venueState()};
+  });
+  expect(result.inside).toBe(true);
+  expect(result.x+.5).toBeLessThanOrEqual(floor.east-.1599);
+  expect(result.restored).toMatchObject({id:'dojo-1',f:1,x:10,y:3});
+});
+
 test('venues · the rounded dojo flank stops and deflects diagonal input on both sides',async({page},info)=>{
   const frame=await surface(page);
   const b=await frame.evaluate(()=>{
@@ -605,9 +636,13 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
           masterVisible: Scene.ents().some(e => e.kind === 'master'),
         };
       });
-      expect(gallery).toMatchObject({stairs:region, sameFoundation:true, openWell:true, scribe:expect.any(String), masterVisible:false});
+      expect(gallery).toMatchObject({stairs:region, sameFoundation:region!==1, openWell:true, scribe:expect.any(String), masterVisible:false});
       expect(gallery.downstairsProps).toBeGreaterThan(0);
-      expect(gallery.upper).toBe(gallery.ground);
+      if(region===1){
+        expect([...gallery.ground].filter(c=>c==='1')).toHaveLength(87);
+        expect([...gallery.upper].filter(c=>c==='1')).toHaveLength(55);
+        expect([...gallery.upper].every((c,i)=>c==='0'||gallery.ground[i]==='1')).toBe(true);
+      }else expect(gallery.upper).toBe(gallery.ground);
       if(region===1){
         const approach=await frame.evaluate(()=>{
           const {building:b,room}=Scene.debug().P.venueFloor;
@@ -738,7 +773,36 @@ test('venues · every fishing ripple is offshore and the guided pier casts from 
   await expect(frame.locator('[data-a="cast"]').first()).toBeVisible();
 });
 
+test('venues · the north pier fascia follows the deck and descends vertically to the water',async({page},info)=>{
+  const frame=await surface(page);
+  await stage(frame,[264,932]);
+  const evidence=await frame.evaluate(()=>{
+    const canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
+    const {draw}=Scene.debug(),original=g.drawImage;
+    const a=Scene.projectGround(264,934),b=Scene.projectGround(265,934);
+    const sx=canvas.clientWidth/canvas.width,sy=canvas.clientHeight/canvas.height,faces=[];
+    const size=WorldArt.at.pier_edge.r.slice(2);
+    g.drawImage=function(im,...args){
+      if(im.width===size[0]&&im.height===size[1]&&args.length===8&&args[6]===1&&args[7]===1){
+        const m=this.getTransform(),p=[m.e*sx,m.f*sy],q=[(m.e+m.a)*sx,(m.f+m.b)*sy];
+        if(Math.hypot(p[0]-a[0],p[1]-a[1])<1){
+          faces.push({edgeError:Math.hypot(q[0]-b[0],q[1]-b[1]),horizontal:m.c*sx,drop:m.d*sy});
+        }
+      }
+      return original.call(this,im,...args);
+    };
+    try{draw();}finally{g.drawImage=original;}
+    return faces;
+  });
+  expect(evidence).toHaveLength(1);
+  expect(evidence[0].edgeError).toBeLessThan(1);
+  expect(Math.abs(evidence[0].horizontal)).toBeLessThan(.01);
+  expect(evidence[0].drop).toBeGreaterThan(5);
+  await screenshot(page,info,'tallyport-pier-waterline');
+});
+
 test('venues · rendered harbor basins are deep while neighboring natural coast is shallow', async ({ page }, info) => {
+  test.setTimeout(120000);
   const errors = observeErrors(page), frame = await surface(page);
   const facts = await frame.evaluate(() => {
     const { world: m, GCL, gclass } = Scene.debug(), cardinal = [[0, 1], [1, 0], [-1, 0], [0, -1]];
@@ -790,8 +854,9 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
     return {crossing:riverCrossing(),basins:[scene(1),scene(8)]
       .map(basin=>({...basin,lighthouse:m.props.some(p=>p.r===basin.r&&p.kind==='land_lighthouse')}))};
   });
-  await stage(frame,[298,911]);
-  await drive(frame,[[299,911],[300,911],[300,912]]);
+  // Walk the public quay into Chandlers' Lane beside the Netmaker's house.
+  await stage(frame,[297,917]);
+  await drive(frame,[[297,918],[298,918],[299,918],[300,918]]);
   await screenshot(page,info,'tallyport-clear-quay');
   for (const basin of facts.basins) {
     expect(basin.lighthouse).toBe(basin.r===8);

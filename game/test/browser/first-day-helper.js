@@ -101,15 +101,21 @@ async function visit(f,kind,stats,extra={}){
     return {id:a[0].id,at:[a[0].x,a[0].y],name:a[0].name};},{kind,extra});
   const speaker=f.locator('#say:not([hidden]) .say-name b');
   if(kind==='master'){
-    // During the guided lessons, Odalys stands just south of the master.
-    // Approach from the side so the contact button addresses the master.
-    const side=await f.evaluate(([x,y])=>{
+    // The master shares the practice floor with pupils and Odalys. Approach
+    // from the clear side that gives the master the most space to speak.
+    const sides=await f.evaluate(([x,y])=>{
       const {map}=Scene.debug();
-      return [[x-1,y],[x+1,y]].find(([cx,cy])=>!map.solid[cy*map.w+cx]&&!map.occ.has(cy*map.w+cx));
+      const people=Scene.ents().filter(actor=>!actor.hidden&&!actor.dead&&actor.kind!=='master'&&Math.hypot(actor.x-x,actor.y-y)<4);
+      const room=([cx,cy])=>Math.min(Infinity,...people.map(actor=>Math.hypot(actor.fx-cx,actor.fy-cy)));
+      return [[x-1,y],[x+1,y],[x,y+1],[x,y-1]]
+        .filter(([cx,cy])=>!map.solid[cy*map.w+cx]&&!map.occ.has(cy*map.w+cx)&&Scene.debug().movementClear(cx,cy,x,y))
+        .sort((a,b)=>room(b)-room(a));
     },e.at);
-    if(!side)throw Error('No clear approach to the dojo master');
-    await walk(f,side,stats,false);
     const contact=f.locator('#world-contact');
+    for(const side of sides){
+      await walk(f,side,stats,false);
+      if(await contact.getAttribute('aria-label')===e.name)break;
+    }
     await expect(contact).toHaveAccessibleName(e.name);
     await contact.click();
     await expect(speaker).toHaveText(e.name);

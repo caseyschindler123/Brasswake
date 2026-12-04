@@ -297,7 +297,7 @@ Scene bounds composed frames at 160, immutable color/mask crops at 32, decoded s
 
 ## Decision log
 
-- 2026-12-03. The Tallyport rebuild uses a measured register shared by world placement, collision, the 2:1 camera and architectural painting. Stored positions stay in world coordinates. The camera projects walking directions, touch targets, actors and floor elevations at render time. See [measured town design](TOWN_DESIGN.md).
+- 2026-12-03. The Tallyport rebuild uses a measured register shared by world placement, collision, the 2:1 camera and architectural painting. Stored positions stay in world coordinates. The camera projects walking directions, touch targets, actors and floor elevations at render time. Each storey supplies its own occupied outline. Wall sections use their physical thickness at cutaways, and tree roots and crowns respect building footprints. See [measured town design](TOWN_DESIGN.md).
 
 - 2026-12-03. Player-built estates adopt layout version 2 and reuse physically registered foundations, surface cutaways and connected stair flights. Earlier estate saves convert safely in place or remain on their legacy layout until the household accepts a free relocation.
 

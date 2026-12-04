@@ -52,6 +52,7 @@
     const scale = Math.min(1, radius * .66 / distance);
     const index = (Math.round(Math.atan2(y, x) / (Math.PI / 4)) + 8) % 8;
     joy.direction = JOYSTICK_DIRECTIONS[index];
+    joy.vector = [x/distance,y/distance];
     joy.run = distance > radius * .67;
     joystickVisual(x * scale, y * scale, joy.run ? 'run' : 'walk');
   }
@@ -129,7 +130,8 @@
       const [dx,dy]=MOVE_KEYS[pressed];dxScreen+=dx;dyScreen+=dy;
     }
     const keys=(dxScreen||dyScreen)?[Math.sign(dxScreen),Math.sign(dyScreen)]:null;
-    const direction = tallyControlDirection(joystick ? joy.direction : keys);
+    const stick = joystick && joy.direction && (tallyView ? joy.vector : joy.direction);
+    const direction = tallyControlDirection(joystick ? stick : keys);
     if (!direction) { if(P.manual)stopManualStep(); return null; }
     const [dx, dy] = direction;
     P.run = !!(joystick && joy.run);

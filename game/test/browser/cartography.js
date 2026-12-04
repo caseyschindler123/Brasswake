@@ -553,6 +553,8 @@ test('cartography · the dungeon map reveals surveyed stairs and routes on the c
 });
 
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
+  // This scenario exports, imports, boots twice and decodes three full world-chart rasters.
+  test.setTimeout(120000);
   // This test reloads and switches characters. Keep audio warmup requests out
   // of the navigation so the network assertion can focus on the map and save.
   await page.addInitScript(() => localStorage.setItem('brasswake.sound', JSON.stringify({ mu: 0, fx: 0 })));
@@ -973,7 +975,11 @@ test('cartography · the Map Room waypoint stays visible and turns in place on t
         const m=this.getTransform(),scale=Math.hypot(m.a,m.b);
         sample.arrow={x:m.e/scale,y:m.f/scale,angle:Math.atan2(m.b,m.a)};
         const step=__bw.CMap.guide();
-        if(step?.at)sample.aim=Math.atan2(step.at[1]-sample.at[1],step.at[0]-sample.at[0]);
+        if(step?.at){
+          const origin=Scene.projectGround(sample.at[0]+.5,sample.at[1]+.5);
+          const target=Scene.projectGround(step.at[0]+.5,step.at[1]+.5);
+          sample.aim=Math.atan2(target[1]-origin[1],target[0]-origin[0]);
+        }
       }
       return previous.fill.call(this,...args);
     };

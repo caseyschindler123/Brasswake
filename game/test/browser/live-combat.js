@@ -575,13 +575,15 @@ test('a wild creature walks each of its eight headings through open ground',asyn
     const e=Scene.find(p=>p.id===id),context=document.querySelector('#stage canvas.game').getContext('2d');
     const drawImage=context.drawImage,seen=new Set();
     if(e.spr.s.length!==4)throw Error('Shore crab walk atlas did not load');
+    const headings=[['f',0,1],['dl',-1,1],['l',-1,0],['ul',-1,-1],['b',0,-1],['ur',1,-1],['s',1,0],['dr',1,1]];
+    const [side,dx,dy]=headings.sort((a,b)=>Scene.projectHeading(b[1],b[2])[0]-Scene.projectHeading(a[1],a[2])[0])[0];
     context.drawImage=function(image,...args){
-      if(e.tx!=null && e.dir==='s' && e.spr.s.includes(image))seen.add(image);
+      if(e.tx!=null && e.dir===side && e.spr.s.includes(image))seen.add(image);
       return drawImage.call(this,image,...args);
     };
     window.crabStride={seen,restore:()=>{context.drawImage=drawImage;}};
     Scene.hallMove(e,...plot);
-    Object.assign(e,{goal:[plot[0]+1,plot[1]],steps:0,t:0,walk:0});
+    Object.assign(e,{goal:[plot[0]+dx,plot[1]+dy],steps:0,t:0,walk:0});
   },setup);
   try{await page.waitForFunction(()=>crabStride.seen.size>=2,null,{timeout:6000});}
   finally{await page.evaluate(()=>crabStride.restore());}

@@ -622,7 +622,7 @@
     if(P?.venueSteps)return venueProgress(P.venueSteps)>=.55?P.venueSteps:P.venueSteps.parent||null;
     return P?.venueFloor||null;
   }
-  function venueBlocks(x,y){
+  function venueBlocks(x,y,continuous=false){
     if(map!==world)return null;
     const climb=P?.venueSteps, upper=P?.venueFloor;
     if(climb)return x!==climb.stair.x||Math.abs(y-climb.stair.y)>(climb.measuredFlight?2:1);
@@ -634,6 +634,12 @@
     }
     if(upper){
       if(x===upper.stair.x&&y===upper.stair.y)return P.x!==upper.landing[0]||P.y!==upper.landing[1];
+      if(continuous&&upper.measuredLevel?.drum){
+        const room=venueRoom(upper),xx=x-upper.building.x,yy=y-upper.building.y;
+        // A sampled cell can straddle the curved perimeter. Its real wall stops
+        // the circular feet. Keep the cell mask for furniture, the well and saves.
+        if(xx>=0&&yy>=0&&xx<room.w&&yy<room.h&&!room.blds[0].plan.roof[yy*room.w+xx])return false;
+      }
       return venueCollision(upper,x,y).solid;
     }
     if(stair)return P.x!==stair.street[0]||P.y!==stair.street[1];
@@ -680,7 +686,23 @@
     const v=world.venues.get(data.id);
     if(!v||v.r!==data.r||data.f!==v.floor)return false;
     const room=venueRoom(v), b=v.building;
-    const at=chartOpen(room,data.x,data.y)&&(!b.foundation||LandmarkFootprints.footClear(room.blds[0].measuredCollision||b.foundation,data.x,data.y,data.x,data.y,Movement.radius,true))?[data.x+b.x,data.y+b.y]:v.landing;
+    const upper=room.blds[0],{x,y}=data,flight=upper.measuredStair;
+    const shape=upper.measuredCollision||b.foundation;
+    const usable=(xx,yy)=>chartOpen(room,xx,yy)
+      &&!(flight&&xx===flight.x&&yy>=flight.y&&yy<flight.y+flight.h)
+      &&(!shape||LandmarkFootprints.footClear(shape,xx,yy,xx,yy,Movement.radius,true));
+    let at=v.landing;
+    if(Number.isInteger(x)&&Number.isInteger(y)){
+      if(usable(x,y))at=[x+b.x,y+b.y];
+      else if(v.measuredLevel?.drum&&x>=0&&x<room.w&&y>=0&&y<room.h){
+        // Older saves may be on the former roof rim or a moved gallery desk.
+        let best=Infinity;
+        for(let yy=0;yy<room.h;yy++)for(let xx=0;xx<room.w;xx++){
+          const distance=(xx-x)**2+(yy-y)**2;
+          if(distance<best&&usable(xx,yy)){best=distance;at=[xx+b.x,yy+b.y];}
+        }
+      }
+    }
     go(world,...v.street);
     P.venueFloor=v;
     [P.x,P.y]=[P.fx,P.fy]=at;

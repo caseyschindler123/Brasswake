@@ -2,10 +2,10 @@
 // World X runs east and Y south. Level room and fitting offsets are parcel-local.
 const TallyportPlan = (() => {
   const tileMetres = 1.5;
-  function level(name, height, roomRows, openings, fit) {
+  function level(name, height, roomRows, openings, fit, form = {}) {
     const rooms = roomRows.map(([n, x, y, w, h]) => ({ n, x, y, w, h }));
     const links = openings.map(([from, to, side, x, y]) => ({ a: rooms[from], b: rooms[to], side, x, y }));
-    return { name, height, rooms, links, fit };
+    return { name, height, rooms, links, fit, ...form };
   }
   function parcel(id, name, x, y, w, h, old, doorRows, levels, form = {}) {
     const doors = doorRows.map(([side, k, span, use]) => {
@@ -83,14 +83,18 @@ const TallyportPlan = (() => {
           ]),
         level("Upper", 2.4,
           [
-            ["Stair hall", 0, 0, 2, 7],
-            ["Study gallery", 2, 0, 7, 7],
-            ["Practice room", 9, 0, 4, 7]
+            ["Stair hall", 0, 1, 2, 5],
+            ["Study gallery", 2, 1, 7, 5],
+            ["Practice room", 9, 1, 3, 5]
           ],
           [[0,1,"E",2,3],[1,2,"E",9,3]],
           [
-            ["Study desks", 3, 1, 4, 1]
-          ]),
+            ["Study desks", 4, 1, 4, 1]
+          ], {
+            drum:{x:1.5,y:1,w:10,h:5,rx:2.5,ry:1.5},
+            stairTower:{west:.05,capX:.35,springNorth:2,springSouth:5,shoulderStep:3},
+            stairOffset:1,well:{x:4,y:3,w:4,h:2}
+          }),
       ], {roundCorners:[3.75,2], stairOffset:2}),
     parcel(4, "Harbour Exchange", 300, 935, 12, 9, [300,936],
       [["E",4,1,"Public counter"],["S",1,2,"Cargo entry"]], [

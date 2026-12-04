@@ -18,3 +18,7 @@ The generated-world audit checked all 18 parcels, 24 floors, 26 entrances and th
 Desktop and 390 × 720 captures cover the training hall, gallery, bank, square, quay and stables. Browser checks also covered the map-room plaque, all three casino dealers, native screen-direction controls, both dojo flanks and the infirmary save/export/restore flow. A desktop canvas audit retained all 18 sealed exteriors together at 19,998,688 bytes within their 32 MiB cache. Test devices included Chromium and emulated phone WebKit.
 
 A fresh warrior completed Tamsin’s full guided day through the cellar and road farewell on desktop Chromium. The public-build walkthrough reads the visible Town chart, walks from the pier to the pupils’ entrance and completes Davy Pruitt’s sorting lesson.
+
+## Preview corrections
+
+Casey requested visible construction depth on both sides of walls, a chimney aligned with the roof, clean east windows on the card room, tree exclusion and a dojo gallery matching its narrower exterior. The updated register preserves the 13 × 7 ground parcel and uses a 10 × 5 upper drum with a western stair enclosure. The 4 × 1 desk shifts one module east. Exterior walls, partitions, window and door reveals, roof fittings, quay edges and hard-surface dock props need verification in actual occupied and street views before release.

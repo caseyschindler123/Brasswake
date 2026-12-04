@@ -51,7 +51,8 @@ async function standBy(f, kind, fields = {}) {
       if (kind === 'cache' && __bw.S.cache[e.cid]) continue;
       for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
         const x = e.x + dx, y = e.y + dy, i = y * map.w + x;
-        if (map.reg[i] !== e.r || map.solid[i] || map.occ.has(i) || map.t[i] === 4) continue;
+        if (map.reg[i] !== e.r || map.solid[i] || map.occ.has(i) || map.t[i] === 4 ||
+          !Scene.debug().movementClear(x,y,e.x,e.y)) continue;
         if (kind !== 'mon' && map.ents.some(other => other !== e && !other.hidden && Math.abs(other.x - x) + Math.abs(other.y - y) <= 1)) continue;
         if (kind === 'mon' && Geography.inTown(x, y)) continue;
         Scene.hop(x, y);

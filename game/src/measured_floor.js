@@ -1,15 +1,30 @@
 // Compile surveyed module boundaries without spending a whole tile on each wall.
 const MeasuredFloor = (() => {
   const same=(a,b)=>Math.abs(a-b)<1e-8;
+  function roundedOutline({x,y,w,h,rx,ry},tower){
+    const points=[];
+    const corners=[[w-rx,ry,-90],[w-rx,h-ry,0],[rx,h-ry,90],[rx,ry,180]];
+    for(const [corner,[cx,cy,start]] of corners.entries()){
+      for(let j=0;j<=8;j++){
+        if(tower&&((corner===2&&j>tower.shoulderStep)||(corner===3&&j<8-tower.shoulderStep)))continue;
+        const t=(start+j*90/8)*Math.PI/180;
+        const point=[x+cx+rx*Math.cos(t),y+cy+ry*Math.sin(t)];
+        if(tower&&corner===3&&j===8-tower.shoulderStep){
+          const south=points[points.length-1][1];
+          points.push([tower.capX,south],[tower.west,tower.springSouth],
+            [tower.west,tower.springNorth],[tower.capX,point[1]]);
+        }
+        points.push(point);
+      }
+    }
+    return points;
+  }
   function outline(b,level) {
     const {w,h}=b;
+    if(level.drum)return roundedOutline(level.drum,level.stairTower);
     if(b.roundCorners){
       const [rx,ry]=b.roundCorners;
-      const points=[];
-      for(const [cx,cy,start] of [[w-rx,ry,-90],[w-rx,h-ry,0],[rx,h-ry,90],[rx,ry,180]]){
-        for(let j=0;j<=8;j++){const t=(start+j*90/8)*Math.PI/180;points.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]);}
-      }
-      return points;
+      return roundedOutline({x:0,y:0,w,h,rx,ry});
     }
     const q=level.rooms.find(r=>r.n==='Open court');
     return q?[[q.w,0],[w,0],[w,h],[0,h],[0,q.h],[q.w,q.h]]:[[0,0],[w,0],[w,h],[0,h]];
@@ -36,19 +51,23 @@ const MeasuredFloor = (() => {
     }
     return edges;
   }
-  // Clip a room divider to each half-plane of the convex dojo drum. A rounded
-  // shoulder can bisect a module even when its centre is inside the foundation.
-  function clipDrum(segment,points){
-    const {a,b}=segment,dx=b[0]-a[0],dy=b[1]-a[1];
-    let lo=0,hi=1;
+  // Split a divider at every shell crossing. The tower shoulders are concave.
+  function clipDrum({a,b},points){
+    const dx=b[0]-a[0],dy=b[1]-a[1],cuts=[0,1],pieces=[];
+    const at=t=>[a[0]+dx*t,a[1]+dy*t];
     for(let i=0;i<points.length;i++){
       const p=points[i],q=points[(i+1)%points.length],ex=q[0]-p[0],ey=q[1]-p[1];
-      const start=ex*(a[1]-p[1])-ey*(a[0]-p[0]),slope=ex*dy-ey*dx;
-      if(Math.abs(slope)<1e-10){if(start< -1e-10)return null;continue;}
-      if(slope>0)lo=Math.max(lo,-start/slope);else hi=Math.min(hi,-start/slope);
-      if(lo>=hi)return null;
+      const cross=dx*ey-dy*ex;if(Math.abs(cross)<1e-10)continue;
+      const px=p[0]-a[0],py=p[1]-a[1];
+      const t=(px*ey-py*ex)/cross,u=(px*dy-py*dx)/cross;
+      if(t>0&&t<1&&u>=0&&u<=1)cuts.push(t);
     }
-    return {a:[a[0]+lo*dx,a[1]+lo*dy],b:[a[0]+hi*dx,a[1]+hi*dy]};
+    cuts.sort((x,y)=>x-y);
+    for(let n=1;n<cuts.length;n++){
+      const lo=cuts[n-1],hi=cuts[n];
+      if(!same(lo,hi)&&LandmarkFootprints.contains(points,...at((lo+hi)/2)))pieces.push({a:at(lo),b:at(hi)});
+    }
+    return pieces;
   }
   function compile(b,level,id){
     const {w,h}=b,points=outline(b,level),edges=perimeter(b,level,points);
@@ -67,7 +86,7 @@ const MeasuredFloor = (() => {
         else dividers.push(pair(0,1));
       }
     }
-    const partitions=b.roundCorners?dividers.map(wall=>clipDrum(wall,points)).filter(Boolean):dividers;
+    const partitions=b.roundCorners?dividers.flatMap(wall=>clipDrum(wall,points)):dividers;
     const doors=level.name==='Ground'?b.doors.map(d=>{
       const x=d.at[0]-b.x,y=d.at[1]-b.y,dx=Number(d.side==='E'),dy=1-dx;
       for(let k=0;k<d.span;k++)tiles[(y+k*dx)*w+x+k*dy]=Buildings.DOOR;
@@ -75,7 +94,7 @@ const MeasuredFloor = (() => {
     }):[];
     const foundation={points,edges,w,h,centerFeet:true};
     const plan={id,x:b.x,y:b.y,w,h,shape:level.rooms.some(q=>q.n==='Open court')?'L':b.roundCorners?'round':'rect',doors,tiles,roof,walls:[],edges:[],roofEdges:[]};
-    const stair=level.rooms.find(q=>q.n==='Stair hall'), flight=stair&&{x:stair.x,y:stair.y+(b.stairOffset??1),w:1,h:3};
+    const stair=level.rooms.find(q=>q.n==='Stair hall'), flight=stair&&{x:stair.x,y:stair.y+(level.stairOffset??b.stairOffset??1),w:1,h:3};
     return {plan,foundation,partitions,collision:{...foundation,edges:edges.concat(partitions)},flight};
   }
   return {compile,outline};

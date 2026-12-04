@@ -143,11 +143,12 @@
     measuredLevel(b,building.measured,level,v.id+'-'+level.name);
     m.blds.push(b);for(let i=0;i<w*h;i++)m.solid[i]=b.plan.roof[i]?0:1;
     for(const [,x,y,fw,fh] of level.fit)measuredCells(x,y,fw,fh,(x,y)=>{m.solid[y*w+x]=1;});
-    b.foundation=building.foundation;
+    if(!level.drum)b.foundation=building.foundation;
     if(v.type==='dojo'){
       const props=building.furniture.filter(p=>p.p==='venue_training_mat').map(p=>({kind:p.p,x:building.x+p.x,y:building.y+p.y}));
-      m.galleryWell={x:4,y:3,w:4,h:2,props};
-      measuredCells(4,3,4,2,(x,y)=>{m.solid[y*w+x]=1;});
+      const {x,y,w:width,h:depth}=level.well;
+      m.galleryWell={...level.well,props};
+      measuredCells(x,y,width,depth,(xx,yy)=>{m.solid[yy*w+xx]=1;});
     }
     m.entry=[v.landing[0]-building.x,v.landing[1]-building.y];
     const protectedCells=measuredProtected(m,b);
