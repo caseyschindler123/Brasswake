@@ -1,0 +1,15 @@
+# Frontal equipped grip
+
+Local review candidate, December 3, 2026. Casey approved the male tunic hand and the corrected straight blue cylinder in chat. The SHA-256 of that enlarged reference is `C4F8B5F5C8F130AB347BC5D67646C0698408034B271F615B78EEB15DCBFD2311`. The derived cylinder-free palm and finger master is `character-studies/production/guides/paper-grip-bare.png`, SHA-256 `7898E980E060CA0ADBDF3153C5780E5070960539CF7256DEB4B9004759BF8940`. Each transferred fit awaits its own review.
+
+## Registration and paint
+
+The 300 × 450 doll uses a top-left origin. The reference wrist is centered at (93.5, 219), the grip axis crosses (101.893, 237), and the cylinder is 9.04 native pixels in diameter at 10.66° from vertical. Keep both exposed ends on a single axis. Remove the reference cylinder when creating the skin layers. Preserve the painted thumb, web, and finger silhouette. The opposite hand mirrors the reference for bows. The standard female tunic wrist is 11 pixels wide at (99.5, 225). At each outfit's cuff, register with the [hand row measurements](worn-hand-foot-rows.md). The robe opening is wider than the wrist inside it. Use the anatomical width for scaling and the cuff only for position. Plate and equipped metal gauntlets use the articulated paint from the existing plate grip guide. The surrounding wrist supplies the worn skin or material color.
+
+`character-studies/production/pack-paper-hand.cjs` samples each painted handle near its registered main-hand pivot. It measures eleven transverse rows and records the local handle center and slope. Keep actual item length and the paper frame's existing canvas bounds. The build-width transform applies to the attached hand, its socket and its projected grip angle together. The 24 outfit/body/side wrist records and 24 individual item fits are generated in `game/src/artpaperhand.js`. Rebuild using Node and the directory from which Sharp can be resolved as the single argument.
+
+## Layer and test requirements
+
+Remove the outgoing fingers on the body surface before placing it over the back of the cape. The cloth ownership matte protects adjoining sleeves and hems. Preserve the painted transition at the wrist. Draw the palm, main-hand item, face and crossing fingers, then the offhand and accessories. This allows a long blade to pass behind the face and a shield to cover the hand where they overlap. Keep the original empty hand on unequip. The orb cradle and the closed book have their own poses.
+
+Inspect the enlarged contact **and the entire equipped figure** on the two bodies. Compare all items in tunic, robe, leather, mail, plate and knight’s plate. Vary all three skin profiles and builds. Cycle through the soft gloves and gauntlets with clothing, shield and headwear. Include weapon changes on a warm paper doll, plus an empty-hand control. The browser test independently replays the actual item and finger draws to check intersection, visible paint and clipping. Approval of this frontal pose has no bearing on a moving or two-handed combat action.

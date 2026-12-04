@@ -442,6 +442,7 @@ const PaintedGear = (() => {
       drawPart(g,part,point,displayWidth,displayHeight,{angle,pivot,glow:off?null:a.glow,flip});
     };
     draw(a.gear.weapon,primary,false);
+    if(paper && layer==='front' && options.afterPrimary)options.afterPrimary(g);
     draw(a.gear.shield,secondary,true);
   }
   function accessories(g,a,frame,{layer,direction,paper,shoulderClip},sockets) {
@@ -502,10 +503,10 @@ const PaintedGear = (() => {
     else if(a.gear.head==='head-3' && (direction===1 || direction===7)) drawHead(g,a,frame,direction,false,true);
     return true;
   }
-  function drawPaper(g,appearance,frame,{layer='front'}={}) {
+  function drawPaper(g,appearance,frame,{layer='front',afterPrimary}={}) {
     if (!ready()) return false;
     const a = appearance.gear ? appearance : {...appearance,gear:appearanceGear(appearance)};
-    const options={paper:true,direction:0,state:'idle',phase:0,layer}, sockets=socketsFor(frame,true);
+    const options={paper:true,direction:0,state:'idle',phase:0,layer,afterPrimary}, sockets=socketsFor(frame,true);
     handsLayer(g,a,frame,options,sockets);
     accessories(g,a,frame,options,sockets);
     if (layer==='front') drawHead(g,a,frame,0,true);

@@ -568,3 +568,5 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 - 2026-11-24: Final living-places visual review found arrival titles colliding with world stair labels. Use a brief opaque, width-fitted title plate below the persistent corner labels; retain the existing fade and scene interactions.
 
 - 2026-11-25: Candidate uses material-derived painted finishes, a code-authored Home Screen ledger icon and a new-only built-in horse sheet. Casey replaced the independent large-paperdoll beard/hair approach with a smaller curated collection of complete generated heads to improve anatomical coherence and simplify selection. Preserve source identities and image-generation settings; track new sources and final release evidence in the coordinated plan.
+
+- 2026-12-03. Casey approved the frontal tunic hand and straight-cylinder reference for held equipment. New paper-doll fits reuse its thumb, fingers and shaft axis at the registered wrist. The local candidate and reproduction measurements are in [Frontal equipped grip](character-assets/measurements/frontal-equipped-grip.md).
