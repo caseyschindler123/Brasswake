@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { observeErrors, screenshot } = require('./flow');
+const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
 const { landmarkProof } = require('./landmark-proof');
 
@@ -114,8 +114,8 @@ async function hero(frame) {
   await frame.locator('[data-a=charactersettings]').click();
 }
 
-async function restoreCharacter(page, name) {
-  await page.waitForLoadState('networkidle');
+async function restoreCharacter(page, name, waitForRequests) {
+  await waitForRequests();
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
@@ -470,6 +470,7 @@ test('venues · the first dojo uses modular construction and Odalys still teache
 
 test('venues · a physical stair restores its upper room and returns to the same town view', async ({ page }, info) => {
   test.setTimeout(120000);
+  const waitForRequests=waitForWorldRequests(page);
   const errors=observeErrors(page),frame=await surface(page);
   const route=await frame.evaluate(()=>{
     const v=Scene.venues().find(v=>v.r===1&&v.type==='healer');
@@ -515,7 +516,8 @@ test('venues · a physical stair restores its upper room and returns to the same
     __bw.A.slots[1]={...traveler,name:'Ground-floor Visitor',interior:null,pos:at};
     __bw.save();
   },{traveler,at:route.ground});
-  await restoreCharacter(page,/Ground-floor Visitor/);
+  await frame.evaluate(()=>{Scene.debug().draw();Scene.pause();});
+  await restoreCharacter(page,/Ground-floor Visitor/,waitForRequests);
   expect(await page.evaluate(()=>({inside:Scene.inInterior(),at:Scene.pos()}))).toEqual({inside:false,at:route.ground});
   await hero(page);
   await page.locator('[data-a=reset]').click();

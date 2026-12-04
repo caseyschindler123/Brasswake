@@ -124,4 +124,16 @@ async function playerFlow(page, info) {
   await screenshot(page, info, 'restored-character');
 }
 
-module.exports = { observeErrors, playerFlow, screenshot };
+// A navigation lifecycle event can predate later sprite and footstep fetches.
+// Start observing before entry and wait for this world's last requests before a deliberate reload.
+function waitForWorldRequests(page) {
+  const pending = new Set();
+  let changed = Date.now();
+  page.on('request', request => { pending.add(request); changed = Date.now(); });
+  const finished = request => { pending.delete(request); changed = Date.now(); };
+  page.on('requestfinished', finished);
+  page.on('requestfailed', finished);
+  return () => expect.poll(() => pending.size === 0 && Date.now() - changed >= 550).toBe(true);
+}
+
+module.exports = { observeErrors, playerFlow, screenshot, waitForWorldRequests };

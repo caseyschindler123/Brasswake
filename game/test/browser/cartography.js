@@ -7,12 +7,13 @@ const nav = (frame, tab) => frame.locator(tab==='map'?'#minimap':tab==='world'?'
 const action = (frame, name, scope = '') => frame.locator(`${scope} [data-a=${name}]`.trim());
 const position = frame => frame.evaluate(() => Scene.pos());
 
-async function adventure(page) {
+async function adventure(page,{movingTraffic=false}={}) {
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   const frame = page.frames().find(f => f.url().includes('visual_test=1'));
-  await frame.evaluate(() => {
+  await frame.evaluate(movingTraffic => {
     Sound.setMu(false);
+    if(movingTraffic)return;
     // Leave every actor in the real collision map. Keep unrelated patrols still.
     for (const actor of Scene.ents()) if (actor.wander) {
       actor.wander = 0;
@@ -20,7 +21,7 @@ async function adventure(page) {
       actor.fx = actor.x;
       actor.fy = actor.y;
     }
-  });
+  },movingTraffic);
   return frame;
 }
 
@@ -681,10 +682,17 @@ test('cartography · walking reveals the actual fog raster and persists by chara
 });
 
 test('cartography · eight real shops have reachable keepers and road signs read their approaches', async ({ page }, info) => {
-  const errors = observeErrors(page), frame = await adventure(page);
+  const errors = observeErrors(page), frame = await adventure(page,{movingTraffic:true});
   const result = await frame.evaluate(() => {
     const { world: m } = Scene.debug(), cardinal = [[0, -1], [1, 0], [0, 1], [-1, 0]];
-    const dry = (x, y) => !m.solid[y * m.w + x] && m.t[y * m.w + x] !== 4 && !m.occ.has(y * m.w + x);
+    // A mobile actor can reserve this square. Both the real route planner and
+    // the arrival validator must still accept the exact registered ground.
+    const dry = (x,y) => {
+      const i=y*m.w+x, at=[x,y];
+      if(m.solid[i]||m.t[i]===4||!m.cartography.navigator.route(at,at,[],1))return false;
+      const safe=Scene.safePosition(at,m.reg[i]);
+      return safe[0]===x&&safe[1]===y;
+    };
     const regions = Array.from({ length: 8 }, (_, n) => n + 1);
     const shops = regions.map(r => {
       const b = m.blds.find(b => b.r === r && b.cartographer);
@@ -717,7 +725,18 @@ test('cartography · eight real shops have reachable keepers and road signs read
           Number.isFinite(arm.angle) && Math.hypot(dx,dy)>=2};
     });
     const sites = Scene.cartographyCatalogue();
-    return { shops, sign: sign && { r: sign.r, name: sign.name, x: sign.x, y: sign.y }, labels,
+    const hunt=sites.find(d=>d.id==='hunt:5:H5'),[hx,hy]=hunt.at,key=hy*m.w+hx;
+    const previous=m.occ.get(key),animal=m.ents.find(e=>e.kind==='mon'&&e.wander);
+    const keeper=m.ents.find(e=>e.kind==='cartographer'&&!e.wander);
+    if(!animal||!keeper)throw Error('Missing mobile animal or staffed map shop in the live world');
+    let moving,fixed;
+    try{
+      m.occ.set(key,animal);
+      moving=dry(hx,hy);
+      m.occ.set(key,keeper);
+      fixed=dry(hx,hy);
+    }finally{if(previous)m.occ.set(key,previous);else m.occ.delete(key);}
+    return { shops, traffic:{moving,fixed}, sign: sign && { r: sign.r, name: sign.name, x: sign.x, y: sign.y }, labels,
       missingGateways: regions.filter(r => !['town', 'stairs'].every(kind => sites.some(d => d.r === r && d.kind === kind)) ||
         !['shop', 'civic'].every(prefix => sites.some(d => d.r === r && d.id === prefix + r))),
       leaks: sites.filter(d => !Cartography.isPublicDestination(d) || d.secret || /^(dlore|dsecret|lair|home)/.test(d.id)),
@@ -731,6 +750,7 @@ test('cartography · eight real shops have reachable keepers and road signs read
   expect(result.missingGateways).toEqual([]);
   expect(result.leaks).toEqual([]);
   expect(result.blocked).toEqual([]);
+  expect(result.traffic).toEqual({moving:true,fixed:false});
   expect(result.labels.length).toBeGreaterThan(0);
   for (const label of result.labels) expect(label.consistent, label.name).toBe(true);
   await standBy(frame, 'roadsign', result.sign, true);
