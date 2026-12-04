@@ -106,16 +106,16 @@ test('creature nameplates stay selectable and players cross occupied actor cells
   if(info.project.use.hasTouch)await rat.tap();else await rat.click();
   await expect(rat).toHaveAttribute('aria-pressed','true');await expect(gull).toHaveAttribute('aria-pressed','false');
   await screenshot(page,info,'landscape-selected-creature');
-  await page.keyboard.down('ArrowRight');
-  try{await expect.poll(()=>page.evaluate(()=>Scene.debug().P.x)).toBe(x+3);}finally{await page.keyboard.up('ArrowRight');}
+  await page.keyboard.down('ArrowDown');await page.keyboard.down('ArrowRight');
+  try{await expect.poll(()=>page.evaluate(()=>Scene.debug().P.x)).toBe(x+3);}finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowDown');}
   await expect(page.locator('#combat-bar [data-id="basic.swords"]')).toHaveAttribute('aria-disabled','false');
   await expect(page.locator('#combat-bar [data-id="basic.magery"]')).toHaveCount(0);
   expect(await page.evaluate(([x,y])=>{
     const {map,P}=Scene.debug(),at=offset=>map.occ.get(y*map.w+x+offset)?.name;
     return {x:P.x,y:P.y,person:at(1),enemy:at(2),fixture:at(4)};
   },lane)).toEqual({x:x+3,y,person:'Lane Walker',enemy:'Lane Rat',fixture:'Solid post'});
-  await page.keyboard.down('ArrowRight');
-  try{await expect.poll(()=>page.evaluate(()=>Scene.debug().P.fx)).toBeGreaterThan(x+3.2);}finally{await page.keyboard.up('ArrowRight');}
+  await page.keyboard.down('ArrowDown');await page.keyboard.down('ArrowRight');
+  try{await expect.poll(()=>page.evaluate(()=>Scene.debug().P.fx)).toBeGreaterThan(x+3.2);}finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowDown');}
   expect(await page.evaluate(()=>Scene.debug().P.x)).toBe(x+3);
   await page.evaluate(([x,y])=>Scene.hop(x+17,y),lane);
   await expect(page.locator('#combat-target')).toBeHidden();
@@ -123,8 +123,8 @@ test('creature nameplates stay selectable and players cross occupied actor cells
 });
 async function heroVisible(page){
   await expect.poll(()=>page.evaluate(()=>{
-    const {P,cam,zoom}=Scene.debug(), stage=document.querySelector('#stage'), rect=stage.getBoundingClientRect();
-    const x=rect.left+(P.fx*16+8-cam.x)*zoom, foot=rect.top+(P.fy*16+15-cam.y)*zoom;
+    const {P}=Scene.debug(), rect=document.querySelector('#stage').getBoundingClientRect();
+    const [px,py]=Scene.projectGround(P.fx+.5,P.fy+.5),x=rect.left+px,foot=rect.top+py;
     return [foot-6,foot-24,foot-40].every(y=>document.elementFromPoint(x,y)?.matches('#stage canvas'));
   })).toBe(true);
 }
@@ -208,10 +208,10 @@ test('world and HUD taps keep their screen positions after the document scrolls 
   });
   await expect(page.getByRole('button',{name:'End of the pier',exact:true})).toBeVisible();
   const points=await page.evaluate(()=>{
-    const {cam,zoom}=Scene.debug(), pool=Scene.find(e=>e.fid==='f1-pier').pool;
+    const pool=Scene.find(e=>e.fid==='f1-pier').pool,[px,py]=Scene.projectGround(pool.x,pool.y);
     const stage=document.querySelector('#stage').getBoundingClientRect(), map=document.querySelector('#minimap').getBoundingClientRect();
     const stick=document.querySelector('#movement-joystick').getBoundingClientRect();
-    return {water:[stage.left+(pool.x*16-cam.x)*zoom,stage.top+(pool.y*16-cam.y)*zoom],map:[map.x+map.width/2,map.y+map.height/2],stick:[stick.x+stick.width*.76,stick.y+stick.height/2]};
+    return {water:[stage.left+px,stage.top+py],map:[map.x+map.width/2,map.y+map.height/2],stick:[stick.x+stick.width*.76,stick.y+stick.height/2]};
   });
   if(info.project.use.hasTouch){
     const displaced=await page.evaluate(()=>{

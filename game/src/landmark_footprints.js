@@ -132,12 +132,14 @@ const LandmarkFootprints = (() => {
   }
   // The painted hero's feet are eight logical pixels from the tile's left
   // edge and fifteen from its top (a tile is sixteen logical pixels).
-  function footInside(shape,x,y){return contains(shape.points,x+.5,y+15/16);}
+  function footInside(shape,x,y){return contains(shape.points,x+.5,y+(shape.centerFeet ? .5 : 15/16));}
   function footClear(shape,x,y,nx,ny,radius,sealed){
-    return clear(shape,x+.5,y+15/16,nx+.5,ny+15/16,radius,sealed);
+    const dy=shape.centerFeet ? .5 : 15/16;
+    return clear(shape,x+.5,y+dy,nx+.5,ny+dy,radius,sealed);
   }
   function footSlide(shape,x,y,nx,ny,radius,sealed){
-    const edge=blockingEdge(shape,x+.5,y+15/16,nx+.5,ny+15/16,radius,sealed);
+    const offset=shape.centerFeet ? .5 : 15/16;
+    const edge=blockingEdge(shape,x+.5,y+offset,nx+.5,ny+offset,radius,sealed);
     if(!edge)return null;
     const dx=edge.b[0]-edge.a[0],dy=edge.b[1]-edge.a[1],length=dx*dx+dy*dy;
     const projection=((nx-x)*dx+(ny-y)*dy)/length;

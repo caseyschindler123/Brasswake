@@ -6,7 +6,7 @@
   // A passing resident can occupy a square for just one animation tick.
   // Route around fixed scenery and staff, and let the player pass moving traffic.
   function chartRouteOpen(m,x,y) {
-    if(!chartDry(m,x,y))return false;
+    if(!chartDry(m,x,y)||m.measuredStairs?.has(y*m.w+x))return false;
     const at=m.occ.get(y*m.w+x);
     return !at || at.kind==='roadsign' || !!(at.wander || at.tx!=null || at.returning || at.chase>0 || at.kind==='adventurer');
   }
@@ -135,7 +135,7 @@
       destination('shop' + r, r, 'poi', host.regionName(r) + ' Map Room', shop, nearest(...shop, 2, accessible));
       const civic = m.venues && Array.from(m.venues.values()).find(v => v.r === r && v.type === 'civic');
       if (civic) {
-        const b = civic.building, d = b.plan.doors.find(door => door.side === 'south') || b.plan.doors[0];
+        const b = civic.building, d = b.measured?b.plan.doors[0]:b.plan.doors.find(door => door.side === 'south') || b.plan.doors[0];
         const entry = [b.x + d.outside.x, b.y + d.outside.y];
         destination('civic' + r, r, 'poi', b.name, [b.x + (b.w >> 1), b.y + (b.h >> 1)], nearest(...entry, 3, accessible));
       }
@@ -188,7 +188,7 @@
     const roads = (x, y) => accessible(x, y) && [2, 3, 6].includes(m.t[y * m.w + x]) &&
       !m.blds.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
     for(const b of m.blds){
-      const type=ServicePlaces.typeFor(b),door=b.plan&&b.plan.doors.find(d=>d.side==='south')||b.plan&&b.plan.doors[0];
+      const type=ServicePlaces.typeFor(b),door=b.measured?b.plan.doors[0]:b.plan&&b.plan.doors.find(d=>d.side==='south')||b.plan&&b.plan.doors[0];
       if(!type||!door||b.home)continue;
       const at=nearest(b.x+door.outside.x,b.y+door.outside.y,4,accessible);
       const p=destination(b.serviceId||'service:'+b.r+':'+type+':'+b.x+':'+b.y,b.r,'service',b.name||ServicePlaces.types[type].name,[b.x+door.x,b.y+door.y],at);
@@ -373,10 +373,11 @@
     g.font = `700 ${13*dpr}px Alegreya Sans, sans-serif`;
     g.textAlign = 'center';
     for (const {arrow,angle,names} of groups.values()) {
-      const x = (arrow[0]*T+8-left)*scale, y=(arrow[1]*T+8-top)*scale;
+      const [x,y]=sceneGroundPoint(arrow[0]+.5,arrow[1]+.5).map(v=>v*scale);
       g.save();
       g.translate(x,y);
-      g.rotate(angle);
+      const [dx,dy]=projectHeading(Math.cos(angle),Math.sin(angle));
+      g.rotate(Math.atan2(dy,dx));
       g.scale(dpr,dpr);
       g.beginPath();
       g.moveTo(-15,-4); g.lineTo(3,-4); g.lineTo(3,-10); g.lineTo(16,0);
@@ -462,7 +463,8 @@
     if(step.at) {
       const dx=step.at[0]-P.fx,dy=step.at[1]-P.fy;
       if(Math.hypot(dx,dy)>.05){
-        const aim=Math.atan2(dy,dx);
+        const [sx,sy]=projectHeading(dx,dy);
+        const aim=Math.atan2(sy,sx);
         if(compass.angle==null || now-compass.time>500)compass.angle=aim;
         else{
           const delta=aim-compass.angle;

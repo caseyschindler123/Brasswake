@@ -8,7 +8,7 @@ Use direct affected-scene captures or Dev gear/building presets for appearance w
 
 ## The look in one paragraph
 
-Bright, colourful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. The world is seen top-down from a raised camera, from above and slightly in front, so roofs and front walls both show. It is not a diagonal isometric view. Characters, creatures and props are a detailed hand-painted pixel look. Portraits, story scenes and the paper-doll figure are hand-painted illustration. The reference point Casey keeps returning to is Ultima Online: humans who look like real people, gear you can see on the body, a world that feels lived in.
+Bright, colourful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. The world is seen top-down from a raised camera, from above and slightly in front, so roofs and front walls both show. The approved Tallyport rebuild uses a diagonal 2:1 projection. See [Measured town design](TOWN_DESIGN.md). Characters, creatures and props are a detailed hand-painted pixel look. Portraits, story scenes and the paper-doll figure are hand-painted illustration. The reference point Casey keeps returning to is Ultima Online: humans who look like real people, gear you can see on the body, a world that feels lived in.
 
 Every prompt starts with the global style line kept in `art_prompts.json`:
 
@@ -364,6 +364,8 @@ The stable and casino fittings use a new curated painted sheet, packed by `artto
 Casey requested complete generated paperdoll heads whose hair and beard are painted together. The final selection is a smaller curated set of complete styles for each body, with skin/hair colour choices retained and legacy appearances mapped to a close style. This replaces independent hair/beard selection in the paperdoll. Production follows a same-face proof, transparent isolated heads/neck, fixed skull landmarks, source receipts and reproducible packing. Headwear stays separately fitted. Existing tiny directional actors use matching curated hair/beard recipes and their calibrated attachments. The twenty-four selected heads are packed into two 1152×768 transparent atlases by `arttools/head_art.py`; `head_art_inputs.json` and `head_art_prompts.json` preserve exact source hashes, prompts, crops and skull landmarks, and `src/artheads.js` is generated. `HeadPortraits` uses bounded tinted complete-head canvases with one coherent face/hair/beard image; no beard or hairstyle bitmap is placed separately on the large paperdoll. The original generated horse/head filenames and receipts are archived in `C:/Users/caseys/source/SQL Game/brasswake_equipment_towns_2026_11_25/`. Replay with the pinned art environment and that directory as `--raw-dir`. Opened same-face, palette, full-body/collar, hat and material captures at 390×720 and 1280×800; source replays were byte-identical. Published source and verification evidence are in [release history](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) and the closed coordinated plan.
 
 ## Decision log
+
+- 2026-12-03 — Casey approved the measured Tallyport plan, south and east entrances, restrained wear and human-scale floors, with a round two-door dojo. Use the [town method](TOWN_DESIGN.md) for future towns. Implementation is pending release.
 
 - 2026-12-03. Paint the young Cinder Drake and adult Ashwing Dragon as distinct sizes and silhouettes. Register the load-bearing feet per heading and preserve that ground origin during motion.
 

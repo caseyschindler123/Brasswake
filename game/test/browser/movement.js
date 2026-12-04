@@ -46,7 +46,8 @@ async function drivePath(frame, path, run = true) {
           requestAnimationFrame(stopAtCentre);
         });
       },{target,dx,dy,precision,from,tiles,running});
-      await mouse.move(x + dx * distance, y + dy * distance);
+      const [sx,sy] = await frame.evaluate(([dx,dy]) => Scene.projectHeading(dx,dy), [dx,dy]);
+      await mouse.move(x + sx * distance, y + sy * distance);
       return await frame.evaluate(()=>window.__bwDriverLeg);
     } finally { await mouse.up(); }
   }

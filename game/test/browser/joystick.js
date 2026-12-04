@@ -33,8 +33,8 @@ async function emptyLane(frame) {
         return m.seen[i] && !m.solid[i] && !m.occ.has(i) && !m.ents.some(e => Math.abs(e.x - xx) < 1.5 && Math.abs(e.y - yy) < 1.5);
       };
       if ([0, 1, 2, 3, 4].every(d => clear(x + d, y) && clear(x + d, y + 1) && clear(x + d, y + 2))) {
-        Scene.hop(x, y);
-        return [x, y];
+        Scene.hop(x, y + 2);
+        return [x, y + 2];
       }
     }
     throw Error('Missing unobstructed joystick test lane');
@@ -86,6 +86,13 @@ test('joystick · dead zone, walking and diagonal running use the stage control'
   expect(Math.abs(box.y + box.height / 2 - (stage.y + stage.height / 2))).toBeLessThanOrEqual(1);
   expect(box.y).toBeGreaterThan(map.y + map.height);
   const pointer = await pointerDriver(page, box, info.project.name);
+  await stick.evaluate(el=>el.addEventListener('pointerup',()=>{el.dataset.release=JSON.stringify(Scene.pos());}));
+  const released=async()=>{
+    const at=JSON.parse(await stick.getAttribute('data-release'));
+    await settled(frame);
+    expect(await position(frame)).toEqual(at);
+    return at;
+  };
 
   try {
     await pointer.start();
@@ -95,11 +102,13 @@ test('joystick · dead zone, walking and diagonal running use the stage control'
     await pointer.move(1, 0, .38);
     await expect(stick).toHaveAttribute('data-mode', 'walk');
     await expect.poll(() => frame.evaluate(() => Scene.traveling() && !Scene.debug().P.run)).toBe(true);
-    await expect.poll(() => position(frame), { intervals: [20] }).toEqual(offset(start, [1, 0]));
+    await expect.poll(() => position(frame), { intervals: [20] }).toEqual(offset(start, [1, -1]));
   } finally { await pointer.end(); }
   await expect(stick).toHaveAttribute('data-mode', 'rest');
-  await settled(frame);
-  expect(await position(frame)).toEqual(offset(start, [1, 0]));
+  const walking=await released();
+  expect(walking[0]-start[0]).toBe(start[1]-walking[1]);
+  expect(walking[0]).toBeGreaterThan(start[0]);
+  await frame.evaluate(at=>Scene.hop(...at),start);
 
   const diagonal = Math.SQRT1_2;
   try {
@@ -107,30 +116,35 @@ test('joystick · dead zone, walking and diagonal running use the stage control'
     await pointer.move(diagonal, diagonal, .84);
     await expect(stick).toHaveAttribute('data-mode', 'run');
     await expect.poll(() => frame.evaluate(() => Scene.traveling() && Scene.debug().P.run)).toBe(true);
-    await expect.poll(() => position(frame), { intervals: [20] }).toEqual(offset(start, [2, 1]));
+    await expect.poll(() => position(frame), { intervals: [20] }).toEqual(offset(start, [1, 0]));
   } finally { await pointer.end(); }
-  await settled(frame);
-  expect(await position(frame)).toEqual(offset(start, [2, 1]));
+  const running=await released();
+  expect(running[0]).toBeGreaterThan(start[0]);expect(running[1]).toBe(start[1]);
   await screenshot(page, info, 'directional-joystick');
 
   if (info.project.use.hasTouch) {
+    await frame.evaluate(at=>Scene.hop(...at),start);
     await page.setViewportSize({width:390,height:720});
     const upright = await pointerDriver(page, await stick.boundingBox(), info.project.name);
     try {
       await upright.start();
       await upright.move(1, 0, .38);
-      await expect.poll(() => position(frame), { intervals: [20] }).toEqual(offset(start, [3, 1]));
+      await expect.poll(() => position(frame), { intervals: [20] }).toEqual(offset(start, [1, -1]));
     } finally { await upright.end(); }
-    await settled(frame);
-    expect(await position(frame)).toEqual(offset(start, [3, 1]));
+    const portrait=await released();
+    expect(portrait[0]-start[0]).toBe(start[1]-portrait[1]);expect(portrait[0]).toBeGreaterThan(start[0]);
   }
   expect(errors).toEqual([]);
 });
 
 async function tapCanvas(frame, coords, touch) {
-  const position = await frame.evaluate(({ x, y }) => {
-    const { cam, zoom } = Scene.debug();
-    return { x: (x * 16 - cam.x) * zoom, y: (y * 16 - cam.y) * zoom };
+  const position = await frame.evaluate(({ x, y, banker }) => {
+    if(banker){
+      const e=Scene.find(e=>e.kind==='banker'&&e.r===1),r=e.rendered,{cam,zoom}=Scene.debug();
+      if(r)return {x:(r.headX-cam.x)*zoom,y:((r.topY+(r.bottomY??r.bottom))/2-cam.y)*zoom};
+    }
+    const [px,py]=Scene.projectGround(x,y);
+    return { x:px, y:py };
   }, coords);
   const canvas = frame.locator('#stage');
   if (touch) await canvas.tap({ position });
@@ -146,14 +160,15 @@ test('joystick · taps interact only in reach and a bank modal blocks movement',
   await settled(frame);
   expect(await position(frame)).toEqual(start);
 
-  const { distant, close, tap, key, target } = await frame.evaluate(() => {
+  const { distant, close, tap, keys, target } = await frame.evaluate(() => {
     const { world: m } = Scene.debug(), actor = Scene.find(e => e.kind === 'banker' && e.r === 1);
     const legal = ([x, y]) => !m.solid[y * m.w + x] && !m.occ.has(y * m.w + x);
-    const at = n => [[0, n], [0, -n], [n, 0], [-n, 0]].map(([x, y]) => [actor.x + x, actor.y + y]).find(legal);
-    const close = at(1);
-    const [key, target] = [['ArrowRight', 1, 0], ['ArrowLeft', -1, 0], ['ArrowDown', 0, 1], ['ArrowUp', 0, -1]]
-      .map(([key, dx, dy]) => [key, [close[0] + dx, close[1] + dy]]).find(([, tile]) => legal(tile));
-    return { distant: at(3), close, key, target, tap: { x: actor.fx + .5, y: actor.fy + .2 } };
+    const bank=m.blds.find(b=>b.plan.id===actor.venueId),inside=([x,y])=>x>=bank.x&&y>=bank.y&&x<bank.x+bank.w&&y<bank.y+bank.h;
+    const at = n => [[0,n],[0,-n],[n,0],[-n,0]].map(([x,y])=>[actor.x+x,actor.y+y]).find(tile=>inside(tile)&&legal(tile));
+    const close=at(1);
+    const [keys,target]=[[['ArrowRight','ArrowDown'],1,0],[['ArrowLeft','ArrowUp'],-1,0],[['ArrowLeft','ArrowDown'],0,1],[['ArrowRight','ArrowUp'],0,-1]]
+      .map(([keys,dx,dy])=>[keys,[close[0]+dx,close[1]+dy]]).find(([,tile])=>inside(tile)&&legal(tile));
+    return { distant:at(3),close,keys,target,tap:{banker:true,x:actor.fx+.5,y:actor.fy+.2} };
   });
   await frame.evaluate(at => Scene.hop(...at), distant);
   await frame.waitForTimeout(420);
@@ -179,14 +194,14 @@ test('joystick · taps interact only in reach and a bank modal blocks movement',
   // The sheet physically covers the thumb control. Native keys still reach the
   // scene's window, so they exercise the shared modal input guard.
   await frame.locator('body').evaluate(body => { body.tabIndex = -1; body.focus({ preventScroll: true }); });
-  await page.keyboard.down(key);
-  try { await settled(frame); } finally { await page.keyboard.up(key); }
+  for(const key of keys)await page.keyboard.down(key);
+  try { await settled(frame); } finally { for(const key of keys)await page.keyboard.up(key); }
   expect(await position(frame)).toEqual(close);
   await frame.locator('.sheet-x').click();
   await expect(stick).toHaveAttribute('aria-disabled', 'false');
   await frame.locator('body').evaluate(body => body.focus({ preventScroll: true }));
-  await page.keyboard.down(key);
-  try { await frame.waitForFunction(at=>Scene.pos().every((n,i)=>n===at[i]),target); } finally { await page.keyboard.up(key); }
+  for(const key of keys)await page.keyboard.down(key);
+  try { await frame.waitForFunction(at=>Scene.pos().every((n,i)=>n===at[i]),target); } finally { for(const key of keys)await page.keyboard.up(key); }
   await expect.poll(() => position(frame)).toEqual(target);
   expect(errors).toEqual([]);
 });
@@ -306,7 +321,8 @@ test('joystick · slower gaits keep travel, contact sounds and distance events s
         throw Error('No clear gait lane');
       },{dx,dy});
       await frame.waitForFunction(()=>!Scene.debug().map.pending);
-      await driver.start();holding=true;await driver.move(dx,dy,run?.8:.45);
+      const screen=await frame.evaluate(([dx,dy])=>Scene.projectHeading(dx,dy),[dx,dy]);
+      await driver.start();holding=true;await driver.move(...screen,run?.8:.45);
       try{
         await frame.waitForFunction(()=>Scene.debug().P.moving);
         const start=await frame.evaluate(()=>({wd:Scene.debug().P.wd,time:Scene.tacticalTime()}));

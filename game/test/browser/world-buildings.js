@@ -529,25 +529,39 @@ test('a painted NPC on a landmark threshold holds the physical door open',async(
   const errors=observeErrors(page),frame=await surface(page);
   const marker=await frame.evaluate(()=>{
     const {world}=Scene.debug(), b=world.blds.find(b=>b.r===1&&b.townLandmark==='bank');
-    const d=b.plan.doors[0], x=b.x+d.x, y=b.y+d.y;
-    Scene.warp(...Scene.safePosition([x,y+5],1));
+    const index=b.plan.doors.findIndex(d=>d.side==='east'),d=b.plan.doors[index],x=b.x+d.x,y=b.y+d.y;
+    Scene.warp(...Scene.safePosition([x+3,y],1));
     const original=world.ents.find(e=>e.kind==='folk'&&e.npcLook&&e.r===1);
     if(!original)throw Error('No painted Tallyport resident.');
     const resident={...original,id:'estate-door-probe',x,y,fx:x,fy:y,wander:0,tx:null,ty:null};
     const key=y*world.w+x;
     world.ents.push(resident);
     world.occ.set(key,resident);
-    return {key,slot:b.townLandmark};
+    return {key,index,id:b.plan.id};
   });
-  const amount=()=>frame.evaluate(slot=>Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark===slot).doorMotion?.[0]?.amount??0,marker.slot);
-  await expect.poll(amount).toBeGreaterThan(.8);
+  const amount=()=>frame.evaluate(({id,index})=>Scene.debug().world.blds.find(b=>b.plan?.id===id).doorMotion?.[index]?.amount??0,marker);
+  const aperture=()=>frame.evaluate(({id,index})=>{
+    const poly=Scene.measuredDoors(id).find(d=>d.index===index).polygon;
+    const canvas=document.querySelector('#stage canvas.game'), g=canvas.getContext('2d');
+    const pixels=[];
+    for(let i=1;i<8;i++)for(let j=1;j<9;j++){
+      const x=poly[0][0]+i/8*(poly[1][0]-poly[0][0])+j/9*(poly[3][0]-poly[0][0]);
+      const y=poly[0][1]+i/8*(poly[1][1]-poly[0][1])+j/9*(poly[3][1]-poly[0][1]);
+      pixels.push([...g.getImageData(Math.floor(x*canvas.width/canvas.clientWidth),Math.floor(y*canvas.height/canvas.clientHeight),1,1).data].slice(0,3));
+    }
+    return pixels;
+  },marker);
+  await expect.poll(amount).toBe(1);
+  const opened=await aperture();
   await screenshot(page,info,'door-held-by-npc');
   await frame.evaluate(key=>{
     const {world}=Scene.debug();
     world.occ.delete(key);
     world.ents=world.ents.filter(e=>e.id!=='estate-door-probe');
   },marker.key);
-  await expect.poll(amount).toBeLessThan(.1);
+  await expect.poll(amount).toBe(0);
+  const closed=await aperture();
+  expect(closed.filter((rgb,i)=>rgb.some((c,k)=>Math.abs(c-opened[i][k])>12)).length).toBeGreaterThan(10);
   expect(errors).toEqual([]);
 });
 
@@ -676,7 +690,16 @@ async function press(frame, delta, target, { center = false } = {}) {
   const keyboard = frame.page().keyboard;
   // The harness is inside an iframe. Focus it before sending native keyboard input.
   await frame.locator('body').evaluate(body => { body.tabIndex = -1; body.focus({ preventScroll: true }); });
-  await keyboard.down(key);
+  const [sx,sy] = await frame.evaluate(([dx,dy])=>Scene.projectHeading(dx,dy),delta);
+  const projected = Math.abs(sx-delta[0])>.01 || Math.abs(sy-delta[1])>.01;
+  const mouse = frame.page().mouse;
+  if(projected){
+    const box=await frame.locator('.movement-joystick').boundingBox();
+    const x=box.x+box.width/2,y=box.y+box.height/2;
+    await mouse.move(x,y);
+    await mouse.down();
+    await mouse.move(x+sx*box.width*.36,y+sy*box.width*.36);
+  }else await keyboard.down(key);
   try {
     if (before.every((value, i) => value === target[i])) {
       // A centre-to-wall approach needs several simulation frames. Observe
@@ -714,7 +737,8 @@ async function press(frame, delta, target, { center = false } = {}) {
       }, { target, delta, center }, { timeout: 3500 });
     }
   } finally {
-    await keyboard.up(key);
+    if(projected)await mouse.up();
+    else await keyboard.up(key);
   }
   await expect.poll(() => at(frame)).toEqual(target);
   await frame.waitForFunction(() => !Scene.traveling());
@@ -1058,7 +1082,9 @@ async function frontDoor(frame, r, name) {
         const jambs = [-1, 1].map(dx => ({ edge: point({ x: d.x + dx, y: d.y }),
           approach: point({ x: d.outside.x + dx, y: d.outside.y }),
         }));
-        const neighbour = jambs.find(({ edge: [x, y], approach }) => m.solid[y * m.w + x] && free(approach));
+        const neighbour = jambs.find(({ edge: [x, y], approach }) => free(approach) &&
+          (m.solid[y*m.w+x] || (b.measured && !LandmarkFootprints.footClear(b.foundation,
+            approach[0]-b.x,approach[1]-b.y,x-b.x,y-b.y,Movement.radius,false))));
         if (neighbour && [door, inside, outside].every(free)) {
           return { id: b.plan.id, door, inside, outside, neighbour, facing: [d.facing.x, d.facing.y] };
         }
@@ -1077,7 +1103,7 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
   const invalid = await frame.evaluate(() => {
     const { world } = Scene.debug(), violations = [];
     for (const b of world.blds) {
-      if (b.plan?.doors.some(d => d.side !== 'south') || b.enter && !b.plan?.doors.length)
+      if (b.plan?.doors.some(d => d.side !== 'south' && !(d.side==='east' && b.measured)) || b.enter && !b.plan?.doors.length)
         violations.push([b.name, b.x, b.y, 'entrance']);
       for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++)
         if (world.t[y * world.w + x] === 4) violations.push([b.name, x, y, 'shoreline']);

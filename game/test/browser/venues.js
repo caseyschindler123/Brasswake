@@ -46,12 +46,13 @@ async function approach(frame, kind, fields = {}) {
 async function clickActor(frame, [x, y]) {
   await frame.waitForFunction(([x, y]) => {
     const { cam, zoom } = Scene.debug(), canvas = document.querySelector('#stage canvas.over');
-    const px = (x * 16 + 8 - cam.x) * zoom, py = (y * 16 + 4 - cam.y) * zoom;
+    const [px,foot] = Scene.projectGround(x+.5,y+.5), py = foot-4*zoom;
     return px > 24 && px < canvas.clientWidth - 24 && py > 34 && py < canvas.clientHeight - 34;
   }, [x, y]);
   const point = await frame.evaluate(([x, y]) => {
     const { cam, zoom } = Scene.debug();
-    return { x: (x * 16 + 8 - cam.x) * zoom, y: (y * 16 + 4 - cam.y) * zoom };
+    const [sx,sy] = Scene.projectGround(x+.5,y+.5);
+    return { x:sx, y:sy-4*zoom };
   }, [x, y]);
   await frame.locator('#stage').click({ position: point });
 }
@@ -65,38 +66,47 @@ async function drive(frame, path) {
 async function walkAgainstFront(frame,b,offset=2,inside=false){
   const box=await frame.locator('.movement-joystick').boundingBox(),mouse=frame.page().mouse;
   const center=[box.x+box.width/2,box.y+box.height/2];
-  const at=await frame.evaluate(({id,offset,inside})=>{
-    const {world}=Scene.debug(),b=world.blds.find(o=>o.plan?.id===id),door=b.plan.doors[0];
-    const y=b.y+b.h-(inside?2:0);
-    const x=[-offset,offset,-offset-1,offset+1].map(dx=>b.x+door.x+dx).find(x=>!world.solid[y*world.w+x]&&!world.occ.has(y*world.w+x));
-    return [x,y];
+  const site=await frame.evaluate(({id,offset,inside})=>{
+    const {world}=Scene.debug(),b=world.blds.find(o=>o.plan?.id===id),d=b.plan.doors[0];
+    const {x:dx,y:dy}=d.facing, start=inside?d.inside:d.outside;
+    for(const n of [-offset,offset,-offset-1,offset+1]){
+      const x=b.x+start.x+n*dy,y=b.y+start.y+n*dx,i=y*world.w+x;
+      if(!world.solid[i]&&!world.occ.has(i))return {at:[x,y],dx,dy,n,measured:!!b.measured};
+    }
+    throw Error('No walking approach on the tested wall of '+b.name);
   },{id:b.id,offset,inside});
-  await stage(frame,at);
-  const footDistance=()=>frame.evaluate(id=>{
+  await stage(frame,site.at);
+  const footDistance=()=>frame.evaluate(({id,dx,dy})=>{
     const {world,P}=Scene.debug(),b=world.blds.find(o=>o.plan?.id===id);
-    const t=LandmarkFootprints.traces[b.townLandmark+'-'+b.r],x=(P.fx-b.x+.5)*48,y=t.grade+(P.fy-b.y+15/16-b.h)*48;
-    const distance=t.front.slice(1).map(([bx,by],i)=>{
-      const [ax,ay]=t.front[i],dx=bx-ax,dy=by-ay,u=Math.min(1,Math.max(0,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));
-      return Math.hypot(x-ax-u*dx,y-ay-u*dy)/48;
+    const x=P.fx-b.x+.5,y=P.fy-b.y+(b.foundation.centerFeet?.5:15/16);
+    const edges=b.foundation.edges.filter(e=>!e.door&&e.front);
+    const distances=edges.map(({a,b})=>{
+      const dx=b[0]-a[0],dy=b[1]-a[1],length=dx*dx+dy*dy;
+      const u=length?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/length)):0;
+      return Math.hypot(x-a[0]-u*dx,y-a[1]-u*dy);
     });
-    return {distance:Math.min(...distance),outside:!LandmarkFootprints.contains(t.front.concat(t.rear.slice().reverse()),x,y),x:P.fx};
-  },b.id);
+    return {distance:Math.min(...distances),outside:!LandmarkFootprints.contains(b.foundation.points,x,y),along:x*dy+y*dx};
+  },{...site,id:b.id});
+  async function steer(dx,dy){
+    const [sx,sy]=await frame.evaluate(([x,y])=>Scene.projectHeading(x,y),[dx,dy]);
+    await mouse.move(center[0]+sx*box.width*.36,center[1]+sy*box.height*.36);
+  }
   await mouse.move(...center);await mouse.down();
   try{
     const direction=inside?1:-1;
-    await mouse.move(center[0],center[1]+direction*box.height*.36);
+    await steer(site.dx*direction,site.dy*direction);
     await expect.poll(async()=>(await footDistance()).distance).toBeLessThan(.23);
     const feet=await footDistance();
     expect(feet.outside).toBe(!inside);expect(feet.distance).toBeGreaterThanOrEqual(.1599);
     if(b.kind==='dojo'){
-      const sign=at[0]<b.unit[0][0]?-1:1;
-      await mouse.move(center[0]+sign*box.width*.24,center[1]+direction*box.height*.24);
-      await expect.poll(async()=>Math.abs((await footDistance()).x-feet.x)).toBeGreaterThan(.35);
-      const sliding=await footDistance();expect(sliding.outside).toBe(!inside);expect(sliding.distance).toBeGreaterThanOrEqual(.1599);
+      const sign=Math.sign(site.n)*(inside&&site.measured?-1:1);
+      await steer(site.dx*direction+site.dy*sign,site.dy*direction+site.dx*sign);
+      await expect.poll(async()=>Math.abs((await footDistance()).along-feet.along)).toBeGreaterThan(.35);
+      const sliding=await footDistance();
+      expect(sliding.outside).toBe(!inside);expect(sliding.distance).toBeGreaterThanOrEqual(.1599);
     }
   }finally{await mouse.up();}
 }
-
 async function hero(frame) {
   await frame.locator('#nav [data-t=hero]').click();
   const coach = frame.locator('[data-a=coachok]');
@@ -113,6 +123,12 @@ async function restoreCharacter(page, name) {
   await expect(page.locator('#title')).toBeHidden();
 }
 
+test('venues · Tallyport survey registers every door bay, landing, working fitting and attendant',async({page})=>{
+  const audit=await require('./measured-town').measuredTownAudit(await surface(page));
+  expect(audit.errors).toEqual([]);
+  expect(audit).toMatchObject({lots:18,floors:24,doors:audit.plannedDoors});
+});
+
 test('venues · all eight towns have correctly staffed and furnished public buildings', async ({ page }, info) => {
   test.setTimeout(90000);
   const errors = observeErrors(page), frame = await surface(page);
@@ -124,6 +140,13 @@ test('venues · all eight towns have correctly staffed and furnished public buil
       ['casino', 'casino'], ['registrar', 'guild'], ['bench', 'work']];
     return Array.from({ length: 8 }, (_, i) => i + 1).flatMap(r => roles.map(([kind, slot]) => {
       const person = world.ents.find(e => e.r === r && e.kind === kind);
+      if(r===1&&['registrar','bench'].includes(kind)){
+        const label=kind==='bench'?'Workbench':'Trials clerk';
+        const [,x,y]=TallyportPlan.fixtures.find(([name])=>name===label);
+        const route=cardinal.some(([dx,dy])=>free(x+dx,y+dy)&&world.cartography.navigator.route([310,931],[x+dx,y+dy],[]));
+        return {r,kind,outdoor:true,inside:person?.x===x&&person?.y===y&&!world.venueRoofs.has(y*world.w+x),
+          occupied:world.occ.get(y*world.w+x)===person,accessible:route};
+      }
       const room = person && world.blds.find(b => b.plan?.id === person.venueId && b.r === r && b.slot === slot);
       if (!room) return { r, kind, missingRoom: true };
       const { x, y, w, h, plan } = room, index = (xx, yy) => yy * world.w + xx;
@@ -139,6 +162,7 @@ test('venues · all eight towns have correctly staffed and furnished public buil
       for (let j = 0; j < queue.length; j++) for (const [dx, dy] of cardinal) {
         const xx = queue[j][0] + dx, yy = queue[j][1] + dy, i = index(xx, yy);
         if (xx < x || yy < y || xx >= x + w || yy >= y + h || seen.has(i) || !free(xx, yy)) continue;
+        if(room.measured&&!LandmarkFootprints.footClear(room.measuredCollision,queue[j][0]-x,queue[j][1]-y,xx-x,yy-y,Movement.radius))continue;
         queue.push([xx, yy]); seen.add(i);
       }
       return { r, kind, inside, occupied, accessible: cardinal.some(([dx, dy]) => seen.has(index(person.x + dx, person.y + dy))),
@@ -151,9 +175,12 @@ test('venues · all eight towns have correctly staffed and furnished public buil
     tavern: [/./, 'bar'], casino: [/Card Room/, 'rtable'], registrar: [/Guildhall/, 'ltable'], bench: [/Workshop/, 'chest'] };
   const missingFittings = [];
   for (const room of result) {
+    if(room.outdoor)continue;
     const [label, fitting] = purpose[room.kind];
     expect(room.name).toMatch(label);
-    const required = [`f${room.r}_${fitting}`, ...(room.kind === 'healer' ? ['venue_medicine'] : [])];
+    const surveyed={healer:['f1_cupboard','venue_medicine'],casino:['venue_poker','venue_wheel','venue_blackjack']};
+    const required = room.r===1&&surveyed[room.kind] ? surveyed[room.kind]
+      : [`f${room.r}_${fitting}`, ...(room.kind === 'healer' ? ['venue_medicine'] : [])];
     for (const piece of required) if (!room.pieces.includes(piece)) missingFittings.push({ room: room.name, piece });
   }
   expect(missingFittings).toEqual([]);
@@ -204,7 +231,7 @@ test('venues · civic layouts have real open space and preserve existing roads a
       dungeons: Scene.cartographyCatalogue().filter(d => d.kind === 'stairs').map(d => d.id),
       ferries: Scene.ferries().map(f => f.id) };
   });
-  expect(facts.civic[0]).toMatchObject({ shape: 'L', court: false, freeAndOpen: true, doors: ['south'] });
+  expect(facts.civic[0]).toMatchObject({ shape: 'L', court: false, freeAndOpen: true, doors: ['east','south'] });
   expect(facts.civic[1]).toMatchObject({ shape: 'courtyard', court: true, freeAndOpen: true, doors: ['south'] });
   expect(facts.civic[2]).toMatchObject({ court: false, freeAndOpen: true, doors: ['south'] });
   for (const b of facts.civic) expect(b.open).toBeGreaterThan(4);
@@ -212,8 +239,8 @@ test('venues · civic layouts have real open space and preserve existing roads a
   expect(facts.capital).toBeLessThanOrEqual(80);
   expect(facts.roads).toEqual([[1, 4], [1, 3], [3, 4], [3, 6], [4, 8], [4, 6], [6, 7], [6, 8], [7, 8]]);
   expect(facts.clearRoads).toEqual([true, true]);
-  expect(facts.stairs).toBe(41);
-  expect(facts.upperRooms).toBe(33);
+  expect(facts.stairs).toBe(42);
+  expect(facts.upperRooms).toBe(34);
   expect(facts.cellars).toBe(8);
   expect(facts.dojoGalleries).toEqual([1,2,3,4,5,6,7,8]);
   expect(facts.distinctStairs).toBe(facts.stairs);
@@ -237,7 +264,7 @@ test('venues · civic layouts have real open space and preserve existing roads a
 test('venues · the joystick opens a real door, reveals the infirmary and triggers one cue each way', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await surface(page);
   const door = await frame.evaluate(() => {
-    const { world } = Scene.debug(), clinic = world.blds.find(b => b.r === 1 && b.slot === 'healer');
+    const { world } = Scene.debug(), clinic = world.blds.find(b => b.r === 2 && b.slot === 'healer');
     const index = clinic.plan.doors.findIndex(d => d.side === 'south'), d = clinic.plan.doors[index];
     const at = p => [clinic.x + p.x, clinic.y + p.y];
     const outside = at(d.outside), threshold = at(d), inside = at(d.inside), far = [outside[0], outside[1] + 1];
@@ -305,6 +332,18 @@ test('venues · the rounded dojo flank stops and deflects diagonal input on both
     const b=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];
     return {id:b.plan.id,kind:b.slot,unit:[[b.x+d.x,b.y+d.y]]};
   });
+  await stage(frame,b.unit[0]);
+  const proof=await frame.evaluate(id=>{
+    const facade=Scene.debug().world.blds.find(b=>b.plan?.id===id),faces=Scene.measuredDoors(id);
+    return faces.map(face=>{
+      const edge=facade.foundation.edges.find(e=>e.door&&e.side===face.side);
+      const ground=[edge.a,edge.b].map(([x,y])=>Scene.projectGround(facade.x+x,facade.y+y)).sort((a,b)=>a[0]-b[0]);
+      const image=face.polygon.slice(2).sort((a,b)=>a[0]-b[0]);
+      return {side:face.side,error:Math.max(...ground.map(([x,y],i)=>Math.hypot(x-image[i][0],y-image[i][1])))};
+    });
+  },b.id);
+  expect(proof.map(p=>p.side)).toEqual(['S','E']);
+  for(const face of proof)expect(face.error).toBeLessThan(.6);
   // Four cells from the entrance, the drum's front is visibly oblique.
   await walkAgainstFront(frame,b,4);
   expect(await frame.evaluate(()=>Scene.outdoors())).toBe(true);
@@ -319,10 +358,9 @@ test('venues · a returning player can walk from a former dojo floor tile to the
   const frame=await surface(page);
   const route=await frame.evaluate(()=>{
     const {world}=Scene.debug(),b=world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];
-    // This center tile was floor in the published 13-by-14 dojo. The new
-    // north wall crosses its address. Load the old position through normal recovery.
-    const saved=[b.x+6,b.y];
-    if(b.plan.tiles[6]!==Buildings.WALL)throw Error('Expected the new rear wall at the former floor tile');
+    // A previously open equipment-room floor cell now contains the registered rack.
+    const saved=[b.x+11,b.y+1];
+    if(!world.solid[saved[1]*world.w+saved[0]])throw Error('Missing rack at the former floor tile');
     Scene.load(saved,1);
     const at=Scene.pos(),entry=[b.x+d.outside.x,b.y+d.outside.y];
     const path=world.cartography.navigator.route(at,entry,[])?.path;
@@ -347,11 +385,12 @@ test('venues · the second beginner student has an open teaching approach beside
     const {world}=Scene.debug(),b=world.blds.find(o=>o.r===1&&o.townLandmark==='dojo');
     const student=world.ents.find(e=>e.venueId===b.plan.id&&e.kind==='student'&&e.i===1);
     const approach=[student.x,student.y+1],index=approach[1]*world.w+approach[0];
-    return {student:[student.x-b.x,student.y-b.y],benches:b.furniture.filter(p=>p.p==='f1_bench').map(p=>[Math.floor(p.x),Math.floor(p.y)]),
-      open:!world.solid[index]&&!world.occ.has(index),route:world.cartography.navigator.route(Scene.pos(),approach,[])?.path};
+    const clear=LandmarkFootprints.footClear(b.measuredCollision,student.x-b.x,student.y-b.y,approach[0]-b.x,approach[1]-b.y,Movement.radius);
+    return {student:[student.x-b.x,student.y-b.y],rack:b.furniture.find(p=>p.label==='Equipment rack').box,
+      open:clear&&!world.solid[index]&&!world.occ.has(index),route:world.cartography.navigator.route(Scene.pos(),approach,[])?.path};
   });
   expect(layout.student).toEqual([10,3]);
-  expect(layout.benches).toEqual([[9,5]]);
+  expect(layout.rack).toEqual([10,1,2,1]);
   expect(layout.open).toBe(true);
   expect(layout.route?.length).toBeGreaterThan(1);
   const {visit}=require('./first-day-helper');
@@ -377,7 +416,7 @@ test('venues · the first dojo uses modular construction and Odalys still teache
   const hall = await frame.evaluate(() => {
     const { map,world } = Scene.debug(), room = map.blds.find(b => b.townLandmark==='dojo'&&b.r===1);
     return { sameView:map===world, modular: !!room, floors: room ? room.plan.tiles.filter(t => t === Buildings.FLOOR).length : 0,
-      walls: room ? room.plan.edges.length : 0, mats: room ? room.furniture.filter(p => p.p === 'venue_training_mat').length : 0,
+      walls: room ? room.foundation.edges.filter(e=>!e.door).length : 0, mats: room ? room.furniture.filter(p => p.p === 'venue_training_mat').length : 0,
       positions: map.ents.filter(e => e.kind === 'odalys' || (e.kind === 'dummy' && e.i === 9)).map(e => [e.kind, e.x-room.x, e.y-room.y]) };
   });
   expect(hall).toMatchObject({ sameView:true, modular: true, mats: 2 });
@@ -413,7 +452,8 @@ test('venues · a physical stair restores its upper room and returns to the same
     const footprint=plan=>[...plan.tiles].map(t=>t===Buildings.VOID||t===Buildings.COURT?t:Buildings.FLOOR);
     const walk=[[1,0],[0,-1],[-1,0]].map(([dx,dy])=>[P.x+dx,P.y+dy]).find(([x,y])=>{
       const xx=x-b.x,yy=y-b.y,i=yy*room.w+xx;
-      return xx>0&&yy>0&&xx<room.w-1&&yy<room.h-1&&!room.solid[i]&&!room.occ.has(i);
+      return xx>=0&&yy>=0&&xx<room.w&&yy<room.h&&!room.solid[i]&&!room.occ.has(i)
+        &&LandmarkFootprints.footClear(upper.measuredCollision,P.x-b.x,P.y-b.y,xx,yy,Movement.radius,true);
     });
     const healer=map.ents.find(e=>e.kind==='healer'&&e.r===1);
     return {sameView:map===world, state:Scene.venueState(),walk,origin:[b.x,b.y],
@@ -474,7 +514,7 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
     return {routes,rooms};
   },region);
   expect(town.rooms.map(b=>b.kind).sort()).toEqual(['bank','casino','dojo']);
-  expect(town.routes.map(b=>b.floor).sort()).toEqual(region===8?[-1,1,1,1,1,1]:[-1,1,1,1,1]);
+  expect(town.routes.map(b=>b.floor).sort()).toEqual(region===1||region===8?[-1,1,1,1,1,1]:[-1,1,1,1,1]);
   for(const b of town.rooms){
     expect(b.access,b.name+' approach from town').toBe(true);
     await walkAgainstFront(frame,b);
@@ -483,18 +523,40 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
       const building=Scene.debug().world.blds.find(x=>x.plan?.id===id);
       return building.fa===1&&building.doorMotion?.[0]?.amount>=.45;
     },b.id);
+    if(region===1){
+      const registration=await frame.evaluate(id=>{
+        const site=Scene.debug().world.blds.find(o=>o.plan?.id===id);
+        return Scene.measuredDoors(id).map(({index,polygon,side,at,outside})=>{
+          const d=site.measured.doors[index], mid=d.k+d.span/2, half=(d.span===1?1:2.4)/3;
+          const support=k=>side==='S'?Scene.projectGround(site.x+k,site.y+site.h):Scene.projectGround(site.x+site.w,site.y+k);
+          const ends=[support(mid-half),support(mid+half)].sort((a,b)=>a[0]-b[0]);
+          const [tl,tr,br,bl]=polygon;
+          const error=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1]);
+          return {side,aligned:error(ends[0],bl)<.05&&error(ends[1],br)<.05,
+            upright:Math.abs(tl[0]-bl[0])<.05&&Math.abs(tr[0]-br[0])<.05&&bl[1]>tl[1],
+            slope:Math.abs((br[1]-bl[1])/(br[0]-bl[0])),at,outside,door:d};
+        });
+      },b.id);
+      expect(registration.length).toBeGreaterThan(0);
+      for(const face of registration){
+        expect(face).toMatchObject({aligned:true,upright:true,side:face.door.side,at:face.door.at,outside:face.door.out});
+        expect(face.slope).toBeCloseTo(.5,5);
+      }
+    }
     await drive(frame,b.unit.slice(1));
     expect(await frame.evaluate(kind=>{
       const {map,world,P}=Scene.debug();
       return map===world&&world.venueRoofs.get(P.y*world.w+P.x).slot===kind;
     },b.kind)).toBe(true);
-    await frame.waitForFunction(id=>{const o=Scene.debug().world.blds.find(b=>b.plan?.id===id);return o.view?.floor&&o.fa===0;},b.id);
+    await frame.waitForFunction(id=>{const o=Scene.debug().world.blds.find(b=>b.plan?.id===id);return (o.measured||o.view?.floor)&&o.fa===0;},b.id);
+    if(region!==1){
     const proof=await frame.evaluate(landmarkProof,{id:b.id,overlay:!!process.env.BW_LANDMARK_PROOF});
     if(proof.image)await info.attach(b.kind+'-'+region+'-registration',{body:Buffer.from(proof.image,'base64'),contentType:'image/png'});
     expect(proof,b.name+' native origin, doorway patch and rendered floor mask').toMatchObject({width:true,grade:true,aperture:true,mismatched:0});
     expect(proof.sideError,b.name+' side wall returns').toBeLessThanOrEqual(6);
     expect(proof.medianContact,b.name+' structural foundation').toBeLessThan(4);
     expect(proof.nearWorstContact,b.name+' projecting posts, trim and steps').toBeLessThan(12);
+    }
     await drive(frame,[b.unit[1],b.unit[0]]);
   }
   for(const [i,v] of town.routes.entries()){

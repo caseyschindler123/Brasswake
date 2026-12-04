@@ -1,0 +1,96 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const town = require('../src/tallyport_plan');
+const geography = require('../src/geography');
+const steps = [[1,0],[0,1],[-1,0],[0,-1]];
+const key = (x,y) => x+','+y;
+
+function* tiles(x,y,w,h) {
+  for (let row=y; row<y+h; row++) {
+    for (let col=x; col<x+w; col++) yield [col,row];
+  }
+}
+
+test('18 surveyed lots, 24 measured floors and 26 exact door spans fit the occupied town and harbour', () => {
+  assert.deepEqual(geography.city(1), [294,909,346,944]);
+  const expected = [
+    [300,922,10,6],[313,923,7,5],[329,922,13,7],[300,935,12,9],[315,936,14,7],
+    [323,949,7,7],[332,936,6,4],[340,936,6,5],[314,911,7,5],[323,910,8,7],
+    [314,901,12,8],[300,909,5,4],[307,909,5,4],[334,910,5,4],[341,910,5,4],
+    [300,953,13,9],[320,970,12,9],[284,989,11,8]
+  ];
+  assert.deepEqual(town.buildings.map(b=>[b.x,b.y,b.w,b.h]),expected);
+  assert.equal(town.buildings.flatMap(b=>b.doors).length,26);
+  assert.equal(town.buildings.flatMap(b=>b.levels).length,24);
+  const occupied = new Set(), streets = new Set();
+  for (const b of town.buildings) {
+    for (const [x,y] of tiles(b.x,b.y,b.w,b.h)) {
+      assert.ok(!occupied.has(key(x,y)),b.name+' overlaps at '+key(x,y));
+      occupied.add(key(x,y));
+    }
+  }
+  for (const [,x,y,w,h] of town.roads) for (const [col,row] of tiles(x,y,w,h)) streets.add(key(col,row));
+  for (const {path} of town.spurs) for (const point of path) streets.add(key(...point));
+  for (const point of streets) assert.ok(!occupied.has(point),'Street enters lot at '+point);
+  for (const [,x,y] of town.fixtures) streets.delete(key(x,y));
+  const queue = [[310,931]], reached = new Set([key(...queue[0])]);
+  for (let i=0; i<queue.length; i++) for (const [dx,dy] of steps) {
+    const x=queue[i][0]+dx, y=queue[i][1]+dy, next=key(x,y);
+    if (!streets.has(next) || reached.has(next)) continue;
+    reached.add(next);
+    queue.push([x,y]);
+  }
+  for (const [place,x,y] of town.anchors) assert.ok(reached.has(key(x,y)),place);
+  for (const b of town.buildings) for (const d of b.doors) {
+    for (let i=0; i<d.span; i++) {
+      assert.ok(reached.has(key(d.out[0]+(d.side==='S'?i:0),d.out[1]+(d.side==='E'?i:0))),b.name+' '+d.use);
+    }
+  }
+});
+
+test('the floor register preserves usable room shapes, uniquely adjacent openings and fitted dimensions', () => {
+  for (const b of town.buildings) for (const floor of b.levels) {
+    const cellRoom = new Map();
+    for (const room of floor.rooms) for (const [x,y] of tiles(room.x,room.y,room.w,room.h)) {
+      assert.ok(x>=0 && y>=0 && x<b.w && y<b.h && !cellRoom.has(key(x,y)), b.name+' '+room.n);
+      cellRoom.set(key(x,y),room);
+    }
+    assert.equal(cellRoom.size,b.w*b.h);
+    for (const link of floor.links) {
+      assert.equal(cellRoom.get(key(link.x,link.y)),link.b);
+      assert.equal(cellRoom.get(key(link.x-Number(link.side==='E'),link.y-Number(link.side==='S'))),link.a);
+    }
+    const occupied=new Set();
+    for (const [name,x,y,w,h] of floor.fit) {
+      const room=cellRoom.get(key(x,y));
+      assert.ok(room && room.n!=='Open court',name);
+      for (const [col,row] of tiles(x,y,w,h)) {
+        const cell=key(col,row);
+        assert.equal(cellRoom.get(cell),room,b.name+' '+name);
+        assert.ok(!occupied.has(cell),b.name+' overlapping furnishings');
+        occupied.add(cell);
+      }
+    }
+  }
+  const dojo=town.buildings.find(b=>b.id===3);
+  assert.deepEqual(dojo.doors.map(d=>[d.side,d.k,d.span]),[['S',6,2],['E',4,1]]);
+  assert.deepEqual(dojo.levels[0].fit.find(f=>f[0]==='Equipment rack').slice(1),[10,1,2,1]);
+});
+
+test('loading older characters relocates surface coordinates once and preserves their indoor and dungeon coordinates', () => {
+  const slot = {pos:[300,925], interior:{r:1,x:2,y:4,back:[300,925]},
+    dungeon:{r:1,x:4,y:2,back:[300,925]}, remains:{r:1,x:300,y:925,loot:['deed']},
+    deathPending:{r:1,at:[300,925]}};
+  town.migrateSlot(slot);
+  assert.deepEqual(slot.pos,[302,925]);
+  assert.deepEqual(slot.interior,{r:1,x:2,y:4,back:[302,925]});
+  assert.deepEqual(slot.dungeon,{r:1,x:4,y:2,back:[302,925]});
+  assert.deepEqual(slot.remains,{r:1,x:302,y:925,loot:['deed']});
+  assert.deepEqual(slot.deathPending.at,[302,925]);
+  const once=structuredClone(slot);
+  town.migrateSlot(slot);
+  assert.deepEqual(slot,once);
+  const away={pos:[640,1020]};
+  town.migrateSlot(away);
+  assert.deepEqual(away.pos,[640,1020]);
+});

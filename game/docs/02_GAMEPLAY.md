@@ -44,7 +44,7 @@ The selection screen offers Delete a character and Delete this world. Both requi
   - a ring of stones holding the Examiner
   - a dungeon entrance
 
-Enterable buildings open on the south façade. Placement reserves dry ground around the foundation and checks the door and its street approach against foreground buildings. The symbol on each mounted service plaque matches the map. Tapping its visible face shows the premises name and services. Trees fade their canopy around characters and doorways, keeping the trunk and roots readable where they stop movement.
+Tallyport's measured town design supports south and east entrances. Other towns use the established south façade. Placement reserves dry ground around the foundation and checks the door and its street approach against foreground buildings. The symbol on each mounted service plaque matches the map. Tapping its visible face shows the premises name and services. Trees fade their canopy around characters and doorways, keeping the trunk and roots readable where they stop movement.
 
 | # | Region | Circle teaches | Examiner | Dungeon |
 |---|---|---|---|---|
@@ -466,6 +466,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-12-03. Adopted the measured Tallyport plan for the rebuild. Its 18 lots share the existing world grid. Entrances, furnishings and stairs occupy surveyed positions, including the two approaches to the round training hall. See [town design](TOWN_DESIGN.md).
 
 - **2026-12-03 · Monster families and larger hunting grounds.** Add 20 repeatable variants across Tallyport, Brackwater, Haverly, Four Fords, Cinderwick and Aldermoot. Expand nine hunting floors and two camps, with readable dragon breath arcs and ordinary methods for earning loot and practice. [Build and checks](plans/2026-12-03-monster-families-and-larger-camps.md)
 

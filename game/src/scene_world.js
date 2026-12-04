@@ -69,7 +69,8 @@
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return true;
     for(const b of nearby){
-      if(!LandmarkFootprints.footClear(b.foundation,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed))return false;
+      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.foundation;
+      if(!LandmarkFootprints.footClear(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed))return false;
     }
     return true;
   }
@@ -77,7 +78,8 @@
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return null;
     for(const b of nearby){
-      const slide=LandmarkFootprints.footSlide(b.foundation,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed);
+      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.foundation;
+      const slide=LandmarkFootprints.footSlide(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed);
       if(slide)return slide;
     }
     return null;
@@ -149,7 +151,7 @@
     const x=(b.x+d.x)*T+(d.side==='east'?T:d.side==='west'?0:T/2);
     const y=(b.y+d.y)*T+(d.side==='south'?T:0);
     let doorX=x,sill=y,lintel=y-29;
-    if(b.foundation){
+    if(b.foundation&&!b.measured){
       const edge=b.foundation.edges.find(e=>e.door);
       doorX=(b.x+(edge.a[0]+edge.b[0])/2)*T;
       sill=(b.y+(edge.a[1]+edge.b[1])/2)*T;
@@ -164,7 +166,7 @@
   function townBuildingCovers(b,x,y){
     const column=Math.floor(x/T-b.x);
     if(column<0||column>=b.w||y>b.by+1)return false;
-    if(b.foundation){
+    if(b.foundation&&!b.measured){
       const kind=b.townLandmark||b.slot, art=LandmarkArt[kind+'-'+b.r],height=art.grade/K;
       const rise=b.by+1-y;
       // The tiered roof narrows toward the top. The lower painted walls still
@@ -195,7 +197,7 @@
       ||Geography.inTown(b.x,b.y,8)||m.districts.some(({box})=>b.x>=box[0]&&b.x<=box[2]&&b.y>=box[1]&&b.y<=box[3]));
     const blocked=[];
     for(const b of buildings)for(const d of b.plan?.doors||[]){
-      const obstacle=townEntranceBlocker(b,d,buildings);
+      const obstacle=b.measured?null:townEntranceBlocker(b,d,buildings);
       const at=(b.y+d.outside.y)*m.w+b.x+d.outside.x;
       if(obstacle||m.solid[at]||[d,d.outside,d.inside].some(p=>{const e=m.occ.get((b.y+p.y)*m.w+b.x+p.x);return e&&!e.wander;}))blocked.push({b,d,obstacle});
     }
@@ -231,7 +233,7 @@
     const meadow=o.walkInEstate&&o.plan.shape==='courtyard'&&img('g/meadow.webp');
     return WORLD_BUILDING_CACHE.get(o, artVer, () => BuildingView.create(o.plan, { piece: key => key==='estate_courtyard'&&meadow?.ok ? meadow.im : key.startsWith('venue_') ? venueProp(key,o.r).c : worldPiece(o.pokerGallery&&key==='floor8'?'floor1':key), r: o.r,
         roofFamily: o.roofFamily || (o.r === 2 || o.r === 4 ? 3 : o.r === 5 || o.r === 8 ? 4 : o.r === 6 || o.r === 7 ? 2 : 1),
-        furniture: o.furniture, painted: true, foundation:o.foundation, landmark:o.townLandmark, estate:o.walkInEstate||o.estateUpper,
+        furniture: o.furniture, painted: true, foundation:o.measured?null:o.foundation, landmark:o.townLandmark, estate:o.walkInEstate||o.estateUpper,
         storeyLift: o.storeyLift || 0, belowGround: o.belowGround }));
   }
   function worldBuildingFloor(o, g, ox0, oy0, dt) {

@@ -352,13 +352,16 @@
       }
     }
     townRepairEntrances(m);
+    rebuildTallyport(m);
     m.venueRoofs = new Map();
     m.doorApproaches = new Set();
     m.publicVenueDistrict = new Set();
     for (const b of m.blds) if (b.modular && b.enter) {
       for (const door of b.plan.doors) {
-        for (const p of [door.outside, door, door.inside])
-          m.doorApproaches.add((b.y + p.y) * m.w + b.x + p.x);
+        for (const p of [door.outside,door,door.inside])for(let k=0;k<(door.span||1);k++){
+          const xx=b.x+p.x+(door.side==='south'?k:0),yy=b.y+p.y+(door.side==='east'?k:0);
+          m.doorApproaches.add(yy*m.w+xx);
+        }
         // A broad tree crown can hide the whole front door from the street
         // even when its trunk stands several walkable tiles away.
         const x=b.x+door.outside.x,y=b.y+door.outside.y;
@@ -425,7 +428,7 @@
     return buildingContainsPlayer(b)?b:null;
   }
   function dojoActor(b, actor, dynamic=false) {
-    const [x,y]=dojoAt(b,actor.x,actor.y);
+    const [x,y]=b.measured?measuredDojoPosition(b,actor.x,actor.y):dojoAt(b,actor.x,actor.y);
     return addEnt(world,{...actor,x,y,r:b.r,venueId:b.plan.id,dojoDynamic:dynamic});
   }
   function dojoRoster(b, fill) {
@@ -453,7 +456,7 @@
   function moveDojoActor(actor,x,y) {
     const b=currentDojo();
     if(!b||actor.venueId!==b.plan.id)return;
-    const at=dojoAt(b,x,y);
+    const at=b.measured?measuredDojoPosition(b,x,y,actor):dojoAt(b,x,y);
     sit(world,actor,...at);
     [actor.fx,actor.fy]=at;
     actor.tx=actor.ty=null;
@@ -603,8 +606,11 @@
     return m;
   }
 
-  function venueRoom(v){return v.room ||= v.type==='estate'?estateUpper(v):venueUpper(v);}
-  function venueProgress(v){return clamp((v.street[1]-P.fy)*Math.sign(v.floor)-.5,0,1);}
+  function venueRoom(v){return v.room ||= v.measuredLevel?measuredUpper(v):v.type==='estate'?estateUpper(v):venueUpper(v);}
+  function venueProgress(v){
+    if(v.measuredFlight)return clamp((P.fy-v.street[1])/(v.landing[1]-v.street[1]),0,1);
+    return clamp((v.street[1]-P.fy)*Math.sign(v.floor)-.5,0,1);
+  }
   function venueLift(){
     if(P?.venueSteps){
       const v=P.venueSteps, from=v.parent?.floor||0;
@@ -619,7 +625,8 @@
   function venueBlocks(x,y){
     if(map!==world)return null;
     const climb=P?.venueSteps, upper=P?.venueFloor;
-    if(climb)return x!==climb.stair.x||Math.abs(y-climb.stair.y)>1;
+    if(climb)return x!==climb.stair.x||Math.abs(y-climb.stair.y)>(climb.measuredFlight?2:1);
+    if(world.measuredStairs?.has(y*world.w+x))return !measuredEntry(world,x,y,P.x,P.y,upper);
     const stair=world.venueStairs?.get(y*world.w+x);
     if(stair?.type==='estate'){
       const from=upper===stair?stair.landing:(upper||null)===stair.parent?stair.street:null;
@@ -641,7 +648,7 @@
     if(map!==world||!world.venueStairs||!P)return;
     const x=Math.round(P.fx),y=Math.round(P.fy);
     if(!P.venueSteps){
-      const stair=world.venueStairs.get(y*world.w+x);
+      const stair=world.measuredStairs?.has(y*world.w+x)?measuredEntry(world,x,y,oldX,oldY,P.venueFloor):world.venueStairs.get(y*world.w+x);
       const from=stair&&(P.venueFloor===stair?stair.landing:
         stair.type!=='estate'||(P.venueFloor||null)===stair.parent?stair.street:null);
       if(!from||oldX!==from[0]||oldY!==from[1])return;
@@ -649,8 +656,8 @@
       venueRoom(stair);
     }
     const stair=P.venueSteps, progress=venueProgress(stair);
-    if(y===stair.stair.y||progress>0&&progress<1)return;
-    const floor=progress>=1?stair:stair.parent||null;
+    if(stair.measuredFlight?y!==stair.street[1]&&y!==stair.landing[1]:y===stair.stair.y||progress>0&&progress<1)return;
+    const floor=(stair.measuredFlight?y===stair.landing[1]:progress>=1)?stair:stair.parent||null;
     P.venueSteps=null;
     if(floor!==(P.venueFloor||null)){P.venueFloor=floor;host.venueChanged?.();}
   }
@@ -673,7 +680,7 @@
     const v=world.venues.get(data.id);
     if(!v||v.r!==data.r||data.f!==v.floor)return false;
     const room=venueRoom(v), b=v.building;
-    const at=chartOpen(room,data.x,data.y)&&(!b.foundation||LandmarkFootprints.footClear(b.foundation,data.x,data.y,data.x,data.y,Movement.radius,true))?[data.x+b.x,data.y+b.y]:v.landing;
+    const at=chartOpen(room,data.x,data.y)&&(!b.foundation||LandmarkFootprints.footClear(room.blds[0].measuredCollision||b.foundation,data.x,data.y,data.x,data.y,Movement.radius,true))?[data.x+b.x,data.y+b.y]:v.landing;
     go(world,...v.street);
     P.venueFloor=v;
     [P.x,P.y]=[P.fx,P.fy]=at;
@@ -924,14 +931,14 @@
       if (map.venue) venueOpenAir(b,list);
       return;
     }
-    if (b.slot === 'casino' && b.fa < 1) {
+    if (!b.measured && b.slot === 'casino' && b.fa < 1) {
       venueFittingLayer(list,'venue_runner',(b.x+b.w/2+.5)*T,(b.y+b.h-1.4)*T,b.y*T);
     }
-    if (b.fa < 1) {
+    if (!b.measured && b.fa < 1) {
       if (b.stalls) venueStableLayers(b,list);
       venueSurfaceLayers(b,list);
     }
-    if (b.storeyLift && b.fa > .01) venueUpperWalls(b,list);
+    if (!b.measured && b.storeyLift && b.fa > .01) venueUpperWalls(b,list);
     const now = performance.now();
     if (!b.doorMotion) b.doorMotion = b.plan.doors.map(() => ({ amount:0, open:false, last:now }));
     for (const [index,d] of b.plan.doors.entries()) {

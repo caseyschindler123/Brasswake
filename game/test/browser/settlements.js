@@ -43,7 +43,7 @@ test('settlements · all eight towns connect three independent dealers and an ac
   });
   expect(facts).toHaveLength(16);
   for (const f of facts) {
-    expect(f,`region ${f.r} ${f.type}`).toMatchObject({street:true,joins:true,doors:1});
+    expect(f,`region ${f.r} ${f.type}`).toMatchObject({street:true,joins:true,doors:f.r===1&&f.type==='stable'?2:1});
     const expected=f.type==='casino'?['blackjack','poker','wheel']:['stablekeep'];
     expect(f.roles.map(e=>e.key).sort()).toEqual(expected);
     expect(f.roles.every(e=>e.reachable&&e.occupies)).toBe(true);
@@ -55,18 +55,18 @@ test('settlements · all eight towns connect three independent dealers and an ac
 test('settlements · a street sign identifies its games and a player walks to each table', async ({page}, info) => {
   test.setTimeout(110000);
   const errors=observeErrors(page), frame=await settlement(page);
-  const {door,entry,signId}=await frame.evaluate(()=>{
+  const {door,entry,inside,signId}=await frame.evaluate(()=>{
     const p=Scene.debug().world.cartography.destinations.find(p=>p.r===1&&p.type==='casino');
     const {building:b,door:d}=p;
     const entry=[b.x+d.outside.x,b.y+d.outside.y];
-    Scene.hop(entry[0],entry[1]+2);
-    return {entry,door:[b.x+d.x,b.y+d.y],signId:p.id};
+    Scene.hop(entry[0]+d.facing.x,entry[1]+d.facing.y);
+    return {entry,door:[b.x+d.x,b.y+d.y],inside:[b.x+d.inside.x,b.y+d.inside.y],signId:p.id};
   });
   await frame.waitForFunction(()=>!Scene.debug().map.pending);
   await frame.waitForTimeout(3400); // The area banner briefly covers the sign.
   const sign=await frame.evaluate(id=>{
-    const {cam,zoom}=Scene.debug(),[x,y,w,h]=Scene.serviceSignBounds(id);
-    return {x:(x+w/2-Math.round(cam.x*3)/3)*zoom,y:(y+h/2-Math.round(cam.y*3)/3)*zoom};
+    const face=Scene.measuredSign(id);
+    return {x:face.reduce((s,p)=>s+p[0],0)/face.length,y:face.reduce((s,p)=>s+p[1],0)/face.length};
   },signId);
   const canvas=frame.locator('#stage'), sheet=frame.locator('#sheet');
   await screenshot(page,info,'settlement-card-room-frontage');
@@ -78,7 +78,7 @@ test('settlements · a street sign identifies its games and a player walks to ea
   await frame.waitForTimeout(500);
   await sheet.getByRole('button',{name:'Done'}).click();
   await expect(sheet).toBeHidden();
-  await drivePath(frame,[[entry[0],entry[1]+1],entry,door,[door[0],door[1]-1]],false);
+  await drivePath(frame,[entry,door,inside],false);
   await frame.waitForFunction(()=>Scene.debug().world.blds.some(b=>b.r===1&&b.slot==='casino'&&b.inside&&b.fa===0));
   await screenshot(page,info,'settlement-card-room-interior');
   const stick = frame.getByRole('group', { name: 'Movement joystick' });
@@ -99,7 +99,8 @@ test('settlements · a street sign identifies its games and a player walks to ea
       const {cam,zoom}=Scene.debug();
       const at=Scene.pos();
       if(Math.abs(at[0]-x)+Math.abs(at[1]-y)!==1)throw Error(`Dealer at ${x},${y} is out of reach from ${at}`);
-      return {x:(x*16+8-cam.x)*zoom,y:(y*16+4-cam.y)*zoom};
+      const [sx,sy]=Scene.projectGround(x+.5,y+.5);
+      return {x:sx,y:sy-4*zoom};
     },a.xy);
     await canvas.click({position:point});
     await frame.waitForTimeout(500);

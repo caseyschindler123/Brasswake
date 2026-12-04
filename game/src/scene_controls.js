@@ -4,7 +4,8 @@
     w: [0, -1], s: [0, 1], a: [-1, 0], d: [1, 0]
   };
   const JOYSTICK_DIRECTIONS = [[1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0], [-1, -1], [0, -1], [1, -1]];
-  let joy = null, key = null;
+  let joy = null;
+  const heldKeys = new Set();
 
   const inputAvailable = () => running && map && P && !locked && !(host.inputBlocked && host.inputBlocked());
   const movementKey = e => e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -34,7 +35,7 @@
   function clearSceneControls() {
     stopCombatApproach();
     stopJoystick();
-    key = null;
+    heldKeys.clear();
     stopManualStep();
   }
 
@@ -99,7 +100,7 @@
       if (Object.hasOwn(MOVE_KEYS, pressed)) {
         e.preventDefault();
         stopCombatApproach();
-        if (!e.repeat && joy.pointer === null) key = pressed;
+        if (!e.repeat && joy.pointer === null) heldKeys.add(pressed);
       } else if (!e.repeat && (pressed === ' ' || pressed === 'Enter') && near &&
           !e.composedPath()[0]?.closest?.('button, a[href], summary')) {
         e.preventDefault();
@@ -107,9 +108,7 @@
       }
     });
     window.addEventListener('keyup', e => {
-      if (movementKey(e) !== key) return;
-      key = null;
-      if (P?.manual) stopManualStep();
+      if (heldKeys.delete(movementKey(e)) && !heldKeys.size && P?.manual) stopManualStep();
     });
   }
 
@@ -118,14 +117,19 @@
       joy.available = available;
       joy.base.setAttribute('aria-disabled', String(!available));
     }
-    if (!available && (key || joy && joy.pointer !== null || P?.path.length)) clearSceneControls();
+    if (!available && (heldKeys.size || joy && joy.pointer !== null || P?.path.length)) clearSceneControls();
     return available;
   }
 
   function manualMovement() {
     if (!syncSceneControls()) return;
     const joystick = joy && joy.pointer !== null;
-    const direction = joystick ? joy.direction : MOVE_KEYS[key];
+    let dxScreen=0,dyScreen=0;
+    for(const pressed of heldKeys){
+      const [dx,dy]=MOVE_KEYS[pressed];dxScreen+=dx;dyScreen+=dy;
+    }
+    const keys=(dxScreen||dyScreen)?[Math.sign(dxScreen),Math.sign(dyScreen)]:null;
+    const direction = tallyControlDirection(joystick ? joy.direction : keys);
     if (!direction) { if(P.manual)stopManualStep(); return null; }
     const [dx, dy] = direction;
     P.run = !!(joystick && joy.run);

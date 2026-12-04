@@ -1,0 +1,465 @@
+// Measured Tallyport design. All rectangles are northwest corner, width, depth.
+// World X runs east and Y south. Level room and fitting offsets are parcel-local.
+const TallyportPlan = (() => {
+  function level(name, height, roomRows, openings, fit) {
+    const rooms = roomRows.map(([n, x, y, w, h]) => ({ n, x, y, w, h }));
+    const links = openings.map(([from, to, side, x, y]) => ({ a: rooms[from], b: rooms[to], side, x, y }));
+    return { name, height, rooms, links, fit };
+  }
+  function parcel(id, name, x, y, w, h, old, doorRows, levels) {
+    const doors = doorRows.map(([side, k, span, use]) => {
+      const at = side === 'S' ? [x+k, y+h-1] : [x+w-1, y+k];
+      const out = [at[0] + Number(side === 'E'), at[1] + Number(side === 'S')];
+      return { side, k, span, use, at, out };
+    });
+    return { id, name, x, y, w, h, old, doors, levels };
+  }
+  const buildings = [
+    parcel(1, "Harbour Counting House", 300, 922, 10, 6, [298,922],
+      [["S",4,1,"Customers"],["E",1,1,"Staff"]], [
+        level("Cellar", 2.4,
+          [
+            ["Stair hall", 0, 0, 2, 6],
+            ["Deed archive", 2, 0, 4, 6],
+            ["Strongroom", 6, 0, 4, 6]
+          ],
+          [[0,1,"E",2,2],[1,2,"E",6,2]],
+          [
+            ["Deed shelves", 2, 0, 3, 1],
+            ["Strongboxes", 8, 1, 1, 3]
+          ]),
+        level("Ground", 2.7,
+          [
+            ["Stair hall", 0, 0, 2, 6],
+            ["Tellers & receiving", 2, 0, 8, 2],
+            ["Banking hall", 2, 2, 8, 4]
+          ],
+          [[1,2,"S",5,2],[0,2,"E",2,3]],
+          [
+            ["Teller counter", 4, 0, 3, 1],
+            ["Writing desk", 7, 4, 2, 1]
+          ]),
+        level("Upper", 2.4,
+          [
+            ["Stair hall", 0, 0, 2, 6],
+            ["Clerks’ office", 2, 0, 5, 6],
+            ["Audit room", 7, 0, 3, 6]
+          ],
+          [[0,1,"E",2,2],[1,2,"E",7,2]],
+          [
+            ["Audit desk", 7, 1, 2, 1]
+          ]),
+      ]),
+    parcel(2, "Harbour Guildhall", 313, 923, 7, 5, [311,923],
+      [["S",3,1,"Guild entrance"]], [
+        level("Ground", 2.7,
+          [
+            ["Rolls", 0, 0, 3, 2],
+            ["Contract desk", 0, 2, 3, 3],
+            ["Meeting room", 3, 0, 4, 5]
+          ],
+          [[0,1,"S",1,2],[1,2,"E",3,3]],
+          [
+            ["Roll cabinet", 0, 0, 2, 1],
+            ["Meeting table", 4, 1, 2, 2]
+          ]),
+      ]),
+    parcel(3, "Harbour Training Hall", 329, 922, 13, 7, [329,922],
+      [["S",6,2,"Pupils"],["E",4,1,"Court exit"]], [
+        level("Ground", 3,
+          [
+            ["Stair hall", 0, 0, 2, 7],
+            ["Sparring floor", 2, 0, 8, 7],
+            ["Equipment", 10, 0, 3, 3],
+            ["Odalys", 10, 3, 3, 4]
+          ],
+          [[0,1,"E",2,3],[1,3,"E",10,4],[1,2,"E",10,1]],
+          [
+            ["Training dummy", 8, 2, 1, 1],
+            ["Equipment rack", 10, 1, 2, 1]
+          ]),
+        level("Upper", 2.4,
+          [
+            ["Stair hall", 0, 0, 2, 7],
+            ["Study gallery", 2, 0, 7, 7],
+            ["Practice room", 9, 0, 4, 7]
+          ],
+          [[0,1,"E",2,3],[1,2,"E",9,3]],
+          [
+            ["Study desks", 3, 1, 4, 1]
+          ]),
+      ]),
+    parcel(4, "Harbour Exchange", 300, 935, 12, 9, [300,936],
+      [["E",4,1,"Public counter"],["S",1,2,"Cargo entry"]], [
+        level("Ground", 2.7,
+          [
+            ["Open court", 0, 0, 4, 3],
+            ["Weigh room", 0, 3, 4, 6],
+            ["Stair hall", 4, 0, 2, 9],
+            ["Manifest office", 6, 0, 6, 3],
+            ["Exchange hall", 6, 3, 6, 6]
+          ],
+          [[1,2,"E",4,5],[2,4,"E",6,5],[3,4,"S",8,3]],
+          [
+            ["Cargo scale", 0, 4, 2, 2],
+            ["Exchange counter", 7, 5, 3, 1]
+          ]),
+        level("Upper", 2.4,
+          [
+            ["Open court", 0, 0, 4, 3],
+            ["Instrument room", 0, 3, 4, 6],
+            ["Stair hall", 4, 0, 2, 9],
+            ["Pilots’ chart loft", 6, 0, 6, 9]
+          ],
+          [[2,3,"E",6,4],[1,2,"E",4,5]],
+          [
+            ["Chart table", 7, 2, 3, 2]
+          ]),
+      ]),
+    parcel(5, "Harbour Card Room", 315, 936, 14, 7, [315,936],
+      [["E",5,1,"Evening entrance"]], [
+        level("Ground", 2.7,
+          [
+            ["Poker bay", 0, 0, 5, 5],
+            ["Wheel bay", 5, 0, 4, 5],
+            ["Blackjack bay", 9, 0, 5, 5],
+            ["Common aisle", 0, 5, 14, 2]
+          ],
+          [[0,1,"E",5,2],[0,3,"S",2,5],[1,2,"E",9,2]],
+          [
+            ["Poker table", 1, 1, 3, 2],
+            ["Wheel", 6, 1, 2, 2],
+            ["Blackjack table", 10, 1, 3, 2]
+          ]),
+      ]),
+    parcel(6, "The Brass Anchor", 323, 949, 7, 7, [323,949],
+      [["E",4,1,"Guests"],["S",3,1,"Kitchen delivery"]], [
+        level("Ground", 2.7,
+          [
+            ["Stair hall", 0, 0, 2, 7],
+            ["Pantry", 2, 0, 2, 3],
+            ["Kitchen", 2, 3, 2, 4],
+            ["Taproom", 4, 0, 3, 7]
+          ],
+          [[0,2,"E",2,4],[2,3,"E",4,4],[0,1,"E",2,1]],
+          [
+            ["Tap bench", 4, 0, 3, 1],
+            ["Kitchen range", 2, 6, 1, 1]
+          ]),
+        level("Upper", 2.4,
+          [
+            ["Stair hall", 0, 0, 2, 7],
+            ["Landing gallery", 2, 0, 5, 2],
+            ["Guest cabin", 2, 2, 2, 5],
+            ["Guest chamber", 4, 2, 3, 5]
+          ],
+          [[0,2,"E",2,4],[2,3,"E",4,4],[1,3,"S",5,2]],
+          [
+            ["Bunks", 2, 5, 1, 2],
+            ["Guest bed", 5, 3, 1, 3]
+          ]),
+      ]),
+    parcel(7, "Harbour Workshop", 332, 936, 6, 4, [334,937],
+      [["E",1,2,"Cart doors"]], [
+        level("Ground", 2.7,
+          [
+            ["Tool store", 0, 0, 2, 4],
+            ["Repair floor", 2, 0, 4, 4]
+          ],
+          [[0,1,"E",2,1]],
+          [
+            ["Anvil", 4, 1, 1, 1],
+            ["Tool rack", 0, 0, 1, 2]
+          ]),
+      ]),
+    parcel(8, "Harbour Provisioners", 340, 936, 6, 5, [341,916],
+      [["S",2,1,"Customers"],["E",1,1,"Stock"]], [
+        level("Ground", 2.4,
+          [
+            ["Stockroom", 0, 0, 6, 2],
+            ["Sales floor", 0, 2, 4, 3],
+            ["Packing bench", 4, 2, 2, 3]
+          ],
+          [[0,1,"S",1,2],[1,2,"E",4,3]],
+          [
+            ["Sales counter", 0, 2, 1, 2],
+            ["Stock shelves", 2, 0, 3, 1]
+          ]),
+      ]),
+    parcel(9, "Harbour Infirmary", 314, 911, 7, 5, [302,913],
+      [["E",3,1,"Patients"]], [
+        level("Ground", 2.4,
+          [
+            ["Stair hall", 0, 0, 2, 5],
+            ["Dispensary", 2, 0, 5, 2],
+            ["Consulting room", 2, 2, 5, 3]
+          ],
+          [[1,2,"S",4,2],[0,2,"E",2,3]],
+          [
+            ["Dispensary cabinet", 4, 0, 2, 1]
+          ]),
+        level("Upper", 2.4,
+          [
+            ["Stair hall", 0, 0, 2, 5],
+            ["Recovery ward", 2, 0, 3, 5],
+            ["Nurse’s room", 5, 0, 2, 5]
+          ],
+          [[0,1,"E",2,2],[1,2,"E",5,2]],
+          [
+            ["Ward bed", 2, 0, 2, 1],
+            ["Ward bed", 2, 4, 2, 1]
+          ]),
+      ]),
+    parcel(10, "Tallyport Map Room", 323, 910, 8, 7, [323,913],
+      [["S",4,1,"Cartographer"]], [
+        level("Ground", 2.4,
+          [
+            ["Chart rolls", 0, 0, 4, 2],
+            ["Instruments", 4, 0, 4, 2],
+            ["Map gallery", 0, 2, 8, 5]
+          ],
+          [[0,2,"S",1,2],[1,2,"S",5,2]],
+          [
+            ["Chart table", 3, 3, 3, 2],
+            ["Roll rack", 0, 0, 3, 1]
+          ]),
+      ]),
+    parcel(11, "Harbour Stables", 314, 901, 12, 8, [314,901],
+      [["S",5,2,"Horse doors"],["E",6,1,"Keeper"]], [
+        level("Ground", 3,
+          [
+            ["West stall", 0, 0, 4, 4],
+            ["Center stall", 4, 0, 4, 4],
+            ["East stall", 8, 0, 4, 4],
+            ["Cross-aisle", 0, 4, 8, 4],
+            ["Tack & feed", 8, 4, 4, 4]
+          ],
+          [[0,1,"E",4,1],[0,3,"S",1,4],[1,2,"E",8,1],[2,4,"S",9,4]],
+          [
+            ["West manger", 1, 0, 2, 1],
+            ["Center manger", 5, 0, 2, 1],
+            ["East manger", 9, 0, 2, 1],
+            ["Saddle rack", 10, 4, 1, 2]
+          ]),
+      ]),
+    parcel(12, "Netmaker’s house", 300, 909, 5, 4, [310,915],
+      [["S",1,1,"Home"]], [
+        level("Ground", 2.4,
+          [
+            ["Net room", 0, 0, 3, 4],
+            ["Bed alcove", 3, 0, 2, 4]
+          ],
+          [[0,1,"E",3,1]],
+          [
+            ["Net frame", 0, 0, 2, 1]
+          ]),
+      ]),
+    parcel(13, "Pilot’s cottage", 307, 909, 5, 4, [316,913],
+      [["E",2,1,"Home"]], [
+        level("Ground", 2.4,
+          [
+            ["Living room", 0, 0, 3, 4],
+            ["Chart nook", 3, 0, 2, 4]
+          ],
+          [[0,1,"E",3,1]],
+          [
+            ["Chart desk", 3, 0, 2, 1]
+          ]),
+      ]),
+    parcel(14, "Chandler’s house", 334, 910, 5, 4, [335,909],
+      [["S",3,1,"Home"]], [
+        level("Ground", 2.4,
+          [
+            ["Wick store", 0, 0, 5, 1],
+            ["Living room", 0, 1, 5, 3]
+          ],
+          [[0,1,"S",2,1]],
+          [
+            ["Wick rack", 0, 0, 2, 1]
+          ]),
+      ]),
+    parcel(15, "Ferryman’s cottage", 341, 910, 5, 4, [341,937],
+      [["E",2,1,"Home"]], [
+        level("Ground", 2.4,
+          [
+            ["Sleeping nook", 0, 0, 2, 4],
+            ["Hearth room", 2, 0, 3, 4]
+          ],
+          [[0,1,"E",2,1]],
+          [
+            ["Bed", 0, 1, 1, 2]
+          ]),
+      ]),
+    parcel(16, "Marigold Stores", 300, 953, 13, 9, [300,953],
+      [["S",6,2,"Cargo"],["E",1,1,"Tally clerk"]], [
+        level("Ground", 3,
+          [
+            ["Open court", 0, 0, 4, 3],
+            ["Rope racks", 0, 3, 4, 6],
+            ["Tally office", 4, 0, 9, 3],
+            ["Bonded store", 4, 3, 9, 6]
+          ],
+          [[2,3,"S",8,3],[1,3,"E",4,5]],
+          [
+            ["Rope rack", 0, 4, 1, 3],
+            ["Tally desk", 5, 1, 2, 1],
+            ["Bonded crates", 8, 5, 3, 2]
+          ]),
+      ]),
+    parcel(17, "Harbour Warehouse", 320, 970, 12, 9, [320,970],
+      [["S",4,2,"Freight"],["E",6,1,"Dispatch"]], [
+        level("Ground", 3,
+          [
+            ["Dry stores", 0, 0, 5, 5],
+            ["Barrel store", 5, 0, 7, 5],
+            ["Handling floor", 0, 5, 8, 4],
+            ["Dispatch", 8, 5, 4, 4]
+          ],
+          [[0,1,"E",5,2],[0,2,"S",2,5],[1,3,"S",9,5]],
+          [
+            ["Barrel cradle", 8, 1, 3, 2],
+            ["Dispatch desk", 9, 7, 2, 1]
+          ]),
+      ]),
+    parcel(18, "Harbour Office", 284, 989, 11, 8, [284,989],
+      [["S",6,1,"Port business"]], [
+        level("Ground", 2.7,
+          [
+            ["Ledgers", 0, 0, 4, 4],
+            ["Harbourmaster", 0, 4, 4, 4],
+            ["Permits & arrivals", 4, 0, 7, 8]
+          ],
+          [[0,1,"S",1,4],[0,2,"E",4,1]],
+          [
+            ["Ledger shelves", 0, 0, 1, 3],
+            ["Permits counter", 6, 2, 3, 1]
+          ]),
+      ]),
+  ];
+  const roads = [
+    ["Town square", 309, 929, 17, 6, "paved"],
+    ["Quay Street", 299, 929, 50, 3, "street"],
+    ["Chandlers’ Lane", 299, 918, 48, 2, "lane"],
+    ["Counting Lane", 310, 918, 2, 11, "lane"],
+    ["School Lane", 326, 918, 2, 18, "lane"],
+    ["East Road", 346, 909, 2, 36, "street"],
+    ["South Market Lane", 299, 944, 49, 2, "lane"],
+    ["Exchange Lane", 312, 932, 2, 13, "lane"],
+    ["Card Room Bend", 329, 932, 2, 13, "lane"],
+    ["Smiths’ Lane", 338, 932, 2, 13, "lane"],
+    ["Quayside", 292, 908, 8, 77, "quay"],
+    ["North pier", 238, 931, 57, 3, "deck"],
+    ["Cargo apron", 278, 931, 17, 11, "deck"],
+    ["Middle pier", 238, 950, 57, 3, "deck"],
+    ["Ferry pier", 238, 972, 57, 3, "deck"],
+    ["Examiner’s court", 348, 921, 7, 7, "court"],
+    ["Gate turn", 346, 907, 4, 3, "lane"],
+    ["Stable Mews", 312, 909, 15, 1, "lane"],
+    ["Wick Alley", 312, 909, 2, 11, "lane"],
+    ["Warehouse cartway", 332, 946, 2, 35, "lane"],
+    ["Stores loading apron", 299, 962, 11, 2, "lane"],
+    ["Warehouse turning apron", 323, 979, 11, 2, "lane"],
+    ["Horse yard", 316, 909, 7, 2, "lane"]
+  ];
+  const fixtures = [
+    ["Harbor tower", 293, 929],
+    ["Market stall", 313, 933],
+    ["Farmers’ market", 312, 934],
+    ["Field bookseller", 310, 934],
+    ["Town nursery", 316, 934],
+    ["Architect", 319, 934],
+    ["Drill board", 323, 934],
+    ["Trials clerk", 324, 933],
+    ["Workbench", 337, 935],
+    ["Square bench · west end", 321, 934],
+    ["Square bench · east end", 322, 934]
+  ];
+  const anchors = [
+    ["Arrival", 288, 931],
+    ["Ferry", 289, 973],
+    ["Fishing stance", 238, 932],
+    ["Lookout approach", 293, 930],
+    ["Haverly gate", 349, 909],
+    ["Four Fords gate", 348, 907],
+    ["Examiner approach", 351, 927],
+    ["Dungeon approach", 311, 990]
+  ];
+  const spurs = [
+    ["Harbour Counting House / Customers", [[304,928],[304,929]]],
+    ["Harbour Counting House / Staff", [[310,923]]],
+    ["Harbour Guildhall / Guild entrance", [[316,928],[316,929]]],
+    ["Harbour Training Hall / Pupils", [[335,929]]],
+    ["Harbour Training Hall / Pupils (second leaf)", [[336,929]]],
+    ["Harbour Training Hall / Court exit", [[342,926],[342,929]]],
+    ["Harbour Exchange / Public counter", [[312,939]]],
+    ["Harbour Exchange / Cargo entry", [[301,944]]],
+    ["Harbour Exchange / Cargo entry (second leaf)", [[302,944]]],
+    ["Harbour Card Room / Evening entrance", [[329,941]]],
+    ["The Brass Anchor / Guests", [[330,953],[332,953]]],
+    ["The Brass Anchor / Kitchen delivery", [[326,956],[332,956]]],
+    ["Harbour Workshop / Cart doors", [[338,937]]],
+    ["Harbour Workshop / Cart doors (second leaf)", [[338,938]]],
+    ["Harbour Provisioners / Customers", [[342,941],[342,944]]],
+    ["Harbour Provisioners / Stock", [[346,937]]],
+    ["Harbour Infirmary / Patients", [[321,914],[321,918]]],
+    ["Tallyport Map Room / Cartographer", [[327,917],[327,918]]],
+    ["Harbour Stables / Horse doors", [[319,909]]],
+    ["Harbour Stables / Horse doors (second leaf)", [[320,909]]],
+    ["Harbour Stables / Keeper", [[326,907],[326,909]]],
+    ["Netmaker’s house / Home", [[301,913],[299,913]]],
+    ["Pilot’s cottage / Home", [[312,911]]],
+    ["Chandler’s house / Home", [[337,914],[337,918]]],
+    ["Ferryman’s cottage / Home", [[346,912]]],
+    ["Marigold Stores / Cargo", [[306,962]]],
+    ["Marigold Stores / Cargo (second leaf)", [[307,962]]],
+    ["Marigold Stores / Tally clerk", [[313,954],[313,962],[309,962]]],
+    ["Harbour Warehouse / Freight", [[324,979]]],
+    ["Harbour Warehouse / Freight (second leaf)", [[325,979]]],
+    ["Harbour Warehouse / Dispatch", [[332,976]]],
+    ["Harbour Office / Port business", [[290,997],[283,997],[283,988],[292,988],[292,984]]],
+    ["Arrival", [[288,931]]],
+    ["Ferry", [[289,973]]],
+    ["Fishing stance", [[238,932]]],
+    ["Lookout approach", [[293,930]]],
+    ["Haverly gate", [[349,909]]],
+    ["Four Fords gate", [[348,907]]],
+    ["Examiner approach", [[351,927]]],
+    ["Dungeon approach", [[311,990],[311,991],[299,991],[299,984]]]
+  ].map(([name, corners]) => {
+    const path = [corners[0]];
+    for (let i = 1; i < corners.length; i++) {
+      const [endX, endY] = corners[i];
+      let [x, y] = corners[i-1];
+      while (x !== endX || y !== endY) {
+        x += Math.sign(endX - x);
+        y += Math.sign(endY - y);
+        path.push([x, y]);
+      }
+    }
+    return { name, corners, path };
+  });
+  // Preserve a character's location within a relocated parcel on the first load of an older save.
+  function relocateSavedPoint(point) {
+    if (!Array.isArray(point) || point.length !== 2 || !point.every(Number.isInteger)) return point;
+    const [x, y] = point;
+    const b = buildings.find(({ old: [left, top], w, h }) =>
+      x >= left && x < left + w && y >= top && y < top + h);
+    if (!b || (b.x === b.old[0] && b.y === b.old[1])) return point;
+    return [x + b.x - b.old[0], y + b.y - b.old[1]];
+  }
+
+  function migrateSlot(slot) {
+    if (!slot || typeof slot !== 'object' || slot.tallyportLayout >= 1) return;
+    if (slot.pos) slot.pos = relocateSavedPoint(slot.pos);
+    if (slot.dungeon?.back) slot.dungeon.back = relocateSavedPoint(slot.dungeon.back);
+    if (slot.deathPending?.at) slot.deathPending.at = relocateSavedPoint(slot.deathPending.at);
+    if (slot.interior?.back) slot.interior.back = relocateSavedPoint(slot.interior.back);
+    if (slot.remains && typeof slot.remains === 'object') {
+      [slot.remains.x, slot.remains.y] = relocateSavedPoint([slot.remains.x, slot.remains.y]);
+    }
+    slot.tallyportLayout = 1;
+  }
+
+  return { buildings, roads, fixtures, anchors, spurs, migrateSlot, core: [294, 909, 53, 36], tileMetres: 1.5, slabMetres: 0.25 };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = TallyportPlan;

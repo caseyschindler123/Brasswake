@@ -493,11 +493,13 @@
   function mirroredHuman(c){let mirror=HUMAN_MIRRORS.get(c);if(!mirror){mirror=flipC(c);HUMAN_MIRRORS.set(c,mirror);}return mirror;}
   let drawingNpcFrames = false;
   const FACING_D8 = { f: 0, dl: 1, l: 2, ul: 3, b: 4, ur: 5, s: 6, dr: 7 };
-  function npcPose(e) {
+  function npcPose(e, projected=false) {
     const moving = e.tx != null;
     const still = venueIdleFacing(e,e.npcFacing ?? (e.fs == null || !e.ff ? FACING_D8[e.dir] || 0 : e.flip ? 2 : 6));
-    const direction = moving ? NpcAppearance.direction(e.tx - e.fx, e.ty - e.fy, still) : still;
-    if (moving) e.npcFacing = direction;e.gaitProfile=paintedProfile(e.npcLook);
+    const physical = moving ? NpcAppearance.direction(e.tx - e.fx, e.ty - e.fy, still) : still;
+    if (moving) e.npcFacing = physical;
+    const direction=projected?tallyFacing(physical):physical;
+    e.gaitProfile=paintedProfile(e.npcLook);
     const [source, flip] = AD.painted?.directions===8?[direction,0]:DSRC[direction];
     const distance=ActorRig.distance(e)/(AD.painted?e.npcLook?.height||1:1);
     let row = !moving?-1:(AD.painted?.directions===8?0:source)+(moving&&e.npcRun?5:0),
@@ -551,7 +553,7 @@
   }
   function releaseHumanFrame(canvas){const mirror=HUMAN_MIRRORS.get(canvas);if(mirror){if(mirror.mask)mirror.mask.width=mirror.mask.height=0;mirror.width=mirror.height=0;}if(canvas.mask)canvas.mask.width=canvas.mask.height=0;canvas.width=canvas.height=0;}
   function npcDraw(e, bx, by, sort, list) {
-    const pose = npcPose(e);
+    const pose = npcPose(e,!!tallyView);
     const riding = e.mounted && !e.dead && !e.quarry;
     const sourceImage = npcFrame(e.npcLook, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose);
     const horse = riding && MountView.frame(sourceImage,{direction:pose.direction,distance:e.wd||0,moving:e.tx!=null,running:true,breed:Mounts.regionalBreed(e.r)});
@@ -1984,7 +1986,7 @@
   }
 
   function interactionDistance(e) {
-    if (!visibleTarget(e) || e.empty) return Infinity;
+    if (!visibleTarget(e) || e.empty || !measuredContactClear(e)) return Infinity;
     return InteractionRules.distance(P,e,map,P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null, InteractionRules.reachFor(e,true));
   }
   function farmOfferReach(e){
@@ -2006,11 +2008,14 @@
 
   let tapPixel;
   function hitObject(e,x,y) {
+    if(tallyView&&e.rendered?.polygon)
+      return tallyPointInFace(x-Math.round(cam.x*K)/K,y-Math.round(cam.y*K)/K,e.rendered.polygon);
     const sprite=e.obj;
     if(!sprite?.c)return false;
     const scale=e.objectScale||1;
     const baseX=(e.fx+(e.ax||0))*T+8, baseY=(e.fy+(e.ay||0))*T+16-(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT;
-    const u=(x-baseX)/scale+sprite.ax,v=(y-baseY)/scale+sprite.ay;
+    const u=tallyView&&e.rendered?(x-e.rendered.left)/scale:(x-baseX)/scale+sprite.ax;
+    const v=tallyView&&e.rendered?(y-e.rendered.topY)/scale:(y-baseY)/scale+sprite.ay;
     const w=lw(sprite.c),h=lh(sprite.c);
     if(u<0||v<0||u>=w||v>=h)return false;
     // Several fixtures have large transparent margins around a narrow painted shape.
@@ -2023,7 +2028,7 @@
   function tapAt(px, py, body=null) {
     if (!interactionAvailable()) return;
     stopCombatApproach();
-    const wx = (cam.x + px / zoom) / T, wy = (cam.y + py / zoom + venueLift()) / T;
+    const [wx,wy]=tallyGroundTap(px,py);
     if (GHOST) {
       if(GHOST.kind==='upgrade')return;
       const targeted=GHOST.kind==='land'||GHOST.kind==='plot';
@@ -2043,7 +2048,7 @@
       const label=name&&Math.abs(px-name.x)<=name.width/2&&py>=name.y-12&&py<=name.y+3;
       if(feet||label)return interactNear(GUIDE);
     }
-    if (inspectServiceSign(px, py)) return;
+    if (tallyInspectSign(px, py)) return;
     if(body) {
       if(npcIdentity(body))showNpcLabel(body,performance.now());
       return interactNear(body);
@@ -2061,12 +2066,12 @@
     let best = null, closest = 1.1;
     for (const e of sceneEntities()) {
       if (!visibleTarget(e))continue;
-      const painted=hitObject(e,cam.x+px/zoom,cam.y+py/zoom);
+      const painted=hitObject(e,Math.round(cam.x*K)/K+px/zoom,Math.round(cam.y*K)/K+py/zoom);
       if (!painted && (Math.abs((e.pool?.x??e.fx)-wx)>4 || Math.abs((e.pool?.y??e.fy)-wy)>4))continue;
       let d = e.pool ? Math.hypot(e.pool.x-wx,e.pool.y-wy)
         : Math.hypot(e.fx + .5 - wx, e.fy + (e.big ? -.2 : .2) - wy);
       if(painted)d=Math.min(d,.7);
-      if (e.rendered) {
+      if (e.rendered && !e.obj) {
         const r=e.rendered, y=cam.y+py/zoom, x=cam.x+px/zoom;
         if(x>=(r.leftX??r.left) && x<=(r.rightX??r.right) && y>=r.topY && y<=(r.bottomY??r.bottom))
           d=Math.min(d,.55);
@@ -2076,7 +2081,7 @@
     }
     if(best&&combatEntity(best)&&host.combatEnabled?.()&&sight(best))return combatTarget(best);
     if (best && npcIdentity(best)) showNpcLabel(best, performance.now());
-    if (!label && !best && inspectServiceSign(px, py, false)) return;
+    if (!label && !best && tallyInspectSign(px, py, false)) return;
     // A distant label can overlap the visible body of a reachable fixture.
     if (best && (!label || Number.isFinite(interactionDistance(best)))) interactNear(best);
     else if (label) interactNear(label);
@@ -2305,11 +2310,13 @@
     const centerX=viewportInsets.left/zoom+visibleW/2,centerY=viewportInsets.top/zoom+vv/2,target=viewportFocus&&viewportFocus.hp!==0?viewportFocus:null;
     const focusX=target&&Math.abs((target.fx??target.x)-P.fx)*T<visibleW-32?(P.fx+(target.fx??target.x))/2:P.fx;
     const focusY=target&&Math.abs((target.fy??target.y)-P.fy)*T<vv-32?(P.fy+(target.fy??target.y))/2:P.fy;
+    setTallyCamera(focusX,focusY,centerX,centerY);
     cam.x = map.w*T<visibleW?map.w*T/2-centerX:clamp(focusX*T+8-centerX,-viewportInsets.left/zoom,map.w*T-visibleW-viewportInsets.left/zoom);
     cam.y = map.h*T<vv?map.h*T/2-centerY:clamp(focusY*T+8-centerY-venueLift(),(map.dungeonFloor?-4*T:0)-viewportInsets.top/zoom,map.h*T-vv-viewportInsets.top/zoom);
     const ox0 = Math.round(cam.x * K) / K, oy0 = Math.round(cam.y * K) / K; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = map.dungeonFloor ? map.layout.theme.wall : map.dungeon ? '#15151b' : '#20303a'; g.fillRect(0, 0, vw, vh);
     if(map.dungeonFloor){g.fillStyle='#070c1266';g.fillRect(0,0,vw,vh);}
-    const x0 = Math.max(0, ox0 / T | 0), y0 = Math.max(0, oy0 / T | 0), x1 = Math.min(map.w - 1, (ox0 + vw) / T | 0), y1 = Math.min(map.h - 1, (oy0 + vh) / T | 0);
+    const [x0,y0,x1,y1]=tallyView?.bounds||[Math.max(0,ox0/T|0),Math.max(0,oy0/T|0),Math.min(map.w-1,(ox0+vw)/T|0),Math.min(map.h-1,(oy0+vh)/T|0)];
+    if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
     let budget = fade >= 1 ? 99 : 1;
     if (map.ship) { shipBackdrop(g, ox0, oy0, now); budget = -1e9; }
     else if (map.paint) { if (!IMG[map.paint]) img(map.paint); if (have(map.paint)) g.drawImage(IMG[map.paint].im, -ox0, -oy0, map.w * T, map.h * T); else { g.fillStyle = '#6b4a2e'; g.fillRect(-ox0, -oy0, map.w * T, map.h * T); } budget = -1e9; }
@@ -2320,7 +2327,7 @@
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * map.w + x; if (map.t[i] !== 4) continue; const b = map.pal[map.b[i]], lava = b.liquid === 'lava'; if (lava && x % 3 === 2 && y % 3 === 2) vl.push({ x: x + .5, y: y + .5, r: 34, c: 2 }); for (let k = 0; k < 3; k++) { const hx = hash(x * 3 + k, y, ph) * 13 | 0, hy = hash(x, y * 3 + k, ph + 7) * 15 | 0; g.fillStyle = lava ? (k ? '#f0a03a' : '#ffe08a') : (b.fx === 'snow' ? 'rgba(255,255,255,.5)' : 'rgba(190,220,225,.34)'); g.fillRect(x * T + hx - ox0, y * T + hy - oy0, lava ? 2 : 3, 1); } }
     const rdt = Math.min(.1, (now - (roomT || now)) / 1000); roomT = now;
     landscapeGround(g,ox0,oy0,x0,y0,x1,y1);
-    for (const o of map.blds) if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, Math.round((o.x * T - ox0) * K) / K, Math.round((o.y * T - oy0) * K) / K, o.w * T, o.h * T); } }
+    for (const o of map.blds) if(tallyView&&o.measured){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, Math.round((o.x * T - ox0) * K) / K, Math.round((o.y * T - oy0) * K) / K, o.w * T, o.h * T); } }
     if(map.estateCourt)drawEstateCourt(g,map,ox0,oy0);
     livingDraw(g,ox0,oy0,now);
     for(const e of map.ents){
@@ -2338,7 +2345,8 @@
       g.fill();
       g.stroke();
     }
-    const list = [];
+    if(tallyView)g.restore();
+    const list = [], measuredVisible=[];
     const vFloor=revealedVenue(), lift=venueLift();
     const plantActors=map===world?landscapeActors():[];
     for (let y = y0; y <= Math.min(map.h - 1, y1 + 8); y++) for (let x = Math.max(0, x0 - 7); x <= Math.min(map.w - 1, x1 + 7); x++) {
@@ -2353,25 +2361,32 @@
       if(o<4&&map.pal[r].tree==='shroom'&&(x+y)%2===0)vl.push({x:x+.5,y:y-.5,r:22,c:3});
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
-    for (const o of map.props) { if (map.estates?.building.has(o.y*map.w+o.x))continue; if (vFloor && o.venueId === vFloor.id) continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
+    for (const o of map.props) { if (map.estates?.building.has(o.y*map.w+o.x))continue;
+      if(tallyView&&o.measuredBox){
+        if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
+        continue;
+      } if (vFloor && o.venueId === vFloor.id) continue;
+      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (tallyView ? o.x<x0-12||o.x>x1+12||o.y<y0-12||o.y>y1+12 : px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
       if(o.kind==='sc_oasis'){
         g.drawImage(s.c,px-ox0,py-oy0,lw(s.c)*sc,h);
         continue;
       }
       const fades=o.fade&&actorX>=px&&actorX<=px+lw(s.c)*sc&&actorY>=py&&actorY<o.y*T+10;
       const layer=[o.y*T+15,s.c,px,py,false,o.sc||0,0,fades ? .34 : 1];
+      if(tallyView){layer.tallyAnchor=[o.x+.5,o.y+.5];layer.tallyFoot=o.y*T+15;if(o.kind.startsWith('ship_'))layer.tallyShear=true;}
       if(o.raisedHeight!=null)layer.drawnHeight=h;
       list.push(layer); }
     if (map.ranges) for (const o of map.ranges) { if (o.x + o.w < x0 || o.x > x1 + 1 || o.y < y0 || o.y - o.h > y1 + 1) continue; const im = rangeImg(o.k); if(im){
       const layer=[o.y*T-1,im,o.x*T,(o.y-o.h)*T,o.flip,o.w*T/im.width];
       layer.drawnHeight=o.h*T;list.push(layer);
     } }
-    for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
+    for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if(tallyView&&o.measured){measuredVisible.push(o);continue;} if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
         list.push([ty + T - 2, ra.wl, bx, ty + T - WALLH * T]); list.push([o.by - 2, ra.sd, bx - 2, ty - (WALLH - 1) * T]); list.push([o.by - 2, ra.sd, bx + o.w * T - 4, ty - (WALLH - 1) * T]); list.push([o.by - 1.5, ra.fr, bx, o.by - 5]);
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
       list.push([o.by, s.c, o.x * T - (s.ax || 0), o.by - s.ay + 1, false, s.k, 0, o.enter ? o.fa : undefined]); }
     if(map===world)appendEstateStalls(list,map,x0,y0,x1,y1);
-    venueFloorLayers(g,list,ox0,oy0);
+    if(!(tallyView&&vFloor?.building.measured))venueFloorLayers(g,list,ox0,oy0);
+    if(tallyView){tallySceneryLayers(list);tallyBuildings(list,measuredVisible,now);}
     const fr=(now/260|0)%2,heroDepth=worldHeroSort(P.fy*T+15)+(vFloor?1000:0);
     const ent = (e, me) => {
       const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38);
@@ -2400,7 +2415,7 @@
       if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list);return;}
       if (e.fs != null) { const c = fsCut(e.fs, e.ff | 0); if (c) list.push([depth, c, bx - lw(c) / 2 + (e.ox || 0), by - lh(c) + 2, !!e.flip]); else if (e.spr) list.push([depth, (e.spr.f || e.spr)[0], bx - 8, by - 15]); return; }
       if(pastureHorse(e)){
-        const horse=pastureFrame(e,FACING_D8[e.dir],e.tx!=null);
+        const horse=pastureFrame(e,tallyView?tallyFacing(FACING_D8[e.dir]??0):FACING_D8[e.dir],e.tx!=null);
         if(!horse)return;
         const px=bx-horse.originX/K, py=by-horse.originY/K+1;
         const {left,right,top,bottom}=actorBounds(horse);
@@ -2410,19 +2425,20 @@
       }
       if (!e.spr) return;
       const s = e.spr, moving = me ? (P.moving || P.path.length) && !locked : e.tx != null;
-      const direction = e.dir || 'f', left = DIRV[direction]?.[0] < 0;
+      const facing=me?(P.d8||0):(FACING_D8[e.dir]??0), pictureFacing=tallyView?tallyFacing(facing):facing;
+      const direction = tallyView?Object.keys(FACING_D8)[pictureFacing]:e.dir || 'f', left = DIRV[direction]?.[0] < 0;
       const diagonal = !me && direction.length === 2;
       const ordinaryRow = s[direction] || (left && s.l ? s.l : s.s);
       let fl = ordinaryRow;
       if (me && !(P.atk > 0)) {
-        if (s.w8) fl = (P.run && moving && s.r8 ? s.r8 : s.w8)[P.d8 || 0];
+        if (s.w8) fl = (P.run && moving && s.r8 ? s.r8 : s.w8)[pictureFacing];
         else if (P.dg && s[P.dg]) fl = s[P.dg];
       }
-      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[P.d8||0]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[P.d8||0]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : me && !moving && s.idle8 ? s.idle8[P.d8 || 0][0] : me && moving && s.moveFrame ? s.moveFrame(P.d8||0,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f];
+      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[pictureFacing]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[pictureFacing]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : me && !moving && s.idle8 ? s.idle8[pictureFacing][0] : me && moving && s.moveFrame ? s.moveFrame(pictureFacing,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f];
       let actorImage=baseImage;
       if(me&&baseImage&&host.mounted?.()){
-        const rider=s.idle8?.[P.d8||0]?.[0]||baseImage, animal=host.farmMount?.();
-        const direction=P.d8||0;
+        const rider=s.idle8?.[pictureFacing]?.[0]||baseImage, animal=host.farmMount?.();
+        const direction=pictureFacing;
         actorImage=(animal && animal.sprite!=='s4'
           ? farmMountedFrame(rider,animal,Object.keys(FACING_D8).find(key=>FACING_D8[key]===direction)||P.dir,moving,P.wd||0)
           : MountView.frame(rider,{direction,distance:P.wd||0,cycle:P.mountCycle,breed:host.mountedBreed?.(),moving,running:P.run}))||baseImage;
@@ -2430,8 +2446,8 @@
       const baseScale=e.big&&!s.art?2:s.msc||1, creature=combatEntity(e), sc=creature?readableCreatureScale(s,baseScale):baseScale;
       if(!actorImage)return;
       const sourceFacesRight = !s.left && (!left || !s.l);
-      const tilt = e.dir?.[0] === 'd' ? .25 : -.25;
-      const im = diagonal && !s[e.dir] && s.art ?
+      const tilt = direction[0] === 'd' ? .25 : -.25;
+      const im = diagonal && !s[direction] && s.art ?
         projectCreatureProfile(actorImage,sourceFacesRight ? tilt : -tilt) :
         moving && s.gaitId ? CreatureMotion.frame(s.gaitId,direction,actorImage,e.wd) : actorImage;
       if (e.dead) { const da = artDead(e.inst ? (e.inst.art || e.inst.tpl) : e.tpl); if (da) { const ds = s.msc || 1; list.push([by - 8, da, bx - lw(da) * ds / 2, by - lh(da) * ds + 3, false, ds, 0, e.dying != null ? Math.max(0, e.dying) : 1]); return; } const di = (s.s || s.f)[0]; list.push([by - 8, di, bx - lw(di) * sc / 2, by - lh(di) * sc + 1, false, sc, 0, e.dying != null ? Math.max(0, e.dying) : 1, 1]); return; }
@@ -2455,48 +2471,53 @@
       const b=vFloor.building, projectedY=e.fy+vFloor.floor*VENUE_STOREY_HEIGHT/T;
       return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
     }).concat(venueRoom(vFloor).ents):map.ents;
-    for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue; if (Math.abs(e.fx * T - ox0 - vw / 2) > vw / 2 + 60 || Math.abs(e.fy * T - oy0 - vh / 2) > vh / 2 + 70) continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; ent(e); }
+    for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue; if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
+      if(tallyView&&e.measuredFitting){tallyStreetLayer(list,e.measuredFitting,[e.x,e.y,1,1],e);continue;}
+      ent(e);if(tallyView)tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT); }
+    const heroStart=list.length;
     if(P.spr&&P.spr.doll&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
     if (P.flash > 0) P.flash -= .016; ent(P, true);
-    livingLayers(list,now);serviceLayers(list);
+    if(tallyView){tallyActorLayers(P,list,heroStart,true,lift);serviceFrame=null;}else{livingLayers(list,now);serviceLayers(list);}
     list.sort((a, c2) => a[0] - c2[0]);
-    for (const layer of list) { const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
+    for (const layer of list) { if(tallyView&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.tallyShear){g.save();g.transform(1,tallyView.b,0,1,0,-tallyView.b*(X+w/2));g.drawImage(im,X,Y,w,h);g.restore();continue;}if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
     if (map.ship) shipOverlay(g, ox0, oy0);
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
     npcRetired.length = 0;
     // blows and bolts
-    for (const s of slashes) { const u = s.t / (s.d || .2), X = s.x * T + 8 - ox0, Y = s.y * T + 4 - oy0 - (s.rise || 0) * u * T;
+    for (const s of slashes) { const u=s.t/(s.d||.2),[X,Y]=tallyEffectPoint(s.x,s.y,4+(s.rise||0)*u*T,ox0,oy0);
       if (s.style) { g.save(); g.translate(X, Y); Effects.drawMagic(g, s.style, s.phase, u); g.restore(); continue; }
       const one = s.f != null, fi = artFx(s.row || 0, one ? s.f : Math.min(3, Math.floor(u * 4)));
       if (fi) { const k = one ? .65 + .35 * Math.min(1, u * 3) : 1; g.save(); g.globalAlpha = one ? Math.min(1, (1 - u) * 2.5) : 1; if (s.flip && !s.row) { g.translate(2 * X, 0); g.scale(-1, 1); } g.drawImage(fi, X - lw(fi) * k / 2, Y - lh(fi) * k / 2, lw(fi) * k, lh(fi) * k); g.restore(); continue; } if (s.row) continue; g.strokeStyle = `rgba(255,255,240,${1 - u})`; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.arc(X + (s.flip ? 4 : -4), Y, 9, (s.flip ? Math.PI : 0) - 1.1 + u * 1.6, (s.flip ? Math.PI : 0) + .2 + u * 1.6); g.stroke(); }
-    for (const s of shots) { const u = Math.min(1, s.t / FLIGHT), X = (s.x + (s.tx - s.x) * u) * T + 8 - ox0, Y = (s.y + (s.ty - s.y) * u) * T + 2 - oy0;
-      g.save(); g.translate(X, Y); g.rotate(Math.atan2(s.ty - s.y, s.tx - s.x));
+    for (const s of shots) { const u=Math.min(1,s.t/FLIGHT),[X,Y]=tallyEffectPoint(s.x+(s.tx-s.x)*u,s.y+(s.ty-s.y)*u,6,ox0,oy0);
+      g.save(); g.translate(X, Y); const [dx,dy]=projectHeading(s.tx-s.x,s.ty-s.y);g.rotate(Math.atan2(dy,dx));
       if (s.style) Effects.drawMagic(g, s.style, 'flight', u);
       else { g.strokeStyle = '#e8d4a3'; g.lineWidth = 1; g.beginPath(); g.moveTo(-9, 0); g.lineTo(7, 0); g.lineTo(3, -2); g.moveTo(7, 0); g.lineTo(3, 2); g.stroke(); }
       g.restore(); }
-    for (const f of flies) { const X = f.x * T - ox0, Y = f.y * T - oy0, al = Math.min(1, f.l * 2, f.bird ? 1 : (f.l > 1 ? 1 : f.l)), wf = Math.floor(now / (f.bird ? 110 : 70) + f.s * 9) % 4, im = artFx2(f.bird ? 3 : 2, wf); g.globalAlpha = al;
+    for (const f of flies) { const [X,Y]=sceneGroundPoint(f.x,f.y), al = Math.min(1, f.l * 2, f.bird ? 1 : (f.l > 1 ? 1 : f.l)), wf = Math.floor(now / (f.bird ? 110 : 70) + f.s * 9) % 4, im = artFx2(f.bird ? 3 : 2, wf); g.globalAlpha = al;
       if (f.bird) { g.fillStyle = 'rgba(0,0,0,.16)'; g.beginPath(); g.ellipse(X + 5, Y + 22, 4, 1.6, 0, 0, 7); g.fill(); }   // its shadow on the ground far below
       if (im) { const k = f.bird ? .4 : .26, w = lw(im) * k, h = lh(im) * k; g.save(); g.translate(X, Y); g.rotate(Math.atan2(f.vy, f.vx) + Math.PI / 2); g.drawImage(im, -w / 2, -h / 2, w, h); g.restore(); }
       else if (f.bird) { const sp = [5, 3.4, 1.6, 3.4][wf], a = Math.atan2(f.vy, f.vx); g.save(); g.translate(X, Y); g.rotate(a); g.strokeStyle = '#2a2622'; g.lineWidth = 1.4; g.lineCap = 'round'; g.beginPath(); g.moveTo(-2, -sp); g.lineTo(1.5, 0); g.lineTo(-2, sp); g.stroke(); g.fillStyle = '#2a2622'; g.fillRect(-1, -.7, 4, 1.4); g.restore(); }
       else { const sp = [2, 1.3, .5, 1.3][wf]; g.fillStyle = f.c; g.fillRect(X - sp - .3, Y - 1, sp, 2); g.fillRect(X + .3, Y - 1, sp, 2); g.fillStyle = '#3a3026'; g.fillRect(X - .3, Y - 1, .6, 2); } }
     g.globalAlpha = 1;
+    if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
     if (SHOWB) { g.fillStyle = 'rgba(255,30,30,.32)'; for (let y = Math.max(0, y0 - 1); y <= Math.min(map.h - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(map.w - 1, x1 + 1); x++) if (map.solid[y * map.w + x]) g.fillRect(x * T - ox0, y * T - oy0, T, T); }   // the blocked-ground switch
     if (GHOST && map===world) drawEstatePreview(g,GHOST,ox0,oy0);
+    if(tallyView)g.restore();
     const bio = map.pal[curB], fx = bio.fx; for (const p of parts) { g.fillStyle = fx === 'rain' ? 'rgba(170,200,210,.4)' : fx === 'snow' ? 'rgba(255,255,255,.85)' : fx === 'ember' ? `rgba(255,${120 + p.s * 80 | 0},40,${p.l})` : `rgba(200,190,230,${p.l * .5})`; g.fillRect(p.x | 0, p.y | 0, 1, fx === 'rain' ? 4 : 1); }
     const night = map === world ? Math.max(0, Math.cos((clock - .78) * 6.283) - .1) * .2 : 0, amb = Math.min(.86, Math.max(night, ambNow)), dusk = Math.max(0, 1 - Math.abs(clock - .58) * 9) * .08, lava = bio.liquid === 'lava';
     if (dusk > .01) { g.fillStyle = `rgba(210,110,50,${dusk})`; g.fillRect(0, 0, vw, vh); }
     if (amb > .03) { const L = lightCv, lg = L.getContext('2d'); lg.globalCompositeOperation = 'source-over'; lg.clearRect(0, 0, vw, vh); lg.fillStyle = map.dungeon ? `rgba(4,4,8,${amb})` : lava ? `rgba(24,6,4,${amb})` : `rgba(6,10,26,${amb})`; lg.fillRect(0, 0, vw, vh); lg.globalCompositeOperation = 'destination-out';
       const hole = (x, y, r, a) => { const gr = lg.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, `rgba(0,0,0,${a})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); lg.fillStyle = gr; lg.fillRect(x - r, y - r, r * 2, r * 2); };
-      const ls = []; for (const l of map.lights) { const x = l.x * T - ox0, y = l.y * T - oy0; if (x > -60 && y > -60 && x < vw + 60 && y < vh + 60) ls.push(l); } for (const l of vl) ls.push(l);
-      hole(P.fx * T + 8 - ox0, P.fy * T + 4 - oy0, 58, .92); for (const l of ls) hole(l.x * T - ox0, l.y * T - oy0, l.r * (l.fl ? 1 + Math.sin(now / 90 + l.x) * .05 : 1), .85);
-      g.imageSmoothingEnabled = true; g.drawImage(L, 0, 0); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; for (const l of ls) { const x = l.x * T - ox0, y = l.y * T - oy0, gr = g.createRadialGradient(x, y, 0, x, y, l.r * .7); gr.addColorStop(0, l.c === 2 ? `rgba(255,120,40,${amb * .34})` : l.c === 3 ? `rgba(150,110,220,${amb * .28})` : `rgba(255,190,90,${amb * .3})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - l.r, y - l.r, l.r * 2, l.r * 2); } g.globalCompositeOperation = 'source-over'; }
+      const ls = []; for (const l of map.lights) { const [x,y]=sceneGroundPoint(l.x,l.y); if (x > -60 && y > -60 && x < vw + 60 && y < vh + 60) ls.push(l); } for (const l of vl) ls.push(l);
+      hole(...tallyEffectPoint(P.fx,P.fy,4,ox0,oy0),58,.92); for (const l of ls) hole(...sceneGroundPoint(l.x,l.y), l.r * (l.fl ? 1 + Math.sin(now / 90 + l.x) * .05 : 1), .85);
+      g.imageSmoothingEnabled = true; g.drawImage(L, 0, 0); g.imageSmoothingEnabled = false; g.globalCompositeOperation = 'lighter'; for (const l of ls) { const [x,y]=sceneGroundPoint(l.x,l.y), gr = g.createRadialGradient(x, y, 0, x, y, l.r * .7); gr.addColorStop(0, l.c === 2 ? `rgba(255,120,40,${amb * .34})` : l.c === 3 ? `rgba(150,110,220,${amb * .28})` : `rgba(255,190,90,${amb * .3})`); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(x - l.r, y - l.r, l.r * 2, l.r * 2); } g.globalCompositeOperation = 'source-over'; }
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
     const o = ox, z = zoom * dpr, plates=[], closeNpcs=new Set(), drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
     drawRoadDirections(o,z,ox0,oy0);
-    const top = e => e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
-    for (const e of visibleActors) { if (e.hidden || e.dying != null || e.kind==='dojo'&&currentDojo() || venueHiddenEntity(e)) continue; const sx = ((e.rendered?e.rendered.headX:e.fx*T+8)-ox0)*z, sy = top(e); if (sx < -50 || sy < -30 || sx > ov.width + 50 || sy > ov.height) continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
+    const top = e => tallyView ? (e.rendered ? e.rendered.topY-oy0 : tallyEffectPoint(e.fx,e.fy,20,ox0,oy0)[1])*z : e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
+    for (const e of visibleActors) { if (e.hidden || e.dying != null || e.kind==='dojo'&&currentDojo() || venueHiddenEntity(e)) continue; const sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = top(e); if (sx < -50 || sy < -30 || sx > ov.width + 50 || sy > ov.height) continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
       if (mark) { o.font = `700 ${15 * dpr}px Georgia, serif`; o.fillStyle = '#0a0c0e'; o.fillText(mark[0], sx + dpr, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr + dpr); o.fillStyle = mark[1]; o.fillText(mark[0], sx, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr); o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`; }
       const selected = !locked && host.combatSelected?.(e);
       const plate = !locked && (selected || d < 5) && combatEntity(e) && sight(e);
@@ -2507,7 +2528,7 @@
             if (!nearbyNpcs.has(e)) showNpcLabel(e, now);
           }
           if ((npcLabelTimes.get(e) || 0) > now) {
-            const y = serviceLabelY(sx, sy - (mark ? 16 : 5) * dpr, 110 * dpr, z);
+            const y = tallyLabelY(sx, sy - (mark ? 16 : 5) * dpr, 110 * dpr, z);
             renderNpcLabel(e, sx/dpr, y/dpr, now);
             drawnNpcs.add(e);
           }
@@ -2531,7 +2552,7 @@
           plates.push({e,text:txt,number:numeral,readiness,d,selected,x:sx/dpr,y:y/dpr-5,width:Math.ceil(width/dpr)});
           o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
         } else {
-          y=serviceLabelY(sx,y,width,z);
+          y=tallyLabelY(sx,y,width,z);
           const danger = !locked && (e.kind === 'stairs' || e.kind === 'dtravel') &&
             HuntCharts.floorInfo(e.r, e.kind === 'stairs' ? 0 : e.to);
           if (danger) y = Math.max(y, (ov.height < 440*dpr ? 104 : 34)*dpr);
@@ -2556,9 +2577,9 @@
     nearbyNpcs = closeNpcs;
     for (const [e,{label}] of npcLabels) if (!drawnNpcs.has(e)) { label.remove(); npcLabels.delete(e); }
     renderCombatPlates(interactionAvailable()?plates:[]);
-    for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = ((e.rendered?e.rendered.headX:e.fx*T+8)-ox0)*z, sy = (b.e === 'me' ? (P.fy * T - 14 - oy0) * z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.strokeText(b.name, sx, sy - 4 * dpr); o.fillStyle = '#ece5d0'; o.fillText(b.name, sx, sy - 4 * dpr); } }
+    for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = (b.e === 'me' ? tallyEffectPoint(P.fx,P.fy,22,ox0,oy0)[1]*z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.strokeText(b.name, sx, sy - 4 * dpr); o.fillStyle = '#ece5d0'; o.fillText(b.name, sx, sy - 4 * dpr); } }
     // the guided start: a bouncing arrow over the next thing to do, or at the screen edge pointing toward it
-    { const gt = !locked && host.guide && host.guide(); if (gt) { const gx = (gt[0] * T + 8 - ox0) * z, gy = (gt[1] * T - 30 - oy0) * z + Math.sin(now / 220) * 5 * dpr, m = 26 * dpr, W2 = ov.width, H2 = ov.height, inside = gx > m && gx < W2 - m && gy > m && gy < H2 - m;
+    { const gt = !locked && host.guide && host.guide(); if (gt) { const [tx,ty]=tallyEffectPoint(gt[0],gt[1],38,ox0,oy0),gx=tx*z,gy=ty*z+Math.sin(now/220)*5*dpr, m = 26 * dpr, W2 = ov.width, H2 = ov.height, inside = gx > m && gx < W2 - m && gy > m && gy < H2 - m;
       o.save(); if (inside) { o.translate(gx, gy); o.rotate(Math.PI / 2); } else { const cx = W2 / 2, cy = H2 / 2, a = Math.atan2(gy - cy, gx - cx), k = Math.min((W2 / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (H2 / 2 - m) / Math.abs(Math.sin(a) || 1e-6)); o.translate(cx + Math.cos(a) * k, cy + Math.sin(a) * k); o.rotate(a); }
       const L = 22 * dpr; o.beginPath(); o.moveTo(L * .55, 0); o.lineTo(-L * .45, -L * .42); o.lineTo(-L * .2, 0); o.lineTo(-L * .45, L * .42); o.closePath(); o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(20,12,4,.9)'; o.stroke(); o.fillStyle = '#f2c94c'; o.fill(); o.restore(); } }
     cartographyDrawGuide(o,now);
@@ -2566,7 +2587,7 @@
     o.font = `700 ${17 * dpr}px 'Alegreya Sans', sans-serif`;
     for (const f of floats) {
       const e = f.e === 'me' ? P : f.e, age = Math.max(f.t, (now - f.born) / 1000);
-      const sx = (e.fx * T + 8 - ox0) * z + f.dx * dpr, sy = (e.fy * T - 18 - oy0) * z - age * 34 * dpr;
+      const [x,y]=tallyEffectPoint(e.fx,e.fy,26,ox0,oy0),sx=x*z+f.dx*dpr,sy=y*z-age*34*dpr;
       o.globalAlpha = Math.min(1, (1 - age) * 2.2); o.lineWidth = 4 * dpr; o.strokeStyle = 'rgba(8,10,12,.9)';
       o.strokeText(f.txt, sx, sy); o.fillStyle = f.col; o.fillText(f.txt, sx, sy);
     }
@@ -2621,7 +2642,8 @@
     if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:(vFloor.type==='estate'?'Floor '+(vFloor.floor+1):'Upper floor')+' · '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
     combatLabels(o,ox0,oy0,z);
     const contact = interactionAvailable() ? near : null;
-    const at = contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
+    const targetAt=tallyView&&contact&&tallyView.project(contact.pool?.x??contact.fx+.5,contact.pool?.y??contact.fy+.5,tallyElevation(contact.venueFloor));
+    const at = targetAt?{x:(contact.rendered?contact.rendered.headX-ox0:targetAt[0])*zoom,y:targetAt[1]*zoom}:contact && {x:((contact.rendered?.headX ?? ((contact.pool?.x??contact.fx+.5)*T))-ox0)*zoom,
       y:((contact.pool?.y!=null ? contact.pool.y*T : contact.fy*T+6-lift)-oy0)*zoom};
     host.hud(contact,at);host.combatUi?.();
     } finally { WORLD_BUILDING_CACHE.endFrame(); }
@@ -3107,7 +3129,7 @@
     return { region: r, town: !!Geography.inTown(P.x,P.y) || !!map.publicVenueDistrict?.has(P.y*map.w+P.x) || !!(map.districts&&map.districts.some(d=>P.x>=d.box[0]&&P.x<=d.box[2]&&P.y>=d.box[1]&&P.y<=d.box[3])),
       venue: room && room.slot === 'tavern' ? 'tavern' : null };
   }
-  return { farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
+  return { projectGround,projectHeading,measuredSign:tallyMeasuredSign,measuredDoors:tallyMeasuredDoors,farmRefresh,farmRange,farmOfferReach,farmReach:e=>visibleTarget(e)&&interactionDistance(e)!==Infinity,farmPortrait:id=>portrait({spr:monSprite(id,true)}),theftFacts,combatFacts,combatTarget,combatEngage,combatPush,combatLunge,beginCombatApproach,approaching:id=>combatApproach?.entity.id===id,preload,warmScene, init, load, dungeonReturn, resetWorld, previewHuman, humanPortrait, location:locationFacts, safePosition, restoreHomes, clearRemains: () => { if(world)world.ents=world.ents.filter(e=>!e.mine);if(map && map!==world)map.ents=map.ents.filter(e=>!e.mine); }, remains, emptied, musicContext, tacticalTime:()=>tacticalClock, chase: pursue, endChase, clearPursuits:()=>{for(const e of new Set([...(world?world.ents:[]),...(map?map.ents:[])]))if(e.chase>0||e.returning||e.engaged)endChase(e);}, behind, sight, observed, inDungeonMap: () => !!(map && map.dungeon && !map.ship), mapRegion: () => map ? (map.dungeon ? map.r : 0) : 0, enterDungeon, dungeonRefresh: p => { if(map && map.dungeonFloor)dungeonApply(map,p); }, backdrop, kill, corpse, refresh, resume, pause, portrait, act, FX, towns: () => TOWN, terr: () => world ? world.terr : [], sites: () => world ? world.sites : [], spots: () => world ? world.spots : {}, mini: () => world && world.mini, size: [WW, WH], ferries: () => world ? world.ferries : [], districts: () => world ? world.districts : [],
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=>estateInteriorState()?.back||(P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     enterEstate,leaveEstate,estateFloor:()=>estateInteriorState()?.f,
@@ -3120,7 +3142,7 @@
       return null;
     },
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
-    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
+    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
     hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], fsReady: () => !!(AD && AD.dojo && (IMG['dj/fs.webp'] || img('dj/fs.webp')) && have('dj/fs.webp')) };

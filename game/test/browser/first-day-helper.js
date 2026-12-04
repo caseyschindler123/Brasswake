@@ -19,7 +19,8 @@ async function clickWorld(f,at,labelKind){
     await speech(f);
     const p=await f.evaluate(({at:[x,y],labelKind})=>{
       const d=Scene.debug(),label=labelKind&&d.labels.find(({e})=>e.kind===labelKind&&e.x===x&&e.y===y);
-      return label?{x:label.x,y:label.y-4}:{x:(x*16+8-d.cam.x)*d.zoom,y:(y*16+8-d.cam.y)*d.zoom};
+      const [px,py]=Scene.projectGround(x+.5,y+.5);
+      return label?{x:label.x,y:label.y-4}:{x:px,y:py};
     },{at,labelKind});
     try{await f.locator('#stage').click({position:p,timeout:1500});return;}
     catch(error){if(attempt===2||!await f.locator('#say-text').isVisible())throw error;await speech(f);}
@@ -32,7 +33,7 @@ async function learnMovement(f,stats){
       const gd=__bw.S.gd;if(gd>=2)return {done:true};
       const {map:m,P,cam,zoom}=Scene.debug(),box=document.querySelector('#stage').getBoundingClientRect(),start=P.y*m.w+P.x,q=[start],seen=new Set(q),prev=new Map(),want=gd===0?2.5:6.1;
       for(let i=0;i<q.length&&i<1200;i++){
-        const k=q[i],x=k%m.w,y=Math.floor(k/m.w),d=Math.hypot(x-P.x,y-P.y),sx=(x*16+8-cam.x)*zoom,sy=(y*16+8-cam.y)*zoom;
+        const k=q[i],x=k%m.w,y=Math.floor(k/m.w),d=Math.hypot(x-P.x,y-P.y),[sx,sy]=Scene.projectGround(x+.5,y+.5);
         if(d>=want&&sx>28&&sx<box.width-28&&sy>115&&sy<box.height-70&&!m.ents.some(e=>!e.hidden&&Math.hypot(e.fx+.5-(x+.5),e.fy+.2-(y+.5))<1.12)){const path=[];for(let n=k;n!==start;n=prev.get(n))path.push([n%m.w,Math.floor(n/m.w)]);return {at:[x,y],path:path.reverse(),run:gd===1,from:[P.x,P.y]};}
         for(const [dx,dy]of[[1,0],[-1,0],[0,-1],[0,1]]){const X=x+dx,Y=y+dy,n=Y*m.w+X;if(X<0||Y<0||X>=m.w||Y>=m.h||seen.has(n)||m.solid[n]||m.occ.has(n)||m.t[n]===4)continue;seen.add(n);prev.set(n,k);q.push(n);}
       }

@@ -19,7 +19,7 @@
         if(actorFootprint(e))continue;
         // Protect the world tap points for fixtures beside a creature.
         for(const [px,py] of InteractionRules.faces(e)||[[e.fx,e.fy]]){
-          const sx=(px*T+T/2-ox)*zoom,sy=(py*T+T/2-oy)*zoom;
+          const [sx,sy]=projectGround(px+.5,py+.5);
           reserved.push([sx-12,sy-12,sx+12,sy+12]);
         }
       }
@@ -234,7 +234,8 @@
     for(const e of map.ents){
       if(!combatEntity(e)||!sight(e))continue;
       const s=combatState(e);if(!s||(!e.agg&&!s.awareness&&s.hp===s.max))continue;
-      const x=(e.fx*T+8-ox0)*z,y=(e.fy*T-28-oy0)*z,w=34*dpr,h=3*dpr;
+      const [sx,sy]=tallyEffectPoint(e.fx,e.fy,36,ox0,oy0);
+      const x=sx*z,y=sy*z,w=34*dpr,h=3*dpr;
       if(x<0||y<0||x>ov.width||y>ov.height)continue;
       o.fillStyle='#101b24';o.fillRect(x-w/2-1,y-1,w+2,h*3+3);
       o.fillStyle='#b54646';o.fillRect(x-w/2,y,w*Math.max(0,s.hp/s.max),h);

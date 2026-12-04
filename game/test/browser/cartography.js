@@ -158,17 +158,17 @@ test('cartography · every town doorway is clear and the Tallyport Map Room sign
     const dojo=world.blds.find(b=>b.r===1&&b.townLandmark==='dojo');
     const room=world.cartography.named.get(id);
     const door=room.door;
-    Scene.hop(room.building.x+door.outside.x,room.building.y+door.outside.y+1);
+    Scene.hop(room.building.x+door.outside.x+door.facing.x,room.building.y+door.outside.y+door.facing.y);
     const steps=[door.outside,door,door.inside].map(p=>[room.building.x+p.x,room.building.y+p.y]);
     return {dojo:[dojo.x,dojo.y],steps,street:room.building.street?.joins};
   },id);
   expect(approach.dojo).toEqual([329,922]);
   expect(approach.street).toBeTruthy();
-  await frame.waitForFunction(id=>!Scene.debug().map.pending&&Scene.serviceSignBounds(id),id);
+  await frame.waitForFunction(id=>!Scene.debug().map.pending&&Scene.measuredSign(id),id);
   await frame.waitForTimeout(750);
   const target=await frame.evaluate(id=>{
-    const {cam,zoom}=Scene.debug(),[x,y,w,h]=Scene.serviceSignBounds(id);
-    return {x:(x+w/2-Math.round(cam.x*3)/3)*zoom,y:(y+h/2-Math.round(cam.y*3)/3)*zoom};
+    const poly=Scene.measuredSign(id);
+    return {x:poly.reduce((sum,p)=>sum+p[0],0)/4,y:poly.reduce((sum,p)=>sum+p[1],0)/4};
   },id);
   const canvas=frame.locator('#stage');
   if(info.project.use.hasTouch)await canvas.tap({position:target});

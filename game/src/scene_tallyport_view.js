@@ -1,0 +1,188 @@
+  // Camera units are logical canvas pixels; the surface and all saved positions remain in world tiles.
+  const TALLY_METRE = Math.sqrt(2 * T * T - 2 * (T / 2) ** 2) / 1.5;
+  let tallyView = null, tallySignFaces = [], tallyDoorFaces = [];
+  function tallyCameraWeight() {
+    if (!P || !world || map !== world) return 0;
+    const gap = Math.max(230-P.fx, P.fx-359, 895-P.fy, P.fy-1001, 0);
+    const t = Math.max(0, 1-gap/10);
+    return t*t*(3-2*t);
+  }
+  function tallyElevation(venue) {
+    if (!venue) return 0;
+    const spec=venue.building?.measured;
+    if (!spec) return venue.floor*VENUE_STOREY_HEIGHT/TALLY_METRE;
+    const below=venue.floor<0, level=spec.levels.find(l=>l.name===(below?'Cellar':'Ground'));
+    return Math.sign(venue.floor)*((level?.height??2.4)+.25);
+  }
+  function tallyPlayerElevation(){
+    const step=P?.venueSteps;
+    if(!step)return tallyElevation(P?.venueFloor);
+    const base=tallyElevation(step.parent);
+    return base+(tallyElevation(step)-base)*venueProgress(step);
+  }
+  function setTallyCamera(focusX,focusY,centerX,centerY) {
+    const weight=tallyCameraWeight();
+    tallyView=null;
+    tallySignFaces=[];
+    tallyDoorFaces=[];
+    if(!weight)return;
+    const b=weight/2,c=-weight,d=1-b,det=d-b*c,
+      height=tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;
+    const project=(x,y,z=0)=>[centerX+T*((x-fx)+c*(y-fy)),
+      centerY+T*(b*(x-fx)+d*(y-fy))+(height-z)*TALLY_METRE];
+    const unproject=(sx,sy,z=0)=>{
+      const u=(sx-centerX)/T,v=(sy-centerY-(height-z)*TALLY_METRE)/T;
+      return [fx+(d*u-c*v)/det,fy+(v-b*u)/det];
+    };
+    const corners=[[0,0],[vw,0],[vw,vh],[0,vh]].map(([x,y])=>unproject(x,y));
+    const xs=corners.map(q=>q[0]),ys=corners.map(q=>q[1]);
+    tallyView={weight,b,c,d,project,unproject,bounds:[
+      Math.max(0,Math.floor(Math.min(...xs))-1),Math.max(0,Math.floor(Math.min(...ys))-1),
+      Math.min(map.w-1,Math.ceil(Math.max(...xs))+1),Math.min(map.h-1,Math.ceil(Math.max(...ys))+1)
+    ]};
+  }
+  function sceneGroundPoint(x,y,z=0) {
+    if(tallyView)return tallyView.project(x,y,z);
+    return [x*T-Math.round(cam.x*K)/K,y*T-Math.round(cam.y*K)/K-z*TALLY_METRE];
+  }
+  function projectGround(x,y) {
+    return sceneGroundPoint(x,y,tallyView?tallyPlayerElevation():venueLift()/TALLY_METRE).map(v=>v*zoom);
+  }
+  function projectHeading(dx,dy) {
+    const vx=dx+(tallyView?.c||0)*dy,vy=(tallyView?.b||0)*dx+(tallyView?.d??1)*dy;
+    const n=Math.hypot(vx,vy)||1;
+    return [vx/n,vy/n];
+  }
+  function tallyFacing(direction) {
+    if(!tallyView)return direction;
+    const [dx,dy]=DIRV[Object.keys(FACING_D8)[direction]];
+    const [sx,sy]=projectHeading(dx,dy);
+    return (Math.round(Math.atan2(-sx,sy)/(Math.PI/4))+8)%8;
+  }
+  function tallyControlDirection(direction) {
+    if(!tallyView||!direction)return direction;
+    // Pick the physical heading whose visible motion agrees with the stick.
+    let best=direction,score=-Infinity;
+    for(const axis of JOYSTICK_DIRECTIONS){
+      const [x,y]=projectHeading(...axis),dot=x*direction[0]+y*direction[1];
+      if(dot>score){best=axis;score=dot;}
+    }
+    return best;
+  }
+  function tallyGroundTransform(g,left,top) {
+    const [x,y]=tallyView.project(left/T,top/T);
+    g.transform(1,tallyView.b,tallyView.c,tallyView.d,x,y);
+  }
+  function tallyGroundTap(px,py){
+    if(tallyView)return tallyView.unproject(px/zoom,py/zoom,tallyPlayerElevation());
+    return [(cam.x+px/zoom)/T,(cam.y+py/zoom+venueLift())/T];
+  }
+  function tallyPointInFace(x,y,points){
+    let hit=false;
+    for(let i=0,j=points.length-1;i<points.length;j=i++){
+      const a=points[i],b=points[j];
+      if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit;
+    }
+    return hit;
+  }
+  function tallyInspectSign(px,py,direct=true){
+    if(!tallyView)return inspectServiceSign(px,py,direct);
+    const x=px/zoom,y=py/zoom;
+    for(const s of tallySignFaces){
+      const face=tallyPointInFace(x,y,s.polygon);
+      if(face!==direct)continue;
+      if(!face){
+        const center=s.polygon.reduce(([cx,cy],[xx,yy])=>[cx+xx/s.polygon.length,cy+yy/s.polygon.length],[0,0]);
+        if(Math.hypot(x-center[0],y-center[1])>18/zoom)continue;
+        if(s.doorFaces?.some(d=>tallyPointInFace(x,y,d.polygon)))continue;
+      }
+      const p=world.cartography?.destinations.find(p=>p.kind==='service'&&p.building===s.facade);
+      if(p&&host.inspectService){host.inspectService(ServicePlaces.inspect(p));return true;}
+    }
+    return false;
+  }
+  function tallyLabelY(x,y,width,scale){
+    if(!tallyView)return serviceLabelY(x,y,width,scale);
+    for(const sign of tallySignFaces){
+      const xs=sign.polygon.map(p=>p[0]*scale),ys=sign.polygon.map(p=>p[1]*scale);
+      const top=Math.min(...ys);
+      if(x+width/2>Math.min(...xs)&&x-width/2<Math.max(...xs)&&y+3*dpr>top&&y-12*dpr<Math.max(...ys))
+        y=top-4*dpr;
+    }
+    return y;
+  }
+  function tallyMeasuredDoors(planId){
+    return tallyDoorFaces.filter(d=>d.planId===planId).map(d=>({...d,polygon:d.polygon.map(q=>q.map(v=>v*zoom))}));
+  }
+  function tallyMeasuredSign(id){
+    const s=tallySignFaces.find(s=>s.serviceId===id||s.facade?.serviceId===id);
+    return s?s.polygon.map(q=>q.map(v=>v*zoom)):null;
+  }
+  function tallyEffectPoint(x,y,heightPixels,left,top) {
+    return tallyView?tallyView.project(x+.5,y+.5,tallyPlayerElevation()+heightPixels/TALLY_METRE):[x*T+8-left,y*T+8-top-heightPixels];
+  }
+  // Billboard geometry keeps its vertical axis while its support follows the ground plane.
+  function tallyLayer(layer,groundX,groundY,footX,footY,z,scale,depthBias=0) {
+    const [sx,sy]=tallyView.project(groundX,groundY,z);
+    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    layer[2]=left+sx+(layer[2]-footX)*scale;
+    layer[3]=top+sy+(layer[3]-footY)*scale;
+    layer[5]=(layer[5]||1)*scale;
+    if(layer.drawnHeight!=null)layer.drawnHeight*=scale;
+    layer[0]=groundX+groundY+depthBias;
+  }
+  function tallyActorLayers(e,list,start,me,legacyLift) {
+    const z=me?tallyPlayerElevation():tallyElevation(e.venueFloor);
+    const groundX=e.pool?.x??e.fx+(e.ax||0)+.5,groundY=e.pool?.y??e.fy+(e.ay||0)+.5;
+    const oldX=groundX*T,oldY=e.pool?groundY*T:(e.fy+(e.ay||0))*T+15-legacyLift;
+    const scale=e.npcLook||me ? 1-.19*tallyView.weight : 1;
+    for(let i=start;i<list.length;i++)tallyLayer(list[i],groundX,groundY,oldX,oldY,z,scale,(i-start)*.0001);
+    const [sx,sy]=tallyView.project(groundX,groundY,z);
+    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    const r=e.rendered;
+    if(r){
+      for(const key of ['headX','leftX','rightX','left','right'])if(Number.isFinite(r[key]))r[key]=left+sx+(r[key]-oldX)*scale;
+      for(const key of ['topY','bottomY','bottom'])if(Number.isFinite(r[key]))r[key]=top+sy+(r[key]-oldY)*scale;
+    }
+    if(e.obj?.c){
+      const s=e.objectScale||1,w=lw(e.obj.c)*s,h=lh(e.obj.c)*s;
+      const x=left+sx-e.obj.ax*s,y=top+sy-e.obj.ay*s+1;
+      e.rendered={headX:x+w/2,topY:y,left:x,right:x+w,bottom:y+h};
+    }
+  }
+  function tallyStreetLayer(list,kind,box,entity){
+    const [x,y,w,h]=box,pr=tallyView.project;
+    list.push([x+y+(w+h)/2,null,g=>tallyStreetFitting(g,pr,kind,...box)]);
+    if(entity){
+      const a=pr(x,y,.95),b=pr(x+w,y,.95),c=pr(x+w,y+h),d=pr(x,y+h,.95);
+      const polygon=[a,b,pr(x+w,y),c,pr(x,y+h),d];
+      const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+      entity.rendered={headX:left+(a[0]+c[0])/2,topY:top+a[1],polygon};
+    }
+  }
+  function tallySceneryLayers(list){
+    for(const layer of list){
+      if(!layer[1])continue;
+      const width=lw(layer[1])*(layer[5]||1),x=layer[2]+width/2,y=layer[0];
+      const ground=layer.tallyAnchor||[x/T,y/T];
+      tallyLayer(layer,ground[0],ground[1],ground[0]*T,layer.tallyFoot??ground[1]*T,0,1);
+    }
+  }
+  function tallyBuildings(list,visible,now){
+    for(const facade of visible){
+      if(!facade.measured)continue;
+      const record=facade.measured,{x,y,w,h}=facade;
+      const corners=[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].map(p=>tallyView.project(...p));
+      const top=record.levels.filter(l=>l.name!=='Cellar').reduce((sum,l)=>sum+l.height+.25,2.8)*TALLY_METRE;
+      if(corners.every(p=>p[0]<-8)||corners.every(p=>p[0]>vw+8)||
+        corners.every(p=>p[1]<-8)||corners.every(p=>p[1]-top>vh+8))continue;
+      const occupied=buildingContainsPlayer(facade)||revealedVenue()?.building===facade;
+      const layer=occupied?revealedVenue()?.floor||0:0;
+      venueDoors(facade,[],true);
+      const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,
+        project:tallyView.project,add:(depth,paint)=>list.push([depth,null,paint]),player:{x:P.fx+.5,y:P.fy+.5},now,facade});
+      for(const [index,door] of (hits?.doors||[]).entries())
+        tallyDoorFaces.push({...door,index,planId:facade.plan.id});
+      for(const sign of hits?.signs||[])tallySignFaces.push({...sign,doorFaces:hits.doors,facade});
+    }
+  }
