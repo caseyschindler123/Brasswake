@@ -21,14 +21,17 @@ const PaperHand = (() => {
     const factor=width/model.width;
     const scale=frame.bodyScale||1;
     const origin=registered.wrist, localX=px=>origin[0]+mirror*(px-model.wrist)*factor;
-    const socket=[150+(localX(model.socket[0])-150)*scale,origin[1]+model.socket[1]*factor];
+    const socket=[150+(localX(model.socket[0]+model.lean*model.socket[1])-150)*scale,origin[1]+model.socket[1]*factor];
     return {model,registered,mirror,factor,scale,
       side:item.side?'leftPalm':'rightPalm',p:socket,height:item.cm*2.25,
-      angle:item.sourceAngle+Math.atan(model.lean*mirror*scale),pivot:item.pivot};
+      angle:0,pivot:item.pivot};
   }
   function stamp(ctx, image, fit, rect) {
     const {registered,mirror,factor,model}=fit;
     ctx.save();ctx.translate(...registered.wrist);ctx.scale(mirror*factor,factor);
+    // Straighten the photographed channel about the cuff. Mirroring and build
+    // width then preserve its vertical axis on either hand.
+    ctx.transform(1,0,model.lean,1,0,0);
     ctx.drawImage(image,...rect,-model.wrist,0,...model.native);ctx.restore();
   }
   // Read the actual dyed wrist after any gauntlet or glove is fitted. Use the same
