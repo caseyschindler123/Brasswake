@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the monster families and larger hunting camps release at `8576bf32ba212f670f11dd6fde8a6eebed2a462b`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the combined Tallyport and equipped paper-doll release at `cb47d3e81496b0f19a813ab33c4c2017d168f2f0`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Equipped paper dolls
+
+- The approved bent-elbow pose reached Pages with Tallyport on 2026-12-04 at `cb47d3e81496b0f19a813ab33c4c2017d168f2f0`. Core, all twelve browser jobs, the aggregate gate, and all eight hosted checks passed. The public HTML matched SHA-256 `e4114401e682b8a9a5045007275a783b2feb858c3683756ca7c70db79c918faf`. [Release Actions 47311532731](https://github.com/caseyschindler123/Brasswake/actions/runs/47311532731)
+- The arm atlas matched the production source. A 390×720 Chromium replay in the public Bag equipped an Iron Sword, reloaded the same equipped appearance, then restored the original empty hand on unequip. The twelve body/outfit fittings and 24 primary items were also checked locally across skins and builds. [Closed equipped-arm plan](plans/2026-12-03-equipped-arm-release.md)
 
 ## Monster families and larger hunting camps
 
