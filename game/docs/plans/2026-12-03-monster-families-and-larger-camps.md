@@ -1,6 +1,6 @@
 # Monster families and larger hunting camps
 
-Status: implemented in the isolated `codex/monster-families` checkout. Focused gameplay verification passed. Publication follows the current estate release and its recorded handoff. Initial review base `885b8e1`. Re-fetch and review main before publication.
+Status: published and verified on 2026-12-04 UTC at `8576bf32ba212f670f11dd6fde8a6eebed2a462b`. The release was based on the reviewed estate closure `9e16523`, which added two documentation files to the original review base `885b8e1`. [Release history](../RELEASE_HISTORY.md#monster-families-and-larger-hunting-camps)
 
 ## Build
 
@@ -18,6 +18,7 @@ Status: implemented in the isolated `codex/monster-families` checkout. Focused g
 - The two dragon forms each use five separate paintings with registered foot contacts. The source receipt carries the four built-in ImageGen files, prompts and hashes. The packed asset check passed with both new WebP atlases.
 - `npm run verify -- --defer-ui` passed the full local core, build, release protocol, and offline/server checks. Browser selection proceeds through the exact-commit release gate.
 - Fifteen focused browser cases passed across Chromium mobile, WebKit mobile and Chromium desktop, including camp paths, cartographer waypoints, the drake's live telegraph and SQL victory, one ordinary reward, and save-code restoration of the looted corpse and respawn timer. A direct combat review confirmed ordinary SQL hits against the Barnacle Warden and Sluice Maw. Opened 390 × 720 and desktop captures for the camps, two dragon forms and dungeon rooms. The phone views used emulation.
+- Eighteen additional browser regressions passed across the same profiles, covering older dungeon saves and partial loot claims, existing lair approaches, independent pack attacks, and the White Hart's charge. Walked both side approaches at each enlarged camp with the native joystick on phone and desktop.
 - The 32 paired campaigns used seeds 1729–1732, four disciplines, and the same casual and optimized policies on the baseline and candidate. All 64 campaign executions cleared eight regions. Medians by region follow. Gold is the gain within that region after modeled expenses, including trial rewards.
 
 | Style and region | Species defeated | Hunt outings | Total hours in region | Net gold |

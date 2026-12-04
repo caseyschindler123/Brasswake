@@ -1,8 +1,13 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the rebuilt estate catalog and enclosed Aldermoot Keep at `885b8e107c1cf3b94b96dfe44a51dc594b092331`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the monster families and larger hunting camps release at `8576bf32ba212f670f11dd6fde8a6eebed2a462b`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Monster families and larger hunting camps
+
+- Published `8576bf32ba212f670f11dd6fde8a6eebed2a462b` on 2026-12-04 after the estate walkthrough and its documentation landed. Full core, all twelve browser jobs, the aggregate and Pages passed. The first publishing attempt timed out during browser installation. The second published and hit the hosted offline-download deadline. The exact-commit retry reused the published build and passed all eight hosted checks, including download, cold offline start, and save restoration. [Release Actions 47254751723](https://github.com/caseyschindler123/Brasswake/actions/runs/47254751723)
+- At 04:18 UTC the public release receipt, HTML SHA-256 `9cc446a20ddf45cde62df28e7609dc93cbff727a0a2a0531158d37c78db9f1af`, versioned game bundle and both new dragon atlases matched. The public phone replay loaded a saved character at the Dragon Roost, selected a Cinder Drake, and opened its Circle VI SQL attack. Local checks covered the 20 monster ratings, mixed dungeon pockets, map advice, both camp approaches, ordinary rewards, and save/respawn behavior. Phone checks used emulation. [Closed build plan](plans/2026-12-03-monster-families-and-larger-camps.md)
 
 ## Square-on estate façades and Aldermoot Keep
 
