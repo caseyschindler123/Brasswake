@@ -1,5 +1,7 @@
 # Full build plan for character skin, hair and headwear
 
+This is a dated study or implementation record. Current production measurements and per-view exceptions are indexed in the [character fit register](../character-assets/README.md#which-fit-to-use).
+
 November 28, 2026. **Released and verified on November 29.** Casey accepted the female ponytail and loose-hair headwear studies and authorized production after the preceding deployment. The local right-facing plate run showed that both hairstyles could use the same cap and Steel Helm through eight phases. The front doll and leather run also established hair dye and soft-cap compression on loose hair. [Art method and local evidence](../PAINTED_DIRECTIONAL_EQUIPMENT.md#generate-faces-headwear-and-hair-from-fitted-templates)
 
 The implementation is **complex** because the same appearance must resolve consistently in creation, saved players, NPCs, world animation and portraits. A mismatch can change a saved character's skin or show the correct hair in the Bag and the wrong hair on the street.

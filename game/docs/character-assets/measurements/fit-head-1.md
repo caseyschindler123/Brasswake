@@ -1,5 +1,7 @@
 # Face and shoulder fit · head-1
 
+These bounds describe the original study. For the production hem, lining and worn fit, use the [item-specific measurements](mail-coif-shoulder-fit.md).
+
 Measured bounds and seat, by profile and view; preserve far-cheek lining and shoulder protection.
 
 Source: Four headwear fits / checks.json (SHA-256 9813a70c00ff19e264414882d4d6facd6c95f17fbdd5c816b2b4b0994ed457d3).

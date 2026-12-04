@@ -1,5 +1,7 @@
 # Bareheaded character template study
 
+This is a dated study or implementation record. Current production measurements and per-view exceptions are indexed in the [character fit register](../character-assets/README.md#which-fit-to-use).
+
 Local review only. Six distinct identities each need a frontal doll and five elevated game headings. A change of camera can distort identity or make the neck appear longer.
 
 1. Prepare six-view full-figure plates from the approved source art.

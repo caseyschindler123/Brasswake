@@ -1,5 +1,7 @@
 # woman paper-doll sockets
 
+These are wardrobe-study and resting sockets. An equipped primary replaces the carrying palm with the [frontal equipped grip](frontal-equipped-grip.md) for its body, outfit, build and side.
+
 Wardrobe study socket points, axes and depths. Select the matching outfit or item key. Do not use these doll coordinates as town coordinates.
 
 Source: Armory / wardrobe/woman-sockets.json (SHA-256 aa27f78279ea1bff306d3211e33a0a8c6bf7febe69bbeb37969e9107f18fcea1).

@@ -1,5 +1,7 @@
 # Artwork framework audit and repair history
 
+December 1 snapshot. The [release record](../../RELEASE_HISTORY.md#reviewed-character-art-and-farm-horses) and [current review protocol](../../ART_REVIEW_PROTOCOL.md) supersede the local-only release status and gallery scope described below.
+
 Audit starting point: game documentation at `79d1efa`, repair register at `f15528e`, the original 161-card gallery and the subsequent 169-card catalog. This audit covers the workflow from concept and source selection through packing, renderer proof, feedback, handoff and release provenance. The repair code stayed in the local game candidate. [Current build protocol](../../ART_REVIEW_PROTOCOL.md)
 
 ## Findings and disposition

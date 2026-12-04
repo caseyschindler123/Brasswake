@@ -13,6 +13,52 @@ The canvas is 300 × 450, origin upper left. The right hand appears on the viewe
 
 The earlier woman's elbow was at (95.4,177.2), with a 22.7° tilt. The earlier man's projected fist spanned 29.2 px. The reviewed span is 32.2 px. Compare the open hand by anatomical landmarks. Spread fingertips and a closed fist give different bounding boxes.
 
+## Production lookup
+
+The [packed hand index](../../../src/artpaperhand.js) owns both the per-outfit body registrations and normalized item pivots. [PaperHand.fit](../../../src/paper_hand.js) scales the grip horizontally about x=150 with the body. Height and the vertical coordinate use native doll pixels. The [armory index](../../../src/artreviewedarmory.js) supplies the item painting, study alias, physical length and eight world projections. Its older paper angles describe the armory study. Apply the fitted pivot and angle in the [paper draw path](../../../src/painted_gear.js).
+
+```json
+{
+ "canvasPx": [
+  300,
+  450
+ ],
+ "origin": "upper left",
+ "fitKey": "outfit-bodyIndex-sideIndex",
+ "outfits": [
+  "tunic",
+  "robe",
+  "leather",
+  "mail",
+  "plate",
+  "knight"
+ ],
+ "bodyIndex": [
+  "man",
+  "woman"
+ ],
+ "sideIndex": [
+  "anatomical right",
+  "anatomical left"
+ ],
+ "baseGripPx": {
+  "man": [
+   129.9,
+   188.1
+  ],
+  "woman": [
+   131.7,
+   191.3
+  ]
+ },
+ "nominalPxPerCm": 2.25,
+ "frontalRotationRadians": 0,
+ "productionIndex": "game/src/artpaperhand.js",
+ "fitCollection": "fits",
+ "itemCollection": "weapons"
+}
+```
+
 ## Source, pack and draw
 
 The editable transparent [arm sheet](../../../../character-studies/production/guides/equipped-arm/raised-arms.png) contains twelve 82 × 104 columns in tunic, robe, leather, mail, plate and knight order, man then woman. Four rows hold the raised arm, its material ownership, bare closed fingers and armored closed fingers. The neutral registration begins at (70,113). The sample sword was removed from the shipping art. The mail column uses the wearer's ring sleeve. Knight's plate retains the accented upper armor.

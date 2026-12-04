@@ -1,5 +1,7 @@
 # gait records
 
+The per-heading delays below describe the authored reference strips. The game advances its walk/run phase from distance travelled. Match the displayed frame to the authored phase before comparing the [front run](measurements/front-run.md), [jaw and nape](measurements/world-jaw-nape-20261201.md) or [moving shoulder](measurements/shared-cape-and-shoulder-fit.md).
+
 [Register and conventions](README.md)
 
 ## man walk · E

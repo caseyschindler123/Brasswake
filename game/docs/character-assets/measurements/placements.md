@@ -1,6 +1,6 @@
 # Actor placement census
 
-World snapshot with repeated people, procedural residents and encounter actors; these 571 placements are not 571 unique human portrait commissions.
+Historical world snapshot from the cited inventory. For live placement use the current town layout and scene population, including the [measured Tallyport plan](../../TOWN_DESIGN.md). The snapshot includes repeated people, procedural residents and encounter actors; these 571 placements are not 571 unique human portrait commissions.
 
 Source: Art review / character-approval/complete/inventory.json (SHA-256 ff49260731de6b1f4b3393d48439cbc1e0a147880e9e971e5b4a4dd2f0b5d528).
 

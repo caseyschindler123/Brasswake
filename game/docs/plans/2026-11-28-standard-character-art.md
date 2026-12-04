@@ -1,5 +1,7 @@
 # Standard character art and integrated shoulder-length hair
 
+This is a dated study or implementation record. Current production measurements and per-view exceptions are indexed in the [character fit register](../character-assets/README.md#which-fit-to-use).
+
 Started November 28, 2026. Casey asked to remove the alternate head artwork, and give the standard man shoulder-length hair painted into each full figure. Male players can choose shoulder-length or short hair. Human NPCs use the default hairstyle for their body and keep varied hair and skin colours, wardrobe colours and cuts. Female players can choose the established ponytail or new loose long hair. Casey also requested a review of older NPC hair colours and regional population palettes, with a diverse capital.
 
 ## Acceptance

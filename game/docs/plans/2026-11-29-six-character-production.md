@@ -1,5 +1,7 @@
 # Six-character production plan
 
+This is a dated study or implementation record. Current production measurements and per-view exceptions are indexed in the [character fit register](../character-assets/README.md#which-fit-to-use).
+
 **Status on November 29, 2026 — integrated candidate in local verification.** The [asset ledger](2026-11-29-six-character-production-assets.md) specifies the artwork and the reuse rules. The [earlier fitted release](2026-11-28-fitted-character-appearance.md) records the earlier style keys and legacy art.
 
 The finished game should show the same recognizable person in creation, the frontal paper doll, dialogue, a moving town figure and combat. Every human NPC should use the new system. The implementation is complex because appearance resolution spans old saves, NPC descriptors, caches and multiple renderers.

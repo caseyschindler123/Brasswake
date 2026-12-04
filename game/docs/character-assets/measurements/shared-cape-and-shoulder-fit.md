@@ -1,6 +1,6 @@
 # Cloak fastening and moving shoulder checks
 
-December 1, 2026. Casey subsequently approved the four revised editions on the review site. The game source remained local. [Exact review history](../pilots/framework-audit-2026-12-01.md)
+December 1, 2026. Casey subsequently approved the four revised editions on the review site. The revisions shipped in the [December 2 release](../../RELEASE_HISTORY.md#reviewed-character-art-and-farm-horses). [Exact review history](../pilots/framework-audit-2026-12-01.md)
 
 ## A cloak has two visible pieces
 

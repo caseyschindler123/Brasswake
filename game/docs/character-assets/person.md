@@ -2,7 +2,7 @@
 
 [Register and conventions](README.md)
 
-The observed portrait dimensions below measure the packed named illustration at local candidate `ed9b12b`. The appearance fields retain their cited roster evidence. The measurements cover all 71 illustrated files.
+The 71 illustrated speaker files on the released branch match the [named portrait hash receipt](sources.md). Each measures 352 × 352 px. For a new comparison resolve the actor in its current scene using [NPC appearance](../../src/npc_appearance.js) and the [actual portrait consumer](../../src/game.js). All 71 registered profiles match the runtime descriptors for complexion, hairstyle, hair palette, cloth, hat, build and height at the December 4 audit. Student identities use their assigned dojo row and region.
 
 ## Brick Dorran
 
@@ -13,7 +13,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Brick Dorran",
  "spec": {
   "legacyPortraitId": "DG03_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -59,7 +59,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Granny Wick",
  "spec": {
   "legacyPortraitId": "DG03_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -105,7 +105,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Ilva Thorne",
  "spec": {
   "legacyPortraitId": "G18_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "story",
   "observedPortraitPx": [
    352,
@@ -151,7 +151,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Pip Lowell",
  "spec": {
   "legacyPortraitId": "DG03_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -197,7 +197,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Sorrel Ashby",
  "spec": {
   "legacyPortraitId": "DG03_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -247,7 +247,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Bo Kettering",
  "spec": {
   "legacyPortraitId": "DG04_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -293,7 +293,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Bram Tull",
  "spec": {
   "legacyPortraitId": "G18_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -339,7 +339,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Davy Pruitt",
  "spec": {
   "legacyPortraitId": "DG04_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -385,7 +385,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Dregan Vosk",
  "spec": {
   "legacyPortraitId": "G01_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -431,7 +431,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Hesper Coyle",
  "spec": {
   "legacyPortraitId": "DG01_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -477,7 +477,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Ines Marlowe",
  "spec": {
   "legacyPortraitId": "DG04_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -523,7 +523,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Odalys Brine",
  "spec": {
   "legacyPortraitId": "G01_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -569,7 +569,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Pim Underhill",
  "spec": {
   "legacyPortraitId": "G01_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -615,7 +615,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Tamsin",
  "spec": {
   "legacyPortraitId": "G14_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -661,7 +661,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Wex Carrow",
  "spec": {
   "legacyPortraitId": "G01_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -707,7 +707,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Fen Abbot",
  "spec": {
   "legacyPortraitId": "DG04_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -753,7 +753,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Hob Sedge",
  "spec": {
   "legacyPortraitId": "G02_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -799,7 +799,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Ilse Fenn",
  "spec": {
   "legacyPortraitId": "G02_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -845,7 +845,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Lew Cattail",
  "spec": {
   "legacyPortraitId": "DG05_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -891,7 +891,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Pell Rushing",
  "spec": {
   "legacyPortraitId": "DG01_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -937,7 +937,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Sister Calloway",
  "spec": {
   "legacyPortraitId": "G02_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -983,7 +983,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Tad Mossop",
  "spec": {
   "legacyPortraitId": "DG05_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1029,7 +1029,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Tam Osk",
  "spec": {
   "legacyPortraitId": "G02_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1075,7 +1075,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Abbot Fenwright",
  "spec": {
   "legacyPortraitId": "G03_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1121,7 +1121,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Ambrose Tull",
  "spec": {
   "legacyPortraitId": "DG05_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1167,7 +1167,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Clara Penn",
  "spec": {
   "legacyPortraitId": "DG05_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1213,7 +1213,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Maud Tallow",
  "spec": {
   "legacyPortraitId": "G03_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1259,7 +1259,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Old Pell Marrow",
  "spec": {
   "legacyPortraitId": "G03_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1305,7 +1305,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Polly Fairweather",
  "spec": {
   "legacyPortraitId": "DG06_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1351,7 +1351,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Sela Marrow",
  "spec": {
   "legacyPortraitId": "DG01_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1397,7 +1397,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Tessaly Roe",
  "spec": {
   "legacyPortraitId": "G03_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1443,7 +1443,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Bly Hobb",
  "spec": {
   "legacyPortraitId": "G04_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1489,7 +1489,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Corwin Dale",
  "spec": {
   "legacyPortraitId": "G04_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1535,7 +1535,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Gus Harrow",
  "spec": {
   "legacyPortraitId": "DG01_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1581,7 +1581,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Hob Wheatley",
  "spec": {
   "legacyPortraitId": "DG06_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1627,7 +1627,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Jessamy Crane",
  "spec": {
   "legacyPortraitId": "G04_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1673,7 +1673,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Jory Long",
  "spec": {
   "legacyPortraitId": "DG06_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1719,7 +1719,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Rosa Benn",
  "spec": {
   "legacyPortraitId": "DG06_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1765,7 +1765,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Tobin Ash",
  "spec": {
   "legacyPortraitId": "G04_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1811,7 +1811,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Brannoch Reeve",
  "spec": {
   "legacyPortraitId": "G05_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1857,7 +1857,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Cass Ferrow",
  "spec": {
   "legacyPortraitId": "DG07_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1903,7 +1903,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Dunstan Cole",
  "spec": {
   "legacyPortraitId": "DG07_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1949,7 +1949,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Kit Spindle",
  "spec": {
   "legacyPortraitId": "DG07_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -1995,7 +1995,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Master Ilgrave",
  "spec": {
   "legacyPortraitId": "G05_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2041,7 +2041,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Ness Corrigan",
  "spec": {
   "legacyPortraitId": "DG02_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2087,7 +2087,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Sefa Lund",
  "spec": {
   "legacyPortraitId": "G05_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2133,7 +2133,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Ysolt Karn",
  "spec": {
   "legacyPortraitId": "G05_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2179,7 +2179,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Ash Mott",
  "spec": {
   "legacyPortraitId": "DG08_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2225,7 +2225,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Aurel Dunn",
  "spec": {
   "legacyPortraitId": "DG02_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2271,7 +2271,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Lorne Vey",
  "spec": {
   "legacyPortraitId": "DG07_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2317,7 +2317,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Marrow Pike",
  "spec": {
   "legacyPortraitId": "G06_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2363,7 +2363,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Nym Sable",
  "spec": {
   "legacyPortraitId": "G02_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2409,7 +2409,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Orrin Dusk",
  "spec": {
   "legacyPortraitId": "G06_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2455,7 +2455,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Silla Grey",
  "spec": {
   "legacyPortraitId": "DG08_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2501,7 +2501,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "The Archivist Under",
  "spec": {
   "legacyPortraitId": "G06_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2547,7 +2547,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Britta Lund",
  "spec": {
   "legacyPortraitId": "DG08_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2593,7 +2593,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Calla Vane",
  "spec": {
   "legacyPortraitId": "G07_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2639,7 +2639,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Hale Verity",
  "spec": {
   "legacyPortraitId": "G07_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2685,7 +2685,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Ivo Strand",
  "spec": {
   "legacyPortraitId": "DG08_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2731,7 +2731,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Lady Oriel Vant",
  "spec": {
   "legacyPortraitId": "G07_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2777,7 +2777,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Maren Holt",
  "spec": {
   "legacyPortraitId": "G07_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2823,7 +2823,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Signe Vale",
  "spec": {
   "legacyPortraitId": "DG02_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2869,7 +2869,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Tilde Rask",
  "spec": {
   "legacyPortraitId": "DG09_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2915,7 +2915,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Bryn Okoro",
  "spec": {
   "legacyPortraitId": "G08_1",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -2961,7 +2961,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Edmund Sallow",
  "spec": {
   "legacyPortraitId": "DG09_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -3007,7 +3007,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Lavinia Stroud",
  "spec": {
   "legacyPortraitId": "DG09_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -3053,7 +3053,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Lune Farrow",
  "spec": {
   "legacyPortraitId": "G08_2",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -3099,7 +3099,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Oswin Gale",
  "spec": {
   "legacyPortraitId": "DG02_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -3145,7 +3145,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Percy Nib",
  "spec": {
   "legacyPortraitId": "DG09_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -3191,7 +3191,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Petra Voss",
  "spec": {
   "legacyPortraitId": "G08_3",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,
@@ -3237,7 +3237,7 @@ The observed portrait dimensions below measure the packed named illustration at 
  "title": "Scrivener Hale Quarto",
  "spec": {
   "legacyPortraitId": "G08_4",
-  "history": "Archive ID identifies original illustration. Look and dimensions below are from the cited local candidate.",
+  "history": "Archive ID identifies the original illustration. Appearance fields describe the cited roster sample. Image size is the packed named illustration.",
   "presentation": "dialogue",
   "observedPortraitPx": [
    352,

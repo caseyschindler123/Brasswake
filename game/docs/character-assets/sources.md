@@ -191,6 +191,18 @@ Hashes identify the imported reference revision. Runtime catalogs own equippabil
  "pose-woman-robe-walk": {
   "source": "Directional equipment / poses/woman-robe-walk.json",
   "sha256": "e6566ebcb4af1ee7907986b68c33b80f9f1016976c7d79e427b4bb0611db566f"
+ },
+ "equippedPaperHand": {
+  "source": "game/src/artpaperhand.js at f46ebe4. SHA-256 of the Git blob contents with LF line endings. Rebuild with character-studies/production/pack-paper-hand.cjs.",
+  "sha256": "5f07eb14b4165ffca3529d1a47d33d912dfcc0f1daa9645b01d6ee66e99ecb25"
+ },
+ "packedGear": {
+  "source": "game/src/artpaintedgear.js. Packed source rectangles and nominal lengths. SHA-256 of the Git blob contents with LF line endings.",
+  "sha256": "4546179cc6cf7da70354dcc741162d4c2599e61f50fcfc83007267e6d7782dd4"
+ },
+ "fittedIdentity": {
+  "source": "game/src/artfittedidentities.js (Git blob bytes with LF line endings). Contains packed tile rectangles, destinations, registration and compatibility grips.",
+  "sha256": "d97881486c5a05ce1b2a2c7f3649725fe9dde85e6c6db87cf56e31a3395959dd"
  }
 }
 ```

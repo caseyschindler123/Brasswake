@@ -10,14 +10,18 @@
  "group": "surface",
  "title": "Paper doll",
  "spec": {
-  "requirements": "Front, open grip, equipped layers and actual hand contact"
+  "requirements": "Native 300 × 450 frontal doll. Empty hand at rest, bent elbow and closed foreground fingers on registered primary items."
  },
  "requires": [
-  "Front, open grip, equipped layers and actual hand contact"
+  "Native 300 × 450 frontal doll. Empty hand at rest, bent elbow and closed foreground fingers on registered primary items.",
+  "Verify equip, swap, reload and unequip. Retain shield, closed book and cradled orb registrations."
  ],
- "fits": [],
+ "fits": [
+  "measurements/frontal-equipped-grip.md"
+ ],
  "sources": [
-  "views"
+  "views",
+  "equippedPaperHand"
  ],
  "review": []
 }

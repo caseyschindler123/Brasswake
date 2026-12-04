@@ -1,5 +1,7 @@
 # hair records
 
+The [packed identity index](../../src/artfittedidentities.js) selects the free or compressed painting by profile, style and projection. The [identity renderer](../../src/painted_identity.js) owns shell-dependent edge clipping and the dark man’s frontal shaggy Leather Cap override. The [shoulder contact guide](measurements/loose-shoulder-contact.md) identifies the eight revised loose-hair tiles.
+
 [Register and conventions](README.md)
 
 ## man-standard · loose
@@ -31,7 +33,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -71,7 +74,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -111,7 +115,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -151,7 +156,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -191,7 +197,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -231,7 +238,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -271,7 +279,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -311,7 +320,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -351,7 +361,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -391,7 +402,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -431,7 +443,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -471,7 +484,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -513,7 +527,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -557,7 +572,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -597,7 +613,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -637,7 +654,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -677,7 +695,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -717,7 +736,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -759,7 +779,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -803,7 +824,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -843,7 +865,8 @@
  ],
  "sources": [
   "hair",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -882,7 +905,8 @@
  ],
  "sources": [
   "bald",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": []
 }
@@ -916,7 +940,8 @@
  ],
  "sources": [
   "bald",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": []
 }
@@ -950,7 +975,8 @@
  ],
  "sources": [
   "bald",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": []
 }
@@ -984,7 +1010,8 @@
  ],
  "sources": [
   "bald",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": []
 }
@@ -1018,7 +1045,8 @@
  ],
  "sources": [
   "bald",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": []
 }
@@ -1052,7 +1080,8 @@
  ],
  "sources": [
   "bald",
-  "buzz"
+  "buzz",
+  "fittedIdentity"
  ],
  "review": []
 }

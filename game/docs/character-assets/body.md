@@ -1,5 +1,7 @@
 # body records
 
+Each registered source head keeps its expression. Look up its packed destination using the same profile and one of the six projection keys in [the fitted identity index](../../src/artfittedidentities.js). The two body templates share anatomical conventions. A landmark hidden in profile remains unmeasured.
+
 [Register and conventions](README.md)
 
 ## man · standard
@@ -32,7 +34,8 @@
   "measurements/head-man-standard.md"
  ],
  "sources": [
-  "bald"
+  "bald",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -73,7 +76,8 @@
   "measurements/head-man-dark.md"
  ],
  "sources": [
-  "bald"
+  "bald",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -114,7 +118,8 @@
   "measurements/head-man-light.md"
  ],
  "sources": [
-  "bald"
+  "bald",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -155,7 +160,8 @@
   "measurements/head-woman-standard.md"
  ],
  "sources": [
-  "bald"
+  "bald",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -196,7 +202,8 @@
   "measurements/head-woman-dark.md"
  ],
  "sources": [
-  "bald"
+  "bald",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -237,7 +244,8 @@
   "measurements/head-woman-light.md"
  ],
  "sources": [
-  "bald"
+  "bald",
+  "fittedIdentity"
  ],
  "review": [
   {

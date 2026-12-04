@@ -1,5 +1,7 @@
 # Six-character visual asset ledger
 
+This is a dated study or implementation record. Current production measurements and per-view exceptions are indexed in the [character fit register](../character-assets/README.md#which-fit-to-use).
+
 **Planning inventory, November 29, 2026.** Use this alongside the [production sequence](2026-11-29-six-character-production.md). Counts below refer to distinct designs, registered fits or review renders as specified. Several fits may reference one painting. Paint sessions, atlas pages and decoded image memory depend on the packing layout and actual fit corrections.
 
 ## Identity and style register

@@ -2,6 +2,8 @@
 
 Use this alongside [art direction](03_ART_STYLE.md), the [character art register](character-assets/README.md) and the [release workflow](05_CODING_WORKFLOW.md). The register owns human, wearable and mount requirements. Other visual families use their existing art-style section, source receipt and consuming scene. This protocol connects those records through production and review.
 
+Use the [fit lookup](character-assets/README.md#which-fit-to-use) to identify the surface before copying coordinates. For a frontal primary item, compare the registered pivot and arm on the actual outfit before checking fingers, blade and offhand in the composed Bag.
+
 ## Start with the wearing or viewing intent
 
 Find the latest explicit decision for this asset, surface and view. Identify the selected painting, the rejected example when one exists, and the visible difference Casey cared about. A rule about a frontal mail mantle, a particular Leather Cap, or the rear of a cloth hood applies only to its recorded scope. When two sources disagree, preserve the older decision as history, give the superseding proof and explain which views changed. A generic limit cannot silently replace a selected silhouette.

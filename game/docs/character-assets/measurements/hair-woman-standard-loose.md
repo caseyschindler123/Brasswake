@@ -1,5 +1,7 @@
 # hair-woman-standard-loose
 
+The [shipped shoulder contact](loose-shoulder-contact.md) supersedes the source-study transforms below for the listed loose free/compressed layers. Other projections retain their own registrations.
+
 Registered source names, affine transform and fit score from the hair study. A repeated free/compressed source name needs a worn proof before reusing the same silhouette.
 
 Source: Six-character production / hair-registration.json (SHA-256 a03ce9c4a79b6ee995646b478de29b417d3ea1c0829657dd0705de7efddc7661).

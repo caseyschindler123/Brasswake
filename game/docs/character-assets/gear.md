@@ -2,7 +2,7 @@
 
 [Register and conventions](README.md) · [Frontal equipped arm, grip and fittings](measurements/frontal-equipped-grip.md)
 
-## Watchmanâ€™s Arming Sword
+## Watchman’s Arming Sword
 
 [grip-arming](measurements/grip-arming.md)
 
@@ -10,20 +10,16 @@
 {
  "id": "gear/arming",
  "group": "gear",
- "title": "Watchmanâ€™s Arming Sword",
+ "title": "Watchman’s Arming Sword",
  "spec": {
   "attachment": "right",
   "actions": "Check the relevant equipped movement",
-  "design": "Watchmanâ€™s Arming Sword",
+  "design": "Watchman’s Arming Sword",
   "lengthCm": 96,
   "bladeCm": 77,
   "sourceArtPixels": [
    26,
    139
-  ],
-  "normalizedGrip": [
-   0.5,
-   0.901
   ],
   "designNotes": "A square blue-steel guard and russet grip mark the city watch.",
   "directionStudy": {
@@ -38,6 +34,19 @@
     408,
     1007
    ]
+  },
+  "runtimeId": "w28",
+  "studyGrip": [
+   0.5,
+   0.901
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.49242424242424243,
+    0.901
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -46,13 +55,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-arming.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": []
 }
@@ -89,7 +100,8 @@
   "measurements/pose-man-mail-run.md",
   "measurements/pose-man-mail-walk.md",
   "measurements/pose-woman-mail-run.md",
-  "measurements/pose-woman-mail-walk.md"
+  "measurements/pose-woman-mail-walk.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
@@ -99,7 +111,8 @@
   "pose-man-mail-run",
   "pose-man-mail-walk",
   "pose-woman-mail-run",
-  "pose-woman-mail-walk"
+  "pose-woman-mail-walk",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -138,13 +151,15 @@
  "fits": [
   "measurements/man-sockets.md",
   "measurements/woman-sockets.md",
-  "measurements/bank-knight.md"
+  "measurements/bank-knight.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
   "manSockets",
   "womanSockets",
-  "outfitBanks"
+  "outfitBanks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -182,13 +197,15 @@
  "fits": [
   "measurements/man-sockets.md",
   "measurements/woman-sockets.md",
-  "measurements/bank-leather.md"
+  "measurements/bank-leather.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
   "manSockets",
   "womanSockets",
-  "outfitBanks"
+  "outfitBanks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -234,7 +251,8 @@
   "measurements/pose-woman-plate-slash.md",
   "measurements/pose-woman-plate-thrust.md",
   "measurements/pose-woman-plate-run.md",
-  "measurements/pose-woman-plate-walk.md"
+  "measurements/pose-woman-plate-walk.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
@@ -248,7 +266,8 @@
   "pose-woman-plate-slash",
   "pose-woman-plate-thrust",
   "pose-woman-plate-run",
-  "pose-woman-plate-walk"
+  "pose-woman-plate-walk",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -290,7 +309,8 @@
   "measurements/pose-man-robe-run.md",
   "measurements/pose-man-robe-walk.md",
   "measurements/pose-woman-robe-run.md",
-  "measurements/pose-woman-robe-walk.md"
+  "measurements/pose-woman-robe-walk.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
@@ -300,7 +320,8 @@
   "pose-man-robe-run",
   "pose-man-robe-walk",
   "pose-woman-robe-run",
-  "pose-woman-robe-walk"
+  "pose-woman-robe-walk",
+  "equippedPaperHand"
  ],
  "review": []
 }
@@ -333,13 +354,15 @@
  "fits": [
   "measurements/man-sockets.md",
   "measurements/woman-sockets.md",
-  "measurements/bank-tunic.md"
+  "measurements/bank-tunic.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
   "manSockets",
   "womanSockets",
-  "outfitBanks"
+  "outfitBanks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -363,7 +386,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "neck",
+  "packedRectPx": [
+   1161,
+   629,
+   104,
+   205
+  ],
+  "nominalLengthMetres": 0.18
  },
  "requires": [
   "Inventory and paper doll",
@@ -372,10 +403,11 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -392,7 +424,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "neck",
+  "packedRectPx": [
+   2,
+   838,
+   132,
+   205
+  ],
+  "nominalLengthMetres": 0.18
  },
  "requires": [
   "Inventory and paper doll",
@@ -401,10 +441,11 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -421,7 +462,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "neck",
+  "packedRectPx": [
+   1000,
+   629,
+   157,
+   205
+  ],
+  "nominalLengthMetres": 0.18
  },
  "requires": [
   "Inventory and paper doll",
@@ -430,10 +479,11 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -450,7 +500,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "neck",
+  "packedRectPx": [
+   838,
+   629,
+   158,
+   205
+  ],
+  "nominalLengthMetres": 0.18
  },
  "requires": [
   "Inventory and paper doll",
@@ -459,10 +517,11 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -643,7 +702,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "waist",
+  "packedRectPx": [
+   553,
+   838,
+   205,
+   122
+  ],
+  "nominalLengthMetres": 0.35
  },
  "requires": [
   "Inventory and paper doll",
@@ -652,7 +719,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -660,7 +728,7 @@
    "revision": "eaf9321d450f0773"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -677,7 +745,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "wrist",
+  "packedRectPx": [
+   762,
+   838,
+   205,
+   132
+  ],
+  "nominalLengthMetres": 0.16
  },
  "requires": [
   "Inventory and paper doll",
@@ -686,7 +762,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -694,7 +771,7 @@
    "revision": "eaf9321d450f0773"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -711,7 +788,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "ring",
+  "packedRectPx": [
+   971,
+   838,
+   205,
+   137
+  ],
+  "nominalLengthMetres": 0.05
  },
  "requires": [
   "Inventory and paper doll",
@@ -720,7 +805,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -728,7 +814,7 @@
    "revision": "eaf9321d450f0773"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -745,7 +831,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "waist",
+  "packedRectPx": [
+   2,
+   1047,
+   164,
+   205
+  ],
+  "nominalLengthMetres": 0.37
  },
  "requires": [
   "Inventory and paper doll",
@@ -754,7 +848,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -762,7 +857,7 @@
    "revision": "eaf9321d450f0773"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -792,12 +887,14 @@
  "fits": [
   "measurements/man-sockets.md",
   "measurements/woman-sockets.md",
-  "measurements/worn-hand-foot-rows.md"
+  "measurements/worn-hand-foot-rows.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -821,7 +918,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "neck",
+  "packedRectPx": [
+   379,
+   1047,
+   83,
+   205
+  ],
+  "nominalLengthMetres": 0.14
  },
  "requires": [
   "Inventory and paper doll",
@@ -830,7 +935,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -838,7 +944,7 @@
    "revision": "eaf9321d450f0773"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -855,7 +961,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "pin",
+  "packedRectPx": [
+   466,
+   1047,
+   205,
+   162
+  ],
+  "nominalLengthMetres": 0.07
  },
  "requires": [
   "Inventory and paper doll",
@@ -864,7 +978,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -872,7 +987,7 @@
    "revision": "eaf9321d450f0773"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -889,9 +1004,10 @@
   "gameName": "Gale’s Laurel",
   "attachment": "head",
   "surfaces": "item surface, fixed details",
-  "world": "equipment sprite at attachment",
+  "world": "Five fitted world projections mapped across eight headings. Check the separate frontal doll.",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "hairState": "Free under open headwear"
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -902,7 +1018,8 @@
   "measurements/fit-dojo-8.md"
  ],
  "sources": [
-  "gear"
+  "gear",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -932,10 +1049,6 @@
    20,
    122
   ],
-  "normalizedGrip": [
-   0.48,
-   0.8988
-  ],
   "designNotes": "A broad single-edged blade and ochre, brass-pinned grip.",
   "directionStudy": {
    "distinctImages": 8,
@@ -949,6 +1062,19 @@
     722,
     1375
    ]
+  },
+  "runtimeId": "w30",
+  "studyGrip": [
+   0.48,
+   0.8988
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.45689655172413796,
+    0.8988
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -957,13 +1083,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-falchion.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -1159,10 +1287,6 @@
    29,
    200
   ],
-  "normalizedGrip": [
-   0.5521,
-   0.6513761467889908
-  ],
   "designNotes": "A crescent and a hook flank the beacon-shaped point.",
   "directionStudy": {
    "distinctImages": 8,
@@ -1176,6 +1300,19 @@
     490,
     678
    ]
+  },
+  "runtimeId": "w31",
+  "studyGrip": [
+   0.5521,
+   0.6513761467889908
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5490196078431373,
+    0.6082
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -1184,13 +1321,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-halberd.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -1227,12 +1366,14 @@
  "fits": [
   "measurements/man-sockets.md",
   "measurements/woman-sockets.md",
-  "measurements/worn-hand-foot-rows.md"
+  "measurements/worn-hand-foot-rows.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -1268,12 +1409,14 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -1310,12 +1453,14 @@
  "fits": [
   "measurements/man-sockets.md",
   "measurements/woman-sockets.md",
-  "measurements/worn-hand-foot-rows.md"
+  "measurements/worn-hand-foot-rows.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -1351,12 +1496,14 @@
  ],
  "fits": [
   "measurements/man-sockets.md",
-  "measurements/woman-sockets.md"
+  "measurements/woman-sockets.md",
+  "measurements/frontal-equipped-grip.md"
  ],
  "sources": [
   "gear",
   "manSockets",
-  "womanSockets"
+  "womanSockets",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -1380,11 +1527,12 @@
   "gameName": "Leather Cap",
   "attachment": "head",
   "surfaces": "item surface, fixed details",
-  "world": "directional head sprite (front, side, back)",
+  "world": "Five fitted world projections mapped across eight headings. Check the separate frontal doll.",
   "paperDoll": "frontal attachment",
   "actions": "visible when equipped",
   "historicalFitScope": "Use the historical dark man's frontal paper-doll cap. Casey selected its broader, ear-covering silhouette and rejected the cut-away band. Other projections have separate fit evidence.",
-  "fitPilot": "pilots/leather-cap.md"
+  "fitPilot": "pilots/leather-cap.md",
+  "hairState": "Compressed under enclosing headwear"
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -1396,7 +1544,8 @@
   "measurements/fit-cap.md"
  ],
  "sources": [
-  "gear"
+  "gear",
+  "fittedIdentity"
  ],
  "review": []
 }
@@ -1415,9 +1564,10 @@
   "gameName": "Mail Coif",
   "attachment": "head",
   "surfaces": "item surface, fixed details",
-  "world": "directional head sprite (front, side, back)",
+  "world": "Five fitted world projections mapped across eight headings. Check the separate frontal doll.",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "hairState": "Compressed under enclosing headwear"
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -1429,7 +1579,8 @@
   "measurements/mail-coif-shoulder-fit.md"
  ],
  "sources": [
-  "gear"
+  "gear",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -1453,10 +1604,11 @@
   "gameName": "Steel Helm",
   "attachment": "head",
   "surfaces": "item surface, fixed details",
-  "world": "directional head sprite (front, side, back)",
+  "world": "Five fitted world projections mapped across eight headings. Check the separate frontal doll.",
   "paperDoll": "frontal attachment",
   "actions": "visible when equipped",
-  "historicalFitScope": "Casey accepted the profile fit on the six heads; shoulder clearance in locomotion was a separate correction."
+  "historicalFitScope": "Casey accepted the profile fit on the six heads; shoulder clearance in locomotion was a separate correction.",
+  "hairState": "Compressed under enclosing headwear"
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -1467,7 +1619,8 @@
   "measurements/fit-helm.md"
  ],
  "sources": [
-  "gear"
+  "gear",
+  "fittedIdentity"
  ],
  "review": []
 }
@@ -1486,10 +1639,11 @@
   "gameName": "Cloth Hood",
   "attachment": "head",
   "surfaces": "item surface, fixed details",
-  "world": "directional head sprite (front, side, back)",
+  "world": "Five fitted world projections mapped across eight headings. Check the separate frontal doll.",
   "paperDoll": "frontal attachment",
   "actions": "visible when equipped",
-  "fitScope": "Restore the archived front and front-quarter far-cheek lining behind the face, with the outer hood in front. Retain the side and straight-back registration. For rear quarter preserve the upper hood and fit the lower folds to the shoulder. Check both mirrored rear headings through walk and run. The revised drape requires its own review."
+  "fitScope": "Restore the archived front and front-quarter far-cheek lining behind the face, with the outer hood in front. Retain the side and straight-back registration. For rear quarter preserve the upper hood and fit the lower folds to the shoulder. Check both mirrored rear headings through walk and run. The revised drape requires its own review.",
+  "hairState": "Compressed under enclosing headwear"
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -1501,7 +1655,8 @@
   "measurements/cloth-hood-shoulder-fit.md"
  ],
  "sources": [
-  "gear"
+  "gear",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -1525,10 +1680,11 @@
   "gameName": "Wizard’s Hat",
   "attachment": "head",
   "surfaces": "item surface, fixed details",
-  "world": "directional head sprite (front, side, back)",
+  "world": "Five fitted world projections mapped across eight headings. Check the separate frontal doll.",
   "paperDoll": "frontal attachment",
   "actions": "visible when equipped",
-  "historicalFitScope": "Casey accepted the lowered hat on all six characters across the reviewed angles."
+  "historicalFitScope": "Casey accepted the lowered hat on all six characters across the reviewed angles.",
+  "hairState": "Compressed under enclosing headwear"
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -1539,7 +1695,8 @@
   "measurements/fit-wizard.md"
  ],
  "sources": [
-  "gear"
+  "gear",
+  "fittedIdentity"
  ],
  "review": []
 }
@@ -1558,9 +1715,10 @@
   "gameName": "Silver Circlet",
   "attachment": "head",
   "surfaces": "item surface, fixed details",
-  "world": "directional head sprite (front, side, back)",
+  "world": "Five fitted world projections mapped across eight headings. Check the separate frontal doll.",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "hairState": "Free under open headwear"
  },
  "requires": [
   "Bare, loose and compressed hair",
@@ -1571,7 +1729,8 @@
   "measurements/fit-head-5.md"
  ],
  "sources": [
-  "gear"
+  "gear",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -1594,8 +1753,17 @@
   "attachment": "left palm or both palms while reading",
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
-  "paperDoll": "frontal attachment",
-  "actions": "carry and reading/casting"
+  "paperDoll": "Closed carry under the arm. The reading pose uses open pages.",
+  "actions": "carry and reading/casting",
+  "packedKind": "book",
+  "packedRectPx": [
+   344,
+   838,
+   205,
+   144
+  ],
+  "nominalLengthMetres": 0.31,
+  "closedCoverMetres": 0.32
  },
  "requires": [
   "Inventory and paper doll",
@@ -1604,10 +1772,11 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -1623,8 +1792,16 @@
   "attachment": "left palm",
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
-  "paperDoll": "frontal attachment",
-  "actions": "carry and cast"
+  "paperDoll": "Cradled at its own socket.",
+  "actions": "carry and cast",
+  "packedKind": "orb",
+  "packedRectPx": [
+   138,
+   838,
+   202,
+   205
+  ],
+  "nominalLengthMetres": 0.22
  },
  "requires": [
   "Inventory and paper doll",
@@ -1633,10 +1810,11 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -1659,10 +1837,6 @@
    20,
    162
   ],
-  "normalizedGrip": [
-   0.5,
-   0.895
-  ],
   "designNotes": "An open brass finger guard sets off a slender silver blade.",
   "directionStudy": {
    "distinctImages": 8,
@@ -1676,6 +1850,19 @@
     360,
     690
    ]
+  },
+  "runtimeId": "w29",
+  "studyGrip": [
+   0.5,
+   0.895
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.4883720930232558,
+    0.895
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -1684,13 +1871,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-rapier.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -1712,9 +1901,18 @@
   "gameName": "Examiner's Monocle",
   "attachment": "face",
   "surfaces": "item surface, fixed details",
-  "world": "equipment sprite at attachment",
-  "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "world": "Face-visible headings only. The front quarters share a mirrored canonical projection.",
+  "paperDoll": "Registered eye piece from the fitted identity.",
+  "actions": "visible when equipped",
+  "packedKind": "monocle",
+  "packedRectPx": [
+   884,
+   1047,
+   203,
+   205
+  ],
+  "nominalLengthMetres": 0.055,
+  "fittedLayer": "monocle"
  },
  "requires": [
   "Inventory and paper doll",
@@ -1723,7 +1921,9 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear",
+  "fittedIdentity"
  ],
  "review": [
   {
@@ -1731,7 +1931,7 @@
    "revision": "54e5ad132bcf38d4"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -1748,7 +1948,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "ring",
+  "packedRectPx": [
+   2,
+   1256,
+   205,
+   127
+  ],
+  "nominalLengthMetres": 0.04
  },
  "requires": [
   "Inventory and paper doll",
@@ -1757,7 +1965,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -1765,7 +1974,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -1782,7 +1991,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "neck",
+  "packedRectPx": [
+   211,
+   1256,
+   108,
+   205
+  ],
+  "nominalLengthMetres": 0.14
  },
  "requires": [
   "Inventory and paper doll",
@@ -1791,7 +2008,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -1799,7 +2017,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -1857,7 +2075,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "hip",
+  "packedRectPx": [
+   482,
+   1256,
+   97,
+   205
+  ],
+  "nominalLengthMetres": 0.12
  },
  "requires": [
   "Inventory and paper doll",
@@ -1866,7 +2092,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -1874,7 +2101,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -1891,7 +2118,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "ring",
+  "packedRectPx": [
+   583,
+   1256,
+   205,
+   186
+  ],
+  "nominalLengthMetres": 0.05
  },
  "requires": [
   "Inventory and paper doll",
@@ -1900,7 +2135,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -1908,7 +2144,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -1923,9 +2159,16 @@
   "gameName": "Sphinx-Feather Quill",
   "attachment": "inventory",
   "surfaces": "icon finish",
-  "world": "inventory representation",
-  "paperDoll": "inventory icon",
-  "actions": "visible when equipped"
+  "world": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "paperDoll": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "actions": "visible when equipped",
+  "packedKind": "icon",
+  "packedRectPx": [
+   792,
+   1256,
+   184,
+   205
+  ]
  },
  "requires": [
   "Inventory and paper doll",
@@ -1934,7 +2177,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -1942,7 +2186,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "No independent worn fit exists for this icon entry."
 }
 ```
 
@@ -1959,7 +2203,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "pin",
+  "packedRectPx": [
+   980,
+   1256,
+   205,
+   202
+  ],
+  "nominalLengthMetres": 0.13
  },
  "requires": [
   "Inventory and paper doll",
@@ -1968,7 +2220,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -1976,7 +2229,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -1991,9 +2244,16 @@
   "gameName": "Tidewater Quill",
   "attachment": "inventory",
   "surfaces": "icon finish",
-  "world": "inventory representation",
-  "paperDoll": "inventory icon",
-  "actions": "visible when equipped"
+  "world": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "paperDoll": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "actions": "visible when equipped",
+  "packedKind": "icon",
+  "packedRectPx": [
+   2,
+   1465,
+   189,
+   205
+  ]
  },
  "requires": [
   "Inventory and paper doll",
@@ -2002,7 +2262,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2010,7 +2271,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "No independent worn fit exists for this icon entry."
 }
 ```
 
@@ -2027,7 +2288,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "neck",
+  "packedRectPx": [
+   195,
+   1465,
+   107,
+   205
+  ],
+  "nominalLengthMetres": 0.13
  },
  "requires": [
   "Inventory and paper doll",
@@ -2036,7 +2305,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2044,7 +2314,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -2061,7 +2331,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "ring",
+  "packedRectPx": [
+   306,
+   1465,
+   205,
+   123
+  ],
+  "nominalLengthMetres": 0.05
  },
  "requires": [
   "Inventory and paper doll",
@@ -2070,7 +2348,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2078,7 +2357,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -2134,9 +2413,17 @@
   "gameName": "Tome of True Measures",
   "attachment": "inventory",
   "surfaces": "icon finish",
-  "world": "inventory representation",
-  "paperDoll": "inventory icon",
-  "actions": "visible when equipped"
+  "world": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "paperDoll": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "actions": "visible when equipped",
+  "packedKind": "icon",
+  "packedRectPx": [
+   693,
+   1465,
+   187,
+   205
+  ],
+  "sharedUse": "Its cover painting also supplies the stowed book at 0.32 metres."
  },
  "requires": [
   "Inventory and paper doll",
@@ -2145,7 +2432,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2153,7 +2441,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "No independent worn fit exists for this icon entry."
 }
 ```
 
@@ -2170,7 +2458,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "hip",
+  "packedRectPx": [
+   884,
+   1465,
+   158,
+   205
+  ],
+  "nominalLengthMetres": 0.16
  },
  "requires": [
   "Inventory and paper doll",
@@ -2179,7 +2475,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2187,7 +2484,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -2204,7 +2501,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "neck",
+  "packedRectPx": [
+   1046,
+   1465,
+   205,
+   198
+  ],
+  "nominalLengthMetres": 0.13
  },
  "requires": [
   "Inventory and paper doll",
@@ -2213,7 +2518,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2221,7 +2527,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -2277,9 +2583,16 @@
   "gameName": "Barnacled Inkwell",
   "attachment": "inventory",
   "surfaces": "icon finish",
-  "world": "inventory representation",
-  "paperDoll": "inventory icon",
-  "actions": "visible when equipped"
+  "world": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "paperDoll": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "actions": "visible when equipped",
+  "packedKind": "icon",
+  "packedRectPx": [
+   172,
+   1674,
+   188,
+   205
+  ]
  },
  "requires": [
   "Inventory and paper doll",
@@ -2288,7 +2601,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2296,7 +2610,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "No independent worn fit exists for this icon entry."
 }
 ```
 
@@ -2313,7 +2627,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "ring",
+  "packedRectPx": [
+   364,
+   1674,
+   205,
+   193
+  ],
+  "nominalLengthMetres": 0.05
  },
  "requires": [
   "Inventory and paper doll",
@@ -2322,7 +2644,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2330,7 +2653,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -2345,9 +2668,16 @@
   "gameName": "Tallowlight Candle",
   "attachment": "inventory",
   "surfaces": "icon finish",
-  "world": "inventory representation",
-  "paperDoll": "inventory icon",
-  "actions": "visible when equipped"
+  "world": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "paperDoll": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "actions": "visible when equipped",
+  "packedKind": "icon",
+  "packedRectPx": [
+   573,
+   1674,
+   131,
+   205
+  ]
  },
  "requires": [
   "Inventory and paper doll",
@@ -2356,7 +2686,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2364,7 +2695,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "No independent worn fit exists for this icon entry."
 }
 ```
 
@@ -2379,9 +2710,16 @@
   "gameName": "Waystone Quill",
   "attachment": "inventory",
   "surfaces": "icon finish",
-  "world": "inventory representation",
-  "paperDoll": "inventory icon",
-  "actions": "visible when equipped"
+  "world": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "paperDoll": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "actions": "visible when equipped",
+  "packedKind": "icon",
+  "packedRectPx": [
+   708,
+   1674,
+   183,
+   205
+  ]
  },
  "requires": [
   "Inventory and paper doll",
@@ -2390,7 +2728,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2398,7 +2737,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "No independent worn fit exists for this icon entry."
 }
 ```
 
@@ -2415,7 +2754,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "neck",
+  "packedRectPx": [
+   895,
+   1674,
+   205,
+   195
+  ],
+  "nominalLengthMetres": 0.13
  },
  "requires": [
   "Inventory and paper doll",
@@ -2424,7 +2771,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2432,7 +2780,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -2447,9 +2795,16 @@
   "gameName": "Gravedust Tome",
   "attachment": "inventory",
   "surfaces": "icon finish",
-  "world": "inventory representation",
-  "paperDoll": "inventory icon",
-  "actions": "visible when equipped"
+  "world": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "paperDoll": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "actions": "visible when equipped",
+  "packedKind": "icon",
+  "packedRectPx": [
+   2,
+   1883,
+   204,
+   205
+  ]
  },
  "requires": [
   "Inventory and paper doll",
@@ -2458,7 +2813,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2466,7 +2822,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "No independent worn fit exists for this icon entry."
 }
 ```
 
@@ -2522,9 +2878,16 @@
   "gameName": "Quill of the First Scribe",
   "attachment": "inventory",
   "surfaces": "icon finish",
-  "world": "inventory representation",
-  "paperDoll": "inventory icon",
-  "actions": "visible when equipped"
+  "world": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "paperDoll": "This catalog entry supplies an icon. Check the resolved equipment slot for any separately worn design.",
+  "actions": "visible when equipped",
+  "packedKind": "icon",
+  "packedRectPx": [
+   406,
+   1883,
+   191,
+   205
+  ]
  },
  "requires": [
   "Inventory and paper doll",
@@ -2533,7 +2896,8 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [
   {
@@ -2541,7 +2905,7 @@
    "revision": "d76b972e31492bfe"
   }
  ],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "No independent worn fit exists for this icon entry."
 }
 ```
 
@@ -2558,7 +2922,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "ring",
+  "packedRectPx": [
+   420,
+   629,
+   205,
+   155
+  ],
+  "nominalLengthMetres": 0.04
  },
  "requires": [
   "Inventory and paper doll",
@@ -2567,10 +2939,11 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -2587,7 +2960,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "ring",
+  "packedRectPx": [
+   2,
+   629,
+   205,
+   155
+  ],
+  "nominalLengthMetres": 0.04
  },
  "requires": [
   "Inventory and paper doll",
@@ -2596,10 +2977,11 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -2616,7 +2998,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "ring",
+  "packedRectPx": [
+   629,
+   629,
+   205,
+   152
+  ],
+  "nominalLengthMetres": 0.04
  },
  "requires": [
   "Inventory and paper doll",
@@ -2625,10 +3015,11 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -2645,7 +3036,15 @@
   "surfaces": "item surface, fixed details",
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
-  "actions": "visible when equipped"
+  "actions": "visible when equipped",
+  "packedKind": "ring",
+  "packedRectPx": [
+   211,
+   629,
+   205,
+   155
+  ],
+  "nominalLengthMetres": 0.04
  },
  "requires": [
   "Inventory and paper doll",
@@ -2654,10 +3053,11 @@
  ],
  "fits": [],
  "sources": [
-  "gear"
+  "gear",
+  "packedGear"
  ],
  "review": [],
- "gap": "Item-specific numeric fit is unlinked. Record the source template or an explicit icon-only decision."
+ "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
 
@@ -2976,10 +3376,6 @@
    23,
    88
   ],
-  "normalizedGrip": [
-   0.5,
-   0.8689
-  ],
   "designNotes": "A broad leaf-shaped blade, bronze wheel pommel and navy grip.",
   "directionStudy": {
    "distinctImages": 8,
@@ -2993,6 +3389,19 @@
     782,
     1875
    ]
+  },
+  "runtimeId": "w0",
+  "studyGrip": [
+   0.5,
+   0.8689
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5,
+    0.8689
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3001,6 +3410,7 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w0.md",
   "measurements/shield-pose.md",
   "measurements/sword-grip.md",
@@ -3010,7 +3420,8 @@
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3048,10 +3459,6 @@
    32,
    177
   ],
-  "normalizedGrip": [
-   0.5,
-   0.9016
-  ],
   "designNotes": "A pale tapered blade with downturned brass quillons and a dark grip.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3065,6 +3472,19 @@
     393,
     824
    ]
+  },
+  "runtimeId": "w1",
+  "studyGrip": [
+   0.5,
+   0.9016
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.49206349206349204,
+    0.9016
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3073,6 +3493,7 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w1.md",
   "measurements/shield-pose.md",
   "measurements/sword-grip.md",
@@ -3082,7 +3503,8 @@
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3120,10 +3542,6 @@
    18,
    200
   ],
-  "normalizedGrip": [
-   0.5,
-   0.5555555555555556
-  ],
   "designNotes": "Brass calipers cradle a smoky violet crystal.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3137,6 +3555,19 @@
     650,
     732
    ]
+  },
+  "runtimeId": "w10",
+  "studyGrip": [
+   0.5,
+   0.5555555555555556
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5,
+    0.5005
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3145,13 +3576,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w10.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3185,10 +3618,6 @@
    26,
    200
   ],
-  "normalizedGrip": [
-   0.496,
-   0.5308641975308642
-  ],
   "designNotes": "An ivory crescent over a driftwood shaft.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3202,6 +3631,19 @@
     664,
     911
    ]
+  },
+  "runtimeId": "w11",
+  "studyGrip": [
+   0.496,
+   0.5308641975308642
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5,
+    0.4728
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3210,13 +3652,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w11.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3250,10 +3694,6 @@
    15,
    200
   ],
-  "normalizedGrip": [
-   0.4936,
-   0.5502958579881656
-  ],
   "designNotes": "A tiny amber lantern warms the black iron silhouette.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3267,6 +3707,19 @@
     700,
     769
    ]
+  },
+  "runtimeId": "w12",
+  "studyGrip": [
+   0.4936,
+   0.5502958579881656
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5,
+    0.4946
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3275,13 +3728,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w12.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3315,10 +3770,6 @@
    5,
    62
   ],
-  "normalizedGrip": [
-   0.5,
-   0.79
-  ],
   "designNotes": "Rosewood, a silver spiral and a midnight-blue bead.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3332,6 +3783,19 @@
     1480,
     1558
    ]
+  },
+  "runtimeId": "w13",
+  "studyGrip": [
+   0.5,
+   0.79
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5277777777777778,
+    0.79
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3340,13 +3804,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w13.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3380,10 +3846,6 @@
    18,
    62
   ],
-  "normalizedGrip": [
-   0.4918,
-   0.81
-  ],
   "designNotes": "Sea-green leather beneath a small, pale-metal crossguard.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3397,6 +3859,19 @@
     1162,
     2166
    ]
+  },
+  "runtimeId": "w14",
+  "studyGrip": [
+   0.4918,
+   0.81
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5,
+    0.81
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3405,13 +3880,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w14.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3445,10 +3922,6 @@
    19,
    109
   ],
-  "normalizedGrip": [
-   0.48,
-   0.8933
-  ],
   "designNotes": "A tide-worn blue blade with a warm copper knuckle bow.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3462,6 +3935,19 @@
     740,
     1646
    ]
+  },
+  "runtimeId": "w15",
+  "studyGrip": [
+   0.48,
+   0.8933
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.4672131147540984,
+    0.8933
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3470,13 +3956,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w15.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3510,10 +3998,6 @@
    14,
    62
   ],
-  "normalizedGrip": [
-   0.4787,
-   0.79
-  ],
   "designNotes": "A matched set with red-wrapped grips and ring pommels. One shown.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3527,6 +4011,19 @@
     1532,
     2631
    ]
+  },
+  "runtimeId": "w16",
+  "studyGrip": [
+   0.4787,
+   0.79
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.48936170212765956,
+    0.79
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3535,13 +4032,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w16.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3575,10 +4074,6 @@
    38,
    200
   ],
-  "normalizedGrip": [
-   0.5,
-   0.97
-  ],
   "designNotes": "Dark indigo binding and twin crescent lugs frame the long blade.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3592,6 +4087,19 @@
     366,
     724
    ]
+  },
+  "runtimeId": "w2",
+  "studyGrip": [
+   0.5,
+   0.97
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.49242424242424243,
+    0.7857
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3600,13 +4108,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w2.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3640,10 +4150,6 @@
    40,
    175
   ],
-  "normalizedGrip": [
-   0.266,
-   0.5
-  ],
   "designNotes": "A recurved golden-ash stave with a dark central wrap.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3657,6 +4163,19 @@
     910,
     843
    ]
+  },
+  "runtimeId": "w25",
+  "studyGrip": [
+   0.266,
+   0.5
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.2765957446808511,
+    0.5
+   ],
+   "anatomicalHand": "left",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3665,13 +4184,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w25.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3705,10 +4226,6 @@
    36,
    200
   ],
-  "normalizedGrip": [
-   0.1486,
-   0.54
-  ],
   "designNotes": "A tall yew arc with a wine-colored grip.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3722,6 +4239,19 @@
     710,
     711
    ]
+  },
+  "runtimeId": "w26",
+  "studyGrip": [
+   0.1486,
+   0.54
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.16216216216216217,
+    0.54
+   ],
+   "anatomicalHand": "left",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3730,13 +4260,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w26.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3770,10 +4302,6 @@
    105,
    113
   ],
-  "normalizedGrip": [
-   0.497,
-   0.86
-  ],
   "designNotes": "Steel limbs span a walnut stock with aged brass details.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3787,6 +4315,19 @@
     1941,
     2064
    ]
+  },
+  "runtimeId": "w27",
+  "studyGrip": [
+   0.497,
+   0.86
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5,
+    0.88
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3795,13 +4336,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w27.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3812,7 +4355,7 @@
 }
 ```
 
-## Cooperâ€™s Broad Axe
+## Cooper’s Broad Axe
 
 [grip-w3](measurements/grip-w3.md)
 
@@ -3820,7 +4363,7 @@
 {
  "id": "gear/w3",
  "group": "gear",
- "title": "Cooperâ€™s Broad Axe",
+ "title": "Cooper’s Broad Axe",
  "spec": {
   "gameName": "Broad Axe",
   "attachment": "right palm",
@@ -3828,16 +4371,12 @@
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
   "actions": "carry, one-hand swing, thrust or cast",
-  "design": "Cooperâ€™s Broad Axe",
+  "design": "Cooper’s Broad Axe",
   "lengthCm": 64,
   "bladeCm": 0,
   "sourceArtPixels": [
    29,
    93
-  ],
-  "normalizedGrip": [
-   0.1719,
-   0.72
   ],
   "designNotes": "A broad iron crescent on a short, cooper-brown haft.",
   "directionStudy": {
@@ -3852,6 +4391,19 @@
     1332,
     2609
    ]
+  },
+  "runtimeId": "w3",
+  "studyGrip": [
+   0.1719,
+   0.72
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.1796875,
+    0.72
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3860,13 +4412,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w3.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": []
 }
@@ -3895,10 +4449,6 @@
    35,
    157
   ],
-  "normalizedGrip": [
-   0.7717,
-   0.91
-  ],
   "designNotes": "Frost-dark steel and a long haft with oxblood binding.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3912,6 +4462,19 @@
     758,
     1327
    ]
+  },
+  "runtimeId": "w4",
+  "studyGrip": [
+   0.7717,
+   0.91
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.782608695652174,
+    0.48
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3920,13 +4483,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w4.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -3960,10 +4525,6 @@
    16,
    90
   ],
-  "normalizedGrip": [
-   0.4861,
-   0.75
-  ],
   "designNotes": "A bell-shaped steel crown and warm ochre grip.",
   "directionStudy": {
    "distinctImages": 8,
@@ -3977,6 +4538,19 @@
     1470,
     1531
    ]
+  },
+  "runtimeId": "w5",
+  "studyGrip": [
+   0.4861,
+   0.75
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5,
+    0.75
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -3985,13 +4559,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w5.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {
@@ -4002,7 +4578,7 @@
 }
 ```
 
-## Lockkeeperâ€™s War Hammer
+## Lockkeeper’s War Hammer
 
 [grip-w6](measurements/grip-w6.md)
 
@@ -4010,7 +4586,7 @@
 {
  "id": "gear/w6",
  "group": "gear",
- "title": "Lockkeeperâ€™s War Hammer",
+ "title": "Lockkeeper’s War Hammer",
  "spec": {
   "gameName": "War Hammer",
   "attachment": "both palms",
@@ -4018,16 +4594,12 @@
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
   "actions": "carry, two-hand swing and thrust",
-  "design": "Lockkeeperâ€™s War Hammer",
+  "design": "Lockkeeper’s War Hammer",
   "lengthCm": 90,
   "bladeCm": 0,
   "sourceArtPixels": [
    23,
    130
-  ],
-  "normalizedGrip": [
-   0.4861,
-   0.95
   ],
   "designNotes": "A squared iron head with brass fittings on blackened timber.",
   "directionStudy": {
@@ -4042,6 +4614,19 @@
     1054,
     1265
    ]
+  },
+  "runtimeId": "w6",
+  "studyGrip": [
+   0.4861,
+   0.95
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5,
+    0.36
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -4050,19 +4635,21 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w6.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": []
 }
 ```
 
-## Ferrymanâ€™s Spear
+## Ferryman’s Spear
 
 [grip-w7](measurements/grip-w7.md)
 
@@ -4070,7 +4657,7 @@
 {
  "id": "gear/w7",
  "group": "gear",
- "title": "Ferrymanâ€™s Spear",
+ "title": "Ferryman’s Spear",
  "spec": {
   "gameName": "Spear",
   "attachment": "both palms",
@@ -4078,16 +4665,12 @@
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
   "actions": "carry, two-hand swing and thrust",
-  "design": "Ferrymanâ€™s Spear",
+  "design": "Ferryman’s Spear",
   "lengthCm": 205,
   "bladeCm": 0,
   "sourceArtPixels": [
    8,
    200
-  ],
-  "normalizedGrip": [
-   0.5312,
-   0.6292682926829268
   ],
   "designNotes": "A narrow silver leaf and dark ash shaft.",
   "directionStudy": {
@@ -4102,6 +4685,19 @@
     576,
     596
    ]
+  },
+  "runtimeId": "w7",
+  "studyGrip": [
+   0.5312,
+   0.6292682926829268
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5357142857142857,
+    0.5834
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -4110,19 +4706,21 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w7.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": []
 }
 ```
 
-## Wayfarerâ€™s Quarterstaff
+## Wayfarer’s Quarterstaff
 
 [grip-w8](measurements/grip-w8.md)
 
@@ -4130,7 +4728,7 @@
 {
  "id": "gear/w8",
  "group": "gear",
- "title": "Wayfarerâ€™s Quarterstaff",
+ "title": "Wayfarer’s Quarterstaff",
  "spec": {
   "gameName": "Quarterstaff",
   "attachment": "both palms",
@@ -4138,16 +4736,12 @@
   "world": "equipment sprite at attachment",
   "paperDoll": "frontal attachment",
   "actions": "carry, two-hand swing/thrust or cast",
-  "design": "Wayfarerâ€™s Quarterstaff",
+  "design": "Wayfarer’s Quarterstaff",
   "lengthCm": 177,
   "bladeCm": 0,
   "sourceArtPixels": [
    5,
    200
-  ],
-  "normalizedGrip": [
-   0.4828,
-   0.5706214689265536
   ],
   "designNotes": "Honey ash, dark ferrules and a single blue band.",
   "directionStudy": {
@@ -4162,6 +4756,19 @@
     584,
     587
    ]
+  },
+  "runtimeId": "w8",
+  "studyGrip": [
+   0.4828,
+   0.5706214689265536
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.5,
+    0.5175
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -4170,13 +4777,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w8.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": []
 }
@@ -4205,10 +4814,6 @@
    25,
    200
   ],
-  "normalizedGrip": [
-   0.4762,
-   0.5476190476190477
-  ],
   "designNotes": "Twisting oak encloses a green glass bead.",
   "directionStudy": {
    "distinctImages": 8,
@@ -4222,6 +4827,19 @@
     638,
     776
    ]
+  },
+  "runtimeId": "w9",
+  "studyGrip": [
+   0.4762,
+   0.5476190476190477
+  ],
+  "frontalGrip": {
+   "normalizedPivot": [
+    0.4772727272727273,
+    0.4916
+   ],
+   "anatomicalHand": "right",
+   "angleRadians": 0
   }
  },
  "requires": [
@@ -4230,13 +4848,15 @@
   "Near/far hand occlusion; shield, knee and blade crossings"
  ],
  "fits": [
+  "measurements/frontal-equipped-grip.md",
   "measurements/grip-w9.md"
  ],
  "sources": [
   "gear",
   "directional",
   "grip",
-  "directionChecks"
+  "directionChecks",
+  "equippedPaperHand"
  ],
  "review": [
   {

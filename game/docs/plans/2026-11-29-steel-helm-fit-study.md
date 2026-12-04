@@ -1,5 +1,7 @@
 # Local Steel Helm fit study
 
+This is a dated study or implementation record. Current production measurements and per-view exceptions are indexed in the [character fit register](../character-assets/README.md#which-fit-to-use).
+
 Casey approved the six bareheaded character plates. The shared fitting contract must retain each character's skull, brow, and collar through the turn. Local art review only.
 
 1. Derive reusable seat, crown, opening and collar guides for the 36 approved stills. Store source coordinates and the clearance rule.

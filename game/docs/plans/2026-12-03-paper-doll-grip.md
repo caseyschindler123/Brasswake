@@ -1,6 +1,6 @@
 # Paper-doll grip review build
 
-Use Casey's approved December 3 straight-cylinder hand as the frontal main-hand template. A shared grip can put the wrong weapon, skin or glove on every outfit if its socket or layer order is wrong.
+**Superseded study.** The straight-cylinder hand was the initial December 3 reference. The [released bent-elbow fit](../character-assets/measurements/frontal-equipped-grip.md) owns the equipped pose. A shared grip can put the wrong weapon, skin or glove on every outfit if its socket or layer order is wrong.
 
 1. Measure both wrists and the actual handle axes across the registered wardrobe and armory. Preserve empty hands and independently fitted support items.
 2. Extract the painted fingers from the approved reference. Fit the hand at each cuff, retaining wearer materials and the reviewed plate fit where applicable. Align each painted item at its own pivot.

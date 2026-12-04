@@ -1,6 +1,6 @@
 # December 1 character fitting evidence
 
-These measurements describe the local game candidate shown on the phone review page. All 31 original flags subsequently received approvals on their successor revisions. The later Cloth Hood revision has a separate decision. [Matched revisions and scope](../pilots/framework-audit-2026-12-01.md)
+These measurements describe the local game candidate shown on the phone review page. All 31 original flags subsequently received approvals on their successor revisions. Casey separately approved Cloth Hood revision `2569ac9479c98534` on December 2. [Matched revisions and scope](../pilots/framework-audit-2026-12-01.md)
 
 - [Native gait, creation and rescue registration](world-jaw-nape-20261201.md) records the projected face boundaries, crown/ground checks and the under-ponytail repair. Preserve the original collar and visible arm movement when removing the source head.
 - [Glove and footwear row measurements](worn-hand-foot-rows.md) refer to the published doll coordinate system. Check the individual seated palm, fingers, moving foot and sole contact before accepting an equipped item.

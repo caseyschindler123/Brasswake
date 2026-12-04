@@ -1,5 +1,7 @@
 # Painted character replay
 
+**Historical replay.** This file describes the pipeline at `0090c89`. Use the [character art register](../game/docs/character-assets/README.md) and [production handoff](../character-studies/production/README.md) for current character images, equipment and fit decisions.
+
 Status: the continuous fitted-model replacement is published at `0090c89`. The assembled-part implementation retained below is rejected historical tooling. Current publication and verification evidence belongs to `game/docs/plans/2026-11-26-painted-character-system.md`.
 
 ## Production fitted-model pipeline

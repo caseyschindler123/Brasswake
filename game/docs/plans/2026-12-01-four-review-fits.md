@@ -1,6 +1,6 @@
 # Four character fit revisions
 
-Casey's second review flagged the mail coif, Royal Cloak, relic cape and Bram Tull's running shoulder. The game candidate stays local pending visual approval. Only the existing phone review site is authorized for publication.
+Casey's second review flagged the mail coif, Royal Cloak, relic cape and Bram Tull's running shoulder. This round initially used a local game candidate and the phone review site. Casey subsequently approved all four revisions. They shipped with the [December 2 character release](../RELEASE_HISTORY.md#reviewed-character-art-and-farm-horses).
 
 ## Implementation and checks
 

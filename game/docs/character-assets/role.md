@@ -2,6 +2,8 @@
 
 [Register and conventions](README.md)
 
+Regional adventurers resolve through the [roster](../../src/adventurers.js) and [scene adapter](../../src/scene_adventurers.js). For a recurring adventurer, pass its persistent ID, life and home region to the appearance resolver at the actual location.
+
 ## miner
 
 ```json

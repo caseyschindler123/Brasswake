@@ -1,6 +1,6 @@
 # Character art review repairs
 
-Casey requested local game corrections and public phone comparisons for 31 exact-revision flags on 2026-12-01. The game stays unpublished. The phone ledger is the authority for approval.
+Casey requested local game corrections and public phone comparisons for 31 exact-revision flags on 2026-12-01. At this stage only the phone comparisons were published. The repaired game subsequently shipped on December 2. The phone ledger is the authority for approval.
 
 1. Preserve the original catalog, flagged view, frame, and reviewer comment. Keep historical notes reviewer-specific in the existing database.
 2. Trace shared fit defects in the woman's ear edge, coif, cap, gloves, boots and cloaks. Compare packed artwork on the doll and on the actor. Record the affected consumers, measurement system and visual evidence.

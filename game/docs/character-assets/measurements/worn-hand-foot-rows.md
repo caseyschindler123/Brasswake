@@ -1,5 +1,7 @@
 # Frontal equipped hand and boot measurements
 
+These rows fit gloves and footwear to the original limb. For the raised primary hand, use the [frontal equipped arm and fingers](frontal-equipped-grip.md). Retain these measurements for the resting arm and feet.
+
 Local character candidate, December 1, 2026. The 300 × 450 frontal doll uses an origin at its upper left, x increasing right and y increasing downward. Each limb contains its palm or sole anchor and the inclusive left and right limits of the hand or foot on every occupied row. The first limb is on the viewer’s left. Use the supplied row extents to fit the cuff, knuckles and fingertips or the calf, ankle and toe. Preserve finger gaps. An equipped hand replaces the original exposed fingers within the measured matte. Each recorded crop gives its left edge, top edge, width and height.
 
 The directional walk and run instead use the plate artist’s directional palm and foot paint registered to each moving actor’s visible sockets. Both bodies use eight headings and eight frames per gait.

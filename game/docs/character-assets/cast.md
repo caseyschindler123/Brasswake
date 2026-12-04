@@ -23,7 +23,8 @@
    "7",
    "8",
    "Marigold"
-  ]
+  ],
+  "scope": "Dated inventory snapshot. Current placement and travel follow the active town layout and regional adventurer simulation."
  },
  "requires": [
   "Identify named, procedural, profession and encounter consumers before deciding which artwork to reuse"
@@ -102,7 +103,8 @@
     351,
     924
    ],
-   "webpSha256": "bcd571362561adee6017e71cefacf3c92ed049f0ed4075ec80f28f2abfe0b29f"
+   "webpSha256": "bcd571362561adee6017e71cefacf3c92ed049f0ed4075ec80f28f2abfe0b29f",
+   "placementSource": "Recorded review scene coordinates. Resolve the examiner in the current town for a new capture."
   }
  },
  "requires": [
@@ -119,7 +121,7 @@
    "revision": "cb5c46e1d4e7d80d"
   }
  ],
- "gap": "Local encounter artwork awaits visual approval. Actor motion is outside this card review."
+ "gap": "Individual actor motion is outside this encounter-card review. Look up the exact image revision in the approval ledger for its visual decision."
 }
 ```
 
@@ -154,7 +156,8 @@
     336,
     175
    ],
-   "webpSha256": "c8a736f2c024bea05219d5886b02b51525a248b5a4f13ee920402b3b8f153613"
+   "webpSha256": "c8a736f2c024bea05219d5886b02b51525a248b5a4f13ee920402b3b8f153613",
+   "placementSource": "Recorded review scene coordinates. Resolve the examiner in the current town for a new capture."
   }
  },
  "requires": [
@@ -171,6 +174,6 @@
    "revision": "762862ea7b003882"
   }
  ],
- "gap": "Local encounter artwork awaits visual approval. Actor motion is outside this card review."
+ "gap": "Individual actor motion is outside this encounter-card review. Look up the exact image revision in the approval ledger for its visual decision."
 }
 ```
