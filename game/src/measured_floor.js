@@ -3,10 +3,11 @@ const MeasuredFloor = (() => {
   const same=(a,b)=>Math.abs(a-b)<1e-8;
   function outline(b,level) {
     const {w,h}=b;
-    if(b.id===3){
+    if(b.roundCorners){
+      const [rx,ry]=b.roundCorners;
       const points=[];
-      for(const [cx,cy,start] of [[w-3.75,2,-90],[w-3.75,h-2,0],[3.75,h-2,90],[3.75,2,180]]){
-        for(let j=0;j<=8;j++){const t=(start+j*90/8)*Math.PI/180;points.push([cx+3.75*Math.cos(t),cy+2*Math.sin(t)]);}
+      for(const [cx,cy,start] of [[w-rx,ry,-90],[w-rx,h-ry,0],[rx,h-ry,90],[rx,ry,180]]){
+        for(let j=0;j<=8;j++){const t=(start+j*90/8)*Math.PI/180;points.push([cx+rx*Math.cos(t),cy+ry*Math.sin(t)]);}
       }
       return points;
     }
@@ -21,7 +22,7 @@ const MeasuredFloor = (() => {
       const axis=facing==='S'?0:1,cut=[0,1],doors=[];
       for(const d of b.doors){
         if(level.name!=='Ground'||d.side!==facing)continue;
-        const clearance=(d.span===1?1:2.4)/1.5,lo=d.k+(d.span-clearance)/2,hi=lo+clearance;
+        const clearance=d.widthTiles,lo=d.k+(d.span-clearance)/2,hi=lo+clearance;
         for(const n of [lo,hi]){const k=(n-start[axis])/(end[axis]-start[axis]);if(k>0&&k<1)cut.push(k);}
         doors.push([lo,hi,d]);
       }
@@ -66,17 +67,17 @@ const MeasuredFloor = (() => {
         else dividers.push(pair(0,1));
       }
     }
-    const partitions=b.id===3?dividers.map(wall=>clipDrum(wall,points)).filter(Boolean):dividers;
+    const partitions=b.roundCorners?dividers.map(wall=>clipDrum(wall,points)).filter(Boolean):dividers;
     const doors=level.name==='Ground'?b.doors.map(d=>{
       const x=d.at[0]-b.x,y=d.at[1]-b.y,dx=Number(d.side==='E'),dy=1-dx;
       for(let k=0;k<d.span;k++)tiles[(y+k*dx)*w+x+k*dy]=Buildings.DOOR;
       return {x,y,side:dx?'east':'south',offset:d.k,span:d.span,use:d.use,inside:{x:x-dx,y:y-dy},outside:{x:x+dx,y:y+dy},facing:{x:dx,y:dy}};
     }):[];
     const foundation={points,edges,w,h,centerFeet:true};
-    const plan={id,x:b.x,y:b.y,w,h,shape:b.id===4?'L':b.id===3?'round':'rect',doors,tiles,roof,walls:[],edges:[],roofEdges:[]};
-    const stair=level.rooms.find(q=>q.n==='Stair hall'), flight=stair&&{x:stair.x,y:stair.y+(b.id===3?2:1),w:1,h:3};
+    const plan={id,x:b.x,y:b.y,w,h,shape:level.rooms.some(q=>q.n==='Open court')?'L':b.roundCorners?'round':'rect',doors,tiles,roof,walls:[],edges:[],roofEdges:[]};
+    const stair=level.rooms.find(q=>q.n==='Stair hall'), flight=stair&&{x:stair.x,y:stair.y+(b.stairOffset??1),w:1,h:3};
     return {plan,foundation,partitions,collision:{...foundation,edges:edges.concat(partitions)},flight};
   }
-  return {compile};
+  return {compile,outline};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=MeasuredFloor;

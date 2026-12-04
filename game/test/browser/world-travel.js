@@ -52,7 +52,8 @@ async function clickFerry(frame, id, side) {
   const position = await frame.evaluate(({ id, side }) => {
     const ferry = Scene.find(e => e.kind === 'ferry' && e.route === id && e.side === side);
     const { cam, zoom } = Scene.debug();
-    return { x: (ferry.x * 16 + 8 - cam.x) * zoom, y: (ferry.y * 16 + 4 - cam.y) * zoom };
+    const [x,y]=Scene.projectGround(ferry.x+.5,ferry.y+.5);
+    return {x,y:y-4*zoom};
   }, { id, side });
   await frame.locator('#stage').click({ position });
   const button = frame.locator('#say [data-a=ferryboard]');
@@ -147,7 +148,7 @@ test('exposed flat rock carries walking routes while a painted rock face stops t
     const index=([x,y])=>y*m.w+x;
     const clear=at=>m.seen[index(at)]&&!m.solid[index(at)]&&!m.occ.has(index(at));
     const tile=at=>m.t[index(at)];
-    const dirs=[[-1,0,'ArrowRight'],[1,0,'ArrowLeft'],[0,-1,'ArrowDown'],[0,1,'ArrowUp']];
+    const dirs=[[-1,0],[1,0],[0,-1],[0,1]];
     const offset=([x,y],dx,dy,d=1)=>[x+dx*d,y+dy*d];
     const choose=(best,next)=>!best||Math.hypot(next.start[0]-tx,next.start[1]-ty)<Math.hypot(best.start[0]-tx,best.start[1]-ty)?next:best;
     let lane=null;
@@ -164,15 +165,15 @@ test('exposed flat rock carries walking routes while a painted rock face stops t
     const route=m.cartography.navigator.route(lane.start,end);
     const saved=Scene.safePosition(end,1);
     const footings={};
-    const add=(kind,at,dx,dy,key)=>{
+    const add=(kind,at,dx,dy)=>{
       const goal=offset(at,dx,dy),start=offset(at,dx,dy,2);
       if(m.reg[index(start)]!==1||!m.solid[index(at)]||tile(at)!==9||!clear(goal)||!clear(start))return;
       const route=m.cartography.navigator.route(goal,at);
-      footings[kind]=choose(footings[kind],{at,start,goal,key,route});
+      footings[kind]=choose(footings[kind],{at,start,goal,route});
     };
     for(const p of m.props){
       if(!p.solid||p.kind!=='sc_cliff'&&p.kind!=='sc_boulders')continue;
-      for(const [dx,dy,key] of dirs)add(p.kind,[p.x,p.y],dx,dy,key);
+      for(const [dx,dy] of dirs)add(p.kind,[p.x,p.y],dx,dy);
     }
     // This earlier foothold was under two overlapping mountain paintings.
     const original=[372,918],at=[368,918],start=[365,918],goal=[367,918];
@@ -180,7 +181,7 @@ test('exposed flat rock carries walking routes while a painted rock face stops t
     if(tile(original)!==9||!m.solid[index(original)]||tile(at)!==9||!m.solid[index(at)])
       throw Error('A painted mountain cell in the original range fixture became walkable');
     if(!exposed.every(clear))throw Error('The exposed approach to the original range fixture is blocked');
-    footings.range={at,start,goal,key:'ArrowRight',route:m.cartography.navigator.route(goal,original)};
+    footings.range={at,start,goal,route:m.cartography.navigator.route(goal,original)};
     if(!footings.sc_boulders||!footings.sc_cliff||!footings.range)throw Error('Missing approachable raised-rock fixtures');
     for(const e of m.ents)if(e.inst){e.agg=0;e.alert=0;}
     Scene.load(lane.start,1);
@@ -192,7 +193,7 @@ test('exposed flat rock carries walking routes while a painted rock face stops t
   await drivePath(frame,fixtures.lane.rock);
   expect(await frame.evaluate(()=>Scene.pos())).toEqual(end);
   await screenshot(page,info,'walking-flat-rock');
-  for(const [kind,{at,start,goal,key,route}] of Object.entries(fixtures.footings)){
+  for(const [kind,{at,start,goal,route}] of Object.entries(fixtures.footings)){
     expect(route).toBeNull();
     await frame.evaluate(start=>Scene.load(start,1),start);
     await drivePath(frame,[goal],false);
@@ -200,8 +201,12 @@ test('exposed flat rock carries walking routes while a painted rock face stops t
     const distance=()=>frame.evaluate(([x,y])=>{const p=Scene.debug().P;return Math.hypot(x-p.fx,y-p.fy);},at);
     const before=await distance();
     await focusMovement(frame);
-    await page.keyboard.down(key);
-    try{await page.waitForTimeout(800);}finally{await page.keyboard.up(key);}
+    const keys=await frame.evaluate(([dx,dy])=>{
+      const [x,y]=Scene.projectHeading(dx,dy),cut=Math.sin(Math.PI/8);
+      return [Math.abs(x)>cut&&(x>0?'ArrowRight':'ArrowLeft'),Math.abs(y)>cut&&(y>0?'ArrowDown':'ArrowUp')].filter(Boolean);
+    },[at[0]-goal[0],at[1]-goal[1]]);
+    for(const key of keys)await page.keyboard.down(key);
+    try{await page.waitForTimeout(800);}finally{for(const key of keys)await page.keyboard.up(key);}
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(goal);
     expect(await distance()).toBeLessThan(before-.08);
     await screenshot(page,info,'raised-rock-'+kind);

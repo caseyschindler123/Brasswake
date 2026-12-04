@@ -1,18 +1,21 @@
 // Measured Tallyport design. All rectangles are northwest corner, width, depth.
 // World X runs east and Y south. Level room and fitting offsets are parcel-local.
 const TallyportPlan = (() => {
+  const tileMetres = 1.5;
   function level(name, height, roomRows, openings, fit) {
     const rooms = roomRows.map(([n, x, y, w, h]) => ({ n, x, y, w, h }));
     const links = openings.map(([from, to, side, x, y]) => ({ a: rooms[from], b: rooms[to], side, x, y }));
     return { name, height, rooms, links, fit };
   }
-  function parcel(id, name, x, y, w, h, old, doorRows, levels) {
+  function parcel(id, name, x, y, w, h, old, doorRows, levels, form = {}) {
     const doors = doorRows.map(([side, k, span, use]) => {
       const at = side === 'S' ? [x+k, y+h-1] : [x+w-1, y+k];
       const out = [at[0] + Number(side === 'E'), at[1] + Number(side === 'S')];
-      return { side, k, span, use, at, out };
+      const widthMetres = span === 1 ? 1 : 2.4;
+      const heightMetres = span === 1 ? 2.05 : 2.4;
+      return { side, k, span, use, at, out, widthTiles:widthMetres/tileMetres, heightMetres };
     });
-    return { id, name, x, y, w, h, old, doors, levels };
+    return { id, name, x, y, w, h, old, doors, levels, ...form };
   }
   const buildings = [
     parcel(1, "Harbour Counting House", 300, 922, 10, 6, [298,922],
@@ -88,7 +91,7 @@ const TallyportPlan = (() => {
           [
             ["Study desks", 3, 1, 4, 1]
           ]),
-      ]),
+      ], {roundCorners:[3.75,2], stairOffset:2}),
     parcel(4, "Harbour Exchange", 300, 935, 12, 9, [300,936],
       [["E",4,1,"Public counter"],["S",1,2,"Cargo entry"]], [
         level("Ground", 2.7,
@@ -460,6 +463,6 @@ const TallyportPlan = (() => {
     slot.tallyportLayout = 1;
   }
 
-  return { buildings, roads, fixtures, anchors, spurs, migrateSlot, core: [294, 909, 53, 36], tileMetres: 1.5, slabMetres: 0.25 };
+  return { buildings, roads, fixtures, anchors, spurs, migrateSlot, core: [294, 909, 53, 36], tileMetres, slabMetres: 0.25 };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TallyportPlan;

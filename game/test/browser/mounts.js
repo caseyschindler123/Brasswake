@@ -59,12 +59,13 @@ function stableFixture(page) {
     const free = (x, y) => !world.solid[id(x, y)] && !world.occ.has(id(x, y)) && world.t[id(x, y)] !== 4;
     if (![far, outside, threshold, inside].every(([x, y]) => free(x, y)))
       throw Error('Blocked stable doorway');
+    const swept=(x,y,X,Y)=>LandmarkFootprints.footClear(stable.measuredCollision,x-stable.x,y-stable.y,X-stable.x,Y-stable.y,Movement.radius);
     const steps = [[1, 0], [-1, 0], [0, 1], [0, -1]];
     const start = id(...far), queue = [start], previous = new Map([[start, start]]);
     let route;
     for (const cell of queue) {
       const x = cell % world.w, y = Math.floor(cell / world.w);
-      if (Math.abs(x - keeper.x) + Math.abs(y - keeper.y) === 1) {
+      if (Math.abs(x - keeper.x) + Math.abs(y - keeper.y) === 1 && swept(x,y,keeper.x,keeper.y)) {
         route = [];
         for (let at = cell; at !== start; at = previous.get(at)) route.unshift([at % world.w, Math.floor(at / world.w)]);
         break;
@@ -72,25 +73,26 @@ function stableFixture(page) {
       for (const [dx, dy] of steps) {
         const X = x + dx, Y = y + dy, next = id(X, Y);
         if (X < stable.x || X >= stable.x + stable.w || Y < stable.y || Y > far[1] ||
-          previous.has(next) || !free(X, Y)) continue;
+          previous.has(next) || !free(X, Y) || !swept(x,y,X,Y)) continue;
         previous.set(next, cell);
         queue.push(next);
       }
     }
     if (!route) throw Error('No walkable approach to the stable keeper');
     const wall = Array.from({ length: stable.w - 2 }, (_, i) => [stable.x + i + 1, threshold[1]])
-      .find(([x, y]) => world.solid[id(x, y)] && free(x, y + 1) && free(x, y + 2));
+      .find(([x, y]) => !swept(x,y+1,x,y) && free(x, y + 1) && free(x, y + 2));
     if (!wall) throw Error('No accessible solid stable wall');
     const road = [];
-    for (let y = stable.y + stable.h + 1; y <= stable.y + stable.h + 13 && !road.length; y++)
-      for (let x = stable.x - 8; x <= stable.x + stable.w + 8 && !road.length; x++) {
+    const [,left,top,width,height]=TallyportPlan.roads.find(([name])=>name==='Cargo apron');
+    for(let y=top+2;y<top+height-1&&!road.length;y++)
+      for(let x=left+1;x+9<left+width&&!road.length;x++){
         const cells = Array.from({ length: 10 }, (_, i) => x + i);
         if (cells.every(X => world.reg[id(X, y)] === 1 && free(X, y) &&
           !world.blds.some(b => b.enter && X >= b.x && X < b.x + b.w && y >= b.y && y < b.y + b.h)))
           road.push(x, y);
       }
     if (!road.length) throw Error('No clear road near the stable');
-    return { far, outside, inside, threshold, route, wall, road };
+    return { far, outside, inside, threshold, route, wall, road, stallAisle:[stable.x+6,stable.y+3] };
   });
 }
 
@@ -113,6 +115,22 @@ async function buyHorse(page) {
   await page.locator('.sheet-x').click();
 }
 
+function paintedMount(breed) {
+  const {P,draw}=Scene.debug();
+  const vectors=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]];
+  const [x,y]=Scene.projectHeading(...vectors[P.d8||0]);
+  const direction=(Math.round(Math.atan2(-x,y)/(Math.PI/4))+8)%8;
+  const rider=P.spr?.idle8?.[direction]?.[0];
+  if(!rider)return false;
+  const expected=MountView.frame(rider,{direction,breed});
+  if(!expected||expected.pendingParts)return false;
+  const g=document.querySelector('#stage canvas.game').getContext('2d'),original=g.drawImage;
+  let matched=false;
+  g.drawImage=function(im,...args){if(im===expected)matched=true;return original.call(this,im,...args);};
+  try{draw();}finally{g.drawImage=original;}
+  return matched;
+}
+
 async function joystickRun(page, dx, dy, milliseconds) {
   const stick = page.locator('.movement-joystick'), box = await stick.boundingBox();
   if (!box) throw Error('The movement joystick has no bounds');
@@ -120,7 +138,8 @@ async function joystickRun(page, dx, dy, milliseconds) {
   await page.mouse.move(x, y);
   await page.mouse.down();
   try {
-    await page.mouse.move(x + dx * box.width * .42, y + dy * box.height * .42);
+    const [sx,sy]=await page.evaluate(([dx,dy])=>Scene.projectHeading(dx,dy),[dx,dy]);
+    await page.mouse.move(x + sx * box.width * .42, y + sy * box.height * .42);
     await expect(stick).toHaveAttribute('data-mode', 'run');
     return await page.evaluate(ms => new Promise((resolve, reject) => {
       const { P } = Scene.debug(), start = Scene.tacticalTime(), x = P.fx, y = P.fy;
@@ -148,6 +167,16 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   const fixture = await stableFixture(page);
   await approachStable(page, fixture);
   await buyHorse(page);
+  await expect.poll(()=>page.evaluate(()=>{
+    const {world,draw}=Scene.debug(),stable=world.blds.find(b=>b.measured?.id===11);
+    const solidRails=stable.stalls.every(([x,y])=>[x,x+1].every(col=>world.solid[(stable.y+y)*world.w+stable.x+col]));
+    const horseOptions={breed:Mounts.regionalBreed(1),saddled:true};
+    const horses=[1,3].map(direction=>MountView.standing(direction,horseOptions));
+    const g=document.querySelector('#stage canvas.game').getContext('2d'),original=g.drawImage,seen=new Set();
+    g.drawImage=function(im,...args){if(horses.includes(im))seen.add(im);return original.call(this,im,...args);};
+    try{draw();}finally{g.drawImage=original;}
+    return {solidRails,paintedHorses:seen.size};
+  })).toEqual({solidRails:true,paintedHorses:2});
   expect(await horse(page)).toEqual({ owned: true, mounted: false, gold: 800 });
   await page.locator('#world-contact').click();
   await expect(named(page, 'buyhorse')).toBeDisabled();
@@ -156,6 +185,9 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   await page.locator('.sheet-x').click();
   await toggleHorse(page, 'Mount horse');
   expect(await horse(page)).toMatchObject({ owned: true, mounted: false });
+  await stage(page,fixture.stallAisle);
+  await expect(page.locator('#toast > div')).toHaveCount(0);
+  await screenshot(page,info,'tallyport-occupied-stalls');
 
   await stage(page, fixture.road);
   const running = await joystickRun(page, 1, 0, 500);
@@ -168,20 +200,7 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   expect(riding.speed / running.speed).toBeCloseTo(1.7, 1);
   await page.evaluate(() => MountView.preload().decode());
   await page.waitForFunction(() => Scene.debug().P.spr?.idle8);
-  const riderDrawn = await page.evaluate(() => {
-    const { P, draw } = Scene.debug();
-    const ctx = document.querySelector('#stage canvas.game').getContext('2d'), drawImage = ctx.drawImage;
-    const direction = P.d8 || 0;
-    const expected = MountView.frame(P.spr.idle8[direction][0], { direction });
-    let painted = false;
-    ctx.drawImage = function (image, ...args) {
-      if (image === expected) painted = true;
-      return drawImage.call(this, image, ...args);
-    };
-    try { draw(); } finally { ctx.drawImage = drawImage; }
-    return painted;
-  });
-  expect(riderDrawn).toBe(true);
+  await expect.poll(()=>page.evaluate(paintedMount)).toBe(true);
   await expect(page.locator('#toast > div')).toHaveCount(0);
   await screenshot(page, info, 'horse-mounted-east');
   await page.evaluate(() => { Scene.debug().P.d8 = 0; Scene.debug().draw(); });
@@ -246,24 +265,12 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await expect(options.locator('option')).toHaveCount(11);
   await options.selectOption(breed);
   await buyHorse(page);
-  // The left end of this road is painted behind a high foreground roof.
-  // The clear middle of the same road shows the entire purchased coat.
+  // The open apron leaves the purchased coat visible from head to hooves.
   await stage(page, [fixture.road[0]+4,fixture.road[1]]);
   await toggleHorse(page, 'Mount horse');
   await page.evaluate(()=>{Scene.debug().P.d8=6;Scene.debug().draw();});
   await page.evaluate(id=>MountView.preload(false,id).decode(),breed);
-  await expect.poll(()=>page.evaluate(id=>{
-    const {P,draw}=Scene.debug(),direction=P.d8||0;
-    const rider=P.spr?.idle8?.[direction]?.[0];
-    if(!rider)return false;
-    const expected=MountView.frame(rider,{direction,breed:id});
-    if(!expected||expected.pendingParts)return false;
-    const g=document.querySelector('#stage canvas.game').getContext('2d'),original=g.drawImage;
-    let matched=false;
-    g.drawImage=function(im,...args){if(im===expected)matched=true;return original.call(this,im,...args);};
-    try{draw();}finally{g.drawImage=original;}
-    return matched;
-  },breed)).toBe(true);
+  await expect.poll(()=>page.evaluate(paintedMount,breed)).toBe(true);
   await expect(page.locator('#toast > div')).toHaveCount(0);
   await screenshot(page,info,'purchased-cinder-draft');
   await hero(page);

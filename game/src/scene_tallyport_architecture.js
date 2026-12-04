@@ -59,13 +59,7 @@
         const area=surveyed.reduce((s,p,i)=>{const n=surveyed[(i+1)%surveyed.length];return s+p[0]*n[1]-n[0]*p[1];},0);
         return area>0?surveyed:surveyed.slice().reverse();
       }
-      const {w,h}=b;
-      if(b.id===3){
-        const corners=[[w-3.75,2,-Math.PI/2],[w-3.75,h-2,0],[3.75,h-2,Math.PI/2],[3.75,2,Math.PI]];
-        return corners.flatMap(([x,y,start])=>Array.from({length:9},(_,i)=>[x+3.75*Math.cos(start+i*Math.PI/16),y+2*Math.sin(start+i*Math.PI/16)]));
-      }
-      const court=b.levels.find(l=>l.name==='Ground').rooms.find(q=>q.n==='Open court');
-      return court?[[court.w,0],[w,0],[w,h],[0,h],[0,court.h],[court.w,court.h]]:[[0,0],[w,0],[w,h],[0,h]];
+      return MeasuredFloor.outline(b,b.levels.find(level=>level.name==='Ground'));
     }
     function spans(points) {
       return points.map((a,i)=>{const b=points[(i+1)%points.length],len=distance(a,b);
@@ -79,13 +73,13 @@
       const stops=[0,1];
       for(let k=1;k<Math.ceil(s.len/1.4);k++)stops.push(k/Math.ceil(s.len/1.4));
       if(side)for(const d of b.doors.filter(d=>d.side===side)){
-        const width=d.span===1?1/1.5:2.4/1.5,center=d.k+d.span/2;
+        const width=d.widthTiles,center=d.k+d.span/2;
         for(const n of [center-width/2,center+width/2])if(n>lo&&n<hi)stops.push((n-s.a[i])/(s.b[i]-s.a[i]));
       }
       stops.sort((a,b)=>a-b);const out=[];
       for(let j=1;j<stops.length;j++){if(stops[j]-stops[j-1]<.00001)continue;
         const a=mix(s.a,s.b,stops[j-1]),e=mix(s.a,s.b,stops[j]),mid=(a[i]+e[i])/2;
-        const door=side&&b.doors.find(d=>d.side===side&&Math.abs(mid-d.k-d.span/2)<(d.span===1?1:2.4)/3-.000001);
+        const door=side&&b.doors.find(d=>d.side===side&&Math.abs(mid-d.k-d.span/2)<d.widthTiles/2-.000001);
         out.push({a,b:e,door,side,front:s.front,mid:mix(a,e,.5)});
       }return out;
     }
@@ -94,7 +88,7 @@
       const lo=bottom,hi=bottom+Math.min(height,cutHeight??height),h=hi-lo;
       if(h<=.015)return;
       const shade=darkSide(s.a,s.b),index=Math.floor((s.mid[0]+s.mid[1])*1.17+b.id),wide=distance(s.a,s.b);
-      const frame=s.door&&!upper,opening=frame?(s.door.span===1?2.05:2.4):0;
+      const frame=s.door&&!upper,opening=frame?s.door.heightMetres:0;
       if(frame&&hi<=lo+opening)return;
       const low=lo+opening,visible=hi-low;
       const strong=b.id===1,round=b.id===3;
@@ -178,8 +172,8 @@
     const business=['','bank','guild','dojo','civic','casino','tavern','work','shop','healer','cartographer','stable'];
     function doorFace(b,d,pr,sign=false){
       const k=d.k+d.span/2,limit=d.side==='S'?b.w:b.h,signBay=d.k+d.span<limit?d.k+d.span:d.k-1;
-      const mid=sign?signBay+.5:k,width=sign?.77:(d.span===1?1:2.4)/1.5;
-      const low=sign?1.12:0,high=sign?2.03:d.span===1?2.05:2.4;
+      const mid=sign?signBay+.5:k,width=sign?.77:d.widthTiles;
+      const low=sign?1.12:0,high=sign?2.03:d.heightMetres;
       let a=axis(b,d.side,mid-width/2),e=axis(b,d.side,mid+width/2);
       // A viewer on the east face sees positive south running right-to-left.
       if(d.side==='E')[a,e]=[e,a];
@@ -427,8 +421,8 @@
         const y=sy+.86;
         add(b.x+b.y+sx+sy+.12,g=>face(g,pr,back,[sx,sy-.55],[sx+2,sy-.55],z,z+1.58));
         const horse=i===1?null:MountView.standing(i===0?1:3,{breed:Mounts.regionalBreed(1),saddled:true});
-        if(horse)add(b.x+b.y+sx+sy+1.15,g=>{
-          const a=pr(sx+1,sy+.38,z),scale=Math.abs(a[1]-pr(sx+1,sy+.38,z+1.66)[1])/(horse.height*.93);
+        if(horse)add(b.x+b.y+sx+sy+1.38,g=>{
+          const a=pr(sx+1,sy+.38,z),scale=Math.abs(a[1]-pr(sx+1,sy+.38,z+1.66)[1])/(horse.originY*.71);
           g.drawImage(horse,a[0]-horse.originX*scale,a[1]-horse.originY*scale,horse.width*scale,horse.height*scale);
         });
         add(b.x+b.y+sx+y+1.05,g=>face(g,pr,gate,[sx,y],[sx+2,y],z,z+.92));
@@ -446,12 +440,14 @@
       return covered||(clocks.get(key)||0)>now;
     }
     function floorMat(g,pr,x,y,z) {
-      surface(g,worldPiece('f1_rug'),pr(x-1.16,y-1.62,z+.02),pr(x+1.16,y-1.62,z+.02),pr(x-1.16,y,z+.02));
+      const art=worldPiece('f1_rug');
+      for(const end of [y-1.62,y])
+        surface(g,art,pr(x-1.16,end-1.62,z+.02),pr(x+1.16,end-1.62,z+.02),pr(x-1.16,end,z+.02));
     }
     function gallery(g,pr,b,well,z,ground) {
       const {x,y,w,h}=well,rect=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
       clip(g,rect.map(p=>pr(...p,z)),()=>{
-        floorFace(g,pr,worldPiece('floor1'),-1,-1,b.w+2,b.h+2,0,.20);
+        floorFace(g,pr,worldPiece('floor1'),-1,-1,b.w+2,b.h+2,0,.40);
         for(const f of ground)if(f.p==='venue_training_mat')floorMat(g,pr,f.x,f.y,0);
         for(const [a,e] of [[rect[0],rect[1]],[rect[0],rect[3]]])
           face(g,pr,arch('eave_front'),a,e,z-.25,z,[distance(a,e)/2,1],.18);
@@ -485,17 +481,27 @@
         lastInterior={id:b.id,level:lev.name,partitions:partitions.length,fittings:lev.fit.length,floorPainted:!!apron};
       }));
       if(room?.galleryWell)galleryRails(b,room.galleryWell,pr,add,z);
-      if(z>0){const below=b.levels.find(l=>l.name==='Ground');for(const s of walls.filter(s=>s.front))
-        add(base+depth(s.mid)-.055,g=>paintWall(g,pr,b,s,0,below.height,false,false));}
+      if(z>0){
+        const below=b.levels.find(l=>l.name==='Ground'),beam=b.id===3?drum(273,129,81,21):arch('cornice');
+        for(const s of walls.filter(s=>s.front))
+          add(base+depth(s.mid)-.055,g=>{
+            paintWall(g,pr,b,s,0,below.height,false,false);
+            face(g,pr,beam,s.a,s.b,below.height,z,null,darkSide(s.a,s.b));
+          });
+        for(const [i,d] of b.doors.entries())add(base+depth(axis(b,d.side,d.k+d.span/2))+.02,g=>{
+          door(g,pr,b,d,0);if(!i)sign(g,pr,b);
+        });
+      }
       for(const [i,s] of walls.entries()){
         const lowered=shouldLower(facade,'outer'+i,pr,s,player,b,z,lev.height,now);
         add(base+depth(s.mid)-.015,g=>paintWall(g,pr,b,s,z,lev.height,lev.name!=='Ground',true,lowered?.46:lev.height));
       }
       for(const [i,p] of partitions.entries()){
         const s={...p,mid:mix(p.a,p.b,.5)},low=shouldLower(facade,'inside'+i,pr,s,player,b,z,lev.height-.18,now);
-        const h=low?.40:lev.height-.18;
+        const stall=b.id===11&&s.mid[1]<=4,h=low?.40:stall?1.02:lev.height-.18;
         add(base+depth(s.mid)-.012,g=>{
-          face(g,pr,arch('upper_plain'),s.a,s.b,z,z+h,[Math.max(.13,distance(s.a,s.b)),1],.09,'#cbb89b');
+          const art=stall?venuePiece('venue_stall_gate')?.c:arch('upper_plain');
+          face(g,pr,art,s.a,s.b,z,z+h,[Math.max(.13,distance(s.a,s.b)),1],.09,stall?null:'#cbb89b');
           face(g,pr,arch('cornice'),s.a,s.b,z+h-.075,z+h,null,.1);
         });
       }

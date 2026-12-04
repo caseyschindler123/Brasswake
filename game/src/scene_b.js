@@ -2357,7 +2357,7 @@
       const combat=e.combat, cone=combat?.windup&&LiveCombat.cone(combat.config.opponent?.pattern);
       if(!cone||!combat.aim||!e.chase||e.dead||e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6)continue;
       const [ax,ay]=combat.aim, heading=Math.atan2(ay-e.fy,ax-e.fx);
-      const x=e.fx*T+8-ox0, y=e.fy*T+15-oy0;
+      const x=e.fx*T+8-ox0, y=e.fy*T+(tallyView?T/2:15)-oy0;
       g.beginPath();
       g.moveTo(x,y);
       g.arc(x,y,cone.range*T,heading-cone.angle,heading+cone.angle);
@@ -2396,7 +2396,14 @@
       }
       const fades=o.fade&&actorX>=px&&actorX<=px+lw(s.c)*sc&&actorY>=py&&actorY<o.y*T+10;
       const layer=[o.y*T+15,s.c,px,py,false,o.sc||0,0,fades ? .34 : 1];
-      if(tallyView){layer.tallyAnchor=[o.x+.5,o.y+.5];layer.tallyFoot=o.y*T+15;if(o.kind.startsWith('ship_'))layer.tallyShear=true;}
+      if(tallyView){
+        const ship=o.kind.startsWith('ship_');
+        // Each berth anchor is the last water cell before the deck. The ferry
+        // painting's lowest edge is its gangplank, which rests on the first plank.
+        const contact=ship?(o.kind==='ship_ferry'?1.12:.94):.5;
+        layer.tallyAnchor=[o.x+.5,o.y+contact];layer.tallyFoot=o.y*T+15;
+        if(ship)layer.tallyShear=true;
+      }
       if(o.raisedHeight!=null)layer.drawnHeight=h;
       list.push(layer); }
     if (map.ranges) for (const o of map.ranges) { if (o.x + o.w < x0 || o.x > x1 + 1 || o.y < y0 || o.y - o.h > y1 + 1) continue; const im = rangeImg(o.k); if(im){

@@ -624,7 +624,8 @@ test('selected civilian explains unavailable Steal and replaces the previous cre
   await expect(contact).toContainText(resident);
   const point=await page.evaluate(name=>{
     const e=Scene.find(person=>person.name===name),{cam,zoom}=Scene.debug();
-    return {x:(e.fx*16+8-cam.x)*zoom,y:(e.fy*16+3-cam.y)*zoom};
+    const [x,y]=Scene.projectGround(e.fx+.5,e.fy+.5);
+    return {x,y:y-5*zoom};
   },resident);
   const stage=page.locator('#stage');
   if(info.project.use.hasTouch)await stage.tap({position:point});else await stage.click({position:point});
@@ -720,7 +721,8 @@ test('regional adventurer takes reciprocal stairs with the same equipment, wound
     const {map,cam,zoom,interactionDistance}=Scene.debug(), portal=map.ents.find(e=>e.id===id);
     if(!Number.isFinite(interactionDistance(portal)))throw Error('Player cannot reach staircase');
     const box=document.querySelector('#stage').getBoundingClientRect();
-    return {x:box.left+(portal.x*16+8-cam.x)*zoom,y:box.top+(portal.y*16+3-cam.y)*zoom};
+    const [x,y]=Scene.projectGround(portal.x+.5,portal.y+.5);
+    return {x:box.left+x,y:box.top+y-5*zoom};
   },before.portal);
   await page.mouse.click(tap.x,tap.y);
   await page.waitForFunction(id=>Scene.debug().map.f===1&&Scene.debug().adventurers?.actors.get(id)?.rendered,before.id);
@@ -790,7 +792,8 @@ test('the active guide stays tappable when a town resident overlaps her',async({
   const click=await page.evaluate(([x,y])=>{
     const {cam,zoom}=Scene.debug();
     const box=document.querySelector('#stage').getBoundingClientRect();
-    return {x:box.left+(x*16+8-cam.x)*zoom,y:box.top+(y*16+8-cam.y)*zoom};
+    const [sx,sy]=Scene.projectGround(x+.5,y+.5);
+    return {x:box.left+sx,y:box.top+sy};
   },spot);
   await page.mouse.click(click.x,click.y);
   await expect(page.locator('#say:not([hidden]) .say-name b')).toHaveText('Tamsin');

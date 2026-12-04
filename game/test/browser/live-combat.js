@@ -68,6 +68,43 @@ test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary 
   expect(errors).toEqual([]);
 });
 
+test('Tallyport draws a threat cone from the caster’s feet on the measured ground',async({page})=>{
+  const errors=observeErrors(page);
+  await open(page);
+  await page.evaluate(()=>Scene.hop(320,933));
+  await page.waitForFunction(()=>!Scene.debug().map.pending);
+  const proof=await page.evaluate(()=>{
+    const [id]=Dev.spawn({monster:'b104'}),enemy=Scene.find(e=>e.id===id);
+    const combat=__bw.Combat.enemy(enemy),shape=LiveCombat.cone('breath');
+    const {draw,zoom}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
+    const original=g.arc,actual=[];
+    enemy.chase=1;
+    enemy.combat={...combat,windup:1,aim:[enemy.fx+1,enemy.fy],
+      config:{...combat.config,opponent:{...combat.config.opponent,pattern:'breath'}}};
+    // Observe the actual scene transformation for the cone apex and both edges.
+    g.arc=function(x,y,r,a,b,...rest){
+      if(Math.abs(r-16*shape.range)<.001&&Math.abs(b-a-2*shape.angle)<.001){
+        const matrix=this.getTransform(),scale=canvas.clientWidth/canvas.width;
+        for(const [dx,dy] of [[0,0],[r*Math.cos(a),r*Math.sin(a)],[r*Math.cos(b),r*Math.sin(b)]]){
+          const point=matrix.transformPoint(new DOMPoint(x+dx,y+dy));
+          actual.push([point.x*scale,point.y*scale]);
+        }
+      }
+      return original.call(this,x,y,r,a,b,...rest);
+    };
+    try{draw();}finally{g.arc=original;enemy.chase=0;enemy.combat=combat;}
+    const [sx,sy]=Scene.projectGround(enemy.fx+.5,enemy.fy+.5);
+    const expected=[[sx,sy],...[-shape.angle,shape.angle].map(angle=>{
+      const dx=shape.range*Math.cos(angle),dy=shape.range*Math.sin(angle);
+      return [sx+16*zoom*(dx-dy),sy+8*zoom*(dx+dy)];
+    })];
+    return {actual,expected};
+  });
+  expect(proof.actual).toHaveLength(3);
+  for(let i=0;i<3;i++)expect(Math.hypot(proof.actual[i][0]-proof.expected[i][0],proof.actual[i][1]-proof.expected[i][1])).toBeLessThan(.6);
+  expect(errors).toEqual([]);
+});
+
 test('one press runs into melee range and manual movement cancels an approach',async({page},info)=>{
   const errors=observeErrors(page);
   await open(page);
@@ -352,12 +389,12 @@ test('live combat: native movement pauses melee recovery without erasing progres
   const errors=observeErrors(page);await open(page);
   const lane=await page.evaluate(()=>{
     Dev.teleport({region:1});Dev.grant({weapon:'swords'});
-    const {P:p,map:m}=Scene.debug(),choices=[['ArrowRight',1,0],['ArrowLeft',-1,0],['ArrowDown',0,1],['ArrowUp',0,-1]];
+    const {P:p,map:m}=Scene.debug(),choices=[[1,0],[-1,0],[0,1],[0,-1]];
     const free=(dx,dy)=>{const i=(p.y+dy)*m.w+p.x+dx;return !m.solid[i]&&!m.occ.has(i);};
-    for(const [key,dx,dy]of choices){
+    for(const [dx,dy]of choices){
       if(![1,2,3].every(n=>free(dx*n,dy*n)))continue;
-      const opposite=choices.find(([,x,y])=>(x!==dx||y!==dy)&&free(x,y));
-      if(opposite)return {key,rat:[p.x+opposite[1],p.y+opposite[2]]};
+      const opposite=choices.find(([x,y])=>(x!==dx||y!==dy)&&free(x,y));
+      if(opposite)return {dx,dy,rat:[p.x+opposite[0],p.y+opposite[1]]};
     }
     return null;
   });
@@ -367,7 +404,11 @@ test('live combat: native movement pauses melee recovery without erasing progres
     Scene.hallMove(e,...rat);__bw.Combat.selectTarget(e);__bw.Combat.begin('basic.swords');
   },lane);
   await run(page,'SELECT 999 AS wrong');await page.evaluate(()=>__bw.Combat.cancel());
-  await page.keyboard.down(lane.key);
+  const keys=await page.evaluate(({dx,dy})=>{
+    const [x,y]=Scene.projectHeading(dx,dy),cut=Math.sin(Math.PI/8);
+    return [Math.abs(x)>cut&&(x>0?'ArrowRight':'ArrowLeft'),Math.abs(y)>cut&&(y>0?'ArrowDown':'ArrowUp')].filter(Boolean);
+  },lane);
+  for(const key of keys)await page.keyboard.down(key);
   let movement;
   try {
     movement=await page.evaluate(()=>new Promise(resolve=>{
@@ -387,7 +428,7 @@ test('live combat: native movement pauses melee recovery without erasing progres
       }
       requestAnimationFrame(sample);
     }));
-  } finally {await page.keyboard.up(lane.key);}
+  } finally {for(const key of keys)await page.keyboard.up(key);}
   expect(movement,'native input produced a sustained moving interval').toBeTruthy();
   expect(movement.start.recovery).toBeGreaterThan(.15);
   expect(movement.after.point).not.toEqual(movement.start.point);

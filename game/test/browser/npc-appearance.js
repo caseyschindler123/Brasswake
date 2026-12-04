@@ -48,7 +48,8 @@ test('nearby NPC nameplates expire and a tap reveals the name and job again', as
   expect(duration).toBeLessThan(5500);
   const point=await frame.evaluate(name=>{
     const e=Scene.find(a=>a.name===name), {cam,zoom}=Scene.debug();
-    return {x:(e.fx*16+8-cam.x)*zoom,y:(e.fy*16+4-cam.y)*zoom};
+    const [x,y]=Scene.projectGround(e.fx+.5,e.fy+.5);
+    return {x,y:y-4*zoom};
   },npc.name);
   const canvas=frame.locator('#stage');
   if(info.project.use.hasTouch)await canvas.tap({position:point});else await canvas.click({position:point});

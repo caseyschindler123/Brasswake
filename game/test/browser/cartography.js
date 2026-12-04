@@ -234,10 +234,13 @@ async function nativeStep(frame, target) {
   const from = await position(frame);
   const dx = target[0] - from[0], dy = target[1] - from[1];
   expect(Math.abs(dx) + Math.abs(dy), `Cardinal step from ${from} to ${target}`).toBe(1);
-  const key = dx ? (dx > 0 ? 'ArrowRight' : 'ArrowLeft') : (dy > 0 ? 'ArrowDown' : 'ArrowUp');
+  const [sx,sy]=await frame.evaluate(([dx,dy])=>Scene.projectHeading(dx,dy),[dx,dy]);
+  const keys=[];
+  if(Math.abs(sx)>.3)keys.push(sx>0?'ArrowRight':'ArrowLeft');
+  if(Math.abs(sy)>.3)keys.push(sy>0?'ArrowDown':'ArrowUp');
   await frame.locator('body').evaluate(body => { body.tabIndex = -1; body.focus({ preventScroll: true }); });
   const keyboard = frame.page().keyboard;
-  await keyboard.down(key);
+  for(const key of keys)await keyboard.down(key);
   try {
     await frame.waitForFunction(({target,dx,dy}) => {
       const p=Scene.debug().P;
@@ -245,7 +248,7 @@ async function nativeStep(frame, target) {
         (dy?(p.fy-target[1])*dy>=0:Math.round(p.fy)===target[1]);
     }, {target,dx,dy}, { timeout: 5000 });
   } finally {
-    await keyboard.up(key);
+    for(const key of keys)await keyboard.up(key);
   }
   await expect.poll(() => position(frame)).toEqual(target);
   await frame.waitForFunction(() => !Scene.traveling());
@@ -916,7 +919,8 @@ test('cartography · a waypoint leads to a real ferry and completes after the is
   const board = await frame.evaluate(({ route, side }) => {
     const e = Scene.find(e => e.kind === 'ferry' && e.route === route && e.side === side);
     const { cam, zoom } = Scene.debug();
-    return { guide: __bw.CMap.guide(), tile: [e.x, e.y], screen: { x: (e.x * 16 + 8 - cam.x) * zoom, y: (e.y * 16 + 4 - cam.y) * zoom } };
+    const [x,y]=Scene.projectGround(e.x+.5,e.y+.5);
+    return {guide:__bw.CMap.guide(), tile:[e.x,e.y], screen:{x,y:y-4*zoom}};
   }, setup.crossing);
   expect(board.guide).toMatchObject({ at: board.tile, distance: 0, name: 'Board the ferry to Brackwater' });
   await expect(frame.locator('#toast [role=status]')).toHaveCount(0);

@@ -572,7 +572,8 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
         const local=([x,y])=>[x-b.x,y-b.y];
         const floor=Navigation.create(b.w,b.h,(x,y)=>{
           const wx=b.x+x,wy=b.y+y,index=wy*world.w+wx;
-          return (wx!==stair.x||wy!==stair.y)&&Buildings.walkable(b.plan,x,y)&&!world.solid[index]&&!world.occ.has(index);
+          const tread=b.measured?world.measuredStairs.has(index):wx===stair.x&&wy===stair.y;
+          return !tread&&Buildings.walkable(b.plan,x,y)&&!world.solid[index]&&!world.occ.has(index);
         },(x,y,nx,ny)=>LandmarkFootprints.footClear(b.measuredCollision||b.foundation,x,y,nx,ny,Movement.radius,false));
         return floor.route(local(Scene.pos()),local(ground),[])?.path.slice(1).map(([x,y])=>[b.x+x,b.y+y]);
       },v);
@@ -610,14 +611,19 @@ for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-i
         const approach=await frame.evaluate(()=>{
           const {building:b,room}=Scene.debug().P.venueFloor;
           const scribe=room.ents.find(e=>e.dojoStudy), x=scribe.x-b.x, y=scribe.y-b.y;
-          const nav=Navigation.create(b.w,b.h,(xx,yy)=>!room.solid[yy*b.w+xx]&&!room.occ.has(yy*b.w+xx),
+          const {world}=Scene.debug(),nav=Navigation.create(b.w,b.h,(xx,yy)=>!world.measuredStairs.has((b.y+yy)*world.w+b.x+xx)
+            &&!room.solid[yy*b.w+xx]&&!room.occ.has(yy*b.w+xx),
             (x,y,nx,ny)=>LandmarkFootprints.footClear(room.blds[0].measuredCollision||b.foundation,x,y,nx,ny,Movement.radius,true));
           const paths=[[x+1,y],[x-1,y],[x,y+1],[x,y-1]].map(at=>nav.route(room.entry,at)?.path).filter(Boolean);
           return paths.sort((a,b)=>a.length-b.length)[0]?.slice(1).map(([xx,yy])=>[b.x+xx,b.y+yy]);
         });
         expect(approach).toBeTruthy();
-        await drive(frame,approach);
-        await expect(frame.locator('.npc-nameplate').filter({hasText:gallery.scribe})).toContainText('Dojo scribe');
+        // The five-second nameplate can appear across the open gallery before
+        // the player finishes walking around the well to the scribe's desk.
+        await Promise.all([
+          drive(frame,approach),
+          expect(frame.locator('.npc-nameplate').filter({hasText:gallery.scribe})).toContainText('Dojo scribe',{timeout:60000}),
+        ]);
         await screenshot(page,info,'dojo-study-gallery');
         if(!info.project.use.hasTouch){
           await page.setViewportSize({width:390,height:720});

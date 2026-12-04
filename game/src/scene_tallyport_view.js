@@ -2,7 +2,7 @@
   const TALLY_METRE = Math.sqrt(2*T*T-2*(T/2)**2)/TallyportPlan.tileMetres;
   // The unarmoured standing reference occupies 80 painted pixels at source scale 3.
   const TALLY_ADULT_SCALE = 1.75*TALLY_METRE/(80/3);
-  let tallyView = null, tallySignFaces = [], tallyDoorFaces = [];
+  let tallyView = null, tallySignFaces = [], tallyDoorFaces = [], tallyLayers = [], tallyHitSample;
   function tallyCameraWeight() {
     if (!P || !world || map !== world) return 0;
     const gap = Math.max(230-P.fx, P.fx-359, 895-P.fy, P.fy-1001, 0);
@@ -27,6 +27,7 @@
     tallyView=null;
     tallySignFaces=[];
     tallyDoorFaces=[];
+    tallyLayers=[];
     if(!weight)return;
     const b=weight/2,c=-weight,d=1-b,det=d-b*c,
       height=tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;
@@ -87,17 +88,37 @@
     }
     return hit;
   }
+  function tallySignCovered(sign,x,y){
+    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    for(let i=tallyLayers.length-1;i>=0;i--){
+      const layer=tallyLayers[i];
+      if(layer[0]<=sign.depth)break;
+      if(layer.tallyFacade===sign.facade)continue;
+      if(layer[1]){
+        if(serviceLayerCovers(layer,left+x,top+y))return true;
+      }else if(typeof layer[2]==='function'){
+        const box=layer.tallyBox;
+        if(box&&(x<box[0]||y<box[1]||x>box[2]||y>box[3]))continue;
+        tallyHitSample ||= mk(1,1).getContext('2d',{willReadFrequently:true});
+        tallyHitSample.setTransform(1,0,0,1,0,0);tallyHitSample.clearRect(0,0,1,1);
+        tallyHitSample.save();tallyHitSample.translate(.5-x,.5-y);layer[2](tallyHitSample);tallyHitSample.restore();
+        if(tallyHitSample.getImageData(0,0,1,1).data[3]>160)return true;
+      }
+    }
+    return false;
+  }
   function tallyInspectSign(px,py,direct=true){
     if(!tallyView)return inspectServiceSign(px,py,direct);
     const x=px/zoom,y=py/zoom;
     for(const s of tallySignFaces){
       const face=tallyPointInFace(x,y,s.polygon);
       if(face!==direct)continue;
+      const center=s.polygon.reduce(([cx,cy],[xx,yy])=>[cx+xx/s.polygon.length,cy+yy/s.polygon.length],[0,0]);
       if(!face){
-        const center=s.polygon.reduce(([cx,cy],[xx,yy])=>[cx+xx/s.polygon.length,cy+yy/s.polygon.length],[0,0]);
-        if(Math.hypot(x-center[0],y-center[1])>18/zoom)continue;
+        if(Math.hypot(x-center[0],y-center[1])>22/zoom)continue;
         if(s.doorFaces?.some(d=>tallyPointInFace(x,y,d.polygon)))continue;
       }
+      if(tallySignCovered(s,face?x:center[0],face?y:center[1])||!face&&tallySignCovered(s,x,y))continue;
       const p=world.cartography?.destinations.find(p=>p.kind==='service'&&p.building===s.facade);
       if(p&&host.inspectService){host.inspectService(ServicePlaces.inspect(p));return true;}
     }
@@ -171,6 +192,7 @@
     }
   }
   function tallyBuildings(list,visible,now){
+    tallyLayers=list;
     for(const facade of visible){
       if(!facade.measured)continue;
       const record=facade.measured,{x,y,w,h}=facade;
@@ -178,13 +200,20 @@
       const top=record.levels.filter(l=>l.name!=='Cellar').reduce((sum,l)=>sum+l.height+.25,2.8)*TALLY_METRE;
       if(corners.every(p=>p[0]<-8)||corners.every(p=>p[0]>vw+8)||
         corners.every(p=>p[1]<-8)||corners.every(p=>p[1]-top>vh+8))continue;
+      const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+      const box=[Math.min(...xs)-8,Math.min(...ys)-top,Math.max(...xs)+8,Math.max(...ys)+8];
       const occupied=buildingContainsPlayer(facade)||revealedVenue()?.building===facade;
       const layer=occupied?revealedVenue()?.floor||0:0;
       venueDoors(facade,[],true);
       const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,
-        project:tallyView.project,add:(depth,paint)=>list.push([depth,null,paint]),player:{x:P.fx+.5,y:P.fy+.5,z:tallyPlayerElevation()},now,facade});
+        project:tallyView.project,add:(depth,paint)=>{
+          const item=[depth,null,paint];item.tallyFacade=facade;item.tallyBox=box;list.push(item);
+        },player:{x:P.fx+.5,y:P.fy+.5,z:tallyPlayerElevation()},now,facade});
       for(const [index,door] of (hits?.doors||[]).entries())
         tallyDoorFaces.push({...door,index,planId:facade.plan.id});
-      for(const sign of hits?.signs||[])tallySignFaces.push({...sign,doorFaces:hits.doors,facade});
+      if(!occupied)for(const sign of hits?.signs||[]){
+        const [a,b]=sign.polygon.slice(2),bottom=tallyView.unproject((a[0]+b[0])/2,(a[1]+b[1])/2,1.12);
+        tallySignFaces.push({...sign,depth:bottom[0]+bottom[1],doorFaces:hits.doors,facade});
+      }
     }
   }

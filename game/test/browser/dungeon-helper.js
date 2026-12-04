@@ -389,7 +389,8 @@ async function crossDoor(f,stairs,stats,beforeCross){
   const stick=f.locator('#movement-joystick');
   await expect(stick).toHaveAttribute('aria-disabled','false');
   const box=await stick.boundingBox(),page=typeof f.page==='function'?f.page():f;
-  await page.mouse.move(box.x+box.width/2,box.y+box.height*.18);
+  const [sx,sy]=await f.evaluate(()=>Scene.projectHeading(0,-1));
+  await page.mouse.move(box.x+box.width*(.5+.32*sx),box.y+box.height*(.5+.32*sy));
   await page.mouse.down();
   try{
     await f.waitForFunction(to=>(Scene.debug().map.dungeonFloor?Scene.debug().map.f:-1)===to,at.to,{timeout:5000});

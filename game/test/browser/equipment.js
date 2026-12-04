@@ -5,7 +5,7 @@ const { open } = require('./dev-helper');
 async function approachBench(page) {
   const target = await page.evaluate(() => {
     Dev.teleport({ region: 1 });
-    const { map } = Scene.debug();
+    const { map, movementClear } = Scene.debug();
     for (const actor of Scene.ents()) if (actor.wander) {
       actor.wander = 0;
       actor.tx = null;
@@ -17,6 +17,7 @@ async function approachBench(page) {
       for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
         const x = bench.x + dx, y = bench.y + dy, cell = y * map.w + x;
         if (map.solid[cell] || map.t[cell] === 4 || map.occ.has(cell)) continue;
+        if (!movementClear(x,y,bench.x,bench.y)) continue;
         const safe = Scene.safePosition([x, y], 1);
         if (safe[0] !== x || safe[1] !== y) continue;
         Dev.teleport({ region: 1, x, y });
@@ -29,7 +30,7 @@ async function approachBench(page) {
   const since = await page.evaluate(() => Scene.tacticalTime());
   await page.waitForFunction(({ bench: [x, y], since }) => {
     const { cam, zoom } = Scene.debug(), canvas = document.querySelector('#stage canvas.over');
-    const px = (x * 16 + 8 - cam.x) * zoom, py = (y * 16 + 4 - cam.y) * zoom;
+    const [px,foot] = Scene.projectGround(x+.5,y+.5), py=foot-4*zoom;
     return Scene.tacticalTime() - since >= 500 && px > 24 && px < canvas.clientWidth - 24 && py > 34 && py < canvas.clientHeight - 34;
   }, { ...target, since });
   const context = page.locator('#world-contact');
@@ -39,7 +40,8 @@ async function approachBench(page) {
   }
   const position = await page.evaluate(([x, y]) => {
     const { cam, zoom } = Scene.debug();
-    return { x: (x * 16 + 8 - cam.x) * zoom, y: (y * 16 + 4 - cam.y) * zoom };
+    const [sx,sy]=Scene.projectGround(x+.5,y+.5);
+    return {x:sx,y:sy-4*zoom};
   }, target.bench);
   await page.locator('#stage').click({ position });
 }

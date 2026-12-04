@@ -86,6 +86,22 @@ function runtime(storage, revision) {
   };
 }
 
+test('an older household relocates both Tallyport characters exactly once across reloads', () => {
+  const storage=new Map(), game=runtime(storage), account=game.account(), world=account.worlds[0];
+  world.cur=world.main=0;
+  for(const [i,pos] of [[0,[300,925]],[1,[342,918]]]){
+    const slot=Object.assign(game.fresh(),{name:'Harbour resident '+i,path:'warrior',tut:3,pos});
+    delete slot.tallyportLayout;
+    world.slots[i]=slot;
+  }
+  game.writeFixture(account);
+  const saved=()=>JSON.parse(storage.get(key));
+  const positions=()=>saved().worlds[0].slots.slice(0,2).map(slot=>[slot.tallyportLayout,slot.pos]);
+  assert.deepEqual(positions(),[[1,[302,925]],[1,[341,938]]]);
+  runtime(storage).writeFixture(saved());
+  assert.deepEqual(positions(),[[1,[302,925]],[1,[341,938]]]);
+});
+
 test('a ranked attempt saves field resources and keeps previously earned ranks and dungeon finds', () => {
   const storage = new Map(), game = runtime(storage), account = game.account(), world = account.worlds[0];
   world.cur = world.main = 0;
