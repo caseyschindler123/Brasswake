@@ -15,24 +15,30 @@ async function dismissTravelTalk(page) {
   }
 }
 
-async function holdTravelKey(page, key, ms, label) {
+async function holdTownDirection(page, dx, dy, tiles, label) {
   await dismissTravelTalk(page);
-  await expect(page.getByRole('group', { name: 'Movement joystick' })).toHaveAttribute('aria-disabled', 'false');
-  await page.keyboard.down(key);
-  try {
-    return await page.evaluate(({ ms, label }) => new Promise(resolve => {
-      let previous, elapsed = 0;
-      const frame = now => {
-        if (previous !== undefined) elapsed += Math.min(50, now - previous);
-        previous = now;
-        const near = document.querySelector('#world-contact');
-        const reached = !!label && !near.hidden && near.textContent === label && near.getClientRects().length > 0;
-        if (reached || elapsed >= ms || !document.querySelector('#say').hidden) resolve(reached);
-        else requestAnimationFrame(frame);
+  const stick=page.getByRole('group',{name:'Movement joystick'});
+  await expect(stick).toHaveAttribute('aria-disabled','false');
+  const box=await stick.boundingBox(),x=box.x+box.width/2,y=box.y+box.height/2;
+  const run=tiles>3, radius=Math.min(box.width,box.height)/2*(run?.84:.48);
+  const sx=dx-dy,sy=(dx+dy)/2,length=Math.hypot(sx,sy);
+  const ms=1000*tiles/require('../../src/actor_rig').speed(run);
+  await page.mouse.move(x,y);await page.mouse.down();
+  try{
+    await page.mouse.move(x+radius*sx/length,y+radius*sy/length);
+    await page.evaluate(({ms,label})=>new Promise(resolve=>{
+      let elapsed=0,previous;
+      const tick=now=>{
+        if(previous!==undefined)elapsed+=Math.min(50,now-previous);
+        previous=now;
+        const contact=document.querySelector('#world-contact');
+        if(elapsed>=ms||!document.querySelector('#say').hidden||
+          label&&contact.getClientRects().length&&contact.textContent===label)resolve();
+        else requestAnimationFrame(tick);
       };
-      requestAnimationFrame(frame);
-    }), { ms, label });
-  } finally { await page.keyboard.up(key); }
+      requestAnimationFrame(tick);
+    }),{ms,label});
+  } finally {await page.mouse.up();}
 }
 
 async function townChartPosition(page, checkWaypoint = false) {
@@ -79,32 +85,46 @@ async function townChartPosition(page, checkWaypoint = false) {
 }
 
 async function walkToDojo(page) {
-  // Step around the Marigold sign, follow the harbor road to the square,
-  // and take the lane south of the dojo. Read the white player marker on
-  // the Town chart to correct movement after speech or a key release.
-  const path = [[10, 44], [20, 44], [20, 42], [24, 42], [24, 43], [42, 43], [57, 43]];
-  for (const target of path) {
-    let position = await townChartPosition(page, target === path[0]);
-    for (let attempt = 0; attempt < 10 && !position.every((coord, axis) => coord === target[axis]); attempt++) {
-      const dx = target[0] - position[0], dy = target[1] - position[1];
-      await holdTravelKey(page, dx ? (dx > 0 ? 'd' : 'a') : (dy > 0 ? 's' : 'w'),
-        Math.min(4000, Math.max(450, (Math.abs(dx || dy) - .15) * 650)));
-      position = await townChartPosition(page);
+  const plan=require('../../src/tallyport_plan');
+  const [,ax,ay]=plan.anchors.find(([name])=>name==='Arrival');
+  const [,quayX]=plan.roads.find(([name])=>name==='Quayside');
+  const [,streetX,streetY,,streetWidth]=plan.roads.find(([name])=>name==='Quay Street');
+  const dojo=plan.buildings.find(b=>b.name==='Harbour Training Hall');
+  const door=dojo.doors.find(d=>d.use==='Pupils');
+  const origin=await townChartPosition(page,true);
+  const onChart=([x,y])=>[origin[0]+x-ax,origin[1]+y-ay];
+  // Pass the mooring sign along the pier's middle row, then turn onto Quay Street.
+  const roadY=streetY+Math.floor(streetWidth/2);
+  const path=[[ax,ay+1],[Math.max(quayX,streetX),ay+1],[streetX,roadY],
+    [door.out[0],roadY],door.out];
+  const name='Davy Pruitt',contact=page.locator('#world-contact').filter({hasText:name});
+  async function reach(worldPoint){
+    const target=onChart(worldPoint);
+    let at=await townChartPosition(page);
+    for(let i=0;i<9;i++){
+      const dx=target[0]-at[0],dy=target[1]-at[1];
+      if(!dx&&!dy)return;
+      await holdTownDirection(page,dx?Math.sign(dx):0,dx?0:Math.sign(dy),
+        Math.min(18,Math.abs(dx||dy)-.4));
+      at=await townChartPosition(page);
     }
-    expect(position, 'Reach the next landmark on the Tallyport Town chart').toEqual(target);
+    expect(at,'Reach the registered Tallyport waypoint '+worldPoint.join(',')).toEqual(target);
   }
-  const specialist = 'Davy Pruitt';
-  const button=page.locator('#world-contact').filter({hasText:specialist});
-  for(const nudge of [null,['d',125],['a',245],['d',125]]){
-    // The chart reports a tile, while the hero's feet can stop near its edge.
-    // Nudge across the true doorway if the first straight approach stalls.
-    if(nudge)await holdTravelKey(page,...nudge);
-    if(await button.isVisible()||await holdTravelKey(page,'w',8500,specialist)){
-      await button.tap();
-      return;
-    }
+  for(const target of path)await reach(target);
+  // Aim between the two leaves. A chart marker reports a whole tile and can
+  // still sit at the west jamb when it first reaches the pupils' threshold.
+  await holdTownDirection(page,1,0,.55,null);
+  await reach([door.out[0]+1,door.out[1]]);
+  // The outdoor chart removes its player marker inside the hall. Walk the
+  // sparring floor, stopping as soon as the real interaction becomes available.
+  const sparring=dojo.levels.find(l=>l.name==='Ground').rooms.find(r=>r.n==='Sparring floor');
+  await holdTownDirection(page,0,-1,2.8,name);
+  for(const [dx,distance] of [[-1,2.2],[1,sparring.w/2],[-1,sparring.w/2]]){
+    if(await contact.isVisible())break;
+    await holdTownDirection(page,dx,0,distance,name);
   }
-  await expect(button,'Walk through the dojo door and reach Davy').toBeVisible();
+  await expect(contact,'Walk through the pupils’ entrance and reach Davy').toBeVisible();
+  await contact.tap();
 }
 
 // Answer from the published wording. Each row is a way a player could apply

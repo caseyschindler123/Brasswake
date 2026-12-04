@@ -10,3 +10,11 @@ Keep Tallyport on the existing world grid. Rebuild the 18 approved parcels and 2
 - [x] Document the repeatable town design method, shared dimensions, source art and acceptance checks.
 - [ ] Review camera movement, door approaches, service use and all levels in-game. Open relevant 390 × 720 and desktop captures and exercise the full release suite.
 - [ ] Publish the exact tested commit, verify live interactions, and record the source, Actions run, date, HTML hash and limitations.
+
+## Verification in the release worktree
+
+The generated-world audit checked all 18 parcels, 24 floors, 26 entrances and their individual door leaves. Movement checks crossed all six stair connections in both directions and restored each secondary floor. The registered workshop anvil stays at (4,1). Both cart-door leaves admit a player who turns along the wall.
+
+Desktop and 390 × 720 captures cover the training hall, gallery, bank, square, quay and stables. Browser checks also covered the map-room plaque, all three casino dealers, native screen-direction controls, both dojo flanks and the infirmary save/export/restore flow. A desktop canvas audit retained all 18 sealed exteriors together at 19,998,688 bytes within their 32 MiB cache. Test devices included Chromium and emulated phone WebKit.
+
+A fresh warrior completed Tamsin’s full guided day through the cellar and road farewell on desktop Chromium. The public-build walkthrough reads the visible Town chart, walks from the pier to the pupils’ entrance and completes Davy Pruitt’s sorting lesson.

@@ -502,7 +502,8 @@ test('venues · a physical stair restores its upper room and returns to the same
 });
 
 for(const region of [1,2,3,4,5,6,7,8])test('venues · town '+region+' has walk-in landmarks and connected floors',async({page},info)=>{
-  test.setTimeout(region===1?210000:120000);
+  // Tallyport includes the full gallery study, restore and return walk in addition to six stair connections.
+  test.setTimeout(region===1?360000:120000);
   const errors=observeErrors(page),frame=await surface(page);
   const town=await frame.evaluate(r=>{
     const {world}=Scene.debug(),routes=Scene.venues().filter(v=>v.r===r).map(v=>({
