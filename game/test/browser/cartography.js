@@ -559,18 +559,28 @@ test('cartography · the dungeon map reveals surveyed stairs and routes on the c
   const inks=new Set();
   for(let yy=0;yy<detail.factor;yy++)for(let xx=0;xx<detail.factor;xx++)inks.add(pixel(detail.x*detail.factor+xx,detail.y*detail.factor+yy));
   expect(inks.size).toBeGreaterThan(2);
-  const hiddenMarkers=await frame.evaluate(()=>{
-    const {map:m,P}=Scene.debug(),mini=document.querySelector('#minimap canvas');
-    const pixels=mini.getContext('2d').getImageData(0,0,mini.width,mini.height).data,span=44;
-    const left=Math.min(Math.max(0,P.x-span/2),m.w-span),top=Math.min(Math.max(0,P.y-span/2),m.h-span);
-    let leaks=0;
-    for(let yy=0;yy<mini.height;yy++)for(let xx=0;xx<mini.width;xx++){
-      const x=left+Math.floor(xx*span/mini.width),y=top+Math.floor(yy*span/mini.height),i=4*(yy*mini.width+xx);
-      if(!m.discovered[y*m.w+x]&&pixels[i]>195&&pixels[i+1]<135&&pixels[i+2]<95)leaks++;
+  const markers=await frame.evaluate(()=>{
+    const {map,draw}=Scene.debug(),mini=document.querySelector('#minimap canvas');
+    const entities=map.ents,discovered=map.discovered.slice();
+    const tile=e=>e.y*map.w+e.x;
+    const raster=()=>{ draw(); return mini.toDataURL(); };
+    const hidden=raster();
+    try {
+      // Compare the real rotated minimap with and without unsurveyed entities.
+      // Keep the terrain raster fixed to isolate the live marker layer.
+      map.ents=entities.filter(e=>discovered[tile(e)]);
+      const absent=raster();
+      map.ents=entities;
+      for(const e of entities)map.discovered[tile(e)]=1;
+      return {hidden,absent,revealed:raster()};
+    } finally {
+      map.ents=entities;
+      map.discovered.set(discovered);
+      draw();
     }
-    return leaks;
   });
-  expect(hiddenMarkers).toBe(0);
+  expect(markers.hidden===markers.absent,'Unsurveyed entities leave no pixels on the minimap').toBe(true);
+  expect(markers.revealed===markers.absent,'Surveying those tiles adds visible markers').toBe(false);
   await frame.locator('#minimap').screenshot({path:info.outputPath('detailed-dungeon-minimap.png')});
   if(!info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   const stairs=await frame.evaluate(()=>{
