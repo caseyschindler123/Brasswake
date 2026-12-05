@@ -54,7 +54,7 @@ const Landscape = (() => {
     }
     // Tended clusters sit outside physical homestead footprints, away from roads and thresholds.
     const gardens=[...(m.sites||[]).filter(s=>s.kind==='home'),...(m.props||[]).filter(p=>/^tree[0-2]$/.test(p.kind)).map(p=>({...p,planted:true}))];
-    for(const st of gardens)for(const [dx,dy]of st.planted?[[-1,-1],[1,-1]]:[[-4,0],[-4,2],[5,3],[6,3],[5,5]]){
+    for(const st of gardens)for(const [dx,dy]of st.planted?(st.gardenBeds||[[-1,-1],[1,-1]]):[[-4,0],[-4,2],[5,3],[6,3],[5,5]]){
       const x=Math.round(st.x+dx),y=Math.round(st.y+dy);if(!gardenFree(x,y))continue;
       add({x,y,r:st.r||1,key:'detail'+(dx<0?0:3),slot:dx<0?0:3,ground:false,tended:true,
         scale:.7,flip:dx<0,phase:hash(x,y,288)*6.283,anchor:y*m.w+x});

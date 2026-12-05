@@ -567,7 +567,13 @@
       if (!clear(x, y) || y === cy - 33) continue;
       worldStamp(m, x, y, x, y, r, 0);
     }
-    for (let x = cx + 39; x <= cx + 69; x += 6) if (clear(x, cy - 35)) put(x, cy - 35, 'tree0', r);
+    // The side lanes take the old west bed at each end of the tree row.
+    const templeTrees = [
+      [39, [[1, -1], [1, 1]]], [45], [51], [57], [63], [69, [[-2, -1], [1, -1]]],
+    ];
+    for (const [dx, gardenBeds] of templeTrees) {
+      if (clear(cx + dx, cy - 35)) put(cx + dx, cy - 35, 'tree0', r, { gardenBeds });
+    }
     for (let y = cy - 59; y < cy + 60; y += 12) { lamp(cx - 3, y, r); lamp(cx + 4, y, r); }
     const roles = ['Weaponsmith', 'Armourer', 'Fletcher', 'Bookseller', 'Apothecary', 'Baker',
       'Fishmonger', 'Clothier', 'Carpenter', 'Stonemason', 'Jeweller', 'Provisioner'];

@@ -60,13 +60,20 @@ test('living landscape · tended planting stays on public garden soil beside cle
   const facts=await f.evaluate(()=>{
     const m=Scene.debug().world,trees=m.props.filter(p=>p.kind==='tree0'&&p.r===8),t=trees[0];
     if(!t)throw Error('Missing authored capital planting');
-    const beds=[...m.landscape.chunks.values()].flat().filter(o=>o.tended&&o.r===8&&trees.some(t=>Math.abs(o.x-t.x)===1&&o.y===t.y-1));
+    const anchors=trees.flatMap(tree=>(tree.gardenBeds||[[-1,-1],[1,-1]])
+      .map(([dx,dy])=>tree.x+dx+(tree.y+dy)*m.w));
+    const beds=[...m.landscape.chunks.values()].flat().filter(o=>o.tended&&o.r===8&&anchors.includes(o.anchor));
     Scene.hop(...Scene.safePosition([t.x+1,t.y+2],8));
-    return {beds:beds.length,soil:beds.every(o=>m.t[o.anchor]<2&&!m.solid[o.anchor]),
-      path:trees.every(t=>m.t[(t.y+1)*m.w+t.x-1]===3&&!m.solid[(t.y+1)*m.w+t.x-1]),
+    const walk=[[368,164],[398,164]], {navigator}=m.cartography;
+    return {trees:trees.length,beds:new Set(beds.map(o=>o.anchor)).size,
+      soil:beds.every(o=>m.t[o.anchor]<2&&!m.solid[o.anchor]&&!m.townPublic[o.anchor]),
+      pavers:walk.every(([x,y])=>m.t[y*m.w+x]===3&&m.townPublic[y*m.w+x]===8&&!m.solid[y*m.w+x]),
+      path:trees.every(t=>navigator.route(walk[0],[t.x,t.y+1],[])?.path.length)
+        &&!!navigator.route(walk[0],walk[1],[])?.path.length,
       trails:m.landscape.trails.length};
   });
-  expect(facts.beds).toBe(12);expect(facts.soil).toBe(true);expect(facts.path).toBe(true);expect(facts.trails).toBeGreaterThan(0);
+  expect(facts).toMatchObject({trees:6,beds:12,soil:true,pavers:true,path:true});
+  expect(facts.trails).toBeGreaterThan(0);
   await f.waitForTimeout(3400);await f.evaluate(()=>{Scene.pause();Scene.debug().draw();});
   await screenshot(page,info,'landscape-tended-capital-garden');expect(errors).toEqual([]);
 });
