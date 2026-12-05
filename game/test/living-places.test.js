@@ -124,13 +124,14 @@ test('legacy dungeon arrivals have nearby near-wall recesses with their complete
 
 test('measured dungeon scenery leaves travel and loot clear and lights its landmarks',async()=>{
   const h=harness(),files=new Set();
+  h.context.hash=require('../src/landscape.js').hash;
   h.context.img=file=>{files.add(file);return {p:Promise.resolve(true)};};
   h.context.DungeonArt={image:'dun/kit.webp'};
   let checked=0;
   for(let r=1;r<=8;r++)for(const {f} of Dungeons.get(r).floors){
     const layout=Dungeons.build(r,f), before=JSON.stringify(layout);
     const solid=Uint8Array.from(layout.tiles,t=>Number(t===0||t===2||t===3));
-    const m={layout,r,f,w:layout.w,solid:solid.slice(),ents:layout.entities,props:[],lights:[],chunks:new Map()};
+    const m={layout,r,f,w:layout.w,h:layout.h,dt:layout.tiles,solid:solid.slice(),ents:layout.entities,props:[],lights:[],chunks:new Map()};
     h.dressDiagonalDungeon(m);
     assert.deepEqual(m.solid,solid,'dressing preserves terrain');
     assert.equal(JSON.stringify(layout),before,'dressing preserves travel and loot anchors');
