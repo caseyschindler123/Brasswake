@@ -1,8 +1,14 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the Tallyport camera and visibility release at `05884c0ad8d576f682548974bfac3d42342f84cb`.
+Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the Tallyport streets and interiors release at `25bd260a886ccd474af518f51772531ce68083f8`.
 
 Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+
+## Tallyport streets and interiors
+
+- Published `25bd260a886ccd474af518f51772531ce68083f8` on December 5, 2026 UTC. Core, all 1,068 browser cases across 12 jobs, the aggregate gate, Pages and all eight hosted checks passed. Independent public verification at 04:48 UTC matched HTML SHA-256 `4d85cbded3c581618de194e9dc7f82e9a486795346c010fae5de792eec47fc37`. [Release Actions 47473069771](https://github.com/caseyschindler123/Brasswake/actions/runs/47473069771)
+- The live walkthrough entered the dojo, took the west rail to the smaller gallery, restored the saved upper-floor position and walked back down. It also used both bank stairs, tapped the projecting Card Room sign, entered its east door, checked the crowded interior and confirmed the Town chart stayed top-down. Opened public screenshots of the dojo, east door, quay, occupied room and chart. The accompanying arm-material correction matched 96 public player and NPC render pairs. Mobile tests used browser emulation.
+- In the matched Windows WebKit casino walk with eight occupants, frame medians went from 40 ms to 30–31 ms and the 95th percentile from 55–59 ms to 48 ms on the released game code. [Closed build plan](plans/2026-12-04-tallyport-streets-and-interiors.md) · [Town design methodology](TOWN_DESIGN.md)
 
 ## Tallyport camera, visibility and harbour
 
