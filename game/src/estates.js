@@ -19,9 +19,10 @@ const Estates = (() => {
   const raisedTimberEntry=Object.freeze({deck:.48,treads:3,run:.72});
   const gradeEntry=Object.freeze({deck:0,treads:0,run:0});
   const entryProfile = plan => plan.style===2?raisedTimberEntry:gradeEntry;
-  function roomLayout(plan,w,h,floor,protectedCells) {
+  function roomLayout(plan,w,h,floor,protectedCells,obstacles=[],start=null) {
     if(plan.tier==='castle')return undefined;
     const blocked=new Set(), reserved=new Set(protectedCells.map(([x,y])=>cell(Math.floor(x),Math.floor(y))));
+    const furnished=new Set(obstacles.map(([x,y])=>cell(Math.floor(x),Math.floor(y))));
     const center=Math.floor(w/2), middle=Math.floor(h/2);
     for(let y=1;y<h-1;y++)reserved.add(cell(center,y));
     const row=(y,a,b)=>Array.from({length:b-a+1},(_,i)=>[a+i,y]);
@@ -36,9 +37,10 @@ const Estates = (() => {
       [...column(2,1,middle-1),...column(w-3,1,middle-1)],
       [...row(2,1,center-2),...row(2,center+2,w-2),...column(w-3,middle,h-2)],
     ];
-    const open=(x,y)=>x>0&&x<w-1&&y>0&&y<h-1&&!blocked.has(cell(x,y));
-    const connected=()=>{
-      const seen=new Set([cell(center,h-2)]), queue=[[center,h-2]];
+    const open=(x,y)=>x>0&&x<w-1&&y>0&&y<h-1&&!blocked.has(cell(x,y))&&!furnished.has(cell(x,y));
+    const entry=start||[center,h-2];
+    const reachable=()=>{
+      const seen=new Set([cell(...entry)]),queue=[entry];
       for(let i=0;i<queue.length;i++){
         const [x,y]=queue[i];
         for(const [dx,dy] of directions){
@@ -46,8 +48,10 @@ const Estates = (() => {
           if(open(nx,ny)&&!seen.has(key)){seen.add(key);queue.push([nx,ny]);}
         }
       }
-      return seen.size===(w-2)*(h-2)-blocked.size;
+      return seen;
     };
+    const original=reachable();
+    const fittingApproaches=[...furnished].map(key=>neighbors(key).filter(tile=>original.has(tile)));
     if(w===5){
       const corners=[[1,1],[3,1],[1,3],[3,3]];
       variants[plan.style-1]=[corners[(plan.style-1)%corners.length]];
@@ -57,7 +61,9 @@ const Estates = (() => {
       const key=cell(x,y);
       if(!open(x,y)||reserved.has(key))continue;
       blocked.add(key);
-      if(!connected())blocked.delete(key);
+      const live=reachable();
+      const blockedApproach=fittingApproaches.some(steps=>steps.length&&!steps.some(tile=>live.has(tile)));
+      if(blockedApproach||[...original].some(tile=>!blocked.has(tile)&&!live.has(tile)))blocked.delete(key);
     }
     return Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>blocked.has(cell(x,y))?'#':'.').join(''));
   }

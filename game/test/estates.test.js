@@ -230,3 +230,19 @@ test('regional room partitions retain fitted cells and expose distinct routes',(
   }
   assert.ok(diagrams.size>=6,'manors have different partition and passage arrangements');
 });
+
+test('new partitions keep the chest approach open after blocking furniture is fitted',()=>{
+  const p=E.plan('5-great-house'),door=[4,5],chest=[1,1];
+  const furniture=[[1,1],[2,1],[2,3],[1,5]];
+  const diagram=E.roomLayout(p,p.w,p.h,0,[...furniture,door,[7,4],[7,5]],furniture,door);
+  const seen=new Set([E.cell(...door)]), queue=[E.cell(...door)];
+  for(let i=0;i<queue.length;i++){
+    for(const key of E.neighbors(queue[i])){
+      const [x,y]=E.xy(key);
+      if(x<1||x>=p.w-1||y<1||y>=p.h-1||diagram[y][x]==='#'||
+        furniture.some(([cx,cy])=>x===cx&&y===cy)||seen.has(key))continue;
+      seen.add(key);queue.push(key);
+    }
+  }
+  assert.ok(E.neighbors(E.cell(...chest)).some(key=>seen.has(key)));
+});

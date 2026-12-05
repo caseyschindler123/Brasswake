@@ -331,10 +331,13 @@
   function estateFloorPlan(home,design,floor){
     if(home.householdLayout!==1)return estatePartitions(design,floor);
     const {w,h}=home;
-    const reserved=estateFurniture(w,h,design,floor).map(([,x,y])=>[x,y]);
+    const fixtures=estateFurniture(w,h,design,floor);
+    const reserved=fixtures.map(([,x,y])=>[x,y]);
+    const obstacles=fixtures.filter(([piece])=>piece!=='rug').map(([,x,y])=>[x,y]);
     reserved.push([1,1],[estateDoorOffset(home),h-2]);
     for(const x of [w-2,w-4])for(const y of [h-4,h-3,h-2])reserved.push([x,y]);
-    return Estates.roomLayout(design,w,h,floor,reserved);
+    const entry=floor?[w-2-(floor-1)*2,h-4]:[estateDoorOffset(home),h-2];
+    return Estates.roomLayout(design,w,h,floor,reserved,obstacles,entry);
   }
   function estateFurnish(m,b,design,floor) {
     const {w,h}=b;
