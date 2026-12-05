@@ -1,0 +1,49 @@
+# Measured dungeon design
+
+[Dungeons](../src/dungeons.js) owns the dungeon names, seals, story keepers, deep bosses and creature rosters. The [measured floor register](../src/dungeon_diagonal_plans.js) owns the walkable geography in local coordinates. The [build record](plans/2026-12-04-diagonal-dungeons.md) records the coordinated rebuild and its evidence.
+
+## Design the places people used
+
+| Dungeon | Working place, route and lighting | Visual vocabulary at game size |
+| --- | --- | --- |
+| Bilge Vaults | The ropewalk fronts the suspended loading cradle. Bonded quays and a shorter gangway wrap the flooded stores. The hearing court takes a central crossing and the keel graveyard opens around the bell platform. | Salt line on masonry, tarred timber, small warm lamp pools and a rope barrel at the bank. The high locker uses the dockhand’s blue coil clue. |
+| Sunken Sluice | A wheel and two crossings lead across the gatehouse channel. Bank galleries tighten around the reed channels, widen at the root reservoir and open again at the black weir. | A large water wheel, iron control, mineral streaks and stone piers. Read the deck edge and moving water separately. |
+| Old Barrows | The short heron avenue reaches a gathering chamber. Family recesses and a roof fall branch away. The deeper floors expose the royal niche, the burial court and a low ossuary around the bier. | Worn pale stone, carved herons, a painted oak niche and a warm opening in the roof fall. Small niches lead to distinct landmarks. |
+| Tanglewarren | Follow the stream or the exposed roots through broad clearings. The silk galleries tighten the spacing, the throat releases into the clay bowl and dry ledges slip below the taproot. | An exposed root crown, undercut clay bank, pale shelf fungi and clay wear where feet use the stream crossing. |
+| Slagdeep | Quench tanks and the hoist stand near the entrance. Decks meet over the furnace, then narrow beside the bellows before opening around the crucible. | Burnt masonry, localized orange and dark iron. Give the lowest rim visible contact and keep the walking path lighter than the pit. |
+| Crystal Vaults | The first survey shelf reaches the split geode along either shore. A fault pinches the resonance halls, wet rims narrow at the sentinel’s shelf and deep shale opens around the prism bank. | Dark shale in broad faces, short natural fractures and quiet pool light. Concentrate crystal highlights at the main formations. |
+| Ice Halls | Haulage and sheltered rock lead around a shelf. A deck crosses the cistern, the wind cuts a route along the ravine and the last fissure opens onto the winter court. | Matte pale paths, darker drops, frozen cascade, and a rope marker on an exposed stone shoulder. |
+| Sealed Stacks | A catalogue court gives access to public wings. Short deed aisles feed a cross aisle, then supervised permits separate the deeper shelves from the charter court and the borrower’s collection. | Worn slate, warm ashlar, bronze index fittings and distinct silhouettes for catalogue, desk and press. |
+
+The mandatory path should remain visible from its preceding junction and passable with every optional gate closed. Use the place’s work, materials, branches and silhouettes to convey where to go. Keep room and action labels plain. Keep environmental records, side caches and return passages optional. Preserve required story and vault rewards without adding mandatory puzzles or tutorial paragraphs.
+
+## Measure once and render both views
+
+Use the Tallyport 2:1 ground projection and 1.50 m tile module. At the 64 × 32 reference scale a corner projects to (32(x−y), 16(x+y)). Project height vertically against the 1.75 m adult. Use 2.40 m clear for ordinary built rooms and register taller courts, workshops and caverns individually. A glyph is a 3.00 m planning bay in the close interiors or a 4.50 m bay in the larger courts and works. Use individual tile coordinates for collision, encounters, art and stair openings.
+
+Run the [plan exporter](../test/dungeon-diagonal-plans.cjs) from the repository root with Node. It generates 32 labeled top-down and diagonal pairs, dimensions, relative elevations, walls, crossing types, routes with optional gates closed and open, sightlines, fixtures, every encounter position and revision 5 coordinates for comparison. Mark both return routes and the optional stops the player can see from the important turns. The in-game charts rotate the top-down plane uniformly with movement headings.
+
+| Surface entrance | World doorway cell | Ordinary return | Surveyed approach |
+| --- | --- | --- | --- |
+| Bilge Vaults | (311, 988) | (311, 989) | (311, 990) |
+| Sunken Sluice | (692, 991) | (692, 992) | (692, 993) |
+| Old Barrows | (637, 715) | (637, 716) | (637, 717) |
+| Tanglewarren | (352, 626) | (352, 627) | (352, 628) |
+| Slagdeep | (108, 578) | (108, 579) | (108, 580) |
+| Crystal Vaults | (685, 440) | (685, 441) | (685, 442) |
+| Ice Halls | (609, 109) | (609, 110) | (609, 111) |
+| Sealed Stacks | (242, 214) | (242, 215) | (242, 216) |
+
+Let the render geometry own the aperture, the treads, the returns and the contact planes. Reuse packed materials across walls, stair nosing and risers. Run bonded masonry courses across adjoining cells and sample fractured stone in broader irregular faces. Shade the wall by orientation and the treads by run and depth. Let wear follow water, feet and heat. Cache fixed material faces and ground separately. Keep moving actors, lighting, interactions and foreground reveals live.
+
+Use the full collision radius for both sides of every change of floor. Check offset at the crossing line and transfer it only if the destination geometry clears the landing. Save fractional foot coordinates. Test immediate reversal and reloading on the landing. The Tallyport west-rail dojo case stays in the venue regression suite.
+
+## Save and terrain contract
+
+Revision 6 layouts retain each entity ID, encounter identity, hunt placement group, surface approach, arrival flag, gate state, daily seal, reward and story record. Terrain values remain wall 0, dry 1, water or drop 2, hazard 3 and crossing 4. Closed gates add both movement and sight barriers. Territorial placements use the same tile system for collision, targeting, AI spawn homes and charts.
+
+An older in-progress character resumes at the safe entry on the same floor. Old fog coordinates clear while visits remain. Still-recoverable enemy corpses move to that floor’s landing with their original loot, expiry and collection state. Dropped player items remain tied to the existing recoverable surface body. Deliberate save or reload at a current landing retains fractional coordinates that pass the physical clearance check.
+
+## Decision log
+
+- 2026-12-04 — Adopt measured diagonal dungeon geography, regional textured surfaces and paired terrain-aware stair landings. Teach the route through place and landmarks with sparse labels. Preserve optional SQL interactions and the separation between story completion and vault access.

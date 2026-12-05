@@ -1,0 +1,220 @@
+/* Live content retains the original catalog. This compiler supplies physical
+   placement, fixtures and reciprocal landings for the new floor addresses. */
+const DungeonDiagonal = (() => {
+  const plans = typeof DungeonDiagonalPlans === 'undefined'
+    ? require('./dungeon_diagonal_plans') : DungeonDiagonalPlans;
+  const revision = 6, radius = .16, thickness = .30;
+  const directions = [[0,1],[1,0],[0,-1],[-1,0]];
+  const wallDirections = [[0,-1],[0,1],[-1,0],[1,0]];
+  const dry = code => code === 1 || code === 4;
+  const terrain = {'#':0,' ':0,X:0,K:0,'~':2,'!':3,'=':4};
+  const at = (m,x,y) => y < 0 || x < 0 || x >= m.w || y >= m.h ? 0 : m.tiles[y*m.w+x];
+
+  function measure(r,f) {
+    const [purpose,height,drop,source] = plans[r-1][f];
+    const bay=[4,5,6,7].includes(r)||r===3&&f>0?3:2;
+    const rows = source.trimEnd().split('\n').slice(1).map(row=>row.slice(3));
+    const w = (Math.max(...rows.map(row=>row.length))+2)*bay, h = (rows.length+2)*bay;
+    const tiles = new Uint8Array(w*h), glyphs = new Array(w*h).fill(' '), marks = {}, cover=[];
+    rows.forEach((row,my)=>Array.from(row,(glyph,mx)=>{
+      const x=(mx+1)*bay,y=(my+1)*bay,code=terrain[glyph]??1;
+      for(let dy=0;dy<bay;dy++)for(let dx=0;dx<bay;dx++){
+        tiles[(y+dy)*w+x+dx]=code;
+        glyphs[(y+dy)*w+x+dx]=glyph;
+      }
+      if(/[XK]/.test(glyph))cover.push({x,y,w:bay,h:bay,landmark:glyph==='K'});
+      if(/[ABgvshclqKk1-9]/.test(glyph))(marks[glyph] ||= []).push([x,y]);
+    }));
+    const ledgeDepth=r===7?1.45:r===5?.98:r===6?.62:.52;
+    return {r,f,purpose,height,drop,thickness,ledgeDepth,bay,w,h,tiles,glyphs,marks,cover,rows};
+  }
+
+  function stairs(m,which) {
+    const [x,y]=m.marks[which][0];
+    const candidates=directions.map(([dx,dy])=>{
+      const mouth=[x+(dx>0?m.bay-1:0),y+(dy>0?m.bay-1:0)];
+      const center=[mouth[0]+(dy?.5:0),mouth[1]+(dx?.5:0)];
+      const landing=[center[0]+dx,center[1]+dy];
+      const side=[-dy,dx];
+      const available=point=>clearDisc(point,(xx,yy)=>!dry(at(m,xx,yy)));
+      const samples=[-.6,0,.6].flatMap(offset=>[.45,1].map(step=>
+        [center[0]+dx*step+side[0]*offset,center[1]+dy*step+side[1]*offset]));
+      const back=at(m,mouth[0]-m.bay*dx,mouth[1]-m.bay*dy);
+      const opening=[mouth[0]-(dx>0?1:0),mouth[1]-(dy>0?1:0),2,2];
+      return {mouth,center,landing,side,opening,inward:[dx,dy],score:back===0?4:0,clear:samples.every(available)};
+    }).filter(item=>item.clear).sort((a,b)=>b.score-a.score);
+    const {mouth,center,landing,side,inward,opening}=candidates[0]||{};
+    if(!mouth)throw Error('No stair approach '+m.r+'/'+m.f+'/'+which);
+    return {mouth,center,landing,side,inward,opening,span:1.52,run:2,uphill:which==='A'?inward.map(v=>-v):inward,z:which==='A'?m.drop:0};
+  }
+
+  function flightCrossing(stair, from, to) {
+    const [dx,dy]=stair.inward, [sx,sy]=stair.side, [x,y]=stair.center;
+    const depth=([xx,yy])=>(xx-x)*dx+(yy-y)*dy;
+    const d=depth(from), next=depth(to);
+    if(d<=.45||next>.45)return null;
+    const t=(d-.45)/(d-next);
+    const offset=(from[0]+(to[0]-from[0])*t-x)*sx+(from[1]+(to[1]-from[1])*t-y)*sy;
+    return Math.abs(offset)<=stair.span/2-radius+1e-8 ? offset : null;
+  }
+
+  function arrival(stair, offset=0) {
+    return stair.landing.map((v,i)=>v+offset*stair.side[i]);
+  }
+
+  function flightClear(stair,from,to) {
+    const [dx,dy]=stair.inward,[sx,sy]=stair.side,[x,y]=stair.center;
+    const local=([xx,yy])=>[(xx-x)*dx+(yy-y)*dy,(xx-x)*sx+(yy-y)*sy];
+    const [d,u]=local(to),[prior,v]=local(from), half=stair.span/2;
+    const intersects=d<.45+radius&&d>-1.49-radius&&Math.abs(u)<half+radius;
+    if(!intersects)return true;
+    // The side and rear cheek walls stop feet outside the usable flight.
+    // Walking back to the landing stays available during a reversed step.
+    return prior>=.45&&Math.abs(v)<=half-radius+1e-8&&Math.abs(u)<=half-radius+1e-8;
+  }
+
+  function clearDisc(point, blocked) {
+    const [x,y]=point;
+    for(let row=Math.round(y-radius);row<=Math.round(y+radius);row++)
+      for(let col=Math.round(x-radius);col<=Math.round(x+radius);col++){
+        if(blocked(col,row)&&Math.hypot(Math.max(Math.abs(x-col)-.5,0),Math.max(Math.abs(y-row)-.5,0))<radius)return false;
+      }
+    return true;
+  }
+
+  function gateCells(m,key) {
+    return m.marks[key].flatMap(([x,y])=>Array.from({length:m.bay*m.bay},(_,i)=>
+      [x+Math.floor(i/m.bay),y+i%m.bay]));
+  }
+
+  function rehouse(old) {
+    const {r,f}=old, m=measure(r,f), {w,h,tiles,marks}=m;
+    const up=stairs(m,'A'), down=f<3?stairs(m,'B'):null, entry=up.landing.map(Math.round);
+    const stairWalls=new Map();
+    for(const [flight,mode] of [[up,'lintel'],[down,'rim']]){
+      if(!flight)continue;
+      const [x,y,ww,hh]=flight.opening,[ix,iy]=flight.inward;
+      for(let yy=y;yy<y+hh;yy++)for(let xx=x;xx<x+ww;xx++)
+        for(const [side,[dx,dy]] of wallDirections.entries()){
+          const wx=xx-dx,wy=yy-dy;
+          if(at(m,wx,wy)!==0)continue;
+          if(mode==='rim'||dx===ix&&dy===iy)stairWalls.set((wy*w+wx)*4+side,mode);
+        }
+    }
+    const legacySecret=old.entities.find(e=>e.kind==='dsecret');
+    const gate=gateCells(m,'g'), secret=legacySecret.cells?.length?gateCells(m,'h'):[];
+    const axis=cells=>{
+      const [x,y]=cells[0], open=(dx,dy)=>Number(dry(at(m,x+dx,y+dy)));
+      return open(-1,0)+open(m.bay,0)>=open(0,-1)+open(0,m.bay)?'vertical':'horizontal';
+    };
+    const goals={dgate:gate[0],dlever:marks.v[0],dsecret:marks.s[0],dcache:marks.c[0],dlore:marks.l[0],
+      keeper:marks.B[0],chest:marks.B[0],ltable:marks.B[0]};
+    const taken = new Set(), index=([x,y])=>y*w+x, dryCells=[];
+    const openingCells = new Set();
+    for(const stair of [up,down].filter(Boolean)){
+      const [x,y,ww,hh]=stair.opening;
+      for(let dy=0;dy<hh;dy++)for(let dx=0;dx<ww;dx++)openingCells.add(index([x+dx,y+dy]));
+      for(const offset of [-.60,0,.60])openingCells.add(index(arrival(stair,offset).map(Math.round)));
+    }
+    for(const cell of [...gate,...secret])taken.add(index(cell));
+    for(let j=0;j<tiles.length;j++)if(dry(tiles[j]))dryCells.push([j%w,Math.floor(j/w)]);
+    const dist=([x,y],[xx,yy])=>(x-xx)**2+(y-yy)**2;
+    const nearest=(target,filter=()=>true,prefer=()=>0)=>{
+      let best=null,cost=Infinity;
+      for(const point of dryCells){
+        const i=index(point), score=dist(point,target)+prefer(point);
+        if(score>=cost||openingCells.has(i)||taken.has(i)||!filter(point))continue;
+        best=point;cost=score;
+      }
+      if(!best)throw Error('No clear position '+r+'/'+f+' '+target);
+      return best;
+    };
+    const stations=Object.entries(marks).filter(([key])=>/^\d$/.test(key)).flatMap(([,points])=>points);
+    const last=marks.B[0], starter=r===1&&f===0;
+    const huntingRooms=new Set(old.entities.filter(e=>e.huntPocket).map(e=>e.room));
+    const rooms=old.rooms.map(({id,name},i)=>{
+      const terminal=old.expedition?id==='B':id===old.route?.at(-1);
+      const target=id==='A'?m.marks.A[0]:id==='z'?m.marks.c[0]:terminal?last:
+        stations[Math.min(stations.length-1,Math.floor((i-1)*stations.length/Math.max(1,old.rooms.length-3)))]||stations[0];
+      const [cx,cy]=nearest(id==='A'?entry:target);
+      return {id,name,cx,cy,cells:[],hunt:huntingRooms.has(id)};
+    });
+    const centers=new Set();
+    for(const room of rooms){
+      const [cx,cy]=nearest([room.cx,room.cy],point=>!centers.has(index(point)));
+      room.cx=cx;room.cy=cy;centers.add(index([cx,cy]));
+    }
+    const roomIndex = new Int16Array(w*h).fill(-1);
+    for(const point of dryCells){
+      let chosen=-1,best=Infinity;
+      for(const [i,room] of rooms.entries()){
+        const score=dist(point,[room.cx,room.cy]);
+        if(score<best){chosen=i;best=score;}
+      }
+      const j=index(point);roomIndex[j]=chosen;rooms[chosen].cells.push(j);
+    }
+    if(starter)for(const point of dryCells.filter(point=>dist(point,entry)<=23)){
+      const j=index(point),from=rooms[roomIndex[j]];
+      if(from===rooms[0]||point[0]===from.cx&&point[1]===from.cy)continue;
+      from.cells.splice(from.cells.indexOf(j),1);rooms[0].cells.push(j);roomIndex[j]=0;
+    }
+    for(const room of rooms){
+      const xs=room.cells.map(i=>i%w),ys=room.cells.map(i=>Math.floor(i/w));
+      room.x=Math.min(...xs);room.y=Math.min(...ys);
+      room.w=Math.max(...xs)-room.x+1;room.h=Math.max(...ys)-room.y+1;
+    }
+    const entities=[];
+    const peaceful=[goals.dlever,goals.dsecret,goals.dlore,...[up,down].filter(Boolean).map(e=>e.landing)];
+    function exposure(point,stop){
+      const radius=25-dist(point,stop);
+      if(radius<=0)return 0;
+      const [x,y]=point,[xx,yy]=stop,n=Math.ceil(Math.hypot(x-xx,y-yy)*2);
+      for(let i=1;i<n;i++)if(!at(m,Math.round(x+(xx-x)*i/n),Math.round(y+(yy-y)*i/n)))return 0;
+      return radius*4;
+    }
+    for(const source of old.entities){
+      const e={...source}; let point;
+      if(e.kind==='dtravel'){
+        const stair=e.to<f?up:down;
+        e.flight=stair;point=stair.mouth;
+        delete e.support;
+        if(e.to>=0){
+          e.destinationFlight=stairs(measure(r,e.to),e.to<f?'B':'A');
+          e.arrival=arrival(e.destinationFlight);
+        }
+      }else if(e.kind==='dgate'){point=gate[0];e.cells=gate;e.gateAxis=axis(gate);}
+      else if(e.kind==='dsecret'){
+        point=nearest(goals.dsecret);e.cells=secret;
+        if(secret.length)e.gateAxis=axis(secret);
+      }
+      else if(e.tutorial){
+        point=nearest([entry[0]+1,entry[1]+1],p=>roomIndex[index(p)]===0);
+      }else if(e.kind==='dmon'){
+        const room=rooms.find(R=>R.id===e.room);
+        const center=room?[room.cx,room.cy]:stations[0];
+        const sequence=entities.filter(n=>n.kind==='dmon'&&n.room===e.room).length;
+        const offsets=[[0,0],[-2,1],[2,1],[0,2],[3,-2]];
+        const [dx,dy]=offsets[sequence%offsets.length];
+        const minDistance=r===1&&f===0?64:24;
+        const combat=entities.filter(n=>['dmon','keeper'].includes(n.kind)&&!n.tutorial).map(n=>[n.x,n.y]);
+        const target=[center[0]+dx,center[1]+dy];
+        point=nearest(target,p=>dist(p,entry)>minDistance,p=>{
+          const crowd=combat.reduce((penalty,n)=>penalty+Math.max(0,10-dist(p,n))*9,0);
+          return crowd+peaceful.reduce((penalty,n)=>penalty+exposure(p,n),0);
+        });
+      }else{
+        const target=e.record?marks.q?.[0]:e.docket?marks.q?.[0]:goals[e.kind];
+        point=nearest(target||stations[0],p=>dist(p,entry)>3);
+      }
+      [e.x,e.y]=point;
+      if(e.kind!=='dtravel')taken.add(index(point));
+      if(e.kind==='dcache'&&!e.tutorial)e.room='z';
+      entities.push(e);
+    }
+    return {...old,...m,diagonal:true,entry,up,down,flights:[up,down].filter(Boolean),entities,rooms,roomIndex,revision,stairWalls,
+      opaque:Uint8Array.from(tiles,t=>+(t===0))};
+  }
+
+  return {revision,measure,stairs,flightCrossing,arrival,flightClear,clearDisc,rehouse};
+})();
+if (typeof module !== 'undefined') module.exports = DungeonDiagonal;

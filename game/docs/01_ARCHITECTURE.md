@@ -12,6 +12,8 @@ The coordinated landscape, Techniques/live-combat and dungeon spatial build is r
 
 ## Starting a new session
 
+The [diagonal dungeon build](plans/2026-12-04-diagonal-dungeons.md) is staged for release. The measured masks and paired flights retain world coordinates, entity IDs and the dungeon tile contract. Layout revision 6 preserves the character save envelope. An older same-floor save and unexpired enemy corpse loot recover to that floor’s safe landing. Current saved feet can retain fractional positions. Actor and creature behavior use the shared tile-grid collision and opacity data.
+
 The [living-landscape plan](plans/2026-11-25-living-landscape.md) is released and verified at `3c80162`. `landscape.js` derives repeatable regional tree profiles, spatially indexed undergrowth, managed fruit rows on existing trunks and short worn approaches without changing physical world arrays or gameplay RNG. `scene_landscape.js` draws independently packed painted vegetation, coherent wind and occasional branch wildlife; foreground foliage reveals nearby actors and usable entrances. Derived root anchors keep asymmetric silhouettes aligned with the existing collision cells through mirroring and wind. Verified recovery `359f497` and its documentation closure are preserved. The full release gate, hosted identity and public flows are verified; the plan and release history record exact evidence and limits.
 
 The [dungeon stair-support correction](plans/2026-11-25-dungeon-stair-support.md) is released and verified at `359f497`. `Dungeons` chooses north-wall ascent sites with three-by-three solid support and adjacent dry landings; reciprocal arrival positions follow those sites. The renderer continues the adjacent wall's painted courses/coping around the stair recess. Torch/light mounts follow exposed wall faces and avoid stair openings. Dungeon-only top camera margin (64 logical pixels) keeps map-edge ascents below fixed HUD labels, with matching ceiling fill outside the map. Stable entity IDs and save formats remain. Only Highwatch floor index 1 adds one dry corner cell; existing routes remain open. The plan and release history record exact CI, hosted identity, public-flow evidence and limits.
@@ -301,6 +303,8 @@ The 300 × 450 frontal doll uses the registered raised arm for an equipped prima
 World and doll composition use bounded caches, lazy atlas decoding and semantic material masks. The scene limits composed NPC frames to 160, source pixel crops to 32 and decoded painted sources to 48 MiB. Preserve verified skin, hair, trim and garment boundaries. For cache or readiness changes consult the current [scene compositor](../src/scene_b.js) and [two-body source selection](../src/painted_two_body.js).
 
 ## Decision log
+
+- 2026-12-04 — Dungeon layout revision 6 owns measured geometry, full-radius reciprocal landings and safe relocation for older floor addresses. Asset and wall caches remain local rendering state. [Dungeon design](DUNGEON_DESIGN.md)
 
 - 2026-12-04. Tallyport’s personal chart and minimap rotate in their own top-down plane, with the same scale in both directions. Floor changes require a clear landing on the destination storey. Occupied-room surfaces retain separate depth and visibility in the measured building cache. NPC nameplate placement tries alternate positions before covering another painted body’s touch point. [Tallyport streets and interiors](plans/2026-12-04-tallyport-streets-and-interiors.md)
 

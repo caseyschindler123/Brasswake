@@ -55,7 +55,15 @@
   // Cross the painted sill with the player's feet. Spawning, reloading and
   // walking alongside the facade must never take another floor transition.
   function crossDungeonDoor(fromX,fromY) {
-    if(P.fy>=fromY || P.venueFloor || P.venueSteps)return false;
+    if(P.venueFloor || P.venueSteps)return false;
+    if(map.layout?.diagonal){
+      for(const door of map.ents.filter(e=>e.flight)){
+        const offset=DungeonDiagonal.flightCrossing(door.flight,[fromX,fromY],[P.fx,P.fy]);
+        if(offset!==null)return host.crossDungeonDoor(door,offset);
+      }
+      return false;
+    }
+    if(P.fy>=fromY)return false;
     const y=Math.round(P.fy),firstX=Math.round(Math.min(fromX,P.fx)),lastX=Math.round(Math.max(fromX,P.fx));
     for(let row=y-1;row<=y;row++)for(let x=firstX;x<=lastX;x++){
       const door=map.occ.get(row*map.w+x);
@@ -354,7 +362,8 @@
         addEnt(m,e);
       }
     }
-    if(layout.expedition)dressExpedition(m);
+    if(layout.diagonal)dressDiagonalDungeon(m);
+    else if(layout.expedition)dressExpedition(m);
     else if(layout.authored)dressBilge(m);
     else for(const R of layout.rooms){
       for(const {x,y} of dungeonTorchSites(layout,R)){
@@ -857,6 +866,7 @@
     g.restore();
   }
   function dungeonPaint(m,g,X0,Y0){
+    if(m.layout.diagonal){diagonalGround(m,g,X0,Y0);return;}
     const th=m.layout.theme,bilge=m.layout.authored,authored=bilge||m.layout.expedition,mirror=m.r===6&&m.f===2,art=typeof DungeonArt!=='undefined'&&DungeonArt.themes[m.r],wallArt=dungeonWallArt(m.r);
     const texture=key=>{if(!art)return null;const rc=art[key];if(!rc||!have(DungeonArt.image))return null;const k=m.r+key;if(!DUNPAT[k])DUNPAT[k]=g.createPattern(cut(DungeonArt.image,...rc),'repeat');return DUNPAT[k];};
     for(let y=Y0;y<Math.min(m.h,Y0+CS);y++)for(let x=X0;x<Math.min(m.w,X0+CS);x++){
@@ -947,6 +957,7 @@
     }
   }
   function dungeonLiving(g,ox0,oy0,now) {
+    if(map.layout.diagonal)return;
     if(!map||!map.dungeonFloor)return;
     const th=map.layout.theme, x0=Math.max(0,Math.floor(ox0/T)), y0=Math.max(0,Math.floor(oy0/T));
     const x1=Math.min(map.w-1,Math.ceil((ox0+vw)/T)), y1=Math.min(map.h-1,Math.ceil((oy0+vh)/T));

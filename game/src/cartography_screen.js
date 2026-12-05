@@ -210,8 +210,14 @@ const CartographyScreen = (() => {
 
     function dungeon(m, progress, at, def, objective) {
       const sites = dungeonSites(m), waypoint = m.chartWaypoint;
-      const location = (x,y) => `left:${100*(x+.5)/m.w}%;top:${100*(y+.5)/m.h}%`;
-      const image = `<img alt="Explored passages on this dungeon floor" src="${m.mini.toDataURL()}" draggable="false">`;
+      const turn=m.layout.diagonal, k=turn?Math.SQRT1_2:1, tilt=turn?k:0;
+      const left=tilt*m.h, width=k*m.w+left, height=tilt*m.w+k*m.h;
+      const location=(x,y)=>{
+        const px=k*(x+.5)-tilt*(y+.5)+left,py=tilt*(x+.5)+k*(y+.5);
+        return `left:${100*px/width}%;top:${100*py/height}%`;
+      };
+      const raster=turn?`position:absolute;left:${100*left/width}%;top:0;width:${100*m.w/width}%;height:${100*m.h/height}%;transform-origin:0 0;transform:matrix(${k},${tilt},${-tilt},${k},0,0)`:'';
+      const image = `<img style="${raster}" alt="Explored passages on this dungeon floor" src="${m.mini.toDataURL()}" draggable="false">`;
       const marks = sites.map(site => `<button class="cmap-dot ${site.kind}${waypoint?.id===site.id?' waypoint':''}" style="${location(site.x,site.y)}"
         data-a="cmapmark" data-id="${esc(site.id)}" aria-label="${esc(site.name)}" aria-expanded="false"></button>`).join('');
       const here = `<i class="me" style="${location(...at)}" title="You are here"></i>`;
@@ -219,7 +225,8 @@ const CartographyScreen = (() => {
       const danger = HuntCharts.floorInfo(m.r,m.f,m.layout);
       return `<section class="place"><p class="eyebrow">${esc(def.name)} · Floor ${m.f+1} of ${def.floors.length}</p><h1>${esc(m.layout.name)}</h1></section>
         ${danger ? `<p class="cap2">${esc([danger.circle,danger.mastery].filter(Boolean).join(' · '))}</p>` : ''}
-        ${zoomChart(image+marks+here,m.w,m.h,'dungeon','cmap-region dungeon-map')}
+        ${zoomChart(image+marks+here,width,height,'dungeon','cmap-region dungeon-map',0,
+          turn?'<span class="cmap-north" aria-label="North"><i aria-hidden="true" style="transform:rotate(45deg)">↑</i>N</span>':'')}
         ${waypoint?`<div class="row cmap-current-waypoint"><span>Waypoint · ${esc(waypoint.name)}</span><button class="btn sm quiet" data-a="cmapcleardungeon">Clear</button></div>`:''}
         <div class="row end"><button class="btn solid" data-a="tab" data-t="world">Return to dungeon</button></div>
         ${destinationsHTML(sites,{waypoint},'dungeon',0,true)}

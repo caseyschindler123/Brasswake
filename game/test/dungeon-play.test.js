@@ -6,7 +6,7 @@ const vm = require('node:vm');
 const Content = require('../src/quests.js');
 
 const source = ['dungeon_layouts.js', 'dungeon_plans_marsh.js', 'dungeon_plans_forge.js', 'dungeon_plans_halls.js',
-  'dungeon_expeditions.js', 'slice_trials.js', 'dungeons.js', 'dungeon_progress.js', 'dungeon_play.js']
+  'dungeon_expeditions.js', 'dungeon_diagonal_plans.js', 'dungeon_diagonal.js', 'slice_trials.js', 'dungeons.js', 'dungeon_progress.js', 'dungeon_play.js']
   .map(name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8')).join('\n');
 const { Dungeons, DungeonProgress, DungeonPlay } = vm.runInNewContext(`${source}\n({ Dungeons, DungeonProgress, DungeonPlay })`, {setTimeout,clearTimeout});
 const bounties = new Map(Content.BOUNTIES.map(b => [b.id, b.r]));
@@ -241,7 +241,7 @@ test('restore discards unknown floors and uses a safe entry for invalid coordina
 });
 
 test('legacy expeditions move to the same-floor landing even when their old coordinate remains dry',()=>{
-  const layout=Dungeons.build(1,1),room=layout.byId.J,back=[121,145],point=[room.cx+1,room.cy+2];
+  const layout=Dungeons.build(1,1),room=layout.rooms.find(r=>r.id==='J'),back=[121,145],point=room.cells.map(i=>[i%layout.w,Math.floor(i/layout.w)]).find(p=>DungeonProgress.validPosition(layout,p)&&p.join()!==layout.entry.join());
   assert.equal(DungeonProgress.validPosition(layout,point),true);
   const legacy=harness({saved:{layout:2,r:1,f:1,x:point[0],y:point[1],back,tutorial:true}});
   assert.equal(legacy.game.restore(),true);
@@ -276,7 +276,7 @@ test('all 25 revision-two saves resume on the same floor and retain their earned
     bilge.layout=3;
     bilge.seen[0]=[11];
     assert.equal(h.game.restore(),true);
-    assert.equal(h.state.dungeon.layout,5);
+    assert.equal(h.state.dungeon.layout,Dungeons.revision(r));
     assert.equal(h.state.dungeon.f,f);
     assert.deepEqual(h.state.dungeon.back,back);
     assert.deepEqual(h.scene.pos(),[...layout.entry]);
@@ -290,8 +290,8 @@ test('all 25 revision-two saves resume on the same floor and retain their earned
     assert.equal(p.claimed[cache.id],true);
     assert.equal(p.claimed.vault,true);
     assert.equal(p.kills[creature.id],now-50);
-    assert.deepEqual(p.bodies[creature.id],{x:creature.x,y:creature.y,floor:f,loot:{gold:17},empty:false,until:remainsUntil});
-    assert.deepEqual(p.bodies[looted.id],{x:looted.x,y:looted.y,floor:f,loot:null,empty:true,until:remainsUntil});
+    assert.deepEqual(p.bodies[creature.id],{x:layout.entry[0],y:layout.entry[1],orphan:false,floor:f,loot:{gold:17},empty:false,until:remainsUntil});
+    assert.deepEqual(p.bodies[looted.id],{x:layout.entry[0],y:layout.entry[1],orphan:false,floor:f,loot:null,empty:true,until:remainsUntil});
     assert.equal(p.bodies[expired.id],undefined);
     assert.equal(bilge.layout,3);
     assert.equal(DungeonProgress.unpackSeen(bilge.seen[0],15)[11],1);

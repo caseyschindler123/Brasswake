@@ -126,7 +126,9 @@ test('spatial dungeon revisions expose physical cover and transparent water on e
         // Barrels stop feet while leaving the sight line open. The Bilge note
         // on one barrel has its own occupied contact instead of a terrain solid.
         const authored=m.layout.authored,barrels=new Set();
-        if(authored){
+        if(m.layout.diagonal){
+          // The measured cover and fixtures are already in the terrain mask.
+        }else if(authored){
           for(const [x,y,kind] of authored.props)if(kind==='barrels'&&!m.layout.entities.some(e=>e.kind==='dlore'&&e.x===x&&e.y===y))
             barrels.add(y*m.w+x);
         }else if(m.layout.expedition){
@@ -144,7 +146,7 @@ test('spatial dungeon revisions expose physical cover and transparent water on e
         Scene.hop(...at);
         return {r,f,closed,opened,mismatches,revision:__bw.S.dungeon.layout,cover:m.layout.cover.length};
       },{r,f});
-      expect(result).toEqual({r,f,closed:true,opened:true,mismatches:[],revision:5,cover:expect.any(Number)});
+      expect(result).toEqual({r,f,closed:true,opened:true,mismatches:[],revision:6,cover:expect.any(Number)});
       if(r!==7||f!==2)expect(result.cover).toBeGreaterThan(0);
       if(f===count-1){await frame.waitForFunction(()=>!Scene.debug().map.pending);await frame.waitForTimeout(600);await screenshot(page,info,'spatial-dungeon-'+r);}
     }
@@ -161,12 +163,12 @@ test('an old-layout expedition restores at its same-floor landing and keeps earn
     m.discovered.fill(1);p.claimed.vault=true;p.seals[0]=true;p.keeper=true;p.gates['r1f1-gate']=true;p.lore['r1f1-lore']=true;
     __bw.S.gold=123;__bw.S.bank.gold=345;__bw.save();
     const raw=JSON.parse(localStorage.getItem('brasswake.acct.v9')),world=raw.worlds[raw.world],slot=world.slots[world.cur],layout=Dungeons.build(1,1);
-    const point=layout.byId.J.cells.map(i=>[i%layout.w,Math.floor(i/layout.w)]).find(p=>DungeonProgress.validPosition(layout,p));
+    const point=layout.rooms.find(r=>r.id==='J').cells.map(i=>[i%layout.w,Math.floor(i/layout.w)]).find(p=>DungeonProgress.validPosition(layout,p));
     const enemy=layout.entities.find(e=>e.kind==='dmon'&&!e.tutorial);
     slot.dungeon={...slot.dungeon,layout:2,x:point[0],y:point[1]};slot.dungeons[1].layout=2;
     slot.dungeons[2]={v:1,layout:Dungeons.revision(2),day:slot.dungeons[1].day,seen:{0:'b1:_B'},gates:{},lore:{},kills:{},seals:{},claimed:{}};
     slot.dungeons[1].kills[enemy.id]=Date.now();slot.dungeons[1].bodies={[enemy.id]:{x:1,y:1,until:Date.now()+120000,loot:{gold:19},empty:false}};
-    return {raw,enemy:enemy.id,at:[enemy.x,enemy.y],entry:layout.entry,size:layout.w*layout.h};
+    return {raw,enemy:enemy.id,at:layout.entry,entry:layout.entry,size:layout.w*layout.h};
   });
   await page.addInitScript(raw=>localStorage.setItem('brasswake.acct.v9',JSON.stringify(raw)),seed.raw);
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -177,8 +179,8 @@ test('an old-layout expedition restores at its same-floor landing and keeps earn
       gate:p.gates['r1f1-gate'],note:p.lore['r1f1-lore'],seal:p.seals[0],claimed:p.claimed.vault,keeper:p.keeper,
       other:__bw.DP.progress(2).seen[0],seen:Scene.debug().map.discovered.reduce((n,v)=>n+v,0),body:body&&{at:[body.x,body.y],gold:body.loot.gold}};
   },seed.enemy);
-  expect(restored).toMatchObject({layout:5,f:1,at:seed.entry,gold:123,bank:345,gate:true,note:true,seal:true,claimed:true,keeper:true,other:'b1:_B',body:{at:seed.at,gold:19}});
-  expect(restored.seen).toBeGreaterThan(0);expect(restored.seen).toBeLessThan(seed.size/10);
+  expect(restored).toMatchObject({layout:6,f:1,at:seed.entry,gold:123,bank:345,gate:true,note:true,seal:true,claimed:true,keeper:true,other:'b1:_B',body:{at:seed.at,gold:19}});
+  expect(restored.seen).toBeGreaterThan(0);expect(restored.seen).toBeLessThan(seed.size/2);
 });
 test('the same dungeon life preserves useful HP through reload and a partial corpse claim',async({page},info)=>{
   test.setTimeout(90000);

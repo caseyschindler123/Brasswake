@@ -17,7 +17,7 @@ const DungeonPlay = (() => {
       const p=current();p.seen[d.f]=DungeonProgress.packSeen(m.discovered||[]);
       p.bodies=p.bodies||{};
       for(const e of m.ents)if(e.kind==='corpse'&&e.id&&e.decay>0)p.bodies[e.id]={x:e.x,y:e.y,floor:d.f,loot:e.loot,empty:!!e.empty,orphan:e.orphan,until:a.now()+e.decay*1000};
-      const at=a.scene.pos();s().dungeon={layout:Dungeons.revision(d.r),r:d.r,f:d.f,x:at[0],y:at[1],back:d.back,tutorial:d.tutorial};
+      const at=a.scene.dungeonFoot?.()||a.scene.pos();s().dungeon={layout:Dungeons.revision(d.r),r:d.r,f:d.f,x:at[0],y:at[1],back:d.back,tutorial:d.tutorial};
     }
     function floor(f, pos) {
       const d = dg(), def = Dungeons.get(d.r);
@@ -127,7 +127,19 @@ const DungeonPlay = (() => {
       if(e.kind==='dgate') return a.dialog(e,p.gates[e.target||e.gate||e.id]?'The passage is open.':(e.text||'A nearby control opens this passage. Another route goes around.'),[{t:'Leave',a:'closesheet'}]);
       if(e.kind==='dlever'||e.kind==='dsecret') return a.dialog(e,p.gates[e.target||e.gate||e.id]?'The passage is open.':(e.text||'This control opens a shortcut. You can return through it later.'),[{t:p.gates[e.target||e.gate||e.id]?'Leave':'Open passage',a:p.gates[e.target||e.gate||e.id]?'closesheet':'dopen',d:{id:e.id}},{t:'Stay',a:'closesheet'}]);
     }
-    function travel(id) {const e=a.scene.find(e=>e.id===id&&e.kind==='dtravel');if(!e)return; if(e.to<0)exit();else floor(e.to,e.arrival);}
+    function travel(id, offset=0) {
+      const e=a.scene.find(e=>e.id===id&&e.kind==='dtravel');
+      if(!e)return false;
+      if(e.to<0){exit();return true;}
+      const at=e.destinationFlight?DungeonDiagonal.arrival(e.destinationFlight,offset):e.arrival;
+      if(e.destinationFlight){
+        const layout=Dungeons.build(e.r,e.to), progress=current();
+        const [dx,dy]=e.destinationFlight.inward;
+        const clear=point=>DungeonProgress.validPosition(layout,point,progress,a.now(),true);
+        if(!clear(at)||!clear([at[0]+dx*.25,at[1]+dy*.25]))return false;
+      }
+      floor(e.to,at);return true;
+    }
     function open(id) {const e=a.scene.find(e=>e.id===id);if(!e)return;const p=current();p.gates[e.target||e.gate||e.id]=true;a.scene.dungeonRefresh(p);a.close();a.save();a.toast(e.discoveryOnly?'Clue marked.':'Passage opened. Check the dungeon map for the newly open route.');}
     function table(e) {const p=current();if(!a.main())return a.toast('This lost table belongs to your main character’s story.');if(a.haveTable(dg().r))return a.toast('The pedestal is empty.');if(!p.storyKeeper)return a.dialog(e,'The keeper guards this scroll.',[{t:'Leave',a:'closesheet'}]);a.takeTable(dg().r);a.save();a.scene.refresh();}
     return { enter,restore,floor,exit,moved,fight,victory,reward,takeDye,interact,travel,open,table,progress,current,snapshot };

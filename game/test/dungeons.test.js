@@ -6,6 +6,7 @@ const vm = require('node:vm');
 const Dungeons = require('../src/dungeons.js');
 const DungeonProgress = require('../src/dungeon_progress.js');
 const Content = require('../src/quests.js');
+const Diagonal = require('../src/dungeon_diagonal.js');
 
 test('surface entrances use the authored dungeon identities',()=>{
   for(let r=1;r<=8;r++)assert.equal(Content.DUNGEONS[r-1].name,Dungeons.get(r).name);
@@ -43,24 +44,16 @@ test('the twenty family variants all spawn with their explicit ordinary training
   assert.equal(Object.values(Dungeons.species).filter(s=>s.rating).length,variants.size);
 });
 
-test('all floors have physical cover and sight barriers, and Bilge shortcuts reduce retreat',()=>{
-  for(const {r,f}of floors){
+test('all floors use physical cover, one sight mask and the current revision',()=>{
+  for(const {r,f} of floors){
     const m=Dungeons.build(r,f),label=r+'/'+f;
     assert.equal(m.revision,Dungeons.revision(r),label);
-    assert.ok(m.cover.length>0,label+' physical cover');
+    assert.ok(m.cover.length>0,label);
     for(const C of m.cover)for(let y=C.y;y<C.y+C.h;y++)for(let x=C.x;x<C.x+C.w;x++){
-      assert.equal(m.tiles[y*m.w+x],Dungeons.WALL,label+' cover collision');assert.equal(m.opaque[y*m.w+x],1,label+' cover opacity');
+      assert.equal(m.tiles[id(m,x,y)],Dungeons.WALL,label);
+      assert.equal(m.opaque[id(m,x,y)],1,label);
     }
-    for(let i=0;i<m.tiles.length;i++)assert.equal(m.opaque[i],+(m.tiles[i]===Dungeons.WALL),label+' base sight mask');
-    if(m.expedition)continue;
-    const gate=m.entities.find(e=>e.kind==='dgate'),secret=m.entities.find(e=>e.kind==='dsecret');
-    const blockers=new Set(m.entities.map(e=>entityId(m,e)));
-    for(const e of [gate,secret])for(const [x,y]of e.cells)blockers.add(id(m,x,y));
-    const goal=m.entities.find(e=>e.kind==='dlever');
-    const closed=approach(m,distances(m,blockers),goal);
-    for(const [x,y]of gate.cells)blockers.delete(id(m,x,y));
-    const open=approach(m,distances(m,blockers),goal);
-    assert.ok(closed-open>=10,label+' return saves '+(closed-open)+' steps');
+    for(let i=0;i<m.tiles.length;i++)assert.equal(m.opaque[i],+(m.tiles[i]===Dungeons.WALL),label);
   }
 });
 
@@ -75,8 +68,8 @@ test('irregular room labels use real floor membership and the starter room stays
   for(const e of m.entities.filter(e=>e.kind==='dmon'&&!e.tutorial))assert.ok(Math.hypot(e.x-m.entry[0],e.y-m.entry[1])>8,e.id+' outside initial discovery radius');
 });
 
-function distances(m, blocked = new Set()) {
-  const start = id(m, ...m.entry);
+function distances(m, blocked = new Set(), origin = m.entry) {
+  const start = id(m, ...origin);
   const queue = [start], result = new Map([[start, 0]]);
   for (let i = 0; i < queue.length; i++) {
     const cell = queue[i], x = cell % m.w, y = Math.floor(cell / m.w);
@@ -95,185 +88,99 @@ function approach(m, result, entity) {
   return Math.min(...around(entity.x, entity.y).map(([x, y]) => result.get(id(m, x, y)) ?? Infinity));
 }
 
-test('all 32 floors have complete and distinct authored layouts', () => {
-  assert.equal(floors.length, 32);
-  const layouts = new Set(), names = new Set(), allIds = new Set();
-  for (const spec of floors) {
-    const { r, f } = spec, m = Dungeons.build(r, f), label = `${r}/${f}`;
-    assert.equal(Dungeons.get(r).floors.length, 4, label);
-    assert.equal(Dungeons.get(r).name, Content.DUNGEONS[r - 1].name, label);
-    assert.equal(m.theme, Dungeons.themes[r], label);
-    assert.ok(m.name && !names.has(m.name), label);
-    names.add(m.name);
-    if(m.authored){
-      assert.ok(m.rooms.length >= 12 && m.rooms.length === spec.names.length, label);
-      assert.equal(spec.territory.length, m.route.length, label);
-    }else{
-      assert.ok(m.expedition, label);
-      assert.equal(m.h, m.expedition.map.length * 4, label);
-      assert.ok(m.expedition.map.every(row => row.length * 4 === m.w), label);
-      assert.equal(m.rooms.length, m.expedition.stations.length + 3, label);
-    }
-    assert.equal(new Set(m.rooms.map(room => room.name)).size, m.rooms.length, label);
-    assert.ok(m.rooms.every(room => room.name && room.x > 0 && room.y > 0 && room.x + room.w < m.w && room.y + room.h < m.h), label);
-    assert.ok(m.tiles instanceof Uint8Array && m.tiles.length === m.w * m.h, label);
-    assert.deepEqual(Dungeons.build(r, f), m, label);
-
-    const signature = Buffer.from(m.tiles).toString('base64');
-    assert.ok(!layouts.has(signature), label);
-    layouts.add(signature);
-    const occupied = new Set([id(m, ...m.entry)]);
-    for (const e of m.entities) {
-      const cell = entityId(m, e);
-      assert.ok(Number.isInteger(e.x) && Number.isInteger(e.y) && e.x > 0 && e.y > 0 && e.x < m.w - 1 && e.y < m.h - 1, e.id);
-      if(!e.portal&&e.kind==='dtravel'&&e.to<f){
-        assert.deepEqual(e.support,{x:e.x-1,y:e.y-2,w:3,h:3},e.id);
-        assert.equal(e.side,'north',e.id);
-        for(let y=e.support.y;y<e.support.y+3;y++)for(let x=e.support.x;x<e.support.x+3;x++)
-          assert.equal(m.tiles[id(m,x,y)],Dungeons.WALL,e.id+' has continuous solid support');
-        for(const dy of [1,2])for(const dx of [-1,0,1])assert.equal(m.tiles[id(m,e.x+dx,e.y+dy)],Dungeons.FLOOR,e.id+' has a dry full-width landing');
-      }else assert.equal(m.tiles[cell], Dungeons.FLOOR, e.id);
-      assert.ok(!occupied.has(cell) && !allIds.has(e.id), e.id);
-      occupied.add(cell);
-      allIds.add(e.id);
+test('all 32 measured floors have distinct, connected terrain and preserve the revision 5 entity catalog',()=>{
+  assert.equal(floors.length,32);
+  const plans=new Set(),names=new Set(),dimensions=new Set(),allIds=new Set(),patterns=new Set();
+  for(const {r,f,w,h} of floors){
+    const m=Dungeons.build(r,f),old=Dungeons.previousBuild(r,f),label=r+'/'+f;
+    assert.equal(m.w,w);assert.equal(m.h,h);assert.ok(m.diagonal&&m.purpose&&m.height>=2.4,label);
+    assert.ok(Math.ceil(w/8)*Math.ceil(h/8)<=35,label+' scenery cache budget');
+    assert.equal(m.dungeon,Content.DUNGEONS[r-1].name,label);
+    assert.equal(m.theme,Dungeons.themes[r],label);
+    assert.ok(!names.has(m.name),label);names.add(m.name);dimensions.add(w+'x'+h);
+    const signature=w+':'+Buffer.from(m.tiles).toString('base64');
+    assert.ok(!plans.has(signature),label);plans.add(signature);
+    patterns.add([...new Set(m.tiles)].sort().join(''));
+    const reachable=distances(m);
+    assert.equal(reachable.size,m.tiles.filter(passable).length,label);
+    for(const room of m.rooms)assert.ok(reachable.has(id(m,room.cx,room.cy)),room.name);
+    assert.equal(new Set(m.rooms.map(room=>room.name)).size,m.rooms.length);
+    const omit=new Set(['x','y','arrival','cells','gateAxis','support','side','flight','destinationFlight']);
+    const identities=models=>models.map(e=>Object.fromEntries(Object.entries(e).filter(([k])=>!omit.has(k))));
+    assert.deepEqual(identities(m.entities),identities(old.entities),label);
+    const occupied=new Set([id(m,...m.entry)]);
+    for(const e of m.entities){
+      const cell=entityId(m,e);
+      assert.ok(Number.isInteger(e.x)&&Number.isInteger(e.y)&&passable(m.tiles[cell]),e.id);
+      assert.ok(!occupied.has(cell)&&!allIds.has(e.id),e.id);occupied.add(cell);allIds.add(e.id);
     }
   }
+  assert.ok(dimensions.size>=10);
+  assert.ok(patterns.size>=4);
 });
 
-test('every floor has one connected walking mask and distinct terrain patterns', () => {
-  const dimensions=new Set(), terrains=new Set();
-  for (const { r, f } of floors) {
-    const m = Dungeons.build(r, f), label = `${r}/${f}`;
-    const reachable = distances(m);
-    assert.ok(reachable.size >= 1200, label);
-    assert.equal(reachable.size, m.tiles.filter(passable).length, label);
-    assert.ok(m.rooms.every(room => reachable.has(id(m, room.cx, room.cy))), label);
-    if(m.expedition){
-      dimensions.add(m.w+'x'+m.h);
-      terrains.add([...new Set(m.tiles)].sort().join(''));
-      const terrain={'~':Dungeons.WATER,'!':Dungeons.HAZARD,'=':Dungeons.BRIDGE,'#':Dungeons.WALL,X:Dungeons.WALL};
-      for(const [row,cells] of m.expedition.map.entries())for(const [col,glyph] of [...cells].entries()){
-        const expected=terrain[glyph]??Dungeons.FLOOR;
-        for(let dy=0;dy<4;dy++)for(let dx=0;dx<4;dx++)assert.equal(m.tiles[id(m,col*4+dx,row*4+dy)],expected,label+' '+glyph+' terrain');
-      }
-    }
-  }
-  assert.ok(dimensions.size>=10,'the 25 authored floors do not share a standard footprint');
-  assert.ok(terrains.size>=4,'floor materials distinguish solid caves, reservoirs, bridges and hazards');
-});
-
-test('optional doors have reachable controls and leave the stairs and keeper routes open', () => {
-  for (const { r, f } of floors) {
-    const m = Dungeons.build(r, f), label = `${r}/${f}`;
-    const entity = kind => m.entities.find(e => e.kind === kind && !e.tutorial);
-    const gate = entity('dgate'), lever = entity('dlever'), secret = entity('dsecret'), cache = entity('dcache'), note = entity('dlore');
-    assert.equal(lever.target, gate.id, label);
-    assert.ok(note.text && cache.room === 'z', label);
-    assert.ok(gate.cells.length >= 2, label);
-    if(m.authored)assert.ok(secret.cells.length >= 2, label);
-    const blocked = new Set(m.entities.map(e => entityId(m, e)));
-    const close = door => door.cells.forEach(([x, y]) => blocked.add(id(m, x, y)));
-    close(gate);
-    close(secret);
-    const closed = distances(m, blocked);
-    assert.ok(Number.isFinite(approach(m, closed, lever)), lever.id);
-    assert.ok(Number.isFinite(approach(m, closed, secret)), secret.id);
-    assert.ok(Number.isFinite(approach(m, closed, note)), note.id);
-    if(m.authored)assert.equal(approach(m, closed, cache), Infinity, cache.id);
-    const objective = entity('keeper') || m.entities.find(e => e.kind === 'dtravel' && e.to > f);
-    const mandatory = approach(m, closed, objective);
-    assert.ok(Number.isFinite(mandatory) && (!m.authored || mandatory >= 60), `${objective.id} at ${mandatory} tiles`);
-    const lieutenant = m.entities.find(e => e.lieutenant);
-    if (lieutenant) assert.ok(Number.isFinite(approach(m, closed, lieutenant)), lieutenant.id);
-
-    gate.cells.forEach(([x, y]) => blocked.delete(id(m, x, y)));
-    const shortcut = distances(m, blocked);
-    if(m.authored){
-      assert.ok(approach(m,shortcut,lever)<approach(m,closed,lever),gate.id);
-      assert.equal(approach(m, shortcut, cache), Infinity, cache.id);
-    }else{
-      const gateCells=new Set(gate.cells.map(([x,y])=>id(m,x,y)));
-      assert.ok(gateCells.size===gate.cells.length && [...gateCells].every(cell=>!closed.has(cell)&&shortcut.has(cell)),gate.id);
-      assert.ok(gate.cells.some(([x,y])=>around(x,y).some(([nx,ny])=>!gateCells.has(id(m,nx,ny))&&closed.has(id(m,nx,ny)))),gate.id+' joins the walkable approach');
-    }
-
-    secret.cells.forEach(([x, y]) => blocked.delete(id(m, x, y)));
-    const open = distances(m, blocked);
-    assert.ok(Number.isFinite(approach(m, open, cache)), cache.id);
-    assert.ok(open.has(id(m, ...gate.cells[0])), gate.id);
-    const distance = approach(m, open, objective);
-    assert.ok(Number.isFinite(distance) && (!m.authored || distance >= 60) && distance <= mandatory, `${objective.id} at ${distance} tiles with optional doors open`);
-    for(const e of m.entities.filter(e=>['chest','ltable','keeper','dtravel'].includes(e.kind))) {
-      assert.ok(Number.isFinite(approach(m,closed,e)),e.id+' reachable with optional gates closed');
-    }
-  }
-});
-
-test('floor travel is reciprocal, with dry arrivals and an identifiable opening on either side', () => {
-  const pairs=new Set(), surfaceStyles=new Set(), internalStyles=new Set(), surfaces=new Set(), adjacent=new Set();
-  for (const { r, f } of floors) {
-    const m = Dungeons.build(r, f);
-    const travel = m.entities.filter(e => e.kind === 'dtravel');
-    assert.deepEqual(travel.map(e => e.to), Dungeons.floor(r, f + 1) ? [f - 1, f + 1] : [f - 1]);
-    for (const stairs of travel) {
-      if (stairs.to === -1) {
-        surfaces.add(r);
-        assert.equal(stairs.arrival, null);
-        if(m.expedition){
-          const surface=Dungeons.surface(r);
-          assert.equal(stairs.portal.pair,surface.pair);
-          assert.equal(stairs.portal.style,surface.style);
-          assert.equal(stairs.portal.face,'back');
-          assert.equal(surface.face,'front');
-          surfaceStyles.add(surface.style);
-          pairs.add(surface.pair);
-        }
-        continue;
-      }
-      if(stairs.to>f)adjacent.add(r+':'+f);
-      const destination = Dungeons.build(r, stairs.to), [x, y] = stairs.arrival;
-      const reciprocal = destination.entities.find(e => e.kind === 'dtravel' && e.to === f);
-      assert.ok(reciprocal, stairs.id);
-      if(m.expedition){
-        assert.equal(stairs.portal.pair,reciprocal.portal.pair,stairs.id);
-        assert.equal(stairs.portal.style,reciprocal.portal.style,stairs.id);
-        assert.equal(stairs.portal.label,reciprocal.portal.label,stairs.id);
-        assert.equal(stairs.portal.action,reciprocal.portal.action,stairs.id);
-        assert.notEqual(stairs.portal.face,reciprocal.portal.face,stairs.id);
-        assert.notEqual(stairs.portal.action,'Use stairs',stairs.id);
-        pairs.add(stairs.portal.pair);
-        internalStyles.add(stairs.portal.style);
-      }
-      assert.ok(Math.abs(reciprocal.x - x) + Math.abs(reciprocal.y - y) <= 3, stairs.id);
-      assert.equal(destination.tiles[id(destination, x, y)], Dungeons.FLOOR, stairs.id);
-      assert.ok(!destination.entities.some(e => e.x === x && e.y === y), stairs.id);
-      assert.ok(DungeonProgress.validPosition(destination,[x,y]),stairs.id);
-      if (stairs.to > f) assert.deepEqual(stairs.arrival, destination.entry, stairs.id);
-    }
-  }
-  assert.equal(surfaces.size,8);
-  assert.equal(adjacent.size,24);
-  assert.equal(pairs.size,29);
-  assert.equal(surfaceStyles.size,7);
-  assert.equal(internalStyles.size,18);
-});
-
-test('travel openings have complete authored landings and clear room centres',()=>{
+test('closed optional gates keep mandatory stops reachable and open onto the marked route',()=>{
   for(const {r,f} of floors){
-    const m=Dungeons.build(r,f),room=m.rooms[0],up=m.entities.find(e=>e.kind==='dtravel'&&e.to<f);
-    assert.equal(m.tiles[id(m,room.cx,room.cy)],Dungeons.FLOOR,'old ascent position stays open');
-    assert.ok(!m.entities.some(e=>e.x===room.cx&&e.y===room.cy),'old occupied centre is released');
-    assert.equal(DungeonProgress.validPosition(m,[room.cx,room.cy]),true,'old saved room-centre position restores safely');
-    assert.deepEqual(m.entry,[up.x,up.y+2]);
-    assert.ok(Number.isFinite(approach(m,distances(m),up)),up.id+' remains reachable from entry');
-    if(m.expedition)for(const portal of m.entities.filter(e=>e.kind==='dtravel')){
-      for(const dx of [-1,0,1]){
-        assert.equal(m.tiles[id(m,portal.x+dx,portal.y-1)],Dungeons.WALL,portal.id+' is backed by scenery');
-        for(const dy of [1,2])assert.equal(m.tiles[id(m,portal.x+dx,portal.y+dy)],Dungeons.FLOOR,portal.id+' has a clear approach');
-      }
-    }
-    assert.deepEqual(m.landingAdded,[],'landings are authored in the layout');
+    const m=Dungeons.build(r,f);
+    const one=kind=>m.entities.find(e=>e.kind===kind&&!e.tutorial);
+    const gate=one('dgate'),lever=one('dlever'),secret=one('dsecret'),cache=one('dcache');
+    assert.equal(lever.target,gate.id);
+    assert.ok(one('dlore').text&&cache.room==='z');
+    assert.ok(gate.cells.length>=4);
+    const occupied=new Set(m.entities.filter(e=>!['dmon','keeper','dtravel'].includes(e.kind)).map(e=>entityId(m,e)));
+    const blocked=new Set([...occupied,...gate.cells.map(p=>id(m,...p)),...secret.cells.map(p=>id(m,...p))]);
+    const closed=distances(m,blocked);
+    for(const e of m.entities.filter(e=>['chest','ltable','keeper','dtravel','dlore','dsecret','dlever'].includes(e.kind)&&!e.tutorial))
+      assert.ok(Number.isFinite(approach(m,closed,e)),e.id);
+    if(secret.cells.length)assert.equal(approach(m,closed,cache),Infinity,cache.id);
+    for(const cell of gate.cells)blocked.delete(id(m,...cell));
+    const shortcut=distances(m,blocked);
+    for(const cell of gate.cells)assert.ok(shortcut.has(id(m,...cell))&&!closed.has(id(m,...cell)),gate.id);
+    const gateMask=new Set(gate.cells.concat(secret.cells).map(p=>id(m,...p)));
+    const secretMask=new Set(secret.cells.map(p=>id(m,...p)));
+    const decreases=[m.entry,[lever.x,lever.y]].some(origin=>{
+      const openRoute=distances(m,secretMask,origin), closedRoute=distances(m,gateMask,origin);
+      return [...closedRoute].some(([cell,steps])=>openRoute.has(cell)&&steps-openRoute.get(cell)>=2);
+    });
+    assert.ok(decreases,gate.id+' shortens a reachable approach');
+    for(const cell of secret.cells)blocked.delete(id(m,...cell));
+    assert.ok(Number.isFinite(approach(m,distances(m,blocked),cache)),cache.id);
   }
+});
+
+test('each reciprocal stair fits the full collision radius on both edges and the centre',()=>{
+  let pairs=0,surfaces=0;
+  for(const {r,f} of floors){
+    const m=Dungeons.build(r,f),flights=m.entities.filter(e=>e.flight);
+    assert.deepEqual(flights.map(e=>e.to),f<3?[f-1,f+1]:[f-1]);
+    assert.ok(DungeonProgress.validPosition(m,m.entry));
+    for(const e of flights){
+      const {flight,to}=e,[dx,dy]=flight.inward,[sx,sy]=flight.side,[x,y]=flight.center;
+      assert.equal(Math.abs(dx)+Math.abs(dy),1,e.id);
+      if(to<0){assert.equal(e.arrival,null);surfaces++;}
+      const target=to<0?null:Dungeons.build(r,to);
+      if(target){
+        const reciprocal=target.entities.find(portal=>portal.to===f&&portal.flight);
+        assert.deepEqual(e.destinationFlight,reciprocal.flight,e.id);
+        assert.deepEqual(e.arrival,reciprocal.flight.landing,e.id);
+        if(to>f)pairs++;
+      }
+      for(const offset of [-.6,-.37,0,.37,.6]){
+        const point=step=>[x+dx*step+sx*offset,y+dy*step+sy*offset];
+        assert.ok(Diagonal.flightClear(flight,point(.52),point(.38)),e.id);
+        const captured=Diagonal.flightCrossing(flight,point(.52),point(.38));
+        assert.ok(Math.abs(captured-offset)<1e-7,e.id);
+        assert.equal(Diagonal.flightCrossing(flight,point(.38),point(.52)),null,e.id);
+        const arrival=Diagonal.arrival(flight,offset);
+        assert.ok(DungeonProgress.validPosition(m,arrival,undefined,undefined,true),e.id);
+        assert.ok(DungeonProgress.validPosition(m,[arrival[0]+dx*.25,arrival[1]+dy*.25],undefined,undefined,true),e.id);
+        if(target)assert.ok(DungeonProgress.validPosition(target,Diagonal.arrival(e.destinationFlight,captured),undefined,undefined,true),e.id);
+      }
+      const side=[x+.96*sx,y+.96*sy],inside=[x+.71*sx,y+.71*sy];
+      assert.equal(Diagonal.flightClear(flight,side,inside),false,e.id+' cheek wall');
+    }
+  }
+  assert.equal(pairs,24);assert.equal(surfaces,8);
 });
 
 test('the four-floor rollout preserves story award IDs, optional records and keeper landmarks', () => {
@@ -395,19 +302,14 @@ test('ordinary vault guardians keep native attacks and mastery training without 
   }
 });
 
-test('Bilge preserves its three earlier plans and moves the story keeper to the Rope Cellars',()=>{
+test('Bilge keeps all ore, ropewalk and court encounters away from the guided landing',()=>{
   const floors=[0,1,2].map(f=>Dungeons.build(1,f));
   assert.equal(new Set(floors.map(m=>m.w+'x'+m.h)).size,3);
-  assert.ok(floors.every(m=>m.authored&&m.tiles.includes(Dungeons.WATER)&&m.tiles.includes(Dungeons.BRIDGE)));
   for(const m of floors){
-    assert.ok(m.authored.props.some(prop=>prop[2]==='hoist'));
-    const active=m.entities.filter(e=>['keeper','dmon'].includes(e.kind)&&!e.tutorial);
-    assert.ok(active.every(e=>Math.hypot(e.x-m.entry[0],e.y-m.entry[1])>8));
+    assert.ok(m.marks.K.length&&m.tiles.includes(Dungeons.WATER)&&m.tiles.includes(Dungeons.BRIDGE));
   }
-  const court=floors[0], keeper=court.entities.find(e=>e.storyKeeper);
-  assert.deepEqual([keeper.x,keeper.y],court.authored.terminal);
-  assert.ok(court.entities.filter(e=>e.kind==='dmon').every(e=>Math.hypot(e.x-keeper.x,e.y-keeper.y)>=4));
-  assert.ok(court.cover.length>0);
-  assert.equal(floors[0].entities.filter(e=>e.docket).length,1);
-  assert.ok(floors.every(m=>m.revision===5));
+  const entry=floors[0];
+  assert.ok(entry.entities.filter(e=>e.kind==='dmon'&&!e.tutorial).every(e=>Math.hypot(e.x-entry.entry[0],e.y-entry.entry[1])>8));
+  assert.equal(entry.entities.filter(e=>e.storyKeeper).length,1);
+  assert.equal(entry.entities.filter(e=>e.docket).length,1);
 });

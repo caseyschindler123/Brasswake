@@ -13,6 +13,7 @@ function readyLiveAction({beginner,healed}){
   const view=__bw.Combat.snapshot();
   if(view.resources.hp<=0)return {dead:true};
   if(__bw.F?.over)return {over:true};
+  if(__bw.F?.live&&__bw.F.st==='prompt'&&!__bw.F.busy)return {prompt:true};
   if(!view.recovery.ready)return false;
   if(!beginner&&!view.target&&__bw.F?.live&&__bw.F.st==='after')return {disengaged:true};
   // Enemy hits can change resources while recovery advances. Choose from
@@ -64,6 +65,7 @@ async function liveFight(f,stats,answer,limit=60){
           choice=await handle.jsonValue();await handle.dispose();
           if(choice.over)break;
           if(choice.dead)throw Error('Dungeon traversal character died');
+          if(choice.prompt){prepared=true;break;}
           if(choice.disengaged){
             stats.disengagements=(stats.disengagements||0)+1;
             return;
@@ -175,6 +177,24 @@ async function canvasClick(f, x, y) {
   throw Error('Dialogue repeatedly interrupted the ground click');
 }
 async function assertTexture(f) {
+  if(await f.evaluate(()=>Scene.debug().map.layout?.diagonal)){
+    const facts=await f.evaluate(async()=>{
+      const {map,CS,TS}=Scene.debug(), im=new Image();im.src='art/dun/diagonal/'+map.r+'-floor.webp';await im.decode();
+      const colors=new Set();
+      for(const [key,chunk] of map.chunks){
+        const cx=key%1000,cy=Math.floor(key/1000),g=chunk.getContext('2d');
+        for(let ly=0;ly<CS;ly++)for(let lx=0;lx<CS;lx++){
+          const x=cx*CS+lx,y=cy*CS+ly;
+          if(x>=map.w||y>=map.h||map.dt[y*map.w+x]!==1)continue;
+          for(const dx of [8,20,32])colors.add(g.getImageData(lx*TS+dx,ly*TS+25,1,1).data.join(','));
+        }
+      }
+      return {width:im.width,colors:colors.size};
+    });
+    expect(facts.width).toBeGreaterThan(100);
+    expect(facts.colors).toBeGreaterThan(10);
+    return;
+  }
   let samples=[];
   await expect.poll(async()=>{
     samples=await f.evaluate(async()=>{
@@ -198,6 +218,17 @@ async function assertTexture(f) {
 }
 async function assertPortalArt(f, target, r, direction) {
   const args={target,r,direction};
+  if(await f.evaluate(({target,r})=>!!Scene.find(e=>e.id===target&&e.r===r)?.flight,args)){
+    const facts=await f.evaluate(async({target,r})=>{
+      const {map}=Scene.debug(),e=Scene.find(e=>e.id===target), {flight}=e;
+      const wall=new Image();wall.src='art/dun/diagonal/'+r+'-wall.webp';await wall.decode();
+      const clear=[-.6,0,.6].every(side=>DungeonProgress.validPosition(map.layout,DungeonDiagonal.arrival(flight,side),map.progress,Date.now(),true));
+      return {width:wall.width,span:flight.span,clear,hit:!!e.rendered};
+    },args);
+    expect(facts).toMatchObject({span:1.52,clear:true,hit:true});
+    expect(facts.width).toBeGreaterThan(100);
+    return;
+  }
   await f.waitForFunction(({target,r})=>Scene.find(e=>e.r===r&&(e.id===target||e.kind===target))?.obj?.source,args);
   if (target === 'stairs') {
     await f.waitForFunction(r=>Scene.find(e=>e.r===r&&e.kind==='stairs')?.obj?.surfaceFile,r);
@@ -380,16 +411,20 @@ async function crossDoor(f,stairs,stats,beforeCross){
   const at=await f.evaluate(target=>{
     const e=Scene.find(e=>typeof target==='number'?e.kind==='stairs'&&e.r===target:e.id===target);
     if(!e)throw Error('Missing dungeon doorway '+target);
-    return {x:e.x,y:e.y,to:e.kind==='stairs'?0:e.to};
+    return {x:e.x,y:e.y,to:e.kind==='stairs'?0:e.to,flight:e.flight};
   },stairs);
-  const approach=[at.x,at.y+1];
-  if(stats.fixture)await f.evaluate(p=>Scene.hop(...p),approach);
-  else await walk(f,approach,stats,false);
+  const approach=at.flight?.landing||[at.x,at.y+1];
+  if(stats.fixture)await f.evaluate(p=>{
+    Scene.hop(...p.map(Math.round));
+    const hero=Scene.debug().P;[hero.fx,hero.fy]=p;
+  },approach);
+  else await walk(f,approach.map(Math.round),stats,false);
   if(beforeCross)await beforeCross();
   const stick=f.locator('#movement-joystick');
   await expect(stick).toHaveAttribute('aria-disabled','false');
   const box=await stick.boundingBox(),page=typeof f.page==='function'?f.page():f;
-  const [sx,sy]=await f.evaluate(()=>Scene.projectHeading(0,-1));
+  const heading=at.flight?at.flight.inward.map(n=>-n):[0,-1];
+  const [sx,sy]=await f.evaluate(([x,y])=>Scene.projectHeading(x,y),heading);
   await page.mouse.move(box.x+box.width*(.5+.32*sx),box.y+box.height*(.5+.32*sy));
   await page.mouse.down();
   try{

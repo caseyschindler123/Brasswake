@@ -1072,6 +1072,303 @@
     ]
   },
   {
+    "path": "art/dun/diagonal/1-fixture.webp",
+    "size": 10828,
+    "sha256": "7ff42aeb10814cb318599e2d9baea9eb260b613a84bba60b487e49349ac3da91",
+    "dimensions": [
+      144,
+      127
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/1-floor.webp",
+    "size": 41726,
+    "sha256": "adba8fb15512a46a1ab5f245f503d49e2b5e5785ce0bcf27fd0416b94ad0b92c",
+    "dimensions": [
+      320,
+      317
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/1-landmark.webp",
+    "size": 56598,
+    "sha256": "4a792700b3d9d9c2f6beb95c586298d05880507139927a0ddef560f32c5bf861",
+    "dimensions": [
+      297,
+      352
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/1-wall.webp",
+    "size": 42716,
+    "sha256": "a80b3858a0a0b7e06a82d83b0219670f12450245bda6a7ef0da2e0bb6b5825a7",
+    "dimensions": [
+      320,
+      318
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/2-fixture.webp",
+    "size": 9058,
+    "sha256": "4186e6d7950dce6fac3ad60098783d83fa505ec24d00c4fd1560449331d9694d",
+    "dimensions": [
+      116,
+      144
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/2-floor.webp",
+    "size": 40226,
+    "sha256": "4e52ccb5c51e9a337812c70495b8a38b3f68a96324e05e7d6210dcff24fa586a",
+    "dimensions": [
+      289,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/2-landmark.webp",
+    "size": 51918,
+    "sha256": "b5dcc0e3270552f10a1c7e27523b2a0102100e74dc8c63e0d558683d7bc42475",
+    "dimensions": [
+      342,
+      352
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/2-wall.webp",
+    "size": 41236,
+    "sha256": "cdf7fca90fe32f972f0dff885aa9b748f72b68be497815adeeb6a35dd24e87a8",
+    "dimensions": [
+      320,
+      313
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/3-fixture.webp",
+    "size": 5526,
+    "sha256": "3d9826197e19ac4c1be8f7c4ef61b8d23f72b84aea643a61dc21c5c21a1bb2ef",
+    "dimensions": [
+      114,
+      144
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/3-floor.webp",
+    "size": 33814,
+    "sha256": "810abcc82ace448cdc40d9348ce35a753f5793cae285ff925d8ff46a88296263",
+    "dimensions": [
+      320,
+      319
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/3-landmark.webp",
+    "size": 34010,
+    "sha256": "d8ff0d34eea2c9846dc1ac7a5465806907e60a7608e85d65bd74ce7f65a22c38",
+    "dimensions": [
+      352,
+      251
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/3-wall.webp",
+    "size": 36558,
+    "sha256": "2c6ceb2fdf23c15478998c1a129cd47eaa6a6775f243f2810c31024d0979e6c6",
+    "dimensions": [
+      320,
+      313
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/4-fixture.webp",
+    "size": 8414,
+    "sha256": "d3d2eed831d235bed770e0d6c1d1bde3b71e42ac43b8883c8c85d1fb8534b6b5",
+    "dimensions": [
+      144,
+      103
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/4-floor.webp",
+    "size": 34150,
+    "sha256": "6267dced561ea682c6b847cec5ef4f6d775a96eb77fe35e05cacd2f4c9c42a3d",
+    "dimensions": [
+      320,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/4-landmark.webp",
+    "size": 51548,
+    "sha256": "104a486db0032a14cc2df8672d1e45be2f853848b44fb64d31852fa3e2b7163f",
+    "dimensions": [
+      315,
+      352
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/4-wall.webp",
+    "size": 37752,
+    "sha256": "79184be4fb22698f483570aa73646c2ae7b7960cd8c2b42ebf7da109c132a9cf",
+    "dimensions": [
+      320,
+      317
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/5-fixture.webp",
+    "size": 7846,
+    "sha256": "b9f15bbb5ef1aedae762933692ed5121354eca7fd161d619ee2d6bf37978599f",
+    "dimensions": [
+      144,
+      89
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/5-floor.webp",
+    "size": 40460,
+    "sha256": "da567cfa05948a3a86d86fdddfb2744944451cf43553dd2ac96302dc005aaf17",
+    "dimensions": [
+      318,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/5-landmark.webp",
+    "size": 47188,
+    "sha256": "73117193638a4f2c69008470f7bf3c6de9173ac67d83d9f1af8a900969ff561e",
+    "dimensions": [
+      297,
+      352
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/5-wall.webp",
+    "size": 36838,
+    "sha256": "88dcc36ff9636ad39f6f21a7bc40ec5b432ecb4451fdff375ab53361720e9882",
+    "dimensions": [
+      320,
+      307
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/6-cliff.webp",
+    "size": 20858,
+    "sha256": "7541dfc8b0074bf092f71ea233786e8160863cdd8478a83b2e945d79e645ce43",
+    "dimensions": [
+      320,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/6-fixture.webp",
+    "size": 7176,
+    "sha256": "389276979168d848e9b1e4827c253ee9b73f7eed2115238a96e57000d4b9399f",
+    "dimensions": [
+      113,
+      144
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/6-floor.webp",
+    "size": 29336,
+    "sha256": "679c3e0ccc23e9562633844eb0b456007fd7020e6c12427cc3b6a0622a8f6f18",
+    "dimensions": [
+      319,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/6-landmark.webp",
+    "size": 33308,
+    "sha256": "73271cc9fb55e8f9642899fbc275196fb12ed7d056ec7635cbe0b48b62bf3eba",
+    "dimensions": [
+      352,
+      235
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/6-wall.webp",
+    "size": 30102,
+    "sha256": "7f972dc1fae08b343cedd1cdcc1a0e60226b4022ff69f11827b76987dad40058",
+    "dimensions": [
+      319,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/7-fixture.webp",
+    "size": 7666,
+    "sha256": "8868e3f815a85b1de456eb8a306ca9aff53b7557861abb49435f9c403004cf28",
+    "dimensions": [
+      113,
+      144
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/7-floor.webp",
+    "size": 31478,
+    "sha256": "1484143ea17dcc43f0a76571b74ab8862d4e175b3a2ba33ef4fbdf302c8878b9",
+    "dimensions": [
+      320,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/7-landmark.webp",
+    "size": 39480,
+    "sha256": "d325d714e81e4a1650fb9c8eb215bb055c52042ae57678383c4b005f3d0e317a",
+    "dimensions": [
+      312,
+      352
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/7-wall.webp",
+    "size": 27720,
+    "sha256": "9c0b1199888454dd80fbf6410dbda8e1be1c276daaf06f295cea1ef95cfd5163",
+    "dimensions": [
+      319,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/8-fixture.webp",
+    "size": 7866,
+    "sha256": "76fe7267339a6469d50dbd8de2cea907b07f5bbd831d957d61c0a37db7cac6d6",
+    "dimensions": [
+      85,
+      144
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/8-floor.webp",
+    "size": 25892,
+    "sha256": "472a2a1ed8ef30524f459b3d81601a0dc244baa1cfc2e7d0b56c8ae7b70dfcc0",
+    "dimensions": [
+      318,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/8-landmark.webp",
+    "size": 46692,
+    "sha256": "b0e7bdc5f8e71fae9e40df9c51899299d87c16d76be00b94b3ee101bb16d61b9",
+    "dimensions": [
+      310,
+      352
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/8-wall.webp",
+    "size": 27206,
+    "sha256": "2d8606e2601fc468725f6b760e5a22ef143642575b439c24674357bfec600400",
+    "dimensions": [
+      320,
+      318
+    ]
+  },
+  {
     "path": "art/dun/entrances/1.webp",
     "size": 43368,
     "sha256": "9fcda55af00610040e90a8fa6950aa3d225ae2cd07a03b6580e439120898b83a",

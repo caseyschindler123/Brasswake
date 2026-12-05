@@ -1,6 +1,7 @@
 const Dungeons = (() => {
   const Layouts = typeof DungeonLayouts !== 'undefined' ? DungeonLayouts : require('./dungeon_layouts.js');
   const Expeditions = typeof DungeonExpeditions !== 'undefined' ? DungeonExpeditions : require('./dungeon_expeditions.js');
+  const Diagonal = typeof DungeonDiagonal !== 'undefined' ? DungeonDiagonal : require('./dungeon_diagonal.js');
   const Trials = typeof SliceTrials !== 'undefined' ? SliceTrials : require('./slice_trials.js');
   const WALL = 0, FLOOR = 1, WATER = 2, HAZARD = 3, BRIDGE = 4;
   const W = 124, H = 109;
@@ -415,8 +416,9 @@ const Dungeons = (() => {
       floorRosters:floorRosters[i].map((base,f)=>base.concat((huntPockets[r+':'+f]||[]).map(([id])=>id))),
       floors:levels.map((level,f)=>{
         const plan=Expeditions.plan(r,f);
-        const [w,h]=plan?Expeditions.size(plan):Layouts.size(r,f)||[W,H];
-        return {...level,r,f,w,h,revision:5};
+        const [oldW,oldH]=plan?Expeditions.size(plan):Layouts.size(r,f)||[W,H];
+        const {w,h}=Diagonal.measure(r,f);
+        return {...level,r,f,w,h,oldW,oldH,revision:Diagonal.revision};
       })};
   });
   const docket = {
@@ -425,12 +427,13 @@ const Dungeons = (() => {
     clue:'The blue coil is in the high locker. Look for the painted coil near the end of the ropewalk.'
   };
   const get=r=>dungeons[r-1], floor=(r,f=0)=>get(r)?.floors[f];
-  const geometry=spec=>Layouts.compile(spec.r===1?spec:{...spec,w:W,h:H});
+  const geometry=spec=>Layouts.compile({...spec,w:spec.r===1?spec.oldW:W,h:spec.r===1?spec.oldH:H});
   const routeOf=spec=>[...spec.diagram.join('')].filter(c=>/[A-Z]/.test(c)).sort();
   const arrivalAt=(spec,code)=>{
     const g=geometry(spec);
     if(code==='A')return [g.up.x,g.up.y+2];
-    const room=g.byId[code], [x,y]=legacyDeparture(spec,g,room), width=spec.r===1?spec.w:W;
+    const width=spec.r===1?spec.oldW:W;
+    const room=g.byId[code], [x,y]=legacyDeparture({...spec,w:width},g,room);
     return room.cells.map(i=>[i%width,Math.floor(i/width)])
       .filter(([xx,yy])=>g.tiles[yy*width+xx]===FLOOR&&Math.abs(xx-x)+Math.abs(yy-y)===3)
       .sort(([ax,ay],[bx,by])=>Math.hypot(ax-x-1,ay-y-2)-Math.hypot(bx-x-1,by-y-2))[0]||[x,y+1];
@@ -466,7 +469,7 @@ const Dungeons = (() => {
 
   function buildLegacy(r, f = 0) {
     const dungeon=get(r),source=floor(r,f);if(!source||(r<=4&&f===3))return undefined;
-    const spec=r===1?source:{...source,w:W,h:H};
+    const spec={...source,w:r===1?source.oldW:W,h:r===1?source.oldH:H};
     const {theme}=dungeon,{w,h}=spec,g=geometry(spec),{tiles,rooms,byId,route,routeLinks,links,up,landingAdded}=g,entities=[];
     const codes=route.concat([...'wxyzv'].filter(code=>byId[code]));
     const reserved=new Set([[up.x,up.y+2],arrivalAt(spec,route.at(-1))].map(([x,y])=>y*w+x));
@@ -585,15 +588,25 @@ const Dungeons = (() => {
     for(const [id,huntRoom] of huntPockets[r+':'+f]||[])makeMob('hunt-'+id,id,{huntRoom,huntPocket:true});
     return entries;
   }
-  function build(r,f=0){
+  function previousBuild(r,f=0){
     const spec=floor(r,f);
     if(!spec)return undefined;
     if(!Expeditions.plan(r,f))return buildLegacy(r,f);
     const previous=r===1?floor(r,2):null;
     return {...Expeditions.build(spec,get(r),expeditionCatalog(r,f),previous&&arrivalAt(previous,routeOf(previous).at(-1))),revision:spec.revision};
   }
-  return { get, floor, build, roomAt, REVISION:5, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, combatProfile, encounter, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
-    ...(typeof module!=='undefined'?{legacyBuild:buildLegacy}:{}) };
+  const compiled=new Map();
+  function build(r,f=0){
+    const key=r+':'+f;
+    if(!compiled.has(key)){
+      const old=previousBuild(r,f);
+      if(!old)return undefined;
+      compiled.set(key,Diagonal.rehouse(old));
+    }
+    return compiled.get(key);
+  }
+  return { get, floor, build, roomAt, REVISION:Diagonal.revision, revision:r=>floor(r)?.revision, surface:Expeditions.surface, docket, recordFor:Expeditions.recordFor, species, combatProfile, encounter, themes, WALL, FLOOR, WATER, HAZARD, BRIDGE,
+    ...(typeof module!=='undefined'?{legacyBuild:buildLegacy,previousBuild}:{}) };
 })();
 
 if (typeof module !== 'undefined') module.exports = Dungeons;

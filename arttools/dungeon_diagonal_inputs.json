@@ -1,0 +1,264 @@
+{
+  "1": {
+    "source": "exec-25221afb-5bf9-4e46-aca0-cd50e27acdfc.png",
+    "prompt": "Original Brasswake environment art for region 1. In a perfectly spaced transparent 2×2 sheet, top left only: A suspended harbor cargo cradle of heavy tarred beams, sagging net, and rusted tackle. The isolated fixture is a tidy coil of thick dock rope laid against a small ballast barrel. Materials: old flagstones with tide marks, black tarred pilings and wet Portland ashlar. Use the first described object only for the landmark. Top right only: the described isolated small fixture. Bottom left: flat square top-down walkable material sample. Bottom right: flat square orthographic wall material sample. Key layout constraints: centers (25%,25%), (75%,25%), (25%,75%), (75%,75%); four images fully separated by clear transparent gutters and margins, every piece under 44% of image width and height. No diagrams, no text, no swatches outside their cells. For the visible front and right planes use exact 2:1 diagonal ground directions. Landmark footprint 3.0m × 3.0m and 3.8m high, base fitting a 2×2 tile diamond, game display 60px wide. Fixture footprint 0.9m × 0.9m, fits a 1.50m tile, game display 18–26px. Uprights vertical. The square material panels are plain camera-facing textures, no surrounding texture or shadows. Light from upper left in proportioned realistic painted pixel-era fantasy game art. Restrained mottled palette and three grouped values legible on a phone. Genuine transparency beyond all four subjects. No ground, no shadow, no grass, nothing behind either object. No glow, haze or backdrop.",
+    "cuts": {
+      "landmark": [
+        104,
+        11,
+        483,
+        573
+      ],
+      "fixture": [
+        841,
+        272,
+        279,
+        247
+      ],
+      "floor": [
+        123,
+        674,
+        438,
+        434
+      ],
+      "wall": [
+        751,
+        674,
+        437,
+        434
+      ]
+    },
+    "sha256": "fe3704eed97895dcdc86d5897de03edcd56105b40943ff29edadf5a305703dc3"
+  },
+  "2": {
+    "source": "exec-3c6d4c71-d301-437b-9fef-fea4db77df45.png",
+    "prompt": "Original Brasswake environment art for region 2. In a perfectly spaced transparent 2×2 sheet, top left only: A great wooden sluice wheel with wet iron bands and waterworn mineral-streaked masonry uprights. One small iron slide valve on a squat stone plinth. Materials: close grey-green limestone paving and pale streaked blue-grey lock masonry. Use the first described object only for the landmark. Top right only: the described isolated small fixture. Bottom left: flat square top-down walkable material sample. Bottom right: flat square orthographic wall material sample. Key layout constraints: centers (25%,25%), (75%,25%), (25%,75%), (75%,75%); four images fully separated by clear transparent gutters and margins, every piece under 44% of image width and height. No diagrams, no text, no swatches outside their cells. For the visible front and right planes use exact 2:1 diagonal ground directions. Landmark footprint 3.0m × 3.0m and 3.8m high, base fitting a 2×2 tile diamond, game display 60px wide. Fixture footprint 0.9m × 0.9m, fits a 1.50m tile, game display 18–26px. Uprights vertical. The square material panels are plain camera-facing textures, no surrounding texture or shadows. Light from upper left in proportioned realistic painted pixel-era fantasy game art. Restrained mottled palette and three grouped values legible on a phone. Genuine transparency beyond all four subjects. No ground, no shadow, no grass, nothing behind either object. No glow, haze or backdrop.",
+    "cuts": {
+      "landmark": [
+        62,
+        39,
+        567,
+        584
+      ],
+      "fixture": [
+        804,
+        242,
+        264,
+        327
+      ],
+      "floor": [
+        95,
+        642,
+        464,
+        513
+      ],
+      "wall": [
+        701,
+        694,
+        469,
+        459
+      ]
+    },
+    "sha256": "9e1cb41aa2b45b2d73978e6d1425cb73a61d70aae7951867f093dfc83c4f7792"
+  },
+  "3": {
+    "source": "exec-966b7e66-6888-4bc6-a6a3-00ccd71260c8.png",
+    "prompt": "Original Brasswake 2D fantasy RPG pilot art for barrows. Use case game environment asset sheet. Precisely two columns by two rows of separated art, each cell centred, equal gutters, no text. Upper left: signature subject from this direction: Weathered pale sandstone burial lintel with a faded blue heron carving in relief, 1.5 m span, 2.05 m above floor and blind return. A stone bier with rubbed corners and a simple carved oak-leaf border. A separate fallen roof lintel with root threads and a low painted burial niche. Upper right: one small functional prop from the description. Lower left: repeating flat top-down, square material swatch for walkable surfaces with very subtle wear. Lower right: flat orthographic square swatch for thick wall faces, no perspective inside the swatches. Transparent canvas beyond all four pieces. No ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. The two upper objects fit a 2:1 ground diamond, corners (0,16) (32,0) (64,16) (32,32) for a 1.50m tile, upright axes vertical. Light upper left, warm rim and neutral shadow. Realistically proportioned hand-painted game art with readable grouping at 40-80px display widths. No frames or text or actor art. Keep gutters clear.",
+    "cuts": {
+      "landmark": [
+        45,
+        0,
+        711,
+        507
+      ],
+      "fixture": [
+        1000,
+        65,
+        330,
+        416
+      ],
+      "floor": [
+        152,
+        534,
+        462,
+        461
+      ],
+      "wall": [
+        920,
+        540,
+        457,
+        447
+      ]
+    },
+    "sha256": "92e20b965aaf3bfd8892ad83e49537642e7852b4bacb44fb137a23b332e77a43"
+  },
+  "4": {
+    "source": "exec-43976dbb-6f3a-4a86-a493-12b817e2b878.png",
+    "prompt": "Original Brasswake environment art for region 4. In a perfectly spaced transparent 2×2 sheet, top left only: An irregular crown of immense ancient roots branching out of a chunk of undercut reddish clay. The isolated fixture is a cluster of pale shelf fungi on a half-buried root. Materials: compacted mottled clay with damp roots, irregular layered rootbound earth wall. Use the first described object only for the landmark. Top right only: the described isolated small fixture. Bottom left: flat square top-down walkable material sample. Bottom right: flat square orthographic wall material sample. Key layout constraints: centers (25%,25%), (75%,25%), (25%,75%), (75%,75%); four images fully separated by clear transparent gutters and margins, every piece under 44% of image width and height. No diagrams, no text, no swatches outside their cells. For the visible front and right planes use exact 2:1 diagonal ground directions. Landmark footprint 3.0m × 3.0m and 3.8m high, base fitting a 2×2 tile diamond, game display 60px wide. Fixture footprint 0.9m × 0.9m, fits a 1.50m tile, game display 18–26px. Uprights vertical. The square material panels are plain camera-facing textures, no surrounding texture or shadows. Light from upper left in proportioned realistic painted pixel-era fantasy game art. Restrained mottled palette and three grouped values legible on a phone. Genuine transparency beyond all four subjects. No ground, no shadow, no grass, nothing behind either object. No glow, haze or backdrop.",
+    "cuts": {
+      "landmark": [
+        55,
+        27,
+        533,
+        595
+      ],
+      "fixture": [
+        790,
+        241,
+        336,
+        240
+      ],
+      "floor": [
+        90,
+        694,
+        474,
+        474
+      ],
+      "wall": [
+        697,
+        693,
+        479,
+        475
+      ]
+    },
+    "sha256": "1c3dd7f38b036d99f682b213a26a75a7a9f9815556063d2b74afb51d9a3eb8ae"
+  },
+  "5": {
+    "source": "exec-477bc46b-88a9-42d2-9449-8dbe1e9d7e2a.png",
+    "prompt": "Original Brasswake environment art for region 5. In a perfectly spaced transparent 2×2 sheet, top left only: A tall blackened brick hoist frame with woven charcoal iron cable and an enclosed ore chute, massive rivets and warm reflected light. The isolated prop is a squat bogie and clinker pile. Materials: cinder-stained brick paving, thick stack-bond refractory black-brown brick face. Use the first described object only for the landmark. Top right only: the described isolated small fixture. Bottom left: flat square top-down walkable material sample. Bottom right: flat square orthographic wall material sample. Key layout constraints: centers (25%,25%), (75%,25%), (25%,75%), (75%,75%); four images fully separated by clear transparent gutters and margins, every piece under 44% of image width and height. No diagrams, no text, no swatches outside their cells. For the visible front and right planes use exact 2:1 diagonal ground directions. Landmark footprint 3.0m × 3.0m and 3.8m high, base fitting a 2×2 tile diamond, game display 60px wide. Fixture footprint 0.9m × 0.9m, fits a 1.50m tile, game display 18–26px. Uprights vertical. The square material panels are plain camera-facing textures, no surrounding texture or shadows. Light from upper left in proportioned realistic painted pixel-era fantasy game art. Restrained mottled palette and three grouped values legible on a phone. Genuine transparency beyond all four subjects. No ground, no shadow, no grass, nothing behind either object. No glow, haze or backdrop.",
+    "cuts": {
+      "landmark": [
+        113,
+        20,
+        486,
+        576
+      ],
+      "fixture": [
+        760,
+        251,
+        399,
+        247
+      ],
+      "floor": [
+        99,
+        684,
+        462,
+        465
+      ],
+      "wall": [
+        699,
+        681,
+        488,
+        468
+      ]
+    },
+    "sha256": "1a56052b056d018cf271dee47767194657d8fafa425379973dbab46f4a147bd6"
+  },
+  "6": {
+    "source": "exec-fd5d6531-9f1b-48da-9955-250a7c418a09.png",
+    "prompt": "Original Brasswake 2D fantasy RPG pilot art for crystal. Use case game environment asset sheet. Precisely two columns by two rows of separated art, each cell centred, equal gutters, no text. Upper left: signature subject from this direction: A monumental split geode, 3 by 2 tiles, 4.2 m tall, visible as two opposing jagged shoulders around a central hollow. Accent muted lilac crystal on a dark indigo shale rind, pale calcite rims. Compact survey prism of brass and rock, low dark shale with scattered crystals, still blue pool rim. Upper right: one small functional prop from the description. Lower left: repeating flat top-down, square material swatch for walkable surfaces with very subtle wear. Lower right: flat orthographic square swatch for thick wall faces, no perspective inside the swatches. Transparent canvas beyond all four pieces. No ground, no shadow, no grass, nothing behind the object. No glow, haze or backdrop. The two upper objects fit a 2:1 ground diamond, corners (0,16) (32,0) (64,16) (32,32) for a 1.50m tile, upright axes vertical. Light upper left, warm rim and neutral shadow. Realistically proportioned hand-painted game art with readable grouping at 40-80px display widths. No frames or text or actor art. Keep gutters clear.",
+    "cuts": {
+      "landmark": [
+        33,
+        0,
+        755,
+        503
+      ],
+      "fixture": [
+        987,
+        119,
+        296,
+        377
+      ],
+      "floor": [
+        191,
+        548,
+        444,
+        446
+      ],
+      "wall": [
+        899,
+        548,
+        443,
+        445
+      ]
+    },
+    "sha256": "e014bda0a7f193db7517a152b3efc3a554e63ecca4aeac02738ddaa92c365b4f"
+  },
+  "7": {
+    "source": "exec-b2279dde-8abe-4916-8956-8dbea2b514ae.png",
+    "prompt": "Original Brasswake environment art for region 7. In a perfectly spaced transparent 2×2 sheet, top left only: A wind-sculpted frozen cascade of upright compressed blue ice against a dark stone ledge, snow collecting in seams. The isolated fixture is a timber trail peg with a crossed rope end against a slab of hard snow. Materials: pale matte treadable glacial stone and a dark exposed ice cliff. Use the first described object only for the landmark. Top right only: the described isolated small fixture. Bottom left: flat square top-down walkable material sample. Bottom right: flat square orthographic wall material sample. Key layout constraints: centers (25%,25%), (75%,25%), (25%,75%), (75%,75%); four images fully separated by clear transparent gutters and margins, every piece under 44% of image width and height. No diagrams, no text, no swatches outside their cells. For the visible front and right planes use exact 2:1 diagonal ground directions. Landmark footprint 3.0m × 3.0m and 3.8m high, base fitting a 2×2 tile diamond, game display 60px wide. Fixture footprint 0.9m × 0.9m, fits a 1.50m tile, game display 18–26px. Uprights vertical. The square material panels are plain camera-facing textures, no surrounding texture or shadows. Light from upper left in proportioned realistic painted pixel-era fantasy game art. Restrained mottled palette and three grouped values legible on a phone. Genuine transparency beyond all four subjects. No ground, no shadow, no grass, nothing behind either object. No glow, haze or backdrop.",
+    "cuts": {
+      "landmark": [
+        98,
+        41,
+        510,
+        576
+      ],
+      "fixture": [
+        804,
+        193,
+        297,
+        378
+      ],
+      "floor": [
+        111,
+        712,
+        434,
+        434
+      ],
+      "wall": [
+        719,
+        712,
+        433,
+        434
+      ]
+    },
+    "sha256": "65c39b3a86731af23ce385db93f825f5f67a0bddded67bde6b4f067e751ad34d"
+  },
+  "8": {
+    "source": "exec-f3dc9bb4-8ff6-4a62-90d0-5887e02c23ca.png",
+    "prompt": "Original Brasswake environment art for region 8. In a perfectly spaced transparent 2×2 sheet, top left only: A circular brass catalogue mechanism with slender central spindle, enclosed bevel drive and shallow radial drawers capped by a tarnished bronze rim. The isolated fixture is a substantial book press on a narrow upright frame, open at the front. Materials: large reddish slate tiles with warm rubbed paths and embrown civic ashlar wall faces. Use the first described object only for the landmark. Top right only: the described isolated small fixture. Bottom left: flat square top-down walkable material sample. Bottom right: flat square orthographic wall material sample. Key layout constraints: centers (25%,25%), (75%,25%), (25%,75%), (75%,75%); four images fully separated by clear transparent gutters and margins, every piece under 44% of image width and height. No diagrams, no text, no swatches outside their cells. For the visible front and right planes use exact 2:1 diagonal ground directions. Landmark footprint 3.0m × 3.0m and 3.8m high, base fitting a 2×2 tile diamond, game display 60px wide. Fixture footprint 0.9m × 0.9m, fits a 1.50m tile, game display 18–26px. Uprights vertical. The square material panels are plain camera-facing textures, no surrounding texture or shadows. Light from upper left in proportioned realistic painted pixel-era fantasy game art. Restrained mottled palette and three grouped values legible on a phone. Genuine transparency beyond all four subjects. No ground, no shadow, no grass, nothing behind either object. No glow, haze or backdrop.",
+    "cuts": {
+      "landmark": [
+        96,
+        18,
+        500,
+        568
+      ],
+      "fixture": [
+        817,
+        101,
+        294,
+        500
+      ],
+      "floor": [
+        102,
+        682,
+        457,
+        460
+      ],
+      "wall": [
+        719,
+        683,
+        462,
+        459
+      ]
+    },
+    "sha256": "f7472645d828c94958540bc4aed97ce482a76d77d372fdc432ec6ec66d7dd633"
+  },
+  "6-cliff": {
+    "region": 6,
+    "source": "exec-effb1000-feb9-496d-8a16-c40edcd899d2.png",
+    "prompt": "One square opaque texture atlas for the Crystal Vaults cave cliff in Brasswake. Render a painterly orthographic vertical slice of dark slate-blue, black-brown and charcoal shale, natural layered geology, four metres high across twelve metres broad, long continuous seams with staggered fractures, clustered mineral stains near the lower edge, fine flecks and selectively worn facets from water. Broad ranges and asymmetrical marks with small local variations. The rock is slightly warmed from the upper left, soft bounced cave light, dark joins. Mostly unlit neutral stone. No visible crystals, no bright accents, no floor, no ground, no borders, no text, no framing, no grid, no abrupt regular repeats. Use the whole image edge to edge, as an actual 2D vertically aligned surface texture, for an isometric role-playing game. Realistic, atmospheric, rich painterly material readable on a phone. Structure light and dark in broad strokes. Avoid identical facets or vertical pilasters.",
+    "cuts": {
+      "cliff": [
+        1,
+        1,
+        1252,
+        1252
+      ]
+    },
+    "sha256": "ef73ab8bbd5cf5781a5d12989795da60402b76ed22a7b077a6834c1d31447ad3"
+  }
+}

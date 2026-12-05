@@ -126,13 +126,13 @@ test('layout revisions retain earned progress and relocate live corpse loot exac
   p.bodies={[enemy.id]:{x:1,y:1,until:1000,loot:{gold:19,items:[{id:'keepsake'}]}},unknown:{until:1000,loot:{gold:1}}};
   assert.equal(P.revise(p,layouts,Dungeons.revision(1),500),true);
   assert.deepEqual(p.seen,{});assert.equal(p.layout,Dungeons.revision(1));
-  assert.deepEqual([p.bodies[enemy.id].x,p.bodies[enemy.id].y],[enemy.x,enemy.y]);
+  assert.deepEqual([p.bodies[enemy.id].x,p.bodies[enemy.id].y],layouts[1].entry);
   assert.deepEqual(p.bodies[enemy.id].loot,{gold:19,items:[{id:'keepsake'}]});assert.equal(p.bodies.unknown,undefined);
   assert.equal(p.gates['r1f0-gate'],true);assert.equal(p.lore['r1f0-lore'],true);assert.equal(p.kills[enemy.id],100);
   assert.equal(p.seals[0],true);assert.equal(p.claimed.vault,true);assert.equal(p.claimed.tutorialKey,true);assert.equal(p.keeper,true);
   p.seen[1]='b1:B';p.bodies[enemy.id].x++;
   assert.equal(P.revise(p,layouts,Dungeons.revision(1),500),false);
-  assert.equal(p.seen[1],'b1:B');assert.equal(p.bodies[enemy.id].x,enemy.x+1,'same-revision corpse position remains settled');
+  assert.equal(p.seen[1],'b1:B');assert.equal(p.bodies[enemy.id].x,layouts[1].entry[0]+1,'same-revision corpse position remains settled');
 });
 
 test('a same-day Archivist defeat survives revision 5 and a prior day cannot reopen its vault',()=>{

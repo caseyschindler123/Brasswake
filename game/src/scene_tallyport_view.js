@@ -23,7 +23,7 @@
     return base+(tallyElevation(step)-base)*venueProgress(step);
   }
   function setTallyCamera(focusX,focusY,centerX,centerY) {
-    const weight=tallyCameraWeight();
+    const weight=map.layout?.diagonal?1:tallyCameraWeight();
     tallyView=null;
     tallySignFaces=[];
     tallyDoorFaces=[];

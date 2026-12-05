@@ -205,6 +205,12 @@ The eight outdoor entrances use individual transparent paintings with registered
 
 ## Packing art into the game
 
+### Diagonal dungeon materials
+
+The [measured place briefs](DUNGEON_DESIGN.md) describe the location palettes, signature silhouettes, light and use. Each region uses a built-in ImageGen reference sheet with a landmark, fixture, walkable material and wall material. Exact prompts, immutable source names, hashes and crops are in the [diagonal art register](../../arttools/dungeon_diagonal_inputs.json). The [packer](../../arttools/dungeon_diagonal_art.cjs) writes the separate material and scene cuts under `game/art/dun/diagonal/`. It uses the locked Chromium browser and the original archived PNGs under `Documents/Brasswake Art Sources/diagonal-dungeons-2026-12-04`.
+
+Project wall returns, bridge edges and stair flights from the measured outline. Run masonry courses over consecutive bays. Use broken natural heights and tracked texture offsets in rock. The stair renderer applies floor texture to treads and puts shaded wall material on the risers, cheeks and aperture. Keep landmark and fixture contacts on their registered footprints. Only player-dependent foreground pieces fade.
+
 **Where art lives:**
 
 | Data | Location | Committed? |
@@ -343,6 +349,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 ## Decision log
 
 - 2026-12-04. Animate creature preparation and release around the existing support point and keep target bounds registered to the base art. The current sprite library supplies the poses through runtime articulation. [World creature combat](plans/2026-12-04-world-creature-combat.md)
+
+- 2026-12-04 — Give each dungeon regional material planes and a distinct landmark. Use the same measured surfaces when painting flights, openings, caps and retaining edges.
 
 - 2026-12-04. Tallyport hangs service signs perpendicular to solid frontage piers. East-facing timber leaves align with their wall and sit above the threshold. Clip projected timber fascia at the stone quay and seat the dock ladder on the water lip. Project waterfront supports, platforms, ladders and caps from physical planes. Vary tile lips and material repairs with the use and exposure of the building. [Town design](TOWN_DESIGN.md)
 

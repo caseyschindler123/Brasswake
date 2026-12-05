@@ -96,32 +96,42 @@ const DungeonProgress = (() => {
         (p.arrivals ||= {})[floor]=true;
     if(!(revision===5&&(oldLayout===3&&layouts[0]?.r===1||oldLayout===4&&layouts[0]?.r!==1)))p.seen={};
     const anchors=new Map(layouts.flatMap(m=>m.entities.filter(e=>e.kind==='dmon'||e.kind==='keeper').map(e=>[e.id,e])));
-    if(revision===5&&oldLayout===4&&p.keeper){
+    if(revision>=5&&oldLayout===4&&p.keeper){
       const previousKeeper=[...anchors.values()].find(e=>e.storyKeeper&&e.deepBoss);
       if(previousKeeper&&p.kills[previousKeeper.id])p.deepBoss=true;
     }
     for(const [id,body]of Object.entries(p.bodies||{})){
       const anchor=anchors.get(id);
       if(!body||!(body.until>now)){delete p.bodies[id];continue;}
-      if(anchor){body.x=anchor.x;body.y=anchor.y;body.floor=anchor.f;continue;}
-      const retired=/^r\d+f(\d+)-lieutenant$/.exec(id), layout=retired&&layouts[Number(retired[1])];
-      if(revision===5&&layout){
-        [body.x,body.y]=[layout.entry[0]+1,layout.entry[1]];
-        body.floor=layout.f;body.orphan=true;
+      if(anchor&&revision<6){body.x=anchor.x;body.y=anchor.y;body.floor=anchor.f;continue;}
+      const retired=/^r\d+f(\d+)-lieutenant$/.exec(id);
+      const layout=layouts[anchor?.f??body.floor??(retired?Number(retired[1]):-1)];
+      if(revision>=5&&layout){
+                [body.x,body.y]=layout.diagonal
+          ? layout.up.landing.map(Math.round) : [layout.entry[0]+1,layout.entry[1]];
+        body.floor=layout.f;body.orphan=!anchor;
       }else delete p.bodies[id];
     }
     p.layout=revision;
     return true;
   }
-  function validPosition(layout, point, progress = { gates:{}, kills:{} }, now = Date.now()) {
-    if (!point || !Number.isInteger(point[0]) || !Number.isInteger(point[1])) return false;
-    const [x,y] = point;
-    if (!(x >= 0 && y >= 0 && x < layout.w && y < layout.h && (layout.tiles[y * layout.w + x] === 1 || layout.tiles[y * layout.w + x] === 4))) return false;
-    return !layout.entities.some(e => {
-      if (e.kind === 'dgate' || e.kind === 'dsecret') return !progress.gates[e.target||e.gate||e.id] && (e.x===x&&e.y===y || (e.cells||[]).some(c=>c[0]===x&&c[1]===y));
-      if ((e.kind==='dmon'||e.kind==='keeper')&&!alive(progress,e,now)) return false;
-      return e.x===x&&e.y===y;
-    });
+  function validPosition(layout, point, progress = { gates:{}, kills:{} }, now = Date.now(), landing = false) {
+    if (!point || !Number.isFinite(point[0]) || !Number.isFinite(point[1])) return false;
+    const blocked=(x,y)=>{
+      if (!(x >= 0 && y >= 0 && x < layout.w && y < layout.h && [1,4].includes(layout.tiles[y*layout.w+x]))) return true;
+      return layout.entities.some(e => {
+        if(e.kind==='dgate'||e.kind==='dsecret')return !progress.gates[e.target||e.gate||e.id] &&
+          (e.x===x&&e.y===y||(e.cells||[]).some(c=>c[0]===x&&c[1]===y));
+        if(landing&&(e.kind==='dmon'||e.kind==='keeper'||e.kind==='dtravel'))return false;
+        if((e.kind==='dmon'||e.kind==='keeper')&&!alive(progress,e,now))return false;
+        return e.x===x&&e.y===y;
+      });
+    };
+    if(layout.diagonal){
+      const diagonal=typeof DungeonDiagonal==='undefined'?require('./dungeon_diagonal'):DungeonDiagonal;
+      return diagonal.clearDisc(point,blocked);
+    }
+    return point.every(Number.isInteger)&&!blocked(...point);
   }
   return { VERSION, RESPAWN, IMPORTANT_RESPAWN, packSeen, unpackSeen, compact, ensure, revise, alive, defeat, missing, canVault, claim, validPosition };
 })();
