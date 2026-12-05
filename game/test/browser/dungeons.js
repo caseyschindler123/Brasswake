@@ -538,8 +538,10 @@ for(let r=1;r<=8;r++){
       __bw.Combat.setSupply('draught');
       if(expedition){
         // Use learned support spells and a practiced shield for sustained combat.
+        __bw.S.sk.healing=0;
         __bw.S.sk.parrying=100;
-        for(const [slot,id] of ['magery.healing','magery.ward'].entries()){
+        if(Progression.total(__bw.S)>Progression.CAP)throw Error('Expedition character exceeds the training cap');
+        for(const [slot,id] of ['magery.healing','magery.ward','magery.fireball','magery.force-wave'].entries()){
           Techniques.learn(__bw.S,id);
           if(!__bw.Combat.equip(id,slot).ok)throw Error('Missing expedition action '+id);
         }

@@ -61,8 +61,13 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade}){
   const hurt=!healed&&(beginner?hp<=maxHp-30:hp<maxHp*.7);
   const low=mana<(mend?Math.max(attack.mana,mend.mana):attack.mana)||stamina<(attack.stamina||0);
   const ward=view.loadout.find(a=>a?.id==='magery.ward');
-  const surrounded=!!ward?.eligible&&mana>=ward.mana+attack.mana&&Scene.tacticalTime()>=wardUntil&&
-    Scene.ents().filter(e=>e.combat?.phase==='chase'&&Scene.combatFacts(e)?.distance<=3).length>=2;
+  const threats=Scene.ents().filter(e=>e.combat?.phase==='chase'&&Scene.combatFacts(e)?.distance<=3).length;
+  const surrounded=!!ward?.eligible&&mana>=ward.mana+attack.mana&&Scene.tacticalTime()>=wardUntil&&threats>=2;
+  const force=view.loadout.find(a=>a?.id==='magery.force-wave');
+  const fireball=view.loadout.find(a=>a?.id==='magery.fireball');
+  const canForce=force?.ready&&mana>=force.mana+12&&view.target?.distance<1.7&&threats>=2&&hp<maxHp*.7;
+  const canBurst=fireball?.ready&&mana>=fireball.mana+24&&view.target?.hp>=95;
+  const strike=canForce?force:canBurst?fireball:attack;
   if(!beginner&&!attack.eligible&&!(hurt&&healing.eligible)&&!surrounded&&!(low&&recover.eligible)){
     const ids=new Set([...document.querySelectorAll('.creature-plate[data-creature-id][aria-pressed="false"]')].map(b=>b.dataset.creatureId));
     const alternate=Scene.ents().filter(e=>ids.has(e.id)&&!e.npcHunter).map(e=>Scene.combatFacts(e))
@@ -77,7 +82,7 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade}){
       if(step)return {step};
     }
   }
-  const choice=hurt&&healing.eligible?healing:surrounded?ward:(low||!beginner&&!attack.eligible)&&recover.eligible?recover:attack;
+  const choice=hurt&&healing.eligible?healing:surrounded?ward:(low||!beginner&&!strike.eligible)&&recover.eligible?recover:strike;
   if(!choice.ready&&!choice.canApproach)return false;
   // The real action bar renders on its own cadence after recovery reaches 0.
   // Wait for its enabled state too; observing the model must not bypass ARIA.
