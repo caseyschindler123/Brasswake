@@ -75,13 +75,22 @@ async function barrowsRelease(page, info) {
   await expect.poll(async () => Number(await hp.getAttribute('aria-valuenow'))).toBeGreaterThan(before);
   await expect(page.getByRole('button', {name:'Boost with SQL?'})).toBeVisible();
   await screenshot(page, info, 'published-barrow-mouth-and-base-heal');
-  // Both faces of this tomb face south. From each arrival the next northward
-  // walk crosses the painted sill. Release the key between the two crossings.
+  // The keys are screen-relative, while the sill and stair axes are physical.
   for (const inside of [true, false]) {
-    await page.keyboard.down('w');
+    const keys = await page.evaluate(entering => {
+      const exit = entering ? null : Scene.find(e => e.kind === 'dtravel' && e.to < 0);
+      if (!entering && !exit?.flight) throw new Error('The measured surface stair is missing');
+      const approach = entering ? [0, -1] : exit.flight.inward.map(value => -value);
+      const [x, y] = Scene.projectHeading(...approach), cutoff = Math.sin(Math.PI / 8);
+      return [x > cutoff ? 'd' : x < -cutoff ? 'a' : null,
+        y > cutoff ? 's' : y < -cutoff ? 'w' : null].filter(Boolean);
+    }, inside);
     try {
+      for (const key of keys) await page.keyboard.down(key);
       await expect.poll(() => page.evaluate(() => Scene.inDungeonMap()), {timeout:5000}).toBe(inside);
-    } finally { await page.keyboard.up('w'); }
+    } finally {
+      for (const key of keys.reverse()) await page.keyboard.up(key);
+    }
     await expect(page.locator('#sheet')).toBeHidden();
     await expect(page.locator('#combat-result')).toBeHidden();
     if (inside) {
