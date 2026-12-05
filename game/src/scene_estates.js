@@ -275,6 +275,7 @@
     const registered=EstateArt.walkIn?.[h.blueprint];
     const foundation=registered&&LandmarkFootprints.compileTrace(registered.trace);
     b.walkInEstate=true;
+    b.estateStyle=design.style;
     worldBuilding(m,b,{id:id+':0',name:h.name,estate:true,shape:'rect',doors:[door],foundation,
       diagram:estatePartitions(design,0)});
     estateFurnish(m,b,design,0);
@@ -324,7 +325,7 @@
       for(const x of [center-3,center+3])pieces.push(['bench',x,h/2],['bench',x,h/2+2]);
     }
     const fitted=pieces.filter(([,x,y])=>b.plan.tiles[Math.floor(y)*w+Math.floor(x)]===Buildings.FLOOR);
-    venueFit(b,fitted);
+    b.furniture=fitted.map(([piece,x,y])=>({p:'f'+design.style+'_'+piece,x,y}));
     for(const [piece,x,y] of fitted){
       if(piece==='rug')continue;
       const i=(b.y+Math.floor(y))*m.w+b.x+Math.floor(x);
@@ -335,7 +336,7 @@
     const {building:b,landing,stair}=v, {w,h,r}=b, n=w*h;
     const m={w,h,r,venue:v,t:new Uint8Array(n),solid:new Uint8Array(n),keep:new Uint8Array(n),
       o:new Uint8Array(n),b:new Uint8Array(n),reg:new Uint8Array(n),occ:new Map(),ents:[],blds:[]};
-    const upper={x:0,y:0,w,h,r,slot:'upper',by:h*T-1,estateUpper:true};
+    const upper={x:0,y:0,w,h,r,slot:'upper',by:h*T-1,estateUpper:true,estateStyle:b.estateStyle};
     worldBuilding(m,upper,{id:v.id+'-room',doors:[],name:v.name,foundation:b.foundation,
       diagram:estatePartitions(Estates.plan(b.home.blueprint),v.floor)});
     upper.indoor=true;
@@ -596,7 +597,12 @@
         const north=tilled.has(Estates.cell(e.x,e.y-1)),south=tilled.has(Estates.cell(e.x,e.y+1));
         for(const fraction of [.27,.73]){
           const xx=x+T*fraction, start=y+(north?0:1.3),end=y+T-(south?0:1.3);
-          g.strokeStyle='#38231590';g.lineWidth=.7;g.beginPath();g.moveTo(xx,start);g.lineTo(xx,end);g.stroke();
+          const furrow=(offset,color,width)=>{
+            g.strokeStyle=color;g.lineWidth=width;
+            g.beginPath();g.moveTo(xx+offset,start);g.lineTo(xx+offset,end);g.stroke();
+          };
+          furrow(-.47,e.watered?'#ab825274':'#d1ab697c',.58);
+          furrow(.05,'#332016b0',.75);
         }
         if(e.tending==='Weed'){
           g.fillStyle='#79814c';g.fillRect(x+T*.52,y+T*.56,1.8,1.7);

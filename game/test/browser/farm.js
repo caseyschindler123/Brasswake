@@ -328,7 +328,9 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
   await page.evaluate(()=>{
     const farm=__bw.A.worlds[0].farm,tile=farm.parcels['farm-test-home'].tiles['0,0'];
     tile.soil='tilled';tile.crop={id:'glassbell',life:Farm.nextId(farm),elapsed:48*60000,care:3};
-    __bw.S.sk.harvesting=95;__bw.S.hp=30;__bw.save();
+    __bw.S.sk.harvesting=95;__bw.S.hp=30;
+    __bw.S.deeds=[{blueprint:'1-cottage',uid:'protected-a'},{blueprint:'1-cottage',uid:'protected-b'}];
+    __bw.save();
   });
   await home(page);await open(page).getByRole('button',{name:/^Plot 0,0/}).click();await click(page,'Harvest');
   await expect(page.locator('#enc .farm-risk')).toContainText('30 poison damage');
@@ -351,12 +353,15 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
   await expect(page.locator('#enc')).toContainText('Poison overcame you');
   const pending=await page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v9')));
   expect(pending.worlds[0].slots[0].deathPending).toBeTruthy();
+  expect(pending.worlds[0].slots[0].deeds.map(deed=>deed.uid)).toEqual(['protected-a','protected-b']);
+  expect(pending.worlds[0].slots[0].remains?.deeds).toBeUndefined();
   expect(pending.worlds[0].farm.gold).toBe(8);
   expect(pending.worlds[0].farm.parcels['farm-test-home'].tiles['0,0'].crop).toBeNull();
   await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=playslot]').first().click();
   await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending);
   expect(await page.evaluate(()=>[__bw.S.deathPending,__bw.S.stats.falls,__bw.S.farmGoods||{}])).toEqual([null,1,{}]);
+  expect(await page.evaluate(()=>__bw.S.deeds.map(deed=>deed.uid))).toEqual(['protected-a','protected-b']);
   expect((await state(page)).parcels['farm-test-home'].tiles['0,0'].crop).toBeNull();
   if(info.project.name==='phone-chromium'){
     await page.setViewportSize({width:390,height:720});

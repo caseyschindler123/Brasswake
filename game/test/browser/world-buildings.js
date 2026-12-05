@@ -81,9 +81,19 @@ test('eight architects sell only their 33 local blueprints and debit once per pu
   const ids=['cottage','homestead','great-house','manor','castle'];
   const prices=[4000,14000,32000,60000,150000];
   let count=0;
+  const deedIds=new Set();
+  const startingGear=await frame.evaluate(()=>{
+    const gear=structuredClone(__bw.S.inv);
+    __bw.S.inv=Array.from({length:100},(_,i)=>({id:'full-bag-'+i,name:'Test ring',slot:'ring',
+      rarity:'common',tier:1,stats:{}}));
+    return gear;
+  });
   for(let town=1;town<=8;town++){
     await atArchitect(frame,town);
     await expect(frame.locator('[data-a=quoteestate]')).toHaveCount(town===8?5:4);
+    await frame.waitForFunction(()=>[...document.querySelectorAll('.estate-stock canvas')].every(canvas=>
+      canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some((value,index)=>index%4===3&&value>0)));
+    if(town===1)await screenshot(page,info,'architect-painted-models');
     for(let i=0;i<(town===8?5:4);i++){
       const id=town+'-'+ids[i],cost=prices[i];
       const row=frame.locator(`[data-a=quoteestate][data-id="${id}"]`);
@@ -108,7 +118,17 @@ test('eight architects sell only their 33 local blueprints and debit once per pu
       const after=await frame.evaluate(()=>({
         purse:__bw.S.gold,bank:__bw.S.bank.gold,deed:__bw.S.deeds.at(-1),count:__bw.S.deeds.length
       }));
-      expect(after).toEqual({purse:0,bank:before-cost,deed:{blueprint:id},count:++count});
+      expect(after).toEqual({purse:0,bank:before-cost,deed:{blueprint:id,uid:expect.any(String)},count:++count});
+      expect(deedIds.has(after.deed.uid)).toBe(false);
+      deedIds.add(after.deed.uid);
+      if(town===1&&i===0){
+        const bag=await frame.evaluate(gear=>{
+          const count=__bw.S.inv.length;
+          __bw.S.inv=gear;
+          return count;
+        },startingGear);
+        expect(bag).toBe(100);
+      }
     }
   }
   expect(errors).toEqual([]);
@@ -166,6 +186,23 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
   const confirm=frame.locator('#placebar [data-a=placego]');
   await expect(confirm).toBeEnabled();
   await screenshot(page,info,'estate-cottage-preview');
+  const beforeWrite=await frame.evaluate(()=>{
+    const snapshot=()=>JSON.stringify([__bw.S.homes,__bw.S.deeds,__bw.S.gold,__bw.S.bank.gold]);
+    const before=snapshot();
+    const write=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='brasswake.acct.v9'){
+        Storage.prototype.setItem=write;
+        throw new DOMException('Fixture could not write save','QuotaExceededError');
+      }
+      return write.call(this,key,value);
+    };
+    return before;
+  });
+  await confirm.click();
+  await expect(frame.locator('#toast')).toContainText('The save could not be written');
+  expect(await frame.evaluate(()=>JSON.stringify([__bw.S.homes,__bw.S.deeds,__bw.S.gold,__bw.S.bank.gold]))).toBe(beforeWrite);
+  await expect(confirm).toBeEnabled();
   await confirm.click();
   const id=await frame.evaluate(()=>__bw.S.homes.at(-1).id);
   const gateEntry=await frame.evaluate(id=>{

@@ -4,7 +4,7 @@ const { observeErrors, screenshot } = require('./flow');
 module.exports = ({surface}) => {
   test('diagonal households render all 33 blueprints and assemble every furnished floor', async ({page},info)=>{
     test.skip(info.project.name!=='desktop-chromium','The catalog uses a fixed desktop canvas and scale.');
-    test.setTimeout(240000);
+    test.setTimeout(process.env.BW_HOUSEHOLD_EVIDENCE==='1'?420000:240000);
     await page.setViewportSize({width:3150,height:2500});
     const errors=observeErrors(page);
     const frame=await surface(page);
@@ -68,14 +68,16 @@ module.exports = ({surface}) => {
     for(const record of records){
       const {id,quote}=record;
       const floors=record.stairs+1;
-      const finished=await frame.evaluate(({id,quote,site:[x,y],floors})=>{
+      const captureFloors=process.env.BW_HOUSEHOLD_EVIDENCE==='1';
+      const result=await frame.evaluate(async ({id,quote,site:[x,y],floors,captureFloors})=>{
         const plan=Estates.plan(id);
         Scene.addHome({id:'diagonal-catalog',name:id,layout:2,blueprint:id,x,y,w:plan.w,h:plan.h,
           shape:plan.shape,r:Scene.estateRegion(x,y),land:quote.cells,gate:quote.gate,chest:[],
           cleared:Object.fromEntries(quote.objects.map(o=>[o.id,o]))});
         const {world,P,draw}=Scene.debug(), b=world.blds.find(candidate=>candidate.home?.id==='diagonal-catalog');
         const previous=[P.x,P.y,P.fx,P.fy,P.venueFloor];
-        const counts=[];
+        const counts=[], images=[];
+        const stage=document.querySelector('#stage canvas.game');
         for(let floor=0;floor<floors;floor++){
           const flight=floor?b.estateStairs[floor-1]:null;
           const door=b.plan.doors[0].inside;
@@ -84,11 +86,20 @@ module.exports = ({surface}) => {
           if(Scene.estateFloor()!==floor)throw Error(id+' is missing floor '+floor);
           draw();
           counts.push(flight?flight.room.blds[0].furniture.length:b.furniture.length);
+          if(captureFloors){
+            const canvas=document.createElement('canvas'), width=Math.min(stage.width,800);
+            canvas.width=width;canvas.height=Math.round(width*stage.height/stage.width);
+            canvas.getContext('2d').drawImage(stage,0,0,canvas.width,canvas.height);
+            images.push(canvas.toDataURL('image/png').split(',')[1]);
+          }
         }
         [P.x,P.y,P.fx,P.fy,P.venueFloor]=previous;
         Scene.dropHome(b.home.id);
-        return counts;
-      },{floors,site,id,quote});
+        return {counts,images};
+      },{floors,site,id,quote,captureFloors});
+      const finished=result.counts;
+      result.images.forEach((png,floor)=>require('node:fs').writeFileSync(
+        info.outputPath(id+'-floor-'+(floor+1)+'.png'),Buffer.from(png,'base64')));
       expect(finished.every(n=>n>=3)).toBe(true);
       record.furnishings=finished;
       delete record.quote;

@@ -226,6 +226,36 @@ const Estates = (() => {
     return {kind,why:errors[0]?.why||(!gate?'path':null),errors,cells:[...cells],
       gate,route:allowance!=null&&gate?yardPath(door,gate.from,walkable):[],edges:boundary(cells).map(edge=>shore(edge.to)?{...edge,shore:true}:edge),objects:[...objects.values()],added,price,extra};
   }
+  // Individual deeds use a stable key even when identical scrolls share the bag.
+  function normalizeDeeds(slot) {
+    if (!Array.isArray(slot.deeds)) return;
+    const used = new Set();
+    const reserved = new Set(slot.deeds.map(deed => deed?.uid).filter(uid => typeof uid === 'string' && uid));
+    slot.deeds.forEach((deed, index) => {
+      if (!deed || typeof deed !== 'object' || Array.isArray(deed)) return;
+      if (typeof deed.uid !== 'string' || !deed.uid || used.has(deed.uid)) {
+        let next = index;
+        while (reserved.has('legacy-' + next)) next++;
+        deed.uid = 'legacy-' + next;
+        reserved.add(deed.uid);
+      }
+      used.add(deed.uid);
+    });
+  }
+  function preservePaidEstates(world) {
+    const modern = world.homes?.some(home => plan(home?.blueprint)
+      || (home?.id && Number.isFinite(home.x) && Number.isFinite(home.y)))
+      || world.slots?.some(slot => slot?.deeds?.some(deed => plan(deed?.blueprint)))
+      || Object.values(world.farm?.sightings || {}).some(sighting => sighting?.attempt);
+    if (modern) world.estateVersion = 1;
+    else if (world.estateVersion !== 1) {
+      // Shape/material scrolls still have a working placement path.
+      const deeds = world.slots.map(slot => slot?.deeds);
+      resetLegacy(world, () => null);
+      deeds.forEach((list, index) => { if (Array.isArray(list)) world.slots[index].deeds = list; });
+    }
+    for (const slot of world.slots || []) if (slot) normalizeDeeds(slot);
+  }
   function resetLegacy(world, regionAt = n => n) {
     if (world.estateVersion===1) return world;
     const removed = new Set((world.homes||[]).map(h=>h?.id).filter(Boolean));
@@ -249,6 +279,6 @@ const Estates = (() => {
     }
     return world;
   }
-  return {catalog,plan,stock,architect,prices,cell,xy,rect,setback,starter,shapedYard,expansion,boundary,neighbors,flood,quote,validHome,resetLegacy};
+  return {catalog,plan,stock,architect,prices,cell,xy,rect,setback,starter,shapedYard,expansion,boundary,neighbors,flood,quote,validHome,resetLegacy,normalizeDeeds,preservePaidEstates};
 })();
 if (typeof module!=='undefined') module.exports = Estates;

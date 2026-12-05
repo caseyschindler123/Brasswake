@@ -172,3 +172,17 @@ test('adjustable yards preserve the setback, redistribute wet land and charge on
   assert.notEqual(E.xy(q.gate.to)[0],18);
   assert.equal(E.shapedYard(blueprint,x,y,door,read,required,[10,9,15,15]).why,'setback');
 });
+
+test('paid estates and duplicate legacy deeds survive a missing version marker',()=>{
+  const a={blueprint:'1-cottage'},b={blueprint:'1-cottage'},c={shape:0,mat:0};
+  const world={homes:[{id:'home-a',blueprint:'1-cottage'}],slots:[{deeds:[a,b,c]}],
+    farm:{sightings:{hart:{attempt:{owner:'owner-1',progress:2}}}}};
+  E.preservePaidEstates(world);
+  assert.equal(world.estateVersion,1);
+  assert.equal(world.homes[0].id,'home-a');
+  assert.equal(world.farm.sightings.hart.attempt.progress,2);
+  assert.equal(new Set([a.uid,b.uid,c.uid]).size,3);
+  const saved=structuredClone(world);
+  E.preservePaidEstates(world);
+  assert.deepEqual(world,saved);
+});

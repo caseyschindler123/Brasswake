@@ -691,7 +691,7 @@ const BuildingView = (() => {
       const { image, g } = canvas(w, h);
       draw(g, art, 0, 0, w, h);
       // The training mats lie on the floor under the sparring students.
-      fittings.push({ image, x: x * T - w / 2, y: feet - h, sortY: p === 'venue_training_mat' ? 0 : feet, front: false });
+      fittings.push({ image, x: x * T - w / 2, y: feet - h, sortY: p === 'venue_training_mat' ? 0 : feet, front: false, piece:p });
     }
     const upperWalls=painted&&storeyLift?renderPaintedWalls(plan,kit,storeyLift,true).map(w=>({...w,y:w.y-WALL_HEIGHT})):[];
     const left = Math.min(0, ...walls.map(wall => wall.x), ...fittings.map(item => item.x));

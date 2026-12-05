@@ -247,7 +247,7 @@ test('legacy dye discoveries convert once and the applied effects survive the sa
   assert.deepEqual(JSON.parse(storage.get(key)).worlds[0].slots[0].dyes,{iri:1});
 });
 
-test('the one-time estate reset drops old homes and crops while preserving savings and portable supplies',()=>{
+test('a versionless save preserves a playable legacy home and its paid plot, chest and supplies',()=>{
   const storage=new Map(), runtimeV9=runtime(storage), account=runtimeV9.account();
   const world=account.worlds[0];
   world.cur=world.main=0;
@@ -267,11 +267,11 @@ test('the one-time estate reset drops old homes and crops while preserving savin
   later.loadDevice();later.save();
   const result=JSON.parse(storage.get(key));
   assert.equal(result.worlds[0].farm.gold,8);
-  assert.deepEqual(result.worlds[0].farm.parcels,{});
+  assert.deepEqual(result.worlds[0].farm.parcels,savedWorld.farm.parcels);
   assert.equal(result.worlds[0].estateVersion,1);
   assert.deepEqual(result.worlds[0].slots[0].farmGoods,{'seed:oats':2});
   assert.equal(result.worlds[0].slots[0].bank.gold,71);
   assert.equal(result.worlds[0].slots[0].horse.owned,true);
-  assert.deepEqual(result.worlds[0].homes,[]);
+  assert.deepEqual(result.worlds[0].homes,savedWorld.homes);
   assert.equal(result.worlds[1].farm,undefined);
 });

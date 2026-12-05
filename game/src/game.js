@@ -78,7 +78,7 @@
   function loadCur() {
     resetTactics();
     for (const world of A.worlds) {
-      Estates.resetLegacy(world, () => null);
+      Estates.preservePaidEstates(world);
       WorldProgress.migrateAccount(world);
       equipmentTree(world.homes);
       world.slots = world.slots.map(slot => {
@@ -3183,27 +3183,34 @@
   const estateStyle=h=>Estates.plan(h.blueprint);
   const estateMoney=n=>n.toLocaleString('en-US')+' gold';
   const nextEstateTier=h=>Estates.stock(estateStyle(h)?.style).find(p=>p.price>estateStyle(h)?.price);
+  const architectReach = () => liveService('architect')
+    && Scene.farmReach(CE) && (Scene.inInterior() || !CE.venueFloor);
+  const deedIndex = uid => S.deeds?.findIndex(deed => deed?.uid === uid) ?? -1;
   function architectSheet(){
     deedQuote=null;
-    if(!liveService('architect'))return;
+    if(!architectReach())return;
     const stock=Estates.stock(CE.r);
-    sheet(`<h2>${esc(CE.name)}, architect</h2><p>Buy a local blueprint and carry it in your bag. ${estateMoney(funds())} available from your purse and bank.</p><ul class="goods estate-stock">${stock.map(p=>
-      `<li class="good"><img alt="" loading="lazy" src="art/${EstateArt.walkIn[p.id].file}"><div><b>${esc(blueprintName(p))}</b><small>${p.w} × ${p.h} · ${p.floors} ${p.floors===1?'floor':'floors'} · ${p.yard} included yard tiles</small></div><button class="btn sm" data-a="quoteestate" data-id="${p.id}"${funds()<p.price?' disabled':''}>${estateMoney(p.price)}</button></li>`).join('')}</ul>`);
+    sheet(`<h2>${esc(CE.name)}, architect</h2><p>${estateMoney(funds())} available</p><ul class="goods estate-stock">${stock.map(p=>
+      `<li class="good"><canvas width="176" height="132" aria-hidden="true" data-blueprint="${p.id}"></canvas><div><b>${esc(blueprintName(p))}</b><small>${p.w} × ${p.h} · ${p.floors} ${p.floors===1?'floor':'floors'} · ${p.yard} included yard tiles</small></div><button class="btn sm" data-a="quoteestate" data-id="${p.id}"${funds()<p.price?' disabled':''}>${estateMoney(p.price)}</button></li>`).join('')}</ul>`);
+    paintBlueprintPreviews();
+  }
+  function paintBlueprintPreviews(){
+    for(const canvas of $('#sheet').querySelectorAll('canvas[data-blueprint]')) Scene.householdThumb(canvas,canvas.dataset.blueprint);
   }
   function estateQuoteBlueprint(id){
     const p=Estates.plan(id);
-    if(!p||!liveService('architect')||CE.r!==p.style||funds()<p.price)return;
+    if(!p||!architectReach()||CE.r!==p.style||funds()<p.price)return;
     const token=String(++deedQuoteSerial), purse=Math.min(S.gold,p.price);
     deedQuote={token,blueprint:p.id,purse,owner:S,vendor:CE,world:A.world};
     sheet(`<h2>Buy ${esc(blueprintName(p))} blueprint</h2><p>${estateMoney(purse)} from your purse and ${estateMoney(p.price-purse)} from your bank.</p><div class="row end"><button class="btn quiet" data-a="architectstock">Back</button><button class="btn solid" data-a="confirmestate" data-token="${token}">Buy · ${estateMoney(p.price)}</button></div>`);
   }
   function estateConfirmBlueprint(token){
     const q=deedQuote,p=Estates.plan(q?.blueprint);
-    if(!p||q.token!==token||q.owner!==S||q.world!==A.world||CE!==q.vendor||!liveService('architect'))return;
+    if(!p||q.token!==token||q.owner!==S||q.world!==A.world||CE!==q.vendor||CE.r!==p.style||!architectReach()||!$('#sheet [data-a=confirmestate][data-token="'+token+'"]'))return;
     if(funds()<p.price||Math.min(S.gold,p.price)!==q.purse)return architectSheet();
     const result=farmCommit(()=>{
       pay(p.price);
-      (S.deeds||=[]).push({blueprint:p.id});
+      (S.deeds||=[]).push({blueprint:p.id,uid:crypto.randomUUID()});
       return true;
     });
     if(result!==true)return toast(result);
@@ -3218,7 +3225,10 @@
       ...(kind==='upgrade'?{x:home.x,y:home.y}:{})});
     placeBar();
   }
-  const estateQuoteText=q=>JSON.stringify([q.why,q.price,q.cells,q.gate,q.edges,q.assetShift,q.extra,q.objects?.map(o=>o.id)]);
+  const estateQuoteText=q=>JSON.stringify([q.why,q.price,q.cells,q.gate,q.edges,q.assetShift,q.extra,q.stallCell,q.plotCell,q.objects?.map(o=>o.id)]);
+  const estatePayment=(kind,price)=>JSON.stringify(['house','upgrade','relocate'].includes(kind)
+    ? [Math.min(S.gold,price),price-Math.min(S.gold,price)] : [price]);
+
   function estatePlaceBar(g){
     const q=g?.quote;
     const el=$('#placebar');
@@ -3227,8 +3237,9 @@
     const label={house:'Build here',upgrade:'Buy upgrade',relocate:'Move estate',land:'Buy land',stall:'Place stall',plot:'Till here'}[PL.kind];
     const title=personal?blueprintName(PL.blueprint):{land:'Expand property',stall:'Place a stall',plot:'Till a plot'}[PL.kind];
     const boundary=g?.boundary;
+    if(g&&q)g.payment=estatePayment(PL.kind,q.price);
     el.classList.toggle('estate-fence-editor',!!boundary);
-    const cost=q&&!q.why?`${q.added&&PL.kind==='land'?q.added+' new squares · ':''}${q.objects.length?q.objects.length+' objects to move · ':''}${boundary?q.extra+' extra tiles · ':''}${estateMoney(q.price)} · ${personal?'purse and bank':'farm wallet'}${available<(q.price||0)?' · short '+estateMoney(q.price-available):''}`:'';
+    const cost=q&&!q.why?`${q.added&&PL.kind==='land'?q.added+' new squares · ':''}${q.objects.length?q.objects.length+' objects to move · ':''}${boundary?q.extra+' extra tiles · ':''}${PL.kind==='house'?'Site · ':''}${estateMoney(q.price)} · ${personal?'purse and bank':'farm wallet'}${available<(q.price||0)?' · short '+estateMoney(q.price-available):''}`:'';
     const edit=PL.kind!=='house'?'':boundary?'<button class="btn sm quiet" data-a="estateboundary">Reset fence</button>':'<button class="btn sm quiet" data-a="estateboundary"'+(q?.why?' disabled':'')+'>Set fence</button>';
     const summary=boundary&&!q?.why&&g.boundaryChanged?'<small>'+PL.blueprint.yard+' included · '+q.redistributed+' redistributed · '+q.omitted+' unavailable<br>Stall: '+(q.stallCell?'fits':'no room')+' · Plot: '+(q.plotCell?'fits':'no room')+'</small>':boundary?'<small>'+PL.blueprint.yard+' included</small>':'';
     const sides=['West','North','East','South'];
@@ -3241,12 +3252,12 @@
     startEstatePreview(kind,{home:h});
   }
   function confirmEstatePlacement(g){
-    const {kind,owner,world,blueprint,home,deed}=PL;
+    const {kind,owner,world,blueprint,home,deedUid}=PL;
     if(owner!==S||world!==A.world||kind!=='house'&&homeById(home?.id)!==home)return ACT.placecancel();
-    const index=S.deeds?.indexOf(deed)??-1;
-    if(kind==='house'&&index<0)return ACT.placecancel();
+    const index=kind==='house' ? deedIndex(deedUid) : -1;
+    if(kind==='house'&&(index<0||S.deeds[index].blueprint!==blueprint.id))return ACT.placecancel();
     const quote=Scene.estateFits(g);
-    if(estateQuoteText(quote)!==estateQuoteText(g.quote)){
+    if(estateQuoteText(quote)!==estateQuoteText(g.quote)||g.payment!==estatePayment(kind,quote.price)){
       g.quote=quote;g.why=quote.why;placeBar();return;
     }
     if(quote.why||kind==='land'&&!quote.added)return;
@@ -3255,7 +3266,7 @@
     if(wallet<quote.price)return placeBar();
     const {x,y}=g;
     const record=kind==='house'?{
-      id:'h'+Date.now().toString(36)+'-'+rid().toString(36),blueprint:blueprint.id,layout:2,
+      id:'h'+Date.now().toString(36)+'-'+rid().toString(36),blueprint:blueprint.id,layout:2,deedUid,
       shape:blueprint.shape,mat:0,x,y,w:blueprint.w,h:blueprint.h,r:Scene.estateRegion(x,y),
       wall:PAINT.wall[0][1],roof:PAINT.roof[0][1],pad:0,chest:[],name:blueprintName(blueprint),
     }:{...home};
@@ -3270,8 +3281,8 @@
     for(const object of quote.objects)cleared[object.id]=object;
     Object.assign(record,{land:quote.cells,gate:quote.gate,cleared});
     const homeIndex=home?S.homes.indexOf(home):S.homes.length;
-    if(kind!=='plot')S.homes[homeIndex]=record;
     const result=farmCommit(()=>{
+      if(kind!=='plot')S.homes[homeIndex]=record;
       if(kind==='house'){pay(quote.price);S.deeds.splice(index,1);}
       else if(kind==='upgrade')pay(quote.price);
       else if(kind==='relocate')Farm.shiftParcel(farmState(),record.id,...quote.assetShift);
@@ -3290,11 +3301,7 @@
       if(!personal)farmState().gold-=quote.price;
       return true;
     });
-    if(result!==true){
-      if(kind==='house')S.homes.pop();
-      else if(kind!=='plot')S.homes[homeIndex]=home;
-      return toast(result);
-    }
+    if(result!==true)return toast(result);
     if(kind==='relocate')Scene.restoreHomes(S.homes);
     else if(kind!=='plot'){
       if(home)Scene.dropHome(home.id);
@@ -3309,13 +3316,13 @@
     el.innerHTML = `<b>${esc(HMAT[PL.mat][0])} ${esc(lc(HOUSES[PL.shape][0]))}</b><span>${why ? esc(msg) : 'Clear ground. ' + esc(msg)}</span><div class="row"><button class="btn sm quiet" data-a="placecancel">Cancel</button><button class="btn sm solid" data-a="placego"${why ? ' disabled' : ''}>Build here</button></div>`; }
   function startPlace(token) {
     const offer=deedPlacementOffer;
-    if(!offer||offer.token!==token||offer.owner!==S||offer.world!==A.world||!S.deeds?.includes(offer.deed))return;
-    const deed=offer.deed;
+    if(!offer||offer.token!==token||offer.owner!==S||offer.world!==A.world||deedIndex(offer.deedUid)<0)return;
+    const deed=S.deeds[deedIndex(offer.deedUid)];
     const blueprint=Estates.plan(deed.blueprint);
-    if(blueprint){deedPlacementOffer=null;return startEstatePreview('house',{deed,blueprint});}
+    if(blueprint){deedPlacementOffer=null;return startEstatePreview('house',{deedUid:deed.uid,blueprint});}
     if(!HOUSES[deed.shape]||!HMAT[deed.mat])return;
     if (Scene.inDungeon()) return toast('Houses go outdoors.');
-    PL = { deed, owner:S, world:A.world, shape:deed.shape, mat:deed.mat };
+    PL = { deedUid:deed.uid, owner:S, world:A.world, shape:deed.shape, mat:deed.mat };
     closeSheet(); tab = 'world'; render();
     Scene.ghost({ w: HOUSES[deed.shape][1], h: HOUSES[deed.shape][2] }); placeBar();
   }
@@ -3824,11 +3831,13 @@
       ...(have('hide') ? [bagStack('Hides','pelt',have('hide'),'supplyinfo','hides')] : []),
       ...[1,2,3,4,5,6,7,8].filter(have).map(k => bagStack(MATS[k],'mat'+k,have(k),'supplyinfo',k)),
     ];
-    const deeds = (S.deeds || []).flatMap((d,k) => {
+    Estates.normalizeDeeds(S);
+    const deeds = (S.deeds || []).flatMap(d => {
+      if(!d?.uid)return [];
       const blueprint=Estates.plan(d.blueprint);
       const name=blueprint?blueprintName(blueprint)+' blueprint':
         HOUSES[d.shape]&&HMAT[d.mat]&&HMAT[d.mat][0]+' '+lc(HOUSES[d.shape][0]);
-      return name?[bagStack(name,'deed',null,'bagdeed',k)]:[];
+      return name?[bagStack(name,'deed',null,'bagdeed',d.uid)]:[];
     });
     const dyes = SPECIAL.filter(d => S.dyes?.[d.id]).map(d => bagStack(d.n+' dye','dye-'+d.id,S.dyes[d.id],'bagdye',d.id));
     const gear = spare.filter(item=>!item.trophy).map(bagItemButton);
@@ -3916,8 +3925,11 @@
   function farmCommit(change) {
     if(staleDevice())return 'Reload to use the newer save on this device.';
     const world=A.worlds[A.world], old=world.farm, actor=structuredClone(slotOut(S)), oldSlot=world.slots[world.cur];
+    const homes=world.homes.slice(), revision=A.rev, savedAt=A.at;
     world.farm=structuredClone(farmState());
     function restore(){
+      A.rev=revision;A.at=savedAt;
+      world.homes.splice(0,world.homes.length,...homes);
       world.farm=old;world.slots[world.cur]=oldSlot;
       for(const key of Object.keys(S))if(key!=='homes'&&key!=='codex'&&!Object.hasOwn(actor,key))delete S[key];
       Object.assign(S,actor);
@@ -4349,14 +4361,20 @@
       if (!PL || !g) return;
       if(PL.kind)return confirmEstatePlacement(g);
       if(staleDevice())return toast('A newer save is open. Reload before continuing.');
-      const index = S.deeds?.indexOf(PL.deed) ?? -1;
+      const index = deedIndex(PL.deedUid);
       if (PL.owner !== S || PL.world !== A.world || index < 0) return ACT.placecancel();
       g.why = Scene.homeFits(g.x, g.y, g.w, g.h);
       if (g.why) return placeBar();
       const n = S.homes.length + 1;
       const h = { id: 'h' + Date.now().toString(36) + '-' + rid().toString(36), shape: PL.shape, mat: PL.mat, x: g.x, y: g.y, w: g.w, h: g.h, r: Scene.region(), wall: PAINT.wall[0][1], roof: PAINT.roof[0][1], pad: 0, chest: [], name: n === 1 ? 'Your home' : 'Home ' + n };
-      S.deeds.splice(index, 1); S.homes.push(h); Scene.addHome(h);
-      ACT.placecancel(); save(); toast('Built. Tap the door to go in.');
+      const result=farmCommit(()=>{
+        S.deeds.splice(index,1);
+        S.homes.push(h);
+        return true;
+      });
+      if(result!==true)return toast(result);
+      Scene.addHome(h);
+      ACT.placecancel(); toast('Built. Tap the door to go in.');
     },
     paint: d => { const h = homeById(d.h); if (!h || !['roof','wall'].includes(d.k) || !PAINT[d.k].some(p=>p[1]===d.c) || h[d.k] === d.c) return; if (funds() < PAINT_C) return toast(`A coat of paint costs ${PAINT_C} gold`); pay(PAINT_C); h[d.k] = d.c; Scene.dropHome(h.id); Scene.addHome(h); CMap.restore(); save(); homeSheet(h); },
     hbed: d => {if(activePursuit())return toast('Lose your pursuer before resting.'); const h = homeById(d.h); heal(maxHp()); S.mana=Progression.maxMana(S);S.stamina=maxStamina(); if (h && h.fbed) S.rest = Date.now() + 60 * 60000; save(); renderHud(); toast(h && h.fbed ? 'You sleep well. Full health, and well rested for an hour.' : 'You sleep. Full health.'); homeSheet(h); },
@@ -4416,16 +4434,18 @@
     sellcommon: () => saleChoices(), sellpick:d=>previewCommonSale(d.id), sellallcommon:()=>previewCommonSale(), sellconfirm:()=>confirmCommonSale(),
     bagslot: d => bagSlotContents(d.k),
     bagdeed: d => {
-      const deed=S.deeds?.[+d.k],blueprint=Estates.plan(deed?.blueprint);
+      const deed=S.deeds?.[deedIndex(d.k)],blueprint=Estates.plan(deed?.blueprint);
       if(!deed||!blueprint&&(!HOUSES[deed.shape]||!HMAT[deed.mat]))return;
       if(blueprint){
         const token=String(++deedQuoteSerial);
-        deedPlacementOffer={token,owner:S,world:A.world,deed};
-        return sheet(`<h2>${esc(blueprintName(blueprint))}</h2><div class="estate-stock"><div class="good"><img alt="" src="art/${EstateArt.walkIn[blueprint.id].file}"><p>${blueprint.w} × ${blueprint.h} building · ${blueprint.yard} included yard tiles</p></div></div><button class="btn solid" data-a="placedeed" data-token="${token}">Place home</button>`);
+        deedPlacementOffer={token,owner:S,world:A.world,deedUid:deed.uid};
+        sheet(`<h2>${esc(blueprintName(blueprint))}</h2><div class="estate-stock"><div class="good"><canvas width="176" height="132" aria-hidden="true" data-blueprint="${blueprint.id}"></canvas><p>${blueprint.w} × ${blueprint.h} building · ${blueprint.yard} included yard tiles</p></div></div><button class="btn solid" data-a="placedeed" data-token="${token}">Place home</button>`);
+        paintBlueprintPreviews();
+        return;
       }
       const [shape,width,height]=HOUSES[deed.shape];
       const token=String(++deedQuoteSerial);
-      deedPlacementOffer={token,deed,owner:S,world:A.world};
+      deedPlacementOffer={token,deedUid:deed.uid,owner:S,world:A.world};
       sheet(`<h2>${esc(HMAT[deed.mat][0]+' '+lc(shape))}</h2><p>${width} × ${height}</p><button class="btn solid" data-a="placedeed" data-token="${token}">Set it down</button>`);
     },
     bagdye: d => {
