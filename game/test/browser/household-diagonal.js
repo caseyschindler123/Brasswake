@@ -3,6 +3,157 @@ const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 
 module.exports = ({surface}) => {
+  test('household windows show moving residents on the actual furnished floor',async({page},info)=>{
+    test.setTimeout(125000);
+    const frame=await surface(page);
+    const site=await frame.evaluate(()=>{
+      const blueprint=Estates.plan('8-manor'),sites=[[343,353],[383,363],[431,363],[231,441],[309,449],[337,451],[393,477]];
+      const {world}=Scene.debug(),[cx,cy]=Scene.towns()[1];
+      for(const range of [32,54,73,96])for(const offset of [-42,-16,16,42])
+        sites.push([cx-range,cy+offset],[cx+range,cy+offset]);
+      const eligible=sites.flatMap(([x,y])=>{
+        const q=Scene.estateFits({kind:'house',blueprint,x,y});
+        if(q.why)return [];
+        const trees=world.props.filter(p=>p.x>=x-1&&p.x<=x+blueprint.w+4&&p.y>=y-1&&p.y<=y+blueprint.h+4).length;
+        return [{x,y,q,trees}];
+      }).sort((a,b)=>a.trees-b.trees);
+      for(const {x,y,q} of eligible){
+        const h={id:'window-house',blueprint:blueprint.id,layout:2,householdLayout:1,x,y,w:blueprint.w,h:blueprint.h,
+          r:Scene.estateRegion(x,y),land:q.cells,gate:q.gate,chest:[],cleared:Object.fromEntries(q.objects.map(o=>[o.id,o]))};
+        Scene.addHome(h);
+        Scene.hop(x+h.w-1,y+h.h+3);
+        const look={fx:x+h.w-4,fy:y+h.h-5};
+        Scene.FX.viewport({},look);
+        return {x,y,w:h.w,h:h.h,look};
+      }
+      throw Error('No dry window fixture site');
+    });
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    const empty=await frame.evaluate(()=>{
+      Scene.debug().draw();return Scene.debug().householdWindows();
+    });
+    if(info.project.name==='desktop-chromium')expect(new Set(empty.samples.map(s=>s.floor))).toEqual(new Set([0,1,2]));
+    expect(new Set(empty.samples.map(s=>s.side))).toEqual(new Set(['east','south']));
+    expect(empty.samples.every(s=>s.actors===0&&s.furnishings>0)).toBe(true);
+    expect(empty.bytes).toBeGreaterThan(0);
+    expect(empty.bytes).toBeLessThanOrEqual(3*1024*1024);
+    await screenshot(page,info,'empty-windows-both-faces');
+    const closeup=async(bounds,label)=>{
+      const png=await frame.evaluate(bounds=>{
+        const {zoom}=Scene.debug(),cv=document.querySelector('#stage canvas.game'),stage=document.querySelector('#stage');
+        const k=cv.width/Math.ceil(stage.clientWidth/zoom);
+        const [l,t,r,b]=bounds;
+        const thumb=document.createElement('canvas');
+        thumb.width=Math.ceil((r-l+12)*5);thumb.height=Math.ceil((b-t+12)*5);
+        const g=thumb.getContext('2d');g.imageSmoothingEnabled=false;
+        g.drawImage(cv,(l-6)*k,(t-6)*k,(r-l+12)*k,(b-t+12)*k,0,0,thumb.width,thumb.height);
+        return thumb.toDataURL('image/png').split(',')[1];
+      },bounds);
+      require('node:fs').writeFileSync(info.outputPath(label+'.png'),Buffer.from(png,'base64'));
+      return require('node:crypto').createHash('sha256').update(png).digest('hex');
+    };
+    for(const side of ['east','south']){
+      const motion=await frame.evaluate(({side,site:{x,y,w,h}})=>{
+        const {world,draw,zoom}=Scene.debug(),template=world.ents.find(e=>e.npcLook&&!e.hidden);
+        const stage=document.querySelector('#stage');
+        const shown=s=>s.bounds[0]>8&&s.bounds[1]>8&&s.bounds[2]<stage.clientWidth/zoom-8&&s.bounds[3]<stage.clientHeight/zoom-8;
+        const old=world.ents.findIndex(e=>e.id==='window-resident');
+        if(old>=0)world.ents.splice(old,1);
+        const b=world.blds.find(b=>b.home?.id==='window-house');
+        const levels=side==='east'?[1,0,2]:[0];
+        const actor={...template,id:'window-resident',kind:'folk',solid:0,sv:0,hidden:false,ax:0,ay:0,
+          venueFloor:null,tx:null,ty:null,busy:false,wander:0,chase:0};
+        world.ents.push(actor);
+        for(const floor of levels){
+          const flight=floor?b.estateStairs[floor-1]:null;
+          if(flight&&!flight.room)continue;
+          actor.venueFloor=flight;
+          const solid=(ax,ay)=>flight?flight.room.solid[(Math.round(ay)-y)*w+Math.round(ax)-x]:world.solid[Math.round(ay)*world.w+Math.round(ax)];
+          for(let dy=.75;dy<h-1;dy+=.35)for(let dx=.75;dx<w-1;dx+=.35){
+          const ax=x+dx,ay=y+dy, next=[ax+(side==='south'?.22:0),ay+(side==='east'?.22:0)];
+          if(solid(ax,ay)||solid(...next))continue;
+          Object.assign(actor,{x:ax,y:ay,fx:ax,fy:ay});
+          draw();
+          const opening=Scene.debug().householdWindows().samples.find(s=>s.floor===floor&&s.side===side&&s.upperBody&&shown(s));
+          if(!opening)continue;
+          Object.assign(actor,{fx:next[0],fy:next[1]});
+          draw();
+          if(!Scene.debug().householdWindows().samples.some(s=>s.floor===floor&&s.side===side&&s.actors&&shown(s)))continue;
+          Object.assign(actor,{fx:ax,fy:ay});
+          draw();
+          return {from:[ax,ay],next,bounds:opening.bounds,floor,blocked:!Scene.debug().householdWindowReach(actor)};
+          }
+        }
+        throw Error('No visible walkable route for '+side);
+      },{side,site});
+      expect(motion.blocked).toBe(true);
+      await screenshot(page,info,side+'-resident-start');
+      const first=await closeup(motion.bounds,side+'-window-start-detail');
+      await frame.evaluate(async ({from,next})=>{
+        const {world,draw}=Scene.debug(),actor=world.ents.find(e=>e.id==='window-resident');
+        actor.tx=next[0];actor.ty=next[1];
+        await new Promise(resolve=>{
+          const start=performance.now();
+          function tick(now){
+            const p=Math.min(1,(now-start)/420);
+            actor.fx=from[0]+(next[0]-from[0])*p;actor.fy=from[1]+(next[1]-from[1])*p;
+            actor.wd=(actor.wd||0)+.06;
+            draw();
+            if(p<1)requestAnimationFrame(tick);else resolve();
+          }
+          requestAnimationFrame(tick);
+        });
+        actor.tx=actor.ty=null;
+      },motion);
+      expect(await frame.evaluate(side=>Scene.debug().householdWindows().samples.some(s=>s.side===side&&s.actors>0),side)).toBe(true);
+      await screenshot(page,info,side+'-resident-after-420ms');
+      expect(await closeup(motion.bounds,side+'-window-after-420ms-detail')).not.toBe(first);
+    }
+    const startZoom=await frame.evaluate(()=>Scene.debug().zoom);
+    await frame.evaluate(()=>{
+      const canvas=document.querySelector('#stage canvas.game'), rect=canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-36,
+        clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2}));
+    });
+    await expect.poll(()=>frame.evaluate(()=>Scene.debug().zoom)).not.toBe(startZoom);
+    await screenshot(page,info,'occupied-fractional-zoom');
+    const profile=await frame.evaluate(async()=>{
+      const samples=await new Promise(resolve=>{
+        const ticks=[];
+        function measure(now){ticks.push(now);if(ticks.length===46)resolve(ticks);else requestAnimationFrame(measure);}
+        requestAnimationFrame(measure);
+      });
+      const frames=samples.slice(1).map((t,i)=>t-samples[i]).sort((a,b)=>a-b);
+      return {medianMs:frames[Math.floor(frames.length/2)],p95Ms:frames[Math.floor(frames.length*.95)],
+        ...(({bytes,entries})=>({bytes,entries}))(Scene.debug().householdWindows())};
+    });
+    expect(profile.bytes).toBeLessThanOrEqual(3*1024*1024);
+    require('node:fs').writeFileSync(info.outputPath('window-profile.json'),JSON.stringify(profile,null,2));
+    await screenshot(page,info,'same-room-exterior');
+    const drift=await frame.evaluate(({x,y,w,h,look})=>{
+      const {world,P,draw}=Scene.debug(), b=world.blds.find(o=>o.home?.id==='window-house'),d=b.plan.doors[0];
+      draw();
+      const exterior=[(P.fx+look.fx)/2,(P.fy+look.fy)/2], before=Scene.projectGround(x+w,y+h);
+      P.x=P.fx=x+d.inside.x;P.y=P.fy=y+d.inside.y;
+      Scene.FX.viewport({}, {fx:2*exterior[0]-P.fx,fy:2*exterior[1]-P.fy});
+      draw();
+      const after=Scene.projectGround(x+w,y+h);
+      return Math.hypot(after[0]-before[0],after[1]-before[1]);
+    },site);
+    if(info.project.name==='desktop-chromium')expect(drift).toBeLessThan(3);
+    expect(await frame.evaluate(()=>Scene.debug().householdWindows().samples.length)).toBe(0);
+    await screenshot(page,info,'same-room-cutaway');
+    if(info.project.name.startsWith('phone')){
+      await page.setViewportSize({width:390,height:720});
+      await frame.evaluate(({x,y,w,h,look})=>{
+        const {P,draw}=Scene.debug();
+        P.x=P.fx=x+w-1;P.y=P.fy=y+h+3;
+        Scene.FX.viewport({},look);
+        draw();
+      },site);
+      await screenshot(page,info,'portrait-390x720-window-frontage');
+    }
+  });
   test('Brackwater timber homes use the raised sill during native entry and exit',async({page},info)=>{
     test.setTimeout(110000);
     const frame=await surface(page);
@@ -99,6 +250,14 @@ module.exports = ({surface}) => {
         const bottom=Math.ceil(viewport.top+Math.max(...ys)+7*zoom);
         return {x:left,y:top,width:right-left,height:bottom-top};
       },{site,width:record.width,depth:record.depth,floors});
+      const windows=await frame.evaluate(()=>{
+        const samples=Scene.debug().householdWindows().samples.filter(w=>w.id==='diagonal-catalog');
+        return [...new Set(samples.map(w=>[w.floor,w.side].join(':')))].sort();
+      });
+      expect(new Set(windows.map(w=>Number(w[0])))).toEqual(new Set(Array.from({length:floors},(_,i)=>i)));
+      expect(windows.some(w=>w.endsWith('south'))).toBe(true);
+      expect(windows.some(w=>w.endsWith('east'))).toBe(true);
+      record.windows=windows;
       expect(clip.x).toBeGreaterThan(0);
       expect(clip.y).toBeGreaterThan(0);
       expect(clip.x+clip.width).toBeLessThan(page.viewportSize().width-190);

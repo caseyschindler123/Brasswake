@@ -94,6 +94,8 @@ test('eight architects sell only their 33 local blueprints and debit once per pu
     await frame.waitForFunction(()=>[...document.querySelectorAll('.estate-stock canvas')].every(canvas=>
       canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some((value,index)=>index%4===3&&value>0)));
     if(town===1)await screenshot(page,info,'architect-painted-models');
+    if(process.env.BW_HOUSEHOLD_EVIDENCE==='1'&&[2,7,8].includes(town))
+      await screenshot(page,info,'architect-window-stock-'+town);
     for(let i=0;i<(town===8?5:4);i++){
       const id=town+'-'+ids[i],cost=prices[i];
       const row=frame.locator(`[data-a=quoteestate][data-id="${id}"]`);
@@ -214,6 +216,8 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
     Scene.warp(...Estates.xy(gate.to));
     return Estates.xy(gate.from);
   },id);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  await expect(frame.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
   await drivePath(frame,[gateEntry]);
   expect(await at(frame)).toEqual(gateEntry);
   async function atHome(){

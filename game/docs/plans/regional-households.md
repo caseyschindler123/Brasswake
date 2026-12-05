@@ -79,3 +79,15 @@ Compare stock preview, ghost and finished house. Open the street and building vi
 New placements store a household layout revision with their deed ID. The regional room diagrams protect doors, furnishings and the original stair landings while arranging partitions by region. Existing saves retain their interior diagrams. Access elevation derives from the registered blueprint. Brackwater uses a 0.48 m timber deck, three 0.16 m risers and a 0.72 tile dry approach. Character elevation interpolates along the same approach through native movement. Upper flights continue from the raised deck.
 
 The Haverly manor now has two street-facing gabled wings with a gallery between them. The wings share the original deck and retain all fitted room area. Highwatch keeps a steeper main ridge, deep eaves and a sheltered lodgelike entrance. These forms and their shutters, timber posts and façade materials are part of the preview renderer as well as the placed house.
+
+## Open shutters and visible rooms
+
+The drawn aperture is recessed from the exterior wall. Behind it, draw the actual cached floor, rugs and fitted furniture from the estate cutaway. Merge the matching storey's current resident sprites with the static furniture and partition faces in ground-depth order. The sill, shutter leaves, lead strips and roof retain their own occlusion. Fully closed shutters and decorative roof structures have no room view.
+
+Private estate apertures stay on exterior walls of occupied volumes. Brackwater uses a top-hinged rain shutter. Aldermoot and Highwatch may use a few lead strips. Open shutters dominate. Tests cover empty rooms, a real resident sprite moving on a marked floor path, both visible wall axes, fractional zoom, and the matching interior. Windows carry no service targets and an estate shell separates normal targeting on either side. House management at the physical entrance keeps its current target.
+
+Cache empty aperture rasters up to 3 MiB, separately from the existing building-art cache. Include the home, layout, floor and art revision in the raster key. Reuse static room art when a visible resident requires live depth sorting. Record the buffer size and observed emulated-phone frame times. Treat the frame times as measurements on the local test host.
+
+Selected great-house and manor bays use a 1.67 m tall opening and a sill near 0.59 m from the deck. Use two open leaves on these bays. Aldermoot's recessed terrace wall carries matching arched apertures looking into its registered upper room. The placement preview uses the same geometry, materials and furnished floor recipe. A fully closed leaf is reserved for a wall run with several bays.
+
+The movement fixture uses one seeded game NPC. It selects a measured head or torso position inside the aperture and captures the same bounds again after 420 ms. Ordinary homes do not create residents. The live window view reflects the actors already present in the room.

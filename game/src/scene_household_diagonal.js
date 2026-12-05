@@ -145,7 +145,7 @@
     if(barn){
       const gableY=front+.013,span=east-west;
       const left=[ridge-span*.20,gableY],right=[ridge+span*.20,gableY];
-      householdWindow(g,pr,left,right,base+.13,style,plan.style+Math.round(w),3);
+      householdPanel(g,householdWall(pr,left,right,base+.14,base+.47),style.trim,15,-.23);
     }
     householdPanel(g,householdWall(pr,[west,front],[east,front],base-.17,base),style.trim,15,-.28);
   }
@@ -319,41 +319,206 @@
     }
     if(shade)householdPolygon(g,face,'rgba(16,14,16,'+Math.abs(shade)+')');
   }
-  function householdWindow(g,pr,a,b,z,style,variation,region=8,castle=false) {
-    const tall=region===5?1.27:region===7?1.20:region===8?1.13:region===2?.82:region===3?.89:1;
-    const material=castle||[4,5,6,8].includes(region)?13:15;
-    const warm=variation%7===0, arch=region===8||region===4&&variation%3===0;
-    const along=(t,high)=>pr(...householdMix(a,b,t),z+high*tall);
-    const recess=(lo,hi,bottom,top)=>householdWall(pr,householdMix(a,b,lo),householdMix(a,b,hi),z+bottom*tall,z+top*tall);
-    if(arch){
-      const arc=[along(0,0),along(1,0),along(1,.69),along(.90,.88),along(.73,1.01),
-        along(.50,1.07),along(.27,1.01),along(.10,.88),along(0,.69)];
-      householdPanel(g,arc,style.trim,material,-.11,{variation});
-    }else householdPanel(g,recess(0,1,0,.96),style.trim,material,-.19,{variation});
-    householdPolygon(g,recess(.085,.915,.09,.87),'#221d1b');
-    for(const [lo,hi] of [[.14,.465],[.535,.86]]){
-      const pane=recess(lo,hi,.16,.79);
-      const from=pane[3], to=pane[0];
-      const glass=g.createLinearGradient(...from,...to);
-      glass.addColorStop(0,warm?'#c69e65':'#697c83');
-      glass.addColorStop(.39,warm?'#987047':'#475e69');
-      glass.addColorStop(1,warm?'#5c3927':'#252f38');
-      householdPolygon(g,pane,glass);
-      householdPolygon(g,recess(lo+.02,hi-.02,.57,.6),warm?'#d7b88a72':'#a2babd70');
+  const householdWindowRooms=new WeakMap();
+  const householdApertureCache=new Map();
+  const HOUSEHOLD_WINDOW_BYTES=3*1024*1024;
+  let householdApertureBytes=0;
+  const householdWindowMetrics=()=>({
+    samples:tallyView?.householdWindows?.samples||[],bytes:householdApertureBytes,entries:householdApertureCache.size,
+  });
+  function householdWindowFrame(){
+    return tallyView.householdWindows||={homes:new Map(),samples:[]};
+  }
+  function householdActorHome(e){
+    if(!world||map!==world)return null;
+    if(e.venueFloor?.type==='estate')return e.venueFloor.building;
+    const cell=Math.round(e.fy)*world.w+Math.round(e.fx);
+    const b=world.estates?.building.get(cell);
+    return b?.walkInEstate&&buildingContains(b,e.fx,e.fy,false)?b:null;
+  }
+  function householdWindowReach(e){
+    const owner=householdActorHome(e);
+    const viewer=householdActorHome(P);
+    if(owner===viewer||e.kind==='myhome')return true;
+    const home=owner||viewer;
+    if(owner&&viewer||!home?.doorMotion?.[0]?.open||home.doorMotion[0].amount<.55)return false;
+    const {sill,left,right}=householdSill(home),dy=e.fy-P.fy;
+    if(Math.abs(dy)<.001)return false;
+    const cross=(sill-P.fy-.5)/dy;
+    const x=P.fx+.5+(e.fx-P.fx)*cross;
+    return cross>0&&cross<1&&x>=left&&x<=right;
+  }
+  function householdWindowActor(e,list,start,b){
+    if(!b||e.hidden||e.furnishingAnchor||!e.npcLook&&!e.spr?.doll)return;
+    const frame=tallyView.householdWindows?.homes.get(b);
+    if(!frame||frame.inside)return;
+    for(let i=start;i<list.length;i++){
+      const layer=list[i];
+      if(!layer[1])continue;
+      frame.actors.push({layer,floor:e.venueFloor?.floor||0,depth:e.fx+e.fy+1});
+      layer.householdWindowOnly=true;
     }
-    householdPanel(g,recess(.035,.965,.80,.865),style.trim,material,-.36,{variation});
-    householdPanel(g,recess(-.045,1.045,-.025,.08),style.wall,material,-.06,{variation});
-    const east=Math.abs(b[0]-a[0])<Math.abs(b[1]-a[1]), kick=region===8?.15:.11;
-    const rail=p=>[p[0]+(east?kick:0),p[1]+(east?0:kick)];
-    const p=householdMix(a,b,-.07),q=householdMix(a,b,1.07),l=rail(p),r=rail(q);
-    householdPanel(g,[pr(...p,z+.07),pr(...q,z+.07),pr(...r,z+.07),pr(...l,z+.07)],
-      style.wall,material,.17,{variation});
-    householdPanel(g,householdWall(pr,l,r,z-.055,z+.07),style.trim,material,-.30,{variation});
-    if([1,2,3,7].includes(region)&&variation%4!==0){
-      const hingeA=householdMix(a,b,-.19),hingeB=householdMix(a,b,1.19);
-      householdPanel(g,householdWall(pr,rail(hingeA),a,z+.15,z+.83*tall),style.trim,15,-.22,{variation});
-      if(variation%3!==1)householdPanel(g,householdWall(pr,b,rail(hingeB),z+.15,z+.83*tall),
-        style.trim,15,-.32,{variation:variation+6});
+  }
+  function householdRoomFittings(room){
+    const view=worldView(room);
+    if(householdWindowRooms.has(view))return householdWindowRooms.get(view);
+    const furniture=[],partitions=[],rugs=[];
+    for(const item of view.furniture){
+      if(item.piece?.endsWith('_rug'))continue;
+      const w=lw(item.image), h=lh(item.image);
+      furniture.push({image:item.image,w,h,x:(item.x+w/2)/T,y:item.sortY/T});
+    }
+    for(const {p,x,y} of room.furniture||[]){
+      if(!p.endsWith('_rug'))continue;
+      const image=worldPiece(p)||worldPiece('f1_rug');
+      if(image)rugs.push({image,x,y,w:lw(image)/T,h:lh(image)/T});
+    }
+    for(let y=1;y<room.h-1;y++)for(let x=1;x<room.w-1;x++){
+      if(room.plan.tiles[y*room.w+x]===Buildings.WALL)partitions.push([x,y]);
+    }
+    const result={floor:view.floor,furniture,partitions,rugs};
+    householdWindowRooms.set(view,result);
+    return result;
+  }
+  function householdRoomThroughWindow(g,pr,data,polygon,key){
+    const xs=polygon.map(p=>p[0]),ys=polygon.map(p=>p[1]);
+    const left=Math.min(...xs),top=Math.min(...ys);
+    const width=Math.ceil(Math.max(...xs)-left)+1,height=Math.ceil(Math.max(...ys)-top)+1;
+    if(!data.preview&&(left>vw||top>vh||left+width<0||top+height<0))return;
+    const ox=Math.round(cam.x*K)/K,oy=Math.round(cam.y*K)/K;
+    const live=data.frame.actors.some(actor=>{
+      if(actor.floor!==data.floor)return false;
+      const {layer}=actor,[,image,x,y,,scale]=layer;
+      const w=lw(image)*(scale||1),h=layer.drawnHeight??lh(image)*(scale||1);
+      return x-ox<left+width&&x-ox+w>left&&y-oy<top+height&&y-oy+h>top;
+    });
+    let sample;
+    if(live||data.preview){
+      sample=householdPaintWindowRoom(g,pr,data,polygon);
+    }else{
+      const zoomKey=tallyView.weight.toFixed(4);
+      const {b,floor,side}=data;
+      const id=[b.home.id,b.home.blueprint,b.home.householdLayout,b.x,b.y,b.w,b.h,floor,side,key,artVer,zoomKey].join('/');
+      let cached=householdApertureCache.get(id);
+      if(cached){
+        householdApertureCache.delete(id);householdApertureCache.set(id,cached);
+      }else{
+        const scale=2,image=mk(width*scale,height*scale),brush=image.getContext('2d');
+        brush.scale(scale,scale);brush.translate(-left,-top);
+        sample=householdPaintWindowRoom(brush,pr,data,polygon);
+        cached={image,width,height,bytes:image.width*image.height*4,furnishings:sample.furnishings};
+        householdApertureCache.set(id,cached);householdApertureBytes+=cached.bytes;
+        while(householdApertureBytes>HOUSEHOLD_WINDOW_BYTES&&householdApertureCache.size>1){
+          const old=householdApertureCache.keys().next().value;
+          householdApertureBytes-=householdApertureCache.get(old).bytes;
+          householdApertureCache.delete(old);
+        }
+      }
+      g.drawImage(cached.image,left,top,cached.width,cached.height);
+      sample={actors:0,centered:0,upperBody:0,furnishings:cached.furnishings};
+    }
+    if(data.frame.metrics.length<300)data.frame.metrics.push({id:data.b.home.id,floor:data.floor,
+      side:data.side,...sample,bounds:[left,top,left+width,top+height],opening:polygon});
+  }
+  function householdPaintWindowRoom(g,pr,data,polygon){
+    const {b,floor,base,grade,style}=data;
+    const room=data.preview?householdPreviewWindowRoom(b,floor)
+      :floor?venueRoom(b.estateStairs[floor-1]).blds[0]:b;
+    const cached=householdRoomFittings(room),{x,y,w,h}=b;
+    const xs=polygon.map(p=>p[0]),ys=polygon.map(p=>p[1]);
+    const bounds=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+    const overlaps=(l,t,r,b)=>r>bounds[0]&&b>bounds[1]&&l<bounds[2]&&t<bounds[3];
+    const draw=[], project=(u,v,z=0)=>pr(x+u,y+v,base+z);
+    g.save();
+    householdPolygon(g,polygon,'#413126');g.clip();
+    // Cached floor and rugs are registered to the same floor plane as the cutaway.
+    const origin=project(0,0),east=project(1,0),south=project(0,1);
+    g.save();
+    householdPolygon(g,grade.map(p=>pr(...p,base)));g.clip();
+    g.transform(east[0]-origin[0],east[1]-origin[1],south[0]-origin[0],south[1]-origin[1],...origin);
+    g.drawImage(cached.floor,0,0,w,h);
+    for(const item of cached.rugs)g.drawImage(item.image,item.x-item.w/2,item.y-item.h,item.w,item.h);
+    g.restore();
+    for(const item of cached.furniture){
+      const [px,py]=project(item.x,item.y);
+      if(overlaps(px-item.w/2,py-item.h,px+item.w/2,py))
+        draw.push([item.x+item.y,()=>g.drawImage(item.image,px-item.w/2,py-item.h,item.w,item.h)]);
+    }
+    for(const [u,v] of cached.partitions){
+      // The two exposed faces of the same wall tile occlude moving figures.
+      for(const [a,c] of [[[u,v+1],[u+1,v+1]],[[u+1,v],[u+1,v+1]]]){
+        const points=householdWall(project,a,c,0,2.3);
+        const [px,py]=points[0], [qx,qy]=points[2];
+        if(overlaps(Math.min(px,qx),Math.min(py,qy),Math.max(px,qx),Math.max(py,qy)))
+          draw.push([(a[0]+a[1]+c[0]+c[1])/2,()=>householdPanel(g,points,style.wall,data.region-1,-.29)]);
+      }
+    }
+    let seenActors=0,centered=0,upperBody=0;
+    const ox=Math.round(cam.x*K)/K,oy=Math.round(cam.y*K)/K;
+    for(const actor of data.frame.actors){
+      if(actor.floor!==floor)continue;
+      const [,image,ax,ay,flip,scale,,alpha]=actor.layer;
+      const px=ax-ox,py=ay-oy,aw=lw(image)*(scale||1),ah=actor.layer.drawnHeight??lh(image)*(scale||1);
+      if(!overlaps(px,py,px+aw,py+ah))continue;
+      seenActors++;
+      if(tallyPointInFace(px+aw*.5,py+ah*.42,polygon))centered++;
+      if(image.height>image.width*.85&&typeof image.getContext==='function'){
+        const bounds=actorBounds(image);
+        const middle=px+aw*(flip?1-(bounds.left+bounds.right)/(2*image.width):(bounds.left+bounds.right)/(2*image.width));
+        const head=py+ah*(bounds.top+(bounds.bottom-bounds.top)*.16)/image.height;
+        const torso=py+ah*(bounds.top+(bounds.bottom-bounds.top)*.43)/image.height;
+        if(tallyPointInFace(middle,head,polygon)||tallyPointInFace(middle,torso,polygon))upperBody++;
+      }
+      draw.push([actor.depth-x-y,()=>{
+        g.save();g.globalAlpha*=alpha??1;
+        if(flip){g.translate(px+aw,py);g.scale(-1,1);g.drawImage(image,0,0,aw,ah);}
+        else g.drawImage(image,px,py,aw,ah);
+        g.restore();
+      }]);
+    }
+    draw.sort((a,b)=>a[0]-b[0]);
+    for(const [,paint] of draw)paint();
+    householdPolygon(g,polygon,'#33231532');
+    g.restore();
+    return {actors:seenActors,centered,upperBody,furnishings:cached.furniture.length};
+  }
+  function householdWindow(g,pr,a,b,z,style,variation,region,castle,data){
+    const tall=data?.large?1.67:region===5?1.27:region===7?1.20:region===8?1.13:region===2?.82:region===3?.89:1;
+    const material=castle||[4,5,6,8].includes(region)?13:15;
+    const arch=region===8||region===4&&variation%3===0;
+    const profile=arch?[[0,0],[1,0],[1,.67],[.91,.85],[.72,.99],[.5,1.05],[.28,.99],[.09,.85],[0,.67]]
+      :[[0,0],[1,0],[1,1],[0,1]];
+    const east=Math.abs(b[0]-a[0])<Math.abs(b[1]-a[1]);
+    const offset=(p,d)=>[p[0]+(east?d:0),p[1]+(east?0:d)];
+    const point=(u,v,depth=0)=>pr(...offset(householdMix(a,b,u),depth),z+v*tall);
+    const frame=profile.map(([u,v])=>point(u,v));
+    const inset=profile.map(([u,v])=>point(.09+.82*u,.08+.83*v,-.115));
+    householdPanel(g,frame,style.trim,material,-.20,{variation});
+    const mode=data?.large?'open':variation%19===0&&data?.canClose?'closed':variation%7===0?'partly':'open';
+    if(data&&mode!=='closed')householdRoomThroughWindow(g,pr,data,inset,data.key);
+    else householdPolygon(g,inset,'#32281e');
+    const p=point(-.04,.07),q=point(1.04,.07),l=point(-.04,.07,.15),r=point(1.04,.07,.15);
+    householdPanel(g,[p,q,r,l],style.wall,material,.10,{variation});
+    householdPanel(g,[l,r,point(1.04,-.03,.15),point(-.04,-.03,.15)],style.trim,material,-.27);
+    if(mode==='closed'||!data){
+      householdPanel(g,[point(.06,.035,.027),point(.94,.035,.027),point(.94,.91,.027),point(.06,.91,.027)],
+        style.trim,15,-.28,{variation});
+      householdPolygon(g,[point(.49,.04,.030),point(.515,.04,.030),point(.515,.90,.030),point(.49,.90,.030)],'#231715');
+    }else if(region===2){
+      householdPanel(g,[point(.04,.97),point(.96,.97),point(.96,.71,.33),point(.04,.71,.33)],style.trim,15,-.20,{variation});
+    }else{
+      const swing=data?.large?.45:.34;
+      for(const [hinge,end,depth] of [[.03,-swing,.27],[.97,mode==='partly'?.61:1+swing,.27]]){
+        householdPanel(g,[point(hinge,.06),point(end,.06,depth),point(end,.91,depth),point(hinge,.91)],
+          style.trim,15,-.22,{variation});
+        householdPolygon(g,[point(hinge,.23),point(end,.23,depth),point(end,.28,depth),point(hinge,.28)],'#32231f90');
+      }
+      if([7,8].includes(region)&&variation%3===0){
+        g.save();householdPolygon(g,inset);g.clip();
+        householdPolygon(g,[point(.48,.06,-.095),point(.52,.06,-.095),point(.52,.91,-.095),point(.48,.91,-.095)],'#4a4540bb');
+        householdPolygon(g,[point(.09,.47,-.095),point(.91,.47,-.095),point(.91,.50,-.095),point(.09,.50,-.095)],'#4a4540bb');
+        g.restore();
+      }
     }
   }
   function householdCastleRoof(g,pr,box,z,style,finish) {
@@ -382,7 +547,7 @@
       ledge(far,left,top,3);
       stone(householdWall(pr,left,front,z-.93,top),-.12,2,2);
       stone(householdWall(pr,right,front,z-.93,top),-.32,4,2);
-      householdWindow(g,pr,[a+width*.31,endY],[a+width*.57,endY],z+.05,style,1,8,true);
+
       ledge(left,front,top,2,top-.28);
       ledge(right,front,top,1,top-.28);
     };
@@ -477,6 +642,10 @@
     const gradeZ=access.deck;
     const floor=upper?.floor||0, z=upper?tallyElevation(upper):gradeZ;
     const room=upper?venueRoom(upper).blds[0]:b;
+    const windowFrame=!preview&&b.walkInEstate?householdWindowFrame():null;
+    const windowHome=windowFrame?{building:b,inside:occupied,actors:[],metrics:windowFrame.samples}
+      :preview?{building:b,inside:false,actors:[],metrics:[]}:null;
+    if(windowFrame)windowFrame.homes.set(b,windowHome);
     const rise=(plan.floors-1)*VENUE_STOREY_HEIGHT/TALLY_METRE;
     const story=2.45, eaves=gradeZ+rise+story;
     const massing=b.householdStructure||Estates.structure(plan,w,h);
@@ -508,6 +677,15 @@
           for(const [a,b] of returns){
             if(plan.style===5)householdBrick(g,pr,a,b,terraceZ,lintel,5,-.24);
             else householdContinuousWall(g,pr,a,b,terraceZ,lintel,a,style.wall,plan.style-1,-.25,wallFinish);
+            if(!occupied&&windowHome&&front&&a[1]===ty&&b[1]===ty&&plan.style===8&&t.w>2){
+              for(const [i,center] of [.26,.74].entries()){
+                const half=Math.min(.19,.73/t.w);
+                householdWindow(g,pr,householdMix(a,b,center-half),householdMix(a,b,center+half),
+                  terraceZ+.56,style,11+i,8,plan.tier==='castle',
+                  {b:windowHome.building,floor:level,base:terraceZ,grade,style,region:8,
+                    side:'south',frame:windowHome,key:'court-'+level+'-'+i,preview,large:true});
+              }
+            }
           }
           householdDeckFinish(g,pr,tx,ty,t.w,t.h,terraceZ+.016,style.wall,-.17);
           if(front)
@@ -667,14 +845,18 @@
           }else{
             const lap=.04/Math.hypot(q[0]-p[0],q[1]-p[1]);
             wall(j===1?p:householdMix(p,q,-lap),j===points.length-1?q:householdMix(p,q,1+lap),z,top);
-            if(!occupied&&near&&length>2&&(j%2===0||plan.tier==='castle')){
+            if(!occupied&&near&&!entryReturn&&length>2&&(j%2===0||plan.tier==='castle')){
               for(let level=0;level<plan.floors;level++){
                 if(exposedLevel(level))continue;
                 const base=gradeZ+level*VENUE_STOREY_HEIGHT/TALLY_METRE;
-                const narrow=plan.tier==='castle'?.30:plan.style===3?.09:plan.style===7?.31:[5,8].includes(plan.style)?.16:.22;
+                const large=plan.floors>1&&Math.hypot(q[0]-p[0],q[1]-p[1])>1.15&&(j%4===2||plan.style===8);
+                const narrow=large?.082:plan.tier==='castle'?.30:plan.style===3?.09:plan.style===7?.31:[5,8].includes(plan.style)?.16:.22;
                 const swing=(j%3-1)*.07, f=householdMix(p,q,narrow+swing),t=householdMix(p,q,1-narrow+swing);
-                const sill=plan.style===5?.72:plan.style===8?.85:.91+((j+i)%3)*.10;
-                householdWindow(g,pr,f,t,base+sill,style,j+2*i+3*level+plan.style,plan.style,plan.tier==='castle');
+                const sill=large?.59:plan.style===5?.72:plan.style===8?.85:.91+((j+i)%3)*.10;
+                const data=windowHome&&(preview||!level||b.estateStairs?.[level-1])
+                  ?{b,floor:level,base,grade,style,region:plan.style,side:horizontal?'south':'east',
+                    frame:windowHome,key:[i,j].join('/'),preview,large,canClose:!large&&steps>=4}:null;
+                householdWindow(g,pr,f,t,base+sill,style,j+2*i+3*level+plan.style,plan.style,plan.tier==='castle',data);
               }
             }
           }
@@ -846,6 +1028,18 @@
         else householdAnnexRoof(g,pr,part,eaves,plan,style,panel);
       }
     });
+  }
+  const householdPreviewRooms=new Map();
+  function householdPreviewWindowRoom(b,floor){
+    const key=[b.home.blueprint,b.w,b.h,floor].join('/');
+    if(!householdPreviewRooms.has(key)){
+      const design=Estates.plan(b.home.blueprint), mock={w:b.w,h:b.h,x:0,y:0,r:design.style,
+        estateStyle:design.style,home:{...b.home,w:b.w,h:b.h,householdLayout:1},foundation:b.foundation};
+      const room=estateUpper({building:mock,id:'preview-'+key,floor,landing:[1,1],stair:{x:1,y:1}}).blds[0];
+      householdPreviewRooms.set(key,room);
+      if(householdPreviewRooms.size>16)householdPreviewRooms.delete(householdPreviewRooms.keys().next().value);
+    }
+    return householdPreviewRooms.get(key);
   }
   function householdFoundation(id) {
     const trace=EstateArt.walkIn?.[id]?.trace;

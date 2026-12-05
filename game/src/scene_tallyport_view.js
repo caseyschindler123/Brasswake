@@ -158,7 +158,8 @@
     layer[0]=groundX+groundY+depthBias;
   }
   function tallyActorLayers(e,list,start,me,legacyLift) {
-    const z=me?tallyPlayerElevation():tallyElevation(e.venueFloor);
+    const estate=!me&&tallyView.householdWindows?householdActorHome(e):null;
+    const z=me?tallyPlayerElevation():e.venueFloor?tallyElevation(e.venueFloor):estate?.householdEntry?.deck||0;
     const groundX=e.pool?.x??e.fx+(e.ax||0)+.5,groundY=e.pool?.y??e.fy+(e.ay||0)+.5;
     const oldX=groundX*T,oldY=e.pool?groundY*T:(e.fy+(e.ay||0))*T+15-legacyLift;
     const scale=e.npcLook||me ? 1+(TALLY_ADULT_SCALE-1)*tallyView.weight : 1;
@@ -167,6 +168,7 @@
     for(let i=start;i<list.length;i++)tallyLayer(list[i],groundX,groundY,oldX,oldY,z,scale,deckOrder+(i-start)*.0001);
     const [sx,sy]=tallyView.project(groundX,groundY,z);
     const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    householdWindowActor(e,list,start,estate);
     const r=e.rendered;
     if(r){
       for(const key of ['headX','leftX','rightX','left','right'])if(Number.isFinite(r[key]))r[key]=left+sx+(r[key]-oldX)*scale;
