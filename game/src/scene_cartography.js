@@ -448,9 +448,11 @@
     let cache = floor.chartRoute;
     const now = performance.now();
     if (!cache || cache.key !== key || cache.until < now) {
-      floor.chartNavigator ||= Navigation.create(w,h,open,playerMovementClear);
+      const clearLocalStep = (x,y,nx,ny) => playerMovementClear(x,y,nx,ny) &&
+        (!floor.layout.diagonal || DungeonDiagonal.sameFloorStep(floor.layout.flights,[x,y],[nx,ny]));
+      floor.chartNavigator ||= Navigation.create(w,h,open,clearLocalStep);
       const faces = e ? InteractionRules.faces(e) || [[x,y]] : [];
-      const goals = e ? faces.flatMap(([xx,yy])=>chartSteps.map(([dx,dy])=>[xx+dx,yy+dy])) : [[x,y]];
+      const goals = e?.flight ? [e.flight.landing.map(Math.round)] : e ? faces.flatMap(([xx,yy])=>chartSteps.map(([dx,dy])=>[xx+dx,yy+dy])) : [[x,y]];
       let path = null;
       for (const goal of goals) {
         const route = floor.chartNavigator.route(start,goal);

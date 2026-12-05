@@ -92,6 +92,11 @@ const DungeonDiagonal = (() => {
     return Math.abs(offset)<=stair.span/2-radius+1e-8 ? offset : null;
   }
 
+  // Local routes can reach a stair landing but do not cross its threshold.
+  function sameFloorStep(flights, from, to) {
+    return flights.every(flight=>flightCrossing(flight,from,to)===null);
+  }
+
   function arrival(stair, offset=0) {
     return stair.landing.map((v,i)=>v+offset*stair.side[i]);
   }
@@ -282,6 +287,6 @@ const DungeonDiagonal = (() => {
       opaque:Uint8Array.from(tiles,t=>+(t===0))};
   }
 
-  return {revision,measure,stairs,flightCrossing,arrival,flightClear,clearDisc,clipLedge,rehouse};
+  return {revision,measure,stairs,flightCrossing,sameFloorStep,arrival,flightClear,clearDisc,clipLedge,rehouse};
 })();
 if (typeof module !== 'undefined') module.exports = DungeonDiagonal;

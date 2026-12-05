@@ -600,6 +600,31 @@ test('cartography · the dungeon map reveals surveyed stairs and routes on the c
   expect(step).toMatchObject({step:{id:stairs.id,name:stairs.name,at:[expect.any(Number),expect.any(Number)]},known:true,surface:null});
 });
 
+test('cartography routes from the Archive arrival without taking the ascent',async({page})=>{
+  await page.goto('/__visual?scene=dungeon');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const lever=await frame.evaluate(()=>{
+    __bw.DP.exit();
+    __bw.DP.enter(8);
+    __bw.DP.floor(2);
+    const m=Scene.dungeonChart();
+    for(const e of m.ents)if(['mon','keeper','guard'].includes(e.kind))Object.assign(e,{agg:0,wander:0,chase:0,alert:0});
+    m.discovered.fill(1);
+    Scene.hop(...m.layout.up.landing.map(Math.round));
+    return m.ents.find(e=>e.kind==='dlever').id;
+  });
+  await openTab(frame,'map');
+  const chart=frame.locator('.dungeon-map');
+  await chart.locator('[data-a=cmapmark][data-id="'+lever+'"]').click();
+  await chart.getByRole('button',{name:'Set waypoint'}).click();
+  await frame.getByRole('button',{name:'Return to dungeon'}).click();
+  const next=await frame.evaluate(()=>Scene.dungeonChartGuide());
+  expect(next).toMatchObject({id:lever,at:[3,5]});
+  await drivePath(frame,[next.at],false);
+  expect(await frame.evaluate(()=>({floor:__bw.DG.f,position:Scene.pos()}))).toEqual({floor:2,position:[3,5]});
+});
+
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
   // Resume an established cartographer in the town square. Seed only the
   // first visit so the imported save must survive a fresh document.

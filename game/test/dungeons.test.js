@@ -331,3 +331,19 @@ test('lost scrolls have a separate approach from the next floor opening',()=>{
     assert.ok(Math.hypot(table.x-x,table.y-y)>=4,table.id);
   }
 });
+
+test('the Archive landing route stays on its floor before approaching the staff gate',()=>{
+  const m=Dungeons.build(8,2),lever=m.entities.find(e=>e.kind==='dlever');
+  const start=m.up.landing.map(Math.round), back=[3,3], goal=[lever.x-1,lever.y];
+  assert.deepEqual(start,[3,4]);
+  assert.ok(passable(m.tiles[id(m,...back)]),'the staircase is still physically accessible');
+  assert.ok(Diagonal.flightClear(m.up,start,back),'ordinary input may return up the stair');
+  assert.equal(Diagonal.sameFloorStep(m.flights,start,back),false,'the map cannot route through the ascent');
+  const Navigation=require('../src/navigation');
+  const local=Navigation.create(m.w,m.h,(x,y)=>passable(m.tiles[id(m,x,y)]),
+    (x,y,nx,ny)=>m.flights.every(flight=>Diagonal.flightClear(flight,[x,y],[nx,ny]))&&
+      Diagonal.sameFloorStep(m.flights,[x,y],[nx,ny]));
+  const route=local.route(start,goal);
+  assert.deepEqual(route.path[1],[3,5]);
+  assert.deepEqual(route.path.at(-1),goal);
+});

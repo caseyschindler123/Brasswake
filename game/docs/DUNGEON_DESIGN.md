@@ -38,7 +38,7 @@ Let the render geometry own the aperture, the treads, the returns and the contac
 
 A vertical drop can extend below a nearer walkable surface in screen space even when its foot stands in water. Use the face’s projected quadrilateral and subtract the nearer top-plane diamonds before drawing its fascia. Include adjacent banks, bridges and solid platforms with a continuous top surface. Keep the visible depth on the water side. Use the same projector for the face and the clipping path. Check each orientation at re-entrant corners and several zooms. The Ice Halls Bucket Winch and the [Tallyport quay rule](TOWN_DESIGN.md#check-the-assembled-town) cover this class of join.
 
-Keep the mouth of a descent visible across its full traversable width. At a foreground perimeter, lower the overlapping retaining faces to a low rim and keep the collision boundary. Keep story and reward contacts clear of the stair activation strip.
+Keep the mouth of a descent visible across its full traversable width. At a foreground perimeter, lower the overlapping retaining faces to a low rim and keep the collision boundary. Keep story and reward contacts clear of the stair activation strip. Same-floor waypoint routes stop at landings and exclude the crossing edge. Confirm a separate route leaves each arrival without sending the player back up.
 
 Use the full collision radius for both sides of every change of floor. Check offset at the crossing line and transfer it only if the destination geometry clears the landing. Save fractional foot coordinates. Test immediate reversal and reloading on the landing. The Tallyport west-rail dojo case stays in the venue regression suite.
 
