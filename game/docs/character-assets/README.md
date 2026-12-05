@@ -7,7 +7,7 @@ Use this register when planning, generating, fitting, packing, changing or revie
 | Wearables and held items | [Armor, clothing, footwear, gloves, cloaks, headwear, weapons, shields, off-hands, jewelry, dojo items and relics](gear.md) |
 | Human figures | [Body and face templates](body.md) · [Hair and buzz roots](hair.md) · [Illustrated portraits and named actors](person.md) |
 | World cast | [Service and occupation fittings](role.md) · [Additional cast and placement census](cast.md) · [Human encounter templates](encounter.md) |
-| Animation | [Actions and outstanding movement requirements](motion.md) · [Walk and run measurements by body and heading](gait.md) · [Presentation requirements](surface.md) |
+| Animation | [Actions and outstanding movement requirements](motion.md) · [Walk and run measurements by body and heading](gait.md) · [Skin and sleeve boundaries by pose](measurements/gait-arm-materials.md) · [Presentation requirements](surface.md) |
 | Mounts and color | [Horse breeds, tack, rider and ground contact](mount.md) · [Material finishes](finish.md) · [Cloth dyes and hair colors](dye.md) |
 | Technical evidence | [Measurement files](measurements/) · [Source revisions and hashes](sources.md) |
 

@@ -1,5 +1,7 @@
 # Source inventory
 
+For walk and run, the [painting hashes](../../../character-studies/production/guides/gait-materials/sources.json) tie each arm and sleeve guide to its source atlas. The [fit guide](measurements/gait-arm-materials.md) records the packing procedure and verified release.
+
 Hashes identify the imported reference revision. Runtime catalogs own equippability and gameplay behavior. Dated studies are design evidence; a source file or automated fit check does not establish approval.
 
 ```json
