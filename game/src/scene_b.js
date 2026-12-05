@@ -2002,25 +2002,38 @@
     plate.label.style.opacity = Math.min(1, (npcLabelTimes.get(e) - now) / 300);
   }
 
-  function placeNpcLabels(drawn) {
-    // Give the closest speakers first choice of the space over their heads.
-    // Adjacent residents keep separate tap targets in a crowded workshop.
+  function placeNpcLabels(drawn, visibleActors, ox0, oy0) {
+    if (!drawn.size) return;
     const placed=[], width=ov.width/dpr, height=ov.height/dpr;
+    // Keep mobile hit slop around each painted actor free of other talk buttons.
+    // A passing resident's label can otherwise steal a tap on the banker.
+    const bodyClearance=10, bodies=[];
+    for (const e of visibleActors) {
+      const r=e.rendered;
+      if (!r || !npcIdentity(e) || !visibleTarget(e)) continue;
+      const x=(r.headX-ox0)*zoom, y=((r.topY+(r.bottomY??r.bottom))/2-oy0)*zoom;
+      if (x>=0 && x<=width && y>=0 && y<=height) bodies.push({e,x,y});
+    }
+    // Give the closest speakers first choice of the space over their heads.
     const speakers=[...drawn].sort((a,b)=>Math.hypot(a.fx-P.fx,a.fy-P.fy)-Math.hypot(b.fx-P.fx,b.fy-P.fy));
     for(const speaker of speakers){
       const {label,x,y,width:w,height:h}=npcLabels.get(speaker);
       const center=clamp(x,5+w/2,width-5-w/2), bottom=clamp(y,5+h,height-5);
-      let left=center-w/2,top=bottom-h,found=false;
+      let left=center-w/2,top=bottom-h,found=false,fallback=null;
       for(const row of [0,-1,-2,-3,1,2]){
         const t=top+row*(h+3);
         if(t<4||t+h>height-4)continue;
         for(const shift of [0,-w*.55,w*.55,-w,w]){
           const l=clamp(center+shift-w/2,4,width-w-4);
           if(placed.some(r=>l<r.right+2&&l+w>r.left-2&&t<r.bottom+2&&t+h>r.top-2))continue;
+          fallback ||= [l,t];
+          if(bodies.some(({e,x,y})=>e!==speaker&&x>=l-bodyClearance&&x<=l+w+bodyClearance&&
+            y>=t-bodyClearance&&y<=t+h+bodyClearance))continue;
           left=l;top=t;found=true;break;
         }
         if(found)break;
       }
+      if(!found&&fallback)[left,top]=fallback;
       placed.push({left,top,right:left+w,bottom:top+h});
       label.style.left=Math.round(left+w/2)+'px';
       label.style.top=Math.round(top+h)+'px';
@@ -2656,7 +2669,7 @@
         if (!locked&&!plate) labelTargets.push({ e, x: sx / dpr, y: y / dpr, width: width / dpr, plate:false });
         if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; o.fillText('sees you', sx, y - (plate ? 20 : 12) * dpr); }
       } }
-    placeNpcLabels(drawnNpcs);
+    placeNpcLabels(drawnNpcs, visibleActors, ox0, oy0);
     nearbyNpcs = closeNpcs;
     for (const [e,{label}] of npcLabels) if (!drawnNpcs.has(e)) { label.remove(); npcLabels.delete(e); }
     renderCombatPlates(interactionAvailable()?plates:[]);
