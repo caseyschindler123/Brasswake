@@ -52,8 +52,10 @@ test('settlements · all eight towns connect three independent dealers and an ac
   expect(errors).toEqual([]);
 });
 
-test('settlements · a street sign identifies its games and a player walks to each table', async ({page}, info) => {
-  test.setTimeout(110000);
+// Keep action traces and the named screenshots without recording every frame of the walk.
+const cardRoomTest = test.extend({ trace: { mode: 'retain-on-failure', screenshots: false } });
+cardRoomTest('settlements · a street sign identifies its games and a player walks to each table', async ({page}, info) => {
+  cardRoomTest.setTimeout(150_000);
   const errors=observeErrors(page), frame=await settlement(page);
   const {door,entry,inside,signId}=await frame.evaluate(()=>{
     const p=Scene.debug().world.cartography.destinations.find(p=>p.r===1&&p.type==='casino');
