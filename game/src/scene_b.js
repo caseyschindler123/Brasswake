@@ -2684,7 +2684,7 @@
           HuntCharts.floorInfo(e.r, e.kind === 'stairs' ? 0 : e.to);
         const measuredCaption=Boolean(e.flight&&danger);
         const txt=measuredCaption?danger.caption:e.flight?(e.to<0?'Surface':(e.to>map.f?'Down to Floor ':'Up to Floor ')+(e.to+1)):
-          (e.agg&&!e.dead?'Ã¢Å¡Â  ':'')+(e.inst&&e.inst.elite?'Gilded ':'')+e.name;
+          (e.agg&&!e.dead?'⚠ ':'')+(e.inst&&e.inst.elite?'Gilded ':'')+e.name;
         let width = o.measureText(txt).width + 6 * dpr;
         if (plate) {
           o.font = `700 ${14 * dpr}px 'Alegreya Sans', sans-serif`;
