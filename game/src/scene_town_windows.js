@@ -102,7 +102,7 @@
     if(mode==='awning'){
       return [{
         front:[at(a,.025,head+.11),at(e,.025,head+.11),at(e,.48,head-.13),at(a,.48,head-.13)],
-        offset:[-normal[0]*.015,-normal[1]*.015,-.062],awning:true,
+        offset:[-normal[0]*.018,-normal[1]*.018,-.082],awning:true,
       }];
     }
     const angle=mode==='closed'?0:mode==='ajar'?Math.PI*.75:Math.PI*.89;
@@ -196,6 +196,7 @@
         for(const [start,end] of [[a,e],[e,a]]){
           const prop=regionalMix(start,end,.08);
           const foot=[...prop,head-.48],pin=[prop[0]+normal[0]*.39,prop[1]+normal[1]*.39,head-.14];
+          regionalFace(g,wood,pr(foot[0],foot[1],foot[2]+.065),pr(...pin),pr(...foot),'#5e4734',.31);
           townShutterHardware(g,pr,foot,pin);
         }
       }else{

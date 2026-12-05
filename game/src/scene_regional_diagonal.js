@@ -27,7 +27,9 @@
     }
     let surfaces=regionalSurfaceOwners.get(owner);
     if(!surfaces){surfaces=new Map();regionalSurfaceOwners.set(owner,surfaces);}
-    const [left,top,right,bottom]=box,scale=owner.regionalGrade?1.5:2;
+    const [left,top,right,bottom]=box;
+    // Cache the palace's broad floor despite the per-surface limit. The floor is low contrast at play scale.
+    const scale=owner.slot==='palace'&&id.startsWith('floor:')?1.25:owner.regionalGrade?1.5:2;
     const width=Math.ceil((right-left)*scale),height=Math.ceil((bottom-top)*scale),bytes=width*height*4;
     if(!bytes||bytes>regionalSurfaceBudget/4)return paint;
     let item=surfaces.get(id);
@@ -152,6 +154,60 @@
     regionalShapes.set(room,result);
     return result;
   }
+  let councilGrain;
+  function councilFloorGrain(g,pr,x,y,w,h,z,alpha){
+    if(!councilGrain){
+      const size=64,image=mk(size,size),ctx=image.getContext('2d'),pixels=ctx.createImageData(size,size);
+      for(let y=0;y<size;y++)for(let x=0;x<size;x++){
+        const grit=hash(x,y,183),cloud=hash(Math.floor(x/4),Math.floor(y/5),184);
+        const light=grit*.72+cloud*.28,i=(y*size+x)*4;
+        pixels.data.set(light>.5?[237,228,211,(light-.5)*100]:[62,55,49,(.5-light)*105],i);
+      }
+      ctx.putImageData(pixels,0,0);
+      councilGrain=image;
+    }
+    g.save();g.globalAlpha*=alpha;
+    regionalCap(g,pr,councilGrain,x,y,w,h,z,null,0,[w*.74,h*.74]);
+    g.restore();
+  }
+  function councilFloor(g,pr,b,room,z){
+    const point=(x,y)=>pr(x,y,z);
+    regionalCap(g,pr,null,0,0,room.w,room.h,z,'#a49b8d');
+    const slabs=['#b7ae9e','#bbb29f','#b4ab9d','#c0b6a6','#b5aea1'];
+    for(let y=0;y<room.h;y+=1.35)for(let x=-1.15*(Math.round(y/1.35)%2);x<room.w;x+=2.3){
+      const k=Math.round(x*20),row=Math.round(y*20),tone=hash(k,row,186);
+      regionalCap(g,pr,null,x+.014,y+.015,2.272,1.32,z,slabs[Math.floor(tone*slabs.length)]);
+      if(tone<.27)continue;
+      const start=.18+hash(k,row,187)*.9,tip=.17+hash(k,row,188)*.98;
+      const cross=x+.82+hash(k,row,189)*.48;
+      const vein=(offset,ink,width)=>{
+        const a=point(x+.045,y+start+offset),b=point(cross,y+(start+tip)*.56+offset),c=point(x+2.23,y+tip+offset);
+        g.beginPath();g.moveTo(...a);
+        g.bezierCurveTo(...point(x+.62,y+start*.8+offset),...point(cross-.31,y+tip*.43+offset),...b);
+        g.quadraticCurveTo(...point(cross+.38,y+tip*.83+offset),...c);
+        g.strokeStyle=ink;g.lineWidth=width;g.stroke();
+      };
+      vein(.031,'#ede0c657',1.22);
+      vein(0,'#82796b41',.48);
+      if(tone>.64)harbourLine(g,[point(cross-.48,y+start*.66),point(cross-.10,y+tip*.76),point(cross+.66,y+tip*.72)],'#8a7c6e33',.41);
+    }
+    councilFloorGrain(g,pr,0,0,room.w,room.h,z,.78);
+    const door=b.plan?.doors.find(door=>door.side==='south');
+    if(!door||room!==b)return;
+    const centre=door.x+.5,left=centre-1.22,right=centre+1.22;
+    const near=door.y+.32,far=near-8.15;
+    regionalCap(g,pr,null,left,far,right-left,near-far,z,'#684044');
+    regionalCap(g,pr,null,left+.11,far+.11,right-left-.22,near-far-.22,z,'#8b524d');
+    regionalCap(g,pr,null,left+.25,far+.24,right-left-.5,near-far-.48,z,'#784649');
+    councilFloorGrain(g,pr,left,far,right-left,near-far,z,.64);
+    for(const x of [left+.17,right-.17])
+      harbourLine(g,[point(x,far+.19),point(x,near-.19)],'#cd9e6b',.83);
+    for(const y of [far+.18,near-.18]){
+      harbourLine(g,[point(left+.16,y),point(right-.16,y)],'#cd9e6b',.92);
+      for(let x=left+.28;x<right-.14;x+=.15)
+        harbourLine(g,[point(x,y-.043),point(x+.055,y+.045)],'#deb988a6',.60);
+    }
+  }
   function regionalFloor(g,pr,b,room,shape,z,well,opening){
     g.save();g.beginPath();
     if(opening){
@@ -166,11 +222,31 @@
       regionalPath(g,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>pr(...p,z)));
     }
     g.clip(opening?'evenodd':'nonzero');
+    if(b.slot==='palace'){
+      councilFloor(g,pr,b,room,z);
+      g.restore();
+      return;
+    }
     const stone=['bank','civic','palace','warehouse','work'].includes(b.slot);
     const art=continuousMaterial(worldPiece('floor'+(stone?b.r:Math.min(b.r,5)))||worldPiece('floor1'));
     regionalCap(g,pr,art,0,0,room.w,room.h,z,stone?'#847b65':'#8f7251',stone?.04:.09,
       [room.w/2,room.h/2]);
     g.restore();
+  }
+  function councilBanner(g,pr,a,b,normal,z,top){
+    const rod=Math.min(z+2.34,top-.17),hem=rod-1.40;
+    const p=(t,h,depth=.169)=>{
+      const [x,y]=regionalMix(a,b,t);
+      return pr(x-normal[0]*depth,y-normal[1]*depth,h);
+    };
+    harbourFill(g,[p(.19,rod-.04),p(.83,rod-.04),p(.83,hem-.05),p(.51,hem-.25),p(.19,hem-.05)],'#3f2c2c55');
+    harbourFill(g,[p(.23,rod,.20),p(.77,rod,.20),p(.77,hem,.23),p(.50,hem-.19,.23),p(.23,hem,.23)],'#75434a');
+    for(const t of [.28,.72])harbourLine(g,[p(t,rod-.07,.201),p(t,hem+.025,.232)],'#cb9e68',.64);
+    harbourLine(g,[p(.16,rod,.22),p(.84,rod,.22)],'#654a32',1.85);
+    harbourLine(g,[p(.19,rod+.034,.22),p(.81,rod+.034,.22)],'#d1ac75',.60);
+    const badge=rod-.63;
+    harbourFill(g,[p(.50,badge+.20,.22),p(.62,badge,.22),p(.50,badge-.24,.22),p(.38,badge,.22)],'#c6a078');
+    harbourFill(g,[p(.50,badge+.11,.23),p(.56,badge,.23),p(.50,badge-.13,.23),p(.44,badge,.23)],'#75434a');
   }
   function regionalBay(g,pr,b,bay,z,top,index,{occupied=false,window=null,upper=false}={}){
     const {a,b:e,normal,length,door,front}=bay;
@@ -774,6 +850,8 @@
       wallBounds.push(...townShutterBounds(window,pr),...townShutterBounds(upperWindow,pr));
       regionalAdd(list,b,key,g=>{
         regionalBay(g,pr,b,bay,z,wallZ,index,{occupied:inside,window});
+        if(b.slot==='palace'&&inside&&!window&&!bay.door&&bay.length>.9&&index%5===2)
+          councilBanner(g,pr,a,e,bay.normal,z,wallZ);
         if(!inside&&upper&&!setback)regionalBay(g,pr,b,bay,base+height,top,index,{upper:true,window:upperWindow});
       },wallBounds,front,'wall:'+index+':'+(level?.floor||0)+':'+inside+':'+wallZ+':'+(window?.mode||0)+':'+(upperWindow?.mode||0));
       if(bay.door&&!level)regionalDoor(b,bay,tallyView.project,z,wallZ,list,doors,inside,shape);
@@ -866,7 +944,11 @@
     const layers=[[b.x+b.y-2,null,g=>regionalFloor(g,pr,b,b,shape,z)]];
     for(const bay of shape.bays.filter(s=>!s.front)){
       const mid=regionalMix(bay.a,bay.b,.5);
-      layers.push([b.x+b.y+mid[0]+mid[1],null,g=>regionalBay(g,pr,b,bay,z,z+regionalHeight(b),0,{occupied:true})]);
+      const index=shape.bays.indexOf(bay),top=z+regionalHeight(b);
+      layers.push([b.x+b.y+mid[0]+mid[1],null,g=>{
+        regionalBay(g,pr,b,bay,z,top,0,{occupied:true});
+        if(b.slot==='palace'&&!bay.door&&bay.length>.9&&index%5===2)councilBanner(g,pr,bay.a,bay.b,bay.normal,z,top);
+      }]);
     }
     regionalFurniture(b,b,z,layers,null);
     regionalScreens(b,pr,z,layers);

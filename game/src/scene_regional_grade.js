@@ -169,8 +169,17 @@
     return false;
   }
 
-  function regionalRetainingFace(g,pr,wood,a,b,lo,hi,color,shade,water){
-    if(!water){regionalWall(g,pr,wood,a,b,lo,hi,color,shade);return;}
+  function regionalRetainingFace(g,pr,art,a,b,lo,hi,color,shade,water,kell){
+    const paint=()=>{
+      if(kell){
+        regionalContinuousWall(g,pr,art,a,b,lo,hi,color,shade+.07,3.2,1.34);
+        const foot=Math.max(lo,hi-.11);
+        regionalContinuousWall(g,pr,art,a,b,foot,hi,color,.22,3.2,1.34);
+        harbourLine(g,[pr(...a,hi-.022),pr(...b,hi-.022)],'#c3b7a485',.77);
+      }else if(water)regionalContinuousWall(g,pr,art,a,b,lo,hi,color,shade,1.7,1.8);
+      else regionalWall(g,pr,art,a,b,lo,hi,color,shade);
+    };
+    if(!water){paint();return;}
     const p=pr(...a,hi),q=pr(...b,hi),r=pr(...b,lo),s=pr(...a,lo);
     const {unproject}=tallyView;
     const land=TerrainEdges.dryOverlaps(map,a,b,unproject(...s,hi),unproject(...r,hi));
@@ -183,7 +192,7 @@
       }
       g.clip('evenodd');
     }
-    regionalContinuousWall(g,pr,wood,a,b,lo,hi,color,shade,1.7,1.8);
+    paint();
     g.restore();
   }
 
@@ -200,21 +209,24 @@
       const southEdge=south<z-.08&&(!next||next!==lanes.get(i+map.w));
       if(deck&&!next&&!eastEdge&&!southEdge&&map.venueRoofs?.has(i))continue;
       const material=deck?'#7e5939':map.reg[i]===8?'#c1ac8a':'#8a8377';
+      const kell=map.reg[i]===6&&!deck;
       const key=x+y-.045;
       const paint=g=>{
         const design=next?.treads>0 ? next : null;
         const a=pr(x,y,z),b=pr(x+1,y,z),c=pr(x+1,y+1,z),d=pr(x,y+1,z);
         const wood=deck?architecturePiece(2,'post_inner'):architecturePiece(map.reg[i]||1,'foundation');
+        // Use the exposed rubble courses and omit the kit's pilasters and coping.
+        const retaining=kell&&wood?cut('architecture/region-6.webp',619,563,250,174):wood;
         const surfaceKey=deck?'floor2':map.reg[i]===8?'plaza':'floor'+map.reg[i];
         const surfaceArt=map.reg[i]===8?regionalRoofField('paving'):continuousMaterial(worldPiece(surfaceKey));
         if(eastEdge){
           const water=map.t[i+1]===4;
-          regionalRetainingFace(g,pr,wood,[x+1,y],[x+1,y+1],water&&deck?z-.17:water?-.3:east,z,material,.31,water);
+          regionalRetainingFace(g,pr,retaining,[x+1,y],[x+1,y+1],water&&deck?z-.17:water?-.3:east,z,material,.31,water,kell);
           if(deck&&water)regionalDeckBent(g,pr,wood,[x+.88,y],[0,1],z,material);
         }
         if(southEdge){
           const water=map.t[i+map.w]===4;
-          regionalRetainingFace(g,pr,wood,[x,y+1],[x+1,y+1],water&&deck?z-.17:water?-.3:south,z,material,.22,water);
+          regionalRetainingFace(g,pr,retaining,[x,y+1],[x+1,y+1],water&&deck?z-.17:water?-.3:south,z,material,.22,water,kell);
           if(deck&&water)regionalDeckBent(g,pr,wood,[x,y+.88],[1,0],z,material);
         }
         if(design){
@@ -225,6 +237,12 @@
           const surface=(u,v,h)=>alongX?pr(u,v,h):pr(v,u,h);
           const treadMaterial=deck?'#a78963':material;
           const treadArt=deck?continuousMaterial(worldPiece('floor1')):surfaceArt;
+          const tread=(p,q,h,shade,tone=treadMaterial)=>{
+            const repeats=kell?[(q-p)*.55,.60]:[.5,.5];
+            const phase=kell?[p*.55,across*.60]:null;
+            regionalFace(g,treadArt,surface(p,across,h),surface(q,across,h),surface(p,across+1,h),
+              tone,shade,repeats,phase);
+          };
           const lowEnd=Math.min(start,end),highEnd=Math.max(start,end);
           if(deck&&((along===Math.floor(lowEnd)&&lo<hi)||(along===Math.floor(highEnd)&&hi<lo))){
             for(const offset of [.13,.83]){
@@ -234,7 +252,7 @@
           }
           for(const [p,q,h] of [[along,Math.min(along+1,lowEnd),direction>0?lo:hi],
             [Math.max(along,highEnd),along+1,direction>0?hi:lo]]){
-            if(q>p)regionalFace(g,treadArt,surface(p,across,h),surface(q,across,h),surface(p,across+1,h),material,.12,[.5,.5]);
+            if(q>p)tread(p,q,h,kell?.08:.12,material);
           }
           for(let order=0;order<stepCount;order++){
             const j=direction>0?order:stepCount-1-order;
@@ -243,11 +261,13 @@
             if(q<=p)continue;
             const low=lo+(hi-lo)*j/stepCount,h=lo+(hi-lo)*(j+1)/stepCount;
             if(to>=along&&to<along+1){
-              regionalFace(g,wood,surface(to,across,h),surface(to,across+1,h),surface(to,across,low),material,deck?.53:.40);
-              harbourLine(g,[surface(to,across,h),surface(to,across+1,h)],'#ccb894b8',.65);
-              harbourLine(g,[surface(to,across,low),surface(to,across+1,low)],'#453c30c4',.9);
+              const stepA=alongX?[to,across]:[across,to],stepB=alongX?[to,across+1]:[across+1,to];
+              if(kell)regionalContinuousWall(g,pr,retaining,stepA,stepB,low,h,material,.39,3.2,1.34);
+              else regionalFace(g,wood,surface(to,across,h),surface(to,across+1,h),surface(to,across,low),material,deck?.53:.40);
+              harbourLine(g,[surface(to,across,h),surface(to,across+1,h)],kell?'#c6bdab96':'#ccb894b8',.65);
+              harbourLine(g,[surface(to,across,low),surface(to,across+1,low)],kell?'#342e298a':'#453c30c4',.9);
             }
-            regionalFace(g,treadArt,surface(p,across,low),surface(q,across,low),surface(p,across+1,low),treadMaterial,deck?-.10:.02,[.5,.5]);
+            tread(p,q,low,kell?.025+hash(j+sx,sy,246)*.075:deck?-.10:.02);
             if(deck)harbourFill(g,[surface(p,across,low+.003),surface(q,across,low+.003),
               surface(q,across+1,low+.003),surface(p,across+1,low+.003)],'#bc9b6e48');
           }
@@ -345,21 +365,46 @@
     }
     if(type==='cover'||type==='shed'){
       const z=floor+m, across=w<h;
-      const posts=[[x,y],[x+w-.16,y],[x,y+h-.16],[x+w-.16,y+h-.16]];
-      for(const [a,b] of posts){
+      const timber=r===1||r===2||r===7, postWidth=timber?.22:.16;
+      for(const [dx,dy] of [[1,1],[-1,1],[1,-1],[-1,-1]]){
+        const a=dx>0?x:x+w-postWidth,b=dy>0?y:y+h-postWidth;
         const low=regionalCellGrade(map,a,b);
-        list.push([a+b+.15,null,g=>regionalBox(g,pr,r===8||r===4?stone:wood,a,b,.16,.16,low,z,
-          r===8||r===4?'#9a8978':'#75543b')]);
+        list.push([a+b+.15,null,g=>{
+          regionalBox(g,pr,r===8||r===4?stone:wood,a,b,postWidth,postWidth,low,z,
+            r===8||r===4?'#9a8978':'#75543b');
+          if(!timber)return;
+          regionalBox(g,pr,stone,a-.018,b-.018,postWidth+.036,postWidth+.036,low,low+.21,'#817367');
+          const cx=a+postWidth*.5,cy=b+postWidth*.5;
+          for(const [u,v] of [[dx*.52,0],[0,dy*.52]]){
+            const brace=(t,top)=>pr(cx+u*t,cy+v*t,z-.66+.48*t+(top?.13:0));
+            regionalFace(g,wood,brace(0,true),brace(1,true),brace(0,false),'#644b38',.23);
+            harbourLine(g,[brace(0,true),brace(1,true)],'#b389605f',.72);
+          }
+        }]);
       }
       const focus=tallyView.focus;
       const near=P.fx+.5>x-.45&&P.fx+.5<x+w+.45&&P.fy+.5>y-.45&&P.fy+.5<y+h+.45;
-      const a=across?[x+w/2,y]:[x,y+h/2],b=across?[x+w/2,y+h]:[x+w,y+h/2];
+      const lap=timber?.15:0,left=x-lap,right=x+w+lap,front=y+h+lap,back=y-lap;
+      const a=across?[x+w/2,back]:[left,y+h/2],b=across?[x+w/2,front]:[right,y+h/2];
       const peak=z+(type==='shed'?.9:.48);
       list.push([x+y+w+h+.017,null,g=>{
         if(near&&focus)g.save();
         if(near&&focus)g.globalAlpha=Math.max(.2,1-focus.transparency);
-        regionalBox(g,pr,wood,x,y,w,h,z-.18,z,'#6b5240',null);
-        const l=[x,y],j=across?[x+w,y]:[x,y+h];
+        regionalBox(g,pr,wood,x,y,w,h,z-(timber?.24:.18),z,'#6b5240',null);
+        const l=[left,back],j=across?[right,back]:[left,front];
+        if(timber){
+          const lip=(p,q,lo,hi)=>{
+            regionalFace(g,wood,pr(...p,lo),pr(...q,hi),pr(...p,lo-.135),'#594330',.28);
+            harbourLine(g,[pr(...p,lo-.10),pr(...q,hi-.10)],'#916d48a5',.67);
+          };
+          if(across){
+            lip([left,front],b,z,peak);lip(b,[right,front],peak,z);
+            lip([right,front],[right,back],z,z);
+          }else{
+            lip([right,back],b,z,peak);lip(b,[right,front],peak,z);
+            lip([right,front],[left,front],z,z);
+          }
+        }
         const repeats=[(across?h:w)*1.5/1.92,(across?w:h)*.75/1.12];
         regionalFace(g,roof,pr(...a,peak),pr(...b,peak),pr(...l,z),'#6f5646',.12,repeats);
         regionalFace(g,roof,pr(...a,peak),pr(...b,peak),pr(...j,z),'#6f5646',.19,repeats);

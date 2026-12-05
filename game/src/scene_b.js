@@ -1852,6 +1852,23 @@
     c = k >= 9 ? gcl(WORLD_SURFACE[k-5]) : k === 6 || k === 7 ? (lava ? gcl('lava') : gcl(k === 6 ? 'shallow' : 'deep', TN.w)) : k === 4 ? gcl(G[4], TN.g) : k === 5 ? gcl('trail') : k === 3 ? gcl(G[3], TN.m, 1) : k === 8 ? gcl('field') : gcl(G[k], TN.g); return m.gct[b * 16 + k] = c; }
   const vn = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
   const GM = 4, MASKED_GROUND_MATERIALS = new Set(['dry','meadow','lush','forest','rock','beach','trail','black_sand','shingle','tidal','desert','marsh','snow','frozen','cave','volcanic']);
+  function paintHighwatchPavingSnow(g,x,y,dx,dy){
+    const X=x*TS,Y=y*TS;
+    for(let j=0;j<5;j++){
+      const distance=(j+.24+hash(x*5+j,y,371+dx+dy*2)*.54)*TS/5;
+      const inward=TS*(.025+hash(x,y*5+j,378)*.12);
+      const px=X+(dx?(dx>0?TS-inward:inward):distance);
+      const py=Y+(dy?(dy>0?TS-inward:inward):distance);
+      const radius=TS*(.15+hash(x*5+j,y,383)*.15);
+      const fade=g.createRadialGradient(px,py,0,px,py,radius);
+      fade.addColorStop(0,'#e7ecebb8');
+      fade.addColorStop(.42,'#e2e9eb77');
+      fade.addColorStop(1,'#e2e9eb00');
+      g.fillStyle=fade;
+      const left=Math.max(X,px-radius),top=Math.max(Y,py-radius);
+      g.fillRect(left,top,Math.min(X+TS,px+radius)-left,Math.min(Y+TS,py+radius)-top);
+    }
+  }
   function paintAldermootPavers(g,x,y){
     const rowHeight=TS*.225, pitch=TS*.36, tone=['#a29986','#aba18e','#9d9586','#b0a591'];
     g.save();g.beginPath();g.rect(x,y,TS,TS);g.clip();
@@ -1940,7 +1957,12 @@
     for (let y = Y0 - 1; y <= Y0 + CS; y++) for (let x = X0 - 1; x <= X0 + CS; x++) { if (x < 0 || y < 0 || x >= W || y >= H) continue; const c = m.gc[y * W + x], C = GCL[c]; if (!C.hard) continue; const X = x * TS, Y = y * TS, q = rng(x * 7919 + y * 104729 + 7); g.fillStyle = gpat(C.name); g.fillRect(X, Y, TS, TS);
       if(C.name==='plaza')paintAldermootPavers(g,X,Y);
       if (C.name === 'planks') { if (y + 1 < H && m.t[(y + 1) * W + x] === 4) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(X, Y + TS - 4, TS, 4); } continue; }
-      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const ni = ny * W + nx; if (m.t[ni] > 1) continue; const nc = GCL[gclass(m, m.b[ni], m.gk[ni])]; g.fillStyle = gpat(nc.name) || '#000'; for (let i = 0; i < 6; i++) { const a = (i + q()) / 6 * TS, r1 = 3 + q() * 7; g.beginPath(); g.ellipse(X + (dx ? (dx > 0 ? TS : 0) : a), Y + (dy ? (dy > 0 ? TS : 0) : a), dx ? r1 : r1 * 1.3, dy ? r1 : r1 * 1.3, 0, 0, 7); g.fill(); } } }
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const ni = ny * W + nx;
+        if(C.name==='cobble'&&m.reg?.[y*W+x]===7&&m.reg[ni]===7&&m.t[ni]<=2){
+          paintHighwatchPavingSnow(g,x,y,dx,dy);
+          continue;
+        }
+        if (m.t[ni] > 1) continue; const nc = GCL[gclass(m, m.b[ni], m.gk[ni])]; g.fillStyle = gpat(nc.name) || '#000'; for (let i = 0; i < 6; i++) { const a = (i + q()) / 6 * TS, r1 = 3 + q() * 7; g.beginPath(); g.ellipse(X + (dx ? (dx > 0 ? TS : 0) : a), Y + (dy ? (dy > 0 ? TS : 0) : a), dx ? r1 : r1 * 1.3, dy ? r1 : r1 * 1.3, 0, 0, 7); g.fill(); } } }
     return true;
   }
   function paintChunk(m, cX, cY) {

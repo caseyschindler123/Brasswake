@@ -346,3 +346,41 @@ test('roof deposits use the packed organic sprites on cold and wet town roofs',a
   }
   expect(errors).toEqual([]);
 });
+
+test('the Council Palace ceremonial floor stays walkable through the public entrance',async({page},info)=>{
+  if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
+  await frame.evaluate(()=>Scene.hop(329,160));
+  await frame.waitForFunction(()=>Scene.debug().viewSettled,null,{timeout:45000});
+  await drivePath(frame,Array.from({length:7},(_,i)=>[329,159-i]),false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual([329,153]);
+  expect(await frame.evaluate(()=>Scene.outdoors())).toBe(false);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled,null,{timeout:45000});
+  const colours=await frame.evaluate(()=>{
+    const {draw,TS,zoom}=Scene.debug(),g=document.querySelector('#stage canvas.game').getContext('2d');
+    const sample=(x,y)=>{
+      const [px,py]=Scene.projectGround(x,y).map(v=>Math.floor(v*TS/16/zoom));
+      const pixels=g.getImageData(px-2,py-2,5,5).data;
+      let warm=0;
+      for(let i=0;i<pixels.length;i+=4)warm+=pixels[i]-pixels[i+1];
+      return warm/25;
+    };
+    Scene.pause();
+    try{
+      draw();
+      return {runner:sample(329.5,152.25),stone:sample(331.4,152.25)};
+    }finally{
+      Scene.resume();
+    }
+  });
+  expect(colours.runner-colours.stone,JSON.stringify(colours)).toBeGreaterThan(20);
+  await screenshot(page,info,'council-palace-ceremonial-floor');
+  await drivePath(frame,Array.from({length:7},(_,i)=>[329,154+i]),false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual([329,160]);
+  expect(await frame.evaluate(()=>Scene.outdoors())).toBe(true);
+  expect(errors).toEqual([]);
+});

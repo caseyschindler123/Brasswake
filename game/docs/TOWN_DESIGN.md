@@ -165,6 +165,10 @@ Cache only immutable painted layers. The window preview can reuse depth bands of
 
 Roof modules are measured in metres. Use clay tiles or split shingles around 0.20–0.35 m wide. Paint courses from one surface coordinate field and use separate beam and eave pieces. Use reeds or split shingles in Brackwater. Keep town pavers in staggered courses with low-contrast joints. Reserve patterned marble for public trim and ceremonial accents.
 
+Large civic halls use quiet stone courses and a readable aisle from the public door. At the Council Palace, restrained stone veining, a woven runner and wall-hung council banners distinguish the processional route. Keep the aisle, threshold and stair approaches clear.
+
+Carry stone courses across neighbouring retaining faces. Keep the taller joins at actual construction breaks, and give treads, risers and landings separate lighting while sampling uninterrupted stone along each course. Let snow feather into exposed paving in Highwatch, including where stone adjoins a swept dirt lane. Paint the projecting roof, rake, fascia and bracket separately on covered walks. Set the bracket back on the post or wall and leave clear room for the survey's walking route.
+
 ## Decision log
 
 - 2026-12-05 — Record the shared estate camera, measured shells and boundary editor now used by all 33 blueprints. Keep town parcel rules and estate save checks with their own layouts.
@@ -176,3 +180,4 @@ Roof modules are measured in metres. Use clay tiles or split shingles around 0.2
 - 2026-12-05 — Assign visible roof condition by lot and exposure. Highwatch keeps snow and ice, Brackwater grows moss and reeds, and formal and historic Aldermoot follow distinct maintenance patterns. Estate roof weather follows the placement site's climate.
 - 2026-12-05 — Replace temporary roof paint patches with authored snow, moss, reeds and ivy. Public roofs and estates use the same climate-driven deposits. Keep the roof's material condition in the base texture and keep the estate weather face cache within its 2 MiB limit. This change is planned for the coordinated release.
 - 2026-12-05 — Paint the covered part of Brackwater's channel in the continuous water pass. Shade gently below piles and retain the existing deck and shoreline depth.
+- 2026-12-05 — Give the Council Palace a clear ceremonial aisle, preserve continuous masonry at Kell's public grades, feather exposed Highwatch paving and strengthen the eaves and braces on covered walks and rain shutters. This visual review pass is planned for release.

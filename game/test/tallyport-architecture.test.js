@@ -80,7 +80,7 @@ test('edge-on east and south shutters retain solid timber and raised rain shutte
     assert.ok(edge);
     assert.ok(Math.abs(screenX(edge.offset))>=.95);
     const [awning]=shutter({...window,mode:'awning'});
-    assert.equal(awning.offset[2],-.062);
+    assert.equal(awning.offset[2],-.082);
     assert.ok(awning.front[2][2]<awning.front[0][2]);
     assert.ok(awning.front[2][0]*normal[0]+awning.front[2][1]*normal[1]>.45);
   }
