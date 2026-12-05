@@ -232,8 +232,8 @@
     slate:['#6b6b66',[119,124,124],8,9],
     clay:['#7a6156',[145,102,86],8,7],
     renewed:['#817469',[139,124,109],7,7],
-    split:['#62594b',[114,101,78],9,8],
-    reed:['#746950',[124,112,83],18,8],
+    split:['#626363',[112,112,107],9,8],
+    reed:['#726858',[137,122,96],18,8],
     iron:['#625e57',[106,106,100],7,4],
     snow:['#6f7d7d',[115,130,136],8,7],
     paving:['#9b9080',[163,151,130],4,5]
@@ -246,20 +246,20 @@
     const w=size/cols,h=size/rows;
     for(let row=0;row<rows;row++)for(let col=-1;col<cols;col++){
       const sample=(col+cols)%cols,x=(col+(row%2)*.5)*w,y=row*h;
-      const variance=Math.round((hash(sample,row,311)-.53)*21);
+      const variance=Math.round((hash(sample,row,311)-.53)*30);
       const paint=(shift,alpha)=>'rgba('+tone.map(v=>v+variance+shift).join(',')+','+alpha+')';
       g.fillStyle=paint(0,1);
       g.fillRect(x+.65,y+.55,w-1.3,h-1.1);
-      g.fillStyle=paint(-18,.44);
-      g.fillRect(x+.65,y+h-2.05,w-1.3,1.5);
+      g.fillStyle=paint(-24,.57);
+      g.fillRect(x+.65,y+h-2.85,w-1.3,2.3);
       if(kind==='reed'||kind==='split'){
         for(let i=0;i<3;i++){
           g.fillStyle=paint(i%2?-20:19,.23);
           g.fillRect(x+1+(i+hash(sample,row,i+33))*w/3,y+.95,.65,h-2.2);
         }
       }else{
-        g.fillStyle=paint(19,.23);
-        g.fillRect(x+1,y+1.25,w-2.2,1.1);
+        g.fillStyle=paint(21,.36);
+        g.fillRect(x+1,y+1.1,w-2.2,1.45);
       }
     }
     roofFields.set(kind,img);
@@ -332,11 +332,11 @@
     for(let i=1;i<section.length;i++){
       const [a,lo]=section[i-1],[c,hi]=section[i],u=a*span,v=c*span;
       const low=z+lo*rise,high=z+hi*rise,strip=v-u;
-      const shade=(hi>lo?.10:.21)+(condition>.75?.08:condition<.22?-.06:0);
+      const shade=(hi>lo?-.13:hi<lo?.25:.11)+(condition>.75?.045:condition<.22?-.035:0);
       const material=strip<.55&&Math.abs(hi-lo)>.18?architecturePiece(b.r,'upper_plain'):im;
       const slope=Math.hypot(strip,(high-low)/TallyportPlan.tileMetres);
       // An eight-column field spans 1.92 m. A clay tile is about 24 cm wide.
-      regionalFace(g,material,p(0,u,low),p(length,u,low),p(0,v,high),roof,shade*.6,
+      regionalFace(g,material,p(0,u,low),p(length,u,low),p(0,v,high),roof,shade,
         [length*1.5/1.92,slope*1.5/1.12],[0,developed*1.5/1.12]);
       if(oldTown){
         const tint=['#64544a40','#8c5c5c50','#51637050','#88786a49'][style];
@@ -356,7 +356,23 @@
           p(.15,edge+off,t(edge+off)+.02),'#bac1c0',-.14,[x/2,1]);
       }
     }
+    // A concave eave turns uphill into a valley. Keep its shadow in the
+    // same roof surface and let the footprint clip the tapered end.
+    for(const edge of shape.bays){
+      const next=shape.bays.find(other=>Math.hypot(edge.b[0]-other.a[0],edge.b[1]-other.a[1])<.0001);
+      if(!next||edge.normal[0]*next.normal[1]-edge.normal[1]*next.normal[0]>=-.25)continue;
+      const [x,y]=edge.b,across=alongY?x:y;
+      const along=alongY?y:x,mid=span*.5;
+      const end=across+(mid-across)*.7;
+      if(Math.abs(end-across)<.32)continue;
+      harbourFill(g,[p(along-.17,across,t(across)+.013),p(along+.17,across,t(across)+.013),
+        p(along+.04,end,t(end)+.013)],'#302d2b48');
+    }
     g.restore();
+    regionalRidge(g,p,length,span*.5,t(span*.5),roof,condition,(u,v)=>{
+      const x=Math.floor(alongY?v:u),y=Math.floor(alongY?u:v);
+      return !shape.floor||!!shape.floor[y*w+x];
+    });
     for(const {a,b:e,front,normal} of shape.bays){
       if(!front)continue;
       const ax=alongY?0:1;
@@ -366,7 +382,8 @@
       regionalWall(g,pr,architecturePiece(b.r,'upper_plain'),a,e,z-.14,z+rise+.05,wall,normal[0]>.35?.29:.14);
       g.restore();
       const returnAt=v=>[v[0]+normal[0]*.13,v[1]+normal[1]*.13];
-      regionalWall(g,pr,null,a,e,z-.20,z-.05,roof,.47);
+      regionalWall(g,pr,null,a,e,z-.31,z-.07,roof,.57);
+      regionalWall(g,pr,fascia,returnAt(a),returnAt(e),z-.15,z+.045,roof,.17);
       regionalContinuousWall(g,pr,fascia,returnAt(a),returnAt(e),z-.13,z+.026,roof,.12,1.7,.21);
       regionalFace(g,fascia,pr(...a,z+.027),pr(...e,z+.027),pr(...returnAt(a),z+.027),roof,.08);
     }
@@ -392,6 +409,20 @@
       }
     }
   }
+  function regionalRidge(g,project,length,across,height,roof,condition,hasRoof){
+    if(length<1)return;
+    const width=.115,top=height+.10,pitch=.29,stone=condition<.25?'#ad9c81':'#897d69';
+    for(let start=0;start<length;start+=pitch){
+      const end=Math.min(length,start+pitch),u=start+.009,v=end-.012;
+      if(v<=u||!hasRoof((u+v)*.5,across))continue;
+      const line=(x,z)=>[project(u,x,z),project(v,x,z)];
+      const near=line(across+width,height+.01),far=line(across-width,height+.01),crown=line(across,top);
+      harbourFill(g,[...far,crown[1],crown[0]],stone);
+      harbourFill(g,[...crown,near[1],near[0]],roof);
+      harbourLine(g,crown,'#e6cdb080',.56);
+    }
+  }
+
   function regionalDoor(b,bay,project,z,top,list,hits,inside,shape){
     const {a,b:e,normal,length,door}=bay, trim=bay.surveyed?.065:.16;
     const lo=regionalMix(a,e,trim),hi=regionalMix(a,e,1-trim);

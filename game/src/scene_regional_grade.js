@@ -195,6 +195,9 @@
       if(map.t[i]===4)continue;
       const next=lanes.get(i);
       const south=regionalCellGrade(map,x,y+1),east=regionalCellGrade(map,x+1,y);
+      const eastEdge=east<z-.08&&(!next||next!==lanes.get(i+1));
+      const southEdge=south<z-.08&&(!next||next!==lanes.get(i+map.w));
+      if(deck&&!next&&!eastEdge&&!southEdge&&map.venueRoofs?.has(i))continue;
       const material=deck?'#7e5939':map.reg[i]===8?'#c1ac8a':'#8a8377';
       const key=x+y-.045;
       const paint=g=>{
@@ -205,12 +208,12 @@
         const surfaceArt=map.reg[i]===8?regionalRoofField('paving'):continuousMaterial(worldPiece(surfaceKey));
         if(deck&&map.regionalWet.has(i))
           harbourFill(g,[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].map(p=>pr(...p,-.30)),'#255557');
-        if(east<z-.08&&(!next||next!==lanes.get(i+1))){
+        if(eastEdge){
           const water=map.t[i+1]===4;
           regionalRetainingFace(g,pr,wood,[x+1,y],[x+1,y+1],water&&deck?z-.17:water?-.3:east,z,material,.31,water);
           if(deck&&water)regionalDeckBent(g,pr,wood,[x+.88,y],[0,1],z,material);
         }
-        if(south<z-.08&&(!next||next!==lanes.get(i+map.w))){
+        if(southEdge){
           const water=map.t[i+map.w]===4;
           regionalRetainingFace(g,pr,wood,[x,y+1],[x+1,y+1],water&&deck?z-.17:water?-.3:south,z,material,.22,water);
           if(deck&&water)regionalDeckBent(g,pr,wood,[x,y+.88],[1,0],z,material);
@@ -224,6 +227,12 @@
           const treadMaterial=deck?'#a78963':material;
           const treadArt=deck?continuousMaterial(worldPiece('floor1')):surfaceArt;
           const lowEnd=Math.min(start,end),highEnd=Math.max(start,end);
+          if(deck&&((along===Math.floor(lowEnd)&&lo<hi)||(along===Math.floor(highEnd)&&hi<lo))){
+            for(const offset of [.13,.83]){
+              const [ax,ay]=alongX?[along+.74,across+offset]:[across+offset,along+.74];
+              regionalBox(g,pr,wood,ax,ay,.11,.11,-.29,z-.03,'#7b6549');
+            }
+          }
           for(const [p,q,h] of [[along,Math.min(along+1,lowEnd),direction>0?lo:hi],
             [Math.max(along,highEnd),along+1,direction>0?hi:lo]]){
             if(q>p)regionalFace(g,treadArt,surface(p,across,h),surface(q,across,h),surface(p,across+1,h),material,.12,[.5,.5]);
@@ -248,11 +257,16 @@
           regionalFace(g,surfaceArt,pr(x,y,h(x,y)),pr(x+1,y,h(x+1,y)),pr(x,y+1,h(x,y+1)),material,.05,[.5,.5],[x*.5,y*.5]);
         }else regionalFace(g,surfaceArt,a,b,d,material,deck?.10:.11,[.5,.5],[x*.5,y*.5]);
       };
-      const upper=Math.max(z,south,east)+.38,lower=Math.min(-.32,z,south,east);
+      const shadedWater=deck&&map.regionalWet.has(i);
+      const upper=next?Math.max(z,south,east)+.36:z;
+      const lower=eastEdge||southEdge||next||shadedWater?Math.min(-.32,z,south,east):z;
       const bounds=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].flatMap(p=>[pr(...p,upper),pr(...p,lower)]);
       const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);
-      list.push([key,null,regionalSurfacePaint(map,'grade:'+i,[Math.min(...xs)-2,Math.min(...ys)-2,
-        Math.max(...xs)+2,Math.max(...ys)+2],paint)]);
+      const box=[Math.min(...xs)-2,Math.min(...ys)-2,Math.max(...xs)+2,Math.max(...ys)+2];
+      if(box[2]<-4||box[0]>vw+4||box[3]<-4||box[1]>vh+4)continue;
+      const reusable=!next&&!eastEdge&&!southEdge&&!shadedWater;
+      const skin=reusable?'deck:'+map.reg[i]+':'+deck+':'+(x%2)+':'+(y%2):'grade:'+i;
+      list.push([key,null,regionalSurfacePaint(map,skin,box,paint)]);
     }
     if(x0<=620&&x1>=618&&y0<=432&&y1>=424){
       const stone=architecturePiece(6,'foundation');
