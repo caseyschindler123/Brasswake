@@ -2515,7 +2515,8 @@
     if(tallyView){tallySceneryLayers(list);tallyLayers=list;
       if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);tallyPierEdges(list);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}
       tallyBuildings(list,measuredVisible,now);}
-    const fr=(now/260|0)%2,heroDepth=worldHeroSort(P.fy*T+15)+(vFloor?1000:0);
+    const fr=(now/260|0)%2,heroContact=P.fy*T+15;
+    const heroDepth=(tallyView?heroContact:worldHeroSort(heroContact))+(vFloor?1000:0);
     const ent = (e, me) => {
       const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38);
       if(e.kind==='fish'){

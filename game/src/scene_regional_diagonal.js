@@ -266,6 +266,27 @@
     return img;
   }
 
+  function regionalClipRoofFace(face,distance){
+    const result=[];
+    for(let i=0;i<face.length;i++){
+      const a=face[i],b=face[(i+1)%face.length],da=distance(a),db=distance(b);
+      if(da>=0)result.push(a);
+      if((da>=0)!==(db>=0))result.push(regionalMix(a,b,da/(da-db)));
+    }
+    return result;
+  }
+  function regionalClipGable(g,faces,mapped,a,normal,box){
+    const [left,top,right,bottom]=box;
+    const ahead=p=>(p[0]-a[0])*normal[0]+(p[1]-a[1])*normal[1]-.015;
+    for(const face of faces){
+      const near=regionalClipRoofFace(face,ahead);
+      if(near.length<3)continue;
+      const points=near.map(([x,y])=>mapped(x,y));
+      if(points.every(p=>p[0]<=left)||points.every(p=>p[0]>=right)||
+        points.every(p=>p[1]<=top)||points.every(p=>p[1]>=bottom))continue;
+      g.beginPath();g.rect(left,top,right-left,bottom-top);regionalPath(g,points);g.clip('evenodd');
+    }
+  }
   function regionalRoof(g,pr,b,shape,z,profile=1){
     const [wall,baseRoof,pitch]=regionalMaterial[b.r];
     const oldTown=b.r===8&&(b.regionalTrade||b.slot==='house'||b.slot==='cottage'||b.slot==='shop');
@@ -314,8 +335,15 @@
     };
     const mapped=(x,y)=>pr(x,y,t(alongY?x:y));
     const cuts=(lo,hi)=>[lo,...section.map(([v])=>v*span).filter(v=>v>lo&&v<hi),hi];
-    g.save();g.beginPath();
-    if(shape.points)regionalPath(g,shape.points.map(([x,y])=>mapped(x,y)));
+    const faces=[];
+    if(shape.points){
+      const axis=alongY?0:1;
+      for(let i=1;i<section.length;i++){
+        const lo=section[i-1][0]*span,hi=section[i][0]*span;
+        const clipped=regionalClipRoofFace(regionalClipRoofFace(shape.points,p=>p[axis]-lo),p=>hi-p[axis]);
+        if(clipped.length>=3)faces.push(clipped);
+      }
+    }
     else for(let y=0;y<h;y++)for(let x=0;x<w;){
       if(shape.floor&&!shape.floor[y*w+x]){x++;continue;}
       const left=x++;
@@ -323,9 +351,11 @@
       const marks=alongY?cuts(left,x):[left,x],rows=alongY?[y,y+1]:cuts(y,y+1);
       for(let i=1;i<marks.length;i++)for(let j=1;j<rows.length;j++){
         const a=marks[i-1],c=marks[i],f=rows[j-1],q=rows[j];
-        regionalPath(g,[mapped(a,f),mapped(c,f),mapped(c,q),mapped(a,q)]);
+        faces.push([[a,f],[c,f],[c,q],[a,q]]);
       }
     }
+    g.save();g.beginPath();
+    for(const face of faces)regionalPath(g,face.map(([x,y])=>mapped(x,y)));
     g.clip();
     const repair=condition>.48&&condition<.73;
     let developed=0;
@@ -378,6 +408,11 @@
       const ax=alongY?0:1;
       const between=section.map(([v])=>(v*span-a[ax])/(e[ax]-a[ax])).filter(v=>v>0&&v<1).sort((a,b)=>a-b);
       const lip=[a,...between.map(v=>regionalMix(a,e,v)),e];
+      const outline=[pr(...a,z-.35),...lip.map(v=>mapped(...v)),pr(...e,z-.35)];
+      const xs=outline.map(p=>p[0]),ys=outline.map(p=>p[1]);
+      g.save();
+      regionalClipGable(g,faces,mapped,a,normal,[Math.min(...xs)-4,Math.min(...ys)-4,
+        Math.max(...xs)+4,Math.max(...ys)+4]);
       g.save();g.beginPath();regionalPath(g,[pr(...a,z-.14),...lip.map(v=>mapped(...v)),pr(...e,z-.14)]);g.clip();
       regionalWall(g,pr,architecturePiece(b.r,'upper_plain'),a,e,z-.14,z+rise+.05,wall,normal[0]>.35?.29:.14);
       g.restore();
@@ -386,6 +421,7 @@
       regionalWall(g,pr,fascia,returnAt(a),returnAt(e),z-.15,z+.045,roof,.17);
       regionalContinuousWall(g,pr,fascia,returnAt(a),returnAt(e),z-.13,z+.026,roof,.12,1.7,.21);
       regionalFace(g,fascia,pr(...a,z+.027),pr(...e,z+.027),pr(...returnAt(a),z+.027),roof,.08);
+      g.restore();
     }
     if(b.r===5&&b.slot==='civic'){
       const glow=architecturePiece(b.r,'cornice');
@@ -471,29 +507,163 @@
     return {bytes:regionalBytes,budgetBytes:regionalBudget,roofs:regionalShells,
       surfaces:regionalSurfaceBytes,surfaceBudget:regionalSurfaceBudget};
   }
-  function regionalCachedRoof(b,shape,pr,height){
+  function regionalRoofColumns(image,left,top,edges){
+    // Keep the material in one raster. Each strip uses the front edge at
+    // its projected X, even where the outline turns into a court or setback.
+    const front=edges.filter(({a,b})=>(b[1]-a[1])>(b[0]-a[0])).map(({a,b})=>[
+      T*(a[0]-a[1]),T*(b[0]-b[1]),a[0]+a[1],b[0]+b[1]
+    ]);
+    const pixels=image.getContext('2d').getImageData(0,0,image.width,image.height).data;
+    const strips=[];
+    for(let x=0;x<image.width;x+=16){
+      const right=Math.min(image.width,x+16);
+      let low=image.height,high=0,first=right,last=x;
+      for(let row=0;row<image.height;row++)for(let col=x;col<right;col++){
+        if(!pixels[(row*image.width+col)*4+3])continue;
+        low=Math.min(low,row);high=row+1;first=Math.min(first,col);last=Math.max(last,col+1);
+      }
+      if(low>=high)continue;
+      const centre=left+(first+last)/4;
+      let depth=-Infinity,nearest=Infinity,fixtures=-Infinity;
+      for(const [a,b,start,end] of front){
+        const t=Math.max(0,Math.min(1,(centre-a)/(b-a)));
+        const distance=Math.abs(centre-(a+(b-a)*t));
+        // Exterior wall bays have one depth at their midpoint. The eave
+        // covers that bay even at the shallower end of its projected span.
+        const edgeDepth=Math.max(start+(end-start)*t,(start+end)*.5);
+        if(distance<=.55*T+(last-first)/4)fixtures=Math.max(fixtures,(start+end)*.5);
+        if(distance<nearest-1e-6){depth=edgeDepth;nearest=distance;}
+        else if(distance<=nearest+1e-6)depth=Math.max(depth,edgeDepth);
+      }
+      strips.push({x,right,low,high,depth:Math.max(depth,fixtures),box:[left+x/2,top+low/2,left+right/2,top+high/2]});
+    }
+    return strips;
+  }
+  function regionalShoulderEdges(floor,w,h){
+    const edges=[];
+    for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+      if(!floor[y*w+x])continue;
+      if(x+1===w||!floor[y*w+x+1])edges.push({a:[x+1,y],b:[x+1,y+1]});
+      if(y+1===h||!floor[(y+1)*w+x])edges.push({a:[x+1,y+1],b:[x,y+1]});
+    }
+    return edges;
+  }
+  function regionalCachedRoof(b,shape,pr,height,shoulder){
     if(regionalArtVersion!==artVer){
       regionalShells.clear();regionalBytes=0;regionalArtVersion=artVer;
     }
-    const origin=pr(0,0),tile=pr(1,0),scale=tile[0]-origin[0],rise=TALLY_METRE;
+    const origin=pr(0,0),rise=TALLY_METRE;
     const local=(x,y,z=0)=>[T*(x-y),T*(x+y)/2-rise*z];
-    if(Math.abs(scale-T)>1e-7||!architecturePiece(b.r,'roof_surface'))return null;
     if(!regionalShells.has(b)){
-      const left=-b.h*T-4,top=Math.floor(-(height+4.25)*rise)-4;
-      const w=(b.w+b.h)*T+8,h=Math.ceil((b.w+b.h)*T/2)-top+4;
-      const bytes=w*h*4*4;
-      if(bytes>regionalBudget)return null;
-      const image=mk(w*2,h*2),g=image.getContext('2d');
-      g.scale(2,2);g.translate(-left,-top);
-      regionalRoof(g,local,b,shape,height);
+      const left=-b.h*T-5,w=(b.w+b.h)*T+10;
+      const raster=(z,high,edges,paint)=>{
+        const top=Math.floor(-(z+high)*rise)-4,h=Math.ceil((b.w+b.h)*T/2-z*rise)-top+8;
+        const image=mk(w*2,h*2),g=image.getContext('2d');
+        g.scale(2,2);g.translate(-left,-top);
+        paint(g);
+        return {image,left,top,columns:regionalRoofColumns(image,left,top,edges)};
+      };
+      const drum=b.slot==='dojo'&&shape.points;
+      const center=drum&&[b.w*.5,shape.points.reduce((sum,p)=>sum+p[1],0)/shape.points.length];
+      const edges=drum?shape.points.map((a,i)=>({
+        a:regionalMix(center,a,1.04),b:regionalMix(center,shape.points[(i+1)%shape.points.length],1.04),
+      })):shape.bays;
+      const roof=raster(height,b.r===5&&b.slot==='civic'?5.25:4.25,edges,g=>regionalRoof(g,local,b,shape,height));
+      let lower=null;
+      if(shoulder){
+        const {floor,z}=shoulder,tile=architecturePiece(b.r,'roof_surface');
+        lower=raster(z,0,regionalShoulderEdges(floor,b.w,b.h),g=>{
+          g.beginPath();regionalArea(g,local,floor,b.w,b.h,z);g.clip();
+          regionalCap(g,local,tile,0,0,b.w,b.h,z,regionalMaterial[b.r][1],.14,[b.w/1.5,b.h/1.5]);
+        });
+      }
+      const bytes=[roof,lower].reduce((sum,i)=>sum+(i?i.image.width*i.image.height*4+i.columns.length*64:0),0);
       while(regionalBytes+bytes>regionalBudget&&regionalShells.size){
         const [old,value]=regionalShells.entries().next().value;
         regionalBytes-=value.bytes;regionalShells.delete(old);
       }
-      regionalShells.set(b,{image,left,top,w,h,bytes});regionalBytes+=bytes;
+      const result={...roof,lower,bytes,hit:null};
+      if(bytes>regionalBudget)return {origin,item:result};
+      regionalShells.set(b,result);regionalBytes+=bytes;
     }
     const item=regionalShells.get(b);regionalShells.delete(b);regionalShells.set(b,item);
-    return {origin,...item};
+    return {origin,item};
+  }
+  const regionalRoofMasks=[];
+  let regionalRoofMaskIndex=0;
+  function regionalRoofFrame(){
+    regionalRoofMasks.length=regionalRoofMaskIndex;
+    regionalRoofMaskIndex=0;
+  }
+  function regionalRoofMask(raster,focus,x,y,depth,b){
+    // Bring back the pavement leading up to the player's feet on the far
+    // side of a roof. Keep the widest part of the feather at the player.
+    const direction=Number(P.fy<b.y)-Number(P.fx<b.x);
+    const reach=focus.r*.80,wide=direction?1.45:1,side=.62*focus.r*direction;
+    const range=raster.columns.filter(s=>s.depth+.025>depth&&s.right/2>x+side-focus.r*wide&&s.x/2<x+side+focus.r*wide&&
+      s.high/2>y-focus.r-reach&&s.low/2<y+focus.r);
+    if(!range.length)return null;
+    const left=range[0].x,right=range[range.length-1].right;
+    const top=Math.min(...range.map(s=>s.low)),bottom=Math.max(...range.map(s=>s.high));
+    const w=right-left,h=bottom-top,i=regionalRoofMaskIndex++;
+    const entry=regionalRoofMasks[i]??(regionalRoofMasks[i]={image:mk(w,h)});
+    const key=[left,top,w,h,x,y,side,focus.r,focus.transparency].join('/');
+    const mask=entry.image;
+    if(entry.roof!==raster.image||entry.key!==key){
+      if(mask.width!==w)mask.width=w;
+      if(mask.height!==h)mask.height=h;
+      const g=mask.getContext('2d'),cx=(x+side)*2-left,cy=y*2-top,r=focus.r*2;
+      g.clearRect(0,0,w,h);
+      g.drawImage(raster.image,left,top,w,h,0,0,w,h);
+      const height=1+reach/(2*focus.r),centre=(cy-reach)/height;
+      g.save();g.scale(wide,height);
+      const brush=g.createRadialGradient(cx/wide,centre,r*.72,cx/wide,centre,r);
+      brush.addColorStop(0,'rgba(0,0,0,'+focus.transparency+')');
+      brush.addColorStop(1,'transparent');
+      g.globalCompositeOperation='destination-out';g.fillStyle=brush;g.fillRect(0,0,w/wide,h/height);
+      g.restore();
+      entry.roof=raster.image;entry.key=key;
+    }
+    return {image:mask,range:new Set(range),left,top};
+  }
+  function regionalRoofLayers(list,b,origin,raster){
+    const {image,columns,left,top}=raster;
+    const [ox,oy]=origin,base=b.x+b.y,focus=tallyView.focus;
+    const x=focus?.x-ox-left,y=focus?.y-oy-top,depth=focus?.depth-base;
+    const hitKey=focus&&[Math.floor(x*2),Math.floor(y*2),depth].join('/');
+    if(hitKey&&raster.hit?.key!==hitKey){
+      let hit=false;
+      for(const strip of columns){
+        if(strip.depth+.025<=depth||strip.right/2<x-4||strip.x/2>x+4||
+          strip.high/2<y-12||strip.low/2>y+13)continue;
+        const x0=Math.max(strip.x,Math.floor((x-4)*2)),x1=Math.min(strip.right,Math.ceil((x+4)*2));
+        const y0=Math.max(strip.low,Math.floor((y-12)*2)),y1=Math.min(strip.high,Math.ceil((y+13)*2));
+        if(x0>=x1||y0>=y1)continue;
+        const data=image.getContext('2d').getImageData(x0,y0,x1-x0,y1-y0).data;
+        for(let i=3;i<data.length&&!hit;i+=4)hit=data[i]>100;
+        if(hit)break;
+      }
+      raster.hit={key:hitKey,hit};
+    }
+    const mask=focus&&raster.hit?.hit?regionalRoofMask(raster,focus,x,y,depth,b):null;
+    for(const strip of columns){
+      const [l,t,r,d]=strip.box,box=[ox+l,oy+t,ox+r,oy+d];
+      if(box[2]<0||box[0]>vw||box[3]<0||box[1]>vh)continue;
+      const key=base+strip.depth+.025;
+      const faded=mask?.range.has(strip);
+      const source=faded?mask.image:image;
+      const sx=faded?strip.x-mask.left:strip.x,sy=faded?strip.low-mask.top:strip.low;
+      const paint=g=>{
+        // Abut at device pixels so adjacent slices cannot leave cracks or
+        // double-blend a column as the camera moves.
+        const x=g===cx?Math.round(box[0]*K)/K:box[0],end=g===cx?Math.round(box[2]*K)/K:box[2];
+        if(end>x)g.drawImage(source,sx,sy,strip.right-strip.x,strip.high-strip.low,
+          x,box[1],end-x,box[3]-box[1]);
+      };
+      const item=[key,null,paint];
+      item.tallyFacade=b;item.tallyBox=box;
+      list.push(item);
+    }
   }
   function regionalHeight(b){
     if(b.regionalDesign)return b.regionalDesign.eave;
@@ -505,15 +675,13 @@
     const level=active?.building===b?active:null,room=level?venueRoom(level).blds[0]:b;
     const shape=regionalShape(room),base=b.regionalRise||0,z=base+tallyElevation(level),height=regionalHeight(b);
     const pr=(x,y,h=0)=>tallyView.project(b.x+x,b.y+y,h);
-    const size=Math.max(1,b.w+b.h);
-    const min=b.x+b.y-.30,max=b.x+b.y+size;
+    const min=b.x+b.y-.30;
     const points=(shape.points||[[0,0],[b.w,0],[b.w,b.h],[0,b.h]]);
     const venue=b.plan&&world.venues?.get(b.plan.id);
     const upper=!!(venue?.floor>0)||!!b.storeyLift;
     const upperRoom=!inside&&venue?.floor>0?venueRoom(venue).blds[0]:null;
     const setback=upperRoom&&b.regionalUpper?regionalShape(upperRoom):null;
     const top=z+height+(!inside&&upper?height+.25:0);
-    const bounds=[...points.map(p=>pr(...p,z)),...points.map(p=>pr(...p,top+4))];
     const near=b.enter&&Math.hypot(Math.max(b.x-P.fx,0,P.fx-b.x-b.w),Math.max(b.y-P.fy,0,P.fy-b.y-b.h))<3;
     const well=level&&venueRoom(level).galleryWell;
     const opening=inside&&venue&&(venue.floor<0&&!level||venue.floor>0&&level)?
@@ -546,8 +714,7 @@
       const {a,b:e}=bay, mid=regionalMix(a,e,.5);
       const key=b.x+b.y+mid[0]+mid[1];
       const front=bay.front;
-      const shared=b.partySeams?.find(([x,y])=>Math.abs(b.x+mid[0]-x)<.025&&b.y+mid[1]>=y&&b.y+mid[1]<=y+1);
-      const wallZ=inside?top:shared?Math.max(base+height,(shared[3].regionalRise||0)+regionalHeight(shared[3])):base+height;
+      const wallZ=inside?top:base+height;
       const nearSign=signDoor&&Math.hypot(mid[0]-signDoor.a[0],mid[1]-signDoor.a[1])<1.7;
       const wallBounds=[a,e].flatMap(p=>[0,.55].flatMap(d=>{
         const x=p[0]+bay.normal[0]*d,y=p[1]+bay.normal[1]*d;
@@ -590,13 +757,6 @@
       return;
     }
     if(setback){
-      const shoulder=shape.floor.map((cell,i)=>cell&&!setback.floor[i]?1:0),tile=architecturePiece(b.r,'roof_surface');
-      regionalAdd(list,b,max-.08,g=>{
-        g.save();g.beginPath();regionalArea(g,pr,shoulder,b.w,b.h,base+height);
-        g.clip();
-        regionalCap(g,pr,tile,0,0,b.w,b.h,base+height,regionalMaterial[b.r][1],.14,[b.w/1.5,b.h/1.5]);
-        g.restore();
-      },bounds);
       for(const [index,bay] of setback.bays.entries()){
         if(!bay.front)continue;
         const {a,b:e}=bay,mid=regionalMix(a,e,.5);
@@ -606,15 +766,13 @@
           [pr(...a,base+height),pr(...e,base+height),pr(...a,top),pr(...e,top)],true,'setback:'+index+':'+(window?.mode||0));
       }
     }
-    const court=buildingContainsPlayer(b,false)&&!buildingContainsPlayer(b);
-    const roofDepth=court?Math.min(max+.08,P.fx+P.fy+.98):max+.08;
-    regionalAdd(list,b,roofDepth,g=>{
-      const cached=regionalCachedRoof(b,setback||shape,pr,top);
-      if(cached){
-        const {image,origin,left,top:oy,w,h}=cached;
-        g.drawImage(image,origin[0]+left,origin[1]+oy,w,h);
-      }else regionalRoof(g,pr,b,setback||shape,top);
-    },bounds,true);
+    const shoulder=setback?{floor:shape.floor.map((cell,i)=>cell&&!setback.floor[i]?1:0),z:base+height}:null;
+    const [left]=pr(0,b.h),[right]=pr(b.w,0),[,roofTop]=pr(0,0,top+5.3);
+    const [,roofBottom]=pr(b.w,b.h,(shoulder?.z??top)-.35);
+    if(right<-8||left>vw+8||roofBottom<-8||roofTop>vh+8)return;
+    const {origin,item}=regionalCachedRoof(b,setback||shape,pr,top,shoulder);
+    if(item.lower)regionalRoofLayers(list,b,origin,item.lower);
+    regionalRoofLayers(list,b,origin,item);
   }
   function regionalUpperWindow(list,b,bay,index,pr,room,venue,z,top,key){
     const window=regionalWindow(b,bay,z,top,index);

@@ -24,6 +24,7 @@
     tallyDoorFaces=[];
     tallyLayers=[];
     townWindowFrame();
+    regionalRoofFrame();
     if(!weight)return;
     const b=weight/2,c=-weight,d=1-b,det=d-b*c,
       height=tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;

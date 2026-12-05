@@ -1385,6 +1385,12 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
   const depth = await frame.evaluate(id => {
     Scene.pause();
     const d = Scene.debug(), b = d.map.blds.find(b => b.plan?.id === id), order = [];
+    // Inspect the opaque pass. With the reveal active, foreground slices
+    // are sourced from the feathered copy of this same roof.
+    __bw.ACT.charactersettings();
+    const opacity=document.querySelector('#reveal-transparency'), saved=opacity.value;
+    const set=value=>{opacity.value=value;opacity.dispatchEvent(new Event('input',{bubbles:true}));};
+    set('0');
     const roof=d.regionalBuildingCache().roofs.get(b)?.image;
     const hero = new Set(Object.values(d.P.spr).flat(Infinity));
     const context = document.querySelector('#stage canvas.game').getContext('2d'), original = context.drawImage;
@@ -1393,12 +1399,96 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
       if (hero.has(image)) order.push('hero');
       return original.call(this, image, ...args);
     };
-    try { d.draw(); } finally { context.drawImage = original; Scene.resume(); }
+    try { d.draw(); } finally {
+      context.drawImage=original;set(saved);__bw.ACT.tab({t:'world'});Scene.resume();
+    }
     return order;
   }, inn.id);
   expect(depth).toContain('roof');
-  expect(depth.indexOf('hero')).toBeGreaterThan(depth.indexOf('roof'));
+  expect(depth.indexOf('hero')).toBeLessThan(depth.lastIndexOf('roof'));
   await screenshot(page, info, 'capital-open-courtyard');
+  expect(errors).toEqual([]);
+});
+
+test('Bookbinder roof feathers over the player and tree without fading the rest of the roof', async ({page},info)=>{
+  const errors=observeErrors(page),frame=await surface(page);
+  await frame.evaluate(()=>Scene.hop(369,166));
+  await frame.waitForFunction(()=>Scene.debug().viewSettled,null,{timeout:45000});
+  const compare=()=>frame.evaluate(()=>{
+    Scene.pause();
+    const {P,world,draw,TS,zoom,regionalBuildingCache}=Scene.debug();
+    const parcel=world.blds.find(b=>b.x===369&&b.y===167);
+    const tree=world.props.find(p=>p.kind==='tree0'&&p.x===369&&p.y===165);
+    const canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
+    const now=performance.now,at=now.call(performance);
+    const pixel=TS/16,pixels=coords=>coords.map(n=>n*pixel/zoom);
+    const [x,feet]=pixels(Scene.projectGround(P.fx+.5,P.fy+.5));
+    const [tx,ty]=pixels(Scene.projectGround(tree.x+.5,tree.y+.5));
+    const y=feet-.9*Math.sqrt(1.5)*16/1.5*pixel;
+    const copy=()=>g.getImageData(0,0,canvas.width,canvas.height).data;
+    const hero=new Set(Object.values(P.spr).flat(Infinity));
+    const order=[],original=g.drawImage;
+    __bw.ACT.charactersettings();
+    const opacity=document.querySelector('#reveal-transparency'),saved=opacity.value;
+    const set=value=>{opacity.value=value;opacity.dispatchEvent(new Event('input',{bubbles:true}));};
+    try{
+      performance.now=()=>at;set(0);
+      g.drawImage=function(image,...args){
+        if(hero.has(image))order.push('player');
+        if(image===regionalBuildingCache().roofs.get(parcel)?.image)order.push('roof');
+        return original.call(this,image,...args);
+      };
+      draw();g.drawImage=original;
+      const solid=copy();
+      set(80);draw();
+      const fade=copy(),roof=regionalBuildingCache().roofs.get(parcel);
+      let playerPixels=0,rootPixels=0,edgePixels=0,outside=0;
+      for(let row=0;row<canvas.height;row++)for(let col=0;col<canvas.width;col++){
+        const i=(row*canvas.width+col)*4;
+        const change=Math.abs(solid[i]-fade[i])+Math.abs(solid[i+1]-fade[i+1])+Math.abs(solid[i+2]-fade[i+2]);
+        if(change<8)continue;
+        const dx=(col-x)/pixel,dy=(row-y)/pixel,d=Math.hypot(dx,dy);
+        if(Math.abs(dx)<4&&Math.abs(row-feet)<5*pixel)playerPixels++;
+        if(Math.abs(col-tx)<5*pixel&&Math.abs(row-ty)<6*pixel)rootPixels++;
+        if(d>=23&&d<32)edgePixels++;
+        if(dx<-34||dx>68||dy>34||dy<-60)outside++;
+      }
+      const corners=[[-52,-16],[102,9]].map(([x,y])=>{
+        const data=roof.image.getContext('2d').getImageData((x-roof.left)*2,(y-roof.top)*2,4,4).data;
+        let slate=0;
+        for(let i=0;i<data.length;i+=4)if(data[i+3]>200&&data[i]-data[i+2]<18)slate++;
+        return slate;
+      });
+      return {playerFirst:order.indexOf('player')>=0&&order.indexOf('player')<order.lastIndexOf('roof'),
+        distinctDepths:new Set(roof.columns.map(s=>s.depth)).size,
+        playerPixels,rootPixels,edgePixels,outside,corners,inside:parcel.inside,joins:parcel.partySeams.length};
+    }finally{
+      g.drawImage=original;performance.now=now;set(saved);__bw.ACT.tab({t:'world'});Scene.resume();
+    }
+  });
+  const verify=proof=>{
+    expect(proof.inside).toBe(false);
+    expect(proof.joins).toBe(3);
+    expect(proof.playerFirst).toBe(true);
+    expect(proof.distinctDepths).toBeGreaterThan(8);
+    expect(proof.playerPixels,JSON.stringify(proof)).toBeGreaterThan(12);
+    expect(proof.rootPixels,JSON.stringify(proof)).toBeGreaterThan(12);
+    expect(proof.edgePixels,JSON.stringify(proof)).toBeGreaterThan(15);
+    expect(proof.outside).toBe(0);
+    expect(Math.min(...proof.corners),JSON.stringify(proof)).toBeGreaterThan(10);
+  };
+  verify(await compare());
+  await screenshot(page,info,'aldermoot-bookbinder-lane');
+  if(info.project.name==='desktop-chromium'){
+    const base=await frame.evaluate(()=>Scene.debug().zoom);
+    const stage=await frame.locator('#stage').boundingBox();
+    await page.mouse.move(stage.x+stage.width/2,stage.y+stage.height/2);
+    await page.keyboard.down('Control');
+    try{await page.mouse.wheel(0,-90);}finally{await page.keyboard.up('Control');}
+    await frame.waitForFunction(base=>Scene.debug().zoom>base,base);
+    verify(await compare());
+    await screenshot(page,info,'aldermoot-bookbinder-fractional-zoom');
+  }
   expect(errors).toEqual([]);
 });
 
