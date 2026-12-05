@@ -64,36 +64,37 @@
   function tallyPierEdges(list){
     const edge=worldPiece('pier_edge');
     if(!edge)return;
-    const [x0,y0,x1,y1]=tallyView.bounds, project=tallyView.project;
+    const {bounds:[x0,y0,x1,y1],project,unproject}=tallyView;
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
       const i=y*world.w+x;
       if(world.surface[i]!==2||world.townPublic[i]!==1||world.reg[i]!==1)continue;
       for(const east of [false,true]){
         if(world.t[i+(east?1:world.w)]!==4)continue;
         const a=east?[x+1,y+1]:[x,y+1],b=east?[x+1,y]:[x+1,y+1];
-        const p=project(...a),q=project(...b),low=project(...a,-.8);
+        const p=project(...a),q=project(...b),low=project(...a,-.8),drop=low[1]-p[1];
         const count=5,segment=(east?y:x)%count;
         const u=Math.floor(segment*edge.width/count),end=Math.floor((segment+1)*edge.width/count);
-        // The vertical projection extends forward on screen. Near a junction
-        // its lower edge can cross the stone quay even with water at its foot.
-        const quay=[];
-        for(let dy=0;dy<=2;dy++)for(let dx=0;dx<=2;dx++){
-          const tx=x+dx,ty=y+dy;
-          if(world.surface[ty*world.w+tx]===1)
-            quay.push([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]].map(at=>project(...at)));
+        // The face can project onto a dry tile beyond the water touching the edge.
+        // Find those tiles by tracing the lower corners back to the walking plane.
+        const lowerA=unproject(...low),lowerB=unproject(q[0],q[1]+drop),ground=[];
+        const lastX=Math.min(world.w-1,Math.ceil(Math.max(a[0],b[0],lowerA[0],lowerB[0]))-1);
+        const lastY=Math.min(world.h-1,Math.ceil(Math.max(a[1],b[1],lowerA[1],lowerB[1]))-1);
+        for(let ty=Math.min(a[1],b[1]);ty<=lastY;ty++)for(let tx=Math.min(a[0],b[0]);tx<=lastX;tx++){
+          if(world.t[ty*world.w+tx]!==4)
+            ground.push([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]].map(at=>project(...at)));
         }
         list.push([x+y+1.5-.02,null,g=>{
           g.save();
-          if(quay.length){
+          if(ground.length){
             g.beginPath();
             const left=Math.min(p[0],q[0])-1,top=Math.min(p[1],q[1])-1;
-            g.rect(left,top,Math.abs(p[0]-q[0])+2,Math.abs(p[1]-q[1])+low[1]-p[1]+2);
-            for(const poly of quay){
+            g.rect(left,top,Math.abs(p[0]-q[0])+2,Math.abs(p[1]-q[1])+drop+2);
+            for(const poly of ground){
               g.moveTo(...poly[0]);for(const at of poly.slice(1))g.lineTo(...at);g.closePath();
             }
             g.clip('evenodd');
           }
-          g.transform(q[0]-p[0],q[1]-p[1],0,low[1]-p[1],p[0],p[1]);
+          g.transform(q[0]-p[0],q[1]-p[1],0,drop,p[0],p[1]);
           g.drawImage(edge,u,0,end-u,edge.height,0,0,1,1);
           g.restore();
         }]);

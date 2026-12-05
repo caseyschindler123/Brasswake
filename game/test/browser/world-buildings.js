@@ -1135,51 +1135,83 @@ test('building canvases stay within 32 MiB after visiting every modular building
   expect(errors).toEqual([]);
 });
 
-test('world buildings · Tallyport timber faces leave the stone quay pixels clear',async({page},info)=>{
+test('world buildings · Tallyport timber faces leave walkable ground pixels clear',async({page},info)=>{
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
-  const result=await frame.evaluate(async()=>{
-    const locations=[[293,930],[294,949],[292,972]],counts=[];
-    for(const at of locations){
-      Scene.hop(...at);
-      while(!Scene.debug().viewSettled)await new Promise(requestAnimationFrame);
-      const {world,draw}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),ctx=canvas.getContext('2d');
-      draw();
-      const ratio=canvas.width/canvas.getBoundingClientRect().width,now=performance.now();
-      const ran=Math.random,clock=performance.now,drawImage=ctx.drawImage;
-      const probes=[];
-      for(let y=at[1]-5;y<at[1]+6;y++)for(let x=292;x<300;x++){
-        if(world.surface[y*world.w+x]!==1)continue;
-        for(const u of [.12,.32,.52,.72,.92])for(const v of [.12,.32,.52,.72,.92]){
-          const [px,py]=Scene.projectGround(x+u,y+v).map(n=>Math.floor(n*ratio));
-          if(px>=0&&py>=0&&px<canvas.width&&py<canvas.height)probes.push((py*canvas.width+px)*4);
+  for(const magnified of [false,true]){
+    const result=await frame.evaluate(async magnified=>{
+      const canvas=document.querySelector('#stage canvas.game'),ctx=canvas.getContext('2d');
+      const atZoom=Scene.debug().zoom;
+      if(magnified){
+        const rect=canvas.getBoundingClientRect();
+        canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-150,
+          clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));
+      }
+      const locations=magnified?[[265,932],[292,972]]:[[293,930],[294,949],[265,932],[292,972]];
+      const counts=[];
+      for(const at of locations){
+        Scene.hop(...at);
+        while(!Scene.debug().viewSettled)await new Promise(requestAnimationFrame);
+        const {world,draw}=Scene.debug();
+        draw();
+        const ratio=canvas.width/canvas.getBoundingClientRect().width,now=performance.now();
+        const ran=Math.random,clock=performance.now,drawImage=ctx.drawImage;
+        const ground=[],water=[];
+        const joins=[];
+        try{
+          if(at[0]===265){
+            // Add exact walkable tops around re-entrant corners on the rendered grid.
+            // The south face meets timber; the east face meets a dry shore crossing.
+            for(const [x,y,tile,surface,deck] of [[265,934,6,2,1],[267,934,6,2,1],[267,935,6,2,1],[268,935,2,0,0]]){
+              const i=y*world.w+x;
+              joins.push([i,world.t[i],world.surface[i],world.townPublic[i],world.solid[i]]);
+              world.t[i]=tile;world.surface[i]=surface;world.townPublic[i]=deck;world.solid[i]=0;
+            }
+          }
+          for(let y=at[1]-4;y<=at[1]+5;y++)for(let x=at[0]-4;x<=at[0]+5;x++){
+            const t=world.t[y*world.w+x],probes=t===4?water:ground;
+            for(const u of [.18,.32,.50,.68,.82])for(const v of [.18,.32,.50,.68,.82]){
+              const [px,py]=Scene.projectGround(x+u,y+v).map(n=>Math.floor(n*ratio));
+              if(px>=0&&py>=0&&px<canvas.width&&py<canvas.height)probes.push((py*canvas.width+px)*4);
+            }
+          }
+          Math.random=()=>.5;performance.now=()=>now;
+          draw();
+          const before=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+          for(const side of ['east','south']){
+            let skipped=0;
+            ctx.drawImage=function(img,...args){
+              if(img.width===WorldArt.at.pier_edge.r[2]&&img.height===WorldArt.at.pier_edge.r[3]&&
+                args.length===8&&args[4]===0&&args[5]===0&&args[6]===1&&args[7]===1&&
+                (this.getTransform().b<0?'east':'south')===side){skipped++;return;}
+              return drawImage.call(this,img,...args);
+            };
+            draw();
+            const after=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+            const changed=i=>Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2])>24;
+            counts.push({at,side,checked:ground.length,skipped,overlaps:ground.filter(changed).length,water:water.filter(changed).length});
+          }
+        }finally{
+          Math.random=ran;performance.now=clock;ctx.drawImage=drawImage;
+          for(const [i,tile,surface,deck,solid] of joins){world.t[i]=tile;world.surface[i]=surface;world.townPublic[i]=deck;world.solid[i]=solid;}
         }
       }
-      let skipped=0;
-      try{
-        Math.random=()=>.5;performance.now=()=>now;
-        draw();
-        const before=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-        ctx.drawImage=function(img,...args){
-          if(args.length===8&&args[4]===0&&args[5]===0&&args[6]===1&&args[7]===1){skipped++;return;}
-          return drawImage.call(this,img,...args);
-        };
-        draw();
-        const after=ctx.getImageData(0,0,canvas.width,canvas.height).data;
-        const overlaps=probes.filter(i=>Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+
-          Math.abs(before[i+2]-after[i+2])>24).length;
-        counts.push({at,checked:probes.length,skipped,overlaps});
-      }finally{Math.random=ran;performance.now=clock;ctx.drawImage=drawImage;}
+      return {counts,atZoom,zoom:Scene.debug().zoom};
+    },magnified);
+    if(magnified)expect(result.zoom).toBeGreaterThan(result.atZoom);
+    for(const row of result.counts){
+      expect(row.checked,`Ground probes at ${row.at}`).toBeGreaterThan(100);
+      expect(row.overlaps,`${row.side} face at ${row.at}, zoom ${result.zoom}`).toBe(0);
     }
-    return counts;
-  });
-  for(const row of result){
-    expect(row.checked,`Stone probes at ${row.at}`).toBeGreaterThan(100);
-    expect(row.skipped).toBeGreaterThan(0);
-    expect(row.overlaps).toBe(0);
+    for(const side of ['east','south']){
+      const crossing=result.counts.find(row=>row.at[0]===265&&row.side===side);
+      expect(crossing.skipped,`Drawn ${side} faces at the re-entrant join`).toBeGreaterThan(0);
+      expect(crossing.water,`Visible ${side} fascia over water at the re-entrant join`).toBeGreaterThan(0);
+    }
+    await screenshot(page,info,magnified?'tallyport-quay-junction-zoomed':'tallyport-quay-junction');
   }
-  await screenshot(page,info,'tallyport-quay-junction');
 });
 
 async function frontDoor(frame, r, name) {

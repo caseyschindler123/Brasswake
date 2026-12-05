@@ -56,7 +56,15 @@ Profile a furnished room before choosing more layers. Compare frame times at the
 
 Sight the staircase from the foot, midpoint and upper landing with a standing character. Project and sort each tread, riser and rail along the run. Keep the near rail open enough to read the ascent and check that the rear walls of the stair tower paint behind the character at the landing.
 
-For moored vessels, register the bow, stern, beam and deck height against the pier. Project the deck and hull faces separately, build the rigging up from the mast feet and meet the actual pier approach with the gangway. Check the waterline and deck planking at playing scale. At a pier junction, clip the vertical timber fascia where it projects over the foreground stone quay. Seat ladders at the actual water lip and leave the walking surface clear.
+For moored vessels, register the bow, stern, beam and deck height against the pier. Project the deck and hull faces separately, build the rigging up from the mast feet and meet the actual pier approach with the gangway. Check the waterline and deck planking at playing scale. Seat ladders at the actual water lip and leave the walking surface clear.
+
+### Piers, crossings and coastal edges
+
+Register the walking surface and the drop separately. Build the visible south- and east-facing drops from the exposed edge of that same surface outline, descending vertically to water or lower terrain. A continuous deck, landing or crossing shares a walking surface at its join. Match the waterline to the actual coast.
+
+At an inside corner a face can project over foreground ground even when its immediate neighbour is water. Subtract the projected top surfaces of nearby same-height or foreground walkable ground from the visible drop face. Include timber decks, stone quays, crossings and natural banks. Use the same camera transform and surface vertices for the mask and the floor at every zoom. Leave exposed faces visible over the drop and apply the mask to the face layer so it leaves the floor texture, props and actor feet intact.
+
+Check both visible orientations, inside and outside corners, deck and quay joins, crossings and the natural shore at normal and increased zoom. Compare the ground pixels with the face layer enabled and disabled. Use a standing or walking character to verify the joins read as continuous and inspect the exposed faces over water for intact depth.
 
 Compare the registered lots, door bays, routes and stair landings to the generated world. Walk from arrival through the square, approach doors on both orientations, turn a corner, use each service and walk each linked stair both ways. Include staff and actual furnishings. Check an upstairs save, an old surface save inside a moved parcel, dungeon return, regional gates and ferry. Check screen-direction controls and taps near the view edges. Open phone and desktop captures for the quay, street, cutaway, doorway, stair and furnished room. Record the released commit, verification and device limitations.
 
@@ -123,4 +131,5 @@ Each dimension below counts 1.50 m modules from the northwest tile. Entrance cod
 
 ## Decision log
 
+- 2026-12-04 — Keep projected pier and coastal drop faces off adjoining walkable tops in both visible orientations. Check exposed water and foreground ground separately at normal and increased zoom.
 - 2026-12-04 — Adopt projecting building signs, full-body clearance checks at stair transitions and a bounded interior render cache as town design rules. The [Tallyport streets and interiors build plan](plans/2026-12-04-tallyport-streets-and-interiors.md) records their implementation and verified release.
