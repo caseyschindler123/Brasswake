@@ -527,7 +527,7 @@ for(let r=1;r<=8;r++){
     // Expedition mode uses real UI movement after this initial surface setup.
     // The default component mode explicitly prepares positions in walk(),
     // while controls, SQL, travel, rewards and reload remain real UI actions.
-    await f.evaluate(r=>{
+    await f.evaluate(({r,expedition})=>{
       __bw.S.sk={magery:100,healing:100,eval:100,meditation:100,resisting:100,inscription:100,lockpicking:100};__bw.S.attr={str:100,dex:25,int:100};__bw.S.mana=100;__bw.S.stamina=25;__bw.S.pages={['s'+r]:1};__bw.S.tonics=50;__bw.S.hp=75;
       for(const slot of ['weapon','shield','armor','head','hands','feet','cloak']){
         const it=__bw.makeItem('legendary',r,slot,slot==='weapon'?'magery':undefined);it.bless=1;
@@ -536,9 +536,16 @@ for(let r=1;r<=8;r++){
       __bw.S.er.a.audit={type:'hunt',tpl:'b'+r+'01',have:0,n:2,from:'Test hunt',x:'creature'};
       __bw.S.seen.fight=__bw.S.seen.fprompt=__bw.S.seen.loot=1;
       __bw.Combat.setSupply('draught');
+      if(expedition){
+        // Use learned support spells for long expeditions with finite supplies.
+        for(const [slot,id] of ['magery.healing','magery.ward'].entries()){
+          Techniques.learn(__bw.S,id);
+          if(!__bw.Combat.equip(id,slot).ok)throw Error('Missing expedition action '+id);
+        }
+      }
       window.__bwFast=true;
       const stairs=Scene.find(e=>e.kind==='stairs'&&e.r===r);Scene.warp(stairs.x+1,stairs.y);__bw.save();
-    },r);
+    },{r,expedition});
     await f.waitForTimeout(250);
     await crossDoor(f,r,stats,async()=>{
       await assertPortalArt(f,'stairs',r,'down');

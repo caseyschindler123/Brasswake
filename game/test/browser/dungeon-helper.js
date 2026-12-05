@@ -13,7 +13,7 @@ async function closeSheet(f, { preserveDialogue = false } = {}) {
   if(await dialogueClose.isVisible())await dialogueClose.click();
   for(let i=0;i<4&&await f.locator('#say-text').isVisible();i++)await f.locator('#say-text').click();
 }
-function readyLiveAction({beginner,healed}){
+function readyLiveAction({beginner,healed,wardUntil}){
   const view=__bw.Combat.snapshot();
   if(view.resources.hp<=0)return {dead:true};
   if(__bw.F?.over)return {over:true};
@@ -23,10 +23,15 @@ function readyLiveAction({beginner,healed}){
   // Enemy hits can change resources while recovery advances. Choose from
   // the current descriptors only after the shared recovery has completed.
   const {hp,maxHp,mana,stamina}=view.resources,attack=view.actions[0];
-  const supply=view.actions.find(a=>a.id==='supply'),recover=view.actions.find(a=>a.id==='recover');
-  const hurt=beginner?!healed&&hp<=maxHp-30:hp<maxHp*.7;
+  const supplies=view.actions.find(a=>a.id==='supply'),recover=view.actions.find(a=>a.id==='recover');
+  const mend=view.loadout.find(a=>a?.id==='magery.healing');
+  const healing=!beginner&&mend?.eligible&&mana>=mend.mana+attack.mana&&hp<=maxHp-38?mend:supplies;
+  const hurt=!healed&&(beginner?hp<=maxHp-30:hp<maxHp*.7);
   const low=mana<attack.mana||stamina<(attack.stamina||0);
-  if(!beginner&&!attack.eligible&&!(hurt&&supply.eligible)&&!(low&&recover.eligible)){
+  const ward=view.loadout.find(a=>a?.id==='magery.ward');
+  const surrounded=!!ward?.eligible&&mana>=ward.mana+attack.mana&&Scene.tacticalTime()>=wardUntil&&
+    Scene.ents().filter(e=>e.combat?.phase==='chase'&&Scene.combatFacts(e)?.distance<=3).length>=2;
+  if(!beginner&&!attack.eligible&&!(hurt&&healing.eligible)&&!surrounded&&!(low&&recover.eligible)){
     const ids=new Set([...document.querySelectorAll('.creature-plate[data-creature-id][aria-pressed="false"]')].map(b=>b.dataset.creatureId));
     const alternate=Scene.ents().filter(e=>ids.has(e.id)&&!e.npcHunter).map(e=>Scene.combatFacts(e))
       .filter(f=>f?.visible&&!f.returning&&f.distance<=attack.range)
@@ -40,7 +45,7 @@ function readyLiveAction({beginner,healed}){
       if(step)return {step};
     }
   }
-  const choice=hurt&&supply.eligible?supply:(low||!beginner&&!attack.eligible)&&recover.eligible?recover:attack;
+  const choice=hurt&&healing.eligible?healing:surrounded?ward:(low||!beginner&&!attack.eligible)&&recover.eligible?recover:attack;
   if(!choice.ready&&!choice.canApproach)return false;
   // The real action bar renders on its own cadence after recovery reaches 0.
   // Wait for its enabled state too; observing the model must not bypass ARIA.
@@ -53,6 +58,7 @@ async function liveFight(f,stats,answer,limit=60,options){
   const target=await f.evaluate(()=>__bw.F?.ent?.id||__bw.F?.body?.id||__bw.Combat.snapshot().target?.id);
   expect(target,'a selected live opponent').toBeTruthy();
   const committedTargets=new Set();
+  let wardUntil=0;
   for(let n=0;n<limit;n++){
     await dismiss(f);
     const state=await f.evaluate(()=>({over:!!__bw.F?.over,dead:__bw.S.hp<=0,prompt:__bw.F?.live&&__bw.F.st==='prompt',
@@ -65,7 +71,7 @@ async function liveFight(f,stats,answer,limit=60,options){
       let choice,prepared=false,healed=false;const attempts=[];
       try{
         while(Date.now()<deadline){
-          const handle=await f.waitForFunction(readyLiveAction,{beginner:!!answer,healed},{timeout:Math.max(1,deadline-Date.now())});
+          const handle=await f.waitForFunction(readyLiveAction,{beginner:!!answer,healed,wardUntil},{timeout:Math.max(1,deadline-Date.now())});
           choice=await handle.jsonValue();await handle.dispose();
           if(choice.over)break;
           if(choice.dead)throw Error('Dungeon traversal character died');
@@ -91,12 +97,28 @@ async function liveFight(f,stats,answer,limit=60,options){
           },choice.action);
           attempts.push({elapsed:15000-(deadline-Date.now()),action:choice.action,enabled,ready});
           if(!enabled||!ready)continue;
-          await button.click({timeout:Math.max(1,deadline-Date.now())});
+          try{
+            await button.click({timeout:Math.max(1,Math.min(900,deadline-Date.now()))});
+          }catch(error){
+            if(error.name!=='TimeoutError')throw error;
+            // The opponent can drain mana while the browser is validating the
+            // visible button. Pick again without waiting on a disabled action.
+            const action=await f.evaluate(id=>{
+              const current=__bw.Combat.descriptor(id);
+              return {ready:!!(current?.ready||current?.canApproach),prompt:__bw.F?.st==='prompt'};
+            },choice.action);
+            if(action.prompt){prepared=true;break;}
+            if(action.ready)throw error;
+            continue;
+          }
           // The base heal commits immediately. Decline the optional SQL boost
           // and let the ordinary recovery timer govern the next decision.
           if(await f.evaluate(()=>!!__bw.F?.instant)){
             await f.getByRole('button',{name:'Dismiss healing result'}).click();
-            // The starter has limited bandages. Spend the next opening attacking.
+            if(choice.action==='magery.healing')stats.mends=(stats.mends||0)+1;
+            if(choice.action==='supply')stats.supplies=(stats.supplies||0)+1;
+            // Before the next offensive or recovery action, take at most one heal.
+            // Otherwise enemy damage can keep the character healing indefinitely.
             healed=true;
             continue;
           }
@@ -122,11 +144,15 @@ async function liveFight(f,stats,answer,limit=60,options){
       if(await f.evaluate(()=>!!__bw.F?.over))break;
     }
     await expect(f.locator('#fight #sql')).toBeVisible();
-    const committed=await f.evaluate(()=>__bw.F.definition?.target==='enemy'&&__bw.F.ent?.id);
+    const {committed,ward}=await f.evaluate(()=>({committed:__bw.F.definition?.target==='enemy'&&__bw.F.ent?.id,ward:__bw.F.actionId==='magery.ward'}));
     if(committed)committedTargets.add(committed);
     const sql=answer?answer(await f.locator('#fight .ask').innerText()):await f.evaluate(()=>__bw.F.task.sql);
     await f.locator('#fight #sql').fill(sql);await f.locator('#fight #kb [data-fn=run]').click();stats.queries++;
     await f.waitForFunction(()=>__bw.F&&!__bw.F.busy);
+    if(ward){
+      wardUntil=await f.evaluate(()=>Scene.tacticalTime()+4900);
+      stats.wards=(stats.wards||0)+1;
+    }
   }
   expect(await f.evaluate(()=>!!__bw.F?.over),'a real live victory within the bounded query budget').toBe(true);
   const body=await f.evaluate(()=>{
@@ -355,6 +381,7 @@ async function walk(f, goal, stats, adjacent=true, recovering=false) {
             const X=x+dx,Y=y+dy,j=Y*m.w+X,occ=m.occ.get(j);
             if(X<0||Y<0||X>=m.w||Y>=m.h||m.solid[j]||prev[j]>=0||occ&&!(ignoreMonsters&&['mon','guard','keeper'].includes(occ.kind)))continue;
             if(!movementClear(x,y,X,Y))continue;
+            if(m.layout?.diagonal&&!DungeonDiagonal.sameFloorStep(m.layout.flights,[x,y],[X,Y]))continue;
             prev[j]=a;q.push(j);
           }
         }
@@ -450,8 +477,18 @@ async function interact(f,id,stats,recovering=false,beforeClick){
     const name=await f.evaluate(id=>Scene.find(e=>e.id===id)?.name,id);
     const context=f.locator('#world-contact');
     if(await plate.isVisible())await plate.click();
-    else if(name&&await context.isVisible()&&(await context.innerText()).endsWith(name))await context.click();
-    else{
+    else if(name&&await context.isVisible()&&(await context.innerText()).endsWith(name)){
+      const contact=context.filter({hasText:name});
+      try{
+        await contact.click({timeout:2000});
+      }catch(error){
+        if(await f.evaluate(()=>__bw.S.hp<=0))throw new Error('Dungeon traversal character died while reaching '+id,{cause:error});
+        if(error.name!=='TimeoutError'||await contact.isVisible())throw error;
+        // A live enemy can take over the contact between approach and tap.
+        // Resolve the interruption and physically approach the same target again.
+        continue;
+      }
+    }else{
       const camera=await f.evaluate(({x,y})=>{
         const {cam,zoom}=Scene.debug(),canvas=document.querySelector('#stage canvas.over'),rect=canvas.getBoundingClientRect();
         const [sx,sy]=Scene.projectGround(x+.5,y+.5),point=[rect.left+sx,rect.top+sy];
