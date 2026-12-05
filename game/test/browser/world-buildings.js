@@ -317,10 +317,22 @@ test('a coastal cottage requires a dry perimeter and can be walked around',async
     const actual=await frame.evaluate(()=>({cell:Scene.pos(),feet:[Scene.debug().P.fx,Scene.debug().P.fy]}));
     expect(actual.cell,'perimeter position with feet at '+JSON.stringify(actual.feet)).toEqual(corner.map(Math.round));
   }
-  await frame.waitForFunction(()=>['fence-side','fence-post'].every(name=>
-    performance.getEntriesByType('resource').some(e=>e.name.endsWith('/art/estates/'+name+'.webp'))));
-  await frame.waitForTimeout(3600);
-  await screenshot(page,info,'estate-coastal-setback-and-side-fence');
+  const boundary=await frame.evaluate(()=>{
+    const {world}=Scene.debug(), home=__bw.S.homes.at(-1);
+    const {fences,shore}=world.estates;
+    const edges=[...fences.entries()].filter(([,edge])=>edge.home===home.id);
+    return {
+      railAxes:[...new Set(edges.map(([,edge])=>edge.side%2))].sort(),
+      shoreEdges:[...shore.values()].filter(edge=>edge.home===home.id).length,
+      railsOnShore:edges.filter(([key])=>shore.has(key)).length,
+    };
+  });
+  expect(boundary.railAxes).toEqual([0,1]);
+  expect(boundary.shoreEdges).toBeGreaterThan(0);
+  expect(boundary.railsOnShore).toBe(0);
+  await frame.waitForFunction(()=>performance.getEntriesByType('resource')
+    .some(e=>e.name.endsWith('/art/estates/household-materials.png')));
+  await estateScreenshot(frame,page,info,'estate-coastal-setback-and-side-fence');
   expect(errors).toEqual([]);
 });
 

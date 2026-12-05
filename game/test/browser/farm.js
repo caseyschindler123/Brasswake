@@ -550,7 +550,7 @@ test('farm · catch the right fish and tame land, perched and swimming companion
     await enc.getByRole('button',{name:'Continue',exact:true}).click();
   }
   await home(page);await click(page,'Farm stable');
-  await expect(open(page)).toContainText('4 of 4 stalls');
+  await expect(open(page)).toContainText('4 / 4 stalls in use');
   await expect(open(page).getByRole('button',{name:'Ride',exact:true})).toHaveCount(1);
   await expect(open(page).locator('li').filter({hasText:'Glasshorn'}).getByRole('button',{name:'Ride',exact:true})).toBeVisible();
   const otter=open(page).locator('li').filter({hasText:'River Otter'});
@@ -558,7 +558,7 @@ test('farm · catch the right fish and tame land, perched and swimming companion
   await open(page).getByRole('textbox',{name:'Name'}).fill('Pippin');await click(page,'Save name');
   await open(page).locator('li').filter({hasText:'Pippin'}).getByRole('button',{name:'Release',exact:true}).click();
   await click(page,'Release Pippin');
-  await expect(open(page)).toContainText('3 of 4 stalls');
+  await expect(open(page)).toContainText('3 / 4 stalls in use');
   expect((await state(page)).discoveries.a14).toBe(true);
   expect(errors).toEqual([]);
 });
