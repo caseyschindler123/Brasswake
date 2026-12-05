@@ -537,7 +537,8 @@ for(let r=1;r<=8;r++){
       __bw.S.seen.fight=__bw.S.seen.fprompt=__bw.S.seen.loot=1;
       __bw.Combat.setSupply('draught');
       if(expedition){
-        // Use learned support spells for long expeditions with finite supplies.
+        // Use learned support spells and a practiced shield for sustained combat.
+        __bw.S.sk.parrying=100;
         for(const [slot,id] of ['magery.healing','magery.ward'].entries()){
           Techniques.learn(__bw.S,id);
           if(!__bw.Combat.equip(id,slot).ok)throw Error('Missing expedition action '+id);

@@ -32,12 +32,25 @@ async function tapCreaturePlate(f,id){
   return true;
 }
 
-function readyLiveAction({beginner,healed,wardUntil}){
+function readyLiveAction({beginner,healed,wardUntil,canEvade}){
   const view=__bw.Combat.snapshot();
   if(view.resources.hp<=0)return {dead:true};
   if(__bw.F?.over)return {over:true};
   if(__bw.F?.live&&__bw.F.st==='prompt'&&!__bw.F.busy)return {prompt:true};
-  if(!view.recovery.ready)return false;
+  if(!view.recovery.ready){
+    if(beginner||!canEvade||view.resources.hp>=view.resources.maxHp*.58||view.worldPaused)return false;
+    const {map,P,movementClear}=Scene.debug();
+    const threats=Scene.ents().filter(e=>e.combat?.phase==='chase'&&Math.hypot(P.fx-e.fx,P.fy-e.fy)<=4);
+    if(!threats.length)return false;
+    const score=(x,y)=>Math.min(...threats.map(e=>Math.hypot(x-e.fx,y-e.fy)));
+    const from=[P.x,P.y];
+    const step=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[P.x+x,P.y+y]).filter(([x,y])=>
+      x>=0&&y>=0&&x<map.w&&y<map.h&&!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&
+      movementClear(P.fx,P.fy,x,y)&&
+      (!map.layout?.diagonal||DungeonDiagonal.sameFloorStep(map.layout.flights,from,[x,y])))
+      .sort((a,b)=>score(...b)-score(...a))[0];
+    return step&&score(...step)>score(P.fx,P.fy)+.3?{evade:step}:false;
+  }
   if(!beginner&&!view.target&&__bw.F?.live&&__bw.F.st==='after')return {disengaged:true};
   // Enemy hits can change resources while recovery advances. Choose from
   // the current descriptors only after the shared recovery has completed.
@@ -127,10 +140,10 @@ async function liveFight(f,stats,answer,limit=60,options){
     if(state.over)break;
     if(!state.prompt){
       const deadline=Date.now()+15000;
-      let choice,prepared=false,healed=false;const attempts=[];
+      let choice,prepared=false,healed=false,evasions=0;const attempts=[];
       try{
         while(Date.now()<deadline){
-          const handle=await f.waitForFunction(readyLiveAction,{beginner:!!answer,healed,wardUntil},{timeout:Math.max(1,deadline-Date.now())});
+          const handle=await f.waitForFunction(readyLiveAction,{beginner:!!answer,healed,wardUntil,canEvade:stats.expedition&&evasions<2},{timeout:Math.max(1,deadline-Date.now())});
           choice=await handle.jsonValue();await handle.dispose();
           if(choice.over)break;
           if(choice.dead)throw Error('Dungeon traversal character died');
@@ -141,6 +154,12 @@ async function liveFight(f,stats,answer,limit=60,options){
           }
           if(choice.select){
             if(await tapCreaturePlate(f,choice.select))stats.targetsChanged=(stats.targetsChanged||0)+1;
+            continue;
+          }
+          if(choice.evade){
+            await drivePath(f,[choice.evade],true,true);
+            evasions++;
+            stats.combatRetreats=(stats.combatRetreats||0)+1;
             continue;
           }
           if(choice.step){

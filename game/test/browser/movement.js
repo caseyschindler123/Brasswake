@@ -1,5 +1,5 @@
 /* Drive the actual thumb control along a prepared collision-checked fixture route. */
-async function drivePath(frame, path, run = true) {
+async function drivePath(frame, path, run = true, allowResolvedCombat = false) {
   if(!path.length)return;
   // One clamped walking frame can travel .11 cells. Alignment is performed by
   // input, so its precision must accommodate that frame without snapping P.
@@ -23,7 +23,7 @@ async function drivePath(frame, path, run = true) {
       // protocol every 40 ms generated thousands of trace actions on a full
       // guided day, competing with WebKit rendering and delaying teardown.
       // Input, the collision authority and the actual crossing remain intact.
-      await frame.evaluate(({target,dx,dy,precision,from,tiles,running})=>{
+      await frame.evaluate(({target,dx,dy,precision,from,tiles,running,allowResolvedCombat})=>{
         const n=document.querySelector('.movement-joystick');n.dataset.driverReached='';
         // Distance advances on clamped scene time. A busy WebKit frame can take
         // longer to paint than the simulation step it contributes.
@@ -37,7 +37,9 @@ async function drivePath(frame, path, run = true) {
             if((dx?(p.fx-target[0])*dx>=0:Math.abs(p.fx-target[0])<=precision)&&(dy?(p.fy-target[1])*dy>=0:Math.abs(p.fy-target[1])<=precision)){
               n.dataset.driverReached='true';n.dispatchEvent(new PointerEvent('pointercancel',{pointerId:+n.dataset.driverPointer}));resolve(true);return;
             }
-            if(__bw.F||__bw.SB||__bw.Q||Scene.tacticalTime()-sceneStart>=budget||now-started>=4*budget){resolve(false);return;}
+            const fight=__bw.F;
+            const blockedByFight=fight&&!(allowResolvedCombat&&fight.live&&fight.st==='after'&&!fight.over&&!fight.busy);
+            if(blockedByFight||__bw.SB||__bw.Q||Scene.tacticalTime()-sceneStart>=budget||now-started>=4*budget){resolve(false);return;}
             const current=[p.fx,p.fy].join(',');
             if(current!==last){last=current;progressed=now;}
             else if(now-progressed>1000){resolve(false);return;}
@@ -45,7 +47,7 @@ async function drivePath(frame, path, run = true) {
           }
           requestAnimationFrame(stopAtCentre);
         });
-      },{target,dx,dy,precision,from,tiles,running});
+      },{target,dx,dy,precision,from,tiles,running,allowResolvedCombat});
       const [sx,sy] = await frame.evaluate(([dx,dy]) => Scene.projectHeading(dx,dy), [dx,dy]);
       await mouse.move(x + sx * distance, y + sy * distance);
       return await frame.evaluate(()=>window.__bwDriverLeg);
