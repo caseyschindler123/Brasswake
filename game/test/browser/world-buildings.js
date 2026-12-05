@@ -168,6 +168,13 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
   await screenshot(page,info,'estate-cottage-preview');
   await confirm.click();
   const id=await frame.evaluate(()=>__bw.S.homes.at(-1).id);
+  const gateEntry=await frame.evaluate(id=>{
+    const {gate}=__bw.S.homes.find(home=>home.id===id);
+    Scene.warp(...Estates.xy(gate.to));
+    return Estates.xy(gate.from);
+  },id);
+  await drivePath(frame,[gateEntry]);
+  expect(await at(frame)).toEqual(gateEntry);
   async function atHome(){
     await frame.evaluate(id=>{
       const e=Scene.find(e=>e.kind==='myhome'&&e.hid===id);
@@ -370,7 +377,11 @@ test('a coastal castle keeps its full yard and stairs on the surface',async({pag
     await drivePath(view, path);
   }
   await estateScreenshot(frame,page,info,'castle-coast-exterior');
-  await walkCastle(frame,site.doorway);
+  await walkCastle(frame,site.doorway.slice(0,2));
+  expect(await at(frame)).toEqual(site.doorway[1]);
+  await estateScreenshot(frame,page,info,'castle-coast-threshold');
+  expect(await frame.evaluate(()=>Scene.debug().labels.some(({e})=>e.kind==='myhome'&&e.hid==='castle-test'))).toBe(false);
+  await walkCastle(frame,site.doorway.slice(2));
   await expect.poll(()=>frame.evaluate(()=>Scene.estateFloor())).toBe(0);
   await estateScreenshot(frame,page,info,'castle-coast-interior');
   const first=site.stairs[0],second=site.stairs[1];
@@ -1490,3 +1501,5 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
   const restored=await page.evaluate(i=>{const {world}=Scene.debug();Scene.dropHome('canopy-cottage');return [world.o[i],world.fo[i],world.solid[i]];},home.i);
   expect(restored).toEqual(home.before);expect(errors).toEqual([]);
 });
+
+require('./household-diagonal')({surface});

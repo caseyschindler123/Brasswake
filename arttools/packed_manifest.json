@@ -2737,6 +2737,15 @@
     ]
   },
   {
+    "path": "art/estates/household-materials.png",
+    "sha256": "54f8b2b72b006fd2c805cc8fe4daa551ee59f19e0fd1fc9f2154e5d11d6cecf1",
+    "size": 754841,
+    "dimensions": [
+      512,
+      512
+    ]
+  },
+  {
     "path": "art/estates/stable-kit.webp",
     "sha256": "bd0e5d4b11c3cfd117817e13f6a5b147bea279c53356dc829fcb9979a60b5f1c",
     "size": 12050,

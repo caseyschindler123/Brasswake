@@ -151,3 +151,24 @@ test('the estate reset removes physical possessions once and retains balances an
   world.homes.push({id:'h2'});
   assert.deepEqual(E.resetLegacy(world).homes,[{id:'h2'}]);
 });
+
+test('adjustable yards preserve the setback, redistribute wet land and charge only for excess dry tiles',()=>{
+  const blueprint=E.plan('1-cottage'),x=10,y=10,door=E.cell(12,15);
+  const required=E.setback(x,y,blueprint.w,blueprint.h);
+  const read=key=>E.xy(key)[0]>17?{why:'ground'}:{};
+  const small=E.shapedYard(blueprint,x,y,door,read,required,[9,9,15,15]);
+  assert.equal(small.cells.length,65);
+  assert.ok(small.redistributed>0);
+  assert.ok(required.every(key=>small.cells.includes(key)));
+  const broad=E.shapedYard(blueprint,x,y,door,read,required,[9,9,20,17]);
+  assert.ok(broad.omitted>0);
+  assert.ok(broad.cells.every(key=>E.xy(key)[0]<=17));
+  const q=E.quote({kind:'house',request:broad.cells,footprint:E.rect(x,y,5,5),setback:required,door,read,
+    exit:key=>E.xy(key)[0]!==18,shore:key=>E.xy(key)[0]===18,allowance:40});
+  assert.equal(q.why,null);
+  assert.ok(q.extra>0);
+  assert.equal(q.price,q.extra*25);
+  assert.ok(q.edges.some(e=>e.shore));
+  assert.notEqual(E.xy(q.gate.to)[0],18);
+  assert.equal(E.shapedYard(blueprint,x,y,door,read,required,[10,9,15,15]).why,'setback');
+});

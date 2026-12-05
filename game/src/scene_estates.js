@@ -36,7 +36,7 @@
       }
       return first;
     }
-    let request, footprint=[], fixed=[];
+    let request, footprint=[], fixed=[], shaped;
     const setback=new Set();
     if (kind==='house'||kind==='upgrade'||kind==='relocate') {
       footprint=Estates.rect(x,y,blueprint.w,blueprint.h);
@@ -125,7 +125,11 @@
         return why||structure.has(key)||impassable&&!object;
       });
       if(blocked.length)return {why:'setback',errors:blocked.map(key=>({key,why:'setback'}))};
-      const lot=Estates.starter(blueprint,x,y,door,readYard,priorLand,[...setback]);
+      const lot=kind==='house'&&g.boundaryChanged
+        ? Estates.shapedYard(blueprint,x,y,door,readYard,[...setback],g.boundary)
+        : Estates.starter(blueprint,x,y,door,readYard,priorLand,[...setback]);
+      if(lot.why)return {why:lot.why};
+      if(kind==='house'&&g.boundaryChanged)shaped=lot;
       if(lot.missing)return {why:'yard',missing:lot.missing};
       request=lot.cells;
     }else if(kind==='land'){
@@ -133,7 +137,26 @@
       if(!request.length)return {why:'disconnected'};
     }
     const quote=Estates.quote({kind,owned:priorLand,request,footprint,setback,fixed,door,preferred:relocating?null:home?.gate,read,exit,
-      shore:key=>estateWater(m,key)});
+      shore:key=>estateWater(m,key),allowance:shaped?blueprint.yard:undefined});
+    if(shaped){
+      quote.redistributed=shaped.redistributed;
+      quote.omitted=shaped.omitted;
+      if(!quote.why){
+        const candidate={x,y,w:blueprint.w,h:blueprint.h,blueprint:blueprint.id,layout:2,land:quote.cells,gate:quote.gate};
+        const land=new Set(quote.cells), houseCells=new Set(footprint);
+        const yard=quote.cells.filter(key=>!houseCells.has(key));
+        const cleared=new Set(quote.objects.map(object=>object.key));
+        // Use the same footprint and gate validation after accounting for the quoted clearing.
+        const usable=key=>land.has(key)&&!houseCells.has(key)&&(!read(key,false,false).impassable||cleared.has(key));
+        quote.plotCell=yard.find(key=>usable(key)&&key!==door);
+        quote.stallCell=yard.find(key=>{
+          const [a,b]=Estates.xy(key), area=Estates.rect(a,b,2,3);
+          if(!area.every(usable)||area.includes(door)||!usable(Estates.cell(a,b+3)))return false;
+          const walkable=new Set(yard.filter(cell=>usable(cell)&&!area.includes(cell)));
+          return !!Estates.seedGate(door,land,walkable,exit,candidate.gate);
+        });
+      }
+    }
     if(kind==='upgrade'&&!quote.why)quote.price+=blueprint.price-Estates.plan(home.blueprint).price;
     if(relocating&&!quote.why)quote.price=0;
     return quote;
@@ -561,16 +584,34 @@
     if(bedding?.ok)for(const stall of m.estates.stalls.values()){
       if(stall.x+2<x0||stall.x>x1||stall.y+3<y0||stall.y>y1)continue;
       g.globalAlpha=.72;
-      g.drawImage(bedding.im,stall.x*T-ox,stall.y*T-oy,2*T,3*T);
+      if(tallyView){
+        g.fillStyle='#57422d';
+        g.fillRect(stall.x*T-ox,stall.y*T-oy,2*T,3*T);
+        for(let yy=0;yy<3;yy++)g.drawImage(bedding.im,stall.x*T-ox,(stall.y+yy)*T-oy,2*T,T);
+        g.fillStyle='#5b42235e';
+        g.fillRect(stall.x*T-ox,stall.y*T-oy,2*T,3*T);
+      }else g.drawImage(bedding.im,stall.x*T-ox,stall.y*T-oy,2*T,3*T);
       g.globalAlpha=1;
     }
+    const tilled=new Set(m.ents.filter(e=>e.kind==='farmplot'&&e.soil==='tilled').map(e=>Estates.cell(e.x,e.y)));
     for(const e of m.ents){
       if(e.kind!=='farmplot'||e.soil!=='tilled'||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;
       const x=e.x*T-ox,y=e.y*T-oy;
       if(soil)g.drawImage(soil,x,y,T+.25,T+.25);
       else {g.fillStyle='#5c3e2b';g.fillRect(x,y,T,T);}
       if(e.watered){g.fillStyle='#23191040';g.fillRect(x,y,T,T);}
+      if(tallyView){
+        const north=tilled.has(Estates.cell(e.x,e.y-1)),south=tilled.has(Estates.cell(e.x,e.y+1));
+        for(const fraction of [.27,.73]){
+          const xx=x+T*fraction, start=y+(north?0:1.3),end=y+T-(south?0:1.3);
+          g.strokeStyle='#38231590';g.lineWidth=.7;g.beginPath();g.moveTo(xx,start);g.lineTo(xx,end);g.stroke();
+        }
+        if(e.tending==='Weed'){
+          g.fillStyle='#79814c';g.fillRect(x+T*.52,y+T*.56,1.8,1.7);
+        }
+      }
     }
+    if(tallyView)return;
     const shoreCorners=m.estates.shoreCorners;
     const terminals=new Set();
     for(const [edges,gate] of [[m.estates.fences,false],[m.estates.gates,true]]){

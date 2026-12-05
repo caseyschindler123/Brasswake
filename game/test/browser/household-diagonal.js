@@ -1,0 +1,175 @@
+const { test, expect } = require('@playwright/test');
+const { observeErrors, screenshot } = require('./flow');
+
+module.exports = ({surface}) => {
+  test('diagonal households render all 33 blueprints and assemble every furnished floor', async ({page},info)=>{
+    test.skip(info.project.name!=='desktop-chromium','The catalog uses a fixed desktop canvas and scale.');
+    test.setTimeout(240000);
+    await page.setViewportSize({width:3150,height:2500});
+    const errors=observeErrors(page);
+    const frame=await surface(page);
+    const {catalog,site}=await frame.evaluate(()=>{
+      const candidates=[[343,353],[383,363],[431,363],[231,441],[309,449],[337,451],[393,477]];
+      const site=candidates.find(([x,y])=>Estates.catalog.every(blueprint=>!Scene.estateFits({kind:'house',blueprint,x,y}).why));
+      if(!site)throw Error('No common site for all estate blueprints');
+      return {catalog:Estates.catalog.map(blueprint=>({id:blueprint.id,floors:blueprint.floors,
+        quote:Scene.estateFits({kind:'house',blueprint,x:site[0],y:site[1]})})),site};
+    });
+    await frame.evaluate(([x,y])=>Scene.warp(x+7,y+15),site);
+    await frame.waitForFunction(()=>Scene.debug().viewSettled,null,{timeout:40000});
+    const records=[];
+    for(const {id,floors,quote} of catalog){
+      const record=await frame.evaluate(({id,site:[x,y],quote:q})=>{
+        const blueprint=Estates.plan(id);
+        if(q.why)throw Error(id+': '+q.why);
+        const h={id:'diagonal-catalog',name:id,layout:2,blueprint:id,x,y,
+          w:blueprint.w,h:blueprint.h,shape:blueprint.shape,r:Scene.estateRegion(x,y),
+          land:q.cells,gate:q.gate,chest:[],cleared:Object.fromEntries(q.objects.map(o=>[o.id,o]))};
+        Scene.addHome(h);
+        const b=Scene.debug().world.blds.find(candidate=>candidate.home?.id===h.id);
+        if(!b.foundation?.edges.some(edge=>edge.door))throw Error(id+' is missing its doorway trace');
+        return {id,width:h.w,depth:h.h,door:b.plan.doors[0].x,stairs:b.estateStairs.length};
+      },{id,site,quote});
+      expect(record.stairs).toBe(floors-1);
+      await frame.evaluate(({site:[x,y],width,depth})=>{
+        const {P,draw}=Scene.debug();
+        P.x=P.fx=x+Math.floor(width/2);P.y=P.fy=y+depth+3;
+        draw();
+      },{site,width:record.width,depth:record.depth});
+      const clip=await frame.evaluate(({site:[x,y],width,depth,floors})=>{
+        const zoom=Scene.debug().zoom, viewport=document.querySelector('#stage').getBoundingClientRect();
+        const points=[[x,y],[x+width,y],[x+width,y+depth],[x,y+depth]].map(p=>Scene.projectGround(...p));
+        const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
+        const left=Math.floor(viewport.left+Math.min(...xs)-5*zoom);
+        const top=Math.floor(viewport.top+Math.min(...ys)-(28+(floors-1)*38+depth*5)*zoom);
+        const right=Math.ceil(viewport.left+Math.max(...xs)+5*zoom);
+        const bottom=Math.ceil(viewport.top+Math.max(...ys)+7*zoom);
+        return {x:left,y:top,width:right-left,height:bottom-top};
+      },{site,width:record.width,depth:record.depth,floors});
+      expect(clip.x).toBeGreaterThan(0);
+      expect(clip.y).toBeGreaterThan(0);
+      expect(clip.x+clip.width).toBeLessThan(page.viewportSize().width-190);
+      expect(clip.y+clip.height).toBeLessThan(page.viewportSize().height);
+      const png=await frame.evaluate(({x,y,width,height})=>{
+        const game=document.querySelector('#stage canvas.game'), bounds=game.getBoundingClientRect();
+        const dx=game.width/bounds.width, dy=game.height/bounds.height;
+        const capture=document.createElement('canvas');
+        capture.width=width;capture.height=height;
+        const ctx=capture.getContext('2d');
+        ctx.imageSmoothingEnabled=false;
+        ctx.drawImage(game,(x-bounds.left)*dx,(y-bounds.top)*dy,width*dx,height*dy,0,0,width,height);
+        return capture.toDataURL('image/png').split(',')[1];
+      },clip);
+      require('node:fs').writeFileSync(info.outputPath(id+'-closed.png'),Buffer.from(png,'base64'));
+      await frame.evaluate(()=>Scene.dropHome('diagonal-catalog'));
+      records.push({...record,quote});
+    }
+    await page.setViewportSize({width:1060,height:760});
+    for(const record of records){
+      const {id,quote}=record;
+      const floors=record.stairs+1;
+      const finished=await frame.evaluate(({id,quote,site:[x,y],floors})=>{
+        const plan=Estates.plan(id);
+        Scene.addHome({id:'diagonal-catalog',name:id,layout:2,blueprint:id,x,y,w:plan.w,h:plan.h,
+          shape:plan.shape,r:Scene.estateRegion(x,y),land:quote.cells,gate:quote.gate,chest:[],
+          cleared:Object.fromEntries(quote.objects.map(o=>[o.id,o]))});
+        const {world,P,draw}=Scene.debug(), b=world.blds.find(candidate=>candidate.home?.id==='diagonal-catalog');
+        const previous=[P.x,P.y,P.fx,P.fy,P.venueFloor];
+        const counts=[];
+        for(let floor=0;floor<floors;floor++){
+          const flight=floor?b.estateStairs[floor-1]:null;
+          const door=b.plan.doors[0].inside;
+          const [px,py]=flight?.landing||[x+door.x,y+door.y];
+          P.x=P.fx=px;P.y=P.fy=py;P.venueFloor=flight;
+          if(Scene.estateFloor()!==floor)throw Error(id+' is missing floor '+floor);
+          draw();
+          counts.push(flight?flight.room.blds[0].furniture.length:b.furniture.length);
+        }
+        [P.x,P.y,P.fx,P.fy,P.venueFloor]=previous;
+        Scene.dropHome(b.home.id);
+        return counts;
+      },{floors,site,id,quote});
+      expect(finished.every(n=>n>=3)).toBe(true);
+      record.furnishings=finished;
+      delete record.quote;
+    }
+    expect(records).toHaveLength(33);
+    expect(records.flatMap(r=>r.furnishings)).toHaveLength(59);
+    const catalogFile=info.outputPath('household-catalog.json');
+    require('node:fs').writeFileSync(catalogFile,JSON.stringify(records,null,2));
+    await info.attach('household-catalog', {path:catalogFile,contentType:'application/json'});
+    expect(errors).toEqual([]);
+  });
+
+  test('diagonal fence editing displays the automatic quote and cancels without spending', async ({page},info)=>{
+    test.setTimeout(115000);
+    const frame=await surface(page);
+    const site=await frame.evaluate(()=>{
+      const blueprint=Estates.plan('1-cottage');
+      for(let y=950;y<1010;y+=3)for(let x=365;x<411;x+=2){
+        const q=Scene.estateFits({kind:'house',blueprint,x,y});
+        if(!q.why){
+          __bw.S.deeds=[{blueprint:blueprint.id}];
+          __bw.S.gold=5000;
+          Scene.warp(...Estates.xy(q.gate.to));
+          return [x,y];
+        }
+      }
+      throw Error('No valid boundary editor fixture');
+    });
+    await frame.locator('#nav [data-t=bag]').click();
+    const coach=frame.locator('#coach [data-a=coachok]');
+    if(await coach.isVisible())await coach.click();
+    await frame.locator('[data-a=bagdeed]').first().click();
+    await frame.locator('[data-a=placedeed]').click();
+    const initial=await frame.evaluate(([x,y])=>{
+      const ghost=Scene.ghostNow();
+      let quote=Scene.estateFits({...ghost,x,y});
+      if(quote.why){
+        // Region entry may spawn an occupant after the first site was surveyed.
+        const nearby=[];
+        for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++)nearby.push([x+dx,y+dy]);
+        const valid=nearby.find(([a,b])=>!Scene.estateFits({...ghost,x:a,y:b}).why);
+        if(!valid)throw Error('No eligible placement after region entry');
+        [x,y]=valid;
+      }
+      Scene.ghost({...ghost,x,y});__bw.HOST.ghostMoved();
+      quote=Scene.ghostNow().quote;
+      if(quote.why)throw Error('Fence fixture: '+quote.why);
+      return quote.price;
+    },site);
+    await frame.getByRole('button',{name:'Set fence',exact:true}).click();
+    expect(await frame.evaluate(()=>Scene.ghostNow().quote.price)).toBe(initial);
+    await expect(frame.locator('#placebar')).toContainText('40 included');
+    await frame.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+    const points=await frame.evaluate(()=>{
+      const [left,top,right,bottom]=Scene.ghostNow().boundary;
+      const rect=document.querySelector('#stage').getBoundingClientRect();
+      const coords=[[left,(top+bottom+1)/2],[(left+right+1)/2,top],
+        [right+1,(top+bottom+1)/2],[(left+right+1)/2,bottom+1]];
+      return coords.map(([x,y],i)=>{
+        const start=Scene.projectGround(x,y);
+        const end=Scene.projectGround(x+(i===0?-2:i===2?2:0),y+(i===1?-2:i===3?2:0));
+        return [start,end].map(([px,py])=>[rect.x+px,rect.y+py]);
+      });
+    });
+    const offset=(await page.locator('iframe').boundingBox()).y;
+    const dialog=await frame.locator('#placebar').boundingBox();
+    const drag=points.find(([p,q])=>[p,q].every(([x,y])=>x>25&&x<page.viewportSize().width-25&&y+offset>100&&y+offset<dialog.y-24));
+    if(info.project.name==='desktop-chromium'){
+      expect(drag).toBeTruthy();
+      await page.mouse.move(drag[0][0],drag[0][1]+offset);
+      await page.mouse.down();
+      await page.mouse.move(drag[1][0],drag[1][1]+offset,{steps:4});
+      await page.mouse.up();
+    }else{
+      await frame.getByRole('combobox',{name:'Fence side'}).selectOption('2');
+      await frame.getByRole('button',{name:'Move fence out'}).tap();
+    }
+    await expect.poll(()=>frame.evaluate(()=>!!Scene.ghostNow().boundaryChanged)).toBe(true);
+    await screenshot(page,info,'diagonal-fence-quote');
+    await frame.getByRole('button',{name:'Cancel',exact:true}).click();
+    expect(await frame.evaluate(()=>({gold:__bw.S.gold,homes:__bw.S.homes.length,deeds:__bw.S.deeds.length})))
+      .toEqual({gold:5000,homes:0,deeds:1});
+  });
+};

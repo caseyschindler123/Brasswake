@@ -23,7 +23,7 @@
     return base+(tallyElevation(step)-base)*venueProgress(step);
   }
   function setTallyCamera(focusX,focusY,centerX,centerY) {
-    const weight=map.layout?.diagonal?1:tallyCameraWeight();
+    const weight=map.layout?.diagonal?1:Math.max(tallyCameraWeight(),householdCameraWeight());
     tallyView=null;
     tallySignFaces=[];
     tallyDoorFaces=[];
@@ -162,7 +162,9 @@
     const groundX=e.pool?.x??e.fx+(e.ax||0)+.5,groundY=e.pool?.y??e.fy+(e.ay||0)+.5;
     const oldX=groundX*T,oldY=e.pool?groundY*T:(e.fy+(e.ay||0))*T+15-legacyLift;
     const scale=e.npcLook||me ? 1+(TALLY_ADULT_SCALE-1)*tallyView.weight : 1;
-    for(let i=start;i<list.length;i++)tallyLayer(list[i],groundX,groundY,oldX,oldY,z,scale,(i-start)*.0001);
+    const upper=me?revealedVenue():e.venueFloor;
+    const deckOrder=upper?.type==='estate'?200:0;
+    for(let i=start;i<list.length;i++)tallyLayer(list[i],groundX,groundY,oldX,oldY,z,scale,deckOrder+(i-start)*.0001);
     const [sx,sy]=tallyView.project(groundX,groundY,z);
     const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
     const r=e.rendered;

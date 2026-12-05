@@ -3218,7 +3218,7 @@
       ...(kind==='upgrade'?{x:home.x,y:home.y}:{})});
     placeBar();
   }
-  const estateQuoteText=q=>JSON.stringify([q.why,q.price,q.cells,q.gate,q.edges,q.assetShift,q.objects?.map(o=>o.id)]);
+  const estateQuoteText=q=>JSON.stringify([q.why,q.price,q.cells,q.gate,q.edges,q.assetShift,q.extra,q.objects?.map(o=>o.id)]);
   function estatePlaceBar(g){
     const q=g?.quote;
     const el=$('#placebar');
@@ -3226,8 +3226,14 @@
     const personal=['house','upgrade','relocate'].includes(PL.kind), available=personal?funds():farmState().gold;
     const label={house:'Build here',upgrade:'Buy upgrade',relocate:'Move estate',land:'Buy land',stall:'Place stall',plot:'Till here'}[PL.kind];
     const title=personal?blueprintName(PL.blueprint):{land:'Expand property',stall:'Place a stall',plot:'Till a plot'}[PL.kind];
-    const cost=q&&!q.why?`${q.added&&PL.kind==='land'?q.added+' new squares · ':''}${q.objects.length?q.objects.length+' objects to move · ':''}${estateMoney(q.price)} · ${personal?'purse and bank':'farm wallet'}${available<(q.price||0)?' · short '+estateMoney(q.price-available):''}`:'';
-    el.innerHTML=`<b>${esc(title)}</b><span aria-live="polite">${esc(why||cost)}</span><div class="row"><button class="btn sm quiet" data-a="placecancel">Cancel</button><button class="btn sm solid" data-a="placego"${q&&!q.why&&available>=q.price&&(PL.kind!=='land'||q.added)?'':' disabled'}>${label}</button></div>`;
+    const boundary=g?.boundary;
+    el.classList.toggle('estate-fence-editor',!!boundary);
+    const cost=q&&!q.why?`${q.added&&PL.kind==='land'?q.added+' new squares · ':''}${q.objects.length?q.objects.length+' objects to move · ':''}${boundary?q.extra+' extra tiles · ':''}${estateMoney(q.price)} · ${personal?'purse and bank':'farm wallet'}${available<(q.price||0)?' · short '+estateMoney(q.price-available):''}`:'';
+    const edit=PL.kind!=='house'?'':boundary?'<button class="btn sm quiet" data-a="estateboundary">Reset fence</button>':'<button class="btn sm quiet" data-a="estateboundary"'+(q?.why?' disabled':'')+'>Set fence</button>';
+    const summary=boundary&&!q?.why&&g.boundaryChanged?'<small>'+PL.blueprint.yard+' included · '+q.redistributed+' redistributed · '+q.omitted+' unavailable<br>Stall: '+(q.stallCell?'fits':'no room')+' · Plot: '+(q.plotCell?'fits':'no room')+'</small>':boundary?'<small>'+PL.blueprint.yard+' included</small>':'';
+    const sides=['West','North','East','South'];
+    const controls=boundary?`<div class="row estate-fence-controls"><select id="estate-fence-side" aria-label="Fence side">${sides.map((side,i)=>`<option value="${i}"${(g.boundarySide??2)===i?' selected':''}>${side}</option>`).join('')}</select><button class="btn sm quiet" data-a="estatenudge" data-step="-1" aria-label="Move fence in">−</button><button class="btn sm quiet" data-a="estatenudge" data-step="1" aria-label="Move fence out">+</button></div>`:'';
+    el.innerHTML=`<b>${esc(title)}</b><span aria-live="polite">${esc(why||cost)}</span>${summary}<div class="estate-placement-actions">${controls}<div class="row">${edit}<button class="btn sm quiet" data-a="placecancel">Cancel</button><button class="btn sm solid" data-a="placego"${q&&!q.why&&available>=q.price&&(PL.kind!=='land'||q.added)?'':' disabled'}>${label}</button></div></div>`;
   }
   function beginEstateGround(kind,id){
     const h=homeById(id);
@@ -4133,6 +4139,7 @@
       retireCombatResult();
       if(F||Q||DU)return;
       const previous=tab;
+      if(PL&&d.t!=='world')ACT.placecancel();
       if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}
       if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);save();}
       tab=d.t;
@@ -4312,6 +4319,31 @@
       startEstatePreview('relocate',{home:h,blueprint});
     },
     placedeed: d => startPlace(d.token), placecancel: () => { PL = null; Scene.ghost(null); placeBar(); },
+    estateboundary: () => {
+      const g=Scene.ghostNow();
+      if(!PL||g?.kind!=='house')return;
+      if(g.boundary){g.boundary=null;g.boundaryChanged=false;}
+      else {
+        if(g.quote?.why)return;
+        const cells=g.quote.cells.map(Estates.xy),xs=cells.map(p=>p[0]),ys=cells.map(p=>p[1]);
+        g.boundary=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+      }
+      Scene.ghost(g);
+      placeBar();
+    },
+    estatenudge: d => {
+      const g=Scene.ghostNow();
+      if(!PL||g?.kind!=='house'||!g.boundary)return;
+      const side=Number($('#estate-fence-side').value), step=Number(d.step);
+      if(!Number.isInteger(side)||side<0||side>3||Math.abs(step)!==1)return;
+      const limit=[g.x-1,g.y-1,g.x+g.w,g.y+g.h][side];
+      const edge=g.boundary[side]+(side<2?-step:step);
+      const next=side<2?Math.min(limit,edge):Math.max(limit,edge);
+      if(next===g.boundary[side])return;
+      g.boundary[side]=next;g.boundarySide=side;g.boundaryChanged=true;
+      Scene.ghost(g);placeBar();
+      $('#placebar [data-a=estatenudge][data-step="'+step+'"]')?.focus({preventScroll:true});
+    },
     placego: () => {
       const g = Scene.ghostNow();
       if (!PL || !g) return;
