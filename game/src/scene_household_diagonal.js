@@ -4,7 +4,7 @@
     {wall:'#9caa9c',roof:'#51696b',trim:'#383e33',pitch:.53,form:'saltbox',tile:9},
     {wall:'#b6ac93',roof:'#88704e',trim:'#5c402a',pitch:.48,form:'cross',tile:10},
     {wall:'#c79b68',roof:'#a48547',trim:'#67452d',pitch:.55,form:'jerkin',tile:11},
-    {wall:'#914b38',roof:'#353c3e',trim:'#4a332e',pitch:.44,form:'shed',tile:9},
+    {wall:'#65534b',roof:'#464745',trim:'#45413d',pitch:.44,form:'shed',tile:9},
     {wall:'#a29c84',roof:'#626a77',trim:'#534b42',pitch:.50,form:'hip',tile:9},
     {wall:'#bb9063',roof:'#755740',trim:'#503d2d',pitch:1.34,form:'gable',tile:10},
     {wall:'#b5b4a3',roof:'#73555b',trim:'#555044',pitch:.61,form:'twin',tile:9},
@@ -212,12 +212,13 @@
     const uv=[[0,0],[w*58,0],[w*58,h*58],[0,h*58]];
     householdContinuous(g,householdBox(pr,x,y,w,h,z),uv,color,13,shade);
   }
-  async function householdSeamProof(canvas,scale){
+  async function householdSeamProof(canvas,scale,brick=false){
     if(!await img('estates/household-materials.png').p)return null;
     const g=canvas.getContext('2d'), w=canvas.width,h=canvas.height/2;
     const pr=(x,y,z)=>[8+x*26*scale, h-10+(x+y)*5*scale-z*19*scale];
     const a=[0,0],b=[7,0];
-    const paint=(p,q)=>householdContinuousWall(g,pr,p,q,0,2.6,a,'#ad9983',7,0);
+    const paint=brick?(p,q)=>householdBrick(g,pr,p,q,0,2.6,0)
+      :(p,q)=>householdContinuousWall(g,pr,p,q,0,2.6,a,'#ad9983',7,0);
     paint(a,b);
     const whole=g.getImageData(0,0,w,h).data;
     g.save();g.translate(0,h);
@@ -281,12 +282,12 @@
   const householdMix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
   function householdBrick(g,pr,a,b,lo,hi,phase,shade=0) {
     const face=householdWall(pr,a,b,lo,hi);
-    householdPanel(g,face,'#735245',null,shade-.04);
+    householdPanel(g,face,'#504742',null,shade-.04);
     const axis=Math.abs(b[0]-a[0])>=Math.abs(b[1]-a[1])?0:1;
     const min=Math.min(a[axis],b[axis]),max=Math.max(a[axis],b[axis]);
     const span=b[axis]-a[axis],width=.42,height=.18;
     if(Math.abs(span)<.001)return;
-    const pigments=['#8e5140','#99513b','#a35d43','#774636','#ad6d52','#8a4e3c'];
+    const pigments=['#63544b','#69574e','#655752','#594c46','#715b4e','#5d514a','#685c55','#775e50'];
     for(let row=Math.floor(lo/height);row*height<hi;row++){
       const z=Math.max(lo,row*height+.011),top=Math.min(hi,(row+1)*height-.011);
       if(top<=z)continue;
@@ -296,10 +297,21 @@
         const right=Math.min(max,(column+1)*width+shift-.013);
         if(right<=left)continue;
         const p=householdMix(a,b,(left-a[axis])/span),q=householdMix(a,b,(right-a[axis])/span);
-        const color=pigments[((row*19+column*7+phase)%pigments.length+pigments.length)%pigments.length];
+        // Sample the whole brick in structure space, including across a depth cut.
+        const hash=Math.imul(row+phase,1597334677)^Math.imul(column,3812015801);
+        const color=pigments[(hash^(hash>>>16))&7];
         householdPolygon(g,householdWall(pr,p,q,z,top),color);
       }
     }
+    // A single continuous wash gives the brick and mortar fired surface
+    // variation without stamping another masonry bond over each depth slice.
+    const scale=66, offset=a[1-axis]*11;
+    const u=a[axis]*scale+offset,v=b[axis]*scale+offset;
+    g.save();
+    g.globalAlpha*=.42;
+    g.globalCompositeOperation='soft-light';
+    householdContinuous(g,face,[[u,-lo*scale],[v,-lo*scale],[v,-hi*scale],[u,-hi*scale]],null,4,0);
+    g.restore();
     if(shade)householdPolygon(g,face,'rgba(16,14,16,'+Math.abs(shade)+')');
   }
   const householdWindowRooms=new WeakMap();
@@ -401,7 +413,7 @@
       sample={actors:0,centered:0,upperBody:0,furnishings:cached.furnishings};
     }
     if(data.frame.metrics.length<300)data.frame.metrics.push({id:data.b.home.id,floor:data.floor,
-      side:data.side,...sample,bounds:[left,top,left+width,top+height],opening:polygon});
+      side:data.side,light:data.light,...sample,bounds:[left,top,left+width,top+height],opening:polygon});
   }
   function householdPaintWindowRoom(g,pr,data,polygon){
     const {b,floor,base,grade,style}=data;
@@ -465,19 +477,40 @@
     g.restore();
     return {actors:seenActors,centered,upperBody,furnishings:cached.furniture.length};
   }
+  const castleLight = {
+    lancet:{inset:.27,height:1.22,sill:.93},
+    paired:{inset:.12,height:1.48,sill:.67},
+    gallery:{inset:.14,height:1.05,sill:.89},
+  };
+  // The state hall has paired bays on the south and a shorter east arcade.
+  // The private storey above returns to slender lights with solid stone piers.
+  const castleUpperLights = {
+    south:[
+      ['lancet','paired','paired',null,'gallery','gallery',null,'paired','lancet'],
+      ['lancet',null,'lancet','paired',null,'paired','lancet',null,'lancet'],
+    ],
+    east:[
+      [null,'lancet','paired','paired','paired',null,'gallery'],
+      ['lancet','lancet',null,'paired',null,'lancet','lancet'],
+    ],
+  };
   function householdWindow(g,pr,a,b,z,style,variation,region,castle,data){
-    const tall=data?.large?1.67:region===5?1.27:region===7?1.20:region===8?1.13:region===2?.82:region===3?.89:1;
+    const light=data?.light;
+    const tall=castleLight[light]?.height??(data?.large?1.67:region===5?1.27:region===7?1.20:region===8?1.13:region===2?.82:region===3?.89:1);
     const material=castle||[4,5,6,8].includes(region)?13:15;
     const arch=region===8||region===4&&variation%3===0;
-    const profile=arch?[[0,0],[1,0],[1,.67],[.91,.85],[.72,.99],[.5,1.05],[.28,.99],[.09,.85],[0,.67]]
+    const profile=light==='lancet'
+      ?[[0,0],[1,0],[1,.59],[.87,.80],[.67,.98],[.5,1.09],[.33,.98],[.13,.80],[0,.59]]
+      :arch?[[0,0],[1,0],[1,.67],[.91,.85],[.72,.99],[.5,1.05],[.28,.99],[.09,.85],[0,.67]]
       :[[0,0],[1,0],[1,1],[0,1]];
     const east=Math.abs(b[0]-a[0])<Math.abs(b[1]-a[1]);
     const offset=(p,d)=>[p[0]+(east?d:0),p[1]+(east?0:d)];
     const point=(u,v,depth=0)=>pr(...offset(householdMix(a,b,u),depth),z+v*tall);
     const frame=profile.map(([u,v])=>point(u,v));
     const inset=profile.map(([u,v])=>point(.09+.82*u,.08+.83*v,-.115));
-    householdPanel(g,frame,style.trim,material,-.20,{variation});
-    const mode=data?.large?'open':variation%19===0&&data?.canClose?'closed':variation%7===0?'partly':'open';
+    const masonry=light==='paired'||light==='gallery';
+    householdPanel(g,frame,masonry?'#a5967d':style.trim,material,-.20,{variation});
+    const mode=data?.large||light?'open':variation%19===0&&data?.canClose?'closed':variation%7===0?'partly':'open';
     if(data&&mode!=='closed')householdRoomThroughWindow(g,pr,data,inset,data.key);
     else householdPolygon(g,inset,'#32281e');
     const p=point(-.04,.07),q=point(1.04,.07),l=point(-.04,.07,.15),r=point(1.04,.07,.15);
@@ -487,6 +520,13 @@
       householdPanel(g,[point(.06,.035,.027),point(.94,.035,.027),point(.94,.91,.027),point(.06,.91,.027)],
         style.trim,15,-.28,{variation});
       householdPolygon(g,[point(.49,.04,.030),point(.515,.04,.030),point(.515,.90,.030),point(.49,.90,.030)],'#231715');
+    }else if(light==='lancet'||light==='gallery'){
+      // An iron stay or mullions leave the room visible through the reveal.
+      g.save();householdPolygon(g,inset);g.clip();
+      const bars=light==='gallery'?[.34,.66]:[.5];
+      for(const u of bars)householdPolygon(g,
+        [point(u-.02,0,-.095),point(u+.02,0,-.095),point(u+.02,1,-.095),point(u-.02,1,-.095)],'#423d36df');
+      g.restore();
     }else if(region===2){
       householdPanel(g,[point(.04,.97),point(.96,.97),point(.96,.71,.33),point(.04,.71,.33)],style.trim,15,-.20,{variation});
     }else{
@@ -496,7 +536,12 @@
           style.trim,15,-.22,{variation});
         householdPolygon(g,[point(hinge,.23),point(end,.23,depth),point(end,.28,depth),point(hinge,.28)],'#32231f90');
       }
-      if([7,8].includes(region)&&variation%3===0){
+      if(light==='paired'){
+        g.save();householdPolygon(g,inset);g.clip();
+        householdPanel(g,[point(.46,.045,-.09),point(.54,.045,-.09),point(.54,1,-.09),point(.46,1,-.09)],
+          '#9f8e75',13,-.12,{variation});
+        g.restore();
+      }else if([7,8].includes(region)&&variation%3===0){
         g.save();householdPolygon(g,inset);g.clip();
         householdPolygon(g,[point(.48,.06,-.095),point(.52,.06,-.095),point(.52,.91,-.095),point(.48,.91,-.095)],'#4a4540bb');
         householdPolygon(g,[point(.09,.47,-.095),point(.91,.47,-.095),point(.91,.50,-.095),point(.09,.50,-.095)],'#4a4540bb');
@@ -560,7 +605,7 @@
     if(span<.55)return;
     const east=Math.abs(q[1]-p[1])>Math.abs(q[0]-p[0]);
     const projectEdge=(a,amount)=>[a[0]+(east?amount:0),a[1]+(east?0:amount)];
-    const pier=['#846450','#634d3a','#7c6241','#957a62','#765246','#716b5d','#73523e','#c1ad8f'][plan.style-1];
+    const pier=['#846450','#634d3a','#7c6241','#957a62','#514c43','#716b5d','#73523e','#c1ad8f'][plan.style-1];
     const masonry=[4,5,6,8].includes(plan.style);
     const floorBand=plan.style===2?.32:plan.style===6?.23:.14;
     const phase=index*13+plan.style;
@@ -832,13 +877,23 @@
               for(let level=0;level<plan.floors;level++){
                 if(exposedLevel(level))continue;
                 const base=gradeZ+level*VENUE_STOREY_HEIGHT/TALLY_METRE;
-                const large=plan.floors>1&&Math.hypot(q[0]-p[0],q[1]-p[1])>1.15&&(j%4===2||plan.style===8);
-                const narrow=large?.082:plan.tier==='castle'?.30:plan.style===3?.09:plan.style===7?.31:[5,8].includes(plan.style)?.16:.22;
-                const swing=(j%3-1)*.07, f=householdMix(p,q,narrow+swing),t=householdMix(p,q,1-narrow+swing);
-                const sill=large?.59:plan.style===5?.72:plan.style===8?.85:.91+((j+i)%3)*.10;
+                const span=Math.hypot(q[0]-p[0],q[1]-p[1]);
+                const side=horizontal?'south':'east';
+                let light, swing=(j%3-1)*.07;
+                if(plan.tier==='castle'&&level){
+                  const rhythm=castleUpperLights[side][level-1];
+                  const along=(points[j]+points[j-1])*.5;
+                  light=rhythm[Math.floor(along*rhythm.length)];
+                  if(!light||span<.80)continue;
+                  swing=light==='paired'?(j%2===0?.055:-.055):0;
+                }
+                const large=!light&&plan.floors>1&&span>1.15&&(j%4===2||plan.style===8);
+                const narrow=castleLight[light]?.inset??(large?.082:plan.tier==='castle'?.30:plan.style===3?.09:plan.style===7?.31:[5,8].includes(plan.style)?.16:.22);
+                const f=householdMix(p,q,narrow+swing),t=householdMix(p,q,1-narrow+swing);
+                const sill=castleLight[light]?.sill??(large?.59:plan.style===5?.72:plan.style===8?.85:.91+((j+i)%3)*.10);
                 const data=windowHome&&(preview||!level||b.estateStairs?.[level-1])
-                  ?{b,floor:level,base,grade,style,region:plan.style,side:horizontal?'south':'east',
-                    frame:windowHome,key:[i,j].join('/'),preview,large,canClose:!large&&steps>=4}:null;
+                  ?{b,floor:level,base,grade,style,region:plan.style,side,
+                    frame:windowHome,key:[i,j].join('/'),preview,large,light,canClose:!large&&steps>=4}:null;
                 householdWindow(g,pr,f,t,base+sill,style,j+2*i+3*level+plan.style,plan.style,plan.tier==='castle',data);
               }
             }

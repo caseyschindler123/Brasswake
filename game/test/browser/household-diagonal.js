@@ -189,17 +189,17 @@ module.exports = ({surface}) => {
     const frame=await surface(page);
     const results=await frame.evaluate(async()=>{
       const results=[];
-      for(const scale of [1,.83,1.26]){
+      for(const brick of [false,true])for(const scale of [1,.83,1.26]){
         const canvas=document.createElement('canvas');
         canvas.width=280;canvas.height=210;
-        const proof=await Scene.householdSeamProof(canvas,scale);
-        results.push({scale,proof,png:canvas.toDataURL('image/png').split(',')[1]});
+        const proof=await Scene.householdSeamProof(canvas,scale,brick);
+        results.push({scale,brick,proof,png:canvas.toDataURL('image/png').split(',')[1]});
       }
       return results;
     });
-    for(const {scale,proof,png} of results){
+    for(const {scale,brick,proof,png} of results){
       if(info.project.name==='desktop-chromium')require('node:fs').writeFileSync(
-        info.outputPath('continuous-wall-'+scale+'.png'),Buffer.from(png,'base64'));
+        info.outputPath('continuous-'+(brick?'brick':'wall')+'-'+scale+'.png'),Buffer.from(png,'base64'));
       expect(proof.samples).toBeGreaterThan(100);
       expect(proof.missing).toBe(0);
       expect(proof.mean).toBeLessThanOrEqual(2);
@@ -209,9 +209,9 @@ module.exports = ({surface}) => {
   test('diagonal households render all 33 blueprints and assemble every furnished floor', async ({page},info)=>{
     test.skip(info.project.name!=='desktop-chromium','The catalog uses a fixed desktop canvas and scale.');
     test.setTimeout(process.env.BW_HOUSEHOLD_EVIDENCE==='1'?420000:240000);
-    await page.setViewportSize({width:3150,height:2500});
     const errors=observeErrors(page);
     const frame=await surface(page);
+    await page.setViewportSize({width:3150,height:2500});
     const {catalog,site}=await frame.evaluate(()=>{
       const candidates=[[343,353],[383,363],[431,363],[231,441],[309,449],[337,451],[393,477]];
       const site=candidates.find(([x,y])=>Estates.catalog.every(blueprint=>!Scene.estateFits({kind:'house',blueprint,x,y}).why));
@@ -258,6 +258,18 @@ module.exports = ({surface}) => {
       expect(windows.some(w=>w.endsWith('south'))).toBe(true);
       expect(windows.some(w=>w.endsWith('east'))).toBe(true);
       record.windows=windows;
+      if(id==='8-castle'){
+        record.upperLights=await frame.evaluate(()=>{
+          const samples=Scene.debug().householdWindows().samples.filter(w=>w.id==='diagonal-catalog'&&w.floor>0&&w.light);
+          return [...new Set(samples.map(w=>[w.floor,w.side,w.light].join(':')))].sort();
+        });
+        for(const floor of [1,2])for(const side of ['south','east']){
+          const face=record.upperLights.filter(key=>key.startsWith(floor+':'+side+':'));
+          expect(face.length).toBeGreaterThanOrEqual(2);
+        }
+        for(const light of ['lancet','paired','gallery'])
+          expect(record.upperLights.some(key=>key.endsWith(':'+light))).toBe(true);
+      }
       expect(clip.x).toBeGreaterThan(0);
       expect(clip.y).toBeGreaterThan(0);
       expect(clip.x+clip.width).toBeLessThan(page.viewportSize().width-190);
