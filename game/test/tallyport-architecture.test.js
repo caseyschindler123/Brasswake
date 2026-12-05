@@ -19,6 +19,7 @@ function paint(id,level,actor) {
       },scale(x,y){this.transform(x,0,0,y,0,0);},translate(x,y){this.transform(1,0,0,1,x,y);},createPattern(){return {};},
       getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},
       putImageData(){}, createLinearGradient(){return {addColorStop(){}};},
+      createRadialGradient(){return {addColorStop(){}};},
       drawImage(source,...box){
         if(source.file&&box.length===8)c.name=source.file+'/'+box.slice(0,4).join(',');
         if(source.name)images.push({name:source.name,xx:m[0],xy:m[1]});
@@ -32,7 +33,7 @@ function paint(id,level,actor) {
     venuePiece:name=>({c:art(name)}),artProp:name=>({c:art(name)}),serviceSign:()=>art('sign'),
     hash:(x,y,r)=>((Math.imul(x,733)^Math.imul(y,1931)^Math.imul(r,421))>>>0)%997/997,
     clamp:(v,lo,hi)=>Math.min(hi,Math.max(lo,v))});
-  for(const file of ['buildings','landmark_footprints','measured_floor','tallyport_plan','regional_building_forms','scene_tallyport_architecture','scene_regional_diagonal','scene_town_windows'])
+  for(const file of ['buildings','landmark_footprints','measured_floor','tallyport_plan','regional_building_forms','scene_tallyport_architecture','scene_regional_diagonal','scene_roof_weather','scene_town_windows'])
     vm.runInContext(fs.readFileSync(path.join(folder,file+'.js'),'utf8'),runtime);
   const [town,render]=vm.runInContext('[TallyportPlan,tallyArchitectureLayers]',runtime);
   const building=town.buildings.find(b=>b.id===id),queue=[];
@@ -46,7 +47,8 @@ function paint(id,level,actor) {
     draw(g);
     return {depth,points:points.slice(from),images:images.slice(firstImage)};
   });
-  return {building,points,images,layers,faces,shutter:vm.runInContext('townShutterLeaves',runtime)};
+  return {building,points,images,layers,faces,shutter:vm.runInContext('townShutterLeaves',runtime),
+    weather:vm.runInContext('RoofWeather',runtime)};
 }
 function has(points,x,y,z) {
   return points.some(p=>[x,y,z].every((v,i)=>Math.abs(p[i]-v)<1e-5));
@@ -77,6 +79,17 @@ test('edge-on east and south shutters retain solid timber and raised rain shutte
     assert.ok(awning.front[2][2]<awning.front[0][2]);
     assert.ok(awning.front[2][0]*normal[0]+awning.front[2][1]*normal[1]>.45);
   }
+});
+test('roof conditions are stable per lot and the historic capital is visibly older than its civic core',()=>{
+  const {weather}=paint(5),counts=(r,historic)=>{
+    const byCondition={new:0,repaired:0,maintained:0,weathered:0};
+    for(let x=301;x<341;x++)for(let y=152;y<169;y++)byCondition[weather.plan(r,x,y,{historic}).condition]++;
+    return byCondition;
+  };
+  const city=counts(8,false),old=counts(8,true),wetland=counts(2,false);
+  assert.ok(city.new>old.new&&old.weathered>city.weathered);
+  assert.ok(wetland.maintained+wetland.weathered>wetland.new+wetland.repaired);
+  assert.equal(weather.plan(7,639,151).condition,weather.plan(7,639,151).condition);
 });
 test('exterior caps meet at the shared inner mitre and open interior doorways have two solid jamb returns',()=>{
   const {points,building}=paint(1,'Ground'),h=building.levels.find(l=>l.name==='Ground').height;

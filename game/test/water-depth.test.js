@@ -1,6 +1,6 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { shallows, shoreField, sample, fishingPool } = require('../src/water_depth');
+const { shallows, shoreField, sample, fishingPool, surfaceWater, deckShadow } = require('../src/water_depth');
 test('natural banks have a narrow shallow fringe while open water remains deep', () => {
   const map = { w: 12, h: 10, t: new Uint8Array(120).fill(4) };
   for (let y = 0; y < 10; y++) map.t[y * 12] = 5;
@@ -40,4 +40,23 @@ test('casting uses connected water far enough offshore for every animation frame
   assert.deepEqual(fishingPool(map,4,5),{x:5.5,y:5.5});
   map.t[52]=4;
   assert.equal(fishingPool(map,2,5),null,'a separate inlet cannot cast across the bank');
+});
+
+test('covered channel water shares the shore field with its neighbors and never adds a fishing tile',()=>{
+  for(const horizontal of [false,true]){
+    const w=9,h=9,t=new Uint8Array(w*h).fill(4),cell=(u,v)=>horizontal?v+u*w:u+v*w;
+    for(let j=0;j<h;j++)t[cell(1,j)]=5;
+    const i=cell(2,4),map={w,h,t,regionalWaterUnder:new Set([i])};
+    t[i]=6;
+    const shadow=(u,v)=>horizontal?deckShadow(map,v,u):deckShadow(map,u,v);
+    assert.equal(surfaceWater(map,i),true);
+    assert.equal(fishingPool(map,i%w,Math.floor(i/w)),null);
+    assert.equal(shallows(map)[i],1);
+    assert.ok(shoreField(map)[cell(3,4)]>0);
+    assert.equal(shadow(2.5,4.5),48);
+    assert.ok(shadow(2.95,4.5)>shadow(3.05,4.5));
+    assert.ok(shadow(2.95,4.5)-shadow(3.05,4.5)<8);
+    assert.equal(shadow(1.5,4.5),0);
+    assert.equal(shadow(3.6,4.5),0);
+  }
 });

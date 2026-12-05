@@ -206,6 +206,22 @@ const TerrainEdges=(()=>{
         layer.fillRect(x0*size,y0*size,pixels,pixels);
       });
   }
+  function paintDeckWater(m,g,x0,y0,count,size){
+    const cells=m.regionalWaterUnder;
+    if(!cells?.size)return;
+    const nearby=[...cells].some(i=>{
+      const x=i%m.w,y=Math.floor(i/m.w);
+      return x>=x0-1&&x<=x0+count&&y>=y0-1&&y<=y0+count;
+    });
+    if(!nearby)return;
+    const scale=4,pixels=count*size;
+    paintMask(g,x0,y0,count,size,scale,
+      (x,y)=>WaterDepth.deckShadow(m,x0-1+(x+.5)/scale,y0-1+(y+.5)/scale),
+      layer=>{
+        layer.fillStyle='#193b3c';
+        layer.fillRect(x0*size,y0*size,pixels,pixels);
+      });
+  }
   // Unproject the full vertical face onto grade. Its footprint can reach dry
   // land past the first water cell at an inside corner.
   function dryOverlaps(m,...corners){
@@ -216,6 +232,6 @@ const TerrainEdges=(()=>{
         if(m.t[y*m.w+x]!==4)dry.push([x,y]);
     return dry;
   }
-  return {kind,paint,blend,paintMask,shoreIntersects,paintShore,dryOverlaps};
+  return {kind,paint,blend,paintMask,shoreIntersects,paintShore,paintDeckWater,dryOverlaps};
 })();
 if(typeof module!=='undefined')module.exports=TerrainEdges;

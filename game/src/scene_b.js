@@ -1834,9 +1834,16 @@
   function groundKinds(m) {
     const n = m.w * m.h, W = m.w, gk = m.gk = new Uint8Array(n), gc = m.gc = new Uint8Array(n), near = WaterDepth.shallows(m);
     m.shoreField = WaterDepth.shoreField(m);
-    const none = gcl('none'); for (let i = 0; i < n; i++) { const k = m.t[i], b = m.b[i]; gc[i] = k === 3 ? gcl(b===8?(m.surface?.[i]===3||!m.regionalGround?'marble':'plaza'):'cobble') : k === 6 ? gcl('planks') : none; gk[i] = k === 3 && m.surface && m.surface[i] === 1 ? 7 : k === 4 ? (near[i] ? 6 : 7) : k === 5 ? 4 : k === 2 ? 5 : k === 9 ? 3 : k === 6 ? 7 : k < 2 ? (m.fo && m.fo[i] ? 2 : k) : 0; }
+    const none=gcl('none');
+    for(let i=0;i<n;i++){
+      const k=m.t[i],b=m.b[i],water=WaterDepth.surfaceWater(m,i);
+      gc[i]=water?none:k===3?gcl(b===8?(m.surface?.[i]===3||!m.regionalGround?'marble':'plaza'):'cobble'):
+        k===6?gcl('planks'):none;
+      gk[i]=water?(near[i]?6:7):k===3&&m.surface?.[i]===1?7:k===5?4:k===2?5:k===9?3:k===6?7:
+        k<2?(m.fo&&m.fo[i]?2:k):0;
+    }
     // Regional shore artwork belongs to the soft material pass. Roads can replace an older shore cell.
-    if(m.surface)for(let i=0;i<n;i++)if(m.t[i]===5 && m.surface[i]>=4 && m.surface[i]<=6)gk[i]=m.surface[i]+5;
+    if(m.surface)for(let i=0;i<n;i++)if(m.t[i]===5&&m.surface[i]>=4&&m.surface[i]<=6&&!m.regionalWaterUnder?.has(i))gk[i]=m.surface[i]+5;
     for (const f of m.fields || []) for (let y = f[1]; y < f[1] + f[3]; y++) for (let x = f[0]; x < f[0] + f[2]; x++) { const i = y * W + x; if (m.t[i] < 2) gk[i] = 8; }
     if(m.regionalGround)for(const [i,tier] of m.regionalGround)if(tier==='green'&&m.t[i]===1)gk[i]=12;
     m.gct = new Int16Array(12 * 16).fill(-1);
@@ -1928,6 +1935,7 @@
     // broad light and shade, so a repeating texture never reads as a repeat
     for (let ly = Math.floor((Y0 - 6) / 6); ly <= Math.floor((Y0 + CS + 6) / 6); ly++) for (let lx = Math.floor((X0 - 6) / 6); lx <= Math.floor((X0 + CS + 6) / 6); lx++) { const h1 = hash(lx, ly, 61), px = (lx * 6 + hash(lx, ly, 62) * 6) * TS, py = (ly * 6 + hash(lx, ly, 63) * 6) * TS, r = (3 + hash(lx, ly, 64) * 2.6) * TS, a = .05 + hash(lx, ly, 65) * .06, gr = g.createRadialGradient(px, py, 0, px, py, r);
       gr.addColorStop(0, h1 < .5 ? `rgba(16,28,12,${a})` : `rgba(255,248,206,${a})`); gr.addColorStop(1, h1 < .5 ? 'rgba(16,28,12,0)' : 'rgba(255,248,206,0)'); g.fillStyle = gr; g.fillRect(x0, y0, full, full); }
+    TerrainEdges.paintDeckWater(m,g,X0,Y0,CS,TS);
     // paving and planks: square, with the ground beside them creeping over their edges
     for (let y = Y0 - 1; y <= Y0 + CS; y++) for (let x = X0 - 1; x <= X0 + CS; x++) { if (x < 0 || y < 0 || x >= W || y >= H) continue; const c = m.gc[y * W + x], C = GCL[c]; if (!C.hard) continue; const X = x * TS, Y = y * TS, q = rng(x * 7919 + y * 104729 + 7); g.fillStyle = gpat(C.name); g.fillRect(X, Y, TS, TS);
       if(C.name==='plaza')paintAldermootPavers(g,X,Y);
@@ -1936,7 +1944,12 @@
     return true;
   }
   function paintChunk(m, cX, cY) {
-    const c = mk(CS * TS, CS * TS), g = c.getContext('2d'), X0 = cX * CS, Y0 = cY * CS, tk = (x, y) => x < 0 || y < 0 || x >= m.w || y >= m.h ? -1 : m.t[y * m.w + x], bid = (x, y) => m.b[y * m.w + x];
+    const c = mk(CS * TS, CS * TS), g = c.getContext('2d'), X0 = cX * CS, Y0 = cY * CS, bid = (x, y) => m.b[y * m.w + x];
+    const tk=(x,y)=>{
+      if(x<0||y<0||x>=m.w||y>=m.h)return -1;
+      const i=y*m.w+x;
+      return WaterDepth.surfaceWater(m,i)?4:m.t[i];
+    };
     const R = (x, y, w, h, k) => { g.fillStyle = k; g.fillRect(x, y, w, h); }, El = (x, y, rx, ry, k) => { g.fillStyle = k; g.beginPath(); g.ellipse(x, y, rx, ry, 0, 0, 7); g.fill(); }, rr = (x, y, w, h, r) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, r); else g.rect(x, y, w, h); g.fill(); };
     g.fillStyle = '#20303a'; g.fillRect(0, 0, c.width, c.height); g.translate(-X0 * TS, -Y0 * TS);
     let tx = false;
@@ -2432,7 +2445,19 @@
     if (budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } trim(); }
     if(map===world&&!tallyView)drawEstateGround(g,map,ox0,oy0,x0,y0,x1,y1);
     const ph = now / 520 | 0, vl = [];
-    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * map.w + x; if (map.t[i] !== 4||map.layout?.diagonal&&map.dt[i]===2) continue; const b = map.pal[map.b[i]], lava = b.liquid === 'lava'; if (lava && x % 3 === 2 && y % 3 === 2) vl.push({ x: x + .5, y: y + .5, r: 34, c: 2 }); for (let k = 0; k < 3; k++) { const hx = hash(x * 3 + k, y, ph) * 13 | 0, hy = hash(x, y * 3 + k, ph + 7) * 15 | 0; g.fillStyle = lava ? (k ? '#f0a03a' : '#ffe08a') : (b.fx === 'snow' ? 'rgba(255,255,255,.5)' : 'rgba(190,220,225,.34)'); g.fillRect(x * T + hx - ox0, y * T + hy - oy0, lava ? 2 : 3, 1); } }
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const i=y*map.w+x;
+      if(!WaterDepth.surfaceWater(map,i)||map.layout?.diagonal&&map.dt[i]===2)continue;
+      const b=map.pal[map.b[i]],lava=b.liquid==='lava';
+      const under=map.regionalWaterUnder?.has(i);
+      if(lava&&x%3===2&&y%3===2)vl.push({x:x+.5,y:y+.5,r:34,c:2});
+      const pale=b.fx==='snow'?'rgba(255,255,255,.5)':under?'rgba(190,220,225,.21)':'rgba(190,220,225,.34)';
+      for(let k=0;k<3;k++){
+        const hx=hash(x*3+k,y,ph)*13|0,hy=hash(x,y*3+k,ph+7)*15|0;
+        g.fillStyle=lava?(k?'#f0a03a':'#ffe08a'):pale;
+        g.fillRect(x*T+hx-ox0,y*T+hy-oy0,lava?2:3,1);
+      }
+    }
     if(map.layout?.diagonal)diagonalRipples(g,map,x0,y0,x1,y1,ox0,oy0,now);
     const diagonalHouseholds=!!tallyView&&map===world;
     const householdCrossing=diagonalHouseholds&&map.blds.some(b=>{
@@ -3462,7 +3487,7 @@
       return null;
     },
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
-    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats, regionalBuildingCache:regionalCacheStats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
+    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats, regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
     hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], fsReady: () => !!(AD && AD.dojo && (IMG['dj/fs.webp'] || img('dj/fs.webp')) && have('dj/fs.webp')) };

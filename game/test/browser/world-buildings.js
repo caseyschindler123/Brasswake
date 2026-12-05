@@ -470,6 +470,79 @@ test('a coastal castle keeps its full yard and stairs on the surface',async({pag
   expect(errors).toEqual([]);
 });
 
+test('a foreign cottage has identical local snow in its placement preview and built roof',async({page},info)=>{
+  test.setTimeout(105000);
+  if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page),frame=await surface(page);
+  const lot=await frame.evaluate(()=>{
+    const [cx,cy]=Scene.towns()[7],blueprint=Estates.plan('1-cottage'),{world}=Scene.debug();
+    const moving=world.ents.filter(e=>e.wander||e.adventurer||e.agg);
+    for(let radius=20;radius<145;radius++)for(let offset=-radius;offset<=radius;offset++){
+      for(const [x,y] of [[cx+offset,cy-radius],[cx+offset,cy+radius],[cx-radius,cy+offset],[cx+radius,cy+offset]]){
+        if(x<3||y<3||x>=world.w-blueprint.w-3||y>=world.h-blueprint.h-3)continue;
+        const index=y*world.w+x;
+        if(world.reg[index]!==7||world.t[index]>1||!world.seen[index]||Geography.inTown(x,y,4))continue;
+        if(moving.some(e=>Math.abs(e.x-x)+Math.abs(e.y-y)<14))continue;
+        const quote=Scene.estateFits({kind:'house',blueprint,x,y});
+        if(quote.why)continue;
+        const gate=Estates.xy(quote.gate.to);
+        if(world.occ.has(gate[1]*world.w+gate[0]))continue;
+        __bw.S.gold=(quote.price||0)+20000;
+        (__bw.S.deeds||=[]).push({blueprint:blueprint.id,uid:'snow-proof-cottage'});
+        __bw.save();Scene.warp(...gate);
+        return {x,y,gate};
+      }
+    }
+    throw Error('No clear cottage site in the Highwatch climate');
+  });
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  await frame.locator('#nav [data-t=bag]').click();
+  const coach=frame.locator('#coach [data-a=coachok]');
+  if(await coach.isVisible())await coach.click();
+  await frame.locator('[data-a=bagdeed]').first().click();
+  await frame.locator('[data-a=placedeed]').click();
+  await frame.evaluate(({x,y})=>{
+    Scene.ghost({...Scene.ghostNow(),x,y});__bw.HOST.ghostMoved();
+  },lot);
+  const confirm=frame.locator('#placebar [data-a=placego]');
+  await expect(confirm).toBeEnabled();
+  const drawWeather=()=>frame.evaluate(()=>{
+    const d=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
+    const original=g.drawImage,submitted=new Set();
+    const ids=window.testWeatherIds||=(new Map());
+    g.drawImage=function(image,...args){submitted.add(image);return original.call(this,image,...args);};
+    try{d.draw();}finally{g.drawImage=original;}
+    const {surfaces,bytes,budget}=d.roofWeather(),snow=[];
+    for(const image of surfaces){
+      if(!submitted.has(image))continue;
+      const pixels=image.getContext('2d').getImageData(0,0,image.width,image.height).data;
+      let ice=0;
+      for(let i=0;i<pixels.length;i+=4){
+        if(pixels[i]>145&&pixels[i+1]>167&&pixels[i+2]>160&&pixels[i+3]>105)ice++;
+      }
+      if(ice>10){
+        if(!ids.has(image))ids.set(image,ids.size+1);
+        snow.push([ids.get(image),ice]);
+      }
+    }
+    return {snow:snow.sort((a,b)=>a[0]-b[0]),bytes,budget};
+  });
+  const preview=await drawWeather();
+  expect(preview.snow.length).toBeGreaterThan(0);
+  await screenshot(page,info,'highwatch-foreign-cottage-placement');
+  await confirm.click();
+  const house=await frame.evaluate(()=>{
+    const {world}=Scene.debug(),home=__bw.S.homes.at(-1);
+    return {plan:home.blueprint,region:world.reg[home.y*world.w+home.x],x:home.x,y:home.y};
+  });
+  expect(house).toEqual({plan:'1-cottage',region:7,x:lot.x,y:lot.y});
+  const built=await drawWeather();
+  expect(built.snow).toEqual(preview.snow);
+  expect(built.bytes).toBeLessThanOrEqual(built.budget);
+  await screenshot(page,info,'highwatch-foreign-cottage-built');
+  expect(errors).toEqual([]);
+});
+
 test('a prior-release cottage expands in place with paid land and contents intact',async({page})=>{
   const frame=await surface(page);
   const result=await frame.evaluate(()=>{
@@ -1175,7 +1248,8 @@ test('building canvases stay within 32 MiB after visiting every modular building
     }
     const canvases = new Set();
     let retained = 0;
-    for (const b of world.blds) if (b.view) {
+    const owners=new Set([...world.blds,...Array.from(world.venues.values(),v=>v.room?.blds||[]).flat()]);
+    for (const b of owners) if (b.view) {
       retained++;
       for (const c of [b.view.floor, b.view.roof, ...b.view.walls.map(w => w.image),
         ...(b.view.upperWalls||[]).map(w=>w.image), ...b.view.furniture.map(f => f.image)]) canvases.add(c);
@@ -1433,6 +1507,10 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
     const set=value=>{opacity.value=value;opacity.dispatchEvent(new Event('input',{bubbles:true}));};
     try{
       performance.now=()=>at;set(0);
+      draw();
+      const builds=regionalBuildingCache().builds;
+      draw();draw();
+      const rebuilds=regionalBuildingCache().builds-builds;
       g.drawImage=function(image,...args){
         if(hero.has(image))order.push('player');
         if(image===regionalBuildingCache().roofs.get(parcel)?.image)order.push('roof');
@@ -1454,14 +1532,14 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
         if(dx<-34||dx>68||dy>34||dy<-60)outside++;
       }
       const corners=[[-52,-16],[102,9]].map(([x,y])=>{
-        const data=roof.image.getContext('2d').getImageData((x-roof.left)*2,(y-roof.top)*2,4,4).data;
+        const data=roof.image.getContext('2d').getImageData((x-roof.left)*roof.scale,(y-roof.top)*roof.scale,3,3).data;
         let slate=0;
         for(let i=0;i<data.length;i+=4)if(data[i+3]>200&&data[i]-data[i+2]<18)slate++;
         return slate;
       });
       return {playerFirst:order.indexOf('player')>=0&&order.indexOf('player')<order.lastIndexOf('roof'),
         distinctDepths:new Set(roof.columns.map(s=>s.depth)).size,
-        playerPixels,rootPixels,edgePixels,outside,corners,inside:parcel.inside,joins:parcel.partySeams.length};
+        playerPixels,rootPixels,edgePixels,outside,corners,rebuilds,inside:parcel.inside,joins:parcel.partySeams.length};
     }finally{
       g.drawImage=original;performance.now=now;set(saved);__bw.ACT.tab({t:'world'});Scene.resume();
     }
@@ -1475,7 +1553,8 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
     expect(proof.rootPixels,JSON.stringify(proof)).toBeGreaterThan(12);
     expect(proof.edgePixels,JSON.stringify(proof)).toBeGreaterThan(15);
     expect(proof.outside).toBe(0);
-    expect(Math.min(...proof.corners),JSON.stringify(proof)).toBeGreaterThan(10);
+    expect(Math.min(...proof.corners),JSON.stringify(proof)).toBeGreaterThan(6);
+    expect(proof.rebuilds,JSON.stringify(proof)).toBe(0);
   };
   verify(await compare());
   await screenshot(page,info,'aldermoot-bookbinder-lane');

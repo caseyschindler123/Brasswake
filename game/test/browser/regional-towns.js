@@ -233,3 +233,62 @@ test('solid town shutters appear edge-on on both street faces and prop open over
   expect([...needed]).toEqual([]);
   expect(errors).toEqual([]);
 });
+
+test('Brackwater stilt water keeps the native texture and a soft shade on both channel edges',async({page},info)=>{
+  test.setTimeout(105000);
+  if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
+  const edges=await frame.evaluate(async()=>{
+    await Scene.preload(2);
+    const {world:m}=Scene.debug(),b=m.blds.find(b=>b.plan?.id==='civic-2');
+    const candidates=[...m.regionalWaterUnder].filter(i=>m.t[i]!==4&&m.regionalGrade.get(i)>=.63)
+      .map(i=>[i%m.w,Math.floor(i/m.w),i]);
+    candidates.sort((a,c)=>Math.hypot(a[0]-b.x,a[1]-b.y)-Math.hypot(c[0]-b.x,c[1]-b.y));
+    return [['east',1,0],['south',0,1]].map(([name,dx,dy])=>{
+      const [x,y]=candidates.find(([,,i])=>m.t[i+dx+dy*m.w]===4);
+      const at=Scene.safePosition([x+2*dx,y+2*dy],2);
+      return {name,x,y,at,dx,dy};
+    });
+  });
+  for(const edge of edges){
+    await frame.evaluate(({at})=>Scene.hop(...at),edge);
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    const result=await frame.evaluate(({x,y,dx,dy})=>{
+      const {world:m,paintGround,CS,TS,GCL}=Scene.debug(),i=y*m.w+x;
+      const offset=(axis,count)=>Math.floor(axis/count)*count;
+      const x0=offset(x,CS),y0=offset(y,CS),canvas=document.createElement('canvas');
+      canvas.width=canvas.height=CS*TS;
+      const g=canvas.getContext('2d',{willReadFrequently:true});
+      const draw=()=>{g.save();g.translate(-x0*TS,-y0*TS);const result=paintGround(m,g,x0,y0);g.restore();return result;};
+      const sample=()=>g.getImageData((x-x0)*TS,(y-y0)*TS,TS,TS).data;
+      const ready=draw(),shadowed=sample();
+      const shade=TerrainEdges.paintDeckWater;
+      let original;
+      try{TerrainEdges.paintDeckWater=()=>{};draw();original=sample();}
+      finally{TerrainEdges.paintDeckWater=shade;}
+      let changed=0;
+      const greens=new Set(),source=new Set();
+      for(let j=0;j<original.length;j+=4){
+        source.add(original[j+1]);greens.add(shadowed[j+1]);
+        if(Math.abs(shadowed[j+1]-original[j+1])>3)changed++;
+      }
+      const worldX=x+.5+dx*.5,worldY=y+.5+dy*.5;
+      return {ready,kind:m.gk[i],hard:GCL[m.gc[i]].hard,open:m.t[i+dx+dy*m.w]===4,deck:m.t[i]!==4,
+        details:greens.size,retained:greens.size/source.size,changed,
+        shoreStep:Math.abs(WaterDepth.deckShadow(m,worldX-.03*dx,worldY-.03*dy)-
+          WaterDepth.deckShadow(m,worldX+.03*dx,worldY+.03*dy))};
+    },edge);
+    expect(result).toMatchObject({ready:true,hard:false,open:true,deck:true});
+    expect([6,7]).toContain(result.kind);
+    expect(result.details).toBeGreaterThan(15);
+    expect(result.retained).toBeGreaterThan(.55);
+    expect(result.changed).toBeGreaterThan(40);
+    expect(result.shoreStep).toBeLessThan(6);
+    await screenshot(page,info,'brackwater-covered-water-'+edge.name);
+  }
+  expect(errors).toEqual([]);
+});

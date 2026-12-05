@@ -36,10 +36,22 @@
     {earth:'#9c8d7659',shade:'#51484078',growth:'#7b7c565d'}, // light runoff on maintained slate
   ];
   function householdRoofWeather(g,pr,vertices,plan,condition,phase,climate,chimney){
-    if(condition===0&&!climate.snow)return;
     let [a,b,c,d]=vertices;
-    if(a[2]+b[2]<c[2]+d[2])[a,b,c,d]=[d,c,b,a];
+    const shaded=a[2]+b[2]<c[2]+d[2];
+    if(shaded)[a,b,c,d]=[d,c,b,a];
     const span=Math.hypot(b[0]-a[0],b[1]-a[1]), run=Math.hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2]);
+    if(pr===tallyView?.project){
+      const roof=RoofWeather.plan(climate.region,Math.floor(Math.min(...vertices.map(p=>p[0]))),
+        Math.floor(Math.min(...vertices.map(p=>p[1]))));
+      const smoke=[];
+      if(chimney&&Math.abs(b[0]-a[0])>.08&&Math.abs(d[1]-a[1])>.08){
+        const u=(chimney[0]-a[0])/(b[0]-a[0]),v=(chimney[1]-a[1])/(d[1]-a[1]);
+        if(u>0&&u<1&&v>0&&v<1)smoke.push([u*span,v*run]);
+      }
+      RoofWeather.cachedQuad(g,pr,[a,b,c,d],roof,{face:phase,edge:1,shade:shaded?.22:.05,smoke});
+      return;
+    }
+    if(condition===0&&!climate.snow)return;
     if(span<.32||run<.32)return;
     const palette=householdRoofPatina[plan.style-1];
     const seed=Math.imul(plan.style*31+phase,1597334677);
@@ -872,7 +884,8 @@
     const at=world?y*world.w+x:-1;
     const local=region??world?.reg[at];
     const biome=region==null?world?.b[at]:null;
-    return {snow:local===7||biome===7||biome===10,wet:local===2||biome===2};
+    const snow=local===7||biome===7||biome===10,wet=local===2||biome===2;
+    return {snow,wet,region:snow?7:wet?2:local||1};
   }
   function householdShell(b,list,{preview=false,projection=null}={}) {
     const pr=projection||tallyView.project, {x,y,w,h,home}=b;
@@ -892,11 +905,12 @@
     const windowFrame=!preview&&b.walkInEstate?householdWindowFrame():null;
     const windowHome=windowFrame?{building:b,inside:occupied,actors:[],metrics:windowFrame.samples,shutters:windowFrame.shutters}
       :preview?{building:b,inside:false,actors:[],metrics:[]}:null;
+    const roofClimate={snow:climate.snow,wet:climate.wet};
     if(windowFrame){
       windowFrame.homes.set(b,windowHome);
-      windowFrame.roofs.push({id:home.id,blueprint:home.blueprint,...climate});
+      windowFrame.roofs.push({id:home.id,blueprint:home.blueprint,...roofClimate});
     }else if(preview&&!projection){
-      householdWindowFrame().roofs.push({id:'site-preview',blueprint:home.blueprint,...climate});
+      householdWindowFrame().roofs.push({id:'site-preview',blueprint:home.blueprint,...roofClimate});
     }
     const rise=(plan.floors-1)*VENUE_STOREY_HEIGHT/TALLY_METRE;
     const story=2.45, eaves=gradeZ+rise+story;

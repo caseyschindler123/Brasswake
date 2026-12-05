@@ -265,10 +265,15 @@
       roofHalf(g,pr,art,at(L,-over,z-.06),at(H,-over,z-.06),at(L,across/2,ridge),along,across/2,warehouse?.25:.19,tint);
       roofHalf(g,pr,art,at(L,across/2,ridge),at(H,across/2,ridge),at(L,across+over,z-.06),along,across/2,warehouse?.19:cross?.14:.09,tint);
       const fascia= b.id===1?bank(168,186,84,8):arch('eave_front');
+      const weather=RoofWeather.plan(1,b.x+x,b.y+y);
+      for(const [i,[start,end,a,c]] of [[-over,across/2,z-.06,ridge],[across/2,across+over,ridge,z-.06]].entries()){
+        const corners=[at(L,start,a),at(H,start,a),at(H,end,c),at(L,end,c)];
+        RoofWeather.quad(g,pr,corners,weather,{face:i,edge:i,shade:i?.13:.23});
+      }
       const p=at(L,across+over,z-.06),q=at(H,across+over,z-.06);
       face(g,pr,fascia,p.slice(0,2),q.slice(0,2),z-.22,z-.06,[along/1.7,1],cross?.12:0);
       const repair=along*(.24+(b.id%4)*.13),edge=across+over;
-      if(along>=5){
+      if(along>=5&&weather.condition==='repaired'){
         for(const [offset,width,drop,tint] of [[0,.24,.037,.09],[.24,.20,.062,-.09],[.44,.22,.033,.12]]){
           const a=at(repair+offset,edge,z-.05),e=at(repair+offset+width,edge,z-.05);
           face(g,pr,art,a.slice(0,2),e.slice(0,2),z-.075-drop,z-.043,null,tint);
@@ -297,10 +302,13 @@
     const scaleRim=(b,points,scale)=>points.map(a=>mix([b.w/2,b.h/2],a,scale));
     function drumRoof(g,pr,b,pts,h) {
         const center=[b.w/2,b.h/2],top=drum(154,1,315,134),c=pr(...center,h);
+        const weather=RoofWeather.plan(1,b.x,b.y);
         for(let i=0;i<pts.length;i++){
           const a=pts[i],e=pts[(i+1)%pts.length];
           const tex=q=>{const angle=Math.atan2((q[1]-center[1])/b.h,(q[0]-center[0])/b.w);return [157+149*Math.cos(angle),65+58*Math.sin(angle)];};
           triangle(g,top,[[157,65],tex(a),tex(e)],[c,pr(...a,h),pr(...e,h)]);
+          if(i%3===1)RoofWeather.quad(g,pr,[[...a,h],[...e,h],
+            [...mix(center,e,.60),h],[...mix(center,a,.60),h]],weather,{face:i,edge:0,shade:.2});
         }
     }
     function roundWindow(part,lo,hi){

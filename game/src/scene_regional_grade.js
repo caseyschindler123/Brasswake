@@ -109,6 +109,7 @@
         }
       }
     }
+    m.regionalWaterUnder=new Set([...wet].filter(i=>decks.has(i)));
   }
 
   function regionalCellGrade(m,x,y){
@@ -206,8 +207,6 @@
         const wood=deck?architecturePiece(2,'post_inner'):architecturePiece(map.reg[i]||1,'foundation');
         const surfaceKey=deck?'floor2':map.reg[i]===8?'plaza':'floor'+map.reg[i];
         const surfaceArt=map.reg[i]===8?regionalRoofField('paving'):continuousMaterial(worldPiece(surfaceKey));
-        if(deck&&map.regionalWet.has(i))
-          harbourFill(g,[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].map(p=>pr(...p,-.30)),'#255557');
         if(eastEdge){
           const water=map.t[i+1]===4;
           regionalRetainingFace(g,pr,wood,[x+1,y],[x+1,y+1],water&&deck?z-.17:water?-.3:east,z,material,.31,water);

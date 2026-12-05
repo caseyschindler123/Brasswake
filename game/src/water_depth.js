@@ -2,25 +2,27 @@
 const WaterDepth = (() => {
   const coastDirections = [[-1,0],[1,0],[0,-1],[0,1]];
   const fadeWidth = 4;
+  const surfaceWater=(map,i)=>map.t[i]===4||!!map.regionalWaterUnder?.has(i);
 
   function coast(map, visit) {
     const { w, h, t } = map;
-    const natural = i => (t[i] < 2 || t[i] === 5 || t[i] === 9) && !(map.surface && map.surface[i]);
+    const water=i=>surfaceWater(map,i);
+    const natural = i => (t[i] < 2 || t[i] === 5 || t[i] === 9) && !water(i) && !map.surface?.[i];
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const i = y * w + x;
-      if (!natural(i) || !((x && t[i-1]===4) || (x+1<w && t[i+1]===4)
-        || (y && t[i-w]===4) || (y+1<h && t[i+w]===4))) continue;
-      const edges = coastDirections.filter(([dx,dy]) => x+dx>=0 && x+dx<w && y+dy>=0 && y+dy<h && t[(y+dy)*w+x+dx]===4);
+      if (!natural(i) || !((x && water(i-1)) || (x+1<w && water(i+1))
+        || (y && water(i-w)) || (y+1<h && water(i+w)))) continue;
+      const edges = coastDirections.filter(([dx,dy]) => x+dx>=0 && x+dx<w && y+dy>=0 && y+dy<h && water((y+dy)*w+x+dx));
       if (edges.length) visit(x,y,edges);
     }
   }
 
   function shallows(map) {
-    const { w, h, t } = map, near = new Uint8Array(w * h);
+    const { w, h } = map, near = new Uint8Array(w * h);
     coast(map,(x,y)=>{
       for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
         const xx = x + dx, yy = y + dy;
-        if (xx >= 0 && yy >= 0 && xx < w && yy < h && t[yy * w + xx] === 4) near[yy * w + xx] = 1;
+        if (xx >= 0 && yy >= 0 && xx < w && yy < h && surfaceWater(map,yy * w + xx)) near[yy * w + xx] = 1;
       }
     });
     return near;
@@ -53,6 +55,14 @@ const WaterDepth = (() => {
     const south=at(x0,y0+1)*(1-u)+at(x0+1,y0+1)*u;
     return north*(1-v)+south*v;
   }
+  function deckShadow(map,x,y){
+    const {w,h,regionalWaterUnder:covered}=map,ix=Math.floor(x),iy=Math.floor(y);
+    if(!covered?.size||ix<0||iy<0||ix>=w||iy>=h||!surfaceWater(map,ix+iy*w))return 0;
+    const a=Math.floor(x-.5),b=Math.floor(y-.5),u=x-.5-a,v=y-.5-b;
+    const at=(x,y)=>x>=0&&y>=0&&x<w&&y<h?Number(covered.has(x+y*w)):0;
+    const north=at(a,b)*(1-u)+at(a+1,b)*u,south=at(a,b+1)*(1-u)+at(a+1,b+1)*u;
+    return Math.round(48*(north*(1-v)+south*v));
+  }
   // The logical fishing tile stays in casting reach. Look only through connected
   // water for a painted spot with a full tile of water around its centre.
   function fishingPool(map, x, y) {
@@ -75,6 +85,6 @@ const WaterDepth = (() => {
     return null;
   }
 
-  return { shallows, shoreField, sample, fishingPool };
+  return { shallows, shoreField, sample, fishingPool, surfaceWater, deckShadow };
 })();
 if (typeof module !== 'undefined') module.exports = WaterDepth;
