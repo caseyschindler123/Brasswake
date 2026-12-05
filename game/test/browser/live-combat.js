@@ -461,9 +461,25 @@ test('live combat: Hide stays reachable as contextual utility and preserves its 
 
 test('live combat: real dungeon walls block targeting and enemy awareness',async({page})=>{
   const errors=observeErrors(page);await open(page);
-  const boundary=await page.evaluate(()=>{Dev.grant({weapon:'magery'});Dev.teleport({region:1,dungeon:0});const m=Scene.debug().map;let pair=null;
-    for(let y=2;y<m.h-2&&!pair;y++)for(let x=2;x<m.w-3&&!pair;x++)if(!m.solid[y*m.w+x]&&m.solid[y*m.w+x+1]&&!m.solid[y*m.w+x+2]&&!m.occ.has(y*m.w+x)&&!m.occ.has(y*m.w+x+2))pair=[x,y];
-    if(!pair)throw Error('No authored wall boundary found');Scene.hop(...pair);const[id]=Dev.spawn({monster:'b104'});const e=Scene.find(e=>e.id===id);Scene.hallMove(e,pair[0]+2,pair[1]);e.home=[e.x,e.y];e.agg=1;__bw.Combat.selectTarget(e);const facts=Scene.combatFacts(e),started=__bw.Combat.begin('basic.magery');window.testWallEnemy=id;return {visible:facts.visible,started,reason:__bw.Combat.descriptor('basic.magery').reason};});
+  const boundary=await page.evaluate(()=>{
+    Dev.grant({weapon:'magery'});
+    Dev.teleport({region:1,dungeon:0});
+    const {map:m}=Scene.debug(), gap=m.layout.bay+1;
+    const open=(x,y)=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x);
+    let pair;
+    for(let y=2;y<m.h-2&&!pair;y++)for(let x=2;x+gap<m.w-2&&!pair;x++){
+      if(!open(x,y)||!open(x+gap,y))continue;
+      if(Array.from({length:gap-1},(_,i)=>m.opaque[y*m.w+x+i+1]).every(Boolean))pair=[x,y];
+    }
+    if(!pair)throw Error('No authored wall boundary found');
+    Scene.hop(...pair);
+    const [id]=Dev.spawn({monster:'b104'}),e=Scene.find(e=>e.id===id);
+    Scene.hallMove(e,pair[0]+gap,pair[1]);e.home=[e.x,e.y];e.agg=1;
+    __bw.Combat.selectTarget(e);
+    const facts=Scene.combatFacts(e),started=__bw.Combat.begin('basic.magery');
+    window.testWallEnemy=id;
+    return {visible:facts.visible,started,reason:__bw.Combat.descriptor('basic.magery').reason};
+  });
   expect(boundary.visible).toBe(false);expect(boundary.started).toBe(false);expect(boundary.reason).toContain('obstacle');await page.waitForTimeout(1200);
   expect(await page.evaluate(()=>Scene.find(e=>e.id===window.testWallEnemy).combat.awareness)).toBe(0);expect(errors).toEqual([]);
 });

@@ -84,7 +84,7 @@ async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing =
     const [x0, x1, y0, y1] = bounds
       ? [bounds.x, bounds.x + bounds.w, bounds.y, bounds.y + bounds.h]
       : [town[0] - 46, town[0] + 46, town[1] - 38, town[1] + 38];
-    const length = kind === 'keeper' ? 13 : 17;
+    const length = kind === 'keeper' ? 11 : 17;
     const clear = (x, y) => {
       const i = y * map.w + x, occupant = map.occ.get(i);
       return x > 0 && x < map.w - 1 && y > 0 && y < map.h - 1 &&
@@ -93,7 +93,9 @@ async function fixture(page, { kind = 'mon', region = 1, elite = true, fencing =
     };
     for (let y = y0; y < y1; y++) for (let x = x0; x + length <= x1; x++) {
       if (!Array.from({ length }, (_, i) => clear(x + i, y)).every(Boolean)) continue;
-      if (map.ents.some(e => e !== target && ['mon', 'boss', 'guard', 'keeper', 'rival'].includes(e.kind) &&
+      if (map.layout?.diagonal && !Array.from({length:length-1},(_,i)=>
+        DungeonDiagonal.sameFloorStep(map.layout.flights,[x+i,y],[x+i+1,y])).every(Boolean)) continue;
+      if (kind !== 'keeper' && map.ents.some(e => e !== target && ['mon', 'boss', 'guard', 'keeper', 'rival'].includes(e.kind) &&
         Math.hypot(e.x - (x + 2), e.y - y) < 6.5)) continue;
       if (map.ents.some(e => e !== target && !e.hidden &&
         Math.abs(e.x - (x + 1)) + Math.abs(e.y - y) <= 1)) continue;

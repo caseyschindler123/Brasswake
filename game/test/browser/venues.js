@@ -748,7 +748,7 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
   expect(errors).toEqual([]);
 });
 
-test('world scenery · shrubs and shallow ponds admit the hero while Bilge barrels stop the feet',async({page},info)=>{
+test('world scenery · shrubs and shallow ponds admit the hero while the Bilge landmark stops the feet',async({page},info)=>{
   const frame=await surface(page);
   const sites=await frame.evaluate(()=>{
     const {world:m}=Scene.debug();
@@ -787,20 +787,32 @@ test('world scenery · shrubs and shallow ponds admit the hero while Bilge barre
   expect(layers.order).toContain('hero');
   expect(layers.order.indexOf('pond')).toBeLessThan(layers.order.indexOf('hero'));
   await screenshot(page,info,'shallow-oasis-crossing');
-  const barrel=await frame.evaluate(()=>{
-    __bw.DP.enter(1);__bw.DP.floor(1);
+  const obstacle=await frame.evaluate(()=>{
+    __bw.DP.enter(1);
     const {map:m}=Scene.debug();
-    const p=m.props.find(p=>p.kind==='dock_3'&&m.layout.tiles[p.y*m.w+p.x]===1&&!m.occ.has(p.y*m.w+p.x)&&
-      !m.solid[(p.y+1)*m.w+p.x]&&!m.occ.has((p.y+1)*m.w+p.x));
-    return {at:[p.x,p.y],solid:!!m.solid[p.y*m.w+p.x]};
+    for(const e of m.spawnDefs){
+      const actor=m.ents.find(actor=>actor.id===e.id);
+      if(actor)actor.agg=actor.wander=0;
+    }
+    for(const cover of m.layout.cover.filter(c=>c.landmark)){
+      if(!m.props.some(p=>p.kind==='diagonal_landmark'&&p.x>=cover.x&&p.x<cover.x+cover.w&&
+        p.y>=cover.y&&p.y<cover.y+cover.h))continue;
+      const y=cover.y+cover.h-1;
+      for(let x=cover.x;x<cover.x+cover.w;x++){
+        const index=y*m.w+x,approach=index+m.w;
+        if(m.occ.has(index)||m.solid[approach]||m.occ.has(approach))continue;
+        return {at:[x,y],solid:!!m.solid[index],opaque:!!m.opaque[index]};
+      }
+    }
+    throw Error('No painted Bilge landmark with an open approach');
   });
-  expect(barrel.solid).toBe(true);
-  await stage(frame,[barrel.at[0],barrel.at[1]+1]);
-  await drivePath(frame,[barrel.at],false);
+  expect(obstacle).toMatchObject({solid:true,opaque:true});
+  await stage(frame,[obstacle.at[0],obstacle.at[1]+1]);
+  await drivePath(frame,[obstacle.at],false);
   const foot=await frame.evaluate(()=>Scene.debug().P.fy);
-  expect(foot).toBeLessThan(barrel.at[1]+.95);
-  expect(foot).toBeGreaterThan(barrel.at[1]+.5);
-  await screenshot(page,info,'bilge-barrel-collision');
+  expect(foot).toBeLessThan(obstacle.at[1]+.95);
+  expect(foot).toBeGreaterThan(obstacle.at[1]+.5);
+  await screenshot(page,info,'bilge-landmark-collision');
 });
 
 test('venues · every fishing ripple is offshore and the guided pier casts from the dock',async({page},info)=>{
