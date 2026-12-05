@@ -179,19 +179,46 @@
     advanceGait(e,step,true);e.walk=(e.walk||0)+step*2;
     if(d<=step){e.fx=e.tx;e.fy=e.ty;e.tx=e.ty=null;}else{e.fx+=dx/d*step;e.fy+=dy/d*step;}
   }
+  function stepCreatureFlights(dt) {
+    if(!map.creatureFlights?.length)return;
+    const scene=map;
+    for(const flight of scene.creatureFlights){
+      if(host.safeGround?.(flight.source)){flight.done=true;continue;}
+      const result=LiveCombat.attacks.advance(flight,dt,[P.fx,P.fy],clearSight);
+      if(!result)continue;
+      flight.done=true;
+      if(typeof creatureImpact==='function')creatureImpact(flight);
+      if(result==='hit')host.combatHit?.(flight.source,flight.state,flight);
+      if(map!==scene||!host.combatRunning?.())break;
+    }
+    scene.creatureFlights=scene.creatureFlights.filter(flight=>!flight.done);
+  }
+  function otherSignatureAttack(e) {
+    const sameOpening=other=>other!==e&&LiveCombat.distance(e,other)<8&&clearSight(e.fx,e.fy,other.fx,other.fy);
+    return map.ents.some(other=>other.chase&&!other.dead&&other.combat?.windup>0&&
+      other.combat.chargedAttack?.stagger&&sameOpening(other))||
+      map.creatureFlights?.some(flight=>flight.attack.stagger&&sameOpening(flight.source));
+  }
   function combatStep(dt) {
     if(!map||!P||!host.combatEnabled?.())return;
     const paused=locked||map.pending||document.hidden||!host.combatRunning?.();
     if(paused)return;
     host.combatTick?.(dt,!!(P.moving||P.path.length));
+    const scene=map, targetPosition=[P.fx,P.fy], lastPosition=scene.creatureTarget;
+    scene.creatureTarget=targetPosition;
+    const velocity=lastPosition&&dt>0?targetPosition.map((p,i)=>(p-lastPosition[i])/dt):null;
+    const lead=velocity&&Math.hypot(...velocity)<=5.5?velocity:null;
+    stepCreatureFlights(dt);
+    if(map!==scene||!host.combatRunning?.())return;
     for(const e of map.ents){
       if(!combatEntity(e)||e.npcHunter)continue;
       const s=combatState(e);if(!s)continue;
+      if(s.striking>0)s.striking=Math.max(0,s.striking-dt);
       const p=s.profile,anchor=e.pursuitAnchor||e.home||[e.x,e.y],d=LiveCombat.distance(P,e),visible=clearSight(e.fx,e.fy,P.fx,P.fy),oldPhase=s.phase;
       const facing=(P.fx-e.fx)*(DIRV[e.dir]?.[0]??0)+(P.fy-e.fy)*(DIRV[e.dir]?.[1]??1)>0;
       const concealed=!!host.visibility?.().hidden;
       const detectable=s.phase==='chase'?!concealed||(host.detects?host.detects(d,facing,true):true):(host.detects?host.detects(d,facing,!!e.agg):true);
-      const insideCamp=!e.terr?.camp||Math.hypot(P.fx-anchor[0],P.fy-anchor[1])<=(e.inst?.lead?4:5);
+      const insideCamp=!e.terr?.camp||Math.hypot(P.fx-anchor[0],P.fy-anchor[1])<=Math.max(e.inst?.lead?4:5,p.attack?.notice?p.attack.range:0);
       LiveCombat.awareness(s,dt,{distance:d,homeDistance:Math.hypot(e.fx-anchor[0],e.fy-anchor[1]),visible,detectable,
         aggressive:insideCamp&&!!e.agg&&host.aggro(),safe:!!host.safeGround?.(e)},p);
       if(s.phase==='chase'){
@@ -204,16 +231,39 @@
         e.returning=true;
       }else e.returning=false;
       if(s.phase==='chase'||s.phase==='return'){
-        if(s.phase==='chase'&&visible&&e.tx==null)faceActor(e,P.fx-e.fx,P.fy-e.fy);
-        const needsContact=!p.ranged&&p.range<=LiveCombat.RULES.meleeRange;
-        const canAttack=s.phase==='chase'&&d<=p.range&&visible&&detectable&&(!needsContact||interactionDistance(e)<Infinity);
-        const oldWindup=s.windup, pattern=s.config.opponent?.pattern;
-        if(LiveCombat.advanceEnemy(s,dt,{canAttack},p)&&LiveCombat.hitsPattern(pattern,[e.fx,e.fy],s.aim,[P.fx,P.fy]))
-          host.combatHit?.(e,s);
-        if(!oldWindup&&s.windup&&pattern)s.aim=[P.fx,P.fy];
-        if(host.combatRunning?.()===false)break;
+        const oldWindup=s.windup;
+        const attack=oldWindup?s.chargedAttack:LiveCombat.attacks.choose(p.attack,d);
+        const range=attack?.range??p.range;
+        const pattern=attack?attack.pattern:s.config.opponent?.pattern;
+        const launches=attack&&['shot','line','mark'].includes(attack.type);
+        const needsContact=!p.ranged&&range<=LiveCombat.RULES.meleeRange;
+        const canAttack=s.phase==='chase'&&d<=range&&visible&&detectable&&(!needsContact||interactionDistance(e)<Infinity);
+        if(s.phase==='chase'&&e.tx==null){
+          if(oldWindup&&(pattern||launches)&&s.aim)faceActor(e,s.aim[0]-e.fx,s.aim[1]-e.fy);
+          else if(visible)faceActor(e,P.fx-e.fx,P.fy-e.fy);
+        }
+        const waiting=!oldWindup&&canAttack&&attack?.stagger&&s.cooldown<=dt&&otherSignatureAttack(e);
+        const resolve=oldWindup&&(launches||attack?.type==='cone')?s.phase==='chase':canAttack&&!waiting;
+        if(LiveCombat.advanceEnemy(s,dt,{canAttack:resolve},p)){
+          s.striking=.34;
+          const origin=[e.fx,e.fy], target=[P.fx,P.fy];
+          if(launches){
+            (map.creatureFlights??=[]).push(LiveCombat.attacks.release(attack,origin,s.aim,e,s));
+            if(typeof creatureRelease==='function')creatureRelease(e,attack);
+          }else if(attack?.type==='cone'){
+            if(typeof creatureBreath==='function')creatureBreath(e,attack,s.aim);
+            if(visible&&detectable&&LiveCombat.hitsPattern(pattern,origin,s.aim,target))
+              host.combatHit?.(e,s,{attack,round:s.round-1});
+          }else if(LiveCombat.hitsPattern(pattern,origin,s.aim,target))host.combatHit?.(e,s);
+        }else if(oldWindup&&!s.windup&&s.phase==='chase')s.striking=.34;
+        if(!oldWindup&&s.windup){
+          s.chargedAttack=attack;
+          s.windupTotal=s.windup=attack?.windup??s.windup;
+          s.aim=LiveCombat.attacks.aim(attack,[e.fx,e.fy],targetPosition,lead);
+        }
+        if(map!==scene||host.combatRunning?.()===false)break;
         if(s.bleed>0&&s.bleedTime>0){s.bleedTick=(s.bleedTick||0)+dt;if(s.bleedTick>=1){s.bleedTick-=1;host.combatBleed?.(e,s.bleed);if(e.dead)continue;}}
-        if(e.tx==null&&!(pattern&&s.windup)){
+        if(e.tx==null&&!(s.windup&&(pattern||attack))){
           e.livePathWait=Math.max(0,(e.livePathWait||0)-dt);
           if(!e.livePathWait){
             const target=s.phase==='return'?anchor:e.lastSeen||[P.fx,P.fy];

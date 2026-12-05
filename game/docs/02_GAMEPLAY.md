@@ -168,7 +168,7 @@ Creation offers free body, build, skin tone, hairstyle and hair color choices wi
 
 ## 5. Combat and covert work
 
-The [world creature combat build plan](plans/2026-12-04-world-creature-combat.md) covers proposed movement, attack poses, regional ranged attacks and damage tuning for all eight regions.
+Hostile creatures brace, cast or draw back before an attack and recover after the release. Physical shots and travelling spells use the same world sightlines as the player. Shots can lead a player who is moving steadily. Their aim locks at wind-up and their damage resolves at contact with the player while the world clock runs. An Ashwing Dragon fires across open ground and breathes a cone nearby. Seers, witches, archers and mechanical throwers use distinct attacks where they fit the encounter. Consult the [world creature combat plan](plans/2026-12-04-world-creature-combat.md) for regional coverage.
 
 Primary combat practice in swords, fencing, archery and magery comes from useful damage to the individual opponent. Practice peaks against a monster rated about eight points above the discipline and tapers on either side. The expected cost grows from five fully credited, ideally matched monsters for 40→41 to thirty for 99→100.
 
@@ -468,6 +468,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 **Onboarding.** A new arrival is from Sunspire. Tamsin still asks where the character was before the rescue, recognizes their reputation and puzzles over the impossible crossing. Older characters keep their established home. Before landfall, Tamsin introduces the upper-left minimap and the Bag, Skills and Ledger icons. Tap the minimap to see her coastal chart with the Marigold and Tallyport. Close each view with × to return to the deck and the current dialogue. Tamsin uses the same portrait and response layout as other named characters. Continue stays visible below the scrolling dialogue. Ashore, she introduces the Journal, creature nameplates, action slots and full-screen battle SQL. Walking fills the exploration map, and paid map surveys grant their existing travel rights. The orientation resumes from its last saved checkpoint. Skipping continues directly to the dock.
 
 ## Decision log
+
+- 2026-12-04. Give ordinary hostile families readable preparation and release. Resolve creature shots on arrival with physical cover and stagger nearby signature casts that can see one another. Calibrate the Ashwing fireball and Glacier Seer ice bolt independently of melee and skill progression. [World creature combat](plans/2026-12-04-world-creature-combat.md)
 
 - 2026-12-04. Planned a world-wide creature combat review covering roaming encounters, outdoor hunts, lairs, all 32 dungeon floors and special fights. The build will use existing species and test damage and healing across skills and builds. [Scope and acceptance checks](plans/2026-12-04-world-creature-combat.md)
 

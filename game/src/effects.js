@@ -11,6 +11,14 @@ const Effects = (() => {
     { id: 'rewrite', color: '#a58cff', light: '#eee1ff', pitch: 262 }
   ];
   const spell = (circle, rare) => Object.assign({}, SPELLS[Math.max(0, Math.min(7, (Number(circle) || 1) - 1)) | 0], { rare: !!rare });
+  const creatureStyles={
+    marsh:{id:'frost',color:'#8bc871',light:'#edffbe',pitch:510},
+    grave:{id:'sun',color:'#a4cbd3',light:'#f0fcf4',pitch:330},
+    web:{id:'rewrite',color:'#c9bfa5',light:'#fff7e0',pitch:420},
+  };
+  function creatureSpell(id) {
+    return creatureStyles[id]||SPELLS.find(style=>style.id===id);
+  }
   /* Names include dungeon keepers and later creature packs, not just region-one mobs. */
   function creature(name) {
     const n = String(name || '').toLowerCase();
@@ -73,5 +81,5 @@ const Effects = (() => {
     if (s.rare) { g.fillStyle = s.light; for (let i = 0; i < 3; i++) g.fillRect(-8 - i * 4, Math.sin(u * 10 + i * 2) * 9, 1.5, 1.5); }
     g.restore();
   }
-  return { spell, creature, drawMagic, spells: () => SPELLS.map((_, i) => spell(i + 1)) };
+  return { spell, creature, creatureSpell, drawMagic, spells: () => SPELLS.map((_, i) => spell(i + 1)) };
 })();

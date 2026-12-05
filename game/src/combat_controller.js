@@ -29,6 +29,9 @@ const CombatController = (() => {
         if(['lane','charge','emergence'].includes(pattern))p.range=pattern==='charge'?4.5:6;
       }
       if(config.opponent?.trial)p.range=config.opponent.trial.range;
+      const attack=LiveCombat.attacks.select(e,config.opponent,p);
+      if(attack)Object.assign(p,{attack,range:attack.range,windup:attack.windup,magic:attack.magic,
+        ranged:attack.type!=='contact',noticeRange:Math.max(p.noticeRange,attack.range)});
       e.combat={...LiveCombat.enemy(),queries:0,owner:state().uid,hp:config.foe.hp,max:config.foe.max,profile:p,config};
       return e.combat;
     }
@@ -120,7 +123,7 @@ const CombatController = (() => {
       if(h.theftUnlocked?.()||theftTarget&&h.offersTheft?.(theftTarget))actions.push({...descriptor('steal'),targetName:theftTarget?.name});
       return {version:1,active:active(),locked:active()||h.paused(),worldPaused:h.paused(),
         target:facts?{...facts,entity:undefined,id:e.id||'target',sqlCircle:targetCircle(e),
-          ceiling:enemy(e)?.config.opponent?.ceiling, tell:enemy(e)?.config.opponent?.tell,reason:h.targetReason?.(e)||''}:null,
+          ceiling:enemy(e)?.config.opponent?.ceiling,reason:h.targetReason?.(e)||''}:null,
         recovery:LiveCombat.recoveryView(cooldown),resources:{hp:s.hp,maxHp:h.maxHp(),mana:s.mana,maxMana:h.maxMana(),stamina:s.stamina,maxStamina:h.maxStamina()},
         actions,loadout:s.techniques.equipped.map((id,slot)=>slot===Techniques.hideSlot(s)?descriptor('hide'):id?descriptor(id):null),supply:s.techniques.supply,
         techniques:definitions.map(d=>({...descriptor(d.id),learned:!!s.techniques.learned[d.id],equipped:s.techniques.equipped.indexOf(d.id),source:d.source}))};
@@ -241,14 +244,15 @@ const CombatController = (() => {
       if(es&&es.hp<=0)return h.victory(res,gains);
       h.finish(note,gains);h.save();h.changed();
     }
-    function hit(e,es) {
+    function hit(e,es,release) {
       if(h.paused()||state().hp<=0||e.npcHunter)return;
-      const s=state(),p=es.profile,intent=BattleRules.intent({role:es.config.drole,boss:!!es.config.boss,magic:p.magic,circle:es.config.r},es.round-1);
+      const s=state(),p=es.profile,magic=release?.attack.magic??p.magic;
+      const intent=BattleRules.intent({role:es.config.drole,boss:!!es.config.boss,magic,circle:es.config.r},release?.round??es.round-1);
       if(intent.swings===0){h.changed();return;}
       const skill=s.sk[weapon()]||0,accuracy=BattleRules.enemyHit(skill,es.config.diff,intent.accuracy);
-      const blocked=protection?(p.magic?protection.magic:protection.physical):0;
+      const blocked=protection?(magic?protection.magic:protection.physical):0;
       const defense=protection;
-      const damage=h.enemyDamage(e,es,accuracy,blocked,intent,defense?.practice||defensePractice);defensePractice=0;
+      const damage=h.enemyDamage(e,es,accuracy,blocked,intent,defense?.practice||defensePractice,release);defensePractice=0;
       if(defense)defense.practice=0;
       if(damage>0&&defense){
         if(defense.riposte&&s.hp>0){

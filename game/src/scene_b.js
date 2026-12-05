@@ -511,6 +511,12 @@
       frame = moving ? ActorRig.phase(distance,!!e.npcRun,AD.painted?.frames||8,e.gaitProfile) : 0;
     let scale = AD.painted?e.npcLook.height||1:1, lean = 0;
     if(AD.painted){if(e.dead)return{direction,row:19,frame:Math.min((AD.painted.actions||4)-1,Math.floor((performance.now()-(e.fallenAt||0))/450*(AD.painted.actions||4))),source,flip,scale,lean};if(e.react&&e.react.until>performance.now())return{direction,row:e.react.row,frame:Math.min((AD.painted.actions||4)-1,Math.floor((1-(e.react.until-performance.now())/e.react.duration)*(AD.painted.actions||4))),source,flip,scale,lean};if(e.attack&&e.attack.until>performance.now())return{direction,row:e.attack.row,frame:Math.min((AD.painted.actions||4)-1,Math.floor((1-(e.attack.until-performance.now())/e.attack.duration)*(AD.painted.actions||4))),source,flip,scale,lean};if(e.venueSeated&&!moving)row=23;}
+    if(AD.painted&&e.combat?.windup>0&&e.chase){
+      row=e.combat.profile.magic?16:({swing:10,thrust:13,cast:16}[e.npcLook.style]||10);
+      const total=e.combat.windupTotal||e.combat.profile.windup;
+      frame=Math.max(0,Math.floor((1-e.combat.windup/total)*((AD.painted.actions||4)/2)));
+      return {direction,row,frame,source,flip,scale,lean};
+    }
     if (!moving && e.fs != null && e.ff >= 2 && e.ff <= 5) {
       const attack = { swing: 10, thrust: 13, cast: 16 }[e.npcLook.style];
       row = attack + (AD.painted?.directions===8?0:source === 0 ? 0 : source >= 3 ? 2 : 1);
@@ -2393,21 +2399,6 @@
     for (const o of map.blds) if(tallyView&&o.measured){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, Math.round((o.x * T - ox0) * K) / K, Math.round((o.y * T - oy0) * K) / K, o.w * T, o.h * T); } }
     if(map.estateCourt)drawEstateCourt(g,map,ox0,oy0);
     livingDraw(g,ox0,oy0,now);
-    for(const e of map.ents){
-      const combat=e.combat, cone=combat?.windup&&LiveCombat.cone(combat.config.opponent?.pattern);
-      if(!cone||!combat.aim||!e.chase||e.dead||e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6)continue;
-      const [ax,ay]=combat.aim, heading=Math.atan2(ay-e.fy,ax-e.fx);
-      const x=e.fx*T+8-ox0, y=e.fy*T+(tallyView?T/2:15)-oy0;
-      g.beginPath();
-      g.moveTo(x,y);
-      g.arc(x,y,cone.range*T,heading-cone.angle,heading+cone.angle);
-      g.closePath();
-      g.fillStyle='rgba(223,98,39,.26)';
-      g.strokeStyle='rgba(255,187,103,.78)';
-      g.lineWidth=1;
-      g.fill();
-      g.stroke();
-    }
     if(tallyView)g.restore();
     const list = [], measuredVisible=[], woodedParcels=[];
     const vFloor=revealedVenue(), lift=venueLift();
@@ -2534,11 +2525,14 @@
       if(!actorImage)return;
       const sourceFacesRight = !s.left && (!left || !s.l);
       const tilt = direction[0] === 'd' ? .25 : -.25;
-      const im = diagonal && !s[direction] && s.art ?
+      const strideImage = diagonal && !s[direction] && s.art ?
         projectCreatureProfile(actorImage,sourceFacesRight ? tilt : -tilt) :
         moving && s.gaitId ? CreatureMotion.frame(s.gaitId,direction,actorImage,e.wd) : actorImage;
+      const actorFlip=s.left?(DIRV[direction]?.[0]>0&&!e.flip):((left&&!s.l)||e.flip);
+      const im=!me&&creature&&!moving&&e.chase
+        ? CreatureMotion.pose(strideImage,direction,e.combat,LiveCombat.attacks.identity(e),actorFlip) : strideImage;
       if (e.dead) { const da = artDead(e.inst ? (e.inst.art || e.inst.tpl) : e.tpl); if (da) { const ds = s.msc || 1; list.push([by - 8, da, bx - lw(da) * ds / 2, by - lh(da) * ds + 3, false, ds, 0, e.dying != null ? Math.max(0, e.dying) : 1]); return; } const di = (s.s || s.f)[0]; list.push([by - 8, di, bx - lw(di) * sc / 2, by - lh(di) * sc + 1, false, sc, 0, e.dying != null ? Math.max(0, e.dying) : 1, 1]); return; }
-      const flip = me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : s.left ? (DIRV[direction]?.[0] > 0 && !e.flip) : ((left && !s.l) || e.flip), bob = s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
+      const flip = me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : actorFlip, bob = s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
       const px=bx-(im.originX!=null?im.originX/K:lw(im)/2)*sc,
         py=by-(im.originY!=null?im.originY/K:lh(im))*sc+(s.art?1:2+(s.beast?3*sc:0))+(s.one&&moving?-bob:bob);
       if(s.registered){
@@ -2547,7 +2541,7 @@
       }
       if(creature || e.kind === 'stock'){
         // A lifted foot or folded wing does not move the tap target or nameplate.
-        const {left,right,top,bottom}=actorBounds(s.gaitId ? actorImage : im), factor=sc/(im.hr?K:1);
+        const {left,right,top,bottom}=actorBounds(s.gaitId ? actorImage : strideImage), factor=sc/(im.hr?K:1);
         const lo=flip?im.width-right:left, hi=flip?im.width-left:right;
         e.rendered={creature:true,headX:px+(lo+hi)/2*factor,topY:py+top*factor,left:px+lo*factor,right:px+hi*factor,bottom:py+bottom*factor};
       }
@@ -2580,9 +2574,23 @@
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
     npcRetired.length = 0;
+    drawCreatureCharges(g,visibleActors,ox0,oy0);
+    drawCreatureFlights(g,ox0,oy0);
+    drawCreatureBreaths(g,ox0,oy0);
     // blows and bolts
-    for (const s of slashes) { const u=s.t/(s.d||.2),[X,Y]=tallyEffectPoint(s.x,s.y,4+(s.rise||0)*u*T,ox0,oy0);
-      if (s.style) { g.save(); g.translate(X, Y); Effects.drawMagic(g, s.style, s.phase, u); g.restore(); continue; }
+    for (const s of slashes) { if(s.breath)continue; const u=s.t/(s.d||.2),[X,Y]=tallyEffectPoint(s.x,s.y,4+(s.rise||0)*u*T,ox0,oy0);
+      if (s.style) {
+        g.save();
+        if(s.line){
+          const [sx,sy]=tallyEffectPoint(s.line[0],s.line[1],4,ox0,oy0);
+          g.globalAlpha=1-u;g.strokeStyle=s.style.light;g.lineWidth=2;
+          g.beginPath();g.moveTo(sx,sy);g.lineTo((X+sx)/2+3,(Y+sy)/2-3);g.lineTo(X,Y);g.stroke();
+        }
+        g.translate(X,Y);
+        if(s.large)g.scale(1.65,1.65);
+        Effects.drawMagic(g,s.style,s.phase,u);
+        g.restore();continue;
+      }
       const one = s.f != null, fi = artFx(s.row || 0, one ? s.f : Math.min(3, Math.floor(u * 4)));
       if (fi) { const k = one ? .65 + .35 * Math.min(1, u * 3) : 1; g.save(); g.globalAlpha = one ? Math.min(1, (1 - u) * 2.5) : 1; if (s.flip && !s.row) { g.translate(2 * X, 0); g.scale(-1, 1); } g.drawImage(fi, X - lw(fi) * k / 2, Y - lh(fi) * k / 2, lw(fi) * k, lh(fi) * k); g.restore(); continue; } if (s.row) continue; g.strokeStyle = `rgba(255,255,240,${1 - u})`; g.lineWidth = 2.5; g.lineCap = 'round'; g.beginPath(); g.arc(X + (s.flip ? 4 : -4), Y, 9, (s.flip ? Math.PI : 0) - 1.1 + u * 1.6, (s.flip ? Math.PI : 0) + .2 + u * 1.6); g.stroke(); }
     for (const s of shots) { const u=Math.min(1,s.t/FLIGHT),[X,Y]=tallyEffectPoint(s.x+(s.tx-s.x)*u,s.y+(s.ty-s.y)*u,6,ox0,oy0);
@@ -2962,7 +2970,7 @@
   function place(x, y) { near = null; labelTargets = []; renderCombatPlates([]); npcLabelTimes = new WeakMap(); nearbyNpcs.clear(); npcLabels.clear(); npcLabelLayer?.replaceChildren(); if (map && (playerBlocked(x,y)||!landmarkStepClear(map,x,y,x,y))) { let best = null; for (let rr = 1; rr < 16 && !best; rr++) for (let dy = -rr; dy <= rr && !best; dy++) for (let dx = -rr; dx <= rr; dx++) { const i = (y + dy) * map.w + x + dx; if (!playerBlocked(x+dx,y+dy) && landmarkStepClear(map,x+dx,y+dy,x+dx,y+dy) && (!map.seen || map.seen[i])) { best = [x + dx, y + dy]; break; } } if (best) { x = best[0]; y = best[1]; } }   // the world can gain a building where a saved game left the hero
     P = { x, y, fx: x, fy: y, dir: 'f', path: [], walk: 0, wd: 0, spr: heroArt() }; }
   let flies = [], flyT = 0, SHOWB = false;
-  function go(m, x, y) { adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} map = m; place(x, y); updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; flies = []; anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' Ã‚Â· ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
+  function go(m, x, y) { adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; place(x, y); updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; flies = []; anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' Ã‚Â· ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
   function load(pos, r) {
     if (!world) world = genWorld(); for (const [, c] of world.chunks) c.width = c.height = 0; world.chunks.clear();
     const p = safePosition(r === 'dock' ? world.spots.dock : pos, r);
@@ -3181,6 +3189,93 @@
   const who = a => a === 'me' ? P : a;
   const emit = (name, detail) => { if (host && host.sound) host.sound(name, detail); };
   const FLIGHT = .26;
+  function drawCreatureCharges(g,actors,ox,oy) {
+    for(const e of actors){
+      const state=e.combat,attack=state?.chargedAttack;
+      if(!state?.windup||!attack?.magic||!e.chase||e.dead||!e.rendered||!sight(e))continue;
+      const style=Effects.creatureSpell(attack.style);
+      if(!style)continue;
+      const u=1-state.windup/state.windupTotal;
+      const [groundX,groundY]=tallyEffectPoint(e.fx,e.fy,0,ox,oy);
+      const head=e.rendered.topY-oy;
+      const muzzle=attack.burst||attack.type==='cone';
+      const direction=DIRV[e.dir]||DIRV.f;
+      const jaw=muzzle?(e.rendered.right-e.rendered.left)*direction[0]*.27:0;
+      const y=groundY+(head-groundY)*(muzzle?.48:.46);
+      const x=(e.rendered.headX-ox)*.7+groundX*.3+jaw;
+      const radius=(attack.burst?11:6)*(1+u*.45);
+      const glow=g.createRadialGradient(x,y,0,x,y,radius);
+      glow.addColorStop(0,style.light);glow.addColorStop(.22,style.color);glow.addColorStop(1,'transparent');
+      g.save();g.globalAlpha=.38+u*.62;g.fillStyle=glow;
+      g.fillRect(x-radius,y-radius,radius*2,radius*2);
+      g.restore();
+    }
+  }
+  function drawCreatureFlights(g,ox,oy) {
+    for(const {attack,origin,at,end,age} of map.creatureFlights||[]){
+      const style=Effects.creatureSpell(attack.style);
+      const lift=attack.type==='mark'?5:attack.burst?14+24*Math.max(0,1-age*2):14;
+      const [x,y]=tallyEffectPoint(at[0],at[1],lift,ox,oy);
+      const [sx,sy]=tallyEffectPoint(origin[0],origin[1],lift,ox,oy);
+      const [ex,ey]=tallyEffectPoint(end[0],end[1],lift,ox,oy);
+      g.save();g.translate(x,y);g.rotate(Math.atan2(ey-sy,ex-sx));
+      if(style){
+        if(attack.burst){
+          const glow=g.createRadialGradient(1,0,1,0,0,15);
+          glow.addColorStop(0,'#fff1c1');glow.addColorStop(.34,'#ffad50');glow.addColorStop(1,'transparent');
+          g.fillStyle=glow;g.fillRect(-18,-15,34,30);
+          g.fillStyle='#f1873a';g.globalAlpha=.65;
+          for(let i=0;i<5;i++)g.fillRect(-9-i*4,Math.sin(age*22+i*1.8)*4,2,2);
+        }else Effects.drawMagic(g,style,attack.type==='line'?'cast':'flight',attack.delay?age/attack.delay:age);
+      }else{
+        g.strokeStyle='#f5d9a2';g.lineWidth=1.5;
+        g.beginPath();g.moveTo(-7,0);g.lineTo(4,0);g.stroke();
+      }
+      g.restore();
+    }
+  }
+  function drawCreatureBreaths(g,ox,oy) {
+    for(const breath of slashes.filter(effect=>effect.breath)){
+      const {x,y,aim,cone,t,d}=breath;
+      const heading=Math.atan2(aim[1]-y,aim[0]-x),progress=t/d;
+      for(let i=0;i<12;i++){
+        const phase=progress*1.55-i*.038;
+        if(phase<0||phase>1)continue;
+        const angle=heading+Math.sin(i*2.4)*cone.angle*phase;
+        const reach=phase*cone.range;
+        const target=[x+Math.cos(angle)*reach,y+Math.sin(angle)*reach];
+        if(!clearSight(x,y,...target))continue;
+        const [px,py]=tallyEffectPoint(...target,10+10*(1-phase),ox,oy);
+        g.save();g.globalAlpha=(1-phase)*.85;g.translate(px,py);
+        const size=2+phase*5;
+        const fire=g.createRadialGradient(0,0,0,0,0,size);
+        fire.addColorStop(0,'#fff2bc');fire.addColorStop(.4,'#ff9149');fire.addColorStop(1,'transparent');
+        g.fillStyle=fire;g.fillRect(-size,-size,size*2,size*2);
+        g.restore();
+      }
+    }
+  }
+  function creatureBreath(e,attack,aim) {
+    const cone=LiveCombat.cone(attack.pattern);
+    slashes.push({x:e.fx,y:e.fy,aim,cone,breath:true,t:0,d:.44});
+    creatureRelease(e,attack);
+  }
+  function creatureRelease(e,attack) {
+    const style=Effects.creatureSpell(attack.style);
+    emit('creature',Effects.creature(e.name));
+    if(style)emit('cast',style);
+    if(!AD?.painted||!e.npcLook)return;
+    const row=attack.magic?16:e.npcLook.style==='thrust'?13:10;
+    e.attack={row,duration:500,until:performance.now()+250};
+    paintedAsset(paintedBody(e.npcLook).states[PaintedCharacterView.state(e.npcLook,row)].file);
+  }
+  function creatureImpact(flight) {
+    const style=Effects.creatureSpell(flight.attack.style);
+    if(!style)return;
+    slashes.push({x:flight.at[0],y:flight.at[1],t:0,d:.35,style,phase:'impact',
+      line:flight.attack.type==='line'?flight.origin:null,large:!!flight.attack.burst});
+    emit('spellHit',style);
+  }
   function advanceEffects(dt) {
     for (const f of floats) f.t += dt; floats = floats.filter(f => f.t < 1);
     for (const s of slashes) s.t += dt; slashes = slashes.filter(s => s.t < (s.d || .2));
@@ -3223,7 +3318,7 @@
       if(!AD?.painted||(a!=='me'&&!A.npcLook))anims.push({ t: 0, d: .2, f: u => { const s = Math.sin(u * Math.PI) * .45; A.ax = dx / d * s; A.ay = dy / d * s; }, end: () => { A.ax = A.ay = 0; } });
       slashes.push({ x: B.fx, y: B.fy, t: 0, flip: dx < 0 });
     },
-    hit(b, txt, col) { const s = shots.find(s => s.target === b && !s.impact); if (s && String(txt)[0] !== '+') s.impact = { b, txt, col }; else landHit(b, txt, col); }
+    hit(b, txt, col, immediate=false) { const s = !immediate&&shots.find(s => s.target === b && !s.impact); if (s && String(txt)[0] !== '+') s.impact = { b, txt, col }; else landHit(b, txt, col); }
   };
   function musicContext() {
     if (!map || !P) return null;

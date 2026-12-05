@@ -355,7 +355,7 @@ test('late entrances announce actual higher combat danger and preserve native SQ
     const entrance=Charts.floorInfo(r,0);
     assert.equal(entrance.low,low[r-1]);
     for(const q of entrance.quarry)assert.ok(q.dangerCircle>=q.sql);
-    assert.ok(Charts.keeperAdvice(r).includes('with good gear'));
+    assert.ok(Charts.keeperAdvice(r).includes('Recommended skill'));
   }
   const starter=Dungeons.build(1,0).entities.find(e=>e.tutorial&&e.kind==='dmon');
   assert.equal(Dungeons.combatProfile(starter).overwhelmingDamage,false);

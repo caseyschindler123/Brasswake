@@ -221,7 +221,7 @@ function runBattle(config) {
   };
   const worldHost={combatEnabled:yes,combatRunning:()=>!defeated&&s.hp>0,aggro:yes,
     combatEnemy:target=>combat.enemy(target),combatTick:(dt,moving)=>combat.tick(dt,moving),
-    combatHit:(target,enemy)=>combat.hit(target,enemy),
+    combatHit:(target,enemy,flight)=>combat.hit(target,enemy,flight),
     crossDungeonDoor:door=>{exit=door.id;record('exit',{door:door.id});},
     combatBleed:(target,n)=>combat.bleed(target,n),
     combatSelect:pull?(target,automatic)=>{

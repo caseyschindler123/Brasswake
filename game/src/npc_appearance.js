@@ -146,6 +146,7 @@ const NpcAppearance = (() => {
     'foe', 'cartographer', 'stablekeep', 'venuefolk', 'adventurer',
   ]);
   function encounter(e){
+    if(e.kind==='keeper'&&e.deepBoss&&['deep2','deep6'].includes(e.species))return ENCOUNTERS[e.inst?.art];
     if(!['mon','guard','corpse'].includes(e.kind))return null;
     return ENCOUNTERS[e.inst?.art||e.inst?.lk||e.species||e.inst?.tpl||e.tpl]||null;
   }

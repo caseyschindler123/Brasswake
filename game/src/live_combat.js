@@ -1,5 +1,6 @@
 /* Live combat advances only on active world time, never on SQL/hidden time. */
 const LiveCombat = (() => {
+  const attacks = typeof CreatureAttacks === 'undefined' ? require('./creature_attacks.js') : CreatureAttacks;
   const RULES = Object.freeze({ movingArchery: .35, noticeSeconds: 2.2, closeNoticeRange: 2.5, closeNoticeSeconds: .45, suspicionDecay: 45,
     loseDelay: 3, aggroDecay: 20, noticeRange: 6.5, trackRange: 12, leash: 24,
     meleeRange: 1.35, rangedRange: 7, enemyRecovery: 2.4, windup: .65,
@@ -53,7 +54,7 @@ const LiveCombat = (() => {
     }
     const detects = facts.visible && facts.detectable !== false && facts.distance <= p.noticeRange;
     if (state.phase !== 'chase') {
-      state.awareness = clamp(state.awareness + (facts.aggressive && detects ? 100 / (facts.distance<=RULES.closeNoticeRange?RULES.closeNoticeSeconds:RULES.noticeSeconds) : -RULES.suspicionDecay) * dt, 0, 100);
+      state.awareness = clamp(state.awareness + (facts.aggressive && detects ? 100 / (facts.distance<=RULES.closeNoticeRange?RULES.closeNoticeSeconds:(p.attack?.notice??RULES.noticeSeconds)) : -RULES.suspicionDecay) * dt, 0, 100);
       state.phase = state.awareness >= 100 ? 'chase' : state.awareness > 0 ? 'alert' : 'idle';
     } else if (facts.visible && facts.detectable !== false && facts.distance <= RULES.trackRange) {
       state.lost = 0; state.awareness = 100;
@@ -147,6 +148,6 @@ const LiveCombat = (() => {
     }
     return null;
   }
-  return { RULES, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
+  return { attacks, RULES, sqlCircle, recovery, advanceRecovery, recoveryView, profile, enemy, engage, awareness, advanceEnemy, cone, hitsPattern, interrupt, clearLine, pathStep, heading, distance };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = LiveCombat;

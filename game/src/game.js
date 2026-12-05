@@ -1262,28 +1262,28 @@
     effectDamage:(es,source,amount)=>SliceTrials.guardHolds(rv(source?.skill),es.config.opponent?.trial)?0:amount,
     present:(e,d,n,guardHeld)=>{Scene.FX.swing('me',e,d.discipline==='magery'?'spell':d.discipline==='archery'?'archery':d.discipline==='fencing'?'fencing':'swords',d.discipline==='magery'?Effects.spell(({'magery.frost-dart':2,'magery.sunlance':3,'magery.fireball':5,'magery.force-wave':4,'magery.crystal-shard':6,'magery.rewrite':8,'magery.unwrite':8})[d.id]||1,!!d.rare):null);Scene.FX.hit(e,guardHeld?'guarded':n>0?'−'+n:'miss',n>0?'#ffe9a0':'#cfd6d8');},
     settled:e=>{if(e?.combat&&e.inst?.dungeon){e.battleRound=e.combat.round;/* Stable entity retains wounds until its ordinary death/reset. */}},
-    enemyDamage:(e,es,accuracy,defended,intent,practiceQuality=0)=>{
-      const spell=es.profile.magic,shield=!!itemById(S.eq.shield);
+    enemyDamage:(e,es,accuracy,defended,intent,practiceQuality=0,release)=>{
+      const spell=release?.attack.magic??es.profile.magic,shield=!!itemById(S.eq.shield);
       const opponent=es.config.opponent, trial=opponent?.trial;
       const skill=rv(es.trialDiscipline||itemById(S.eq.weapon)?.w||bestWeapon());
       const distant=trial&&(Scene.combatFacts?.(e)?.distance??0)>LiveCombat.RULES.meleeRange;
-      Scene.FX.swing(e,'me',spell?'spell':es.profile.ranged||distant?'archery':'hit');
+      if(!release)Scene.FX.swing(e,'me',spell?'spell':es.profile.ranged||distant?'archery':'hit');
       if(trial)accuracy=SliceTrials.enemyAccuracy(skill,trial,intent.accuracy);
-      if(rnd()*100>=accuracy){Scene.FX.hit('me','miss','#cfd6d8');return 0;}
+      if(rnd()*100>=accuracy){Scene.FX.hit('me','miss','#cfd6d8',!!release);return 0;}
       const parried=!spell&&shield&&rnd()<Progression.parryChance(S);
       if(practiceQuality>0&&(parried||defended>0)){
         const gs=[];practiceDefense(e,spell?'resisting':shield?'parrying':null,practiceQuality,gs);
         if(gs.length){save();toast(gs.filter(g=>g.after>g.before).map(g=>rpgName(g.id)+' +'+(g.after-g.before).toFixed(1)).join(' · '));}
       }
-      if(parried){Scene.FX.hit('me','blocked','#9be0da');return 0;}
+      if(parried){Scene.FX.hit('me','blocked','#9be0da',!!release);return 0;}
       const protection=(1-EquipmentRules.mitigation(bonus('def'),bonus('warding'),spell)/100)*(spell?Progression.resistFactor(S):1)*(1-defended);
       const roll=es.config.tutorialSafe||es.config.animal?rint(3,6):rint(6,10)+(es.config.boss?2:0);
-      const force=Math.round((roll+2*(opponent?.dangerCircle||es.config.r))*intent.damage*protection*(trial?SliceTrials.enemyDamage(skill,trial):1));
+      const force=Math.round((roll+2*(opponent?.dangerCircle||es.config.r))*intent.damage*protection*(release?.attack.power??1)*(trial?SliceTrials.enemyDamage(skill,trial):1));
       const deepNovice=SliceTrials.deepNovice(e,opponent,skill,bonus('def'));
       const crushing=(deepNovice||(trial?.crushing||opponent?.overwhelmingDamage)&&skill<=50)&&!defended&&bonus('def')<=12;
       const damage=Math.max(crushing?maxHp():1,force);
       S.hp=Math.max(0,S.hp-damage);if(intent.manaDrain)S.mana=Math.max(0,S.mana-intent.manaDrain);
-      Scene.FX.hit('me','−'+damage,'#f08070');renderHud();return damage;
+      Scene.FX.hit('me','−'+damage,'#f08070',!!release);renderHud();return damage;
     },
     defeat:(e,es)=>{if(e.rankedOpponent)return finishRankedBout(false);retireLiveFight();openF({...es.config,live:true,ent:e,st:'after',instant:true,pline:'The enemy landed a lethal attack.',foe:{hp:es.hp,max:es.max,diff:es.config.diff},res:{grade:'wrong'},queryPower:0});loseF({grade:'wrong'},[]);},
     victory:(res,gains)=>{winF(res,gains);},
@@ -1458,9 +1458,9 @@
   }
   function combatStatus() {
     if(F.act!=='fight'||!F.foe)return '';
-    const hp=Math.max(0,S.hp),enemy=Math.max(0,F.foe.hp),intent=F.busy&&F.intent?F.intent:nextEnemyIntent();
+    const hp=Math.max(0,S.hp),enemy=Math.max(0,F.foe.hp);
     const health=(name,value,max,cls)=>`<div class="battle-health ${cls}"><span>${esc(name)} <b>${value} / ${max}</b></span><div role="meter" aria-label="${esc(name)} health" aria-valuenow="${value}" aria-valuemin="0" aria-valuemax="${max}"><i style="width:${Math.round(100*value/max)}%"></i></div></div>`;
-    return `<div class="battle-status${hp<=maxHp()*.3?' danger':''}">${health('You',hp,maxHp(),'hero-health')}${health(F.title,enemy,F.foe.max,'foe-health')}<p class="combat-resources">Mana ${Math.round(S.mana)}/${Progression.maxMana(S)} · Stamina ${Math.round(S.stamina)}/${maxStamina()} · Bandages ${S.bandages||0}${F.defense&&F.defense.left>0?' · '+F.defense.label+' active':''}${F.focus?' · Focus: your next attack gains accuracy, damage and armor penetration':''}</p>${F.over?'':`<p class="battle-intent"><b>${F.busy?'Responding':'Next'}: ${esc(intent.label)}</b> <span>${esc(intent.detail)}</span></p>`}</div>`;
+    return `<div class="battle-status${hp<=maxHp()*.3?' danger':''}">${health('You',hp,maxHp(),'hero-health')}${health(F.title,enemy,F.foe.max,'foe-health')}<p class="combat-resources">Mana ${Math.round(S.mana)}/${Progression.maxMana(S)} · Stamina ${Math.round(S.stamina)}/${maxStamina()} · Bandages ${S.bandages||0}${F.defense&&F.defense.left>0?' · '+F.defense.label+' active':''}${F.focus?' · Focus: your next attack gains accuracy, damage and armor penetration':''}</p></div>`;
   }
   function attackChoices(p) {
     const skill=pageSkill(p),hit=attackChance(odds(rv(skill),F.diff,'correct').p+(F.focus||0),skill),w=resist(p.c,F.r);
@@ -1725,7 +1725,7 @@
     play(steps,()=>{
       F.busy=false;if(F.defense&&--F.defense.left<=0)F.defense=null;
       if(S.hp<=0){F.res={grade:'wrong',quality:0};F.queryPower=0;F.instant=true;return loseF(F.res,[]);}
-      save();closeF();Scene.chase(e);toast('Run to safety, break sight or gain distance, then Hide. The foe is still pursuing.');
+      save();closeF();Scene.chase(e);toast('You are still being pursued.');
     });
   }
   function ending() {
@@ -1832,7 +1832,7 @@
     });
     if(!target.hidden){
       const t=view.target;
-      const status=t.windup&&(t.tell||rankedBout)?t.tell||'Strike incoming':Scene.approaching(t.id)?'Running into range…':t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');
+      const status=Scene.approaching(t.id)?'Running into range…':t.reason||(t.returning?'Returning home':!t.visible?'Behind cover':t.distance.toFixed(1)+' tiles away');
       const ceiling=t.ceiling??Progression.combatCeilings[t.sqlCircle];
       const html=`<b>${esc(t.name||'Selected opponent')}</b><span>${Math.max(0,Math.round(t.hp||0))} / ${t.max||t.maxHp||0} HP</span><small>${esc(status)}</small>${rankedBout?'<small>Ranked dojo bout</small>':ceiling!=null?`<small>Trains skills below ${ceiling}</small>`:''}`;
       if(target.innerHTML!==html)target.innerHTML=html;
@@ -3456,7 +3456,7 @@
     estateAnimals:()=>A?.worlds[A.world].farm?.stable.animals,
     farmTamingSkill:()=>farmSkill('taming'),farmStartle:(name,level)=>toast(name+' shies away. Animal Taming '+level+' is required.'),
     combatUi:()=>renderCombatUI(),
-    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>!rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false,combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s)=>Combat.hit(e,s),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
+    combatEnabled:()=>ready&&!!S.path&&S.tut>=1,combatRunning:()=>!livePaused(),combatResolving:()=>!!F?.live&&F.busy,combatMessage:toast,combatEnemy:e=>Combat.enemy(e),selectContact:e=>{if(!rankedBout)Combat.selectContact(e);},combatSelect:(e,auto)=>!rankedBout||e===rankedBout.master?Combat.selectTarget(e,auto):false,combatSelected:e=>Combat.selected(e)||!!F&&F.ent===e&&!F.over,combatTick:(dt,moving)=>Combat.tick(dt,moving),combatHit:(e,s,flight)=>Combat.hit(e,s,flight),combatBleed:(e,n)=>Combat.bleed(e,n),combatReset:e=>e.rankedOpponent?finishRankedBout(false,true):Combat.reset(e),
     surfaceLife,surfaceBody:storeSurfaceBody,
     wildBodies(){
       const bodies=S.surfaceBodies ||= {};

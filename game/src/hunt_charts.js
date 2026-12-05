@@ -8,43 +8,43 @@ const HuntCharts = (() => {
   const disciplines = { swords: 'Swords', fencing: 'Fencing', archery: 'Archery', magery: 'Magery' };
   const localCamps = {
     1: [
-      { tpl: 'b101', role: 'Steady coin', reason: 'Take the rats one at a time and return to town to bank your earnings.' },
-      { tpl: 'b102', role: 'First practice', reason: 'The gulls are a gentle start while you learn to land your basic attack.' },
-      { tpl: 'b104', role: 'Dangerous quarry', reason: 'Try the thicket when you’re ready to fight a caster and leave under pressure.' }
+      { tpl: 'b101', role: 'Steady coin' },
+      { tpl: 'b102', role: 'First practice' },
+      { tpl: 'b104', role: 'Dangerous quarry' }
     ],
     2: [
-      { tpl: 'b201', role: 'Steady coin', reason: 'Bank the goblins’ coin between trips. Draw one to the edge of the camp.' },
-      { tpl: 'b203', role: 'Field practice', reason: 'The mites are a quieter alternative when the goblins are gathering.' }
+      { tpl: 'b201', role: 'Steady coin' },
+      { tpl: 'b203', role: 'Field practice' }
     ],
     3: [
-      { tpl: 'b301', role: 'Steady coin', reason: 'Look for the hill gremlins in the grass and fight them at the edge of their ground.' },
-      { tpl: 'b302', role: 'Field practice', reason: 'Look for slugs in open ground where you can choose your distance.' },
-      { tpl: 'b304', role: 'Dangerous quarry', reason: 'Use the rocks to break sight when a wisp prepares a spell.' }
+      { tpl: 'b301', role: 'Steady coin' },
+      { tpl: 'b302', role: 'Field practice' },
+      { tpl: 'b304', role: 'Dangerous quarry' }
     ],
     4: [
-      { tpl: 'b401', role: 'Steady coin', reason: 'Draw a bandit away from the rest before you commit to the fight.' },
-      { tpl: 'b403', role: 'Field practice', reason: 'Fight at the edge of the wood so you have open ground to retreat across.' },
-      { tpl: 'b404', role: 'Dangerous quarry', reason: 'Keep your route back to the crossing in view when you approach the ghosts.' }
+      { tpl: 'b401', role: 'Steady coin' },
+      { tpl: 'b403', role: 'Field practice' },
+      { tpl: 'b404', role: 'Dangerous quarry' }
     ],
     5: [
-      { tpl: 'b501', role: 'Dangerous quarry', reason: 'Give a golem room and move aside when it winds up.' },
-      { tpl: 'b504', role: 'Field practice', reason: 'The vent spiders offer practice against a quicker foe. Fight by the edge of the rocks.' },
-      { tpl: 'b503', role: 'Easier hunt', reason: 'When you need a gentler outing, look for beetles on the open ash.' }
+      { tpl: 'b501', role: 'Dangerous quarry' },
+      { tpl: 'b504', role: 'Field practice' },
+      { tpl: 'b503', role: 'Easier hunt' }
     ],
     6: [
-      { tpl: 'b603', role: 'Steady coin', reason: 'Take the shades one at a time and use the terrain to break sight.' },
-      { tpl: 'b602', role: 'Easier hunt', reason: 'The violet shades offer a gentler outing when your supplies run low.' },
-      { tpl: 'b604', role: 'Dangerous quarry', reason: 'Leave enough space to move around the golem’s next blow.' }
+      { tpl: 'b603', role: 'Steady coin' },
+      { tpl: 'b602', role: 'Easier hunt' },
+      { tpl: 'b604', role: 'Dangerous quarry' }
     ],
     7: [
-      { tpl: 'b701', role: 'Steady coin', reason: 'Hunt the harpies near the foot of their crags where you have room to move.' },
-      { tpl: 'b704', role: 'Easier hunt', reason: 'Use the edge of the trees for cover when the ghosts cast.' },
-      { tpl: 'b703', role: 'Dangerous quarry', reason: 'Keep the high road behind you and leave room for the gargoyle’s attack.' }
+      { tpl: 'b701', role: 'Steady coin' },
+      { tpl: 'b704', role: 'Easier hunt' },
+      { tpl: 'b703', role: 'Dangerous quarry' }
     ],
     8: [
-      { tpl: 'b803', role: 'Steady coin', reason: 'Follow the sprites to the forest edge, where you can draw one away from the others.' },
-      { tpl: 'b802', role: 'Field practice', reason: 'On the road, watch for a second wraith and keep your way back open.' },
-      { tpl: 'b804', role: 'Dangerous quarry', reason: 'Approach the golems with open ground behind you.' }
+      { tpl: 'b803', role: 'Steady coin' },
+      { tpl: 'b802', role: 'Field practice' },
+      { tpl: 'b804', role: 'Dangerous quarry' }
     ],
   };
   const camps = r => localCamps[r] || [];
@@ -93,7 +93,7 @@ const HuntCharts = (() => {
       ? weight>=.75?'Strong practice at this skill.':weight>=.5?'Useful practice at this skill.':weight>0?'Limited practice at this skill.':'No matching quarry for practice.'
       :p.skill<ceiling?`Quarry can train ${disciplines[p.discipline]} to ${ceiling}.`:'';
     return {
-      risk: p.skill < skillNeeded ? 'High for this skill' : 'Manageable one at a time',
+      risk: p.skill < skillNeeded ? 'High for this skill' : 'Appropriate for this skill',
       practice: p.canTrain ? practice : '',
       sql: learning.missing(p.learning, concepts).length ? 'Some SQL concepts here may be new to you.' :
         concepts.some(id => !learning.ready(p.learning, id)) ? 'You can review this Circle’s SQL at the dojo before going.' : ''
@@ -123,8 +123,7 @@ const HuntCharts = (() => {
     const dungeon = dungeons.get(r), f = dungeon.storyFloor;
     const keeper = dungeons.build(r, f).entities.find(e => e.storyKeeper);
     const threshold = keeper && dungeons.combatProfile(keeper).trial?.opposed;
-    const advice = keeper ? `${keeper.name} guards ${floorName(f)}.${threshold ? ` Try the keeper around ${threshold} skill with good gear.` : ''}` +
-      (r===2?' Finish any Marsh Goblin already pursuing you before you fight the keeper. If you’re cornered, get out early.':'') : '';
+    const advice = keeper ? `${keeper.name} guards ${floorName(f)}.${threshold ? ` Recommended skill ${threshold}.` : ''}` : '';
     keepers.set(r, advice);
     return advice;
   }

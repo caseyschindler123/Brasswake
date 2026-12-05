@@ -323,10 +323,9 @@ const CartographyScreen = (() => {
         quarry: site.hunt.species
           ? site.hunt.species.map(species=>({name:Dungeons.species[species].name,...Dungeons.combatProfile({species})}))
           : [{ name:site.hunt.quarry, ...Dungeons.combatProfile({inst:{tpl:site.hunt.tpl}}) }],
-        role:site.hunt.role, reason:site.hunt.reason }));
+        role:site.hunt.role }));
       const entrance = all.find(site => site.id === 'stairs'+r), floor = HuntCharts.floorInfo(r,0);
-      if (entrance && floor) camps.push({ ...entrance, quarry:floor.quarry, role:'Dungeon practice',
-        reason:'Fight in the rooms near the entrance so you can get back out if you’re hurt.' });
+      if (entrance && floor) camps.push({ ...entrance, quarry:floor.quarry, role:'Dungeon practice' });
       return camps;
     }
 
@@ -340,10 +339,9 @@ const CartographyScreen = (() => {
       const sites = HuntCharts.selectSites(p, r, huntSites(r));
       const rows = sites.map(site => {
         const g = HuntCharts.guidance(p, site.quarry), set = cart.waypoint?.id === site.id;
-        const danger = site.hunt?.agg ? ' Nearby creatures may join the fight.' : site.kind==='stairs' ? ' More than one creature can be in a room.' : '';
-        const reason = [site.reason, g.practice, g.sql, site.kind==='stairs' ? HuntCharts.keeperAdvice(r) : ''].filter(Boolean).join(' ');
+        const reason = [g.practice, g.sql, site.kind==='stairs' ? HuntCharts.keeperAdvice(r) : ''].filter(Boolean).join(' ');
         const role = g.practice ? site.role : site.role === 'Dungeon practice' ? 'Dungeon expedition' : site.role === 'Field practice' ? 'Quieter quarry' : site.role;
-        return `<section class="sec"><p class="eyebrow">${esc(role)}</p><div class="row"><h3 class="grow">${esc(site.name)}</h3><button class="btn sm quiet" data-a="cmaphuntwaypoint" data-id="${esc(site.id)}" data-ticket="${record.ticket}" aria-label="Mark ${esc(site.name)} on my map"${set?' disabled':''}>${set?'Waypoint set':'Mark on my map'}</button></div><p class="cap2">${esc(site.danger || 'Wilderness · '+HuntCharts.labels(site.quarry[0].dangerCircle))} · ${esc(site.quarry.map(q=>q.name).join(', '))}</p><p>${esc(g.risk + '.' + danger)} ${esc(reason)}</p></section>`;
+        return `<section class="sec"><p class="eyebrow">${esc(role)}</p><div class="row"><h3 class="grow">${esc(site.name)}</h3><button class="btn sm quiet" data-a="cmaphuntwaypoint" data-id="${esc(site.id)}" data-ticket="${record.ticket}" aria-label="Mark ${esc(site.name)} on my map"${set?' disabled':''}>${set?'Waypoint set':'Mark on my map'}</button></div><p class="cap2">${esc(site.danger || 'Wilderness · '+HuntCharts.labels(site.quarry[0].dangerCircle))} · ${esc(site.quarry.map(q=>q.name).join(', '))}</p><p>${esc(g.risk + '.')} ${esc(reason)}</p></section>`;
       });
       const limit = p.skill >= 120 ? 'You’ve mastered this discipline. Hunt for coin, trophies or a challenge.' : p.skill >= p.cap ? 'A power scroll can raise this discipline’s cap.' : !p.canTrain ? 'Check this discipline’s training settings and your total skill limit.' : '';
       const opening = p.skill < 40 ? 'Ask at the dojo about weapon lessons up to 45.'+(r===2?' For gentler quarry, go back to Tallyport and look for the harbor gulls.':'') : '';

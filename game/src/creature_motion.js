@@ -189,5 +189,62 @@ const CreatureMotion = (() => {
     }
     return canvas;
   }
-  return {stride,frame};
+  // Pose offsets affect the upper body while the painted ground contact stays fixed.
+  // Four cached steps per phase keep the phone renderer out of the pixel loop.
+  const poses=new Map(), poseBudget=5*1024*1024;
+  let poseBytes=0;
+  const heavyBodies=new Set(['l12','l19','l20','l23','b501','b604','b804','slag-ram']);
+  const dragonBodies=new Set(['cinder-drake','ashwing-dragon','bellows-drake','l14']);
+  function pose(source,key,combat,id,flip) {
+    if(!combat)return source;
+    const winding=combat.windup>0;
+    const beating=winding?.4+.6*(1-combat.windup/(combat.windupTotal||combat.profile.windup)):combat.striking/.34;
+    if(!Number.isFinite(beating)||beating<=0)return source;
+    const gait=CreatureGaits.at[id], cast=combat.chargedAttack?.magic??combat.profile.magic;
+    const heavy=heavyBodies.has(id)||combat.config.drole==='brute';
+    const leap=gait==='trot'||gait==='hop'||id==='a3';
+    const style=dragonBodies.has(id)?'dragon':cast?'cast':heavy?'heavy':leap?'leap':'strike';
+    const phase=Math.max(1,Math.min(4,Math.round(beating*4)));
+    const tag=[key,flip,style,winding,phase].join('/');
+    let bank=poses.get(source);
+    if(bank){
+      poses.delete(source);poses.set(source,bank);
+      if(bank.frames.has(tag))return bank.frames.get(tag);
+    }else{
+      const pixels=source.getContext('2d').getImageData(0,0,source.width,source.height).data;
+      let top=source.height,bottom=0;
+      for(let y=0;y<source.height;y++)for(let x=0;x<source.width;x++)if(pixels[(y*source.width+x)*4+3]>64){
+        if(y<top)top=y;
+        if(y>bottom)bottom=y;
+      }
+      bank={frames:new Map(),top,bottom,bytes:0};poses.set(source,bank);
+    }
+    const canvas=document.createElement('canvas'),width=source.width,height=source.height;
+    canvas.width=width;canvas.height=height;
+    canvas.hr=source.hr;canvas.originX=source.originX;canvas.originY=source.originY;
+    const ctx=canvas.getContext('2d'), [vx,vy]=vector[key]||vector.f;
+    ctx.imageSmoothingEnabled=true;
+    const sign=flip?-1:1, weight=phase/4;
+    const span=Math.max(1,bank.bottom-bank.top);
+    const reach=winding?{dragon:-.13,cast:-.065,heavy:-.15,leap:-.125,strike:-.09}[style]:.16;
+    const rise=winding?{dragon:.08,cast:.05,heavy:.12,leap:-.16,strike:-.06}[style]:leap?.085:-.045;
+    const place=y=>{
+      const torso=ease((bank.bottom-y)/span);
+      return y-weight*span*(rise-vy*reach*.28)*torso;
+    };
+    for(let y=0;y<height;y++){
+      const torso=ease((bank.bottom-y)/span);
+      const dx=sign*vx*reach*span*torso*weight;
+      const py=place(y),h=place(y+1)-py;
+      ctx.drawImage(source,0,y,width,1,dx,py,width,h+.12);
+    }
+    const size=width*height*4;
+    bank.frames.set(tag,canvas);bank.bytes+=size;poseBytes+=size;
+    while(poseBytes>poseBudget&&poses.size>1){
+      const first=poses.keys().next().value;
+      poseBytes-=poses.get(first).bytes;poses.delete(first);
+    }
+    return canvas;
+  }
+  return {stride,frame,pose};
 })();

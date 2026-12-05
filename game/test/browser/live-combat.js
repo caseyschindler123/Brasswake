@@ -33,7 +33,9 @@ test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary 
     const e=Scene.find(e=>e.id===id);
     LiveCombat.engage(e.combat);
   },setup.id);
-  await expect(page.locator('#combat-target')).toContainText('The drake draws a breath.');
+  await page.waitForFunction(id=>Scene.find(e=>e.id===id)?.combat?.windup>0,setup.id);
+  await expect(page.locator('#combat-target')).toContainText('Cinder Drake');
+  await expect(page.locator('#combat-target')).not.toContainText(/step out|draws a breath/i);
   await screenshot(page,info,'drake-breath');
   await page.locator('#combat-bar [data-id="basic.swords"]').click();
   await expect(page.locator('#fight #sql')).toBeVisible();
@@ -68,7 +70,7 @@ test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary 
   expect(errors).toEqual([]);
 });
 
-test('Tallyport draws a threat cone from the caster’s feet on the measured ground',async({page})=>{
+test('Tallyport creature wind-up leaves the measured ground free of targeting overlays',async({page})=>{
   const errors=observeErrors(page);
   await open(page);
   await page.evaluate(()=>Scene.hop(320,933));
@@ -76,32 +78,22 @@ test('Tallyport draws a threat cone from the caster’s feet on the measured gro
   const proof=await page.evaluate(()=>{
     const [id]=Dev.spawn({monster:'b104'}),enemy=Scene.find(e=>e.id===id);
     const combat=__bw.Combat.enemy(enemy),shape=LiveCombat.cone('breath');
-    const {draw,zoom}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
+    const {draw}=Scene.debug(),canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
     const original=g.arc,actual=[];
     enemy.chase=1;
     enemy.combat={...combat,windup:1,aim:[enemy.fx+1,enemy.fy],
       config:{...combat.config,opponent:{...combat.config.opponent,pattern:'breath'}}};
-    // Observe the actual scene transformation for the cone apex and both edges.
+    // The same rules still have a cone, but its geometry is never painted during wind-up.
     g.arc=function(x,y,r,a,b,...rest){
       if(Math.abs(r-16*shape.range)<.001&&Math.abs(b-a-2*shape.angle)<.001){
-        const matrix=this.getTransform(),scale=canvas.clientWidth/canvas.width;
-        for(const [dx,dy] of [[0,0],[r*Math.cos(a),r*Math.sin(a)],[r*Math.cos(b),r*Math.sin(b)]]){
-          const point=matrix.transformPoint(new DOMPoint(x+dx,y+dy));
-          actual.push([point.x*scale,point.y*scale]);
-        }
+        actual.push([x,y]);
       }
       return original.call(this,x,y,r,a,b,...rest);
     };
     try{draw();}finally{g.arc=original;enemy.chase=0;enemy.combat=combat;}
-    const [sx,sy]=Scene.projectGround(enemy.fx+.5,enemy.fy+.5);
-    const expected=[[sx,sy],...[-shape.angle,shape.angle].map(angle=>{
-      const dx=shape.range*Math.cos(angle),dy=shape.range*Math.sin(angle);
-      return [sx+16*zoom*(dx-dy),sy+8*zoom*(dx+dy)];
-    })];
-    return {actual,expected};
+    return actual;
   });
-  expect(proof.actual).toHaveLength(3);
-  for(let i=0;i<3;i++)expect(Math.hypot(proof.actual[i][0]-proof.expected[i][0],proof.actual[i][1]-proof.expected[i][1])).toBeLessThan(.6);
+  expect(proof).toEqual([]);
   expect(errors).toEqual([]);
 });
 
@@ -298,9 +290,9 @@ test('sprinting through a hostile pack exposes the moving hero to independent at
     window.runningHits={};
     const originalRandom=Math.random;
     window.restoreRunningFixture=()=>{__bw.HOST.combatHit=hit;Math.random=originalRandom;};
-    __bw.HOST.combatHit=(e,state)=>{
+    __bw.HOST.combatHit=(e,state,flight)=>{
       const before=__bw.S.hp;
-      hit(e,state);
+      hit(e,state,flight);
       if(Scene.debug().P.manual&&Scene.debug().P.run&&before>__bw.S.hp)runningHits[e.id]=before-__bw.S.hp;
     };
     // Eliminate miss-roll variance after placing the pack. Movement, perception,
@@ -364,9 +356,9 @@ test('live combat: aggression warns, both pack members hit through a healing res
     second.agg=1;second.home=[second.x,second.y];second.wander=0;
     const hit=__bw.HOST.combatHit;
     window.packHits={};
-    __bw.HOST.combatHit=(e,s)=>{
+    __bw.HOST.combatHit=(e,s,flight)=>{
       const before=__bw.S.hp;
-      hit(e,s);
+      hit(e,s,flight);
       if(before>__bw.S.hp)packHits[e.id]=(packHits[e.id]||0)+before-__bw.S.hp;
     };
     window.secondEnemy=id;
@@ -926,3 +918,5 @@ for(const [id,kind] of [['s1','stock'],['d11','dungeon'],['a29','flier']]) {
 }
 
 module.exports={open,ready,run};
+
+require('./creature-attacks');

@@ -1,12 +1,20 @@
 # World creature movement, attacks and damage
 
-**Status — planned, December 4, 2026.** Completion covers all eight regions, from the first coastal road to the deepest archive. The first playable encounters test the design. The regional roster and route checks below define the rest of the build.
+**Status — local implementation, December 4, 2026.** The shared behaviors apply to the existing outdoor and underground rosters in all eight regions. The coordinated dungeon redesign supplies final geometry and cover. Combined play and release verification are tracked by the release coordinator.
+
+## Local implementation and balance
+
+The active-world scene owns creature projectiles and clears them on relocation. Players read preparation from the body pose and gathered magic. The game renders the released shot, breath or spell and its impact. Tactical coaching and synthetic aim overlays were removed after the first review. Combat panels, encounter subtitles and hunting charts show identity, statistics, objectives and results. The field guide keeps habitat and taming requirements. The ledger's bestiary lists quarry and SQL exercise names. The shared opacity grid stops shots, including sealed diagonal corners. The action controller applies armor and resistance at impact. Nearby signature casters stagger releases when they share sightlines. Deep Shades close in on the player in Mirror Wells, where Crystal Seers supply the ranged threat. Slag Binders use a short throw behind the Bellows Drake. The named attacks run by species ID across roaming variants, hunts and dungeon placements. Trials retain their assigned encounter patterns. Passive, tamed and stable actors use their existing activity paths.
+
+The paired comparison used 1,000 seeds per row against the pinned base with ten enemies, the wand and robe mage, and the longsword and plate fighter. It examined matched skill and offsets of ten with no healing, four bandages or three draughts. On a matched mage, a landed Ashwing fireball averaged 38.1 of 73 HP and the Glacier Seer averaged 29.0 HP. The Frost Giant averaged 36.4 HP. In the matched no-heal runs, the mage died 4/1,000 against Ashwing and 1/1,000 against Glacier Seer. At skill ten below Ashwing, deaths were 127/1,000 without healing and 70/1,000 with draughts. These solo simulations give the player the first action and use open ground. The low-skill crushing rule still dominates some under-level dungeon cases.
+
+The worktree's ignored `work/creature-evidence/` holds the paired simulation and per-placement inventory. The project regression covers shot and cover behavior across 32 floor builders. Physical phone play and the final redesigned layouts require release-side verification.
 
 ## What a player should experience
 
 - A creature turns toward its destination and travels convincingly in eight directions. At phone size, two distinct phases of its gait are visible. A boar plants alternate feet, a hare gathers and extends, and a bat folds and opens its wings. Wildlife can flee with the same visual clarity.
 - A hostile creature shows what it is about to do through its body. A wolf crouches before it springs, a giant raises its weight for an overhead blow, and a dragon braces and opens its jaw before firing. The player can read direction, commitment, impact and recovery.
-- Most ordinary groups close to melee. Archers and slingers have physical projectiles. Creatures with a plausible magical or anatomical attack can threaten exposed ground. A player who reads a strong cast can sidestep, interrupt or reach appropriate cover. A player running straight down its lane risks a meaningful hit.
+- Most ordinary groups close to melee. Archers and slingers have physical projectiles. Creatures with a plausible magical or anatomical attack can threaten exposed ground. A player who reads the creature’s stance or sees a strong cast can sidestep, interrupt or reach appropriate cover. A player running straight down its lane risks a meaningful hit.
 - Regional skill ratings, SQL difficulty and practice progression remain the basis for matching quarry. Tune attack opportunity, individual damage and encounter composition separately. The existing roster supplies the entire build.
 
 ## Evidence to carry into implementation
