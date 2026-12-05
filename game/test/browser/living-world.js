@@ -763,13 +763,20 @@ test('regional adventurer takes reciprocal stairs with the same equipment, wound
     return {id:hunter.id,name:rt.look.name,gear:rt.look.gear,portal:portal.id,
       arrival:portal.arrival.map(Math.round)};
   });
-  await page.waitForFunction(id=>__bw.A.adventurers.people[id].event?.kind==='stairs',before.id);
+  // Check the arrival before the player occupies that landing. The rendered
+  // traveler can take the next clear cell when the two arrive together.
+  const landing=await page.waitForFunction(id=>{
+    const traveler=__bw.A.adventurers.people[id];
+    return traveler.scene===2&&traveler.event?.kind==='stairs'&&traveler.at;
+  },before.id);
+  expect(await landing.jsonValue()).toEqual(before.arrival);
+  await landing.dispose();
   await require('./dungeon-helper').crossDoor(page,before.portal,{fixture:true});
   await page.waitForFunction(id=>Scene.debug().map.f===1&&Scene.debug().adventurers?.actors.get(id)?.rendered,before.id);
   expect(await page.evaluate(id=>{
     const e=Scene.debug().adventurers.actors.get(id);
-    return {name:e.name,gear:e.carried,hp:e.adventurer.hp,bag:e.adventurer.bag,at:e.adventurer.at};
-  },before.id)).toEqual({name:before.name,gear:before.gear,hp:42,bag:[{key:'hide',n:2}],at:before.arrival});
+    return {name:e.name,gear:e.carried,hp:e.adventurer.hp,bag:e.adventurer.bag};
+  },before.id)).toEqual({name:before.name,gear:before.gear,hp:42,bag:[{key:'hide',n:2}]});
   expect(errors).toEqual([]);
 });
 
