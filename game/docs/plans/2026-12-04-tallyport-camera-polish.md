@@ -1,9 +1,9 @@
 # Tallyport camera and visibility
 
-Requested December 4. The camera is shared by painting, interaction, navigation and touch input. An inconsistent transform can make a visible actor or door impossible to use.
+Requested December 4. The camera is shared by painting, interaction, navigation and touch input. An inconsistent transform can make a visible actor or door impossible to use. The later [streets and interiors release](2026-12-04-tallyport-streets-and-interiors.md) replaced this release’s map projection with a uniform top-down rotation and refined the door, stair and reveal rendering.
 
 - [x] Reveal actual furnished space through opening doors. Keep occupied wall sections at full height and fade only foreground pixels around the hero. Check the adjustable radius and transparency, including the 80% default, and the dojo stair flight.
-- [x] Match local map movement to the active projection. Pinch the camera from its existing baseline without resizing the HUD or leaking taps. Measure world and projected running distances.
+- [x] Align local map headings with movement. Pinch the camera from its existing baseline without resizing the HUD or leaking taps. Measure world and projected running distances.
 - [x] Rebuild the Tallyport vessels against the harbour axes and check berths and access. Keep Steal in a stable slot for eligible thieves with reach-aware availability and accessible navigation.
 - [x] Exercise real game touch, input, movement, settings and interactions. Inspect phone and desktop captures, run full verification and publish through the exact-commit gate.
 - [x] Verify hosted identity, hash and live flows. Record release evidence.

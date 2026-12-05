@@ -1,6 +1,6 @@
 # Tallyport measured rebuild
 
-Requested December 3, 2026. Released and verified December 4, 2026 UTC.
+Requested December 3, 2026. Released and verified December 4, 2026 UTC. [Measured town design](../TOWN_DESIGN.md) owns current authoring rules. See the [shipped streets and interiors follow-up](2026-12-04-tallyport-streets-and-interiors.md) for changes to door composition, maps, signs, landings and performance.
 
 Keep Tallyport on the existing world grid. Rebuild the 18 approved parcels and 24 levels with their measured rooms, doors, paths and furniture. Fit the round dojo into the approved 13 × 7 lot, preserving its two entrances and working gallery. Keep all harbour and regional connections. The shared risk is registration of the camera, movement, interaction, floors, stairs and saved places.
 

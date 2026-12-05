@@ -24,10 +24,11 @@ You are helping build Brasswake, a mobile SQL-learning RPG in the spirit of Ulti
 - Before writing any text a player will see, read 04_WRITING_STYLE.md.
 - If the documents and the code disagree, the code is what ships. Say where they disagree, fix the document, and ask Casey if the difference looks unintended.
 
-### November 30 and December 1 playtest decisions
+### Current gameplay and presentation references
 
 | When working on | Where to find the current behavior and its checks |
 | --- | --- |
+| Tallyport geometry, signs, stairs and interior cache | [Measured town design](TOWN_DESIGN.md) owns the authoring rules and parcel schedule. The [completed build record](plans/2026-12-04-tallyport-streets-and-interiors.md) links the renderer and integration regressions. |
 | Object and name taps, waypoint placement, dojo floors and scenery collision | [World interactions](02_GAMEPLAY.md#cartography-manual-movement-and-lived-in-towns) covers reach, the selected map pin and the difference between walking through a prop and being drawn behind it. [Dojo interiors](02_GAMEPLAY.md#11-dojos) and the [building scenarios](../test/browser/world-buildings.js) cover floor transitions. |
 | World dialogue and Steal | [World interactions](02_GAMEPLAY.md#cartography-manual-movement-and-lived-in-towns) describes the fixed lower panel and the separate Steal action. The [conversation scenarios](../test/browser/npc-appearance.js) cover long passages and replies. The [theft scenarios](../test/browser/living-world.js) cover selecting the intended person or creature. |
 | Phone controls after rotation, keyboard use or returning to the game | [Phone layout](01_ARCHITECTURE.md#phone-layout-and-touch-alignment) and the [touch scenarios](../test/browser/landscape-ui.js) cover both a cropped game window and a stationary window with displaced tap targets. |

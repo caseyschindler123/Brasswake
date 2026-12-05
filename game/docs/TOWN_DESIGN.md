@@ -1,6 +1,6 @@
 # Measured town design
 
-Use this method for new or rebuilt towns. Tallyport is the first 2:1 design. The [Tallyport register](../src/tallyport_plan.js) owns the coordinates, dimensions, floor partitions, furniture, streets and entrances. The [implementation plan](plans/2026-12-03-tallyport-measured-rebuild.md) tracks release status.
+Use this method for new or rebuilt towns. Tallyport is the first 2:1 design. The [Tallyport register](../src/tallyport_plan.js) owns the coordinates, dimensions, floor partitions, furniture, streets and entrances. The [street and interior build record](plans/2026-12-04-tallyport-streets-and-interiors.md) records the implementation and regressions.
 
 ## Survey the working settlement
 
@@ -8,7 +8,7 @@ Read the released world and record its source revision. Enumerate actual generat
 
 ## Establish the grid and scale
 
-World X increases east and Y south. A W × D lot beginning at (x,y) occupies x through x+W−1 and y through y+D−1. Draw the same register north-up and from the game camera. At a 64 × 32 reference scale, a ground corner projects to (32(x−y),16(x+y)). Project height vertically from that point. Apply zoom, translation and inverse projection consistently to the scene, sign faces, touch targets and actors’ feet. Paths may curve and furniture may turn within a room. Their placement still follows the shared world axes.
+World X increases east and Y south. A W × D lot beginning at (x,y) occupies x through x+W−1 and y through y+D−1. Draw the same register north-up and from the game camera. At a 64 × 32 reference scale, a ground corner projects to (32(x−y),16(x+y)). Project height vertically from that point. Apply zoom, translation and inverse projection consistently to the scene, sign faces, touch targets and actors’ feet. Paths may curve and furniture may turn within a room. Their placement still follows the shared world axes. Draw the personal charts and minimap in a separate top-down plane. In Tallyport, rotate that plane by 45° with north up-right and use a uniform scale for terrain, routes, pins and the compass.
 
 Allow 1.50 m per horizontal tile. Review with a 1.75 m adult. Ordinary rooms start at 2.40 m clear and civic halls at 2.70 m. Working warehouses, stables and training floors can use 3.00 m. Allow 0.25 m for structure between occupied levels. Register floor elevations before choosing roof pitch.
 
@@ -22,17 +22,17 @@ Draw every level in parcel-local tile coordinates. Record each room’s width, d
 
 Anchor a short rail in a solid pier or timber beside the entrance and hang a double-sided sign beneath it. In plan, the rail extends outward and the board stands at 90° to its supporting wall. A south-wall rail extends south and an east-wall rail extends east. On a curved frontage use the local wall segment at the mounting point.
 
-Reserve the bracket, board width, thickness and hanging height when laying out the door and windows. Leave clearance for the open door, shutters and passing characters. Check the projected silhouette from the street at playing scale so the sign reads from either approach and leaves the window and doorway legible. Register its tap target to the visible board and preserve the existing business interaction.
+Reserve the bracket, board width, thickness and hanging height when laying out the door and windows. Leave clearance for the open door, shutters and passing characters. Check the projected silhouette from the street at playing scale so the sign reads from either approach and leaves the window and doorway legible. Use the same board vertices and depth for painting and tapping. Check sign, door and two-finger input separately at normal and pinched zoom.
 
 ### Stair transitions
 
-At the floor-change line, sweep the character’s full collision radius along the centre and both usable edges of the flight. Use each storey’s actual wall outline, including bevels, rails and fixed obstacles. Switch floors only at a position that fits on the destination floor and connects to a walkable landing. If the landing narrows, guide the approach into that clearance while the player can still back down.
+At the floor-change line, sweep the character’s full collision radius along the centre and both usable edges of the flight. Use each storey’s actual wall outline, including bevels, rails and fixed obstacles. Switch floors only when the fractional foot position fits within the destination footprint and the approach to the landing is clear of walls and fixed obstacles. Commit the floor and position together. If the landing narrows, guide the approach into that clearance while the player can still back down.
 
 Keep the Tallyport dojo’s west rail as a regression case. A climb roughly one third of a tile west of centre cleared the lower wall but placed the player inside the upper gallery bevel. For each new or changed stair, walk up and down along both rails and the centre with ordinary movement controls. Pause or reverse at the last tread and walk away from both landings. Check save and resume near the transition, including recovery from a previously invalid landing position.
 
 ## Author from the ground outline
 
-Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof and keep the walls at their measured heights. When a foreground surface overlaps the character, fade its pixels inside a feathered circle around the character. Preserve wall detail beyond the circle and keep surfaces behind the character solid. Through an opening door, show the room and furnishings registered behind the sill. Preserve collision through the transition.
+Register a footprint for each storey. Use its outline for the exterior walls, interior floor, collision and occlusion at that elevation. Where an upper storey steps inward, the exposed lower roof ends at the upper wall. Include the stair enclosure in the occupied footprint. Register curved walls and door jambs first. Project the front, side and top of each surface independently. Register door leaves, lintels, sign faces, treads, risers, rails, furniture feet, piles and deck planks to their physical planes. Lift the occupied roof and keep the walls at their measured heights. When a foreground surface overlaps the character, fade its pixels inside a feathered circle around the character. Preserve wall detail beyond the circle and keep surfaces behind the character solid. Use a single aperture for the preview, the shell cut and the moving leaf. Paint the room and its furnishings behind the opening, then the threshold and leaves in depth order. Keep the masonry sill below the leaf. Along the east wall, align planks, rails and hardware with its projected plane. Preserve collision through the threshold.
 
 Use regional painted materials and daylight. Add wear where it has a cause, such as polished thresholds, replaced boards or damp masonry at grade. Check the finish at the actual play scale.
 
@@ -48,7 +48,7 @@ Check trees at both root and crown. Walk around the intact building and inspect 
 
 For each occupied floor, identify stationary work reused every frame. Start with the floor finish, fixed rugs, threshold wear and other painted floor details. Wall faces and caps, fixed counters, shelves, stair treads and rails are also candidates. Keep separate pieces wherever a character can pass behind or in front, or where a wall can fade. Composite those pieces in scene depth order. Keep people, moving doors, changing contents, animated light and the player’s transparency circle live.
 
-Reuse completed layers in a bounded memory cache shared with the building artwork. Identify each entry by building instance, floor and the layout and artwork it represents. Refresh affected pieces when furnishings move, a layout changes or final art replaces a temporary image. Save persistent gameplay facts such as furniture placement through their owning system. Recreate rendered layers from those facts on load.
+Reuse completed layers in the measured building cache. In Tallyport its 32 MiB budget covers exterior shells, aperture previews, occupied floors and the temporary reveal buffer. Identify occupied-floor entries by building instance, floor and the layout and artwork they represent. Reuse cached geometry at each zoom. Composite the reveal only where a foreground face intersects the player’s circle so the rest of the cached surface keeps its full opacity. Refresh affected pieces when furnishings move, a layout changes or final art replaces a temporary image. Save persistent gameplay facts such as furniture placement through their owning system. Recreate rendered layers from those facts on load.
 
 Profile a furnished room before choosing more layers. Compare frame times at the same camera position, then walk past a foreground wall and between furnishings with NPCs present. Check slow frames, cache memory across floor changes, and the view through an open door.
 
@@ -56,7 +56,7 @@ Profile a furnished room before choosing more layers. Compare frame times at the
 
 Sight the staircase from the foot, midpoint and upper landing with a standing character. Project and sort each tread, riser and rail along the run. Keep the near rail open enough to read the ascent and check that the rear walls of the stair tower paint behind the character at the landing.
 
-For moored vessels, register the bow, stern, beam and deck height against the pier. Project the deck and hull faces separately, build the rigging up from the mast feet and meet the actual pier approach with the gangway. Check the waterline and deck planking at playing scale.
+For moored vessels, register the bow, stern, beam and deck height against the pier. Project the deck and hull faces separately, build the rigging up from the mast feet and meet the actual pier approach with the gangway. Check the waterline and deck planking at playing scale. At a pier junction, clip the vertical timber fascia where it projects over the foreground stone quay. Seat ladders at the actual water lip and leave the walking surface clear.
 
 Compare the registered lots, door bays, routes and stair landings to the generated world. Walk from arrival through the square, approach doors on both orientations, turn a corner, use each service and walk each linked stair both ways. Include staff and actual furnishings. Check an upstairs save, an old surface save inside a moved parcel, dungeon return, regional gates and ferry. Check screen-direction controls and taps near the view edges. Open phone and desktop captures for the quay, street, cutaway, doorway, stair and furnished room. Record the released commit, verification and device limitations.
 
@@ -64,7 +64,7 @@ Compare the registered lots, door bays, routes and stair landings to the generat
 
 The formal core is 53 × 36 tiles from (294,909) through (346,944). Keep the stable, tavern and three detached harbour premises on their surveyed outer lots. The square is 17 × 6. The three 57 × 3 piers meet the 8 × 77 quay. Preserve the Marigold arrival (288,931), ferry (289,973) and fishing stance (238,932). The westward piers read up-left with the 2:1 camera.
 
-Keep the round Training Hall inside the 13 × 7 parcel at (329,922). The south pupil opening occupies bays 6–7 and the east exit uses bay 4. The 2 × 1 equipment rack moves to local (10,1). The 1 × 3 flight begins at local (0,2) inside its 2-tile-wide stair hall, clear of the curved shoulder. The bank keeps its records cellar and gains an occupied clerks’ floor.
+Keep the round Training Hall inside the 13 × 7 parcel at (329,922). The south pupil opening occupies bays 6–7 and the east exit uses bay 4. The 2 × 1 equipment rack occupies local (10,1). The 1 × 3 flight begins at local (0,2) inside its 2-tile-wide stair hall, clear of the curved shoulder. The bank has a records cellar and an occupied clerks’ floor.
 
 The dojo gallery has 2.40 m of clear height. Its main drum measures 10 × 5 modules (15.0 × 7.5 m), starting at local (1.5,1), with rounded corner radii of 2.5 × 1.5 modules. The west stair enclosure meets the drum at local x=2.611, between y=1.253 and 5.747. It returns to x=0.35 at those two ends and x=0.05 along the flight between y=2 and 5. The resulting upper outline includes 55 tile centres, compared with 87 downstairs. The lower roof shoulders remain outside the gallery.
 
