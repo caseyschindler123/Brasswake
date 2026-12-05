@@ -309,7 +309,7 @@ test('a failed character-entry SQL download leaves the world picker available an
 });
 
 test('a chosen character waits for scene art and can retry an interrupted download',async({page},info)=>{
-  const atlas='b1.webp';
+  const atlas='mobs.webp';
   let release;
   const delayed=new Promise(resolve=>{release=resolve;});
   let requests=0;
