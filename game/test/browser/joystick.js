@@ -136,7 +136,17 @@ test('joystick · two fingers zoom the scene without activating the street sign 
   // world viewport from the far approach on a short landscape screen.
   await drivePath(frame,[entry],false);
   expect(await position(frame)).toEqual(entry);
-  const at=await frame.evaluate(id=>Scene.measuredSign(id).reduce(([x,y],p,_,face)=>[x+p[0]/face.length,y+p[1]/face.length],[0,0]),signId);
+  // The top HUD can cover the center of the sign on a short viewport.
+  const exposedSign=await frame.waitForFunction(id=>{
+    const face=Scene.measuredSign(id);
+    if(!face)return null;
+    const canvas=document.querySelector('#stage canvas.over'),rect=canvas.getBoundingClientRect();
+    const [cx,cy]=face.reduce(([x,y],p)=>[x+p[0]/face.length,y+p[1]/face.length],[0,0]);
+    const samples=[[cx,cy],...face.map(([x,y])=>[cx+(x-cx)*.75,cy+(y-cy)*.75])];
+    return samples.find(([x,y])=>document.elementFromPoint(rect.left+x,rect.top+y)===canvas);
+  },signId);
+  const at=await exposedSign.jsonValue();
+  await exposedSign.dispose();
   if(client){await touch('touchStart',[at]);await touch('touchEnd',[]);}
   else await page.touchscreen.tap(bounds.x+at[0],bounds.y+at[1]);
   const sheet=frame.locator('#sheet');
