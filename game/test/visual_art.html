@@ -29,11 +29,13 @@ frame.onload = async () => {
     await until(()=>w.__bw&&d.querySelector('#artload')?.hidden, 'game boot');
     if (scene !== 'title') {
       const click = selector => { const button=d.querySelector(selector); if(!button) throw new Error('Missing control: '+selector); button.click(); };
-      click('[data-a=newslot]'); click('[data-a=pick][data-look="4"]'); click('[data-a=begin]');
-      await until(()=>d.querySelector('[data-a=boatskiprescue]') || d.querySelector('#boat-name'), 'boat intro');
+      click('[data-a=newslot]');
+      const name=d.querySelector('#cr-name');name.value='Visual Tester';name.dispatchEvent(new w.Event('input',{bubbles:true}));
+      click('[data-a=pick][data-id=mage]');click('[data-a=crnext]');click('[data-a=begin]');
+      await until(()=>d.querySelector('[data-a=boatskiprescue]') || d.querySelector('[data-a=boatname]'), 'boat intro');
       if(d.querySelector('[data-a=boatskiprescue]'))click('[data-a=boatskiprescue]');
-      await until(()=>d.querySelector('#boat-name'), 'name aboard');
-      d.querySelector('#boat-name').value='Visual Tester';click('[data-a=boatname]');click('[data-a=skipguide]');
+      await until(()=>d.querySelector('[data-a=boatname]'), 'name aboard');
+      click('[data-a=boatname]');click('[data-a=skipguide]');
       await until(()=>d.querySelector('#artload')?.hidden, 'landing art');
       const bw=w.__bw;
       bw.ACT.closesheet(); bw.S.tut=3; bw.S.tabs={bag:1,hero:1,map:1,ledger:1};

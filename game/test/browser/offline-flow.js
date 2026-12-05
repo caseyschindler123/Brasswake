@@ -1,3 +1,4 @@
+const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const fs=require('node:fs/promises');
 const {createHash}=require('node:crypto');
@@ -14,7 +15,7 @@ async function setMagery(page,value){
   await page.locator('#sheet [data-a=progresstarget][data-id=magery]').click();
   await page.locator('#sheet .sheet-x').click();
 }
-async function newHero(page){await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="4"]').click();await page.locator('[data-a=begin]').click();await skipArrival(page,'Plane Traveller');}
+async function newHero(page){await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Plane Traveller',"mage");await page.locator('[data-a=begin]').click();await skipArrival(page,'Plane Traveller');}
 async function downloadFile(page){
   await page.getByRole('button',{name:'Back up save',exact:true}).click();
   const pending=page.waitForEvent('download');await page.locator('[data-a=savefile]').click();const download=await pending;

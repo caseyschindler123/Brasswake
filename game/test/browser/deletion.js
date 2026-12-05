@@ -1,3 +1,4 @@
+const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
 const Worlds = require('../../src/character_worlds');
 const { skipArrival } = require('./intro-helper');
@@ -10,7 +11,7 @@ const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('bras
 
 async function create(page, name) {
   await titleAction(page, 'newslot').first().click();
-  await page.locator('[data-a=pick][data-look="4"]').click();
+  await chooseCreationAppearance(page,name,"mage");
   await titleAction(page, 'begin').click();
   await skipArrival(page, name);
   await expect(page.locator('#title')).toBeHidden();

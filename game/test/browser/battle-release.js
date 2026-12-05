@@ -1,3 +1,4 @@
+const {chooseCreationAppearance}=require('./creation-helper');
 const { expect } = require('@playwright/test');
 const { screenshot } = require('./flow');
 const { skipArrival } = require('./intro-helper');
@@ -6,7 +7,7 @@ const { skipArrival } = require('./intro-helper');
 async function prepareTraveller(page, name, region, locate, {injured = false, shadows = false} = {}) {
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await page.locator('[data-a=newslot]').first().click();
-  await page.locator('[data-a=pick][data-look="0"]').click();
+  await chooseCreationAppearance(page,name,"warrior");
   await page.locator('[data-a=begin]').click();
   await skipArrival(page, name);
   await expect(page.locator('#onboard')).toBeHidden();

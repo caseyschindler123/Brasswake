@@ -1,3 +1,4 @@
+const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
 
@@ -175,7 +176,7 @@ test('phone controls follow the visible viewport through rotation and browser ch
   expect(card.y+card.height).toBeLessThanOrEqual(compact.y+compact.height);
   await screenshot(page,info,'phone-compact-title');
   await page.locator('[data-a=newslot]').first().click();
-  await page.locator('[data-a=pick][data-look="0"]').click();
+  await chooseCreationAppearance(page,'New Reader',"warrior");
   await page.locator('[data-a=begin]').click();
   await expect(page.locator('#onboard')).toBeVisible();
   const stage = await page.locator('#stage').boundingBox();
@@ -322,12 +323,12 @@ test('the landscape arrival keeps the player beside readable dialogue',async({pa
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();
-  await page.locator('[data-a=pick][data-look="4"]').click();
+  await chooseCreationAppearance(page,'Landscape Reader',"mage");
   await page.locator('[data-a=begin]').click();
   await expect(page.locator('#onboard')).toBeVisible();
   await heroVisible(page);
   await page.locator('[data-a=boatskiprescue]').click();
-  await expect(page.locator('#boat-name')).toBeVisible();
+  await expect(page.locator('[data-a=boatname]')).toHaveText('“Landscape Reader.”');
   await expect(page.locator('#onboard .say-name')).toContainText('Tamsin');
   await expect(page.locator('#onboard .say-port')).toBeVisible();
   await expect(page.locator('#onboard .say-port')).toHaveAttribute('src','art/p/named/tamsin.webp');
@@ -339,7 +340,6 @@ test('the landscape arrival keeps the player beside readable dialogue',async({pa
   await heroVisible(page);
   expect(await page.locator('.boat-paragraph').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(17);
   await screenshot(page,info,'landscape-arrival-character');
-  await page.locator('#boat-name').fill('Landscape Reader');
   await page.locator('[data-a=boatname]').click();
   await expect(page.locator('[data-a=boathome]')).toBeVisible();
   expect(errors).toEqual([]);
@@ -350,7 +350,7 @@ test('an optional Hide shortcut survives a device reload beside an existing Tech
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();
-  await page.locator('[data-a=pick][data-look="0"]').click();
+  await chooseCreationAppearance(page,'Shortcut Reader',"warrior");
   await page.locator('[data-a=begin]').click();
   await require('./intro-helper').skipArrival(page,'Shortcut Reader');
   await page.evaluate(()=>{

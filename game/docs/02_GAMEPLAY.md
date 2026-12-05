@@ -132,6 +132,8 @@ Each dungeon has four floors with a distinct roster on each floor. Earlier level
 
 Creation offers free body, build, skin tone, hairstyle and hair color choices with a turning and walking preview. Men can choose shoulder-length or short hair. Women can choose a ponytail or loose long hair. The full painted figure keeps its hairstyle throughout movement, actions, portraits and the Bag paper doll. Change worn headwear and clothing through equipment slots in the Bag. The painted system has 24-sample distance-paced walks and runs, seated poses and coordinated 12-phase weapon, casting, block, hit and fall actions. Actor silhouettes retain the softened subpixel edge and ground shadow.
 
+**Queued for release.** New Character starts with a name field and one text option for each class. Next opens the appearance controls and live preview. New main and supporting characters use the standard build. Existing characters keep their saved build. Back keeps the current choices, and Begin creates the character in the chosen slot. The main character gives Tamsin their chosen name in dialogue. Older ship checkpoints with a pending name still show the name field.
+
 - **Paths:** starting skills, weapon, basic attack/Spark and legacy crafting/covert notes. New combat Techniques come from training, with no initial special equipped.
 
 | Path | Starting skills | Weapon | Legacy notes / basic access |
@@ -470,6 +472,8 @@ A new main character chooses appearance and former profession, then is hauled ab
 ## Decision log
 
 - 2026-12-04. Give ordinary hostile families readable preparation and release. Resolve creature shots on arrival with physical cover and stagger nearby signature casts that can see one another. Calibrate the Ashwing fireball and Glacier Seer ice bolt independently of melee and skill progression. [World creature combat](plans/2026-12-04-world-creature-combat.md)
+
+- 2026-12-04. Casey chose two-step character creation with a standard build for new characters, plus full-screen startup and character preparation so players can tell when the game is ready and when their selection has registered. Implemented locally for the coordinated release.
 
 - 2026-12-04. Planned a world-wide creature combat review covering roaming encounters, outdoor hunts, lairs, all 32 dungeon floors and special fights. The build will use existing species and test damage and healing across skills and builds. [Scope and acceptance checks](plans/2026-12-04-world-creature-combat.md)
 

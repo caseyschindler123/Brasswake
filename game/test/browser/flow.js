@@ -1,3 +1,4 @@
+const {chooseCreationAppearance}=require('./creation-helper');
 const { expect } = require('@playwright/test');
 
 function observeErrors(page) {
@@ -26,7 +27,7 @@ async function playerFlow(page, info) {
   await expect(page.locator('#title h1')).toHaveText('Brasswake');
   await screenshot(page, info, 'title');
   await page.locator('[data-a="newslot"]').first().click();
-  await page.locator('[data-a="pick"][data-look="4"]').click();
+  await chooseCreationAppearance(page,'Release Tester',"mage");
   await page.locator('[data-a="begin"]').click();
   await require('./intro-helper').skipArrival(page,'Release Tester');
   await expect(page.locator('#title')).toBeHidden();

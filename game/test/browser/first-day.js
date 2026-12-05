@@ -1,3 +1,4 @@
+const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 require('./learning');
 require('./learning-boundaries');
@@ -96,7 +97,7 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   await f.evaluate(()=>{const raf=window.requestAnimationFrame;window.requestAnimationFrame=cb=>{window.requestAnimationFrame=raf;return raf.call(window,t=>cb(t-1000));};});
   await f.locator('[data-a=qleave]').last().click();await f.waitForTimeout(80);await f.evaluate(()=>Scene.hop(...Scene.spots().dojo1));
   await f.evaluate(()=>{__bw.save();__bw.ACT.reset();});
-  await f.locator('[data-a=newslot]').first().click();await f.locator('[data-a=pick][data-look="0"]').click();await f.locator('[data-a=begin]').click();
+  await f.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(f,'Supporting',"warrior");await f.locator('[data-a=begin]').click();
   await expect(f.locator('#title')).toBeHidden();
   expect(await f.evaluate(()=>!!Scene.guideEnt())).toBe(false);await f.evaluate(()=>__bw.ACT.reset());await f.locator('[data-a=playslot][data-i="0"]').click();
   await expect(f.locator('#title')).toBeHidden();

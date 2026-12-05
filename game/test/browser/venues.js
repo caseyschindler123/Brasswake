@@ -1,3 +1,4 @@
+const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
@@ -1002,7 +1003,7 @@ test('venues · casino exam areas, a resumed paid round and free Ledger review',
   test.setTimeout(120000);
   await page.goto('/index.html?visual_test=1');
   await page.locator('[data-a=newslot]').first().click();
-  await page.locator('[data-a=pick][data-id=warrior]').first().click();
+  await chooseCreationAppearance(page,'Exam scholar',"warrior");
   await page.locator('[data-a=begin]').click();
   await require('./intro-helper').skipArrival(page,'Exam scholar');
   async function dealer(){
@@ -1068,7 +1069,7 @@ test('venues · Aldermoot poker floor, weekday buy-in and weekend hand resume',a
   await page.addInitScript(()=>localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0})));
   await page.goto('/index.html?visual_test=1');
   await page.locator('[data-a=newslot]').first().click();
-  await page.locator('[data-a=pick][data-id=warrior]').first().click();
+  await chooseCreationAppearance(page,'Open contender',"warrior");
   await page.locator('[data-a=begin]').click();
   await require('./intro-helper').skipArrival(page,'Open contender');
   const marks=await page.evaluate(()=>{

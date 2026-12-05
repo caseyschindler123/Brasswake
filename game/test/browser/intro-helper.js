@@ -4,11 +4,14 @@ const {drivePath}=require('./movement');
 async function nameAboard(page,name){
   // The repeatable controls below are the same choices exposed to players.
   const rescue=page.locator('[data-a=boatskiprescue]');
-  await expect(rescue.or(page.locator('#boat-name')).first()).toBeVisible();
+  const answer=page.locator('[data-a=boatname]');
+  await expect(rescue.or(answer).first()).toBeVisible();
   if(await rescue.isVisible())await rescue.click();
-  await expect(page.locator('#boat-name')).toBeVisible();
-  await page.locator('#boat-name').fill(name);
-  await page.locator('[data-a=boatname]').click();
+  await expect(answer).toBeVisible();
+  const legacyName=page.locator('#boat-name');
+  if(await legacyName.isVisible())await legacyName.fill(name);
+  else await expect(answer).toHaveText(`“${name}.”`);
+  await answer.click();
 }
 async function skipArrival(page,name){
   await nameAboard(page,name);
@@ -109,7 +112,7 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   };
   await expect(page.locator('#onboard')).toContainText('Hold on');
   if(screenshot)await screenshot(page,info,'rescue-in-the-sea');
-  if(rescue)await expect(page.locator('#boat-name')).toBeVisible({timeout:15000});
+  if(rescue)await expect(page.locator('[data-a=boatname]')).toBeVisible({timeout:15000});
   await nameAboard(page,name);
   if(screenshot)await screenshot(page,info,'where-are-you-from');
   await expect(page.locator('[data-a=boathome]')).toHaveCount(1);

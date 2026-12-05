@@ -170,7 +170,7 @@ async function main(){
           await page.locator(`[data-a=playslot][data-i="${slot}"]`).click();
         }else{
           await page.locator('[data-a=newslot]').first().click();
-          await page.locator(`[data-a=pick][data-id=${role}]`).first().click();
+          await require('./browser/creation-helper').chooseCreationAppearance(page,role+' audit',role);
           await page.locator('[data-a=begin]').click();
           await require('./browser/intro-helper').skipArrival(page,role+' audit');
         }

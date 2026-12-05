@@ -1,3 +1,4 @@
+const {chooseCreationAppearance}=require('./creation-helper');
 const { expect } = require('@playwright/test');
 const { skipArrival } = require('./intro-helper');
 const { screenshot } = require('./flow');
@@ -8,7 +9,7 @@ async function audioRelease(page, info, url) {
   await page.goto(url);
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await page.locator('[data-a=newslot]').first().click();
-  await page.locator('[data-a=pick][data-look="4"]').click();
+  await chooseCreationAppearance(page,'Audio Traveller',"mage");
   await page.locator('[data-a=begin]').click();
   await skipArrival(page, 'Audio Traveller');
   await page.locator('#nav [data-t=hero]').click();

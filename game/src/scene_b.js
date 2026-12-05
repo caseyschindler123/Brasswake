@@ -750,16 +750,32 @@
   function drawDoll(cv, a) {
     return Boolean(AD?.painted && a && drawPaintedDoll(cv,a));
   }
-  function previewHuman(canvas,a,direction,movingTime,running=false){
+  const previewRetried=new Set();
+  function previewHuman(canvas,a,direction,movingTime,allowFallback){
+    const facing=(direction||0)%8, moving=Number.isFinite(movingTime);
+    const front=!moving&&facing===0;
+    if(front){
+      const file=paintedDollFitting(a)?.file;
+      if(IMG[file]?.failed&&!previewRetried.has(file)){
+        previewRetried.add(file);
+        img(file,true);
+      }
+      if(drawPaintedDoll(canvas,a))return 'ready';
+      if(!allowFallback&&!IMG[file]?.failed)return false;
+    }else DOLL_PAINT.delete(canvas);
     const sprite=dollSprite(a);if(!sprite)return false;
-    const moving=Number.isFinite(movingTime),distance=moving?movingTime/1000*ActorRig.speed(running):0,frame=moving?ActorRig.phase(distance,running,AD.painted?.frames||8,paintedProfile(a)):2;
-    const facing=(direction||0)%8;
+    const distance=moving?movingTime/1000*ActorRig.speed(false):0,frame=moving?ActorRig.phase(distance,false,AD.painted?.frames||8,paintedProfile(a)):2;
     const image=!moving&&sprite.idle8?sprite.idle8[facing][0]:sprite.moveFrame&&moving
-      ? sprite.moveFrame(facing,frame,running,ActorRig.strideProgress(distance,running,paintedProfile(a)))
-      : (running?sprite.r8:sprite.w8)[facing][frame],g=canvas.getContext('2d');
-    if(!image)return false;g.clearRect(0,0,canvas.width,canvas.height);g.imageSmoothingEnabled=true;
-    const size=Math.min(canvas.width,canvas.height)*.95;
-    if(image.originX!=null){const scale=size/80;g.drawImage(image,canvas.width/2-image.originX*scale,canvas.height-5-image.originY*scale,image.width*scale,image.height*scale);}else g.drawImage(image,(canvas.width-size)/2,canvas.height-size,size,size);return true;
+      ? sprite.moveFrame(facing,frame,false,ActorRig.strideProgress(distance,false,paintedProfile(a)))
+      : sprite.w8[facing][frame],g=canvas.getContext('2d');
+    if(!image || image.pendingParts)return false;
+    g.clearRect(0,0,canvas.width,canvas.height);
+    g.imageSmoothingQuality='high';
+    const size=Math.min(canvas.width,canvas.height);
+    const scale=Math.min(size/105,(canvas.width-size*.16)/image.width,(canvas.height-size*.16)/image.height);
+    const width=image.width*scale,height=image.height*scale;
+    g.drawImage(image,(canvas.width-width)/2,canvas.height-size*.08-height,width,height);
+    return front?'fallback':'ready';
   }
   const ACTOR_BOUNDS=new WeakMap(),ACTOR_EDGES=new WeakMap();
   let HUMAN_SHADOW;

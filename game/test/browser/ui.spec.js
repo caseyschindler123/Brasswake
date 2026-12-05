@@ -1,3 +1,4 @@
+const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, playerFlow, screenshot } = require('./flow');
 const { MODULES, suitesFromEnvironment } = require('../ui-suites');
@@ -13,7 +14,7 @@ if(selected.has('canary'))test('release canary: boot, real SQL and device persis
   page.on('requestfailed',finished);
   await page.goto('/index.html?visual_test=1');expect(await page.evaluate(()=>typeof window.Dev)).toBe('undefined');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="0"]').click();await page.locator('[data-a=begin]').click();
+  await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Canary',"warrior");await page.locator('[data-a=begin]').click();
   await require('./intro-helper').skipArrival(page,'Canary');
   await page.locator('#nav [data-t=ledger]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   await page.locator('[data-a=lsub][data-s=sandbox]').click();await page.getByRole('button',{name:'Write SQL'}).click();await page.locator('#view #sql').fill('SELECT 42 AS canary');await page.locator('[data-a=conrun]').click();

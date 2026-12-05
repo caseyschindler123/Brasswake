@@ -278,6 +278,7 @@ const Sound = (() => {
   const buf = {}, order = [], retry = {}, pos = {};
   const musicLoads = new Map(), MUSIC_LOAD_LIMIT = 2;
   let cur = null, want = null, pending = null, cueId = null, cueDeadline = 0;
+  let titleBytes = null;
   let surface = null, candidate = null;
 
   function makeCtx() {
@@ -319,22 +320,43 @@ const Sound = (() => {
       order.splice(order.indexOf(old), 1); delete buf[old];
     }
   }
+  function musicBytes(id, signal) {
+    return fetch('art/mu/' + id + (MUSIC[id].loop === false ? '.wav' : '.mp3'), { signal, cache: 'no-cache' })
+      .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); });
+  }
   function load(id) {
     const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 8000);
     const request = pending = { id, controller }; musicLoads.set(id,request);
-    fetch('art/mu/' + id + (MUSIC[id].loop === false ? '.wav' : '.mp3'), { signal: controller.signal, cache: 'no-cache' })
-      .then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+    const prepared = id === 'm_title' && titleBytes;
+    const bytes = prepared ? prepared.then(data => data.slice(0)) : musicBytes(id, controller.signal);
+    request.promise = bytes
       .then(ab => new Promise((res, rej) => ctx.decodeAudioData(ab, res, rej)))
       .then(b => {
         /* One-shots play the whole buffer; rounded duration is not a loop boundary. */
         if (MUSIC[id].loop !== false && !(b.duration >= MUSIC[id].b)) throw new Error('Music loop exceeds decoded duration');
         buf[id] = b; order.push(id); trimCache();
+        if (prepared) titleBytes = null;
       })
       .catch(() => {
+        // A gesture may be required before Web Audio can decode the track.
+        if (prepared && ctx.state !== 'running') return;
+        if (prepared) titleBytes = null;
         retry[id] = ctx.currentTime + 10;
         if (want === id && !(SURFACE_MU.has(id) && cur && cur.id === surface)) stopCur(XFADE);
       })
       .finally(() => { clearTimeout(timeout); musicLoads.delete(id); if(pending===request)pending=null; tick(); });
+    return request.promise;
+  }
+  function prepareTitle() {
+    if (!level('mu') || buf.m_title) return;
+    if (!titleBytes && !musicLoads.has('m_title')) {
+      const controller = new AbortController(), timeout = setTimeout(() => controller.abort(), 8000);
+      titleBytes = musicBytes('m_title', controller.signal).catch(error => {
+        titleBytes = null;
+        throw error;
+      }).finally(() => clearTimeout(timeout));
+    }
+    return musicLoads.get('m_title')?.promise || (makeCtx() ? load('m_title') : titleBytes);
   }
   const where = c => {
     const m = MUSIC[c.id], t = c.off + ctx.currentTime - c.t0;
@@ -624,7 +646,7 @@ const Sound = (() => {
   }
   /* source() returns title/fight/boss/dun/region/town, or null for silence. */
   function init(source) { src = source; if (!timer) timer = setInterval(tick, 400); }
-  return { init, sfx, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
+  return { init, prepareTitle, sfx, setVolume, setMu: on => setLevel('mu', 'mu', on ? 1 : 0), setFx: on => setLevel('fx', 'fx', on ? 1 : 0),
     pref: () => ({ ...pref }), state: () => ctx ? ctx.state : 'none', playing: () => cur ? cur.id : null, MUSIC, trackFor, effects: () => Object.keys(SFX),
     SAMPLES, sampleFor,
     status: () => ({ wanted: want, playing: cur ? cur.id : null, pending: pending ? pending.id : musicLoads.keys().next().value || null, loading:[...musicLoads.keys()], loadLimit:MUSIC_LOAD_LIMIT, cached: order.slice(), cue: cueId,

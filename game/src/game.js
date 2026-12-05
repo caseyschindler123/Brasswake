@@ -2003,7 +2003,7 @@
     const url=Scene.portrait(entity);
     return url?`<img class="${className}" alt="" src="${url}">`:'';
   }
-  const WSTART = { warrior: 'swords', thief: 'fencing', mage: 'magery', crafter: 'swords' }, NAMES = ['Edrik', 'Mara', 'Corin', 'Sable', 'Aldous', 'Ysanne', 'Brogan', 'Wren'];
+  const WSTART = { warrior: 'swords', thief: 'fencing', mage: 'magery', crafter: 'swords' };
   /* ---------- title, character creation, cold open ---------- */
   let CR = null, DELETE = null;
   const tbg = n => ART ? ` style="background-image:url(art/t/${n}.jpg)"` : '';
@@ -2071,7 +2071,7 @@
     save();title();render();
   }
   function playSlot(i) {
-    if(!A.slots[i]||entry?.owner===S&&entry.slot===i&&entry.working)return;
+    if(!A.slots[i]||entry?.working)return;
     cancelEntry();
     if(i!==A.cur){
       const rider=farmRider();if(rider)rider.rider=null;
@@ -2092,26 +2092,72 @@
   function creationAppearance(){const L=CR.app;return {build:L.build,combo:L.body*5+(CR.path==='mage'?2:1),skin:L.skin,skinTone:PaintedCharacterView.skinTone(L.skinTone,L.skin),hair:L.body?9:5,hairstyle:L.hairstyle,hc:HAIRC[L.hc],beard:-1,hat:-1,cloth:null,metal:null,wpn:-1,wkind:'',shield:-1,style:'swing'};}
   function startCreationPreview(){
     stopCreationPreview();
-    const paint=t=>{const cv=$('#cr-preview');if(!CR||!cv||$('#title').hidden)return; if(Scene.previewHuman(cv,creationAppearance(),CR.direction||0,CR.moving?t:null))$('#cr-preview-status').hidden=true;creationFrame=requestAnimationFrame(paint);};
+    let key,look,painted=false,started=0,lastAttempt=0;
+    const paint=t=>{
+      const canvas=$('#cr-preview'),status=$('#cr-preview-status');
+      if(!CR||!canvas||$('#title').hidden)return;
+      const next=JSON.stringify([CR.app,CR.direction,CR.moving]);
+      if(next!==key){
+        key=next;look=creationAppearance();painted=false;started=t;lastAttempt=0;
+        canvas.getContext('2d').clearRect(0,0,canvas.width,canvas.height);
+        status.hidden=false;
+        status.textContent='Loading preview…';
+      }
+      const elapsed=t-started;
+      if(!painted&&elapsed>=8000){
+        if(!status.hidden&&status.textContent!=='Preview unavailable')status.textContent='Preview unavailable';
+      }else if(CR.moving||!painted&&t-lastAttempt>=250){
+        lastAttempt=t;
+        const result=Scene.previewHuman(canvas,look,CR.direction||0,CR.moving?t:null,elapsed>=2000);
+        if(result){
+          painted=result==='ready';
+          status.hidden=true;
+        }
+      }
+      creationFrame=requestAnimationFrame(paint);
+    };
     creationFrame=requestAnimationFrame(paint);
   }
-  function create() {
-    CR=CR||{path:null,look:null,name:''};
-    CR.app=CR.app||{body:CR.look==null?0:CR.look%2,build:0,skin:1,hc:1,hat:-1,wear:0,dye:0};
-    const firstArrival=A.main<0||!A.slots[A.main],L=CR.app;
+  function creationDetails() {
+    stopCreationPreview();
+    const role=A.main<0||!A.slots[A.main]?'Main character':'Supporting character';
+    showTitle(`<div class="cr cr-details" data-creation-step="details">
+      <p class="eyebrow">World ${A.world+1} · ${role}</p>
+      <h2 tabindex="-1">New character</h2>
+      <label class="cr-name"><span>Name</span><input id="cr-name" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" value="${esc(CR.name)}"></label>
+      <div class="cr-paths" role="group" aria-label="Class">${PATHS.map(p=>`<button class="cr-path" data-a="pick" data-id="${p.id}" aria-pressed="${CR.path===p.id}">${p.name}</button>`).join('')}</div>
+      <div class="row end"><button class="btn quiet" data-a="totitle">Back</button><button class="btn solid" data-a="crnext"${Prologue.cleanName(CR.name)&&CR.path?'':' disabled'}>Next</button></div>
+    </div>`,'creating');
+    $('#title').scrollTop=0;
+    $('.cr h2').focus({preventScroll:true});
+  }
+  function updateCreationNext() {
+    $('[data-a=crnext]').disabled=!CR.path||!Prologue.cleanName(CR.name);
+  }
+  function creationAppearanceScreen() {
+    const L=CR.app;
     L.hairstyle=PaintedTwoBody.hairstyle(L.body,L.hairstyle);
     L.skinTone=PaintedCharacterView.skinTone(L.skinTone,L.skin);
-    const select=(key,label,choices)=>`<label><span>${label}</span><select data-create="${key}" aria-label="${label}">${choices.map(([v,n])=>`<option value="${v}"${L[key]===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
-    showTitle(`<div class="cr"><p class="eyebrow">World ${A.world+1} · ${firstArrival?'Main character':'Supporting character'}</p><h2>Who were you back home?</h2><p class="cr-note">People had started to talk about you. Pick what you were known for.</p>${firstArrival?'<p class="cr-note">You’ll give your name when someone asks aboard the ship.</p>':`<label class="cr-name"><span>Name</span><input id="cr-name" maxlength="16" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Your name" value="${esc(CR.name||'')}"></label>`}
-      <div class="cr-paths">${PATHS.map(p=>`<div class="cr-path${CR.path===p.id?' on':''}"><b>${p.name}</b><small>${Object.keys(p.sk).map(k=>rpgName(k)+' '+p.sk[k]).join(' · ')}</small><div class="looks">${[0,1].map(i=>`<button data-a="pick" data-id="${p.id}" data-look="${LOOK0[p.id]+i}" aria-pressed="${CR.path===p.id&&L.body===i}" aria-label="${p.name}, ${i?'Woman':'Man'}">${ART?portraitHTML({npcLook:{...creationAppearance(),combo:i*5+(p.id==='mage'?2:1),hair:i?9:5,hairstyle:PaintedTwoBody.hairstyle(i),build:0}}):`<span class="nolook">${i?'Woman':'Man'}</span>`}</button>`).join('')}</div></div>`).join('')}</div>
-      <h3>Your appearance</h3><p class="cr-note">All creation choices are free. Turn and walk to see your character from every side.</p><div class="cr-appearance"><div class="cr-preview"><canvas id="cr-preview" width="240" height="240" aria-label="Your moving character preview"></canvas><p id="cr-preview-status" role="status">Loading preview…</p><div class="row"><button class="btn sm quiet" data-a="crturn" data-dir="-1" aria-label="Turn left">↶ Turn</button><button class="btn sm quiet" data-a="crwalk" aria-pressed="${!!CR.moving}">${CR.moving?'Stand':'Walk'}</button><button class="btn sm quiet" data-a="crturn" data-dir="1" aria-label="Turn right">Turn ↷</button></div></div><div class="cr-controls">${select('body','Body',[[0,'Man'],[1,'Woman']])}${select('build','Build',CharacterProfiles.labels.map((n,i)=>[i,n]))}${select('skinTone','Skin tone',PaintedCharacterView.skinTones)}${select('hairstyle','Hair style',PaintedTwoBody.hairstylesForTone(L.body,L.skinTone))}${select('hc','Hair colour',HAIRCN.map((n,i)=>[i,n]))}</div></div>
-      <p class="cr-note">You can learn any skill later by using it, and buy or find any page. Twenty skills share ${CAP} points. Your starting path leaves every skill available.</p><div class="row end"><button class="btn quiet" data-a="totitle">Back</button><button class="btn solid" data-a="begin"${CR.look==null?' disabled':''}>Begin</button></div></div>`,'creating');
+    const select=(key,label,choices)=>`<label><span>${label}</span><select data-create="${key}">${choices.map(([v,n])=>`<option value="${v}"${L[key]===v?' selected':''}>${esc(n)}</option>`).join('')}</select></label>`;
+    showTitle(`<div class="cr" data-creation-step="appearance">
+      <h2 tabindex="-1">Your appearance</h2>
+      <div class="cr-body cr-controls">${select('body','Body',[[0,'Male'],[1,'Female']])}</div>
+      <div class="cr-appearance">
+        <div class="cr-preview">
+          <canvas id="cr-preview" width="360" height="360" aria-label="Your moving character preview"></canvas>
+          <p id="cr-preview-status" role="status">Loading preview…</p>
+          <div class="row"><button class="btn sm quiet" data-a="crturn" data-dir="-1" aria-label="Turn left">↶</button><button class="btn sm quiet" data-a="crwalk" aria-pressed="${!!CR.moving}">${CR.moving?'Stand':'Walk'}</button><button class="btn sm quiet" data-a="crturn" data-dir="1" aria-label="Turn right">↷</button></div>
+        </div>
+        <div class="cr-controls">${select('skinTone','Skin tone',PaintedCharacterView.skinTones)}${select('hairstyle','Hair style',PaintedTwoBody.hairstylesForTone(L.body,L.skinTone))}${select('hc','Hair colour',HAIRCN.map((n,i)=>[i,n]))}</div>
+      </div>
+      <div class="row end"><button class="btn quiet" data-a="crback">Back</button><button class="btn solid" data-a="begin">Begin</button></div>
+    </div>`,'creating');
     startCreationPreview();
   }
   function boatActive() {return !!(S && S.path && S.gd<0 && S.tut===0 && Prologue.active(S.prologue));}
   function coldOpen() {hideTitle();boatRender();}
   function boatRender(error) {
-    if(!boatActive() || !$('#title').hidden)return;
+    if(startupPending || !boatActive() || !$('#title').hidden)return;
     const panel=$('#onboard'),p=S.prologue,free=['walk','arrival'].includes(p.phase);
     $('#app').classList.add('prologue');panel.hidden=false;$('#nav').hidden=false;renderNav();
     const coast=$('#minimap .mini-coast');
@@ -2124,13 +2170,14 @@
     const paragraphs=FirstDay.dialogue(beat.text).map(t=>`<p class="boat-paragraph${spoken?' say-text':''}">${esc(t)}</p>`).join('');
     if(spoken){
       const tool=Prologue.toolFor[p.phase];
-      const reply={name:{t:'Tell Tamsin',a:'boatname'},home:{t:`“${Prologue.home(p)}.”`,a:'boathome'},
+      const knownName=p.named&&Prologue.cleanName(S.name);
+      const reply={name:{t:knownName?`“${knownName}.”`:'Tell Tamsin',a:'boatname'},home:{t:`“${Prologue.home(p)}.”`,a:'boathome'},
         recognition:{t:'“Yes, that’s me.”',a:'boatnext',d:{step:'continue'}},
         question:{t:`“I was in ${Prologue.home(p)} yesterday.”`,a:'boatnext',d:{step:'remember'}},
         where:{t:'Get to your feet',a:'boatnext',d:{step:'continue'}},
         decktalk:{t:'Let Tamsin show you around',a:'boatnext',d:{step:'rest'}}}[p.phase];
       const response=tool?{t:p.phase==='ledger'?'Rest until landfall':'Continue',a:'boatnext',d:{step:'continue'},off:!p.tools.includes(tool)}:reply;
-      const nameField=p.phase==='name'?`<label class="boat-name">Your name<input id="boat-name" maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(S.name)}"></label>`:'';
+      const nameField=p.phase==='name'&&!knownName?`<label class="boat-name">Your name<input id="boat-name" maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(S.name)}"></label>`:'';
       const content=`<div class="boat-content">${paragraphs}</div>${error?`<p class="boat-error" role="alert">${esc(error)}</p>`:''}<div class="opts boat-actions">${nameField}${optHTML(response)}</div><footer class="boat-menu"><button data-a="skipguide">Skip the intro and guided start</button></footer>`;
       panel.innerHTML=speechFrame(Scene.find(e=>e.shipPerson==='tamsin'),content);
     }else{
@@ -2145,14 +2192,20 @@
     sheet(`<h2>Character menu</h2><p class="cap2">Your arrival resumes where you leave it. Progress saves automatically on this device.</p>${savePanel()}<div class="row end">${Prologue.toolsAvailable(S.prologue)?'<button class="btn" data-a="tab" data-t="hero">Equipment and skills</button>':''}<button class="btn quiet" data-a="boatmenu">Return to characters</button><button class="btn solid" data-a="closesheet">Continue playing</button></div>`);
   }
   function boatAdvance(action,input) {if(!boatActive())return;S.prologue=Prologue.advance(S.prologue,action,input);save();boatRender();}
-  function boatName(){const name=Prologue.cleanName($('#boat-name')&&$('#boat-name').value);if(!name)return boatRender('Tell Tamsin what to call you.');S.name=name;boatAdvance('named',name);renderHud();}
+  function boatName(){const name=Prologue.cleanName($('#boat-name')?.value??S.name);if(!name)return boatRender('Tell Tamsin what to call you.');S.name=name;boatAdvance('named',name);renderHud();}
   function boatLand(skip) {
-    if(!boatActive() || !skip&&S.prologue.phase!=='arrival')return;
-    const name=$('#boat-name');if(name&&Prologue.cleanName(name.value))S.name=Prologue.cleanName(name.value);
-    S.prologue=skip?Prologue.skip(S.prologue):Prologue.advance(S.prologue,'land');
+    if(entry||!boatActive()||!skip&&S.prologue.phase!=='arrival')return;
+    save();
     $('#onboard').hidden=true;$('#onboard').innerHTML='';$('#app').classList.remove('prologue');$('#nav').classList.remove('boat-menu-only');$('#nav').hidden=false;closeSay();Scene.FX.inset(0);Scene.FX.lock(false);
-    homesUp();Scene.load(null,'dock');sceneOwner=S;S.pos=Scene.pos();S.region=1;CMap.moved(...S.pos);HOST._k=null;
-    enterPreparedScene(()=>{if(skip)gSkip();else{S.gd=1;save();gEnter();render();}});
+    enterPreparedScene(()=>{
+      S.prologue=skip?Prologue.skip(S.prologue):Prologue.advance(S.prologue,'land');
+      sceneOwner=S;S.pos=Scene.pos();CMap.moved(...S.pos);HOST._k=null;
+      if(skip)gSkip();else{S.gd=1;save();gEnter();render();}
+    },()=>{
+      // Keep autosaves on the ship checkpoint until the dock is ready.
+      sceneOwner=null;
+      homesUp();Scene.load(null,'dock');
+    });
   }
   function boatTalk(e) {
     if(e.shipPerson==='tamsin'){
@@ -2388,10 +2441,10 @@
   function gPlace() { if (!sceneUp || Scene.inShip()) return; if (!gOn() || S.region !== 1) return Scene.guideOff(); if (Scene.guideEnt()) return; const p = Scene.inHall() || Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos(); if (p) Scene.guidePut(p[0] + 1, p[1]); }
   function gEnter(quiet, boot) { clearInterval(GSAY); if (!gOn()) return; const g = GD[S.gd]; gPlace(); if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} if (!quiet) gSay(g.say, g.id === 'fish' ? [{ t: 'Skip it', a: 'gnext' }, { t: 'I’ll cast', a: 'closesheet' }] : null); HOST._k = null; }
   function gDone(id) { if (gid() !== id) return; S.gd++; save(); if (S.gd >= GD.length) return gEnd(); gEnter(); }
-  function gGift() { if (S.gk && itemById(S.gk)) return; const it = makeItem('uncommon', 1, 'weapon', S.path === 'mage' ? 'magery' : armsSkill()); S.inv.push(it); S.gk = it.id; addFood('loaf', 2); save(); }
+  function gGift(persist=true) { if (S.gk && itemById(S.gk)) return; const it = makeItem('uncommon', 1, 'weapon', S.path === 'mage' ? 'magery' : armsSkill()); S.inv.push(it); S.gk = it.id; addFood('loaf', 2); if(persist)save(); }
   function gEnd() { S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); renderNav(); CE = tamsin(); dlg(CE, `"That’s Varrick’s ring. If you want more practice before you talk to him, Odalys has work for you back in town. I’m due aboard the Marigold, so this is where I leave you. Thanks for keeping me company today, ${S.name || 'friend'}."`, [bye]);  toast('Tamsin returns to the Marigold. You received a Hint Key.'); }
   let GW = 0; function gMoved(x, y, dun, run) { if (S.region !== 1) return; const id = gid(); if (id === 'walk' && ++GW >= 2) { GW = 0; gDone('walk'); } else if (id === 'run' && run && ++GW >= 3) { GW = 0; gDone('run'); } else if (id === 'road' && !dun) { const b = SP('boss1'); if (b && Math.hypot(b[0] - x, b[1] - y) < 6) gDone('road'); } }
-  function gSkip() { if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the dojo'); }
+  function gSkip() { if (!S.met['1.0']) { S.met['1.0'] = 1; S.done.c101 = S.done.c102 = { t: now(), tries: 0, hint: 0 }; S.gold += 25; } if (!S.gk) gGift(false); S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); if (sceneUp) Scene.guideOff(); closeSay(); render(); toast('Odalys Brine teaches Circle I SQL concepts in the dojo'); }
 
   /* ---------- the dojos: practice dummies, students sparring, a tournament in every town ---------- */
   const DJ = r => { S.dj = S.dj || {}; return S.dj[r] || (S.dj[r] = {}); };
@@ -4112,20 +4165,50 @@
     scroll: d => { const p = pageById(d.id); if (!p || !S.scr[p.id]) return; sheet(`${scrollHTML(p)}<p class="cap2">${esc(p.src)}.</p><div class="row end">${owned(p.id) ? '<p class="cap2">You already know this ability. A stallkeeper or travelling trader will buy the spare scroll.</p>' : `<button class="btn solid" data-a="inscribe" data-id="${p.id}">Add to the ${scrollBook(p)}</button>`}</div>`); },
     inscribe: d => { const p = pageById(d.id); if (p && inscribe(p.id)) { save(); toast(`${p.name} added to your ${scrollBook(p)}`); } closeSheet(); render(); },
     sellscroll: d => previewCommonSale('scroll:'+d.id),
-    pick: d => { const n = $('#cr-name'); if (!CR) return; if (n) CR.name = n.value; CR.path = d.id; CR.look = +d.look; if(CR.app)CR.app.body=CR.look%2; create(); },
+    pick: d => {
+      if(!CR||!$('#cr-name')||!PATHS.some(path=>path.id===d.id))return;
+      CR.path=d.id;
+      for(const button of document.querySelectorAll('.cr-path'))button.setAttribute('aria-pressed',button.dataset.id===CR.path);
+      updateCreationNext();
+    },
+    crnext: () => {
+      if(!CR?.path||!$('#cr-name'))return;
+      CR.name=Prologue.cleanName($('#cr-name').value);
+      if(!CR.name)return;
+      CR.app??={body:0,build:0,skin:1,hc:1,hat:-1,wear:0,dye:0};
+      creationAppearanceScreen();
+      $('#title').scrollTop=0;
+      $('.cr h2').focus({preventScroll:true});
+    },
+    crback: () => {if(CR)creationDetails();},
     begin: () => {
-      if (!CR || CR.look == null) return; const p = PATHS.find(x => x.id === CR.path), nm = (($('#cr-name')||{}).value || CR.name || '').trim().slice(0, 16) || NAMES[CR.look], rev = S.rev;
+      if(!CR?.app||!$('[data-creation-step=appearance]'))return;
+      const p=PATHS.find(path=>path.id===CR.path), nm=CR.name, rev=S.rev;
+      const look=LOOK0[p.id]+CR.app.body;
       const slot = CR.slot != null && !A.slots[CR.slot] ? CR.slot : A.slots.findIndex(c => !c); if (slot < 0) return toast('All five slots are taken'); syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
-      resetTactics();S = linkS(fresh()); S.rev = rev; S.name = main ? '' : nm; S.path = p.id; S.look = CR.look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; S.sk = Object.assign({}, p.sk); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', WSTART[p.id],{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?Prologue.fresh():null;
+      resetTactics();S = linkS(fresh()); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; S.sk = Object.assign({}, p.sk); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', WSTART[p.id],{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null;
       CR = null; DG = null; Q = null; F = null; if(sceneUp){clearInterval(GSAY);Scene.guideOff();} $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; save();
       title();
       enterPreparedScene(()=>{hideTitle();render();if(main)coldOpen();else{gSkip();toast(`${nm} arrives in Tallyport`);}});
     },
-    newgame: () => { CR = null; return title(); if (S.path) return showTitle(`<div class="tt-art"${tbg('J01')}></div><div class="tt-box"><h1>Start over?</h1><p class="tt-sub">${esc(S.name)} and everything they own will be erased when the new game begins.</p><button class="tt-btn" data-a="newgame2">Make a new character</button><button class="tt-btn quiet" data-a="totitle">Back</button></div>`); create(); },
-    newgame2: () => { CR = null; create(); }, totitle: () => title(), continue: () => hideTitle(),
-    worldpick: d => selectWorld(+d.i), retryentry:()=>{if(entry?.error)runEntry(entry);}, crturn:d=>{if(CR)CR.direction=((CR.direction||0)+ +d.dir+8)%8;}, crwalk:()=>{if(!CR)return;const n=$('#cr-name');if(n)CR.name=n.value;CR.moving=!CR.moving;create();},
-    playslot: d => playSlot(+d.i), newslot: d => { cancelEntry(); CR = { path: null, look: null, name: '', slot: +d.i }; create(); }, delpick: () => delPick(),
+    newgame: () => title(), totitle: () => title(), continue: () => hideTitle(),
+    worldpick: d => selectWorld(+d.i), retryentry:()=>{if(entry?.error)runEntry(entry);},
+    crturn: d => {if(CR)CR.direction=((CR.direction||0)+ +d.dir+8)%8;},
+    crwalk: () => {
+      if(!CR?.app)return;
+      CR.moving=!CR.moving;
+      const button=$('[data-a=crwalk]');
+      button.textContent=CR.moving?'Stand':'Walk';
+      button.setAttribute('aria-pressed',CR.moving);
+    },
+    playslot: d => playSlot(+d.i),
+    newslot: d => {
+      if(entry?.working)return;
+      CR={path:null,name:'',slot:+d.i};
+      creationDetails();
+    },
+    delpick: () => delPick(),
     delslot: d => deletionStart('character',+d.i), delworld:()=>deletionStart('world'), deleteverify:()=>deletionVerify(), deletecommit:()=>deletionCommit(),
     charactermenu:()=>characterMenu(), boatskiprescue:()=>boatAdvance('rescued'), boatname:()=>boatName(), boathome:d=>boatAdvance('home',d.id), boatnext:d=>boatAdvance(d.step), boatmenu:()=>returnCharacters(),
     skipguide: () => { if(boatActive())return boatLand(true); hideTitle(); gSkip(); }, gskip: () => gSkip(),
@@ -4391,15 +4474,20 @@
     slider.nextElementSibling.textContent = percentage;
   });
 
-  document.addEventListener('change',e=>{
+  $('#title').addEventListener('input',e=>{
+    if(e.target.id!=='cr-name'||!CR)return;
+    CR.name=e.target.value;
+    updateCreationNext();
+  });
+  $('#title').addEventListener('change',e=>{
     const key=e.target.dataset?.create;
-    if(!CR||!['body','build','skinTone','hc','hairstyle'].includes(key))return;
+    if(!CR?.app||!['body','skinTone','hc','hairstyle'].includes(key))return;
     CR.app[key]=key==='hairstyle'?PaintedTwoBody.hairstyle(CR.app.body,e.target.value):key==='skinTone'?PaintedCharacterView.skinTone(e.target.value,CR.app.skin):+e.target.value;
     if(key!=='body'&&key!=='skinTone')return;
-    if(CR.path)CR.look=LOOK0[CR.path]+CR.app.body;
-    const name=$('#cr-name');
-    if(name)CR.name=name.value;
-    create();
+    const scroll=$('#title').scrollTop;
+    creationAppearanceScreen();
+    $('#title').scrollTop=scroll;
+    $(`[data-create="${key}"]`).focus({preventScroll:true});
   });
   document.addEventListener('change',async e=>{if(e.target.id!=='save-file')return;const file=e.target.files[0],box=$('#savebox'),status=$('#save-file-status');if(!file||!box||!status)return;try{if(file.size>8*1024*1024)throw 0;const code=(await file.text()).trim();const o=JSON.parse(decodeURIComponent(escape(atob(code))));if(!o||!CharacterWorlds.supports(o.v))throw 0;box.value=code;status.textContent='Save file ready. Choose Load to replace your current worlds.';}catch(_){box.value='';status.textContent='That file is not a valid Brasswake save. Choose another file or paste a code.';}});
   // Mobile browsers may promote a tap in a narrow gap to the nearest button.
@@ -4528,17 +4616,24 @@
   }
   function paintEntry(){
     const panel=$('#picker-load'),work=entry||worldWarmup;
+    const loading=entry?.working;
+    const error=entry?.error;
+    if(entry){
+      const cover=$('#artload'),status=$('#startup-status'),progress=$('#startup-progress');
+      cover.hidden=!loading&&!!panel;
+      const message=loading?'Preparing character…':error;
+      if(status.textContent!==message)status.textContent=message;
+      progress.hidden=!loading;
+      progress.value=Math.max(entry.progress,entry.assets?.progress||0);
+      $('#startup-retry').hidden=!error||!!panel;
+    }
     if(panel){
       const bar=panel.querySelector('progress'),status=panel.querySelector('[role=status]'),retry=panel.querySelector('button');
-      bar.hidden=!work||!entry&&work.done||!!entry?.error;
-      bar.value=entry ? Math.max(entry.progress, entry.assets?.progress||0) : Math.min(100,(work?.progress||0)*1.25);
-      const message=entry?.error || (entry?'Preparing character…':bar.hidden?'':'Preparing world…');
+      bar.hidden=!!entry||!work||work.done;
+      bar.value=Math.min(100,(work?.progress||0)*1.25);
+      const message=error||(bar.hidden?'':'Preparing world…');
       if(status.textContent!==message)status.textContent=message;
-      retry.hidden=!entry?.error;
-    }else if(entry && $('#title').hidden){
-      $('#artload').hidden=false;
-      $('#startup-status').textContent=entry.error||'Preparing your scene…';
-      $('#startup-retry').hidden=!entry.error;
+      retry.hidden=!error;
     }
   }
   function cancelEntry(){
@@ -4553,7 +4648,7 @@
     request.working=true;
     request.error='';
     request.progress=0;
-    startupPending=$('#title').hidden;
+    startupPending=true;
     syncStartupInput();
     paintEntry();
     try{
@@ -4564,7 +4659,8 @@
       await work.promise;
       if(entry!==request||S!==request.owner)return;
       request.progress=80;
-      if (!sceneUp||sceneOwner!==S||resetSceneForEntry) restoreEntryScene();
+      if(request.restoreScene)request.restoreScene();
+      else if(!sceneUp||sceneOwner!==S||resetSceneForEntry)restoreEntryScene();
       ready=true;
       await Scene.warmScene(app(),(n,t)=>{
         if(entry!==request)return;
@@ -4578,18 +4674,21 @@
       if(entry!==request||S!==request.owner)return;
       request.working=false;
       request.error=error?.message||'Brasswake could not finish loading.';
+      startupPending=!$('#picker-load');
+      syncStartupInput();
       paintEntry();
+      ($('#picker-load [data-a=retryentry]')||$('#startup-retry')).focus({preventScroll:true});
     }
   }
   $('#startup-retry').addEventListener('click',()=>{if(entry?.error)runEntry(entry);});
-  function enterPreparedScene(finish){
+  function enterPreparedScene(finish,restoreScene){
     worldWarmup=null;
-    entry={owner:S,slot:A.cur,finish};
+    entry={owner:S,finish,restoreScene};
     void runEntry(entry);
   }
   window.addEventListener('pagehide',()=>{if(A){if(S?.path)save();void flush();}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&A){if(S?.path)save();void flush();}});
-  function start(hot) {
+  async function start(hot) {
     purgeOld();const device=loadA(),snapshot=hot?.acct&&CharacterWorlds.normalize(hot.acct);
     A=!snapshot?device||freshA():!device?snapshot:device.rev>snapshot.rev||device.rev===snapshot.rev&&device.at>snapshot.at?device:snapshot;
     loadCur();cmdBackfill();learningBackfill();deviceSave.at=A.at||0;
@@ -4598,6 +4697,16 @@
     sel=S.region;
     title();
     soundUp();
+    // Download and decode before input when possible. A slow track can finish
+    // in the background while the roster is already usable.
+    let titleMusicDeadline;
+    try{
+      await Promise.race([
+        Sound.prepareTitle(),
+        new Promise(resolve=>{titleMusicDeadline=setTimeout(resolve,2500);})
+      ]);
+    }catch(_){ /* Music is optional at startup. */ }
+    finally{clearTimeout(titleMusicDeadline);}
     startupPending=false;
     $('#st-load').hidden=true;
     $('#artload').hidden=true;

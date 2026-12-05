@@ -1,3 +1,4 @@
+const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, playerFlow } = require('./flow');
 const {fullArrival}=require('./intro-helper');
@@ -233,7 +234,7 @@ if (selected.has('battle')) test('the published Barrows heals immediately and ac
 if (selected.has('arrival')) test('the published rescue reaches Tallyport and a dojo lesson through visible controls',async({page},info)=>{
   const expected=process.env.BW_EXPECT_COMMIT;expect(expected).toMatch(/^[a-f0-9]{40}$/);const errors=observeErrors(page);
   await page.goto('./?commit='+expected);await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().click();await page.locator('[data-a=pick][data-look="3"]').click();await page.locator('[data-a=begin]').click();
+  await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Sea Traveller',"thief",'1');await page.locator('[data-a=begin]').click();
   await fullArrival(page,info,screenshot,{name:'Sea Traveller',origin:'dwarrowdeep',visibleOnly:true});
   await learnSorting(page,info);
   expect(await page.evaluate(()=>typeof window.__bw)).toBe('undefined');expect(errors).toEqual([]);
@@ -244,20 +245,20 @@ if (selected.has('arrival')) test('the published intro keeps character selection
   const landscape=page.viewportSize();
   await page.setViewportSize({width:390,height:720});
   await page.goto('./?commit='+expected);await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=newslot]').first().tap();await page.locator('[data-a=pick][data-look="0"]').tap();await page.locator('[data-a=begin]').tap();
-  const rescue=page.locator('[data-a=boatskiprescue]'), name=page.locator('#boat-name');
+  await page.locator('[data-a=newslot]').first().tap();await chooseCreationAppearance(page,'Menu Traveller',"warrior");await page.locator('[data-a=begin]').tap();
+  const rescue=page.locator('[data-a=boatskiprescue]'), name=page.locator('[data-a=boatname]');
   await expect(rescue.or(name).first()).toBeVisible();
   if(await rescue.isVisible())await rescue.tap();
-  await expect(name).toBeInViewport({ratio:1});await name.fill('Menu Traveller');
+  await expect(name).toBeInViewport({ratio:1});await expect(name).toHaveText('“Menu Traveller.”');
   await screenshot(page,info,'published-portrait-arrival');
   await page.setViewportSize(landscape);
-  await expect(name).toHaveValue('Menu Traveller');
+  await expect(name).toHaveText('“Menu Traveller.”');
   await expect(page.locator('#onboard [data-a=boatmenu]')).toHaveCount(0);
   await page.getByRole('button',{name:'Character menu',exact:true}).click();await expect(page.locator('#sheet-body')).toContainText('Progress saves automatically');await screenshot(page,info,'published-intro-character-menu');
-  await page.getByRole('button',{name:'Continue playing',exact:true}).click();await expect(page.locator('#sheet')).toBeHidden();await expect(page.locator('#boat-name')).toHaveValue('Menu Traveller');
+  await page.getByRole('button',{name:'Continue playing',exact:true}).click();await expect(page.locator('#sheet')).toBeHidden();await expect(name).toHaveText('“Menu Traveller.”');
   await page.getByRole('button',{name:'Character menu',exact:true}).click();await page.locator('#sheet').getByRole('button',{name:'Return to characters',exact:true}).click();
   await expect(page.locator('#title')).toBeVisible();await page.waitForLoadState('networkidle');await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});await page.locator('[data-a=playslot]').first().click();
-  await expect(page.locator('#boat-name')).toHaveValue('Menu Traveller');expect(await page.evaluate(()=>typeof window.__bw)).toBe('undefined');expect(errors).toEqual([]);
+  await expect(name).toHaveText('“Menu Traveller.”');expect(await page.evaluate(()=>typeof window.__bw)).toBe('undefined');expect(errors).toEqual([]);
 });
 
 test('the exact deployed commit serves a working game', async ({ page, request }, info) => {
