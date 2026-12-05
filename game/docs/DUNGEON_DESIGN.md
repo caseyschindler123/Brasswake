@@ -50,4 +50,14 @@ An older in-progress character resumes at the safe entry on the same floor. Regi
 
 ## Decision log
 
+- 2026-12-05 — Regional depth pass. Derive rock crests from shared room-scale vertex heights. Set upper shoulders back into solid cells and meet both normals at the same crest level. Treat plinths and flight apertures as local structural changes. Keep straight courses in built walls and break their surface rhythm at recesses, joins and repaired sections. Bank and stair contacts use the location’s stone or timber palette, with roofed shade above, visible light at the sill and texture under ascending flights. Paint the gate frame independently of its leaf so the open threshold stays legible.
+
+The clay, shale and glacial faces use the [regional geology sheet receipt](../../arttools/dungeon_geology_inputs.json). Repack the three materials with [the crop script](../../arttools/dungeon_geology_pack.cjs) and the archived ImageGen source. Keep the material grain continuous through long runs. At isolated submerged landmarks, paint the surrounding water under an asymmetric outcrop and carry the rock face below the waterline. At a stair beside a cut plinth, lower both the cap and the wall endpoints at the aperture.
+
+Trace each exposed natural boundary as a connected run. Advance the texture by distance along the run and measure its height from the same ground plane. A lower crest clips the strata at the new line. Use a feathered atlas wrap and shared corner vertices so walls stay continuous across depth slices and fractional zoom. Preserve deliberate masonry joints, and vary banks and ordinary ground in world coordinates so chunk boundaries do not reset them. Keep roots on the same wall coordinates across adjoining faces and mask them to the rock profile. Check straight reaches, bends, corner silhouettes and both water-edge axes while the camera follows the player.
+
+Keep source aspect and sampling scale close to the installed surface. A taller crop enlarged along a long run smears natural details into bands. Use broad landscape samples for exposed clay, varied slate and compressed ice, and snap raster pivots to a shared pixel lattice. Tanglewarren's two wall cuts preserve embedded twists and cavities at gameplay scale. Its separately packed ground cut keeps the walking field readable.
+
+When a wall face actually obscures the character, apply the reveal circle across adjoining slices on the same plane. A depth-sort boundary within one plane should not leave a straight opaque join through the circle.
+
 - 2026-12-04 — Adopt measured diagonal dungeon geography, regional textured surfaces and paired terrain-aware stair landings. Teach the route through place and landmarks with sparse labels. Preserve optional SQL interactions and the separation between story completion and vault access.

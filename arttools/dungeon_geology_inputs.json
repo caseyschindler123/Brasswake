@@ -1,0 +1,89 @@
+{
+  "sources": {
+    "geology": {
+      "source": "exec-dcc79bfa-f499-4419-8a4e-c9c1dcfd7afb.png",
+      "sha256": "7eaab0a82482de710391c386fc441e434c3fd972b7e4f77f4934e583d8b8b5b8",
+      "prompt": "Brasswake painterly realistic dungeon renderer material source sheet, landscape 3:2 image with exactly three equal-width adjacent vertical rectangular panels, borderless, straight panel divisions at 1/3 and 2/3, image filled completely with material. This is a 2D orthographic phototexture atlas to be projected by game geometry onto tall continuous rock faces in isometric 2:1 projection at 64×32 pixels/tile, every strip covers 4 tiles wide (6 metres) by 3.8 metres high. No perspective, room, ground plane, horizon, captions, borders, characters, objects or decorative outlines. Left third: warm dark brown ochre exposed cavern clay and fine embedded crooked roots with a few slate pebbles, subtle soft worn strata, no tree trunk. Center third: graphite navy shale, long weathered beds with very subtle violet seams, rare inset tiny mineral glint, dominant dark texture, no prominent crystals. Right third: compressed cold blue glacier ice resolving into long dense strata, fine air bubbles and a few subdued milk-blue streaks and matte snow in hairline faults, no icicles, no striped blue-white chevrons, no bright white blocks. For all three, painterly authentic geological detail, soft diffuse top-left lighting with low contrast, dark saturated-but-muted color, broad generous uninterrupted stretches, even local value, edge-to-edge continuous texture on each panel and usable narrow crops. No shared grid superimposed. No vignettes or strong repeated highlight. Sheet serves as diffuse/differently shaped rock and bank surfaces for a fantasy RPG at normal gameplay size."
+    },
+    "clay": {
+      "source": "exec-bff59c9c-b9b7-4621-acb5-96ccab68bfec.png",
+      "sha256": "cb05e5e5493df2f27ed936c6230df0ff67d57a10ed8f5668fb3c4f01102e3bc4",
+      "prompt": "Create one original high fidelity hand-painted fantasy RPG environmental diffuse material source for Brasswake Tanglewarren. A wide landscape image 1536 by 1024 with two completely edge-to-edge adjoining HORIZONTAL material fields, their division exactly at the vertical halfway line, no lines, whitespace, presentation margins or captions. Each wide horizontal field will independently be cropped as a 1536 by 512 orthographic forest cavern CLAY WALL texture spanning 11 metres horizontally by 3.6 metres vertically on the game geometry. Texture faces the camera directly. No perspective room, no sky, no whole landscape, no level rendering. In both panels show rooted earthen soil as a compelling dense readable gritty hand-painted surface. Irregular soft ochre brown clay clumps of many unequal sizes, brick-red and umber eroded hollows, short diagonal tawny banks, patches of graphite grit, small exposed smooth pebbles around the roots, selective moss in damp pockets. Substantial uneven twisting dark umber old roots with lighter naturally worn ridges and much smaller tapering fibers, crossing obliquely through soil and emerging from broad eroded bulges. Give the roots realistic elliptical woody cross-sections and authentic shaded contacts. Each root forks and winds irregularly on an angle, never straight across the width. Some exposed roots twist from around quarter height to lower down, some turn away into the clay and are partly buried. Design upper panel with deeply weathered merging roots left of center and another separate exposure near right edge, with broad unbroken clay between. Lower panel has distinctly different root masses and soft granular alluvial deposits from collapsed riverbank. Paint large 20–45 cm pieces as primary texture so individual clumps and exposed roots remain readable when each game tile shows at ~48 wide. Muted but visibly warm clay with amber local highlighting at protrusions, warm top-left ambient light, broadly lit, restrained dark contact shadows. Natural, high fidelity tactile brush texture with matte clay, broad variations, edge-to-edge composition no vignette, no depicted tile grid. Absolutely avoid horizontal ribbons, wooden planks, long parallel layers/bands, repeating highlights, regular stamped stones, abstract brush blur, plastic, sharp geometric triangles, or cartoon outlines."
+    }
+  },
+  "materials": {
+    "4-geology": {
+      "source": "clay",
+      "crops": [
+        [
+          6,
+          5,
+          1524,
+          500
+        ]
+      ]
+    },
+    "4-geology-alt": {
+      "source": "clay",
+      "crops": [
+        [
+          6,
+          519,
+          1524,
+          500
+        ]
+      ]
+    },
+    "4-geology-floor": {
+      "source": "geology",
+      "crops": [
+        [
+          4,
+          72,
+          504,
+          335
+        ],
+        [
+          4,
+          584,
+          504,
+          335
+        ]
+      ]
+    },
+    "6-geology": {
+      "source": "geology",
+      "crops": [
+        [
+          516,
+          110,
+          504,
+          335
+        ],
+        [
+          516,
+          583,
+          504,
+          335
+        ]
+      ]
+    },
+    "7-geology": {
+      "source": "geology",
+      "crops": [
+        [
+          1028,
+          70,
+          504,
+          335
+        ],
+        [
+          1028,
+          603,
+          504,
+          335
+        ]
+      ]
+    }
+  }
+}

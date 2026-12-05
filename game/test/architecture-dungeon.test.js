@@ -4,8 +4,86 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 const Dungeons = require('../src/dungeons.js');
+const {hash} = require('../src/landscape.js');
 
 const scene = fs.readFileSync(path.join(__dirname, '../src/scene_dungeon.js'), 'utf8');
+
+test('natural crests share room-scale relief across both dungeon axes',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const crests=vm.runInNewContext(source+'\ndiagonalCrests',{hash,CS:16,TS:48});
+  for(let r=1;r<=8;r++)for(let f=0;f<4;f++){
+    const layout=Dungeons.build(r,f),m={r,f,w:layout.w,h:layout.h,layout};
+    const values=crests(m);
+    if(![4,6,7].includes(r)){assert.equal(values,null);continue;}
+    assert.deepEqual(values,crests(m));
+    assert.ok(new Set(values).size>3,`region ${r} floor ${f} has broad elevation changes`);
+    const width=m.w+1;
+    let level=0,total=0;
+    for(let y=0;y<m.h;y++)for(let x=0;x<m.w;x++){
+      const i=y*width+x;
+      assert.ok(values[i]<=layout.height+.00001&&values[i]>=2.5);
+      for(const next of [i+1,i+width]){
+        const change=Math.abs(values[i]-values[next]);
+        assert.ok(change<=.75,`region ${r} floor ${f} avoids one-cell cliffs`);
+        total++;
+        if(change===0)level++;
+      }
+    }
+    assert.ok(level/total>.25,`region ${r} floor ${f} retains level spans`);
+  }
+});
+
+test('submerged landmark and the Barrows descent keep their registered contacts',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const dress=vm.runInNewContext(source+'\ndressDiagonalLandforms',{hash});
+  const floor=(r,f)=>{
+    const layout=Dungeons.build(r,f);
+    const map={r,f,w:layout.w,h:layout.h,dt:layout.tiles,layout};
+    dress(map);
+    return map;
+  };
+  const ice=floor(7,1),[x,y]=ice.layout.marks.K[0];
+  assert.equal(ice.diagonalIslands.size,9);
+  assert.ok(ice.diagonalIslands.has(y*ice.w+x));
+  assert.ok([...ice.diagonalIslands].every(i=>ice.dt[i]===0));
+  const barrows=floor(3,0);
+  for(const x of [18,19,20]){
+    assert.ok(barrows.diagonalPlinthRims.has(16*(barrows.w+1)+x));
+    assert.ok(!barrows.diagonalPlinthRims.has(14*(barrows.w+1)+x));
+  }
+});
+
+test('geology samples continue through straight runs, bends and closed loops',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const {diagonalRockRuns,geologyPeriod}=vm.runInNewContext(source+'\n({diagonalRockRuns,geologyPeriod})',{hash});
+  let straight=0,bends=0,roots=0;
+  for(const r of [4,6,7])for(let f=0;f<4;f++){
+    const layout=Dungeons.build(r,f),{w,h}=layout,vertices=new Map();
+    const runs=diagonalRockRuns({r,f,w,h,dt:layout.tiles,layout});
+    for(const [id,info] of runs){
+      const cell=id>>2, side=id%4, x=cell%w, y=Math.floor(cell/w);
+      const a=(y+(side===1?1:0))*(w+1)+x+(side===3?1:0),b=a+(side<2?1:w+1);
+      for(const [point,last] of [[a,info.back],[b,!info.back]]){
+        if(!vertices.has(point))vertices.set(point,[]);
+        vertices.get(point).push({info,last,axis:Number(side>=2),
+          sample:info.sample+(last?info.step||1:0)});
+      }
+    }
+    for(const vertex of vertices.values()){
+      if(vertex.length!==2||vertex[0].info.runId!==vertex[1].info.runId) continue;
+      const [a,b]=vertex;
+      const gap=(a.sample-b.sample)/geologyPeriod;
+      assert.ok(Math.abs(gap-Math.round(gap))<.00001);
+      if(a.axis===b.axis)straight++;
+      else bends++;
+      if(a.info.root!=null&&b.info.root!=null){
+        assert.equal(Math.abs(a.info.root-b.info.root),1);
+        roots++;
+      }
+    }
+  }
+  assert.ok(straight>100&&bends>30&&roots>10);
+});
 
 function harness() {
   const art = new Map(), images = new Map();

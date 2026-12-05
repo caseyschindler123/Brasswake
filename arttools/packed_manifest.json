@@ -1099,6 +1099,33 @@
     ]
   },
   {
+    "path": "art/dun/diagonal/4-geology.webp",
+    "size": 102246,
+    "sha256": "542ee008cae15434dc36c9e31763b82085235ee57aa6621882f52057dec8fe85",
+    "dimensions": [
+      960,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/4-geology-alt.webp",
+    "size": 118430,
+    "sha256": "cf7d162725ef9473e1c4b083ad10c1130983768e8390f521ecd775926234cc0c",
+    "dimensions": [
+      960,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/4-geology-floor.webp",
+    "size": 40088,
+    "sha256": "543ec7c168daf71d8a72f525629809ca62098b37a11cadc5f855a79b2f73219d",
+    "dimensions": [
+      960,
+      320
+    ]
+  },
+  {
     "path": "art/dun/diagonal/4-landmark.webp",
     "size": 51548,
     "sha256": "104a486db0032a14cc2df8672d1e45be2f853848b44fb64d31852fa3e2b7163f",
@@ -1180,6 +1207,15 @@
     ]
   },
   {
+    "path": "art/dun/diagonal/6-geology.webp",
+    "size": 28026,
+    "sha256": "89a62a152cc3956bfc3b315ea56087dfeac8a9374701edc3d2a9213eac5572b2",
+    "dimensions": [
+      960,
+      320
+    ]
+  },
+  {
     "path": "art/dun/diagonal/6-landmark.webp",
     "size": 33308,
     "sha256": "73271cc9fb55e8f9642899fbc275196fb12ed7d056ec7635cbe0b48b62bf3eba",
@@ -1212,6 +1248,15 @@
     "sha256": "1484143ea17dcc43f0a76571b74ab8862d4e175b3a2ba33ef4fbdf302c8878b9",
     "dimensions": [
       320,
+      320
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/7-geology.webp",
+    "size": 35472,
+    "sha256": "0eedc966d3d1f763dcde9204ddbf48eae561a42536a6c837efe262d928f34a60",
+    "dimensions": [
+      960,
       320
     ]
   },
