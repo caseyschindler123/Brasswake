@@ -2555,19 +2555,26 @@
         projectCreatureProfile(actorImage,sourceFacesRight ? tilt : -tilt) :
         moving && s.gaitId ? CreatureMotion.frame(s.gaitId,direction,actorImage,e.wd) : actorImage;
       const actorFlip=s.left?(DIRV[direction]?.[0]>0&&!e.flip):((left&&!s.l)||e.flip);
-      const im=!me&&creature&&!moving&&e.chase
-        ? CreatureMotion.pose(strideImage,direction,e.combat,LiveCombat.attacks.identity(e),actorFlip) : strideImage;
+      const native=s.native;
+      const attackPose=!me&&creature&&!moving&&e.chase;
+      const motionIndex=native ? NativeCreatureView.frameIndex(native,moving,(e.wd||0)*Math.hypot(1,tallyView?.c||0)/sc,attackPose?e.combat:null) : -1;
+      const nativeFrame=native ? NativeCreatureView.frame(native,direction,motionIndex,now) : null;
+      const im=nativeFrame || (attackPose && (!native || motionIndex<0)
+        ? CreatureMotion.pose(strideImage,direction,e.combat,LiveCombat.attacks.identity(e),native?false:actorFlip) : strideImage);
       if (e.dead) { const da = artDead(e.inst ? (e.inst.art || e.inst.tpl) : e.tpl); if (da) { const ds = s.msc || 1; list.push([by - 8, da, bx - lw(da) * ds / 2, by - lh(da) * ds + 3, false, ds, 0, e.dying != null ? Math.max(0, e.dying) : 1]); return; } const di = (s.s || s.f)[0]; list.push([by - 8, di, bx - lw(di) * sc / 2, by - lh(di) * sc + 1, false, sc, 0, e.dying != null ? Math.max(0, e.dying) : 1, 1]); return; }
-      const flip = me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : actorFlip, bob = s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
+      const flip = native || me && s.w8 && (!(P.atk > 0)||s.attack8) ? false : actorFlip, bob = s.bob ? (moving && !(e.inst && FLY[e.inst.tpl]) ? -Math.round(Math.abs(Math.sin(now / 105 + e.x)) * 3) / K : Math.round(Math.sin(now / 320 + e.x * 2) * 2) / K) : (s.one && moving ? Math.round(Math.abs(Math.sin(now / 90)) * 3) / K : 0);
       const px=bx-(im.originX!=null?im.originX/K:lw(im)/2)*sc,
         py=by-(im.originY!=null?im.originY/K:lh(im))*sc+(s.art?1:2+(s.beast?3*sc:0))+(s.one&&moving?-bob:bob);
-      if(s.registered){
+      if(native){
+        const shadow=NativeCreatureView.shadow(direction), scale=sc*1.52;
+        list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale/2+1,false,scale]);
+      }else if(s.registered){
         const shadow=humanShadow(), scale=sc*1.35;
         list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale*.58,false,scale]);
       }
       if(creature || e.kind === 'stock'){
         // A lifted foot or folded wing does not move the tap target or nameplate.
-        const {left,right,top,bottom}=actorBounds(s.gaitId ? actorImage : strideImage), factor=sc/(im.hr?K:1);
+        const {left,right,top,bottom}=actorBounds(s.gaitId || native ? actorImage : strideImage), factor=sc/(im.hr?K:1);
         const lo=flip?im.width-right:left, hi=flip?im.width-left:right;
         e.rendered={creature:true,headX:px+(lo+hi)/2*factor,topY:py+top*factor,left:px+lo*factor,right:px+hi*factor,bottom:py+bottom*factor};
       }
@@ -2578,6 +2585,7 @@
       const b=vFloor.building, projectedY=e.fy+vFloor.floor*VENUE_STOREY_HEIGHT/T;
       return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
     }).concat(venueRoom(vFloor).ents):map.ents;
+    NativeCreatureView.trim(now);
     for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue; if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
       if(e.flight&&tallyView){diagonalStairLayer(list,map,e,ox0,oy0);continue;}
       if(map.layout?.diagonal&&e.kind==='dgate'){diagonalGateLayer(list,map,e,ox0,oy0);continue;}

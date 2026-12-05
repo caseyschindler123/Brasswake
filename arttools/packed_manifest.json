@@ -666,14 +666,64 @@
     ]
   },
   {
+    "path": "art/creatures/a2-motion.webp",
+    "size": 191968,
+    "sha256": "87c4891f388d2329192266427146c66045347bcd6fac123c02b8cb62efa6903e"
+  },
+  {
+    "path": "art/creatures/a2-still.webp",
+    "size": 35888,
+    "sha256": "bcdc3f173a3612b959234cb0eac976b8ff692b340f063dbab2330aed70c7d89e"
+  },
+  {
+    "path": "art/creatures/a4-motion.webp",
+    "size": 230286,
+    "sha256": "a74226c1e64fee3dcb2a905599fb380b0206a69bf53692ebbc368fe42a978d7c"
+  },
+  {
+    "path": "art/creatures/a4-still.webp",
+    "size": 32402,
+    "sha256": "b4503917fb2b26bad2ab95b66338a5e04f3dca990b0861a4c48f4294379c0fec"
+  },
+  {
     "path": "art/creatures/ashwing-dragon.webp",
     "size": 98500,
     "sha256": "07724e6f6d526ab10c7c65cdbb40591540f128325e5146e5b2095ab992b3ac30"
   },
   {
+    "path": "art/creatures/b403-motion.webp",
+    "size": 592678,
+    "sha256": "7695d18b7ddf2645a63a08a3f885967642fba6757aae72b96f4082bc67da8996"
+  },
+  {
+    "path": "art/creatures/b403-still.webp",
+    "size": 38084,
+    "sha256": "569eb9801ce1d10728cb521445d3f5a726496b0c721cd630b81a19091bb70d61"
+  },
+  {
     "path": "art/creatures/cinder-drake.webp",
     "size": 46488,
     "sha256": "22f0044c682456652fce4496be535aa35b176e8f4d76708c29365f516578e17a"
+  },
+  {
+    "path": "art/creatures/d51-motion.webp",
+    "size": 556134,
+    "sha256": "7e9e352bed9b3987888af375b7aaeff03d13321a3c6c9fca3ef4fc8772a01f93"
+  },
+  {
+    "path": "art/creatures/d51-still.webp",
+    "size": 37320,
+    "sha256": "b447a4a6bfaf6bb1b50670f0ba870ae6ac773800b4c8a8ff4fb3006e6fd9df9c"
+  },
+  {
+    "path": "art/creatures/d71-motion.webp",
+    "size": 571104,
+    "sha256": "6bc71160a64daaf89a89b2afac366955ee27261c9e3a42c98462b35dfdf2764f"
+  },
+  {
+    "path": "art/creatures/d71-still.webp",
+    "size": 36982,
+    "sha256": "f20c1f71a3f6f6e784a3f444fbeed3b9f8628671cd88698c6f9a5fda508ee2fa"
   },
   {
     "path": "art/creatures/facing-00.webp",
@@ -872,6 +922,46 @@
       500,
       176
     ]
+  },
+  {
+    "path": "art/creatures/l13-motion.webp",
+    "size": 641934,
+    "sha256": "b5556a9a545c30202f7b74195b6911cda52942b7effb403d59f54339a8b43f2f"
+  },
+  {
+    "path": "art/creatures/l13-still.webp",
+    "size": 40312,
+    "sha256": "13d02e9e7202c3b878c264f648f513161463924c78636c9f55e95fa18c45d64f"
+  },
+  {
+    "path": "art/creatures/l21-motion.webp",
+    "size": 595246,
+    "sha256": "17ccfb32c43283957b7995f526962bf5a39c6196284844a814a06411c7aa68e3"
+  },
+  {
+    "path": "art/creatures/l21-still.webp",
+    "size": 38436,
+    "sha256": "42b0ddff1066a07c335711ce9f68cc5f660e50e7a7ee038b80c123044654ccce"
+  },
+  {
+    "path": "art/creatures/l24-motion.webp",
+    "size": 636000,
+    "sha256": "02f2f03f73f94691abee878cc5c28ed318fcb94dd221abd1f4f0bb967fd0f17d"
+  },
+  {
+    "path": "art/creatures/l24-still.webp",
+    "size": 40690,
+    "sha256": "836fbfdb33c7b962edec7e210405afac3257c1df982767e9be66b1c10936b850"
+  },
+  {
+    "path": "art/creatures/l29-motion.webp",
+    "size": 531400,
+    "sha256": "c6d9a3a8dbd2a4b7114c97ae09d661e8741a94ed6af685fe1d18323bc18abec2"
+  },
+  {
+    "path": "art/creatures/l29-still.webp",
+    "size": 35476,
+    "sha256": "c03c54149deae3e9acf0cfb52fbc613ab6251db3c9857d3fa64e3854329004ca"
   },
   {
     "path": "art/dead.webp",

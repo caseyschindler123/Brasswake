@@ -5,6 +5,69 @@ async function open(page){await page.goto('/__dev/game?visual_test=1');await pag
 async function ready(page,id){await page.waitForFunction(id=>__bw.Combat.descriptor(id).ready,id,{timeout:15000});}
 async function run(page,sql){await page.locator('#fight #sql').fill(sql);await page.locator('#kb [data-fn=run]').click();await page.waitForTimeout(350);}
 
+test('Grey Wolf keeps its footing and interaction bounds across native diagonal poses',async({page},info)=>{
+  test.setTimeout(90000);
+  const errors=observeErrors(page);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  await open(page);
+  await page.evaluate(()=>Dev.teleport({region:4,dungeon:0}));
+  await page.waitForFunction(()=>Scene.debug().viewSettled &&
+    Scene.ents().some(e=>e.inst?.art==='b403' && e.spr?.native && e.rendered));
+  const proof=await page.evaluate(async()=>{
+    Scene.pause();
+    const {P,draw}=Scene.debug();
+    const enemies=Scene.ents().filter(e=>e.inst?.art==='b403');
+    const wolf=enemies.find(e=>e.spr?.native && e.rendered);
+    for(const other of enemies)if(other!==wolf)other.hidden=true;
+    Object.assign(wolf,{fx:P.fx+2.4,fy:P.fy+1,dir:'l',tx:P.fx+3,ty:P.fy+1,wd:.24,chase:0});
+    const native=wolf.spr.native;
+    const image=NativeCreatureView.frame;
+    const seen=[];
+    NativeCreatureView.frame=(entry,direction,index,now)=>{
+      const frame=image(entry,direction,index,now);
+      if(entry===native && frame)seen.push([direction,index,frame.originX,frame.originY]);
+      return frame;
+    };
+    try{
+      const end=performance.now()+10000;
+      do{
+        draw();
+        if(seen.length)break;
+        await new Promise(resolve=>setTimeout(resolve,20));
+      }while(performance.now()<end);
+      seen.length=0;
+      const bounds=[];
+      for(const direction of NativeCreatureView.keys){
+        Object.assign(wolf,{dir:direction,tx:P.fx+3,ty:P.fy+1,chase:0});
+        draw();
+        const moving=wolf.rendered;
+        wolf.tx=wolf.ty=null;
+        wolf.chase=1;
+        wolf.combat={...wolf.combat,profile:{windup:.6,magic:false},windupTotal:.6,windup:.01,striking:0};
+        draw();
+        const windup=wolf.rendered;
+        wolf.combat.windup=0;
+        wolf.combat.striking=.34;
+        draw();
+        bounds.push({moving,windup,bite:wolf.rendered});
+      }
+      return {seen,anchor:native.anchor,bounds,slope:Scene.projectHeading(1,0)[1]};
+    }finally{NativeCreatureView.frame=image;}
+  });
+  expect(proof.slope).toBeGreaterThan(.4);
+  const bearings=['dl','l','ul','b','ur','s','dr','f'];
+  expect(proof.seen.map(frame=>frame[0])).toEqual(bearings.flatMap(key=>[key,key,key]));
+  expect(proof.seen.filter((_,i)=>i%3===1).map(frame=>frame[1])).toEqual(bearings.map(()=>11));
+  expect(proof.seen.filter((_,i)=>i%3===2).map(frame=>frame[1])).toEqual(bearings.map(()=>12));
+  for(const frame of proof.seen)expect(frame.slice(2)).toEqual(proof.anchor);
+  for(const {moving,windup,bite} of proof.bounds){
+    expect(moving).toEqual(windup);
+    expect(bite).toEqual(windup);
+  }
+  await screenshot(page,info,'grey-wolf-native-bite');
+  expect(errors).toEqual([]);
+});
+
 test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary reward',async({page},info)=>{
   test.setTimeout(120000);
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});

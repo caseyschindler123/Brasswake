@@ -1,6 +1,46 @@
 const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
 const Rig=require('../src/actor_rig');
 const Baked=require('../src/painted_gaits');
+test('creature motion pages release inactive atlases after leaving the scene',()=>{
+  const requests=[], released=[];
+  class TestImage {
+    set src(url){this.url=url;requests.push(url);}
+    removeAttribute(name){if(name==='src')released.push(this.url);}
+  }
+  const script=fs.readFileSync(require.resolve('../src/native_creature_view.js'),'utf8');
+  const view=vm.runInNewContext(script+';NativeCreatureView',{Image:TestImage});
+  const page={cell:[120,96],motion:'creatures/test-motion.webp',attack:true};
+  view.frame(page,'f',0,100);
+  view.trim(5000);
+  assert.equal(released.length,0);
+  view.frame(page,'f',1,6000);
+  assert.equal(requests.length,1);
+  view.trim(17000);
+  assert.deepEqual(released,requests);
+  view.frame(page,'f',2,18000);
+  assert.equal(requests.length,2);
+});
+test('authored creatures cover each bearing and keep gait and combat phases inside their atlases',()=>{
+  const script=['artcreaturemotion','native_creature_view'].map(name=>
+    fs.readFileSync(require.resolve('../src/'+name+'.js'),'utf8')).join('\n');
+  const {art,view}=vm.runInNewContext(script+';({art:NativeCreatureArt,view:NativeCreatureView})');
+  assert.equal(view.keys.join(' '),'f dl l ul b ur s dr');
+  assert.equal(Object.keys(art).sort().join(' '),'a2 a4 b403 d51 d71 l13 l21 l24 l29');
+  for(const [id,entry] of Object.entries(art)){
+    const [w,h]=entry.cell,[x,y]=entry.anchor;
+    assert.ok(x>0&&x<w&&y>0&&y<h,id);
+    assert.ok(w*h*8*16*4 < 8*1024*1024,id+' motion page exceeds the decoded image budget');
+    assert.ok(entry.stride>0,id);
+    for(let k=0;k<8;k++)assert.equal(view.frameIndex(entry,true,entry.stride*(k+.5)/8),k,id);
+    assert.equal(view.frameIndex(entry,true,entry.stride),0,id+' phase wrap');
+    assert.equal(view.frameIndex(entry,false,0),-1,id+' neutral');
+    const winding={windup:.01,windupTotal:.6,chargedAttack:{type:'contact'}};
+    assert.equal(view.frameIndex(entry,false,0,winding),entry.attack?11:-1,id);
+    assert.equal(view.frameIndex(entry,false,0,{striking:.34}),entry.attack?12:-1,id);
+    assert.equal(view.frameIndex(entry,false,0,{striking:.02}),entry.attack?15:-1,id);
+    assert.equal(view.frameIndex(entry,false,0,{...winding,chargedAttack:{type:'cone',magic:true}}),-1,id);
+  }
+});
 const ctx={ArtData:{}};vm.runInNewContext(fs.readFileSync(require.resolve('../src/artbody.js'),'utf8'),ctx);
 test('every body and direction retains its walking head size throughout the run',()=>{
   const body=ctx.ArtData.body;

@@ -84,7 +84,31 @@ const Scene = (() => {
     creatureTurns.set(id,sprite);
     return sprite;
   }
-  function artMob(k,requestTurns) { const dn = dungeonMob(k,requestTurns); if (dn) return dn; const M = AD && AD.mobs, q = M && M.at[k], wk = M && M.walk ? M.walk[k] : null;
+  const nativeCreatureStills = new Map();
+  function nativeCreatureStill(id, scale, request) {
+    const native = NativeCreatureArt[id];
+    if (!native) return null;
+    if (!have(native.still)) {
+      if (request) img(native.still);
+      return null;
+    }
+    if (!nativeCreatureStills.has(id)) {
+      const [w,h] = native.cell;
+      const bearings = Object.fromEntries(NativeCreatureView.keys.map((key,row) => {
+        const frame = cut(native.still,0,row*h,w,h);
+        [frame.originX,frame.originY] = native.anchor;
+        return [key,[frame]];
+      }));
+      nativeCreatureStills.set(id,{...bearings,native,art:1,msc:scale,big:AD?.mobs?.big?.[id]});
+    }
+    return nativeCreatureStills.get(id);
+  }
+  function artMob(k,requestTurns) {
+    const native = nativeCreatureStill(k,Dungeons.species[k]?.scale || MSC[k] || 1,requestTurns);
+    if (native) return native;
+    const dn = dungeonMob(k,requestTurns);
+    if (dn) return dn;
+    const M = AD && AD.mobs, q = M && M.at[k], wk = M && M.walk ? M.walk[k] : null;
     if (wk != null) { if (!IMG['mobwalk.webp']) img('mobwalk.webp'); if (have('mobwalk.webp')) { const row = i => [0, 1, 2, 3].map(f => cut('mobwalk.webp', (i * 4 + f) * M.ww, wk * M.wh, M.ww, M.wh)); return { f: row(0), l: row(1), s: row(2), b: row(3), art: 1, big: M.big[k], msc: MSC[k] || 1 }; } }   // a walk sheet, once one is packed: four directions, four frames
     const turns = paintedCreatureTurns(k,MSC[k] || 1,requestTurns);
     if (turns) return turns;
