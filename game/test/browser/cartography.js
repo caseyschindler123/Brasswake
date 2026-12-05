@@ -120,7 +120,7 @@ test('cartography dungeon danger signs identify the destination on both stair fa
     const pen = document.querySelector('canvas.over').getContext('2d'), draw = pen.fillText;
     const signs = new Set();
     pen.fillText = function (text,...args) {
-      if (text.includes('Combat Circle')) signs.add(text);
+      if (text.includes('Combat Circle') || /^(?:Down|Up) to Floor /.test(text)) signs.add(text);
       return draw.call(this,text,...args);
     };
     return signs;
@@ -130,20 +130,26 @@ test('cartography dungeon danger signs identify the destination on both stair fa
   }
   await standBy(frame,'stairs',{r:2});
   await expectSign('Floor I · Combat Circle II');
-  await frame.waitForTimeout(3500);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
   await screenshot(page,info,'hunt-sign-sluice-entrance');
   await frame.evaluate(() => {
     __bw.S.gd = -1;
     __bw.DP.enter(2,false);
     const door = Scene.find(e=>e.kind==='dtravel'&&e.to===1);
-    Scene.hop(door.x,door.y+2);
+    for(const e of Scene.ents())if(e.kind==='mon'||e.kind==='keeper'||e.kind==='guard')e.agg=e.wander=0;
+    const {center,inward}=door.flight;
+    Scene.hop(...center.map((value,axis)=>Math.round(value+2*inward[axis])));
   });
   await expectSign('Floor II · Combat Circle III–IV');
-  await frame.waitForTimeout(3500);
+  expect(await signText.evaluate(signs=>signs.has('Down to Floor 2'))).toBe(false);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
   await screenshot(page,info,'hunt-sign-sluice-descent');
   await signText.evaluate(signs=>signs.clear());
   await frame.evaluate(() => __bw.DP.travel(Scene.find(e=>e.kind==='dtravel'&&e.to===1).id));
   await expectSign('Floor I · Combat Circle II');
+  expect(await signText.evaluate(signs=>signs.has('Up to Floor 1'))).toBe(false);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  await screenshot(page,info,'hunt-sign-sluice-ascent');
   await openTab(frame,'map');
   await expect(frame.locator('#view')).toContainText('Combat Circle III–IV');
   expect(errors).toEqual([]);

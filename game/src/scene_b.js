@@ -2680,7 +2680,10 @@
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && !bars.some(b => b.e === e)) {
         let y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
         let labelX=sx;
-        const txt=e.flight?(e.to<0?'Surface':(e.to>map.f?'Down to Floor ':'Up to Floor ')+(e.to+1)):
+        const danger = !plate && !locked && (e.kind === 'stairs' || e.kind === 'dtravel') &&
+          HuntCharts.floorInfo(e.r, e.kind === 'stairs' ? 0 : e.to);
+        const measuredCaption=Boolean(e.flight&&danger);
+        const txt=measuredCaption?danger.caption:e.flight?(e.to<0?'Surface':(e.to>map.f?'Down to Floor ':'Up to Floor ')+(e.to+1)):
           (e.agg&&!e.dead?'Ã¢Å¡Â  ':'')+(e.inst&&e.inst.elite?'Gilded ':'')+e.name;
         let width = o.measureText(txt).width + 6 * dpr;
         if (plate) {
@@ -2692,9 +2695,6 @@
           o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
         } else {
           y=tallyLabelY(sx,y,width,z);
-          const danger = !locked && !e.flight && (e.kind === 'stairs' || e.kind === 'dtravel') &&
-            HuntCharts.floorInfo(e.r, e.kind === 'stairs' ? 0 : e.to);
-          if (danger) y = Math.max(y, (ov.height < 440*dpr ? 104 : 34)*dpr);
           if(e.flight){
             const [heroX,heroY]=sceneGroundPoint(P.fx+.5,P.fy+.5).map(n=>n*z);
             y-=6*dpr;
@@ -2705,18 +2705,23 @@
               else y=heroY-44*z;
             }
           }
-          o.lineWidth = 3 * dpr;
-          o.strokeStyle = 'rgba(8,10,12,.85)';
-          o.strokeText(txt, labelX, y);
-          o.fillStyle = e.kind === 'mon' || e.kind === 'guard' ? (e.inst && e.inst.elite ? '#f3a53f' : '#e8b0a0') : e.kind === 'boss' ? '#e06a50' : '#ece5d0';
-          o.fillText(txt, labelX, y);
+          if (danger) y = Math.max(y, (ov.height < 440*dpr ? 104 : 34)*dpr);
+          if (!measuredCaption) {
+            o.lineWidth = 3 * dpr;
+            o.strokeStyle = 'rgba(8,10,12,.85)';
+            o.strokeText(txt, labelX, y);
+            o.fillStyle = e.kind === 'mon' || e.kind === 'guard' ? (e.inst && e.inst.elite ? '#f3a53f' : '#e8b0a0') : e.kind === 'boss' ? '#e06a50' : '#ece5d0';
+            o.fillText(txt, labelX, y);
+          }
           if (danger) {
             const line = danger.caption, w = Math.min(ov.width - 12*dpr, o.measureText(line).width + 14*dpr);
-            const x = Math.max(6*dpr, Math.min(ov.width-w-6*dpr, sx-w/2));
+            const x = Math.max(6*dpr, Math.min(ov.width-w-6*dpr, labelX-w/2));
+            const captionY = measuredCaption ? y : y-20*dpr;
             o.fillStyle = 'rgba(8,15,22,.92)';
-            o.fillRect(x, y-32*dpr, w, 17*dpr);
+            o.fillRect(x, captionY-12*dpr, w, 17*dpr);
             o.fillStyle = '#f4dfac';
-            o.fillText(line,x+w/2,y-20*dpr,w-10*dpr);
+            o.fillText(line,x+w/2,captionY,w-10*dpr);
+            if (measuredCaption) { labelX=x+w/2; width=w; }
           }
         }
         if (!locked&&!plate) labelTargets.push({ e, x: labelX / dpr, y: y / dpr, width: width / dpr, plate:false });
