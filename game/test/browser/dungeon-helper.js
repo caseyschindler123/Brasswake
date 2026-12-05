@@ -13,6 +13,25 @@ async function closeSheet(f, { preserveDialogue = false } = {}) {
   if(await dialogueClose.isVisible())await dialogueClose.click();
   for(let i=0;i<4&&await f.locator('#say-text').isVisible();i++)await f.locator('#say-text').click();
 }
+// Creature plates follow living targets, so a human can click one while its
+// position is changing. Read the current hit target and use the real pointer.
+async function tapCreaturePlate(f,id){
+  const plate=f.locator('.creature-plate[data-creature-id="'+id+'"]');
+  const hit=await plate.evaluateAll(([node])=>{
+    if(!node)return false;
+    const {x,y,width,height}=node.getBoundingClientRect();
+    return node.contains(document.elementFromPoint(x+width/2,y+height/2));
+  });
+  if(!hit)return false;
+  let box;
+  try{box=await plate.boundingBox({timeout:500});}
+  catch(error){if(error.name!=='TimeoutError')throw error;return false;}
+  if(!box)return false;
+  const page=typeof f.page==='function'?f.page():f;
+  await page.mouse.click(box.x+box.width/2,box.y+box.height/2);
+  return true;
+}
+
 function readyLiveAction({beginner,healed,wardUntil}){
   const view=__bw.Combat.snapshot();
   if(view.resources.hp<=0)return {dead:true};
@@ -81,8 +100,7 @@ async function liveFight(f,stats,answer,limit=60,options){
             return;
           }
           if(choice.select){
-            await f.locator(`.creature-plate[data-creature-id="${choice.select}"]`).click({timeout:Math.max(1,deadline-Date.now())});
-            stats.targetsChanged=(stats.targetsChanged||0)+1;
+            if(await tapCreaturePlate(f,choice.select))stats.targetsChanged=(stats.targetsChanged||0)+1;
             continue;
           }
           if(choice.step){
@@ -476,8 +494,9 @@ async function interact(f,id,stats,recovering=false,beforeClick){
     const plate=f.locator('.creature-plate[data-creature-id="'+id+'"]');
     const name=await f.evaluate(id=>Scene.find(e=>e.id===id)?.name,id);
     const context=f.locator('#world-contact');
-    if(await plate.isVisible())await plate.click();
-    else if(name&&await context.isVisible()&&(await context.innerText()).endsWith(name)){
+    if(await plate.isVisible()){
+      if(!await tapCreaturePlate(f,id))continue;
+    }else if(name&&await context.isVisible()&&(await context.innerText()).endsWith(name)){
       const contact=context.filter({hasText:name});
       try{
         await contact.click({timeout:2000});
