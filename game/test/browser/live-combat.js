@@ -365,7 +365,10 @@ test('sprinting through a hostile pack exposes the moving hero to independent at
     return {...lane,ids};
   });
   const stick=await page.locator('#movement-joystick').boundingBox();
-  await page.mouse.move(stick.x+stick.width*.9,stick.y+stick.height/2);
+  // The fixture runs east in world space. Steer along its projected heading.
+  const [sx,sy]=await page.evaluate(()=>Scene.projectHeading(1,0));
+  const radius=stick.width*.4;
+  await page.mouse.move(stick.x+stick.width/2+sx*radius,stick.y+stick.height/2+sy*radius);
   await page.mouse.down();
   try{
     await page.waitForFunction(lane=>Scene.debug().P.fx>=lane.x+10&&lane.ids.every(id=>runningHits[id]>0),lane,{timeout:10000});
