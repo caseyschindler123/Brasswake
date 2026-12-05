@@ -8,6 +8,7 @@
 
   function adventurerPoint(m, at, radius, avoid) {
     if (!at) return null;
+    at=at.map(Math.round);
     for (let d=0;d<=radius;d++) for(let dy=-d;dy<=d;dy++){
       const dx=d-Math.abs(dy);
       for(const x of dx?[at[0]-dx,at[0]+dx]:[at[0]]){
@@ -114,7 +115,7 @@
   }
 
   function adventurerPortalPoint(d,e){
-    return adventurerPoint(d,[e.x,e.y+1],3) || d.layout.entry;
+    return adventurerPoint(d,e.flight?.landing||[e.x,e.y+1],3) || d.layout.entry;
   }
 
   function adventurerRisk(look,e){

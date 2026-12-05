@@ -745,29 +745,31 @@ test('regional adventurer takes reciprocal stairs with the same equipment, wound
     const hunter=view.roster.people[13], rt=view.runtime.get(hunter.id);
     if(!rt)throw Error('Adventurer route has not initialized');
     for(const e of m.ents)if(e.kind==='mon')e.agg=e.wander=0;
-    Scene.hop(portal.x,portal.y+2);
-    hunter.scene=1;hunter.leg=0;hunter.at=[portal.x+1,portal.y+1];
+    const approach=portal.flight.landing.map(Math.round);
+    const clear=([x,y])=>!m.solid[y*m.w+x]&&!m.occ.has(y*m.w+x);
+    const start=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[approach[0]+dx,approach[1]+dy])
+      .find(at=>clear(at)&&DungeonDiagonal.sameFloorStep(m.layout.flights,at,approach));
+    if(!start)throw Error('No adjacent traveler approach to the measured flight');
+    const camera=[[2,0],[-2,0],[0,2],[0,-2]]
+      .map(([dx,dy])=>[approach[0]+dx,approach[1]+dy])
+      .find(at=>clear(at)&&DungeonDiagonal.sameFloorStep(m.layout.flights,at,approach));
+    if(!camera)throw Error('No safe player overlook beside the traveler flight');
+    Scene.hop(...camera);
+    hunter.scene=1;hunter.leg=0;hunter.at=start;
     hunter.wait=0;hunter.hunt=0;hunter.hp=42;hunter.bag=[{key:'hide',n:2}];
     rt.path=null;
-    rt.route=[{scene:1,at:[portal.x,portal.y+1],action:'stairs',portal,next:2},
-      {scene:2,at:portal.arrival,action:'look'}];
-    return {id:hunter.id,name:rt.look.name,gear:rt.look.gear,approach:[portal.x,portal.y+1],portal:portal.id};
+    rt.route=[{scene:1,at:approach,action:'stairs',portal,next:2},
+      {scene:2,at:portal.arrival.map(Math.round),action:'look'}];
+    return {id:hunter.id,name:rt.look.name,gear:rt.look.gear,portal:portal.id,
+      arrival:portal.arrival.map(Math.round)};
   });
   await page.waitForFunction(id=>__bw.A.adventurers.people[id].event?.kind==='stairs',before.id);
-  await require('./movement').drivePath(page,[before.approach],false);
-  const tap=await page.evaluate(id=>{
-    const {map,cam,zoom,interactionDistance}=Scene.debug(), portal=map.ents.find(e=>e.id===id);
-    if(!Number.isFinite(interactionDistance(portal)))throw Error('Player cannot reach staircase');
-    const box=document.querySelector('#stage').getBoundingClientRect();
-    const [x,y]=Scene.projectGround(portal.x+.5,portal.y+.5);
-    return {x:box.left+x,y:box.top+y-5*zoom};
-  },before.portal);
-  await page.mouse.click(tap.x,tap.y);
+  await require('./dungeon-helper').crossDoor(page,before.portal,{fixture:true});
   await page.waitForFunction(id=>Scene.debug().map.f===1&&Scene.debug().adventurers?.actors.get(id)?.rendered,before.id);
   expect(await page.evaluate(id=>{
     const e=Scene.debug().adventurers.actors.get(id);
-    return {name:e.name,gear:e.carried,hp:e.adventurer.hp,bag:e.adventurer.bag};
-  },before.id)).toEqual({name:before.name,gear:before.gear,hp:42,bag:[{key:'hide',n:2}]});
+    return {name:e.name,gear:e.carried,hp:e.adventurer.hp,bag:e.adventurer.bag,at:e.adventurer.at};
+  },before.id)).toEqual({name:before.name,gear:before.gear,hp:42,bag:[{key:'hide',n:2}],at:before.arrival});
   expect(errors).toEqual([]);
 });
 

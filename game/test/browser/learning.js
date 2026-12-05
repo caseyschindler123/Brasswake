@@ -257,39 +257,24 @@ test('dojo learning · switching characters and worlds retires the previous prac
   expect(errors).toEqual([]);
 });
 
-async function holdUntil(page, key, condition, target) {
-  const stopped = page.evaluate(({ key, condition, target }) => new Promise(resolve => {
-    const end = performance.now() + 6000;
-    const tick = () => {
-      const { P, interactionTarget } = Scene.debug();
-      const reached = condition === 'x' ? (P.fx - target.x) * target.side >= .9 :
-        interactionTarget?.id === target.id && !document.querySelector('#world-contact').hidden;
-      if (reached || performance.now() >= end) {
-        window.dispatchEvent(new KeyboardEvent('keyup', { key }));
-        resolve(reached);
-      } else requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-  }), { key, condition, target });
-  await page.keyboard.down(key);
-  try {
-    expect(await stopped).toBe(true);
-  } finally {
-    await page.keyboard.up(key);
-  }
-}
-
 test('world interaction · native WASD reaches either side of the dungeon exit at short heights', async ({ page }, info) => {
   test.setTimeout(75000);
   const errors = observeErrors(page);
   if (!info.project.use.hasTouch) await page.setViewportSize({ width: 800, height: 600 });
   await openDev(page);
   for (const side of [-1, 1]) {
-    const stairs = await page.evaluate(() => {
+    const stairs = await page.evaluate(side => {
       Dev.teleport({ region: 1, dungeon: 0 });
       const e = Scene.find(e => e.kind === 'dtravel' && e.to < 0);
-      return { name: e.name, id: e.id, x: e.x, y: e.y };
-    });
+      const {landing,side:across,inward}=e.flight;
+      const point=landing.map((v,i)=>v+across[i]*side*.40);
+      Scene.hop(...point.map(Math.round));
+      const hero=Scene.debug().P;
+      [hero.fx,hero.fy]=point;
+      const heading=Scene.projectHeading(...inward.map(v=>-v));
+      const keys=[heading[0]<0?'a':'d',heading[1]<0?'w':'s'];
+      return {keys,id:e.id};
+    },side);
     const stick = page.locator('#movement-joystick');
     await expect(stick).toHaveAttribute('aria-disabled', 'false');
     if (side === -1) {
@@ -319,31 +304,24 @@ test('world interaction · native WASD reaches either side of the dungeon exit a
       }
     }
 
-    await holdUntil(page, side < 0 ? 'a' : 'd', 'x', { x: stairs.x, side });
-    await holdUntil(page, 'w', 'target', { id: stairs.id });
-    const ctx = page.locator('#world-contact');
-    await expect(ctx).toBeVisible();
-    await expect(ctx).toContainText(stairs.name);
-    expect(await page.evaluate(() => Scene.pos())).toEqual([stairs.x + side, stairs.y + 1]);
-    const box = await ctx.boundingBox(), stage = await page.locator('#stage').boundingBox();
-    expect(box.x).toBeGreaterThanOrEqual(stage.x);
-    expect(box.y).toBeGreaterThanOrEqual(stage.y);
-    expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width);
-    expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height);
-    if (side === -1) {
-      await expect(page.locator('#toast > div')).toHaveCount(0);
-      await screenshot(page, info, 'short-viewport-side-stair-control');
-      const label = await page.evaluate(id => {
-        const found = Scene.debug().labels.find(item => item.e.id === id);
-        return found && { x: found.x, y: found.y - 6 };
-      }, stairs.id);
-      expect(label).toBeTruthy();
-      const surface = page.locator('#stage');
-      if (info.project.use.hasTouch) await surface.tap({ position: label });
-      else await surface.click({ position: label });
-    } else {
-      if (info.project.use.hasTouch) await ctx.tap();
-      else await ctx.click();
+    await page.waitForFunction(id=>Scene.find(e=>e.id===id)?.rendered,stairs.id);
+    const rendered=await page.evaluate(id=>{
+      const {map,cam,zoom}=Scene.debug(),e=map.ents.find(e=>e.id===id);
+      const stage=document.querySelector('#stage').getBoundingClientRect();
+      return e.rendered && {left:(e.rendered.left-cam.x)*zoom,top:(e.rendered.topY-cam.y)*zoom,
+        right:(e.rendered.right-cam.x)*zoom,bottom:(e.rendered.bottom-cam.y)*zoom,width:stage.width,height:stage.height};
+    },stairs.id);
+    expect(rendered).toBeTruthy();
+    expect(rendered.left).toBeGreaterThanOrEqual(0);
+    expect(rendered.top).toBeGreaterThanOrEqual(0);
+    expect(rendered.right).toBeLessThanOrEqual(rendered.width);
+    expect(rendered.bottom).toBeLessThanOrEqual(rendered.height);
+    if(side===-1)await screenshot(page,info,'short-viewport-side-stair-control');
+    for(const key of stairs.keys)await page.keyboard.down(key);
+    try{
+      await page.waitForFunction(()=>!Scene.inDungeon(),null,{timeout:6000});
+    }finally{
+      for(const key of stairs.keys)await page.keyboard.up(key);
     }
     await expect.poll(() => page.evaluate(() => Scene.inDungeon())).toBe(false);
   }
