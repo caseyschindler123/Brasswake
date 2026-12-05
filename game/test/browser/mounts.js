@@ -253,6 +253,8 @@ test('mounts · a purchased horse survives device reload and import in its origi
   account.worlds[0].slots[1] = character('Townsmith');
   account.worlds[1].slots[0] = character('Other Rider');
   await page.addInitScript(value => {
+    // Use the device mute preference so navigation leaves no audio preload to cancel.
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
     if (!localStorage.getItem('brasswake.acct.v9')) localStorage.setItem('brasswake.acct.v9', JSON.stringify(value));
   }, JSON.parse(JSON.stringify(account)));
   await page.goto('/index.html?visual_test=1');
