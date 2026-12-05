@@ -79,10 +79,12 @@ test('a gate can be inspected from its end while secret controls use their own a
   assert.equal(inReach(actor(5, 5), gate, map), false);
 });
 
-test('every built dungeon portal works from each of its three landing cells', () => {
+// Current diagonal stairs are movement-triggered and covered by dungeons.test.js.
+// The old three-face interaction still describes the preceding layout fixtures.
+test('legacy dungeon portals are reachable from all three landing cells', () => {
   for (let region = 1; region <= 8; region++) {
     for (let floor = 0; Dungeons.floor(region, floor); floor++) {
-      const layout = Dungeons.build(region, floor), map = grid(layout.w, layout.h);
+      const layout = Dungeons.previousBuild(region, floor), map = grid(layout.w, layout.h);
       map.solid = layout.tiles.map(tile => tile === Dungeons.WALL || tile === Dungeons.WATER || tile === Dungeons.HAZARD);
       const portals=layout.entities.filter(e=>e.kind==='dtravel'&&(e.support||e.portal));
       const builtPortalCount=floor===3||(region===1&&floor<2)?1:2;
