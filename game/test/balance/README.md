@@ -1,5 +1,43 @@
 # Earned regional campaigns
 
+## Whole-world creature combat acceptance
+
+Run the following from the repository root. Start a local Dev server against the
+candidate with the final dungeon layouts loaded. Use that candidate's code to
+replay the snapshot. Node reads the same browser callbacks as the campaign
+studies below.
+
+```powershell
+node game/test/balance/creature-route-snapshot.cjs work/creature-routes-input.json http://localhost:31902
+node game/test/balance/creature-routes.cjs work/creature-routes-input.json work/creature-routes.json 32 805901
+node game/test/balance/creature-survival.cjs work/creature-survival.json 1000 604219
+# With the archived release-*-saves.jsonl cohort available
+node game/test/balance/creature-earned.cjs <checkpoint-dir> work/creature-earned.json 64 716831
+```
+
+The snapshot records the local build receipt, physical obstruction and opacity,
+spawn IDs and positions, and stair or objective approaches for every floor.
+It also captures eight surface roads, 16 lairs and eight hunting grounds.
+Keep a copy of the input alongside the results so the same paths can be
+replayed after a rules change. Recapture when terrain or spawn placements change.
+
+The route runner follows a terrain-valid route each way and replays a pair of
+equal-length exposed and covered paths from the same tile whenever the layout
+supports that comparison. It reports ranged launches, geometric contacts, HP
+lost, deaths and timeouts. Exposure replays use fixed running speed and omit
+body blocking. The separate pack comparison exercises a natural add and two
+already-engaged creatures at full or 55% HP for each region with a suitable
+pair. The survival runner covers matched gear with skill offsets, incorrect
+SQL, Mend, late draughts and six consecutive pulls with carried wounds and
+supplies. Twenty modeled seconds per query are spent outside the combat clock.
+The earned-gear check replays every ready swords, archery and magery campaign
+checkpoint for regions 3, 5 and 7 and records the input hashes. It carries
+the equipment and resources from those checkpoints into the encounter.
+Use the actual browser movement checks and release gates to verify tap,
+movement and floor transitions in the combined build.
+
+## Regional campaign runs
+
 Run the estate balance studies on the selected code with a common seed block:
 
 ```powershell

@@ -79,6 +79,7 @@ const createArena = new Function('LiveCombat','ActorRig','Movement','Interaction
   '"use strict";',
   'const locked=false,document={hidden:false},world=null,revealedVenue=()=>false;',
   'const clearSight=(...coords)=>LiveCombat.clearLine(...coords,combatOpaque);',
+  'const creatureRelease=(actor,attack)=>host.creatureRelease?.(actor,attack);',
   'const clearSceneControls=()=>Movement.stop(P), onTile=noop, advanceGait=noop, landmarkStepClear=(_map,...step)=>geometry.clearStep?.(...step)??true;',
   'const terrainBlocked=(x,y)=>x<0||y<0||x>=map.w||y>=map.h||!!map.solid[y*map.w+x]||!!geometry.occupied?.has(y*map.w+x);',
   `function blocked(x,y,ignore) {
@@ -186,6 +187,7 @@ function runBattle(config) {
   const entities=()=>enemies;
   const incoming=pull&&Object.fromEntries(enemies.map(foe=>[foe.id,{
     chasedAt:null,noticedPosition:null,returnedAt:null,attacks:0,hits:0,damage:0,overlapAttacks:0,overlapDamage:0,
+    launches:0,contacts:0,
   }]));
   const falls=[];
   let overlapSeconds=0,peakPursuers=0,retreatAt=null,retreatStep=0,exit=null,killer=null,firstDamageAt=null;
@@ -221,7 +223,14 @@ function runBattle(config) {
   };
   const worldHost={combatEnabled:yes,combatRunning:()=>!defeated&&s.hp>0,aggro:yes,
     combatEnemy:target=>combat.enemy(target),combatTick:(dt,moving)=>combat.tick(dt,moving),
-    combatHit:(target,enemy,flight)=>combat.hit(target,enemy,flight),
+    combatHit:(target,enemy,flight)=>{
+      if(pull&&flight?.at)incoming[target.id].contacts++;
+      return combat.hit(target,enemy,flight);
+    },
+    creatureRelease:(target,attack)=>{
+      if(pull)incoming[target.id].launches++;
+      record('release',{foeId:target.id,attackType:attack.type});
+    },
     crossDungeonDoor:door=>{exit=door.id;record('exit',{door:door.id});},
     combatBleed:(target,n)=>combat.bleed(target,n),
     combatSelect:pull?(target,automatic)=>{
@@ -266,8 +275,8 @@ function runBattle(config) {
             if(s.hp===0)killer=args[0].id;
           }
           if(bothChasing){ledger.overlapAttacks++;ledger.overlapDamage+=loss;}
-          record('enemy',{foeId:args[0].id,damage:loss,bothChasing,position:[round(player.fx),round(player.fy)]});
-        }else record('enemy',{damage:loss});
+          record('enemy',{foeId:args[0].id,damage:loss,rolledDamage:amount,bothChasing,position:[round(player.fx),round(player.fy)]});
+        }else record('enemy',{damage:loss,rolledDamage:amount});
         return amount;
       },
       settled:noop,present:noop,finish:noop,backstab:()=> 'Front approach',circle:()=>encounter.r,
@@ -284,14 +293,20 @@ function runBattle(config) {
   else assert(combat.prepare(encounter));
   es=combat.enemy(e);
   if(ranked)assert(e.engaged&&s.hp===Progression.maxHp(s),'Native ranked bout did not start');
-  if(pull){
+  if(pull&&pull.engage!==false){
     assert(arena.engage(primary),'Could not open the primary pull');
     incoming[primary.id].chasedAt=0;
     incoming[primary.id].noticedPosition=[px,py];
     record('chase',{foeId:primary.id,position:[px,py]});
+    if(pull.engageOthers)for(const foe of enemies.slice(1)){
+      assert(arena.engage(foe),'Could not open the additional pull');
+      incoming[foe.id].chasedAt=0;
+      incoming[foe.id].noticedPosition=[px,py];
+      record('chase',{foeId:foe.id,position:[px,py]});
+    }
   }
   const startingHp=s.hp, startingMana=s.mana, startingEnemyHp=es.max;
-  let nextCheck=0;
+  let nextCheck=pull?.runOnly?Infinity:0;
   // Characters get first use of the selected, ready weapon. No world time passes
   // while answering. The clock advances even on failed attempts and free repairs.
   function submit(result) {
@@ -365,7 +380,7 @@ function runBattle(config) {
     const fromX=player.fx,fromY=player.fy;
     player.moving=(vx||vy)?Movement.advance(player,vx,vy,step,arena.playerBlocked,
       undefined,geometry.clearStep,geometry.slideStep)>0:false;
-    if(retreatAt!==null)arena.crossDoor(fromX,fromY);
+    if(retreatAt!==null&&pull.crossExit!==false)arena.crossDoor(fromX,fromY);
   }
   while(activeSeconds<300 && activeSeconds+sqlSeconds<remainingSeconds){
     if(pull&&retreatAt===null&&activeSeconds+1e-7>=pull.retreatAfter){
@@ -406,6 +421,7 @@ function runBattle(config) {
     activeSeconds+=dt;
     if(!e.dead||retreatAt!==null)movePlayer(dt);
     if(exit){status='escape';reason='crossed dungeon exit';break;}
+    if(pull?.runOnly&&retreatStep>=pull.retreatPath.length){status='escape';reason='reached route endpoint';break;}
     arena.step(dt);
     if(defeated||s.hp<=0||status==='loss')break;
     if(pull){

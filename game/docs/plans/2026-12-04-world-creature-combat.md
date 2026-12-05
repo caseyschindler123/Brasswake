@@ -61,3 +61,35 @@ These are proposed attacks for existing creatures. Counts give baseline ordinary
 6. **Review before closing.** Use the existing creature art manifests, scene renderer, live combat controller, spell effects, dungeon/world builders and balance harness. Exercise saved characters and returning sessions through normal game entry points. Attach the roster, route results, balance comparison and reviewed visual evidence to the implementation record. Mark each region complete only after both its outdoor and underground checks pass.
 
 Implementation references include the [creature art guide](../03_ART_STYLE.md), [live combat rules](../../src/live_combat.js), [combat controller](../../src/combat_controller.js), [visual effects](../../src/effects.js), [dungeon definitions](../../src/dungeons.js), [wilderness camps](../../src/wilderness_camps.js) and [battle studies](../../test/balance/README.md).
+
+## Acceptance measurements on the revised dungeons
+
+The route snapshot captured the eight road samples, 16 lairs, eight hunting grounds and all 32 floors from a local build combining creature commit `abec5a1` and dungeon commit `227357b`. All floors had a physical path from the entry to within two tiles of the forward stair or final objective. Snapshot SHA-256 was `0afd8fb2f24eae387cb3757e29e68e3a5e32636b4978d3050dd3801cfd52ba38`. The [study commands](../../test/balance/README.md#whole-world-creature-combat-acceptance) accept the same inputs and seeds.
+
+| Region | Equal-length path pairs | Exposed projectile contacts | Covered projectile contacts | Approach deaths | Return deaths |
+|---|---:|---:|---:|---:|---:|
+| Tallyport | 4 | 128 | 0 | 25/384 | 0/384 |
+| Brackwater | 3 | 0 | 0 | 18/512 | 19/512 |
+| Haverly | 6 | 128 | 0 | 27/512 | 18/512 |
+| Four Fords | 6 | 128 | 0 | 0/512 | 0/512 |
+| Cinderwick | 4 | 192 | 0 | 0/512 | 0/512 |
+| Kell | 3 | 128 | 0 | 0/512 | 0/512 |
+| Highwatch | 5 | 192 | 0 | 0/512 | 0/512 |
+| Aldermoot | 7 | 256 | 0 | 0/512 | 0/512 |
+
+From 2,432 starts per exposure arm, an exposed route produced 1,152 geometric projectile contacts and 640 runs with HP loss. Cover produced zero contacts across 640 shots already released. Other covered runs broke sight before release. In Brackwater, 192 exposed shots were released and missed the runner on the sampled paths. The quiet samples were the Split Weir and the Tallyport road stretch. Approach and return paths measured the three nearest eligible authored pursuers, with primary skill matched to the first opponent. There were zero route timeouts. The route replay omits body blocking and human reaction delay, so the percentages describe these particular routes only.
+
+**Crowded routes.** Every death in the natural approach and return replay was on a second-floor mage route. The hotspots were Flooded Stores (25/32 approaching at skill 34), Reed Channels (18/32 approaching and 19/32 returning at skill 32), and Kings’ Passage (27/32 approaching and 18/32 returning at skill 45). The revised Silk Galleries route went from 18/32 deaths in each direction in the earlier snapshot to zero in the final snapshot. The prepared pack study found a two-creature engagement in each region. An injured robe mage who won all 64 solo Bell Wraith fights died in 51/64 after naturally adding a Drowned Bailiff, with five timeouts. The Silk Galleries Lantern Ghost killed 50/64 injured robe mages solo and all 64 with the Hedge Stalker add. These samples include the existing deep-floor damage rules, which are especially consequential on matched low-armor builds in these rooms.
+
+| Matched robe mage, six pulls | No heal | Four bandages | Three draughts at 50% HP | Three draughts at 30% HP | Mend |
+|---|---:|---:|---:|---:|---:|
+| Ashwing Dragon | 86.6% | 90.1% | 49.6% | 86.9% | 36.8% |
+| Frost Giant | 20.5% | 25.5% | 5.9% | 18.3% | 6.4% |
+| Crystal Seer | 38.2% | 46.1% | 1.0% | 1.1% | 1.3% |
+| Glacier Seer | 72.6% | 81.1% | 24.7% | 36.4% | 9.3% |
+
+Each healing cell used 1,000 trials with 90% correct SQL, carrying wounds, skills, supplies and mana between fights. Ashwing's mage usually first drank in fight two when using the half-HP trigger and used 2.36 draughts per trip on average. At half HP, an armored swordsman died in 0/1,000 six-dragon trips with draughts and a leather archer died in 396/1,000. With half the queries correct, a fresh matched robe mage without healing died in 141/1,000 Ashwing fights and 95/1,000 Glacier Seer fights. The single-fight study also sampled 75% and 25% correct, and paired builds ten primary-skill points below and above the rating.
+
+**Under-level cutoff.** At skill 50, the robed mage with draughts lost 464/1,000 to the Bellows Drake and 359/1,000 to the Reed Hexer. At 51 both sets went 0/1,000. The lower settings sampled both the 40 and 50 thresholds. Archived earned checkpoint gear was also replayed using eight ready saves per discipline in Haverly, Cinderwick and Highwatch. Those mages, swords users and archers each had 0/512 deaths against the chosen Lich, Ashwing Dragon or Glacier Seer without healing, with a one-sample 95% upper bound of about 0.75% per recorded row. Those claims apply to the saved builds and fresh fights.
+
+The result files in the worktree's `work/creature-evidence/` folder hold individual scene paths, encounter counts, Wilson intervals, exact seeds and build assumptions. Use `final-dungeon-routes.json`, `final-dungeon-input.json`, `survival.json` and `earned.json`. Preserve the data for fixed-seed comparison. The release candidate still needs hosted checks, and physical-device behavior remains unverified.
