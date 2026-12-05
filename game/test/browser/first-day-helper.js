@@ -204,7 +204,14 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   // Follow a common Wharf Rat for the earned first fight. Circle 0 shore
   // wildlife is covered by the ready-action SQL test and can leave melee reach.
   await visit(f,'mon',stats,{r:1,template:'b101'});await beginnerFight(f,stats);await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(6);
-  await speech(f);await f.locator('#nav [data-t=bag]').click();
+  // The gift is granted before Tamsin's queued line opens. Dismiss that line
+  // before tapping Bag, which a conversation can intercept during the click.
+  await expect(f.locator('#say-text')).toContainText('Open your Bag');
+  await speech(f);
+  await expect(f.locator('#say')).toBeHidden();
+  const bag = f.getByRole('button', {name:'Bag', exact:true});
+  await bag.click();
+  await expect(f.locator('#doll')).toBeVisible();
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   const gift=await f.evaluate(()=>__bw.S.gk);
   await f.locator(`[data-a=item][data-id="${gift}"]`).click();

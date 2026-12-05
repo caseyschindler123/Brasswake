@@ -6,6 +6,9 @@ const { landmarkProof } = require('./landmark-proof');
 const position = frame => frame.evaluate(() => Scene.pos());
 
 test('venues · the dojo west stair rail clears the gallery wall in both directions',async({page},info)=>{
+  // Allow all three physical round trips and the evidence capture on WebKit.
+  // Each movement below still has its own seven-second deadline.
+  test.setTimeout(90_000);
   const errors=observeErrors(page),frame=await surface(page);
   const {street,landing}=await frame.evaluate(()=>{
     const v=Scene.venues().find(v=>v.type==='dojo'&&v.r===1);
