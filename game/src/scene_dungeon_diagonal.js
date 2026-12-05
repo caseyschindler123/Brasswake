@@ -55,6 +55,73 @@
     return rc&&have(DungeonArt.image)?cut(DungeonArt.image,...rc):null;
   }
 
+  // Bank stain and ice fractures follow the world edge through chunk cuts.
+  // All paint stays on its own top plane; the existing drop mask owns depth.
+  function diagonalShore(g,m,x,y,dx,dy,wet) {
+    const ax=x+(dx>0?1:0),ay=y+(dy>0?1:0);
+    const ice=m.r===7;
+    const point=(t,offset)=>[(ax+Math.abs(dy)*t-dx*offset)*TS,
+      (ay+Math.abs(dx)*t-dy*offset)*TS];
+    const line=(scale,phase)=>{
+      const points=[];
+      for(let j=0;j<=4;j++){
+        const t=j/4, u=ax+Math.abs(dy)*t,v=ay+Math.abs(dx)*t;
+        const s=u*.81+v*.73;
+        const profile=.51+.24*Math.sin(s*1.68+phase)+.15*Math.cos(s*3.19+m.f);
+        points.push(point(t,scale*profile));
+      }
+      return points;
+    };
+    const edge=[point(0,0),point(1,0)];
+    const spread=wet?(ice?.48:.66):ice?.34:.67;
+    diagonalPolygon(g,[...edge,...line(spread,1).reverse()],
+      wet?(ice?'#49738761':'#70675666'):(ice?'#adc8d32b':'#47342839'));
+    diagonalPolygon(g,[...edge,...line(spread*.66,1).reverse()],
+      wet?(ice?'#0f263966':'#172b2b68'):(ice?'#82a3b738':'#4b34295a'));
+    const knot=hash(ax,ay,m.f*39+m.r);
+    if(wet){
+      if(knot<.43)return;
+      // Submerged scree and broken ice sit on the water side of the edge.
+      const start=.11+knot*.19, reach=.15+knot*.52;
+      const stone=[point(start,.10),point(start+.16,reach*.77),point(.65,reach),
+        point(.88,reach*.61),point(.94,.14),point(.61,.065)];
+      diagonalPolygon(g,stone,ice?'#4c758987':'#6157438f');
+      diagonalPolygon(g,[stone[1],stone[2],stone[3],point(.71,reach*.57)],
+        ice?'#7c9eac57':'#89745a74');
+      return;
+    }
+    if(knot<.32)return;
+    const vein=ice?[point(.13,.05),point(.35,.19),point(.59,.091),point(.72,.32)]:
+      [point(.07,.16),point(.28,.46*knot),point(.51,.27),point(.72,.16),point(.94,.07)];
+    g.beginPath();g.moveTo(...vein[0]);
+    if(ice)for(const p of vein.slice(1))g.lineTo(...p);
+    else {
+      g.bezierCurveTo(...vein[1],...vein[2],...vein[3]);g.lineTo(...vein[4]);
+    }
+    g.lineCap='round';g.lineJoin='round';
+    g.strokeStyle=ice?'#43667694':'#39271cb8';g.lineWidth=ice?1.05:3.9*knot;
+    g.stroke();
+    if(!ice){
+      g.strokeStyle='#c18b6479';g.lineWidth=1.6*knot;g.stroke();
+      g.beginPath();g.moveTo(...vein[2]);g.lineTo(...point(.60,.48*knot));g.lineTo(...point(.75,.65*knot));
+      g.strokeStyle='#4c3527af';g.lineWidth=1.9*knot;g.stroke();
+    }
+  }
+
+  function diagonalIceCrossing(g,m,x,y) {
+    const X=x*TS,Y=y*TS;
+    const bank=dungeonEdges.find(([dx,dy])=>m.dt[(y+dy)*m.w+x+dx]===1);
+    let light='#aac5d341';
+    if(bank){
+      const [dx,dy]=bank,edgeX=X+(dx>0?TS:0),edgeY=Y+(dy>0?TS:0);
+      light=g.createLinearGradient(edgeX,edgeY,edgeX-dx*TS,edgeY-dy*TS);
+      light.addColorStop(0,'#aac5d300');
+      light.addColorStop(.55,'#aac5d322');
+      light.addColorStop(1,'#aac5d341');
+    }
+    g.fillStyle=light;g.fillRect(X,Y,TS,TS);
+  }
+
   function diagonalGround(m,g,x0,y0) {
     const { theme,glyphs }=m.layout;
     const floor=diagonalTexture(m,'floor'),deck=diagonalTexture(m,'deck'),water=diagonalTexture(m,'hazard');
@@ -62,10 +129,11 @@
     g.imageSmoothingEnabled=true;
     for(let y=y0;y<y0+CS;y++)for(let x=x0;x<x0+CS;x++){
       const i=y*m.w+x,t=x>=m.w||y>=m.h?0:glyphs[i]==='K'?(m.diagonalIslands.has(i)?2:1):m.dt[i],X=x*TS,Y=y*TS;
-      g.fillStyle=t===1?theme.floor:t===4?theme.bridge:t===2?theme.water:t===3?theme.hazard:'#161b22';
+      const naturalCrossing=t===4&&(m.r===4||m.r===7);
+      g.fillStyle=t===1||naturalCrossing?theme.floor:t===4?theme.bridge:t===2?theme.water:t===3?theme.hazard:'#161b22';
       g.fillRect(X,Y,TS,TS);
-      const art=t===1?floor:t===4?([3,6,7].includes(m.r)?floor:deck):t===2||t===3?water:null;
-      if(geology&&t===1){
+      const art=t===1||naturalCrossing?floor:t===4?([3,6].includes(m.r)?floor:deck):t===2||t===3?water:null;
+      if(geology&&(t===1||naturalCrossing)){
         const u=geology.width/geologyPeriod,v=geology.height/4;
         g.drawImage(geology,geologyIndex(x+m.f*3)*u,(y+m.r)%4*v,u,v,X,Y,TS,TS);
         g.fillStyle=m.r===7?'#d0e6ef57':m.r===6?'#bab0ca26':'#aa745d2b';
@@ -78,14 +146,21 @@
       }
       g.globalAlpha=1;
       if(t===1||t===4){
-        const glaze=glyphs[i]==='+'?'#f7dcb023':t===4?'#d9af7231':
-          ['#0d12172b','#18212e39','#15142347','#180f1b50'][m.f];
+        const grade=['#0d12172b','#18212e39','#15142347','#180f1b50'][m.f];
+        const glaze=naturalCrossing?grade:
+          glyphs[i]==='+'?'#f7dcb023':t===4?'#d9af7231':
+          grade;
         g.fillStyle=glaze;g.fillRect(X,Y,TS,TS);
+        if(naturalCrossing&&m.r===7)diagonalIceCrossing(g,m,x,y);
         if(!m.dt[i-1]&&x>0){g.fillStyle='#10121732';g.fillRect(X,Y,4,TS);}
         if(!m.dt[i-m.w]&&y>0){g.fillStyle='#10121744';g.fillRect(X,Y,TS,5);}
         for(const [dx,dy] of dungeonEdges){
           const nx=x+dx,ny=y+dy;
           if(nx<0||nx>=m.w||ny<0||ny>=m.h||m.dt[ny*m.w+nx]!==2)continue;
+          if(m.r===4||m.r===7){
+            diagonalShore(g,m,x,y,dx,dy,false);
+            continue;
+          }
           const width=t===4?2:3+Math.round(hash(dx?x:Math.floor(x/3),dy?y:Math.floor(y/3),m.r*67+m.f)*3);
           g.fillStyle=m.r===7?'#d8e4ec39':m.r===5?'#56302555':m.r===4?'#36292346':'#4a555b3d';
           g.fillRect(dx>0?X+TS-width:X,dy>0?Y+TS-width:Y,dx?width:TS,dy?width:TS);
@@ -95,7 +170,12 @@
         g.fillStyle=t===3&&m.r===5?'#ff7a284f':m.r===7?'#183144ad':m.r===6?'#091e31b8':'#194e5a88';
         g.fillRect(X,Y,TS,TS);
         for(const [dx,dy] of dungeonEdges){
+          if(x+dx<0||y+dy<0||x+dx>=m.w||y+dy>=m.h)continue;
           if(![1,4].includes(m.dt[i+dx+dy*m.w]))continue;
+          if(m.r===4||m.r===7){
+            diagonalShore(g,m,x,y,dx,dy,true);
+            continue;
+          }
           const ax=x+(dx>0?1:0),ay=y+(dy>0?1:0);
           const start=[X+(dx>0?TS:0),Y+(dy>0?TS:0)],end=[start[0]+Math.abs(dy)*TS,start[1]+Math.abs(dx)*TS];
           const depth=(vx,vy)=>3+hash(Math.floor(vx/2),Math.floor(vy/2),m.r*109+m.f)*5;
@@ -203,10 +283,10 @@
     return runs;
   }
 
-  function diagonalFace(m,height,axis,normal,sample,end,natural,nextHeight=height,ledge=false,shoulder=0,cornerA=0,cornerB=0,run=null) {
+  function diagonalFace(m,height,axis,normal,sample,end,natural,nextHeight=height,ledge=false,shoulder=0,cornerA=0,cornerB=0,run=null,joined=shoulder) {
     const material=diagonalTexture(m,'wall');
     const geology=natural&&material&&material===diagonalImage(m,geologyPart(m));
-    const key=[m.r,m.f,height,nextHeight,axis,normal,sample,end,ledge,shoulder,cornerA,cornerB,run?.back,run?.step,run?.root,!!material,!!diagonalImage(m,'wall'),
+    const key=[m.r,m.f,height,nextHeight,axis,normal,sample,end,ledge,shoulder,cornerA,cornerB,run?.back,run?.step,run?.root,joined,!!material,!!diagonalImage(m,'wall'),
       m.r===6&&!!diagonalImage(m,'cliff'),!!geology].join(':');
     if(diagonalFaces.has(key)){
       const warm=diagonalFaces.get(key);
@@ -223,26 +303,28 @@
     const a=[ex+margin,bottom],b=[a[0]+edge[0],a[1]+edge[1]];
     const crestA=[a[0],a[1]-height*TALLY_METRE],crestB=[b[0],b[1]-nextHeight*TALLY_METRE];
     const sign=ledge?normal:-normal;
-    const recess=pt=>[pt[0]+T*.16*sign*(axis?1:-1),pt[1]+T*.08*sign];
+    const shoulderDepth=m.r===6?.085:.16;
+    const recess=pt=>[pt[0]+T*shoulderDepth*sign*(axis?1:-1),pt[1]+T*shoulderDepth*.5*sign];
     const bevel=(pt,corner,bit)=>{
       if(!corner)return shoulder&bit?recess(pt):pt;
-      const [x,y]=rockQuadrants[corner-1],size=T*.16;
+      if(!natural)return pt;
+      const [x,y]=rockQuadrants[corner-1],size=T*shoulderDepth;
       return [pt[0]+size*(x-y),pt[1]+size*(x+y)/2];
     };
     const hiA=bevel(crestA,cornerA,1),hiB=bevel(crestB,cornerB,2);
     const raised=(pt,z)=>{
-      const depth=natural&&!ledge?Math.min(thickness,.16+Math.max(0,z-2)*.067):thickness;
+      const depth=natural&&!ledge?Math.min(thickness,shoulderDepth+Math.max(0,z-2)*(m.r===6?.043:.067)):thickness;
       return [pt[0]+T*depth*sign*(axis?1:-1),pt[1]+T*depth*.5*sign];
     };
     const capAt=(point,z,corner)=>{
       if(!corner)return raised(point,z);
-      const [x,y]=rockQuadrants[corner-1],size=T*.12;
+      const [x,y]=rockQuadrants[corner-1],size=T*(m.r===6?.09:.12);
       return [point[0]+size*(x-y),point[1]+size*(x+y)/2];
     };
     const capA=capAt(hiA,height,cornerA),capB=capAt(hiB,nextHeight,cornerB);
     const color=m.layout.theme.alternate;
     const slice=(material?.width||1)/4, v=material?.height||1;
-    const stretch=(cornerA||cornerB) ? .36 : shoulder ? .17 : 0;
+    const stretch=(cornerA||cornerB) ? .36 : joined ? natural?.18:.22 : 0;
     const crop=geology?[material.width/geologyPeriod*geologyIndex(sample),0,material.width/geologyPeriod,v]:
       [slice*(sample%4),sample<4?0:v*.06,slice,v*.94];
     const shade=natural
@@ -252,7 +334,8 @@
     const shoulderA=[a[0],a[1]-height*TALLY_METRE*.72],shoulderB=[b[0],b[1]-nextHeight*TALLY_METRE*.72];
     // A small overlap seals subpixel antialiasing only at a shared
     // straight face. Corners still meet at the identical crest vertex.
-    const bleed=(point,bit)=>shoulder&bit?point.map((v,i)=>v+edge[i]*(bit===1?-.075:.075)):point;
+    const overlap=natural?.07:.15;
+    const bleed=(point,bit)=>joined&bit?point.map((v,i)=>v+edge[i]*(bit===1?-overlap:overlap)):point;
     diagonalPolygon(p,[bleed(hiA,1),bleed(hiB,2),bleed(shoulderB,2),bleed(b,2),bleed(a,1),bleed(shoulderA,1)],color);
     p.save();p.clip();
     const left=[a[0]-edge[0]*stretch,a[1]-edge[1]*stretch],
@@ -275,6 +358,12 @@
       }
       p.restore();
       p.fillStyle=shade;p.fillRect(-1,0,3,span);
+      if(m.r===6){
+        // Slate receives broad cool bounce while cracks retain their value.
+        p.globalCompositeOperation='screen';
+        p.fillStyle=axis?'#788ca637':'#9ca8ba40';p.fillRect(-1,0,3,span);
+        p.globalCompositeOperation='source-over';
+      }
       if(run?.root!=null)diagonalRoot(p,run.root,span,material);
       p.restore();
     }else{
@@ -296,12 +385,23 @@
       diagonalPolygon(p,[foot(l,to),foot(r,to),foot(r,from),foot(l,from)],tint);
     };
     if(ledge){
-      band(0,.44,['#0d191f79','#17262e66','#49627153'][m.f%3]);
-      band(.8,1,m.r===7?'#dbeaf24d':m.r===5?'#d982544f':'#a8a38643');
+      const fluid=m.r===4||m.r===7;
+      if(fluid){
+        p.save();p.transform(edge[0],edge[1],0,-faceHeight,...a);
+        const submerged=p.createLinearGradient(0,0,0,1);
+        submerged.addColorStop(0,m.r===7?'#0f3243af':'#152b29b3');
+        submerged.addColorStop(.62,'#15202917');
+        submerged.addColorStop(1,m.r===7?'#719bab22':'#8a675923');
+        p.fillStyle=submerged;p.fillRect(-1,0,3,1);
+        p.restore();
+      }else{
+        band(0,.44,['#0d191f79','#17262e66','#49627153'][m.f%3]);
+        band(.8,1,m.r===5?'#d982544f':'#a8a38643');
+      }
     }else if(natural){
       p.save();p.transform(edge[0],edge[1],0,-1,...a);
       const contact=p.createLinearGradient(0,0,0,TALLY_METRE*2.1);
-      contact.addColorStop(0,'#0d182872');
+      contact.addColorStop(0,m.r===6?'#141c2d4c':'#0d182872');
       contact.addColorStop(1,'#141a2400');
       p.fillStyle=contact;p.fillRect(-1,0,3,TALLY_METRE*2.1);
       p.restore();
@@ -335,13 +435,13 @@
       const x=Math.min(...xs),y=Math.min(...ys),w=Math.max(...xs)-x,h=Math.max(...ys)-y;
       p.imageSmoothingEnabled=true;
       p.drawImage(material,...capCrop,x,y,w,h);
-      p.fillStyle='#24283930';p.fillRect(x,y,w,h);
+      p.fillStyle=m.r===6?'#8291aa31':'#24283930';p.fillRect(x,y,w,h);
     }else{
       diagonalPlane(p,[hiA,hiB,[hiB[0]+delta[0],hiB[1]+delta[1]],[hiA[0]+delta[0],hiA[1]+delta[1]]],
         material,capCrop,color,'#22233145');
     }
     p.restore();
-    if(end&&!cornerA)diagonalPlane(p,[hiA,capA,raised(a,height),a],material,[crop[0],crop[1],crop[2]*.52,crop[3]],color,
+    if(end&&!cornerA&&m.r!==6&&m.r!==8)diagonalPlane(p,[hiA,capA,raised(a,height),a],material,[crop[0],crop[1],crop[2]*.52,crop[3]],color,
       natural?'#10162533':'#10162568');
     const item={canvas,x:a[0],y:a[1],width:canvas.width/resolution,height:canvas.height/resolution,
       mask:[a,b,shoulderB,hiB,capB,capA,hiA,shoulderA]};
@@ -460,12 +560,13 @@
           if(xx<0||yy<0||xx>=m.w||yy>=m.h)return false;
           const cell=yy*m.w+xx,neighbor=cell+dx+dy*m.w;
           return m.dt[cell]===0&&m.layout.glyphs[cell]!=='X'&&m.dt[neighbor]&&
-            m.layout.glyphs[neighbor]!=='+'&&!m.layout.stairWalls.has(cell*4+side);
+            m.layout.glyphs[neighbor]!=='+'&&m.layout.stairWalls.get(cell*4+side)===stairs;
         };
-        const shoulder=natural&&!joint&&!stairs?(Number(continues(-1))+2*Number(continues(1))):0;
-        const corner=(vx,vy)=>natural&&!joint&&!stairs?m.diagonalRockCorners[vy*(m.w+1)+vx]:0;
+        const joined=!joint&&(natural||m.r===8)?Number(continues(-1))+2*Number(continues(1)):0;
+        const shoulder=natural&&!joint&&!stairs?joined:0;
+        const corner=(vx,vy)=>(natural||m.r===8)&&!joint&&!stairs?m.diagonalRockCorners[vy*(m.w+1)+vx]:0;
         const face=diagonalFace(m,height,axis,normal,sample,!!end,natural,nextHeight,false,shoulder,
-          corner(ax,ay),corner(ax+1-axis,ay+axis),run);
+          corner(ax,ay),corner(ax+1-axis,ay+axis),run,joined);
         const left=px-face.x,top=py-face.y,box=[left,top,left+face.width,top+face.height];
         if(box[2]<0||box[3]<0||left>vw||top>vh)continue;
         const depth=ax+ay+.5;
@@ -503,12 +604,36 @@
     const pr=tallyView.project, plane=(l,d,z)=>pr(x+.5+l*sx+d*dx,y+.5+l*sy+d*dy,z);
     const polys=[],poly=(points,color)=>polys.push([points,color]);
     const floor=diagonalTexture(m,'floor'), wall=diagonalTexture(m,'wall');
+    const slate=m.r===6;
     const tread=(points,i)=>polys.push([points,m.layout.theme.floor,floor,
       [0,(floor?.height||1)*(.12+(i%5)*.123),floor?.width||1,(floor?.height||1)*.115],
-      i>4?(up?'#e0b6811b':'#c5b39720'):(up?'#ead1ad20':'#d5bc992a')]);
+      slate?(i>4?'#9da8b830':'#a7aeb63c'):
+        i>4?(up?'#e0b6811b':'#c5b39720'):(up?'#ead1ad20':'#d5bc992a')]);
     const course=(points,i,shade,clip)=>polys.push([points,m.layout.theme.wall,wall,
       [0,(wall?.height||1)*(.10+(i%6)*.123),wall?.width||1,(wall?.height||1)*.125],shade,clip]);
     const a=flight.span/2, far=flight.openingFar, near=flight.openingNear, steps=7;
+    if(up&&m.r===8){
+      // A short return gives the aperture something to look into. Draw
+      // behind the flight and confine it to the surveyed wall opening.
+      const half=m.layout.bay/2, crown=2.05, recess=far-.48, sill=1.33;
+      const facing=(l,r,d,base,top)=>[plane(l,d,top),plane(r,d,top),plane(r,d,base),plane(l,d,base)];
+      const opening=facing(-half,half,far,0,crown);
+      const rear=facing(-half,half,recess,0,crown+.28);
+      const sample=[0,0,wall?.width||1,(wall?.height||1)*.43];
+      const color='#574333';
+      list.push([x+y+.24,null,g=>{
+        g.save();
+        diagonalPolygon(g,opening,color);g.clip();
+        diagonalPlane(g,rear,wall,sample,color,'#28242a50');
+        for(const l of [-half,half]){
+          diagonalPlane(g,[plane(l,far,crown),plane(l,recess,crown),plane(l,recess,0),plane(l,far,0)],
+            wall,sample,color,'#221c2870');
+        }
+        diagonalPlane(g,[plane(-half,far,sill),plane(half,far,sill),plane(half,recess,sill),plane(-half,recess,sill)],
+          floor,[0,0,floor?.width||1,(floor?.height||1)*.23],color,'#b89a7236');
+        g.restore();
+      }]);
+    }
     // A recessed landing has a masonry lip, an open throat and descending treads.
     const bottom=up?0:-1.44;
     const mouth=[plane(-a,near,0),plane(a,near,0),plane(a,far,0),plane(-a,far,0)];
@@ -518,7 +643,8 @@
       // doorway beyond the flight and retain the sill contact at grade.
       for(const l of [-a,a]){
         const floorNear=plane(l,near,0),floorFar=plane(l,far,0),riseFar=plane(l,far,1.27);
-        course([plane(l,near,1.27),riseFar,floorFar,floorNear],3,'#1b202a60',[floorNear,riseFar,floorFar]);
+        course([plane(l,near,1.27),riseFar,floorFar,floorNear],3,
+          slate?'#78869b57':'#1b202a60',[floorNear,riseFar,floorFar]);
       }
     }
     if(!up){
@@ -535,11 +661,13 @@
       const t=near-(near-far)*i/steps,next=near-(near-far)*(i+1)/steps;
       const z=(up?1:-1)*i*.19,nz=(up?1:-1)*(i+1)*.19;
       tread([plane(-a,t,z),plane(a,t,z),plane(a,next,z),plane(-a,next,z)],i);
-      const nose=t-.052, base=z-.035;
-      course([plane(-a,t,z),plane(a,t,z),plane(a,t,base),plane(-a,t,base)],i,'#32252030');
-      poly([plane(-a,t,z),plane(a,t,z),plane(a,nose,z),plane(-a,nose,z)],i%3===0?'#ffe2b54a':'#e0ceb136');
+      const nose=t-(slate?.035:.052), base=z-.035;
+      course([plane(-a,t,z),plane(a,t,z),plane(a,t,base),plane(-a,t,base)],i,slate?'#59667c61':'#32252030');
+      poly([plane(-a,t,z),plane(a,t,z),plane(a,nose,z),plane(-a,nose,z)],
+        slate?'#b4bfd232':i%3===0?'#ffe2b54a':'#e0ceb136');
       const low=Math.min(z,nz),high=Math.max(z,nz);
-      course([plane(-a,next,high),plane(a,next,high),plane(a,next,low),plane(-a,next,low)],i,'#14152068');
+      course([plane(-a,next,high),plane(a,next,high),plane(a,next,low),plane(-a,next,low)],i,
+        slate?'#8290a456':'#14152068');
     }
     for(const l of [-1,1]){
       course([plane(l*a,near,.21),plane(l*a,far,up?1.55:.21),plane(l*a,far,up?1.34:0),plane(l*a,near,0)],2,'#171b2352');
@@ -630,8 +758,8 @@
 
   function dressDiagonalLandforms(m) {
     m.diagonalCrests=diagonalCrests(m);
-    if(m.diagonalCrests){
-      m.diagonalRockRuns=diagonalRockRuns(m);
+    if(m.diagonalCrests)m.diagonalRockRuns=diagonalRockRuns(m);
+    if(m.diagonalCrests||m.r===8){
       const width=m.w+1;
       m.diagonalRockCorners=Uint8Array.from({length:width*(m.h+1)},(_,i)=>{
         const x=i%width,y=Math.floor(i/width),corners=[];

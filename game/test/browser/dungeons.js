@@ -175,7 +175,7 @@ test('the Bilge sealed scroll contact stays separate from the descent',async({pa
     .toEqual({floor:0,unlocked:true});
 });
 
-test('dungeon strata keep opaque, aligned joins at native and fractional zoom',async({page})=>{
+test('dungeon strata keep opaque, aligned joins at native and fractional zoom, including archive masonry',async({page})=>{
   const fs=require('node:fs'),path=require('node:path');
   const renderer=fs.readFileSync(path.join(__dirname,'../../src/scene_dungeon_diagonal.js'),'utf8');
   await page.goto('/__health');
@@ -186,38 +186,46 @@ test('dungeon strata keep opaque, aligned joins at native and fractional zoom',a
     stripe.addColorStop(0,'#937851');stripe.addColorStop(.8,'#665144');
     stripe.addColorStop(.83,'#b69778');stripe.addColorStop(1,'#463628');
     brush.fillStyle=stripe;brush.fillRect(0,0,material.width,material.height);
+    const ashlar=mk(960,320),ashlarBrush=ashlar.getContext('2d');
+    ashlarBrush.fillStyle='#b39778';ashlarBrush.fillRect(0,0,ashlar.width,ashlar.height);
+    let stock=material;
     const paint=new Function('T','K','TALLY_METRE','mk','img',renderer+'\nreturn diagonalFace;')(
-      16,3,13,mk,()=>({ok:true,im:material}));
-    const m={r:4,f:0,layout:{height:5.8,theme:{alternate:'#49382e'}}};
+      16,3,13,mk,()=>({ok:true,im:stock}));
     const canvas=mk(320,260),g=canvas.getContext('2d',{willReadFrequently:true});
     let tested=0;
     const defects=[];
-    for(const axis of [0,1])for(const zoom of [.7,1,1.37,2.2]){
+    for(const r of [4,6,8])for(const axis of [0,1])for(const zoom of [.7,1,1.37,2.2]){
+      const m={r,f:0,layout:{height:5.8,theme:{alternate:'#49382e'}}};
+      const natural=r!==8;
+      stock=natural?material:ashlar;
       const width=axis?-16:16;
       const x=147.3,y=143.7;
       const render=heights=>{
         g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);
         g.translate(x,y);g.scale(zoom,zoom);
         for(let i=0;i<2;i++){
-          const face=paint(m,heights[i],axis,-1,6+i,false,true,heights[i+1],false,3);
+          const face=paint(m,heights[i],axis,-1,6+(natural?i:0),false,natural,
+            heights[i+1],false,natural?3:0,0,0,null,3);
           g.drawImage(face.canvas,width*i-face.x,8*i-face.y,face.width,face.height);
         }
         return g.getImageData(0,0,canvas.width,canvas.height).data;
       };
-      const split=render([4.15,3.75,4.65]),level=render([4.65,4.65,4.65]);
-      for(const z of [3,6,10,16,23,30,36]){
+      const split=render(natural?[4.15,3.75,4.65]:[4.65,4.65,4.65]),level=render([4.65,4.65,4.65]);
+      for(const z of natural?[3,6,10,16,23,30,36]:[13,16,19,23,29,33,38]){
         const row=Math.round(y+(8-z)*zoom),join=Math.floor(x+width*zoom);
+        const inner=4*(row*canvas.width+join+(axis?-5:5));
         for(const dx of [-1,0,1]){
           const i=4*(row*canvas.width+join+dx);
           tested++;
-          if(split[i+3]<235||Math.abs(split[i]-level[i])>12)
-            defects.push({axis,zoom,z,alpha:split[i+3],sample:split[i],reference:level[i]});
+          const reference=natural?level[i]:split[inner];
+          if(split[i+3]<235||Math.abs(split[i]-reference)>12)
+            defects.push({r,axis,zoom,z,alpha:split[i+3],sample:split[i],reference});
         }
       }
     }
     return {tested,defects};
   },renderer);
-  expect(result.tested).toBe(168);
+  expect(result.tested).toBe(504);
   expect(result.defects).toEqual([]);
 });
 

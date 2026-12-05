@@ -85,6 +85,25 @@ test('geology samples continue through straight runs, bends and closed loops',()
   assert.ok(straight>100&&bends>30&&roots>10);
 });
 
+test('shore deposits and roots stay on their own cached top plane',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const shore=vm.runInNewContext(source+'\ndiagonalShore',{hash,TS:48});
+  let painted=0;
+  for(const r of [4,7])for(const wet of [false,true])for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    for(let x=3;x<10;x++)for(let y=3;y<10;y++){
+      const point=(px,py)=>{
+        assert.ok(px>=x*48&&px<=(x+1)*48, 'edge paint stays within its tile in x');
+        assert.ok(py>=y*48&&py<=(y+1)*48, 'edge paint stays within its tile in y');
+        painted++;
+      };
+      const g={beginPath(){},closePath(){},fill(){},stroke(){},moveTo:point,lineTo:point,
+        bezierCurveTo(a,b,c,d,e,f){point(a,b);point(c,d);point(e,f);}};
+      shore(g,{r,f:1},x,y,dx,dy,wet);
+    }
+  }
+  assert.ok(painted>1000);
+});
+
 function harness() {
   const art = new Map(), images = new Map();
   function canvas(width, height) {
