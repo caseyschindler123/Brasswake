@@ -1,6 +1,6 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
-const {observeErrors,screenshot}=require('./flow');
+const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
 const {nameAboard,shipApproach}=require('./intro-helper');
 
 for(const permanent of [false,true]){
@@ -339,19 +339,30 @@ module.exports={visibleRescue};
 
 test('boat checkpoints resume and character switching keeps ship coordinates out of the world',async({page},info)=>{
   test.setTimeout(180000);const errors=observeErrors(page);
+  const warmBackdrops=new Set(),waitForRequests=waitForWorldRequests(page);
+  page.on('requestfinished',request=>{
+    const path=new URL(request.url()).pathname;
+    if(/\/art\/bg\/S0[123]\.jpg$/.test(path))warmBackdrops.add(path);
+  });
+  async function reloadAfterWorldWarmup(){
+    // Scene.preload starts these backdrops after its sequential region and
+    // mountain requests. A prior networkidle event can miss that chain.
+    await expect.poll(()=>warmBackdrops.size,{message:'world warmup backdrops finished'}).toBe(3);
+    await waitForRequests();
+    warmBackdrops.clear();
+    await page.reload();
+  }
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Mara',"thief",'1');await page.locator('[data-a=begin]').click();
   await expect(page.locator('[data-a=boatskiprescue]')).toBeVisible();
   await page.evaluate(()=>{__bw.S.name='';__bw.S.prologue.named=false;__bw.save();});
-  await page.waitForLoadState('networkidle');
-  await page.reload();
+  await reloadAfterWorldWarmup();
   await page.locator('[data-a=playslot][data-i="0"]').click();
   await page.locator('[data-a=boatskiprescue]').click();await page.locator('#boat-name').fill('Mara');await require('./intro-helper').returnToCharacters(page);await page.locator('[data-a=playslot][data-i="0"]').click();await expect(page.locator('#boat-name')).toHaveValue('Mara');await nameAboard(page,'Mara');
   await page.locator('[data-a=boathome]').click();
   async function reopen(phase){
     await require('./intro-helper').returnToCharacters(page);await expect(page.locator('#title')).toBeVisible();
-    await page.waitForLoadState('networkidle');
-    await page.reload();await expect(page.locator('#artload')).toBeHidden({timeout:45000});await require('./intro-helper').settleTitle(page);await page.locator('[data-a=playslot][data-i="0"]').click();
+    await reloadAfterWorldWarmup();await expect(page.locator('#artload')).toBeHidden({timeout:45000});await require('./intro-helper').settleTitle(page);await page.locator('[data-a=playslot][data-i="0"]').click();
     await expect(page.locator('#onboard')).toBeVisible();
     await expect(page.locator('#onboard')).toHaveAttribute('data-phase',phase);expect(await page.evaluate(()=>__bw.S.pos)).toBe(null);
   }
