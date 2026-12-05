@@ -313,3 +313,21 @@ test('Bilge keeps all ore, ropewalk and court encounters away from the guided la
   assert.equal(entry.entities.filter(e=>e.storyKeeper).length,1);
   assert.equal(entry.entities.filter(e=>e.docket).length,1);
 });
+
+test('descent aprons keep the foundry and cistern stair approaches visible',()=>{
+  for(const [r,f,x,y,edge] of [[5,0,45,6,2],[7,1,46,27,0]]){
+    const m=Dungeons.build(r,f),cell=y*m.w+x;
+    assert.equal(m.tiles[cell],Dungeons.WALL,'the parapet remains a physical wall');
+    assert.equal(m.stairWalls.get(cell*4+edge),'rim','foreground face is an architectural cut');
+  }
+});
+
+test('lost scrolls have a separate approach from the next floor opening',()=>{
+  for(let r=1;r<=8;r++){
+    const {storyFloor}=Dungeons.get(r),m=Dungeons.build(r,storyFloor);
+    if(!m.down)continue;
+    const table=m.entities.find(e=>e.kind==='ltable');
+    const [x,y]=m.down.center;
+    assert.ok(Math.hypot(table.x-x,table.y-y)>=4,table.id);
+  }
+});

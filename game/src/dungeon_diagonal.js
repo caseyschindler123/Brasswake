@@ -79,7 +79,7 @@ const DungeonDiagonal = (() => {
     }).filter(item=>item.clear).sort((a,b)=>b.score-a.score);
     const {mouth,center,landing,side,inward,opening}=candidates[0]||{};
     if(!mouth)throw Error('No stair approach '+m.r+'/'+m.f+'/'+which);
-    return {mouth,center,landing,side,inward,opening,span:1.52,run:2,uphill:which==='A'?inward.map(v=>-v):inward,z:which==='A'?m.drop:0};
+    return {mouth,center,landing,side,inward,opening,span:1.52,run:2,openingFar:-1.49,openingNear:.48,uphill:which==='A'?inward.map(v=>-v):inward,z:which==='A'?m.drop:0};
   }
 
   function flightCrossing(stair, from, to) {
@@ -100,7 +100,7 @@ const DungeonDiagonal = (() => {
     const [dx,dy]=stair.inward,[sx,sy]=stair.side,[x,y]=stair.center;
     const local=([xx,yy])=>[(xx-x)*dx+(yy-y)*dy,(xx-x)*sx+(yy-y)*sy];
     const [d,u]=local(to),[prior,v]=local(from), half=stair.span/2;
-    const intersects=d<.45+radius&&d>-1.49-radius&&Math.abs(u)<half+radius;
+    const intersects=d<.45+radius&&d>stair.openingFar-radius&&Math.abs(u)<half+radius;
     if(!intersects)return true;
     // The side and rear cheek walls stop feet outside the usable flight.
     // Walking back to the landing stays available during a reversed step.
@@ -121,6 +121,31 @@ const DungeonDiagonal = (() => {
       [x+Math.floor(i/m.bay),y+i%m.bay]));
   }
 
+  function descentApron(m,flight,walls) {
+    const [cx,cy]=flight.center.map(v=>v+.5),[dx,dy]=flight.inward,[sx,sy]=flight.side;
+    const halfSpan=flight.span/2;
+    const aperture=[-halfSpan,halfSpan].flatMap(side=>[flight.openingFar,flight.openingNear].map(depth=>
+      [cx+side*sx+depth*dx,cy+side*sy+depth*dy]));
+    const widths=aperture.map(([x,y])=>x-y), depths=aperture.map(([x,y])=>x+y);
+    const left=Math.min(...widths),right=Math.max(...widths);
+    const near=Math.max(...depths),far=Math.min(...depths);
+    for(let y=Math.max(1,Math.floor(cy)-5);y<Math.min(m.h-1,cy+6);y++){
+      for(let x=Math.max(1,Math.floor(cx)-5);x<Math.min(m.w-1,cx+6);x++){
+        if(at(m,x,y)!==0||m.glyphs[y*m.w+x]==='K')continue;
+        // Only camera-facing edges can obscure the cut from the landing.
+        for(const [side,[nx,ny]] of wallDirections.entries()){
+          if(nx+ny!==-1||!dry(at(m,x+nx,y+ny)))continue;
+          const midX=x+(ny?.5:0),midY=y+(nx?.5:0);
+          const u=midX-midY,d=midX+midY;
+          if(u+.5>left&&u-.5<right&&d>=far&&d<=near+3.25){
+            const key=(y*m.w+x)*4+side;
+            if(!walls.has(key))walls.set(key,'rim');
+          }
+        }
+      }
+    }
+  }
+
   function rehouse(old) {
     const {r,f}=old, m=measure(r,f), {w,h,tiles,marks}=m;
     const up=stairs(m,'A'), down=f<3?stairs(m,'B'):null, entry=up.landing.map(Math.round);
@@ -135,6 +160,7 @@ const DungeonDiagonal = (() => {
           if(mode==='rim'||dx===ix&&dy===iy)stairWalls.set((wy*w+wx)*4+side,mode);
         }
     }
+    if(down)descentApron(m,down,stairWalls);
     const legacySecret=old.entities.find(e=>e.kind==='dsecret');
     const gate=gateCells(m,'g'), secret=legacySecret.cells?.length?gateCells(m,'h'):[];
     const axis=cells=>{
@@ -238,7 +264,9 @@ const DungeonDiagonal = (() => {
         });
       }else{
         const target=e.record?marks.q?.[0]:e.docket?marks.q?.[0]:goals[e.kind];
-        point=nearest(target||stations[0],p=>dist(p,entry)>3);
+        // Separate the story contact from the stair label and its activation strip.
+        const terminal=e.kind==='ltable'&&down;
+        point=nearest(target||stations[0],p=>dist(p,entry)>3&&(!terminal||dist(p,down.center)>=16));
       }
       [e.x,e.y]=point;
       if(e.kind!=='dtravel')taken.add(index(point));

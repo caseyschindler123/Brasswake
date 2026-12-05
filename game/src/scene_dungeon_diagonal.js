@@ -193,7 +193,7 @@
       i>4?(up?'#19171f19':'#13182070'):(up?'#35232b0b':'#171d2a39')]);
     const course=(points,i,shade)=>polys.push([points,m.layout.theme.wall,wall,
       [0,(wall?.height||1)*(.10+(i%6)*.123),wall?.width||1,(wall?.height||1)*.125],shade]);
-    const a=.76, far=-1.49, near=.48, steps=7;
+    const a=flight.span/2, far=flight.openingFar, near=flight.openingNear, steps=7;
     // A recessed landing has a masonry lip, an open throat and descending treads.
     const bottom=up?0:-1.44;
     const mouth=[plane(-a,near,0),plane(a,near,0),plane(a,far,0),plane(-a,far,0)];

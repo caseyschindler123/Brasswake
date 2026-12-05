@@ -154,6 +154,26 @@ test('spatial dungeon revisions expose physical cover and transparent water on e
   expect(errors).toEqual([]);
 });
 
+test('the Bilge sealed scroll contact stays separate from the descent',async({page})=>{
+  await page.goto('/__visual?scene=dungeon');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
+  const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
+  await f.evaluate(()=>{
+    const {map}=Scene.debug();
+    __bw.DP.current().storyKeeper=true;
+    for(const e of map.ents){
+      if(['mon','keeper','guard'].includes(e.kind))Object.assign(e,{agg:0,wander:0,chase:0,alert:0});
+    }
+    const scroll=map.ents.find(e=>e.kind==='ltable');
+    Scene.hop(scroll.x,scroll.y+1);
+  });
+  const contact=f.locator('#world-contact');
+  await expect(contact).toContainText('Sealed scroll');
+  await contact.click();
+  await expect.poll(()=>f.evaluate(()=>({floor:__bw.DG.f,unlocked:!!__bw.S.tabs[1]})))
+    .toEqual({floor:0,unlocked:true});
+});
+
 test('dungeon drop fascias preserve nearer top planes at the Bucket Winch and equivalent corners',async({page})=>{
   test.setTimeout(120000);
   await page.goto('/__visual?scene=dungeon');
