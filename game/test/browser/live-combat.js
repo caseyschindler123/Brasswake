@@ -679,6 +679,10 @@ async function placePaintedCreature(page,id,kind) {
       Scene.hallMove(e,e.x,e.y);
       Scene.hop(...approach);
       window.bearingSubject=e;
+      window.paintedBearing=direction=>{
+        const axes={f:[0,1],dl:[-1,1],l:[-1,0],ul:[-1,-1],b:[0,-1],ur:[1,-1],s:[1,0],dr:[1,1]};
+        return LiveCombat.heading(...Scene.projectHeading(...axes[direction]));
+      };
       return e.name;
     },{id,kind});
 }
@@ -715,11 +719,12 @@ for (const [id,kind] of [['s1','stock'], ['d11','dungeon']]) {
       };
       const montage=document.createElement('canvas'),tile=116;
       montage.width=tile*4;montage.height=(tile+20)*2;
-      const gallery=montage.getContext('2d'),sceneContext=source.getContext('2d'),poses=[];
+      const gallery=montage.getContext('2d'),sceneContext=source.getContext('2d'),poses=[],shown=new Set();
       let tap;
       for(const [i,key] of keys.entries()) {
         e.dir=key;
-        const image=frames[i],originalDraw=sceneContext.drawImage;
+        const bearing=paintedBearing(key),image=e.spr[bearing][0],originalDraw=sceneContext.drawImage;
+        shown.add(bearing);
         let painted=false;
         sceneContext.drawImage=function(sourceImage,...args){
           // A reflected world transform would swap an armed creature's hands
@@ -738,17 +743,18 @@ for (const [id,kind] of [['s1','stock'], ['d11','dungeon']]) {
         const stage=document.querySelector('#stage').getBoundingClientRect();
         tap={x:stage.left+(body.headX-cam.x)*zoom,y:stage.top+((body.topY+body.bottom)/2-cam.y)*zoom};
         const x=i%4*tile,y=Math.floor(i/4)*(tile+20);
-        const groundX=(e.fx*16+8-cam.x)*3,groundY=(e.fy*16+15-cam.y)*3;
+        const [groundX,groundY]=Scene.projectGround(e.fx+.5,e.fy+.5).map(v=>v/zoom*3);
         gallery.drawImage(source,groundX-tile/2,groundY-tile+16,tile,tile,x,y,tile,tile);
         gallery.fillStyle='#242924';gallery.fillRect(x,y+tile,tile,20);
         gallery.fillStyle='white';gallery.font='14px sans-serif';gallery.textAlign='center';
         gallery.fillText(['S','SW','W','NW','N','NE','E','SE'][i],x+tile/2,y+tile+15);
-        poses.push({painted,scale:height/(high-low),height,foot:body.bottom-e.fy*16,label:!!label});
+        poses.push({painted,scale:height/(high-low),height,foot:body.bottom-cam.y-groundY/3,label:!!label});
       }
       const mirrored=[[1,7],[2,6],[3,5]].map(([a,b])=>matchMirror(frames[a],frames[b]));
-      return {native,mirrored,unique:new Set(frames.map(fingerprint)).size,poses,tap,image:montage.toDataURL()};
+      return {native,mirrored,shown:shown.size,unique:new Set(frames.map(fingerprint)).size,poses,tap,image:montage.toDataURL()};
     },id);
     expect(result.unique).toBe(8);
+    expect(result.shown).toBe(8);
     expect(result.native).toEqual(Array(kind==='stock'?5:8).fill(true));
     expect(result.mirrored).toEqual(Array(3).fill(kind==='stock'));
     for(const pose of result.poses){
@@ -793,7 +799,7 @@ for(const [id,kind] of [['s1','stock'],['d11','dungeon'],['a29','flier']]) {
     });
     const result=await page.evaluate(({id,kind})=>{
       const e=bearingSubject,stage=document.querySelector('#stage canvas.game'),world=stage.getContext('2d');
-      const {cam,draw}=Scene.debug(),keys=['f','dl','l','ul','b','ur','s','dr'];
+      const {cam,draw,zoom}=Scene.debug(),keys=['f','dl','l','ul','b','ur','s','dr'];
       const card=106,board=document.createElement('canvas');
       board.width=card*6;board.height=(card+18)*4;
       const gallery=board.getContext('2d'),rows=[];
@@ -815,8 +821,11 @@ for(const [id,kind] of [['s1','stock'],['d11','dungeon'],['a29','flier']]) {
         if(!location)throw Error('Game did not paint '+id+' '+e.dir+' at distance '+e.wd);
         return {location,foot:e.rendered.bottom};
       }
+      const shown=new Set();
       for(const [i,key] of keys.entries()) {
-        const base=e.spr[key][0],neutral=data(base),bounds={x:base.width,y:base.height,r:0,b:0};
+        const bearing=paintedBearing(key);
+        shown.add(bearing);
+        const base=e.spr[bearing][0],neutral=data(base),bounds={x:base.width,y:base.height,r:0,b:0};
         for(let y=0;y<base.height;y++)for(let x=0;x<base.width;x++)if(neutral[(y*base.width+x)*4+3]>45){
           bounds.x=Math.min(x,bounds.x);bounds.y=Math.min(y,bounds.y);
           bounds.r=Math.max(x,bounds.r);bounds.b=Math.max(y,bounds.b);
@@ -841,19 +850,20 @@ for(const [id,kind] of [['s1','stock'],['d11','dungeon'],['a29','flier']]) {
         // Hold the world coordinates fixed to compare just the artwork at the two footfalls.
         for(const [column,phase] of [0,.25,.75].entries()) {
           e.tx=phase?e.x:null;e.wd=stride*phase;
-          const frame=phase?CreatureMotion.frame(id,key,base,e.wd):base;
+          const frame=phase?CreatureMotion.frame(id,bearing,base,e.wd):base;
           if(frame.width!==base.width || frame.height!==base.height)throw Error('Stride changed the ground registration');
           frames.push(frame);
           contacts.push(drawFrame(frame));
           const x=(i%2*3+column)*card,y=Math.floor(i/2)*(card+18);
-          gallery.drawImage(stage,(e.fx*16+8-cam.x)*3-card/2,(e.fy*16+15-cam.y)*3-card+12,card,card,x,y,card,card);
+          const [groundX,groundY]=Scene.projectGround(e.fx+.5,e.fy+.5).map(v=>v/zoom*3);
+          gallery.drawImage(stage,groundX-card/2,groundY-card+12,card,card,x,y,card,card);
           gallery.fillStyle='#242924';gallery.fillRect(x,y+card,card,18);
           gallery.fillStyle='white';gallery.font='12px sans-serif';gallery.textAlign='center';
           gallery.fillText(['S','SW','W','NW','N','NE','E','SE'][i]+' '+['rest','A','B'][column],x+card/2,y+card+13);
         }
         const a=data(frames[1]),b=data(frames[2]);
         // The two profile paintings place the hook grip on opposite sides of the canvas.
-        const grip=id==='d11'?({l:[16,43],s:[56,41]})[key]:null;
+        const grip=id==='d11'?({l:[16,43],s:[56,41]})[bearing]:null;
         let changes=0,limbs=0,headPixels=0,headChanges=0,gripChanges=0;
         for(let y=0;y<base.height;y++)for(let x=0;x<base.width;x++){
           const p=(y*base.width+x)*4;
@@ -882,31 +892,38 @@ for(const [id,kind] of [['s1','stock'],['d11','dungeon'],['a29','flier']]) {
       Object.assign(e,{fx:e0[0],fy:e0[1],tx:e.x,ty:e.y,dir,wd:0,wander:1,t:50,busy:0,agg:0});
       // Observe real movement updates without writing its distance again. Match the
       // rendered frame at its timestamp and reject a clock that advances while still.
-      const original=world.drawImage,observed=new Set(),base=e.spr[dir][0];
+      const bearing=paintedBearing(dir);
+      const original=world.drawImage,observed=new Set(),base=e.spr[bearing][0];
       world.drawImage=function(image,...args){
         if(image!==base && e.tx!=null && e.wd>0 && Math.abs(e.wd-Math.hypot(e.fx-e0[0],e.fy-e0[1]))<.001 &&
           (image instanceof HTMLCanvasElement) && image.width===base.width && image.height===base.height &&
-          image===CreatureMotion.frame(id,dir,base,e.wd))observed.add(image);
+          image===CreatureMotion.frame(id,bearing,base,e.wd))observed.add(image);
         return original.call(this,image,...args);
       };
       window.gaitTrace={observed,restore:()=>{world.drawImage=original;}};
-      return {rows,image:board.toDataURL()};
+      return {rows,shown:shown.size,image:board.toDataURL()};
     },{id,kind});
     try{await page.waitForFunction(()=>gaitTrace.observed.size>=2,null,{timeout:8000});}
     finally{await page.evaluate(()=>gaitTrace.restore());}
+    expect(result.shown).toBe(8);
     const idle=await page.evaluate(async()=>{
       const e=bearingSubject;
       Scene.hallMove(e,e.x,e.y);e.busy=1;
       const start=performance.now(),distance=e.wd,positions=new Set(),world=document.querySelector('#stage canvas.game').getContext('2d');
       const {cam}=Scene.debug();
+      const frame=e.spr[paintedBearing(e.dir)][0],pixels=frame.getContext('2d').getImageData(0,0,frame.width,frame.height).data;
+      let left=frame.width,right=0,bottom=0;
+      for(let y=0;y<frame.height;y++)for(let x=0;x<frame.width;x++)if(pixels[(y*frame.width+x)*4+3]>45){
+        left=Math.min(left,x);right=Math.max(right,x);bottom=y;
+      }
       const original=world.drawImage;
       world.drawImage=function(image,...args){
-        if(image===e.spr[e.dir][0]){
-          // Other residents can use this same cached frame. Convert its actual
-          // drawing origin back to world coordinates and isolate our subject.
-          const x=Math.round((args[0]+args[2]/2)*3)+Math.round(cam.x*3);
-          const y=Math.round((args[1]+args[3])*3)+Math.round(cam.y*3);
-          if(Math.abs(x-(e.fx*16+8)*3)<12 && Math.abs(y-(e.fy*16+16)*3)<12)positions.add(x+','+y);
+        if(image===frame){
+          // Match the drawn silhouette to the subject's projected bounds.
+          const x=args[0]+(left+right)/2*args[2]/frame.width+Math.round(cam.x*3)/3;
+          const y=args[1]+bottom*args[3]/frame.height+Math.round(cam.y*3)/3;
+          if(Math.abs(x-e.rendered.headX)<.34 && Math.abs(y-e.rendered.bottom)<.34)
+            positions.add(Math.round(x*3)+','+Math.round(y*3));
         }
         return original.call(this,image,...args);
       };
