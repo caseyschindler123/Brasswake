@@ -17493,6 +17493,78 @@
     ]
   },
   {
+    "path": "art/roofs/aldermoot.webp",
+    "size": 83724,
+    "sha256": "ba09daa3dbf4046384bb7e4f42a9a783d158ef46990a49e5cfd4974ca19590ca",
+    "dimensions": [
+      1024,
+      256
+    ]
+  },
+  {
+    "path": "art/roofs/brackwater.webp",
+    "size": 84098,
+    "sha256": "8a6c10af671ba2472e86e9d3b53360faf0c7e1bbaa49c35e37be3f7f1db2aff4",
+    "dimensions": [
+      1024,
+      256
+    ]
+  },
+  {
+    "path": "art/roofs/cinderwick.webp",
+    "size": 65998,
+    "sha256": "1a5c41b82a7c2b041c21485f28820f9ab52dd3497d35f5865d587a4130827099",
+    "dimensions": [
+      1024,
+      256
+    ]
+  },
+  {
+    "path": "art/roofs/four-fords.webp",
+    "size": 73496,
+    "sha256": "3b7828005a5f138ea6a93748f0262b7d58307a044abc331f67b180d57ca4fd8c",
+    "dimensions": [
+      1024,
+      256
+    ]
+  },
+  {
+    "path": "art/roofs/haverly.webp",
+    "size": 105970,
+    "sha256": "0c7248e19b1265c4f65a126ec799669ca3077a84dfe6f096df0e72c3d44082fd",
+    "dimensions": [
+      1024,
+      256
+    ]
+  },
+  {
+    "path": "art/roofs/highwatch.webp",
+    "size": 89174,
+    "sha256": "0f563d9bca81bd5a6b832116124221d18b5c78bd49d08cae7043e129bf3c8411",
+    "dimensions": [
+      1024,
+      256
+    ]
+  },
+  {
+    "path": "art/roofs/kell.webp",
+    "size": 85168,
+    "sha256": "a8917eb1175c10ca89dd63de719abd8cd908c2c73cc8235465e851a87c594f83",
+    "dimensions": [
+      1024,
+      256
+    ]
+  },
+  {
+    "path": "art/roofs/tallyport.webp",
+    "size": 72946,
+    "sha256": "dbd756e163b590dca6ec5b2d54955930cbdba35c8d7d01f08158fa781efbc4ff",
+    "dimensions": [
+      1024,
+      256
+    ]
+  },
+  {
     "path": "art/sc.webp",
     "size": 779392,
     "sha256": "e3353e43c274a32dbb1241482abc8084399b07dd369caffb34fd15ee29b022df",

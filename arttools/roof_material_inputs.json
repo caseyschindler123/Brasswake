@@ -1,0 +1,64 @@
+{
+  "generator": "OpenAI built-in ImageGen",
+  "conditions": [
+    "new",
+    "maintained",
+    "weathered",
+    "repaired"
+  ],
+  "archive": "work/regional-batch/housing-evidence/37-baked-roofs/sources",
+  "sheets": [
+    {
+      "file": "coast.png",
+      "families": [
+        "tallyport",
+        "brackwater"
+      ],
+      "sha256": "239b6723ecf80c7f09c7f75bb5a4f064a030a88bca6332239f349235330ab780",
+      "prompt": "Production game-art material atlas, one flat fronto-parallel roof texture atlas. Exact borderless regular 4 columns by 2 rows, equal RECTANGULAR panels, sharp cuts at 25, 50 and 75 percent of width and exactly 50 percent of height; fill every pixel to the image edge. In every panel continuous full-bleed orthographic roofing material field, eight small consistent-width units across each panel and about seven courses down, shingle laps horizontal left-to-right, unchanged unit dimensions between panels. All surfaces directly overhead parallel, no camera angle, no horizon, no architecture, no object, no text, labels, bars, blank gutters, gridded outlines or gradients between panels. Four columns in each row MUST be structurally different painted condition variants of that row's same material, from left: CLEAN (recent roof, subtle natural hue variation), MAINTAINED (use marks, subtle streaks and edge wear), AGED (irregular material-specific multi-course asymmetric stains, faded and dark individual surfaces, warped or chipped tile ends), REPAIRED (irregular contiguous clusters of clearly replaced courses among older originals, calibrated varied colour and partly uneven patched rows). The differences are visible in the geometry and pigment of pieces, not flat uniform tint. Hand-painted historic game texture with rich fine grain, directionally subtle relief and grounded overlap shadow; diffuse light from top, high fidelity matte finish, neutral color. Authentic medieval materials and plausible asymmetrical details. Color must remain subtle so readable at 1:1 and 1:4. All cells coherent within a row, distinctly unrelated between rows. No snow, moss, grass, ivy or free debris; these are separate engine deposits. Exact production grid for slicing. Landscape image. TOP ROW material: Tallyport dockside barrel clay tiles, shallow rolled terracotta cap, restrained fired ochre/red, tiny salt bleaching in lower overlaps, distinct dark laps. BOTTOM ROW material: Brackwater hand-split wooden shingles, fine 20\u00e2\u20ac\u201c28 cm scale, gray-brown water-darkened cedar and reed-grey fibers, varied ragged split lower ends and tiny dark nail holes.",
+      "dimensions": [
+        1774,
+        887
+      ]
+    },
+    {
+      "file": "roads.png",
+      "families": [
+        "haverly",
+        "four-fords"
+      ],
+      "sha256": "0fff26c268bf562292b94dbe1e4a6f81f0c367d358c292a44d82e7cffde0ff81",
+      "prompt": "Production game-art material atlas, one flat fronto-parallel roof texture atlas. Exact borderless regular 4 columns by 2 rows, equal RECTANGULAR panels, sharp cuts at 25, 50 and 75 percent of width and exactly 50 percent of height; fill every pixel to the image edge. In every panel continuous full-bleed orthographic roofing material field, eight small consistent-width units across each panel and about seven courses down, shingle laps horizontal left-to-right, unchanged unit dimensions between panels. All surfaces directly overhead parallel, no camera angle, no horizon, no architecture, no object, no text, labels, bars, blank gutters, gridded outlines or gradients between panels. Four columns in each row MUST be structurally different painted condition variants of that row's same material, from left: CLEAN (recent roof, subtle natural hue variation), MAINTAINED (use marks, subtle streaks and edge wear), AGED (irregular material-specific multi-course asymmetric stains, faded and dark individual surfaces, warped or chipped tile ends), REPAIRED (irregular contiguous clusters of clearly replaced courses among older originals, calibrated varied colour and partly uneven patched rows). The differences are visible in the geometry and pigment of pieces, not flat uniform tint. Hand-painted historic game texture with rich fine grain, directionally subtle relief and grounded overlap shadow; diffuse light from top, high fidelity matte finish, neutral color. Authentic medieval materials and plausible asymmetrical details. Color must remain subtle so readable at 1:1 and 1:4. All cells coherent within a row, distinctly unrelated between rows. No snow, moss, grass, ivy or free debris; these are separate engine deposits. Exact production grid for slicing. Landscape image. TOP ROW material: Haverly farm straw thatch laid in dense fine overlapping horizontal bundles, golden ochre with gray weathered fibre ends, warm straw variation. BOTTOM ROW material: Four Fords road-inn roof of warm grey and umber small flat clay-and-stone tiles, staggered laps, muted ochre road dust on older courses.",
+      "dimensions": [
+        1774,
+        887
+      ]
+    },
+    {
+      "file": "works.png",
+      "families": [
+        "cinderwick",
+        "kell"
+      ],
+      "sha256": "33a0f5a84aa358f914c5d011cb3e46185a6d30b7c690f4df6a2afb6cebe6eddc",
+      "prompt": "Production game-art material atlas, one flat fronto-parallel roof texture atlas. Exact borderless regular 4 columns by 2 rows, equal RECTANGULAR panels, sharp cuts at 25, 50 and 75 percent of width and exactly 50 percent of height; fill every pixel to the image edge. In every panel continuous full-bleed orthographic roofing material field, eight small consistent-width units across each panel and about seven courses down, shingle laps horizontal left-to-right, unchanged unit dimensions between panels. All surfaces directly overhead parallel, no camera angle, no horizon, no architecture, no object, no text, labels, bars, blank gutters, gridded outlines or gradients between panels. Four columns in each row MUST be structurally different painted condition variants of that row's same material, from left: CLEAN (recent roof, subtle natural hue variation), MAINTAINED (use marks, subtle streaks and edge wear), AGED (irregular material-specific multi-course asymmetric stains, faded and dark individual surfaces, warped or chipped tile ends), REPAIRED (irregular contiguous clusters of clearly replaced courses among older originals, calibrated varied colour and partly uneven patched rows). The differences are visible in the geometry and pigment of pieces, not flat uniform tint. Hand-painted historic game texture with rich fine grain, directionally subtle relief and grounded overlap shadow; diffuse light from top, high fidelity matte finish, neutral color. Authentic medieval materials and plausible asymmetrical details. Color must remain subtle so readable at 1:1 and 1:4. All cells coherent within a row, distinctly unrelated between rows. No snow, moss, grass, ivy or free debris; these are separate engine deposits. Exact production grid for slicing. Landscape image. TOP ROW material: Cinderwick forge roof with blackened dull iron plate shingles, small seams, pitting, copper-brown oxidation at selected rivets and hard soot baked into aged field, industrial charcoal finish. BOTTOM ROW material: Kell stone roof with small mineral-grey slate shingles, mottled blue-green grey edges and slightly uneven split thickness, faint mineral water runs.",
+      "dimensions": [
+        1774,
+        887
+      ]
+    },
+    {
+      "file": "heights.png",
+      "families": [
+        "highwatch",
+        "aldermoot"
+      ],
+      "sha256": "ac9187090718ff10f96ce30e3405b9382fa0121194b15fe04711d694d443d715",
+      "prompt": "Production game-art material atlas, one flat fronto-parallel roof texture atlas. Exact borderless regular 4 columns by 2 rows, equal RECTANGULAR panels, sharp cuts at 25, 50 and 75 percent of width and exactly 50 percent of height; fill every pixel to the image edge. In every panel continuous full-bleed orthographic roofing material field, eight small consistent-width units across each panel and about seven courses down, shingle laps horizontal left-to-right, unchanged unit dimensions between panels. All surfaces directly overhead parallel, no camera angle, no horizon, no architecture, no object, no text, labels, bars, blank gutters, gridded outlines or gradients between panels. Four columns in each row MUST be structurally different painted condition variants of that row's same material, from left: CLEAN (recent roof, subtle natural hue variation), MAINTAINED (use marks, subtle streaks and edge wear), AGED (irregular material-specific multi-course asymmetric stains, faded and dark individual surfaces, warped or chipped tile ends), REPAIRED (irregular contiguous clusters of clearly replaced courses among older originals, calibrated varied colour and partly uneven patched rows). The differences are visible in the geometry and pigment of pieces, not flat uniform tint. Hand-painted historic game texture with rich fine grain, directionally subtle relief and grounded overlap shadow; diffuse light from top, high fidelity matte finish, neutral color. Authentic medieval materials and plausible asymmetrical details. Color must remain subtle so readable at 1:1 and 1:4. All cells coherent within a row, distinctly unrelated between rows. No snow, moss, grass, ivy or free debris; these are separate engine deposits. Exact production grid for slicing. Landscape image. TOP ROW material: Highwatch heavy pine timber shingles in close, thick staggered courses, russet wood and silver worn grain, cold weathered timber edge detail, darker joints, wood remains visibly wood in all four panels. BOTTOM ROW material: Aldermoot dressed pale grey and warm marble-tinted grey small slate and terracotta flat tile roofing, precisely laid overlaps, light cool mineral grain and city dust held with restraint, rich civic finish.",
+      "dimensions": [
+        1774,
+        887
+      ]
+    }
+  ]
+}

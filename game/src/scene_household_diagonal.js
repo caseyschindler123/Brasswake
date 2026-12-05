@@ -1,12 +1,12 @@
   // Households use the outdoor projection without changing world cells or the town chart.
   const householdStyles = [
-    {wall:'#c4ac87',roof:'#a34e32',trim:'#553523',pitch:.72,form:'gable',tile:8,courses:[92,102]},
-    {wall:'#9caa9c',roof:'#51696b',trim:'#383e33',pitch:.53,form:'saltbox',tile:10,courses:[90,112],roofTint:'#59676b65'},
+    {wall:'#c4ac87',roof:'#a34e32',trim:'#553523',pitch:.72,form:'gable',tile:8},
+    {wall:'#9caa9c',roof:'#51696b',trim:'#383e33',pitch:.53,form:'saltbox',tile:10},
     {wall:'#b6ac93',roof:'#88704e',trim:'#5c402a',pitch:.48,form:'cross',tile:10},
     {wall:'#c79b68',roof:'#a48547',trim:'#67452d',pitch:.55,form:'jerkin',tile:11},
     {wall:'#65534b',roof:'#464745',trim:'#45413d',pitch:.44,form:'shed',tile:9},
     {wall:'#a29c84',roof:'#626a77',trim:'#534b42',pitch:.50,form:'hip',tile:9},
-    {wall:'#bb9063',roof:'#755740',trim:'#503d2d',pitch:1.34,form:'gable',tile:10,courses:[86,104]},
+    {wall:'#bb9063',roof:'#755740',trim:'#503d2d',pitch:1.34,form:'gable',tile:10},
     {wall:'#b5b4a3',roof:'#73555b',trim:'#555044',pitch:.61,form:'twin',tile:9},
   ];
   // The listed widths partition the roof plate. Each bay is supported by the
@@ -25,166 +25,45 @@
     [0,2,1,0],[3,1,2,3],[2,1,3,1],[1,2,0,1],
     [2,3,1,2],[1,2,1,3],[0,3,2,1],[0,1,0,1],
   ];
-  const householdRoofPatina=[
-    {earth:'#bba1798e',shade:'#513e32aa',growth:'#74865a88'}, // salt and shaded dock timber
-    {earth:'#6a655095',shade:'#39463eab',growth:'#5d773587'}, // wet reed and moss
-    {earth:'#a18b5790',shade:'#4c3e28a5',growth:'#77774682'}, // sun, dust and old thatch
-    {earth:'#a892658a',shade:'#554837a3',growth:'#78834b86'}, // road dust and clay
-    {earth:'#77716893',shade:'#302c2acb',growth:'#68635b8a'}, // iron oxidation and forge soot
-    {earth:'#949a8b99',shade:'#343a42a4',growth:'#6b7a53ae'}, // damp seams on stone and slate
-    {earth:'#9c95785c',shade:'#514e466f',growth:'#74775b77'}, // dry Highwatch timber away from snow
-    {earth:'#9c8d7659',shade:'#51484078',growth:'#7b7c565d'}, // light runoff on maintained slate
-  ];
-  function householdRoofWeather(g,pr,vertices,plan,condition,phase,climate,chimney){
+  function householdRoofWeather(g,pr,vertices,condition,phase,climate,chimney){
+    // The miniature uses only its baked base. Grounded deposits use the parcel.
+    if(pr!==tallyView?.project)return;
     let [a,b,c,d]=vertices;
     const shaded=a[2]+b[2]<c[2]+d[2];
     if(shaded)[a,b,c,d]=[d,c,b,a];
-    const span=Math.hypot(b[0]-a[0],b[1]-a[1]), run=Math.hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2]);
-    if(pr===tallyView?.project){
-      const roof=RoofWeather.plan(climate.region,Math.floor(Math.min(...vertices.map(p=>p[0]))),
-        Math.floor(Math.min(...vertices.map(p=>p[1]))));
-      const smoke=[];
-      if(chimney&&Math.abs(b[0]-a[0])>.08&&Math.abs(d[1]-a[1])>.08){
-        const u=(chimney[0]-a[0])/(b[0]-a[0]),v=(chimney[1]-a[1])/(d[1]-a[1]);
-        if(u>0&&u<1&&v>0&&v<1)smoke.push([u*span,v*run]);
-      }
-      RoofWeather.cachedQuad(g,pr,[a,b,c,d],roof,{face:phase,edge:1,shade:shaded?.22:.05,smoke});
-      return;
+    const span=Math.hypot(b[0]-a[0],b[1]-a[1]),run=Math.hypot(d[0]-a[0],d[1]-a[1]);
+    const roof=RoofWeather.plan(climate.region,Math.floor(Math.min(...vertices.map(p=>p[0]))),
+      Math.floor(Math.min(...vertices.map(p=>p[1]))));
+    roof.condition=BakedRoof.householdCondition(condition);
+    const smoke=[];
+    if(chimney&&Math.abs(b[0]-a[0])>.08&&Math.abs(d[1]-a[1])>.08){
+      const u=(chimney[0]-a[0])/(b[0]-a[0]),v=(chimney[1]-a[1])/(d[1]-a[1]);
+      if(u>0&&u<1&&v>0&&v<1)smoke.push([u*span,v*run]);
     }
-    if(condition===0&&!climate.snow)return;
-    if(span<.32||run<.32)return;
-    const palette=householdRoofPatina[plan.style-1];
-    const seed=Math.imul(plan.style*31+phase,1597334677);
-    const pick=n=>{
-      const hash=Math.imul(seed^Math.imul(n,668265263),2246822519);
-      return ((hash^(hash>>>15))>>>0)/4294967296;
-    };
-    const at=(u,v)=>pr(...householdMix(householdMix(a,b,clamp(u,.012,.988)),
-      householdMix(d,c,clamp(u,.012,.988)),clamp(v,.012,.988)));
-    const surface=(points,color)=>householdPolygon(g,points.map(([u,v])=>at(u,v)),color);
-    const patch=(u,v,w,h,color,step)=>{
-      const rim=Array.from({length:12},(_,i)=>{
-        const angle=i*Math.PI/6;
-        const size=.72+pick(step*19+i)*.34;
-        return at(u+Math.cos(angle)*w*size,v+Math.sin(angle)*h*size);
-      });
-      g.beginPath();g.moveTo(...householdMix(rim.at(-1),rim[0],.5));
-      for(const [i,tip] of rim.entries())g.quadraticCurveTo(...tip,...householdMix(tip,rim[(i+1)%rim.length],.5));
-      g.closePath();g.fillStyle=color;g.fill();
-    };
-    if(condition===2){
-      // Replacement courses lie across the slope. Keep their ends stepped.
-      const u=.27+pick(1)*.45,v=.35+pick(2)*.38,w=Math.min(.21,.48/span),h=Math.min(.16,.34/run);
-      surface([[u-w,v-h],[u+w*.57,v-h],[u+w*.57,v-h*.22],[u+w,v-h*.22],
-        [u+w,v+h],[u-w*.62,v+h],[u-w*.62,v+h*.23],[u-w,v+h*.23]],palette.earth);
-    }
-    const heavy=condition===3;
-    const u=.14+pick(3)*.69,v=(pick(6)>.57?.72:.43)+pick(4)*.21;
-    const width=Math.min(.23,(heavy?.59:.40)*(.66+pick(16)*.69)/span);
-    const height=Math.min(.28,(heavy?.55:.36)*(.65+pick(26)*.70)/run);
-    const damp=climate.wet||plan.style===6;
-    // Under the eave and along a shaded junction, not across the whole field.
-    if(condition!==0){
-      const pigment=damp||plan.style===1?palette.growth:palette.earth;
-      patch(u,v,width*.89,height*.88,pigment,5);
-      // Smaller adjoining clumps feather the perimeter and leave tile ends visible.
-      for(let i=0;i<7;i++){
-        const edge=.54+pick(90+i)*.68,angle=pick(100+i)*Math.PI*2;
-        const fleck=.11+pick(110+i)*.24;
-        patch(u+width*Math.cos(angle)*edge,v+height*Math.sin(angle)*edge,
-          width*fleck,height*fleck,pigment,101+i);
-      }
-    }
-    if(condition!==0&&(heavy||damp&&pick(6)>.63)){
-      patch(u+width*.87,v+height*.32,width*.57,height*.43,palette.growth,7);
-      patch(u-width*.55,v-height*.55,width*.45,height*.58,palette.earth,8);
-    }
-    const channel=.11+pick(9)*.78,drift=(pick(10)-.5)*.033;
-    const start=heavy?.21+pick(11)*.35:.50+pick(11)*.26;
-    const streak=Math.min(.074,(heavy?.23:.13)/span);
-    if(condition!==0){
-      // Water follows the fall of the roof, with breaks at raised course ends.
-      g.save();g.globalAlpha*=.68;
-      const length=.91-start;
-      for(let i=0;i<3;i++){
-        const at=.20+i*.29+pick(151+i)*.07;
-        patch(channel+drift*at,start+length*at,streak*(.21+pick(154+i)*.32),
-          length*(.11+pick(157+i)*.05),palette.shade,165+i);
-      }
-      g.restore();
-    }
-    if(condition!==0&&chimney&&Math.abs(b[0]-a[0])>.08&&Math.abs(d[1]-a[1])>.08){
-      const cx=(chimney[0]-a[0])/(b[0]-a[0]),cy=(chimney[1]-a[1])/(d[1]-a[1]);
-      if(cx>.03&&cx<.97&&cy>.04&&cy<.92){
-        const spread=Math.min(.22,(plan.style===5?.66:.37)/span);
-        patch(cx+spread*.29,cy+.13,spread,Math.min(.28,.59/run),palette.shade,12);
-      }
-    }
-    if(climate.wet&&condition>0&&run>1.2&&pick(13)>.35){
-      // Short reed tips and grass grow from the damp moss seam, with the
-      // roots against the slope and only the blades lifting off it.
-      const rootU=u-width*.14,rootV=v-height*.13;
-      patch(rootU,rootV,width*.49,height*.37,'#657641af',14);
-      for(let i=0;i<5;i++){
-        const t=rootU+(pick(30+i)-.5)*width*.92,k=rootV+(pick(40+i)-.5)*height*.53;
-        const root=householdMix(householdMix(a,b,t),householdMix(d,c,t),k);
-        const blade=.08+pick(50+i)*.11;
-        householdPolygon(g,[pr(...root),pr(root[0]+.024,root[1]-.018,root[2]+blade*.31),
-          pr(root[0]+(pick(60+i)-.5)*.16,root[1]-.055,root[2]+blade)],i%2?'#8e9955b8':'#596e35d0');
-      }
-    }
-    if(climate.snow){
-      // Snow survives in the lee of ridge and wall joints. Offset the
-      // scalloped crust along the slope and leave the warm roof between drifts.
-      const lee=.12+pick(17)*.74,extent=Math.min(.44,(heavy?1.24:.91)*(.67+pick(24)*.63)/span);
-      const depth=Math.min(.18,(heavy?.67:.42)*(.74+pick(25)*.63)/run);
-      const bank=(center,width,cap,spread,downhill,step,colors)=>{
-        const course=Array.from({length:13},(_,i)=>{
-          const t=i/12, u=center+width*(2*t-1);
-          const cover=Math.sin(Math.PI*t)**.62*(.68+pick(step+i)*.45);
-          return {u,cover,head:cap+downhill*spread*pick(step+i+31)*.17};
-        });
-        const crest=course.map(({u,head})=>[u,head]);
-        const edge=(atDepth)=>course.map(({u,head,cover})=>[u,head+downhill*spread*atDepth*cover]).reverse();
-        surface([...crest,...edge(1)],colors[0]);
-        surface([...crest,...edge(.69)],colors[1]);
-        // Gaps and ice crumbs let individual shingle ends interrupt the bank.
-        for(let i=0;i<5;i++){
-          const {u,head,cover}=course[2+i*2];
-          const tail=head+downhill*spread*cover*(.74+pick(step+70+i)*.42);
-          const size=width*(.027+pick(step+80+i)*.023);
-          surface([[u-size,tail],[u+size,tail-downhill*spread*.08],
-            [u+size*.46,tail+downhill*spread*.17],[u-size*.63,tail+downhill*spread*.08]],colors[0]);
-        }
-      };
-      const ridge=pick(18)>.33;
-      const rim=ridge?.025+pick(20)*.075:.977-pick(20)*.047;
-      const direction=ridge?1:-1;
-      if(pick(21)>.48){
-        bank(lee-extent*.19,extent*.67,rim,depth,direction,130,['#aec4c781','#e1ebe5bf']);
-        bank(lee+extent*.67,extent*.27,rim+direction*depth*.22,depth*.44,direction,193,
-          ['#b0c6c992','#dce9e5ab']);
-      }else bank(lee,extent*.78,rim,depth*.9,direction,130,['#aec4c781','#e4eee9c6']);
-      if(heavy&&pick(31)>.66)
-        bank(.17+pick(32)*.63,extent*.44,ridge?.971:.043,depth*.53,-direction,243,['#b6cdd18c','#dae8e6ac']);
-    }
+    RoofWeather.cachedQuad(g,pr,[a,b,c,d],roof,{face:phase,edge:1,shade:shaded?.22:.05,smoke,
+      bakedBase:true,snowy:climate.snow,wet:climate.wet});
   }
-  // House and civic roofs use the same world scale. Keep the painted lap
-  // shadows and sample the courses along the developed slope, not the screen.
-  function householdMeasuredCover(g,pr,vertices,style,shade,finish,x,y,axis=0){
+  function householdMeasuredCover(g,pr,vertices,plan,condition,style,shade,finish,x,y,axis=0){
     const across=1-axis,[a,b,c,d]=vertices;
     const top=householdMix(a,b,.5),bottom=householdMix(d,c,.5);
     const run=Math.abs(bottom[across]-top[across]);
     const developed=Math.hypot(run,(bottom[2]-top[2])/TallyportPlan.tileMetres);
     const density=run>.001?developed/run:1;
-    const origin=[x,y], [course,lap]=style.courses;
-    const uv=vertices.map(p=>[(p[axis]-origin[axis])*course,(p[across]-origin[across])*lap*density]);
-    const face=vertices.map(p=>pr(...p));
-    householdContinuous(g,face,uv,style.roof,style.tile,shade);
-    if(style.roofTint)householdPolygon(g,face,style.roofTint);
-    if(finish){
-      g.save();g.globalAlpha*=.36;householdPolygon(g,face,finish);g.restore();
+    const origin=[x,y], [width,depth]=BakedRoof.metres(plan.style);
+    const phase=plan.style*.167+condition*.251;
+    const repeat=vertices.map(p=>[(p[axis]-origin[axis])*1.5/width+phase,
+      (p[across]-origin[across])*1.5/depth*density+phase*.61]);
+    const points=vertices.map(p=>pr(...p));
+    let art=BakedRoof.field(plan.style,BakedRoof.householdCondition(condition));
+    if(art){
+      const [p,q,,r]=points,u=q[0]-p[0],v=q[1]-p[1],span=Math.hypot(u,v);
+      const measureX=span/Math.max(.05,Math.abs(repeat[1][0]-repeat[0][0]));
+      const measureY=Math.abs(u*(r[1]-p[1])-v*(r[0]-p[0]))/
+        Math.max(.01,span*Math.abs(repeat[3][1]-repeat[0][1]));
+      art=BakedRoof.filtered(art,measureX,measureY);
     }
+    const uv=repeat.map(([u,v])=>[u*(art?.width??256),v*(art?.height??256)]);
+    householdContinuous(g,points,uv,style.roof,null,shade,finish,art);
   }
   function householdStyleRoof(g,pr,{x,y,w,h},eaves,plan,style,finish,wallFinish,panel,partIndex,climate) {
     const tier=['cottage','homestead','great-house','manor'].indexOf(plan.tier);
@@ -194,13 +73,8 @@
     const north=y-over,south=y+h+over;
     const pitch=Math.min(h,w)*style.pitch*.48;
     const anchoredRoof=(vertices,shade,condition,phase,chimney)=>{
-      const warm=condition===0?.035:condition===3?-.035:0;
-      if(style.courses)householdMeasuredCover(g,pr,vertices,style,shade+warm,finish,x,y);
-      else{
-        const uv=vertices.map(([u,v,z])=>[(u-x)*53,((v-y)+(z-eaves)*.29)*53]);
-        householdContinuous(g,vertices.map(p=>pr(...p)),uv,style.roof,style.tile,shade+warm,finish);
-      }
-      householdRoofWeather(g,pr,vertices,plan,condition,phase,climate,chimney);
+      householdMeasuredCover(g,pr,vertices,plan,condition,style,shade,finish,x,y);
+      householdRoofWeather(g,pr,vertices,condition,phase,climate,chimney);
     };
     let west=x-over;
     bays.forEach((fraction,index)=>{
@@ -251,29 +125,15 @@
       for(const [p,q] of [[[west,south],[east,south]],[[east,north],[east,south]]]){
         householdPanel(g,householdWall(pr,p,q,base-.22,base-.025),style.trim,15,-.37,{variation:phase});
       }
-      if(condition===2&&primary&&plan.style!==5&&!style.courses){
-        const patch=householdMix([west,south,base],[east,south,base],.38);
-        const q=[patch[0]+Math.min(.52,(east-west)*.15),patch[1],patch[2]];
-        const slope=height/(south-ridge);
-        householdPanel(g,[pr(...patch),pr(...q),pr(q[0],q[1]-.30,q[2]+slope*.30),
-          pr(patch[0],patch[1]-.30,patch[2]+slope*.30)],style.roof,style.tile,.11,{variation:phase+41,finish});
-      }
       if(primary&&[1,3,7].includes(plan.style)&&tier>0){
         const middle=west+(east-west)*.57,half=Math.min(1.07,(east-west)*.29);
         const edge=plan.style===7?.29:.12;
         const yTip=south+edge,yJoin=ridge+(south-ridge)*.42,peak=base+height*.58;
-        const back=pr(middle,yJoin,peak),tip=pr(middle,yTip,peak);
-        const e=pr(middle-half,yTip,base),f=pr(middle+half,yTip,base);
-        const l=pr(middle-half,south,base),r=pr(middle+half,south,base);
-        if(style.courses){
-          householdMeasuredCover(g,pr,[[middle-half,yTip,base],[middle-half,south,base],
-            [middle,yJoin,peak],[middle,yTip,peak]],style,-.11,finish,x,y,1);
-          householdMeasuredCover(g,pr,[[middle,yTip,peak],[middle,yJoin,peak],
-            [middle+half,south,base],[middle+half,yTip,base]],style,-.24,finish,x,y,1);
-        }else{
-          panel([e,tip,back,l],-.11,phase+17,condition);
-          panel([tip,f,r,back],-.24,phase+13,condition);
-        }
+        const tip=pr(middle,yTip,peak),e=pr(middle-half,yTip,base),f=pr(middle+half,yTip,base);
+        householdMeasuredCover(g,pr,[[middle-half,yTip,base],[middle-half,south,base],
+          [middle,yJoin,peak],[middle,yTip,peak]],plan,condition,style,-.11,finish,x,y,1);
+        householdMeasuredCover(g,pr,[[middle,yTip,peak],[middle,yJoin,peak],
+          [middle+half,south,base],[middle+half,yTip,base]],plan,condition,style,-.24,finish,x,y,1);
         householdPanel(g,[e,f,tip],style.wall,plan.style-1,-.12,{variation:phase+11,finish:wallFinish});
       }
       if(primary&&plan.style===8&&tier>=1){
@@ -306,7 +166,7 @@
       west=east;
     });
   }
-  function householdAnnexRoof(g,pr,{x,y,w,h},eaves,plan,style,panel,variant,climate,finish){
+  function householdAnnexRoof(g,pr,{x,y,w,h},eaves,plan,style,variant,climate,finish){
     const barn=plan.style===3;
     const base=eaves-.03,rear=y-.16,front=y+h+(barn?.40:.23),east=x+w+.17,west=x-.17;
     const crest=base+Math.max(.48,Math.min(w,h)*(barn?(variant===1?.77:.61):style.pitch*.63));
@@ -317,15 +177,10 @@
     const condition=householdCondition[plan.style-1][tier]??3;
     const westSlope=[[west,rear,base],[ridge,rear,crest],[ridge,front,crest],[west,front,base]];
     const eastSlope=[[ridge,rear,crest],[east,rear,base],[east,front,base],[ridge,front,crest]];
-    if(style.courses){
-      householdMeasuredCover(g,pr,[westSlope[0],westSlope[3],westSlope[2],westSlope[1]],style,-.16,finish,x,y,1);
-      householdMeasuredCover(g,pr,[eastSlope[0],eastSlope[3],eastSlope[2],eastSlope[1]],style,-.26,finish,x,y,1);
-    }else{
-      panel(westSlope.map(p=>pr(...p)),-.16,plan.style+11);
-      panel(eastSlope.map(p=>pr(...p)),-.26,plan.style+15);
-    }
-    householdRoofWeather(g,pr,[westSlope[1],westSlope[2],westSlope[3],westSlope[0]],plan,condition,21+variant*47+tier*13,climate);
-    householdRoofWeather(g,pr,[eastSlope[0],eastSlope[3],eastSlope[2],eastSlope[1]],plan,condition,37+variant*47+tier*13,climate);
+    householdMeasuredCover(g,pr,[westSlope[0],westSlope[3],westSlope[2],westSlope[1]],plan,condition,style,-.16,finish,x,y,1);
+    householdMeasuredCover(g,pr,[eastSlope[0],eastSlope[3],eastSlope[2],eastSlope[1]],plan,condition,style,-.26,finish,x,y,1);
+    householdRoofWeather(g,pr,[westSlope[1],westSlope[2],westSlope[3],westSlope[0]],condition,21+variant*47+tier*13,climate);
+    householdRoofWeather(g,pr,[eastSlope[0],eastSlope[3],eastSlope[2],eastSlope[1]],condition,37+variant*47+tier*13,climate);
     householdPanel(g,[a,b,tip],style.wall,barn?15:plan.style-1,-.21,{variation:plan.style});
     if(barn){
       const gableY=front+.013,span=east-west;
@@ -364,9 +219,9 @@
     householdMaterialSwatches.set(tile,swatch);
     return swatch;
   }
-  function householdContinuous(g,points,uv,color,tile,shade,finish){
+  function householdContinuous(g,points,uv,color,tile,shade,finish,art=null){
     householdPolygon(g,points,color);
-    const swatch=householdSwatch(tile);
+    const swatch=art||(tile==null?null:householdSwatch(tile));
     if(swatch){
       const [p,q]=points,s=points.at(-1);
       const [[u,v],[uq,vq]]=uv,[us,vs]=uv.at(-1);
@@ -375,7 +230,8 @@
         const x=q[0]-p[0],y=q[1]-p[1],wx=s[0]-p[0],wy=s[1]-p[1];
         const a=(x*ev-wx*dv)/det,b=(y*ev-wy*dv)/det,c=(wx*du-x*eu)/det,d=(wy*du-y*eu)/det;
         const pattern=g.createPattern(swatch,'repeat');
-        g.save();g.clip();g.transform(a,b,c,d,p[0]-a*u-c*v,p[1]-b*u-d*v);
+        g.save();g.clip();if(art)g.imageSmoothingEnabled=true;
+        g.transform(a,b,c,d,p[0]-a*u-c*v,p[1]-b*u-d*v);
         const xs=uv.map(p=>p[0]),ys=uv.map(p=>p[1]);
         g.fillStyle=pattern;
         g.fillRect(Math.min(...xs)-1,Math.min(...ys)-1,Math.max(...xs)-Math.min(...xs)+2,
@@ -822,10 +678,9 @@
       }
     }
   }
-  function householdCastleRoof(g,pr,box,z,style,finish,plan,climate) {
+  function householdCastleRoof(g,pr,box,z,style,finish,plan,climate,roofFinish) {
     const {x,y,w,h}=box, east=x+w,south=y+h;
     const stone=(points,shade,variation,repeat=1)=>householdPanel(g,points,style.wall,7,shade,{variation,repeat,finish});
-    const slate=(points,shade,repeat)=>householdPanel(g,points,style.roof,style.tile,shade,{repeat});
     const northWest=[x,y],northEast=[east,y],southEast=[east,south],southWest=[x,south];
     const ledge=(a,b,high,side,low=high-.59)=>{
       const run=Math.hypot(b[0]-a[0],b[1]-a[1]);
@@ -858,11 +713,12 @@
       stone(householdWall(pr,[endX,b],[endX,endY],z,eave),-.24,4,repeat);
       const north=[[a,b,eave],[endX,b,eave],[endX,ridge,eave+pitch],[a,ridge,eave+pitch]];
       const south=[[a,ridge,eave+pitch],[endX,ridge,eave+pitch],[endX,endY,eave],[a,endY,eave]];
-      slate(north.map(p=>pr(...p)),-.31,repeat);slate(south.map(p=>pr(...p)),-.05,repeat);
-      householdRoofWeather(g,pr,north,plan,1,repeat*23,climate);
-      householdRoofWeather(g,pr,south,plan,1,repeat*31,climate);
+      householdMeasuredCover(g,pr,north,plan,1,style,-.31,roofFinish,x,y);
+      householdMeasuredCover(g,pr,south,plan,1,style,-.05,roofFinish,x,y);
+      householdRoofWeather(g,pr,north,1,repeat*23,climate);
+      householdRoofWeather(g,pr,south,1,repeat*31,climate);
       stone([pr(endX,b,eave),pr(endX,endY,eave),pr(endX,ridge,eave+pitch)],-.23,3,2);
-      slate(householdBox(pr,a-.04,ridge-.08,width+.08,.16,eave+pitch+.045),-.12,repeat);
+      householdPolygon(g,householdBox(pr,a-.04,ridge-.08,width+.08,.16,eave+pitch+.045),'#575156');
     };
     householdPanel(g,householdBox(pr,x,y,w,h,z),style.wall,13,-.33,{repeat:5});
     ledge(northWest,northEast,z+.55,0,z);
@@ -1328,12 +1184,17 @@
     }
     add(maxDepth,g=>{
 
-      const panel=(points,shade,variation=0,condition=1)=>{
+      const tier=['cottage','homestead','great-house','manor'].indexOf(plan.tier);
+      const condition=householdCondition[plan.style-1][tier]??1;
+      const panel=(points,shade,variation=0)=>{
         const focus=preview?null:tallyView.focus;
-        g.save();
+        g.save();householdPolygon(g,points);g.clip();
         if(!preview&&focus&&focus.depth<maxDepth&&tallyPointInFace(focus.x,focus.y,points))g.globalAlpha=.42;
-        householdPanel(g,points,style.roof,style.tile,shade,{repeat:Math.max(2,Math.ceil(Math.min(w,h)/2)),
-          variation,condition,finish:roofFinish});
+        const [a,b]=points,c=points.at(-1),[width,height]=BakedRoof.metres(plan.style);
+        const measured=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1])*1.5/T;
+        regionalFace(g,BakedRoof.field(plan.style,BakedRoof.householdCondition(condition)),a,b,c,style.roof,-shade,
+          [Math.max(.1,measured(a,b)/width),Math.max(.1,measured(a,c)/height)],[variation*.091,0]);
+        if(roofFinish){g.globalAlpha*=.36;householdPolygon(g,points,roofFinish);}
         g.restore();
       };
       for(const t of roofDeck.terraces){
@@ -1350,10 +1211,10 @@
       }
       const parts=roofDeck.covered.map(t=>({x:x+t.x,y:y+t.y,w:t.w,h:t.h}));
       for(const [i,part] of parts.entries()){
-        if(plan.tier==='castle'&&i===0)householdCastleRoof(g,pr,part,eaves,style,wallFinish,plan,climate);
-        else if(plan.style===3&&i>0)householdAnnexRoof(g,pr,part,eaves,plan,style,panel,i,climate,roofFinish);
+        if(plan.tier==='castle'&&i===0)householdCastleRoof(g,pr,part,eaves,style,wallFinish,plan,climate,roofFinish);
+        else if(plan.style===3&&i>0)householdAnnexRoof(g,pr,part,eaves,plan,style,i,climate,roofFinish);
         else if(i===0||part.w>3&&part.h>3)householdStyleRoof(g,pr,part,eaves,plan,style,roofFinish,wallFinish,panel,i,climate);
-        else householdAnnexRoof(g,pr,part,eaves,plan,style,panel,i,climate,roofFinish);
+        else householdAnnexRoof(g,pr,part,eaves,plan,style,i,climate,roofFinish);
       }
     });
   }
@@ -1398,7 +1259,7 @@
   async function householdThumb(canvas,id) {
     const plan=Estates.plan(id);
     if(!plan)return false;
-    await img('estates/household-materials.png').p;
+    await Promise.all([img('estates/household-materials.png').p,img(BakedRoof.file(plan.style)).p]);
     const {w,h}=plan;
     const style=householdStyles[plan.style-1];
     const roofHeight=plan.tier==='castle'?4:Math.min(w,h)*style.pitch*.48+1.4;

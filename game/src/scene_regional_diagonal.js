@@ -66,6 +66,11 @@
     const ux=q[0]-p[0],uy=q[1]-p[1],vx=r[0]-p[0],vy=r[1]-p[1];
     if(Math.abs(ux*vy-uy*vx)<.01)return;
     g.save();g.transform(ux,uy,vx,vy,...p);
+    if(im&&BakedRoof.has(im)){
+      const span=Math.hypot(ux,uy);
+      im=BakedRoof.filtered(im,span/repeats[0],Math.abs(ux*vy-uy*vx)/span/repeats[1]);
+      g.imageSmoothingEnabled=true;
+    }
     if(col){g.fillStyle=col;g.fillRect(0,0,1,1);}
     if(im&&repeats[0]===1&&repeats[1]===1&&!phase)g.drawImage(im,0,0,1,1);
     else if(im){
@@ -230,42 +235,62 @@
       }
     }
   }
-  const roofMaterials={
-    slate:['#6b6b66',[119,124,124],8,9],
-    clay:['#7a6156',[145,102,86],8,7],
-    renewed:['#817469',[139,124,109],7,7],
-    split:['#626363',[112,112,107],9,8],
-    reed:['#726858',[137,122,96],18,8],
-    iron:['#625e57',[106,106,100],7,4],
-    snow:['#6f7d7d',[115,130,136],8,7],
-    paving:['#9b9080',[163,151,130],4,5]
-  };
-  const roofFields=new Map();
-  function regionalRoofField(kind){
-    if(roofFields.has(kind))return roofFields.get(kind);
-    const [base,tone,cols,rows]=roofMaterials[kind],size=144,img=mk(size,size),g=img.getContext('2d');
-    g.fillStyle=base;g.fillRect(0,0,size,size);
-    const w=size/cols,h=size/rows;
-    for(let row=0;row<rows;row++)for(let col=-1;col<cols;col++){
-      const sample=(col+cols)%cols,x=(col+(row%2)*.5)*w,y=row*h;
-      const variance=Math.round((hash(sample,row,311)-.53)*30);
-      const paint=(shift,alpha)=>'rgba('+tone.map(v=>v+variance+shift).join(',')+','+alpha+')';
-      g.fillStyle=paint(0,1);
-      g.fillRect(x+.65,y+.55,w-1.3,h-1.1);
-      g.fillStyle=paint(-24,.57);
-      g.fillRect(x+.65,y+h-2.85,w-1.3,2.3);
-      if(kind==='reed'||kind==='split'){
-        for(let i=0;i<3;i++){
-          g.fillStyle=paint(i%2?-20:19,.23);
-          g.fillRect(x+1+(i+hash(sample,row,i+33))*w/3,y+.95,.65,h-2.2);
-        }
-      }else{
-        g.fillStyle=paint(21,.36);
-        g.fillRect(x+1,y+1.1,w-2.2,1.45);
-      }
+  const BakedRoof=(()=>{
+    const families=[null,'tallyport','brackwater','haverly','four-fords','cinderwick','kell','highwatch','aldermoot'];
+    const conditions=['new','maintained','weathered','repaired'];
+    // Field dimensions in metres retain the measured scale of individual courses.
+    const metres=[null,[2.04,1.17],[1.97,1.19],[2.23,1.28],[1.99,1.17],
+      [2.02,1.42],[1.94,1.21],[2.18,1.27],[1.96,1.18]];
+    const file=region=>'roofs/'+families[region]+'.webp';
+    const fields=new WeakMap();
+    function field(region,condition){
+      const name=file(region),source=img(name);
+      if(!source.ok||!source.im.naturalHeight)return null;
+      const column=typeof condition==='number'?condition:conditions.indexOf(condition);
+      const size=source.im.naturalHeight;
+      const image=cut(name,Math.max(0,column)*size,0,size,size);
+      if(!fields.has(image))fields.set(image,new Map());
+      return image;
     }
-    roofFields.set(kind,img);
-    return img;
+    function filtered(image,width,height){
+      // Reduce each axis independently on steep or foreshortened planes.
+      const level=span=>[24,48,96,192].find(size=>size>=span*1.7)||256;
+      const w=level(width),h=level(height),key=w+'x'+h;
+      if(w===image.width&&h===image.height)return image;
+      const variants=fields.get(image);
+      if(!variants.has(key)){
+        const tile=mk(w,h),context=tile.getContext('2d');
+        context.imageSmoothingEnabled=true;context.imageSmoothingQuality='high';
+        context.drawImage(image,0,0,w,h);
+        variants.set(key,tile);
+      }
+      return variants.get(key);
+    }
+    return {field,filtered,has:image=>fields.has(image),metres:region=>metres[region],
+      householdCondition:column=>conditions[[0,1,3,2][column]],file,
+      files:families.slice(1).map(name=>'roofs/'+name+'.webp')};
+  })();
+
+  let regionalPavingField;
+  function regionalRoofField(kind){
+    if(kind!=='paving'){
+      const family={reed:2,slate:6,iron:5,snow:7,split:1}[kind];
+      return BakedRoof.field(family,'maintained');
+    }
+    // Aldermoot also uses this stone pattern for walkable terraces.
+    if(regionalPavingField)return regionalPavingField;
+    const size=144,columns=4,rows=5,w=size/columns,h=size/rows;
+    const image=mk(size,size),g=image.getContext('2d');
+    g.fillStyle='#9b9080';g.fillRect(0,0,size,size);
+    for(let row=0;row<rows;row++)for(let col=-1;col<columns;col++){
+      const sample=(col+columns)%columns,x=(col+(row%2)*.5)*w,y=row*h;
+      const variance=Math.round((hash(sample,row,311)-.53)*30);
+      const paint=(shift,alpha)=>'rgba('+[163,151,130].map(v=>v+variance+shift).join(',')+','+alpha+')';
+      g.fillStyle=paint(0,1);g.fillRect(x+.65,y+.55,w-1.3,h-1.1);
+      g.fillStyle=paint(-24,.57);g.fillRect(x+.65,y+h-2.85,w-1.3,2.3);
+      g.fillStyle=paint(21,.36);g.fillRect(x+1,y+1.1,w-2.2,1.45);
+    }
+    return regionalPavingField=image;
   }
 
   function regionalClipRoofFace(face,distance){
@@ -294,11 +319,8 @@
     const oldTown=b.r===8&&(b.regionalTrade||b.slot==='house'||b.slot==='cottage'||b.slot==='shop');
     const condition=hash(b.x,b.y,b.r+16);
     const weather=RoofWeather.plan(b.r,b.x,b.y,{historic:!!oldTown});
-    const style=oldTown?(Math.floor((b.x+b.y*7)*.73)%4):0;
-    const roof=oldTown?['#766358','#6b5354','#5e6368','#877866'][style]:baseRoof;
-    const kind=oldTown?['clay','clay','slate','renewed'][style]:
-      [null,'split',condition<.57?'reed':'split','clay','slate','iron','slate','snow','renewed'][b.r];
-    const im=regionalRoofField(kind);
+    const roof=baseRoof,im=BakedRoof.field(b.r,weather.condition),[fieldWidth,fieldDepth]=BakedRoof.metres(b.r);
+    const phase=hash(b.x,b.y,913+b.r)*.77;
     const fascia=architecturePiece(b.r,'eave_front'),round=b.slot==='dojo'&&shape.points;
     const {w,h}=b;
     if(round){
@@ -314,11 +336,14 @@
         const next=(i+1)%points.length;
         const corners=[point(points[i],j),point(points[next],j),point(points[next],j+1),point(points[i],j+1)];
         const projected=corners.map(p=>pr(...p));
-        const uv=[[0,0],[im?.width||1,0],[im?.width||1,im?.height||1],[0,im?.height||1]];
-        harbourFill(g,projected,roof);
-        if(im)shipQuad(g,im,uv,projected);
-        harbourFill(g,projected,(points[next][0]-points[i][0])<0?'#161e2b45':'#49322612');
-        if(j===0&&(i+b.x)%3===1)RoofWeather.quad(g,pr,corners,weather,{face:i,edge:0,shade:.22});
+        const [a,q,,d]=corners,run=Math.hypot(q[0]-a[0],q[1]-a[1])*1.5;
+        const slope=Math.hypot((d[0]-a[0])*1.5,(d[1]-a[1])*1.5,d[2]-a[2]);
+        g.save();g.beginPath();regionalPath(g,projected);g.clip();
+        regionalFace(g,im,projected[0],projected[1],projected[3],roof,
+          (points[next][0]-points[i][0])<0?.23:.07,[run/fieldWidth,slope/fieldDepth],
+          [phase+i*.19,j*.33]);
+        g.restore();
+        if(j===0&&(i+b.x)%3===1)RoofWeather.quad(g,pr,corners,weather,{face:i,edge:0,shade:.22,bakedBase:true});
       }
       return;
     }
@@ -371,20 +396,15 @@
     for(let i=1;i<section.length;i++){
       const [a,lo]=section[i-1],[c,hi]=section[i],u=a*span,v=c*span;
       const low=z+lo*rise,high=z+hi*rise,strip=v-u;
-      const shade=(hi>lo?-.13:hi<lo?.25:.11)+(condition>.75?.045:condition<.22?-.035:0);
+      const shade=hi>lo?-.13:hi<lo?.25:.11;
       const material=strip<.55&&Math.abs(hi-lo)>.18?architecturePiece(b.r,'upper_plain'):im;
       const slope=Math.hypot(strip,(high-low)/TallyportPlan.tileMetres);
-      // An eight-column field spans 1.92 m. A clay tile is about 24 cm wide.
       regionalFace(g,material,p(0,u,low),p(length,u,low),p(0,v,high),roof,shade,
-        [length*1.5/1.92,slope*1.5/1.12],[0,developed*1.5/1.12]);
-      if(oldTown){
-        const tint=['#64544a40','#8c5c5c50','#51637050','#88786a49'][style];
-        harbourFill(g,[p(0,u,low),p(length,u,low),p(length,v,high),p(0,v,high)],tint);
-      }
+        [length*1.5/fieldWidth,slope*1.5/fieldDepth],[phase,developed*1.5/fieldDepth]);
       developed+=slope;
       const smoke=exhaust.map(([x,y])=>alongY?[y,x-u]:[x,y-u]).filter(([,v])=>v>=0&&v<strip);
       RoofWeather.paint(g,(x,y,lift=0)=>p(x,u+y,t(u+y)+lift),length,strip,weather,
-        {face:i,edge:Number(hi<=lo),shade,smoke,shelter:u===0||v===span});
+        {face:i,edge:Number(hi<=lo),shade,smoke,shelter:u===0||v===span,bakedBase:true});
     }
     // A concave eave turns uphill into a valley. Keep its shadow in the
     // same roof surface and let the footprint clip the tapered end.
@@ -400,13 +420,13 @@
       if((b.r===2||b.r===7)&&hash(b.x+x,b.y+y,77)<.6){
         const sign=Math.sign(end-across);
         RoofWeather.paint(g,(u,v,lift=0)=>p(along+v-.14,across+u*sign,t(across+u*sign)+lift),
-          Math.abs(end-across),.28,weather,{face:10+Math.floor((x+y)*3),edge:1,shade:.25});
+          Math.abs(end-across),.28,weather,{face:10+Math.floor((x+y)*3),edge:1,shade:.25,bakedBase:true});
       }
     }
     if(b.r===7&&length>3&&hash(b.x,b.y,78)>.26){
       const ridge=section.reduce((high,knot)=>knot[1]>high[1]?knot:high)[0]*span;
       RoofWeather.paint(g,(x,y,lift=0)=>p(x,ridge+y-.12,t(ridge+y-.12)+lift),
-        length,.26,weather,{face:39,edge:0,shade:.30});
+        length,.26,weather,{face:39,edge:0,shade:.30,bakedBase:true});
     }
     g.restore();
     regionalRidge(g,p,length,span*.5,t(span*.5),roof,condition,(u,v)=>{
@@ -431,6 +451,8 @@
       regionalWall(g,pr,fascia,returnAt(a),returnAt(e),z-.15,z+.045,roof,.17);
       regionalContinuousWall(g,pr,fascia,returnAt(a),returnAt(e),z-.13,z+.026,roof,.12,1.7,.21);
       regionalFace(g,fascia,pr(...a,z+.027),pr(...e,z+.027),pr(...returnAt(a),z+.027),roof,.08);
+      RoofWeather.eave?.(g,pr,returnAt(a),returnAt(e),z+.027,weather,
+        {face:Math.floor(a[0]*3+a[1]*7),shade:.19,wet:b.r===2,bakedBase:true});
       g.restore();
     }
     if(b.r===5&&b.slot==='civic'){
@@ -585,12 +607,13 @@
       const roof=raster(height,b.r===5&&b.slot==='civic'?5.25:4.25,edges,g=>regionalRoof(g,local,b,shape,height));
       let lower=null;
       if(shoulder){
-        const {floor,z}=shoulder,tile=architecturePiece(b.r,'roof_surface');
+        const {floor,z}=shoulder,weather=RoofWeather.plan(b.r,b.x,b.y);
+        const art=BakedRoof.field(b.r,weather.condition),[width,depth]=BakedRoof.metres(b.r);
         lower=raster(z,0,regionalShoulderEdges(floor,b.w,b.h),g=>{
           g.beginPath();regionalArea(g,local,floor,b.w,b.h,z);g.clip();
-          regionalCap(g,local,tile,0,0,b.w,b.h,z,regionalMaterial[b.r][1],.14,[b.w/1.5,b.h/1.5]);
-          RoofWeather.paint(g,(x,y,lift=0)=>local(x,y,z+lift),b.w,b.h,RoofWeather.plan(b.r,b.x,b.y),
-            {face:11,shade:.2});
+          regionalCap(g,local,art,0,0,b.w,b.h,z,regionalMaterial[b.r][1],.14,[b.w*1.5/width,b.h*1.5/depth]);
+          RoofWeather.paint(g,(x,y,lift=0)=>local(x,y,z+lift),b.w,b.h,weather,
+            {face:11,shade:.2,bakedBase:true});
         });
       }
       const bytes=[roof,lower].reduce((sum,i)=>sum+(i?i.image.width*i.image.height*4+i.columns.length*64:0),0);

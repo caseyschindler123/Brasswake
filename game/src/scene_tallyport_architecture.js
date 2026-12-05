@@ -241,18 +241,21 @@
       }
       capQuad(g,pr,cap,[s.a,s.b,s.ib,s.ia],hi);
     }
-    function roofHalf(g,pr,art,o,u,v,along,across,shade,tint){
-      const a=pr(...o),b=pr(...u),c=pr(...v),d=[b[0]+c[0]-a[0],b[1]+c[1]-a[1]];
-      surface(g,art,a,b,c,[along*1.5/1.92,across*1.5/1.12],shade,'#766252');
-      path(g,[a,b,d,c]);g.fillStyle=tint;g.fill();
+    function roofHalf(g,pr,art,o,u,v,shade,[width,depth],phase){
+      const along=Math.hypot(u[0]-o[0],u[1]-o[1])*1.5;
+      const slope=Math.hypot((v[0]-o[0])*1.5,(v[1]-o[1])*1.5,v[2]-o[2]);
+      regionalFace(g,art,pr(...o),pr(...u),pr(...v),'#766252',shade,[along/width,slope/depth],phase);
+      return slope/depth;
     }
     function gabledRoof(g,pr,b,x,y,w,h,z){
       const cross=h>w,along=cross?h:w,across=cross?w:h,pitch=b.id===1?.58:.52,over=.13,rise=across*pitch/2;
       const at=(long,short,high)=>cross?[x+short,y+long,high]:[x+long,y+short,high];
       const warehouse=b.id===16||b.id===17;
       const slate=[1,2,7,14,17].includes(b.id), timber=b.id===16;
-      const art=regionalRoofField(slate?'slate':timber?'split':b.id===5?'renewed':'clay');
-      const tint=slate?'#69747a33':timber?'#73645a40':['#70594a5c','#7c625c49','#8c735737'][b.id%3];
+      const family=slate?6:timber?2:1;
+      const weather=RoofWeather.plan(1,b.x+x,b.y+y);
+      const art=BakedRoof.field(family,weather.condition),measure=BakedRoof.metres(family);
+      const phase=hash(b.x+x,b.y+y,583)*.79;
       const ridge=z+rise;
       // The end-wall gables have the same timber and plaster as the wall below them.
       for(const end of [0,along]){
@@ -262,31 +265,15 @@
         });
       }
       const L=-over,H=along+over;
-      roofHalf(g,pr,art,at(L,-over,z-.06),at(H,-over,z-.06),at(L,across/2,ridge),along,across/2,warehouse?.25:.19,tint);
-      roofHalf(g,pr,art,at(L,across/2,ridge),at(H,across/2,ridge),at(L,across+over,z-.06),along,across/2,warehouse?.19:cross?.14:.09,tint);
+      const lap=roofHalf(g,pr,art,at(L,-over,z-.06),at(H,-over,z-.06),at(L,across/2,ridge),warehouse?.25:.19,measure,[phase,0]);
+      roofHalf(g,pr,art,at(L,across/2,ridge),at(H,across/2,ridge),at(L,across+over,z-.06),warehouse?.19:cross?.14:.09,measure,[phase,lap]);
       const fascia= b.id===1?bank(168,186,84,8):arch('eave_front');
-      const weather=RoofWeather.plan(1,b.x+x,b.y+y);
       for(const [i,[start,end,a,c]] of [[-over,across/2,z-.06,ridge],[across/2,across+over,ridge,z-.06]].entries()){
         const corners=[at(L,start,a),at(H,start,a),at(H,end,c),at(L,end,c)];
-        RoofWeather.quad(g,pr,corners,weather,{face:i,edge:i,shade:i?.13:.23});
+        RoofWeather.quad(g,pr,corners,weather,{face:i,edge:i,shade:i?.13:.23,bakedBase:true});
       }
       const p=at(L,across+over,z-.06),q=at(H,across+over,z-.06);
       face(g,pr,fascia,p.slice(0,2),q.slice(0,2),z-.22,z-.06,[along/1.7,1],cross?.12:0);
-      const repair=along*(.24+(b.id%4)*.13),edge=across+over;
-      if(along>=5&&weather.condition==='repaired'){
-        for(const [offset,width,drop,tint] of [[0,.24,.037,.09],[.24,.20,.062,-.09],[.44,.22,.033,.12]]){
-          const a=at(repair+offset,edge,z-.05),e=at(repair+offset+width,edge,z-.05);
-          face(g,pr,art,a.slice(0,2),e.slice(0,2),z-.075-drop,z-.043,null,tint);
-        }
-      }
-      if(warehouse){
-        const row=across*.78,h=ridge-(row-across/2)*pitch;
-        for(const [offset,tint] of [[0,-.12],[.26,-.18],[.52,-.08]]){
-          const x=repair+offset;
-          surface(g,art,pr(...at(x,row,h)),pr(...at(x+.25,row,h)),
-            pr(...at(x,row+.26,h-.26*pitch)),null,tint);
-        }
-      }
       const c=at(L,across/2,ridge),d=at(H,across/2,ridge);
       face(g,pr,b.id===1?bank(126,24,87,8):arch('ridge_run'),c.slice(0,2),d.slice(0,2),ridge-.055,ridge+.075,[along/1.6,1]);
       return ridge;
@@ -301,15 +288,17 @@
     }
     const scaleRim=(b,points,scale)=>points.map(a=>mix([b.w/2,b.h/2],a,scale));
     function drumRoof(g,pr,b,pts,h) {
-        const center=[b.w/2,b.h/2],top=drum(154,1,315,134),c=pr(...center,h);
-        const weather=RoofWeather.plan(1,b.x,b.y);
-        for(let i=0;i<pts.length;i++){
-          const a=pts[i],e=pts[(i+1)%pts.length];
-          const tex=q=>{const angle=Math.atan2((q[1]-center[1])/b.h,(q[0]-center[0])/b.w);return [157+149*Math.cos(angle),65+58*Math.sin(angle)];};
-          triangle(g,top,[[157,65],tex(a),tex(e)],[c,pr(...a,h),pr(...e,h)]);
-          if(i%3===1)RoofWeather.quad(g,pr,[[...a,h],[...e,h],
-            [...mix(center,e,.60),h],[...mix(center,a,.60),h]],weather,{face:i,edge:0,shade:.2});
-        }
+      const center=[b.w/2,b.h/2],weather=RoofWeather.plan(1,b.x,b.y);
+      const art=BakedRoof.field(6,weather.condition),[width,depth]=BakedRoof.metres(6);
+      clip(g,pts.map(p=>pr(...p,h)),()=>{
+        regionalFace(g,art,pr(0,0,h),pr(b.w,0,h),pr(0,b.h,h),'#6e6863',.13,
+          [b.w*1.5/width,b.h*1.5/depth],[hash(b.x,b.y,715),0]);
+      });
+      for(let i=0;i<pts.length;i++){
+        const a=pts[i],e=pts[(i+1)%pts.length];
+        if(i%3===1)RoofWeather.quad(g,pr,[[...a,h],[...e,h],
+          [...mix(center,e,.60),h],[...mix(center,a,.60),h]],weather,{face:i,edge:0,shade:.2,bakedBase:true});
+      }
     }
     function roundWindow(part,lo,hi){
       if(distance(part.a,part.b)<=.85||hi-lo<1.67)return null;
