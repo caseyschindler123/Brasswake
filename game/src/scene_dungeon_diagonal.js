@@ -190,7 +190,7 @@
     const floor=diagonalTexture(m,'floor'), wall=diagonalTexture(m,'wall');
     const tread=(points,i)=>polys.push([points,m.layout.theme.floor,floor,
       [0,(floor?.height||1)*(.12+(i%5)*.123),floor?.width||1,(floor?.height||1)*.115],
-      i>4?(up?'#19171f19':'#13182070'):(up?'#35232b0b':'#171d2a39')]);
+      i>4?(up?'#19171f19':'#13182052'):(up?'#35232b0b':'#171d2a39')]);
     const course=(points,i,shade)=>polys.push([points,m.layout.theme.wall,wall,
       [0,(wall?.height||1)*(.10+(i%6)*.123),wall?.width||1,(wall?.height||1)*.125],shade]);
     const a=flight.span/2, far=flight.openingFar, near=flight.openingNear, steps=7;
@@ -198,8 +198,15 @@
     const bottom=up?0:-1.44;
     const mouth=[plane(-a,near,0),plane(a,near,0),plane(a,far,0),plane(-a,far,0)];
     poly(mouth,'#131922');
-    if(!up)for(const l of [-a,a]){
-      course([plane(l,near,0),plane(l,far,0),plane(l,far,bottom),plane(l,near,bottom)],4,'#14142188');
+    if(!up){
+      // The far retaining face and lower floor remain visible on descents
+      // that project the flight back under the near lip.
+      course([plane(-a,far,0),plane(a,far,0),plane(a,far,bottom),plane(-a,far,bottom)],3,'#14142165');
+      tread([plane(-a,far,bottom),plane(a,far,bottom),
+        plane(a,far+.32,bottom),plane(-a,far+.32,bottom)],6);
+      for(const l of [-a,a]){
+        course([plane(l,near,0),plane(l,far,0),plane(l,far,bottom),plane(l,near,bottom)],4,'#14142188');
+      }
     }
     for(let i=steps-1;i>=0;i--){
       const t=near-(near-far)*i/steps,next=near-(near-far)*(i+1)/steps;
@@ -207,7 +214,7 @@
       tread([plane(-a,t,z),plane(a,t,z),plane(a,next,z),plane(-a,next,z)],i);
       const nose=t-.052, base=z-.035;
       course([plane(-a,t,z),plane(a,t,z),plane(a,t,base),plane(-a,t,base)],i,'#32252030');
-      poly([plane(-a,t,z),plane(a,t,z),plane(a,nose,z),plane(-a,nose,z)],'#ffebcd1e');
+      poly([plane(-a,t,z),plane(a,t,z),plane(a,nose,z),plane(-a,nose,z)],'#ffebcd29');
       const low=Math.min(z,nz),high=Math.max(z,nz);
       course([plane(-a,next,high),plane(a,next,high),plane(a,next,low),plane(-a,next,low)],i,'#1415208c');
     }
