@@ -52,10 +52,18 @@ The [mail coif shoulder measurements](measurements/mail-coif-shoulder-fit.md) de
 
 The [loose-hair shoulder guide](measurements/loose-shoulder-contact.md) records the selected cloth control, profile-specific fits and the approved source tiles from commit 156ce4d.
 
-## December 4 source audit
+## Current register for game release 25bd260
+
+The [public game release](../RELEASE_HISTORY.md#tallyport-streets-and-interiors) includes the [skin and sleeve correction](measurements/gait-arm-materials.md). All 32 walk/run entries link their phase measurements, the shared arm guide and the current comparison. Use the gait card for skin and dye checks. Older correction cards document specific crown, jaw and seam checks. All 24 equipped primary items have six paired outfit views each on the phone ledger, covering both bodies in 144 comparisons.
+
+The December 4, 2026 Pacific audit matched all 357 asset IDs to the public catalog. The register links 126 measurement files and 51 source receipts. Its 573 revision references cover 452 distinct character proofs. Shared comparisons appear on multiple records. Of 489 ledger cards, 29 request missing evidence and eight cover dungeon entrances outside this register.
+
+**75 records have documented coverage gaps.** These include the 29 proof requests. A shared material palette, appearance sample or pose can be available while an individual finish, worn fit or action still needs evidence. The [phone ledger](https://brasswake-character-review.bronze-pond-5587.chatgpt.site/review.html) shows each reviewer's decisions for the displayed revision. Counts of proofs and gaps measure coverage only.
+
+## Earlier source audit at 05884c0
 
 The audited game source was the published `05884c0`. Documentation checkout `7f5604d` carried the same renderer and assets. All 357 register IDs mapped to the served ledger, and all 244 stored proof references matched their card revision. The [register check](pilots/register-check.md) reproduces the ID, fit-file and revision comparison with a fresh catalog. A card match identifies the evidence presented to the reviewer.
 
 Source checks covered all 36 head registrations, the free and compressed variants of 21 profile-specific cuts across six views, all 577 fitted-atlas rectangles, the 32 eight-phase walk/run records, both hand sides for all twelve body/outfit pairs and all 24 primary pivots. The 71 named illustrations matched their size and hash receipt, and the registered looks matched the actor descriptors. The ten breed atlases matched size and hash. Material palettes and cloth/hair colors were compared with their runtime definitions.
 
-The register retains 65 explicit gaps, including individual worn proofs, encounter and profession motions, and icons without a separate worn fit. These are evidence or coverage limits. At the time of this audit the live game included the new grips and the separate phone upload of the 144 equipped comparisons was still pending. An older phone proof can remain the last published revision of an item whose live fit has changed.
+That audit recorded 65 gaps. The current register also explicitly marks nine individual finish samples and the placement census that already had proof requests in the ledger.

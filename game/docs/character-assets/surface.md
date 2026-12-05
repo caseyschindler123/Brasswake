@@ -23,7 +23,16 @@
   "views",
   "equippedPaperHand"
  ],
- "review": []
+ "review": [
+  {
+   "id": "world-characters-equipment-paper-doll",
+   "revision": "724d1b3c76b11431"
+  },
+  {
+   "id": "outfit-fit:empty-hands",
+   "revision": "93d4030f97533662"
+  }
+ ]
 }
 ```
 
@@ -44,7 +53,12 @@
  "sources": [
   "views"
  ],
- "review": []
+ "review": [
+  {
+   "id": "world-characters-creation-and-returning-appearances",
+   "revision": "504067ebec3edad5"
+  }
+ ]
 }
 ```
 
@@ -65,7 +79,12 @@
  "sources": [
   "views"
  ],
- "review": []
+ "review": [
+  {
+   "id": "world-characters-named-dialogue-portraits",
+   "revision": "c345caec886661a1"
+  }
+ ]
 }
 ```
 
@@ -108,7 +127,12 @@
  "sources": [
   "views"
  ],
- "review": []
+ "review": [
+  {
+   "id": "world-characters-ship-crew-and-rescue-appearance",
+   "revision": "c72fc3e768c08135"
+  }
+ ]
 }
 ```
 
@@ -129,7 +153,12 @@
  "sources": [
   "views"
  ],
- "review": []
+ "review": [
+  {
+   "id": "mounts-seated-riders-and-wardrobe",
+   "revision": "2e9e1d9082a76e46"
+  }
+ ]
 }
 ```
 

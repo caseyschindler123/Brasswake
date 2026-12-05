@@ -34,7 +34,8 @@ def audit(root, catalog):
     weapons = json.loads(hand_text.split("ArtData.paperHand =", 1)[1].strip().rstrip(";"))["weapons"]
     armory = json.loads(armory_text.split("ArtData.reviewedArmory=", 1)[1].strip().rstrip(";"))["entries"]
     weapon_ids = set()
-    for key, filename in (("equippedPaperHand", "artpaperhand.js"), ("fittedIdentity", "artfittedidentities.js"), ("packedGear", "artpaintedgear.js")):
+    for key, filename in (("equippedPaperHand", "artpaperhand.js"), ("fittedIdentity", "artfittedidentities.js"),
+                          ("packedGear", "artpaintedgear.js"), ("gaitMaterials", "artbodymaterials.js")):
         contents = (project / "game/src" / filename).read_text(encoding="utf-8").encode("utf-8")
         if hashlib.sha256(contents).hexdigest() != sources[key]["sha256"]:
             raise ValueError(f"{filename}: packed register source has changed; reconcile the affected fits")
@@ -43,6 +44,7 @@ def audit(root, catalog):
         snapshot = json.loads(catalog.read_text(encoding="utf-8-sig"))
         cards = snapshot["items"]
         ledger = {card["id"]: card["rev"] for card in cards}
+        requests = {card["id"] for card in cards if card.get("needsProof")}
         if len(ledger) != len(cards):
             raise ValueError("Duplicate catalog item")
     ids, fits, counts = set(), set(), Counter()
@@ -78,6 +80,17 @@ def audit(root, catalog):
                 if fit not in fits and not blocks(root / fit):
                     raise ValueError(f"{key}: no readable measurements in {fit}")
                 fits.add(fit)
+            if record["group"] == "gait" and ("gaitMaterials" not in record["sources"]
+                    or "measurements/gait-arm-materials.md" not in record["fits"]):
+                raise ValueError(f"{key}: missing skin and sleeve registration")
+            if ledger is not None:
+                linked = set(snapshot["assetIndex"].get(key, []))
+                pinned = {p["id"] for p in record["review"]}
+                missing = linked - requests - pinned
+                if missing:
+                    raise ValueError(f"{key}: unregistered gallery proofs {sorted(missing)}")
+                if linked & requests and not record.get("gap"):
+                    raise ValueError(f"{key}: missing evidence needs a declared gap")
             for proof in record["review"]:
                 item, revision = proof["id"], proof["revision"]
                 if not item or not revision:

@@ -40,6 +40,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-standard-hairstyles",
    "revision": "41db33d6efd509d8"
+  },
+  {
+   "id": "asset:hair/man-standard-loose",
+   "revision": "845bd6dc041cbd2b"
   }
  ]
 }
@@ -81,6 +85,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-standard-hairstyles",
    "revision": "41db33d6efd509d8"
+  },
+  {
+   "id": "asset:hair/man-standard-gathered",
+   "revision": "6a1323d02a5f9629"
   }
  ]
 }
@@ -122,6 +130,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-standard-hairstyles",
    "revision": "41db33d6efd509d8"
+  },
+  {
+   "id": "asset:hair/man-standard-short",
+   "revision": "328aab42e499ab0a"
   }
  ]
 }
@@ -163,6 +175,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-standard-hairstyles",
    "revision": "41db33d6efd509d8"
+  },
+  {
+   "id": "asset:hair/man-standard-shaggy",
+   "revision": "d515d5a89a8d797b"
   }
  ]
 }
@@ -204,6 +220,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-dark-hairstyles",
    "revision": "b1d2b4f853af8187"
+  },
+  {
+   "id": "asset:hair/man-dark-loose",
+   "revision": "d7d81798004d1aa5"
   }
  ]
 }
@@ -245,6 +265,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-dark-hairstyles",
    "revision": "b1d2b4f853af8187"
+  },
+  {
+   "id": "asset:hair/man-dark-gathered",
+   "revision": "65822e990a2837c8"
   }
  ]
 }
@@ -286,6 +310,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-dark-hairstyles",
    "revision": "b1d2b4f853af8187"
+  },
+  {
+   "id": "asset:hair/man-dark-short",
+   "revision": "c873230ad547ecc2"
   }
  ]
 }
@@ -327,6 +355,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-dark-hairstyles",
    "revision": "b1d2b4f853af8187"
+  },
+  {
+   "id": "asset:hair/man-dark-shaggy",
+   "revision": "9193514e2cca7cb8"
   }
  ]
 }
@@ -368,6 +400,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-light-hairstyles",
    "revision": "b6f35877dbb782ab"
+  },
+  {
+   "id": "asset:hair/man-light-loose",
+   "revision": "7eca35cd145c8ea4"
   }
  ]
 }
@@ -409,6 +445,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-light-hairstyles",
    "revision": "b6f35877dbb782ab"
+  },
+  {
+   "id": "asset:hair/man-light-gathered",
+   "revision": "cd8c11ddc6d5a728"
   }
  ]
 }
@@ -450,6 +490,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-light-hairstyles",
    "revision": "b6f35877dbb782ab"
+  },
+  {
+   "id": "asset:hair/man-light-short",
+   "revision": "fc013563b35ae17b"
   }
  ]
 }
@@ -491,6 +535,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-man-light-hairstyles",
    "revision": "b6f35877dbb782ab"
+  },
+  {
+   "id": "asset:hair/man-light-shaggy",
+   "revision": "fa5ab7be995a8f14"
   }
  ]
 }
@@ -579,6 +627,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-woman-standard-hairstyles",
    "revision": "20a918311d205f10"
+  },
+  {
+   "id": "asset:hair/woman-standard-gathered",
+   "revision": "ceaf4507bf7072be"
   }
  ]
 }
@@ -620,6 +672,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-woman-standard-hairstyles",
    "revision": "20a918311d205f10"
+  },
+  {
+   "id": "asset:hair/woman-standard-braid",
+   "revision": "05c75b03eb492db8"
   }
  ]
 }
@@ -661,6 +717,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-woman-dark-hairstyles",
    "revision": "0497a8150a3b7390"
+  },
+  {
+   "id": "asset:hair/woman-dark-loose",
+   "revision": "64e6a6c501f82471"
   }
  ]
 }
@@ -702,6 +762,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-woman-dark-hairstyles",
    "revision": "0497a8150a3b7390"
+  },
+  {
+   "id": "asset:hair/woman-dark-gathered",
+   "revision": "7bf0d23c3454cacd"
   }
  ]
 }
@@ -743,6 +807,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-woman-dark-hairstyles",
    "revision": "0497a8150a3b7390"
+  },
+  {
+   "id": "asset:hair/woman-dark-braid",
+   "revision": "11fecd36b36d8177"
   }
  ]
 }
@@ -831,6 +899,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-woman-light-hairstyles",
    "revision": "f342aa7a4447ee81"
+  },
+  {
+   "id": "asset:hair/woman-light-gathered",
+   "revision": "c32e8b656f54708c"
   }
  ]
 }
@@ -872,6 +944,10 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   {
    "id": "body-appearance-woman-light-hairstyles",
    "revision": "f342aa7a4447ee81"
+  },
+  {
+   "id": "asset:hair/woman-light-braid",
+   "revision": "3ba6c4ff32d64e83"
   }
  ]
 }
@@ -908,7 +984,12 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   "buzz",
   "fittedIdentity"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:hair/man-standard-bald",
+   "revision": "5c34b0cdcf040b8c"
+  }
+ ]
 }
 ```
 
@@ -943,7 +1024,12 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   "buzz",
   "fittedIdentity"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:hair/man-light-bald",
+   "revision": "a7393cf31e69215c"
+  }
+ ]
 }
 ```
 
@@ -978,7 +1064,12 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   "buzz",
   "fittedIdentity"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:hair/man-dark-bald",
+   "revision": "30472b9863e108cb"
+  }
+ ]
 }
 ```
 
@@ -1013,7 +1104,12 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   "buzz",
   "fittedIdentity"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:hair/woman-standard-bald",
+   "revision": "c2c0faa11ccc4ad3"
+  }
+ ]
 }
 ```
 
@@ -1048,7 +1144,12 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   "buzz",
   "fittedIdentity"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:hair/woman-light-bald",
+   "revision": "7ee26c1fe0b97b96"
+  }
+ ]
 }
 ```
 
@@ -1083,6 +1184,11 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   "buzz",
   "fittedIdentity"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:hair/woman-dark-bald",
+   "revision": "9d2e828c88fae99f"
+  }
+ ]
 }
 ```

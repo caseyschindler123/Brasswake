@@ -31,6 +31,14 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/iron",
+   "revision": "3d067d2282d460da"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
  ]
 }
@@ -65,6 +73,14 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/steel",
+   "revision": "7514e5ca92adead7"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
  ]
 }
@@ -99,6 +115,14 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/tempered",
+   "revision": "966e17d0ad29ae56"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
  ]
 }
@@ -133,6 +157,14 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/moonsteel",
+   "revision": "d0314baf70512b87"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
  ]
 }
@@ -167,6 +199,14 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/starsteel",
+   "revision": "f4cf9ad9337b89b1"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
  ]
 }
@@ -201,6 +241,14 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/silver",
+   "revision": "b106dfa9e82b92ed"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
  ]
 }
@@ -235,6 +283,14 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/gilded",
+   "revision": "be0cd7da08191ffa"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
  ]
 }
@@ -269,8 +325,13 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
- ]
+ ],
+ "gap": "An individually labeled applied finish is still needed."
 }
 ```
 
@@ -303,8 +364,13 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
- ]
+ ],
+ "gap": "An individually labeled applied finish is still needed."
 }
 ```
 
@@ -337,8 +403,13 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
- ]
+ ],
+ "gap": "An individually labeled applied finish is still needed."
 }
 ```
 
@@ -371,8 +442,13 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
- ]
+ ],
+ "gap": "An individually labeled applied finish is still needed."
 }
 ```
 
@@ -405,8 +481,13 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
- ]
+ ],
+ "gap": "An individually labeled applied finish is still needed."
 }
 ```
 
@@ -439,6 +520,10 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/hide",
+   "revision": "06c3672abe0b48b7"
   }
  ]
 }
@@ -473,6 +558,10 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/waxed",
+   "revision": "64eb970ba6b0de2a"
   }
  ]
 }
@@ -507,6 +596,10 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/boiled",
+   "revision": "d91dd82673fac0f7"
   }
  ]
 }
@@ -541,6 +634,10 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/laminated",
+   "revision": "51f0c7ef55dd5087"
   }
  ]
 }
@@ -575,6 +672,10 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/riveted",
+   "revision": "7c5a8acd55d85b9f"
   }
  ]
 }
@@ -609,6 +710,10 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/wool",
+   "revision": "ebcbc1a4b7b6c9a0"
   }
  ]
 }
@@ -643,6 +748,10 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/linen",
+   "revision": "c5c521be504cb20c"
   }
  ]
 }
@@ -677,6 +786,10 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/silk",
+   "revision": "e48d05848a4c094b"
   }
  ]
 }
@@ -711,6 +824,10 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/brocade",
+   "revision": "431a4448e7e82fd2"
   }
  ]
 }
@@ -745,6 +862,10 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "asset:finish/quilted",
+   "revision": "11b5f274bd27b302"
   }
  ]
 }
@@ -780,7 +901,8 @@
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
   }
- ]
+ ],
+ "gap": "An individually labeled applied finish is still needed."
 }
 ```
 
@@ -814,7 +936,8 @@
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
   }
- ]
+ ],
+ "gap": "An individually labeled applied finish is still needed."
 }
 ```
 
@@ -848,7 +971,8 @@
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
   }
- ]
+ ],
+ "gap": "An individually labeled applied finish is still needed."
 }
 ```
 
@@ -881,7 +1005,12 @@
   {
    "id": "wardrobe-cloth-leather-and-metal-finishes",
    "revision": "72353138a8ac7c81"
+  },
+  {
+   "id": "weapons-weapon-material-colors",
+   "revision": "ab083286fedfaba4"
   }
- ]
+ ],
+ "gap": "An individually labeled applied finish is still needed."
 }
 ```

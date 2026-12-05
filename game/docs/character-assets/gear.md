@@ -65,7 +65,32 @@
   "directionChecks",
   "equippedPaperHand"
  ],
- "review": []
+ "review": [
+  {
+   "id": "weapons-watchmans-arming-sword",
+   "revision": "d99ee3538ca691a6"
+  },
+  {
+   "id": "equipment:arming-walk",
+   "revision": "e51ef57b75b3b394"
+  },
+  {
+   "id": "equipment:arming-run",
+   "revision": "40a2ef7368f0c975"
+  },
+  {
+   "id": "equipment:arming-slash",
+   "revision": "ded5678a297ec592"
+  },
+  {
+   "id": "equipment:arming-thrust",
+   "revision": "16aa1ecde23e98f1"
+  },
+  {
+   "id": "outfit-fit:weapons-watchmans-arming-sword",
+   "revision": "a9cb01822a0f48ae"
+  }
+ ]
 }
 ```
 
@@ -323,7 +348,12 @@
   "pose-woman-robe-walk",
   "equippedPaperHand"
  ],
- "review": []
+ "review": [
+  {
+   "id": "wardrobe-split-robe",
+   "revision": "ee8fe5ff2b09cfeb"
+  }
+ ]
 }
 ```
 
@@ -406,7 +436,12 @@
   "gear",
   "packedGear"
  ],
- "review": [],
+ "review": [
+  {
+   "id": "asset:gear/charm-leaf",
+   "revision": "2395dc89be0e5bfd"
+  }
+ ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
@@ -444,7 +479,12 @@
   "gear",
   "packedGear"
  ],
- "review": [],
+ "review": [
+  {
+   "id": "asset:gear/charm-moon",
+   "revision": "d29fa736b9cc91ce"
+  }
+ ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
@@ -482,7 +522,12 @@
   "gear",
   "packedGear"
  ],
- "review": [],
+ "review": [
+  {
+   "id": "asset:gear/charm-star",
+   "revision": "21adf7d0f85c3f34"
+  }
+ ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
@@ -520,7 +565,12 @@
   "gear",
   "packedGear"
  ],
- "review": [],
+ "review": [
+  {
+   "id": "asset:gear/charm-sun",
+   "revision": "31b94116aa5ca262"
+  }
+ ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
@@ -561,6 +611,10 @@
   {
    "id": "wardrobe-cloaks",
    "revision": "030f45a1153c719d"
+  },
+  {
+   "id": "asset:gear/cloak-royal",
+   "revision": "4fa29764c9d8917d"
   }
  ]
 }
@@ -602,6 +656,10 @@
   {
    "id": "wardrobe-cloaks",
    "revision": "030f45a1153c719d"
+  },
+  {
+   "id": "asset:gear/cloak-silk",
+   "revision": "3c442448076f6705"
   }
  ]
 }
@@ -643,6 +701,10 @@
   {
    "id": "wardrobe-cloaks",
    "revision": "030f45a1153c719d"
+  },
+  {
+   "id": "asset:gear/cloak-travelling",
+   "revision": "7979c2b75dee4df2"
   }
  ]
 }
@@ -684,6 +746,10 @@
   {
    "id": "wardrobe-cloaks",
    "revision": "030f45a1153c719d"
+  },
+  {
+   "id": "asset:gear/cloak-wool",
+   "revision": "306dd2621fb84618"
   }
  ]
 }
@@ -726,6 +792,10 @@
   {
    "id": "wardrobe-dojo-accessory",
    "revision": "eaf9321d450f0773"
+  },
+  {
+   "id": "asset:gear/dojo-1",
+   "revision": "699f16e4c8ce4f69"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -769,6 +839,10 @@
   {
    "id": "wardrobe-dojo-accessory",
    "revision": "eaf9321d450f0773"
+  },
+  {
+   "id": "asset:gear/dojo-2",
+   "revision": "6a4cc0b5acb9d905"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -812,6 +886,10 @@
   {
    "id": "wardrobe-dojo-accessory",
    "revision": "eaf9321d450f0773"
+  },
+  {
+   "id": "asset:gear/dojo-3",
+   "revision": "2ed5a478f6349282"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -855,6 +933,10 @@
   {
    "id": "wardrobe-dojo-accessory",
    "revision": "eaf9321d450f0773"
+  },
+  {
+   "id": "asset:gear/dojo-4",
+   "revision": "bfc15145728381f1"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -900,6 +982,10 @@
   {
    "id": "wardrobe-dojo-accessory",
    "revision": "eaf9321d450f0773"
+  },
+  {
+   "id": "asset:gear/dojo-5",
+   "revision": "d19968bdac16228d"
   }
  ]
 }
@@ -942,6 +1028,10 @@
   {
    "id": "wardrobe-dojo-accessory",
    "revision": "eaf9321d450f0773"
+  },
+  {
+   "id": "asset:gear/dojo-6",
+   "revision": "173360763da17cf2"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -985,6 +1075,10 @@
   {
    "id": "wardrobe-dojo-accessory",
    "revision": "eaf9321d450f0773"
+  },
+  {
+   "id": "asset:gear/dojo-7",
+   "revision": "577b978b1c4194c5"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -1097,6 +1191,26 @@
   {
    "id": "weapons-orchard-falchion",
    "revision": "0a53312285e45f93"
+  },
+  {
+   "id": "equipment:falchion-walk",
+   "revision": "3a573b3ec0916e0a"
+  },
+  {
+   "id": "equipment:falchion-run",
+   "revision": "d5dfe0714bba1c46"
+  },
+  {
+   "id": "equipment:falchion-slash",
+   "revision": "a9d314dca9b72fbe"
+  },
+  {
+   "id": "equipment:falchion-thrust",
+   "revision": "48eca98ab6764b6b"
+  },
+  {
+   "id": "outfit-fit:weapons-orchard-falchion",
+   "revision": "f0ceb6090c5ece05"
   }
  ]
 }
@@ -1139,6 +1253,10 @@
   {
    "id": "wardrobe-boots-and-footwear",
    "revision": "8c0e9a8d0cefc592"
+  },
+  {
+   "id": "asset:gear/feet-gilded",
+   "revision": "da35ef5c023069b0"
   }
  ]
 }
@@ -1180,6 +1298,10 @@
   {
    "id": "wardrobe-boots-and-footwear",
    "revision": "8c0e9a8d0cefc592"
+  },
+  {
+   "id": "asset:gear/feet-leather",
+   "revision": "9432acd9810a5f9c"
   }
  ]
 }
@@ -1221,6 +1343,10 @@
   {
    "id": "wardrobe-boots-and-footwear",
    "revision": "8c0e9a8d0cefc592"
+  },
+  {
+   "id": "asset:gear/feet-riding",
+   "revision": "680fa38aa4962d6f"
   }
  ]
 }
@@ -1263,6 +1389,10 @@
   {
    "id": "wardrobe-boots-and-footwear",
    "revision": "8c0e9a8d0cefc592"
+  },
+  {
+   "id": "asset:gear/feet-steel",
+   "revision": "be780b9b992494d4"
   }
  ]
 }
@@ -1335,6 +1465,18 @@
   {
    "id": "weapons-beacon-halberd",
    "revision": "3fc6f28f26be4aa7"
+  },
+  {
+   "id": "equipment:halberd-walk",
+   "revision": "43305994948124f5"
+  },
+  {
+   "id": "equipment:halberd-run",
+   "revision": "c14a318439a1f440"
+  },
+  {
+   "id": "outfit-fit:weapons-beacon-halberd",
+   "revision": "86acce099d732098"
   }
  ]
 }
@@ -1379,6 +1521,10 @@
   {
    "id": "wardrobe-gloves-and-gauntlets",
    "revision": "a9835c609bef74be"
+  },
+  {
+   "id": "asset:gear/hands-gilded",
+   "revision": "1f3c57c4fd918d4f"
   }
  ]
 }
@@ -1422,6 +1568,10 @@
   {
    "id": "wardrobe-gloves-and-gauntlets",
    "revision": "a9835c609bef74be"
+  },
+  {
+   "id": "asset:gear/hands-leather",
+   "revision": "7a9d8349ca5e55f3"
   }
  ]
 }
@@ -1466,6 +1616,10 @@
   {
    "id": "wardrobe-gloves-and-gauntlets",
    "revision": "a9835c609bef74be"
+  },
+  {
+   "id": "asset:gear/hands-plated",
+   "revision": "c6705846f9b52eae"
   }
  ]
 }
@@ -1509,6 +1663,10 @@
   {
    "id": "wardrobe-gloves-and-gauntlets",
    "revision": "a9835c609bef74be"
+  },
+  {
+   "id": "asset:gear/hands-thief",
+   "revision": "72467021b3e46066"
   }
  ]
 }
@@ -1547,7 +1705,12 @@
   "gear",
   "fittedIdentity"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gear/head-0",
+   "revision": "6bff9c286cc18226"
+  }
+ ]
 }
 ```
 
@@ -1622,7 +1785,12 @@
   "gear",
   "fittedIdentity"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gear/head-2",
+   "revision": "132780377b49db6d"
+  }
+ ]
 }
 ```
 
@@ -1698,7 +1866,12 @@
   "gear",
   "fittedIdentity"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gear/head-4",
+   "revision": "5eaa281b5201c6d9"
+  }
+ ]
 }
 ```
 
@@ -1775,7 +1948,12 @@
   "gear",
   "packedGear"
  ],
- "review": [],
+ "review": [
+  {
+   "id": "asset:gear/off-book",
+   "revision": "6f6850218111cf0f"
+  }
+ ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
@@ -1813,7 +1991,12 @@
   "gear",
   "packedGear"
  ],
- "review": [],
+ "review": [
+  {
+   "id": "asset:gear/off-orb",
+   "revision": "d6925c284bdeeed9"
+  }
+ ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
@@ -1885,6 +2068,26 @@
   {
    "id": "weapons-lantern-court-rapier",
    "revision": "9379e7156ce1d062"
+  },
+  {
+   "id": "equipment:rapier-walk",
+   "revision": "6bd77352de72ec6f"
+  },
+  {
+   "id": "equipment:rapier-run",
+   "revision": "25427038417ca084"
+  },
+  {
+   "id": "equipment:rapier-slash",
+   "revision": "8ce20789559440ab"
+  },
+  {
+   "id": "equipment:rapier-thrust",
+   "revision": "f9dce916128b5c35"
+  },
+  {
+   "id": "outfit-fit:weapons-lantern-court-rapier",
+   "revision": "2f8f76e0b8dcef6f"
   }
  ]
 }
@@ -1972,6 +2175,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_b2",
+   "revision": "84bb1bca3af82559"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2015,6 +2222,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_b3",
+   "revision": "011ec714aae6e7ae"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2057,6 +2268,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_b4",
+   "revision": "f0c56b3fbff9bbb7"
   }
  ]
 }
@@ -2099,6 +2314,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_b5",
+   "revision": "25d0b95fe97ca1fc"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2142,6 +2361,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_b6",
+   "revision": "caa2e79c92f75315"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2227,6 +2450,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_b8",
+   "revision": "850bc5f459de706a"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2312,6 +2539,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_r2",
+   "revision": "8b3be97da1902d0b"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2355,6 +2586,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_r3",
+   "revision": "e2d948ea426609b7"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2397,6 +2632,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_r4",
+   "revision": "61632436b8da6ece"
   }
  ]
 }
@@ -2482,6 +2721,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_r6",
+   "revision": "c6e26e133e077b6c"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2525,6 +2768,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_r7",
+   "revision": "1bc69265cdc272e6"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2567,6 +2814,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_r8",
+   "revision": "8c02910f9693b9dd"
   }
  ]
 }
@@ -2651,6 +2902,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_w2",
+   "revision": "4ff0d35cd87b3afc"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2778,6 +3033,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_w5",
+   "revision": "17296cfc1db56275"
   }
  ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
@@ -2862,6 +3121,10 @@
   {
    "id": "wardrobe-relic-accessories",
    "revision": "d76b972e31492bfe"
+  },
+  {
+   "id": "asset:gear/relic-u_w7",
+   "revision": "0dfd5e8717346773"
   }
  ]
 }
@@ -2942,7 +3205,12 @@
   "gear",
   "packedGear"
  ],
- "review": [],
+ "review": [
+  {
+   "id": "asset:gear/ring-emerald",
+   "revision": "c8d499e4be233796"
+  }
+ ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
@@ -2980,7 +3248,12 @@
   "gear",
   "packedGear"
  ],
- "review": [],
+ "review": [
+  {
+   "id": "asset:gear/ring-garnet",
+   "revision": "7451c260b115b2a4"
+  }
+ ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
@@ -3018,7 +3291,12 @@
   "gear",
   "packedGear"
  ],
- "review": [],
+ "review": [
+  {
+   "id": "asset:gear/ring-moonstone",
+   "revision": "95cbb3fc9a225b54"
+  }
+ ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
@@ -3056,7 +3334,12 @@
   "gear",
   "packedGear"
  ],
- "review": [],
+ "review": [
+  {
+   "id": "asset:gear/ring-sapphire",
+   "revision": "552ded94544ff058"
+  }
+ ],
  "gap": "Packed dimensions and attachment family are recorded. An individual worn fit across applicable views has not been linked here."
 }
 ```
@@ -3129,6 +3412,14 @@
   {
    "id": "shields-sword-and-shield-overlap",
    "revision": "a51f106f31945c7c"
+  },
+  {
+   "id": "equipment:shield-iron-walk",
+   "revision": "df9d262fa7a4d611"
+  },
+  {
+   "id": "equipment:shield-iron-run",
+   "revision": "f8205c1b18602407"
   }
  ]
 }
@@ -3202,6 +3493,14 @@
   {
    "id": "shields-sword-and-shield-overlap",
    "revision": "a51f106f31945c7c"
+  },
+  {
+   "id": "equipment:shield-kite-walk",
+   "revision": "3fe64a7c5be6fe89"
+  },
+  {
+   "id": "equipment:shield-kite-run",
+   "revision": "1f8e6fa18524ae41"
   }
  ]
 }
@@ -3275,6 +3574,14 @@
   {
    "id": "shields-sword-and-shield-overlap",
    "revision": "a51f106f31945c7c"
+  },
+  {
+   "id": "equipment:shield-tower-walk",
+   "revision": "ef1d059c2a55cfcc"
+  },
+  {
+   "id": "equipment:shield-tower-run",
+   "revision": "5c5fe3aecd40211b"
   }
  ]
 }
@@ -3348,6 +3655,14 @@
   {
    "id": "shields-sword-and-shield-overlap",
    "revision": "a51f106f31945c7c"
+  },
+  {
+   "id": "equipment:shield-wooden-walk",
+   "revision": "5cbb9fad6262546d"
+  },
+  {
+   "id": "equipment:shield-wooden-run",
+   "revision": "aeaf083d625b1eea"
   }
  ]
 }
@@ -3431,6 +3746,26 @@
   {
    "id": "shields-sword-and-shield-overlap",
    "revision": "a51f106f31945c7c"
+  },
+  {
+   "id": "equipment:w0-walk",
+   "revision": "5a15c28c67ea30d6"
+  },
+  {
+   "id": "equipment:w0-run",
+   "revision": "df64ffa74dcff27f"
+  },
+  {
+   "id": "equipment:w0-slash",
+   "revision": "9cfe8bc8b663c4b8"
+  },
+  {
+   "id": "equipment:w0-thrust",
+   "revision": "ec00081f54b5ab9a"
+  },
+  {
+   "id": "outfit-fit:weapons-tidegate-short-sword",
+   "revision": "6f34a4959a450e55"
   }
  ]
 }
@@ -3514,6 +3849,26 @@
   {
    "id": "shields-sword-and-shield-overlap",
    "revision": "a51f106f31945c7c"
+  },
+  {
+   "id": "equipment:w1-walk",
+   "revision": "9778de41f02d4814"
+  },
+  {
+   "id": "equipment:w1-run",
+   "revision": "fdea560e7460520f"
+  },
+  {
+   "id": "equipment:w1-slash",
+   "revision": "e89139484b070e26"
+  },
+  {
+   "id": "equipment:w1-thrust",
+   "revision": "5ec873aa7214c4bd"
+  },
+  {
+   "id": "outfit-fit:weapons-bellwarden-longsword",
+   "revision": "edc832f955b6835f"
   }
  ]
 }
@@ -3590,6 +3945,18 @@
   {
    "id": "weapons-prism-sounding-staff",
    "revision": "30065347865ab1f1"
+  },
+  {
+   "id": "equipment:w10-walk",
+   "revision": "3f85981f1b603f7b"
+  },
+  {
+   "id": "equipment:w10-run",
+   "revision": "a07b56d97fe322dc"
+  },
+  {
+   "id": "outfit-fit:weapons-prism-sounding-staff",
+   "revision": "97b7f5ae2717ab16"
   }
  ]
 }
@@ -3666,6 +4033,18 @@
   {
    "id": "weapons-whitecap-bone-staff",
    "revision": "85874cd05d4ed462"
+  },
+  {
+   "id": "equipment:w11-walk",
+   "revision": "b58f96edd4892a64"
+  },
+  {
+   "id": "equipment:w11-run",
+   "revision": "26de6ee480c1afe8"
+  },
+  {
+   "id": "outfit-fit:weapons-whitecap-bone-staff",
+   "revision": "7fcc5796f86e45f7"
   }
  ]
 }
@@ -3742,6 +4121,18 @@
   {
    "id": "weapons-furnace-iron-staff",
    "revision": "60b13acf9e02374c"
+  },
+  {
+   "id": "equipment:w12-walk",
+   "revision": "ba6eee30d418745a"
+  },
+  {
+   "id": "equipment:w12-run",
+   "revision": "4363e2ed49d4db7b"
+  },
+  {
+   "id": "outfit-fit:weapons-furnace-iron-staff",
+   "revision": "db43f7de17b50f1b"
   }
  ]
 }
@@ -3818,6 +4209,18 @@
   {
    "id": "weapons-starling-wand",
    "revision": "cf20af0ea761f221"
+  },
+  {
+   "id": "equipment:w13-walk",
+   "revision": "9972af7fa91b1edb"
+  },
+  {
+   "id": "equipment:w13-run",
+   "revision": "0e465fcd1e2d8895"
+  },
+  {
+   "id": "outfit-fit:weapons-starling-wand",
+   "revision": "be46f36ce7c6d794"
   }
  ]
 }
@@ -3894,6 +4297,26 @@
   {
    "id": "weapons-saltglass-dagger",
    "revision": "28c785c47b695227"
+  },
+  {
+   "id": "equipment:w14-walk",
+   "revision": "76d43f6b3c76d4f0"
+  },
+  {
+   "id": "equipment:w14-run",
+   "revision": "c691c8723808dc3e"
+  },
+  {
+   "id": "equipment:w14-slash",
+   "revision": "9efacd606fa3368e"
+  },
+  {
+   "id": "equipment:w14-thrust",
+   "revision": "a6cf64c4de877e2e"
+  },
+  {
+   "id": "outfit-fit:weapons-saltglass-dagger",
+   "revision": "e1407dfe9ea47c7e"
   }
  ]
 }
@@ -3970,6 +4393,26 @@
   {
    "id": "weapons-keelhook-cutlass",
    "revision": "6be70c87ebbcd029"
+  },
+  {
+   "id": "equipment:w15-walk",
+   "revision": "28b5029f96dad837"
+  },
+  {
+   "id": "equipment:w15-run",
+   "revision": "19220fb24b857e39"
+  },
+  {
+   "id": "equipment:w15-slash",
+   "revision": "d7173be228509d92"
+  },
+  {
+   "id": "equipment:w15-thrust",
+   "revision": "7b747a3d65dd290c"
+  },
+  {
+   "id": "outfit-fit:weapons-keelhook-cutlass",
+   "revision": "b1bb101bfb1e3f4d"
   }
  ]
 }
@@ -4046,6 +4489,18 @@
   {
    "id": "weapons-redfin-throwing-knives",
    "revision": "1704275313b4db9c"
+  },
+  {
+   "id": "equipment:w16-walk",
+   "revision": "a0aab541d6419c2c"
+  },
+  {
+   "id": "equipment:w16-run",
+   "revision": "e3892b34916daf29"
+  },
+  {
+   "id": "outfit-fit:weapons-redfin-throwing-knives",
+   "revision": "6a3a15bb7b6b4667"
   }
  ]
 }
@@ -4122,6 +4577,18 @@
   {
    "id": "weapons-breakwater-greatsword",
    "revision": "8f4bd9be5daa8885"
+  },
+  {
+   "id": "equipment:w2-walk",
+   "revision": "5091280a877b3ab3"
+  },
+  {
+   "id": "equipment:w2-run",
+   "revision": "a26aeac49bfbecbf"
+  },
+  {
+   "id": "outfit-fit:weapons-breakwater-greatsword",
+   "revision": "16fc370b7cc08400"
   }
  ]
 }
@@ -4198,6 +4665,18 @@
   {
    "id": "weapons-reedbank-short-bow",
    "revision": "ba00efcc376e6d88"
+  },
+  {
+   "id": "equipment:w25-walk",
+   "revision": "f3f2e4ea0dfe4c95"
+  },
+  {
+   "id": "equipment:w25-run",
+   "revision": "7d3d17f13985d2b1"
+  },
+  {
+   "id": "outfit-fit:weapons-reedbank-short-bow",
+   "revision": "24e61982a6297573"
   }
  ]
 }
@@ -4274,6 +4753,18 @@
   {
    "id": "weapons-northwind-longbow",
    "revision": "0962e9bce57c5638"
+  },
+  {
+   "id": "equipment:w26-walk",
+   "revision": "ec3bfce804775a2b"
+  },
+  {
+   "id": "equipment:w26-run",
+   "revision": "c147352aaed5b07c"
+  },
+  {
+   "id": "outfit-fit:weapons-northwind-longbow",
+   "revision": "b58c876e548b0435"
   }
  ]
 }
@@ -4350,6 +4841,18 @@
   {
    "id": "weapons-gatelock-crossbow",
    "revision": "f351b676fb9fc08e"
+  },
+  {
+   "id": "equipment:w27-walk",
+   "revision": "5ff4b13216f9b46b"
+  },
+  {
+   "id": "equipment:w27-run",
+   "revision": "d9acc0039137746d"
+  },
+  {
+   "id": "outfit-fit:weapons-gatelock-crossbow",
+   "revision": "56cd626998a351c2"
   }
  ]
 }
@@ -4422,7 +4925,24 @@
   "directionChecks",
   "equippedPaperHand"
  ],
- "review": []
+ "review": [
+  {
+   "id": "weapons-coopers-broad-axe",
+   "revision": "d15dff89f6b6ea4f"
+  },
+  {
+   "id": "equipment:w3-walk",
+   "revision": "570b13702db8e9f1"
+  },
+  {
+   "id": "equipment:w3-run",
+   "revision": "13a979154ca18305"
+  },
+  {
+   "id": "outfit-fit:weapons-coopers-broad-axe",
+   "revision": "55c0abfcad8038e3"
+  }
+ ]
 }
 ```
 
@@ -4497,6 +5017,18 @@
   {
    "id": "weapons-northpass-battle-axe",
    "revision": "914165e0db86f6fa"
+  },
+  {
+   "id": "equipment:w4-walk",
+   "revision": "29fc7a75883a82df"
+  },
+  {
+   "id": "equipment:w4-run",
+   "revision": "168155c43f921956"
+  },
+  {
+   "id": "outfit-fit:weapons-northpass-battle-axe",
+   "revision": "53222f452e0eaf56"
   }
  ]
 }
@@ -4573,6 +5105,18 @@
   {
    "id": "weapons-belfry-flanged-mace",
    "revision": "91ed0f32aacfc34a"
+  },
+  {
+   "id": "equipment:w5-walk",
+   "revision": "6112b9c5d7312097"
+  },
+  {
+   "id": "equipment:w5-run",
+   "revision": "9ca3cab4fdb651b0"
+  },
+  {
+   "id": "outfit-fit:weapons-belfry-flanged-mace",
+   "revision": "f63ab2de3555661d"
   }
  ]
 }
@@ -4645,7 +5189,24 @@
   "directionChecks",
   "equippedPaperHand"
  ],
- "review": []
+ "review": [
+  {
+   "id": "weapons-lockkeepers-war-hammer",
+   "revision": "041e2fae4a1391bb"
+  },
+  {
+   "id": "equipment:w6-walk",
+   "revision": "f000c58cc1197ca9"
+  },
+  {
+   "id": "equipment:w6-run",
+   "revision": "6aa3bfc845109b09"
+  },
+  {
+   "id": "outfit-fit:weapons-lockkeepers-war-hammer",
+   "revision": "4afd7487c108eb5f"
+  }
+ ]
 }
 ```
 
@@ -4716,7 +5277,24 @@
   "directionChecks",
   "equippedPaperHand"
  ],
- "review": []
+ "review": [
+  {
+   "id": "weapons-ferrymans-spear",
+   "revision": "ffa9e59f0391e205"
+  },
+  {
+   "id": "equipment:w7-walk",
+   "revision": "8087b26e10d666c3"
+  },
+  {
+   "id": "equipment:w7-run",
+   "revision": "2d367f6b4bfdd276"
+  },
+  {
+   "id": "outfit-fit:weapons-ferrymans-spear",
+   "revision": "fdb565ee481092d1"
+  }
+ ]
 }
 ```
 
@@ -4787,7 +5365,24 @@
   "directionChecks",
   "equippedPaperHand"
  ],
- "review": []
+ "review": [
+  {
+   "id": "weapons-wayfarers-quarterstaff",
+   "revision": "bbd2361dea5cccb3"
+  },
+  {
+   "id": "equipment:w8-walk",
+   "revision": "7489d1f461ace38b"
+  },
+  {
+   "id": "equipment:w8-run",
+   "revision": "07411562ac65ffcc"
+  },
+  {
+   "id": "outfit-fit:weapons-wayfarers-quarterstaff",
+   "revision": "2e44c1ac520f5bd6"
+  }
+ ]
 }
 ```
 
@@ -4862,6 +5457,18 @@
   {
    "id": "weapons-rootwake-oak-staff",
    "revision": "ef49c78cda1fdd5b"
+  },
+  {
+   "id": "equipment:w9-walk",
+   "revision": "1efa57758dc6f855"
+  },
+  {
+   "id": "equipment:w9-run",
+   "revision": "51055d8bc0f5d314"
+  },
+  {
+   "id": "outfit-fit:weapons-rootwake-oak-staff",
+   "revision": "1810c9ddeb64cc01"
   }
  ]
 }

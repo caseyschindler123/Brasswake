@@ -4,6 +4,25 @@ Both town gaits use the native movement paintings. The [eight indexed guides](..
 
 ## What failed
 
+```json
+{
+ "Material guide": {
+  "coordinates": "Source atlas pixels, origin upper left. Crop to the active frame rectangle before mirroring.",
+  "0": "Retain default handling",
+  "1": "Dyeable fabric",
+  "2": "Exposed skin",
+  "3": "Protected paint"
+ },
+ "Regression sample": {
+  "pose": "Man in tunic running southeast, authored phase 3 of 8",
+  "coordinates": "Native unmirrored crop pixels, origin upper left",
+  "x": 47,
+  "y": 31,
+  "expectedMaterial": 2
+ }
+}
+```
+
 In southeast run frame 3, the reaching hand on the dark man in a tunic still showed the underlying pale painting. At native crop coordinate (47,31) the old material guide marked the pixel as protected. The shirt dye also crossed part of the forearm. The former guide estimated an arm from another pose and followed nearby paint edges. Its outline could miss a swinging hand entirely. The woman's leather wrist and several robe and mail hands showed the same error. A full suit of plate can legitimately show bright gauntlets.
 
 ## How to register a changed painting

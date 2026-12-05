@@ -34,15 +34,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-walk-e.md"
+  "measurements/man-walk-e.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-walk-e",
+   "revision": "ef33818b4ab191ba"
+  }
+ ]
 }
 ```
 
@@ -74,15 +82,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-run-e.md"
+  "measurements/man-run-e.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-run-e",
+   "revision": "ed0a10c32eea9dc0"
+  }
+ ]
 }
 ```
 
@@ -114,15 +130,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-run-se.md"
+  "measurements/man-run-se.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-run-se",
+   "revision": "45feea06dd7ef476"
+  }
+ ]
 }
 ```
 
@@ -154,18 +178,25 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-walk-s.md"
+  "measurements/man-walk-s.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
  "review": [
   {
    "id": "corrections-front-tunic-walk",
    "revision": "bd2ad515738777d5"
+  },
+  {
+   "id": "asset:gait/man-walk-s",
+   "revision": "49297057c4c70a87"
   }
  ]
 }
@@ -199,15 +230,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-run-s.md"
+  "measurements/man-run-s.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-run-s",
+   "revision": "63043141b9236569"
+  }
+ ]
 }
 ```
 
@@ -239,15 +278,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-walk-n.md"
+  "measurements/man-walk-n.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-walk-n",
+   "revision": "13dd6b763a13a67f"
+  }
+ ]
 }
 ```
 
@@ -279,15 +326,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-run-n.md"
+  "measurements/man-run-n.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-run-n",
+   "revision": "3616ff1a5e670b9c"
+  }
+ ]
 }
 ```
 
@@ -319,15 +374,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-walk-se.md"
+  "measurements/man-walk-se.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-walk-se",
+   "revision": "b65db4d3fe559f02"
+  }
+ ]
 }
 ```
 
@@ -359,15 +422,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-walk-ne.md"
+  "measurements/man-walk-ne.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-walk-ne",
+   "revision": "59c18d824c071bd8"
+  }
+ ]
 }
 ```
 
@@ -399,15 +470,27 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-run-ne.md"
+  "measurements/man-run-ne.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-run-ne",
+   "revision": "10802d28607cee6d"
+  },
+  {
+   "id": "corrections-northeast-robe-run",
+   "revision": "3e73c5afd91594f4"
+  }
+ ]
 }
 ```
 
@@ -439,15 +522,27 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-walk-w.md"
+  "measurements/man-walk-w.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-walk-w",
+   "revision": "4396e93aa6ecd522"
+  },
+  {
+   "id": "corrections-west-leather-walk",
+   "revision": "9e06d1017182442e"
+  }
+ ]
 }
 ```
 
@@ -479,15 +574,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-walk-nw.md"
+  "measurements/man-walk-nw.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-walk-nw",
+   "revision": "138083d1aee504f9"
+  }
+ ]
 }
 ```
 
@@ -519,15 +622,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-walk-sw.md"
+  "measurements/man-walk-sw.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-walk-sw",
+   "revision": "8aebcda25ec9a85a"
+  }
+ ]
 }
 ```
 
@@ -559,15 +670,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-run-w.md"
+  "measurements/man-run-w.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-run-w",
+   "revision": "7c0b7bfb17202fa1"
+  }
+ ]
 }
 ```
 
@@ -599,15 +718,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-run-nw.md"
+  "measurements/man-run-nw.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-run-nw",
+   "revision": "f0f762cf39c4e4f2"
+  }
+ ]
 }
 ```
 
@@ -639,15 +766,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/man-run-sw.md"
+  "measurements/man-run-sw.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/man-run-sw",
+   "revision": "ae18b4e295657ad0"
+  }
+ ]
 }
 ```
 
@@ -679,15 +814,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-walk-e.md"
+  "measurements/woman-walk-e.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-walk-e",
+   "revision": "9b40da4f89269ba4"
+  }
+ ]
 }
 ```
 
@@ -719,15 +862,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-run-e.md"
+  "measurements/woman-run-e.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-run-e",
+   "revision": "360c509afc6cdff2"
+  }
+ ]
 }
 ```
 
@@ -759,15 +910,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-run-se.md"
+  "measurements/woman-run-se.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-run-se",
+   "revision": "bac68e8e01c8a154"
+  }
+ ]
 }
 ```
 
@@ -799,18 +958,25 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-walk-s.md"
+  "measurements/woman-walk-s.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
  "review": [
   {
    "id": "corrections-front-tunic-walk",
    "revision": "bd2ad515738777d5"
+  },
+  {
+   "id": "asset:gait/woman-walk-s",
+   "revision": "b462e5b462cd421c"
   }
  ]
 }
@@ -844,15 +1010,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-run-s.md"
+  "measurements/woman-run-s.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-run-s",
+   "revision": "1769a591e1bbb5d5"
+  }
+ ]
 }
 ```
 
@@ -884,15 +1058,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-walk-n.md"
+  "measurements/woman-walk-n.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-walk-n",
+   "revision": "e353df440757ce40"
+  }
+ ]
 }
 ```
 
@@ -924,15 +1106,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-run-n.md"
+  "measurements/woman-run-n.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-run-n",
+   "revision": "8133b03397d7ff96"
+  }
+ ]
 }
 ```
 
@@ -964,15 +1154,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-walk-se.md"
+  "measurements/woman-walk-se.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-walk-se",
+   "revision": "6c0b6fc58a658c4c"
+  }
+ ]
 }
 ```
 
@@ -1004,15 +1202,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-walk-ne.md"
+  "measurements/woman-walk-ne.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-walk-ne",
+   "revision": "6607e839f2443543"
+  }
+ ]
 }
 ```
 
@@ -1044,15 +1250,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-run-ne.md"
+  "measurements/woman-run-ne.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-run-ne",
+   "revision": "f505a92499ffdb6b"
+  }
+ ]
 }
 ```
 
@@ -1084,15 +1298,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-walk-w.md"
+  "measurements/woman-walk-w.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-walk-w",
+   "revision": "e24273353b61d8a6"
+  }
+ ]
 }
 ```
 
@@ -1124,15 +1346,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-walk-nw.md"
+  "measurements/woman-walk-nw.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-walk-nw",
+   "revision": "1370ea058e4a96e6"
+  }
+ ]
 }
 ```
 
@@ -1164,15 +1394,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-walk-sw.md"
+  "measurements/woman-walk-sw.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-walk-sw",
+   "revision": "a527f3b4aeaad465"
+  }
+ ]
 }
 ```
 
@@ -1204,15 +1442,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-run-w.md"
+  "measurements/woman-run-w.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-run-w",
+   "revision": "00a5d0de031f3e9f"
+  }
+ ]
 }
 ```
 
@@ -1244,15 +1490,23 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-run-nw.md"
+  "measurements/woman-run-nw.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-run-nw",
+   "revision": "f9f99c1466c3c717"
+  }
+ ]
 }
 ```
 
@@ -1284,14 +1538,22 @@ For exposed arms and hands, use the [native gait material guides and regression 
  },
  "requires": [
   "Compare head position, shoulder and upper arm through each frame",
-  "Check planted foot and silhouette; verify mirrored headings"
+  "Check planted foot and silhouette; verify mirrored headings",
+  "Check exposed skin and sleeve dye on both arms at every authored phase."
  ],
  "fits": [
-  "measurements/woman-run-sw.md"
+  "measurements/woman-run-sw.md",
+  "measurements/gait-arm-materials.md"
  ],
  "sources": [
-  "head"
+  "head",
+  "gaitMaterials"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:gait/woman-run-sw",
+   "revision": "358bc1466371e659"
+  }
+ ]
 }
 ```

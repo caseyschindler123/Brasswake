@@ -205,6 +205,10 @@ Hashes identify the imported reference revision. Runtime catalogs own equippabil
  "fittedIdentity": {
   "source": "game/src/artfittedidentities.js (Git blob bytes with LF line endings). Contains packed tile rectangles, destinations, registration and compatibility grips.",
   "sha256": "d97881486c5a05ce1b2a2c7f3649725fe9dde85e6c6db87cf56e31a3395959dd"
+ },
+ "gaitMaterials": {
+  "source": "game/src/artbodymaterials.js at 25bd260, UTF-8 with LF line endings",
+  "sha256": "d597242763e354909ca82492a02764954dd15982571ae67b751fe2013b5bc838"
  }
 }
 ```

@@ -27,8 +27,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/b401",
+   "revision": "07494afc96951ab9"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -58,8 +63,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l01",
+   "revision": "5b86c61626e37c6c"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -88,8 +98,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l02",
+   "revision": "25eebdb8343d8dfe"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -119,8 +134,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l03",
+   "revision": "f1839207f8be8227"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -149,8 +169,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l04",
+   "revision": "33a23a418ae8b02d"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -179,8 +204,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l05",
+   "revision": "74920a5501bd475c"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -209,8 +239,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l06",
+   "revision": "54a909aef7116c1e"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -239,8 +274,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l07",
+   "revision": "be9240279799325c"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -269,8 +309,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l08",
+   "revision": "df02f59ceb546898"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -299,8 +344,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/d22",
+   "revision": "6f812234a5f8d5d1"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -329,8 +379,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/d52",
+   "revision": "0f807a0fd1de187e"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -359,8 +414,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/d62",
+   "revision": "4544fc537ff2fb4d"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -391,8 +451,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/d72",
+   "revision": "ca099069eea12beb"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -421,8 +486,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l30",
+   "revision": "227fde0230ef5e5e"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -452,8 +522,13 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l31",
+   "revision": "066cad6c52096ed7"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```
 
@@ -482,7 +557,12 @@
  "sources": [
   "casting"
  ],
- "review": [],
- "gap": "Individual encounter review is unlinked."
+ "review": [
+  {
+   "id": "asset:encounter/l32",
+   "revision": "b64c05cca9a7a671"
+  }
+ ],
+ "gap": "The linked appearance sample covers the paper doll and town headings. Individual encounter actions still need evidence."
 }
 ```

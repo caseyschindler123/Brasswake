@@ -24,6 +24,10 @@
   {
    "id": "wardrobe-clothing-dye-colors",
    "revision": "58bc88fb0f4118f6"
+  },
+  {
+   "id": "asset:dye/cloth-0",
+   "revision": "0a3251c2377d7b65"
   }
  ]
 }
@@ -51,6 +55,10 @@
   {
    "id": "wardrobe-clothing-dye-colors",
    "revision": "58bc88fb0f4118f6"
+  },
+  {
+   "id": "asset:dye/cloth-1",
+   "revision": "38a3e2b9382d26ac"
   }
  ]
 }
@@ -78,6 +86,10 @@
   {
    "id": "wardrobe-clothing-dye-colors",
    "revision": "58bc88fb0f4118f6"
+  },
+  {
+   "id": "asset:dye/cloth-2",
+   "revision": "267426fd63f5d0fc"
   }
  ]
 }
@@ -105,6 +117,10 @@
   {
    "id": "wardrobe-clothing-dye-colors",
    "revision": "58bc88fb0f4118f6"
+  },
+  {
+   "id": "asset:dye/cloth-3",
+   "revision": "b9d223e12d093ae0"
   }
  ]
 }
@@ -132,6 +148,10 @@
   {
    "id": "wardrobe-clothing-dye-colors",
    "revision": "58bc88fb0f4118f6"
+  },
+  {
+   "id": "asset:dye/cloth-4",
+   "revision": "1d41f761a1701ce8"
   }
  ]
 }
@@ -159,6 +179,10 @@
   {
    "id": "wardrobe-clothing-dye-colors",
    "revision": "58bc88fb0f4118f6"
+  },
+  {
+   "id": "asset:dye/cloth-5",
+   "revision": "7e949bb3d0c9be6d"
   }
  ]
 }
@@ -186,6 +210,10 @@
   {
    "id": "wardrobe-clothing-dye-colors",
    "revision": "58bc88fb0f4118f6"
+  },
+  {
+   "id": "asset:dye/cloth-6",
+   "revision": "54937ed456b1b4fc"
   }
  ]
 }
@@ -213,6 +241,10 @@
   {
    "id": "wardrobe-clothing-dye-colors",
    "revision": "58bc88fb0f4118f6"
+  },
+  {
+   "id": "asset:dye/cloth-7",
+   "revision": "1081aa5724e11c26"
   }
  ]
 }
@@ -240,6 +272,10 @@
   {
    "id": "wardrobe-clothing-dye-colors",
    "revision": "58bc88fb0f4118f6"
+  },
+  {
+   "id": "asset:dye/cloth-8",
+   "revision": "eae53c0366a7d30a"
   }
  ]
 }
@@ -265,7 +301,12 @@
  "sources": [
   "palette"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:dye/hair-0",
+   "revision": "6ea2e7dee076c792"
+  }
+ ]
 }
 ```
 
@@ -289,7 +330,12 @@
  "sources": [
   "palette"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:dye/hair-1",
+   "revision": "53e79cdab0b045da"
+  }
+ ]
 }
 ```
 
@@ -313,7 +359,12 @@
  "sources": [
   "palette"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:dye/hair-2",
+   "revision": "771a62f02984e468"
+  }
+ ]
 }
 ```
 
@@ -337,7 +388,12 @@
  "sources": [
   "palette"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:dye/hair-3",
+   "revision": "a6a6c488e0158c1c"
+  }
+ ]
 }
 ```
 
@@ -361,7 +417,12 @@
  "sources": [
   "palette"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:dye/hair-4",
+   "revision": "91882a191e911f6b"
+  }
+ ]
 }
 ```
 
@@ -385,7 +446,12 @@
  "sources": [
   "palette"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:dye/hair-5",
+   "revision": "df684caa5cf2a13a"
+  }
+ ]
 }
 ```
 
@@ -409,6 +475,11 @@
  "sources": [
   "palette"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:dye/hair-6",
+   "revision": "ab5d9dbe0efd55c0"
+  }
+ ]
 }
 ```

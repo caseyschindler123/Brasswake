@@ -68,7 +68,8 @@
    "id": "world-characters-aldermoot-npc-roster",
    "revision": "cb42941e262d680c"
   }
- ]
+ ],
+ "gap": "The placement census needs a labeled visual comparison."
 }
 ```
 

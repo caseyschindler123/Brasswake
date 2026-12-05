@@ -30,7 +30,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
   "runtimeProfiles",
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/miner",
+   "revision": "77ffb229cdd9347c"
+  }
+ ]
 }
 ```
 
@@ -59,7 +64,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
   "runtimeProfiles",
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/woodcutter",
+   "revision": "4994c10b6a4c54fe"
+  }
+ ]
 }
 ```
 
@@ -83,7 +93,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "runtimeProfiles"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/smith",
+   "revision": "9e8db1a3b9ad4690"
+  }
+ ]
 }
 ```
 
@@ -107,7 +122,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "runtimeProfiles"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/guard",
+   "revision": "5fca97c1315f88c5"
+  }
+ ]
 }
 ```
 
@@ -138,7 +158,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
   "runtimeProfiles",
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/ferry",
+   "revision": "b92c4313bbd1e7b0"
+  }
+ ]
 }
 ```
 
@@ -162,7 +187,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "runtimeProfiles"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/sailor",
+   "revision": "576ba26b17030a51"
+  }
+ ]
 }
 ```
 
@@ -191,7 +221,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
   "runtimeProfiles",
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/tavern",
+   "revision": "16ff293e202dee1e"
+  }
+ ]
 }
 ```
 
@@ -221,7 +256,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
   "runtimeProfiles",
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/fisher",
+   "revision": "84ed818aeb181df3"
+  }
+ ]
 }
 ```
 
@@ -250,7 +290,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
   "runtimeProfiles",
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/shepherd",
+   "revision": "9d78c8277a468ee2"
+  }
+ ]
 }
 ```
 
@@ -279,7 +324,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
   "runtimeProfiles",
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/herbalist",
+   "revision": "a6a3ce83f3fea40a"
+  }
+ ]
 }
 ```
 
@@ -308,7 +358,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
   "runtimeProfiles",
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/hermit",
+   "revision": "88dac1724b853c64"
+  }
+ ]
 }
 ```
 
@@ -332,7 +387,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "runtimeProfiles"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/farmer",
+   "revision": "ca710031ca8cb058"
+  }
+ ]
 }
 ```
 
@@ -356,7 +416,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "runtimeProfiles"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/baker",
+   "revision": "c3f3c337194cc944"
+  }
+ ]
 }
 ```
 
@@ -380,7 +445,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "runtimeProfiles"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/student",
+   "revision": "14b06bf7d341c7c8"
+  }
+ ]
 }
 ```
 
@@ -404,7 +474,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "runtimeProfiles"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/rival",
+   "revision": "aaaca585ea7c1c00"
+  }
+ ]
 }
 ```
 
@@ -428,7 +503,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "runtimeProfiles"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/foe",
+   "revision": "6d3d9e9bdc33d694"
+  }
+ ]
 }
 ```
 
@@ -452,7 +532,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "runtimeProfiles"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/resident",
+   "revision": "f6e5c2406b2ff523"
+  }
+ ]
 }
 ```
 
@@ -475,7 +560,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/adventurer",
+   "revision": "06612fda3a0e5c78"
+  }
+ ]
 }
 ```
 
@@ -500,7 +590,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/banker",
+   "revision": "0817e9c221fc54d0"
+  }
+ ]
 }
 ```
 
@@ -525,7 +620,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/registrar",
+   "revision": "5b388c16cadfea70"
+  }
+ ]
 }
 ```
 
@@ -550,7 +650,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/casino",
+   "revision": "3a3c7aff72cfe857"
+  }
+ ]
 }
 ```
 
@@ -575,7 +680,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/healer",
+   "revision": "c3c5103d03b2ed39"
+  }
+ ]
 }
 ```
 
@@ -598,7 +708,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/stallkeep",
+   "revision": "712a9998ba54bfbb"
+  }
+ ]
 }
 ```
 
@@ -621,7 +736,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/shopkeep",
+   "revision": "390b69cbad9e6819"
+  }
+ ]
 }
 ```
 
@@ -644,7 +764,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/specialist",
+   "revision": "20412761ca21e1f5"
+  }
+ ]
 }
 ```
 
@@ -669,7 +794,12 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/cartographer",
+   "revision": "014dd143facea2fb"
+  }
+ ]
 }
 ```
 
@@ -693,6 +823,11 @@ Regional adventurers resolve through the [roster](../../src/adventurers.js) and 
  "sources": [
   "casting"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:role/peddler",
+   "revision": "0ccbe28fd39e4dec"
+  }
+ ]
 }
 ```

@@ -23,7 +23,16 @@
  "sources": [
   "views"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:motion/idle",
+   "revision": "659d911c29419e82"
+  },
+  {
+   "id": "world-characters-standing-and-seated-people",
+   "revision": "09a0bcb6fa92f9e9"
+  }
+ ]
 }
 ```
 
@@ -79,7 +88,12 @@
   "pose-woman-plate-walk",
   "pose-woman-robe-walk"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:motion/walk",
+   "revision": "9116f931599d44fb"
+  }
+ ]
 }
 ```
 
@@ -136,7 +150,12 @@
   "pose-woman-plate-run",
   "pose-woman-robe-run"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:motion/run",
+   "revision": "baab9ed385325e4b"
+  }
+ ]
 }
 ```
 
@@ -161,7 +180,16 @@
  "sources": [
   "views"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:motion/sit",
+   "revision": "f0da119fc11f5522"
+  },
+  {
+   "id": "world-characters-standing-and-seated-people",
+   "revision": "09a0bcb6fa92f9e9"
+  }
+ ]
 }
 ```
 
@@ -186,7 +214,12 @@
  "sources": [
   "views"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:motion/mounted",
+   "revision": "347f957e047acef7"
+  }
+ ]
 }
 ```
 
@@ -211,7 +244,12 @@
  "sources": [
   "views"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:motion/ride",
+   "revision": "704322d93b10295b"
+  }
+ ]
 }
 ```
 
@@ -236,7 +274,12 @@
  "sources": [
   "views"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:motion/gallop",
+   "revision": "b6f68e60dc7bf26d"
+  }
+ ]
 }
 ```
 
@@ -261,7 +304,12 @@
  "sources": [
   "views"
  ],
- "review": []
+ "review": [
+  {
+   "id": "asset:motion/water",
+   "revision": "6edfc56e027e3c5e"
+  }
+ ]
 }
 ```
 
