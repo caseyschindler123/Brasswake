@@ -123,4 +123,4 @@ Each dimension below counts 1.50 m modules from the northwest tile. Entrance cod
 
 ## Decision log
 
-- 2026-12-04 — Adopt projecting building signs, full-body clearance checks at stair transitions and a bounded interior render cache as town design rules. The [Tallyport streets and interiors build plan](plans/2026-12-04-tallyport-streets-and-interiors.md) tracks their implementation.
+- 2026-12-04 — Adopt projecting building signs, full-body clearance checks at stair transitions and a bounded interior render cache as town design rules. The [Tallyport streets and interiors build plan](plans/2026-12-04-tallyport-streets-and-interiors.md) records their implementation and verified release.
