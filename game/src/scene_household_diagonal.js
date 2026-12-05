@@ -23,19 +23,132 @@
   ];
   const householdCondition = [
     [0,2,1,0],[3,1,2,3],[2,1,3,1],[1,2,0,1],
-    [2,3,1,2],[1,2,1,3],[0,3,2,1],[0,1,0,2],
+    [2,3,1,2],[1,2,1,3],[0,3,2,1],[0,1,0,1],
   ];
-  function householdStyleRoof(g,pr,{x,y,w,h},eaves,plan,style,finish,wallFinish,panel) {
+  const householdRoofPatina=[
+    {earth:'#bba1798e',shade:'#513e32aa',growth:'#74865a88'}, // salt and shaded dock timber
+    {earth:'#6a655095',shade:'#39463eab',growth:'#5d773587'}, // wet reed and moss
+    {earth:'#a18b5790',shade:'#4c3e28a5',growth:'#77774682'}, // sun, dust and old thatch
+    {earth:'#a892658a',shade:'#554837a3',growth:'#78834b86'}, // road dust and clay
+    {earth:'#77716893',shade:'#302c2acb',growth:'#68635b8a'}, // iron oxidation and forge soot
+    {earth:'#949a8b99',shade:'#343a42a4',growth:'#6b7a53ae'}, // damp seams on stone and slate
+    {earth:'#9c95785c',shade:'#514e466f',growth:'#74775b77'}, // dry Highwatch timber away from snow
+    {earth:'#9c8d7659',shade:'#51484078',growth:'#7b7c565d'}, // light runoff on maintained slate
+  ];
+  function householdRoofWeather(g,pr,vertices,plan,condition,phase,climate,chimney){
+    if(condition===0&&!climate.snow)return;
+    let [a,b,c,d]=vertices;
+    if(a[2]+b[2]<c[2]+d[2])[a,b,c,d]=[d,c,b,a];
+    const span=Math.hypot(b[0]-a[0],b[1]-a[1]), run=Math.hypot(d[0]-a[0],d[1]-a[1],d[2]-a[2]);
+    if(span<.32||run<.32)return;
+    const palette=householdRoofPatina[plan.style-1];
+    const seed=Math.imul(plan.style*31+phase,1597334677);
+    const pick=n=>{
+      const hash=Math.imul(seed^Math.imul(n,668265263),2246822519);
+      return ((hash^(hash>>>15))>>>0)/4294967296;
+    };
+    const at=(u,v)=>pr(...householdMix(householdMix(a,b,clamp(u,.012,.988)),
+      householdMix(d,c,clamp(u,.012,.988)),clamp(v,.012,.988)));
+    const surface=(points,color)=>householdPolygon(g,points.map(([u,v])=>at(u,v)),color);
+    const patch=(u,v,w,h,color,step)=>{
+      const rim=Array.from({length:12},(_,i)=>{
+        const angle=i*Math.PI/6;
+        const size=.72+pick(step*19+i)*.34;
+        return at(u+Math.cos(angle)*w*size,v+Math.sin(angle)*h*size);
+      });
+      g.beginPath();g.moveTo(...householdMix(rim.at(-1),rim[0],.5));
+      for(const [i,tip] of rim.entries())g.quadraticCurveTo(...tip,...householdMix(tip,rim[(i+1)%rim.length],.5));
+      g.closePath();g.fillStyle=color;g.fill();
+    };
+    if(condition===2){
+      // Replacement courses lie across the slope. Keep their ends stepped.
+      const u=.27+pick(1)*.45,v=.35+pick(2)*.38,w=Math.min(.21,.48/span),h=Math.min(.16,.34/run);
+      surface([[u-w,v-h],[u+w*.57,v-h],[u+w*.57,v-h*.22],[u+w,v-h*.22],
+        [u+w,v+h],[u-w*.62,v+h],[u-w*.62,v+h*.23],[u-w,v+h*.23]],palette.earth);
+    }
+    const heavy=condition===3;
+    const u=.16+pick(3)*.63,v=.62+pick(4)*.26;
+    const width=Math.min(.23,(heavy?.74:.48)/span),height=Math.min(.32,(heavy?.68:.43)/run);
+    const damp=climate.wet||plan.style===6;
+    // Under the eave and along a shaded junction, not across the whole field.
+    if(condition!==0){
+      const pigment=damp||plan.style===1?palette.growth:palette.earth;
+      patch(u,v,width,height,pigment,5);
+      for(let i=0;i<4;i++){
+        const edge=.67+pick(90+i)*.47,angle=pick(100+i)*Math.PI*2;
+        patch(u+width*Math.cos(angle)*edge,v+height*Math.sin(angle)*edge,width*.27,height*.32,pigment,101+i);
+      }
+    }
+    if(condition!==0&&(heavy||damp&&pick(6)>.63)){
+      patch(u+width*.87,v+height*.32,width*.57,height*.43,palette.growth,7);
+      patch(u-width*.55,v-height*.55,width*.45,height*.58,palette.earth,8);
+    }
+    const channel=.11+pick(9)*.78,drift=(pick(10)-.5)*.033;
+    const start=heavy?.21+pick(11)*.35:.50+pick(11)*.26;
+    const streak=Math.min(.074,(heavy?.23:.13)/span);
+    if(condition!==0)surface([[channel-streak*.21,start],[channel+streak*.22,start+.01],[channel+drift+streak,.83],
+      [channel+drift+streak*.31,.96],[channel+drift-streak*.37,.90],[channel+drift-streak*.69,.81]],palette.shade);
+    if(condition!==0&&chimney&&Math.abs(b[0]-a[0])>.08&&Math.abs(d[1]-a[1])>.08){
+      const cx=(chimney[0]-a[0])/(b[0]-a[0]),cy=(chimney[1]-a[1])/(d[1]-a[1]);
+      if(cx>.03&&cx<.97&&cy>.04&&cy<.92){
+        const spread=Math.min(.22,(plan.style===5?.66:.37)/span);
+        patch(cx+spread*.29,cy+.13,spread,Math.min(.28,.59/run),palette.shade,12);
+      }
+    }
+    if(climate.wet&&condition>0&&run>1.2&&pick(13)>.35){
+      // Short reed tips and grass grow from the damp moss seam, with the
+      // roots against the slope and only the blades lifting off it.
+      const rootU=u-width*.14,rootV=v-height*.13;
+      patch(rootU,rootV,width*.49,height*.37,'#657641af',14);
+      for(let i=0;i<5;i++){
+        const t=rootU+(pick(30+i)-.5)*width*.92,k=rootV+(pick(40+i)-.5)*height*.53;
+        const root=householdMix(householdMix(a,b,t),householdMix(d,c,t),k);
+        const blade=.08+pick(50+i)*.11;
+        householdPolygon(g,[pr(...root),pr(root[0]+.024,root[1]-.018,root[2]+blade*.31),
+          pr(root[0]+(pick(60+i)-.5)*.16,root[1]-.055,root[2]+blade)],i%2?'#8e9955b8':'#596e35d0');
+      }
+    }
+    if(climate.snow){
+      // Snow survives in the lee of ridge and wall joints. Offset the
+      // scalloped crust along the slope and leave the warm roof between drifts.
+      const lee=.20+pick(17)*.54,extent=Math.min(.44,(heavy?1.46:1.12)/span);
+      const depth=Math.min(.19,(heavy?.76:.49)/run);
+      const bank=(center,width,cap,spread,downhill,step,colors)=>{
+        const course=Array.from({length:13},(_,i)=>{
+          const t=i/12, u=center+width*(2*t-1);
+          const cover=Math.sin(Math.PI*t)**.62*(.68+pick(step+i)*.45);
+          return {u,cover,head:cap+downhill*spread*pick(step+i+31)*.17};
+        });
+        const crest=course.map(({u,head})=>[u,head]);
+        const edge=(atDepth)=>course.map(({u,head,cover})=>[u,head+downhill*spread*atDepth*cover]).reverse();
+        surface([...crest,...edge(1)],colors[0]);
+        surface([...crest,...edge(.69)],colors[1]);
+        // Gaps and ice crumbs let individual shingle ends interrupt the bank.
+        for(let i=0;i<5;i++){
+          const {u,head,cover}=course[2+i*2];
+          const tail=head+downhill*spread*cover*(.74+pick(step+70+i)*.42);
+          const size=width*(.027+pick(step+80+i)*.023);
+          surface([[u-size,tail],[u+size,tail-downhill*spread*.08],
+            [u+size*.46,tail+downhill*spread*.17],[u-size*.63,tail+downhill*spread*.08]],colors[0]);
+        }
+      };
+      bank(lee,extent,.022+pick(18)*.061,depth,1,130,['#afc5c88f','#e7f0ece0']);
+      if(heavy||pick(21)>.60)
+        bank(lee+extent*.28,extent*.66,.973,depth*.48,-1,243,['#b6cdd1a0','#dae8e6bd']);
+    }
+  }
+  function householdStyleRoof(g,pr,{x,y,w,h},eaves,plan,style,finish,wallFinish,panel,partIndex,climate) {
     const tier=['cottage','homestead','great-house','manor'].indexOf(plan.tier);
     const bays=householdRoofBays[plan.style-1][tier];
     const condition=householdCondition[plan.style-1][tier];
     const over=[.29,.40,.33,.32,.20,.23,.64,.28][plan.style-1];
     const north=y-over,south=y+h+over;
     const pitch=Math.min(h,w)*style.pitch*.48;
-    const anchoredRoof=(vertices,shade,condition)=>{
+    const anchoredRoof=(vertices,shade,condition,phase,chimney)=>{
       const uv=vertices.map(([u,v,z])=>[(u-x)*53,((v-y)+(z-eaves)*.29)*53]);
       const warm=condition===0?.035:condition===3?-.035:0;
       householdContinuous(g,vertices.map(p=>pr(...p)),uv,style.roof,style.tile,shade+warm,finish);
+      householdRoofWeather(g,pr,vertices,plan,condition,phase,climate,chimney);
     };
     let west=x-over;
     bays.forEach((fraction,index)=>{
@@ -48,13 +161,15 @@
       const hip=[6,8].includes(plan.style)?Math.min(1.05,(east-west)*.24):style.form==='jerkin'?.38:0;
       const left=west+hip,right=east-hip;
       const b=pr(east,north,base),c=pr(east,south,base),r=pr(right,ridge,base+height);
-      const phase=plan.style*23+tier*11+index*19;
+      const phase=plan.style*23+tier*11+index*19+partIndex*47;
+      const chimney=primary&&index===bays.indexOf(Math.max(...bays))
+        ?[west+(east-west)*.49,ridge+(south-ridge)*.22]:null;
       if(plan.style===5){
         const monitors=primary?(tier>=2?2:1):1;
         for(let m=0;m<monitors;m++){
           const y0=north+(south-north)*m/monitors, y1=north+(south-north)*(m+1)/monitors;
           const high=base+height*(primary?.86:.52), hood=high+.16;
-          anchoredRoof([[west,y0,base],[east,y0,base],[east,y1,high],[west,y1,high]],-.21,condition);
+          anchoredRoof([[west,y0,base],[east,y0,base],[east,y1,high],[west,y1,high]],-.21,condition,phase+m*37,chimney);
           householdBrick(g,pr,[west,y1],[east,y1],base,high,phase+m);
           householdPanel(g,[pr(east,y0,base),pr(east,y1,base),pr(east,y1,high)],
             style.trim,13,-.26,{variation:phase+m});
@@ -75,8 +190,8 @@
           householdPolygon(g,householdWall(pr,a,b,terrace+.19,terrace+.27),'#776c58');
         }
       }else{
-        anchoredRoof([[west,north,base],[east,north,base],[right,ridge,base+height],[left,ridge,base+height]],-.25,condition);
-        anchoredRoof([[left,ridge,base+height],[right,ridge,base+height],[east,south,base],[west,south,base]],-.02,condition);
+        anchoredRoof([[west,north,base],[east,north,base],[right,ridge,base+height],[left,ridge,base+height]],-.25,condition,phase+17);
+        anchoredRoof([[left,ridge,base+height],[right,ridge,base+height],[east,south,base],[west,south,base]],-.02,condition,phase+41,chimney);
         if(hip)panel([b,c,r],-.20,phase+7,condition);
         else householdPanel(g,[b,c,r],style.wall,plan.style-1,-.24,{repeat:2,variation:phase,finish:wallFinish});
       }
@@ -132,15 +247,21 @@
       west=east;
     });
   }
-  function householdAnnexRoof(g,pr,{x,y,w,h},eaves,plan,style,panel,variant=0){
+  function householdAnnexRoof(g,pr,{x,y,w,h},eaves,plan,style,panel,variant,climate){
     const barn=plan.style===3;
     const base=eaves-.03,rear=y-.16,front=y+h+(barn?.40:.23),east=x+w+.17,west=x-.17;
     const crest=base+Math.max(.48,Math.min(w,h)*(barn?(variant===1?.77:.61):style.pitch*.63));
     const ridge=(east+west)/2;
-    const tip=pr(ridge,front,crest),back=pr(ridge,rear,crest);
+    const tip=pr(ridge,front,crest);
     const a=pr(west,front,base),b=pr(east,front,base);
-    panel([pr(west,rear,base),back,tip,a],-.16,plan.style+11);
-    panel([back,pr(east,rear,base),b,tip],-.26,plan.style+15);
+    const tier=['cottage','homestead','great-house','manor'].indexOf(plan.tier);
+    const condition=householdCondition[plan.style-1][tier]??3;
+    const westSlope=[[west,rear,base],[ridge,rear,crest],[ridge,front,crest],[west,front,base]];
+    const eastSlope=[[ridge,rear,crest],[east,rear,base],[east,front,base],[ridge,front,crest]];
+    panel(westSlope.map(p=>pr(...p)),-.16,plan.style+11);
+    panel(eastSlope.map(p=>pr(...p)),-.26,plan.style+15);
+    householdRoofWeather(g,pr,[westSlope[1],westSlope[2],westSlope[3],westSlope[0]],plan,condition,21+variant*47+tier*13,climate);
+    householdRoofWeather(g,pr,[eastSlope[0],eastSlope[3],eastSlope[2],eastSlope[1]],plan,condition,37+variant*47+tier*13,climate);
     householdPanel(g,[a,b,tip],style.wall,barn?15:plan.style-1,-.21,{variation:plan.style});
     if(barn){
       const gableY=front+.013,span=east-west;
@@ -319,10 +440,11 @@
   const HOUSEHOLD_WINDOW_BYTES=3*1024*1024;
   let householdApertureBytes=0;
   const householdWindowMetrics=()=>({
-    samples:tallyView?.householdWindows?.samples||[],bytes:householdApertureBytes,entries:householdApertureCache.size,
+    samples:tallyView?.householdWindows?.samples||[],shutters:tallyView?.householdWindows?.shutters||[],
+    roofs:tallyView?.householdWindows?.roofs||[],bytes:householdApertureBytes,entries:householdApertureCache.size,
   });
   function householdWindowFrame(){
-    return tallyView.householdWindows||={homes:new Map(),samples:[]};
+    return tallyView.householdWindows||={homes:new Map(),samples:[],shutters:[],roofs:[]};
   }
   function householdActorHome(e){
     if(!world||map!==world)return null;
@@ -494,6 +616,70 @@
       ['lancet','lancet',null,'paired',null,'lancet','lancet'],
     ],
   };
+  function householdShutter(g,pr,origin,widthAxis,heightAxis,trim,variation,mount,report){
+    const [u,v]=[widthAxis,heightAxis];
+    const cross=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    const length=Math.hypot(...cross);
+    if(length<.001)return;
+    const wood=mount==='rain'?.105:.115;
+    const normal=cross.map(n=>n/length*wood);
+    const vertex=(a,b,d)=>pr(...origin.map((n,i)=>n+a*u[i]+b*v[i]+d*normal[i]));
+    const area=points=>points.reduce((sum,p,i)=>{
+      const q=points[(i+1)%points.length];
+      return sum+p[0]*q[1]-p[1]*q[0];
+    },0)/2;
+    const board=(a,b,c,d,side)=>[vertex(a,b,side),vertex(c,b,side),vertex(c,d,side),vertex(a,d,side)];
+    const surface=(coords)=>coords.map(p=>vertex(...p));
+    const bevel=.962;
+    const front=board(0,0,1,bevel,.5),back=board(0,0,1,bevel,-.5).reverse();
+    const painted=area(front)>0, face=painted?front:back, side=painted?.5:-.5;
+    householdPanel(g,face,trim,15,painted?-.13:-.29,{variation:variation+(painted?0:11)});
+    // Rails and diagonal bracing live on the face of the leaf, including its underside.
+    for(const y of [.18,.73]){
+      householdPolygon(g,board(.065,y,.935,y+.073,side),'#32251c78');
+      householdPolygon(g,board(.065,y+.065,.935,y+.081,side),'#bb9b775e');
+    }
+    householdPolygon(g,surface([[.16,.24,side],[.24,.24,side],[.86,.73,side],[.78,.73,side]]),
+      painted?'#30241964':'#281d16a1');
+    const edges=[
+      {top:true,coords:[[0,1,-.32],[0,1,.32],[1,1,.32],[1,1,-.32]]},
+      {top:true,coords:[[0,1,.32],[0,bevel,.5],[1,bevel,.5],[1,1,.32]]},
+      {top:true,coords:[[0,bevel,-.5],[0,1,-.32],[1,1,-.32],[1,bevel,-.5]]},
+      {coords:[[0,0,-.5],[1,0,-.5],[1,0,.5],[0,0,.5]]},
+      {coords:[[0,0,-.5],[0,0,.5],[0,bevel,.5],[0,1,.32],[0,1,-.32],[0,bevel,-.5]]},
+      {coords:[[1,0,-.5],[1,bevel,-.5],[1,1,-.32],[1,1,.32],[1,bevel,.5],[1,0,.5]]},
+    ];
+    let edgeWidth=0;
+    for(const {top,coords} of edges){
+      const polygon=surface(coords),visible=area(polygon);
+      if(visible<=0)continue;
+      const a=polygon[0],b=polygon[1],c=polygon[2];
+      const long=Math.max(Math.hypot(b[0]-a[0],b[1]-a[1]),Math.hypot(c[0]-b[0],c[1]-b[1]));
+      edgeWidth=Math.max(edgeWidth,visible/long);
+      householdPanel(g,polygon,top?'#927456':'#544132',15,top?-.12:-.42,{variation});
+      if(top)householdPolygon(g,polygon,'#b6976c33');
+    }
+    // Pins sit at the registered hinge edge, with a dark barrel and worn cap.
+    const pinAxis=mount==='rain'?1:0;
+    for(const y of [.23,.76]){
+      const at=(t,d)=>vertex(pinAxis?y+t:0,pinAxis?1:y+t,d);
+      const d=side*1.16;
+      g.save();g.lineCap='round';
+      g.beginPath();g.moveTo(...at(-.043,d));g.lineTo(...at(.043,d));
+      g.strokeStyle='#39312a';g.lineWidth=2.15;g.stroke();
+      g.beginPath();g.moveTo(...at(.005,d+side*.22));g.lineTo(...at(.038,d+side*.22));
+      g.strokeStyle='#a59679';g.lineWidth=.72;g.stroke();
+      g.restore();
+    }
+    if(report&&!report.preview&&report.frame.shutters.length<240){
+      const corners=[...front,...back,...surface(edges[0].coords)],xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+      const bounds=[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)];
+      if(bounds[0]<vw&&bounds[1]<vh&&bounds[2]>0&&bounds[3]>0)
+        report.frame.shutters.push({id:report.b.home.id,side:report.side,floor:report.floor,mount,
+          large:!!(report.large||report.light==='paired'),painted,edgeWidth,
+          faceWidth:Math.abs(area(front))/Math.max(1,Math.hypot(front[3][0]-front[0][0],front[3][1]-front[0][1])),bounds});
+    }
+  }
   function householdWindow(g,pr,a,b,z,style,variation,region,castle,data){
     const light=data?.light;
     const tall=castleLight[light]?.height??(data?.large?1.67:region===5?1.27:region===7?1.20:region===8?1.13:region===2?.82:region===3?.89:1);
@@ -505,7 +691,10 @@
       :[[0,0],[1,0],[1,1],[0,1]];
     const east=Math.abs(b[0]-a[0])<Math.abs(b[1]-a[1]);
     const offset=(p,d)=>[p[0]+(east?d:0),p[1]+(east?0:d)];
-    const point=(u,v,depth=0)=>pr(...offset(householdMix(a,b,u),depth),z+v*tall);
+    const anchor=(u,v,depth=0)=>[...offset(householdMix(a,b,u),depth),z+v*tall];
+    const point=(...args)=>pr(...anchor(...args));
+    const vector=(p,q)=>q.map((n,i)=>n-p[i]);
+    const span=Math.hypot(b[0]-a[0],b[1]-a[1]);
     const frame=profile.map(([u,v])=>point(u,v));
     const inset=profile.map(([u,v])=>point(.09+.82*u,.08+.83*v,-.115));
     const masonry=light==='paired'||light==='gallery';
@@ -516,25 +705,45 @@
     const p=point(-.04,.07),q=point(1.04,.07),l=point(-.04,.07,.15),r=point(1.04,.07,.15);
     householdPanel(g,[p,q,r,l],style.wall,material,.10,{variation});
     householdPanel(g,[l,r,point(1.04,-.03,.15),point(-.04,-.03,.15)],style.trim,material,-.27);
+    const leaf=(hinge,farthest,up,mount)=>{
+      householdShutter(g,pr,hinge,vector(hinge,farthest),vector(hinge,up),style.trim,variation,mount,data);
+    };
+    // Project the shutter shadow onto the jambs. The inset is subtracted so
+    // the caster cannot stain the room or the moving figures seen through it.
+    const shadow=(corners)=>{
+      g.save();g.beginPath();
+      const surround=[point(-.77,-.55),point(1.77,-.55),point(1.77,1.25),point(-.77,1.25)];
+      for(const polygon of [surround,inset]){
+        polygon.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();
+      }
+      g.clip('evenodd');
+      householdPolygon(g,corners.map(([u,v])=>point(u+.052,v-.057,.004)),'#251b1553');
+      g.restore();
+    };
     if(mode==='closed'||!data){
-      householdPanel(g,[point(.06,.035,.027),point(.94,.035,.027),point(.94,.91,.027),point(.06,.91,.027)],
-        style.trim,15,-.28,{variation});
-      householdPolygon(g,[point(.49,.04,.030),point(.515,.04,.030),point(.515,.90,.030),point(.49,.90,.030)],'#231715');
+      for(const [i,j] of [[.034,.494],[.966,.506]]){
+        shadow([[i,.025],[j,.025],[j,.93],[i,.93]]);
+        leaf(anchor(i,.027,.081),anchor(j,.027,.081),anchor(i,.94,.081),'closed');
+      }
     }else if(light==='lancet'||light==='gallery'){
-      // An iron stay or mullions leave the room visible through the reveal.
       g.save();householdPolygon(g,inset);g.clip();
       const bars=light==='gallery'?[.34,.66]:[.5];
       for(const u of bars)householdPolygon(g,
         [point(u-.02,0,-.095),point(u+.02,0,-.095),point(u+.02,1,-.095),point(u-.02,1,-.095)],'#423d36df');
       g.restore();
     }else if(region===2){
-      householdPanel(g,[point(.04,.97),point(.96,.97),point(.96,.71,.33),point(.04,.71,.33)],style.trim,15,-.20,{variation});
+      shadow([[.02,.91],[.98,.91],[.94,.60],[.06,.60]]);
+      leaf(anchor(.04,.71,.37),anchor(.96,.71,.37),anchor(.04,.99,.045),'rain');
     }else{
-      const swing=data?.large?.45:.34;
-      for(const [hinge,end,depth] of [[.03,-swing,.27],[.97,mode==='partly'?.61:1+swing,.27]]){
-        householdPanel(g,[point(hinge,.06),point(end,.06,depth),point(end,.91,depth),point(hinge,.91)],
-          style.trim,15,-.22,{variation});
-        householdPolygon(g,[point(hinge,.23),point(end,.23,depth),point(end,.28,depth),point(hinge,.28)],'#32231f90');
+      const width=(data.large||light==='paired')?.48:.45;
+      for(const hinge of [.036,.964]){
+        const right=hinge>.5,partly=right&&mode==='partly';
+        const angle=partly?.77:right?.67:.71;
+        const direction=right&&!partly?1:-1;
+        const finish=hinge+direction*width*Math.cos(angle);
+        const depth=span*width*Math.sin(angle);
+        shadow([[hinge,.055],[finish,.055-depth*.17],[finish,.91-depth*.17],[hinge,.93]]);
+        leaf(anchor(hinge,.051,.062),anchor(finish,.051,depth+.062),anchor(hinge,.94,.062),partly?'partly':'open');
       }
       if(light==='paired'){
         g.save();householdPolygon(g,inset);g.clip();
@@ -549,7 +758,7 @@
       }
     }
   }
-  function householdCastleRoof(g,pr,box,z,style,finish) {
+  function householdCastleRoof(g,pr,box,z,style,finish,plan,climate) {
     const {x,y,w,h}=box, east=x+w,south=y+h;
     const stone=(points,shade,variation,repeat=1)=>householdPanel(g,points,style.wall,7,shade,{variation,repeat,finish});
     const slate=(points,shade,repeat)=>householdPanel(g,points,style.roof,style.tile,shade,{repeat});
@@ -583,8 +792,11 @@
       const endX=a+width, endY=b+depth, ridge=b+depth*.49;
       stone(householdWall(pr,[a,endY],[endX,endY],z,eave),-.04,1,repeat);
       stone(householdWall(pr,[endX,b],[endX,endY],z,eave),-.24,4,repeat);
-      slate([pr(a,b,eave),pr(endX,b,eave),pr(endX,ridge,eave+pitch),pr(a,ridge,eave+pitch)],-.31,repeat);
-      slate([pr(a,ridge,eave+pitch),pr(endX,ridge,eave+pitch),pr(endX,endY,eave),pr(a,endY,eave)],-.05,repeat);
+      const north=[[a,b,eave],[endX,b,eave],[endX,ridge,eave+pitch],[a,ridge,eave+pitch]];
+      const south=[[a,ridge,eave+pitch],[endX,ridge,eave+pitch],[endX,endY,eave],[a,endY,eave]];
+      slate(north.map(p=>pr(...p)),-.31,repeat);slate(south.map(p=>pr(...p)),-.05,repeat);
+      householdRoofWeather(g,pr,north,plan,1,repeat*23,climate);
+      householdRoofWeather(g,pr,south,plan,1,repeat*31,climate);
       stone([pr(endX,b,eave),pr(endX,endY,eave),pr(endX,ridge,eave+pitch)],-.23,3,2);
       slate(householdBox(pr,a-.04,ridge-.08,width+.08,.16,eave+pitch+.045),-.12,repeat);
     };
@@ -656,10 +868,17 @@
       g.restore();
     }
   }
+  function householdRoofClimate(x,y,region){
+    const at=world?y*world.w+x:-1;
+    const local=region??world?.reg[at];
+    const biome=region==null?world?.b[at]:null;
+    return {snow:local===7||biome===7||biome===10,wet:local===2||biome===2};
+  }
   function householdShell(b,list,{preview=false,projection=null}={}) {
     const pr=projection||tallyView.project, {x,y,w,h,home}=b;
     const plan=Estates.plan(home.blueprint), style=householdStyles[plan.style-1];
     const wallFinish=home.wall&&home.wall!==Content.PAINT.wall[0][1]?home.wall:null;
+    const climate=householdRoofClimate(x,y,projection?plan.style:null);
     const roofFinish=home.roof&&home.roof!==Content.PAINT.roof[0][1]?home.roof:null;
     const upper=!preview&&revealedVenue()?.building===b?revealedVenue():null;
     const entry=b.plan?.doors[0];
@@ -671,9 +890,14 @@
     const floor=upper?.floor||0, z=upper?tallyElevation(upper):gradeZ;
     const room=upper?venueRoom(upper).blds[0]:b;
     const windowFrame=!preview&&b.walkInEstate?householdWindowFrame():null;
-    const windowHome=windowFrame?{building:b,inside:occupied,actors:[],metrics:windowFrame.samples}
+    const windowHome=windowFrame?{building:b,inside:occupied,actors:[],metrics:windowFrame.samples,shutters:windowFrame.shutters}
       :preview?{building:b,inside:false,actors:[],metrics:[]}:null;
-    if(windowFrame)windowFrame.homes.set(b,windowHome);
+    if(windowFrame){
+      windowFrame.homes.set(b,windowHome);
+      windowFrame.roofs.push({id:home.id,blueprint:home.blueprint,...climate});
+    }else if(preview&&!projection){
+      householdWindowFrame().roofs.push({id:'site-preview',blueprint:home.blueprint,...climate});
+    }
     const rise=(plan.floors-1)*VENUE_STOREY_HEIGHT/TALLY_METRE;
     const story=2.45, eaves=gradeZ+rise+story;
     const massing=b.householdStructure||Estates.structure(plan,w,h);
@@ -1060,10 +1284,10 @@
       }
       const parts=roofDeck.covered.map(t=>({x:x+t.x,y:y+t.y,w:t.w,h:t.h}));
       for(const [i,part] of parts.entries()){
-        if(plan.tier==='castle'&&i===0)householdCastleRoof(g,pr,part,eaves,style,wallFinish);
-        else if(plan.style===3&&i>0)householdAnnexRoof(g,pr,part,eaves,plan,style,panel,i);
-        else if(i===0||part.w>3&&part.h>3)householdStyleRoof(g,pr,part,eaves,plan,style,roofFinish,wallFinish,panel);
-        else householdAnnexRoof(g,pr,part,eaves,plan,style,panel);
+        if(plan.tier==='castle'&&i===0)householdCastleRoof(g,pr,part,eaves,style,wallFinish,plan,climate);
+        else if(plan.style===3&&i>0)householdAnnexRoof(g,pr,part,eaves,plan,style,panel,i,climate);
+        else if(i===0||part.w>3&&part.h>3)householdStyleRoof(g,pr,part,eaves,plan,style,roofFinish,wallFinish,panel,i,climate);
+        else householdAnnexRoof(g,pr,part,eaves,plan,style,panel,i,climate);
       }
     });
   }

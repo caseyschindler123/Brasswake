@@ -154,6 +154,143 @@ module.exports = ({surface}) => {
       await screenshot(page,info,'portrait-390x720-window-frontage');
     }
   });
+  test('estate shutters keep solid edges on both street faces at native and fractional zoom',async({page},info)=>{
+    test.setTimeout(155000);
+    const frame=await surface(page);
+    const errors=observeErrors(page);
+    const take=async(item,name)=>{
+      const png=await frame.evaluate(({bounds:[l,t,r,b]})=>{
+        const {zoom}=Scene.debug(),stage=document.querySelector('#stage'),game=stage.querySelector('canvas.game');
+        const scale=game.width/Math.ceil(stage.clientWidth/zoom), pad=12;
+        const width=r-l+pad*2,height=b-t+pad*2;
+        const brush=document.createElement('canvas');brush.width=Math.ceil(width*4);brush.height=Math.ceil(height*4);
+        const g=brush.getContext('2d');g.imageSmoothingEnabled=false;
+        g.drawImage(game,(l-pad)*scale,(t-pad)*scale,width*scale,height*scale,0,0,brush.width,brush.height);
+        return brush.toDataURL().split(',')[1];
+      },item);
+      require('node:fs').writeFileSync(info.outputPath(name+'.png'),Buffer.from(png,'base64'));
+    };
+    const zoomBy=deltaY=>frame.evaluate(deltaY=>{
+      const canvas=document.querySelector('#stage canvas.game'),r=canvas.getBoundingClientRect();
+      canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY,
+        clientX:r.left+r.width/2,clientY:r.top+r.height/2}));
+    },deltaY);
+    const homeZoom=await frame.evaluate(()=>Scene.debug().zoom);
+    const proof=[];
+    for(const [blueprint,mount] of [['8-manor','open'],['2-manor','rain'],['5-manor','partly']]){
+      await frame.evaluate(blueprint=>{
+        Scene.dropHome('shutter-proof');
+        const {world,draw}=Scene.debug(),plan=Estates.plan(blueprint);
+        const [cx,cy]=Scene.towns()[1],sites=[[343,353],[383,363],[431,363],[231,441],[309,449],[337,451],[393,477]];
+        for(const range of [32,54,73,96])for(const offset of [-42,-16,16,42])
+          sites.push([cx-range,cy+offset],[cx+range,cy+offset]);
+        const candidates=sites.flatMap(([x,y])=>{
+          const quote=Scene.estateFits({kind:'house',blueprint:plan,x,y});
+          if(quote.why)return [];
+          const nearby=world.props.filter(p=>p.x>=x-4&&p.x<=x+plan.w+8&&p.y>=y-3&&p.y<=y+plan.h+9);
+          return [{x,y,quote,clutter:nearby.length}];
+        }).sort((a,b)=>a.clutter-b.clutter);
+        if(!candidates.length)throw Error('No dry shutter proof site');
+        const {x,y,quote}=candidates[0];
+        Scene.addHome({id:'shutter-proof',blueprint,layout:2,householdLayout:1,x,y,w:plan.w,h:plan.h,
+          r:Scene.estateRegion(x,y),land:quote.cells,gate:quote.gate,chest:[],
+          cleared:Object.fromEntries(quote.objects.map(o=>[o.id,o]))});
+        Scene.hop(x+plan.w-1,y+plan.h+3);
+        Scene.FX.viewport({}, {fx:x+plan.w-4,fy:y+plan.h-5});
+        draw();
+      },blueprint);
+      await frame.waitForFunction(()=>Scene.debug().viewSettled);
+      for(const magnification of ['normal','fractional']){
+        const previousZoom=await frame.evaluate(()=>Scene.debug().zoom);
+        for(const side of ['east','south']){
+          const capture=await frame.evaluate(side=>{
+            const {zoom,draw,world,P}=Scene.debug();
+            const home=world.blds.find(b=>b.home?.id==='shutter-proof');
+            const x=home.x+home.w*(side==='east'?.96:.54);
+            const y=home.y+home.h*(side==='south'?.96:.54);
+            Scene.FX.viewport({}, {fx:2*x-P.fx,fy:2*y-P.fy});
+            draw();
+            const stage=document.querySelector('#stage'), width=stage.clientWidth/zoom,height=stage.clientHeight/zoom;
+            return {zoom,leaves:Scene.debug().householdWindows().shutters.filter(s=>s.id==='shutter-proof'
+              &&s.bounds[0]>12&&s.bounds[1]>12&&s.bounds[2]<width-12&&s.bounds[3]<height-12)};
+          },side);
+          const leaves=capture.leaves.filter(s=>s.side===side&&s.mount===mount&&(mount!=='open'||s.large));
+          const item=leaves.sort((a,b)=>a.floor-b.floor||a.faceWidth/a.edgeWidth-b.faceWidth/b.edgeWidth)[0];
+          if(!item&&mount==='partly')continue;
+          expect(item,blueprint+' '+side+' '+magnification).toBeTruthy();
+          expect(item.edgeWidth*capture.zoom).toBeGreaterThan(1.3);
+          if(mount==='open')expect(item.faceWidth/item.edgeWidth).toBeLessThan(3.2);
+          await take(item,[mount,side,magnification].join('-'));
+          proof.push({blueprint,magnification,zoom:capture.zoom,...item});
+        }
+        if(magnification==='normal'){
+          if(blueprint!=='5-manor')await screenshot(page,info,blueprint+'-street');
+          await zoomBy(-36);
+          await expect.poll(()=>frame.evaluate(()=>Scene.debug().zoom)).not.toBe(previousZoom);
+        }else{
+          await zoomBy(36);
+          await expect.poll(()=>frame.evaluate(()=>Scene.debug().zoom)).toBeCloseTo(homeZoom,4);
+        }
+      }
+    }
+    expect(proof.some(p=>p.mount==='partly')).toBe(true);
+    expect(new Set(proof.filter(p=>p.mount==='open').map(p=>p.side)).size).toBe(2);
+    require('node:fs').writeFileSync(info.outputPath('shutter-depth.json'),JSON.stringify(proof,null,2));
+    expect(errors).toEqual([]);
+  });
+  test('estate roofs follow parcel climate and match the site preview',async({page},info)=>{
+    test.setTimeout(155000);
+    const frame=await surface(page);
+    const errors=observeErrors(page);
+    for(const [blueprint,region,snow,wet] of [['7-homestead',7,true,false],['7-homestead',1,false,false],
+      ['1-cottage',7,true,false],['2-cottage',2,false,true],['8-homestead',8,false,false]]){
+      const site=await frame.evaluate(({blueprint,region})=>{
+        Scene.dropHome('climate-roof');
+        const plan=Estates.plan(blueprint),[cx,cy]=Scene.towns()[region],{world}=Scene.debug();
+        const sites=[];
+        for(let radius=16;radius<(region===2?205:145)&&sites.length<30;radius+=2){
+          for(let off=-radius;off<=radius;off+=2)for(const [x,y] of
+            [[cx-radius,cy+off],[cx+radius,cy+off],[cx+off,cy-radius],[cx+off,cy+radius]]){
+            if(Scene.estateRegion(x,y)!==region)continue;
+            const quote=Scene.estateFits({kind:'house',blueprint:plan,x,y});
+            if(quote.why)continue;
+            const clutter=world.props.filter(p=>p.x>=x-3&&p.x<x+plan.w+7&&p.y>=y-3&&p.y<y+plan.h+8).length;
+            sites.push({x,y,quote,clutter});
+          }
+        }
+        sites.sort((a,b)=>a.clutter-b.clutter||a.quote.price-b.quote.price);
+        if(!sites.length)throw Error('No roof proof parcel in region '+region);
+        const {x,y,quote}=sites[0];
+        Scene.hop(...Estates.xy(quote.gate.to));
+        const {P}=Scene.debug();
+        Scene.FX.viewport({}, {fx:2*(x+plan.w*.51)-P.fx,fy:2*(y+plan.h*.44)-P.fy});
+        return {x,y,quote};
+      },{blueprint,region});
+      await frame.waitForFunction(()=>Scene.debug().viewSettled);
+      const sample=await frame.evaluate(({blueprint,site:{x,y,quote}})=>{
+        const plan=Estates.plan(blueprint),{draw}=Scene.debug();
+        Scene.ghost({kind:'house',blueprint:plan,x,y,w:plan.w,h:plan.h});
+        draw();
+        return Scene.debug().householdWindows().roofs.find(r=>r.id==='site-preview');
+      },{blueprint,site});
+      expect(sample).toEqual({id:'site-preview',blueprint,snow,wet});
+      if(info.project.name==='desktop-chromium')await screenshot(page,info,blueprint+'-region-'+region+'-preview');
+      const occupied=await frame.evaluate(({blueprint,region,site:{x,y,quote}})=>{
+        const plan=Estates.plan(blueprint),{draw}=Scene.debug();
+        Scene.ghost(null);
+        Scene.addHome({id:'climate-roof',blueprint,layout:2,householdLayout:1,x,y,w:plan.w,h:plan.h,
+          r:region,land:quote.cells,gate:quote.gate,chest:[],
+          cleared:Object.fromEntries(quote.objects.map(o=>[o.id,o]))});
+        draw();
+        return Scene.debug().householdWindows().roofs.find(r=>r.id==='climate-roof');
+      },{blueprint,region,site});
+      expect(occupied).toEqual({...sample,id:'climate-roof'});
+      await frame.waitForFunction(()=>Scene.debug().viewSettled);
+      await screenshot(page,info,blueprint+'-region-'+region+'-built');
+    }
+    await frame.evaluate(()=>{Scene.ghost(null);Scene.dropHome('climate-roof');});
+    expect(errors).toEqual([]);
+  });
   test('Brackwater timber homes use the raised sill during native entry and exit',async({page},info)=>{
     test.setTimeout(110000);
     const frame=await surface(page);
@@ -330,6 +467,20 @@ module.exports = ({surface}) => {
     }
     expect(records).toHaveLength(33);
     expect(records.flatMap(r=>r.furnishings)).toHaveLength(59);
+    const finishPreviews=await frame.evaluate(async()=>{
+      const canvas=document.createElement('canvas');canvas.width=440;canvas.height=360;
+      const output={};
+      for(const id of ['1-cottage','2-manor','4-homestead','5-manor','7-homestead','8-castle']){
+        await Scene.householdThumb(canvas,id);
+        const first=canvas.toDataURL();
+        await Scene.householdThumb(canvas,id);
+        if(first!==canvas.toDataURL())throw Error('Roof finish changed between previews for '+id);
+        output[id]=first.split(',')[1];
+      }
+      return output;
+    });
+    for(const [id,png] of Object.entries(finishPreviews))
+      require('node:fs').writeFileSync(info.outputPath(id+'-roof-preview.png'),Buffer.from(png,'base64'));
     const catalogFile=info.outputPath('household-catalog.json');
     require('node:fs').writeFileSync(catalogFile,JSON.stringify(records,null,2));
     await info.attach('household-catalog', {path:catalogFile,contentType:'application/json'});
