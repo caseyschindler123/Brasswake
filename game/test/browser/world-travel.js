@@ -22,6 +22,23 @@ async function focusMovement(frame) {
   });
 }
 
+async function holdWorldHeading(page, frame, heading, check) {
+  const keys = await frame.evaluate(([dx, dy]) => {
+    const [x, y] = Scene.projectHeading(dx, dy);
+    const cutoff = Math.sin(Math.PI / 8);
+    return [
+      Math.abs(x) > cutoff && (x > 0 ? 'ArrowRight' : 'ArrowLeft'),
+      Math.abs(y) > cutoff && (y > 0 ? 'ArrowDown' : 'ArrowUp'),
+    ].filter(Boolean);
+  }, heading);
+  try {
+    for (const key of keys) await page.keyboard.down(key);
+    await check();
+  } finally {
+    for (const key of keys.reverse()) await page.keyboard.up(key);
+  }
+}
+
 async function openMap(frame) {
   await frame.locator('#minimap').click();
   await dismissCoach(frame);
@@ -108,16 +125,11 @@ test('mountain passes remain walkable beside the rock face in two regions',async
     },region);
     await focusMovement(frame);
     await expect(frame.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');
-    await page.keyboard.down('ArrowUp');
-    try{await page.waitForTimeout(600);}finally{await page.keyboard.up('ArrowUp');}
+    await holdWorldHeading(page,frame,[0,-1],()=>page.waitForTimeout(600));
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(point);
     const adjacent=[point[0]+1,point[1]];
-    await page.keyboard.down('ArrowRight');
-    try{await expect.poll(()=>frame.evaluate(()=>Scene.pos())).toEqual(adjacent);}
-    finally{await page.keyboard.up('ArrowRight');}
-    await page.keyboard.down('ArrowUp');
-    await page.keyboard.down('ArrowRight');
-    try{await page.waitForTimeout(180);}finally{await page.keyboard.up('ArrowRight');await page.keyboard.up('ArrowUp');}
+    await holdWorldHeading(page,frame,[1,0],()=>expect.poll(()=>frame.evaluate(()=>Scene.pos())).toEqual(adjacent));
+    await holdWorldHeading(page,frame,[1,-1],()=>page.waitForTimeout(180));
     const ground=await frame.evaluate(()=>{
       const {map:m}=Scene.debug(),[x,y]=Scene.pos(),i=y*m.w+x;
       return {tile:m.t[i],solid:m.solid[i]};
@@ -197,12 +209,7 @@ test('exposed flat rock carries walking routes while a painted rock face stops t
     const distance=()=>frame.evaluate(([x,y])=>{const p=Scene.debug().P;return Math.hypot(x-p.fx,y-p.fy);},at);
     const before=await distance();
     await focusMovement(frame);
-    const keys=await frame.evaluate(([dx,dy])=>{
-      const [x,y]=Scene.projectHeading(dx,dy),cut=Math.sin(Math.PI/8);
-      return [Math.abs(x)>cut&&(x>0?'ArrowRight':'ArrowLeft'),Math.abs(y)>cut&&(y>0?'ArrowDown':'ArrowUp')].filter(Boolean);
-    },[at[0]-goal[0],at[1]-goal[1]]);
-    for(const key of keys)await page.keyboard.down(key);
-    try{await page.waitForTimeout(800);}finally{for(const key of keys)await page.keyboard.up(key);}
+    await holdWorldHeading(page,frame,[at[0]-goal[0],at[1]-goal[1]],()=>page.waitForTimeout(800));
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(goal);
     expect(await distance()).toBeLessThan(before-.08);
     await screenshot(page,info,'raised-rock-'+kind);
