@@ -5,8 +5,12 @@ const { drivePath } = require('./movement');
 async function dismiss(f) {
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
 }
-async function closeSheet(f) {
-  for(const selector of ['#sheet [data-a=closesheet]','#say [data-a=closesheet]']){const b=f.locator(selector).last();if(await b.isVisible())await b.click();}
+async function closeSheet(f, { preserveDialogue = false } = {}) {
+  const sheetClose=f.locator('#sheet [data-a=closesheet]').last();
+  if(await sheetClose.isVisible())await sheetClose.click();
+  if(preserveDialogue)return;
+  const dialogueClose=f.locator('#say [data-a=closesheet]').last();
+  if(await dialogueClose.isVisible())await dialogueClose.click();
   for(let i=0;i<4&&await f.locator('#say-text').isVisible();i++)await f.locator('#say-text').click();
 }
 function readyLiveAction({beginner,healed}){
@@ -44,7 +48,7 @@ function readyLiveAction({beginner,healed}){
   if(!button||button.disabled||button.getAttribute('aria-disabled')==='true')return false;
   return {action:choice.id,approach:choice.canApproach,resources:view.resources,target:view.target};
 }
-async function liveFight(f,stats,answer,limit=60){
+async function liveFight(f,stats,answer,limit=60,options){
   await dismiss(f);
   const target=await f.evaluate(()=>__bw.F?.ent?.id||__bw.F?.body?.id||__bw.Combat.snapshot().target?.id);
   expect(target,'a selected live opponent').toBeTruthy();
@@ -134,7 +138,7 @@ async function liveFight(f,stats,answer,limit=60){
   stats.fights=(stats.fights||0)+1;
   await f.locator('[data-a=floot]').click();await dismiss(f);
   const take=f.locator('[data-a=lootall]');if(await take.isVisible())await take.click();
-  await closeSheet(f);
+  await closeSheet(f,options);
 }
 async function win(f, stats) {
   if(stats.solveVisibleFight)return stats.solveVisibleFight(f,stats);

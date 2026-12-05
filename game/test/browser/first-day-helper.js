@@ -150,8 +150,8 @@ function beginnerAnswer(ask){
   const pick=ask.match(/Show the (.+?) of every (\w+)\./);if(!pick)throw Error('Unexpected untaught first-day query: '+ask);
   return 'SELECT '+pick[1].replace(/ and the /g,', ')+' FROM '+({vendor:'vendors',item:'items',customer:'customers',employee:'employees'}[pick[2]]);
 }
-async function beginnerFight(f,stats){
-  if(await f.evaluate(()=>!!__bw.Combat&&(!__bw.F||__bw.F.live)))return liveFight(f,stats,beginnerAnswer,30);
+async function beginnerFight(f,stats,options={}){
+  if(await f.evaluate(()=>!!__bw.Combat&&(!__bw.F||__bw.F.live)))return liveFight(f,stats,beginnerAnswer,30,options);
   for(let n=0;n<30;n++){
     const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
     if(await f.locator('[data-a=floot]').isVisible())break;
@@ -166,7 +166,8 @@ async function beginnerFight(f,stats){
     await f.waitForFunction(()=>!__bw.F?.busy,null,{timeout:15000});
   }
   await expect(f.locator('[data-a=floot]')).toBeVisible();await f.locator('[data-a=floot]').click();
-  await expect(f.locator('[data-a=lootall]')).toBeVisible();await f.locator('[data-a=lootall]').click();await f.waitForTimeout(300);await speech(f);
+  await expect(f.locator('[data-a=lootall]')).toBeVisible();await f.locator('[data-a=lootall]').click();
+  if(!options.preserveDialogue){await f.waitForTimeout(300);await speech(f);}
 }
 async function roadFarewell(f,stats){
   const ring=await f.evaluate(()=>Scene.spots().boss1);
@@ -203,7 +204,7 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await f.locator('[data-a=qleave]').last().click();await speech(f);if(study)await earnedDojoReadiness(f,info,stats);await visit(f,'hallexit',stats);await speech(f);
   // Follow a common Wharf Rat for the earned first fight. Circle 0 shore
   // wildlife is covered by the ready-action SQL test and can leave melee reach.
-  await visit(f,'mon',stats,{r:1,template:'b101'});await beginnerFight(f,stats);await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(6);
+  await visit(f,'mon',stats,{r:1,template:'b101'});await beginnerFight(f,stats,{preserveDialogue:true});await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(6);
   // The gift is granted before Tamsin's queued line opens. Dismiss that line
   // before tapping Bag, which a conversation can intercept during the click.
   await expect(f.locator('#say-text')).toContainText('Open your Bag');
