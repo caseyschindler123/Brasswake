@@ -10,6 +10,40 @@ const DungeonDiagonal = (() => {
   const terrain = {'#':0,' ':0,X:0,K:0,'~':2,'!':3,'=':4};
   const at = (m,x,y) => y < 0 || x < 0 || x >= m.w || y >= m.h ? 0 : m.tiles[y*m.w+x];
 
+  function ledge(m,x,y,dx,dy) {
+    const next=at(m,x+dx,y+dy);
+    if(!dry(at(m,x,y))||next!==2&&next!==3)return null;
+    const ax=x+dx,ay=y+dy,bx=ax+dy,by=ay+dx;
+    const rise=m.ledgeDepth,reach=Math.ceil(rise/Math.sqrt(1.5));
+    const tops=[];
+    // Inverse projection of a vertical drop advances equally along both
+    // world axes. A nearer path or deck owns the pixel at its walking plane.
+    for(let ty=ay;ty<by+reach;ty++)for(let tx=ax;tx<bx+reach;tx++){
+      if(dry(at(m,tx,ty))||tx<m.w&&ty<m.h&&m.glyphs[ty*m.w+tx]==='K')
+        tops.push([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]]);
+    }
+    return {face:[[ax,ay,0],[bx,by,0],[bx,by,-rise],[ax,ay,-rise]],tops};
+  }
+
+  function clipLedge(ctx,project,{face,tops}) {
+    const append=points=>{
+      const [first,...rest]=points.map(point=>project(...point));
+      ctx.moveTo(...first);
+      for(const point of rest)ctx.lineTo(...point);
+      ctx.closePath();
+    };
+    // The first clip limits the even-odd subtraction to the real fascia.
+    // The nearer diamonds are disjoint except at shared boundary lines.
+    ctx.beginPath();append(face);ctx.clip();
+    if(tops.length){
+      const points=face.map(p=>project(...p)),xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+      const left=Math.min(...xs),top=Math.min(...ys);
+      ctx.beginPath();ctx.rect(left-1,top-1,Math.max(...xs)-left+2,Math.max(...ys)-top+2);
+      for(const diamond of tops)append(diamond);
+      ctx.clip('evenodd');
+    }
+  }
+
   function measure(r,f) {
     const [purpose,height,drop,source] = plans[r-1][f];
     const bay=[4,5,6,7].includes(r)||r===3&&f>0?3:2;
@@ -211,10 +245,15 @@ const DungeonDiagonal = (() => {
       if(e.kind==='dcache'&&!e.tutorial)e.room='z';
       entities.push(e);
     }
-    return {...old,...m,diagonal:true,entry,up,down,flights:[up,down].filter(Boolean),entities,rooms,roomIndex,revision,stairWalls,
+    const ledges=new Map();
+    for(const [x,y] of dryCells)for(const [axis,[dx,dy]] of [[1,0],[0,1]].entries()){
+      const edge=ledge(m,x,y,dx,dy);
+      if(edge)ledges.set(index([x,y])*2+axis,edge);
+    }
+    return {...old,...m,diagonal:true,entry,up,down,flights:[up,down].filter(Boolean),entities,rooms,roomIndex,revision,stairWalls,ledges,
       opaque:Uint8Array.from(tiles,t=>+(t===0))};
   }
 
-  return {revision,measure,stairs,flightCrossing,arrival,flightClear,clearDisc,rehouse};
+  return {revision,measure,stairs,flightCrossing,arrival,flightClear,clearDisc,clipLedge,rehouse};
 })();
 if (typeof module !== 'undefined') module.exports = DungeonDiagonal;

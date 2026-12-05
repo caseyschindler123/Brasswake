@@ -154,6 +154,63 @@ test('spatial dungeon revisions expose physical cover and transparent water on e
   expect(errors).toEqual([]);
 });
 
+test('dungeon drop fascias preserve nearer top planes at the Bucket Winch and equivalent corners',async({page})=>{
+  test.setTimeout(120000);
+  await page.goto('/__visual?scene=dungeon');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
+  const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
+  const audit=await f.evaluate(()=>{
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=224;
+    const g=canvas.getContext('2d',{willReadFrequently:true}), errors=[];
+    const orientations=[0,0], bucket=[0,0];
+    let faces=0, exposed=0, hidden=0;
+    for(let r=1;r<=8;r++)for(let f=0;f<4;f++){
+      const m=Dungeons.build(r,f);
+      for(const [id,edge] of m.ledges){
+        const [a,b]=edge.face,axis=id%2;
+        const corner=r===7&&f===1&&axis===0?[[18,14],[24,17]].findIndex(([x,y])=>x===a[0]&&y===a[1]):-1;
+        faces++;
+        for(const zoom of [.7,1,2.2]){
+          const scale=32*zoom,zScale=1/Math.sqrt(1.5),origin=80;
+          const project=(x,y,z=0)=>[
+            origin+((x-a[0])-(y-a[1]))*scale,
+            origin+((x-a[0])+(y-a[1]))*scale/2-z*scale*zScale
+          ];
+          g.clearRect(0,0,canvas.width,canvas.height);
+          g.save();
+          DungeonDiagonal.clipLedge(g,project,edge);
+          g.fillStyle='#f45';g.fillRect(0,0,canvas.width,canvas.height);g.restore();
+          const projected=edge.face.map(p=>project(...p));
+          const ys=projected.map(p=>p[1]),xs=projected.map(p=>p[0]);
+          const left=Math.floor(Math.min(...xs)),topRow=Math.floor(Math.min(...ys));
+          const width=Math.ceil(Math.max(...xs))-left,height=Math.ceil(Math.max(...ys))-topRow;
+          const {data}=g.getImageData(left,topRow,width,height);
+          for(const s of [.2,.4,.6,.8])for(const depth of [.2,.4,.6,.8]){
+            const fraction=-m.ledgeDepth*depth,px=a[0]+(b[0]-a[0])*s,py=a[1]+(b[1]-a[1])*s;
+            const [sx,sy]=project(px,py,fraction).map(Math.floor);
+            const u=(sx+.5-origin)/scale,v=(sy+.5-origin)/scale;
+            const x=a[0]+v+u/2,y=a[1]+v-u/2;
+            if(Math.min(Math.abs(x-Math.round(x)),Math.abs(y-Math.round(y)))<1.5/scale)continue;
+            const tx=Math.floor(x),ty=Math.floor(y),j=ty*m.w+tx;
+            const top=tx>=0&&ty>=0&&tx<m.w&&ty<m.h&&([1,4].includes(m.tiles[j])||m.glyphs[j]==='K');
+            const alpha=data[((sy-topRow)*width+sx-left)*4+3];
+            if(top){hidden++;orientations[axis]++;if(corner>=0)bucket[corner]++;}
+            else exposed++;
+            if((top?alpha!==0:alpha<240)&&errors.length<16)errors.push({r,f,id,zoom,tx,ty,top,alpha});
+          }
+        }
+      }
+    }
+    return {errors,orientations,bucket,faces,exposed,hidden};
+  });
+  expect(audit.errors).toEqual([]);
+  expect(audit.faces).toBeGreaterThan(500);
+  expect(audit.exposed).toBeGreaterThan(audit.hidden);
+  expect(audit.orientations.every(n=>n>0)).toBe(true);
+  expect(audit.bucket.every(n=>n>0)).toBe(true);
+});
+
 test('an old-layout expedition restores at its same-floor landing and keeps earned progress and live loot',async({page})=>{
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});

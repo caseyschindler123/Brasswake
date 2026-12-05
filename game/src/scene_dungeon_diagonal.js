@@ -139,12 +139,20 @@
         if(nx<0||ny<0||nx>=m.w||ny>=m.h)continue;
         const next=m.dt[ny*m.w+nx];
         if(rim){
-          if(dx+dy!==1||next!==2&&next!==3)continue;
+          const edgePlan=dx+dy===1&&m.layout.ledges.get(i*2+dy);
+          if(!edgePlan)continue;
           const edge=dy?0:1, ax=x+dx, ay=y+dy, z=m.layout.ledgeDepth;
           const p=view.project(ax,ay,-z);
           const lip=diagonalFace(m,z,edge,1,(edge?y:x)%4,false,[4,6,7].includes(m.r));
           const left=p[0]-lip.x,top=p[1]-lip.y;
-          list.push([ax+ay+.49,null,g=>g.drawImage(lip.canvas,left,top,lip.width,lip.height)]);
+          list.push([ax+ay+.49,null,g=>{
+            if(edgePlan.tops.length){
+              g.save();
+              DungeonDiagonal.clipLedge(g,view.project,edgePlan);
+            }
+            g.drawImage(lip.canvas,left,top,lip.width,lip.height);
+            if(edgePlan.tops.length)g.restore();
+          }]);
           continue;
         }
         if(!next)continue;

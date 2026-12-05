@@ -36,6 +36,8 @@ Run the [plan exporter](../test/dungeon-diagonal-plans.cjs) from the repository 
 
 Let the render geometry own the aperture, the treads, the returns and the contact planes. Reuse packed materials across walls, stair nosing and risers. Run bonded masonry courses across adjoining cells and sample fractured stone in broader irregular faces. Shade the wall by orientation and the treads by run and depth. Let wear follow water, feet and heat. Cache fixed material faces and ground separately. Keep moving actors, lighting, interactions and foreground reveals live.
 
+A vertical drop can extend below a nearer walkable surface in screen space even when its foot stands in water. Use the face’s projected quadrilateral and subtract the nearer top-plane diamonds before drawing its fascia. Include adjacent banks, bridges and solid platforms with a continuous top surface. Keep the visible depth on the water side. Use the same projector for the face and the clipping path. Check each orientation at re-entrant corners and several zooms. The Ice Halls Bucket Winch and the [Tallyport quay rule](TOWN_DESIGN.md#check-the-assembled-town) cover this class of join.
+
 Use the full collision radius for both sides of every change of floor. Check offset at the crossing line and transfer it only if the destination geometry clears the landing. Save fractional foot coordinates. Test immediate reversal and reloading on the landing. The Tallyport west-rail dojo case stays in the venue regression suite.
 
 ## Save and terrain contract
