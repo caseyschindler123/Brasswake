@@ -107,14 +107,24 @@ test('all eight town walks use the approved entrances and physical grade graph',
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
   const proof=await frame.evaluate(()=>{
-    const {world}=Scene.debug(),failures=[];
+    const {world,movementClear}=Scene.debug(),failures=[];
+    const cell=([x,y])=>x+y*world.w;
+    const clear=(from,to)=>movementClear(...from,...to)&&movementClear(...to,...from);
     let count=0;
     for(const d of RegionalWalks.slice(1)){
       const start=world.cartography.named.get('town'+d.r).at;
       for(const b of world.blds.filter(b=>b.r===d.r&&b.enter))for(const door of b.plan.doors){
         const end=[b.x+door.outside.x,b.y+door.outside.y];
-        if(!world.cartography.navigator.route(start,end)&&world.occ.get(end[0]+end[1]*world.w)?.kind!=='dojo')
-          failures.push(b.plan.id+' '+end);
+        if(!world.cartography.navigator.route(start,end)&&world.occ.get(cell(end))?.kind!=='dojo')
+          failures.push({id:b.plan.id,end,reason:'route from town square'});
+        // A measured cart opening can have one leaf beside a work surface.
+        const passable=Array.from({length:door.span??1},(_,leaf)=>{
+          const xy=p=>[b.x+p.x+leaf*door.facing.y,b.y+p.y+leaf*door.facing.x];
+          const [outside,sill,inside]=[door.outside,door,door.inside].map(xy);
+          return [outside,sill,inside].every(p=>!world.solid[cell(p)])&&
+            clear(end,outside)&&clear(outside,sill)&&clear(sill,inside);
+        }).some(Boolean);
+        if(!passable)failures.push({id:b.plan.id,end,reason:'doorway threshold'});
         count++;
       }
     }

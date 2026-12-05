@@ -155,13 +155,12 @@ test('cartography dungeon danger signs identify the destination on both stair fa
   expect(errors).toEqual([]);
 });
 
-test('cartography · every town doorway is clear and the Tallyport Map Room sign works from the street', async ({ page }, info) => {
+test('cartography · the Tallyport Map Room sign and doorway work from the street', async ({ page }, info) => {
+  const errors=observeErrors(page);
   const frame=await adventure(page);
   const id='service:1:cartographer:331:913';
   const approach=await frame.evaluate(id=>{
     const {world}=Scene.debug();
-    const blocked=Scene.townEntranceAudit().map(({b,d,obstacle})=>[b.plan.id,d.side,obstacle?.plan.id]);
-    if(blocked.length)throw new Error('Blocked town doorways '+JSON.stringify(blocked));
     const dojo=world.blds.find(b=>b.r===1&&b.townLandmark==='dojo');
     const room=world.cartography.named.get(id);
     const door=room.door;
@@ -188,6 +187,7 @@ test('cartography · every town doorway is clear and the Tallyport Map Room sign
   await drivePath(frame,approach.steps.slice(0,2).reverse(),false);
   expect(await frame.evaluate(()=>Scene.outdoors())).toBe(true);
   await screenshot(page,info,'tallyport-map-room-street');
+  expect(errors).toEqual([]);
 });
 
 async function openTab(frame, tab) {
