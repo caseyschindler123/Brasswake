@@ -59,43 +59,41 @@
     return true;
   }
 
-  // Deck textures occupy the walking plane. Rim planks and piles descend
-  // vertically to the water on the two faces visible from this camera.
+  // Material drops belong to the elevation plane. Only draw them over water.
   function tallyPierEdges(list){
-    const edge=worldPiece('pier_edge');
-    if(!edge)return;
+    const faces={timber:worldPiece('pier_edge'),quay:worldPiece('seawall')};
     const {bounds:[x0,y0,x1,y1],project,unproject}=tallyView;
-    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
-      const i=y*world.w+x;
-      if(world.surface[i]!==2||world.townPublic[i]!==1||world.reg[i]!==1)continue;
+    for(let y=Math.max(0,y0-2);y<=y1;y++)for(let x=Math.max(0,x0-2);x<=x1;x++){
+      const tile=world.t[y*world.w+x];
+      if(tile!==3&&tile!==6||world.regionalDecks?.has(y*world.w+x))continue;
       for(const east of [false,true]){
-        if(world.t[i+(east?1:world.w)]!==4)continue;
+        const nx=x+(east?1:0),ny=y+(east?0:1);
+        if(nx>=world.w||ny>=world.h||world.t[ny*world.w+nx]!==4)continue;
+        const art=faces[tile===3?'quay':'timber'];
+        if(!art)continue;
         const a=east?[x+1,y+1]:[x,y+1],b=east?[x+1,y]:[x+1,y+1];
-        const p=project(...a),q=project(...b),low=project(...a,-.8),drop=low[1]-p[1];
-        const count=5,segment=(east?y:x)%count;
-        const u=Math.floor(segment*edge.width/count),end=Math.floor((segment+1)*edge.width/count);
-        // The face can project onto a dry tile beyond the water touching the edge.
-        // Find those tiles by tracing the lower corners back to the walking plane.
-        const lowerA=unproject(...low),lowerB=unproject(q[0],q[1]+drop),ground=[];
-        const lastX=Math.min(world.w-1,Math.ceil(Math.max(a[0],b[0],lowerA[0],lowerB[0]))-1);
-        const lastY=Math.min(world.h-1,Math.ceil(Math.max(a[1],b[1],lowerA[1],lowerB[1]))-1);
-        for(let ty=Math.min(a[1],b[1]);ty<=lastY;ty++)for(let tx=Math.min(a[0],b[0]);tx<=lastX;tx++){
-          if(world.t[ty*world.w+tx]!==4)
-            ground.push([[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]].map(at=>project(...at)));
-        }
-        list.push([x+y+1.5-.02,null,g=>{
+        const p=project(...a),q=project(...b),drop=project(...a,tile===3?-.64:-.80)[1]-p[1];
+        const lowA=unproject(p[0],p[1]+drop),lowB=unproject(q[0],q[1]+drop);
+        const ground=TerrainEdges.dryOverlaps(world,a,b,lowA,lowB);
+        const count=Math.min(5,art.width),segment=(east?y:x)%count;
+        const u=Math.floor(segment*art.width/count),end=Math.floor((segment+1)*art.width/count);
+        list.push([x+y+1.48,null,g=>{
           g.save();
           if(ground.length){
             g.beginPath();
             const left=Math.min(p[0],q[0])-1,top=Math.min(p[1],q[1])-1;
             g.rect(left,top,Math.abs(p[0]-q[0])+2,Math.abs(p[1]-q[1])+drop+2);
-            for(const poly of ground){
-              g.moveTo(...poly[0]);for(const at of poly.slice(1))g.lineTo(...at);g.closePath();
-            }
+            // Constrain the even-odd clip to the face bounds before removing dry ground.
+            g.clip();
+            g.beginPath();
+            g.rect(left,top,Math.abs(p[0]-q[0])+2,Math.abs(p[1]-q[1])+drop+2);
+            for(const [tx,ty] of ground)
+              regionalPath(g,[[tx,ty],[tx+1,ty],[tx+1,ty+1],[tx,ty+1]].map(at=>project(...at)));
             g.clip('evenodd');
           }
           g.transform(q[0]-p[0],q[1]-p[1],0,drop,p[0],p[1]);
-          g.drawImage(edge,u,0,end-u,edge.height,0,0,1,1);
+          g.drawImage(art,u,0,end-u,art.height,0,0,1,1);
+          if(east){g.fillStyle='#1d2d343c';g.fillRect(0,0,1,1);}
           g.restore();
         }]);
       }
@@ -139,6 +137,21 @@
   function harbourVesselSite(o,map){
     const spec=HARBOUR_VESSELS[o.kind];
     const small=!o.kind.startsWith('ship_'),water=map.t[o.y*map.w+o.x]===4;
+    if(o.r!==1){
+      const scale=small?1:o.sc||.8;
+      const length=spec.length*scale,beam=spec.beam*scale;
+      const x=o.x+.5-length/2,y=o.y+.5;
+      const regional={...spec,length,beam,deck:spec.deck*scale,
+        masts:spec.masts?.map(([f,s,t,b,h])=>[f,s,t,b,h*scale])};
+      let gangway=null;
+      if(!small&&water){
+        for(let dy=1;dy<=4&&!gangway;dy++)for(let at=Math.floor(x+length*.29);at<x+length*.83;at++){
+          if(map.t[(o.y+dy)*map.w+at]!==6)continue;
+          gangway={x:at+.5,y:o.y+dy+.18};break;
+        }
+      }
+      return {x,y,water,gangway,spec:regional};
+    }
     const x=o.x+.5-spec.reference, edge=o.y+1, y=small?o.y+.5:edge-.48-spec.beam/2;
     const berth=spec.board&&TallyportPlan.anchors.find(a=>a[0]===spec.board);
     const gangway=small?null:{x:berth?berth[1]+.5:x+spec.length*.68,y:berth?berth[2]+.5:edge+.65};

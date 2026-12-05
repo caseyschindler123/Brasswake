@@ -840,7 +840,8 @@
       return {id:'estate:'+id+':'+floor,name,town:false,region:curReg,estate:true,floor};
     }
     if(map.dungeon&&!map.hall)return {id:'dungeon:'+map.r,name:host.dungeonName(map.r),town:false,region:map.r};
-    const c=musicContext();
+    const c=musicContext(),ward=map.regionalTownNamed?.get(P.x+P.y*map.w);
+    if(ward)return {id:'town:'+c.region,name:ward,town:true,region:c.region,camp:false};
     let camp,nearest=Infinity;
     if(!c.town)for(const site of map.camps||[]){
       if(site.r!==c.region)continue;
@@ -1823,7 +1824,7 @@
   const RANK = [5, 6, 3, 1, 0, 2, 1, 1, 9];
   /* ---------- painted ground. Every tile has a kind (meadow, trail, shallow water...). Soft kinds are laid one over another through masks whose
      edges wander, so a shore or a path never follows the tile grid; paving and planks stay square. Used once the textures are in the pack. ---------- */
-  const GCL = [], GIX = {}, GRANK = { deep: 0, shallow: 1, lava: 1, beach: 3, black_sand: 3, shingle: 3, tidal: 3, desert: 4, marsh: 4, trail: 5, rock: 6, volcanic: 6, cave: 6, frozen: 6, snow: 6, dry: 6, meadow: 6, lush: 7, forest: 8, field: 9, cobble: 20, marble: 20, planks: 20, none: 30 };
+  const GCL = [], GIX = {}, GRANK = { deep: 0, shallow: 1, lava: 1, beach: 3, black_sand: 3, shingle: 3, tidal: 3, desert: 4, marsh: 4, trail: 5, rock: 6, volcanic: 6, cave: 6, frozen: 6, snow: 6, dry: 6, meadow: 6, lush: 7, forest: 8, field: 9, cobble: 20, plaza: 20, marble: 20, planks: 20, none: 30 };
   const gcl = (name, tint, mt) => { const key = name + '|' + (tint || '') + (mt ? '|m' : ''); let i = GIX[key]; if (i == null) { i = GIX[key] = GCL.length; GCL.push({ name, tint: tint || '', mt: !!mt, rank: GRANK[name] + (mt ? .5 : 0), hard: GRANK[name] === 20 }); } return i; };
   //            open ground, tall grass, under trees, among the mountains, sand
   const GB = { 1: ['meadow', 'lush', 'forest', 'rock', 'beach'], 2: ['lush', 'marsh', 'forest', 'rock', 'marsh'], 3: ['dry', 'meadow', 'forest', 'rock', 'beach'], 4: ['meadow', 'lush', 'forest', 'rock', 'beach'], 5: ['volcanic', 'volcanic', 'volcanic', 'volcanic', 'rock'], 6: ['cave', 'cave', 'cave', 'rock', 'rock'],
@@ -1833,16 +1834,35 @@
   function groundKinds(m) {
     const n = m.w * m.h, W = m.w, gk = m.gk = new Uint8Array(n), gc = m.gc = new Uint8Array(n), near = WaterDepth.shallows(m);
     m.shoreField = WaterDepth.shoreField(m);
-    const none = gcl('none'); for (let i = 0; i < n; i++) { const k = m.t[i], b = m.b[i]; gc[i] = k === 3 ? gcl(b === 8 ? 'marble' : 'cobble') : k === 6 ? gcl('planks') : none; gk[i] = k === 3 && m.surface && m.surface[i] === 1 ? 7 : k === 4 ? (near[i] ? 6 : 7) : k === 5 ? 4 : k === 2 ? 5 : k === 9 ? 3 : k === 6 ? 7 : k < 2 ? (m.fo && m.fo[i] ? 2 : k) : 0; }
+    const none = gcl('none'); for (let i = 0; i < n; i++) { const k = m.t[i], b = m.b[i]; gc[i] = k === 3 ? gcl(b===8?(m.surface?.[i]===3||!m.regionalGround?'marble':'plaza'):'cobble') : k === 6 ? gcl('planks') : none; gk[i] = k === 3 && m.surface && m.surface[i] === 1 ? 7 : k === 4 ? (near[i] ? 6 : 7) : k === 5 ? 4 : k === 2 ? 5 : k === 9 ? 3 : k === 6 ? 7 : k < 2 ? (m.fo && m.fo[i] ? 2 : k) : 0; }
     // Regional shore artwork belongs to the soft material pass. Roads can replace an older shore cell.
     if(m.surface)for(let i=0;i<n;i++)if(m.t[i]===5 && m.surface[i]>=4 && m.surface[i]<=6)gk[i]=m.surface[i]+5;
     for (const f of m.fields || []) for (let y = f[1]; y < f[1] + f[3]; y++) for (let x = f[0]; x < f[0] + f[2]; x++) { const i = y * W + x; if (m.t[i] < 2) gk[i] = 8; }
+    if(m.regionalGround)for(const [i,tier] of m.regionalGround)if(tier==='green'&&m.t[i]===1)gk[i]=12;
     m.gct = new Int16Array(12 * 16).fill(-1);
   }
   function gclass(m, b, k) { b = b || 1; let c = m.gct[b * 16 + k]; if (c >= 0) return c; const G = GB[b] || GB[1], TN = GTINT[b] || {}, lava = m.pal[b].liquid === 'lava';
     c = k >= 9 ? gcl(WORLD_SURFACE[k-5]) : k === 6 || k === 7 ? (lava ? gcl('lava') : gcl(k === 6 ? 'shallow' : 'deep', TN.w)) : k === 4 ? gcl(G[4], TN.g) : k === 5 ? gcl('trail') : k === 3 ? gcl(G[3], TN.m, 1) : k === 8 ? gcl('field') : gcl(G[k], TN.g); return m.gct[b * 16 + k] = c; }
   const vn = (x, y, s) => { const xi = Math.floor(x), yi = Math.floor(y), fx = x - xi, fy = y - yi, u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy), a = hash(xi, yi, s), b = hash(xi + 1, yi, s), c = hash(xi, yi + 1, s), d = hash(xi + 1, yi + 1, s); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
   const GM = 4, MASKED_GROUND_MATERIALS = new Set(['dry','meadow','lush','forest','rock','beach','trail','black_sand','shingle','tidal','desert','marsh','snow','frozen','cave','volcanic']);
+  function paintAldermootPavers(g,x,y){
+    const rowHeight=TS*.225, pitch=TS*.36, tone=['#a29986','#aba18e','#9d9586','#b0a591'];
+    g.save();g.beginPath();g.rect(x,y,TS,TS);g.clip();
+    g.fillStyle='#94897870';g.fillRect(x,y,TS,TS);
+    for(let row=Math.floor(y/rowHeight);row*rowHeight<y+TS;row++){
+      const top=row*rowHeight,offset=(row%2)*pitch*.5;
+      for(let col=Math.floor((x-offset)/pitch)-1;offset+col*pitch<x+TS;col++){
+        const edge=n=>offset+n*pitch+(hash(n,row,543)-.5)*pitch*.31;
+        const left=edge(col),right=edge(col+1),width=right-left-1.1;
+        g.globalAlpha=.76;
+        g.fillStyle=tone[Math.floor(hash(col,row,546)*tone.length)];
+        g.fillRect(left+.55,top+.6,width,rowHeight-1.2);
+        g.globalAlpha=.23;
+        g.fillStyle='#c6bba7';g.fillRect(left+.6,top+1,width,.65);
+      }
+    }
+    g.restore();
+  }
   function paintGround(m, g, X0, Y0) {
     // returns false, having drawn nothing, if any texture this chunk needs has not arrived
     const W = m.w, H = m.h, N = CS + 4, S = N * GM, raw = new Int16Array(S * S), seen = {}, cls = [], ti = (x, y) => Math.max(0, Math.min(H - 1, y)) * W + Math.max(0, Math.min(W - 1, x));
@@ -1910,6 +1930,7 @@
       gr.addColorStop(0, h1 < .5 ? `rgba(16,28,12,${a})` : `rgba(255,248,206,${a})`); gr.addColorStop(1, h1 < .5 ? 'rgba(16,28,12,0)' : 'rgba(255,248,206,0)'); g.fillStyle = gr; g.fillRect(x0, y0, full, full); }
     // paving and planks: square, with the ground beside them creeping over their edges
     for (let y = Y0 - 1; y <= Y0 + CS; y++) for (let x = X0 - 1; x <= X0 + CS; x++) { if (x < 0 || y < 0 || x >= W || y >= H) continue; const c = m.gc[y * W + x], C = GCL[c]; if (!C.hard) continue; const X = x * TS, Y = y * TS, q = rng(x * 7919 + y * 104729 + 7); g.fillStyle = gpat(C.name); g.fillRect(X, Y, TS, TS);
+      if(C.name==='plaza')paintAldermootPavers(g,X,Y);
       if (C.name === 'planks') { if (y + 1 < H && m.t[(y + 1) * W + x] === 4) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(X, Y + TS - 4, TS, 4); } continue; }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const ni = ny * W + nx; if (m.t[ni] > 1) continue; const nc = GCL[gclass(m, m.b[ni], m.gk[ni])]; g.fillStyle = gpat(nc.name) || '#000'; for (let i = 0; i < 6; i++) { const a = (i + q()) / 6 * TS, r1 = 3 + q() * 7; g.beginPath(); g.ellipse(X + (dx ? (dx > 0 ? TS : 0) : a), Y + (dy ? (dy > 0 ? TS : 0) : a), dx ? r1 : r1 * 1.3, dy ? r1 : r1 * 1.3, 0, 0, 7); g.fill(); } } }
     return true;
@@ -1956,7 +1977,7 @@
       g.strokeStyle = sh(base, 1.4); g.lineWidth = 1.6; g.beginPath(); g.moveTo(px + sk, by - hh); g.lineTo(px - w * .25, by - hh * .46); g.stroke();
       if (b.cap || hh > 124) { const c0 = by - hh, ch = hh * .34; g.fillStyle = '#f6f9fa'; g.beginPath(); g.moveTo(px + sk, c0); g.lineTo(px + sk - w * .19, c0 + ch); g.lineTo(px + sk - w * .08, c0 + ch * .78); g.lineTo(px + sk, c0 + ch * 1.05); g.lineTo(px + sk + w * .08, c0 + ch * .74); g.lineTo(px + sk + w * .17, c0 + ch); g.fill(); g.fillStyle = 'rgba(120,140,160,.35)'; g.beginPath(); g.moveTo(px + sk, c0); g.lineTo(px + sk + w * .17, c0 + ch); g.lineTo(px + sk + w * .08, c0 + ch * .74); g.lineTo(px + sk, c0 + ch * 1.05); g.fill(); } }
     worldPaintSurface(m, g, X0, Y0);
-    TerrainEdges.paint(m,g,X0,Y0,CS,TS,worldPiece('seawall'));
+    TerrainEdges.paint(m,g,X0,Y0,CS,TS,m===world?null:worldPiece('seawall'),m===world);
     return c;
   }
   function trim() { if (map.chunks.size < 70) return; const pcx = P.x / CS | 0, pcy = P.y / CS | 0; for (const [k, c] of map.chunks) { const x = k % 1000, y = k / 1000 | 0; if (Math.abs(x - pcx) > 5 || Math.abs(y - pcy) > 6) { c.width = c.height = 0; map.chunks.delete(k); } } }
@@ -2063,6 +2084,7 @@
 
   function interactionDistance(e) {
     if (!visibleTarget(e) || e.empty || !measuredContactClear(e)) return Infinity;
+    if(map===world&&!P.venueFloor&&!regionalContact(P,e,map))return Infinity;
     return InteractionRules.distance(P,e,map,P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null, InteractionRules.reachFor(e,true));
   }
   function farmOfferReach(e){
@@ -2263,7 +2285,7 @@
     guideStep(dt);
     combatStep(dt);
     stepAdventurers(dt);
-    for (const e of map.ents) { if(e.hidden || e.kind==='adventurer')continue;if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
+    for (const e of map.ents) { if(e.hidden || e.kind==='adventurer')continue;if(e.regionalDuty&&e.tx==null&&!regionalResidentStep(e,dt))continue;if(e.kind==='farmwild'){startleFarmAnimal(e,dt);continue;}if(e.npcHunter&&!host.combatSelected?.(e)&&!e.chase){if(e.tx!=null)combatMove(e,null,dt,2.65);continue;}if(host.combatEnabled?.()&&combatEntity(e)&&(e.combat?.phase==='chase'||e.combat?.phase==='return'))continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy); if (e.dead && e.dying == null && (e.decay -= dt) <= 0) e.dying = 1; if (e.dying != null) { e.dying -= dt * 2.4; continue; } if(e.chase>0&&!locked&&host.chasing()&&d>26){e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if ((!e.wander && !(e.chase>0) && !e.returning && !['boss','guard','keeper'].includes(e.kind)) || e.busy || (d > 26 && !e.returning)) continue; e.t -= dt; if (e.tired > 0) e.tired -= dt; else if (d < 4.4 && e.kind === 'mon' && PREY[e.inst.tpl]) e.t = 0;   // prey reacts at once
       const safeGround=hostile(e)&&host.safeGround&&host.safeGround(e);if(safeGround&&(e.chase>0||e.engaged))endChase(e);
       if (hostile(e) && !host.combatEnabled?.() && !locked && !safeGround && (host.chasing()||host.aggro())) { const v = DIRV[e.dir] || [0, 1], facing = (P.fx - e.fx) * v[0] + (P.fy - e.fy) * v[1] > 0; if (clearSight(e.fx,e.fy,P.fx,P.fy) && (host.detects ? host.detects(d,facing,e.agg) : (d < 3.2 && facing) || (e.agg && d < 6.5))) {e.alert = 4;if(host.noticed)host.noticed();} else if(host.visibility && host.visibility().hidden) {endChase(e);} else if (e.alert > 0) e.alert = Math.max(0, e.alert - dt); if (e.calm > 0) e.calm -= dt;
         if(e.pursuitAnchor && ['boss','guard','keeper'].includes(e.kind) && Math.hypot(e.x-e.pursuitAnchor[0],e.y-e.pursuitAnchor[1])>=CHASE_LEASH)endChase(e);if(e.chase>0){if(sight(e)&&d<16)e.lastSeen=[P.x,P.y];else e.chase=Math.max(0,e.chase-dt);if(!e.chase)endChase(e);} if (e.wait > 0) e.wait -= dt; e.hunt = !(e.wait > 0) && (e.chase > 0 && d < 16 && !locked && host.chasing()) || (e.agg && e.alert > 0 && !(e.calm > 0) && d < 8 && sight(e) && !locked && host.aggro());
@@ -2420,11 +2442,11 @@
     const rdt = Math.min(.1, (now - (roomT || now)) / 1000); roomT = now;
     landscapeGround(g,ox0,oy0,x0,y0,x1,y1);
     if(diagonalHouseholds)drawEstateGround(g,map,ox0,oy0,x0,y0,x1,y1);
-    for (const o of map.blds) if(diagonalHouseholds&&o.home?.blueprint){if(o.walkInEstate)roomFade(o,rdt);continue;} else if(tallyView&&o.measured){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, Math.round((o.x * T - ox0) * K) / K, Math.round((o.y * T - oy0) * K) / K, o.w * T, o.h * T); } }
+    for (const o of map.blds) if(diagonalHouseholds&&o.home?.blueprint){if(o.walkInEstate)roomFade(o,rdt);continue;} else if(tallyView&&(o.measured||map===world)){if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+8)roomFade(o,rdt);} else if (o.modular) { if(o.x+o.w>=x0-3&&o.x<=x1+3&&o.y+o.h>=y0-3&&o.y<=y1+5)worldBuildingFloor(o,g,ox0,oy0,rdt); } else if (o.enter) { roomFade(o, rdt); if (o.fa < 1) { const ra = roomArt(o); if (ra) g.drawImage(ra.fl, Math.round((o.x * T - ox0) * K) / K, Math.round((o.y * T - oy0) * K) / K, o.w * T, o.h * T); } }
     if(map.estateCourt)drawEstateCourt(g,map,ox0,oy0);
     livingDraw(g,ox0,oy0,now);
     if(tallyView)g.restore();
-    const list = [], measuredVisible=[], woodedParcels=[];
+    const list = [], measuredVisible=[], regionalVisible=[], woodedParcels=[];
     if(map.layout?.diagonal)diagonalWallLayers(list,map,x0,y0,x1,y1);
     const vFloor=revealedVenue(), lift=venueLift();
     const plantActors=map===world&&!tallyView?landscapeActors():[];
@@ -2443,7 +2465,9 @@
     }
     landscapeLayers(list,now,x0,y0,x1,y1,plantActors);
     for (const o of map.props) { if(map.layout?.diagonal&&o.kind.startsWith("diagonal_")){diagonalPropLayer(list,map,o,x0,y0,x1,y1);continue;} if (map.estates?.building.has(o.y*map.w+o.x))continue;
+      if(diagonalHouseholds&&!o.berth&&HARBOUR_VESSELS[o.kind])o.berth=harbourVesselSite(o,map);
       if(tallyView&&o.berth){tallyHarbourVessel(list,o);continue;}
+      if(diagonalHouseholds&&regionalStreetProp(list,o,x0,y0,x1,y1))continue;
       if(tallyView&&o.r===1&&o.kind.startsWith('dock_')&&o.x>=x0-2&&o.x<=x1+2&&o.y>=y0-2&&o.y<=y1+2&&harbourCargo(list,o))continue;
       if(tallyView&&o.measuredBox){
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
@@ -2451,7 +2475,8 @@
       } if (vFloor && o.venueId === vFloor.id) continue;
       if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){if(map.landscape?.buildingCells.has(o.y*map.w+o.x))continue;const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (tallyView ? o.x<x0-12||o.x>x1+12||o.y<y0-12||o.y>y1+12 : px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
       if(o.kind==='sc_oasis'){
-        g.drawImage(s.c,px-ox0,py-oy0,lw(s.c)*sc,h);
+        if(tallyView){const [sx,sy]=tallyView.project(o.x+.5,o.y+.5);g.drawImage(s.c,sx-s.ax*sc,sy-s.ay*sc,lw(s.c)*sc,h);}
+        else g.drawImage(s.c,px-ox0,py-oy0,lw(s.c)*sc,h);
         continue;
       }
       const fades=o.fade&&actorX>=px&&actorX<=px+lw(s.c)*sc&&actorY>=py&&actorY<o.y*T+10;
@@ -2480,14 +2505,16 @@
       const layer=[o.y*T-1,im,o.x*T,(o.y-o.h)*T,o.flip,o.w*T/im.width];
       layer.drawnHeight=o.h*T;list.push(layer);
     } }
-    for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if(map===world&&(o.inside||vFloor?.building===o||tallyView&&o.measured))woodedParcels.push(o); if(tallyView&&o.measured){measuredVisible.push(o);continue;} if(diagonalHouseholds&&o.home?.blueprint){householdShell(o,list);continue;} if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
+    for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if(map===world&&(o.inside||vFloor?.building===o||tallyView&&o.measured))woodedParcels.push(o); if(tallyView&&o.measured){measuredVisible.push(o);continue;} if(diagonalHouseholds&&o.home?.blueprint){householdShell(o,list);continue;} if(diagonalHouseholds){regionalVisible.push(o);continue;} if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
         list.push([ty + T - 2, ra.wl, bx, ty + T - WALLH * T]); list.push([o.by - 2, ra.sd, bx - 2, ty - (WALLH - 1) * T]); list.push([o.by - 2, ra.sd, bx + o.w * T - 4, ty - (WALLH - 1) * T]); list.push([o.by - 1.5, ra.fr, bx, o.by - 5]);
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
       list.push([o.by, s.c, o.x * T - (s.ax || 0), o.by - s.ay + 1, false, s.k, 0, o.enter ? o.fa : undefined]); }
     if(diagonalHouseholds)householdYardLayers(list,map,x0,y0,x1,y1);
     else if(map===world)appendEstateStalls(list,map,x0,y0,x1,y1);
-    if(!(tallyView&&(vFloor?.building.measured||vFloor?.type==='estate')))venueFloorLayers(g,list,ox0,oy0);
-    if(tallyView){tallySceneryLayers(list);tallyPierEdges(list);tallyBuildings(list,measuredVisible,now);}
+    if(!diagonalHouseholds)venueFloorLayers(g,list,ox0,oy0);
+    if(tallyView){tallySceneryLayers(list);tallyLayers=list;
+      if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);tallyPierEdges(list);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}
+      tallyBuildings(list,measuredVisible,now);}
     const fr=(now/260|0)%2,heroDepth=worldHeroSort(P.fy*T+15)+(vFloor?1000:0);
     const ent = (e, me) => {
       const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38);
@@ -2584,7 +2611,8 @@
     const visibleActors=vFloor?map.ents.filter(e=>{
       const b=vFloor.building, projectedY=e.fy+vFloor.floor*VENUE_STOREY_HEIGHT/T;
       return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
-    }).concat(venueRoom(vFloor).ents):map.ents;
+    }).concat(venueRoom(vFloor).ents):townWindowVenues.size?map.ents.concat(
+      [...townWindowVenues].flatMap(v=>venueRoom(v).ents)):map.ents;
     NativeCreatureView.trim(now);
     for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue; if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
       if(e.flight&&tallyView){diagonalStairLayer(list,map,e,ox0,oy0);continue;}
@@ -2593,9 +2621,12 @@
       if(tallyView&&e.r===1&&(e.kind==='lookout'&&e.x===293&&e.y===929||e.kind==='board'&&e.x===323&&e.y===934)){
         e.tallyShear=0;tallyWaterfrontFixture(list,e.kind,e.x,e.y,e);continue;
       }
+      if(diagonalHouseholds&&e.r!==1&&e.kind==='board'){
+        tallyWaterfrontFixture(list,'board',e.x,e.y,e);continue;
+      }
       if(tallyView&&e.measuredFitting){tallyStreetLayer(list,e.measuredFitting,[e.x,e.y,1,1],e);continue;}
       if(diagonalHouseholds&&e.kind==='farmplot'&&e.crop&&e.obj?.c){householdCropLayers(e,list,ox0,oy0);continue;}
-      ent(e);if(tallyView)tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT); }
+      ent(e);if(tallyView){tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT);townWindowCapture(e,list,start);} }
     const heroStart=list.length;
     if(P.spr&&P.spr.doll&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
     if (P.flash > 0) P.flash -= .016; ent(P, true);
@@ -3430,7 +3461,7 @@
       return null;
     },
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
-    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
+    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats, regionalBuildingCache:regionalCacheStats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
     hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], fsReady: () => !!(AD && AD.dojo && (IMG['dj/fs.webp'] || img('dj/fs.webp')) && have('dj/fs.webp')) };

@@ -149,23 +149,6 @@
     }
     householdPanel(g,householdWall(pr,[west,front],[east,front],base-.17,base),style.trim,15,-.28);
   }
-  const householdSmooth = value => {
-    const t=clamp(value,0,1);
-    return t*t*(3-2*t);
-  };
-  function householdCameraWeight() {
-    if(!P||!world)return 0;
-    if(map.estateRoom)return 1;
-    if(map!==world)return 0;
-    if(GHOST?.kind||P.venueFloor?.type==='estate'||P.venueSteps?.type==='estate')return 1;
-    let weight=0;
-    for(const b of world.blds){
-      if(!b.home?.blueprint)continue;
-      const gap=Math.max(b.x-P.fx,P.fx-b.x-b.w,b.y-P.fy,P.fy-b.y-b.h,0);
-      weight=Math.max(weight,householdSmooth((44-gap)/14));
-    }
-    return weight;
-  }
   function householdPolygon(g,points,fill,stroke) {
     g.beginPath();
     for(const [i,p] of points.entries())i?g.lineTo(...p):g.moveTo(...p);

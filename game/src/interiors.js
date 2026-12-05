@@ -94,6 +94,7 @@ const Interiors = (() => {
   }
   function upper(building) {
     const { w, h, plan } = building;
+    if(building.regionalUpper)return {w,h,diagram:building.regionalUpper,doors:[]};
     const rows = [];
     for (let y = 0; y < h; y++) {
       let row = '';

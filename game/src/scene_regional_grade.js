@@ -1,0 +1,377 @@
+  function applyRegionalGround(m) {
+    const grade=m.regionalGrade=new Map(), lanes=m.regionalLanes=new Map();
+    const structures=m.regionalStructures=[],barriers=m.regionalBarriers=new Set();
+    const wallBetween=(a,b)=>barriers.add(Math.min(a,b)+':'+Math.max(a,b));
+    const decks=m.regionalDecks=new Set(),wet=m.regionalWet=new Set(),ward=m.regionalTownNamed=new Map();
+    const parcelAt=new Map();
+    for(const b of m.blds)for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){
+      if(!b.plan||Buildings.contains(b.plan,x,y))parcelAt.set(b.x+x+(b.y+y)*m.w,b);
+    }
+    const at=(x,y)=>x+y*m.w;
+    for(const district of RegionalWalks.slice(1)){
+      const {r}=district, primary=new Set(district.main);
+      if(r===8)for(let y=135;y<=265;y++)for(let x=250;x<=410;x++){
+        const i=at(x,y);
+        if(m.surface[i]===3)m.surface[i]=0;
+      }
+      for(const [i,z] of district.heights)grade.set(i,z);
+      for(const [x,y,kind] of district.clear){
+        const i=at(x,y);
+        if(kind==='terrain'&&!m.occ.has(i)&&!parcelAt.has(i))m.solid[i]=0;
+        else if(kind==='lamp'){
+          const lamp=m.props.find(p=>p.kind==='lamp'&&p.x===x&&p.y===y);
+          if(lamp&&!m.occ.has(i)&&!parcelAt.has(i)){lamp.x+=1;lamp.solid=0;m.solid[i]=0;}
+        }
+      }
+      for(const i of district.street){
+        if(parcelAt.has(i)||m.solid[i]||m.t[i]===4)continue;
+        if(r!==1&&m.t[i]!==6)m.t[i]=r===3||r===7?2:r===2?6:3;
+        m.townPublic[i]=r;m.keep[i]=1;
+        if(r===1&&i%m.w>=292&&i%m.w<=313&&Math.floor(i/m.w)>=947&&Math.floor(i/m.w)<=972)
+          ward.set(i,'Tallyport Harbour');
+        if(r!==1){
+          const council=r===8&&i%m.w>=328&&i%m.w<=332&&Math.floor(i/m.w)>=160&&Math.floor(i/m.w)<=210;
+          m.regionalGround.set(i,council?'main':r===8?'walk':primary.has(i)?'main':'walk');
+          if(r===8)m.surface[i]=council&&(i%m.w===328||i%m.w===332||Math.floor(i/m.w)%12<2)?3:0;
+        }
+        if(r===2&&(grade.get(i)||0)>0)decks.add(i);
+      }
+      for(const i of district.wet){
+        wet.add(i);
+        if(decks.has(i)||parcelAt.has(i))continue;
+        if(m.occ.has(i)||m.townPublic[i]&&m.doorApproaches.has(i)){
+          grade.set(i,.45);decks.add(i);m.t[i]=6;continue;
+        }
+        m.t[i]=4;m.solid[i]=1;m.keep[i]=1;
+      }
+      for(const b of m.blds.filter(b=>b.r===r&&b.regionalRise)){
+        for(let y=0;y<b.h;y++)for(let x=0;x<b.w;x++){
+          if(!Buildings.contains(b.plan,x,y))continue;
+          const i=at(b.x+x,b.y+y);
+          grade.set(i,b.regionalRise);
+          if(r===2)decks.add(i);
+        }
+      }
+      for(const flight of district.grades){
+        for(let j=1;j<flight.knots.length;j++){
+          const [x,y,z]=flight.knots[j-1],[nx,ny,nz]=flight.knots[j],length=Math.abs(nx-x)+Math.abs(ny-y);
+          const dx=Math.sign(nx-x),dy=Math.sign(ny-y);
+          let ox=dy?1:0,oy=dx?1:0;
+          if(flight.door&&dy&&dx)oy=0;
+          for(let step=0;step<=length;step++)for(let side=0;side<flight.width;side++){
+            const i=at(x+dx*step+ox*side,y+dy*step+oy*side);
+            lanes.set(i,flight);
+            if(!parcelAt.has(i)||flight.door)grade.set(i,z+(nz-z)*step/length);
+          }
+        }
+      }
+      if(r===2&&[652,653,654,655,656].every(x=>m.t[at(x,1020)]===4))
+        m.props.push({x:654,y:1020,kind:'pi_rowboat',r:2,solid:0});
+      if(r===3){
+        const nearParcel=(x,y)=>[-2,-1,0,1,2].some(dy=>[-2,-1,0,1,2].some(dx=>parcelAt.has(at(x+dx,y+dy))));
+        const paths=new Set(district.street);
+        for(const [x,y] of [[567,781],[571,781],[575,781],[569,783],[573,783]]){
+          const i=at(x,y);
+          if(paths.has(i)||m.occ.has(i)||m.solid[i]||nearParcel(x,y))continue;
+          m.keep[i]=1;m.o[i]=2;m.solid[i]=1;
+        }
+      }
+      for(const shape of district.zones){
+        structures.push({...shape,r});
+        for(let y=shape.y;y<shape.y+shape.h;y++)for(let x=shape.x;x<shape.x+shape.w;x++){
+          const i=at(x,y);
+          if(parcelAt.has(i)||m.t[i]===4||m.occ.has(i))continue;
+          if(r===1&&['yard','cover'].includes(shape.type))ward.set(i,'Tallyport Harbour');
+          if(shape.type==='yard'&&m.t[i]!==6&&!m.solid[i])m.t[i]=r===3||r===7?2:3;
+          if(shape.type==='green'&&r===3&&!primary.has(i)&&!m.doorApproaches.has(i)&&!m.solid[i])m.t[i]=1;
+          if(shape.type==='fixture'||shape.type==='rock'||shape.type==='shed'&&shape.diagram?.[y-shape.y]?.[x-shape.x]==='1'){
+            m.keep[i]=1;m.solid[i]=1;
+          }
+        }
+      }
+      for(const [aId,bId,edges] of district.joins){
+        const a=m.blds.find(b=>b.plan?.id===aId),b=m.blds.find(b=>b.plan?.id===bId);
+        if(!a||!b)continue;
+        a.partySeams=edges.map(([x,y])=>[x+1,y,a,b]);
+        b.partySeams=a.partySeams;
+        for(const [x,y] of edges){
+          const left=at(x,y),right=left+1;
+          if(parcelAt.get(left)===a&&parcelAt.get(right)===b){
+            m.solid[left]=m.solid[right]=0;
+            wallBetween(left,right);
+          }
+        }
+      }
+      for(const b of m.blds.filter(b=>b.r===r)){
+        for(const [x,y,nx,ny] of b.regionalDesign?.screens||[]){
+          if(nx!==x)for(let col=x;col<nx;col++)wallBetween(at(b.x+col,b.y+y-1),at(b.x+col,b.y+y));
+          else for(let row=y;row<ny;row++)wallBetween(at(b.x+x-1,b.y+row),at(b.x+x,b.y+row));
+        }
+      }
+    }
+  }
+
+  function regionalCellGrade(m,x,y){
+    return m?.regionalGrade?.get(Math.round(x)+Math.round(y)*m.w)||0;
+  }
+
+  function regionalElevation(m,x,y){
+    const lanes=m?.regionalLanes;
+    const flight=lanes?.get(Math.round(x)+Math.round(y)*m.w);
+    if(!flight){
+      const z=regionalCellGrade(m,x,y);
+      if(z!==.225)return z;
+      const ix=Math.round(x),iy=Math.round(y),dx=x-ix,dy=y-iy;
+      const horizontal=regionalCellGrade(m,ix+Math.sign(dx),iy);
+      const vertical=regionalCellGrade(m,ix,iy+Math.sign(dy));
+      return z+(Math.abs(dx)*(horizontal-z)+Math.abs(dy)*(vertical-z));
+    }
+    let best=Infinity,elevation=0;
+    for(let i=1;i<flight.knots.length;i++){
+      const [ax,ay,az]=flight.knots[i-1],[bx,by,bz]=flight.knots[i],dx=bx-ax,dy=by-ay;
+      const along=Math.min(1,Math.max(0,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));
+      const distance=Math.hypot(x-ax-dx*along,y-ay-dy*along);
+      if(distance<best){best=distance;elevation=az+(bz-az)*along;}
+    }
+    return elevation;
+  }
+
+  function regionalContact(player,e,m){
+    const room=m.venueRoofs?.get(e.x+e.y*m.w);
+    if(!room||!room.enter||!e.venueId||room.plan.id!==e.venueId)return true;
+    if(buildingContains(room,player.x,player.y))return true;
+    return room.plan.doors.some(d=>room.x+d.x===player.x&&room.y+d.y===player.y&&
+      (room.doorMotion?.[room.plan.doors.indexOf(d)]?.amount||0)>.65);
+  }
+
+  function regionalPartitionClear(m,x,y,nx,ny){
+    const barriers=m.regionalBarriers;
+    if(!barriers?.size)return true;
+    const a=Math.round(x)+Math.round(y)*m.w,b=Math.round(nx)+Math.round(ny)*m.w;
+    if(a===b)return true;
+    return !barriers.has(Math.min(a,b)+':'+Math.max(a,b));
+  }
+
+  function regionalGradeClear(m,x,y,nx,ny){
+    if(!regionalPartitionClear(m,x,y,nx,ny))return false;
+    if(!m?.regionalGrade)return true;
+    const i=Math.round(x)+Math.round(y)*m.w,j=Math.round(nx)+Math.round(ny)*m.w;
+    if(i===j)return true;
+    if(Math.round(x)!==Math.round(nx)&&Math.round(y)!==Math.round(ny))
+      return regionalGradeClear(m,x,y,nx,y)&&regionalGradeClear(m,nx,y,nx,ny)&&
+        regionalGradeClear(m,x,y,x,ny)&&regionalGradeClear(m,x,ny,nx,ny);
+    const lanes=m.regionalLanes,from=lanes.get(i),to=lanes.get(j);
+    if(from&&from===to)return true;
+    const difference=Math.abs(regionalCellGrade(m,x,y)-regionalCellGrade(m,nx,ny));
+    if(difference<.002)return true;
+    if(difference<=.226&&!from&&!to&&!m.regionalWet.has(i)&&!m.regionalWet.has(j))return true;
+    return false;
+  }
+
+  function regionalRetainingFace(g,pr,wood,a,b,lo,hi,color,shade,water){
+    if(!water){regionalWall(g,pr,wood,a,b,lo,hi,color,shade);return;}
+    const p=pr(...a,hi),q=pr(...b,hi),r=pr(...b,lo),s=pr(...a,lo);
+    const {unproject}=tallyView;
+    const land=TerrainEdges.dryOverlaps(map,a,b,unproject(...s,hi),unproject(...r,hi));
+    g.save();g.beginPath();regionalPath(g,[p,q,r,s]);g.clip();
+    if(land.length){
+      g.beginPath();regionalPath(g,[p,q,r,s]);
+      for(const [x,y] of land){
+        const z=regionalCellGrade(map,x,y);
+        regionalPath(g,[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].map(uv=>pr(...uv,z)));
+      }
+      g.clip('evenodd');
+    }
+    regionalContinuousWall(g,pr,wood,a,b,lo,hi,color,shade,1.7,1.8);
+    g.restore();
+  }
+
+  function regionalDesignLayers(list,x0,y0,x1,y1) {
+    if(!map.regionalGrade)return;
+    const pr=tallyView.project, grade=map.regionalGrade, lanes=map.regionalLanes;
+    for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
+      const i=x+y*map.w, z=grade.get(i)||0, deck=map.regionalDecks.has(i);
+      if(!z&&!deck&&!lanes.has(i))continue;
+      if(map.t[i]===4)continue;
+      const next=lanes.get(i);
+      const south=regionalCellGrade(map,x,y+1),east=regionalCellGrade(map,x+1,y);
+      const material=deck?'#7e5939':map.reg[i]===8?'#c1ac8a':'#8a8377';
+      const key=x+y-.045;
+      const paint=g=>{
+        const design=next?.treads>0 ? next : null;
+        const a=pr(x,y,z),b=pr(x+1,y,z),c=pr(x+1,y+1,z),d=pr(x,y+1,z);
+        const wood=deck?architecturePiece(2,'post_inner'):architecturePiece(map.reg[i]||1,'foundation');
+        const surfaceKey=deck?'floor2':map.reg[i]===8?'plaza':'floor'+map.reg[i];
+        const surfaceArt=map.reg[i]===8?regionalRoofField('paving'):continuousMaterial(worldPiece(surfaceKey));
+        if(deck&&map.regionalWet.has(i))
+          harbourFill(g,[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].map(p=>pr(...p,-.30)),'#255557');
+        if(east<z-.08&&(!next||next!==lanes.get(i+1))){
+          const water=map.t[i+1]===4;
+          regionalRetainingFace(g,pr,wood,[x+1,y],[x+1,y+1],water&&deck?z-.17:water?-.3:east,z,material,.31,water);
+          if(deck&&water)regionalDeckBent(g,pr,wood,[x+.88,y],[0,1],z,material);
+        }
+        if(south<z-.08&&(!next||next!==lanes.get(i+map.w))){
+          const water=map.t[i+map.w]===4;
+          regionalRetainingFace(g,pr,wood,[x,y+1],[x+1,y+1],water&&deck?z-.17:water?-.3:south,z,material,.22,water);
+          if(deck&&water)regionalDeckBent(g,pr,wood,[x,y+.88],[1,0],z,material);
+        }
+        if(design){
+          const [sx,sy,lo]=design.knots[0],[ex,ey,hi]=design.knots.at(-1);
+          const alongX=sx!==ex,stepCount=design.treads,run=Math.abs(ex-sx)+Math.abs(ey-sy),span=run/stepCount;
+          const start=(alongX?sx:sy)+.5,end=(alongX?ex:ey)+.5,direction=Math.sign(end-start);
+          const along=alongX?x:y, across=alongX?y:x;
+          const surface=(u,v,h)=>alongX?pr(u,v,h):pr(v,u,h);
+          const treadMaterial=deck?'#a78963':material;
+          const treadArt=deck?continuousMaterial(worldPiece('floor1')):surfaceArt;
+          const lowEnd=Math.min(start,end),highEnd=Math.max(start,end);
+          for(const [p,q,h] of [[along,Math.min(along+1,lowEnd),direction>0?lo:hi],
+            [Math.max(along,highEnd),along+1,direction>0?hi:lo]]){
+            if(q>p)regionalFace(g,treadArt,surface(p,across,h),surface(q,across,h),surface(p,across+1,h),material,.12,[.5,.5]);
+          }
+          for(let order=0;order<stepCount;order++){
+            const j=direction>0?order:stepCount-1-order;
+            const from=start+direction*j*span,to=start+direction*(j+1)*span;
+            const p=Math.max(along,Math.min(from,to)),q=Math.min(along+1,Math.max(from,to));
+            if(q<=p)continue;
+            const low=lo+(hi-lo)*j/stepCount,h=lo+(hi-lo)*(j+1)/stepCount;
+            if(to>=along&&to<along+1){
+              regionalFace(g,wood,surface(to,across,h),surface(to,across+1,h),surface(to,across,low),material,deck?.53:.40);
+              harbourLine(g,[surface(to,across,h),surface(to,across+1,h)],'#ccb894b8',.65);
+              harbourLine(g,[surface(to,across,low),surface(to,across+1,low)],'#453c30c4',.9);
+            }
+            regionalFace(g,treadArt,surface(p,across,low),surface(q,across,low),surface(p,across+1,low),treadMaterial,deck?-.10:.02,[.5,.5]);
+            if(deck)harbourFill(g,[surface(p,across,low+.003),surface(q,across,low+.003),
+              surface(q,across+1,low+.003),surface(p,across+1,low+.003)],'#bc9b6e48');
+          }
+        }else if(next){
+          const h=(a,b)=>regionalElevation(map,a-.5,b-.5);
+          regionalFace(g,surfaceArt,pr(x,y,h(x,y)),pr(x+1,y,h(x+1,y)),pr(x,y+1,h(x,y+1)),material,.05,[.5,.5],[x*.5,y*.5]);
+        }else regionalFace(g,surfaceArt,a,b,d,material,deck?.10:.11,[.5,.5],[x*.5,y*.5]);
+      };
+      const upper=Math.max(z,south,east)+.38,lower=Math.min(-.32,z,south,east);
+      const bounds=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]].flatMap(p=>[pr(...p,upper),pr(...p,lower)]);
+      const xs=bounds.map(p=>p[0]),ys=bounds.map(p=>p[1]);
+      list.push([key,null,regionalSurfacePaint(map,'grade:'+i,[Math.min(...xs)-2,Math.min(...ys)-2,
+        Math.max(...xs)+2,Math.max(...ys)+2],paint)]);
+    }
+    if(x0<=620&&x1>=618&&y0<=432&&y1>=424){
+      const stone=architecturePiece(6,'foundation');
+      for(let y=425;y<=431;y++){
+        const z=regionalCellGrade(map,619,y);
+        list.push([619.96+y,null,g=>{
+          regionalBox(g,pr,stone,619.89,y,.12,.18,0,z+.71,'#716b60');
+          if(y<431)harbourLine(g,[pr(619.94,y+.04,z+.67),pr(619.94,y+1.05,regionalCellGrade(map,619,y+1)+.67)],'#4e4b40',1.9);
+        }]);
+      }
+    }
+    for(const z of map.regionalStructures){
+      if(z.x>x1+2||z.y>y1+2||z.x+z.w<x0-2||z.y+z.h<y0-2)continue;
+      regionalStreetStructure(list,pr,z);
+    }
+  }
+
+  function regionalDeckBent(g,pr,wood,[x,y],[dx,dy],z,color){
+    const along=t=>[x+dx*t,y+dy*t],a=along(.17),b=along(.8);
+    for(const p of [a,b])regionalBox(g,pr,wood,...p,.11,.11,-.29,z-.10,color);
+    harbourLine(g,[pr(...a,-.12),pr(...b,z-.20)],'#493626',1.25);
+  }
+
+  function regionalStoneArch(list,pr,s){
+    const {x,y,w,h,m,r}=s, across=s.label==='Guild arch';
+    const span=across?h:w,length=across?w:h,stone=r===4?worldPiece('seawall'):architecturePiece(r,'foundation');
+    const project=(u,v,z)=>across?pr(x+v,y+u,z):pr(x+u,y+v,z);
+    const spring=m-.65, radius=(span-.66)/2;
+    const clearTop=m+.31;
+    const reveal=tallyView.focus&&P.fx+.5>x-.3&&P.fx+.5<x+w+.3&&P.fy+.5>y-.3&&P.fy+.5<y+h+.3;
+    const near=regionalCellGrade(map,across?x+length-1:x,across?y:y+length-1);
+    const far=regionalCellGrade(map,x,y);
+    list.push([x+y+span+length-.05,null,g=>{
+      g.save();if(reveal)g.globalAlpha=Math.max(.30,1-tallyView.focus.transparency);
+      const inside=(d,base,t)=>project(span/2+radius*Math.cos(t),d,base+spring+.65*Math.sin(t));
+      for(let i=0;i<10;i++){
+        const a=i*Math.PI/10,b=(i+1)*Math.PI/10;
+        regionalFace(g,stone,inside(0,far,a),inside(length,near,a),inside(0,far,b),'#867b6a',.27,[2,.7]);
+      }
+      regionalFace(g,stone,project(0,0,far+clearTop),project(span,0,far+clearTop),
+        project(0,length,near+clearTop),'#958775',.01,[2,1.4]);
+      g.restore();
+    }]);
+    for(const v of [0,length-.31]){
+      const base=regionalCellGrade(map,across?x+v:x,across?y:y+v),top=base+clearTop;
+      list.push([x+y+span+v+.14,null,g=>{
+        g.save();if(reveal)g.globalAlpha=Math.max(.30,1-tallyView.focus.transparency);
+        const arch=(u,d,a,thickness=0)=>project(u+(radius+thickness)*Math.cos(a),d,base+spring+(.65+thickness)*Math.sin(a));
+        for(const u of [0,span-.36]){
+          const a=project(u,v,base),b=project(u+.36,v,base),c=project(u,v,top);
+          regionalFace(g,stone,c,project(u+.36,v,top),a,'#9d8b76',.15,[.5,2.3]);
+          regionalFace(g,stone,c,project(u,v+.31,top),a,'#8c7e70',.24,[.5,2.3]);
+          harbourFill(g,[a,b,project(u+.36,v,base+.22),project(u,v,base+.22)],'#5d5346');
+        }
+        const middle=span/2;
+        for(let j=0;j<11;j++){
+          const a=j*Math.PI/11,b=(j+1)*Math.PI/11;
+          const p=arch(middle,v,a),q=arch(middle,v,b),u=arch(middle,v,a,.27),t=arch(middle,v,b,.27);
+          harbourFill(g,[p,u,t,q],j%3===0?'#9e8f7d':'#b1a18b');
+          harbourLine(g,[p,u],'#655850',.62);
+          harbourFill(g,[p,q,arch(middle,v+.31,b),arch(middle,v+.31,a)],'#756959');
+        }
+        const fr=[project(0,v,top),project(span,v,top),project(span,v+.31,top),project(0,v+.31,top)];
+        harbourFill(g,fr,'#a29481');
+        g.restore();
+      }]);
+    }
+  }
+
+  function regionalStreetStructure(list,pr,s){
+    const {x,y,w,h,m,r,type}=s;
+    const floor=regionalCellGrade(map,x,y), wood=architecturePiece(r,'post_inner');
+    const stone=architecturePiece(r,'foundation');
+    const roof=regionalRoofField(r===2?'reed':r===4||r===6?'slate':r===5?'iron':r===7?'snow':'split');
+    if(type==='cover'&&['Carriage arch','Guild arch','Temple arch'].includes(s.label)){
+      regionalStoneArch(list,pr,s);return;
+    }
+    if(type==='cover'||type==='shed'){
+      const z=floor+m, across=w<h;
+      const posts=[[x,y],[x+w-.16,y],[x,y+h-.16],[x+w-.16,y+h-.16]];
+      for(const [a,b] of posts){
+        const low=regionalCellGrade(map,a,b);
+        list.push([a+b+.15,null,g=>regionalBox(g,pr,r===8||r===4?stone:wood,a,b,.16,.16,low,z,
+          r===8||r===4?'#9a8978':'#75543b')]);
+      }
+      const focus=tallyView.focus;
+      const near=P.fx+.5>x-.45&&P.fx+.5<x+w+.45&&P.fy+.5>y-.45&&P.fy+.5<y+h+.45;
+      const a=across?[x+w/2,y]:[x,y+h/2],b=across?[x+w/2,y+h]:[x+w,y+h/2];
+      const peak=z+(type==='shed'?.9:.48);
+      list.push([x+y+w+h+.017,null,g=>{
+        if(near&&focus)g.save();
+        if(near&&focus)g.globalAlpha=Math.max(.2,1-focus.transparency);
+        regionalBox(g,pr,wood,x,y,w,h,z-.18,z,'#6b5240',null);
+        const l=[x,y],j=across?[x+w,y]:[x,y+h];
+        const repeats=[(across?h:w)*1.5/1.92,(across?w:h)*.75/1.12];
+        regionalFace(g,roof,pr(...a,peak),pr(...b,peak),pr(...l,z),'#6f5646',.12,repeats);
+        regionalFace(g,roof,pr(...a,peak),pr(...b,peak),pr(...j,z),'#6f5646',.19,repeats);
+        if(near&&focus)g.restore();
+      }]);
+      if(type==='shed'&&s.diagram)for(const [row,record] of s.diagram.entries())for(const [col,cell] of [...record].entries()){
+        if(cell!=='1')continue;
+        const a=x+col,b=y+row;
+        const doorSide=r===3&&w===3;
+        const pw=row===0||row===h-1?1:doorSide?.15:.17,ph=row===0||row===h-1?.16:1;
+        list.push([a+b+.03,null,g=>regionalBox(g,pr,wood,a,b,pw,ph,floor,z-.22,'#80634a')]);
+      }
+    }
+    if(type==='rock'||type==='fixture'){
+      const heights={'Twisting wheel':1.4,'Rope rack':1.1,'Beam scales':1.65,'Sample racks':1.07,
+        'Basin':.53,'Lapidary bench':.85,'West baffle':1.8,'East baffle':1.55,'Rock cutting':.96};
+      const model={
+        'Twisting wheel':'Cargo scale','Rope rack':'Shelf','Beam scales':'Cargo scale',
+        'Sample racks':'Shelf','Lapidary bench':'Work bench'
+      }[s.label];
+      list.push([x+y+w+h-.25,null,g=>{
+        if(model){TallyportArchitecture.furnishing(g,pr,[model,x+.1,y+.1,w-.2,h-.2],floor);return;}
+        regionalBox(g,pr,type==='rock'||s.label==='Basin'?stone:wood,x+.09,y+.09,w-.18,h-.18,
+          floor,floor+(heights[s.label]||.7),s.label==='Basin'?'#9f9c90':'#7c6f63');
+        if(s.label==='Basin')regionalCap(g,pr,null,x+.28,y+.28,w-.56,h-.56,floor+.543,'#608a86');
+      }]);
+    }
+  }

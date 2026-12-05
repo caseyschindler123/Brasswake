@@ -17,6 +17,8 @@ function paint(id,level,actor) {
         const [u,v,w,x,y,z]=m;
         m=[u*a+w*b,v*a+x*b,u*c+w*d,v*c+x*d,u*e+w*f+y,v*e+x*f+z];
       },scale(x,y){this.transform(x,0,0,y,0,0);},translate(x,y){this.transform(1,0,0,1,x,y);},createPattern(){return {};},
+      getImageData(x,y,w,h){return {data:new Uint8ClampedArray(w*h*4)};},
+      putImageData(){}, createLinearGradient(){return {addColorStop(){}};},
       drawImage(source,...box){
         if(source.file&&box.length===8)c.name=source.file+'/'+box.slice(0,4).join(',');
         if(source.name)images.push({name:source.name,xx:m[0],xy:m[1]});
@@ -28,8 +30,9 @@ function paint(id,level,actor) {
   const runtime=vm.createContext({artVer:1,IMG:{},P:{},performance:{now:()=>1},mk:canvas,
     img:file=>({ok:true,im:{file}}),architecturePiece:(_r,name)=>art(name),worldPiece:art,
     venuePiece:name=>({c:art(name)}),artProp:name=>({c:art(name)}),serviceSign:()=>art('sign'),
+    hash:(x,y,r)=>((Math.imul(x,733)^Math.imul(y,1931)^Math.imul(r,421))>>>0)%997/997,
     clamp:(v,lo,hi)=>Math.min(hi,Math.max(lo,v))});
-  for(const file of ['buildings','landmark_footprints','measured_floor','tallyport_plan','scene_tallyport_architecture'])
+  for(const file of ['buildings','landmark_footprints','measured_floor','tallyport_plan','regional_building_forms','scene_tallyport_architecture','scene_regional_diagonal','scene_town_windows'])
     vm.runInContext(fs.readFileSync(path.join(folder,file+'.js'),'utf8'),runtime);
   const [town,render]=vm.runInContext('[TallyportPlan,tallyArchitectureLayers]',runtime);
   const building=town.buildings.find(b=>b.id===id),queue=[];
@@ -51,9 +54,9 @@ function has(points,x,y,z) {
 function slopes(images,name) {
   return images.filter(i=>i.name===name&&Math.abs(i.xx)>.001).map(i=>i.xy/i.xx);
 }
-test('both street elevations use recessed unoccupied glass, and the masonry chimney faces follow the two town axes',()=>{
+test('both street elevations use deep shutters and the masonry chimney faces follow the town axes',()=>{
   const card=paint(5),chimney=paint(6);
-  for(const [images,material] of [[card.images,'architecture/region-1.webp/383,62,26,78'],
+  for(const [images,material] of [[card.images,'foundation'],
     [chimney.images,'architecture/region-1.webp/307,590,81,76']]){
     const s=slopes(images,material);
     assert.ok(s.some(v=>Math.abs(v-.5)<1e-6));

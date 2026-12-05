@@ -39,13 +39,13 @@
       const active=b.inside||revealedVenue()?.building===b;
       // In the diagonal view a northern or western trunk stands behind this
       // parcel, even when its x+y depth exceeds that of the nearest wall bay.
-      if(!active&&!(tallyView&&b.measured))continue;
-      const projected=!!(tallyView&&b.measured);
+      if(!active&&!(tallyView&&b.modular))continue;
+      const projected=!!(tallyView&&b.modular);
       const level=active&&revealedVenue()?.building===b?tallyPlayerElevation():0;
       const points=b.foundation?.points||[[0,0],[b.w,0],[b.w,b.h],[0,b.h]];
       const ground=points.map(([x,y])=>sceneGroundPoint(b.x+x,b.y+y,level));
       const xs=ground.map(p=>p[0]),ys=ground.map(p=>p[1]),left=Math.min(...xs),right=Math.max(...xs),
-        top=Math.min(...ys)-(projected?b.measured.levels.filter(l=>l.name!=='Cellar').reduce((v,l)=>v+l.height+.25,3)*TALLY_METRE:WALLH*T),
+        top=Math.min(...ys)-(projected?(b.measured?.levels.filter(l=>l.name!=='Cellar').reduce((v,l)=>v+l.height+.25,3)??regionalHeight(b)+3)*TALLY_METRE:WALLH*T),
         bottom=Math.max(...ys);
       let floorClip;
       for(const plantLayer of plants){

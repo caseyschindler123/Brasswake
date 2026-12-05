@@ -93,7 +93,7 @@
     for (const r of [1, 2, 5]) visit(...townArrival(r));
     while (head < tail) {
       const id = queue[head++], x = id % m.w, y = Math.floor(id / m.w);
-      visit(x - 1, y); visit(x + 1, y); visit(x, y - 1); visit(x, y + 1);
+      for(const [dx,dy] of chartSteps)if(!m.regionalGrade||regionalGradeClear(m,x,y,x+dx,y+dy))visit(x+dx,y+dy);
     }
     return seen;
   }
@@ -193,7 +193,7 @@
     const roads = (x, y) => accessible(x, y) && [2, 3, 6].includes(m.t[y * m.w + x]) &&
       !m.blds.some(b => x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
     for(const b of m.blds){
-      const type=ServicePlaces.typeFor(b),door=b.measured?b.plan.doors[0]:b.plan&&b.plan.doors.find(d=>d.side==='south')||b.plan&&b.plan.doors[0];
+      const type=b.regionalTrade?(b.regionalDesign.trade==='Map seller'?'cartographer':'shop'):ServicePlaces.typeFor(b),door=b.measured?b.plan.doors[0]:b.plan&&b.plan.doors.find(d=>d.side==='south')||b.plan&&b.plan.doors[0];
       if(!type||!door||b.home)continue;
       const at=nearest(b.x+door.outside.x,b.y+door.outside.y,4,accessible);
       const p=destination(b.serviceId||'service:'+b.r+':'+type+':'+b.x+':'+b.y,b.r,'service',b.name||ServicePlaces.types[type].name,[b.x+door.x,b.y+door.y],at);

@@ -89,7 +89,7 @@ const TerrainEdges=(()=>{
     }else strip(g,point,0,size,-drop,0,'rgba(91,84,69,.92)');
     strip(g,point,0,size,-drop,-drop*.60,'rgba(28,47,43,.28)');
   }
-  function paving(g,x,y,size,neighbors,at,r,wall){
+  function paving(g,x,y,size,neighbors,at,r,wall,projected){
     const edge=neighbors.map(tile=>kind(3,tile)), depth=size*.148;
     const mortar='rgba(57,48,39,.67)', lip=r===8?'#ddd0b4a6':r===5?'#b88d72a6':'#c5b291a6';
     const stone=r===8?'#b1a488d9':r===5?'#7c6256df':r===7?'#969a96db':'#a08f73db';
@@ -97,7 +97,7 @@ const TerrainEdges=(()=>{
       if(!edge[side])continue;
       const [first,last]=ends[side],point=frame(x,y,size,side);
       const lo=edge[first]?depth:0,hi=edge[last]?size-depth:size;
-      if(edge[side]==='quay')quayFace(g,x,y,size,side,point,wall);
+      if(edge[side]==='quay'&&!projected)quayFace(g,x,y,size,side,point,wall);
       strip(g,point,lo,hi,-size*.017,depth+size*.025,mortar);
       strip(g,point,lo,hi,0,depth,stone);
       strip(g,point,lo,hi,(side===0||side===3)?0:depth*.79,(side===0||side===3)?depth*.21:depth,lip);
@@ -118,14 +118,14 @@ const TerrainEdges=(()=>{
       }
     }
   }
-  function paint(m,g,x0,y0,count,size,wall){
+  function paint(m,g,x0,y0,count,size,wall,projected=false){
     if(m.dungeon||m.hall||m.venue||m.ship)return;
     const at=(x,y)=>x>=0&&x<m.w&&y>=0&&y<m.h?m.t[y*m.w+x]:-1;
     for(let y=Math.max(0,y0-1);y<Math.min(m.h,y0+count+1);y++)for(let x=Math.max(0,x0-1);x<Math.min(m.w,x0+count+1);x++){
       const i=y*m.w+x,tile=m.t[i];if(tile!==3&&tile!==6)continue;
       if(m.venueRoofs?.has(i))continue;
       const neighbors=directions.map(([dx,dy])=>at(x+dx,y+dy));
-      if(tile===3)paving(g,x,y,size,neighbors,at,m.reg[i],wall);
+      if(tile===3)paving(g,x,y,size,neighbors,at,m.reg[i],wall,projected);
       else timber(g,x,y,size,neighbors);
     }
   }
@@ -206,6 +206,16 @@ const TerrainEdges=(()=>{
         layer.fillRect(x0*size,y0*size,pixels,pixels);
       });
   }
-  return {kind,paint,blend,paintMask,shoreIntersects,paintShore};
+  // Unproject the full vertical face onto grade. Its footprint can reach dry
+  // land past the first water cell at an inside corner.
+  function dryOverlaps(m,...corners){
+    const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]),dry=[];
+    const bound=(n,delta)=>Math.abs(n-Math.round(n))<1e-7?Math.round(n):delta(n);
+    for(let y=Math.max(0,bound(Math.min(...ys),Math.floor));y<Math.min(m.h,bound(Math.max(...ys),Math.ceil));y++)
+      for(let x=Math.max(0,bound(Math.min(...xs),Math.floor));x<Math.min(m.w,bound(Math.max(...xs),Math.ceil));x++)
+        if(m.t[y*m.w+x]!==4)dry.push([x,y]);
+    return dry;
+  }
+  return {kind,paint,blend,paintMask,shoreIntersects,paintShore,dryOverlaps};
 })();
 if(typeof module!=='undefined')module.exports=TerrainEdges;

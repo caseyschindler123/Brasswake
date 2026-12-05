@@ -669,6 +669,26 @@
     }
     return null;
   }
+  function regionalLandingX(stair,floor,x){
+    const [landingX,landingY]=floor===stair?stair.landing:stair.street;
+    const b=stair.building,radius=Movement.radius;
+    const shape=floor?venueRoom(floor).blds[0].foundation:b.foundation;
+    const solid=(tx,ty)=>{
+      const i=ty*world.w+tx;
+      const cell=floor?venueCollision(floor,tx,ty):{solid:world.solid[i],occupant:world.occ.get(i)};
+      return cell.solid||cell.occupant&&!cell.occupant.wander;
+    };
+    for(let i=0;i<=8;i++){
+      const center=x+(landingX-x)*i/8;
+      if(shape&&!LandmarkFootprints.footClear(shape,center-b.x,landingY-b.y,center-b.x,landingY-b.y,radius,!!floor))continue;
+      let open=true;
+      for(let ty=Math.round(landingY-radius);ty<=Math.round(landingY+radius);ty++)
+        for(let tx=Math.round(center-radius);tx<=Math.round(center+radius);tx++)
+          if(solid(tx,ty))open=false;
+      if(open)return center;
+    }
+    return null;
+  }
   function moveOnStairs(oldX,oldY){
     if(map!==world||!world.venueStairs||!P)return;
     const x=Math.round(P.fx),y=Math.round(P.fy);
@@ -697,6 +717,17 @@
       P.fx=nextX;
       P.x=Math.round(nextX);
       P.y=y;
+    }
+    if(!stair.measuredFlight&&stair.type!=='estate'&&floor!==(P.venueFloor||null)){
+      const nextX=regionalLandingX(stair,floor,P.fx);
+      if(nextX===null){
+        // Remain on the last tread while the exit is occupied. Reversing
+        // immediately still leads back to the floor the player came from.
+        P.fy=stair.stair.y+Math.sign(y-stair.stair.y)*(.5-Movement.radius-.002);
+        P.y=stair.stair.y;
+        return;
+      }
+      P.fx=nextX;P.x=Math.round(nextX);P.y=y;
     }
     P.venueSteps=null;
     if(floor!==(P.venueFloor||null)){P.venueFloor=floor;host.venueChanged?.();}
@@ -728,7 +759,7 @@
     let at=v.landing;
     if(Number.isInteger(x)&&Number.isInteger(y)){
       if(usable(x,y))at=[x+b.x,y+b.y];
-      else if(v.measuredLevel?.drum&&x>=0&&x<room.w&&y>=0&&y<room.h){
+      else if((v.measuredLevel?.drum||b.regionalUpper)&&x>=0&&x<room.w&&y>=0&&y<room.h){
         // Older saves may be on the former roof rim or a moved gallery desk.
         let best=Infinity;
         for(let yy=0;yy<room.h;yy++)for(let xx=0;xx<room.w;xx++){

@@ -200,11 +200,11 @@
       if(frame&&hi<=lo+opening)return;
       const low=lo+opening,visible=hi-low;
       const strong=b.id===1,round=b.id===3;
-      let material,repeat;
-      if(round){material=drum(176,524,36,148);repeat=[Math.max(.25,wide*1.7),1];}
-      else if(strong){material=upper?bank(19,196,72,74):bank(14,315,28,57);repeat=[Math.max(1,wide/1.8),Math.max(1,visible/1.4)];}
+      let material,pitch=1.9;
+      if(round){material=drum(176,524,36,148);pitch=.59;}
+      else if(strong){material=upper?bank(19,196,72,74):bank(14,315,28,57);pitch=1.8;}
       else{const closed=hi>lo+height-.01;
-        material=arch(upper?'upper_plain':closed?(index%5===2?'wall_worn':'wall_plain'):'foundation');}
+        material=arch(upper?'upper_plain':closed?'wall_plain':'foundation');}
       const a=s.front?s.a:s.ib,e=s.front?s.b:s.ia,n=inward(a,e),shade=darkSide(a,e);
       const cap=round?drum(276,132,61,9):strong?bank(23,375,81,12):arch('cornice');
       wallEnds(g,pr,s,lo,hi,strong?arch('foundation'):arch('side_wall'),Math.max(opening,before),Math.max(opening,after));
@@ -219,7 +219,7 @@
         }
         g.clip('evenodd');
       }
-      face(g,pr,material,a,e,low,hi,repeat,shade,round?'#945a33':strong?'#a99170':'#e1ceac');
+      regionalContinuousWall(g,pr,material,a,e,low,hi,round?'#945a33':strong?'#a99170':'#e1ceac',shade,pitch,round?2.6:2.4);
       if(!interior&&!upper&&!frame&&wide>.82&&index%5===2){
         const trimHeight=Math.min(.27,hi-low);
         const patch=[pr(...a,low),pr(...e,low),pr(...e,low+trimHeight*.7),
@@ -227,22 +227,31 @@
         path(g,patch);g.fillStyle=b.id>=16?'rgba(76,75,58,.20)':'rgba(126,97,67,.10)';g.fill();
       }
       g.restore();
-      if(window)recessedWindow(g,pr,b,window.a,window.e,n,window.sill,window.head,lo,hi,shade,b.id===5&&s.front&&index%3===0);
+      if(window){
+        if(lo>=0)townShutter(g,pr,{r:1},{...window,normal:[-n[0],-n[1]],mode:index%7===0?'closed':'open'});
+        else recessedWindow(g,pr,b,window.a,window.e,n,window.sill,window.head,lo,hi,shade);
+      }
       if(!frame&&!upper&&h>.25&&!round){
         const stone=strong?bank(22,371,107,20):arch('foundation');
-        face(g,pr,stone,a,e,lo,lo+Math.min(.22,h*.35),[Math.max(.35,wide/2),1],shade);
+        regionalContinuousWall(g,pr,stone,a,e,lo,lo+Math.min(.22,h*.35),'#97856c',shade,2,.22);
       }
       if(round||interior||hi<lo+height-.01){
         face(g,pr,cap,a,e,Math.max(low,hi-.12),hi,null,shade);
       }
       capQuad(g,pr,cap,[s.a,s.b,s.ib,s.ia],hi);
     }
-    function roofHalf(g,pr,art,o,u,v,along,across,shade){surface(g,art,pr(...o),pr(...u),pr(...v),[along/1.4,across/1.15],shade,'#995936');}
+    function roofHalf(g,pr,art,o,u,v,along,across,shade,tint){
+      const a=pr(...o),b=pr(...u),c=pr(...v),d=[b[0]+c[0]-a[0],b[1]+c[1]-a[1]];
+      surface(g,art,a,b,c,[along*1.5/1.92,across*1.5/1.12],shade,'#766252');
+      path(g,[a,b,d,c]);g.fillStyle=tint;g.fill();
+    }
     function gabledRoof(g,pr,b,x,y,w,h,z){
       const cross=h>w,along=cross?h:w,across=cross?w:h,pitch=b.id===1?.58:.52,over=.13,rise=across*pitch/2;
       const at=(long,short,high)=>cross?[x+short,y+long,high]:[x+long,y+short,high];
-      const slate=b.id===1||b.id===2,warehouse=b.id===16||b.id===17;
-      const art=slate?bank(140,48,64,40):b.id===5?sample('landmarks/casino-1.webp',[202,60,62,41]):arch('roof_surface');
+      const warehouse=b.id===16||b.id===17;
+      const slate=[1,2,7,14,17].includes(b.id), timber=b.id===16;
+      const art=regionalRoofField(slate?'slate':timber?'split':b.id===5?'renewed':'clay');
+      const tint=slate?'#69747a33':timber?'#73645a40':['#70594a5c','#7c625c49','#8c735737'][b.id%3];
       const ridge=z+rise;
       // The end-wall gables have the same timber and plaster as the wall below them.
       for(const end of [0,along]){
@@ -252,8 +261,8 @@
         });
       }
       const L=-over,H=along+over;
-      roofHalf(g,pr,art,at(L,-over,z-.06),at(H,-over,z-.06),at(L,across/2,ridge),along,across/2,warehouse?.29:.19);
-      roofHalf(g,pr,art,at(L,across/2,ridge),at(H,across/2,ridge),at(L,across+over,z-.06),along,across/2,warehouse?.16:cross?.12:0);
+      roofHalf(g,pr,art,at(L,-over,z-.06),at(H,-over,z-.06),at(L,across/2,ridge),along,across/2,warehouse?.25:.19,tint);
+      roofHalf(g,pr,art,at(L,across/2,ridge),at(H,across/2,ridge),at(L,across+over,z-.06),along,across/2,warehouse?.19:cross?.14:.09,tint);
       const fascia= b.id===1?bank(168,186,84,8):arch('eave_front');
       const p=at(L,across+over,z-.06),q=at(H,across+over,z-.06);
       face(g,pr,fascia,p.slice(0,2),q.slice(0,2),z-.22,z-.06,[along/1.7,1],cross?.12:0);
@@ -293,14 +302,26 @@
           triangle(g,top,[[157,65],tex(a),tex(e)],[c,pr(...a,h),pr(...e,h)]);
         }
     }
+    function roundWindow(part,lo,hi){
+      if(distance(part.a,part.b)<=.85||hi-lo<1.67)return null;
+      const a=mix(part.a,part.b,.23),e=mix(part.a,part.b,.77),normal=inward(e,a);
+      return {a,e,sill:lo+.86,head:Math.min(hi-.26,lo+1.94),normal,mode:'open'};
+    }
+    function drumBays(b,points){
+      return spans(points).filter(s=>s.front).flatMap(s=>bays({...b,doors:[]},s));
+    }
     function roundCrown(g,pr,b,points,z,roofHeight) {
       const upper=b.levels.find(l=>l.name==='Upper'),drumEdge=MeasuredFloor.outline(b,upper);
       const band=(pts,lo,hi,material,windows=false)=>{
-        for(const s of spans(pts).filter(s=>s.front))for(const part of bays({...b,doors:[]},s)){
-          const shade=darkSide(part.a,part.b);
-          face(g,pr,material,part.a,part.b,lo,hi,[Math.max(.25,distance(part.a,part.b)),1],shade,'#875d3a');
-          if(windows&&distance(part.a,part.b)>.85)recessedWindow(g,pr,b,mix(part.a,part.b,.22),mix(part.a,part.b,.78),
-            inward(part.a,part.b),lo+.42,hi-.30,lo,hi,shade);
+        for(const part of drumBays(b,pts)){
+          const shade=darkSide(part.a,part.b),window=windows&&roundWindow(part,lo,hi);
+          const wall=(a,e,z,top)=>regionalContinuousWall(g,pr,material,a,e,z,top,'#875d3a',shade,.73,2.6);
+          if(window){
+            const {a,e,sill,head}=window;
+            wall(part.a,a,lo,hi);wall(e,part.b,lo,hi);
+            wall(a,e,lo,sill);wall(a,e,head,hi);
+            townShutter(g,pr,{r:1},window);
+          }else wall(part.a,part.b,lo,hi);
         }
       };
       const brass=drum(273,129,81,21),wood=drum(240,169,78,55);
@@ -308,7 +329,7 @@
       const lantern=scaleRim(b,points,.46),lanternEave=scaleRim(b,lantern,1.03);
       band(shoulder,z-.19,z+.018,brass);drumRoof(g,pr,b,shoulder,z+.018);
       band(drumEdge,z+.02,roofHeight,wood,true);band(upperEave,roofHeight-.14,roofHeight+.08,brass);drumRoof(g,pr,b,upperEave,roofHeight+.08);
-      band(lantern,roofHeight+.09,roofHeight+1.25,wood,true);band(lanternEave,roofHeight+1.12,roofHeight+1.30,brass);drumRoof(g,pr,b,lanternEave,roofHeight+1.30);
+      band(lantern,roofHeight+.09,roofHeight+1.25,wood);band(lanternEave,roofHeight+1.12,roofHeight+1.30,brass);drumRoof(g,pr,b,lanternEave,roofHeight+1.30);
     }
     const business=['','bank','guild','dojo','civic','casino','tavern','work','shop','healer','cartographer','stable'];
     function doorFace(b,d,pr){
@@ -318,6 +339,27 @@
       if(d.side==='E')[a,e]=[e,a];
       const polygon=[pr(...a,high),pr(...e,high),pr(...e,low),pr(...a,low)];
       return {a,e,low,high,polygon};
+    }
+    function thresholdFrame(g,pr,a,e,high,normal,focus,key,r=1) {
+      const stage=architecturePiece(r,'foundation'),grain=architecturePiece(r,'post_inner');
+      const extend=(p,n)=>[p[0]+n*normal[0],p[1]+n*normal[1]];
+      const pts=[pr(...a),pr(...e),pr(...a,high),pr(...e,high)];
+      const min=Math.min(...pts.map(p=>p[0])),max=Math.max(...pts.map(p=>p[0]));
+      const top=Math.min(...pts.map(p=>p[1])),bottom=Math.max(...pts.map(p=>p[1]));
+      const glow=q=>{
+        surface(q,stage,pr(...extend(a,-.03),.028),pr(...extend(e,-.03),.028),
+          pr(...extend(a,.19),.028),null,-.16,'#b5a482');
+        for(const [p,far] of [[a,e],[e,a]]){
+          face(q,pr,grain,p,extend(p,-.11),.02,high,null,-.04,'#aa8d67');
+          face(q,pr,grain,p,mix(p,far,.027),.04,high,null,-.10,'#aa8d67');
+        }
+      };
+      if(focus&&key>focus.depth&&focus.x+5>=min&&focus.x-5<=max&&focus.y+12>=top&&focus.y-12<=bottom){
+        // Preserve the frame beyond the actor's silhouette, with the sill in grade.
+        g.save();g.beginPath();g.rect(min-9,top-4,max-min+18,bottom-top+12);
+        g.moveTo(focus.x+6,focus.y);g.ellipse(focus.x,focus.y,6,13,0,0,Math.PI*2);g.clip('evenodd');
+        glow(g);g.restore();
+      }else glow(g);
     }
     function eastDoorLeaf(g,pr,a,e,high,reverse){
       // Use the uninterrupted brown timber from the dojo wall. The inner
@@ -379,8 +421,8 @@
       }
     }
     function signPanel(b,d,anchor,normal,pr){
-      const tangent=[normal[1],-normal[0]],lo=Math.min(1.92,b.levels[0].height-.66),hi=lo+.47;
-      const a=shift(anchor,normal,.19),e=shift(anchor,normal,.86);
+      const tangent=[normal[1],-normal[0]],lo=Math.max(1.86,b.levels[0].height-.30),hi=lo+.90;
+      const a=shift(anchor,normal,.19),e=shift(anchor,normal,1.50);
       const backA=shift(a,tangent,.07),backE=shift(e,tangent,.07);
       const front=d.side==='S'?[backE,backA]:[a,e];
       const polygon=[pr(...front[0],hi),pr(...front[1],hi),pr(...front[1],lo),pr(...front[0],lo)];
@@ -426,14 +468,14 @@
     }
     function sign(g,pr,s){
       const {a,e,backA,backE,front,lo,hi,anchor,normal,tangent,type}=s,wood=arch('post_inner');
-      const mount=shift(anchor,normal,-.02),tip=shift(anchor,normal,.94),rail=hi+.17;
+      const mount=shift(anchor,normal,-.02),tip=shift(anchor,normal,1.61),rail=hi+.17;
       face(g,pr,wood,mount,tip,rail-.08,rail,null,.13,'#654832');
       capQuad(g,pr,wood,[mount,tip,shift(tip,tangent,.08),shift(mount,tangent,.08)],rail);
       for(const at of [mix(a,e,.17),mix(a,e,.83)])
         face(g,pr,null,at,shift(at,normal,.035),hi,rail-.05,null,0,'#403328');
       face(g,pr,wood,e,backE,lo,hi,null,.20,'#725037');
       capQuad(g,pr,arch('cornice'),[a,e,backE,backA],hi);
-      face(g,pr,serviceSign(type,1),...front,lo,hi,null,.08,'#815e3d');
+      face(g,pr,serviceSign(type,s.region||1),...front,lo,hi);
     }
     function facadeDecor(g,pr,b,top){
       if(b.id===1){
@@ -945,7 +987,7 @@
       }
     }
     function occupiedRoom(b,lev,facade,points,pr,add,player,preview=false,focus=null) {
-      const active=facade&&lev.name!=='Ground'?revealedVenue():null;
+      const active=facade&&lev.name!=='Ground'?(preview?world.venues.get(facade.plan.id):revealedVenue()):null;
       const room=active?.building===facade&&active?venueRoom(active):null;
       const z=heightOf(b,lev),geo=facade?.measuredLevel===lev?facade:room?.blds[0];
       const measured=levelGeometry(b,lev),partitions=measured.dividers,flight=geo?.measuredStair||measured.flight;
@@ -1092,6 +1134,23 @@
       const focus=center?{x:center[0],y:center[1],worldX:player.x,worldY:player.y,depth:player.x+player.y,
         r:visibility?.radius??32,transparency:visibility?.transparency??.8}:null;
       const shellView=occupied?null:drawShell(b,points,pr,add,focus,facade);
+      if(shellView&&facade){
+        const ground=b.levels.find(l=>l.name==='Ground');
+        for(const l of b.levels.filter(l=>l===ground||l.name==='Upper')){
+          const bottom=heightOf(b,l),venue=l===ground?null:world.venues.get(facade.plan.id);
+          const room=()=>{const layers=[];occupiedRoom(b,l,facade,points,pr,(key,paint)=>layers.push([key,null,paint]),null,true);return layers;};
+          const round=b.id===3&&l!==ground;
+          const bays=round?drumBays(b,MeasuredFloor.outline(b,l)):levelGeometry(b,l).walls;
+          for(const [i,w] of bays.entries()){
+            if(!w.front)continue;
+            const aperture=round?roundWindow(w,bottom+.02,bottom+l.height):windowOpening(b,w,w.a,w.b,bottom,bottom+l.height,w.door);
+            if(!aperture||!round&&Math.floor((w.mid[0]+w.mid[1])*1.17+b.id)%7===0)continue;
+            const view=townWindowDraw(facade,'tally-window'+l.name+i,pr,aperture,room,venue);
+            if(view.polygon.every(p=>p[0]<0)||view.polygon.every(p=>p[0]>vw))continue;
+            add(view.limit-.053,view.paint);
+          }
+        }
+      }
       if(occupied)occupiedRoom(b,lev,facade,points,pr,add,player,false,focus);
       const s=signGeometry(b,pr);
       if(s){
@@ -1112,18 +1171,28 @@
         motion.time=now;states[i]=motion;
         const front=depth(worldMid)+.055;
         if(shellView){
-          const {item,origin,scale}=shellView,{canvas,x,y,w,h}=item.previews[i];
-          add(front-.001,g=>g.drawImage(canvas,origin[0]+(x-item.px)*scale,origin[1]+(y-item.py)*scale,w*scale,h*scale));
+          if(facade&&motion.amount>.08){
+            const view=townWindowDraw(facade,'tally-door'+i,pr,{a,e,sill:0,head:d.heightMetres},()=>{
+              const layers=[];
+              occupiedRoom(b,lev,facade,points,pr,(depth,paint)=>layers.push([depth,null,paint]),null,true);
+              return layers;
+            });
+            add(front-.001,view.paint);
+          }else{
+            const {item,origin,scale}=shellView,{canvas,x,y,w,h}=item.previews[i];
+            add(front-.001,g=>g.drawImage(canvas,origin[0]+(x-item.px)*scale,origin[1]+(y-item.py)*scale,w*scale,h*scale));
+          }
         }
         const covered=focus&&front>focus.depth&&wallCovers(b,pr,a,e,0,d.heightMetres,focus);
         const draw=g=>door(g,pr,b,d,motion.amount),box=covered&&wallBox(pr,{a,b:e},0,d.heightMetres+.5);
         add(front,covered?g=>reveal(g,draw,focus,box):draw);
+        add(front+.002,g=>thresholdFrame(g,pr,a,e,d.heightMetres,d.side==='S'?[0,1]:[1,0],focus,front));
         const info={at:d.at,outside:d.out,side:d.side,serviceId:facade?.serviceId,buildingId:b.id};
         hit.doors.push({...info,polygon});
       }
       return hit;
     }
-    return {collect,streetFitting,waterfrontFixture,stats,reveal};
+    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame};
   })();
   function tallyArchitectureLayers(view){return TallyportArchitecture.collect(view);}
   function tallyStreetFitting(g,project,kind,x,y,w,h){return TallyportArchitecture.streetFitting(g,project,kind,x,y,w,h);}

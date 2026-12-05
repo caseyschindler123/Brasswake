@@ -1,5 +1,5 @@
   /* Surface architecture and harbours. Geometry is shared by movement, roofs and room art. */
-  const WORLD_SURFACE = ['', 'quay', 'pier', 'plaza', 'black_sand', 'shingle', 'tidal'];
+  const WORLD_SURFACE = ['', 'quay', 'pier', 'plaza', 'black_sand', 'shingle', 'tidal', 'meadow'];
   const WORLD_BUILDING_CACHE = BuildingCache.create(32 * 1024 * 1024);
   // Original packed dimensions define the extra row of solid cells behind legacy buildings.
   // Their rendering now comes from the measured modular architecture.
@@ -107,19 +107,21 @@
     return c ? { c, ax: lw(c) / 2, ay: lh(c) } : null;
   }
   function buildingContains(o, x, y, roofOnly = true) {
-    if(o.foundation)return LandmarkFootprints.footInside(o.foundation,x-o.x,y-o.y);
+    const outline=o.regionalOutline||o.foundation;
+    if(outline)return LandmarkFootprints.footInside(outline,x-o.x,y-o.y);
     return o.modular ? Buildings.contains(o.plan, Math.floor(x - o.x), Math.floor(y - o.y), roofOnly)
       : x >= o.x && x < o.x + o.w && y >= o.y && y < o.y + o.h;
   }
   function buildingContainsPlayer(b,roofOnly=true){
-    return buildingContains(b,b.foundation?P.fx:P.x,b.foundation?P.fy:P.y,roofOnly);
+    const continuous=b.regionalOutline||b.foundation;
+    return buildingContains(b,continuous?P.fx:P.x,continuous?P.fy:P.y,roofOnly);
   }
   function landmarkStepClear(m,x,y,nx,ny,sealed=false){
-    if(estateCrossesFence(m,x,y,nx,ny))return false;
+    if(estateCrossesFence(m,x,y,nx,ny)||!regionalGradeClear(m,x,y,nx,ny))return false;
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return true;
     for(const b of nearby){
-      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.foundation;
+      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.regionalOutline||b.foundation;
       if(!LandmarkFootprints.footClear(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed))return false;
     }
     return true;
@@ -128,7 +130,7 @@
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return null;
     for(const b of nearby){
-      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.foundation;
+      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.regionalOutline||b.foundation;
       const slide=LandmarkFootprints.footSlide(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed);
       if(slide)return slide;
     }
@@ -392,6 +394,7 @@
       g.fillStyle=pattern;
       g.fillRect(x*TS,y*TS,TS,TS);
     }
+    if(m.regionalGround)return; // The diagonal grade pass owns the complete elevation face.
     const edge = worldPiece('pier_edge');
     if (edge) for (let y = y0; y < Math.min(m.h - 1, y0 + CS); y++) for (let x = x0; x < Math.min(m.w, x0 + CS); x++) {
       if (m.surface[y * m.w + x] !== 2 || m.t[(y + 1) * m.w + x] !== 4) continue;

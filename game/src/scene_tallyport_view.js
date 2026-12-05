@@ -3,12 +3,6 @@
   // The unarmoured standing reference occupies 80 painted pixels at source scale 3.
   const TALLY_ADULT_SCALE = 1.75*TALLY_METRE/(80/3);
   let tallyView = null, tallySignFaces = [], tallyDoorFaces = [], tallyLayers = [], tallyHitSample;
-  function tallyCameraWeight() {
-    if (!P || !world || map !== world) return 0;
-    const gap = Math.max(230-P.fx, P.fx-359, 895-P.fy, P.fy-1001, 0);
-    const t = Math.max(0, 1-gap/10);
-    return t*t*(3-2*t);
-  }
   function tallyElevation(venue) {
     if (!venue) return 0;
     const spec=venue.building?.measured;
@@ -18,16 +12,18 @@
   }
   function tallyPlayerElevation(){
     const step=P?.venueSteps;
-    if(!step)return P?.venueFloor?tallyElevation(P.venueFloor):householdGroundElevation(P);
+    const grade=map===world?regionalElevation(map,P.fx,P.fy):0;
+    if(!step)return grade+(P?.venueFloor?tallyElevation(P.venueFloor):householdGroundElevation(P));
     const base=step.parent?tallyElevation(step.parent):step.building?.householdEntry?.deck||0;
-    return base+(tallyElevation(step)-base)*venueProgress(step);
+    return grade+base+(tallyElevation(step)-base)*venueProgress(step);
   }
   function setTallyCamera(focusX,focusY,centerX,centerY) {
-    const weight=map.layout?.diagonal?1:Math.max(tallyCameraWeight(),householdCameraWeight());
+    const weight=Number(map===world||!!map.layout?.diagonal||!!map.estateRoom);
     tallyView=null;
     tallySignFaces=[];
     tallyDoorFaces=[];
     tallyLayers=[];
+    townWindowFrame();
     if(!weight)return;
     const b=weight/2,c=-weight,d=1-b,det=d-b*c,
       height=tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;
@@ -52,7 +48,8 @@
     return [x*T-Math.round(cam.x*K)/K,y*T-Math.round(cam.y*K)/K-z*TALLY_METRE];
   }
   function projectGround(x,y) {
-    return sceneGroundPoint(x,y,tallyView?tallyPlayerElevation():venueLift()/TALLY_METRE).map(v=>v*zoom);
+    const z=tallyView?world===map&&!P.venueFloor?regionalElevation(map,x-.5,y-.5):tallyPlayerElevation():venueLift()/TALLY_METRE;
+    return sceneGroundPoint(x,y,z).map(v=>v*zoom);
   }
   function projectHeading(dx,dy) {
     const vx=dx+(tallyView?.c||0)*dy,vy=(tallyView?.b||0)*dx+(tallyView?.d??1)*dy;
@@ -80,7 +77,22 @@
     g.transform(1,tallyView.b,tallyView.c,tallyView.d,x,y);
   }
   function tallyGroundTap(px,py){
-    if(tallyView)return tallyView.unproject(px/zoom,py/zoom,tallyPlayerElevation());
+    if(tallyView){
+      const at=tallyView.unproject(px/zoom,py/zoom,tallyPlayerElevation());
+      if(map!==world||P.venueFloor)return at;
+      const elevations=new Set([0,tallyPlayerElevation()]);
+      for(let dy=-2;dy<=2;dy++)for(let dx=-2;dx<=2;dx++)
+        elevations.add(regionalCellGrade(map,at[0]-.5+dx,at[1]-.5+dy));
+      let best=at,score=-Infinity;
+      for(const z of elevations){
+        const q=tallyView.unproject(px/zoom,py/zoom,z),x=q[0]-.5,y=q[1]-.5;
+        if(Math.abs(regionalElevation(map,x,y)-z)>.16)continue;
+        const i=Math.round(x)+Math.round(y)*map.w;
+        if(map.solid[i]||map.t[i]===4)continue;
+        if(z>score){score=z;best=q;}
+      }
+      return best;
+    }
     return [(cam.x+px/zoom)/T,(cam.y+py/zoom+venueLift())/T];
   }
   function tallyPointInFace(x,y,points){
@@ -145,7 +157,7 @@
     return s?s.polygon.map(q=>q.map(v=>v*zoom)):null;
   }
   function tallyEffectPoint(x,y,heightPixels,left,top) {
-    return tallyView?tallyView.project(x+.5,y+.5,tallyPlayerElevation()+heightPixels/TALLY_METRE):[x*T+8-left,y*T+8-top-heightPixels];
+    return tallyView?tallyView.project(x+.5,y+.5,(map===world&&!P.venueFloor?regionalElevation(map,x,y):tallyPlayerElevation())+heightPixels/TALLY_METRE):[x*T+8-left,y*T+8-top-heightPixels];
   }
   // Billboard geometry keeps its vertical axis while its support follows the ground plane.
   function tallyLayer(layer,groundX,groundY,footX,footY,z,scale,depthBias=0) {
@@ -159,7 +171,9 @@
   }
   function tallyActorLayers(e,list,start,me,legacyLift) {
     const estate=!me&&tallyView.householdWindows?householdActorHome(e):null;
-    const z=me?tallyPlayerElevation():e.venueFloor?tallyElevation(e.venueFloor):estate?.householdEntry?.deck||0;
+    const grade=map===world?regionalElevation(map,e.fx,e.fy):0;
+    const height=e.venueFloor?tallyElevation(e.venueFloor):estate?.householdEntry?.deck||0;
+    const z=me?tallyPlayerElevation():grade+height;
     const groundX=e.pool?.x??e.fx+(e.ax||0)+.5,groundY=e.pool?.y??e.fy+(e.ay||0)+.5;
     const oldX=groundX*T,oldY=e.pool?groundY*T:(e.fy+(e.ay||0))*T+15-legacyLift;
     const scale=e.npcLook||me ? 1+(TALLY_ADULT_SCALE-1)*tallyView.weight : 1;

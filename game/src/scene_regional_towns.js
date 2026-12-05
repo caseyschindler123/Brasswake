@@ -1,7 +1,10 @@
   function regionalTownSetup(m) {
+    applyRegionalForms(m);
     const index=(x,y)=>y*m.w+x;
     const parcels=new Set();
-    for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++)parcels.add(index(x,y));
+    for(const b of m.blds)for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){
+      if(!b.plan||Buildings.contains(b.plan,x-b.x,y-b.y))parcels.add(index(x,y));
+    }
     const reserved=new Set(m.props.map(o=>index(o.x,o.y)));
     for(let r=1;r<RegionalTownPlans.architects.length;r++){
       const [x,y,w,h,side,offset,walk]=RegionalTownPlans.architects[r];
@@ -15,12 +18,17 @@
         parcels.add(i);
       }
       const id='architect-'+r;
-      worldBuilding(m,b,{id,name:actor.name+' · Architect',serviceId:'service:'+r+':architect',doors:[{side,offset}]});
-      b.furniture=[{p:'f'+r+'_shelf',x:2.46,y:1.24},{p:'f'+r+'_ltable',x:2.45,y:h-1.72}];
+      const spec=RegionalWalks[r].buildings[id];
+      worldBuilding(m,b,{id,name:actor.name+' · Architect',serviceId:'service:'+r+':architect',diagram:regionalDiagram(spec),doors:[{side,offset}]});
+      regionalDetail(b,spec);
+      b.furniture=spec.counter.map(([i,j])=>({p:'f'+r+'_counter',x:i+.5,y:j+.85}));
+      for(const [i,j] of spec.counter)m.solid[index(x+i,y+j)]=1;
       m.blds.push(b);
       const prior=index(actor.x,actor.y);
       if(m.occ.get(prior)===actor)m.occ.delete(prior);
       b.architectFrom=[actor.x,actor.y];
+      addEnt(m,{kind:'roadsign',x:actor.x,y:actor.y,r,solid:0,name:'Architect directions',ok:'road_sign',
+        destinations:['service:'+r+':architect']});
       actor.x=actor.fx=x+1;actor.y=actor.fy=y+1;actor.venueId=id;
       m.occ.set(index(actor.x,actor.y),actor);
       const d=b.plan.doors[0];
@@ -57,10 +65,12 @@
         }
         m.t[i]=tile;
         if(old===6||m.surface[i]===3)m.surface[i]=0;
-        if(r===8&&tile===3&&tier!=='walk')m.surface[i]=3;
+        if(r===8&&tile===3&&(tier==='main'||tier==='court'))m.surface[i]=3;
         m.regionalGround.set(i,tier);
       }
     }
+    applyRegionalGround(m);
+    regionalWindowDuty(m);
   }
 
   function regionalWorldMini(m) {
@@ -72,6 +82,9 @@
       pixels[i*4+3]=255;
     }
     g.putImageData(frame,0,0);g.fillStyle='#5a3a2a';
-    for(const b of m.blds)g.fillRect(b.x,b.y,b.w,b.h);
+    for(const b of m.blds){
+      if(!b.plan){g.fillRect(b.x,b.y,b.w,b.h);continue;}
+      for(const [i,roof] of b.plan.roof.entries())if(roof)g.fillRect(b.x+i%b.w,b.y+Math.floor(i/b.w),1,1);
+    }
     return image;
   }

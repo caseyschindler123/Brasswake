@@ -325,25 +325,28 @@ test('venues · the joystick opens a real door, reveals the infirmary and trigge
     const b = Scene.debug().world.blds.find(b => b.plan?.id === id);
     return { open: b.doorMotion?.[index].open, amount: b.doorMotion?.[index].amount, inside: !!b.inside, cues: window.__venueDoorCues || 0 };
   }, door);
-  const renderedLeaf = () => frame.evaluate(async ({id,index}) => {
-    const { cam, draw, world } = Scene.debug(),building=world.blds.find(b=>b.plan?.id===id),d=building.plan.doors[index];
-    const entry=ArchitectureArt.at['architecture_'+building.r+'_door'],im=new Image();im.src='art/'+entry.f;await im.decode();
-    const [x,y,w,h]=entry.r,painted=document.createElement('canvas');painted.width=w;painted.height=h;
-    painted.getContext('2d').drawImage(im,x,y,w,h,0,0,w,h);
-    const expected=BuildingView.doorLeaf(Interiors.timber[building.r],d.side,Math.round(building.doorMotion[index].amount*8),painted);
-    const pixels=expected.c.toDataURL(),width=expected.c.width/3,height=expected.c.height/3;
-    const left=(building.x+d.x)*16+8-expected.ax,top=(building.y+d.y)*16+16-expected.ay;
-    const g = document.querySelector('#stage canvas.game').getContext('2d'), original = g.drawImage;
-    let leaf = null;
-    g.drawImage = function (image, px, py, w, h, ...rest) {
-      // Canvas padding is packaging, not the aperture. Require the exact leaf
-      // pixels to be painted at this real threshold at its intended scale.
-      if (w === width && h === height && Math.abs(px + cam.x - left) < 0.6 &&
-        Math.abs(py + cam.y - top) < 0.6 && image.toDataURL()===pixels) leaf = pixels;
-      return original.call(this, image, px, py, w, h, ...rest);
+  const renderedLeaf = () => frame.evaluate(({id,index}) => {
+    const {draw,world,zoom}=Scene.debug(),b=world.blds.find(b=>b.plan.id===id);
+    const [,,w,h]=ArchitectureArt.at['architecture_'+b.r+'_door'].r;
+    const canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
+    const original=g.drawImage;
+    const {polygon}=Scene.measuredDoors(id).find(d=>d.index===index);
+    const scale=canvas.width/canvas.getBoundingClientRect().width;
+    let transform;
+    g.drawImage=function(image,...args){
+      if(image.width===w&&image.height===h&&args.join(',')==='0,0,1,1'){
+        const matrix=this.getTransform();
+        if(polygon.slice(0,2).some(([x,y])=>Math.hypot(x-matrix.e/scale,y-matrix.f/scale)<2))
+          transform=matrix;
+      }
+      return original.call(this,image,...args);
     };
-    try { draw(); } finally { g.drawImage = original; }
-    return leaf;
+    try{draw();}finally{g.drawImage=original;}
+    if(!transform)return null;
+    const center=polygon.reduce(([x,y],[px,py])=>[x+px/4,y+py/4],[0,0]);
+    const [x,y]=center.map(n=>Math.floor(n*scale));
+    return {swing:[transform.a,transform.b].map(n=>Math.round(n*10)),
+      aperture:[...g.getImageData(x,y,1,1).data],span:Math.abs(polygon[1][0]-polygon[0][0])/zoom};
   }, door);
   await expect.poll(readDoor).toEqual({ open: false, amount: 0, inside: false, cues: 0 });
   const closed = await renderedLeaf();
@@ -360,7 +363,9 @@ test('venues · the joystick opens a real door, reveals the infirmary and trigge
   await expect.poll(readDoor).toEqual({ open: true, amount: 1, inside: false, cues: 1 });
   const opened = await renderedLeaf();
   expect(opened, 'The open south door is drawn on the live canvas').toBeTruthy();
-  expect(opened).not.toBe(closed);
+  expect(opened.swing).not.toEqual(closed.swing);
+  expect(opened.aperture).not.toEqual(closed.aperture);
+  expect(opened.aperture[0]+opened.aperture[1]+opened.aperture[2]).toBeGreaterThan(35);
   await screenshot(page, info, 'venue-infirmary-open-door');
   await drive(frame, [door.threshold, door.inside]);
   await expect.poll(readDoor).toEqual({ open: true, amount: 1, inside: true, cues: 1 });
@@ -368,7 +373,7 @@ test('venues · the joystick opens a real door, reveals the infirmary and trigge
   await screenshot(page, info, 'venue-infirmary-treatment-room');
   await drive(frame, [door.threshold, door.outside, door.far]);
   await expect.poll(readDoor).toEqual({ open: false, amount: 0, inside: false, cues: 2 });
-  expect(await renderedLeaf()).toBe(closed);
+  expect((await renderedLeaf()).swing).toEqual(closed.swing);
   expect(errors).toEqual([]);
 });
 
@@ -843,8 +848,8 @@ test('venues · every fishing ripple is offshore and the guided pier casts from 
   await expect(frame.getByRole('button',{name:'End of the pier',exact:true})).toBeVisible();
   await screenshot(page,info,'offshore-pier-ripple');
   const tap=await frame.evaluate(pool=>{
-    const {cam,zoom}=Scene.debug();
-    return {x:(pool.x*16-cam.x)*zoom,y:(pool.y*16-cam.y)*zoom};
+    const [x,y]=Scene.projectGround(pool.x,pool.y);
+    return {x,y};
   },result.pool);
   await frame.locator('#stage').click({position:tap});
   await expect(frame.locator('[data-a="cast"]').first()).toBeVisible();

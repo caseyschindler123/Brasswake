@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const measureNamedWorker=require('../measure-town-window.cjs');
 const {drivePath}=require('./movement');
 const {observeErrors}=require('./flow');
 
@@ -9,6 +10,7 @@ test('regional architect shops have native doors, interior vendors and chart app
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
   if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
+  await frame.evaluate(()=>{__bw.S.gold=100;__bw.S.bank.gold=100000;__bw.S.deeds=[];});
   for(let r=1;r<=8;r++){
     const site=await frame.evaluate(r=>{
       const {world:m}=Scene.debug(),b=m.blds.find(b=>b.plan?.id==='architect-'+r),d=b.plan.doors[0];
@@ -42,7 +44,146 @@ test('regional architect shops have native doors, interior vendors and chart app
     },r);
     await frame.locator('#stage').click({position:tap});
     await expect(frame.locator('[data-a=quoteestate]')).toHaveCount(r===8?5:4);
-    await frame.locator('[data-a=closesheet]').first().click();
+    const total=await frame.evaluate(()=>__bw.S.gold+__bw.S.bank.gold);
+    await frame.locator('[data-a=quoteestate][data-id="'+r+'-cottage"]').click();
+    await frame.locator('[data-a=confirmestate]').click();
+    await expect.poll(()=>frame.evaluate(()=>__bw.S.gold+__bw.S.bank.gold)).toBe(total-4000);
+    expect(await frame.evaluate(()=>__bw.S.deeds.at(-1).blueprint)).toBe(r+'-cottage');
+    await frame.getByRole('button',{name:'Close',exact:true}).click();
   }
+  expect(errors).toEqual([]);
+});
+
+test('continuous wall material matches across depth slices on both axes and at fractional zoom',async({page})=>{
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const proof=await frame.evaluate(()=>{
+    const tile=document.createElement('canvas');
+    tile.width=72;tile.height=61;
+    const art=tile.getContext('2d'),data=art.createImageData(tile.width,tile.height);
+    for(let y=0;y<tile.height;y++)for(let x=0;x<tile.width;x++){
+      const i=(y*tile.width+x)*4;
+      data.data.set([Math.floor(100+60*Math.sin(x/7)),Math.floor(105+65*Math.cos(y/9)),88,255],i);
+    }
+    art.putImageData(data,0,0);
+    const out=[];
+    for(const alongEast of [true,false])for(const zoom of [1,1.37]){
+      const a=[1.13,1.37],b=alongEast?[7.24,a[1]]:[a[0],7.24];
+      const pr=(x,y,z=0)=>[222+(x-y)*23,101+(x+y)*11.5-z*15];
+      const mid=a.map((v,i)=>v+(b[i]-v)*.49);
+      const low=mid.map((v,i)=>v-(b[i]-a[i])*.006),high=mid.map((v,i)=>v+(b[i]-a[i])*.006);
+      const image=(parts)=>{
+        const c=document.createElement('canvas');c.width=530;c.height=360;
+        const g=c.getContext('2d');g.setTransform(zoom,0,0,zoom,.23,.57);
+        for(const [a,b] of parts)Scene.debug().regionalWall(g,pr,tile,a,b,0,2.75,'#998161',.17);
+        return g.getImageData(0,0,c.width,c.height);
+      };
+      const whole=image([[a,b]]),split=image([[a,high],[low,b]]);
+      let count=0,delta=0;
+      for(const distance of [-.075,-.050,-.02,0,.02,.050,.075]){
+        for(const z of [.42,1.03,1.52,2.1]){
+          const at=mid.map((v,i)=>v+(b[i]-a[i])*distance);
+          const [x,y]=pr(...at,z).map(n=>n*zoom);
+          const k=(Math.floor(y+.57)*whole.width+Math.floor(x+.23))*4;
+          if(Math.min(whole.data[k+3],split.data[k+3])>250)count++;
+          delta=Math.max(delta,...[0,1,2,3].map(i=>Math.abs(whole.data[k+i]-split.data[k+i])));
+        }
+      }
+      out.push({alongEast,zoom,count,delta});
+    }
+    return out;
+  });
+  for(const row of proof){
+    expect(row.count).toBe(28);
+    expect(row.delta).toBeLessThanOrEqual(5);
+  }
+});
+
+test('all eight town walks use the approved entrances and physical grade graph',async({page})=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const proof=await frame.evaluate(()=>{
+    const {world}=Scene.debug(),failures=[];
+    let count=0;
+    for(const d of RegionalWalks.slice(1)){
+      const start=world.cartography.named.get('town'+d.r).at;
+      for(const b of world.blds.filter(b=>b.r===d.r&&b.enter))for(const door of b.plan.doors){
+        const end=[b.x+door.outside.x,b.y+door.outside.y];
+        if(!world.cartography.navigator.route(start,end)&&world.occ.get(end[0]+end[1]*world.w)?.kind!=='dojo')
+          failures.push(b.plan.id+' '+end);
+        count++;
+      }
+    }
+    const pairs=world.blds.filter(b=>b.r===8&&b.partySeams).length;
+    const elevated=world.blds.filter(b=>b.r===2&&b.regionalRise>0).length;
+    const shops=world.blds.filter(b=>b.regionalTrade&&world.cartography.destinations.some(p=>p.building===b)).length;
+    const casino=world.blds.find(b=>b.plan?.id==='casino-3');
+    return {count,failures,pairs,elevated,shops,casino:casino.x};
+  });
+  expect(proof).toEqual({count:189,failures:[],pairs:10,elevated:15,shops:6,casino:580});
+  if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
+  // Take the full Kell flight through normal input. The adjacent retaining
+  // face is not an alternative path to the archive.
+  await frame.evaluate(()=>Scene.hop(618,432));
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  await drivePath(frame,Array.from({length:8},(_,i)=>[618,431-i]),false);
+  const high=await frame.evaluate(()=>{
+    const {P,regionalElevation,movementClear}=Scene.debug();
+    return {at:Scene.pos(),z:regionalElevation(P.fx,P.fy),wall:movementClear(619,426,620,426)};
+  });
+  expect(high.at).toEqual([618,424]);expect(high.z).toBeCloseTo(2.16,1);expect(high.wall).toBe(false);
+  await drivePath(frame,Array.from({length:8},(_,i)=>[618,425+i]),false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual([618,432]);
+  expect(errors).toEqual([]);
+});
+
+test('live window apertures show a named worker without exposing solid east and south walls',async({page},info)=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
+  const sides=new Set();
+  for(const [id,at] of [['civic-3',[579,760]],['civic-7',[642,149]],['civic-4',[358,720]]]){
+    await frame.evaluate(at=>Scene.hop(...at),at);
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    const before=await frame.evaluate(id=>{
+      const {world,regionalWindows,regionalBuildingCache,interactionDistance}=Scene.debug(),worker=world.ents.find(e=>e.regionalDuty?.b.plan.id===id);
+      if(!worker)throw Error('No local worker for '+id);
+      const {apertures,bytes,budget,actors}=regionalWindows(),cache=regionalBuildingCache();
+      const windows=apertures.filter(w=>w.b.plan.id===id&&!String(w.id).includes('door'));
+      return {feet:[worker.fx,worker.fy],outsideDistance:interactionDistance(worker),actors,bytes,budget,
+        surfaceBytes:cache.surfaces,surfaceBudget:cache.surfaceBudget,visible:windows.flatMap(w=>w.actors),
+        sides:windows.map(w=>w.side)};
+    },id);
+    expect(before.outsideDistance).toBe(Infinity);
+    expect(before.bytes).toBeLessThanOrEqual(before.budget);
+    expect(before.surfaceBytes).toBeGreaterThan(0);
+    expect(before.surfaceBytes).toBeLessThanOrEqual(before.surfaceBudget);
+    before.sides.forEach(side=>sides.add(side));
+    if(id==='civic-3'){
+      expect(before.actors).toBeGreaterThan(0);
+      let first=null;
+      await expect.poll(async()=>{
+        const next=await frame.evaluate(measureNamedWorker,{id,key:null,atHome:true});
+        if(!next)return 0;
+        first=next;
+        return first.changed;
+      },{timeout:25000,intervals:[180,250,250,300]}).toBeGreaterThan(3);
+      expect(first.name).toBe('Hall assistant');
+      expect(first.outsideSolid).toBe(0);expect(first.label).toBe(false);expect(first.outside).toBe(false);
+      const center=first.pixel.reduce(([x,y],[u,v])=>[x+u/4,y+v/4],[0,0]);
+      await frame.locator('#stage').click({position:{x:center[0],y:center[1]}});
+      expect(await frame.evaluate(id=>__bw.CE?.regionalDuty?.b?.plan.id===id,id)).toBe(false);
+      await info.attach('window-worker-visible',{body:Buffer.from(first.clips.visible.split(',')[1],'base64'),contentType:'image/png'});
+      await info.attach('window-worker-hidden',{body:Buffer.from(first.clips.hidden.split(',')[1],'base64'),contentType:'image/png'});
+    }
+  }
+  expect([...sides].sort()).toEqual(['east','south']);
   expect(errors).toEqual([]);
 });

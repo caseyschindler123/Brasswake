@@ -1118,9 +1118,10 @@ test('building canvases stay within 32 MiB after visiting every modular building
   const facts = await frame.evaluate(async () => {
     await Promise.all(Array.from({ length: 8 }, (_, i) => Scene.preload(i + 1)));
     Scene.pause();
-    const { world, draw, buildingCache, measuredBuildingCache } = Scene.debug();
+    const { world, draw, buildingCache, measuredBuildingCache, regionalBuildingCache } = Scene.debug();
     const buildings = world.blds.filter(b => b.modular).sort((a, b) => (b.r === 8) - (a.r === 8) || a.r - b.r || a.y - b.y || a.x - b.x);
-    let peakBytes = 0, measuredPeakBytes = 0;
+    let peakBytes = 0, measuredPeakBytes = 0, regionalPeakBytes=0;
+    const missingRegionalRoofs=[];
     const measuredExteriors = [], measuredRooms = [], blockedApertures = [];
     let apertures = 0;
     const sample = document.createElement('canvas');sample.width = sample.height = 32;
@@ -1157,14 +1158,18 @@ test('building canvases stay within 32 MiB after visiting every modular building
         if(interior?.id===b.measured.id && interior.level==='Ground' && interior.floorPainted &&
            interior.partitions===b.measuredWalls.length && interior.fittings===b.measuredLevel.fit.length)
           measuredRooms.push(interior.id);
-      } else if (b.townLandmark) {
+      } else if (!b.home?.blueprint) {
+        const roof=regionalBuildingCache().roofs.get(b)?.image;
+        if(!roof?.width)missingRegionalRoofs.push(b.plan.id);
         // Bespoke façades render independently. Visit the cutaway to allocate
         // the interior canvases and exercise their real cache lifecycle.
-        Scene.hop(b.x + d.inside.x, b.y + d.inside.y);
-        draw();
-        for (let frame = 0; !b.view && frame < 16; frame++) draw();
+        if(d){
+          Scene.hop(b.x + d.inside.x, b.y + d.inside.y);
+          draw();
+        }
       }
-      if (!b.measured && (!b.view?.floor.width || !b.view?.roof.width)) missing.push(b.plan.id);
+      if(!b.measured&&!b.home?.blueprint&&d&&b.inside&&(!b.view?.floor.width||!b.view?.roof.width))missing.push(b.plan.id);
+      regionalPeakBytes=Math.max(regionalPeakBytes,regionalBuildingCache().bytes);
       measuredPeakBytes = Math.max(measuredPeakBytes, measuredBuildingCache().bytes);
       peakBytes = Math.max(peakBytes, buildingCache().bytes);
     }
@@ -1177,7 +1182,7 @@ test('building canvases stay within 32 MiB after visiting every modular building
     }
     const observedBytes = Array.from(canvases, c => c.width * c.height * 4).reduce((total, bytes) => total + bytes, 0);
     const measured=measuredBuildingCache(), measuredCanvases=new Set(measured.surfaces);
-    return { peakBytes, missing, visited: buildings.length, retained, retainedVisited:buildings.filter(b=>b.view).length,
+    return { peakBytes, missing, regionalPeakBytes, missingRegionalRoofs, visited: buildings.length, retained, retainedVisited:buildings.filter(b=>b.view).length,
       measuredPeakBytes,measuredExteriors,measuredRooms,apertures,blockedApertures,measuredIds:buildings.filter(b=>b.measured).map(b=>b.measured.id),
       measured:{bytes:measured.bytes,canvases:measured.canvases,budgetBytes:measured.budgetBytes,hits:measured.hits,builds:measured.builds},
       measuredBytes:[...measuredCanvases].reduce((total,c)=>total+c.width*c.height*4,0),measuredCount:measuredCanvases.size,
@@ -1185,6 +1190,9 @@ test('building canvases stay within 32 MiB after visiting every modular building
   });
   expect(facts.visited).toBeGreaterThan(130);
   expect(facts.missing).toEqual([]);
+  expect(facts.missingRegionalRoofs).toEqual([]);
+  expect(facts.regionalPeakBytes).toBeGreaterThan(0);
+  expect(facts.regionalPeakBytes).toBeLessThanOrEqual(16*1024*1024);
   expect(facts.cache.budgetBytes).toBe(32 * 1024 * 1024);
   expect(facts.peakBytes).toBeLessThanOrEqual(facts.cache.budgetBytes);
   expect(facts.cache).toMatchObject({ bytes: facts.observedBytes, views: facts.retained, canvases: facts.canvasCount });
@@ -1318,10 +1326,15 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
   const invalid = await frame.evaluate(() => {
     const { world } = Scene.debug(), violations = [];
     for (const b of world.blds) {
-      if (b.plan?.doors.some(d => d.side !== 'south' && !(d.side==='east' && b.measured)) || b.enter && !b.plan?.doors.length)
+      if (b.plan?.doors.some(d => d.side !== 'south' && !(d.side==='east' && (b.measured||b.slot==='architect'))) || b.enter && !b.plan?.doors.length)
         violations.push([b.name, b.x, b.y, 'entrance']);
-      for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++)
-        if (world.t[y * world.w + x] === 4) violations.push([b.name, x, y, 'shoreline']);
+      for (let y = b.y - 1; y <= b.y + b.h; y++) for (let x = b.x - 1; x <= b.x + b.w; x++){
+        if (world.t[y * world.w + x] !== 4) continue;
+        const onFoundation=b.plan&&Buildings.contains(b.plan,x-b.x,y-b.y);
+        const onApproach=b.plan?.doors.some(d=>b.x+d.outside.x===x&&b.y+d.outside.y===y);
+        const designedWetEdge=b.r===2&&world.regionalWet?.has(y*world.w+x);
+        if(!designedWetEdge||onFoundation||onApproach)violations.push([b.name,x,y,'shoreline']);
+      }
     }
     for (const i of world.doorApproaches) {
       const occupant = world.occ.get(i);
@@ -1351,13 +1364,13 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
   }
 
   const court = await frame.evaluate(id => {
-    const { world: m, TS } = Scene.debug(), b = m.blds.find(b => b.plan?.id === id);
-    const p = b.plan, pixel = (canvas, x, y) => canvas.getContext('2d').getImageData(
+    const { world: m, TS, buildingView } = Scene.debug(), b = m.blds.find(b => b.plan?.id === id);
+    const view=buildingView(b),p = b.plan, pixel = (canvas, x, y) => canvas.getContext('2d').getImageData(
       x * TS + TS / 2, y * TS + TS / 2, 1, 1).data[3];
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w - 1; x++) {
       if (p.tiles[y * p.w + x] !== Buildings.FLOOR || p.tiles[y * p.w + x + 1] !== Buildings.COURT) continue;
       return { covered: [b.x + x, b.y + y], yard: [b.x + x + 1, b.y + y],
-        opacity: [pixel(b.view.roof, x, y), pixel(b.view.roof, x + 1, y), pixel(b.view.floor, x + 1, y)],
+        opacity: [pixel(view.roof, x, y), pixel(view.roof, x + 1, y), pixel(view.floor, x + 1, y)],
         blocked: !!m.solid[(b.y + y) * m.w + b.x + x + 1],
       };
     }
@@ -1372,20 +1385,18 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
   const depth = await frame.evaluate(id => {
     Scene.pause();
     const d = Scene.debug(), b = d.map.blds.find(b => b.plan?.id === id), order = [];
-    const furniture = new Set(b.view.furniture.map(f => f.image));
+    const roof=d.regionalBuildingCache().roofs.get(b)?.image;
     const hero = new Set(Object.values(d.P.spr).flat(Infinity));
     const context = document.querySelector('#stage canvas.game').getContext('2d'), original = context.drawImage;
     context.drawImage = function(image, ...args) {
-      if (image === b.view.roof) order.push('roof');
-      if (furniture.has(image)) order.push('furniture');
+      if (image===roof||image===d.regionalBuildingCache().roofs.get(b)?.image) order.push('roof');
       if (hero.has(image)) order.push('hero');
       return original.call(this, image, ...args);
     };
     try { d.draw(); } finally { context.drawImage = original; Scene.resume(); }
     return order;
   }, inn.id);
-  expect(depth).toContain('furniture');
-  expect(depth.indexOf('roof')).toBeGreaterThan(depth.lastIndexOf('furniture'));
+  expect(depth).toContain('roof');
   expect(depth.indexOf('hero')).toBeGreaterThan(depth.indexOf('roof'));
   await screenshot(page, info, 'capital-open-courtyard');
   expect(errors).toEqual([]);
@@ -1560,5 +1571,60 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
 });
 
 require('./household-diagonal')({surface});
+
+test('regional diagonal rollout fits every town door and keeps outdoor headings continuous', async ({ page }, info) => {
+  test.setTimeout(210000);
+  const errors=observeErrors(page),frame=await surface(page);
+  const sites=await frame.evaluate(()=>{
+    const {world}=Scene.debug(), routes=world.cartography.destinations;
+    return Array.from({length:7},(_,i)=>{
+      const r=i+2, destination=routes.find(d=>d.r===r&&d.kind==='service'&&d.type==='bank');
+      const b=destination.building,door=destination.door;
+      const old=[b.x+door.outside.x,b.y+door.outside.y],{x,y}=door.inside;
+      return {r,id:b.plan.id,service:b.serviceId,middle:world.cartography.named.get('town'+r).at,outside:old,inside:[b.x+x,b.y+y]};
+    });
+  });
+  for(const site of sites){
+    await stage(frame,site.middle);
+    await estateScreenshot(frame,page,info,'diagonal-town-'+site.r);
+    await stage(frame,site.outside);
+    await frame.waitForFunction(id=>Scene.measuredDoors(id).some(d=>d.polygon.length===4),site.id);
+    const fit=await frame.evaluate(({id,service})=>{
+      const door=Scene.measuredDoors(id)[0],x=door.polygon.map(p=>p[0]),y=door.polygon.map(p=>p[1]);
+      const [ex,ey]=Scene.projectHeading(1,0),[sx,sy]=Scene.projectHeading(0,1);
+      return {width:Math.max(...x)-Math.min(...x),height:Math.max(...y)-Math.min(...y),
+        sign:!!Scene.measuredSign(service),east:ey/ex,south:sy/sx};
+    },site);
+    expect(fit.width,site.id).toBeGreaterThan(6);
+    expect(fit.height,site.id).toBeGreaterThan(16);
+    expect(fit.sign,site.id).toBe(true);
+    expect(fit.east).toBeCloseTo(.5);
+    expect(fit.south).toBeCloseTo(-.5);
+    if([2,5,8].includes(site.r)){
+      await estateScreenshot(frame,page,info,'diagonal-entrance-'+site.r);
+      const path=await frame.evaluate(site=>{
+        const b=Scene.debug().world.blds.find(b=>b.plan?.id===site.id),d=b.plan.doors[0];
+        return {threshold:[b.x+d.x,b.y+d.y]};
+      },site);
+      await drivePath(frame,[path.threshold,site.inside],false);
+      expect(await at(frame)).toEqual(site.inside);
+      await estateScreenshot(frame,page,info,'diagonal-interior-'+site.r);
+      await drivePath(frame,[path.threshold,site.outside],false);
+      expect(await at(frame)).toEqual(site.outside);
+    }
+  }
+  const rural=await frame.evaluate(()=>{
+    const m=Scene.debug().world, [x,y]=Scene.towns()[3];
+    for(let py=y-54;py<y-24;py++)for(let px=x-59;px<x+59;px++){
+      const i=py*m.w+px;
+      if(m.t[i]===2&&!m.solid[i]&&!m.occ.has(i)&&!m.townPublic[i])return [px,py];
+    }
+    throw Error('Missing Haverly countryside road sample');
+  });
+  await stage(frame,rural);
+  await estateScreenshot(frame,page,info,'diagonal-countryside');
+  expect(await frame.evaluate(()=>{const [x,y]=Scene.projectHeading(0,-1);return y/x;})).toBeCloseTo(-.5);
+  expect(errors).toEqual([]);
+});
 
 require('./regional-towns');

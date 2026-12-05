@@ -84,6 +84,14 @@ The dojo gallery has 2.40 m of clear height. Its main drum measures 10 × 5 modu
 
 Within that outline the stair hall uses the 2 × 5 planning rectangle at (0,1), the study gallery uses 7 × 5 at (2,1), and the practice room uses 3 × 5 at (9,1). The curved shell trims each rectangle. The flight rises north from the ground approach at (0,5) to the upper landing at (0,1). The study desks occupy (4,1) through (7,1). The guarded 4 × 2 opening at (4,3) overlooks the mats. A save on the former upper rim restores to the nearest clear gallery module.
 
+## Regional street and building rollout
+
+The planned regional build uses the original world grid and a 2:1 camera throughout the surface. Register through streets, market courts, secondary lanes and doorstep walks together. Preserve ferry berths, gate cells and route joins. Place built districts over their measured terrain and protect old positions and paid property. Review doorway position from a walking approach and against the overhead plan. Use the [regional atlas](plans/2026-12-05-town-atlas.html) and [regional rollout record](plans/2026-12-05-diagonal-world-rollout.md).
+
+Large parcels normally use actual wings, courts, transepts, recessed bays or a setback occupied floor. Register each footprint with its openings, furniture, stair landings, roof and collision. Existing floor coordinates continue to refer to the same parcel. A retired legal position recovers to a safe point on the same connected floor.
+
+Map uninterrupted building materials using a continuous coordinate along the wall, floor or developed roof slope. A depth-sorted bay samples the same coordinate it would on a single undivided face. Crop out panel borders from repeating materials. Carry paving, masonry, plaster, shingles and trim through separately drawn slices. Use small overlaps only between collinear faces. Keep visible joints where a wall turns, a structural bay changes or a repair begins. Test both axes across actual split pixels at native and fractional zoom. Inspect the face while scrolling.
+
 ## Tallyport parcel and street schedule
 
 Each dimension below counts 1.50 m modules from the northwest tile. Entrance codes give the face and zero-based bay. S6–7 spans two adjacent bays on the south face. The register also includes each level’s room boundaries, internal openings, fittings and elevations. Update these tables when changing the surveyed parcels or public spaces.
@@ -135,9 +143,22 @@ Each dimension below counts 1.50 m modules from the northwest tile. Entrance cod
 | Warehouse turning apron | (323, 979) | 11 × 2 |
 | Horse yard | (316, 909) | 7 × 2 |
 
+## Regional streets, grades and windows
+
+Lay out each settlement from its public routes and use the region's building vocabulary. Draw the actual floor, upper setbacks, passages, stair runs and protected approaches before editing terrain. The [eight-town atlas](plans/2026-12-05-eight-walks.html) gives the cell register, each doorway and the elevation profile. Keep the original building and service IDs as save keys. When a parcel moves, map its old coordinates once and preserve both room-local coordinates and adjoining buildings.
+
+Connect each flight to real terrain heights. Use one grade sampler for movement, camera, signs, actors and taps. Keep steep side edges closed. Reserve both landings and the full width of the flight. Before shipping, traverse at both edges and the centre, reverse on the run, reload at each landing and repeat at fractional zoom. Check both wet edge orientations, including the nearer dry side of an inside corner. Make overhead shelter locally transparent where it obstructs the player.
+
+Exterior openings show the same furnished interior used by the player. Use a deep reveal, finite sill and hinged wood shutter. Brackwater can use propped shutters for rain. Small leaded panes suit wealthy Aldermoot and exposed Highwatch. A shared party wall stays solid and has no windows. Clip to the surveyed aperture before drawing the room. Use the room's own static paint and moving actors in depth order. Keep interaction and navigation gated by the real opening. Verify east and south windows, an empty room, the room with a moving actor, and the matching indoor view. Retain a visible physical jamb and threshold regardless of the reveal setting.
+
+Cache only immutable painted layers. The window preview can reuse depth bands of floors, walls, partitions and fittings. Render live actors, doors, reveal and changing light separately. Bound the preview raster cache and invalidate it when art changes. Record frame submission time and retained bytes on a busy phone scene. Pan across long material joins at native and fractional zoom. Texture coordinates start at the actual structure, so slicing a wall for depth does not restart a paint strip.
+
+Roof modules are measured in metres. Use clay tiles or split shingles around 0.20–0.35 m wide. Paint courses from one surface coordinate field and use separate beam and eave pieces. Use reeds or split shingles in Brackwater. Keep town pavers in staggered courses with low-contrast joints. Reserve patterned marble for public trim and ceremonial accents.
+
 ## Decision log
 
 - 2026-12-05 — Record the shared estate camera, measured shells and boundary editor now used by all 33 blueprints. Keep town parcel rules and estate save checks with their own layouts.
 
 - 2026-12-04 — Keep projected pier and coastal drop faces off adjoining walkable tops in both visible orientations. Check exposed water and foreground ground separately at normal and increased zoom.
 - 2026-12-04 — Adopt projecting building signs, full-body clearance checks at stair transitions and a bounded interior render cache as town design rules. The [Tallyport streets and interiors build plan](plans/2026-12-04-tallyport-streets-and-interiors.md) records their implementation and verified release.
+- 2026-12-05 — Specify regional grade geometry, independent party-wall interiors, live window apertures, architectural scale and material continuity for the coordinated rollout. The implementation remains local pending the release gate.
