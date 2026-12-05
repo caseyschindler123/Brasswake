@@ -6,12 +6,13 @@ The repository owns the game source, packed art, pipeline and master context doc
 
 The commands below verify the art pipeline; they are not the complete release gate or a requirement for every cosmetic edit. Choose current release checks using [05_CODING_WORKFLOW.md](game/docs/05_CODING_WORKFLOW.md). Use the [scope-based implementation](game/docs/plans/2026-11-25-scope-based-testing-and-dev-mode.md) and canonical criteria. A coordinate/anchor change has broader risk than an isolated decorative recolor; retain affected integrity and opened captures.
 
-## Run on this PC
+## Replay the legacy base pack
 
-From `C:\Users\caseys\source\Brasswake`:
+From the root of your local checkout, set `$rawArchive` to the read-only source archive. Create a local Python environment using [the pinned art dependencies](arttools/requirements.txt). The original example below uses the repository’s ignored `work/.venv-live/` environment.
 
 ```powershell
-work/.venv-live/Scripts/python.exe -I arttools/build_art.py "C:\Users\caseys\source\SQL Game"
+$rawArchive = '<path to the raw art archive>'
+work/.venv-live/Scripts/python.exe -I arttools/build_art.py $rawArchive
 work/.venv-live/Scripts/python.exe -I arttools/test_arttools.py
 work/.venv-live/Scripts/python.exe -I arttools/verify_art.py --manifest arttools/packed_manifest.json
 cd game
@@ -19,16 +20,16 @@ node build.js
 node test/test.js
 ```
 
-The engine/content test must print `ALL GOOD`. For another PC, create a local Python 3 environment and install `arttools/requirements.txt`. Node and git are also required. Do not install tools system-wide without telling Casey first. The pinned image library is Pillow 12.0.0; Pillow 13 changes some resized image bytes.
+The engine/content test prints `ALL GOOD` on success. Node and Git are also required. Use Pillow 12.0.0 for replay. Pillow 13 can change encoded bytes.
 
 ## Inputs and outputs
 
 | Data | Location |
 |---|---|
-| Raw master | `C:\Users\caseys\source\SQL Game`; current sheets in `kit/out/` |
-| Master prompts and image script | `SQL Game/kit/art_prompts.json`, `SQL Game/kit/make_art.py` |
+| Raw master | External source archive supplied as the command argument. Current legacy sheets go in `kit/out/`. |
+| Master prompts and image script | `kit/art_prompts.json` and `kit/make_art.py` in that archive |
 | Read-only prompt snapshot | `art/base/art_prompts.json` |
-| Recorded cut metadata | `art/sliced/manifest.json` (499 sheets) |
+| Historical cut metadata | `art/sliced/manifest.json` |
 | Working slices | ignored `work/sliced/` |
 | Extracted legacy ZIPs | one new folder per ZIP under ignored `work/extracted/` |
 | Packed output | committed `game/art/` |
@@ -43,7 +44,7 @@ The engine/content test must print `ALL GOOD`. For another PC, create a local Py
 
 `build_art.py` checks all required sheets before starting. It searches recursively, prefers current `kit/out`, then `out`, and places test copies last. Reference and replaced files are excluded. The selected PNG paths are frozen in an index shared by every stage; no raw file is copied or modified.
 
-1. `slice.py`: replay the manifest's boxes into working pieces, applying original alpha cleanup and C-sheet speck removal. Preserve recorded foot points, cell indices and other metadata. Whole backgrounds/ground, portrait quarters and mountain ranges keep their original handling. Mountain records contain final dimensions rather than crop boxes, so cleanup is repeated and its dimensions checked. Supported new IDs absent from the manifest use detection.
+1. `slice.py`: replay the manifest's boxes into working pieces, applying original alpha cleanup. Preserve recorded foot points, cell indices and other metadata. Whole backgrounds/ground, portrait quarters and mountain ranges keep their original handling. Mountain records contain final dimensions rather than crop boxes, so cleanup is repeated and its dimensions checked. Supported new IDs absent from the manifest use detection.
 2. `ui_pack.py`: menu frames, buttons, ornaments and textures.
 3. `pack.py`: main atlases, portraits, backdrops, ground, icons and coordinates. The historical C, X and Y building sheets are excluded from the rebuild. This includes the later 64-creature extension from `creature_manifest.json`: the original base atlases are decoded, extended and re-encoded in the original order, and the new coordinates are merged.
 4. `dojo_pack.py`: dojo fighters, halls, objects, portraits, prizes and story art. The historical exterior DX sheets are no longer required.
@@ -52,14 +53,14 @@ The engine/content test must print `ALL GOOD`. For another PC, create a local Py
 
 Required raw IDs are listed in `build_art.py` and returned by `required_inputs()`:
 
-- Main slicing: all 499 IDs in the recorded manifest.
+- Main slicing uses the active crop records. Retired C01–22, X01–02, Y01–08 and DX01–02 stay in the historical inputs.
 - UI: UI01-04, UJ01-02, UK01-02 (8).
-- Dojo: DG01-09, DS01-37, DX01-02, DP01, DH01, DI01-08, DJ01-03 (61).
+- Dojo: DS01–37, DP01, DH01, DI01–08 and DJ01–03.
 - Body: HW01-50, HR01-50, HA01-30, HK01-10, HP01-10, HH01-12, HF01-06, HM01-06, HX01-02, HI01-02 (178).
 - Kit: KT02, KT04-06, KF01, KW01 (6); KT01/03 are present but not consumed.
 - Later creatures: MW01-08, ML01-04, MR01-02, MP01-02 and fallen MWD01-08, MLD01-04, MRD01-02, MPD01-02 (32 sheets, 64 creatures). The historical manifest's fallen_sheet labels use MW01D, but the files and original extension tool use MWD01.
 
-All required sheets are present in current `kit/out/`. HW01 and HR01 also have different older test copies; current loose sheets match the full pass-12 ZIPs.
+The preflight reports missing inputs by packer before writing. The archived pass-12 receipts identify the intended HW01 and HR01 sheets when older test copies are present.
 
 Standalone slice usage keeps the original outline switch:
 
@@ -69,6 +70,15 @@ python -I arttools/slice.py "<raw folder>" work/sliced new --manifest art/sliced
 
 `BW_OUT`, `BW_SLICED`, `BW_JS`, `BW_DOJO_JS`, `BW_BODY_JS` and `BW_METHOD` remain supported; `BW_KIT_JS` and `BW_RAW` are available too. A standalone main pack needs `BW_RAW` pointing to the raw folder for the creature extension. Directory overrides need no trailing slash. Defaults resolve from the scripts' location, independently of the working directory. The entry point confines outputs to the repo and working slices to ignored `work/`.
 
+## Replay the owning packer for newer art
+
+- [Diagonal dungeon art](arttools/dungeon_diagonal_art.cjs) with [crop receipt](arttools/dungeon_diagonal_inputs.json). Use the repo-pinned Playwright Chromium and the original archived sheets. [Dungeon art direction](game/docs/03_ART_STYLE.md#diagonal-dungeon-materials)
+- [Painted outdoor approaches and direction boards](arttools/surface_art.py) with [source receipt](arttools/surface_art_inputs.json). Retained independent dungeon terrain, props and creature cuts use [the dungeon kit packer](arttools/dungeon_art.py). The former interior portal paintings and flat gate atlas are historical.
+- [Walk-in estate art](arttools/walk_in_estate_art.cjs) supplies catalogue previews and the level-camera façade. [Estate yard fixtures](arttools/estate_art.cjs) rebuild the fence kit, stable and tilled soil. The [side-fence packer](arttools/estate_fence_art.cjs) owns side rails and the corresponding post. [Measured estate materials](game/docs/03_ART_STYLE.md#buildings-homes-places)
+- [Directional creature crops](arttools/creature_facings.py), [monster family art](arttools/monster_families.py), [fitted character packs](character-studies/production/README.md) and the [painted horse herd](game/docs/PAINTED_HORSES.md) each preserve their own source registrations. Use the command in the relevant handoff.
+
+Keep the source and generated paths listed by each packer. The legacy base pack and these newer packers cover different inputs. Use the [packed integrity checker](arttools/check_packed_art.js) on the final committed inventory.
+
 ## Validation and baseline
 
 `verify_art.py` uses `packed_manifest.json` by default and lists exact, missing, extra and different files. Select the old live reference explicitly:
@@ -77,7 +87,7 @@ python -I arttools/slice.py "<raw folder>" work/sliced new --manifest art/sliced
 python -I arttools/verify_art.py --manifest arttools/live_manifest_1795364400-6a70.json --report arttools/rebuild_comparison.json
 ```
 
-For a rebuild of existing art, all four generated coordinate JS files must remain byte-identical to the pre-rebuild copies. Use saved hashes as well as `git diff -- game/src/art*.js`. Check image dimensions against the original packer geometry; a matching image hash also proves matching dimensions. Any missing art, changed coordinates or changed geometry is a pipeline defect to fix, without editing or regenerating raw images.
+A replay of unchanged inputs should reproduce the applicable generated coordinate file byte for byte. Use saved hashes as well as `git diff -- game/src/art*.js`. Check image dimensions against the original packer geometry; a matching image hash also proves matching dimensions. Any missing art, changed coordinates or changed geometry is a pipeline defect to fix, without editing or regenerating raw images.
 
 The old live manifest has hashes and byte sizes but no dimensions or image bytes. No direct live pixel difference can be measured from that alone. The accepted local manifest includes dimensions for future checks. `--reference-art <folder>` is supported when actual baseline images are available: reference hashes must match, then equal-size images are decoded to RGBA and the maximum channel difference (0-255), per-channel maxima and changed-pixel count are reported.
 

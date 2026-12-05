@@ -4,7 +4,7 @@
 
 Status: the continuous fitted-model replacement is published at `0090c89`. The assembled-part implementation retained below is rejected historical tooling. Current publication and verification evidence belongs to `game/docs/plans/2026-11-26-painted-character-system.md`.
 
-## Production fitted-model pipeline
+## Fitted-model pipeline at 0090c89
 
 `painted_release_profiles.py` derives six continuous male/female profiles from pinned MakeHuman source targets, keeping average anatomy and normal limb lengths. Refined shoulder/waist/depth shaping differentiates muscular and heavy builds. `painted_release_wardrobe.js` binds each clothing/armor surface to body triangles and defines complete glove, boot, cloak and Knight’s Plate identity catalogs. Registered painted projections preserve linen folds, leather seams/straps, mail and plate highlights. Source images, exact prompts, hashes and registration receipts are separate from immutable reference masks.
 

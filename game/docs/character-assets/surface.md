@@ -38,6 +38,8 @@
 
 ## Character creation and return
 
+The live creation canvas uses the fitted frontal doll for the still front view. Turns and walking use the fitted directional actor. Check standing, turning and walking against the saved appearance on the Marigold and after returning to the character. The listed review revision covers the earlier appearance comparison.
+
 ```json
 {
  "id": "surface/creation",
@@ -111,6 +113,8 @@
 ```
 
 ## Ship and rescue
+
+The deck uses the saved fitted appearance for the player across the rescue, aboard movement and resumed checkpoints. Check the player separately from the crew and from mast, rope, hull and gangplank layers.
 
 ```json
 {

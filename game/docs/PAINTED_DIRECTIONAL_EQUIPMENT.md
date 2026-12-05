@@ -1,6 +1,6 @@
 # Painted characters in eight directions
 
-The original [side walk and run recipe](PAINTED_MOVEMENT_REFERENCE.md) establishes the elevated camera, approved proportions and timing. Casey accepted the paired tunic gaits, sword carry and plate fit. The side wardrobe study extends the same two bodies to leather, a dyed split robe and Tempered Steel. The November 28 studies below establish the template method for faces, hair and headwear. The [art master](03_ART_STYLE.md#people) records the published game and the planned rollout.
+The original [side walk and run recipe](PAINTED_MOVEMENT_REFERENCE.md) establishes the elevated camera, approved proportions and timing. Casey accepted the paired tunic gaits, sword carry and plate fit. The side wardrobe study extends the same two bodies to leather, a dyed split robe and Tempered Steel. The November 28 studies below establish the template method for faces, hair and headwear. The [art master](03_ART_STYLE.md#people) describes the shipped fitted actor and its consumers.
 
 The measurements below belong to the named studies. For shipped gameplay use the [gait register](character-assets/gait.md) and for the equipped doll use the [frontal arm profile](character-assets/measurements/frontal-equipped-grip.md). Source palm coordinates in the side-carry viewer describe that viewer.
 

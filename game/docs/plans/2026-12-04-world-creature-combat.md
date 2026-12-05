@@ -1,6 +1,6 @@
 # World creature movement, attacks and damage
 
-**Status — local implementation, December 4, 2026.** The shared behaviors apply to the existing outdoor and underground rosters in all eight regions. The coordinated dungeon redesign supplies final geometry and cover. Combined play and release verification are tracked by the release coordinator.
+Released on December 5, 2026 UTC in [the diagonal world update](../RELEASE_HISTORY.md#diagonal-world-and-character-entry). The build plan and local observations below are historical.
 
 ## Local implementation and balance
 
@@ -92,4 +92,4 @@ Each healing cell used 1,000 trials with 90% correct SQL, carrying wounds, skill
 
 **Under-level cutoff.** At skill 50, the robed mage with draughts lost 464/1,000 to the Bellows Drake and 359/1,000 to the Reed Hexer. At 51 both sets went 0/1,000. The lower settings sampled both the 40 and 50 thresholds. Archived earned checkpoint gear was also replayed using eight ready saves per discipline in Haverly, Cinderwick and Highwatch. Those mages, swords users and archers each had 0/512 deaths against the chosen Lich, Ashwing Dragon or Glacier Seer without healing, with a one-sample 95% upper bound of about 0.75% per recorded row. Those claims apply to the saved builds and fresh fights.
 
-The result files in the worktree's `work/creature-evidence/` folder hold individual scene paths, encounter counts, Wilson intervals, exact seeds and build assumptions. Use `final-dungeon-routes.json`, `final-dungeon-input.json`, `survival.json` and `earned.json`. Preserve the data for fixed-seed comparison. The release candidate still needs hosted checks, and physical-device behavior remains unverified.
+The result files in the worktree's `work/creature-evidence/` folder hold individual scene paths, encounter counts, Wilson intervals, exact seeds and build assumptions. Use `final-dungeon-routes.json`, `final-dungeon-input.json`, `survival.json` and `earned.json`. Preserve the data for fixed-seed comparison. The study used a local simulator. Physical-device behavior remains unverified.

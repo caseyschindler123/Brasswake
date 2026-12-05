@@ -52,7 +52,9 @@ The [mail coif shoulder measurements](measurements/mail-coif-shoulder-fit.md) de
 
 The [loose-hair shoulder guide](measurements/loose-shoulder-contact.md) records the selected cloth control, profile-specific fits and the approved source tiles from commit 156ce4d.
 
-## Current register for game release 25bd260
+## Released creation preview and December 4 register audit
+
+The released [creation and return surface](surface.md#character-creation-and-return) uses the fitted frontal doll and the same directional actor as [the Marigold scene](surface.md#ship-and-rescue). The ledger counts below describe the December 4 audit against game source `25bd260` and its review-site revision.
 
 The [public game release](../RELEASE_HISTORY.md#tallyport-streets-and-interiors) includes the [skin and sleeve correction](measurements/gait-arm-materials.md). All 32 walk/run entries link their phase measurements, the shared arm guide and the current comparison. Use the gait card for skin and dye checks. Older correction cards document specific crown, jaw and seam checks. All 24 equipped primary items have six paired outfit views each on the phone ledger, covering both bodies in 144 comparisons.
 

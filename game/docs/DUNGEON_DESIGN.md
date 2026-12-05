@@ -1,6 +1,6 @@
 # Measured dungeon design
 
-[Dungeons](../src/dungeons.js) owns the dungeon names, seals, story keepers, deep bosses and creature rosters. The [measured floor register](../src/dungeon_diagonal_plans.js) owns the walkable geography in local coordinates. The [build record](plans/2026-12-04-diagonal-dungeons.md) records the coordinated rebuild and its evidence.
+[Dungeons](../src/dungeons.js) owns the dungeon names, seals, story keepers, deep bosses and creature rosters. The [measured floor register](../src/dungeon_diagonal_plans.js) owns the walkable geography in local coordinates. The released revision 6 includes four floors per dungeon, 24 measured interior connections and eight painted outdoor entrances. The [build record](plans/2026-12-04-diagonal-dungeons.md) preserves the checks and their scope.
 
 ## Design the places people used
 
@@ -15,13 +15,13 @@
 | Ice Halls | Haulage and sheltered rock lead around a shelf. A deck crosses the cistern, the wind cuts a route along the ravine and the last fissure opens onto the winter court. | Matte pale paths, darker drops, frozen cascade, and a rope marker on an exposed stone shoulder. |
 | Sealed Stacks | A catalogue court gives access to public wings. Short deed aisles feed a cross aisle, then supervised permits separate the deeper shelves from the charter court and the borrower’s collection. | Worn slate, warm ashlar, bronze index fittings and distinct silhouettes for catalogue, desk and press. |
 
-The mandatory path should remain visible from its preceding junction and passable with every optional gate closed. Use the place’s work, materials, branches and silhouettes to convey where to go. Keep room and action labels plain. Keep environmental records, side caches and return passages optional. Preserve required story and vault rewards without adding mandatory puzzles or tutorial paragraphs.
+The mandatory path should remain visible from its preceding junction and passable with every optional gate closed. Use the place’s work, materials, branches and silhouettes to convey where to go. Read an ordinary creature’s attack from its motion, gathered magic and release. Keep predictive ground markings and tactical coaching out of the scene. Keep room and action labels plain. Keep environmental records, side caches and return passages optional. Preserve required story and vault rewards without adding mandatory puzzles or tutorial paragraphs.
 
 ## Measure once and render both views
 
 Use the Tallyport 2:1 ground projection and 1.50 m tile module. At the 64 × 32 reference scale a corner projects to (32(x−y), 16(x+y)). Project height vertically against the 1.75 m adult. Use 2.40 m clear for ordinary built rooms and register taller courts, workshops and caverns individually. A glyph is a 3.00 m planning bay in the close interiors or a 4.50 m bay in the larger courts and works. Use individual tile coordinates for collision, encounters, art and stair openings.
 
-Run the [plan exporter](../test/dungeon-diagonal-plans.cjs) from the repository root with Node. It generates 32 labeled top-down and diagonal pairs, dimensions, relative elevations, walls, crossing types, routes with optional gates closed and open, sightlines, fixtures, every encounter position and revision 5 coordinates for comparison. Mark both return routes and the optional stops the player can see from the important turns. The in-game charts rotate the top-down plane uniformly with movement headings.
+Run the [plan exporter](../test/dungeon-diagonal-plans.cjs) from the repository root with Node. It generates 32 labeled top-down and diagonal pairs, dimensions, relative elevations, walls, crossing types, routes with optional gates closed and open, sightlines, fixtures, every encounter position and revision 5 coordinates for comparison. Mark both return routes and the optional stops the player can see from the important turns. The in-game charts rotate the top-down plane uniformly with movement headings. Keep unseen destinations off the minimap and route guides on discovered, walkable ground.
 
 | Surface entrance | World doorway cell | Ordinary return | Surveyed approach |
 | --- | --- | --- | --- |
@@ -34,9 +34,9 @@ Run the [plan exporter](../test/dungeon-diagonal-plans.cjs) from the repository 
 | Ice Halls | (609, 109) | (609, 110) | (609, 111) |
 | Sealed Stacks | (242, 214) | (242, 215) | (242, 216) |
 
-Let the render geometry own the aperture, the treads, the returns and the contact planes. Reuse packed materials across walls, stair nosing and risers. Run bonded masonry courses across adjoining cells and sample fractured stone in broader irregular faces. Shade the wall by orientation and the treads by run and depth. Let wear follow water, feet and heat. Cache fixed material faces and ground separately. Keep moving actors, lighting, interactions and foreground reveals live.
+Let the render geometry own the aperture, the treads, the returns and the contact planes. Reuse packed materials across walls, stair nosing and risers. Run bonded masonry courses across adjoining cells and vary the joins and texture samples along long faces. Sample fractured stone in broader irregular faces. Vary stairs, deck approaches and retaining walls with room purpose, material and elevation. Shade the wall by orientation and the treads by run and depth. Let wear follow water, feet and heat. Cache fixed material faces and ground separately. Keep moving actors, lighting, interactions and foreground reveals live.
 
-A vertical drop can extend below a nearer walkable surface in screen space even when its foot stands in water. Use the face’s projected quadrilateral and subtract the nearer top-plane diamonds before drawing its fascia. Include adjacent banks, bridges and solid platforms with a continuous top surface. Keep the visible depth on the water side. Use the same projector for the face and the clipping path. Check each orientation at re-entrant corners and several zooms. The Ice Halls Bucket Winch and the [Tallyport quay rule](TOWN_DESIGN.md#check-the-assembled-town) cover this class of join.
+A vertical drop can extend below a nearer walkable surface in screen space even when its foot stands in water. Use the face’s projected quadrilateral and subtract the nearer top-plane diamonds before drawing its fascia. Include adjacent banks, bridges and solid platforms with a continuous top surface. Keep the visible depth on the water side. Use the same projector for the face and the clipping path. Check each orientation at re-entrant corners and several zooms. The Ice Halls Bucket Winch and the [Tallyport quay rule](TOWN_DESIGN.md#piers-crossings-and-coastal-edges) cover this class of join.
 
 Keep the mouth of a descent visible across its full traversable width. At a foreground perimeter, lower the overlapping retaining faces to a low rim and keep the collision boundary. Keep story and reward contacts clear of the stair activation strip. Same-floor waypoint routes stop at landings and exclude the crossing edge. Confirm a separate route leaves each arrival without sending the player back up.
 
@@ -46,7 +46,7 @@ Use the full collision radius for both sides of every change of floor. Check off
 
 Revision 6 layouts retain each entity ID, encounter identity, hunt placement group, surface approach, arrival flag, gate state, daily seal, reward and story record. Terrain values remain wall 0, dry 1, water or drop 2, hazard 3 and crossing 4. Closed gates add both movement and sight barriers. Territorial placements use the same tile system for collision, targeting, AI spawn homes and charts.
 
-An older in-progress character resumes at the safe entry on the same floor. Old fog coordinates clear while visits remain. Still-recoverable enemy corpses move to that floor’s landing with their original loot, expiry and collection state. Dropped player items remain tied to the existing recoverable surface body. Deliberate save or reload at a current landing retains fractional coordinates that pass the physical clearance check.
+An older in-progress character resumes at the safe entry on the same floor. Regional adventurers route to the measured landing and use an integer tile for their path after crossing. Old fog coordinates clear while visits remain. Still-recoverable enemy corpses move to that floor’s landing with their original loot, expiry and collection state. Dropped player items remain tied to the existing recoverable surface body. Deliberate save or reload at a current landing retains fractional coordinates that pass the physical clearance check.
 
 ## Decision log
 

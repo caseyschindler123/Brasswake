@@ -2,10 +2,7 @@
 
 ## Whole-world creature combat acceptance
 
-Run the following from the repository root. Start a local Dev server against the
-candidate with the final dungeon layouts loaded. Use that candidate's code to
-replay the snapshot. Node reads the same browser callbacks as the campaign
-studies below.
+Run these commands from the repository root with Node 24. Build the revision you want to measure, then set `$env:BW_TEST_PORT = '31902'` and run `node game/test/server.js` in a separate terminal. Capture current geometry and spawns from that build. Replay using the same checkout so the snapshot and runtime rules stay paired. Node uses the browser combat callbacks, as in the campaign studies below.
 
 ```powershell
 node game/test/balance/creature-route-snapshot.cjs work/creature-routes-input.json http://localhost:31902
@@ -19,7 +16,7 @@ The snapshot records the local build receipt, physical obstruction and opacity,
 spawn IDs and positions, and stair or objective approaches for every floor.
 It also captures eight surface roads, 16 lairs and eight hunting grounds.
 Keep a copy of the input alongside the results so the same paths can be
-replayed after a rules change. Recapture when terrain or spawn placements change.
+replayed after a rules change. Recapture when terrain or spawn placements change. The [study record](../../docs/plans/2026-12-04-world-creature-combat.md) identifies the earlier mixed-build snapshot and the seeds used for the published comparison.
 
 The route runner follows a terrain-valid route each way and replays a pair of
 equal-length exposed and covered paths from the same tile whenever the layout
@@ -33,8 +30,7 @@ supplies. Twenty modeled seconds per query are spent outside the combat clock.
 The earned-gear check replays every ready swords, archery and magery campaign
 checkpoint for regions 3, 5 and 7 and records the input hashes. It carries
 the equipment and resources from those checkpoints into the encounter.
-Use the actual browser movement checks and release gates to verify tap,
-movement and floor transitions in the combined build.
+Use the browser movement and dungeon component checks for native input, fog, stair transitions and recovery. Use `npm run test:dungeons` from `game/` for continuous first-to-last-floor expedition evidence after prepared entry. Neither field replays nor prepared browser entry measure what a new player earns before the dungeon.
 
 ## Regional campaign runs
 

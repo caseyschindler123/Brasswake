@@ -1,5 +1,7 @@
 # Diagonal households
 
+Released on December 5, 2026 UTC in [the diagonal world update](../RELEASE_HISTORY.md#diagonal-world-and-character-entry). The build plan and local observations below are historical.
+
 Base e29cdb5. Preserve saved coordinates, footprint traces, doors, stairs, prices and the physical stall/taming contract. Use a shared camera weight near households and during placement. Keep dungeon camera activation independent.
 
 1. Render measured estate geometry and project boundary previews, soil, stalls and actors through the shared outdoor camera. Review an occupied cottage in browser.

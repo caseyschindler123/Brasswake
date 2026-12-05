@@ -1,6 +1,8 @@
 # Diagonal world and character entry release
 
-Four teams started from `e29cdb599f3b42bdb1e069f57aad4fe9890edd17`. The coordinator owns integration, art retirement, the combined release and the documentation review after publication.
+Released on December 5, 2026 UTC in [the diagonal world update](../RELEASE_HISTORY.md#diagonal-world-and-character-entry). The build plan and local observations below are historical.
+
+Four teams started from `e29cdb599f3b42bdb1e069f57aad4fe9890edd17`. The coordinator handled integration, art retirement, the combined release and the documentation review after publication.
 
 ## Ownership and acceptance
 
@@ -22,7 +24,7 @@ Review the artwork at play scale. Walls should vary across long spans. Stair tre
 4. Publish only the selected projects, retirement and necessary repairs. Require passing checks for the exact combined commit and verified hosted gameplay and HTML hash.
 5. After publication reconcile the project guides and historical records with the released code. Check navigation, references, examples and future design guidance. Push the documentation closure.
 
-## Status
+## Published scope
 
 The integrated batch covers 33 household blueprints, 59 furnished levels, 32 dungeon floors, creature combat and the standard-build character flow. Art retirement removes 85 obsolete files and two atlas entries. Existing estate dimensions and door anchors remain available to saved games.
 

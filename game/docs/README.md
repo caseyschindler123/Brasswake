@@ -1,0 +1,27 @@
+# Brasswake documentation
+
+For development, start with the [repository instructions](../../AGENTS.md), then [Project Instructions](PROJECT_INSTRUCTIONS.md) and the [Coding Workflow](05_CODING_WORKFLOW.md). The references below own current rules. Use the [plans index](plans/README.md) for proposals and implementation evidence, and [Release History](RELEASE_HISTORY.md) for public versions, checks and limitations.
+
+## Current game references
+
+| Topic | Rules and implementation | Related checks |
+| --- | --- | --- |
+| Runtime, saves and offline play | [Architecture](01_ARCHITECTURE.md) | [Save compatibility](../test/save-compatibility.test.js), [offline flow](../test/browser/offline-flow.js) |
+| Characters and the Marigold | [Accounts and characters](02_GAMEPLAY.md#2-accounts-and-characters), [Boat intro](02_GAMEPLAY.md#boat-intro) | [Creation and boarding](../test/browser/prologue.js) |
+| Towns, workshops, routes and dialogue | [World interactions](02_GAMEPLAY.md#cartography-manual-movement-and-lived-in-towns), [Town Design](TOWN_DESIGN.md) | [Buildings and walking](../test/browser/world-buildings.js), [NPC interactions](../test/browser/npc-appearance.js) |
+| Houses, farms, stables and taming | [Houses](02_GAMEPLAY.md#10-houses), [Farming, harvesting and taming](02_GAMEPLAY.md#household-farming-harvesting-and-taming) | [Estates](../test/browser/world-buildings.js), [household rules](../test/farm.test.js) |
+| Eight dungeons | [Dungeon gameplay](02_GAMEPLAY.md#dungeons), [Dungeon Design](DUNGEON_DESIGN.md) | [Dungeon scenarios](../test/browser/dungeons.js), [expedition runner](../test/dungeon-expeditions.js) |
+| Combat, stealth and training | [Combat and covert work](02_GAMEPLAY.md#5-combat-and-covert-work), [Dojos](02_GAMEPLAY.md#11-dojos) | [Live combat](../test/browser/live-combat.js), [practice boundaries](../test/browser/learning-boundaries.js) |
+| Phone input, rotation and keyboard | [Phone layout and touch alignment](01_ARCHITECTURE.md#phone-layout-and-touch-alignment) | [Landscape and portrait controls](../test/browser/landscape-ui.js) |
+
+## Art, audio and writing
+
+- Start with [Art Style](03_ART_STYLE.md) for the look, curation and asset families. Use the [character art register](character-assets/README.md) for current fits and [Art Review Protocol](ART_REVIEW_PROTOCOL.md) for approval scope and evidence. Follow the [art rebuild guide](../../REBUILD_ART.md) for the raw-to-packed workflow.
+- [Audio preparation](../../arttools/music/README.md) covers the soundtrack and effects catalog.
+- Use [Writing Style](04_WRITING_STYLE.md) for prose and menus and the [Story Bible](STORY_BIBLE.md) for continuity. [Story Coverage](STORY_COVERAGE.md) records dated editorial review scope. [The game writing guide](../STYLE.md) mirrors the writing master.
+
+## Historical records
+
+- [Release History](RELEASE_HISTORY.md) records exact public evidence. The [plans index](plans/README.md) links related build records, superseded studies and tooling changes.
+- The [path playthrough audit](PATH_PLAYTHROUGH_AUDIT.md) preserves the prepared campaigns and findings from its dated checkpoint. Use the [coding workflow](05_CODING_WORKFLOW.md#choose-the-development-environment) to choose current checks.
+- [Living world passes](../PLAN_LIVING_WORLD.md), [art delivery passes](../../arttools/WHEN_ART_ARRIVES.md), [painted-character pipeline replay](../../arttools/PAINTED_CHARACTERS.md) and [character studies](../../character-studies/README.md) preserve earlier tooling, experiments and visual provenance.

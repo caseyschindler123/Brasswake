@@ -1,6 +1,6 @@
 # Diagonal dungeon rebuild
 
-**Local build.** The measured register and palette rules are in [Dungeon design](../DUNGEON_DESIGN.md). The release coordinator owns the integration and publication checks.
+Released on December 5, 2026 UTC in [the diagonal world update](../RELEASE_HISTORY.md#diagonal-world-and-character-entry). The build plan and local observations below are historical. See [Dungeon design](../DUNGEON_DESIGN.md) for current geometry and palette rules.
 ## Scope and dependencies
 - Baseline e29cdb599f3b42bdb1e069f57aad4fe9890edd17. Runtime defines four floors in each of eight dungeons. The revision 5 survey enumerates surface records, arrival points and every actor and interaction before the redesign.
 - Risk: layout addresses are part of live and offline character saves. Resolve stable encounters by ID and validate layout-dependent state on migration. Retain chapter, reward, encounter, surface and death rules.
@@ -37,3 +37,24 @@ Use the focused dungeon, progression, save, architecture and packed-art tests. K
 - Native controls crossed all eight surface thresholds and 24 interior pairs in both directions, 160 crossings per browser. The walk-and-retreat checks covered 64 legs and 2,650 tiles across all 32 floors with hostiles inactive. Landings were checked at the left edge, centre and right edge with immediate reversal and an actual save/reload.
 - The prepared Old Barrows and Crystal Vaults play-throughs covered all four floors, earned combat wins, SQL, optional caches, keeper progression, vault loot, return and reload. The same-life corpse claim, old-layout recovery, dungeon death and surface retrieval, dojo stair and cold offline reopen regressions passed.
 - On the 844 × 390 Windows benchmark with concurrent local checks, the face and ground caches reached about 22.1 MiB in a crowded view under a 27.7 MiB cap. Settled entry took 3.45–4.92 seconds cold and 3.21–3.99 seconds warm, including the 3.2-second transition banner. Crowded median frame intervals were about 33 ms in Chromium and 49–83 ms in WebKit. The WebKit 95th percentile reached 113 ms in the enclosed sample.
+
+## Uninterrupted local expeditions
+
+Each passing phone Chromium run walked from the surface through four floors, claimed the vault, reloaded, retreated and re-entered. Counts include retreat. These built snapshots predate the final release. GitHub ran separate component and progression checks on the published commit.
+
+| Dungeon | Game build | Duration | Steps | Fights | SQL submissions |
+|---|---|---:|---:|---:|---:|
+| The Bilge Vaults | `081c906` | 33m 11s | 622 | 151 | 715 |
+| The Sunken Sluice | `081c906` | 28m 11s | 614 | 159 | 532 |
+| The Old Barrows | `081c906` | 26m 47s | 679 | 118 | 448 |
+| The Tanglewarren | `7b5ec9f` | 22m 17s | 810 | 139 | 333 |
+| Slagdeep | `7b5ec9f` | 21m 49s | 878 | 129 | 311 |
+| The Crystal Vaults | `7b5ec9f` | 16m 39s | 800 | 87 | 241 |
+| The Ice Halls | `7b5ec9f` | 19m 33s | 874 | 130 | 342 |
+| The Sealed Stacks | `081c906` | 22m 25s | 545 | 157 | 500 |
+
+The fixtures started at the 700-point skill and 225-point attribute limits, with legendary regional gear and 50 draughts. The test supplied correct SQL through the editor and shortened presentation delays. Combat cooldowns and enemy attacks stayed active. These runs establish route completion for prepared characters. They do not measure typical human survival.
+
+Several builds died on Floor III of the Sealed Stacks during overlapping pursuits. The passing archer used enchantments available before entry. No enemies were removed for this run. Watch that approach when testing less experienced characters.
+
+Keep same-floor waypoints off crossing thresholds. Space interactive objects away from stair approaches. Inspect both orientations of each drop, including inside corners, at gameplay zoom. Test reciprocal crossings with a player and a traveling adventurer.

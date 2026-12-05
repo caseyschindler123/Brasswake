@@ -1,6 +1,6 @@
 # Painted movement reference — female side walk and run
 
-This preserves the original female side-study recipe. For current body, heading, shoulder and equipment placement use the [gait register](character-assets/gait.md) and the [surface fit lookup](character-assets/README.md#which-fit-to-use).
+This preserves the original female side-study recipe. Use the [gait register](character-assets/gait.md) and [surface fit lookup](character-assets/README.md#which-fit-to-use) for current placement. The [live creation preview](character-assets/surface.md#character-creation-and-return) and the world walk use the fitted directional actor for movement.
 
 On 2026-11-27 Casey approved two in-place loops of the unarmed woman in a tan tunic, facing due right. Use them to judge the relaxed upright posture, true side view and cadence of future movement studies. Each GIF shows the same eight paintings enlarged and at town scale. This is a preview recipe. The [art master](03_ART_STYLE.md#people) tracks the released character system.
 

@@ -1,6 +1,6 @@
 # Automatic coding and release workflow
 
-Last updated: 2026-12-04. Scope-based testing and local development scenarios are implemented. The [implementation plan](plans/2026-11-25-scope-based-testing-and-dev-mode.md) records evidence and limitations. Current code owns executable behavior; historical decisions below describe earlier gates.
+Use this guide to choose local checks, register verified commits and release Casey's selected batch. The [scope-based testing record](plans/2026-11-25-scope-based-testing-and-dev-mode.md) and [selective batch-release record](plans/2026-12-04-selective-batch-releases.md) preserve implementation evidence. The dated decision log records earlier policies.
 
 ## Classify and scope
 
@@ -8,7 +8,7 @@ Default to **simple** for understood fixes, presentation, isolated features and 
 
 Treat ideas, questions, investigations and requests for recommendations as read-only. Start implementation only on Casey's explicit instruction to build, fix or change the requested scope. Agreement with a proposal is feedback. A request to update docs or save a plan authorizes that artifact only.
 
-Before editing, inspect status and relevant instructions. Briefly state the changed behavior, risk, checks and stop condition. Preserve unrelated work. Authorized implementation ends with local verification, a commit and queue registration. Casey selects what reaches main in a deploy chat. Explicit local-only, hold-deployment or stop requests take precedence.
+Before editing, inspect status and relevant instructions. Briefly state the changed behavior, risk, checks and stop condition. Preserve unrelated work. Follow the [release selection procedure](#development-and-release-selection) to finish independent work and select a batch. Honor Casey's local-only, hold-deployment or stop requests.
 
 ## Scope-based criteria
 
@@ -93,9 +93,9 @@ Call setup commands while no fight/query is active; use `reset(seed)` before pre
 
 Use an isolated branch and worktree for each task. Commit after local checks and register each source SHA, its originating chat, its checks and any prerequisite SHAs with `git bw-release ready`. Work queued in this clone stays available across worktrees and chat restarts. It remains on this machine until Casey approves a batch.
 
-A fresh chat in Brasswake interprets **deploy** as a request for an inventory and a choice. Use the [release procedure](../../.agents/skills/brasswake-release/SKILL.md) for exact commands. Fetch main, verify the hosted baseline, show ready commits and dependencies, identify legacy work and disclose any unpublished main history. Wait for Casey to choose all or a subset before preparing or pushing. One deploy chat follows the exact candidate through CI, routes attributable failures to their originating chats and verifies the outcome. The queue retains held entries. Markdown-only pushes skip Pages. Tooling-only changes validate without publishing unchanged game output.
+A fresh Brasswake chat receiving **deploy** runs `git bw-release list`. Show the verified main and hosted baselines, ready commits and prerequisites, legacy work, and any unpublished commits already on main as described in the [release skill](../../.agents/skills/brasswake-release/SKILL.md). Wait for Casey to select the batch and freeze the exact SHAs before preparation or push. An existing release keeps its owner. The deploy chat follows the exact candidate through CI, routes attributable failures to the originating chats and verifies the outcome. The queue retains held entries. Markdown-only pushes skip Pages. Tooling-only changes validate without publishing unchanged game output.
 
-The queue uses local Git refs under `refs/brasswake/`. Ready refs retain source objects and chat metadata locally. An atomic active ref records the exact selection and candidate for recovery. The deploy chat updates main with a normal fast-forward push after checking for a running publisher. An existing release keeps its owner. An unfinished batch remains visible until its exact CI and applicable hosted checks pass. Repair pushes retain the original batch and live baselines so a test-only repair still exercises the selected batch. Private chat IDs stay in the local refs. No GitHub callback or secret is required.
+The queue uses local Git refs under `refs/brasswake/`. Ready refs retain source objects and chat metadata. An atomic active ref records the selection and candidate for recovery. The deploy chat updates main with a normal fast-forward push after checking for a running publisher. An unfinished batch remains visible until its exact CI and applicable hosted checks pass. Repair pushes retain the original batch and live baselines so a test-only repair still exercises the selected batch. Private chat IDs stay in the local refs.
 
 From a checkout containing the queue, run `node game/test/install-release-queue.js` to install or update the shared Git alias and the Brasswake release skill for this machine. The tracked skill works in current checkouts. The installed copy gives older Brasswake worktrees the same entry point without changing their branches. The helper requires Node, Git, authenticated GitHub CLI access for inventory and CI, and the Codex desktop chat tools for handoffs.
 
@@ -105,11 +105,13 @@ CI verifies the live baseline, executes selected core/build and browser checks i
 
 Hosted smoke always runs for game publication, with affected audio/battle/arrival checks; current changed-asset releases retain the complete offline download/reopen/restore flow. A cheaper same-path offline check is not activated without equivalent evidence. Full/risky plans retain all hosted flows. A missing standalone hosted scope defaults to all; malformed scope fails closed. Reuse successful CI hosted evidence rather than running duplicate independent flows.
 
-For releases, monitor the exact commit through deployment/live verification; a green build alone is insufficient. Review relevant captures. Update owning context/decisions only for changed documented behavior/lasting decisions. Record concise released commit/run/date/hash/checks/limits in RELEASE_HISTORY.md; close a plan only when one exists. Tooling-only evidence belongs in its plan/report without a game deployment or new hosted hash. Documentation closure needs no repeated game checks.
+Follow the exact commit through deployment and hosted verification. Open the relevant captures. Update affected current descriptions and lasting decisions in their owning documents. Record the released commit, Actions run, verification date, available HTML hash, completed checks and material limits in [Release History](RELEASE_HISTORY.md). Close an existing plan only when its stated scope ships. Tooling-only evidence belongs in its plan or completion report. Use documentation-only closure for the verified batch and reuse the existing game evidence.
 
 ## Completion and boundaries
 
 Report classification, outcome, actual checks, commit/local status, applicable deployment status and material limitations. No routine cost attribution. Discuss costs only when requested or needed for paid-action approval; existing paid-image/settings approval boundaries remain unchanged. Never expose credentials, overwrite unrelated work, force-push or bypass sandbox controls. Delegate only bounded independent work when the benefit warrants it; prefer one agent for coupled/simple work.
+
+Before delegating, give the worker a concrete deliverable, owned files, relevant context and a stopping condition. Start with one worker and add another only for separate work with a clear benefit. Keep write ownership distinct. Review and integrate the result. The main agent owns the classification, acceptance criteria, final diff and release follow-through.
 
 ## Decision log
 

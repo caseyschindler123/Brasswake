@@ -1,8 +1,16 @@
 # Verified release history
 
-Dates below are UTC. The November 23 reconciliation used existing receipts and successful Actions runs for earlier entries. New release entries identify checks performed for that release. The latest confirmed hosted source is the Tallyport streets and interiors release at `25bd260a886ccd474af518f51772531ce68083f8`.
+Entries run newest first and use UTC dates. The latest confirmed hosted source is `dd1c3d9ad05c106d7fde85aaeeb61aed2e25608a`. A later documentation commit can advance main without changing the game. The [public receipt](https://caseyschindler123.github.io/Brasswake/release.json) identifies the current deployment.
 
-Keep the released source commit distinct from any later documentation-only commit. Each entry preserves completion, verification and limitations without requiring local logs. Detailed receipts, screenshots and traces under ignored `work/` or test-results folders remain supplementary. A newer deployment supersedes the hosted version; earlier completed releases stay complete.
+Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
+
+## Diagonal world and character entry
+
+Published December 5, 2026. [GitHub Actions run 47521349232](https://github.com/caseyschindler123/Brasswake/actions/runs/47521349232) verified and deployed `dd1c3d9ad05c106d7fde85aaeeb61aed2e25608a`. The [batch record](plans/2026-12-04-diagonal-world-batch.md) covers the four projects, art retirement and checks.
+
+- Core and all 12 browser jobs passed. Of 1,113 browser cases, 1,111 passed. The full household catalog ran on desktop and skipped the two emulated phone profiles by design. The aggregate, Pages and all eight hosted checks passed. Two earlier candidates failed browser checks and were never published.
+- At 13:59 UTC, independent public verification matched HTML SHA-256 `62a9c0e63c33094d0ccd70dd7f519f7e013e86ebec1fa7829019be6eef97a6f6` and bundle SHA-256 `3bc00705c3e1497dddce44d77b4ec60d81a77714978b331ea7c00b4ad80ae296`. Inspected standard character setup and the corrected Ice Halls Bucket Winch view at two zoom levels. An occupied cottage kept its pony and planted oats after reload. The household and dungeon checks used prepared local saves on the public game.
+- [Eight uninterrupted expeditions](plans/2026-12-04-diagonal-dungeons.md#uninterrupted-local-expeditions) passed across two local builds with trained characters. Sealed Stacks Floor III remains difficult. Crowded scenes were slower in WebKit. Mobile coverage used emulation. Physical-device performance and a full replay of the historical source art archive remain unverified.
 
 ## Tallyport streets and interiors
 

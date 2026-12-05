@@ -8,7 +8,7 @@ For current production, start with the [character fit register](../game/docs/cha
 
 [Plate walk](plate-set-study/plate-walk.gif) · [Plate run](plate-set-study/plate-run.gif) · [Plate paper dolls](plate-set-study/paper-doll-phone.png)
 
-## Where the project stands
+## Approved studies and the production handoff
 
 Casey approved the lean athletic male and female proportions, the paired tunic walk and run, all eight unarmed headings, right-handed longsword carry and the full plate fit at town and enlarged scale. The [two-body production packet](production/README.md) expands the six outfit families to both standard appearances, with standing and seated poses, directional attachments and frontal dolls. It also records the existing fit used for saved appearance variants. The [production plan](../game/docs/plans/2026-11-27-two-body-painted-character-production.md) tracks publication.
 

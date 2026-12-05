@@ -1,6 +1,6 @@
 # Brasswake writing rules
 
-Last updated 2026-11-29. Keep `game/STYLE.md` byte-for-byte identical to this file. The [story bible](/game/docs/STORY_BIBLE.md) owns continuity, character briefs, and what each scene can assume. The [coverage register](/game/docs/STORY_COVERAGE.md) records the content families reviewed in the current pass. Repository-root links work from both copies.
+Last updated 2026-12-05. Keep `game/STYLE.md` byte-for-byte identical to this file. The [story bible](/game/docs/STORY_BIBLE.md) owns continuity, character briefs, and what each scene can assume. The [coverage register](/game/docs/STORY_COVERAGE.md) records the content families reviewed in the current pass. Repository-root links work from both copies.
 
 ## Write a connected thought
 
@@ -48,6 +48,10 @@ Show costs and lasting consequences before the player commits. A barber preview 
 
 Review the phone layout from a new player's perspective. Can they tell what they can do, what it costs, and what changed? Cut lines that repeat the controls. If a routine action needs a sentence of directions, revisit its icon, placement or feedback. Give SQL lessons and dialogue the space they need.
 
+Keep character creation focused on the choices in each step. Ask for the name and class first. Use a turnable, moving preview for appearance. Use the supplied name as the ready reply in the rescue dialogue. Give an older arrival that still needs to supply a name a text field.
+
+Use brief status text during a wait and a clear action after a load failure. On dungeon stairs, use one caption for the destination floor and its combat Circle. Let creature posture, gathered magic and impact effects communicate attacks. Keep tactical coaching out of creature labels, battle panels and hunting charts.
+
 ## Instructions and SQL
 
 Use the labels the player can see. If a button says **Run**, tell the player to tap **Run**. A sign, heading, item caption or brief status such as "Saved" can be short when the context makes its meaning clear. Dialogue, narration, quest premises, task instructions, lessons and explanatory feedback follow the natural-prose rules above. A task instruction should state the action: "Show the names and cities of [tier]-tier customers in the [region] region" gives the player more direction than "[Tier]-tier customers in the [region] region." Feedback says what happened, where to look, or what the player can do next. Give actual numbers for rewards and healing when the game knows them.
@@ -73,6 +77,8 @@ During the prose pass, restore omitted grammar wherever brevity has made a line 
 Bly's request identifies both records and why he is comparing them. When the result comes back, he can check the missing invoices against delivery slips. The player gets a reason to learn the join before seeing its syntax.
 
 ## Decision log
+
+- 2026-12-05. Creation asks for name and class before the visual preview. Dungeon stair captions carry destination and combat Circle. Creature attack preparation is conveyed through the scene.
 
 - 2026-11-29. Casey chose images and icons as the default for menus so players can learn recurring actions through use. Keep visible text for decisions, consequences and teaching.
 

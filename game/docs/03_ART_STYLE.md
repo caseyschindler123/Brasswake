@@ -1,14 +1,12 @@
 # Brasswake: art style and art pipeline
 
-Last updated: 2026-11-28. Painted modular world/dungeon architecture is verified at `639f24e`; see the closed [rollout plan](plans/2026-11-25-world-architecture.md) and release history. Character motion, intro/menu continuity and world presentation are verified at `d3850c3`; see the closed [polish plan](plans/2026-11-24-animation-and-world-polish.md) and release history. This covers image style, asset preparation, music sources and how they get into the game. Verified release identities and limitations are in [release history](RELEASE_HISTORY.md).
+Last updated December 5, 2026. This guide owns image style, source preparation, packing and visual review. The [measured town method](TOWN_DESIGN.md) and [dungeon design](DUNGEON_DESIGN.md) own spatial rules. [Release history](RELEASE_HISTORY.md) records verified source identities and review limits. [Diagonal world and character entry](RELEASE_HISTORY.md#diagonal-world-and-character-entry) covers the current estate, dungeon, creature and creation changes.
 
-Verification scope is owned by [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md), including its current gates and cosmetic/layout criteria. The [scope-based implementation](plans/2026-11-25-scope-based-testing-and-dev-mode.md) provides direct affected-scene checks and disposable Dev setup. Physical anchors, doorways, shared renderers and packing/cache contracts retain their relevant checks. Codex runs checks and opens captures; paid image/settings approvals remain unchanged.
-
-Use direct affected-scene captures or Dev gear/building presets for appearance work; use normal in-world interaction when checking physical entrances, ground anchors or placement. The [environment-use guide](05_CODING_WORKFLOW.md#choose-the-development-environment) distinguishes these checks. Dev starts muted and cannot establish audio quality/playback or a complete player journey. Only reviewed atlas families currently receive automatic cosmetic selection; a visual-looking edit in global CSS/shared code can still require full coverage.
+Use the [artwork review protocol](ART_REVIEW_PROTOCOL.md) for source, fit and play-scale evidence. The [verification workflow](05_CODING_WORKFLOW.md#choose-the-development-environment) distinguishes direct scene captures, ordinary movement and real audio or save checks. Choose coverage by the change and preserve the relevant physical entrance, grounded placement, and packed-art checks.
 
 ## The look in one paragraph
 
-Bright, colourful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. The world is seen top-down from a raised camera, from above and slightly in front, so roofs and front walls both show. The approved Tallyport rebuild uses a diagonal 2:1 projection. See [Measured town design](TOWN_DESIGN.md). Characters, creatures and props are a detailed hand-painted pixel look. Portraits, story scenes and the paper-doll figure are hand-painted illustration. The reference point Casey keeps returning to is Ultima Online: humans who look like real people, gear you can see on the body, a world that feels lived in.
+Bright, colourful medieval fantasy in clear daylight. Realistic proportions, nothing cartoonish, nothing grim. The world is seen top-down from a raised camera, from above and slightly in front, so roofs and front walls both show. Tallyport, all eight dungeon interiors and the area around owned estates use a diagonal 2:1 projection. See [Measured town design](TOWN_DESIGN.md). Characters, creatures and props are a detailed hand-painted pixel look. Portraits, story scenes and the paper-doll figure are hand-painted illustration. The reference point Casey keeps returning to is Ultima Online: humans who look like real people, gear you can see on the body, a world that feels lived in.
 
 Every prompt starts with the global style line kept in `art_prompts.json`:
 
@@ -18,7 +16,7 @@ Every prompt starts with the global style line kept in `art_prompts.json`:
 
 - **One finish standard for every visible game element:** shape, texture, lighting, perspective, scale and connection to its surroundings must meet the approved painted style. This applies to generated assets and code-drawn details alike. Jambs, lintels, corners, flashing, coping, signs, stair housings and roof junctions need the same care as characters, props, terrain and interface ornament. Inspect actual game-size and native-resolution images before accepting them; compare world objects with an adult and their supporting construction.
 - **Keep entrances visible:** buildings have fitted regional door surrounds with no entrance awnings or canopies. Framing sits outside the real aperture and moving leaf. Grade-level thresholds meet the land; stairs belong to actual changes of level.
-- **Every staircase shows support, direction and connection to another level.** Dungeon ascents belong in supported perimeter-wall recesses with continuous masonry/coping; a freestanding arch in a room centre fails the visual review. Descents belong in floor openings with thickness, a protective rim and steps visibly below grade. Match the surrounding material, wear, light and perspective, and compare with an adult at actual phone/desktop size. Check this spatial logic as well as alpha, joins, dimensions and visibility beneath fixed HUD labels. Move collision, interaction and reciprocal landings with relocated stairs.
+- **Every staircase shows support, direction and connection to another level.** Give ascents walls, landings or an exposed supporting structure that follows the stair outline. Fit descents into floor openings with thickness, a readable rim and treads visibly below grade. Vary the construction with the place and its use. Use low foreground rims where a full retaining face would hide the opening. Match the surrounding material, wear, light and perspective, and compare with an adult at actual phone/desktop size. Check this spatial logic as well as alpha, joins, dimensions and visibility beneath fixed HUD labels. Move collision, interaction and reciprocal landings with relocated stairs.
 
 - **No text** anywhere: no letters, numbers or signs with writing. A shop sign is a picture, such as crossed staves or a tankard.
 - **Transparent sheets have nothing behind the subject.** Every transparent-background sheet must carry both lines below. If a prompt is missing them, ask Casey before changing the prompt master:
@@ -58,7 +56,7 @@ Missing or loading art must not silently reveal a crude production fallback. Pre
 
 Use the [character art master register](character-assets/README.md) for the required figures, wearables, movement, horses and measured fits. Resolve the asset ID and source coordinate system there before creating a new painting or changing an existing fit.
 
-Use the original [walk and run study](PAINTED_MOVEMENT_REFERENCE.md) for silhouette and timing references. For current movement, use the [body and heading records](character-assets/gait.md) and the actual equipped actor at its authored gait phase. Follow the painted finish and the elevated gameplay camera for combat. The frontal inventory doll has a separate projection and registration.
+Creation combines the fitted frontal doll for a still front view with the fitted directional actor for turns and walking. Check skin tone, hair and clothing in that preview and again on the Marigold with the same saved appearance. Use the original [walk and run study](PAINTED_MOVEMENT_REFERENCE.md) for silhouette and timing references. For current movement, use the [body and heading records](character-assets/gait.md) and the actual equipped actor at its authored gait phase. Follow the painted finish and the elevated gameplay camera for combat. The frontal inventory doll has a separate projection and registration.
 
 The six bald identities cover two body templates and the Standard, Dark and Light presets. Each has a frontal doll and five painted world projections. Preserve the original eyes, expression, jaw and collar. Use each projection’s buzz roots, crown, ears and shoulder guide. Keep hair color on strand-owned pixels. Long cuts use free and compressed layers with a natural nape exit. The cap, coif and hood have distinct ear and shoulder requirements. Consult the [fit lookup and scoped exceptions](character-assets/README.md#which-fit-to-use).
 
@@ -76,7 +74,9 @@ World frames compose lazily through bounded caches and generated ground/head/han
 
 ## Creatures
 
-The existing directional paintings provide the basis for alert, wind-up and strike motion across the roaming and dungeon roster. Existing painted humans use their action frames. Creature poses shift the upper body over the existing ground point, with different weight shifts for casters, heavy blows, leaps and ordinary strikes. Attack glow, projectile and impact share a species-specific palette. The creature's movement and gathered magic provide the wind-up cue. [World creature combat](plans/2026-12-04-world-creature-combat.md)
+The shipped creature controller reuses painted facings and distance-driven gaits. Alert, preparation and release move the body around the registered support point, with distinct weight shifts for casting, heavy blows, leaps and dragon attacks. Keep feet, flight baseline, shadow and selection bounds registered. Human opponents use their fitted action frames.
+
+Species-specific releases include physical shots, travelling spells, breath cones, a lightning line and aimed area effects. For example, the Rivet Thrower fires a physical shot, the Crystal Seer uses a lightning line, and the Ashwing Dragon hurls a slower bursting fireball. Use body pose, gathered magic, the released effect and its impact to communicate danger. Keep predictive ground marks and tactical coaching out of ordinary encounters. Solid cover stops a shot and damage resolves at impact. Passive, tamed and stable actors follow their own activity paths. [Creature attack definitions](../src/creature_attacks.js) · [Creature combat build and study](plans/2026-12-04-world-creature-combat.md)
 
 Cinder Drakes and Ashwing Dragons have separate painted bodies and five authored headings. Their three opposite headings mirror the corresponding paintings. The packer registers the bearing claws to a common origin so wings and tails can extend around the feet without lifting the creature off its shadow. Variant humanoids can use existing fitted equipment, while other related forms use the accepted family sprite at a species-specific scale. The [source receipt](../../arttools/monster_family_sources.json) records the four built-in ImageGen sources, their prompts, hashes and ground points. Replay with `python arttools/monster_families.py <raw-dir>`.
 
@@ -103,20 +103,12 @@ Existing four-direction walk sheets keep their painted gait phases, with a fores
 
 ## Buildings, homes, places
 
-Each of the eight towns has separately painted cottage, homestead, great house and manor façades. The 33rd design is Aldermoot’s enclosed keep. Estate walls face south square to the map. Horizontal roof ridges, eaves and sills follow the east–west town grid. Visible roof slopes and eave shadows supply depth. Each open door uses its existing individually painted leaf and passage, refitted inside the new painting’s measured jambs. The preview, final façade, aperture, cutaway and movement boundary share the same measured foundation. Door openings and window proportions use a standing player as the scale reference. The estate packing receipt records source filenames, source-space measurements, the door patch aperture and the inferred rear outline. The earlier estate images serve saved estates awaiting conversion. The estate art pack also includes the physical stall, split-rail fence and tilled soil. [Walk-in estate and coastal property plan](plans/2026-12-03-walk-in-estates-and-coastal-property.md)
+All eight architect styles use registered foundations and regional material profiles for four house tiers. Aldermoot also offers the castle, for 33 blueprints. The shared outdoor camera projects the finished roof and wall planes, openings, floor cutaways, doors, fences, stalls, cultivated plots and placement preview from the physical estate. Use the standing player for scale. Keep stairs, furnishings and the movement boundary tied to the same plan as the façade. Existing irregular homes can keep their original footprint and door clearance. The shared modular kit renders legacy paintable houses.
 
-The north–south split-rail fence uses a separate raised-camera painting with vertically registered ground contacts. Its matching post frames gates and dry fence ends at the shore. The east–west kit still supplies front runs and stall faces. The actionable source, alpha cleanup and exact crops are recorded in `arttools/estate_fence_source.json`. Repack with `node arttools/estate_fence_art.cjs <image archive> <sharp@0.34.5 module directory>`. [Fence and setback plan](plans/2026-12-03-estate-fence-and-setback.md)
+The released household sheet supplies reusable surface textures. Roof profile and pitch vary by town, while the tier sets storeys and window rows. The castle uses a stone terrace, twin slate rooflines and four crenellated towers. Older closed and open walk-in images still serve the catalogue and level-camera façade. Source crops and foundation traces remain recorded. [Diagonal household build](plans/2026-12-04-diagonal-households.md) · [Walk-in estate source history](plans/2026-12-03-walk-in-estates-and-coastal-property.md)
 
-- **Buildings (C, X banks, DX dojos):** each building stands alone with no yard, fence or path. The roof and the front wall with its door both show. Each town has its own materials:
-  - Tallyport: timber frames, cream plaster and clay tile roofs by the harbour
-  - Brackwater: stilt houses
-  - Haverly: golden sandstone
-  - Four Fords: red brick and thatch
-  - Cinderwick: black basalt and copper
-  - Kell: cave stone with blue crystal lanterns
-  - Highwatch: grey stone under snow
-  - Aldermoot: white marble, columns and bronze domes
-- **Legacy player homes (Y):** walls are pale off-white and roofs mid grey for repainting. New modular owned facades apply material-specific surface tinting to regional components, retaining grain, relief and separate door/window detail.
+Physical stalls and fenced yards reuse the reviewed painted fence, post, soil and stall pieces where the camera calls for them. Repack the side fence and post from [the source receipt](../../arttools/estate_fence_source.json) with `node arttools/estate_fence_art.cjs <image archive> <sharp@0.34.5 module directory>`. The historic C buildings, X bank, DX dojo and Y player-home sheets remain in source records. The active game uses measured façades, modular components and numeric legacy collision dimensions. [Art retirement](plans/2026-12-04-diagonal-art-retirement.md)
+
 - **Mountain ranges (U):** a whole massif filling a wide image. Its foot thins out to nothing so it can sit on any ground. No sky, no ground.
 - **Ground textures (V):** seamless and tileable, seen from directly above, no single large feature, even light. The left edge matches the right and the top matches the bottom.
 - **Interiors (DI and the like):** the floor fills the picture and the back wall is a band across the top fifth, with a doorway in the middle of the bottom edge. They're empty, because the game places people and props.
@@ -171,7 +163,7 @@ Rebuild with pinned Pillow 12: `python -I arttools/cartography_art.py --raw-dir 
 
 ### Dungeon kit (2026-11-22)
 
-Release `dungeon-rebuild-2026-11-22` adds an independent dungeon kit. Fifteen new raw sheets keep the original names DT01–08 (opaque 2×2 material sheets), DP01–03 (transparent 4×4 prop/barrier sheets) and DM01–04 (transparent 2×2 creature sheets). This isolated run uses `arttools/dungeon_prompts.json`, the same global style and a byte-identical copy of the existing `make_art.py`, with its model and high quality settings unchanged. Casey's full-rebuild request authorizes these new images; the master prompt file and all existing raw output remain untouched. The first terrain/prop/creature sheets were generated and visually inspected before the remaining run. All 15 succeeded.
+The November 22 release `dungeon-rebuild-2026-11-22` added an independent dungeon kit. Its 15 raw sheets used the original names DT01–08 (opaque 2×2 material sheets), DP01–03 (transparent 4×4 prop/barrier sheets) and DM01–04 (transparent 2×2 creature sheets). The isolated run used [its prompt file](../../arttools/dungeon_prompts.json), the same global style and a byte-identical copy of the existing `make_art.py` with its model and quality settings unchanged. Casey authorized that run. The master prompts and existing raw output were preserved. The first terrain, prop and creature sheets were visually inspected before the rest of the run. All 15 succeeded.
 
 The packer `arttools/dungeon_art.py` reads recorded source hashes and crops from `arttools/dungeon_art_inputs.json`. It packs the retained 32 material textures and 32 transparent props into `game/art/dun/kit.webp`, and 16 living creatures into `game/art/dun/mobs.webp`. It generates `game/src/artdungeon.js`. Materials use reviewed repeat crops and edge cross-fades; connected-component masks retain silhouettes crossing nominal cell boundaries. Props stay isolated, alpha is preserved, and sprite scales come from `Dungeons.species`. Existing atlases are not repacked. No additional walking/fallen sheets are claimed; creatures without fallen art use the existing rotated living-sprite fallback.
 
@@ -183,39 +175,39 @@ work/.venv-live/Scripts/python.exe -I arttools/dungeon_art.py work/dungeon-art/o
 
 The dungeon release brought the accepted manifest to 514 files; the subsequent world release added eight atlases. `arttools/packed_manifest.json` is authoritative for the current asset inventory. The dungeon release's deterministic replay matched all three atlas hashes and the generated coordinates. All material, prop, barrier and creature contact sheets were opened and reviewed for that release. Dungeon materials repeat across rooms and use separate wall, liquid, bridge and decoration layers. Layout changes use tile data.
 
-The local agent generates requested images directly with `C:\Users\caseys\source\SQL Game\kit\make_art.py`. There is no hand-off to another agent and Casey does not paste requests elsewhere. Raw output stays under `SQL Game`, with current PNGs in `kit/out/`. Running the art rebuild does not run this image script.
+Use the approved image-generation workflow for the requested asset family. In the legacy source archive, the generator is `kit/make_art.py` and current raw output belongs in `kit/out/`. The art rebuild reads existing inputs.
 
-1. **Use the master prompt base:** `SQL Game/kit/art_prompts.json`. `art/base/art_prompts.json` is a read-only snapshot. The master currently has 74 sections; its style and first 51 sections match the snapshot. Preserve the additional sections and Casey's prompt fixes.
+1. **Use the master prompt base:** `SQL Game/kit/art_prompts.json`. `art/base/art_prompts.json` is a read-only snapshot. The tracked snapshot preserves the original prompt base. Keep any later sections and Casey’s prompt fixes in the master archive.
 2. **Ask before changes:** do not change `art_prompts.json`, the image script's model or its quality settings without Casey's approval. Do not put API keys in files or chat.
 3. **Test first:** make a small test kit before a full image run. Obtain Casey's explicit go-ahead before any paid full run. Fix pipeline problems in the pipeline; never regenerate existing art to hide a packing or slicing defect.
 4. **Keep output names:** sections have an id, name, size, background, brief with an `{item}` slot, and items. Output names are `<ID><nn>[_q]`. Never rename output files or overwrite, move, edit or delete existing raw art during a rebuild.
-5. **Legacy ZIPs:** extract each into its own new empty directory under ignored `work/`, never into SQL Game. Treat uploads as untrusted and run Python with `-I`. The current 22 ZIPs are inventoried under `work/extracted/`.
+5. **Legacy ZIPs:** extract each into its own new empty directory under ignored `work/`, never into SQL Game. Treat uploads as untrusted and run Python with `-I`. The original inventory recorded 22 ZIPs under `work/extracted/`.
 
 ### Bilge Vaults approach and interiors
 
-The Bilge surface entrance uses one painted harbor berm with a recessed lantern, descending stairs and a riverside winch. Rope Cellars, Flooded Stores and Drowned Court retain their coordinated interior approach paintings, including the quay wreck and harbor memorial.
+The Bilge surface entrance uses one painted harbor berm with a recessed lantern, descending stairs and a riverside winch. The earlier Rope Cellars, Flooded Stores and Drowned Court used coordinated interior paintings, including the quay wreck and harbour memorial. The released diagonal Bilge uses measured interior stairs, walls and its own landmarks. The blue coil still marks the optional high-locker route.
 
 ### Seven paired dungeon approaches and keeper landmarks
 
-The built-in image generator supplies 39 separately packed paintings. Each dungeon has two matching surface faces and one keeper landmark. The 18 floor links share their individual painted door, lift, cleft or stair on both ends. The reverse end mirrors the visible hardware and shifts the light on the approach. Build a solid landform or structure behind every outdoor opening. Match the surrounding terrain, anchor the painted sill to the walkable approach, and keep existing water and occupied features intact. Keep the ground beneath actors readable and judge silhouette and scale at the playing camera.
+The earlier seven-dungeon build packed 39 paintings, including matching surface faces, keeper landmarks and 18 painted floor links. Those interior paintings are historical sources. The 32 released diagonal floors use 24 measured interior connections and region-specific scene materials. Build a solid landform or structure behind every outdoor opening. Match the surrounding terrain, anchor the painted sill to the walkable approach, and keep existing water and occupied features intact. Keep the ground beneath actors readable and judge silhouette and scale at the playing camera.
 
 The eight outdoor entrances use individual transparent paintings with registered dry sills. Their silhouettes identify a harbor cellar, sluice, barrow, root passage, foundry, geode, ice gallery and civic archive. Preserve the road and crossing tiles around each entrance. Solid placement checks for a short bypass and fades the painting when it overhangs the player on the rear approach. Replay the new paintings, sign boards and vial with `python -I arttools/surface_art.py <raw-dir>`. Source hashes are in `arttools/surface_art_inputs.json`. The ten raw paintings are archived under `Documents/Brasswake Art Sources/gameplay-surface-art-2026-12-01`.
 
-The [expedition artwork receipt](../../arttools/dungeon_expedition_art_inputs.json) records the original prompts, source hashes and reviewed splits for the former approach paintings. The 32 diagonal floors now draw measured flights and gate walls and use their own landmarks. The eight painted outdoor entrances still share their original approach and sill registrations.
-
-## Packing art into the game
+The [expedition artwork receipt](../../arttools/dungeon_expedition_art_inputs.json) records the original prompts, source hashes and reviewed splits for the former approach paintings. Its interior portal paintings and gate atlas were retired in the December 5 release.
 
 ### Diagonal dungeon materials
 
 The [measured place briefs](DUNGEON_DESIGN.md) describe the location palettes, signature silhouettes, light and use. Each region uses a built-in ImageGen reference sheet with a landmark, fixture, walkable material and wall material. Exact prompts, immutable source names, hashes and crops are in the [diagonal art register](../../arttools/dungeon_diagonal_inputs.json). The [packer](../../arttools/dungeon_diagonal_art.cjs) writes the separate material and scene cuts under `game/art/dun/diagonal/`. It uses the locked Chromium browser and the original archived PNGs under `Documents/Brasswake Art Sources/diagonal-dungeons-2026-12-04`.
 
-Project wall returns, bridge edges and stair flights from the measured outline. Run masonry courses over consecutive bays. Use broken natural heights and tracked texture offsets in rock. The stair renderer applies floor texture to treads and puts shaded wall material on the risers, cheeks and aperture. Keep landmark and fixture contacts on their registered footprints. Only player-dependent foreground pieces fade.
+The 32 diagonal floors and 24 paired stair connections share the same projection. Project wall returns, bridge edges and stair flights from the measured outline. Run masonry courses over consecutive bays. Use broken natural heights and tracked texture offsets in rock. The stair renderer applies floor texture to treads and puts shaded wall material on the risers, cheeks and aperture. Keep landmark and fixture contacts on their registered footprints. Only player-dependent foreground pieces fade.
+
+## Packing art into the game
 
 **Where art lives:**
 
 | Data | Location | Committed? |
 |---|---|---|
-| Master prompts, image script, raw PNGs | `C:\Users\caseys\source\SQL Game` (`kit/art_prompts.json`, `kit/make_art.py`, `kit/out/`) | No; read-only during rebuilds. |
+| Master prompts, image script, raw PNGs | External source archive (`kit/art_prompts.json`, `kit/make_art.py`, `kit/out/`) | No; read-only during rebuilds. |
 | Prompt snapshot and recorded cuts | `art/base/art_prompts.json`, `art/sliced/manifest.json` | Yes; preserve both. |
 | Pipeline and manifests | `arttools/` | Yes. |
 | Extracted ZIPs, sliced pieces, logs and local environments | ignored `work/` | No. |
@@ -226,21 +218,22 @@ Project wall returns, bridge edges and stair flights from the measured outline. 
 From the repo root, run the pinned local Python environment:
 
 ```powershell
-work/.venv-live/Scripts/python.exe -I arttools/build_art.py "C:\Users\caseys\source\SQL Game"
+$rawArchive = '<path to the raw art archive>'
+work/.venv-live/Scripts/python.exe -I arttools/build_art.py $rawArchive
 ```
 
 The entry point checks inputs and runs these stages in order:
 
 1. **Slice:** replay the active sheets from `art/sliced/manifest.json` into `work/sliced/`, preserving crop boxes, foot points, cells and per-piece cleanup. Backgrounds, ground textures, portraits and mountain ranges retain their existing whole-image handling. Supported new sheet IDs use detection.
 2. **UI:** UI01-04, UJ01-02, UK01-02 into `game/art/ui/`.
-3. **Main:** sliced sheets into characters, creatures, buildings, props, backgrounds and icons, plus `game/src/artdata.js`. The later 64-creature extension consumes 32 MW/ML/MR/MP and fallen MWD/MLD/MRD/MPD sheets and extends the creature atlases in their original decode/re-encode order.
-4. **Dojo:** DG/DS/DP/DH/DI/DJ sheets into `game/art/dj/`, portraits, prizes, story art, and `game/src/artdojo.js`.
+3. **Main:** active slices into characters, creatures, props, backgrounds and icons, plus `game/src/artdata.js`. The later 64-creature extension consumes 32 MW/ML/MR/MP and fallen MWD/MLD/MRD/MPD sheets and extends the creature atlases in their original decode/re-encode order.
+4. **Dojo:** DS/DP/DH/DI/DJ sheets into `game/art/dj/`, portraits, prizes, story art, and `game/src/artdojo.js`.
 5. **Body:** 178 HW/HR/HA/HK/HP/HH/HF/HM/HX/HI sheets into `game/art/hb/`, equipment icons and `game/src/artbody.js`. Existing anchor, stride and hood-face processing stays in place.
 6. **Kit:** KT02, KT04-06, KF01 and KW01 into `game/art/kit/k1.webp` and `game/src/artkit.js`.
 
-Every required sheet is present. Recursive discovery prefers current `kit/out` over archived/test copies, excludes references and replaced files, and freezes the selected paths for the whole run. Current HW01 and HR01 match the full pass-12 archives; the old test ZIP has different versions. Input hashes and fonts/music hashes are checked after the build. Environment overrides remain supported; see `REBUILD_ART.md`.
+Recursive discovery prefers current `kit/out` over archived/test copies, excludes references and replaced files, and freezes the selected paths. The original pass-12 archive documents the matching HW01 and HR01 sheets. The legacy entry point checks selected input hashes and font/music hashes. Newer material, creature, fitted-character and venue assets use their own replay tools. [Rebuild art](../../REBUILD_ART.md)
 
-**Baseline and validation:** use Pillow 12.0.0 and the versions in `arttools/requirements.txt`. `verify_art.py` lists exact matches, missing/extra files and hash differences. The accepted local output hashes and image dimensions live in `arttools/packed_manifest.json`; the old live manifest stays available for comparison. Require unchanged generated `art*.js`, dimensions consistent with original packer geometry, and a visual check of title, town, fight, bag, paper doll, dungeon, dojo and room at 390×720. There are no live reference image bytes, so do not claim measured live pixel differences. No raw image or generation setting is changed to settle an encoding difference.
+**Baseline and validation:** use Pillow 12.0.0 and the versions in `arttools/requirements.txt`. `verify_art.py` lists exact matches, missing/extra files and hash differences. The accepted local output hashes and image dimensions live in `arttools/packed_manifest.json`; the old live manifest stays available for comparison. Require unchanged generated `art*.js`, dimensions consistent with original packer geometry, and a visual check of title, town, fight, bag, paper doll, dungeon, dojo and room at 390×720. The historical live hash reference contains no image bytes. Measure pixel differences only when the actual reference images are available. No raw image or generation setting is changed to settle an encoding difference.
 
 **New art:** add the needed packer input and game hook, keep the new sections' numbering, and inspect contact sheets and phone screenshots before shipping. Check facing per row, scale against the hero, sprite alignment and leftover glow. Stand-in generators remain available for testing hooks before approved art arrives. Packing is local and does not require Casey to upload old raw art again.
 
@@ -311,10 +304,8 @@ Casey approved up to $20 for this run. The two-image comparison and all 20 produ
   - KP and KF pieces don't sit on an even 4×4 grid, so cut them by connected shape (alpha ≥ 200), not by 256 px cells. Objects come back at alpha 250–254 with a faint haze below alpha 60 around them. Clamp the alpha to remove it.
   - Scales that looked right in a mock at 48 px per tile: wall texture 0.22, stone 0.13, roof 0.15, inside wall 0.20, floor 0.16, door 84 px tall, furniture about 0.3–0.36.
 
-## Known art issues
+## Art checks to retain
 
-- Pixel-art walks sometimes come back with little leg movement. The packer compensates.
-- Mid-tone grips came back maroon once. The prompts now ask for natural brown.
 - The largest mountain ranges are upscaled up to 2.7× on a phone.
 - Worn cloaks, gloves and footwear use the shipped painted layers. Check the clasp beneath loose hair, independent hand finish and sole contact on the wearer. [Wearable fit register](character-assets/gear.md)
 
@@ -324,9 +315,11 @@ The new-only `arttools/prologue_prompts.json` supplies one authorized built-in i
 
 ## Living places and actor readability
 
-Buildings and dungeon masonry use the regional component system above. Service plaques share their symbols with discovered map destinations. Natural ground feathers through texture masks. Across every town and the wilderness, grass, sand and exposed rock should meet in a continuous fade, including after a player returns to an area. Shallows deepen gradually along a shelving shore. Deep water can meet the bank directly at a steep drop or a working quay. Fit outdoor construction materials beside a standing adult at the playing camera. Ordinary cobbles read as boot-sized stones, long deck boards have distinct seams that stay readable at phone size, and dressed quay stones read larger than street cobbles. Aldermoot’s cut plaza tiles retain their original full-size repeat. Constructed paving ends in fitted masonry courses with joined corners and restrained relief. On the waterfront, the seawall texture forms a retaining face under the beveled coping. Timber rims and end boards finish exposed plank decks. The painted dirt of a path blends directly into the adjoining ground. Flat gray rock blends at its edges and reads as walkable ground. Raised cliff faces and boulders show where movement stops. Subdued smoke follows fitted chimneys. Dungeon props remain in supporting wall recesses, with low-contrast room-scale floor details. Visible-only drips, ripples and motes preserve readability.
+Buildings and dungeon masonry use the regional component system above. Service plaques share their symbols with discovered map destinations. Natural ground feathers through texture masks. Across every town and the wilderness, grass, sand and exposed rock should meet in a continuous fade, including after a player returns to an area. Shallows deepen gradually along a shelving shore. Deep water can meet the bank directly at a steep drop or a working quay. Fit outdoor construction materials beside a standing adult at the playing camera. Ordinary cobbles read as boot-sized stones, long deck boards have distinct seams that stay readable at phone size, and dressed quay stones read larger than street cobbles. Aldermoot’s cut plaza tiles retain their original full-size repeat. Constructed paving ends in fitted masonry courses with joined corners and restrained relief. On the waterfront, the seawall texture forms a retaining face under the beveled coping. Timber rims and end boards finish exposed plank decks. The painted dirt of a path blends directly into the adjoining ground. Flat gray rock blends at its edges and reads as walkable ground. Raised cliff faces and boulders show where movement stops. Subdued smoke follows fitted chimneys. Dungeon landmarks use measured contacts and readable silhouettes. Fixed furnishings can use wall recesses or stand on an appropriate platform. Keep floor details low-contrast behind actors. Visible-only drips, ripples and motes preserve readability.
 
-Use the current fitted actor and its authored gait phases for gameplay. The anatomical bake below documents an earlier release. Actor separation uses ground shadows and a very thin, low-opacity dark edge; Casey rejected the stronger early outline. Twelve-pixel overhead names follow rendered head/silhouette geometry. Real-iPhone visual approval remains external.
+Use the current fitted actor and its authored gait phases for gameplay. Actor separation uses ground shadows and a very thin, low-opacity dark edge; Casey rejected the stronger early outline. Twelve-pixel overhead names follow rendered head/silhouette geometry. Real-iPhone visual approval remains external.
+
+The original pixel walk pack compensated for paintings with limited leg movement. Early prompts specified natural brown grips after some mid-tone grips rendered maroon. These notes describe earlier production passes.
 
 ## Legacy anatomical human locomotion
 
@@ -347,6 +340,8 @@ The stable and casino fittings use a new curated painted sheet, packed by `artto
 Casey requested complete generated paperdoll heads whose hair and beard are painted together. The final selection is a smaller curated set of complete styles for each body, with skin/hair colour choices retained and legacy appearances mapped to a close style. This replaces independent hair/beard selection in the paperdoll. Production follows a same-face proof, transparent isolated heads/neck, fixed skull landmarks, source receipts and reproducible packing. Headwear stays separately fitted. Existing tiny directional actors use matching curated hair/beard recipes and their calibrated attachments. The twenty-four selected heads are packed into two 1152×768 transparent atlases by `arttools/head_art.py`; `head_art_inputs.json` and `head_art_prompts.json` preserve exact source hashes, prompts, crops and skull landmarks, and `src/artheads.js` is generated. `HeadPortraits` uses bounded tinted complete-head canvases with one coherent face/hair/beard image; no beard or hairstyle bitmap is placed separately on the large paperdoll. The original generated horse/head filenames and receipts are archived in `C:/Users/caseys/source/SQL Game/brasswake_equipment_towns_2026_11_25/`. Replay with the pinned art environment and that directory as `--raw-dir`. Opened same-face, palette, full-body/collar, hat and material captures at 390×720 and 1280×800; source replays were byte-identical. Published source and verification evidence are in [release history](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) and the closed coordinated plan.
 
 ## Decision log
+
+- 2026-12-05 — Document the released household geometry, diagonal dungeon materials, combat cues and fitted creation preview. Keep selected art proofs scoped to the source, view and revision.
 
 - 2026-12-04: Retire the legacy bank and dojo exterior atlases and the superseded expedition paintings and gate atlas. Keep the measured town landmarks, painted outdoor dungeon entrances, and the materials, props and creatures still used by the diagonal dungeon scenes. The connected architecture kit replaces the original regional, rural and paintable-home façades. The old collision dimensions and estate door fractions remain as numeric registrations for existing worlds. Walk-in estate images still serve the building catalogue and the level-camera façade.
 

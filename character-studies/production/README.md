@@ -2,7 +2,9 @@
 
 Use the [current character register](../../game/docs/character-assets/README.md) for fit selection. The full-figure and extracted-hair recipes below reproduce earlier source packets. The current renderer composes fitted identities, wardrobe, material ownership and the [equipped arm](../../game/docs/character-assets/measurements/frontal-equipped-grip.md) on the underlying body. Replay the owning packer for the specific layer.
 
-This pass uses the approved lean man and woman with their original curly and tied-back hair. It contains tunic, split robe, leather, mail, standard plate and Knight’s Plate. Each outfit has 128 unique walk and run paintings across the two bodies, five painted views each for standing and sitting, and two separately painted frontal dolls. The renderer mirrors the appropriate half-stride and restores the anatomical grip after mirroring. The packer registers sole points on the painted contours using the fitted gait as a guide. The renderer uses those points for visible contact and equipment alignment while retaining the existing stride and projected clearance.
+## Original full-figure production pass
+
+This pass used the approved lean man and woman with their original curly and tied-back hair. It contains tunic, split robe, leather, mail, standard plate and Knight’s Plate. Each outfit has 128 unique walk and run paintings across the two bodies, five painted views each for standing and sitting, and two separately painted frontal dolls. The renderer mirrors the appropriate half-stride and restores the anatomical grip after mirroring. The packer registers sole points on the painted contours using the fitted gait as a guide. The renderer uses those points for visible contact and equipment alignment while retaining the existing stride and projected clearance.
 
 The color and finish-mask bands share each packed page. Cloth dye, leather and metal finishes, skin and hair color reuse the paintings. Fixed fittings keep their paint. Held items, shields, jewelry and named slot items use the game catalog. The six fitted outfits now serve every human character. Build widths follow the bodies and equipment sockets while the original skull scale stays fixed. Combat preserves the fitted 12-phase body poses and item sockets and draws colors sampled from these outfit paintings. The separately painted side action sheets remain source studies.
 
@@ -12,7 +14,7 @@ The shaggy cut and low braid use an extracted strand sheet with five world views
 
 The fishing cast opens a query sheet. Production and gathering interactions also use their existing query interfaces. World workers that carry a book, hammer or staff keep those existing attachments. The production pass adds no new world interaction states.
 
-## Rebuild and inspect
+## Replay the original source packets
 
 Run from the repository root with Node, Python and the packages in [requirements.txt](../requirements.txt). The original [source receipts](sources.json) identify the approved paintings and guides. The [hairstyle receipt](hairstyle-sources.json) records the new full figures and the exact action reference images and positions. The archived references are part of the input.
 

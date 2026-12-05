@@ -1,5 +1,7 @@
 # Side outfit and material proof
 
+This archive is the east-facing outfit and tint study. Use the [character register](../../game/docs/character-assets/README.md) for the released outfit, skin and equipped grip at each view.
+
 Open the [offline wardrobe](wardrobe.html) directly from a clone. Choose an outfit and gait. Pause and use **Next frame** to compare the same phase against Tunic or Steel plate. **Paper dolls** shows the separate frontal pair for the selected outfit.
 
 [Side walk](side-walk.gif) · [Side run](side-run.gif) · [Frontal paper dolls](paper-dolls.png)

@@ -4,7 +4,9 @@ Source reviews recorded 2026-11-22 and 2026-11-23; the boat-intro/writing releas
 
 Use [05_CODING_WORKFLOW.md](05_CODING_WORKFLOW.md) for current gates and scope-based criteria, with implementation tracked in the [testing plan](plans/2026-11-25-scope-based-testing-and-dev-mode.md). A wording edit does not by itself require a complete profession journey; changed teaching, branch/checkpoint or progression behavior needs its affected checks under the current gate. Direct Dev setup does not prove an earned first-day path. Historical case counts and observations in this register describe the original releases and are not instructions to rerun every case for every edit.
 
-## Current intro correction
+## Character entry and earlier intro corrections
+
+The December 5 diagonal world release changed the standard creation and entry flow. The name and class precede the appearance preview. Tamsin’s name question offers the already saved name as the reply. A legacy checkpoint awaiting a name still offers a text field. Entry coverage runs through new and returning characters, boat checkpoints and the guided first day. See [release evidence](RELEASE_HISTORY.md#diagonal-world-and-character-entry) for the cases and limits. The scoped changes leave the original editorial coverage below as a historical record.
 
 The animation/world-polish release `d3850c3`, verified on 2026-11-25 UTC, revises Tamsin’s deck conversation and Odalys’s first explanation to establish SQL’s skilled-action purpose before manifest practice. Character selection moves from repeated dialogue controls to the portrait menu, preserving arrival checkpoints and name drafts. Source review and targeted browser verification are recorded in [the plan](plans/2026-11-24-animation-and-world-polish.md); exact release identity and hosted evidence are in [release history](RELEASE_HISTORY.md#character-motion-intro-and-world-presentation). This targeted correction does not certify a new whole-script source review or human editorial approval.
 
@@ -50,7 +52,9 @@ Total 84 contract premises and 63 attached lesson explanations revised. Optional
 
 ## Dungeon story review map
 
-`dungeons.js` floor notes are old workers’ records. The follow-up source review covered all 28 notes and species descriptions. Revised instruction-like notes into past observations where the named prop or action is not playable; valve/wheel hints use the actual control/gate names. Removed an unsupported Corin-at-the-capital callback and an Ice Wisp slowing promise that combat does not implement. Floor names, geometry, IDs and combat data are unchanged. Notes may describe an object as part of the setting. Instructions that suggest a usable lever, opening, or interaction need an actual affordance. The eight regional summaries in `quests.js` use the same name and keeper as the playable expeditions. Conditions for keeper loot and final chests are gameplay, separate from the step where a table is added to the Ledger.
+This inventory records the 2026-11-23 follow-up on the 28-floor build. The [current 32-floor catalog](02_GAMEPLAY.md#dungeons) and [measured dungeon design](DUNGEON_DESIGN.md) describe playable geometry. The December 5 technical verification covers measured routes and interactions. The 28-floor editorial table retains its original scope.
+
+`dungeons.js` floor notes are old workers’ records. The follow-up source review covered the 28 notes and species descriptions in that build. Revised instruction-like notes into past observations where the named prop or action is not playable; valve/wheel hints use the actual control/gate names. Removed an unsupported Corin-at-the-capital callback and an Ice Wisp slowing promise that combat does not implement. Floor names, geometry, IDs and combat data are unchanged. Notes may describe an object as part of the setting. Instructions that suggest a usable lever, opening, or interaction need an actual affordance. The eight regional summaries in `quests.js` use the same name and keeper as the playable expeditions. Conditions for keeper loot and final chests are gameplay, separate from the step where a table is added to the Ledger.
 
 | Dungeon | Floor groups reviewed | Story facts to preserve |
 |---|---|---|

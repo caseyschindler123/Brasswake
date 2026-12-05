@@ -1,6 +1,6 @@
 # Measured town design
 
-Use this method for new or rebuilt towns. Tallyport is the first 2:1 design. The [Tallyport register](../src/tallyport_plan.js) owns the coordinates, dimensions, floor partitions, furniture, streets and entrances. The [street and interior build record](plans/2026-12-04-tallyport-streets-and-interiors.md) records the implementation and regressions.
+Use this method for new or rebuilt towns. Tallyport is the first 2:1 design. Owned estates and dungeon interiors use the same ground projection, with their own registered layouts. The [Tallyport register](../src/tallyport_plan.js) owns the coordinates, dimensions, floor partitions, furniture, streets and entrances. The [street and interior build record](plans/2026-12-04-tallyport-streets-and-interiors.md) records the implementation and regressions.
 
 ## Survey the working settlement
 
@@ -68,6 +68,12 @@ Check both visible orientations, inside and outside corners, deck and quay joins
 
 Compare the registered lots, door bays, routes and stair landings to the generated world. Walk from arrival through the square, approach doors on both orientations, turn a corner, use each service and walk each linked stair both ways. Include staff and actual furnishings. Check an upstairs save, an old surface save inside a moved parcel, dungeon return, regional gates and ferry. Check screen-direction controls and taps near the view edges. Open phone and desktop captures for the quay, street, cutaway, doorway, stair and furnished room. Record the released commit, verification and device limitations.
 
+## Owned estate geometry
+
+Use the blueprint’s measured foundation, opening and floor plans for the placement preview and the built house. Town material and roof profiles determine the roof shape, pitch and wall finish. Tier determines the storeys and window rows. Fit eaves, hip and gable returns, sills and roof intersections to those planes. On the Aldermoot castle, register the terrace and each crenellated tower against its standing-level footprint.
+
+Tie the gate, raised rails, shore corner, stall, crop rows and clearance quote to the same world coordinates. In the fence editor, a handle moves along one world axis. Compare the proposed boundary with the purchased boundary after confirmation and reload. Test along the edges of the camera transition, around the dry perimeter, at a coastal fence end and inside an occupied floor. Older parcels that cannot safely retrofit keep their original footprint and door clearance. [Household build and catalog](plans/2026-12-04-diagonal-households.md)
+
 ## Tallyport
 
 The formal core is 53 × 36 tiles from (294,909) through (346,944). Keep the stable, tavern and three detached harbour premises on their surveyed outer lots. The square is 17 × 6. The three 57 × 3 piers meet the 8 × 77 quay. Preserve the Marigold arrival (288,931), ferry (289,973) and fishing stance (238,932). The westward piers read up-left with the 2:1 camera.
@@ -130,6 +136,8 @@ Each dimension below counts 1.50 m modules from the northwest tile. Entrance cod
 | Horse yard | (316, 909) | 7 × 2 |
 
 ## Decision log
+
+- 2026-12-05 — Record the shared estate camera, measured shells and boundary editor now used by all 33 blueprints. Keep town parcel rules and estate save checks with their own layouts.
 
 - 2026-12-04 — Keep projected pier and coastal drop faces off adjoining walkable tops in both visible orientations. Check exposed water and foreground ground separately at normal and increased zoom.
 - 2026-12-04 — Adopt projecting building signs, full-body clearance checks at stair transitions and a bounded interior render cache as town design rules. The [Tallyport streets and interiors build plan](plans/2026-12-04-tallyport-streets-and-interiors.md) records their implementation and verified release.
