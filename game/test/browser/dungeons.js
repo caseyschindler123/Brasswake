@@ -528,20 +528,47 @@ for(let r=1;r<=8;r++){
     // The default component mode explicitly prepares positions in walk(),
     // while controls, SQL, travel, rewards and reload remain real UI actions.
     await f.evaluate(({r,expedition})=>{
-      __bw.S.sk={magery:100,healing:100,eval:100,meditation:100,resisting:100,inscription:100,lockpicking:100};__bw.S.attr={str:100,dex:25,int:100};__bw.S.mana=100;__bw.S.stamina=25;__bw.S.pages={['s'+r]:1};__bw.S.tonics=50;__bw.S.hp=75;
+      const archiveArcher=expedition&&r===8;
+      const s=__bw.S;
+      s.sk=archiveArcher
+        ?{magery:100,archery:100,tactics:100,meditation:100,resisting:100,parrying:100,lockpicking:100}
+        :{magery:100,healing:100,eval:100,meditation:100,resisting:100,inscription:100,lockpicking:100};
+      s.attr=archiveArcher?{str:100,dex:85,int:40}:{str:100,dex:25,int:100};
+      s.mana=s.attr.int;s.stamina=s.attr.dex;s.pages={['s'+r]:1};s.tonics=50;s.hp=75;
+
+      const archiveEnchantments={weapon:'power',shield:'vitality',armor:'vitality',
+        head:'vitality',hands:'focus',feet:'focus',cloak:'focus'};
+      let enchantGold=10000,enchantMats={1:80,3:80,4:80,6:100,sigil:80};
       for(const slot of ['weapon','shield','armor','head','hands','feet','cloak']){
-        const it=__bw.makeItem('legendary',r,slot,slot==='weapon'?'magery':undefined);it.bless=1;
-        __bw.S.inv.push(it);__bw.S.eq[slot]=it.id;
+        const discipline=archiveArcher?'archery':'magery';
+        let item=__bw.makeItem('legendary',r,slot,slot==='weapon'?discipline:undefined);
+        if(archiveArcher){
+          const effect=archiveEnchantments[slot];
+          // Circle VI benches can prepare this gear before the Archive keeper.
+          for(let level=0;level<4;level++){
+            const current=item.equipment?.enchantment;
+            if(current?.id===effect&&current.level>=4)break;
+            const result=EquipmentRules.applyEnchantment(item,effect,{circle:6,gold:enchantGold,mats:enchantMats});
+            if(!result.ok)throw Error('Cannot prepare '+slot+' enchantment: '+result.quote.reason);
+            item=result.item;enchantGold=result.gold;enchantMats=result.mats;
+          }
+          if(item.equipment?.enchantment?.level<4)throw Error('Endgame gear missing enhancement');
+        }
+        item.bless=1;
+        s.inv.push(item);s.eq[slot]=item.id;
       }
+      if(archiveArcher)s.hp=__bw.maxHp();
       __bw.S.er.a.audit={type:'hunt',tpl:'b'+r+'01',have:0,n:2,from:'Test hunt',x:'creature'};
       __bw.S.seen.fight=__bw.S.seen.fprompt=__bw.S.seen.loot=1;
       __bw.Combat.setSupply('draught');
       if(expedition){
         // Use learned support spells and a practiced shield for sustained combat.
-        __bw.S.sk.healing=0;
-        __bw.S.sk.parrying=100;
-        if(Progression.total(__bw.S)>Progression.CAP)throw Error('Expedition character exceeds the training cap');
-        for(const [slot,id] of ['magery.healing','magery.ward','magery.fireball','magery.force-wave'].entries()){
+        s.sk.healing=0;s.sk.parrying=100;
+        if(Progression.total(s)!==Progression.CAP||Progression.statTotal(s)!==Progression.STAT_CAP){
+          throw Error('Expedition fixture has invalid training totals');
+        }
+        const offense=archiveArcher?['archery.bodkin','archery.knee-shot']:['magery.fireball','magery.force-wave'];
+        for(const [slot,id] of ['magery.healing','magery.ward',...offense].entries()){
           Techniques.learn(__bw.S,id);
           if(!__bw.Combat.equip(id,slot).ok)throw Error('Missing expedition action '+id);
         }

@@ -62,12 +62,16 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade}){
   const low=mana<(mend?Math.max(attack.mana,mend.mana):attack.mana)||stamina<(attack.stamina||0);
   const ward=view.loadout.find(a=>a?.id==='magery.ward');
   const threats=Scene.ents().filter(e=>e.combat?.phase==='chase'&&Scene.combatFacts(e)?.distance<=3).length;
-  const surrounded=!!ward?.eligible&&mana>=ward.mana+attack.mana&&Scene.tacticalTime()>=wardUntil&&threats>=2;
-  const force=view.loadout.find(a=>a?.id==='magery.force-wave');
-  const fireball=view.loadout.find(a=>a?.id==='magery.fireball');
-  const canForce=force?.ready&&mana>=force.mana+12&&view.target?.distance<1.7&&threats>=2&&hp<maxHp*.7;
-  const canBurst=fireball?.ready&&mana>=fireball.mana+24&&view.target?.hp>=95;
-  const strike=canForce?force:canBurst?fireball:attack;
+  const archer=attack.id==='basic.archery';
+  const surrounded=(!archer||hp<maxHp*.88)&&!!ward?.eligible&&mana>=ward.mana+attack.mana&&
+    Scene.tacticalTime()>=wardUntil&&threats>=2;
+  const control=view.loadout.find(a=>a?.id===(archer?'archery.knee-shot':'magery.force-wave'));
+  const heavyAttack=view.loadout.find(a=>a?.id===(archer?'archery.bodkin':'magery.fireball'));
+  const resourceAvailable=(action,reserve)=>archer?stamina>=action.stamina+reserve:mana>=action.mana+reserve;
+  const canControl=control?.ready&&resourceAvailable(control,archer?10:12)&&
+    view.target?.distance<(archer?4.9:1.7)&&threats>=2&&hp<maxHp*.7;
+  const canBurst=heavyAttack?.ready&&resourceAvailable(heavyAttack,archer?20:24)&&view.target?.hp>=95;
+  const strike=canControl?control:canBurst?heavyAttack:attack;
   if(!beginner&&!attack.eligible&&!(hurt&&healing.eligible)&&!surrounded&&!(low&&recover.eligible)){
     const ids=new Set([...document.querySelectorAll('.creature-plate[data-creature-id][aria-pressed="false"]')].map(b=>b.dataset.creatureId));
     const alternate=Scene.ents().filter(e=>ids.has(e.id)&&!e.npcHunter).map(e=>Scene.combatFacts(e))
