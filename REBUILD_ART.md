@@ -45,8 +45,8 @@ The engine/content test must print `ALL GOOD`. For another PC, create a local Py
 
 1. `slice.py`: replay the manifest's boxes into working pieces, applying original alpha cleanup and C-sheet speck removal. Preserve recorded foot points, cell indices and other metadata. Whole backgrounds/ground, portrait quarters and mountain ranges keep their original handling. Mountain records contain final dimensions rather than crop boxes, so cleanup is repeated and its dimensions checked. Supported new IDs absent from the manifest use detection.
 2. `ui_pack.py`: menu frames, buttons, ornaments and textures.
-3. `pack.py`: main atlases, portraits, backdrops, ground, icons and coordinates. This includes the later 64-creature extension from `creature_manifest.json`: the original base atlases are decoded, extended and re-encoded in the original order, and the new coordinates are merged.
-4. `dojo_pack.py`: dojo fighters, halls, objects, portraits, prizes and story art.
+3. `pack.py`: main atlases, portraits, backdrops, ground, icons and coordinates. The historical C, X and Y building sheets are excluded from the rebuild. This includes the later 64-creature extension from `creature_manifest.json`: the original base atlases are decoded, extended and re-encoded in the original order, and the new coordinates are merged.
+4. `dojo_pack.py`: dojo fighters, halls, objects, portraits, prizes and story art. The historical exterior DX sheets are no longer required.
 5. `body_pack.py`: bodies, hair, beards, head gear, weapons, equipment icons and paper-doll anchors. Existing stride and hood cleanup are retained.
 6. `kit_pack.py`: Tallyport interior textures, furniture and wall pieces.
 

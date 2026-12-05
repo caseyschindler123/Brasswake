@@ -108,87 +108,6 @@
     ]
   },
   {
-    "path": "art/b1.webp",
-    "size": 331884,
-    "sha256": "05e3c5490f7e31f5b846e7c2131c227c402f2de4e18c125701887acec360420d",
-    "dimensions": [
-      1024,
-      1023
-    ]
-  },
-  {
-    "path": "art/b2.webp",
-    "size": 345724,
-    "sha256": "aca8e742fe99504a7e238a33bc0b8b6e25a66f3a1edd4585391b22fd56d44bfb",
-    "dimensions": [
-      1024,
-      951
-    ]
-  },
-  {
-    "path": "art/b3.webp",
-    "size": 324108,
-    "sha256": "f9d2f1ee6972a0f3f7e1e8c1c1d5ec2ad2df95ad1793cdd349bd445e13ad77c2",
-    "dimensions": [
-      1024,
-      979
-    ]
-  },
-  {
-    "path": "art/b4.webp",
-    "size": 331866,
-    "sha256": "8f88c9912a0ed787bdf936abcdf735ffd7c0f9d1051d4fe8105a3905ec351610",
-    "dimensions": [
-      1024,
-      942
-    ]
-  },
-  {
-    "path": "art/b5.webp",
-    "size": 327080,
-    "sha256": "f0fc02f175a6a8783ca93faca04dd30a2eae3f940dcfdf499acc3055f23c40de",
-    "dimensions": [
-      1024,
-      1042
-    ]
-  },
-  {
-    "path": "art/b6.webp",
-    "size": 302620,
-    "sha256": "0280a0fa23949cdaa4008f4f47a77904af1b9c48ebbc296b539796657d35ff42",
-    "dimensions": [
-      1024,
-      948
-    ]
-  },
-  {
-    "path": "art/b7.webp",
-    "size": 322322,
-    "sha256": "4749a50dd7c2652339735954b994a7a07837c1296b517a50c420d3316624e6cb",
-    "dimensions": [
-      1024,
-      1042
-    ]
-  },
-  {
-    "path": "art/b8.webp",
-    "size": 316464,
-    "sha256": "927e416fb88243105e60b5052b96116bf00dc0624b99f428597cd2e8e53d0594",
-    "dimensions": [
-      1024,
-      1075
-    ]
-  },
-  {
-    "path": "art/bc.webp",
-    "size": 415930,
-    "sha256": "9ddf254224b10c6a9b7f86f20b372d58204fab5bcc17c6d33d93d600ecc6dec6",
-    "dimensions": [
-      1280,
-      1066
-    ]
-  },
-  {
     "path": "art/bg/DJ01.jpg",
     "size": 202684,
     "sha256": "6e33d6c432c55ee423a3d0070facaf21c7f423b44310646df599957dae9b52a5",
@@ -402,15 +321,6 @@
     "dimensions": [
       720,
       1080
-    ]
-  },
-  {
-    "path": "art/bk.webp",
-    "size": 301872,
-    "sha256": "26e052d83902a7ee2ba0435f24607f82195e3e863e6534be87f1a53961726662",
-    "dimensions": [
-      1400,
-      646
     ]
   },
   {
@@ -1054,15 +964,6 @@
     ]
   },
   {
-    "path": "art/dj/dx.webp",
-    "size": 406186,
-    "sha256": "331f2d5ee30f5be7cfc97f6932e50e5fc1b7d2cccd04bf88d681f0f21d2d235a",
-    "dimensions": [
-      1480,
-      644
-    ]
-  },
-  {
     "path": "art/dj/fs.webp",
     "size": 843248,
     "sha256": "3f49f5b87cf9a0b267a63722e3d46088664eb4603a6299ff28bcafd5a2692ac0",
@@ -1441,366 +1342,6 @@
     ]
   },
   {
-    "path": "art/dun/expeditions/2-back.webp",
-    "size": 50860,
-    "sha256": "47686f8a939b7617e2eb7d03e898897cfd81a1f4a86b5bdadf86634ed883e140",
-    "dimensions": [
-      282,
-      367
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/2-front.webp",
-    "size": 100432,
-    "sha256": "0c80d0dce4005ab96c7a5c15c7f360459711eb8a613bdab07464d38b3b5ba4eb",
-    "dimensions": [
-      432,
-      520
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/2-keeper.webp",
-    "size": 61650,
-    "sha256": "edc866e44ecae66a3c734f687b0a10f2f8c595e41c53dd50ea8c2a2d60f99c44",
-    "dimensions": [
-      335,
-      367
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/2-link-1.webp",
-    "size": 24940,
-    "sha256": "77c68fc2259a2a550b2cabef97ea0646b4c2e914e26d1866d334fe616610cde1",
-    "dimensions": [
-      233,
-      237
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/2-link-2.webp",
-    "size": 24324,
-    "sha256": "1c040c79a4c4f8f27c655deb5b746b88754977b1b7ee0bbad66952b01afe5ad5",
-    "dimensions": [
-      233,
-      214
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/3-back.webp",
-    "size": 29706,
-    "sha256": "db56ed381284c2d665a410cfb8498e7f6dc636aba7083ab269047f9114362d74",
-    "dimensions": [
-      282,
-      239
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/3-front.webp",
-    "size": 68678,
-    "sha256": "5677dee80ed916ec005450cef326ef7d28eb6320c4f776e45127499632edf226",
-    "dimensions": [
-      432,
-      325
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/3-keeper.webp",
-    "size": 45502,
-    "sha256": "ba5f541190a9bd481f403cd9431e7b6b18aa1f941ff998ce8b2dc9b133a79aeb",
-    "dimensions": [
-      335,
-      282
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/3-link-1.webp",
-    "size": 33646,
-    "sha256": "df050a69b745ed2b9521bd38abed54970cb4eb0fb507195e614ead9c9a5d00f3",
-    "dimensions": [
-      233,
-      248
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/3-link-2.webp",
-    "size": 30554,
-    "sha256": "a1a740a805318244896a3c254ca43ff784e8dd017b9a004766aaef44c6bb86c3",
-    "dimensions": [
-      233,
-      221
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/4-back.webp",
-    "size": 43728,
-    "sha256": "89f5eabeb02a80aa20bed8f4bfc56ef0fbfeb8429fce9f18a85ef9d409a7736e",
-    "dimensions": [
-      282,
-      222
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/4-front.webp",
-    "size": 100164,
-    "sha256": "29b56492c379f339148116a6e46f2de05c6e185454d22d240b8331e6b7ae51c0",
-    "dimensions": [
-      432,
-      339
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/4-keeper.webp",
-    "size": 58404,
-    "sha256": "8268a7ccafd99516a77b89913c1b6345b9b11856a53abe2263b78398faa548ae",
-    "dimensions": [
-      335,
-      260
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/4-link-1.webp",
-    "size": 33410,
-    "sha256": "2991fcc554b8dac5673a3a25613e8b7296157813bd92a79ee97def64ec59c1a9",
-    "dimensions": [
-      233,
-      241
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/4-link-2.webp",
-    "size": 26186,
-    "sha256": "c943a2afb86976203a1f45b402bcf02743cb20a41756b618536cb5c8648b311a",
-    "dimensions": [
-      233,
-      234
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/5-back.webp",
-    "size": 38846,
-    "sha256": "76a7f7ae8c066285aa42ae61e68f794aa03a2a3b71671012d91de4e4acefcdd0",
-    "dimensions": [
-      282,
-      308
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/5-front.webp",
-    "size": 80064,
-    "sha256": "aff40630e4c4603fcd9e8d6943e76497591236984811ed62bd98dcc0902295f6",
-    "dimensions": [
-      432,
-      469
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/5-keeper.webp",
-    "size": 50782,
-    "sha256": "9971f4e69aa96016dbcb52a265f655f4cf01c8ffddbd4e660d4b0d9b108ab8ab",
-    "dimensions": [
-      335,
-      325
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/5-link-1.webp",
-    "size": 39004,
-    "sha256": "da0328f8b51d498570da807d895b655e0bf247f9665bc827e408063d7368e0d2",
-    "dimensions": [
-      233,
-      261
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/5-link-2.webp",
-    "size": 21494,
-    "sha256": "9b14ed50e8f404a8030a674cc7dbaee73ab97feb9ba0f33b94a9db74603a018d",
-    "dimensions": [
-      233,
-      226
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/5-link-3.webp",
-    "size": 40602,
-    "sha256": "0de2619fc82e41f54f8d960feb9b682150ec9633eb8c9db1ec942c42e3c096aa",
-    "dimensions": [
-      233,
-      353
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/6-back.webp",
-    "size": 33646,
-    "sha256": "d7250a0dc5aada4794a945fedf4913c278d8f9b2f12a9a70b616067fe50b4deb",
-    "dimensions": [
-      282,
-      261
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/6-front.webp",
-    "size": 77080,
-    "sha256": "4422c564f908919b6c9f24ecd69db86f23ffde4ae5835159c21bfc50d2f3b253",
-    "dimensions": [
-      432,
-      406
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/6-keeper.webp",
-    "size": 45846,
-    "sha256": "c1be81db226e0bb05111614c05a4ef2fe906c94aaee5d3ee2a5d51b5793f5dbe",
-    "dimensions": [
-      335,
-      315
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/6-link-1.webp",
-    "size": 32520,
-    "sha256": "1c3570287d3254917a8dc95cd221c0b98467bf08f1ae6db02b3a1c500224696e",
-    "dimensions": [
-      233,
-      264
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/6-link-2.webp",
-    "size": 29652,
-    "sha256": "77523906e348301cc6a44f89cb853a4dd47bc4657d7b77e6a9cfcb16f4acceba",
-    "dimensions": [
-      233,
-      234
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/6-link-3.webp",
-    "size": 25376,
-    "sha256": "1aa1a7535fdb78768642040c7a1f4b21ca95123e40dac2b8b34ee09051fd170e",
-    "dimensions": [
-      233,
-      245
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/7-back.webp",
-    "size": 32756,
-    "sha256": "3929cc78772fe9ce05094d93c8ab1b23fbcb85946d0c52baf89726931bc8f84a",
-    "dimensions": [
-      282,
-      280
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/7-front.webp",
-    "size": 66610,
-    "sha256": "eac170402e1649716baaffe62bce436bd40c6977fece53a7a0f93af00778612c",
-    "dimensions": [
-      432,
-      404
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/7-keeper.webp",
-    "size": 61522,
-    "sha256": "a872e5bd01609bab4c0de3ec2899033611cfc51826c3fe354fd8d5e0dc3dbaed",
-    "dimensions": [
-      335,
-      397
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/7-link-1.webp",
-    "size": 31550,
-    "sha256": "daefb958704b8f9179acdbed94314cd27619dd828dc614df7213e39e8eb6361d",
-    "dimensions": [
-      233,
-      254
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/7-link-2.webp",
-    "size": 26202,
-    "sha256": "8e304c08e4bc7464ffedac7da4ebbad3a1d95fecac2446a23756dedecd124489",
-    "dimensions": [
-      233,
-      239
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/7-link-3.webp",
-    "size": 27940,
-    "sha256": "a8814c5cb81862a94b7d9b9b11ca006cdfa1ba0151fc2b4f7bb4c66efc9a5507",
-    "dimensions": [
-      233,
-      231
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/8-back.webp",
-    "size": 34390,
-    "sha256": "311a8f58eb05dc42a6a5cd2990d47514d0de260a13aff285841223fd75f8c4ee",
-    "dimensions": [
-      282,
-      316
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/8-front.webp",
-    "size": 96856,
-    "sha256": "f3efd6fde7fdf6e729c3f96b1dd01a31e59cbbadfa904f889cd7cefa3d978b6e",
-    "dimensions": [
-      432,
-      557
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/8-keeper.webp",
-    "size": 68798,
-    "sha256": "875b21c995cc4cf769f56ee92ad9c86f65df1cf5cf8e59d459fa5aa0a00c8115",
-    "dimensions": [
-      335,
-      439
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/8-link-1.webp",
-    "size": 29726,
-    "sha256": "8126fb300bc984c9078b1506ce5a5477a7b33898123d2a70c29f206f2b93d3b0",
-    "dimensions": [
-      233,
-      237
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/8-link-2.webp",
-    "size": 26510,
-    "sha256": "6bdc30cc82d913a1db9b1e62283d253ce1ee945e81faffcfd9e97876f9aad954",
-    "dimensions": [
-      233,
-      274
-    ]
-  },
-  {
-    "path": "art/dun/expeditions/8-link-3.webp",
-    "size": 27400,
-    "sha256": "55642ce7e20ace07a8ddcf3caf88c7882866d89de007cba0ddee3d6c36fb9328",
-    "dimensions": [
-      233,
-      263
-    ]
-  },
-  {
-    "path": "art/dun/gates.webp",
-    "size": 69710,
-    "sha256": "46107c9f74f5b8fc656f6e6f6cc265cd1428074a73e8119cf2b6e4e912abfcd3",
-    "dimensions": [
-      1024,
-      224
-    ]
-  },
-  {
     "path": "art/dun/kit.webp",
     "size": 543764,
     "sha256": "662206487b25edeb35bce36d9de91ed1710f07db39863ff56af0db9edf4209e0",
@@ -1837,15 +1378,6 @@
     ]
   },
   {
-    "path": "art/estates/1-cottage.webp",
-    "sha256": "08f4176e9671cf24990bcff7bea7e36b7a27d25860d77cc762a2183cd052eed4",
-    "size": 54414,
-    "dimensions": [
-      420,
-      327
-    ]
-  },
-  {
     "path": "art/estates/1-great-house-walk-in-open.webp",
     "sha256": "174e01ea613da4363ec75278a55fce3fd33f3ec4f32443d8595e9de10dcb6322",
     "size": 4698,
@@ -1861,15 +1393,6 @@
     "dimensions": [
       450,
       450
-    ]
-  },
-  {
-    "path": "art/estates/1-great-house.webp",
-    "sha256": "47ddc109c0c3145411e0d85ccb31af9812a7157fbbf8c576dd1f83e7b3373202",
-    "size": 62140,
-    "dimensions": [
-      400,
-      284
     ]
   },
   {
@@ -1891,15 +1414,6 @@
     ]
   },
   {
-    "path": "art/estates/1-homestead.webp",
-    "sha256": "29c3b028eadf05fcb5463e700a9a3df95f1ccd28a259e2e49a5145929415257d",
-    "size": 49508,
-    "dimensions": [
-      420,
-      271
-    ]
-  },
-  {
     "path": "art/estates/1-manor-walk-in-open.webp",
     "sha256": "8377ea9eceb6b7bacfbfc9bbf84c921a7045f11a1f944e1ed6059142e5137366",
     "size": 6158,
@@ -1915,15 +1429,6 @@
     "dimensions": [
       600,
       600
-    ]
-  },
-  {
-    "path": "art/estates/1-manor.webp",
-    "sha256": "e67847b923dcf07cf5f015ba50ff1b3cb867cba75a02b499a3ff1078002a81b3",
-    "size": 67312,
-    "dimensions": [
-      420,
-      324
     ]
   },
   {
@@ -1945,15 +1450,6 @@
     ]
   },
   {
-    "path": "art/estates/2-cottage.webp",
-    "sha256": "23ac1c79ed6337d3020bb2ce0afe08b3387f5443215d1103b0f95b20445fb29e",
-    "size": 54708,
-    "dimensions": [
-      336,
-      351
-    ]
-  },
-  {
     "path": "art/estates/2-great-house-walk-in-open.webp",
     "sha256": "c92b5d9aaf049d7bd9aca652af9561f55732c098b6e361df671f6ed991f9e645",
     "size": 4500,
@@ -1969,15 +1465,6 @@
     "dimensions": [
       452,
       453
-    ]
-  },
-  {
-    "path": "art/estates/2-great-house.webp",
-    "sha256": "ce8ca8d682e7c4967c5cf473cf085f410d689d0d08228ee548112cd07f718b14",
-    "size": 55482,
-    "dimensions": [
-      420,
-      293
     ]
   },
   {
@@ -1999,15 +1486,6 @@
     ]
   },
   {
-    "path": "art/estates/2-homestead.webp",
-    "sha256": "6eb1afcba5b7e24f7ad575382350c7a8d2693ff2b713e7d507bce5fc8930f907",
-    "size": 49806,
-    "dimensions": [
-      420,
-      273
-    ]
-  },
-  {
     "path": "art/estates/2-manor-walk-in-open.webp",
     "sha256": "e29bb358c2b1b4ff85b04733ea727a644a8a6f3eaf6cd557173ccdc61e85718a",
     "size": 5156,
@@ -2023,15 +1501,6 @@
     "dimensions": [
       615,
       616
-    ]
-  },
-  {
-    "path": "art/estates/2-manor.webp",
-    "sha256": "1bc3e5cb4c67ee76a1c4e97ec5ab70ccb21974d19e7ee6a1619ecea87c5dc951",
-    "size": 59626,
-    "dimensions": [
-      420,
-      314
     ]
   },
   {
@@ -2053,15 +1522,6 @@
     ]
   },
   {
-    "path": "art/estates/3-cottage.webp",
-    "sha256": "b95c485bc5d4fdbe25ff210e1a8eae427b81c486e1d5410ec77db54bf4dc5545",
-    "size": 60494,
-    "dimensions": [
-      420,
-      296
-    ]
-  },
-  {
     "path": "art/estates/3-great-house-walk-in-open.webp",
     "sha256": "40699c3c0e08e02406d9a599bf9f04a9e37a3c41d86ce68cc32118914be7f30e",
     "size": 4144,
@@ -2077,15 +1537,6 @@
     "dimensions": [
       445,
       445
-    ]
-  },
-  {
-    "path": "art/estates/3-great-house.webp",
-    "sha256": "93b102c2ca0a3504cfc890c9a7a04c7789999a9d30aed6e78ff08e7a9cea5eee",
-    "size": 58312,
-    "dimensions": [
-      420,
-      286
     ]
   },
   {
@@ -2107,15 +1558,6 @@
     ]
   },
   {
-    "path": "art/estates/3-homestead.webp",
-    "sha256": "01e7fb700f4953bc9a9b7a00f96f515c82ff316660ab61570dc867d8eef5ca0d",
-    "size": 48664,
-    "dimensions": [
-      420,
-      236
-    ]
-  },
-  {
     "path": "art/estates/3-manor-walk-in-open.webp",
     "sha256": "65cf7c002a20f5ac550f84a8dfcd10baeef6bd5d7401750e05d30a4ecced52d6",
     "size": 6610,
@@ -2131,15 +1573,6 @@
     "dimensions": [
       614,
       614
-    ]
-  },
-  {
-    "path": "art/estates/3-manor.webp",
-    "sha256": "8b88b132f9995b9bbf408b8930dad2acd4a822c9bc985930069dc51ce1a6aadb",
-    "size": 63924,
-    "dimensions": [
-      420,
-      320
     ]
   },
   {
@@ -2161,15 +1594,6 @@
     ]
   },
   {
-    "path": "art/estates/4-cottage.webp",
-    "sha256": "2ff08eb07e720d43f8296ea5532eee691052b2890a3a2d29fde3d4b3b6b12872",
-    "size": 65810,
-    "dimensions": [
-      420,
-      383
-    ]
-  },
-  {
     "path": "art/estates/4-great-house-walk-in-open.webp",
     "sha256": "d74ce27bd7eb28ee0a041b0d3b5a61f915a8b543d6778f2d3b12d5062b6f9609",
     "size": 4356,
@@ -2185,15 +1609,6 @@
     "dimensions": [
       443,
       443
-    ]
-  },
-  {
-    "path": "art/estates/4-great-house.webp",
-    "sha256": "2fd4c32d11bc353cc197bedf8ec74b3c7bc1b300249b096c8d6fd6d34841f5b4",
-    "size": 60746,
-    "dimensions": [
-      420,
-      305
     ]
   },
   {
@@ -2215,15 +1630,6 @@
     ]
   },
   {
-    "path": "art/estates/4-homestead.webp",
-    "sha256": "c9a006af9953c1e403a1cb4b6066ecf8df7462abd442949165477c12d3d3be21",
-    "size": 39816,
-    "dimensions": [
-      420,
-      237
-    ]
-  },
-  {
     "path": "art/estates/4-manor-walk-in-open.webp",
     "sha256": "3a725fbe14808a4cb28b746d8fbe26be411805d7d0164468f9b2998f9a9d26dc",
     "size": 6960,
@@ -2239,15 +1645,6 @@
     "dimensions": [
       606,
       605
-    ]
-  },
-  {
-    "path": "art/estates/4-manor.webp",
-    "sha256": "167d2185ea16066d1ef571c5e46e2935442dd5baff14d8a86dfcc1c288256323",
-    "size": 62050,
-    "dimensions": [
-      420,
-      317
     ]
   },
   {
@@ -2269,15 +1666,6 @@
     ]
   },
   {
-    "path": "art/estates/5-cottage.webp",
-    "sha256": "0588a77e22a2afea3c1e68bde67a1fac272bde3690e686f9bcc737a33b17a2b4",
-    "size": 56394,
-    "dimensions": [
-      420,
-      394
-    ]
-  },
-  {
     "path": "art/estates/5-great-house-walk-in-open.webp",
     "sha256": "829aaccffcb3a7ffb933959be56d1970dfcd903ff6e2288940385850fc618148",
     "size": 4826,
@@ -2293,15 +1681,6 @@
     "dimensions": [
       440,
       439
-    ]
-  },
-  {
-    "path": "art/estates/5-great-house.webp",
-    "sha256": "611e935e31d6d867072b931a61a6649549b4b4abe74c016dc25a4764cfb5c508",
-    "size": 53668,
-    "dimensions": [
-      420,
-      291
     ]
   },
   {
@@ -2323,15 +1702,6 @@
     ]
   },
   {
-    "path": "art/estates/5-homestead.webp",
-    "sha256": "47fd268cb235592cf2d7830dd672ee3a434dbcfcbe4b6439328c2325ff9f5452",
-    "size": 50762,
-    "dimensions": [
-      420,
-      316
-    ]
-  },
-  {
     "path": "art/estates/5-manor-walk-in-open.webp",
     "sha256": "1d076c124f3be264c28f2507fae82218d183a8b5f07ee7b71e517162b2c2b794",
     "size": 5790,
@@ -2347,15 +1717,6 @@
     "dimensions": [
       609,
       609
-    ]
-  },
-  {
-    "path": "art/estates/5-manor.webp",
-    "sha256": "f4ad252e7ffffd95a335723ebcd43957c7b866e64458efca95d2afa865eb6d7d",
-    "size": 62682,
-    "dimensions": [
-      420,
-      325
     ]
   },
   {
@@ -2377,15 +1738,6 @@
     ]
   },
   {
-    "path": "art/estates/6-cottage.webp",
-    "sha256": "c08c1a29e14a381726bce80614cab5bc198db40a597384d44706e89501cad0bb",
-    "size": 66346,
-    "dimensions": [
-      420,
-      385
-    ]
-  },
-  {
     "path": "art/estates/6-great-house-walk-in-open.webp",
     "sha256": "0cd1c95189d0d5afc2726a82fd578f2668d2495d5f34b9d36171bbbfd92f1260",
     "size": 5190,
@@ -2401,15 +1753,6 @@
     "dimensions": [
       454,
       453
-    ]
-  },
-  {
-    "path": "art/estates/6-great-house.webp",
-    "sha256": "222aae44d5931d05612cfc0d4833ae433100774f0871ebaba01a7e02403a35c5",
-    "size": 51956,
-    "dimensions": [
-      420,
-      301
     ]
   },
   {
@@ -2431,15 +1774,6 @@
     ]
   },
   {
-    "path": "art/estates/6-homestead.webp",
-    "sha256": "291b952b78b826516b67ffee3ed9f711ae3d78a12b07fa508f2b8343bdfd0eea",
-    "size": 41502,
-    "dimensions": [
-      420,
-      292
-    ]
-  },
-  {
     "path": "art/estates/6-manor-walk-in-open.webp",
     "sha256": "328a6092f8259307ee82ee5b75015b104da447d5d9609e3635cbbe8f8c403db9",
     "size": 5248,
@@ -2455,15 +1789,6 @@
     "dimensions": [
       612,
       612
-    ]
-  },
-  {
-    "path": "art/estates/6-manor.webp",
-    "sha256": "aa686b4b5772e0e1819a722a57ba6b5200b3fc9e8dd28edf1f5eca1e1abb6bda",
-    "size": 57244,
-    "dimensions": [
-      420,
-      333
     ]
   },
   {
@@ -2485,15 +1810,6 @@
     ]
   },
   {
-    "path": "art/estates/7-cottage.webp",
-    "sha256": "d32f2857ca8676cc2be0731a40c2f73a80d9b50e6edf108fc5ae85981bf5c775",
-    "size": 55876,
-    "dimensions": [
-      420,
-      446
-    ]
-  },
-  {
     "path": "art/estates/7-great-house-walk-in-open.webp",
     "sha256": "7039d73409c79ac6668ff7d7f442fcd653e9584e63db10c7e41e430e25431b8c",
     "size": 5650,
@@ -2509,15 +1825,6 @@
     "dimensions": [
       444,
       444
-    ]
-  },
-  {
-    "path": "art/estates/7-great-house.webp",
-    "sha256": "57d9bbf15c3caf54c6403ed53049155b0b42b68bbc13586f9a805f40e78c0ba2",
-    "size": 53440,
-    "dimensions": [
-      420,
-      290
     ]
   },
   {
@@ -2539,15 +1846,6 @@
     ]
   },
   {
-    "path": "art/estates/7-homestead.webp",
-    "sha256": "8d61518ac640715522424b90c411fbc99029b8fa7a466db3bf36b62fb6cd7ad7",
-    "size": 41758,
-    "dimensions": [
-      420,
-      194
-    ]
-  },
-  {
     "path": "art/estates/7-manor-walk-in-open.webp",
     "sha256": "50264f8a6155ff0ce23f205597ca9ee4b59db7b692c0a28464a9fad4fa925635",
     "size": 5386,
@@ -2563,15 +1861,6 @@
     "dimensions": [
       598,
       598
-    ]
-  },
-  {
-    "path": "art/estates/7-manor.webp",
-    "sha256": "f25670f991faac25c7d69d7d78ce9c8342caa9cc9dfe800de8f06a6d9dc43917",
-    "size": 58110,
-    "dimensions": [
-      420,
-      338
     ]
   },
   {
@@ -2593,15 +1882,6 @@
     ]
   },
   {
-    "path": "art/estates/8-castle.webp",
-    "sha256": "6936a9b05007d0cca4af63e309034132118f46543ded915c35cc577e2f4eef06",
-    "size": 104030,
-    "dimensions": [
-      560,
-      406
-    ]
-  },
-  {
     "path": "art/estates/8-cottage-walk-in-open.webp",
     "sha256": "373417c30bcaa4f6492c9f6b84b6bd0b8dc0efa3247105401dd6f512eddbe97b",
     "size": 4102,
@@ -2617,15 +1897,6 @@
     "dimensions": [
       254,
       254
-    ]
-  },
-  {
-    "path": "art/estates/8-cottage.webp",
-    "sha256": "c01f7bc19edd993ae938123e9b6ee35124cf0aa62a45c204b06123ca5b4c0efa",
-    "size": 59722,
-    "dimensions": [
-      336,
-      367
     ]
   },
   {
@@ -2647,15 +1918,6 @@
     ]
   },
   {
-    "path": "art/estates/8-great-house.webp",
-    "sha256": "08450b33aaac416b199009c18555ff9d87f6a732ac99f5cdaec99ebdb6efbd6a",
-    "size": 56940,
-    "dimensions": [
-      420,
-      295
-    ]
-  },
-  {
     "path": "art/estates/8-homestead-walk-in-open.webp",
     "sha256": "4f9a2873f30e6c8fb436d550026e1eb21c313a6347d4b1d1c6a4aefe74f96091",
     "size": 3126,
@@ -2674,15 +1936,6 @@
     ]
   },
   {
-    "path": "art/estates/8-homestead.webp",
-    "sha256": "01e077342ae95716a71ac049c8e2cf05246d3352c0dc4c9bd95b637d8b6a2739",
-    "size": 48988,
-    "dimensions": [
-      420,
-      255
-    ]
-  },
-  {
     "path": "art/estates/8-manor-walk-in-open.webp",
     "sha256": "c4009fd4944bbaaf8e3ccff2ed8d79e15828e77d8ed311653b9deb3cc711ad08",
     "size": 7076,
@@ -2698,15 +1951,6 @@
     "dimensions": [
       595,
       595
-    ]
-  },
-  {
-    "path": "art/estates/8-manor.webp",
-    "sha256": "69cab42af8807c5745041489408a613ab9312847808100f5ed09274865dec775",
-    "size": 45640,
-    "dimensions": [
-      420,
-      320
     ]
   },
   {
@@ -4016,15 +3260,6 @@
     "dimensions": [
       1200,
       649
-    ]
-  },
-  {
-    "path": "art/hm.webp",
-    "size": 837938,
-    "sha256": "f4fb936690e4e7b1c682a797625ae8a691f0b3a69b0633c4618b9ca132d4d942",
-    "dimensions": [
-      1400,
-      2565
     ]
   },
   {
@@ -5570,10 +4805,10 @@
   },
   {
     "path": "art/oc.webp",
-    "size": 33976,
-    "sha256": "d1c8268bff14a27189d5a3beb627303b6d13fbb9e93875c6abb62968eb34aa60",
+    "size": 77196,
+    "sha256": "9fbe735b43701b19ed9ab55cfd778ae5126f8a5f646a19f804d279e2bf8d4022",
     "dimensions": [
-      512,
+      471,
       154
     ]
   },
@@ -18124,10 +17359,10 @@
   },
   {
     "path": "art/sc.webp",
-    "size": 264610,
-    "sha256": "c2c6f1cab3c273644665c6ad47b3d750983fdf905f9c600025770e13b4caf055",
+    "size": 779392,
+    "sha256": "e3353e43c274a32dbb1241482abc8084399b07dd369caffb34fd15ee29b022df",
     "dimensions": [
-      1024,
+      992,
       966
     ]
   },

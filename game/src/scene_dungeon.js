@@ -1,11 +1,10 @@
   /* Dungeon maps share Scene's movement/rendering boundary and use editable data. */
   function dungeonArt(kind, r) {
     if(kind.startsWith('bilge_'))return bilgeArchitecture(kind.slice(6));
-    if(kind==='signature')return r===1?worldProp('market_17'):expeditionPainting(r,'keeper');
     if(kind.startsWith('fixture_'))return dungeonFixture(kind.slice(8),r);
     if (typeof DungeonArt === 'undefined') return null;
     const rc = DungeonArt.props[r + '-' + kind];
-    const name=kind.indexOf('gate')===0&&DungeonArt.gateImage?DungeonArt.gateImage:DungeonArt.image;
+    const name=DungeonArt.image;
     if (!rc) return null; img(name);
     return artRect(name, rc);
   }
@@ -169,110 +168,9 @@
     const sprite={...base,c,source:base.c};
     DUNGEON_CLUES.set(e.r,sprite);return sprite;
   }
-  const EXPEDITION_STYLES={
-    service:['#443c30','#cabb7a','door'],overflow:['#717d62','#bcc79b','arch'],
-    procession:['#8e724f','#dcc18c','stair'],screen:['#644a35','#c39256','grille'],
-    trunk:['#553d28','#ba9773','cleft'],throat:['#635d4d','#baae8f','cleft'],
-    lift:['#5c4134','#c48a57','cage'],hatch:['#45413f','#b68a5b','door'],crucible:['#54413b','#e69f5b','cage'],
-    rungs:['#5b606e','#bac5c8','rungs'],quartz:['#65617f','#cfc7ed','arch'],ring:['#42454f','#deb772','cleft'],
-    winch:['#595d61','#c6c9c9','rungs'],windbreak:['#574e45','#cadde0','grille'],storm:['#58423d','#d0e7ec','door'],
-    records:['#593f2f','#d9b473','grille'],permit:['#6c604d','#b8c2ab','door'],charter:['#483b32','#d6a565','cage']
-  };
-  function expeditionPainting(r,face) {
-    const file='dun/expeditions/'+r+'-'+face+'.webp', art=img(file);
-    if(!art?.ok)return null;
-    // Paintings are packed independently. Use the existing decoded bitmap directly.
-    const c=art.im;c.hr=1;
-    return {c,ax:lw(c)/2,ay:lh(c)-1,source:c,expeditionFile:file};
-  }
-  function expeditionPortal(e){
-    const {portal,r}=e;
-    if(portal.surface){
-      let art=expeditionPainting(r,portal.face);
-      if(art && r===3 && portal.face==='front'){
-        const back=expeditionPainting(r,'back');
-        if(!back)return null;
-        const key='barrows-outer-passage';
-        if(!DUNGEON_STAIRS.has(key)){
-          // The two paintings show opposite faces of this tomb. Mount the
-          // inner vestibule behind the outer painting's open door leaves.
-          const c=mk(art.c.width,art.c.height),g=c.getContext('2d');c.hr=1;
-          g.fillStyle='#151312';g.fillRect(188,113,70,177);
-          g.drawImage(back.c,155,163,135,126);
-          const shade=g.createLinearGradient(0,163,0,290);
-          shade.addColorStop(0,'#0e1012c4');shade.addColorStop(.74,'#11111782');shade.addColorStop(1,'#211a1933');
-          g.fillStyle=shade;g.fillRect(188,113,70,177);
-          g.drawImage(art.c,0,0);
-          DUNGEON_STAIRS.set(key,{...art,c});
-        }
-        art=DUNGEON_STAIRS.get(key);
-      }
-      if(art && portal.face==='front' && r!==3 && r!==5){
-        const key='r'+r+'-outer-passage';
-        if(!DUNGEON_STAIRS.has(key)){
-          const stair=architecturePiece(r,'stairs_down');
-          if(!stair)return null;
-          const c=mk(art.c.width,art.c.height),g=c.getContext('2d'),w=c.width,h=c.height;c.hr=1;
-          const depth=g.createLinearGradient(0,h*.25,0,h);
-          depth.addColorStop(0,'#101015');depth.addColorStop(.67,'#171516');depth.addColorStop(1,'#514437');
-          g.fillStyle=depth;g.fillRect(w*.28,h*.23,w*.46,h*.72);
-          g.drawImage(stair,w*.30,h*.76,w*.43,h*.22);
-          g.drawImage(art.c,0,0);DUNGEON_STAIRS.set(key,{...art,c});
-        }
-        art=DUNGEON_STAIRS.get(key);
-      }
-      if(art)e.objectScale=Math.min(1,(portal.face==='front'?278:194)/art.c.height);
-      return art;
-    }
-    const painting=portal.index&&expeditionPainting(portal.artRegion||r,'link-'+(portal.artIndex||portal.index));
-    if(painting){
-      e.objectScale=Math.min(1,190/painting.c.height);
-      return {...painting,expeditionStyle:portal.style,flip:portal.face==='back'};
-    }
-    const [frame,trim,shape]=EXPEDITION_STYLES[portal.style];
-    const wall=dungeonWallArt(r), post=architecturePiece(r,'post_front');
-    if(!wall||!post)return null;
-    const key=portal.pair+'/'+portal.face, cached=DUNGEON_STAIRS.get(key);
-    if(cached?.source===wall.face)return cached;
-    const w=57,h=49,c=mk(w*K,h*K),g=c.getContext('2d');
-    c.hr=1;g.scale(K,K);
-    const recess=g.createLinearGradient(0,6,0,h);
-    recess.addColorStop(0,'#151418');recess.addColorStop(1,portal.face==='back'?frame:'#222025');
-    g.fillStyle=recess;g.fillRect(7,8,43,39);
-    const strip=(x,y,width,height)=>{
-      g.save();g.beginPath();g.rect(x,y,width,height);g.clip();
-      for(let dy=0;dy<height;dy+=13)for(let dx=0;dx<width;dx+=16)g.drawImage(wall.face,x+dx,y+dy,16,13);
-      g.restore();
-    };
-    strip(0,4,w,8);strip(0,11,11,35);strip(46,11,11,35);
-    if(shape==='cleft'||shape==='arch'){
-      g.fillStyle=frame;g.beginPath();g.moveTo(8,35);g.lineTo(8,11);g.lineTo(23,6);g.lineTo(13,19);g.fill();
-      g.beginPath();g.moveTo(49,35);g.lineTo(49,11);g.lineTo(34,6);g.lineTo(44,19);g.fill();
-    }else{
-      g.drawImage(post,6,9,5,36);g.drawImage(post,46,9,5,36);
-    }
-    g.strokeStyle=trim;g.fillStyle=trim;g.lineWidth=1.4;
-    if(shape==='grille'||shape==='cage'){
-      for(const x of [17,24,33,40])g.fillRect(x,11,1.5,shape==='cage'?23:11);
-      g.fillRect(13,20,31,1.5);
-      if(shape==='cage'){g.fillRect(53,6,2,40);g.fillRect(50,31,5,6);}
-    }else if(shape==='rungs'){
-      for(const x of [22,34])g.fillRect(x,12,1.4,27);
-      for(let y=15;y<39;y+=5)g.fillRect(22,y,13,1.2);
-    }else if(shape==='door'){
-      g.fillStyle=frame;g.fillRect(11,12,8,29);g.fillRect(38,12,8,29);
-      g.fillStyle=trim;g.fillRect(16,25,2,2);g.fillRect(39,25,2,2);
-    }else if(shape==='stair'){
-      for(let y=27;y<=42;y+=4)g.fillRect(19-(y-27)/3,y,19+2*(y-27)/3,1);
-    }
-    g.strokeStyle=trim;g.beginPath();g.arc(28.5,8,3,0,Math.PI*2);g.stroke();
-    strip(7,44,43,4);
-    const sprite={c,ax:w/2,ay:h-1,source:wall.face,expeditionStyle:portal.style};
-    DUNGEON_STAIRS.set(key,sprite);return sprite;
-  }
   function dungeonTravelArt(e) {
     if (e.curatedEntrance) return dungeonSurfaceArt(e.r);
-    if(e.portal)return expeditionPortal(e);
+    if(e.flight)return null;
     const down = e.kind === 'stairs' || e.to > e.floor;
     const name = down ? 'stairs_down' : 'stairs_up';
     const source = architecturePiece(e.r, name);
@@ -322,13 +220,6 @@
     DUNGEON_STAIRS.set(key, sprite);
     return sprite;
   }
-  function dungeonGate(e,r) {
-    const cells=e.cells||[[e.x,e.y]],xs=cells.map(c=>c[0]),ys=cells.map(c=>c[1]),minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys),side=e.gateAxis?e.gateAxis==='vertical':maxY>minY;
-    const original=dungeonArt(side?'gate-side':'gate',r);if(!original)return null;
-    const height=side?(maxY-minY+1)*TS+24:Math.round(original.c.height*(maxX-minX+1)*TS/original.c.width),width=side?Math.round(original.c.width*height/original.c.height):(maxX-minX+1)*TS;
-    const c=mk(width,height);c.hr=1;c.getContext('2d').drawImage(original.c,0,0,width,height);
-    return {c,ax:side?lw(c)/2:(e.x-minX+.5)*T,ay:lh(c)-1-(side?(maxY-e.y)*T:0)};
-  }
   function genDungeon(r, options) {
     const opt = options && !Array.isArray(options) ? options : {}, f=opt.floor||0, layout=Dungeons.build(r,f), theme=layout.theme;
     const w=layout.w,h=layout.h,p=opt.progress||{seen:{},gates:{},claimed:{},kills:{}}, b=Object.assign({},BIO[r],{dw:theme.wall,df:theme.floor,g:theme.floor,G:theme.alternate,amb:.17,fx:r===5?'ember':r===7?'snow':'mote',liquid:r===5?'lava':'none'});
@@ -336,7 +227,7 @@
     m.pal[r]=b;
     for(let i=0;i<w*h;i++){m.t[i]=[8,7,4,4,6][m.dt[i]];m.solid[i]=m.dt[i]===0||m.dt[i]===2||m.dt[i]===3?1:0;}
     m.discovered= DungeonProgress.unpackSeen(p.seen&&p.seen[f],w*h);
-    if(typeof DungeonArt!=='undefined'){img(DungeonArt.image);img(DungeonArt.creatures);if(DungeonArt.gateImage)img(DungeonArt.gateImage);}
+    if(typeof DungeonArt!=='undefined'){img(DungeonArt.image);img(DungeonArt.creatures);}
     for(const source of layout.entities){
       const e=Object.assign({r,floor:f},source);
       if(e.kind==='dmon'||e.kind==='keeper'){
@@ -354,26 +245,14 @@
         if(e.tutorial&&!opt.tutorial)continue;
         if(e.tutorial)e.kind='chest';
         e.sub=e.kind==='dtravel'?(e.portal?.label||'Stairs'):e.kind==='dcache'?'Treasure':e.kind==='dlever'?'Open a shortcut':e.kind==='dsecret'?'Investigate':e.kind==='dlore'?'Read':e.kind==='dgate'?'Passage':e.kind==='ltable'?'A lost table':'Vault';
-        e.ok=e.kind==='chest'||e.kind==='dcache'?(p.claimed[e.tutorial?'tutorial':e.kind==='chest'?'vault':e.id]?'chestopen':'chest'):e.kind==='dtravel'?'exit':e.kind==='ltable'?(host.haveTable(r)?'pi_pedestal0':'pi_pedestal'):null;
+        e.ok=e.kind==='chest'||e.kind==='dcache'?(p.claimed[e.tutorial?'tutorial':e.kind==='chest'?'vault':e.id]?'chestopen':'chest'):e.kind==='ltable'?(host.haveTable(r)?'pi_pedestal0':'pi_pedestal'):null;
         if(e.kind==='dlever')e.obj=dungeonClueArt(e,'control');
-        if(e.kind==='dgate')e.obj=dungeonGate(e,r);
         if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark');
         if(e.kind==='dlore')e.obj=dungeonArt('lore',r);
         addEnt(m,e);
       }
     }
-    if(layout.diagonal)dressDiagonalDungeon(m);
-    else if(layout.expedition)dressExpedition(m);
-    else if(layout.authored)dressBilge(m);
-    else for(const R of layout.rooms){
-      for(const {x,y} of dungeonTorchSites(layout,R)){
-        m.props.push({x,y,kind:'torch',r,hang:1});m.lights.push({x:x+.5,y:y+.8,r:42,c:r===6?3:2,fl:1});
-      }
-      m.props.push({x:R.x+R.w-2,y:R.y+1,kind:'dn_decoration',r});
-      if((R.cx+R.cy)%3===0)m.props.push({x:R.x+1,y:R.y+1,kind:'dn_landmark',r});
-    }
-    if(!layout.authored&&!layout.expedition)m.props.push(...dungeonDress(layout,r));
-    if(r===6&&f===2&&!layout.expedition)dressMirrorWells(m);
+    dressDiagonalDungeon(m);
     for(const [id,body] of Object.entries(p.bodies||{})){
       if(!body.orphan||body.floor!==f||!(body.until>Date.now()))continue;
       const former=Dungeons.species[Dungeons.get(r).species[f===1?0:1]];
@@ -381,56 +260,6 @@
         sub:'Body',dead:1,solid:0,decay:(body.until-Date.now())/1000});
     }
     dungeonApply(m,p);return m;
-  }
-  function dressExpedition(m){
-    m.portalWall=new Set();
-    for(const [mx,my,kind,sc] of m.layout.expedition.props){
-      const x=mx*4+2,y=my*4+2;
-      m.props.push({x,y,kind,sc,r:m.r,fade:sc>=1.6||kind==='dn_signature'});
-      if(kind==='dock_3')m.solid[y*m.w+x]=1;
-      if(kind==='dn_signature'||kind==='torch'||kind==='lamp'){
-        m.lights.push({x:x+.5,y:y+.5,r:kind==='dn_signature'?70:38,c:m.r===6||m.r===7?3:2,fl:+(kind!=='dn_signature')});
-      }
-    }
-    for(const e of m.layout.entities.filter(e=>e.portal)){
-      m.lights.push({x:e.x+.5,y:e.y+.6,r:44,c:m.r===6||m.r===7?3:2});
-      for(const dx of [-1,0,1])m.portalWall.add((e.y-1)*m.w+e.x+dx);
-    }
-  }
-  function dressBilge(m){
-    const {authored}=m.layout;
-    const art={barrels:['dock_3',1.2],rope:['dock_1',1],hoist:['dock_5',2.2],arch:['dn_bilge_arch',1.2]};
-    for(const [x,y,type] of authored.props){
-      const [kind,sc]=art[type];m.props.push({x,y,kind,sc,r:1,fade:type==='hoist'||type==='arch'});
-      // One lore note sits on a barrel. Its fixture already blocks movement
-      // and owns the contact surface so the note can be read from beside it.
-      const cell=y*m.w+x;
-      if(type==='barrels'&&m.occ.get(cell)?.kind!=='dlore')m.solid[cell]=1;
-    }
-    for(const [x,y] of authored.lights){
-      m.props.push({x,y,kind:'dock_10',r:1,sc:.8});
-      m.lights.push({x:x+.5,y:y-.4,r:43,c:2,fl:1});
-    }
-    if(m.f===0){
-      m.props.push({x:56,y:46,kind:'dn_bilge_coil',r:1,sc:.8});
-      m.props.push({x:27,y:37,kind:'dock_9',r:1,sc:.95});
-    }
-    if(m.f===1){
-      m.props.push({x:36,y:45,kind:'coast_4',r:1,sc:2.6});
-      for(const x of [24,44,52,68])m.props.push({x,y:46,kind:'dock_8',r:1,sc:1.15});
-      m.props.push({x:59,y:44,kind:'dock_13',r:1,sc:1.8});
-      m.props.push({x:40,y:46,kind:'dock_0',r:1,sc:1.55});
-    }
-    if(m.f===2){
-      m.props.push({x:51,y:45,kind:'market_17',r:1,sc:1.55},{x:46,y:48,kind:'dock_11',r:1,sc:.95},{x:54,y:46,kind:'market_22',r:1,sc:.9});
-      m.props.push({x:43,y:55,kind:'coast_4',r:1,sc:2.5},{x:53,y:40,kind:'dock_11',r:1,sc:1.5});
-    }
-  }
-  function dressMirrorWells(m){
-    for(const [x,y,sc]of [[54,51,2.2],[63,56,1.85],[54,74,1.65]]){
-      m.props.push({x,y,kind:'dn_landmark',r:6,sc});
-      m.lights.push({x:x+.5,y:y+.2,r:44,c:3});
-    }
   }
   function dungeonTorchSites(layout,room){
     const sites=[];

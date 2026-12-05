@@ -3188,7 +3188,7 @@
     if(!liveService('architect'))return;
     const stock=Estates.stock(CE.r);
     sheet(`<h2>${esc(CE.name)}, architect</h2><p>Buy a local blueprint and carry it in your bag. ${estateMoney(funds())} available from your purse and bank.</p><ul class="goods estate-stock">${stock.map(p=>
-      `<li class="good"><img alt="" loading="lazy" src="art/${EstateArt.walkIn?.[p.id]?.file||'estates/'+p.id+'.webp'}"><div><b>${esc(blueprintName(p))}</b><small>${p.w} × ${p.h} · ${p.floors} ${p.floors===1?'floor':'floors'} · ${p.yard} included yard tiles</small></div><button class="btn sm" data-a="quoteestate" data-id="${p.id}"${funds()<p.price?' disabled':''}>${estateMoney(p.price)}</button></li>`).join('')}</ul>`);
+      `<li class="good"><img alt="" loading="lazy" src="art/${EstateArt.walkIn[p.id].file}"><div><b>${esc(blueprintName(p))}</b><small>${p.w} × ${p.h} · ${p.floors} ${p.floors===1?'floor':'floors'} · ${p.yard} included yard tiles</small></div><button class="btn sm" data-a="quoteestate" data-id="${p.id}"${funds()<p.price?' disabled':''}>${estateMoney(p.price)}</button></li>`).join('')}</ul>`);
   }
   function estateQuoteBlueprint(id){
     const p=Estates.plan(id);
@@ -4421,7 +4421,7 @@
       if(blueprint){
         const token=String(++deedQuoteSerial);
         deedPlacementOffer={token,owner:S,world:A.world,deed};
-        return sheet(`<h2>${esc(blueprintName(blueprint))}</h2><div class="estate-stock"><div class="good"><img alt="" src="art/${EstateArt.walkIn?.[blueprint.id]?.file||'estates/'+blueprint.id+'.webp'}"><p>${blueprint.w} × ${blueprint.h} building · ${blueprint.yard} included yard tiles</p></div></div><button class="btn solid" data-a="placedeed" data-token="${token}">Place home</button>`);
+        return sheet(`<h2>${esc(blueprintName(blueprint))}</h2><div class="estate-stock"><div class="good"><img alt="" src="art/${EstateArt.walkIn[blueprint.id].file}"><p>${blueprint.w} × ${blueprint.h} building · ${blueprint.yard} included yard tiles</p></div></div><button class="btn solid" data-a="placedeed" data-token="${token}">Place home</button>`);
       }
       const [shape,width,height]=HOUSES[deed.shape];
       const token=String(++deedQuoteSerial);

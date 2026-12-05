@@ -31,9 +31,9 @@ function harness(){
     m.occ.set(y*m.w+x,e);e.x=x;e.y=y;
   };
   vm.createContext(context);
-  for(const file of ['building_view.js','scene_dungeon.js','scene_venues.js','scene_living.js'])
+  for(const file of ['building_view.js','scene_dungeon.js','scene_dungeon_diagonal.js','scene_venues.js','scene_living.js'])
     vm.runInContext(fs.readFileSync(path.join(__dirname,'../src',file),'utf8'),context,{filename:file});
-  vm.runInContext('globalThis.api={BuildingView,venueDoorImage,venueDoorArt,venueDoors,venueEntrance,livingDraw,livingLayers,LIVING_ART,livingNpcStep,LIVING_NPCS,dungeonDress,dressBilge,dressExpedition,dungeonRoomUse,dungeonFixture,dungeonPaint,dungeonFloorDetail,dungeonLiving};',context);
+  vm.runInContext('globalThis.api={BuildingView,venueDoorImage,venueDoorArt,venueDoors,venueEntrance,livingDraw,livingLayers,LIVING_ART,livingNpcStep,LIVING_NPCS,dungeonDress,dressDiagonalDungeon,dungeonRoomUse,dungeonFixture,dungeonPaint,dungeonFloorDetail,dungeonLiving};',context);
   return {context,canvases,canvas,...context.api};
 }
 
@@ -121,72 +121,31 @@ test('legacy dungeon arrivals have nearby near-wall recesses with their complete
   }
 });
 
-test('Bilge scenery preserves navigation and leaves the entrance and hearing platform clear',()=>{
-  const h=harness();
-  for(let f=0;f<3;f++){
-    const layout=Dungeons.build(1,f),before=JSON.stringify(layout);
-    const terrain=Uint8Array.from(layout.tiles,t=>Number(t===0||t===2||t===3));
-    const notes=new Map(layout.entities.filter(e=>e.kind==='dlore').map(e=>[e.y*layout.w+e.x,e]));
-    const map={layout,r:1,f,w:layout.w,solid:terrain.slice(),occ:notes,props:[],lights:[]};
-    h.dressBilge(map);
-    const barrels=new Set(layout.authored.props.filter(([, ,kind])=>kind==='barrels').map(([x,y])=>y*map.w+x));
-    assert.ok(barrels.size>0);
-    for(let i=0;i<terrain.length;i++)assert.equal(map.solid[i],Number(Boolean(terrain[i])||barrels.has(i)&&!notes.has(i)),
-      'barrels block their footprint and a note on a barrel provides its own contact at index '+i);
-    const [ex,ey]=layout.entry;
-    assert.equal(map.solid[ey*map.w+ex],0,'the arrival tile remains open');
-    assert.equal(JSON.stringify(layout),before,'scene dressing does not alter terrain or travel');
-    assert.ok(map.props.some(p=>p.kind==='dock_5'&&p.fade),'the hoist has foreground clearance');
-    assert.ok(map.lights.length>=4,'authored focal lighting');
-    const travel=layout.entities.filter(e=>['dtravel','keeper','chest','ltable'].includes(e.kind));
-    assert.ok(travel.every(e=>!map.props.some(p=>p.x===e.x&&p.y===e.y)), 'large props avoid travel, keeper and reward ground anchors');
-    if(f===0){
-      const [x,y]=layout.entry;
-      for(const kind of ['dock_1','dock_3','dock_10'])assert.ok(map.props.some(p=>p.kind===kind&&Math.abs(p.x-x)<=5&&Math.abs(p.y-y)<=3));
-    }
-    if(f===2){
-      const memorial=map.props.find(p=>p.kind==='market_17');
-      assert.ok(memorial);
-      assert.equal(layout.opaque[memorial.y*layout.w+memorial.x],1,'the memorial is backed by opaque cover');
-    }
-  }
-});
 
-test('authored expedition scenery preserves terrain and reserved anchors and lights each keeper landmark',()=>{
-  const h=harness();
-  const checked=new Set(), landmarks=new Set();
+test('measured dungeon scenery leaves travel and loot clear and lights its landmarks',async()=>{
+  const h=harness(),files=new Set();
+  h.context.img=file=>{files.add(file);return {p:Promise.resolve(true)};};
+  h.context.DungeonArt={image:'dun/kit.webp'};
+  let checked=0;
   for(let r=1;r<=8;r++)for(const {f} of Dungeons.get(r).floors){
     const layout=Dungeons.build(r,f), before=JSON.stringify(layout);
-    if(!layout.expedition)continue;
-    const terrain=Uint8Array.from(layout.tiles,t=>Number(t===0||t===2||t===3));
-    const map={layout,r,f,w:layout.w,solid:terrain.slice(),props:[],lights:[]};
-    h.dressExpedition(map);
-    const casks=new Set(map.props.filter(p=>p.kind==='dock_3').map(p=>p.y*map.w+p.x));
-    for(let i=0;i<terrain.length;i++)assert.equal(map.solid[i],Number(Boolean(terrain[i])||casks.has(i)),
-      'only barrel footprints add blocking terrain at index '+i);
-    assert.equal(JSON.stringify(layout),before,'scenery and its lighting do not change the layout');
-    assert.equal(map.props.length,layout.expedition.props.length);
-    const portalAnchors=layout.entities.filter(e=>e.portal);
-    const used=layout.entities.filter(e=>e.portal||['keeper','chest','ltable','dcache'].includes(e.kind));
-    for(const p of map.props){
-      assert.ok(p.x>=0&&p.x<layout.w&&p.y>=0&&p.y<layout.h,`${r}/${f} ${p.kind}: prop stays on map`);
-      assert.ok(!used.some(e=>e.x===p.x&&e.y===p.y),`${r}/${f} ${p.kind}: prop stays off reserved anchor`);
-      assert.ok(p.x!==layout.entry[0]||p.y!==layout.entry[1],`${r}/${f} ${p.kind}: arrival stays clear`);
-      if(p.sc>=1.6)assert.equal(p.fade,true);
-    }
-    for(const e of portalAnchors)assert.ok(map.lights.some(l=>l.x===e.x+.5&&l.y===e.y+.6),`${r}/${f}: light at paired opening`);
-    const keeper=layout.entities.find(e=>e.kind==='keeper'), signature=map.props.filter(p=>p.kind==='dn_signature');
-    if(keeper)assert.equal(signature.length,1,`${r}/${f}: keeper landmark`);
-    if(keeper){
-      const [landmark]=signature;
+    const solid=Uint8Array.from(layout.tiles,t=>Number(t===0||t===2||t===3));
+    const m={layout,r,f,w:layout.w,solid:solid.slice(),ents:layout.entities,props:[],lights:[],chunks:new Map()};
+    h.dressDiagonalDungeon(m);
+    assert.deepEqual(m.solid,solid,'dressing preserves terrain');
+    assert.equal(JSON.stringify(layout),before,'dressing preserves travel and loot anchors');
+    assert.ok(m.props.every(p=>p.x>=0&&p.x<layout.w&&p.y>=0&&p.y<layout.h));
+    assert.equal(m.props.filter(p=>p.kind==='diagonal_landmark').length,layout.marks.K?.length||0);
+    for(const landmark of m.props.filter(p=>p.kind==='diagonal_landmark')){
       assert.equal(landmark.fade,true);
-      assert.ok(map.lights.some(l=>l.x===landmark.x+.5&&l.y===landmark.y+.5),'the keeper landmark has a focal light');
-      landmarks.add(r);
+      assert.ok(m.lights.some(l=>l.x===landmark.x+.5&&l.y===landmark.y+.5&&l.r===108));
     }
-    checked.add(r+'/'+f);
+    for(const e of m.ents.filter(e=>e.flight))assert.ok(m.lights.some(l=>l.x===e.x+.5&&l.y===e.y+.5&&l.r===51));
+    if(r===1&&f===0)assert.ok(m.props.some(p=>p.kind==='dn_bilge_coil'),'retain the blue coil beside the optional docket route');
+    checked++;
   }
-  assert.equal(checked.size,29);
-  assert.equal(landmarks.size,8);
+  assert.equal(checked,32);
+  assert.ok([...files].every(file=>file==='dun/kit.webp'||file.startsWith('dun/diagonal/')));
 });
 
 test('purpose fixtures prefer proportional painted atlas cuts and replace cached fallbacks when art arrives',()=>{

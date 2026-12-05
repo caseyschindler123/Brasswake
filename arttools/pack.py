@@ -4,6 +4,7 @@ import numpy as np
 from PIL import Image
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from art_paths import ART, REPO, WORK, directory, env_path, javascript
+from retained_atlas import encode_retained_atlas
 S, OUT, JS = directory('BW_SLICED', WORK / 'sliced'), directory('BW_OUT', ART), javascript('BW_JS', 'artdata.js')
 for d in ['', 'p', 'f', 'bg', 't', 'i']: os.makedirs(OUT + d, exist_ok=True)
 man = json.load(open(S + 'manifest.json'))
@@ -108,16 +109,6 @@ def shelf(items, width=1024):
     return at, pos
 def tow(im, w): return scaled(im, w / im.width)
 def toh(im, h, maxw=None): im = scaled(im, h / im.height); return scaled(im, maxw / im.width) if maxw and im.width > maxw else im
-# ---- buildings per region ----
-BWID = {'guild': 372, 'tavern': 318, 'work': 318, 'shop': 270, 'cottage': 250, 'house': 270, 'hall': 372, 'healer': 270, 'casino': 372}
-data['bld'] = {}
-for r in range(1, 9):
-    if r == 1: src = {'guild': ('C01', 1), 'tavern': ('C01', 2), 'shop': ('C01', 3), 'healer': ('C01', 4)}
-    else: a, b = f'C{2 * r - 2:02d}', f'C{2 * r - 1:02d}'; src = {'guild': (a, 1), 'tavern': (a, 2), 'work': (a, 3), 'shop': (a, 4), 'cottage': (b, 1), 'house': (b, 2), 'hall': (b, 3), 'healer': (b, 4)}
-    if r == 1 and has('C16') and man['C16']['n'] >= 4: src.update(work=('C16', 1), cottage=('C16', 2), house=('C16', 3), hall=('C16', 4))
-    cs = 'C17' if r <= 4 else 'C18'
-    if has(cs) and man[cs]['n'] >= 4: src['casino'] = (cs, (r - 1) % 4 + 1)
-    at, pos = shelf([(k, tow(piece(*v), BWID[k])) for k, v in src.items()]); sizes[f'b{r}.webp'] = save(at, f'b{r}.webp', 84); data['bld'][r] = pos
 # ---- outdoor objects per region. Index of each kind inside its sheet, read off the sheets ----
 STD = dict(tree0=1, tree1=2, tree2=3, rock0=4, rock1=5, bush=6, flowers=7, well=8, lamp=9, board=10, stall=11, stairs=12)
 ALT = dict(tree0=1, tree1=2, tree2=3, bush=4, flowers=5, rock0=6, rock1=7, well=8, lamp=9, board=10, stall=11, stairs=12)
@@ -134,27 +125,17 @@ for r in range(1, 9):
     at, pos = shelf([(k, osize(k, piece(sheet, i))) for k, i in m.items()]); sizes[f'o{r}.webp'] = save(at, f'o{r}.webp', 84); data['obj'][r] = pos
 com = [('chest', toh(piece('D09', 1), 44)), ('chestopen', toh(piece('D09', 2), 50)), ('torch', toh(piece('D09', 3), 48)), ('exit', tow(piece('D09', 12), 70)), ('crate', toh(piece('D09', 9), 48)), ('bench', tow(piece('E01', 11), 104)), ('pillar', toh(piece('D09', 4), 92)), ('bones', tow(piece('D09', 8), 54))]
 com += [(f'node{i}', toh(piece('D10', i), 46)) for i in range(1, 9)] + [('fire', toh(piece('D10', 9), 50)), ('sign', toh(piece('D10', 10), 60))]
-at, pos = shelf(com, 512); sizes['oc.webp'] = save(at, 'oc.webp', 86); data['com'] = pos
+at, pos = shelf(com, 512)
+data['com'] = encode_retained_atlas(at, pos, {'exit'}, OUT + 'oc.webp', 86, int(os.environ.get('BW_METHOD', 6)))
+sizes['oc.webp'] = os.path.getsize(OUT + 'oc.webp')
 # ---- mountain and desert pieces, in the order the prompts list them. Check the order against the real sheets when they arrive. ----
 SCEN = {'D11': [('peak0', 300), ('peak1', 300), ('peak2', 300), ('snowpeak0', 300), ('snowpeak1', 300), ('ridge0', 170), ('ridge1', 170), ('cliff', 200), ('arch', 150), ('boulders', 84), ('cave', 130), ('pine', 150)],
         'D12': [('cactus0', 92), ('cactus1', 92), ('cactus2', 92), ('sandstone0', 130), ('sandstone1', 130), ('dune', 70), ('thorn', 46), ('palm0', 160), ('palm1', 160), ('dbones', 40), ('pot', 34), ('oasis', 80)]}
 sc_items = [(nm, toh(piece(sh, i + 1), h, 330)) for sh, lst in SCEN.items() if has(sh) for i, (nm, h) in enumerate(lst) if i < man[sh]['n']]
-if sc_items: at, pos = shelf(sc_items); sizes['sc.webp'] = save(at, 'sc.webp', 84); data['scen'] = pos
-# ---- countryside buildings: one sheet shared by every region. Slot names in the order the prompts list the buildings. ----
-CB = {'C19': [('farm', 290), ('barn', 300), ('mill', 250), ('cottage2', 240)], 'C20': [('shack', 240), ('cabin', 260), ('hut', 230), ('way', 300)],
-      'C21': [('tower', 176), ('ruin', 230), ('shrine', 160), ('stable', 310)], 'C22': [('adobe', 260), ('lodge', 280), ('stilt', 230), ('mine', 290)]}
-cb_items = [(nm, tow(piece(sh, i + 1), w)) for sh, lst in CB.items() if has(sh) for i, (nm, w) in enumerate(lst) if i < man[sh]['n']]
-if cb_items: at, pos = shelf(cb_items, 1280); sizes['bc.webp'] = save(at, 'bc.webp', 84); data['cbld'] = pos
-# ---- banks, one per town (X01: towns 1-4, X02: towns 5-8) and the thirty paintable homes (Y01-Y08, material * 10 + shape) ----
-bk_items = [(f'b{(n - 1) * 4 + i + 1}', tow(piece(f'X{n:02d}', i + 1), 330)) for n in (1, 2) if has(f'X{n:02d}') for i in range(min(4, man[f'X{n:02d}']['n']))]
-if bk_items: at, pos = shelf(bk_items, 1400); sizes['bk.webp'] = save(at, 'bk.webp', 84); data['banks'] = {k[1:]: v for k, v in pos.items()}
-HW = [240, 250, 260, 290, 320, 180, 300, 300, 330, 380]   # drawn width of each shape
-hm = []; n = 0
-for sh in [f'Y{i:02d}' for i in range(1, 9)]:
-    for i in range(4 if sh != 'Y08' else 2):
-        if has(sh) and i < man[sh]['n']: hm.append((f'h{n}', tow(piece(sh, i + 1), HW[n % 10])))
-        n += 1
-if hm: at, pos = shelf(hm, 1400); sizes['hm.webp'] = save(at, 'hm.webp', 86); data['homes'] = {k[1:]: v for k, v in pos.items()}
+if sc_items:
+    at, pos = shelf(sc_items)
+    data['scen'] = encode_retained_atlas(at, pos, {'cave'}, OUT + 'sc.webp', 84, int(os.environ.get('BW_METHOD', 6)))
+    sizes['sc.webp'] = os.path.getsize(OUT + 'sc.webp')
 # ---- things about a farm, places to find, the waterside, a camp: name and height on screen, in prompt order ----
 PL = {'D13': [('fence', 44), ('gate', 46), ('hay', 46), ('haystack', 78), ('scarecrow', 86), ('cabbage', 34), ('wheat', 50), ('coop', 66), ('trough', 34), ('cart', 54), ('beehives', 48), ('woodpile', 50)],
       'D14': [('stones', 104), ('statue', 104), ('ruinwall', 96), ('graves', 54), ('camp', 70), ('wagon', 70), ('dig', 46), ('cairn', 58), ('hollow', 100), ('bridge', 54), ('sign', 66), ('well', 80)],

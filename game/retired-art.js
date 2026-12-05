@@ -1,6 +1,10 @@
-// Game-relative paths of artwork superseded by the reviewed painted actors.
+// Game-relative paths excluded from current packed releases.
 // Keep licenses, named illustrations and the equipment icon atlas available.
 const retired = [
+  /^art\/(?:b[1-8]|bc|hm)\.webp$/,
+  /^art\/estates\/[1-8]-(?:cottage|homestead|great-house|manor|castle)\.webp$/,
+  /^art\/(?:bk|dj\/dx|dun\/gates)\.webp$/,
+  /^art\/dun\/expeditions\/\d-(?:front|back|keeper|link-\d+)\.webp$/,
   /^art\/(?:chars|folk|atk|diag)\.webp$/,
   /^art\/w8\/L[0-7]\.webp$/,
   /^art\/human\/C(?:[1-9]|10)\.webp$/,

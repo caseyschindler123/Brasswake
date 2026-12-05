@@ -1,9 +1,59 @@
   /* Surface architecture and harbours. Geometry is shared by movement, roofs and room art. */
   const WORLD_SURFACE = ['', 'quay', 'pier', 'plaza', 'black_sand', 'shingle', 'tidal'];
   const WORLD_BUILDING_CACHE = BuildingCache.create(32 * 1024 * 1024);
+  // Original packed dimensions define the extra row of solid cells behind legacy buildings.
+  // Their rendering now comes from the measured modular architecture.
+  const LEGACY_TOWN_DIMENSIONS = {
+    "1": {"guild":[372,378],"tavern":[318,326],"shop":[270,212],"healer":[270,234],"work":[318,306],"cottage":[250,240],"house":[270,280],"hall":[372,335],"casino":[372,331]},
+    "2": {"guild":[372,339],"tavern":[318,330],"work":[318,303],"shop":[270,221],"cottage":[250,265],"house":[270,283],"hall":[372,318],"healer":[270,256],"casino":[372,325]},
+    "3": {"guild":[372,358],"tavern":[318,310],"work":[318,285],"shop":[270,235],"cottage":[250,268],"house":[270,276],"hall":[372,341],"healer":[270,281],"casino":[372,332]},
+    "4": {"guild":[372,331],"tavern":[318,319],"work":[318,291],"shop":[270,217],"cottage":[250,241],"house":[270,268],"hall":[372,338],"healer":[270,285],"casino":[372,339]},
+    "5": {"guild":[372,365],"tavern":[318,329],"work":[318,297],"shop":[270,241],"cottage":[250,272],"house":[270,277],"hall":[372,346],"healer":[270,288],"casino":[372,396]},
+    "6": {"guild":[372,314],"tavern":[318,293],"work":[318,321],"shop":[270,233],"cottage":[250,265],"house":[270,286],"hall":[372,337],"healer":[270,277],"casino":[372,329]},
+    "7": {"guild":[372,401],"tavern":[318,346],"work":[318,286],"shop":[270,233],"cottage":[250,279],"house":[270,284],"hall":[372,353],"healer":[270,287],"casino":[372,339]},
+    "8": {"guild":[372,380],"tavern":[318,345],"work":[318,262],"shop":[270,240],"cottage":[250,250],"house":[270,313],"hall":[372,353],"healer":[270,259],"casino":[372,378]}
+  };
+  const LEGACY_COUNTRYSIDE_DIMENSIONS = {
+    "farm": [290,257],
+    "barn": [300,257],
+    "mill": [250,285],
+    "cottage2": [240,215],
+    "shack": [240,218],
+    "cabin": [260,232],
+    "hut": [230,192],
+    "way": [300,266],
+    "tower": [176,252],
+    "ruin": [230,236],
+    "shrine": [160,183],
+    "stable": [310,227],
+    "adobe": [260,219],
+    "lodge": [280,255],
+    "stilt": [230,224],
+    "mine": [290,254]
+  };
+  const LEGACY_HOME_DIMENSIONS = [
+    [240,260],[250,255],[260,281],[290,236],[320,208],[180,395],[300,246],[300,283],[330,412],[380,331],
+    [240,243],[250,226],[260,311],[290,239],[320,181],[180,423],[300,339],[300,274],[330,329],[380,326],
+    [240,258],[250,270],[260,278],[290,254],[320,206],[180,376],[300,248],[300,281],[330,401],[380,304]
+  ];
+  function legacyRearRows(o) {
+    const rural = LEGACY_COUNTRYSIDE_DIMENSIONS[o.slot];
+    const town = LEGACY_TOWN_DIMENSIONS[o.r];
+    const dims = o.home
+      ? LEGACY_HOME_DIMENSIONS[o.home.mat * 10 + o.home.shape]
+      : rural || town?.[o.slot] || town?.[{work:'shop',house:'healer'}[o.slot]];
+    if (!dims) {
+      if (!o.home) return 0;
+      const {c,k=1}=homeSpr(o);
+      return Math.max(0,Math.floor(lh(c)*k/T-o.h-.9));
+    }
+    const [width,height] = dims;
+    const scale = o.home || rural ? Math.min(1,(o.w+.7)*T*K/width) : 1;
+    return Math.max(0,Math.floor(height/(K*T)*scale-o.h-.9));
+  }
   function architecturePiece(r,name) { return worldPiece('architecture_'+r+'_'+name); }
   function architectureHome(o) {
-    const home=o.home,r=home.natural?o.r:([7,1,2][home.mat||0]||7);
+    const home=o.home,r=home.blueprint?Estates.plan(home.blueprint).style:home.natural?o.r:([7,1,2][home.mat||0]||7);
     if(!architecturePiece(r,'wall_plain')||!architecturePiece(r,'door')||!architecturePiece(r,'roof_surface'))return null;
     const floors=home.shape===5?3:[2,6,8,9].includes(home.shape)?2:1,extra=(floors-1)*38,head=40+extra;
     const tinted=new Map(),piece=key=>{
@@ -30,7 +80,7 @@
       g.drawImage(wall.image,4+wall.x,head+wall.y,lw(wall.image),lh(wall.image));
     if(floors===3)for(const wall of view.upperWalls)g.drawImage(wall.image,4+wall.x,head+wall.y-38,lw(wall.image),lh(wall.image));
     g.drawImage(view.roof,4,0,o.w*T,o.h*T);
-    const center=4+(o.w>>1)*T+T/2,foot=head+o.h*T,frame=architecturePiece(r,'wall_door'),door=architecturePiece(r,'door');
+    const center=4+(home.blueprint?estateDoorOffset(home):o.w>>1)*T+T/2,foot=head+o.h*T,frame=architecturePiece(r,'wall_door'),door=architecturePiece(r,'door');
     if(frame)g.drawImage(frame,center-11,foot-40,22,40);
     if(door)g.drawImage(door,center-8,foot-33,16,33);
     // These temporary layers have been flattened into the cached house sprite.

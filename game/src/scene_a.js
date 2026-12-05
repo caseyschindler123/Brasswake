@@ -46,7 +46,7 @@ const Scene = (() => {
     });
     return entry;
   }
-  const have = name => !!(AD && IMG[name] && IMG[name].ok), packs = r => ['mobs.webp', 'boss.webp', 'oc.webp', 'b' + r + '.webp', 'o' + r + '.webp', ...['dojo','bank','casino'].flatMap(type=>{
+  const have = name => !!(AD && IMG[name] && IMG[name].ok), packs = r => ['mobs.webp', 'boss.webp', 'oc.webp', 'o' + r + '.webp', ...['dojo','bank','casino'].flatMap(type=>{
     const {file,open}=LandmarkArt[type+'-'+r];
     return open?[file,open]:[file];
   }), VenueArt.image, 'venues/ascent.webp', 'venues/descent.webp', 'kit/k1.webp'];
@@ -117,7 +117,6 @@ const Scene = (() => {
   }
   function artRect(name, rc) { if (!rc || !have(name)) return null; const c = cut(name, rc[0], rc[1], rc[2], rc[3]); return { c, ax: rc[2] / K / 2, ay: rc[3] / K - 1 }; }
   function artProp(kind, r) { if (kind.slice(0,3) === 'dn_') return dungeonArt(kind.slice(3), r); if (!AD) return null; if (kind.slice(0, 3) === 'pi_') { const q = AD.places && AD.places[kind.slice(3)]; if (!q) return null; if (!IMG['pp.webp']) img('pp.webp'); return artRect('pp.webp', q); } if (kind.slice(0, 3) === 'dj_') { const q = AD.dojo && AD.dojo.dp[kind.slice(3)]; if (!q) return null; if (!IMG['dj/dp.webp']) img('dj/dp.webp'); return artRect('dj/dp.webp', q); } if (kind.slice(0, 3) === 'sc_') { const q = AD.scen && AD.scen[kind.slice(3)]; if (!q) return null; if (!IMG['sc.webp']) img('sc.webp'); return artRect('sc.webp', q); } r = r || curR; const k = kind === 'node' ? 'node' + r : kind === 'rock' ? 'rock0' : kind; return AD.com[k] ? artRect('oc.webp', AD.com[k]) : artRect('o' + r + '.webp', (AD.obj[r] || {})[k]); }
-  function artBld(slot, w) { const B = AD && AD.bld[curR]; if (!B) return null; const a = artRect('b' + curR + '.webp', B[slot] || B[{ work: 'shop', house: 'healer' }[slot]]); if (a) { a.ax = (lw(a.c) - w * T) / 2; a.ay = lh(a.c) - 3; } return a; }
   const folkSprite = (ak, name, extra) => artFolk(ak) || hum(lookOf(name, extra));
   const portOf = (r, i) => r === 6 ? ['G02_2', 'G06_1', 'G06_2'][i] : 'G0' + r + '_' + (i + 1);
   function preloadFiles(files,tasks=[],progress) {
@@ -133,7 +132,7 @@ const Scene = (() => {
   function preload(r, prog) {
     if (!AD) return Promise.resolve(); const M = AD.mobs;
     const ui=['parch','oak','frame1','b_oak','b_oak1','b_oak2','b_leather','b_leather1','b_leather2','seal','medallion'].map(name=>'ui/'+name+'.webp');
-    const first = [ShipArt.image,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof LandscapeArt !== 'undefined' ? LandscapeArt.files : [], typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof ArchitectureArt !== 'undefined' ? ArchitectureArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures, DungeonArt.gateImage].filter(Boolean) : [], M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.cbld ? ['bc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
+    const first = [ShipArt.image,'t/J01.jpg','icons.webp','i/bag.webp','i/sword.webp','i/tome.webp',...ui].concat(typeof LandscapeArt !== 'undefined' ? LandscapeArt.files : [], typeof WorldArt !== 'undefined' ? WorldArt.files : [], typeof ArchitectureArt !== 'undefined' ? ArchitectureArt.files : [], typeof CartographyArt !== 'undefined' ? CartographyArt.files : [], typeof DungeonArt !== 'undefined' ? [DungeonArt.image, DungeonArt.creatures] : [], M.walk ? ['mobwalk.webp'] : [], M.dead ? ['dead.webp'] : [], AD.fx ? ['fx.webp'] : [], AD.scen ? ['sc.webp'] : [], AD.places ? ['pp.webp'] : [], AD.fx2 ? ['fx2.webp'] : [], Object.keys(AD.ground || {}).map(k => 'g/' + k + '.webp'), packs(1),packs(r||1));
     const tasks=AD.painted?[['Equipment artwork',PaintedGear.preload]]:[];
     if(AD.painted)for(const combo of [1,2,6,7])first.push(...actorSourceFiles({combo,build:0}));
     if(document.fonts){
@@ -142,7 +141,7 @@ const Scene = (() => {
       tasks.push(['Game fonts',()=>Promise.all(faces.map(font=>document.fonts.load(font))).then(()=>true)]);
     }
     return preloadFiles(first,tasks,prog).then(() => {
-      let p = Promise.resolve(); for (let k = 1; k <= 8; k++) if (k !== r) ['b' + k + '.webp', 'o' + k + '.webp'].forEach(f => { p = p.then(() => img(f).p); });
+      let p = Promise.resolve(); for (let k = 1; k <= 8; k++) if (k !== r) p = p.then(() => img('o' + k + '.webp').p);
       Object.keys(AD.ranges || {}).forEach(k => { p = p.then(() => { rangeImg(+k); return img('mt/U' + String(k).padStart(2, '0') + '.webp').p; }); });   // the mountain ranges, one at a time, behind everything else
       p.then(() => { (AD.tables ? ['bg/S01.jpg', 'bg/S02.jpg', 'bg/S03.jpg'] : []).forEach(f => { new Image().src = 'art/' + f; }); });
     });
@@ -245,8 +244,7 @@ const Scene = (() => {
     else if (kind === 'torch') { c = mk(6, 12); g = c.getContext('2d'); ax = 3; ay = 12; R(2, 5, 2, 7, '#3a2c20'); R(1, 1, 4, 5, '#e8902a'); R(2, 2, 2, 3, '#ffe08a'); }
     return SPR[key] = { c, ax, ay };
   }
-  function building(w, h, b, seed, sign, slot) {
-    const art = artBld(slot, w); if (art) return art;
+  function building(w, h, b, seed, sign) {
     const Wp = w * T, Hp = h * T + 8, c = mk(Wp, Hp), g = c.getContext('2d'), q = rng(seed), roofH = Math.round(Hp * .56), R = (x, y, ww, hh, k) => { g.fillStyle = k; g.fillRect(x, y, ww, hh); };
     R(1, roofH, Wp - 2, Hp - roofH, b.wall); for (let i = 0; i < Wp * 2; i++) R(1 + q() * (Wp - 2) | 0, roofH + q() * (Hp - roofH) | 0, 1, 1, sh(b.wall, .82 + q() * .3));
     for (let x = 1; x < Wp; x += 15) R(Math.min(x, Wp - 3), roofH, 2, Hp - roofH, sh(b.wall, .5)); R(1, roofH + 9, Wp - 2, 1, sh(b.wall, .6)); R(1, Hp - 2, Wp - 2, 2, sh(b.wall, .45));

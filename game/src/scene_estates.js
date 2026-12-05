@@ -16,8 +16,8 @@
   function estateDoorOffset(h) {
     const registered=EstateArt.walkIn?.[h.blueprint];
     if(registered&&(h.layout===2||h.w===Estates.plan(h.blueprint)?.w))return registered.door;
-    const picture = typeof EstateArt==='undefined' ? null : EstateArt.entries[h.blueprint];
-    return picture ? Math.min(h.w-1,Math.floor(h.w*picture.door)) : h.w>>1;
+    const fraction=EstateArt.legacyDoorFractions[h.blueprint];
+    return fraction ? Math.min(h.w-1,Math.floor(h.w*fraction)) : h.w>>1;
   }
   function estateFits(g,restoring=false) {
     if (!world || map!==world&&!restoring) return {why:'inside'};
@@ -480,15 +480,7 @@
       c.sm=1;
       return {c,k:1,ax:registered.offset/K,ay:registered.grade/K};
     }
-    const picture=typeof EstateArt==='undefined'?null:EstateArt.entries[id];
-    const source=picture&&estatePicture(id);
-    const c=source&&estateHomeFinish(source,o.home);
-    if(!c)return null;
-    c.sm=1;
-    const width=o.w*T+4;
-    const k=width/c.width;
-    const anchor=(estateDoorOffset(o.home)+.5)*T;
-    return {c,k,ax:width*picture.door-anchor,ay:c.height*k-1};
+    return null;
   }
   const estateFinishes=new WeakMap();
   function estateHomeFinish(source,home) {

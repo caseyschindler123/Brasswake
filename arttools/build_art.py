@@ -3,7 +3,7 @@
 Usage: python arttools/build_art.py "C:\\Users\\caseys\\source\\SQL Game"
 
 Required raw PNG IDs:
-  slice/pack: every ID in art/sliced/manifest.json (499 recorded sheets).
+  slice/pack: active IDs in art/sliced/manifest.json.
   ui_pack: UI01-04, UJ01-02, UK01-02.
   dojo_pack: DS01-37, DX01-02, DP01, DH01, DI01-08, DJ01-03.
   body_pack: HW01-50, HR01-50, HA01-30, HK01-10, HP01-10,
@@ -34,11 +34,21 @@ def series(prefix, end):
     return [f'{prefix}{n:02d}' for n in range(1, end + 1)]
 
 
+# These drawings remain in the historical crop receipt. Active atlas packers
+# use the measured buildings and no longer require these source sheets.
+RETIRED_SHEETS = set(series('C', 22) + series('X', 2) + series('Y', 8) + series('DX', 2))
+
+
+def active_crops():
+    recorded = json.loads(MANIFEST.read_text(encoding='utf-8'))
+    return {name: crop for name, crop in recorded.items() if name not in RETIRED_SHEETS}
+
+
 def required_inputs():
     return {
-        'slice/pack': list(json.loads(MANIFEST.read_text(encoding='utf-8'))),
+        'slice/pack': list(active_crops()),
         'ui_pack': series('UI', 4) + series('UJ', 2) + series('UK', 2),
-        'dojo_pack': series('DS', 37) + series('DX', 2)
+        'dojo_pack': series('DS', 37)
                      + ['DP01', 'DH01'] + series('DI', 8) + series('DJ', 3),
         'body_pack': sum((series(p, n) for p, n in [('HW', 50), ('HR', 50), ('HA', 30),
                          ('HK', 10), ('HP', 10), ('HH', 12), ('HF', 6), ('HM', 6),
@@ -59,7 +69,7 @@ def main():
     parser.add_argument('raw', type=Path, help='Raw art folder, read-only; may contain subfolders')
     args = parser.parse_args()
     raw = args.raw.expanduser().resolve()
-    inputs = sheet_paths(raw)
+    inputs = {name: file for name, file in sheet_paths(raw).items() if name not in RETIRED_SHEETS}
     needs = required_inputs()
     missing = {name: sorted(set(ids) - inputs.keys()) for name, ids in needs.items()}
     if any(missing.values()):
@@ -83,6 +93,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     sliced.mkdir(parents=True, exist_ok=True)
     index_path = logs / 'inputs.json'
+    active_manifest = logs / 'active-slice-manifest.json'
+    active_manifest.write_text(json.dumps(active_crops()), encoding='utf-8')
     index_path.write_text(json.dumps({k: str(v) for k, v in sorted(inputs.items())}, indent=2), encoding='utf-8')
     frozen = {str(p): sha256(p) for p in inputs.values()}
     protected = {str(p): sha256(p) for folder in ['fonts', 'mu']
@@ -93,7 +105,7 @@ def main():
     env = os.environ.copy()
     env.update({'BW_INPUT_INDEX': str(index_path), 'BW_RAW': str(raw), 'BW_OUT': str(out), 'BW_SLICED': str(sliced),
                 **{key: str(value) for key, value in js.items()}})
-    steps = [('slice', [str(raw), str(sliced), 'new', '--manifest', str(MANIFEST)])]
+    steps = [('slice', [str(raw), str(sliced), 'new', '--manifest', str(active_manifest)])]
     steps += [(name, [str(raw), str(out)] if name == 'ui_pack' else [] if name == 'pack' else [str(raw)])
               for name in ['ui_pack', 'pack', 'dojo_pack', 'body_pack', 'kit_pack']]
     try:

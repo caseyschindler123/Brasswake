@@ -109,32 +109,25 @@ test('painted stairs select an adult-scale ascent or descent in Bilge and legacy
   assert.equal(checked, 48);
 });
 
-test('paired dungeon entrances choose the correct front and interior artwork as each loads', () => {
-  const h = harness(), loaded = new Set();
-  for (let r = 2; r <= 8; r++) {
-    h.art.set(r+':stairs_down',h.canvas(160,90));
-    const entry = Dungeons.build(r, 0).entities.find(e => e.kind === 'dtravel' && e.to === -1);
-    const front = {kind: 'stairs', r, portal: Dungeons.surface(r)};
-    assert.equal(front.portal.pair, entry.portal.pair);
-    for (const e of r===3?[entry,front]:[front,entry]) {
-      assert.equal(h.dungeonTravelArt(e), null, 'wait for the requested side of the painted opening');
-      const bitmap = h.canvas(360, 240);
-      h.images.set('dun/expeditions/' + r + '-' + e.portal.face + '.webp', bitmap);
-      const sprite = h.dungeonTravelArt(e);
-      if(r===3 && e===front){
-        assert.equal(sprite.source,bitmap);
-        assert.deepEqual(sprite.c.draws.map(d=>d.source),[h.images.get('dun/expeditions/3-back.webp'),bitmap]);
-      }else if(e===front&&r!==5){
-        assert.equal(sprite.source,bitmap);
-        assert.deepEqual(sprite.c.draws.map(d=>d.source),[h.art.get(r+':stairs_down'),bitmap]);
-      }else assert.equal(sprite.c,bitmap,'draw the packed painting directly');
-      assert.equal(sprite.c.hr, 1);
-      assert.equal(sprite.ax, 60);
-      assert.equal(sprite.ay, 79);
-      loaded.add(e.portal.pair + '/' + e.portal.face);
-    }
+
+test('painted surface entrances remain separate from the measured interior flights', () => {
+  const h = harness();
+  for (let r = 1; r <= 8; r++) {
+    const file = 'dun/entrances/' + r + '.webp';
+    const outer = {kind: 'stairs', r, curatedEntrance: true};
+    assert.equal(h.dungeonTravelArt(outer), null, 'wait for the outdoor entrance');
+    const bitmap = h.canvas(360, 240);
+    bitmap.naturalWidth = 360;
+    bitmap.naturalHeight = 240;
+    h.images.set(file, bitmap);
+    const sprite = h.dungeonTravelArt(outer);
+    assert.equal(sprite.source, bitmap);
+    assert.equal(sprite.surfaceFile, file);
+    assert.equal(h.dungeonTravelArt(outer), sprite);
+    const exit = Dungeons.build(r, 0).entities.find(e => e.kind === 'dtravel' && e.to === -1);
+    assert.ok(exit.flight);
+    assert.equal(h.dungeonTravelArt(exit), null, 'the diagonal renderer draws the flight');
   }
-  assert.equal(loaded.size, 14);
 });
 
 test('a solid regional structure backs each portal while its doorway, water and occupied features stay clear',()=>{
@@ -159,35 +152,23 @@ test('a solid regional structure backs each portal while its doorway, water and 
   }
 });
 
-test('reciprocal interior portals use matching construction and distinct approach treatments', () => {
-  const h = harness(), styles = new Set();
-  for (let r = 2; r <= 8; r++) {
-    const face = h.canvas(192, 96), coping = h.canvas(192, 24), post = h.canvas(24, 108);
-    h.art.set(r + ':dungeon_face', face);
-    h.art.set(r + ':dungeon_coping', coping);
-    h.art.set(r + ':post_front', post);
+
+test('all reciprocal interior flights render without a flat portal sprite', () => {
+  const h = harness();
+  let pairs = 0;
+  for (let r = 1; r <= 8; r++) {
     for (const {f} of Dungeons.get(r).floors.slice(0, -1)) {
-      const front = Dungeons.build(r, f).entities.find(e => e.kind === 'dtravel' && e.to === f + 1);
-      const back = Dungeons.build(r, f + 1).entities.find(e => e.kind === 'dtravel' && e.to === f);
-      assert.equal(front.portal.style, back.portal.style);
-      assert.equal(front.portal.pair, back.portal.pair);
-      assert.equal(front.portal.face, 'front');
-      assert.equal(back.portal.face, 'back');
-      styles.add(front.portal.style);
-      const sprites = [front, back].map(e => h.dungeonTravelArt(e));
-      assert.notEqual(sprites[0].c, sprites[1].c);
-      assert.notDeepEqual(sprites[0].c.gradients, sprites[1].c.gradients);
-      for (const [i, sprite] of sprites.entries()) {
-        assert.equal(sprite.source, face);
-        assert.equal(sprite.c.hr, 1);
-        assert.equal(sprite.ax, sprite.c.width / 6);
-        assert.equal(sprite.ay, sprite.c.height / 3 - 1);
-        assert.ok(sprite.c.draws.some(d => d.source === face && d.clip), 'frame uses clipped regional masonry');
-        assert.equal(h.dungeonTravelArt([front, back][i]), sprite, 'repeat draws reuse a canvas for this endpoint');
-      }
+      const down = Dungeons.build(r, f).entities.find(e => e.kind === 'dtravel' && e.to === f + 1);
+      const up = Dungeons.build(r, f + 1).entities.find(e => e.kind === 'dtravel' && e.to === f);
+      assert.ok(down.flight && up.flight);
+      assert.deepEqual(down.destinationFlight, up.flight);
+      assert.deepEqual(up.destinationFlight, down.flight);
+      assert.equal(h.dungeonTravelArt(down), null);
+      assert.equal(h.dungeonTravelArt(up), null);
+      pairs++;
     }
   }
-  assert.equal(styles.size, 18);
+  assert.equal(pairs, 24);
 });
 
 test('legacy dungeon torches follow exposed wall faces around rounded corners and avoid ascent openings',()=>{

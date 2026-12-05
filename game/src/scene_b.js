@@ -7,11 +7,8 @@
   const miniMarkerColors={mon:'#e06a50',guard:'#e06a50',boss:'#ff5a3a',stairs:'#a98be6',chest:'#a98be6',page:'#f3c95a',corpse:'#f3c95a',camp:'#ff9a4a',architect:'#e8d79a'};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
   Object.assign(ART, { s1: ['wolf', '#8a5a3a'], s2: ['bird', '#b0703a'], s3: ['wolf', '#e0a0a0'], s5: ['wolf', '#2a2a2a'], s6: ['bird', '#f0f0f0'], s7: ['bird', '#1a1a1a'], s8: ['wolf', '#8a8a8a'], a1: ['rat', '#9a7a5a'], a2: ['wolf', '#b08a5a'], a3: ['wolf', '#4a3a32'], a4: ['wolf', '#c9703a'], a5: ['bird', '#8a5a3a'], a6: ['wolf', '#d8d4c8'], a7: ['wolf', '#e6e0d0'], a8: ['rat', '#f0f0f0'] });
-  const FB = { bank: 'guild', work: 'shop', house: 'healer', cottage: 'house', hall: 'tavern', casino: 'hall', farm: 'house', barn: 'work', mill: 'hall', cottage2: 'cottage', shack: 'cottage', cabin: 'house', hut: 'cottage', way: 'tavern', tower: 'guild', ruin: 'work', shrine: 'healer', stable: 'work', adobe: 'house', lodge: 'house', stilt: 'cottage', mine: 'work' };
   // new kinds of thing fall back to the nearest older picture until their own art is packed
   const XP = { pi_cabbage: 'flowers', pi_wheat: 'flowers', pi_hay: 'crate', pi_trough: 'crate', pi_fence: 'crate', pi_nets: 'board', pi_fishbarrel: 'crate', pi_traps: 'crate', pi_hides: 'board', pi_woodpile: 'crate', pi_beehives: 'crate', pi_cart: 'crate', pi_cairn: 'rock1', pi_well: 'well', pi_stones: 'pillar', pi_statue: 'pillar', pi_graves: 'bones', pi_camp: 'crate', pi_wagon: 'crate', pi_dig: 'bones', pi_hollow: 'rock0', pi_sign: 'sign', pi_palisade: 'crate', pi_lookout: 'pillar', pi_rack: 'board', pi_cage: 'crate', pi_bones: 'bones', pi_eggs: 'rock1', pi_hoard: 'crate', pi_webs: 'bones', pi_cocoon: 'rock1', pi_cauldron: 'well', pi_gianthut: 'crate', pi_ice: 'rock0', pi_altar: 'pillar', pi_wallbroken: 'rock0', pi_fire: 'fire', pi_hull: 'board', pi_tpad: 'pillar', pi_pedestal: 'pillar', pi_pedestal0: 'pillar', pi_banner: 'sign', pi_lbanner: 'sign', pi_crates: 'crate', pi_rowboat: 'board', pi_tent: 'crate', pi_ltent: 'crate', pi_chest: 'crate', pi_bed: 'board', pi_trophy: 'pillar' };
-  function artBld(slot, w, r, big) { if (slot === 'dojo' && AD && AD.dojo && AD.dojo.dx[r]) { if (!IMG['dj/dx.webp']) img('dj/dx.webp'); const a = artRect('dj/dx.webp', AD.dojo.dx[r]); if (a) { const k = Math.min(1, (w + .7) * T / lw(a.c)); return { c: a.c, k, ax: (lw(a.c) * k - w * T) / 2, ay: lh(a.c) * k - 3 }; } } if (slot === 'bank' && AD && AD.banks && AD.banks[r]) { if (!IMG['bk.webp']) img('bk.webp'); const a = artRect('bk.webp', AD.banks[r]); if (a) { const k = Math.min(1, (w + .7) * T / lw(a.c)); return { c: a.c, k, ax: (lw(a.c) * k - w * T) / 2, ay: lh(a.c) * k - 3 }; } } const cb = AD && AD.cbld && AD.cbld[slot]; if (cb) { if (!IMG['bc.webp']) img('bc.webp'); const a = artRect('bc.webp', cb); if (a) { const k = Math.min(1, (w + .7) * T / lw(a.c)); return { c: a.c, k, ax: (lw(a.c) * k - w * T) / 2, ay: lh(a.c) * k - 3 }; } }   // countryside buildings share one sheet, drawn no wider than their ground
-    const B = AD && AD.bld[r]; if (!B) return null; const a = artRect('b' + r + '.webp', B[slot] || B[FB[slot]] || B[FB[FB[slot]]] || B.shop); if (!a) return null; if (big) { const k = (w + .7) * T / lw(a.c); return { c: a.c, k, ax: (lw(a.c) * k - w * T) / 2, ay: lh(a.c) * k - 3 }; } return { c: a.c, ax: (lw(a.c) - w * T) / 2, ay: lh(a.c) - 3 }; }
   // sprites are resolved when first drawn and again whenever another image file arrives
   const SC = {};
   /* ---------- the paper doll: recoloured outfits, head layers, and equipment ---------- */
@@ -883,7 +880,7 @@
     if(!IMG[file])img(file);
     return artRect(file,[0,0,...dimensions]);
   } if(kind.startsWith('venue_')) { const art=venueProp(kind,r); return art.c ? art : null; } if ((typeof WorldArt !== 'undefined' && WorldArt.at[kind]) || (typeof CartographyArt !== 'undefined' && CartographyArt.at[kind])) return worldProp(kind); const key = kind + '|' + r, c = SC[key]; if (c && c.v === artVer) return c.s; let s = artProp(kind, r); if (!s && XP[kind]) s = spr(XP[kind], r); else if (!s && kind.slice(0, 3) !== 'sc_' && kind.slice(0, 3) !== 'pi_' && kind.slice(0, 3) !== 'dj_') { const pk = { rock0: 'rock', rock1: 'rock', bush: 'rock', pillar: 'lamp', sign: 'board', fire: 'torch' }[kind] || kind; s = pk === 'flowers' || pk === 'bones' ? null : prop(pk, world ? world.pal[r] : map.pal[r], r, host.hue(r)); } SC[key] = { v: artVer, s }; return s; }
-  function bldSpr(o) { if(!o.home){const painted=architectureScenery(o);if(painted)return painted;} if (o.v === artVer && o.s) return o.s; o.v = artVer; if (o.home) return o.s = homeSpr(o); const a = artBld(o.slot, o.w, o.r, o.enter); if (a) return o.s = a; if (!o.p) o.p = building(o.w, o.h, world.pal[o.r], o.r * 100 + o.x, o.sign, '-'); return o.s = o.p; }
+  function bldSpr(o) { if(!o.home){const painted=architectureScenery(o);if(painted)return painted;} if (o.v === artVer && o.s) return o.s; o.v = artVer; if (o.home) return o.s = homeSpr(o); if (!o.p) o.p = building(o.w, o.h, world.pal[o.r], o.r * 100 + o.x, o.sign); return o.s = o.p; }
   /* ---------- walk-in rooms: an enterable building fades out and its room is drawn in the same footprint ---------- */
   // Furniture per room, in tiles from the building's top-left. p: kit piece, x: centre column (may be fractional), y: row it stands on, s: tiles it blocks.
   const ROOMS = {
@@ -928,7 +925,7 @@
       const c=FarmArt.render(e.crop);if(c)e.obj={c,ax:48,ay:84};e.objectScale=.25;
     }else if(e.kind==='farmwild'||e.kind==='estateanimal')e.spr=pastureHorse(e)?null:monSprite(e.sprite,true);
     else if (e.kind === 'roadsign') e.obj = roadSignArt(e) || spr('road_sign',e.r);
-    else if(e.kind==='dtravel'||e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dgate')e.obj=dungeonGate(e,e.r); else if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark'); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
+    else if(e.kind==='stairs')e.obj=dungeonTravelArt(e)||spr(e.ok,e.r); else if (e.ok) e.obj = spr(e.ok, e.r); else if (e.kind === 'dlever') e.obj = dungeonArt('control',e.r); else if(e.kind==='dsecret')e.obj=dungeonClueArt(e,'landmark'); else if(e.kind==='dlore')e.obj=dungeonArt('lore',e.r); }
   // rings spreading on the water where the fish are
   const RIP = []; function ripple(t) { if (!RIP.length) for (let f = 0; f < 6; f++) { const c = mk(22, 12), g = c.getContext('2d'); g.strokeStyle = `rgba(255,255,255,${.75 - f * .11})`; g.lineWidth = 1; g.beginPath(); g.ellipse(11, 6, 2 + f * 1.7, 1 + f * .9, 0, 0, 6.283); g.stroke(); if (f < 3) { g.fillStyle = 'rgba(255,255,255,.8)'; g.fillRect(10, 5, 2, 1); } RIP.push(c); } return RIP[Math.floor(t / 170) % 6]; }
   const need = r => { if (AD && r >= 1 && r <= 8) packs(r).forEach(name=>img(name)); };
@@ -1679,8 +1676,9 @@
             else if (m.t[i] !== 4 && nL < 2 && deco(x, y, nL ? 'driftwood' : (u < .4 ? 'rowboat' : u < .7 ? 'traps' : 'driftwood'), r, 0)) nL++; } }
         else if (st.kind === 'poi' && st.pk === 'ruin') { deco(st.x - 3, st.y, 'ruinwall', r, 1); deco(st.x + 3, st.y + 1, 'ruinwall', r, 1); } }
       const dk = m.spots.dock; if (dk) { deco(dk[0] - 7, dk[1] - 3, 'sailboat', 1, 0, 1); deco(dk[0] - 9, dk[1] + 4, 'sailboat', 1, 0, 1); deco(dk[0] - 6, dk[1] + 3, 'buoy', 1, 0, 1); deco(dk[0] - 11, dk[1] - 1, 'buoy', 1, 0, 1); } }
-    if (AD) for (const o of m.blds) { const cb = AD.cbld && AD.cbld[o.slot], B = AD.bld && AD.bld[o.r], rc = cb || (B && (B[o.slot] || B[{ work: 'shop', house: 'healer' }[o.slot]])); if (!rc || o.enter || o.modular) continue;
-      const k = cb ? Math.min(1, (o.w + .7) * T * K / rc[2]) : 1, ext = Math.floor(rc[3] / K / T * k - o.h - .9);
+    if (AD) for (const o of m.blds) {
+      if (o.enter || o.modular) continue;
+      const ext=legacyRearRows(o);
       for (let yy = o.y - 1; yy >= o.y - ext; yy--) for (let xx = o.x; xx < o.x + o.w; xx++) { if (!inb(xx, yy)) continue; const i = ix(xx, yy); if (m.solid[i] || m.t[i] === 4 || m.occ.has(i) || m.ents.some(e => e.x === xx && e.y === yy)) continue; m.solid[i] = 1; } }
     clearHarbourSlips(m);
     // the guided first day: a lookout at the foot of Tallyport's pier, and a cast off its end. Added last so nothing else moves.
@@ -3088,15 +3086,17 @@
   function emptied(e) { if (!e) return; e.loot = {}; e.decay = Math.min(e.decay || 90, 90); e.sub = 'Picked clean'; e.empty = 1; }
   /* ---------- player homes ---------- */
   const HOMEC = {};
-  function tintHome(src, wall, roof) { const c = mk(src.width, src.height), g = c.getContext('2d'); g.drawImage(src, 0, 0); c.hr = src.hr; const im = g.getImageData(0, 0, c.width, c.height), d = im.data, W = hexRgb(wall), R = hexRgb(roof);
-    for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 8) continue; const r = d[i], gg = d[i + 1], b = d[i + 2], mx = Math.max(r, gg, b), mn = Math.min(r, gg, b), L = (mx + mn) / 510, sat = mx ? (mx - mn) / mx : 0; if (sat > .16) continue; let C = null, f = 0;
-      if (L > .6) { C = W; f = L / .86; } else if (L > .26) { C = R; f = L / .5; } if (!C) continue; d[i] = Math.min(255, C[0] * f); d[i + 1] = Math.min(255, C[1] * f); d[i + 2] = Math.min(255, C[2] * f); }
-    g.putImageData(im, 0, 0); return c; }
   function hexRgb(h) { const n = parseInt(String(h).slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
-  function homeSpr(o) { const h = o.home, key = [h.blueprint,o.w,o.h,h.shape,h.mat,h.wall,h.roof,artVer].join('|'); if (HOMEC[key]) return HOMEC[key]; const painted=estateHomeSprite(o)||architectureHome(o); if(painted){HOMEC[key]=painted;const keys=Object.keys(HOMEC);if(keys.length>64)delete HOMEC[keys[0]];return painted;} const rc = AD && AD.homes && AD.homes[h.mat * 10 + h.shape]; let s = null;
-    if (rc) { if (!IMG['hm.webp']) img('hm.webp'); const a = artRect('hm.webp', rc); if (a) { const c = tintHome(a.c, h.wall, h.roof), k = Math.min(1, (o.w + .7) * T / lw(c)); s = { c, k, ax: (lw(c) * k - o.w * T) / 2, ay: lh(c) * k - 3 }; } }
-    if (!s) s = building(o.w, o.h, { wall: h.wall, roof: h.roof }, 7 + h.shape * 31 + h.mat, null, '-');
-    return HOMEC[key] = s; }
+  function homeSpr(o) {
+    const h=o.home, key=[h.blueprint,o.w,o.h,h.shape,h.mat,h.wall,h.roof,artVer].join('|');
+    if(HOMEC[key])return HOMEC[key];
+    const sprite=estateHomeSprite(o)||architectureHome(o)||
+      building(o.w,o.h,{wall:h.wall,roof:h.roof},7+h.shape*31+h.mat,null);
+    HOMEC[key]=sprite;
+    const keys=Object.keys(HOMEC);
+    if(keys.length>64)delete HOMEC[keys[0]];
+    return sprite;
+  }
   function houseGround(m,x,y,w,h,occupants,player){
     if(!Number.isInteger(x)||!Number.isInteger(y))return 'edge';
     for(let yy=y-5;yy<=y+h+1;yy++)for(let xx=x-1;xx<=x+w;xx++){
@@ -3122,7 +3122,7 @@
     if(h.layout===2)estateBuilding(m,o);
     else for (let yy = y; yy < y + hh; yy++) for (let xx = x; xx < x + w; xx++) m.solid[yy * m.w + xx] = 1;
     m.blds.push(o); m.lights.push({ x: x + w / 2, y: y + hh - .6, r: 22, c: 1, hid: h.id });
-    const s = h.blueprint?null:homeSpr(o), old=AD&&AD.homes&&AD.homes[h.mat*10+h.shape], oldScale=old?Math.min(1,(w+.7)*T/(old[2]/K)):1, oldHeight=old?old[3]/K*oldScale:s?lh(s.c)*(s.k||1):0, ext = h.blueprint?0:Math.max(0, Math.floor(oldHeight / T - hh - .9)); o.ext = []; for (let yy = y - 1; yy >= y - ext; yy--) for (let xx = x; xx < x + w; xx++) { if (yy < 1) continue; const i = yy * m.w + xx; if (m.solid[i] || m.occ.has(i)) continue; m.solid[i] = 1; o.ext.push(i); }
+    const ext=h.blueprint?0:legacyRearRows(o); o.ext = []; for (let yy = y - 1; yy >= y - ext; yy--) for (let xx = x; xx < x + w; xx++) { if (yy < 1) continue; const i = yy * m.w + xx; if (m.solid[i] || m.occ.has(i)) continue; m.solid[i] = 1; o.ext.push(i); }
     const dx=x+estateDoorOffset(h);
     addEnt(m, { kind: 'myhome', x:dx, y:y+hh, r, hid:h.id, name:h.name||'Your home', sub:'Your house', solid:0, ok:h.pad?'pi_tpad':null });
     estateAddLand(m,h);

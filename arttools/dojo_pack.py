@@ -57,12 +57,6 @@ for n in range(1, 38):
         lost = np.array(s)[:, :, 3].sum() - np.array(part)[:, :, 3].sum()
         if lost > np.array(s)[:, :, 3].sum() * .03: notes.append(f'DS{n:02d} frame {i + 1}: {lost / np.array(s)[:, :, 3].sum():.0%} cut off')
 save(fs, 'dj/fs.webp', 88); data['fs'] = {'cw': CW, 'ch': CH, 'n': 37}
-# ---- dojos outside: DX01 towns 1-4, DX02 towns 5-8 ----
-dx = []
-for s in (1, 2):
-    im = load(f'DX{s:02d}').convert('RGBA'); h = im.width // 2; ps = [tidy(im.crop(((q % 2) * h, (q // 2) * h, (q % 2 + 1) * h, (q // 2 + 1) * h))) for q in range(4)]
-    for i, p in enumerate(ps[:4]): dx.append((f'd{(s - 1) * 4 + i + 1}', scaled(p, 360 / p.width)))
-at, pos = shelf(dx, 1480); save(at, 'dj/dx.webp', 86); data['dx'] = {k[1:]: v for k, v in pos.items()}
 # ---- objects, in the order the prompt lists them; height on screen at 3x ----
 PN = [('dummy', 84), ('dummy1', 84), ('dummy2', 62), ('rack', 76), ('bench', 34), ('board', 110), ('gong', 86), ('cup', 60), ('brazier', 62), ('barrel', 46), ('mats', 42), ('note', 72)]
 ps = blobs(load('DP01').convert('RGBA'), .003, 6)
