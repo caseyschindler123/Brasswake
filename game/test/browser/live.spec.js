@@ -76,8 +76,10 @@ async function townChartPosition(page, checkWaypoint = false) {
     await card.getByRole('button',{name:'Close map place'}).tap();
     await chart.getByRole('button',{name:'Done',exact:true}).tap();
   }
-  const position = await page.locator('.cmap-frame .me[title="You are here"]').evaluate(marker => {
-    const frame = marker.closest('.cmap-frame'), terrain = frame.querySelector('img');
+  const position = await page.locator('#view .cmap-frame').evaluate(frame => {
+    const marker = frame.querySelector('.me[title="You are here"]');
+    if (!marker) return null;
+    const terrain = frame.querySelector('img');
     const [width, height] = frame.style.aspectRatio.split('/').map(Number);
     const x = width * (parseFloat(marker.style.left) - (parseFloat(terrain.style.left) || 0)) / 100;
     const y = height * parseFloat(marker.style.top) / 100;
@@ -117,6 +119,7 @@ async function walkToDojo(page, info) {
   const dojo=plan.buildings.find(b=>b.name==='Harbour Training Hall');
   const door=dojo.doors.find(d=>d.use==='Pupils');
   const origin=await townChartPosition(page,true);
+  expect(origin,'Find the player on the Tallyport chart at landfall').not.toBeNull();
   await zoomAtPier(page,info);
   const onChart=([x,y])=>[origin[0]+x-ax,origin[1]+y-ay];
   // Pass the mooring sign along the pier's middle row, then turn onto Quay Street.
@@ -141,10 +144,22 @@ async function walkToDojo(page, info) {
   // still sit at the west jamb when it first reaches the pupils' threshold.
   await holdTownDirection(page,1,0,.55,null);
   await reach([door.out[0]+1,door.out[1]]);
-  // The outdoor chart removes its player marker inside the hall. Walk the
-  // sparring floor, stopping as soon as the real interaction becomes available.
+  // The chart reports a whole tile. Check that the player crossed before
+  // searching inside, and realign from Quay Street if a jamb stopped the walk.
+  let entered=false;
+  for(const [attempt,leaf] of [1,0,1].entries()){
+    if(attempt){
+      await holdTownDirection(page,0,1,1.4);
+      await reach([door.out[0]+leaf,roadY]);
+      await reach([door.out[0]+leaf,door.out[1]]);
+    }
+    await holdTownDirection(page,0,-1,2.8,name);
+    entered=await contact.isVisible()||await townChartPosition(page)===null;
+    if(entered)break;
+  }
+  expect(entered,'Cross the pupils’ entrance into the Harbour Training Hall').toBe(true);
+  // Walk the sparring floor until the real interaction becomes available.
   const sparring=dojo.levels.find(l=>l.name==='Ground').rooms.find(r=>r.n==='Sparring floor');
-  await holdTownDirection(page,0,-1,2.8,name);
   for(const [dx,distance] of [[-1,2.2],[1,sparring.w/2],[-1,sparring.w/2]]){
     if(await contact.isVisible())break;
     await holdTownDirection(page,dx,0,distance,name);
