@@ -108,6 +108,15 @@
     ]
   },
   {
+    "path": "art/architecture/roof-deposits.webp",
+    "size": 89020,
+    "sha256": "4b8e19aa16c5f78aeff25714b09c74826cd05135e7b5a6919a79b58d7dee1c87",
+    "dimensions": [
+      640,
+      320
+    ]
+  },
+  {
     "path": "art/bg/DJ01.jpg",
     "size": 202684,
     "sha256": "6e33d6c432c55ee423a3d0070facaf21c7f423b44310646df599957dae9b52a5",

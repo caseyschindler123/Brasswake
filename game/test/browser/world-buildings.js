@@ -1533,9 +1533,9 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
       }
       const corners=[[-52,-16],[102,9]].map(([x,y])=>{
         const data=roof.image.getContext('2d').getImageData((x-roof.left)*roof.scale,(y-roof.top)*roof.scale,3,3).data;
-        let slate=0;
-        for(let i=0;i<data.length;i+=4)if(data[i+3]>200&&data[i]-data[i+2]<18)slate++;
-        return slate;
+        let opaque=0;
+        for(let i=3;i<data.length;i+=4)if(data[i]>200)opaque++;
+        return opaque;
       });
       return {playerFirst:order.indexOf('player')>=0&&order.indexOf('player')<order.lastIndexOf('roof'),
         distinctDepths:new Set(roof.columns.map(s=>s.depth)).size,

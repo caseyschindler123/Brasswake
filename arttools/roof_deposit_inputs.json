@@ -1,0 +1,62 @@
+{
+  "size": 80,
+  "columns": 8,
+  "families": {
+    "snow": {
+      "file": "exec-22515621-d140-4dac-aba8-4960fc40f9ca.png",
+      "sha256": "29767d56219ad654a2907a2d93f41c1c2426de1914119efeeee2b11ef1f91453",
+      "cells": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ]
+    },
+    "moss": {
+      "file": "exec-84ada70e-fa9e-4e43-a496-3621636edbf7.png",
+      "sha256": "68bf7639ee52bd8c2390fa2d576439398b7368eab96547262ddb6c44d27c4532",
+      "cells": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8
+      ]
+    },
+    "reeds": {
+      "file": "exec-6862827b-4d6d-45fb-9c5e-4e1386d32299.png",
+      "sha256": "4c1846bca29611c6c391a97d915f7b5c506a8d6c23be69d81701e51598527467",
+      "cells": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8
+      ]
+    },
+    "ivy": {
+      "file": "exec-5dd116a8-2358-4fef-8a48-262d4844e74b.png",
+      "sha256": "93e99b46e5945f6cab36f04ae1b86f2e6eb4487ce7cbfc8a907a552a6dad852d",
+      "cells": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8
+      ]
+    }
+  }
+}

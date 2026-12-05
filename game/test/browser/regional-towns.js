@@ -292,3 +292,57 @@ test('Brackwater stilt water keeps the native texture and a soft shade on both c
   }
   expect(errors).toEqual([]);
 });
+
+test('roof deposits use the packed organic sprites on cold and wet town roofs',async({page},info)=>{
+  test.setTimeout(100000);
+  if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
+  const cells=await frame.evaluate(async()=>{
+    const image=new Image();
+    image.src='art/architecture/roof-deposits.webp';
+    await image.decode();
+    const canvas=document.createElement('canvas');
+    canvas.width=image.width;canvas.height=image.height;
+    const c=canvas.getContext('2d',{willReadFrequently:true});c.drawImage(image,0,0);
+    return Array.from({length:4},(_,y)=>Array.from({length:8},(_,x)=>{
+      const {data}=c.getImageData(x*80,y*80,80,80);
+      let solid=0,soft=0,rim=0,hash=0;
+      for(let i=3,p=0;i<data.length;i+=4,p++){
+        const a=data[i],u=p%80,v=Math.floor(p/80);
+        if(a>135)solid++;
+        if(a>20&&a<170)soft++;
+        if((u<2||v<2||u>77||v>77)&&a>8)rim++;
+        hash=(Math.imul(hash,31)+a)>>>0;
+      }
+      return {solid,soft,rim,hash};
+    }));
+  });
+  for(const forms of cells){
+    expect(new Set(forms.map(c=>c.hash)).size).toBe(8);
+    for(const form of forms){
+      expect(form.solid).toBeGreaterThan(16);
+      expect(form.soft).toBeGreaterThan(14);
+      expect(form.rim).toBe(0);
+    }
+  }
+  for(const [types,at] of [[['snow'],[642,149]],[['moss','reeds','ivy'],[630,1013]]]){
+    const prior=await frame.evaluate(()=>Scene.debug().roofWeather().drawn);
+    await frame.evaluate(at=>Scene.hop(...at),at);
+    await frame.waitForFunction(()=>Scene.debug().viewSettled&&Scene.debug().roofWeather().atlasReady);
+    await expect.poll(()=>frame.evaluate(
+      ({types,prior})=>types.every(type=>Scene.debug().roofWeather().drawn[type]>prior[type]),{types,prior}
+    )).toBe(true);
+    const {bytes,budget,atlasBytes}=await frame.evaluate(()=>{
+      const d=Scene.debug().roofWeather();
+      return {bytes:d.bytes,budget:d.budget,atlasBytes:d.atlasBytes};
+    });
+    expect(atlasBytes).toBe(819200);
+    expect(bytes).toBeLessThanOrEqual(budget);
+    await screenshot(page,info,'packed-roof-'+types[0]);
+  }
+  expect(errors).toEqual([]);
+});

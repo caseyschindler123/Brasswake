@@ -21,6 +21,7 @@ function paint(id,level,actor) {
       putImageData(){}, createLinearGradient(){return {addColorStop(){}};},
       createRadialGradient(){return {addColorStop(){}};},
       drawImage(source,...box){
+        if(source.file==='architecture/roof-deposits.webp')images.push({name:source.file,box,m:m.slice()});
         if(source.file&&box.length===8)c.name=source.file+'/'+box.slice(0,4).join(',');
         if(source.name)images.push({name:source.name,xx:m[0],xy:m[1]});
       }};
@@ -48,7 +49,11 @@ function paint(id,level,actor) {
     return {depth,points:points.slice(from),images:images.slice(firstImage)};
   });
   return {building,points,images,layers,faces,shutter:vm.runInContext('townShutterLeaves',runtime),
-    weather:vm.runInContext('RoofWeather',runtime)};
+    weather:vm.runInContext('RoofWeather',runtime),weatherContext:g,enableWeatherAtlas(){
+      const load=runtime.img;
+      runtime.img=file=>file==='architecture/roof-deposits.webp'?
+        {ok:true,im:{file,naturalWidth:640,naturalHeight:320}}:load(file);
+    }};
 }
 function has(points,x,y,z) {
   return points.some(p=>[x,y,z].every((v,i)=>Math.abs(p[i]-v)<1e-5));
@@ -90,6 +95,28 @@ test('roof conditions are stable per lot and the historic capital is visibly old
   assert.ok(city.new>old.new&&old.weathered>city.weathered);
   assert.ok(wetland.maintained+wetland.weathered>wetland.new+wetland.repaired);
   assert.equal(weather.plan(7,639,151).condition,weather.plan(7,639,151).condition);
+});
+test('roof weather samples the deposited image rows and keeps dry repaired roofs clear',()=>{
+  const {weather,weatherContext:g,images,enableWeatherAtlas}=paint(5),project=(x,y,z=0)=>[16*(x-y),8*(x+y)-13*z];
+  enableWeatherAtlas();
+  const first=images.length;
+  const dry=weather.plan(7,301,150,{snowy:false,wet:false,baseCondition:2});
+  weather.paint(g,project,8,2,dry,{bakedBase:true,smoke:[[1,1]]});
+  assert.equal(images.length,first);
+  const snow=weather.plan(1,301,150,{snowy:true,wet:false,baseCondition:0});
+  weather.paint(g,project,8,2,snow,{shade:.25,bakedBase:true});
+  assert.ok(images.slice(first).every(i=>i.name==='architecture/roof-deposits.webp'&&i.box[1]===0));
+  assert.ok(images.length>first);
+  const damp=weather.plan(2,625,1007,{baseCondition:3});
+  weather.paint(g,project,8,2,damp,{bakedBase:true});
+  for(let n=0;n<24;n++){
+    weather.eave(g,project,[0,0],[2,0],2.4,damp,{face:n});
+    weather.eave(g,project,[2,0],[2,2],2.4,damp,{face:n});
+  }
+  assert.deepEqual([...new Set(images.slice(first).map(i=>i.box[1]))].sort((a,b)=>a-b),[0,80,160,240]);
+  const eave=images.slice(first).find(i=>i.box[1]===240);
+  assert.ok(eave.m[3]>0,'ivy hangs vertically down from its mounted root');
+  assert.equal(weather.stats().atlasBytes,819200);
 });
 test('exterior caps meet at the shared inner mitre and open interior doorways have two solid jamb returns',()=>{
   const {points,building}=paint(1,'Ground'),h=building.levels.find(l=>l.name==='Ground').height;
