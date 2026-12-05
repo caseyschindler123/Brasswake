@@ -680,8 +680,8 @@
       venueSurfaceLayers(b,legacy);
       if(b.stalls)venueStableLayers(b,legacy);
     }
-    const art=worldView(room);
-    for(const f of art.furniture){
+    const furniture=room.plan?worldView(room).furniture:[];
+    for(const f of furniture){
       const x=f.gridX,y=f.gridY,kind=f.kind.replace(/^f\d+_/,'');
       if(kind==='venue_training_mat'){
         regionalAdd(list,b,b.x+b.y-.05,g=>TallyportArchitecture.floorMat(g,pr,x,y,z),
