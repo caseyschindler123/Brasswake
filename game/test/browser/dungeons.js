@@ -509,8 +509,8 @@ test('a dungeon death survives reload before Wake up and its belongings survive 
 for(let r=1;r<=8;r++){
   const expedition=process.env.BW_DUNGEON_EXPEDITIONS==='1';
   test('dungeon '+(expedition?'expedition ':'components ')+r+': rendered routes, controls, combat, loot and persistence',async({page},info)=>{
-    test.setTimeout(expedition?1800000:240000);
-    const errors=observeErrors(page),stats={r,fixture:!expedition,coverage:expedition?'complete expedition with actual canvas walking':'all-floor UI components with prepared positions',steps:0,queries:0,fights:0,pathRecoveries:0,floors:[]},start=Date.now();
+    test.setTimeout(expedition?2700000:240000);
+    const errors=observeErrors(page),stats={r,expedition,fixture:!expedition,coverage:expedition?'complete expedition with actual canvas walking':'all-floor UI components with prepared positions',steps:0,queries:0,fights:0,pathRecoveries:0,floors:[]},start=Date.now();
     // This verifies one day's vault. Keep its advancing calendar away from
     // midnight; daily rollover itself is covered by dungeon-progress.test.js.
     await page.addInitScript(offset => {

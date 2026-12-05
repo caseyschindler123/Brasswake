@@ -46,7 +46,7 @@ function readyLiveAction({beginner,healed,wardUntil}){
   const mend=view.loadout.find(a=>a?.id==='magery.healing');
   const healing=!beginner&&mend?.eligible&&mana>=mend.mana+attack.mana&&hp<=maxHp-38?mend:supplies;
   const hurt=!healed&&(beginner?hp<=maxHp-30:hp<maxHp*.7);
-  const low=mana<attack.mana||stamina<(attack.stamina||0);
+  const low=mana<(mend?Math.max(attack.mana,mend.mana):attack.mana)||stamina<(attack.stamina||0);
   const ward=view.loadout.find(a=>a?.id==='magery.ward');
   const surrounded=!!ward?.eligible&&mana>=ward.mana+attack.mana&&Scene.tacticalTime()>=wardUntil&&
     Scene.ents().filter(e=>e.combat?.phase==='chase'&&Scene.combatFacts(e)?.distance<=3).length>=2;
@@ -72,6 +72,46 @@ function readyLiveAction({beginner,healed,wardUntil}){
   if(!button||button.disabled||button.getAttribute('aria-disabled')==='true')return false;
   return {action:choice.id,approach:choice.canApproach,resources:view.resources,target:view.target};
 }
+async function restoreAfterCombat(f,stats){
+  for(const id of ['recover','magery.healing']){
+    const needsAction=await f.evaluate(id=>{
+      const {active,resources:{hp,maxHp,mana}}=__bw.Combat.snapshot();
+      return !active&&!__bw.F&&hp>0&&(id==='recover'?mana<30:maxHp-hp>=40);
+    },id);
+    if(!needsAction)continue;
+    const available=await f.waitForFunction(id=>{
+      const combat=__bw.Combat.snapshot();
+      if(combat.active||combat.resources.hp<=0||__bw.F)return 'interrupted';
+      const action=__bw.Combat.descriptor(id);
+      if(!action.eligible)return 'unavailable';
+      const button=document.querySelector('#combat-bar [data-a=combatbegin][data-id="'+id+'"]');
+      return action.ready&&button?.getAttribute('aria-disabled')==='false'?'ready':false;
+    },id,{timeout:4800});
+    const status=await available.jsonValue();
+    await available.dispose();
+    if(status!=='ready')continue;
+    const button=f.locator('#combat-bar [data-a=combatbegin][data-id="'+id+'"]');
+    try{await button.click({timeout:900});}
+    catch(error){
+      if(error.name!=='TimeoutError'||!await f.evaluate(()=>__bw.Combat.active()))throw error;
+      return;
+    }
+    if(!await f.evaluate(id=>__bw.F?.actionId===id,id))continue;
+    if(id==='recover'){
+      const sql=f.locator('#fight #sql');
+      await sql.fill(await f.evaluate(()=>__bw.F.task.sql));
+      await f.locator('#fight #kb [data-fn=run]').click();
+      stats.queries++;
+      await f.waitForFunction(()=>__bw.F?.st==='after'&&!__bw.F.busy);
+      await f.locator('#combat-result [data-a=combatdetails]').click();
+      await closeSheet(f);
+    }else{
+      await f.getByRole('button',{name:'Dismiss healing result'}).click();
+      stats.mends=(stats.mends||0)+1;
+    }
+  }
+}
+
 async function liveFight(f,stats,answer,limit=60,options){
   await dismiss(f);
   const target=await f.evaluate(()=>__bw.F?.ent?.id||__bw.F?.body?.id||__bw.Combat.snapshot().target?.id);
@@ -183,6 +223,7 @@ async function liveFight(f,stats,answer,limit=60,options){
   await f.locator('[data-a=floot]').click();await dismiss(f);
   const take=f.locator('[data-a=lootall]');if(await take.isVisible())await take.click();
   await closeSheet(f,options);
+  if(stats.expedition)await restoreAfterCombat(f,stats);
 }
 async function win(f, stats) {
   if(stats.solveVisibleFight)return stats.solveVisibleFight(f,stats);
