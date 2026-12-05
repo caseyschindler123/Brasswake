@@ -880,14 +880,17 @@ test('venues · measured vessels have painted decks, upright masts and registere
         const [px,py]=Scene.projectGround(x+dx,y+dy);
         return [px,py-zoom*metre*height];
       }
-      const points=[[.28,-.17],[.52,.18],[.79,-.19]].map(([f,b])=>projected(f*spec.length,b*spec.beam,z));
+      const deckProbes=[[.28,-.17],[.52,.18],[.79,-.19]].map(([f,b])=>[f*spec.length,b*spec.beam,z]);
       const mast=spec.masts?.[0];
-      if(mast)for(const f of [.25,.53,.79])points.push(projected(mast[0]*spec.length,0,z+mast[4]*f));
+      if(mast)for(const f of [.25,.53,.79])deckProbes.push([mast[0]*spec.length,0,z+mast[4]*f]);
       const canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d'),original=g.drawImage;
       const sx=canvas.width/canvas.clientWidth,sy=canvas.height/canvas.clientHeight;
-      let painted=false,matte=0;
+      let painted=false,matte=0,points;
       g.drawImage=function(im,...args){
         if(!painted&&args.length===4&&im instanceof HTMLCanvasElement){
+          // draw() chooses the camera before compositing. The previous frame
+          // can still describe the last berth immediately after a scene hop.
+          points??=deckProbes.map(at=>projected(...at));
           const [left,top,width,height]=args,inverse=this.getTransform().inverse();
           const probes=points.map(([px,py])=>{
             const pos=inverse.transformPoint(new DOMPoint(px*sx,py*sy));
