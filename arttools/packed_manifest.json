@@ -1234,6 +1234,15 @@
     ]
   },
   {
+    "path": "art/dun/diagonal/4-silhouette.webp",
+    "size": 23872,
+    "sha256": "38b65a8c3e4deeecb0585dbbe2bb6d19464c5ebdb2edb2078cfb098a77a0e263",
+    "dimensions": [
+      480,
+      128
+    ]
+  },
+  {
     "path": "art/dun/diagonal/4-wall.webp",
     "size": 37752,
     "sha256": "79184be4fb22698f483570aa73646c2ae7b7960cd8c2b42ebf7da109c132a9cf",
@@ -1321,6 +1330,15 @@
     "dimensions": [
       352,
       235
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/6-silhouette.webp",
+    "size": 17268,
+    "sha256": "57424de5252f480a3d7b1190b13bad14d743c2b057d88dab016e2b9e80f2a4b1",
+    "dimensions": [
+      480,
+      128
     ]
   },
   {

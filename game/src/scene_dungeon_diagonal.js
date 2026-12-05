@@ -12,6 +12,22 @@
   const glacierSpireCut = [[1,0],[1,.79],[.83,.79],[.68,.85],[.55,.90],[.40,.85],[.27,.80],[.13,.79],[0,.74]];
   const diagonalFile = (region, part) => 'dun/diagonal/' + region + '-' + part + '.webp';
   const diagonalRock = region => [4,6,7].includes(region);
+  // Surveyed bank corners and exposed crests. Entries are vertex x/y,
+  // atlas column and height in tiles, with spacing suited to each floor.
+  const diagonalSilhouetteSites = {
+    4: [
+      [[18,15,1,.68],[18,18,2,.65],[18,24,0,.63],[27,12,0,.56]],
+      [[18,12,2,.67],[24,15,1,.66],[21,24,0,.53]],
+      [[27,18,0,.65],[33,15,2,.68],[30,24,1,.57]],
+      [[24,18,1,.75],[18,18,2,.76],[24,24,0,.70],[30,9,0,.56],[26,6,2,.57]]
+    ],
+    6: [
+      [[3,6,0,.76],[9,9,2,.57],[13,3,1,.78],[45,18,0,.70]],
+      [[3,9,0,.85],[7,3,1,.71],[6,12,2,.56],[21,9,2,.59],[42,21,1,.70]],
+      [[6,6,2,.61],[15,3,0,.75],[21,27,1,.66],[42,12,2,.52]],
+      [[3,6,1,.72],[6,9,2,.54],[12,3,0,.84],[33,12,2,.62],[48,12,1,.73]]
+    ]
+  };
   const diagonalMasonry = {
     1: {joint:.66, stain:'#392f2560', trim:'#b8a48640'},
     2: {joint:.82, stain:'#42697260', trim:'#b2bdad45'},
@@ -40,7 +56,7 @@
   }
 
   function diagonalImage(m,part) {
-    if(!['floor','wall','landmark','fixture','cliff','geology','geology-alt','geology-floor'].includes(part))return null;
+    if(!['floor','wall','landmark','fixture','cliff','geology','geology-alt','geology-floor','silhouette'].includes(part))return null;
     const slot=img(diagonalFile(m.r,part));
     return slot.ok?slot.im:null;
   }
@@ -122,6 +138,19 @@
     g.fillStyle=light;g.fillRect(X,Y,TS,TS);
   }
 
+  function diagonalShoal(g,m,x,y) {
+    const width=m.w+1;
+    for(const [dx,dy] of [[0,0],[1,0],[1,1],[0,1]]){
+      const shape=m.diagonalShoals?.get((y+dy)*width+x+dx);
+      if(!shape)continue;
+      const [u,v,radius]=shape, cx=(x+dx+u)*TS,cy=(y+dy+v)*TS;
+      const bed=g.createRadialGradient(cx,cy,0,cx,cy,radius*TS);
+      bed.addColorStop(0,'#816651a2');bed.addColorStop(.42,'#6f675473');
+      bed.addColorStop(.75,'#615c4540');bed.addColorStop(1,'#615c4500');
+      g.fillStyle=bed;g.fillRect(x*TS,y*TS,TS,TS);
+    }
+  }
+
   function diagonalGround(m,g,x0,y0) {
     const { theme,glyphs }=m.layout;
     const floor=diagonalTexture(m,'floor'),deck=diagonalTexture(m,'deck'),water=diagonalTexture(m,'hazard');
@@ -183,6 +212,7 @@
           const shadow=[start,end,[end[0]-dx*width1,end[1]-dy*width1],[start[0]-dx*width0,start[1]-dy*width0]];
           diagonalPolygon(g,shadow,m.r===7?'#101c2d71':'#14202d86');
         }
+        if(t===2&&m.r===4)diagonalShoal(g,m,x,y);
       }
     }
   }
@@ -596,6 +626,44 @@
         e.x<x0-3||e.y<y0-3||e.x>x1+3||e.y>y1+3)continue;
       diagonalGateFrame(list,m,e);
     }
+    diagonalSilhouetteLayers(list,m,x0,y0,x1,y1);
+  }
+
+  function diagonalDetailSites(m) {
+    const wet=m.r===4;
+    const landmarks=diagonalSilhouetteSites[m.r]?.[m.f]||[];
+    return landmarks.flatMap(([x,y,column,height])=>{
+      const quadrants=rockQuadrants.map(([u,v])=>m.dt[(y+Math.min(v,0))*m.w+x+Math.min(u,0)]);
+      const bed=wet?2:0, open=wet?tile=>tile===1||tile===4:tile=>tile===1;
+      const facing=quadrants.findIndex(open);
+      const opposite=(facing+2)%4;
+      const side=quadrants[opposite]===bed?opposite:quadrants.indexOf(bed);
+      if(facing<0||side<0||m.layout.flights.some(flight=>Math.hypot(flight.center[0]-x,flight.center[1]-y)<2.65))return [];
+      const [dx,dy]=rockQuadrants[side];
+      return [{x,y,dx,dy,column,height}];
+    });
+  }
+
+  function diagonalSilhouetteLayers(list,m,x0,y0,x1,y1) {
+    if(!m.diagonalDetails.length)return;
+    const art=diagonalImage(m,'silhouette');
+    if(!art)return;
+    const bank=m.r===4, width=m.w+1, cell=art.width/3;
+    for(const {x,y,dx,dy,column,height} of m.diagonalDetails){
+      if(x<x0-3||x>x1+3||y<y0-3||y>y1+8)continue;
+      const setback=bank?.14:.07,fx=x+dx*setback,fy=y+dy*setback;
+      const z=bank?-m.layout.ledgeDepth*.19:m.diagonalCrests[y*width+x]-.26;
+      const [sx,sy]=tallyView.project(fx,fy,z);
+      const h=T*height*(bank?1.65:1.58),w=h*cell/art.height,left=sx-w/2,top=sy-h;
+      // A bank detail is floor dressing. Crest growth follows its solid
+      // wall in depth, clear of the surveyed stair approaches.
+      list.push([bank?fx+fy:x+y+.6,null,g=>{
+        const smoothing=g.imageSmoothingEnabled;
+        g.imageSmoothingEnabled=true;
+        g.drawImage(art,column*cell,0,cell,art.height,left,top,w,h);
+        g.imageSmoothingEnabled=smoothing;
+      }]);
+    }
   }
 
   function diagonalStairLayer(list,m,e,ox,oy) {
@@ -758,6 +826,9 @@
 
   function dressDiagonalLandforms(m) {
     m.diagonalCrests=diagonalCrests(m);
+    m.diagonalDetails=diagonalDetailSites(m);
+    if(m.r===4)m.diagonalShoals=new Map(m.diagonalDetails.map(({x,y,dx,dy,height})=>
+      [y*(m.w+1)+x,[dx*.14,dy*.14,Math.min(1.22,.90+height*.51)]]));
     if(m.diagonalCrests)m.diagonalRockRuns=diagonalRockRuns(m);
     if(m.diagonalCrests||m.r===8){
       const width=m.w+1;
@@ -818,7 +889,7 @@
     for(const e of m.ents.filter(e=>e.flight))m.lights.push({x:e.x+.5,y:e.y+.5,r:51,c:m.r===6||m.r===7?3:2});
     const repaint=()=>{for(const c of m.chunks.values()){c.width=0;c.height=0;}m.chunks.clear();};
     const material=['floor','wall',...(m.r===6?['cliff']:[]),...(m.r===4?['geology-floor']:[]),
-      ...(diagonalRock(m.r)?[geologyPart(m)]:[])];
+      ...(diagonalRock(m.r)?[geologyPart(m)]:[]),...(m.diagonalDetails.length?['silhouette']:[])];
     Promise.all([img(DungeonArt.image).p,...material.map(part=>img(diagonalFile(m.r,part)).p)]).then(repaint);
   }
 
@@ -858,7 +929,8 @@
   function diagonalCacheStats(m) {
     const chunks=m?.layout?.diagonal?[...m.chunks.values()].reduce((sum,c)=>sum+c.width*c.height*4,0):0;
     const art=m?.layout?.diagonal?['floor','wall','landmark','fixture',...(m.r===6?['cliff']:[]),
-      ...(m.r===4?['geology-floor']:[]),...(diagonalRock(m.r)?[geologyPart(m)]:[])]
+      ...(m.r===4?['geology-floor']:[]),...(diagonalRock(m.r)?[geologyPart(m)]:[]),
+      ...(m.diagonalDetails.length?['silhouette']:[])]
       .map(part=>diagonalImage(m,part)).filter(Boolean):[];
     return {faceBytes:diagonalFaceBytes,faceLimit:DIAGONAL_FACE_LIMIT,chunks,
       faceCount:diagonalFaces.size,faceEvictions:diagonalFaceEvictions,faceHits:diagonalFaceHits,

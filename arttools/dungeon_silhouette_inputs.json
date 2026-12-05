@@ -1,0 +1,53 @@
+{
+  "source": "root-and-slate-silhouettes.png",
+  "sourceId": "exec-41023029-3604-462c-b820-809542292f19",
+  "sha256": "896fdf8552140ca24003dd95e410c9916bfdc24fbc45daa1af4eb91ef49f846d",
+  "method": "Built-in ImageGen, PNG alpha",
+  "references": [
+    "game/art/dun/diagonal/4-fixture.webp",
+    "game/art/dun/diagonal/6-landmark.webp"
+  ],
+  "prompt": "Create a transparent PNG game sprite atlas with TWO clearly separated horizontal rows of three isolated sprites, six total, centers fixed at x=1/6,1/2,5/6 and y=1/4,3/4, large clear gaps, all detached and no sprite touching cell edge. Authentic hand-painted naturalistic isometric RPG environmental cutouts at 2:1 projection, reference game's dark geological materials and grounded silhouettes. No outlines, no lettering, no panels, no repeated shapes, alpha background entirely outside each isolated sprite. Upper row only small low profile Tanglewarren pond-edge scatter in clay tan and warm brown with muted reed green: (1) a bent exposed tree root wrapping around embedded stones, short sparse straw and muted reed blades at only one toe; (2) a broader low sweep of twisted fibrous roots emerging from damp broken clay with a few half buried silted river stones; (3) a sparse compact tall-reed and river pebbles cluster next to a fallen root fork. All three look ground-hugging and organic, no large stump trunk, no tall log or broad soil island. Bottom row only Crystal Vault shelf growth: (1) an asymmetric low sloping grey shale flake with two slanting dark periwinkle blue crystal tips and dark mineral foot; (2) a narrow jagged dull violet quartz crust and slate rubble with one medium-height crystal emerging off-axis; (3) several tiny partially buried blue-purple crystal tips and a pale fractured mineral vein woven into the shale base, a low elongated shape. All should read when drawn 25–64 px tall, varied highlights controlled, mineral surfaces faceted, blacks open to see texture, upper-left light. Preserve the visible art's flecked visual detail and avoid new ground-plane outlines. Avoid any drop shadow beyond the sculpted roots/rock, rectangles, decorative borders, crowns, large crystalline spikes, vegetation on crystal, neon light, glows or background gradients.",
+  "rows": {
+    "4": [
+      [
+        0,
+        80,
+        590,
+        340
+      ],
+      [
+        590,
+        100,
+        596,
+        320
+      ],
+      [
+        1200,
+        85,
+        574,
+        335
+      ]
+    ],
+    "6": [
+      [
+        0,
+        555,
+        590,
+        278
+      ],
+      [
+        590,
+        555,
+        596,
+        278
+      ],
+      [
+        1200,
+        610,
+        574,
+        223
+      ]
+    ]
+  }
+}

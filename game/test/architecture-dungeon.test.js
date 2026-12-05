@@ -104,6 +104,22 @@ test('shore deposits and roots stay on their own cached top plane',()=>{
   assert.ok(painted>1000);
 });
 
+test('bank and crest dressing stays within surveyed water and stone, with space around flights',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const sites=vm.runInNewContext(source+'\ndiagonalDetailSites',{});
+  for(let r=1;r<=8;r++)for(let f=0;f<4;f++){
+    const layout=Dungeons.build(r,f),{w,tiles:dt}=layout;
+    const details=sites({r,f,w,dt,layout});
+    if(r!==4&&r!==6){assert.equal(details.length,0);continue;}
+    assert.ok(details.length>=3&&details.length<=5);
+    assert.equal(new Set(details.map(site=>site.column)).size,3);
+    for(const {x,y,dx,dy} of details){
+      assert.equal(dt[(y+Math.min(dy,0))*w+x+Math.min(dx,0)],r===4?2:0);
+      assert.ok(layout.flights.every(flight=>Math.hypot(flight.center[0]-x,flight.center[1]-y)>=2.65));
+    }
+  }
+});
+
 function harness() {
   const art = new Map(), images = new Map();
   function canvas(width, height) {
