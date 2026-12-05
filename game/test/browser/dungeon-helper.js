@@ -37,8 +37,9 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade}){
   if(view.resources.hp<=0)return {dead:true};
   if(__bw.F?.over)return {over:true};
   if(__bw.F?.live&&__bw.F.st==='prompt'&&!__bw.F.busy)return {prompt:true};
+  if(__bw.F?.busy||view.worldPaused)return false;
   if(!view.recovery.ready){
-    if(beginner||!canEvade||view.resources.hp>=view.resources.maxHp*.58||view.worldPaused)return false;
+    if(beginner||!canEvade||view.resources.hp>=view.resources.maxHp*.58)return false;
     const {map,P,movementClear}=Scene.debug();
     const threats=Scene.ents().filter(e=>e.combat?.phase==='chase'&&Math.hypot(P.fx-e.fx,P.fy-e.fy)<=4);
     if(!threats.length)return false;
@@ -184,18 +185,20 @@ async function liveFight(f,stats,answer,limit=60,options){
           attempts.push({elapsed:15000-(deadline-Date.now()),action:choice.action,enabled,ready});
           if(!enabled||!ready)continue;
           try{
-            await button.click({timeout:Math.max(1,Math.min(900,deadline-Date.now()))});
+            await button.click({timeout:Math.max(1,Math.min(2500,deadline-Date.now()))});
           }catch(error){
             if(error.name!=='TimeoutError')throw error;
-            // The opponent can drain mana while the browser is validating the
-            // visible button. Pick again without waiting on a disabled action.
-            const action=await f.evaluate(id=>{
-              const current=__bw.Combat.descriptor(id);
-              return {ready:!!(current?.ready||current?.canApproach),prompt:__bw.F?.st==='prompt'};
-            },choice.action);
-            if(action.prompt){prepared=true;break;}
-            if(action.ready)throw error;
-            continue;
+            // An impact can change the action or redraw the bar while WebKit
+            // resolves the native click. Check whether it already took effect.
+            const accepted=await f.evaluate(({action,target,approach})=>{
+              const fight=__bw.F;
+              return !!(fight?.live&&fight.actionId===action&&(fight.st==='prompt'||fight.instant)||
+                approach&&Scene.approaching(target.id));
+            },choice);
+            if(!accepted){
+              if(Date.now()>=deadline)throw error;
+              continue;
+            }
           }
           // The base heal commits immediately. Decline the optional SQL boost
           // and let the ordinary recovery timer govern the next decision.
@@ -234,7 +237,7 @@ async function liveFight(f,stats,answer,limit=60,options){
     if(committed)committedTargets.add(committed);
     const sql=answer?answer(await f.locator('#fight .ask').innerText()):await f.evaluate(()=>__bw.F.task.sql);
     await f.locator('#fight #sql').fill(sql);await f.locator('#fight #kb [data-fn=run]').click();stats.queries++;
-    await f.waitForFunction(()=>__bw.F&&!__bw.F.busy);
+    await f.waitForFunction(()=>__bw.S.hp<=0||__bw.F?.over||__bw.F?.st==='after'&&!__bw.F.busy);
     if(ward){
       wardUntil=await f.evaluate(()=>Scene.tacticalTime()+4900);
       stats.wards=(stats.wards||0)+1;
