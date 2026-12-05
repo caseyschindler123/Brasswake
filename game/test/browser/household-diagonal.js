@@ -94,7 +94,7 @@ module.exports = ({surface}) => {
         const points=[[x,y],[x+width,y],[x+width,y+depth],[x,y+depth]].map(p=>Scene.projectGround(...p));
         const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);
         const left=Math.floor(viewport.left+Math.min(...xs)-5*zoom);
-        const top=Math.floor(viewport.top+Math.min(...ys)-(28+(floors-1)*38+depth*5)*zoom);
+        const top=Math.floor(viewport.top+Math.min(...ys)-(28+(floors-1)*38+depth*7)*zoom);
         const right=Math.ceil(viewport.left+Math.max(...xs)+5*zoom);
         const bottom=Math.ceil(viewport.top+Math.max(...ys)+7*zoom);
         return {x:left,y:top,width:right-left,height:bottom-top};

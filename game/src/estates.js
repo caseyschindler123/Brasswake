@@ -69,12 +69,12 @@ const Estates = (() => {
     if(plan.floors<2||w!==plan.w||h!==plan.h)return levels;
     const wide=plan.tier==='manor';
     const top=levels.at(-1);
-    const apron=wide?2.3:1.65;
-    if(plan.tier==='castle'||[2,4,8].includes(plan.style)){
+    const apron=wide?(plan.style===3?3:2.3):1.65;
+    if(plan.tier==='castle'||[2,4,8].includes(plan.style)||plan.style===3&&wide){
       // U-shaped keep, lodge gallery or trade court. The front apron stays
       // accessible all the way across and its outside edge remains guarded.
-      const wing=plan.tier==='castle'?4.1:wide?2.4:1.85;
-      const farWing=plan.style===2?wing+1.15:wing;
+      const wing=plan.tier==='castle'?4.1:plan.style===3?3.25:wide?2.4:1.85;
+      const farWing=[2,3].includes(plan.style)?wing+1.15:wing;
       top.covered=[{x:0,y:0,w,h:h-apron},{x:0,y:h-apron,w:wing,h:apron},
         {x:w-farWing,y:h-apron,w:farWing,h:apron}];
       top.terraces=[{x:wing,y:h-apron,w:w-wing-farWing,h:apron}];
