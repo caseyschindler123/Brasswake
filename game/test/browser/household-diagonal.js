@@ -437,7 +437,7 @@ module.exports = ({surface}) => {
           cleared:Object.fromEntries(quote.objects.map(o=>[o.id,o]))});
         const {world,P,draw}=Scene.debug(), b=world.blds.find(candidate=>candidate.home?.id==='diagonal-catalog');
         const previous=[P.x,P.y,P.fx,P.fy,P.venueFloor];
-        const counts=[], images=[];
+        const counts=[], images=[], paving=[];
         const stage=document.querySelector('#stage canvas.game');
         for(let floor=0;floor<floors;floor++){
           const flight=floor?b.estateStairs[floor-1]:null;
@@ -447,6 +447,25 @@ module.exports = ({surface}) => {
           if(Scene.estateFloor()!==floor)throw Error(id+' is missing floor '+floor);
           draw();
           counts.push(flight?flight.room.blds[0].furniture.length:b.furniture.length);
+          if(id==='8-castle'&&floor){
+            // Sample the route-side paving itself, away from rugs and stair treads.
+            const rect=stage.getBoundingClientRect();
+            const pixels=stage.getContext('2d');
+            const levels=[],warm=[];
+            for(let v=4.1;v<7.6;v+=.29)for(let u=4.05;u<7.0;u+=.31){
+              const [sx,sy]=Scene.projectGround(x+u,y+v);
+              const px=Math.floor(sx*stage.width/rect.width),py=Math.floor(sy*stage.height/rect.height);
+              if(px<1||py<1||px>=stage.width||py>=stage.height)continue;
+              const [r,g,b,a]=pixels.getImageData(px,py,1,1).data;
+              if(!a)continue;
+              levels.push((r+g+b)/3);
+              warm.push(r-b);
+            }
+            levels.sort((a,b)=>a-b);warm.sort((a,b)=>a-b);
+            const percentile=(values,p)=>values[Math.floor((values.length-1)*p)];
+            paving.push({count:levels.length,light:percentile(levels,.9),
+              range:percentile(levels,.9)-percentile(levels,.1),warm:percentile(warm,.5)});
+          }
           if(captureFloors){
             const canvas=document.createElement('canvas'), width=Math.min(stage.width,800);
             canvas.width=width;canvas.height=Math.round(width*stage.height/stage.width);
@@ -456,12 +475,22 @@ module.exports = ({surface}) => {
         }
         [P.x,P.y,P.fx,P.fy,P.venueFloor]=previous;
         Scene.dropHome(b.home.id);
-        return {counts,images};
+        return {counts,images,paving};
       },{floors,site,id,quote,captureFloors});
       const finished=result.counts;
       result.images.forEach((png,floor)=>require('node:fs').writeFileSync(
         info.outputPath(id+'-floor-'+(floor+1)+'.png'),Buffer.from(png,'base64')));
       expect(finished.every(n=>n>=3)).toBe(true);
+      if(id==='8-castle'){
+        expect(result.paving).toHaveLength(2);
+        for(const sample of result.paving){
+          expect(sample.count).toBeGreaterThan(65);
+          expect(sample.light).toBeLessThan(203);
+          expect(sample.range).toBeGreaterThan(4);
+          expect(sample.warm).toBeGreaterThan(12);
+        }
+        record.paving=result.paving;
+      }
       record.furnishings=finished;
       delete record.quote;
     }
