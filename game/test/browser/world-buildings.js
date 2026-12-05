@@ -189,11 +189,15 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
   const beforeWrite=await frame.evaluate(()=>{
     const snapshot=()=>JSON.stringify([__bw.S.homes,__bw.S.deeds,__bw.S.gold,__bw.S.bank.gold]);
     const before=snapshot();
+    const homeCount=__bw.S.homes.length;
     const write=Storage.prototype.setItem;
     Storage.prototype.setItem=function(key,value){
       if(key==='brasswake.acct.v9'){
-        Storage.prototype.setItem=write;
-        throw new DOMException('Fixture could not write save','QuotaExceededError');
+        const account=JSON.parse(value);
+        if(account.worlds[account.world].homes.length>homeCount){
+          Storage.prototype.setItem=write;
+          throw new DOMException('Fixture could not write save','QuotaExceededError');
+        }
       }
       return write.call(this,key,value);
     };

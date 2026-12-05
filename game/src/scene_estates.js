@@ -276,8 +276,10 @@
     const foundation=registered&&LandmarkFootprints.compileTrace(registered.trace);
     b.walkInEstate=true;
     b.estateStyle=design.style;
+    b.householdStructure=Estates.structure(design,b.w,b.h);
+    b.householdEntry=Estates.entryProfile(design);
     worldBuilding(m,b,{id:id+':0',name:h.name,estate:true,shape:'rect',doors:[door],foundation,
-      diagram:estatePartitions(design,0)});
+      diagram:estateFloorPlan(h,design,0)});
     estateFurnish(m,b,design,0);
     const chest={x:h.x+1,y:h.y+1};
     addEnt(m,{...chest,kind:'estateinterior',action:'manage',name:'Household chest',
@@ -306,8 +308,8 @@
     }
     return Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>partition.has(y*w+x)?'#':'.').join(''));
   }
-  function estateFurnish(m,b,design,floor) {
-    const {w,h}=b, center=Math.floor(w/2)+.5;
+  function estateFurniture(w,h,design,floor) {
+    const center=Math.floor(w/2)+.5;
     const pieces=floor>0?[
       ['bed',1.55,2.6],['bed',w-1.75,2.6],['shelf',center,1.7],
       ['rtable',center,h/2],['rug',center,h-1.8],
@@ -324,7 +326,20 @@
       pieces.push(['rug',center,h/2],['rtable',center,3.1]);
       for(const x of [center-3,center+3])pieces.push(['bench',x,h/2],['bench',x,h/2+2]);
     }
-    const fitted=pieces.filter(([,x,y])=>b.plan.tiles[Math.floor(y)*w+Math.floor(x)]===Buildings.FLOOR);
+    return pieces;
+  }
+  function estateFloorPlan(home,design,floor){
+    if(home.householdLayout!==1)return estatePartitions(design,floor);
+    const {w,h}=home;
+    const reserved=estateFurniture(w,h,design,floor).map(([,x,y])=>[x,y]);
+    reserved.push([1,1],[estateDoorOffset(home),h-2]);
+    for(const x of [w-2,w-4])for(const y of [h-4,h-3,h-2])reserved.push([x,y]);
+    return Estates.roomLayout(design,w,h,floor,reserved);
+  }
+  function estateFurnish(m,b,design,floor) {
+    const {w,h}=b;
+    const fitted=estateFurniture(w,h,design,floor)
+      .filter(([,x,y])=>b.plan.tiles[Math.floor(y)*w+Math.floor(x)]===Buildings.FLOOR);
     b.furniture=fitted.map(([piece,x,y])=>({p:'f'+design.style+'_'+piece,x,y}));
     for(const [piece,x,y] of fitted){
       if(piece==='rug')continue;
@@ -338,7 +353,7 @@
       o:new Uint8Array(n),b:new Uint8Array(n),reg:new Uint8Array(n),occ:new Map(),ents:[],blds:[]};
     const upper={x:0,y:0,w,h,r,slot:'upper',by:h*T-1,estateUpper:true,estateStyle:b.estateStyle};
     worldBuilding(m,upper,{id:v.id+'-room',doors:[],name:v.name,foundation:b.foundation,
-      diagram:estatePartitions(Estates.plan(b.home.blueprint),v.floor)});
+      diagram:estateFloorPlan(b.home,Estates.plan(b.home.blueprint),v.floor)});
     upper.indoor=true;
     m.blds.push(upper);
     m.entry=[landing[0]-b.x,landing[1]-b.y];

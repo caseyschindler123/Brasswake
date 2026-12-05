@@ -186,3 +186,47 @@ test('paid estates and duplicate legacy deeds survive a missing version marker',
   E.preservePaidEstates(world);
   assert.deepEqual(world,saved);
 });
+
+test('articulated estate volumes preserve the paid foundation and every furnished deck',()=>{
+  for(const plan of E.catalog){
+    const {w,h}=plan, structure=E.structure(plan);
+    assert.equal(structure.length,plan.floors,plan.id);
+    assert.deepEqual(structure[0],{covered:[{x:0,y:0,w,h}],terraces:[]},plan.id);
+    for(const deck of structure){
+      const all=[...deck.covered,...deck.terraces];
+      assert.ok(Math.abs(all.reduce((n,p)=>n+p.w*p.h,0)-w*h)<1e-7,plan.id);
+      all.forEach((p,index)=>{
+        assert.ok(p.x>=0&&p.y>=0&&p.x+p.w<=w+1e-7&&p.y+p.h<=h+1e-7,plan.id);
+        for(const q of all.slice(index+1)){
+          const dx=Math.min(p.x+p.w,q.x+q.w)-Math.max(p.x,q.x);
+          const dy=Math.min(p.y+p.h,q.y+q.h)-Math.max(p.y,q.y);
+          assert.ok(dx<1e-7||dy<1e-7,plan.id+' has overlapping parts');
+        }
+      });
+    }
+    assert.equal(structure.at(-1).terraces.length,plan.floors>1?1:0,plan.id);
+    assert.equal(E.structure(plan,...plan.old).at(-1).terraces.length,0,plan.id);
+  }
+});
+
+test('regional room partitions retain fitted cells and expose distinct routes',()=>{
+  const diagrams=new Set();
+  for(const plan of E.catalog){
+    const {w,h}=plan, reserved=[[1,1],[Math.floor(w/2),h-2],[w-2,h-3]];
+    for(let floor=0;floor<plan.floors;floor++){
+      const diagram=E.roomLayout(plan,w,h,floor,reserved);
+      if(plan.tier==='castle'){
+        assert.equal(diagram,undefined);
+        continue;
+      }
+      for(const [x,y] of reserved)assert.equal(diagram[y][x],'.');
+      if(!floor&&plan.tier==='manor')diagrams.add(diagram.join('/'));
+    }
+    const access=E.entryProfile(plan);
+    if(plan.style===2){
+      assert.ok(access.run<1&&access.treads===3);
+      assert.equal(access.deck/access.treads,.16);
+    }else assert.equal(access.deck,0);
+  }
+  assert.ok(diagrams.size>=6,'manors have different partition and passage arrangements');
+});

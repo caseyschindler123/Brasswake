@@ -1,7 +1,60 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
+const { drivePath } = require('./movement');
 
 module.exports = ({surface}) => {
+  test('Brackwater timber homes use the raised sill during native entry and exit',async({page},info)=>{
+    test.setTimeout(110000);
+    const frame=await surface(page);
+    const site=await frame.evaluate(()=>{
+      const blueprint=Estates.plan('2-cottage'), candidates=[[343,353],[383,363],[431,363],[231,441]];
+      for(const [x,y] of candidates){
+        const q=Scene.estateFits({kind:'house',blueprint,x,y});
+        if(q.why)continue;
+        const home={id:'raised-home',name:'Brackwater cottage',blueprint:blueprint.id,layout:2,householdLayout:1,
+          x,y,w:blueprint.w,h:blueprint.h,r:Scene.estateRegion(x,y),land:q.cells,gate:q.gate,chest:[],
+          cleared:Object.fromEntries(q.objects.map(o=>[o.id,o]))};
+        Scene.addHome(home);
+        const b=Scene.debug().world.blds.find(b=>b.home?.id===home.id);
+        const d=b.plan.doors[0],global=p=>[x+p.x,y+p.y];
+        Scene.hop(...global(d.outside));
+        return {outside:global(d.outside),door:global(d),inside:global(d.inside),height:b.householdEntry.deck};
+      }
+      throw Error('No raised estate fixture site');
+    });
+    const elevation=()=>frame.evaluate(()=>Scene.debug().householdHeight());
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    expect(await elevation()).toBeLessThan(site.height);
+    await screenshot(page,info,'brackwater-timber-approach');
+    await drivePath(frame,[site.door,site.inside],false);
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.inside);
+    expect(await elevation()).toBeCloseTo(site.height,2);
+    await screenshot(page,info,'brackwater-raised-sill-interior');
+    await drivePath(frame,[site.door,site.outside],false);
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.outside);
+    expect(await elevation()).toBeLessThan(site.height);
+  });
+  test('household wall material is continuous across depth slices at native and fractional zoom',async({page},info)=>{
+    const frame=await surface(page);
+    const results=await frame.evaluate(async()=>{
+      const results=[];
+      for(const scale of [1,.83,1.26]){
+        const canvas=document.createElement('canvas');
+        canvas.width=280;canvas.height=210;
+        const proof=await Scene.householdSeamProof(canvas,scale);
+        results.push({scale,proof,png:canvas.toDataURL('image/png').split(',')[1]});
+      }
+      return results;
+    });
+    for(const {scale,proof,png} of results){
+      if(info.project.name==='desktop-chromium')require('node:fs').writeFileSync(
+        info.outputPath('continuous-wall-'+scale+'.png'),Buffer.from(png,'base64'));
+      expect(proof.samples).toBeGreaterThan(100);
+      expect(proof.missing).toBe(0);
+      expect(proof.mean).toBeLessThanOrEqual(2);
+      expect(proof.max).toBeLessThanOrEqual(24);
+    }
+  });
   test('diagonal households render all 33 blueprints and assemble every furnished floor', async ({page},info)=>{
     test.skip(info.project.name!=='desktop-chromium','The catalog uses a fixed desktop canvas and scale.');
     test.setTimeout(process.env.BW_HOUSEHOLD_EVIDENCE==='1'?420000:240000);
@@ -22,7 +75,7 @@ module.exports = ({surface}) => {
       const record=await frame.evaluate(({id,site:[x,y],quote:q})=>{
         const blueprint=Estates.plan(id);
         if(q.why)throw Error(id+': '+q.why);
-        const h={id:'diagonal-catalog',name:id,layout:2,blueprint:id,x,y,
+        const h={id:'diagonal-catalog',name:id,layout:2,householdLayout:1,blueprint:id,x,y,
           w:blueprint.w,h:blueprint.h,shape:blueprint.shape,r:Scene.estateRegion(x,y),
           land:q.cells,gate:q.gate,chest:[],cleared:Object.fromEntries(q.objects.map(o=>[o.id,o]))};
         Scene.addHome(h);
@@ -71,7 +124,7 @@ module.exports = ({surface}) => {
       const captureFloors=process.env.BW_HOUSEHOLD_EVIDENCE==='1';
       const result=await frame.evaluate(async ({id,quote,site:[x,y],floors,captureFloors})=>{
         const plan=Estates.plan(id);
-        Scene.addHome({id:'diagonal-catalog',name:id,layout:2,blueprint:id,x,y,w:plan.w,h:plan.h,
+        Scene.addHome({id:'diagonal-catalog',name:id,layout:2,householdLayout:1,blueprint:id,x,y,w:plan.w,h:plan.h,
           shape:plan.shape,r:Scene.estateRegion(x,y),land:quote.cells,gate:quote.gate,chest:[],
           cleared:Object.fromEntries(quote.objects.map(o=>[o.id,o]))});
         const {world,P,draw}=Scene.debug(), b=world.blds.find(candidate=>candidate.home?.id==='diagonal-catalog');

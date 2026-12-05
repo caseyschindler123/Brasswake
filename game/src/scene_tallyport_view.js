@@ -12,14 +12,14 @@
   function tallyElevation(venue) {
     if (!venue) return 0;
     const spec=venue.building?.measured;
-    if (!spec) return venue.floor*VENUE_STOREY_HEIGHT/TALLY_METRE;
+    if (!spec) return venue.floor*VENUE_STOREY_HEIGHT/TALLY_METRE+(venue.building?.householdEntry?.deck||0);
     const below=venue.floor<0, level=spec.levels.find(l=>l.name===(below?'Cellar':'Ground'));
     return Math.sign(venue.floor)*((level?.height??2.4)+.25);
   }
   function tallyPlayerElevation(){
     const step=P?.venueSteps;
-    if(!step)return tallyElevation(P?.venueFloor);
-    const base=tallyElevation(step.parent);
+    if(!step)return P?.venueFloor?tallyElevation(P.venueFloor):householdGroundElevation(P);
+    const base=step.parent?tallyElevation(step.parent):step.building?.householdEntry?.deck||0;
     return base+(tallyElevation(step)-base)*venueProgress(step);
   }
   function setTallyCamera(focusX,focusY,centerX,centerY) {

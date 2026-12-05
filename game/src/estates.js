@@ -16,6 +16,88 @@ const Estates = (() => {
   const stock = style => catalog.filter(p=>p.style===style);
   const architects=['Mara Vane','Nessa Ward','Hugh Dale','Edith Ford','Bram Voss','Anwen Flint','Runa Pine','Iona Vale'];
   const architect = style => architects[style-1] || 'Architect';
+  const raisedTimberEntry=Object.freeze({deck:.48,treads:3,run:.72});
+  const gradeEntry=Object.freeze({deck:0,treads:0,run:0});
+  const entryProfile = plan => plan.style===2?raisedTimberEntry:gradeEntry;
+  function roomLayout(plan,w,h,floor,protectedCells) {
+    if(plan.tier==='castle')return undefined;
+    const blocked=new Set(), reserved=new Set(protectedCells.map(([x,y])=>cell(Math.floor(x),Math.floor(y))));
+    const center=Math.floor(w/2), middle=Math.floor(h/2);
+    for(let y=1;y<h-1;y++)reserved.add(cell(center,y));
+    const row=(y,a,b)=>Array.from({length:b-a+1},(_,i)=>[a+i,y]);
+    const column=(x,a,b)=>Array.from({length:b-a+1},(_,i)=>[x,a+i]);
+    const variants=[
+      [...row(middle,1,center-2),...row(middle,center+2,w-2)],
+      [...column(2,1,middle),...column(w-3,middle+1,h-2)],
+      [...column(center-2,1,middle-1),...row(middle,1,center-2),...row(middle+1,center+2,w-2)],
+      [...row(middle-1,1,center-2),...row(middle+1,center+2,w-2)],
+      [...column(2,1,h-2),...column(w-3,1,h-2)],
+      [...row(middle,1,center-2),...column(center-2,middle,h-2)],
+      [...column(2,1,middle-1),...column(w-3,1,middle-1)],
+      [...row(2,1,center-2),...row(2,center+2,w-2),...column(w-3,middle,h-2)],
+    ];
+    const open=(x,y)=>x>0&&x<w-1&&y>0&&y<h-1&&!blocked.has(cell(x,y));
+    const connected=()=>{
+      const seen=new Set([cell(center,h-2)]), queue=[[center,h-2]];
+      for(let i=0;i<queue.length;i++){
+        const [x,y]=queue[i];
+        for(const [dx,dy] of directions){
+          const nx=x+dx,ny=y+dy,key=cell(nx,ny);
+          if(open(nx,ny)&&!seen.has(key)){seen.add(key);queue.push([nx,ny]);}
+        }
+      }
+      return seen.size===(w-2)*(h-2)-blocked.size;
+    };
+    if(w===5){
+      const corners=[[1,1],[3,1],[1,3],[3,3]];
+      variants[plan.style-1]=[corners[(plan.style-1)%corners.length]];
+    }
+    for(let [x,y] of variants[plan.style-1]){
+      if(floor%2)x=w-1-x;
+      const key=cell(x,y);
+      if(!open(x,y)||reserved.has(key))continue;
+      blocked.add(key);
+      if(!connected())blocked.delete(key);
+    }
+    return Array.from({length:h},(_,y)=>Array.from({length:w},(_,x)=>blocked.has(cell(x,y))?'#':'.').join(''));
+  }
+  // These parts describe occupied volumes above the foundation. Terraces keep
+  // the original physical deck and perimeter, including the route to stairs.
+  function structure(plan,w=plan.w,h=plan.h) {
+    const full={x:0,y:0,w,h};
+    const levels=Array.from({length:plan.floors},()=>({covered:[full],terraces:[]}));
+    if(plan.floors<2||w!==plan.w||h!==plan.h)return levels;
+    const wide=plan.tier==='manor';
+    const top=levels.at(-1);
+    const apron=wide?2.3:1.65;
+    if(plan.tier==='castle'||[2,4,8].includes(plan.style)){
+      // U-shaped keep, lodge gallery or trade court. The front apron stays
+      // accessible all the way across and its outside edge remains guarded.
+      const wing=plan.tier==='castle'?4.1:wide?2.4:1.85;
+      const farWing=plan.style===2?wing+1.15:wing;
+      top.covered=[{x:0,y:0,w,h:h-apron},{x:0,y:h-apron,w:wing,h:apron},
+        {x:w-farWing,y:h-apron,w:farWing,h:apron}];
+      top.terraces=[{x:wing,y:h-apron,w:w-wing-farWing,h:apron}];
+      if(plan.floors===3){
+        const recess=apron*.51, left=wing+.44, right=farWing+.44;
+        levels[1]={covered:[{x:0,y:0,w,h:h-recess},{x:0,y:h-recess,w:left,h:recess},
+          {x:w-right,y:h-recess,w:right,h:recess}],
+        terraces:[{x:left,y:h-recess,w:w-left-right,h:recess}]};
+      }
+    }else{
+      // L-shaped wing with a setback. The open northwest corner stays a
+      // furnished loggia. The southern stair and approach keep their cover.
+      const wing=wide?(plan.style===5?4.7:3.7):2.8;
+      const depth=plan.style===7?1.65:apron;
+      top.covered=[{x:wing,y:0,w:w-wing,h:depth},{x:0,y:depth,w,h:h-depth}];
+      top.terraces=[{x:0,y:0,w:wing,h:depth}];
+      if(plan.floors===3){
+        const x=wing*.69,y=depth*.57;
+        levels[1]={covered:[{x,y:0,w:w-x,h:y},{x:0,y,w,h:h-y}],terraces:[{x:0,y:0,w:x,h:y}]};
+      }
+    }
+    return levels;
+  }
   const directions = [[0,-1],[1,0],[0,1],[-1,0]];
   const cell = (x,y) => x+','+y;
   const xy = key => key.split(',').map(Number);
@@ -279,6 +361,6 @@ const Estates = (() => {
     }
     return world;
   }
-  return {catalog,plan,stock,architect,prices,cell,xy,rect,setback,starter,shapedYard,expansion,boundary,neighbors,flood,quote,validHome,resetLegacy,normalizeDeeds,preservePaidEstates};
+  return {catalog,plan,stock,architect,structure,entryProfile,roomLayout,prices,cell,xy,rect,setback,starter,shapedYard,expansion,boundary,neighbors,flood,quote,validHome,resetLegacy,normalizeDeeds,preservePaidEstates};
 })();
 if (typeof module!=='undefined') module.exports = Estates;

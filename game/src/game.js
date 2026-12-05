@@ -3266,7 +3266,7 @@
     if(wallet<quote.price)return placeBar();
     const {x,y}=g;
     const record=kind==='house'?{
-      id:'h'+Date.now().toString(36)+'-'+rid().toString(36),blueprint:blueprint.id,layout:2,deedUid,
+      id:'h'+Date.now().toString(36)+'-'+rid().toString(36),blueprint:blueprint.id,layout:2,householdLayout:1,deedUid,
       shape:blueprint.shape,mat:0,x,y,w:blueprint.w,h:blueprint.h,r:Scene.estateRegion(x,y),
       wall:PAINT.wall[0][1],roof:PAINT.roof[0][1],pad:0,chest:[],name:blueprintName(blueprint),
     }:{...home};

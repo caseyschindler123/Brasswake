@@ -804,6 +804,7 @@ body.ui .goods li.good > img { background: url(art/ui/slot.webp) center / 100% 1
 #sheet-body .shop-head h2::after { display: none; }
 .sheet-x { display: flex; align-items: center; justify-content: center; font-size: 0 !important; line-height: 1; }
 .sheet-x::before { content: '×'; display: block; font: 700 22px/1 var(--body); }
+.estate-stock li.good { grid-template-columns: 76px minmax(0, 1fr) auto; }
 .estate-stock .good canvas { width: 76px; height: 57px; object-fit: contain; flex: none; }
 #sheet-body .sec > h2 { font-size: 19px; } #sheet-body .sec > h2::after { width: 100%; margin-left: 0; }
 body.ui .btn.quiet { color: #f5e2b8; text-shadow: 0 1px 0 #1b1008; }
