@@ -25,3 +25,7 @@ Every ID below resolves the same placement and finished assembly. Each assembly 
 The original measured traces and current save layout version are still required. Blueprint homes do not require the old exterior raster in the diagonal renderer. The legacy room and old renderer are retained for compatibility. For the new reusable material sheet, the input is the built-in ImageGen output exec-382e2565-86a2-4656-a4c0-fd60738f943f.png, reduced to a 512-by-512 PNG. The original SHA-256 is `bf94cf2030912b66b3fec2d82f87c21fbf3e1ef9811f55154dccd8dc766ffbf4`. Original generated art remains in the local ImageGen record. Reviewed animal, crop and furnishing assets are reused.
 
 The placement bar offers Set fence, Reset fence, and cardinal nudges. Handles move one world axis, the full included allowance is assigned when there is room, and connected tiles beyond the allowance cost 25 gold each. The quote displays blocked placement, clearance and available space before confirmation. Cancel or pointer cancellation retains the current estate and funds. The normal move, mount, paid taming and SQL actions retain their existing checks.
+
+## Exterior finish
+
+The finishing pass tiles the full hip and clipped gable faces. Window trim, sills and shaded glazing sit on the wall planes. The Aldermoot castle has a stone roof terrace, two slate rooflines, four tower heights and crenellations. These exterior layers share the same existing doorway, floor cutaways and standing-level geometry.

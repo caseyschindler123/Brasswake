@@ -40,10 +40,21 @@
       const [p,q]=points, s=points.at(-1), size=atlas.im.naturalWidth/4;
       g.save();
       g.clip();
-      g.transform(q[0]-p[0],q[1]-p[1],s[0]-p[0],s[1]-p[1],p[0],p[1]);
+      const [a,b]=q.map((v,i)=>v-p[i]), [c,d]=s.map((v,i)=>v-p[i]);
+      g.transform(a,b,c,d,...p);
       const pad=4+(variation%5)*1.4, sample=size-19;
       const sx=(tile%4)*size+pad,sy=Math.floor(tile/4)*size+(12-pad);
-      for(let row=0;row<repeat;row++)for(let col=0;col<repeat;col++){
+      let fromX=0, fromY=0, toX=repeat, toY=repeat;
+      const det=a*d-b*c;
+      if(points.length===4&&Math.abs(det)>.01){
+        // A hipped roof is a trapezoid. Tile across its full clipped surface,
+        // including the part beyond the affine unit square at the wider eave.
+        const [x,y]=points[2].map((v,i)=>v-p[i]);
+        const u=clamp((d*x-c*y)/det,-2,3),v=clamp((a*y-b*x)/det,-2,3);
+        fromX=Math.min(0,Math.floor(u*repeat));toX=Math.max(repeat,Math.ceil(u*repeat));
+        fromY=Math.min(0,Math.floor(v*repeat));toY=Math.max(repeat,Math.ceil(v*repeat));
+      }
+      for(let row=fromY;row<toY;row++)for(let col=fromX;col<toX;col++){
         g.drawImage(atlas.im,sx,sy,sample,sample,col/repeat,row/repeat,1.002/repeat,1.002/repeat);
       }
       g.restore();
@@ -56,6 +67,75 @@
     return [pr(...a,low),pr(...b,low),pr(...b,high),pr(...a,high)];
   }
   const householdMix = (a,b,t) => a.map((v,i)=>v+(b[i]-v)*t);
+  function householdWindow(g,pr,a,b,z,style,variation,castle=false) {
+    const recess=(lo,hi,bottom,top)=>householdWall(pr,householdMix(a,b,lo),householdMix(a,b,hi),z+bottom,z+top);
+    const material=castle?13:15, warm=variation%7===0;
+    householdPanel(g,recess(0,1,0,.96),style.trim,material,-.19,{variation});
+    householdPolygon(g,recess(.085,.915,.09,.87),'#221d1b');
+    for(const [lo,hi] of [[.14,.465],[.535,.86]]){
+      const pane=recess(lo,hi,.16,.79);
+      const from=pane[3], to=pane[0];
+      const glass=g.createLinearGradient(...from,...to);
+      glass.addColorStop(0,warm?'#c69e65':'#697c83');
+      glass.addColorStop(.39,warm?'#987047':'#475e69');
+      glass.addColorStop(1,warm?'#5c3927':'#252f38');
+      householdPolygon(g,pane,glass);
+      householdPolygon(g,recess(lo+.02,hi-.02,.57,.6),warm?'#d7b88a72':'#a2babd70');
+    }
+    householdPanel(g,recess(.035,.965,.80,.865),style.trim,material,-.36,{variation});
+    householdPanel(g,recess(-.045,1.045,-.025,.08),style.wall,material,-.06,{variation});
+  }
+  function householdCastleRoof(g,pr,box,z,style,finish) {
+    const {x,y,w,h}=box, east=x+w,south=y+h;
+    const stone=(points,shade,variation,repeat=1)=>householdPanel(g,points,style.wall,7,shade,{variation,repeat,finish});
+    const slate=(points,shade,repeat)=>householdPanel(g,points,style.roof,style.tile,shade,{repeat});
+    const northWest=[x,y],northEast=[east,y],southEast=[east,south],southWest=[x,south];
+    const ledge=(a,b,high,side,low=high-.59)=>{
+      const run=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const bays=Math.max(1,Math.round(run/.96)), fy=side%2===0?.12:0, fx=side%2===1?.12:0;
+      for(let i=0;i<bays;i++){
+        const p=householdMix(a,b,i/bays), q=householdMix(a,b,(i+1)/bays), merlon=householdMix(p,q,.59);
+        const shade=side===1||side===3?-.31:-.12;
+        stone(householdWall(pr,p,q,low,high),shade,i+side);
+        stone(householdWall(pr,p,merlon,high,high+.55),shade-.02,i+2*side);
+        const cap=[pr(...p,high+.55),pr(...merlon,high+.55),
+          pr(merlon[0]-fx,merlon[1]-fy,high+.55),pr(p[0]-fx,p[1]-fy,high+.55)];
+        stone(cap,.11,i);
+      }
+    };
+    const tower=(a,b,width,height)=>{
+      const top=z+height, endX=a+width,endY=b+width;
+      const far=[a,b],right=[endX,b],front=[endX,endY],left=[a,endY];
+      stone(householdBox(pr,a,b,width,width,top-.38),-.26,2,2);
+      ledge(far,right,top,0);
+      ledge(far,left,top,3);
+      stone(householdWall(pr,left,front,z-.93,top),-.12,2,2);
+      stone(householdWall(pr,right,front,z-.93,top),-.32,4,2);
+      householdWindow(g,pr,[a+width*.31,endY],[a+width*.57,endY],z+.05,style,1,true);
+      ledge(left,front,top,2,top-.28);
+      ledge(right,front,top,1,top-.28);
+    };
+    const hall=(a,b,width,depth,eave,pitch,repeat)=>{
+      const endX=a+width, endY=b+depth, ridge=b+depth*.49;
+      stone(householdWall(pr,[a,endY],[endX,endY],z,eave),-.04,1,repeat);
+      stone(householdWall(pr,[endX,b],[endX,endY],z,eave),-.24,4,repeat);
+      slate([pr(a,b,eave),pr(endX,b,eave),pr(endX,ridge,eave+pitch),pr(a,ridge,eave+pitch)],-.31,repeat);
+      slate([pr(a,ridge,eave+pitch),pr(endX,ridge,eave+pitch),pr(endX,endY,eave),pr(a,endY,eave)],-.05,repeat);
+      stone([pr(endX,b,eave),pr(endX,endY,eave),pr(endX,ridge,eave+pitch)],-.23,3,2);
+      slate(householdBox(pr,a-.04,ridge-.08,width+.08,.16,eave+pitch+.045),-.12,repeat);
+    };
+    householdPanel(g,householdBox(pr,x,y,w,h,z),style.wall,13,-.33,{repeat:5});
+    ledge(northWest,northEast,z+.55,0,z);
+    ledge(northWest,southWest,z+.55,3,z);
+    tower(x,y,2.16,2.25);
+    tower(east-2.29,y,2.29,2.52);
+    hall(x+2.35,y+2.07,w-5.05,h*.49,z+.68,2.24,5);
+    hall(x+w*.355,y+h*.52,w*.35,h*.30,z+.43,1.34,3);
+    ledge(southWest,southEast,z+.55,2,z);
+    ledge(northEast,southEast,z+.55,1,z);
+    tower(x,south-2.29,2.29,2.09);
+    tower(east-2.52,south-2.52,2.52,2.67);
+  }
   function householdShell(b,list,{preview=false}={}) {
     const pr=tallyView.project, {x,y,w,h,home}=b;
     const plan=Estates.plan(home.blueprint), style=householdStyles[plan.style-1];
@@ -147,9 +227,9 @@
             if(!occupied&&near&&length>2&&(j%2===0||plan.tier==='castle')){
               for(let level=0;level<plan.floors;level++){
                 const base=level*VENUE_STOREY_HEIGHT/TALLY_METRE;
-                const f=householdMix(p,q,.25),t=householdMix(p,q,.75);
-                householdPolygon(g,householdWall(pr,f,t,base+1.09,base+1.89),'#282d2e',style.trim);
-                householdPolygon(g,householdWall(pr,householdMix(f,t,.46),householdMix(f,t,.54),base+1.1,base+1.88),style.trim);
+                const narrow=plan.tier==='castle'?.32:.23;
+                const f=householdMix(p,q,narrow),t=householdMix(p,q,1-narrow);
+                householdWindow(g,pr,f,t,base+.96,style,j+2*i+3*level+plan.style,plan.tier==='castle');
               }
             }
           }
@@ -224,14 +304,7 @@
         g.restore();
       };
       if(plan.tier==='castle'){
-        panel([low(x0,y0),low(x1,y0),low(x1,y1),low(x0,y1)],-.24);
-        for(const [bx,by] of [[x0,y0],[x1-1.7,y0],[x0,y1-1.7],[x1-1.7,y1-1.7]]){
-          const top=eaves+1.2;
-          householdPanel(g,householdWall(pr,[bx,by+1.7],[bx+1.7,by+1.7],eaves-1,top),style.wall,7,-.12);
-          householdPanel(g,householdWall(pr,[bx+1.7,by],[bx+1.7,by+1.7],eaves-1,top),style.wall,7,-.26);
-          panel(householdBox(pr,bx,by,1.7,1.7,top),-.18);
-          for(let j=0;j<3;j++)householdPanel(g,householdWall(pr,[bx+j*.62,by+1.7],[bx+j*.62+.45,by+1.7],top,top+.4),style.wall,7);
-        }
+        householdCastleRoof(g,pr,{x,y,w,h},eaves,style,wallFinish);
       }else if(style.form==='shed'){
         panel([high(x0,y0),high(x1,y0),low(x1,y1),low(x0,y1)],-.2);
         householdPanel(g,[low(x1,y0),low(x1,y1),high(x1,y0)],style.trim,plan.style-1,-.31,{finish:wallFinish});
@@ -240,7 +313,13 @@
         panel([high(x0+hip,ridge),high(x1-hip,ridge),low(x1,y1),low(x0,y1)],.05);
         const end=[low(x1,y0),low(x1,y1),high(x1-hip,ridge)];
         if(hip)panel(end,-.27);
-        else householdPanel(g,end,style.wall,plan.style-1,-.27,{finish:wallFinish});
+        else householdPanel(g,end,style.wall,plan.style-1,-.27,{finish:wallFinish,repeat:3,variation:plan.style});
+        // The diagonally projected verge follows the painted end face.
+        const verge=([ax,ay],[bx,by])=>{
+          g.beginPath();g.moveTo(ax,ay);g.lineTo(bx,by);
+          g.strokeStyle=style.trim;g.lineWidth=1.1;g.stroke();
+        };
+        verge(end[0],end[2]);verge(end[2],end[1]);
         if(plan.floors>=2||['cross','twin'].includes(style.form)){
           const centers=style.form==='twin'?[.28,.72]:[.28];
           for(const center of centers){
