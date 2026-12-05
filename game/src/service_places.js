@@ -11,12 +11,14 @@ const ServicePlaces=(()=>{
     cartographer:{name:'Map room',path:'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3 3-7zm0 6v8m-4-4h8'},
     dojo:{name:'Dojo',path:'M5 3l14 18m0-18L5 21M3 15l6 5m6 0l6-5'},
     civic:{name:'Civic hall',path:'M17 13V3H5v15h6M5 3a2 2 0 1 0 0 4m3 1h6m-6 4h4m7 4a3 3 0 1 0-6 0 3 3 0 0 0 6 0zm-5 2-1 4 3-1 3 1-1-4'},
+    architect:{name:'Architect',path:'M4 14l8-6 8 6M7 12v8h10v-8M8 12l4-9 4 9m-7-2h6'},
     stable:{name:'Stable',path:'M6 4v8a6 6 0 0012 0V4h-4v8a2 2 0 01-4 0V4H6zm1 3h2m-2 4h2m6-4h2m-2 4h2'},
   };
   const offerings = {
     shop:['Buy and sell goods'], bank:['Deposit and withdraw gold', 'Store belongings'], tavern:['Talk to the keeper', 'Guest rooms'],
     work:['Craft and enchant equipment'], healer:['Treatment and draughts', 'Recovery ward'], casino:["Brasswake Hold'em", 'Blackjack', 'Wheel', 'MB-800 and MB-820 Mastery at the poker dealer'],
     guild:['Company business', 'Trial marks'], cartographer:['Consult local charts', 'Buy regional maps'], dojo:['Lessons and sparring'],
+    architect:['Buy local building blueprints'],
     civic:['Speak to the keeper', 'Visit the upper rooms'], stable:['Buy a horse'],
   };
   function typeFor(b){return b.cartographer?'cartographer':b.hall?'dojo':b.civic?'civic':b.slot==='stable'&&!b.stalls?null:types[b.slot]?b.slot:null;}

@@ -1605,9 +1605,6 @@
     }
     cartographyShops(m);
     venueSetup(m);
-    const mini = mk(WW, WH), g = mini.getContext('2d'), im = g.createImageData(WW, WH), d = im.data;
-    for (let i = 0; i < n; i++) { const b = m.pal[m.b[i]], k = m.t[i], c = hex([b.g, b.G, b.d, b.p, b.w, b.s, '#6b5238', b.df, '#3a3a40', b.mt][k]), f = k === 9 ? (hash(i % WW, i / WW | 0, 5) < .5 ? .72 : (b.cap ? 1.5 : .95)) : k < 2 ? (m.fo[i] ? .62 : .85) : 1; d[i * 4] = Math.min(255, c[0] * f); d[i * 4 + 1] = Math.min(255, c[1] * f); d[i * 4 + 2] = Math.min(255, c[2] * f); d[i * 4 + 3] = 255; }
-    g.putImageData(im, 0, 0); g.fillStyle = '#5a3a2a'; for (const b of m.blds) g.fillRect(b.x, b.y, b.w, b.h); m.mini = mini;
     // Open flat rock after site placement. Raised art stamps its measured silhouette.
     for(let i=0;i<n;i++)if(m.t[i]===9&&!m.keep[i])m.solid[i]=0;
     const mountains=[],stationaryRocks=[],mountainSolids=new Set(),fixedRocks=new Set(),rockReserved=rockReservedCells(m);
@@ -1741,6 +1738,8 @@
       m.rockAudit={...counts,solid:m.solid.slice(),seen:worldReach(m)};
     }
     placeWildernessCamps(m,mountains.length?chartReachable(m):reachable);
+    regionalTownSetup(m);
+    m.mini=regionalWorldMini(m);
     const fittedReachable=chartReachable(m);
     // Wild populations arrive after fixed terrain and casting steps are settled.
     for (const t of m.terr) for (let slot = 0; slot < t.n; slot++) {

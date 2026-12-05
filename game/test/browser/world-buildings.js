@@ -1515,3 +1515,5 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
 });
 
 require('./household-diagonal')({surface});
+
+require('./regional-towns');
