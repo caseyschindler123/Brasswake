@@ -6,7 +6,7 @@ Casey wants development chats to finish with tested local commits. A fresh Brass
 2. Pin the displayed base and selections. Assemble only approved commits into an isolated release candidate. Refuse missing dependencies and stale submissions. Keep unselected changes queued and recover interrupted releases.
 3. Run independent core and browser checks in parallel on the selected candidate. Keep the cumulative selector, every required shard, aggregate, publication order and hosted verification.
 4. Map failures to selected work and hand off evidence to its originating chat. Keep uncertain failures and single-publisher responsibility with the deploy chat.
-5. Exercise the queue and recovery in disposable Git repositories, check workflow contracts and review current instructions. Queue this tooling change locally. Its first GitHub batch and hosted verification require Casey's selection.
+5. Exercise the queue and recovery in disposable repositories, check the workflow contracts, and verify the first approved batch on GitHub.
 
 ## Local verification and release status
 
@@ -14,6 +14,10 @@ The queue and failure handoff workflow are implemented. Disposable Git remotes e
 
 The CI graph checks one shared selection, parallel core and browser execution, and an aggregate requiring all selected jobs. Discovery reconciled all 1,068 full cases across the 12 jobs and checked filtered inventories. All 15 local canary/Dev browser cases passed across the three profiles, and one phone Chromium canary passed through a generated timed manifest. The workflow YAML and skill frontmatter parsed successfully.
 
-Full browser shards use median timings from [Actions 47311532731](https://github.com/caseyschindler123/Brasswake/actions/runs/47311532731) and [Actions 47373820644](https://github.com/caseyschindler123/Brasswake/actions/runs/47373820644). Training on the other run's timings reduced the modeled longest WebKit shard from 55.1 to 45.8 minutes and 58.4 to 45.3 minutes, excluding setup and ordering effects. Actual hosted runtime awaits an approved batch.
+Full browser shards use median timings from [Actions 47311532731](https://github.com/caseyschindler123/Brasswake/actions/runs/47311532731) and [Actions 47373820644](https://github.com/caseyschindler123/Brasswake/actions/runs/47373820644). Training on the other run's timings reduced the modeled longest WebKit shard from 55.1 to 45.8 minutes and 58.4 to 45.3 minutes, excluding setup and ordering effects.
 
-Local implementation complete. The tooling commit belongs in the selectable queue. Its first exact-commit Actions run, real failure handoff if needed, and any applicable hosted verification remain pending Casey's release selection.
+## First approved batch
+
+Completed December 4, 2026 Pacific time. The four selected commits reached main at `20380570374019916e52d57e94a459abb194aa36`. Scope, core, all 1,068 browser cases and the final gate passed in 55 minutes 33 seconds. The longest phone WebKit test step took 53 minutes 50 seconds. The queue recorded successful completion. [Actions 47481768906](https://github.com/caseyschindler123/Brasswake/actions/runs/47481768906)
+
+The selector found 48 browser fixture changes since its fixed reference `f7988d8` and selected full coverage. Those fixtures matched the verified live version `25bd260`. The batch changed documentation and release tooling, so Pages publication was skipped. This successful run exercised neither a real failure handoff nor a game deployment.
