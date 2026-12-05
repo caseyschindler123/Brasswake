@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const measureNamedWorker=require('../measure-town-window.cjs');
 const {drivePath}=require('./movement');
-const {observeErrors}=require('./flow');
+const {observeErrors,screenshot}=require('./flow');
 
 test('regional architect shops have native doors, interior vendors and chart approaches',async({page})=>{
   test.setTimeout(180000);
@@ -195,5 +195,41 @@ test('live window apertures show a named worker without exposing solid east and 
     }
   }
   expect([...sides].sort()).toEqual(['east','south']);
+  expect(errors).toEqual([]);
+});
+
+test('solid town shutters appear edge-on on both street faces and prop open over Brackwater sills',async({page},info)=>{
+  test.setTimeout(125000);
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
+  const places=await frame.evaluate(()=>{
+    const {world:m}=Scene.debug();
+    const scans=[[579,760],[358,720],[642,149],[369,166],[322,183]];
+    const marsh=m.blds.find(b=>b.plan?.id==='civic-2'),door=marsh.plan.doors[0];
+    scans.push([marsh.x+door.outside.x,marsh.y+door.outside.y]);
+    return scans;
+  });
+  const needed=new Set(['east','south','awning']);
+  for(const at of places){
+    await frame.evaluate(at=>Scene.hop(...at),at);
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    const visible=await frame.evaluate(()=>{
+      const {regionalWindows}=Scene.debug(),box=document.querySelector('#stage').getBoundingClientRect();
+      return regionalWindows().apertures.filter(w=>w.mode==='ajar'||w.mode==='awning').filter(w=>
+        w.pixel.every(([x,y])=>x>20&&x<box.width-20&&y>20&&y<box.height-60))
+        .map(w=>({side:w.side,mode:w.mode,id:w.b.plan.id,pixel:w.pixel}));
+    });
+    for(const target of visible){
+      const key=target.mode==='awning'?'awning':target.side;
+      if(!needed.delete(key))continue;
+      await screenshot(page,info,'solid-shutters-'+key);
+      await info.attach('shutter-aperture-'+key,{body:JSON.stringify(target),contentType:'application/json'});
+    }
+    if(!needed.size)break;
+  }
+  expect([...needed]).toEqual([]);
   expect(errors).toEqual([]);
 });

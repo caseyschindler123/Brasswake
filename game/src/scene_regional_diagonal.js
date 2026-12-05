@@ -727,6 +727,7 @@
       }
       const upperWindow=upperRoom&&!setback&&!bay.door?regionalUpperWindow(list,b,bay,index,pr,
         upperRoom,venue,base+tallyElevation(venue),top,key):null;
+      wallBounds.push(...townShutterBounds(window,pr),...townShutterBounds(upperWindow,pr));
       regionalAdd(list,b,key,g=>{
         regionalBay(g,pr,b,bay,z,wallZ,index,{occupied:inside,window});
         if(!inside&&upper&&!setback)regionalBay(g,pr,b,bay,base+height,top,index,{upper:true,window:upperWindow});
@@ -763,7 +764,8 @@
         const key=b.x+b.y+mid[0]+mid[1]+.04;
         const window=regionalUpperWindow(list,b,bay,index,pr,upperRoom,venue,base+tallyElevation(venue),top,key);
         regionalAdd(list,b,key,g=>regionalBay(g,pr,b,bay,base+height,top,index,{upper:true,window}),
-          [pr(...a,base+height),pr(...e,base+height),pr(...a,top),pr(...e,top)],true,'setback:'+index+':'+(window?.mode||0));
+          [pr(...a,base+height),pr(...e,base+height),pr(...a,top),pr(...e,top),...townShutterBounds(window,pr)],
+          true,'setback:'+index+':'+(window?.mode||0));
       }
     }
     const shoulder=setback?{floor:shape.floor.map((cell,i)=>cell&&!setback.floor[i]?1:0),z:base+height}:null;
@@ -796,7 +798,8 @@
     const complexity=b.w+b.h;
     if((index+b.x)%3!==1&&!(complexity<12&&(index+b.y)%2===0))return null;
     const roll=hash(b.x+index,b.y,b.r);
-    const mode=b.r===2?'awning':(b.r===7||b.r===8&&b.slot!=='house')&&roll<.64?'lead':roll<.1?'closed':'open';
+    const mode=b.r===2?'awning':(b.r===7||b.r===8&&b.slot!=='house')&&roll<.64?'lead':
+      roll<.1?'closed':roll<.27?'ajar':'open';
     return {a:regionalMix(bay.a,bay.b,.14),e:regionalMix(bay.a,bay.b,.86),normal,
       sill:z+.83,head:Math.min(wallZ-.22,z+2.01),mode};
   }

@@ -44,7 +44,7 @@
     const key=b.plan.id+' '+id,wanted=townWindowCache.get(key);
     townWindowRooms.add(b);
     if(venue)townWindowVenues.add(venue);
-    const review={id,b,a,e,sill,head,pixel:polygon.map(p=>p.map(v=>v*zoom)),depth:limit,
+    const review={id,b,a,e,sill,head,mode:window.mode,normal:window.normal,pixel:polygon.map(p=>p.map(v=>v*zoom)),depth:limit,
       side:Math.abs(a[0]-e[0])<.01?'east':'south',actors:[]};
     townApertures.push(review);
     const paint=g=>{
@@ -94,6 +94,84 @@
     };
     return {paint,polygon,limit};
   }
+  const townShutterMix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+  function townShutterLeaves({a,e,normal,sill,head,mode}){
+    if(mode==='lead')return [];
+    const metres=TallyportPlan.tileMetres,thickness=.064/metres;
+    const at=(p,d,z)=>[p[0]+normal[0]*d,p[1]+normal[1]*d,z];
+    if(mode==='awning'){
+      return [{
+        front:[at(a,.025,head+.11),at(e,.025,head+.11),at(e,.48,head-.13),at(a,.48,head-.13)],
+        offset:[-normal[0]*.015,-normal[1]*.015,-.062],awning:true,
+      }];
+    }
+    const angle=mode==='closed'?0:mode==='ajar'?Math.PI*.75:Math.PI*.89;
+    const sin=Math.sin(angle),cos=Math.cos(angle);
+    const width=Math.hypot(e[0]-a[0],e[1]-a[1]),leafWidth=width*(mode==='closed'?.505:.49);
+    return [[a,e],[e,a]].map(([hinge,opposite])=>{
+      const [tx,ty]=opposite.map((p,i)=>(p-hinge[i])/width);
+      const [nx,ny]=normal;
+      const foot=at(hinge,.040,sill-.035),cap=at(hinge,.040,head+.035);
+      const progress=p=>[p[0]+leafWidth*(tx*cos+nx*sin),p[1]+leafWidth*(ty*cos+ny*sin),p[2]];
+      return {front:[foot,progress(foot),progress(cap),cap],
+        offset:[thickness*(nx*cos-tx*sin),thickness*(ny*cos-ty*sin),0]};
+    });
+  }
+  function townShutterVolume(g,pr,wood,leaf){
+    const {front,offset,awning}=leaf;
+    const shifted=(p,depth)=>p.map((v,i)=>v+offset[i]*depth);
+    const bevel=awning?.045:.021/(front[3][2]-front[0][2]);
+    const low=[front[0],front[1],townShutterMix(front[2],front[1],bevel),townShutterMix(front[3],front[0],bevel)];
+    const vertices=[...low,...low.map(p=>shifted(p,1)),shifted(front[3],.23),shifted(front[2],.23),
+      shifted(front[2],.79),shifted(front[3],.79)];
+    const faces=[
+      [[0,1,2,3],4,'#694931',.16],[[4,5,6,7],0,'#825e3e',.04],
+      [[0,1,5,4],2,'#503926',.22],[[1,2,6,5],0,'#483224',.26],
+      [[0,3,7,4],1,'#5a402c',.18],[[3,2,9,8],4,'#b18b5d',-.12],
+      [[8,9,10,11],0,'#926c49',.02],[[7,11,10,6],0,'#65472e',.09],
+      [[2,6,10,9],0,'#4b3424',.23],[[3,8,11,7],1,'#5a402c',.17],
+    ];
+    for(const [ids,opposite,colour,shade] of faces){
+      const [a,b,c,d]=ids.map(i=>vertices[i]);
+      const u=b.map((v,i)=>v-a[i]),v=d.map((v,i)=>v-a[i]);
+      const normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+      const inward=normal.reduce((sum,n,i)=>sum+n*(vertices[opposite][i]-a[i]),0);
+      const facing=normal[0]+normal[1]+normal[2]*TallyportPlan.tileMetres/Math.sqrt(1.5);
+      if(facing*inward>=-1e-9)continue;
+      if(ids[0]===2||ids[0]===3&&ids[1]===8){
+        g.beginPath();regionalPath(g,[a,b,c,d].map(p=>pr(...p)));g.fillStyle=colour;g.fill();
+      }else regionalFace(g,wood,pr(...a),pr(...b),pr(...d),colour,shade);
+      const p=(s,t)=>pr(...townShutterMix(townShutterMix(a,b,s),townShutterMix(d,c,s),t));
+      const line=(points,colour,width)=>{
+        g.beginPath();points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
+        g.strokeStyle=colour;g.lineWidth=width;g.stroke();
+      };
+      if((ids[0]===0&&ids[2]===2)||ids[0]===4){
+        // Reverse face has its braces inside; keep them on the rotated leaf.
+        const plank=ids[0]===4?'#b0895b':'#8e6644';
+        for(const t of [.18,.81]){
+          const band=[p(.025,t),p(.975,t),p(.975,t+.076),p(.025,t+.076)];
+          g.beginPath();regionalPath(g,band);g.fillStyle='#34261b55';g.fill();
+          line([p(.06,t+.052),p(.94,t+.052)],plank,.53);
+        }
+        line([p(.20,.25),p(.79,.86)],'#38271866',1);
+        line([p(.23,.25),p(.81,.84)],plank,.43);
+      }else{
+        for(const t of [.28,.66])line([p(t,.22),p(t,.82)],'#241b1466',.36);
+        if(ids[0]===3||awning&&ids[0]===1)line([p(.04,.16),p(.96,.16)],'#c39a6aa0',.46);
+      }
+    }
+  }
+  function townShutterHardware(g,pr,a,b){
+    const [x,y]=pr(...a),[u,v]=pr(...b);
+    g.beginPath();g.moveTo(x,y);g.lineTo(u,v);g.strokeStyle='#372b22';g.lineWidth=1.1;g.stroke();
+    g.beginPath();g.moveTo(x+.24,y-.2);g.lineTo(u+.24,v-.2);g.strokeStyle='#ae9270';g.lineWidth=.37;g.stroke();
+  }
+  function townShutterBounds(window,project){
+    return window?townShutterLeaves(window).flatMap(({front,offset})=>front.flatMap(p=>[
+      project(...p),project(...p.map((v,i)=>v+offset[i])),
+    ])):[];
+  }
   function townShutter(g,pr,b,window) {
     const {a,e,sill,head,normal}=window,wood=architecturePiece(b.r,'door');
     const stone=architecturePiece(b.r,'foundation'),tone='#634832';
@@ -106,19 +184,35 @@
     regionalFace(g,stone,pr(...l,sill),pr(...r,sill),pr(...u,sill),'#9a8367',.04);
     regionalFace(g,stone,pr(...a,head),pr(...e,head),pr(...u,head),'#826949',.22);
     const mode=window.mode;
-    if(mode==='awning'){
-      const spread=p=>[p[0]+normal[0]*.42,p[1]+normal[1]*.42];
-      regionalFace(g,wood,pr(...a,head+.06),pr(...e,head+.06),pr(...spread(a),head-.17),tone,.18);
-    }else if(mode==='lead'){
+    if(mode==='lead'){
       regionalWall(g,pr,null,u,v,sill,head,'#c6b99138');
       const mid=regionalMix(u,v,.5),left=regionalMix(u,v,.475),right=regionalMix(u,v,.525);
       regionalWall(g,pr,null,left,right,sill,head,'#493d34');
       regionalWall(g,pr,null,u,v,(sill+head)/2-.02,(sill+head)/2+.02,'#493d34');
     }else{
-      for(const [start,end] of [[a,e],[e,a]]){
-        const free=mode==='closed'?regionalMix(start,end,.51):
-          [start[0]+(start[0]-end[0])*.48+normal[0]*.04,start[1]+(start[1]-end[1])*.48+normal[1]*.04];
-        regionalWall(g,pr,wood,start,free,sill-.03,head+.025,tone,.07);
+      const leaves=townShutterLeaves(window);
+      if(mode==='awning'){
+        regionalWall(g,pr,null,l,r,head-.16,head,'#32251e45');
+        for(const [start,end] of [[a,e],[e,a]]){
+          const prop=regionalMix(start,end,.08);
+          const foot=[...prop,head-.48],pin=[prop[0]+normal[0]*.39,prop[1]+normal[1]*.39,head-.14];
+          townShutterHardware(g,pr,foot,pin);
+        }
+      }else{
+        for(const [start,end] of [[a,e],[e,a]]){
+          const jamb=regionalMix(start,end,-.11);
+          regionalWall(g,pr,null,start,jamb,sill,head,'#38282055');
+        }
+      }
+      // Draw the farther leaf first where the two leaves meet in projection.
+      leaves.sort((a,b)=>(a.front[0][0]+a.front[0][1])-(b.front[0][0]+b.front[0][1]));
+      for(const leaf of leaves){
+        townShutterVolume(g,pr,wood,leaf);
+        const [a,b,,d]=leaf.front;
+        for(const t of [.20,.81]){
+          const end=leaf.awning?b:d;
+          townShutterHardware(g,pr,townShutterMix(a,end,t-.048),townShutterMix(a,end,t+.048));
+        }
       }
     }
   }

@@ -228,7 +228,8 @@
       }
       g.restore();
       if(window){
-        if(lo>=0)townShutter(g,pr,{r:1},{...window,normal:[-n[0],-n[1]],mode:index%7===0?'closed':'open'});
+        if(lo>=0)townShutter(g,pr,{r:1},{...window,normal:[-n[0],-n[1]],
+          mode:index%7===0?'closed':index%5===0?'ajar':'open'});
         else recessedWindow(g,pr,b,window.a,window.e,n,window.sill,window.head,lo,hi,shade);
       }
       if(!frame&&!upper&&h>.25&&!round){

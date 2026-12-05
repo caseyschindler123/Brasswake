@@ -23,7 +23,7 @@ function paint(id,level,actor) {
         if(source.file&&box.length===8)c.name=source.file+'/'+box.slice(0,4).join(',');
         if(source.name)images.push({name:source.name,xx:m[0],xy:m[1]});
       }};
-    for(const op of ['beginPath','closePath','moveTo','lineTo','ellipse','rect','clip','fill','fillRect'])g[op]=()=>{};
+    for(const op of ['beginPath','closePath','moveTo','lineTo','ellipse','rect','clip','fill','fillRect','stroke'])g[op]=()=>{};
     c.getContext=()=>g;
     return c;
   }
@@ -46,7 +46,7 @@ function paint(id,level,actor) {
     draw(g);
     return {depth,points:points.slice(from),images:images.slice(firstImage)};
   });
-  return {building,points,images,layers,faces};
+  return {building,points,images,layers,faces,shutter:vm.runInContext('townShutterLeaves',runtime)};
 }
 function has(points,x,y,z) {
   return points.some(p=>[x,y,z].every((v,i)=>Math.abs(p[i]-v)<1e-5));
@@ -63,6 +63,20 @@ test('both street elevations use deep shutters and the masonry chimney faces fol
     assert.ok(s.some(v=>Math.abs(v+.5)<1e-6));
   }
   assert.ok(!card.images.some(i=>i.name==='landmarks/casino-1.webp/465,240,158,129'));
+});
+test('edge-on east and south shutters retain solid timber and raised rain shutters have an underside',()=>{
+  const {shutter}=paint(5),screenX=([x,y])=>16*(x-y);
+  for(const [e,normal] of [[[1,0],[0,1]],[[0,1],[1,0]]]){
+    const window={a:[0,0],e,normal,sill:.83,head:2.01};
+    const edge=shutter({...window,mode:'ajar'}).find(({front})=>
+      Math.abs(screenX(front[0])-screenX(front[1]))<1e-8);
+    assert.ok(edge);
+    assert.ok(Math.abs(screenX(edge.offset))>=.95);
+    const [awning]=shutter({...window,mode:'awning'});
+    assert.equal(awning.offset[2],-.062);
+    assert.ok(awning.front[2][2]<awning.front[0][2]);
+    assert.ok(awning.front[2][0]*normal[0]+awning.front[2][1]*normal[1]>.45);
+  }
 });
 test('exterior caps meet at the shared inner mitre and open interior doorways have two solid jamb returns',()=>{
   const {points,building}=paint(1,'Ground'),h=building.levels.find(l=>l.name==='Ground').height;
