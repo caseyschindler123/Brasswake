@@ -17,21 +17,36 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   await require('./intro-helper').fullArrival(page,info,screenshot);await expect(page.locator('[data-a=conceal]')).toHaveCount(0);await page.waitForTimeout(500);await speech(page);await learnMovement(page,stats);
   await person(page,'folk',stats);if(await page.evaluate(()=>__bw.S.gd<3)){await speech(page);await person(page,'folk',stats);}await expect.poll(()=>page.evaluate(()=>__bw.S.gd)).toBe(3);await speech(page);await page.waitForTimeout(500);await speech(page);
   await person(page,'dojo',stats);await expect.poll(()=>page.evaluate(()=>Scene.inHall())).toBe(1);
-  await person(page,'odalys',stats);await speech(page,'[data-a=start][data-k=intro]');
-  await expect(page.locator('#enc')).toContainText('practice copy');await page.locator('[data-s=irow]').click();
-  await page.locator('[data-kind=row][data-v="1"]').click();await expect(page.locator('[data-s=icol]')).toBeDisabled();
-  await page.locator('[data-kind=row][data-v="0"]').click();await page.locator('[data-s=icol]').click();
-  await page.locator('[data-kind=column][data-v=destination]').click();await page.locator('[data-s=i2]').click();await screenshot(page,info,'query-source-and-result');
-  await page.locator('[data-s=ipredict]').click();await page.locator('[data-kind=result][data-v=names]').click();await page.locator('[data-s=i3]').click();
-  await page.locator('[data-a=blank][data-w=destination]').click();await page.locator('[data-a=blank][data-w=manifest]').click();await page.locator('[data-a=blankrun]').click();await page.locator('[data-s=reps]').click();
-  const gold=await page.evaluate(()=>__bw.S.gold);
-  await query(page,'SELECT quantity FROM manifest');await expect(page.locator('#q-out')).toContainText('Not yet');expect(await page.evaluate(()=>__bw.S.gold)).toBe(gold);
-  for(const sql of ['select name from manifest','SELECT destination FROM manifest','SELECT name, quantity FROM manifest','SELECT * FROM manifest','SELECT name FROM items','SELECT name, city FROM customers']){
-    await query(page,sql);stats.queries++;const next=page.locator('[data-a=introcontinue]');if(await next.isVisible())await next.click();
+  await person(page,'odalys',stats);await speech(page,'[data-a=odx][data-n="1"]');
+  await speech(page,'[data-a=odx][data-n="2"]');
+  const spar=page.locator('#fight.lesson-spar');
+  for(const [i,columns] of [['1','opening'],['2','opening, guard'],['3','*']]){
+    await expect(spar.locator('b')).toContainText(i+'/3');
+    await spar.getByRole('button',{name:'Attack',exact:true}).click();
+    await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();
+    await spar.getByRole('button',{name:'Write',exact:true}).click();
+    for(let chunk=0;chunk<3;chunk++)await spar.getByRole('button',{name:'Next SQL step'}).click();
+    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM openings');
+    await spar.getByRole('button',{name:'Run',exact:true}).click();
+    await expect(spar.locator('th')).toHaveCount(i==='1'?1:i==='2'?2:3);
+    if(i==='1')await screenshot(page,info,'sparring-sql-result');
+    await spar.getByRole('button',{name:'Watch strike'}).click();
+    await expect(spar.locator('.f-result')).toContainText('strikes');
+    if(i!=='3')await spar.getByRole('button',{name:'Next turn'}).click();
   }
-  await expect(page.locator('#enc .reward-gold')).toContainText('+25 gold');expect(await page.evaluate(before=>__bw.S.gold-before,gold)).toBe(25);await screenshot(page,info,'first-lesson-gold-pile');
-  await page.locator('[data-a=qleave]').last().click();await speech(page,'[data-a=intropractice]');await page.locator('[data-a=practicepage]').first().click();await query(page,'SELECT name FROM items');
-  await expect(page.locator('#enc')).toContainText('Your first ability');expect(await page.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(true);await screenshot(page,info,'safe-first-ability');
+  const gold=await page.evaluate(()=>__bw.S.gold);
+  await spar.getByRole('button',{name:'Try the dummy'}).click();
+  expect(await page.evaluate(()=>__bw.S.gold)).toBe(gold+25);
+  await expect(page.locator('#sql')).toHaveCount(0);
+  await page.locator('[data-a=practicepage]').click();
+  await page.getByRole('button',{name:'Write',exact:true}).click();
+  await query(page,'SELECT unit_price FROM items');
+  await expect(page.locator('#q-out')).toContainText('Not yet');
+  await query(page,'SELECT name FROM items');stats.queries++;
+  await expect(page.locator('#enc')).toContainText('Your first ability');
+  expect(await page.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(true);
+  await screenshot(page,info,'safe-first-ability');
+  await page.locator('#enc [data-a=qleave]').last().click();
   await finishGuidedDay(page,info,stats,path==='mage',path==='thief');
   expect(stats.steps).toBeGreaterThan(10);expect(errors).toEqual([]);
   if(process.env.BW_EARNED_GUIDED_SAVE==='1'){

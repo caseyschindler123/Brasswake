@@ -1106,6 +1106,23 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
 .native-keyboard #fight .kb.sys .kbar { display:none; }
 .movement-joystick { left:16px; right:auto; bottom:100px; }
 #fight { top:auto; max-height:calc(100% - var(--hud-bottom,64px) - var(--kb,0px)); }
+#fight.lesson-spar { max-height:50%; gap:4px; padding:6px 10px; }
+#fight.lesson-spar.st-prompt { max-height:68%; }
+.lesson-spar :is(.ask,.f-result p,.code) { margin:0; }
+.lesson-spar > :is(.btn,.combat-action) { align-self:flex-end; }
+.lesson-spar > :is(.f-head,.battle-question,.f-result) { flex:none; }
+.lesson-spar .res :is(th,td) { padding:2px 8px; }
+.lesson-spar .res th { color:#50351b; }
+.lesson-spar .spar-watch { min-height:0; overflow:auto; }
+.lesson-spar .spar-watch .battle-table-browser { max-height:124px; overflow:auto; }
+.lesson-spar .spar-watch .battle-table-content .lgrid { display:flex; flex-wrap:wrap; }
+.lesson-spar .spar-watch .battle-table-content .li { width:auto; }
+.lesson-spar .spar-watch .qbox { min-height:38px; }
+.lesson-spar .spar-watch .battle-query-keys { display:none; }
+.lesson-spar .spar-watch .battle-query-reference { display:flex; gap:8px; }
+.lesson-spar .spar-watch .battle-query-controls { display:flex; justify-content:space-between; }
+.lesson-spar .spar-watch .spar-active { outline:2px solid #ffdd84; outline-offset:-2px; }
+
 #fight.st-prompt { max-height:calc(100% - var(--hud-bottom,64px) - var(--kb,0px)); }
 #fight.st-prompt .battle-status { display:none; }
 #fight.st-prompt .qp { min-height:0; }

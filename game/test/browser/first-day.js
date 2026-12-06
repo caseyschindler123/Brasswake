@@ -82,6 +82,7 @@ test('guided fishing keeps every cast within taught SQL and leaves results unint
 });
 
 test('unfinished safe practice survives dojo reentry and slot reload without losing Tamsin',async({page})=>{
+  test.setTimeout(120000);
   const errors=observeErrors(page);await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   await f.evaluate(()=>{__bw.ACT.closesheet();__bw.S.pos=Scene.pos().slice();__bw.S.gd=3;__bw.S.tut=1;__bw.S.seen['intro.assembled']=1;__bw.S.met['1.0']=1;__bw.save();__bw.render();});
   await f.evaluate(()=>Scene.enterHall(1));
@@ -90,8 +91,18 @@ test('unfinished safe practice survives dojo reentry and slot reload without los
   expect(await f.evaluate(()=>({hall:Scene.inHall(),sameView:Scene.debug().map===Scene.debug().world}))).toEqual({hall:1,sameView:true});
   await f.evaluate(()=>Scene.hop(...Scene.spots().dojo1));
   await f.evaluate(()=>Scene.enterHall(1));
-  await f.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='odalys')));await speech(f,'[data-a=intropractice]');
-  await f.locator('[data-a=practicepage]').first().click();await query(f,'SELECT name FROM items');await expect(f.locator('#enc')).toContainText('Your first ability');
+  await f.evaluate(()=>{__bw.S.pages={};__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
+  await expect(f.locator('#sql')).toHaveCount(0);
+  await f.locator('[data-a=practicepage]').click();
+  await f.getByRole('button',{name:'Write',exact:true}).click();
+  await query(f,'SELECT unit_price FROM items');
+  await expect(f.locator('#q-out')).toContainText('Not yet');
+  await f.locator('#enc [data-a=qleave]').click();
+  await f.evaluate(()=>{__bw.save();__bw.ACT.reset();});
+  await f.locator('[data-a=playslot][data-i="0"]').click();
+  await f.evaluate(()=>{if(!Scene.inHall())Scene.enterHall(1);__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));});
+  await expect(f.locator('#sql')).toHaveValue('SELECT unit_price FROM items');
+  await query(f,'SELECT name FROM items');await expect(f.locator('#enc')).toContainText('Your first ability');
   // A queued RAF can carry a timestamp just before resume's performance.now().
   // Force that ordering once while the practice swing is paused.
   await f.evaluate(()=>{const raf=window.requestAnimationFrame;window.requestAnimationFrame=cb=>{window.requestAnimationFrame=raf;return raf.call(window,t=>cb(t-1000));};});
@@ -137,4 +148,66 @@ for(const choice of ['stay','gohome']) test('the recovered history leads to the 
   await f.locator('#sheet summary').filter({hasText:'Ilva’s story'}).click();
   await f.getByRole('heading',{name:'The reopened archive',exact:true}).scrollIntoViewIfNeeded();
   await screenshot(page,info,'journal-'+choice);expect(errors).toEqual([]);
+});
+
+test('cargo lesson runs a real query and waits for acknowledgment',async({page},info)=>{
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+  const f=page.frames().find(f=>f.url().includes('visual_test=1'));
+  await f.evaluate(()=>{__bw.ACT.closesheet();delete __bw.S.seen['intro.cargo'];__bw.openCargoLesson(()=>window.cargoAcknowledged=true);});
+  await expect(f.locator('#enc .manifest')).toContainText('Healing Draught');
+  await f.getByRole('button',{name:'Write the query'}).click();
+  await query(f,'SELECT name FROM manifest');
+  await expect(f.locator('#q-out')).toContainText('Bread');
+  await query(f,'SELECT destination FROM manifest');
+  await expect(f.locator('#enc .res')).toContainText('Galley');
+  expect(await f.evaluate(()=>__bw.S.seen['intro.cargo'])).toBeUndefined();
+  await screenshot(page,info,'cargo-query-result');
+  await f.locator('#enc [data-a=qleave]').click();
+  await f.evaluate(()=>__bw.openCargoLesson(()=>window.cargoAcknowledged=true));
+  await expect(f.locator('#enc .res')).toContainText('Galley');
+  await f.getByRole('button',{name:'Give Tamsin the result'}).click();
+  expect(await f.evaluate(()=>[__bw.S.seen['intro.cargo'],window.cargoAcknowledged])).toEqual([1,true]);
+  expect(errors).toEqual([]);
+});
+
+test('dojo lesson shows the live editor, pauses, replays and skips',async({page},info)=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page);
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+  const f=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const before=await f.evaluate(()=>{
+    __bw.ACT.closesheet();__bw.S.gd=3;__bw.S.tut=0;
+    delete __bw.S.met['1.0'];delete __bw.S.seen['intro.practice'];delete __bw.S.seen['intro.spar'];
+    Scene.enterHall(1);__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));
+    return {hp:__bw.S.hp,gold:__bw.S.gold};
+  });
+  await speech(f,'[data-a=odx][data-n="1"]');
+  await speech(f,'[data-a=odx][data-n="2"]');
+  const spar=f.locator('#fight.lesson-spar'),button=name=>spar.getByRole('button',{name,exact:true});
+  await button('Pause').click();
+  await expect(button('Attack')).toBeDisabled();
+  await button('Resume').click();
+  for(const [i,columns] of ['opening','opening, guard','*'].entries()){
+    await button('Attack').click();await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();
+    if(i===0)await screenshot(page,info,'spar-inspecting-openings');
+    await button('Write').click();
+    for(let chunk=0;chunk<3;chunk++)await button('Next SQL step').click();
+    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM openings');
+    await button('Run').click();
+    await expect(spar.locator('th')).toHaveCount(i+1);
+    if(i===2)await screenshot(page,info,'spar-query-result');
+    await button('Watch strike').click();
+    await expect(spar.locator('.f-result')).toContainText('strikes');
+    if(i<2)await button('Next turn').click();
+  }
+  await button('Replay').click();
+  await expect(button('Attack')).toBeVisible();
+  await button('Skip').click();
+  await expect(f.locator('#enc')).toContainText('Training dummy');
+  expect(await f.evaluate(()=>({hp:__bw.S.hp,gold:__bw.S.gold}))).toEqual({hp:before.hp,gold:before.gold+25});
+  expect(errors).toEqual([]);
 });

@@ -14,6 +14,8 @@ Ilva spent years looking for other rescues and reports of lights at sea. On her 
 
 The last Great Truth puts Ilva's lost row back into the results long enough to compare it with the lights. The player learns the date of their own light and can go down to Tallyport to decide whether to row out or stay. Ilva stayed after her own light came. She wants the player to be able to make that decision openly. The same people see the player off or welcome them back from the pier. Tallyport's representation and the public inquiry do not depend on the personal choice.
 
+**Planned First Steps lesson.** Tamsin shows how to run a cargo query aboard the Marigold. Odalys demonstrates a strike and introduces two students whose three-turn match shows how selecting one, two, or every column changes the result. The first independent query powers an action against the training dummy. The Ledger retains the explanations and examples.
+
 ## Rules of the world
 
 | Subject | Canon and limits |
