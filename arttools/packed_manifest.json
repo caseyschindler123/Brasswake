@@ -117,24 +117,6 @@
     ]
   },
   {
-    "path": "art/bg/DJ01.jpg",
-    "size": 202684,
-    "sha256": "6e33d6c432c55ee423a3d0070facaf21c7f423b44310646df599957dae9b52a5",
-    "dimensions": [
-      1080,
-      720
-    ]
-  },
-  {
-    "path": "art/bg/DJ02.jpg",
-    "size": 178418,
-    "sha256": "4bd825c91a7550b3485f686381deb0988f73250e7a90af77a4c820979aa63507",
-    "dimensions": [
-      1080,
-      720
-    ]
-  },
-  {
     "path": "art/bg/DJ03.jpg",
     "size": 183074,
     "sha256": "c8090741754b54fdb84a5eb2be6458aaa9eaad657f2086e5936d4fe65c617667",
@@ -309,15 +291,6 @@
     "path": "art/bg/S03.jpg",
     "size": 86873,
     "sha256": "6567a4fb1fb71496a06a8dcb368ba914ff6c7e71e6e23d13da56261551cf1455",
-    "dimensions": [
-      720,
-      1080
-    ]
-  },
-  {
-    "path": "art/bg/S04.jpg",
-    "size": 130330,
-    "sha256": "e78c2d53d796e15009c3159eece624aa641969bd7230839621e45f323e6cc71e",
     "dimensions": [
       720,
       1080
@@ -979,78 +952,6 @@
     "dimensions": [
       800,
       1496
-    ]
-  },
-  {
-    "path": "art/dj/I1.jpg",
-    "size": 95310,
-    "sha256": "83d95f0e65da10aa56b7c35dee8ef391a8e6d7d812aed58ce204983efb504f81",
-    "dimensions": [
-      528,
-      768
-    ]
-  },
-  {
-    "path": "art/dj/I2.jpg",
-    "size": 111159,
-    "sha256": "eefd845986366f39ed2ac892588bfa02ec05399d3435f39e8e5d85cd044992a5",
-    "dimensions": [
-      528,
-      768
-    ]
-  },
-  {
-    "path": "art/dj/I3.jpg",
-    "size": 101594,
-    "sha256": "734c19a792323f096f76fefcbf97c703e915a1ca62c8934df6e45c50bb93503b",
-    "dimensions": [
-      528,
-      768
-    ]
-  },
-  {
-    "path": "art/dj/I4.jpg",
-    "size": 103547,
-    "sha256": "8d0b51ae4ad1011852bcc79e037121af8beab11918ed979367890f4a9e3ec9c7",
-    "dimensions": [
-      528,
-      768
-    ]
-  },
-  {
-    "path": "art/dj/I5.jpg",
-    "size": 106283,
-    "sha256": "da2494f9cb62568b4e3c3745a69daeea558c0ffbeefbc89d513a3020adb3c449",
-    "dimensions": [
-      528,
-      768
-    ]
-  },
-  {
-    "path": "art/dj/I6.jpg",
-    "size": 106415,
-    "sha256": "c683ad41aceed510b6af348d172bb62a705b290a69444984555213e5b03a0664",
-    "dimensions": [
-      528,
-      768
-    ]
-  },
-  {
-    "path": "art/dj/I7.jpg",
-    "size": 103921,
-    "sha256": "2c8da13f44f1abb4df5ef7e124e27b261f13793111a4367f2a5eeaa63e1c0e27",
-    "dimensions": [
-      528,
-      768
-    ]
-  },
-  {
-    "path": "art/dj/I8.jpg",
-    "size": 101939,
-    "sha256": "4a292f6857d8e3cbb94aba117c1cecbe71a42fd0babd238bedfa253927688bed",
-    "dimensions": [
-      528,
-      768
     ]
   },
   {
@@ -18367,11 +18268,11 @@
   },
   {
     "path": "art/world/landmarks.webp",
-    "sha256": "f803b5cc34ae750284f494a6665357051c4cc2874c8c00462e1ac96f42c0982a",
-    "size": 714420,
+    "sha256": "92f4eeafad382768ecc05cfa7949b3b000dfe8f0abf299057360099e0967d4b3",
+    "size": 207560,
     "dimensions": [
-      1160,
-      1934
+      388,
+      481
     ]
   },
   {

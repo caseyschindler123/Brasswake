@@ -5,7 +5,7 @@ Usage: python arttools/build_art.py "C:\\Users\\caseys\\source\\SQL Game"
 Required raw PNG IDs:
   slice/pack: active IDs in art/sliced/manifest.json.
   ui_pack: UI01-04, UJ01-02, UK01-02.
-  dojo_pack: DS01-37, DX01-02, DP01, DH01, DI01-08, DJ01-03.
+  dojo_pack: DS01-37, DP01, DH01, DJ03.
   body_pack: HW01-50, HR01-50, HA01-30, HK01-10, HP01-10,
              HH01-12, HF01-06, HM01-06, HX01-02, HI01-02.
   kit_pack: KT02, KT04-06, KF01, KW01. KT01/03 are not consumed.
@@ -36,7 +36,8 @@ def series(prefix, end):
 
 # These drawings remain in the historical crop receipt. Active atlas packers
 # use the measured buildings and no longer require these source sheets.
-RETIRED_SHEETS = set(series('C', 22) + series('X', 2) + series('Y', 8) + series('DX', 2))
+RETIRED_SHEETS = set(series('C', 22) + series('X', 2) + series('Y', 8) + series('DX', 2)
+                     + series('DI', 8) + series('DJ', 2) + ['S04'])
 
 
 def active_crops():
@@ -48,8 +49,7 @@ def required_inputs():
     return {
         'slice/pack': list(active_crops()),
         'ui_pack': series('UI', 4) + series('UJ', 2) + series('UK', 2),
-        'dojo_pack': series('DS', 37)
-                     + ['DP01', 'DH01'] + series('DI', 8) + series('DJ', 3),
+        'dojo_pack': series('DS', 37) + ['DP01', 'DH01', 'DJ03'],
         'body_pack': sum((series(p, n) for p, n in [('HW', 50), ('HR', 50), ('HA', 30),
                          ('HK', 10), ('HP', 10), ('HH', 12), ('HF', 6), ('HM', 6),
                          ('HX', 2), ('HI', 2)]), []),

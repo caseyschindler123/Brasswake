@@ -10,7 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from world_art import (WORK, build_atlases, component_crops,
+from world_art import (WORK, build_atlases, component_crops, make_atlas,
                        repeat_crop, select_sources)
 
 
@@ -109,6 +109,24 @@ class WorldArtTests(unittest.TestCase):
             self.assertIn('WF01.png', str(preview.exception))
             self.assertNotIn('WC01.png', str(preview.exception))
             self.assertNotIn('KG07.png', str(preview.exception))
+
+    def test_landmark_retirement_keeps_released_lighthouse_pixels(self):
+        items = {'land_lighthouse': sample_grid(),
+                 'land_palace': Image.new('RGBA', (255, 120), (180, 95, 45, 255)),
+                 'land_temple': Image.new('RGBA', (520, 180), (100, 98, 50, 255)),
+                 'land_gate': Image.new('RGBA', (150, 130), (80, 120, 100, 255))}
+        old, rects = make_atlas(items)
+        baseline = BytesIO()
+        old.save(baseline, 'WEBP', quality=90, method=4)
+        baseline.seek(0)
+        data, files = build_atlases({'landmarks': items})
+        self.assertEqual(list(data['at']), ['land_lighthouse'])
+        x, y, w, h = data['at']['land_lighthouse']['r']
+        ox, oy, ow, oh = rects['land_lighthouse']
+        self.assertEqual((w, h), (ow, oh))
+        with Image.open(baseline) as before, Image.open(BytesIO(files['landmarks.webp'])) as after:
+            self.assertEqual(before.crop((ox, oy, ox + w, oy + h)).tobytes(),
+                             after.crop((x, y, x + w, y + h)).tobytes())
 
 
 if __name__ == '__main__':

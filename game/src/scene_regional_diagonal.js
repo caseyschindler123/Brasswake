@@ -1208,7 +1208,6 @@
 
   const regionalRails = new Set(['fence','gate','pi_fence','pi_palisade','wall']);
   function regionalStreetProp(list,o,x0,y0,x1,y1){
-    if(o.r===8&&o.kind==='land_gate')return true;
     if(o.r===7&&o.kind==='sc_boulders'){
       if(o.x<x0-3||o.x>x1+3||o.y<y0-3||o.y>y1+3)return true;
       const variant=(o.x+Math.round(o.y/3))%4,art=catalogSceneryPiece('rock'+variant);

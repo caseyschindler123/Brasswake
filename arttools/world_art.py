@@ -28,6 +28,7 @@ SILHOUETTES = {
     'KC02': ('land_temple', 'landmarks', 864), 'KC03': ('land_lighthouse', 'landmarks', 384),
     'KC04': ('land_gate', 'landmarks', 768),
 }
+RETIRED_LANDMARKS = {'land_palace', 'land_temple', 'land_gate'}
 PROP_SHEETS = {
     'KD01': ('dock', 0, .50), 'KM01': ('market', 0, .58), 'KM02': ('market', 16, .58),
     'KQ01': ('coast', 0, .50), 'KR01': ('fittings', 0, .36),
@@ -222,6 +223,19 @@ def make_atlas(items):
     return atlas, rects
 
 
+def prune_landmarks(encoded, rects):
+    """Keep the accepted decoded pixels and omit the obsolete silhouettes."""
+    with Image.open(BytesIO(encoded)) as released:
+        active = {}
+        for key, (x, y, w, h) in rects.items():
+            if key not in RETIRED_LANDMARKS:
+                active[key] = released.crop((x, y, x + w, y + h))
+    atlas, kept_rects = make_atlas(active)
+    stream = BytesIO()
+    atlas.save(stream, format='WEBP', lossless=True, exact=True, method=4)
+    return stream.getvalue(), kept_rects
+
+
 def build_atlases(items):
     coordinates = {'at': {}, 'files': []}
     encoded = {}
@@ -231,7 +245,10 @@ def build_atlases(items):
         path = 'world/' + filename
         stream = BytesIO()
         atlas.save(stream, format='WEBP', quality=90, method=4)
-        encoded[filename] = stream.getvalue()
+        data = stream.getvalue()
+        if RETIRED_LANDMARKS.intersection(rects):
+            data, rects = prune_landmarks(data, rects)
+        encoded[filename] = data
         coordinates['files'].append(path)
         coordinates['at'].update({key: {'f': path, 'r': rect} for key, rect in sorted(rects.items())})
     return coordinates, encoded

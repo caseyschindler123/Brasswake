@@ -155,7 +155,6 @@
     }
     o.name = options.name || o.name || o.slot;
     if(options.serviceId)o.serviceId=options.serviceId;
-    o.landmark = options.landmark || null;
     o.enter = closed ? 0 : 1;
     o.fa = 1;
     o.furniture = [];
@@ -515,10 +514,10 @@
     for (const x of [-76, -31, -1, 29, 76]) stamp(x, -63, x + 2, 63);
     for (const y of [-61, -29, 21, 61]) stamp(-77, y, 77, y + 2);
     const palace = worldGrownBuilding(m, cx - 17, cy - 57, 32, 17, 'palace', r,
-      { name: 'Council Palace', landmark: 'land_palace' });
+      { name: 'Council Palace' });
     if (palace) m.spots.palace = [palace.x + palace.plan.doors[0].outside.x, palace.y + palace.plan.doors[0].outside.y];
     worldGrownBuilding(m, cx + 43, cy - 55, 21, 16, 'temple', r,
-      { name: 'Temple & Gardens', landmark: 'land_temple' });
+      { name: 'Temple & Gardens' });
     worldGrownBuilding(m, cx - 23, cy + 30, 17, 15, 'inn', r,
       { name: 'The Capital Inn', shape: 'courtyard' });
     worldGrownBuilding(m, cx - 68, cy + 30, 16, 12, 'warehouse', r,
@@ -557,7 +556,8 @@
       const i = y * m.w + x; m.t[i] = 8; m.solid[i] = 1; m.keep[i] = 1; m.surface[i] = 0;
     }
     for (const [dx, dy] of [[-79, -64], [78, -64], [-79, 64], [78, 64]]) put(cx + dx, cy + dy, 'pillar', r);
-    put(cx, cy + 65, 'land_gate', r, { solid: 0, sc: .85 });
+    // Reserve the walk between the city walls on either side of the gate.
+    m.keep[(cy + 65) * m.w + cx] = 1;
     for(const [dx,dy] of [[80,-4],[80,4],[-80,45],[-80,53]])
       put(cx+dx,cy+dy,'pillar',r);
     // The temple opens onto a small planted court between the built street blocks.
