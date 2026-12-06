@@ -753,10 +753,17 @@ async function placePaintedCreature(page,id,kind) {
     },{id,kind});
 }
 
+async function keepLegacyCreatureArt(page,id) {
+  // These fixtures also cover legacy atlas fingerprints and procedural gait.
+  // The illustrated tests below keep the default runtime art selection.
+  await page.evaluate(id=>{delete IllustratedCreatureArt[id];},id);
+}
+
 for (const [id,kind] of [['s1','stock'], ['d11','dungeon']]) {
   test('painted creature bearings, ground contact and body taps · '+kind,async({page},info)=>{
     const errors=observeErrors(page);
     await open(page);
+    if(kind!=='stock')await keepLegacyCreatureArt(page,id);
     const name=await placePaintedCreature(page,id,kind);
     await page.waitForFunction(()=>{
       const e=window.bearingSubject;
@@ -846,6 +853,7 @@ for(const [id,kind] of [['s1','stock'],['d11','dungeon'],['a29','flier']]) {
   test('painted creature stride moves its limbs across eight bearings · '+kind,async({page},info)=>{
     const errors=observeErrors(page);
     await open(page);
+    if(kind!=='stock')await keepLegacyCreatureArt(page,id);
     await placePaintedCreature(page,id,kind);
     await page.waitForFunction(()=>{
       const scene=Scene.debug(),world=document.querySelector('#stage canvas.game').getContext('2d');
@@ -1012,6 +1020,60 @@ for(const [id,kind] of [['s1','stock'],['d11','dungeon'],['a29','flier']]) {
       expect(row.gripChanges,label).toBe(0);
       expect(row.idle,label).toBe(true);
       if(kind!=='flier')expect(Math.max(...row.foot.map(Math.abs)),label).toBeLessThanOrEqual(1);
+    }
+    expect(errors).toEqual([]);
+  });
+}
+
+for(const [id,kind] of [['d11','dungeon'],['a29','flier']]) {
+  test('illustrated creature draws its eight orientations and planted walk · '+kind,async({page},info)=>{
+    const errors=observeErrors(page);
+    await open(page);
+    const name=await placePaintedCreature(page,id,kind);
+    await page.waitForFunction(id=>{
+      const {draw,map}=Scene.debug(),actor=bearingSubject;
+      draw();
+      return !map.pending && actor.rendered?.creature && Scene.debug().labels.some(label=>label.e===actor) &&
+        NativeCreatureView.frame(IllustratedCreatureArt[id].walk,'f',0,performance.now());
+    },id);
+    const result=await page.evaluate(id=>{
+      const e=bearingSubject,entry=IllustratedCreatureArt[id],ctx=document.querySelector('#stage canvas.game').getContext('2d');
+      const {draw,cam,zoom}=Scene.debug(),seen=new Set();
+      const diagonal=Scene.projectHeading(0,1)[0]!==0;
+      const unit=entry.stride/(diagonal?Math.SQRT2:1)/entry.walk.columns;
+      const original=ctx.drawImage;
+      const result=[];
+      for(const direction of IllustratedCreatureView.directions){
+        e.dir=direction;
+        const bearing=paintedBearing(direction);
+        seen.add(bearing);
+        const y=[];
+        for(let phase=0;phase<=entry.walk.columns;phase++){
+          e.tx=phase===entry.walk.columns?null:e.x+1;
+          e.wd=(phase+.5)*unit;
+          const expected=NativeCreatureView.frame(entry.walk,bearing,phase%entry.walk.columns,performance.now());
+          let painted=false;
+          ctx.drawImage=function(image,...coords){
+            if(image===expected && this.getTransform().a>0)painted=true;
+            return original.call(this,image,...coords);
+          };
+          try{draw();}finally{ctx.drawImage=original;}
+          if(!painted)throw Error(id+' '+bearing+' did not draw phase '+phase);
+          y.push(e.rendered.bottom);
+        }
+        result.push(Math.max(...y)-Math.min(...y));
+      }
+      const {headX,topY,bottom}=e.rendered;
+      const stage=document.querySelector('#stage').getBoundingClientRect();
+      return {bearings:seen.size, maxGroundDrift:Math.max(...result),
+        tap:{x:stage.left+(headX-cam.x)*zoom,y:stage.top+((topY+bottom)/2-cam.y)*zoom}};
+    },id);
+    expect(result.bearings).toBe(8);
+    expect(result.maxGroundDrift).toBeLessThanOrEqual(1);
+    if(kind==='dungeon'){
+      if(info.project.use.hasTouch)await page.touchscreen.tap(result.tap.x,result.tap.y);
+      else await page.mouse.click(result.tap.x,result.tap.y);
+      await expect(page.getByRole('button',{name:new RegExp(name+', Circle')})).toHaveAttribute('aria-pressed','true');
     }
     expect(errors).toEqual([]);
   });

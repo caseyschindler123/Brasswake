@@ -18304,8 +18304,8 @@
   },
   {
     "path": "art/creatures/illustrated/ashwing-dragon-attack.webp",
-    "size": 1547916,
-    "sha256": "fa5efed0c005ece044d26607630747493ad43bb061c8bce1609687b7847c50dc",
+    "size": 1535340,
+    "sha256": "810cb73e63b9fa6b17fa405b3ca88c98e97b7d343671b5d46ef9945b4e518961",
     "dimensions": [
       1356,
       1376
@@ -18313,11 +18313,11 @@
   },
   {
     "path": "art/creatures/illustrated/a29-walk.webp",
-    "size": 111278,
-    "sha256": "355268ef384e6766066d818442ee3bd11a4df2cf04f9661aeb7273e437000874",
+    "size": 111132,
+    "sha256": "64c49610630bfa199dee70205d35298201f30be5922a5d7362ad8c2cbc6042e0",
     "dimensions": [
       328,
-      576
+      616
     ]
   },
   {
@@ -18349,20 +18349,20 @@
   },
   {
     "path": "art/creatures/illustrated/b202-walk.webp",
-    "size": 165610,
-    "sha256": "49d25f7a6ef450e85a0f762921d37e43465f23553f7c61bc917ea8ee41bbcb44",
+    "size": 103100,
+    "sha256": "89e82177114b52c4869f31f4412acc6dde19d9113b27da5fc7a5de577cf5afb4",
     "dimensions": [
-      592,
-      472
+      324,
+      504
     ]
   },
   {
     "path": "art/creatures/illustrated/b202-attack.webp",
-    "size": 205894,
-    "sha256": "e010b7808b5c6f2e1cb043485f9c46be457b15f8c535c3800f47735f72b09c41",
+    "size": 127340,
+    "sha256": "f49e0260f5fdb713ec6d3ef0595c49665ad827bacf88da0fd6d6b4e299223a4b",
     "dimensions": [
-      616,
-      832
+      324,
+      544
     ]
   },
   {
@@ -18403,11 +18403,11 @@
   },
   {
     "path": "art/creatures/illustrated/b701-walk.webp",
-    "size": 115090,
-    "sha256": "63773301c76ae1c03bfc6b3eb85cb870142cacf2f1d56cbc051f21f4af31bd0a",
+    "size": 147748,
+    "sha256": "500ff30e32b2a62db24be3eb83d649c5bd3527daffcf33628d4e0fe0746f0d29",
     "dimensions": [
       440,
-      332
+      480
     ]
   },
   {
@@ -18421,11 +18421,11 @@
   },
   {
     "path": "art/creatures/illustrated/b703-walk.webp",
-    "size": 114386,
-    "sha256": "0296fda299629bd4379fc9d5210403823625675cadb059d34481ecc6a9ca39fd",
+    "size": 256898,
+    "sha256": "2e3fc441e4717377fa661d12056f182f3442bf0a4e03d22e338b0cfa548ec94b",
     "dimensions": [
-      348,
-      308
+      448,
+      616
     ]
   },
   {
@@ -18457,20 +18457,20 @@
   },
   {
     "path": "art/creatures/illustrated/flood-eel-walk.webp",
-    "size": 90438,
-    "sha256": "73bc233b3329eaf5822ed429f454a551ce71ed802b150eee298eabdc56eb83a7",
+    "size": 61368,
+    "sha256": "bed312173509a4edc7e84566e41db45748c1a82bd676d3d92317c7e3cd816949",
     "dimensions": [
-      568,
+      256,
       464
     ]
   },
   {
     "path": "art/creatures/illustrated/flood-eel-attack.webp",
-    "size": 107520,
-    "sha256": "ccec34d0d82878eeae573ce12decc2280e45dfeda67f0cfea01297c9f04e7605",
+    "size": 77140,
+    "sha256": "1b949dd57c6c5b83804de3ff54f436d91277f0d2bba393bad7b13a0bc621e97d",
     "dimensions": [
-      688,
-      504
+      304,
+      456
     ]
   },
   {
@@ -18484,10 +18484,10 @@
   },
   {
     "path": "art/creatures/illustrated/l22-attack.webp",
-    "size": 149882,
-    "sha256": "8ceb2202e565f6c06800b09558d3fe8ddcfc67644bfb858c76f4fc3d110568d7",
+    "size": 159862,
+    "sha256": "c5ae824787bf1a400cdbc5e4f09f96f3aa0265a2ed407a98d65833d1a75e5d18",
     "dimensions": [
-      464,
+      468,
       664
     ]
   },
@@ -18502,11 +18502,11 @@
   },
   {
     "path": "art/creatures/illustrated/b101-attack.webp",
-    "size": 145912,
-    "sha256": "f4927e17f02bcf6c2cbd28c374bee578adb183199ae4e6217e05a7362f322411",
+    "size": 153278,
+    "sha256": "b6cc0f0dbcfe363d7e17f6310da3b9ce9464ebf15f2b8fcb4c133047587ef65d",
     "dimensions": [
       412,
-      568
+      600
     ]
   },
   {
@@ -18556,8 +18556,8 @@
   },
   {
     "path": "art/creatures/illustrated/b501-attack.webp",
-    "size": 337362,
-    "sha256": "2cb2bc1cbebe0559c56baa892bddb8f8bc08e05b6ff67097b3ab1c5b07a7b4dc",
+    "size": 340120,
+    "sha256": "fd925a9cd5537f395c4193307eaa5b137540bde8ccb370fc42bc24cfee0e2e39",
     "dimensions": [
       524,
       872
@@ -18574,8 +18574,8 @@
   },
   {
     "path": "art/creatures/illustrated/b601-attack.webp",
-    "size": 176240,
-    "sha256": "5451679ddf54ad15caea4922df4d8bcd131e67f5422b895cb4ab0a4a11ec4f6c",
+    "size": 176338,
+    "sha256": "41eeec79910016bdefa6e6ea6f3937af896f1452470c0030a648d51d4cf0b460",
     "dimensions": [
       500,
       728
@@ -18592,8 +18592,8 @@
   },
   {
     "path": "art/creatures/illustrated/b604-attack.webp",
-    "size": 384690,
-    "sha256": "a424db5c86183c06d8aa0ff7cae2813c9fb9bd26203c7f8b7bc3d0bcf5aaa931",
+    "size": 385584,
+    "sha256": "0065d905ac165f30f05038a3a17ba0d1affab0c5d0f51fed0e42336455b2dafd",
     "dimensions": [
       516,
       848
@@ -18601,20 +18601,20 @@
   },
   {
     "path": "art/creatures/illustrated/b804-walk.webp",
-    "size": 124736,
-    "sha256": "9f8e06f82df7259cd44ae20a05e091a7a400d26d55c51e1d41efff62822f273c",
+    "size": 252644,
+    "sha256": "7f1c1e55949c270e338da8cf0bcb9cdda767b2e54dcc145703e4f9cc3bcb5428",
     "dimensions": [
-      276,
-      376
+      304,
+      784
     ]
   },
   {
     "path": "art/creatures/illustrated/b804-attack.webp",
-    "size": 291266,
-    "sha256": "e8fd8b2b03ab9d1b02eac261536499ea6d51578ac7c35831c7da97269863a438",
+    "size": 304878,
+    "sha256": "ece8f00cc0e1600e30178c057bc074d242ad6632a9e45fe5022e728bf6a336c4",
     "dimensions": [
-      440,
-      792
+      472,
+      832
     ]
   },
   {
@@ -18682,8 +18682,8 @@
   },
   {
     "path": "art/creatures/illustrated/rime-mammoth-attack.webp",
-    "size": 759972,
-    "sha256": "94f0517ca45f70d6c43af6faf69cfab8a17442b22620a3fb8fc682252ccea9ea",
+    "size": 760024,
+    "sha256": "998b5b4e4aebb2e8e4a406ad9abe52fb5d77f773c43c5faccc26738e8d055f6b",
     "dimensions": [
       724,
       1096
@@ -18691,20 +18691,20 @@
   },
   {
     "path": "art/creatures/illustrated/l12-walk.webp",
-    "size": 234156,
-    "sha256": "2f674dec39084ab4c7e696675c41ff2fd4639dafc6b13a81bd34def98a3b4d86",
+    "size": 458936,
+    "sha256": "aa073638e5f13acd64c74b656fb69ec7c56ce920ad3d4a5ada6dcf0781245397",
     "dimensions": [
       488,
-      536
+      1072
     ]
   },
   {
     "path": "art/creatures/illustrated/l12-attack.webp",
-    "size": 558982,
-    "sha256": "a92c0dd3841d2538fe7a3d9f2c70854eb646b1cf79d245dd3d05e4ea6632f6e5",
+    "size": 612942,
+    "sha256": "d8eb12e6d1b2c6d59e54c7d865a92b5f6c14a41c27c7e938bea0c912a6e6db13",
     "dimensions": [
-      748,
-      1216
+      800,
+      1304
     ]
   },
   {
@@ -18736,8 +18736,8 @@
   },
   {
     "path": "art/creatures/illustrated/d31-attack.webp",
-    "size": 165242,
-    "sha256": "917c777d0ebbd58135d5d04332be66f676083a650de6bbdc2400ee3274a259a9",
+    "size": 165996,
+    "sha256": "c19ef6a3a73a6cf41563be9ce93954f32cab419eab3755037f8beeec5472ee99",
     "dimensions": [
       404,
       672
@@ -18808,11 +18808,11 @@
   },
   {
     "path": "art/creatures/illustrated/k2-attack.webp",
-    "size": 204738,
-    "sha256": "55ac1e033eb0639ba78c6d0c9c13dba420cf8e6320a32d9695596fc3345790cb",
+    "size": 261274,
+    "sha256": "a5aa8fbab03f9e76f211330451d51a7a5d9c9828dd8e938271fffce4a3791841",
     "dimensions": [
-      416,
-      664
+      468,
+      744
     ]
   },
   {
@@ -18844,8 +18844,8 @@
   },
   {
     "path": "art/creatures/illustrated/k7-attack.webp",
-    "size": 181068,
-    "sha256": "cd93903010e040d037422e0fb060c69443aaab73ac25a6403e1a8b7e7e639e34",
+    "size": 181340,
+    "sha256": "830de469da2edf9f27ac0f6415e7b12f763e3c91787c0d7773b437dc90502d4d",
     "dimensions": [
       448,
       752
@@ -18862,8 +18862,8 @@
   },
   {
     "path": "art/creatures/illustrated/k8-attack.webp",
-    "size": 253312,
-    "sha256": "0bf879697c12d7f7c2e001b15995534897284ffea25af66e8ecaf79527656c10",
+    "size": 248784,
+    "sha256": "115b8ab4b53dae32b62a6adb796c989308140c7de9a54173f6a5d112b2363dab",
     "dimensions": [
       444,
       752
@@ -18880,8 +18880,8 @@
   },
   {
     "path": "art/creatures/illustrated/l16-attack.webp",
-    "size": 133594,
-    "sha256": "f83a78d2814cd0cf596ec64838f6e78089d1e29f77c70f6d3d2c5882e4b02767",
+    "size": 134594,
+    "sha256": "9cf475128ef236298dd75cd263be941874f0f23a15310358d53947a7807cd237",
     "dimensions": [
       256,
       640
@@ -18916,8 +18916,8 @@
   },
   {
     "path": "art/creatures/illustrated/l18-attack.webp",
-    "size": 77384,
-    "sha256": "40eaa04f9fe684c7814f3f1769c5763d3014a3369fc7f18ae6f1cc3dbeff4ca9",
+    "size": 78542,
+    "sha256": "69154b0e772e5d8417503417278187c409c566ec82b8b0b36fc12142e9ef9773",
     "dimensions": [
       304,
       440
@@ -18934,8 +18934,8 @@
   },
   {
     "path": "art/creatures/illustrated/l19-attack.webp",
-    "size": 392052,
-    "sha256": "195905af4d58fedcc1b04e42e0b560643eea43cf027e887f62ece6b7914ffe82",
+    "size": 399294,
+    "sha256": "271cf77f87b9ff8447e5aebeca02cf880ae9ae608969ed1f2ecabafb66deba16",
     "dimensions": [
       736,
       960
@@ -18952,17 +18952,17 @@
   },
   {
     "path": "art/creatures/illustrated/l20-attack.webp",
-    "size": 521786,
-    "sha256": "e262af982f2b878ce207662b89885ffd8cd3a22d8b17892f1e857998fb79569b",
+    "size": 607310,
+    "sha256": "a681951c334ce7553913425a15f7450c5e147e594b8e4354f338e30e53a33cde",
     "dimensions": [
-      824,
-      1000
+      872,
+      1064
     ]
   },
   {
     "path": "art/creatures/illustrated/l23-walk.webp",
-    "size": 483306,
-    "sha256": "4987441ebf044a92341302faac423a340aa9fd9d35021aecac474cc0b52a1282",
+    "size": 479008,
+    "sha256": "01e3d64eb1402ffa09f577d6b0b90cd423a2c6e3ebb7fb3ecd01354ab89d704e",
     "dimensions": [
       428,
       856
@@ -18970,11 +18970,11 @@
   },
   {
     "path": "art/creatures/illustrated/l23-attack.webp",
-    "size": 366878,
-    "sha256": "3c2064ccc3fec2459444f807a871dba0d30ea4784cef11bbe9fe9ff854c1ea72",
+    "size": 420770,
+    "sha256": "b3dfd4cfa082d4313f4404970344c7be33144663c30b43868001f98152ca9806",
     "dimensions": [
-      676,
-      888
+      712,
+      936
     ]
   },
   {
@@ -18988,8 +18988,8 @@
   },
   {
     "path": "art/creatures/illustrated/l25-attack.webp",
-    "size": 126250,
-    "sha256": "bf0a8f3adfcd1f027a248b0989d57d3f87f08115a3ef4b7fa76f3216c61f27fe",
+    "size": 127826,
+    "sha256": "1d50801040fdbce435899785d416771505fa595712a6ef7948663045e4584027",
     "dimensions": [
       440,
       648
@@ -19006,8 +19006,8 @@
   },
   {
     "path": "art/creatures/illustrated/l26-attack.webp",
-    "size": 131406,
-    "sha256": "a62c0be54e1a200c50878db2b05b560a278d436a955d85ca3b95b151d47a4749",
+    "size": 132222,
+    "sha256": "693008db17f2512d5b3690af669c2a6953aa366a1906316b9acb97a235957114",
     "dimensions": [
       280,
       640

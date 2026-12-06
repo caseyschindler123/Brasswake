@@ -6,6 +6,7 @@ from pathlib import Path
 from statistics import median
 
 from PIL import Image
+from finish_illustrated_transitions import finish
 
 ROOT = Path(__file__).resolve().parents[1]
 DIRECTIONS = dict(zip(("S","SW","W","NW","N","NE","E","SE"),("f","dl","l","ul","b","ur","s","dr")))
@@ -30,7 +31,7 @@ def save_json(path, data):
     path.write_text(json.dumps(data,indent=2) + "\n", encoding="utf8",newline="\n")
 
 
-def actions(id, audit):
+def actions(id, audit, receipt):
     if id == "d72":
         return dict(walk=(tuple(DIRECTIONS),4),attack=(tuple(DIRECTIONS),8))
     if id == "ashwing-dragon":
@@ -39,13 +40,15 @@ def actions(id, audit):
     if count is None:
         count = next(i for i in audit["splits"] if i["id"]==id)
     assert count["walk"] in (16,32) and count["attack"]==32, id
-    return dict(walk=(DIAGONALS if count["walk"]==16 else tuple(DIRECTIONS),4),
+    bearings = tuple(receipt.get("walkBearings", DIAGONALS if count["walk"]==16 else DIRECTIONS))
+    if not set(DIAGONALS).issubset(bearings) or bearings != tuple(d for d in DIRECTIONS if d in bearings):
+        raise ValueError((id, bearings, "walk bearings must include all diagonals and follow atlas order"))
+    return dict(walk=(bearings,4),
                 attack=(tuple(DIRECTIONS),4))
 
 
 def read_source(source, plan):
     anchors = json.loads((source/"anchors.json").read_text(encoding="utf-8-sig"))
-    receipt = json.loads((source/"receipt.json").read_text(encoding="utf-8-sig"))
     cels = {}
     for name,(directions,count) in plan.items():
         for direction in directions:
@@ -67,10 +70,10 @@ def read_source(source, plan):
                 cels[name,direction,phase] = frame,origin,sha256(path.read_bytes()).hexdigest()
     measured_scales = source/"scales.json"
     scales = json.loads(measured_scales.read_text(encoding="utf-8-sig")) if measured_scales.exists() else {}
-    return cels,receipt,scales
+    return cels,scales
 
 
-def prepare(cels, density, height, approved, scales):
+def prepare(id, cels, density, height, receipt, scales):
     # Normalize each bearing from the walking cycle; use one scale through its
     # phases, and never normalize individual attack poses by a raised weapon.
     for direction in DIRECTIONS:
@@ -79,11 +82,13 @@ def prepare(cels, density, height, approved, scales):
         if not ref:
             ref = [im.height*scales.get(f"{act}-{d}-{i}.png",1)
                    for (act,d,i),(im,_,_) in cels.items() if act=="attack" and d==direction and i<2]
+        approved = receipt.get("reviewHeightByBearing", {}).get(direction, receipt.get("reviewHeight"))
         factor = height / (approved or median(ref)) * density
         for key,(im,anchor,checksum) in list(cels.items()):
             if key[1]!=direction:
                 continue
-            measured = factor*scales.get(f"{key[0]}-{key[1]}-{key[2]}.png",1)
+            im, attack_fit = finish(id,key,im)
+            measured = factor*scales.get(f"{key[0]}-{key[1]}-{key[2]}.png",1)*attack_fit
             cels[key] = (im.resize(tuple(max(1,round(x*measured)) for x in im.size),Image.Resampling.LANCZOS),
                          tuple(round(n*measured) for n in anchor),checksum)
 
@@ -97,13 +102,14 @@ def geometry(cels):
 
 
 def pack(id,source,audit,baseline):
-    plan = actions(id,audit)
-    items,receipt,scales = read_source(source,plan)
+    receipt = json.loads((source/"receipt.json").read_text(encoding="utf-8-sig"))
+    plan = actions(id,audit,receipt)
+    items,scales = read_source(source,plan)
     preferred = baseline.get(id,{"sizes":[[80,80]]})
     height = HEIGHT.get(id,round(median(h for _,h in preferred["sizes"])))
     density = .78 if height >= 150 else 1
     cels = dict(items)
-    prepare(cels,density,height,receipt.get("reviewHeight"),scales)
+    prepare(id,cels,density,height,receipt,scales)
     result = {"stride":STRIDE.get(id,1.34),"release":RELEASE_PHASE.get(id,2),
               "baseScale":preferred.get("base") or 1,
               "displayScale":round(1/density,6),"shadow":SHADOW.get(id,round(max(.62,height/64),2))}

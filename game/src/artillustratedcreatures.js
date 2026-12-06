@@ -71,8 +71,8 @@ const IllustratedCreatureArt = {
       [
         -36,
         34,
-        -47,
-        7
+        -52,
+        2
       ]
     ],
     "displayScale": 1.0,
@@ -82,7 +82,7 @@ const IllustratedCreatureArt = {
     "walk": {
       "anchor": [
         42,
-        50
+        55
       ],
       "bearings": [
         "f",
@@ -96,7 +96,7 @@ const IllustratedCreatureArt = {
       ],
       "cell": [
         82,
-        72
+        77
       ],
       "columns": 4,
       "motion": "creatures/illustrated/a29-walk.webp"
@@ -310,7 +310,7 @@ const IllustratedCreatureArt = {
     "attack": {
       "anchor": [
         55,
-        51
+        55
       ],
       "bearings": [
         "f",
@@ -324,7 +324,7 @@ const IllustratedCreatureArt = {
       ],
       "cell": [
         103,
-        71
+        75
       ],
       "columns": 4,
       "combatPage": true,
@@ -333,10 +333,10 @@ const IllustratedCreatureArt = {
     "baseScale": 0.32,
     "bounds": [
       [
-        -25,
-        16,
-        -37,
-        10
+        -28,
+        17,
+        -42,
+        11
       ],
       [
         -35,
@@ -357,10 +357,10 @@ const IllustratedCreatureArt = {
         6
       ],
       [
-        -20,
-        17,
-        -34,
-        11
+        -22,
+        20,
+        -38,
+        12
       ],
       [
         -38,
@@ -407,8 +407,8 @@ const IllustratedCreatureArt = {
   "b202": {
     "attack": {
       "anchor": [
-        75,
-        87
+        39,
+        48
       ],
       "bearings": [
         "f",
@@ -421,8 +421,8 @@ const IllustratedCreatureArt = {
         "dr"
       ],
       "cell": [
-        154,
-        104
+        81,
+        68
       ],
       "columns": 4,
       "combatPage": true,
@@ -431,52 +431,52 @@ const IllustratedCreatureArt = {
     "baseScale": 0.38,
     "bounds": [
       [
-        -13,
-        12,
-        -29,
-        13
-      ],
-      [
-        -42,
-        39,
-        -36,
-        5
-      ],
-      [
-        -62,
-        68,
-        -36,
-        5
-      ],
-      [
-        -27,
-        25,
-        -34,
-        9
-      ],
-      [
-        -9,
-        10,
-        -29,
+        -14,
+        14,
+        -32,
         15
       ],
       [
+        -29,
+        26,
+        -25,
+        3
+      ],
+      [
+        -32,
+        35,
+        -19,
+        3
+      ],
+      [
+        -25,
+        22,
+        -31,
+        8
+      ],
+      [
+        -12,
+        13,
+        -37,
+        18
+      ],
+      [
         -23,
-        20,
+        21,
         -33,
         13
       ],
       [
-        -57,
-        58,
-        -36,
-        6
+        -32,
+        33,
+        -20,
+        4
       ],
       [
-        -29,
-        29,
         -33,
-        10
+        32,
+        -38,
+        11
       ]
     ],
     "displayScale": 1.0,
@@ -485,7 +485,7 @@ const IllustratedCreatureArt = {
     "stride": 1.08,
     "walk": {
       "anchor": [
-        68,
+        38,
         42
       ],
       "bearings": [
@@ -499,8 +499,8 @@ const IllustratedCreatureArt = {
         "dr"
       ],
       "cell": [
-        148,
-        59
+        81,
+        63
       ],
       "columns": 4,
       "motion": "creatures/illustrated/b202-walk.webp"
@@ -827,10 +827,10 @@ const IllustratedCreatureArt = {
     "baseScale": 0.83,
     "bounds": [
       [
-        -32,
-        33,
-        -58,
-        7
+        -37,
+        35,
+        -68,
+        -2
       ],
       [
         -29,
@@ -871,8 +871,8 @@ const IllustratedCreatureArt = {
       [
         -34,
         33,
-        -63,
-        9
+        -67,
+        5
       ]
     ],
     "displayScale": 1.0,
@@ -882,9 +882,10 @@ const IllustratedCreatureArt = {
     "walk": {
       "anchor": [
         56,
-        71
+        75
       ],
       "bearings": [
+        "f",
         "dl",
         "ul",
         "ur",
@@ -892,7 +893,7 @@ const IllustratedCreatureArt = {
       ],
       "cell": [
         110,
-        83
+        96
       ],
       "columns": 4,
       "motion": "creatures/illustrated/b701-walk.webp"
@@ -925,10 +926,10 @@ const IllustratedCreatureArt = {
     "baseScale": 0.96,
     "bounds": [
       [
-        -27,
-        27,
+        -28,
+        28,
         -55,
-        6
+        8
       ],
       [
         -40,
@@ -938,9 +939,9 @@ const IllustratedCreatureArt = {
       ],
       [
         -45,
-        34,
-        -56,
-        7
+        40,
+        -57,
+        5
       ],
       [
         -27,
@@ -949,10 +950,10 @@ const IllustratedCreatureArt = {
         6
       ],
       [
-        -27,
-        26,
+        -30,
+        29,
         -58,
-        5
+        8
       ],
       [
         -31,
@@ -961,10 +962,10 @@ const IllustratedCreatureArt = {
         7
       ],
       [
-        -42,
-        51,
-        -54,
-        6
+        -49,
+        58,
+        -58,
+        5
       ],
       [
         -27,
@@ -979,28 +980,8 @@ const IllustratedCreatureArt = {
     "stride": 1.34,
     "walk": {
       "anchor": [
-        43,
+        52,
         65
-      ],
-      "bearings": [
-        "dl",
-        "ul",
-        "ur",
-        "dr"
-      ],
-      "cell": [
-        87,
-        77
-      ],
-      "columns": 4,
-      "motion": "creatures/illustrated/b703-walk.webp"
-    }
-  },
-  "b804": {
-    "attack": {
-      "anchor": [
-        48,
-        84
       ],
       "bearings": [
         "f",
@@ -1013,8 +994,32 @@ const IllustratedCreatureArt = {
         "dr"
       ],
       "cell": [
-        110,
-        99
+        112,
+        77
+      ],
+      "columns": 4,
+      "motion": "creatures/illustrated/b703-walk.webp"
+    }
+  },
+  "b804": {
+    "attack": {
+      "anchor": [
+        50,
+        89
+      ],
+      "bearings": [
+        "f",
+        "dl",
+        "l",
+        "ul",
+        "b",
+        "ur",
+        "s",
+        "dr"
+      ],
+      "cell": [
+        118,
+        104
       ],
       "columns": 4,
       "combatPage": true,
@@ -1023,9 +1028,9 @@ const IllustratedCreatureArt = {
     "baseScale": 1.08,
     "bounds": [
       [
-        -27,
-        23,
-        -75,
+        -26,
+        28,
+        -80,
         5
       ],
       [
@@ -1035,10 +1040,10 @@ const IllustratedCreatureArt = {
         7
       ],
       [
-        -21,
-        28,
-        -77,
-        6
+        -35,
+        34,
+        -80,
+        5
       ],
       [
         -32,
@@ -1047,10 +1052,10 @@ const IllustratedCreatureArt = {
         8
       ],
       [
-        -25,
-        29,
-        -77,
-        6
+        -26,
+        26,
+        -82,
+        4
       ],
       [
         -25,
@@ -1059,10 +1064,10 @@ const IllustratedCreatureArt = {
         8
       ],
       [
-        -27,
-        29,
-        -74,
-        9
+        -33,
+        32,
+        -80,
+        5
       ],
       [
         -24,
@@ -1077,18 +1082,22 @@ const IllustratedCreatureArt = {
     "stride": 1.34,
     "walk": {
       "anchor": [
-        35,
-        80
+        39,
+        84
       ],
       "bearings": [
+        "f",
         "dl",
+        "l",
         "ul",
+        "b",
         "ur",
+        "s",
         "dr"
       ],
       "cell": [
-        69,
-        94
+        76,
+        98
       ],
       "columns": 4,
       "motion": "creatures/illustrated/b804-walk.webp"
@@ -1913,8 +1922,8 @@ const IllustratedCreatureArt = {
   "flood-eel": {
     "attack": {
       "anchor": [
-        86,
-        43
+        38,
+        33
       ],
       "bearings": [
         "f",
@@ -1927,8 +1936,8 @@ const IllustratedCreatureArt = {
         "dr"
       ],
       "cell": [
-        172,
-        63
+        76,
+        57
       ],
       "columns": 4,
       "combatPage": true,
@@ -1937,52 +1946,52 @@ const IllustratedCreatureArt = {
     "baseScale": 1,
     "bounds": [
       [
-        -10,
-        11,
-        -24,
-        15
+        -12,
+        12,
+        -27,
+        18
       ],
       [
-        -19,
-        21,
+        -20,
+        22,
+        -27,
+        13
+      ],
+      [
         -26,
-        12
+        27,
+        -27,
+        7
       ],
       [
-        -33,
-        36,
-        -35,
-        9
-      ],
-      [
-        -25,
-        21,
-        -30,
-        15
+        -21,
+        19,
+        -26,
+        13
       ],
       [
         -9,
-        7,
-        -24,
-        16
+        10,
+        -29,
+        20
       ],
       [
-        -28,
+        -27,
         24,
         -27,
         13
       ],
       [
-        -67,
-        65,
-        -22,
-        10
+        -29,
+        28,
+        -9,
+        4
       ],
       [
-        -23,
-        23,
+        -24,
+        24,
         -25,
-        14
+        15
       ]
     ],
     "displayScale": 1.0,
@@ -1991,8 +2000,8 @@ const IllustratedCreatureArt = {
     "stride": 1.34,
     "walk": {
       "anchor": [
-        73,
-        38
+        32,
+        34
       ],
       "bearings": [
         "f",
@@ -2005,7 +2014,7 @@ const IllustratedCreatureArt = {
         "dr"
       ],
       "cell": [
-        142,
+        64,
         58
       ],
       "columns": 4,
@@ -2117,8 +2126,8 @@ const IllustratedCreatureArt = {
   "k2": {
     "attack": {
       "anchor": [
-        48,
-        78
+        53,
+        88
       ],
       "bearings": [
         "f",
@@ -2131,8 +2140,8 @@ const IllustratedCreatureArt = {
         "dr"
       ],
       "cell": [
-        104,
-        83
+        117,
+        93
       ],
       "columns": 4,
       "combatPage": true,
@@ -2933,8 +2942,8 @@ const IllustratedCreatureArt = {
   "l12": {
     "attack": {
       "anchor": [
-        94,
-        140
+        99,
+        149
       ],
       "bearings": [
         "f",
@@ -2947,8 +2956,8 @@ const IllustratedCreatureArt = {
         "dr"
       ],
       "cell": [
-        187,
-        152
+        200,
+        163
       ],
       "columns": 4,
       "combatPage": true,
@@ -2957,10 +2966,10 @@ const IllustratedCreatureArt = {
     "baseScale": 1.5,
     "bounds": [
       [
-        -47,
-        39,
-        -124,
-        8
+        -49,
+        38,
+        -114,
+        6
       ],
       [
         -57,
@@ -2969,10 +2978,10 @@ const IllustratedCreatureArt = {
         8
       ],
       [
-        -44,
-        44,
-        -127,
-        8
+        -54,
+        57,
+        -114,
+        6
       ],
       [
         -44,
@@ -2981,10 +2990,10 @@ const IllustratedCreatureArt = {
         7
       ],
       [
-        -42,
-        45,
-        -108,
-        7
+        -36,
+        56,
+        -114,
+        8
       ],
       [
         -42,
@@ -2993,10 +3002,10 @@ const IllustratedCreatureArt = {
         8
       ],
       [
-        -55,
-        59,
-        -127,
-        10
+        -45,
+        57,
+        -115,
+        5
       ],
       [
         -33,
@@ -3015,9 +3024,13 @@ const IllustratedCreatureArt = {
         118
       ],
       "bearings": [
+        "f",
         "dl",
+        "l",
         "ul",
+        "b",
         "ur",
+        "s",
         "dr"
       ],
       "cell": [
@@ -3435,8 +3448,8 @@ const IllustratedCreatureArt = {
   "l20": {
     "attack": {
       "anchor": [
-        97,
-        120
+        102,
+        127
       ],
       "bearings": [
         "f",
@@ -3449,8 +3462,8 @@ const IllustratedCreatureArt = {
         "dr"
       ],
       "cell": [
-        206,
-        125
+        218,
+        133
       ],
       "columns": 4,
       "combatPage": true,
@@ -3551,7 +3564,7 @@ const IllustratedCreatureArt = {
         "dr"
       ],
       "cell": [
-        116,
+        117,
         83
       ],
       "columns": 4,
@@ -3639,8 +3652,8 @@ const IllustratedCreatureArt = {
   "l23": {
     "attack": {
       "anchor": [
-        86,
-        106
+        91,
+        112
       ],
       "bearings": [
         "f",
@@ -3653,8 +3666,8 @@ const IllustratedCreatureArt = {
         "dr"
       ],
       "cell": [
-        169,
-        111
+        178,
+        117
       ],
       "columns": 4,
       "combatPage": true,
