@@ -2199,13 +2199,12 @@
     stopCombatApproach();
     const [wx,wy]=tallyGroundTap(px,py);
     if (GHOST) {
-      if(GHOST.kind==='upgrade'||GHOST.boundary)return;
-      const targeted=GHOST.kind==='land'||GHOST.kind==='plot';
+      if(GHOST.kind==='upgrade')return;
+      const targeted=GHOST.kind==='plot';
       const x=Math.floor(wx-(targeted?0:GHOST.w/2)),y=Math.floor(wy-(targeted?0:GHOST.h/2));
       if(GHOST.targetX===x&&GHOST.targetY===y)return;
       GHOST.targetX=x;GHOST.targetY=y;
       GHOST.x=x;GHOST.y=y;
-      if(GHOST.kind==='land'&&!GHOST.origin)GHOST.origin=[x,y];
       if(GHOST.kind){GHOST.quote=estateFits(GHOST);GHOST.why=GHOST.quote.why;}
       else GHOST.why = homeFits(GHOST.x, GHOST.y, GHOST.w, GHOST.h);
       if (host.ghostMoved) host.ghostMoved(GHOST);
@@ -2557,9 +2556,7 @@
     const centerX=(baseX+cameraShift[0])/zoom,centerY=(baseY+cameraShift[1])/zoom,target=viewportFocus&&viewportFocus.hp!==0?viewportFocus:null;
     const focusX=target&&Math.abs((target.fx??target.x)-P.fx)*T<visibleW-32?(P.fx+(target.fx??target.x))/2:P.fx;
     const focusY=target&&Math.abs((target.fy??target.y)-P.fy)*T<vv-32?(P.fy+(target.fy??target.y))/2:P.fy;
-    const boundary=map===world&&GHOST?.boundary;
-    setTallyCamera(boundary?GHOST.x+(GHOST.w-1)/2:focusX,boundary?GHOST.y+(GHOST.h-1)/2:focusY,
-      centerX,boundary?centerY-18:centerY);
+    setTallyCamera(focusX,focusY,centerX,centerY);
     cam.x = map.w*T<visibleW?map.w*T/2-centerX:clamp(focusX*T+8-centerX,-viewportInsets.left/zoom,map.w*T-visibleW-viewportInsets.left/zoom);
     cam.y = map.h*T<vv?map.h*T/2-centerY:clamp(focusY*T+8-centerY-venueLift(),(map.dungeonFloor?-4*T:0)-viewportInsets.top/zoom,map.h*T-vv-viewportInsets.top/zoom);
     const ox0 = Math.round(cam.x * K) / K, oy0 = Math.round(cam.y * K) / K; g.setTransform(K, 0, 0, K, 0, 0); g.imageSmoothingEnabled = false; g.fillStyle = map.dungeonFloor ? map.layout.theme.wall : map.dungeon ? '#15151b' : '#20303a'; g.fillRect(0, 0, vw, vh);
@@ -2588,6 +2585,7 @@
     }
     if(map.layout?.diagonal)diagonalRipples(g,map,x0,y0,x1,y1,ox0,oy0,now);
     const diagonalHouseholds=!!tallyView&&map===world;
+    const householdApproach=diagonalHouseholds?householdBrackwaterApproach():null;
     const householdCrossing=diagonalHouseholds&&map.blds.some(b=>{
       if(!b.walkInEstate||Math.abs(b.y+b.h-P.fy)>2)return false;
       return Math.abs(b.x+estateDoorOffset(b.home)-P.fx)<1.2;
@@ -2626,7 +2624,7 @@
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
         continue;
       } if (vFloor && o.venueId === vFloor.id) continue;
-      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){if(map.landscape?.buildingCells.has(o.y*map.w+o.x))continue;const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (tallyView ? o.x<x0-12||o.x>x1+12||o.y<y0-12||o.y>y1+12 : px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
+      if(tallyView&&o.venueId&&map.blds.some(b=>b.measured&&b.plan.id===o.venueId))continue; if (Math.abs(o.x * T - ox0 - vw / 2) > vw / 2 + 1100 || Math.abs(o.y * T - oy0 - vh / 2) > vh / 2 + 1100) continue; if(map===world&&/^tree[0-2]$/.test(o.kind)){if(map.landscape?.buildingCells.has(o.y*map.w+o.x)||map.estates?.treeClearance.has(o.y*map.w+o.x))continue;const plant=Landscape.tree(o.x,o.y,o.r),item=landscapeEntry(plant,o.y*T+15,plantActors,now);if(item){list.push(item);continue;}} const s = spr(o.kind, o.r); if (!s || !s.c) continue; const sc = o.sc || 1, px = o.x * T + 8 - s.ax * sc, h = o.raisedHeight == null ? lh(s.c) * sc : o.raisedHeight * T, py = o.y * T + (o.hang ? 14 : 15) - (o.raisedHeight == null ? s.ay * sc : h - sc); if (tallyView ? o.x<x0-12||o.x>x1+12||o.y<y0-12||o.y>y1+12 : px + lw(s.c) * sc < ox0 || px > ox0 + vw || py + h < oy0 || py > oy0 + vh) continue; const actorX=P.fx*T+8,actorY=P.fy*T+10;
       if(o.kind==='sc_oasis'){
         if(tallyView){const [sx,sy]=tallyView.project(o.x+.5,o.y+.5);g.drawImage(s.c,sx-s.ax*sc,sy-s.ay*sc,lw(s.c)*sc,h);}
         else g.drawImage(s.c,px-ox0,py-oy0,lw(s.c)*sc,h);
@@ -2658,7 +2656,7 @@
       const layer=[o.y*T-1,im,o.x*T,(o.y-o.h)*T,o.flip,o.w*T/im.width];
       layer.drawnHeight=o.h*T;list.push(layer);
     } }
-    for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if(map===world&&(o.inside||vFloor?.building===o||tallyView&&o.measured))woodedParcels.push(o); if(tallyView&&o.measured){measuredVisible.push(o);continue;} if(diagonalHouseholds&&o.home?.blueprint){householdShell(o,list);continue;} if(diagonalHouseholds){regionalVisible.push(o);continue;} if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
+    for (const o of map.blds) { const extra=o.walkInEstate?Math.max(10,Math.ceil((EstateArt.walkIn?.[o.home.blueprint]?.height||0)/TS)):10; if (o.x + o.w < x0 - 3 || o.x > x1 + 3 || o.y + o.h < y0 - 1 || o.y > y1 + extra) continue; if(map===world&&(o.inside||vFloor?.building===o||tallyView&&o.measured))woodedParcels.push(o); if(tallyView&&o.measured){measuredVisible.push(o);continue;} if(diagonalHouseholds&&o.home?.blueprint){if(!o.inside&&vFloor?.building!==o)woodedParcels.push(o);householdShell(o,list);continue;} if(diagonalHouseholds){regionalVisible.push(o);continue;} if (o.modular) { worldBuildingLayers(o, list); continue; } const s = bldSpr(o); if (o.enter && o.fa < 1) { const ra = roomArt(o); if (ra) { const bx = o.x * T, ty = o.y * T, R = o.room;
         list.push([ty + T - 2, ra.wl, bx, ty + T - WALLH * T]); list.push([o.by - 2, ra.sd, bx - 2, ty - (WALLH - 1) * T]); list.push([o.by - 2, ra.sd, bx + o.w * T - 4, ty - (WALLH - 1) * T]); list.push([o.by - 1.5, ra.fr, bx, o.by - 5]);
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
       list.push([o.by, s.c, o.x * T - (s.ax || 0), o.by - s.ay + 1, false, s.k, 0, o.enter ? o.fa : undefined]); }
@@ -2792,10 +2790,10 @@
     list.sort((a, c2) => a[0] - c2[0]);
     for (const layer of list) { if(layer.householdWindowOnly)continue; if(tallyView&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
       g.save();g.clip(layer.floorClip,'evenodd');
-      if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing);
+      if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing,householdApproach);
       else{g.globalAlpha=al??1;g.translate(flip?X+w:X,Y);if(flip)g.scale(-1,1);g.drawImage(im,0,0,w,h);}
       g.restore();continue;
-    }if(layer.tallyShear){g.save();g.transform(1,tallyView.b,0,1,0,-tallyView.b*(X+w/2));g.drawImage(im,X,Y,w,h);g.restore();continue;}if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
+    }if(layer.tallyShear){g.save();g.transform(1,tallyView.b,0,1,0,-tallyView.b*(X+w/2));g.drawImage(im,X,Y,w,h);g.restore();continue;}if(plant){landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing,householdApproach);continue;} if (al != null && al < 1) g.globalAlpha = al; if(im.human||creature){const edge=actorEdge(im),unit=im.hr?K:1;if(flip){g.save();g.translate(X+w,Y);g.scale(-1,1);g.drawImage(edge,-4/unit,-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));g.restore();}else g.drawImage(edge,X-4/unit,Y-4/unit,(im.width+8)/unit*(sc||1),(im.height+8)/unit*(sc||1));} if (im.sm) { g.imageSmoothingEnabled = true; if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); g.restore(); } else g.drawImage(im, X, Y, w, h); g.imageSmoothingEnabled = false; g.globalAlpha=1; continue; } if (rot) { g.fillStyle = 'rgba(0,0,0,.22)'; g.beginPath(); g.ellipse(X + w / 2, Y + h - 1, h * .46, 3, 0, 0, 7); g.fill(); g.save(); g.translate(X + w / 2 - h / 2, Y + h - w / 2); g.rotate(Math.PI / 2); g.drawImage(im, -w / 2, -h, w, h); g.restore(); g.globalAlpha = 1; continue; } if (flip) { g.save(); g.translate(X + w, Y); g.scale(-1, 1); g.drawImage(im, 0, 0, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, 0, 0, w, h); } g.restore(); } else { g.drawImage(im, X, Y, w, h); if (fl) { g.globalCompositeOperation = 'lighter'; g.drawImage(im, X, Y, w, h); g.globalCompositeOperation = 'source-over'; } } if (fx) dollFx(g, fx, im.mask, X, Y, w, h, flip, now); g.globalAlpha = 1; }
     if (map.ship) shipOverlay(g, ox0, oy0);
     drawingNpcFrames = false;
     for (const canvas of npcRetired) releaseHumanFrame(canvas);
@@ -3131,8 +3129,7 @@
       const building=world.blds.find(b=>b.home?.id===homeId);
       if(!building)continue;
       for(const [cell,tile] of Object.entries(parcel.tiles)){
-        const [u,v]=Estates.xy(cell), x=building.home.blueprint?building.x+u:building.x+building.w+2+u,
-          y=building.home.blueprint?building.y+v:building.y+building.h+2+v;
+        const [ox,oy]=estatePlotOrigin(building.home),[u,v]=Estates.xy(cell),x=ox+u,y=oy+v;
         const i=y*world.w+x;
         if(x<2||y<2||x>=world.w-2||y>=world.h-2||world.reg[i]!==curReg||world.t[i]>1||!world.seen[i]||world.solid[i]||world.keep[i]||world.occ.has(i)||world.doorApproaches?.has(i))continue;
         const due=tile.crop&&Farm.chore(tile.crop);
@@ -3193,19 +3190,9 @@
     // Keep WebKit's compatibility click from retargeting a completed world touch.
     for(const canvas of [ov,cv])canvas.addEventListener('touchend',e=>{if(e.cancelable)e.preventDefault();},{passive:false});
     let placementPointer=null;
-    let householdBoundaryGrab=null;
     const placeAtPointer=e=>{
       const rect=wrap.getBoundingClientRect();
       const px=e.clientX-rect.left,py=e.clientY-rect.top;
-      if(GHOST?.boundary&&householdBoundaryGrab){
-        const bounds=householdMoveBoundary(px,py,GHOST,householdBoundaryGrab);
-        if(bounds.every((v,i)=>v===GHOST.boundary[i]))return;
-        GHOST.boundary=bounds;
-        GHOST.boundaryChanged=householdBoundaryGrab.changed||bounds.some((v,i)=>v!==householdBoundaryGrab.bounds[i]);
-        ghost(GHOST);
-        host.ghostMoved?.(GHOST);
-        return;
-      }
       tapAt(px,py);
     };
     initWorldPinch(el,cv,ov,placeAtPointer);
@@ -3214,14 +3201,8 @@
       if(e.pointerType==='touch'&&!GHOST?.kind)return;
       if(GHOST?.kind){
         if(placementPointer!==null)return;
-        if(GHOST.boundary){
-          const rect=wrap.getBoundingClientRect();
-          householdBoundaryGrab=householdGrabBoundary(e.clientX-rect.left,e.clientY-rect.top,GHOST);
-          if(!householdBoundaryGrab)return;
-        }
         placementPointer=e.pointerId;
         el.setPointerCapture(e.pointerId);
-        if(GHOST.kind==='land'){GHOST.origin=null;GHOST.targetX=null;}
       }
       placeAtPointer(e);
     });
@@ -3229,12 +3210,7 @@
     for(const event of ['pointerup','pointercancel','lostpointercapture'])
       el.addEventListener(event,e=>{
         if(e.pointerId!==placementPointer)return;
-        if(event!=='pointerup'&&householdBoundaryGrab&&GHOST?.boundary){
-          GHOST.boundary=householdBoundaryGrab.bounds;
-          GHOST.boundaryChanged=householdBoundaryGrab.changed;
-          ghost(GHOST);host.ghostMoved?.(GHOST);
-        }
-        householdBoundaryGrab=null;placementPointer=null;
+        placementPointer=null;
       });
     window.addEventListener('resize', size);
     new ResizeObserver(size).observe(wrap);
@@ -3325,13 +3301,13 @@
     const ext=h.blueprint?0:legacyRearRows(o); o.ext = []; for (let yy = y - 1; yy >= y - ext; yy--) for (let xx = x; xx < x + w; xx++) { if (yy < 1) continue; const i = yy * m.w + xx; if (m.solid[i] || m.occ.has(i)) continue; m.solid[i] = 1; o.ext.push(i); }
     const dx=x+estateDoorOffset(h);
     addEnt(m, { kind: 'myhome', x:dx, y:y+hh, r, hid:h.id, name:h.name||'Your home', sub:'Your house', solid:0, ok:h.pad?'pi_tpad':null });
-    estateAddLand(m,h);
+    estateAddInstallations(m,h);
     if (m.seen&&!h.blueprint) { const sn = reach(m, dx, y + hh); for (let i = 0; i < sn.length; i++) if (sn[i]) m.seen[i] = 1; } }
   function dropHome(id) {
     const m=world, k=m?.blds.findIndex(b=>b.home?.id===id)??-1;
     if(k<0)return;
     const o=m.blds[k];
-    estateDropLand(m,o.home);
+    estateDropInstallations(m,o.home);
     for(let y=o.y;y<o.y+o.h;y++)for(let x=o.x;x<o.x+o.w;x++){
       const i=y*m.w+x;
       m.solid[i]=0;
@@ -3404,7 +3380,7 @@
       const quote=estateFits({kind:'upgrade',blueprint,home:h,x,y},true);
       if(quote.why||quote.price)continue;
       dropHome(h.id);
-      Object.assign(h,{w:blueprint.w,h:blueprint.h,layout:2,land:quote.cells,gate:quote.gate});
+      Object.assign(h,{w:blueprint.w,h:blueprint.h,layout:2});
       addHome(h);
       changed=true;
     }

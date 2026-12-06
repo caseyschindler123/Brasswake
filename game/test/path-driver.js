@@ -377,7 +377,7 @@ window.installPathAudit = function ({ path, seed, mistakeEvery=0 }) {
     let plot;
     for(let radius=24;!plot&&radius<70;radius++)for(let dy=-radius;!plot&&dy<=radius;dy+=3)for(const dx of [-radius,radius]){
       const x=cx+dx,y=cy+dy,q=Scene.estateFits({kind:'house',blueprint,x,y});
-      if(!q.why&&!q.price){plot={x,y,at:Estates.xy(q.gate.to)};break;}
+      if(!q.why&&!q.price){plot={x,y,at:Estates.xy(q.entrance)};break;}
     }
     if(!plot)throw Error('No cottage site near the campaign banker');
     Scene.warp(...plot.at);

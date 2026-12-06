@@ -1,180 +1,160 @@
-  /* Physical countryside parcels share the surface map and camera. */
+  /* Houses, installations and farm squares claim only their physical sites. */
   function estateMap(m) {
-    return m.estates ||= {owners:new Map(),building:new Map(),gates:new Map(),fences:new Map(),shore:new Map(),shoreCorners:new Map(),
-      removed:new Map(),stalls:new Map()};
+    return m.estates ||= {building:new Map(),removed:new Map(),stalls:new Map(),treeClearance:new Map(),clearedTrees:new Map()};
   }
   const estateIndex = (m,key) => {
     const [x,y]=Estates.xy(key);
     return y*m.w+x;
   };
-  const estateEdge = (a,b) => a<b ? a+'|'+b : b+'|'+a;
-  function estateWater(m,key) {
-    const [x,y]=Estates.xy(key);
-    return x>=0&&y>=0&&x<m.w&&y<m.h&&m.t[y*m.w+x]===4;
-  }
-  const estateDoor = h => Estates.cell(h.x+estateDoorOffset(h),h.y+h.h);
   function estateDoorOffset(h) {
     const registered=EstateArt.walkIn?.[h.blueprint];
     if(registered&&(h.layout===2||h.w===Estates.plan(h.blueprint)?.w))return registered.door;
     const fraction=EstateArt.legacyDoorFractions[h.blueprint];
     return fraction ? Math.min(h.w-1,Math.floor(h.w*fraction)) : h.w>>1;
   }
+  function estatePlotOrigin(home) {
+    return home.blueprint?[home.x,home.y]:[home.x+home.w+2,home.y+home.h+2];
+  }
   function estateFits(g,restoring=false) {
-    if (!world || map!==world&&!restoring) return {why:'inside'};
-    const m=world, state=estateMap(m), {kind,x,y,home,blueprint}=g;
-    if(kind==='relocate'&&!g.assetShift){
+    if(!world||map!==world&&!restoring)return {why:'inside'};
+    const m=world,{kind,x,y,home,blueprint}=g;
+    const house=['house','upgrade','relocate'].includes(kind);
+    const moving=kind==='relocate';
+    if(!Number.isSafeInteger(x)||!Number.isSafeInteger(y)||house&&!blueprint||
+       !house&&(!home||kind!=='stall'&&kind!=='plot'))return {why:'ground'};
+
+    if(moving&&!g.assetShift){
       const ax=blueprint.w-home.w,ay=blueprint.h-home.h;
       const shifts=[[0,0],[ax,0],[0,ay],[-ax,0],[0,-ay],[ax,ay],[ax,-ay],[-ax,ay],[-ax,-ay]];
-      // A formerly adjacent stall or plot may need one more tile to clear the new path.
       for(const sx of [0,ax,-ax,ax+1,-ax-1])for(const sy of [0,ay,-ay,ay+1,-ay-1])
         if(Math.abs(sx)>ax||Math.abs(sy)>ay)shifts.push([sx,sy]);
       let first;
       for(const assetShift of shifts){
-        const result=estateFits({...g,assetShift},restoring);
-        first??=result;
-        if(!result.why)return {...result,assetShift};
+        const quote=estateFits({...g,assetShift},restoring);
+        first??=quote;
+        if(!quote.why)return {...quote,assetShift};
       }
       return first;
     }
-    let request, footprint=[], fixed=[], shaped;
-    const setback=new Set();
-    if (kind==='house'||kind==='upgrade'||kind==='relocate') {
-      footprint=Estates.rect(x,y,blueprint.w,blueprint.h);
-      if(!restoring)for(const key of Estates.setback(x,y,blueprint.w,blueprint.h))setback.add(key);
-    } else if (kind==='land') {
-      const [a,b]=g.origin||[x,y], width=Math.abs(a-x)+1, height=Math.abs(b-y)+1;
-      if (width*height>512) return {why:'extent'};
-      request=Estates.rect(Math.min(x,a),Math.min(y,b),width,height);
-    } else if (kind==='stall') {
-      request=[];
-      footprint=Estates.rect(x,y,2,3);
-    } else if (kind==='plot') {
-      request=[];
-      footprint=[Estates.cell(x,y)];
-    } else return {why:'ground'};
-    const structure = new Set();
-    const ownerCell = state.owners;
-    const relocating=kind==='relocate';
-    const oldLand=new Set(home?.land||[]);
+
+    const cells=Estates.rect(x,y,house?blueprint.w:kind==='stall'?2:1,house?blueprint.h:kind==='stall'?3:1);
+    const footprint=new Set(cells), farms=host.farmParcels?.()||{};
     const [sx,sy]=g.assetShift||[0,0];
-    const [dx,dy]=home?[x-home.x+sx,y-home.y+sy]:[0,0];
-    const translate=key=>{
-      const [xx,yy]=Estates.xy(key);
-      return Estates.cell(xx+dx,yy+dy);
-    };
-    const priorLand=relocating?[...oldLand].map(translate):home?.land||[];
-    const formerHouse=new Set(home?Estates.rect(home.x,home.y,home.w,home.h):[]);
-    if (home && kind!=='house') {
-      if(kind!=='upgrade'&&!relocating)for (const key of formerHouse) structure.add(key);
-      for (const stall of Object.values(home.stalls||{}))
-        for (const key of Estates.rect(stall.x,stall.y,2,3)) structure.add(relocating?translate(key):key);
-      if(kind==='upgrade'||relocating)for(const key of Object.keys(host.farmParcels?.()[home.id]?.tiles||{})){
-        const [ox,oy]=Estates.xy(key);
-        structure.add(Estates.cell(x+ox+sx,y+oy+sy));
+    const claims=new Set(), approaches=new Set(), translated=[];
+    const own=m.blds.find(b=>b.home?.id===home?.id&&b.home)?.home;
+    for(const {home:h} of m.blds){
+      if(!h)continue;
+      const isOwn=h.id===own?.id;
+      if(!isOwn||!house){
+        for(const key of Estates.rect(h.x,h.y,h.w,h.h))claims.add(key);
+        approaches.add(Estates.cell(h.x+estateDoorOffset(h),h.y+h.h));
       }
-      fixed=[...structure];
-    }
-    if(relocating){
-      const planned=new Set(priorLand);
-      for(const stall of Object.values(home.stalls||{})){
-        const front=translate(Estates.cell(stall.x,stall.y+3));
-        if(!planned.has(front)||structure.has(front)||footprint.includes(front))return {why:'path'};
-        const i=estateIndex(m,front);
-        if(m.solid[i]||m.occ.has(i))return {why:'path'};
+      const [ox,oy]=estatePlotOrigin(h);
+      for(const local of Object.keys(farms[h.id]?.tiles||{})){
+        const [u,v]=Estates.xy(local),px=ox+u,py=oy+v;
+        if(isOwn&&moving)translated.push({key:Estates.cell(x+u+sx,y+v+sy)});
+        else claims.add(Estates.cell(px,py));
+      }
+      for(const stall of Object.values(h.stalls||{})){
+        if(isOwn&&moving){
+          const px=stall.x+x-h.x+sx,py=stall.y+y-h.y+sy;
+          for(const key of Estates.rect(px,py,2,3))translated.push({key});
+          translated.push({key:Estates.cell(px,py+3),approach:true});
+        }else{
+          for(const key of Estates.rect(stall.x,stall.y,2,3))claims.add(key);
+          approaches.add(Estates.cell(stall.x,stall.y+3));
+        }
       }
     }
-    const door=blueprint ? estateDoor({x,y,h:blueprint.h,w:blueprint.w,blueprint:blueprint.id}) : estateDoor(home);
-    if(kind==='stall'){
-      const front=Estates.cell(x,y+3), owned=new Set(home.land);
-      if(!owned.has(front))return {why:'path'};
-      const i=estateIndex(m,front);
-      if(m.solid[i]||m.occ.has(i))return {why:'path'};
-    }
-    function read(key,construction,prior) {
+    const futureHome=house?{x,y,w:blueprint.w,h:blueprint.h,blueprint:blueprint.id,layout:2}:home;
+    const entrance=house?Estates.cell(x+estateDoorOffset(futureHome),y+blueprint.h)
+      :kind==='stall'?Estates.cell(x,y+3):null;
+    const objects=new Map();
+    const errors=[];
+    function read(key,{approach=false,clearance=false}={}){
       const [wx,wy]=Estates.xy(key);
-      if(wx<2||wy<2||wx>=m.w-2||wy>=m.h-2)return {why:'edge'};
+      if(wx<2||wy<2||wx>=m.w-2||wy>=m.h-2)return 'edge';
       const index=wy*m.w+wx;
-      if(Geography.inTown(wx,wy,4)||m.townPublic?.[index]||m.districts.some(d=>wx>=d.box[0]&&wx<=d.box[2]&&wy>=d.box[1]&&wy<=d.box[3]))return {why:'town'};
-      if(relocating&&oldLand.has(key))return {why:'occupied'};
-      if (ownerCell.has(index)&&ownerCell.get(index)!==home?.id) return {why:'occupied'};
-      if(prior&&!construction&&!relocating&&!setback.has(key))return {impassable:!!m.solid[index]};
+      if(Geography.inTown(wx,wy,4)||m.townPublic?.[index]||
+         m.districts.some(d=>wx>=d.box[0]&&wx<=d.box[2]&&wy>=d.box[1]&&wy<=d.box[3]))return 'town';
+      if(claims.has(key)||!approach&&approaches.has(key))return 'occupied';
+      const oldBuilding=estateMap(m).building.get(index);
+      const ownFoundation=kind==='upgrade'&&!!own&&oldBuilding?.home.id===own.id;
+      const ownDoor=kind==='upgrade'&&key===Estates.cell(home.x+estateDoorOffset(home),home.y+home.h);
       const marsh=m.b[index]===2&&m.gk?.[index]===1;
       const scenery=m.o[index];
       const object=scenery>0&&scenery<7?{id:key+':'+scenery,key,scenery,type:scenery<4?'tree':'rock'}:null;
-      const built=kind==='upgrade'&&formerHouse.has(key);
-      // Reachability omits solid scenery. The quote still needs a reachable gate.
-      if(m.t[index]>1||marsh||m.keep[index]||m.doorApproaches?.has(index)||!m.seen[index]&&!object&&!built)return {why:'ground'};
-      if(m.solid[index]&&!object&&!built||m.occ.has(index))return {why:'occupied'};
-      if(construction&&!restoring&&P?.x===wx&&P.y===wy&&kind!=='plot')return {why:'you'};
-      if(kind==='plot'&&object)return {why:'ground'};
-      if(construction&&kind!=='house'&&key===door)return {why:'path'};
-      if(relocating&&structure.has(key)&&object)return {why:'occupied'};
-      return {object,impassable:!!m.solid[index]};
-    }
-    const exit=key=>{
-      const i=estateIndex(m,key);
-      return m.seen[i]&&!m.solid[i]&&!ownerCell.has(i)&&m.t[i]!==4&&!m.doorApproaches?.has(i);
-    };
-    if(kind==='house'||kind==='upgrade'||relocating){
-      const bad=footprint.map(key=>({key,why:read(key,true,false).why})).filter(e=>e.why);
-      if(bad.length)return {why:bad[0].why,errors:bad};
-      const prior=new Set(priorLand);
-      const readYard=key=>read(key,false,prior.has(key));
-      const blocked=[...setback].filter(key=>{
-        const {why,impassable,object}=readYard(key);
-        return why||structure.has(key)||impassable&&!object;
-      });
-      if(blocked.length)return {why:'setback',errors:blocked.map(key=>({key,why:'setback'}))};
-      const lot=kind==='house'&&g.boundaryChanged
-        ? Estates.shapedYard(blueprint,x,y,door,readYard,[...setback],g.boundary)
-        : Estates.starter(blueprint,x,y,door,readYard,priorLand,[...setback]);
-      if(lot.why)return {why:lot.why};
-      if(kind==='house'&&g.boundaryChanged)shaped=lot;
-      if(lot.missing)return {why:'yard',missing:lot.missing};
-      request=lot.cells;
-    }else if(kind==='land'){
-      request=Estates.expansion(home.land,request,key=>read(key,false,false));
-      if(!request.length)return {why:'disconnected'};
-    }
-    const quote=Estates.quote({kind,owned:priorLand,request,footprint,setback,fixed,door,preferred:relocating?null:home?.gate,read,exit,
-      shore:key=>estateWater(m,key),allowance:shaped?blueprint.yard:undefined});
-    if(shaped){
-      quote.redistributed=shaped.redistributed;
-      quote.omitted=shaped.omitted;
-      if(!quote.why){
-        const candidate={x,y,w:blueprint.w,h:blueprint.h,blueprint:blueprint.id,layout:2,land:quote.cells,gate:quote.gate};
-        const land=new Set(quote.cells), houseCells=new Set(footprint);
-        const yard=quote.cells.filter(key=>!houseCells.has(key));
-        const cleared=new Set(quote.objects.map(object=>object.key));
-        // Use the same footprint and gate validation after accounting for the quoted clearing.
-        const usable=key=>land.has(key)&&!houseCells.has(key)&&(!read(key,false,false).impassable||cleared.has(key));
-        quote.plotCell=yard.find(key=>usable(key)&&key!==door);
-        quote.stallCell=yard.find(key=>{
-          const [a,b]=Estates.xy(key), area=Estates.rect(a,b,2,3);
-          if(!area.every(usable)||area.includes(door)||!usable(Estates.cell(a,b+3)))return false;
-          const walkable=new Set(yard.filter(cell=>usable(cell)&&!area.includes(cell)));
-          return !!Estates.seedGate(door,land,walkable,exit,candidate.gate);
-        });
+      if(m.t[index]>1||marsh||m.keep[index]||m.doorApproaches?.has(index)&&!ownDoor||
+         !m.seen[index]&&!object&&!ownFoundation)return 'ground';
+      if(m.solid[index]&&!object&&!ownFoundation||m.occ.has(index))return 'occupied';
+      if(!approach&&!clearance&&!restoring&&kind!=='plot'&&P?.x===wx&&P.y===wy)return 'you';
+      if(object){
+        if(kind==='plot'||approach&&!house)return 'ground';
+        objects.set(object.id,object);
       }
+      return null;
     }
-    if(kind==='upgrade'&&!quote.why)quote.price+=blueprint.price-Estates.plan(home.blueprint).price;
-    if(relocating&&!quote.why)quote.price=0;
-    return quote;
+    const probe=(key,opts,reason=null)=>{
+      const found=read(key,opts);
+      if(found)errors.push({key,why:reason||found});
+    };
+    for(const key of cells)probe(key);
+    if(entrance)probe(entrance,{approach:true},'path');
+    if(house&&!restoring)for(const key of Estates.setback(x,y,blueprint.w,blueprint.h)){
+      if(key!==entrance)probe(key,{approach:true,clearance:true},'setback');
+    }
+    const occupiedAfter=new Set(cells);
+    for(const {key,approach} of translated){
+      if(occupiedAfter.has(key)||key===entrance)errors.push({key,why:'occupied'});
+      else probe(key,{approach},approach?'path':null);
+      if(!approach)occupiedAfter.add(key);
+    }
+    if(entrance&&!Estates.neighbors(entrance).some(key=>{
+      if(occupiedAfter.has(key))return false;
+      const i=estateIndex(m,key);
+      return m.seen[i]&&!m.solid[i]&&m.t[i]<=1;
+    }))errors.push({key:entrance,why:'path'});
+    const base=kind==='stall'?Estates.prices.stall:kind==='plot'?Farm.tillPrice:
+      kind==='upgrade'?blueprint.price-Estates.plan(home.blueprint).price:0;
+    return {why:errors[0]?.why||null,errors,cells,entrance,objects:[...objects.values()],
+      price:moving?0:base+objects.size*Estates.prices.clearance};
   }
   function estateReserveFoundation(m,b) {
-    const footprint=estateMap(m).building;
-    for(let y=b.y;y<b.y+b.h;y++)for(let x=b.x;x<b.x+b.w;x++){
-      const i=y*m.w+x;
-      footprint.set(i,b);
-      // Paid clearances have already been applied. An older restored foundation
-      // can still cover seeded scenery. Save it for when the home is removed.
-      if(!m.o[i])continue;
+    const state=estateMap(m),footprint=state.building;
+    const clear=(i,key)=>{
+      if(!m.o[i])return;
       (b.coveredScenery||=[]).push({i,object:m.o[i],forest:m.fo[i],solid:m.solid[i]});
       m.o[i]=0;m.fo[i]=0;m.solid[i]=0;
-      estateRedraw(m,Estates.cell(x,y));
+      estateRedraw(m,key);
+    };
+    for(const key of Estates.rect(b.x,b.y,b.w,b.h)){
+      const i=estateIndex(m,key);
+      footprint.set(i,b);
+      clear(i,key);
+    }
+    if(Estates.plan(b.home.blueprint)?.style!==2)return;
+    b.treeClearance=Estates.setback(b.x,b.y,b.w,b.h).map(key=>estateIndex(m,key));
+    for(const i of b.treeClearance){
+      state.treeClearance.set(i,(state.treeClearance.get(i)||0)+1);
+      if(m.o[i]<1||m.o[i]>3)continue;
+      state.clearedTrees.set(i,{object:m.o[i],forest:m.fo[i],solid:m.solid[i]});
+      m.o[i]=0;m.fo[i]=0;m.solid[i]=0;
+      estateRedraw(m,Estates.cell(i%m.w,Math.floor(i/m.w)));
     }
   }
   function estateReleaseScenery(m,b) {
+    const {treeClearance,clearedTrees}=estateMap(m);
+    for(const i of b.treeClearance||[]){
+      const count=treeClearance.get(i)-1;
+      if(count){treeClearance.set(i,count);continue;}
+      treeClearance.delete(i);
+      const previous=clearedTrees.get(i);
+      if(!previous)continue;
+      clearedTrees.delete(i);
+      if(estateMap(m).building.has(i))continue;
+      m.o[i]=previous.object;m.fo[i]=previous.forest;m.solid[i]=previous.solid;
+      estateRedraw(m,Estates.cell(i%m.w,Math.floor(i/m.w)));
+    }
     for(const {i,object,forest,solid} of b.coveredScenery||[]){
       m.o[i]=object;m.fo[i]=forest;m.solid[i]=solid;
       estateRedraw(m,Estates.cell(i%m.w,Math.floor(i/m.w)));
@@ -196,47 +176,28 @@
     const [x,y]=Estates.xy(key), id=Math.floor(x/CS)+1000*Math.floor(y/CS), canvas=m.chunks.get(id);
     if(canvas){canvas.width=canvas.height=0;m.chunks.delete(id);}
   }
-  function estateAddLand(m,h) {
-    if (!h.land) return;
-    const state=estateMap(m), cells=new Set(h.land);
-    for(const key of cells)state.owners.set(estateIndex(m,key),h.id);
-    for(const edge of Estates.boundary(cells)){
-      const id=estateEdge(estateIndex(m,edge.from),estateIndex(m,edge.to));
-      const gate=edge.from===h.gate?.from&&edge.to===h.gate?.to;
-      if(estateWater(m,edge.to)){
-        state.shore.set(id,{...edge,home:h.id});
-        for(const [x,y] of estateEdgeEnds(edge)){
-          const corner=Estates.cell(x,y);
-          state.shoreCorners.set(corner,(state.shoreCorners.get(corner)||0)+1);
-        }
-      }else{
-        (gate?state.gates:state.fences).set(id,{...edge,home:h.id});
-      }
-    }
+  function estateAddInstallations(m,h) {
+    const state=estateMap(m);
     for(const stall of Object.values(h.stalls||{})){
       state.stalls.set(stall.id,{...stall,home:h.id});
-      for(const key of Estates.rect(stall.x,stall.y,2,3))m.solid[estateIndex(m,key)]=1;
-      addEnt(m,{kind:'estatestall',solid:0,homeId:h.id,stallId:stall.id,x:stall.x,y:stall.y+3,r:h.r,
+      const prior=new Map();
+      for(const key of Estates.rect(stall.x,stall.y,2,3)){
+        const i=estateIndex(m,key);
+        prior.set(i,m.solid[i]);
+        m.solid[i]=1;
+      }
+      state.stalls.get(stall.id).prior=prior;
+      addEnt(m,{kind:'estatestall',solid:0,homeId:h.id,stallId:stall.id,x:stall.x,y:stall.y+3,r:m.reg[estateIndex(m,Estates.cell(stall.x,stall.y))],
         name:'Stable stall',sub:'Tended animals'});
     }
   }
-  function estateDropLand(m,h) {
-    if (!h.land) return;
+  function estateDropInstallations(m,h) {
     const state=estateMap(m);
-    for(const key of h.land)state.owners.delete(estateIndex(m,key));
-    for(const [id,edge] of state.shore)if(edge.home===h.id){
-      state.shore.delete(id);
-      for(const [x,y] of estateEdgeEnds(edge)){
-        const corner=Estates.cell(x,y), n=state.shoreCorners.get(corner)-1;
-        if(n)state.shoreCorners.set(corner,n);
-        else state.shoreCorners.delete(corner);
-      }
-    }
-    for(const edges of [state.gates,state.fences])
-      for(const [id,edge] of edges)if(edge.home===h.id)edges.delete(id);
-    for(const stall of Object.values(h.stalls||{})){
-      state.stalls.delete(stall.id);
-      for(const key of Estates.rect(stall.x,stall.y,2,3))m.solid[estateIndex(m,key)]=0;
+    for(const {id} of Object.values(h.stalls||{})){
+      const stall=state.stalls.get(id);
+      if(stall?.home!==h.id)continue;
+      state.stalls.delete(id);
+      for(const [index,solid] of stall.prior)m.solid[index]=solid;
     }
     m.ents=m.ents.filter(e=>e.homeId!==h.id||e.kind!=='estatestall'&&e.kind!=='estateanimal');
   }
@@ -257,16 +218,6 @@
       addEnt(m,{kind:'estateanimal',solid:0,animalId:id,stallId:a.stall,homeId:stall.home,species:a.species,
         sprite:species.sprite,tpl:species.sprite,x:stall.x,y:stall.y+2,ax:.5,ay:-.63,dir:'s',r:m.reg[i],name:a.name,sub:'Your stable'});
     }
-  }
-  function estateCrossesFence(m,x,y,nx,ny) {
-    if(!m?.estates?.fences.size)return false;
-    x=Math.round(x);y=Math.round(y);nx=Math.round(nx);ny=Math.round(ny);
-    if(x===nx&&y===ny)return false;
-    const i=y*m.w+x,j=ny*m.w+nx;
-    const blocked=(a,b)=>m.estates.fences.has(estateEdge(a,b));
-    if(x===nx||y===ny)return blocked(i,j);
-    const h=y*m.w+nx,v=ny*m.w+x;
-    return blocked(i,h)||blocked(i,v)||blocked(h,j)||blocked(v,j);
   }
   function estateBuilding(m,b) {
     const {home:h}=b, design=Estates.plan(h.blueprint);
@@ -532,39 +483,9 @@
     return c;
   }
   const PAINT_COLORS={wall:Content.PAINT.wall[0][1],roof:Content.PAINT.roof[0][1]};
-  function estateEdgeEnds(edge) {
-    const [x,y]=Estates.xy(edge.from);
-    const horizontal=edge.side===0||edge.side===2;
-    const bx=x+Number(edge.side===1),by=y+Number(edge.side===2);
-    return [[bx,by],[bx+Number(horizontal),by+Number(!horizontal)]];
-  }
-  function drawEstatePost(g,x,y) {
-    const art=estatePicture('fence-post');
-    if(art)g.drawImage(art,x-1.5,y-9,3,9);
-  }
-  function drawEstateEdge(g,edge,ox,oy,gate=false) {
-    const [[x1,y1],[x2,y2]]=estateEdgeEnds(edge).map(([x,y])=>[x*T-ox,y*T-oy]);
-    if(edge.shore){
-      g.strokeStyle='#8be6ef';
-      g.lineWidth=1.5;
-      g.setLineDash([3,2]);g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();g.setLineDash([]);
-      return;
-    }
-    if(gate) {
-      drawEstatePost(g,x1,y1);
-      drawEstatePost(g,x2,y2);
-      return;
-    }
-    const horizontal=y1===y2;
-    const art=estatePicture(horizontal?'fence-kit':'fence-side');
-    if(!art)return;
-    if(horizontal)g.drawImage(art,x1,y1-8,T,9);
-    else g.drawImage(art,x1-2,y1-6,4,T+6);
-  }
   function drawEstatePreview(g,ghost,ox,oy) {
     const quote=ghost.quote;
     g.save();
-    for(const edge of quote?.edges||[])drawEstateEdge(g,edge,ox,oy,edge.from===quote.gate?.from&&edge.to===quote.gate?.to);
     for(const object of quote?.objects||[]){
       const [x,y]=Estates.xy(object.key);
       g.fillStyle='#d6a24d80';g.fillRect(x*T-ox,y*T-oy,T,T);
@@ -590,8 +511,7 @@
     g.restore();
   }
   function drawEstateGround(g,m,ox,oy,x0,y0,x1,y1) {
-    if(!m.estates?.owners.size)return;
-    const soil=estatePicture('tilled-soil'), bedding=m.estates.stalls.size&&img('g/dry.webp');
+    const soil=estatePicture('tilled-soil'), bedding=m.estates?.stalls.size&&img('g/dry.webp');
     if(bedding?.ok)for(const stall of m.estates.stalls.values()){
       if(stall.x+2<x0||stall.x>x1||stall.y+3<y0||stall.y>y1)continue;
       g.globalAlpha=.72;
@@ -624,24 +544,6 @@
         }
         if(e.tending==='Weed'){
           g.fillStyle='#79814c';g.fillRect(x+T*.52,y+T*.56,1.8,1.7);
-        }
-      }
-    }
-    if(tallyView)return;
-    const shoreCorners=m.estates.shoreCorners;
-    const terminals=new Set();
-    for(const [edges,gate] of [[m.estates.fences,false],[m.estates.gates,true]]){
-      for(const edge of edges.values()){
-        const [x,y]=Estates.xy(edge.from);
-        if(x>=x0-1&&x<=x1+1&&y>=y0-1&&y<=y1+1){
-          drawEstateEdge(g,edge,ox,oy,gate);
-          if(!gate)for(const [px,py] of estateEdgeEnds(edge)){
-            const corner=Estates.cell(px,py);
-            if(shoreCorners.has(corner)&&!terminals.has(corner)){
-              drawEstatePost(g,px*T-ox,py*T-oy);
-              terminals.add(corner);
-            }
-          }
         }
       }
     }

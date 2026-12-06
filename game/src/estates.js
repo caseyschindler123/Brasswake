@@ -1,12 +1,12 @@
 /* World estate geometry and the one-time transition from abstract property. */
 const Estates = (() => {
-  const prices = Object.freeze({ land:25, stall:400, clearance:100 });
+  const prices = Object.freeze({ stall:400, clearance:100 });
   const tiers = Object.freeze([
-    {id:'cottage',name:'Cottage',w:5,h:5,old:[3,3],yard:40,floors:1,price:4000,chest:10,shape:0},
-    {id:'homestead',name:'Homestead',w:7,h:6,old:[5,4],yard:52,floors:1,price:14000,chest:20,shape:4},
-    {id:'great-house',name:'Great house',w:9,h:7,old:[7,5],yard:108,floors:2,price:32000,chest:30,shape:7},
-    {id:'manor',name:'Manor',w:12,h:9,old:[9,7],yard:158,floors:3,price:60000,chest:40,shape:9},
-    {id:'castle',name:'Castle',w:18,h:14,old:[14,10],yard:256,floors:3,price:150000,chest:60,shape:9},
+    {id:'cottage',name:'Cottage',w:5,h:5,old:[3,3],floors:1,price:4000,chest:10,shape:0},
+    {id:'homestead',name:'Homestead',w:7,h:6,old:[5,4],floors:1,price:14000,chest:20,shape:4},
+    {id:'great-house',name:'Great house',w:9,h:7,old:[7,5],floors:2,price:32000,chest:30,shape:7},
+    {id:'manor',name:'Manor',w:12,h:9,old:[9,7],floors:3,price:60000,chest:40,shape:9},
+    {id:'castle',name:'Castle',w:18,h:14,old:[14,10],floors:3,price:150000,chest:60,shape:9},
   ].map(Object.freeze));
   const names = Object.freeze(['Tallyport','Brackwater','Haverly','Four Fords','Cinderwick','Kell','Highwatch','Aldermoot']);
   const catalog = Object.freeze(names.flatMap((town,i)=>tiers.slice(0,i===7?5:4).map(tier=>
@@ -116,155 +116,6 @@ const Estates = (() => {
     const [x,y]=xy(key);
     return directions.map(([dx,dy])=>cell(x+dx,y+dy));
   };
-  function flood(start, cells) {
-    const seen = new Set();
-    if (!cells.has(start)) return seen;
-    const queue = [start];
-    seen.add(start);
-    for (const key of queue) for (const next of neighbors(key)) {
-      if (cells.has(next) && !seen.has(next)) { seen.add(next); queue.push(next); }
-    }
-    return seen;
-  }
-  const nominalYards = new Map();
-  function starter(blueprint, x, y, door, read=()=>({}), owned=[], required=[]) {
-    if(owned.length)return growYard(blueprint,x,y,door,read,owned,undefined,required);
-    const [dx,dy]=xy(door), localDoor=cell(dx-x,dy-y);
-    const id=[blueprint.w,blueprint.h,blueprint.yard,localDoor,required.length].join('/');
-    if(!nominalYards.has(id)){
-      const localRequired=required.map(key=>{const [a,b]=xy(key);return cell(a-x,b-y);});
-      const nominal=growYard(blueprint,0,0,localDoor,()=>({}),[],null,localRequired);
-      nominalYards.set(id,nominal.cells.slice(blueprint.w*blueprint.h).map(xy));
-    }
-    const nearby=nominalYards.get(id).map(([a,b])=>cell(x+a,y+b)).filter(key=>!read(key).why);
-    const retained=flood(door,new Set(nearby));
-    return growYard(blueprint,x,y,door,read,[],retained,required);
-  }
-  function growYard(blueprint, x, y, door, read, owned, preferred=new Set(), required=[], extraRadius=0) {
-    const { w, h, yard } = blueprint;
-    const footprint = rect(x, y, w, h), building = new Set(footprint);
-    const prior = new Set(owned.filter(key => !building.has(key)));
-    if (read(door).why) return { cells: footprint, missing: yard };
-    const radius = extraRadius || Math.ceil((Math.sqrt((w-h)**2 + 4*(w*h+yard)) - w - h) / 4) + 2;
-    const frontier = new Map(), visited = new Set(), selected = new Set();
-    const sides = [0, 0, 0, 0];
-    const rank = (a,b)=>a.distance-b.distance || b.shared-a.shared ||
-      sides[a.side]-sides[b.side] || a.yy-b.yy || a.xx-b.xx;
-    function offer(key) {
-      if (visited.has(key) || building.has(key)) return;
-      visited.add(key);
-      const [xx,yy] = xy(key);
-      const dx = Math.max(x-xx, 0, xx-x-w+1), dy = Math.max(y-yy, 0, yy-y-h+1);
-      if (Math.max(dx,dy)>radius || read(key).why) return;
-      const side = dy>=dx ? (yy<y ? 0 : 2) : (xx<x ? 3 : 1);
-      frontier.set(key,{key,xx,yy,side,distance:dx+dy,
-        shared:neighbors(key).filter(next=>selected.has(next)||building.has(next)).length});
-    }
-    function take(key, side) {
-      frontier.delete(key);
-      selected.add(key);
-      sides[side]++;
-      for (const next of neighbors(key)) {
-        if(frontier.has(next))frontier.get(next).shared++;
-        else offer(next);
-      }
-    }
-    offer(door);
-    let count = prior.size;
-    for(const key of flood(door,new Set(required))){
-      const candidate=frontier.get(key);
-      if(!candidate)continue;
-      take(key,candidate.side);
-      if(!prior.has(key))count++;
-    }
-    // Reserve one usable stall-sized patch and its approach on a fresh lot
-    // when the terrain permits. A uniformly thin apron can strand every stall.
-    if(preferred===null&&(frontier.has(door)||selected.has(door))){
-      const candidates=[];
-      for(const sideX of [x-2,x+w])for(let top=y;top<=y+h-3;top++)candidates.push(rect(sideX,top,2,4));
-      for(let left=x;left<x+w-1;left++)candidates.push(rect(left,y+h,2,4));
-      const anchor=[...candidates].filter(patch=>!patch.includes(door)&&patch.every(key=>!read(key).why))
-        .sort((a,b)=>a.filter(key=>read(key).impassable).length-b.filter(key=>read(key).impassable).length)
-        .at(0);
-      if(anchor){
-        const target=new Set(anchor);
-        const [dx,dy]=xy(door);
-        for(let ix=x-1;ix<=x+w;ix++)target.add(cell(ix,dy));
-        for(const xx of [x-1,x+w])for(let yy=y;yy<dy;yy++)target.add(cell(xx,yy));
-        const apron=flood(door,new Set([...target].filter(key=>!building.has(key)&&!read(key).why)));
-        if(anchor.every(key=>apron.has(key))){
-          for(const key of apron){
-            const candidate=frontier.get(key);
-            if(candidate&&(anchor.includes(key)||count<yard-8)){
-              take(key,candidate.side);
-              count++;
-            }
-          }
-        }
-      }
-    }
-    if(preferred)for(const key of preferred){
-      const candidate=frontier.get(key);
-      if(!candidate)continue;
-      take(key,candidate.side);
-      count++;
-    }
-    while (frontier.size && (!selected.has(door) || count < yard)) {
-      let best=null;
-      for(const candidate of frontier.values())if(!best||rank(candidate,best)<0)best=candidate;
-      take(best.key,best.side);
-      if (!prior.has(best.key)) count++;
-    }
-    return { cells:[...footprint,...selected], missing:Math.max(0,yard-count) };
-  }
-  function shapedYard(blueprint,x,y,door,read,required,bounds) {
-    const [left,top,right,bottom]=bounds;
-    const width=right-left+1,height=bottom-top+1;
-    if(width<=0||height<=0||width*height>1024)return {why:'extent'};
-    const fits=key=>{
-      const [a,b]=xy(key);
-      return a>=left&&a<=right&&b>=top&&b<=bottom;
-    };
-    if(!required.every(fits))return {why:'setback'};
-    const building=new Set(rect(x,y,blueprint.w,blueprint.h));
-    const dry=rect(left,top,width,height).filter(key=>!building.has(key)&&!read(key).why);
-    const connected=flood(door,new Set(dry));
-    const radius=Math.max(width,height,8);
-    const lot=growYard(blueprint,x,y,door,read,[],connected,required,radius);
-    return {...lot,resetBounds:bounds,redistributed:lot.cells.filter(key=>!fits(key)).length,
-      omitted:width*height-building.size-connected.size};
-  }
-  function expansion(owned, request, read) {
-    const prior = new Set(owned);
-    const eligible = new Set([...prior,...request.filter(key=>!prior.has(key)&&!read(key).why)]);
-    return [...flood(owned[0],eligible)].filter(key=>!prior.has(key));
-  }
-  function boundary(cells) {
-    return [...cells].flatMap(from=>neighbors(from).flatMap((to,side)=>cells.has(to)?[]:[{from,to,side}]));
-  }
-  function seedGate(door, cells, walkable, exits, preferred) {
-    const reached = flood(door,walkable);
-    const edges=boundary(cells).filter(e=>reached.has(e.from)&&exits(e.to));
-    return edges.find(e=>e.from===preferred?.from&&e.to===preferred?.to) ||
-      edges.find(e=>e.side===2 && xy(e.from)[0]===xy(door)[0]) || edges[0] || null;
-  }
-  function yardPath(start,end,walkable) {
-    if(!walkable.has(start)||!walkable.has(end))return [];
-    const origin=new Map([[start,null]]), queue=[start];
-    for(const cell of queue){
-      if(cell===end){
-        const route=[];
-        for(let next=end;next!=null;next=origin.get(next))route.push(next);
-        return route.reverse();
-      }
-      for(const next of neighbors(cell)){
-        if(!walkable.has(next)||origin.has(next))continue;
-        origin.set(next,cell);
-        queue.push(next);
-      }
-    }
-    return [];
-  }
   function validHome(home,width,height) {
     const blueprint=plan(home.blueprint);
     const valid=key=>{
@@ -274,47 +125,12 @@ const Estates = (() => {
     };
     const matching = blueprint && (home.w===blueprint.w&&home.h===blueprint.h ||
       !home.layout&&home.w===blueprint.old[0]&&home.h===blueprint.old[1]);
-    if(!matching||
-      !valid(cell(home.x,home.y))||!valid(cell(home.x+home.w-1,home.y+home.h))||
-      !Array.isArray(home.land)||home.land.length>4096||!home.land.every(valid))return false;
-    const cells=new Set(home.land);
-    return rect(home.x,home.y,home.w,home.h).every(key=>cells.has(key)) &&
-      valid(home.gate?.from)&&cells.has(home.gate.from)&&valid(home.gate.to)&&!cells.has(home.gate.to)&&
-      neighbors(home.gate.from).includes(home.gate.to)&&
+    return !!matching&&Number.isSafeInteger(home.x)&&Number.isSafeInteger(home.y)&&
+      valid(cell(home.x,home.y))&&valid(cell(home.x+home.w-1,home.y+home.h))&&
       Object.values(home.cleared||{}).every(o=>valid(o?.key)&&Number.isInteger(o.scenery)&&o.scenery>0&&o.scenery<7)&&
-      Object.values(home.stalls||{}).every(s=>typeof s?.id==='string'&&valid(cell(s.x,s.y))&&
-        rect(s.x,s.y,2,3).every(key=>cells.has(key)));
+      Object.values(home.stalls||{}).every(s=>typeof s?.id==='string'&&Number.isSafeInteger(s.x)&&
+        Number.isSafeInteger(s.y)&&rect(s.x,s.y,2,3).every(valid)&&valid(cell(s.x,s.y+3)));
   }
-  function quote({kind,owned=[],request,footprint=[],setback=[],fixed=[],door,preferred,read,exit,shore=()=>false,allowance}) {
-    const prior = new Set(owned);
-    const cells = new Set([...prior,...request]);
-    const objects = new Map();
-    const errors = [];
-    if (cells.size>4096) return {why:'extent',errors,price:0,objects:[],cells:[...cells]};
-    if (!cells.size || flood(cells.values().next().value,cells).size!==cells.size)
-      return {why:'disconnected',errors,price:0,objects:[],cells:[...cells]};
-    const building = new Set(footprint), ring = new Set(setback), reserved = new Set(fixed);
-    const walkable = new Set();
-    for (const key of cells) {
-      const construction=building.has(key);
-      const clearance=ring.has(key);
-      const {why,object,impassable}=read(key,construction,prior.has(key));
-      const blocked=reserved.has(key);
-      if(clearance&&(why||blocked||impassable&&!object))errors.push({key,why:'setback'});
-      else if(why||construction&&blocked)errors.push({key,why:why||'occupied'});
-      if((construction||clearance)&&object&&!why&&!blocked)objects.set(object.id,object);
-      if(!why&&(!impassable||clearance&&object)&&!construction&&!blocked)walkable.add(key);
-    }
-    if (footprint.some(key=>!cells.has(key))) errors.push({why:'property'});
-    for(const key of ring)if(!cells.has(key))errors.push({key,why:'setback'});
-    const gate = errors.length ? null : seedGate(door,cells,walkable,exit,preferred);
-    const added = cells.size-prior.size;
-    const extra=allowance==null?0:Math.max(0,added-building.size-allowance);
-    const price = (kind==='land'?added*prices.land:kind==='stall'?prices.stall:extra*prices.land) + objects.size*prices.clearance;
-    return {kind,why:errors[0]?.why||(!gate?'path':null),errors,cells:[...cells],
-      gate,route:allowance!=null&&gate?yardPath(door,gate.from,walkable):[],edges:boundary(cells).map(edge=>shore(edge.to)?{...edge,shore:true}:edge),objects:[...objects.values()],added,price,extra};
-  }
-  // Individual deeds use a stable key even when identical scrolls share the bag.
   function normalizeDeeds(slot) {
     if (!Array.isArray(slot.deeds)) return;
     const used = new Set();
@@ -334,7 +150,8 @@ const Estates = (() => {
     const modern = world.homes?.some(home => plan(home?.blueprint)
       || (home?.id && Number.isFinite(home.x) && Number.isFinite(home.y)))
       || world.slots?.some(slot => slot?.deeds?.some(deed => plan(deed?.blueprint)))
-      || Object.values(world.farm?.sightings || {}).some(sighting => sighting?.attempt);
+      || Object.keys(world.farm?.parcels||{}).length||Object.keys(world.farm?.stable?.animals||{}).length
+      || world.farm?.stable?.capacity>0||Object.values(world.farm?.sightings || {}).some(sighting => sighting?.attempt);
     if (modern) world.estateVersion = 1;
     else if (world.estateVersion !== 1) {
       // Shape/material scrolls still have a working placement path.
@@ -367,6 +184,6 @@ const Estates = (() => {
     }
     return world;
   }
-  return {catalog,plan,stock,architect,structure,entryProfile,roomLayout,prices,cell,xy,rect,setback,starter,shapedYard,expansion,boundary,neighbors,flood,quote,validHome,resetLegacy,normalizeDeeds,preservePaidEstates};
+  return {catalog,plan,stock,architect,structure,entryProfile,roomLayout,prices,cell,xy,rect,setback,neighbors,validHome,resetLegacy,normalizeDeeds,preservePaidEstates};
 })();
 if (typeof module!=='undefined') module.exports = Estates;

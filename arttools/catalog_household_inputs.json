@@ -1,0 +1,52 @@
+{
+  "generator": "OpenAI built-in ImageGen",
+  "archive": "work/regional-batch/housing-evidence/39-catalog/sources",
+  "walls": {
+    "prompt": "Generate a production RGB texture atlas of four flat medieval game wall material samples, 2x2 equal square cells edge to edge with no separator and no perspective. EXACT cells: upper left Brackwater gray-brown narrow weathered lapped cedar boards with subtle irregular quiet shadow lines about 9 courses, dark fibers and rough bevels, NEVER stark white lines; upper right Four Fords limewashed honey-beige sandstone actual thin irregular mortar joints and subtle masonry pocks, weather worn small brown areas with no orange plywood; lower left Haverly dark honey timber gable wattle plank infill with occasional darker upright structural timber, rough grain and low contrast seams, not black; lower right Highwatch rounded dark pine logs with light weathered sapwood, chinking in deep narrow organic joints, scales credible with 8 courses. Painterly realistic high fidelity medieval RPG art. Shadows diffuse and minimized so all samples wrap; each cell independent, no deliberate border lines. Entire 2x2 matrix full bleed. No ornaments, openings, structure edges, light hotspots, vegetation, label, text, or background.",
+    "dimensions": [
+      1254,
+      1254
+    ],
+    "sha256": "6f9a9d5243d11c7cfc4a1fc4c47050a578454178ce365d222213b8163950cf5a",
+    "cells": [
+      "Brackwater cedar",
+      "Four Fords sandstone",
+      "Haverly wattle",
+      "Highwatch pine"
+    ]
+  },
+  "plants": {
+    "prompt": "Game prop sprite atlas for a medieval fantasy RPG, exact regular 4 columns by 2 rows of separated transparent cells, use ALL EIGHT CELLS, margin and space between all. Each cell contains one single small cultivar clump with roots gathered at one shared bottom point. 2:1 diagonal isometric camera looking down 35 degrees, leaves and individual stems naturally splayed, tiny soft self shadows, detailed realistic painted look for a game, no outlines. Row 1 left to right: fresh young oat shoots, mature stalks of oats topped with tan hanging grains, young carrot foliage, mature upright feathery carrot tops with tiny bit of orange root shoulders at soil level. Row 2: small dusk clover dark pink florets, believable green low pear nursery bush with small bronze fruit, golden blue-grey grain barley sheaf still growing with standing stems and long awns, restrained sparse pale blue glassbell flowers with interesting branching stems. Each clump separate, no ground bed, no casts outside its transparent cell, all footprints compact and visible and no black outline. No text.",
+    "dimensions": [
+      1774,
+      887
+    ],
+    "sha256": "89d07eef22332f4cfafeb419502b87aadd5fdcdce36338275011d268ee5516c4",
+    "cells": [
+      "oat shoots",
+      "oats",
+      "carrot shoots",
+      "carrot",
+      "clover",
+      "pear",
+      "barley",
+      "glassbell"
+    ]
+  },
+  "interiors": {
+    "prompt": "Exact 3 columns by 2 rows sprite atlas of six medieval inn/home furnishings for an isometric RPG, separated evenly aligned cells on a clean transparent alpha background. Every prop strictly from one consistent orthographic 2:1 isometric camera at 45 degrees rotation (visible supporting feet, faces recede on both diagonals), from above 35 degrees, footprint axes run southwest/southeast, natural volume and low contrast contact shade on props only. First row left to right: an oak bed with folded pale oatmeal quilt and simple wooden headboard, small round trestle table with a bowl, high back wooden seat. Second row left to right: rough-oak short low storage chest with iron corner straps, low freestanding simple stocked oak shelf (called a low bookcase), a modest 2-seat oak bench with joined legs. Four Fords, simple warm English medieval inn, muted ochre woods, honest dimensions, open leg spaces and high fidelity life-like painterly pixel-render-ready texture, no bright outlines, no characters, no floor or scenery, all cells separated with generous transparent gutter and no text.",
+    "dimensions": [
+      1536,
+      1024
+    ],
+    "sha256": "a4d6311e6f11d5558b147c207ebabcb68bb96d301685681306c8288538d961ba",
+    "cells": [
+      "bed",
+      "round table",
+      "stool",
+      "chest",
+      "shelf",
+      "bench"
+    ]
+  }
+}

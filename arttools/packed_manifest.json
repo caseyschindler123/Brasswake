@@ -2116,6 +2116,33 @@
     ]
   },
   {
+    "path": "art/estates/catalog-interiors.webp",
+    "size": 34484,
+    "sha256": "265c22c11382483e8c9681457a821e05471fbab0171ca25b0dc19364b6d1682b",
+    "dimensions": [
+      384,
+      256
+    ]
+  },
+  {
+    "path": "art/estates/catalog-plants.webp",
+    "size": 52256,
+    "sha256": "5cdacf0ec9209cc6a1bd958c2f6035f96bc067b31a255dd3727b7e87fcca1403",
+    "dimensions": [
+      384,
+      192
+    ]
+  },
+  {
+    "path": "art/estates/catalog-walls.webp",
+    "size": 39698,
+    "sha256": "61aa10b665ed87e93719161b165ed52658828eb6774ea343101f1020d4ce4344",
+    "dimensions": [
+      384,
+      384
+    ]
+  },
+  {
     "path": "art/estates/fence-kit.webp",
     "sha256": "21d6490db8f46aea8fbb6bd4e88d0fd9ec66e5c768737b3b32a287d9364a410c",
     "size": 3954,

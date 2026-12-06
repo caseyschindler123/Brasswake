@@ -166,7 +166,7 @@ const FarmField = (() => {
     const tuning=gradeTuning[species==='hart'?1:a.rarity];
     if(!sight.attempt){
       const stall=Farm.freeStalls(f)[0];
-      if(f.stable.stalls&&!stall)return null;
+      if(!Farm.stallFree(f))return null;
       if(!Farm.spendFood(s,req.key))return null;
       sight.attempt={v:1,owner:s.uid,tamed:0,patience:100,step:0,rev:0,plate:req.plate,...(stall?{stall}:{})};
     }

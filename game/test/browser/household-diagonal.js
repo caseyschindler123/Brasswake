@@ -53,6 +53,15 @@ module.exports = ({surface}) => {
       return require('node:crypto').createHash('sha256').update(png).digest('hex');
     };
     for(const side of ['east','south']){
+      if(info.project.name.startsWith('phone')){
+        await frame.evaluate(({side,x,y,w,h})=>{
+          const {P,draw}=Scene.debug();
+          const fx=x+w*(side==='east'?.96:.62),fy=y+h*(side==='south'?.96:.53);
+          P.fx=side==='east'?x+w+.6:fx;P.fy=side==='south'?y+h+.6:fy;
+          Scene.FX.viewport({top:66},{fx:2*fx-P.fx,fy:2*fy-P.fy});
+          draw();
+        },{side,...site});
+      }
       const motion=await frame.evaluate(({side,site:{x,y,w,h}})=>{
         const {world,draw,zoom}=Scene.debug(),template=world.ents.find(e=>e.npcLook&&!e.hidden);
         const stage=document.querySelector('#stage');
@@ -60,7 +69,7 @@ module.exports = ({surface}) => {
         const old=world.ents.findIndex(e=>e.id==='window-resident');
         if(old>=0)world.ents.splice(old,1);
         const b=world.blds.find(b=>b.home?.id==='window-house');
-        const levels=side==='east'?[1,0,2]:[0];
+        const levels=side==='east'?[1,0,2]:[0,1,2];
         const actor={...template,id:'window-resident',kind:'folk',solid:0,sv:0,hidden:false,ax:0,ay:0,
           venueFloor:null,tx:null,ty:null,busy:false,wander:0,chase:0};
         world.ents.push(actor);
@@ -109,6 +118,12 @@ module.exports = ({surface}) => {
       await screenshot(page,info,side+'-resident-after-420ms');
       expect(await closeup(motion.bounds,side+'-window-after-420ms-detail')).not.toBe(first);
     }
+    if(info.project.name.startsWith('phone'))await frame.evaluate(({x,y,w,h,look})=>{
+      const {P,draw}=Scene.debug();
+      P.fx=x+w-1;P.fy=y+h+3;
+      Scene.FX.viewport({},look);
+      draw();
+    },site);
     const startZoom=await frame.evaluate(()=>Scene.debug().zoom);
     await frame.evaluate(()=>{
       const canvas=document.querySelector('#stage canvas.game'), rect=canvas.getBoundingClientRect();
@@ -203,19 +218,32 @@ module.exports = ({surface}) => {
       for(const magnification of ['normal','fractional']){
         const previousZoom=await frame.evaluate(()=>Scene.debug().zoom);
         for(const side of ['east','south']){
-          const capture=await frame.evaluate(side=>{
+          const capture=await frame.evaluate(({side,mount})=>{
             const {zoom,draw,world,P}=Scene.debug();
             const home=world.blds.find(b=>b.home?.id==='shutter-proof');
-            const x=home.x+home.w*(side==='east'?.96:.54);
-            const y=home.y+home.h*(side==='south'?.96:.54);
-            Scene.FX.viewport({}, {fx:2*x-P.fx,fy:2*y-P.fy});
-            draw();
-            const stage=document.querySelector('#stage'), width=stage.clientWidth/zoom,height=stage.clientHeight/zoom;
-            return {zoom,leaves:Scene.debug().householdWindows().shutters.filter(s=>s.id==='shutter-proof'
-              &&s.bounds[0]>12&&s.bounds[1]>12&&s.bounds[2]<width-12&&s.bounds[3]<height-12)};
-          },side);
+            const stage=document.querySelector('#stage'),width=stage.clientWidth/zoom,height=stage.clientHeight/zoom;
+            function inspect(along,rise){
+              const x=home.x+home.w*(side==='east'?.96:along)-rise;
+              const y=home.y+home.h*(side==='south'?.96:along)-rise;
+              // Keep the observer just outside this frontage so the tighter
+              // camera can follow the secondary focus without raising a cutaway.
+              P.fx=side==='east'?home.x+home.w+.65:x;
+              P.fy=side==='south'?home.y+home.h+.65:y;
+              Scene.FX.viewport({}, {fx:2*x-P.fx,fy:2*y-P.fy});
+              draw();
+              return Scene.debug().householdWindows().shutters.filter(s=>s.id==='shutter-proof'
+                &&s.side===side&&s.mount===mount&&(mount!=='open'||s.large)
+                &&s.bounds[0]>12&&s.bounds[1]>12&&s.bounds[2]<width-12&&s.bounds[3]<height-12);
+            }
+            // A wider view can crop the edge-on leaf on one side of a bay.
+            for(const rise of [0,2.4,4.8,-1.5])for(const along of [.54,.34,.72,.18,.83]){
+              const leaves=inspect(along,rise);
+              if(leaves.some(s=>mount!=='open'||s.faceWidth/s.edgeWidth<3.2))return {zoom,leaves};
+            }
+            return {zoom,leaves:[]};
+          },{side,mount});
           const leaves=capture.leaves.filter(s=>s.side===side&&s.mount===mount&&(mount!=='open'||s.large));
-          const item=leaves.sort((a,b)=>a.floor-b.floor||a.faceWidth/a.edgeWidth-b.faceWidth/b.edgeWidth)[0];
+          const item=leaves.sort((a,b)=>a.faceWidth/a.edgeWidth-b.faceWidth/b.edgeWidth||a.floor-b.floor)[0];
           if(!item&&mount==='partly')continue;
           expect(item,blueprint+' '+side+' '+magnification).toBeTruthy();
           expect(item.edgeWidth*capture.zoom).toBeGreaterThan(1.3);
@@ -261,7 +289,7 @@ module.exports = ({surface}) => {
         sites.sort((a,b)=>a.clutter-b.clutter||a.quote.price-b.quote.price);
         if(!sites.length)throw Error('No roof proof parcel in region '+region);
         const {x,y,quote}=sites[0];
-        Scene.hop(...Estates.xy(quote.gate.to));
+        Scene.hop(...Estates.xy(quote.entrance));
         const {P}=Scene.debug();
         Scene.FX.viewport({}, {fx:2*(x+plan.w*.51)-P.fx,fy:2*(y+plan.h*.44)-P.fy});
         return {x,y,quote};
@@ -388,8 +416,9 @@ module.exports = ({surface}) => {
         return {x:left,y:top,width:right-left,height:bottom-top};
       },{site,width:record.width,depth:record.depth,floors});
       const windows=await frame.evaluate(()=>{
-        const samples=Scene.debug().householdWindows().samples.filter(w=>w.id==='diagonal-catalog');
-        return [...new Set(samples.map(w=>[w.floor,w.side].join(':')))].sort();
+        const {samples,shutters}=Scene.debug().householdWindows();
+        const opened=[...samples,...shutters].filter(w=>w.id==='diagonal-catalog');
+        return [...new Set(opened.map(w=>[w.floor,w.side].join(':')))].sort();
       });
       expect(new Set(windows.map(w=>Number(w[0])))).toEqual(new Set(Array.from({length:floors},(_,i)=>i)));
       expect(windows.some(w=>w.endsWith('south'))).toBe(true);
@@ -516,74 +545,46 @@ module.exports = ({surface}) => {
     expect(errors).toEqual([]);
   });
 
-  test('diagonal fence editing displays the automatic quote and cancels without spending', async ({page},info)=>{
+  test('an unfenced blueprint preview can move and cancel without spending',async({page},info)=>{
     test.setTimeout(115000);
     const frame=await surface(page);
     const site=await frame.evaluate(()=>{
-      const blueprint=Estates.plan('1-cottage');
+      const blueprint=Estates.plan('1-cottage'),{world}=Scene.debug();
       for(let y=950;y<1010;y+=3)for(let x=365;x<411;x+=2){
         const q=Scene.estateFits({kind:'house',blueprint,x,y});
-        if(!q.why){
-          __bw.S.deeds=[{blueprint:blueprint.id}];
-          __bw.S.gold=5000;
-          Scene.warp(...Estates.xy(q.gate.to));
-          return [x,y];
-        }
+        if(q.why||q.objects.length)continue;
+        const [a,b]=Estates.xy(q.entrance),front=[a,b+2];
+        if(world.solid[front[1]*world.w+front[0]])continue;
+        __bw.S.deeds=[{blueprint:blueprint.id}];
+        __bw.S.gold=5000;
+        Scene.warp(...front);
+        return [x,y];
       }
-      throw Error('No valid boundary editor fixture');
+      throw Error('No valid unfenced placement fixture');
     });
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
     await frame.locator('#nav [data-t=bag]').click();
     const coach=frame.locator('#coach [data-a=coachok]');
     if(await coach.isVisible())await coach.click();
     await frame.locator('[data-a=bagdeed]').first().click();
     await frame.locator('[data-a=placedeed]').click();
-    const initial=await frame.evaluate(([x,y])=>{
-      const ghost=Scene.ghostNow();
-      let quote=Scene.estateFits({...ghost,x,y});
-      if(quote.why){
-        // Region entry may spawn an occupant after the first site was surveyed.
-        const nearby=[];
-        for(let dy=-8;dy<=8;dy++)for(let dx=-8;dx<=8;dx++)nearby.push([x+dx,y+dy]);
-        const valid=nearby.find(([a,b])=>!Scene.estateFits({...ghost,x:a,y:b}).why);
-        if(!valid)throw Error('No eligible placement after region entry');
-        [x,y]=valid;
-      }
-      Scene.ghost({...ghost,x,y});__bw.HOST.ghostMoved();
-      quote=Scene.ghostNow().quote;
-      if(quote.why)throw Error('Fence fixture: '+quote.why);
-      return quote.price;
+    const point=await frame.evaluate(([x,y])=>{
+      Scene.debug().draw();
+      return Scene.projectGround(x+2.63,y+2.63);
     },site);
-    await frame.getByRole('button',{name:'Set fence',exact:true}).click();
-    expect(await frame.evaluate(()=>Scene.ghostNow().quote.price)).toBe(initial);
-    await expect(frame.locator('#placebar')).toContainText('40 included');
-    await frame.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
-    const points=await frame.evaluate(()=>{
-      const [left,top,right,bottom]=Scene.ghostNow().boundary;
-      const rect=document.querySelector('#stage').getBoundingClientRect();
-      const coords=[[left,(top+bottom+1)/2],[(left+right+1)/2,top],
-        [right+1,(top+bottom+1)/2],[(left+right+1)/2,bottom+1]];
-      return coords.map(([x,y],i)=>{
-        const start=Scene.projectGround(x,y);
-        const end=Scene.projectGround(x+(i===0?-2:i===2?2:0),y+(i===1?-2:i===3?2:0));
-        return [start,end].map(([px,py])=>[rect.x+px,rect.y+py]);
-      });
-    });
-    const offset=(await page.locator('iframe').boundingBox()).y;
-    const dialog=await frame.locator('#placebar').boundingBox();
-    const drag=points.find(([p,q])=>[p,q].every(([x,y])=>x>25&&x<page.viewportSize().width-25&&y+offset>100&&y+offset<dialog.y-24));
-    if(info.project.name==='desktop-chromium'){
-      expect(drag).toBeTruthy();
-      await page.mouse.move(drag[0][0],drag[0][1]+offset);
-      await page.mouse.down();
-      await page.mouse.move(drag[1][0],drag[1][1]+offset,{steps:4});
-      await page.mouse.up();
-    }else{
-      await frame.getByRole('combobox',{name:'Fence side'}).selectOption('2');
-      await frame.getByRole('button',{name:'Move fence out'}).tap();
-    }
-    await expect.poll(()=>frame.evaluate(()=>!!Scene.ghostNow().boundaryChanged)).toBe(true);
-    await screenshot(page,info,'diagonal-fence-quote');
-    await frame.getByRole('button',{name:'Cancel',exact:true}).click();
+    const stage=await frame.locator('#stage').boundingBox(),px=stage.x+point[0],py=stage.y+point[1];
+    if(info.project.use.hasTouch)await page.touchscreen.tap(Math.round(px),Math.round(py));
+    else await page.mouse.click(px,py);
+    await expect.poll(()=>frame.evaluate(()=>[Scene.ghostNow().x,Scene.ghostNow().y])).toEqual(site);
+    const bar=frame.locator('#placebar');
+    await expect(bar).toContainText('Site · 0 gold');
+    await expect(bar.getByRole('button',{name:'Build here'})).toBeEnabled();
+    await expect(bar.getByRole('button',{name:'Set fence'})).toHaveCount(0);
+    expect(await frame.evaluate(()=>({
+      tiles:Scene.ghostNow().quote.cells.length,gates:!!Scene.ghostNow().quote.gate,
+    }))).toEqual({tiles:25,gates:false});
+    await screenshot(page,info,'diagonal-open-ground-quote');
+    await bar.getByRole('button',{name:'Cancel',exact:true}).click();
     expect(await frame.evaluate(()=>({gold:__bw.S.gold,homes:__bw.S.homes.length,deeds:__bw.S.deeds.length})))
       .toEqual({gold:5000,homes:0,deeds:1});
   });

@@ -7,6 +7,7 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '../..');
 const key = 'brasswake.acct.v9';
+const priorFarmReader='c09035be9f4c3a13f8d723c7f01ea135224f447b';
 const releases = [
   '3e4601a75be8f2a2fd460410e23c62cf54276bb8',
   'e6075e4d3a6c61bf7931a3fe5c6865ceb4e7c328',
@@ -30,13 +31,15 @@ function runtime(storage, revision) {
   const code = source('game', revision);
   const dependencies = ['geography', 'world_progress', 'cartography', 'progression',
     'prologue', 'character_worlds', 'dungeon_progress', 'interiors'];
-  if (!revision) dependencies.unshift('regional_walks','regional_save','tallyport_plan','taming_catalog','farm','estates');
-  if (!revision) dependencies.push('adventurers', 'equipment_rules', 'horse_catalog', 'mounts', 'character_profiles', 'techniques');
+  const modern=!revision||revision===priorFarmReader;
+  if (modern) dependencies.unshift('tallyport_plan','taming_catalog','farm','estates');
+  if (!revision) dependencies.unshift('regional_walks','regional_save');
+  if (modern) dependencies.push('adventurers', 'equipment_rules', 'horse_catalog', 'mounts', 'character_profiles', 'techniques');
   const timers = new Map();
   let timerId = 0, itemId = 99;
   const quiet = () => {};
   const context = vm.createContext({
-    ...(!revision?{Learning:require('../src/learning'), Content:require('../src/quests')}:{}),
+    ...(modern?{Learning:require('../src/learning'), Content:require('../src/quests')}:{}),
     localStorage: {
       getItem: name => storage.get(name) ?? null,
       setItem: (name, value) => storage.set(name, value),
@@ -60,7 +63,7 @@ function runtime(storage, revision) {
     between(code, '  const fresh = ', '  function saveCode'),
     between(code, '  const CMap = CartographyScreen.create(', '  function vMap('),
   ];
-  if (!revision) sections.push(between(code, '  function equipmentTree', '  const activePursuit'));
+  if (modern) sections.push(between(code, '  function equipmentTree', '  const activePursuit'));
   sections.push(`globalThis.saveProbe = {
     fresh, account: CharacterWorlds.fresh,
     writeFixture(account) { A = account; loadCur(); save(); },
@@ -258,8 +261,8 @@ test('a versionless save preserves a playable legacy home and its paid plot, che
   const Farm=require('../src/farm');
   const savedWorld=fromOldReader.worlds[0];
   savedWorld.farm=Farm.create();
-  savedWorld.farm.gold=20;
-  Farm.buyTile(savedWorld.farm,'restored-cottage','0,0',12);
+  savedWorld.farm.gold=8;
+  savedWorld.farm.parcels['restored-cottage']={tiles:{'0,0':{id:Farm.tileId('restored-cottage','0,0'),soil:'rough',crop:null}},furrows:[]};
   delete savedWorld.estateVersion;
   savedWorld.slots[0].farmGoods={'seed:oats':2};
   const later=runtime(storage);
@@ -274,4 +277,38 @@ test('a versionless save preserves a playable legacy home and its paid plot, che
   assert.equal(result.worlds[0].slots[0].horse.owned,true);
   assert.deepEqual(result.worlds[0].homes,savedWorld.homes);
   assert.equal(result.worlds[1].farm,undefined);
+});
+
+test('a farm-aware previous reader round trips paid land, stalls, crops and held taming',()=>{
+  const storage=new Map(),current=runtime(storage),prior=runtime(storage,priorFarmReader),account=current.account();
+  const world=account.worlds[0],Farm=require('../src/farm');
+  world.cur=world.main=0;
+  world.slots[0]=Object.assign(current.fresh(),{uid:'court',name:'Casey',path:'crafter',bank:{gold:123,items:[]},
+    deeds:[{blueprint:'1-cottage'},{blueprint:'1-cottage'}],farmGoods:{'seed:oats':2}});
+  const home='home-paid',tile=Farm.tileId(home,'6,6'),other=Farm.tileId(home,'6,7');
+  world.homes=[{id:home,x:420,y:920,w:5,h:5,r:1,layout:2,blueprint:'1-cottage',
+    land:['422,925','427,927','426,926','426,927'],gate:{from:'422,925',to:'422,926',side:2},
+    stalls:{'stall-1':{id:'stall-1',x:425,y:922},'stall-2':{id:'stall-2',x:428,y:922}},chest:[{id:'heirloom'}]}];
+  world.farm=Farm.create();
+  Object.assign(world.farm,{gold:107,serial:20,parcels:{[home]:{
+    tiles:{'6,6':{id:tile,soil:'tilled',crop:{id:'oats',life:11,elapsed:45,care:2}},
+      '6,7':{id:other,soil:'clear',crop:null}},furrows:[[tile,other]],
+  }},workers:{a:{paid:720000,tiles:[tile]}},sightings:{
+    hart:{life:19,epoch:4,pos:[432,926],attempt:{v:1,owner:'court',step:1,rev:2,patience:87,tamed:34,plate:null,stall:'stall-2'}},
+  }});
+  world.farm.stable.capacity=1;
+  Farm.recordStall(world.farm,'stall-1',home);
+  Farm.recordStall(world.farm,'stall-2',home);
+  world.farm.stable.animals.mount={species:'pony',name:'Fern',cargo:{'crop:oats':2},rider:'court',stall:'stall-1'};
+  current.writeFixture(account);
+  const before=JSON.parse(storage.get(key)).worlds[0];
+  prior.loadDevice();prior.save();
+  current.loadDevice();current.save();
+  const after=JSON.parse(storage.get(key)).worlds[0];
+  for(const field of ['homes','farm'])assert.deepEqual(after[field],before[field],field);
+  assert.deepEqual(after.slots[0].deeds,before.slots[0].deeds);
+  assert.deepEqual(after.slots[0].farmGoods,before.slots[0].farmGoods);
+  assert.equal(after.slots[0].bank.gold,123);
+  assert.equal(Farm.freeStalls(after.farm).length,0);
+  assert.equal(after.farm.stable.capacity,3);
 });

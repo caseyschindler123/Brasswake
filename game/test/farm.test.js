@@ -5,29 +5,51 @@ const Field=require('../src/farm_field');
 const Worlds=require('../src/character_worlds');
 
 function oatPlot(f,home='home'){
-  assert.equal(Farm.buyTile(f,home,'0,0',Farm.landPrice(Farm.tileCount(f))),true);
-  const t=f.parcels[home].tiles['0,0'];
-  t.soil='tilled';
+  const t={id:Farm.tileId(home,'0,0'),soil:'tilled',crop:null};
+  f.parcels[home]={tiles:{'0,0':t},furrows:[]};
   assert.equal(Farm.sow(f,t,{'seed:oats':1},'oats',0),true);
   return t;
 }
 
-test('household acreage is quoted across homes and stale purchases do not debit twice',()=>{
-  const f=Farm.create();f.gold=20;
-  assert.ok(Farm.buyTile(f,'south','0,0',12));
-  assert.equal(Farm.buyTile(f,'south','0,0',12),false);
-  assert.equal(Farm.buyTile(f,'north','0,0',12),false);
-  assert.equal(f.gold,8);
-  assert.deepEqual(Array.from({length:10},(_,i)=>Farm.landPrice(i)),[12,24,24,24,48,48,48,48,80,80]);
+test('one farm payment tills a new square and duplicate or unaffordable quotes cannot debit',()=>{
+  const f=Farm.create();f.gold=99;
+  assert.equal(Farm.claimTile(f,'south','0,0'),false);
+  assert.equal(f.gold,99);
+  assert.deepEqual(f.parcels,{});
+  f.gold=100;
+  assert.ok(Farm.claimTile(f,'south','0,0'));
+  assert.equal(f.gold,0);
+  assert.equal(f.parcels.south.tiles['0,0'].soil,'tilled');
+  f.gold=100;
+  assert.equal(Farm.claimTile(f,'south','0,0'),false);
+  assert.equal(f.gold,100);
   const a=Worlds.fresh();
   a.worlds[0].farm=f;a.worlds[0].homes.push({id:'south',garden:1,chest:[{id:'old-item'}]});
   a.worlds[0].slots[0]={uid:'a',bank:{gold:54},horse:{owned:true}};
   const restored=Worlds.normalize(JSON.parse(JSON.stringify(a)));
-  assert.equal(restored.worlds[0].farm.gold,8);
+  assert.equal(restored.worlds[0].farm.gold,100);
   assert.equal(restored.worlds[0].slots[0].bank.gold,54);
   assert.equal(restored.worlds[0].homes[0].chest[0].id,'old-item');
   assert.equal(restored.worlds[1].farm,undefined);
 });
+
+test('paid physical and older stable space remain available once after a reload',()=>{
+  const f=Farm.create();
+  f.stable.capacity=2;
+  f.stable.animals.pony={species:'pony',name:'Hazel',cargo:{},rider:null};
+  Farm.recordStall(f,'stall-5','south');
+  f.sightings.hart={pos:[10,11],life:9,attempt:{v:1,owner:'hero',step:1,rev:1,tamed:40,patience:95,stall:'stall-5'}};
+  f.stable.capacity=999;
+  const restored=Farm.normalize(f);
+  assert.equal(restored.stable.capacity,3);
+  assert.equal(restored.stable.legacyCapacity,2);
+  assert.deepEqual(Farm.freeStalls(restored),[]);
+  assert.equal(Farm.stallFree(restored),true);
+  restored.stable.animals.ram={species:'ram',name:'Fennel',cargo:{},rider:null};
+  assert.equal(Farm.stallFree(restored),false);
+  assert.deepEqual(Farm.normalize(restored),restored);
+});
+
 test('overdue care pauses growth and prioritizes manual maturity attribution',()=>{
   const f=Farm.create();f.gold=100;
   const t=oatPlot(f), plant=t.crop, credited=[];
@@ -40,7 +62,7 @@ test('overdue care pauses growth and prioritizes manual maturity attribution',()
   advance(Farm.day);assert.deepEqual(credited,['farmer']);
 });
 test('missed payroll leaves the assigned crop waiting and preserves shared cash',()=>{
-  const f=Farm.create();f.gold=25;
+  const f=Farm.create();f.gold=13;
   const t=oatPlot(f);Farm.hire(f);
   Farm.advance(f,Farm.day,()=>assert.fail());
   Farm.assign(f,Object.keys(f.workers)[0],t.id);

@@ -1900,12 +1900,3 @@ body.ui .taming-actions .btn { border-image:none; }
   .taming-art:is(.approach,.startle,.retreat) .taming-profile { animation:none; }
   .taming-art.retreat .taming-profile { opacity:0; }
 }
-
-.placebar.estate-fence-editor{right:auto;width:min(calc(100% - 16px),600px)}
-.estate-placement-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.estate-placement-actions .row{margin:0}
-.estate-fence-controls select{color:#f4ead6;background:#403021;border:1px solid #a17a4f;border-radius:4px;padding:5px 4px;font:inherit}
-@media (max-height:540px) and (orientation:landscape){
-  .placebar.estate-fence-editor{bottom:max(7px,env(safe-area-inset-bottom));left:12px;width:min(calc(100% - 24px),660px);padding:6px 9px;gap:3px}
-  .estate-fence-editor .btn.sm{min-height:34px;padding:4px 8px}
-}

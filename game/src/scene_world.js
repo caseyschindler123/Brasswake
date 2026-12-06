@@ -117,7 +117,7 @@
     return buildingContains(b,continuous?P.fx:P.x,continuous?P.fy:P.y,roofOnly);
   }
   function landmarkStepClear(m,x,y,nx,ny,sealed=false){
-    if(estateCrossesFence(m,x,y,nx,ny)||!regionalGradeClear(m,x,y,nx,ny))return false;
+    if(!regionalGradeClear(m,x,y,nx,ny))return false;
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return true;
     for(const b of nearby){

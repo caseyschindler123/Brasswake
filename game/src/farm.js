@@ -64,15 +64,26 @@ const Farm = (() => {
   const stack = value => Object.fromEntries(Object.entries(record(value)?value:{}).filter(([key,n])=>good(key)&&whole(n)>0));
   const create = () => ({v:1, time:0, gold:0, serial:0, parcels:{}, workers:{}, stands:{}, patches:{}, draws:{}, sightings:{}, pity:{}, drops:{}, stable:{capacity:0,animals:{}}, books:{}, discoveries:{}, jobs:{}, baker:{day:0,sold:0}, chests:{}});
   const validPosition=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isSafeInteger(n)&&n>=0);
-  function normalize(value) {
+  function normalize(value,homes=[]) {
     const out=create();
     if (!record(value) || value.v!==1) return out;
     for (const key of ['time','gold','serial']) out[key]=whole(value[key]);
     for (const key of Object.keys(out)) if (record(out[key])&&record(value[key])) out[key]=JSON.parse(JSON.stringify(value[key]));
     out.stable.capacity=whole(out.stable.capacity);
-    if(record(out.stable.stalls)){
-      out.stable.stalls=Object.fromEntries(Object.entries(out.stable.stalls).filter(([id,s])=>/^stall-\d+$/.test(id)&&typeof s?.home==='string'));
-      out.stable.capacity=Object.keys(out.stable.stalls).length;
+    const physical=record(out.stable.stalls);
+    if(physical)out.stable.stalls=Object.fromEntries(Object.entries(out.stable.stalls)
+      .filter(([id,s])=>/^stall-\d+$/.test(id)&&typeof s?.home==='string'));
+    for(const home of homes){
+      if(typeof home?.id!=='string')continue;
+      for(const stall of Object.values(home.stalls||{})){
+        if(/^stall-\d+$/.test(stall?.id)&&Number.isSafeInteger(stall.x)&&Number.isSafeInteger(stall.y)){
+          recordStall(out,stall.id,home.id);
+        }
+      }
+    }
+    if(out.stable.stalls){
+      out.stable.legacyCapacity=whole(out.stable.legacyCapacity);
+      out.stable.capacity=out.stable.legacyCapacity+Object.keys(out.stable.stalls).length;
     }
     out.stable.animals=Object.fromEntries(Object.entries(record(out.stable.animals)?out.stable.animals:{}).filter(([,a])=>record(a)&&Object.hasOwn(animals,a.species)).map(([id,a])=>[id,{species:a.species,name:typeof a.name==='string'&&a.name.trim()?a.name.trim().slice(0,32):animals[a.species].name,cargo:stack(a.cargo),rider:typeof a.rider==='string'?a.rider:null,
       ...(Object.hasOwn(out.stable.stalls||{},a.stall)?{stall:a.stall}:{})}]));
@@ -109,8 +120,21 @@ const Farm = (() => {
     return out;
   }
   const tileCount = f => Object.values(f.parcels).reduce((n,p)=>n+Object.keys(p.tiles).length,0);
-  const landPrice = count => count===0 ? 12 : count<4 ? 24 : count<8 ? 48 : 80;
+  const tillPrice=100;
   const tileId = (home,key) => JSON.stringify([home,key]);
+  function claimTile(f,home,key){
+    if(f.gold<tillPrice||f.parcels[home]?.tiles[key])return false;
+    const p=f.parcels[home]||={tiles:{},furrows:[]};
+    p.tiles[key]={id:tileId(home,key),soil:'tilled',crop:null};
+    f.gold-=tillPrice;
+    return true;
+  }
+  function recordStall(f,id,home){
+    const stable=f.stable;
+    if(!stable.stalls)stable.legacyCapacity=whole(stable.capacity);
+    (stable.stalls||={})[id]={home};
+    stable.capacity=whole(stable.legacyCapacity)+Object.keys(stable.stalls).length;
+  }
   function shiftParcel(f,home,dx,dy) {
     const parcel=f.parcels[home];
     if(!parcel||!dx&&!dy)return;
@@ -126,29 +150,6 @@ const Farm = (() => {
     for(const worker of Object.values(f.workers))worker.tiles=worker.tiles.map(shifted);
   }
   const tiles = f => Object.values(f.parcels).flatMap(p=>Object.values(p.tiles));
-  function adjacent(f,home) {
-    const cells=Object.keys(f.parcels[home]?.tiles || {});
-    if (!cells.length) return ['0,0'];
-    const next=new Set();
-    for (const key of cells) {
-      const [x,y]=key.split(',').map(Number);
-      for (const [dx,dy] of [[0,1],[1,0],[0,-1],[-1,0]]) {
-        const k=(x+dx)+','+(y+dy);
-        if (!cells.includes(k)) next.add(k);
-      }
-    }
-    return [...next].sort((a,b)=>{
-      const [ax,ay]=a.split(',').map(Number),[bx,by]=b.split(',').map(Number);
-      return Math.abs(ax)+Math.abs(ay)-Math.abs(bx)-Math.abs(by)||ay-by||ax-bx;
-    });
-  }
-  function buyTile(f, home, key, quote) {
-    if (quote!==landPrice(tileCount(f)) || f.gold<quote || !adjacent(f,home).includes(key)) return false;
-    f.gold-=quote;
-    const p=f.parcels[home] ||= {tiles:{},furrows:[]};
-    p.tiles[key]={id:tileId(home,key),soil:'rough',crop:null};
-    return true;
-  }
   const nextId = f => ++f.serial;
   const currentDay = f => Math.floor(f.time/day);
   const change = (bag,key,n) => {
@@ -297,7 +298,13 @@ const Farm = (() => {
     const used=new Set([...Object.values(f.stable.animals).map(a=>a.stall),...Object.values(f.sightings).map(s=>s.attempt?.stall)]);
     return Object.keys(f.stable.stalls||{}).filter(id=>!used.has(id));
   }
-  const stallFree = f => f.stable.stalls ? freeStalls(f).length>0 : occupied(f)<f.stable.capacity;
-  return {minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,create,normalize,seed,sample,good,stack,tileCount,landPrice,tileId,shiftParcel,tiles,adjacent,buyTile,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,harvest,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree,freeStalls};
+  function stallFree(f){
+    if(freeStalls(f).length)return true;
+    const {stable,sightings}=f;
+    const paid=stable.stalls?whole(stable.legacyCapacity):whole(stable.capacity);
+    const holds=[...Object.values(stable.animals),...Object.values(sightings).filter(s=>s.attempt?.step>0).map(s=>s.attempt)];
+    return holds.filter(a=>!a.stall||!Object.hasOwn(stable.stalls||{},a.stall)).length<paid;
+  }
+  return {minute,day,crops,animals,bands,rarities,offerFoods,foodKey,foodInfo,foodCount,spendFood,tameAttempt,create,normalize,seed,sample,good,stack,tileCount,tillPrice,tileId,claimTile,recordStall,shiftParcel,tiles,nextId,currentDay,change,size,transfer,chores,ripe,chore,tend,sow,harvest,reference,demand,shelf,stand,rent,hire,assign,activeWorker,advance,seedDrop,wildCrop,occupied,stallFree,freeStalls};
 })();
 if (typeof module!=='undefined') module.exports=Farm;

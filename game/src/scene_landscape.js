@@ -146,11 +146,13 @@
     }
     return false;
   }
-  function landscapePaint(g,im,x,y,flip,al,plant,now,depth,householdCrossing=false) {
+  function landscapePaint(g,im,x,y,flip,al,plant,now,depth,householdCrossing=false,householdApproach=null) {
     const {w,h}=plant,shear=Landscape.wind(plant,now/1000,landscapeReduced&&landscapeReduced.matches);
     const base=tallyView?.focus;
-    const focus=householdCrossing&&base?{...base,r:Math.max(base.r,35),transparency:Math.max(base.transparency,.96)}:base;
-    if(focus&&depth>focus.depth&&(householdCrossing||plant.key.startsWith('tree'))&&canopyOverHero(im,x,y,plant,flip,shear,focus)){
+    const actor=householdCrossing&&base?{...base,r:Math.max(base.r,35),transparency:Math.max(base.transparency,.96)}:base;
+    const focus=[actor,householdApproach].find(f=>f&&depth>f.depth&&
+      (householdCrossing||plant.key.startsWith('tree'))&&canopyOverHero(im,x,y,plant,flip,shear,f));
+    if(focus){
       const draw=q=>landscapeBrush(q,im,x,y,flip,1,plant,shear);
       const margin=Math.abs(shear)*h+1;
       TallyportArchitecture.reveal(g,draw,focus,[x-margin,y-1,x+w+margin,y+h+1]);

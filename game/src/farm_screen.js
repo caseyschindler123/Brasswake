@@ -37,12 +37,8 @@ const FarmScreen = (() => {
       serial++;
       const farm=f(), {view,entity,key}=page;
       if(view==='home'){
-        const parcel=farm.parcels[entity.hid], choices=Farm.adjacent(farm,entity.hid);
-        const quote=Farm.landPrice(Farm.tileCount(farm));
-        const show=key==='all'?choices:choices.slice(0,5);
-        const h=host.estate?.(entity);
-        const land=h?.blueprint?`<div class="row"><button class="btn sm" data-a="estateexpand" data-id="${esc(h.id)}">Expand property</button><button class="btn sm" data-a="estateplot" data-id="${esc(h.id)}">Till ground</button></div>`:
-          `<p>Choose an adjoining plot. The farm entrance stays with this house.</p><div class="row">${show.map(cell=>button(`Buy plot ${cell} · ${quote} gold`,'land',JSON.stringify([cell,quote]),farm.gold<quote)).join('')}${choices.length>show.length?button('More plots','all'):''}</div>`;
+        const parcel=farm.parcels[entity.hid],h=host.estate?.(entity);
+        const land=h?`<div class="row"><button class="btn sm" data-a="estateplot" data-id="${esc(h.id)}">Till ground · ${Farm.tillPrice} gold</button></div>`:'';
         heading('Household farm',wallet()+land+
           `<div class="farm-plot-grid">${Object.entries(parcel?.tiles||{}).map(([cell,t])=>button(`Plot ${cell} · ${cropStatus(t)}`,'plot',cell)).join('')}</div>`+
           `<div class="row">${button('Farm chest','chest')}${button('Farmhands','workers')}${button('Farm stable','stable')}</div>`);
@@ -78,8 +74,7 @@ const FarmScreen = (() => {
       } else if(view==='stable') {
         const stable=farm.stable, occupied=Farm.occupied(farm);
         const h=host.estate?.(entity);
-        const build=h?.blueprint?`<button class="btn sm" data-a="estatestall" data-id="${esc(h.id)}">Place stall · 400 gold</button>`:
-          button(stable.capacity?'Add a stall · 60 gold':'Build with one stall · 90 gold','stall','',farm.gold<(stable.capacity?60:90));
+        const build=h?`<button class="btn sm" data-a="estatestall" data-id="${esc(h.id)}">Place stall · 400 gold</button>`:'';
         const assignments=Object.entries(stable.animals).filter(([,a])=>!entity.stallId||a.stall===entity.stallId);
         heading('Farm stable',`<p>${occupied} / ${stable.capacity} stalls in use</p>`+
           (entity.stallId?'':build)+
@@ -212,10 +207,6 @@ const FarmScreen = (() => {
         if(!Number.isSafeInteger(farm.gold+delta)||!Number.isSafeInteger(holder.gold-delta))return fail;
         farm.gold+=delta;holder.gold-=delta;return true;
       }
-      if(op==='land'&&view==='home'&&!host.estate?.(entity)?.blueprint){
-        const [cell,quote]=JSON.parse(key);
-        return Farm.buyTile(farm,entity.hid,cell,quote)||fail;
-      }
       if(view==='plot'){
         const t=plot(), parcel=farm.parcels[entity.hid];
         if(op==='clear'&&!t.crop&&t.soil==='rough'){t.soil='clear';return true;}
@@ -271,9 +262,6 @@ const FarmScreen = (() => {
         }
       }
       if(view==='books'&&op==='buybook'&&['plants','creatures'].includes(key)&&!farm.books[key]&&spend(key==='plants'?40:60)){farm.books[key]=true;return true;}
-      if(view==='stable'&&op==='stall'&&!farm.stable.stalls&&!host.estate?.(entity)?.blueprint&&spend(farm.stable.capacity?60:90)){
-        farm.stable.capacity++;return true;
-      }
       if(view==='stable'&&op==='restall'){
         const [id,stall]=key.split(':');
         const moving=farm.stable.animals[id];

@@ -56,8 +56,8 @@ const CharacterWorlds = (() => {
       const rules = typeof Adventurers === 'undefined' ? require('./adventurers') : Adventurers;
       world.adventurers = rules.normalize(source.adventurers,index+1);
     }
-    if (record(source.farm)) world.farm = farmRules.normalize(source.farm);
     if (Array.isArray(source.homes)) world.homes = clone(source.homes);
+    if (record(source.farm)) world.farm = farmRules.normalize(source.farm,world.homes);
     if (record(source.atlas)) world.atlas = clone(source.atlas);
     if (Number.isInteger(source.wv)) world.wv = source.wv;
     for (const key of ['cur','main']) if (Number.isInteger(source[key]) && source[key]>=0 && source[key]<slots && world.slots[source[key]]) world[key] = source[key];

@@ -78,7 +78,7 @@ async function walkToCottage(page,r){
         const x=cx+dx,y=cy+dy;
         if(tried.some(p=>p.x===x&&p.y===y)||threats.some(e=>Math.abs(e.x-x)+Math.abs(e.y-y)<8))continue;
         const q=Scene.estateFits({kind:'house',blueprint,x,y});
-        if(!q.why&&!q.price)return {x,y,at:Estates.xy(q.gate.to)};
+        if(!q.why&&!q.price)return {x,y,at:Estates.xy(q.entrance)};
       }
       throw Error('No clear roadside plot near the banker');
     },{r,tried});
