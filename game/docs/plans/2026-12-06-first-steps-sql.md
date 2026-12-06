@@ -26,3 +26,5 @@ The combined-review correction passed core verification, five cargo browser chec
 - 2026-12-06. Combined review found that the ship dialogue covered the cargo lesson in landscape. Hide it until the lesson closes. Tamsin explains SQL with the Bread row and the destination column, then the editor highlights each real control in sequence. Keep the worked example and typed entry available.
 
 - 2026-12-06. Combined dojo review found clipped editor controls and obstructed fighters in landscape. Give the lesson a fixed panel and frame the real fighters independently of the player camera. Reuse the painted swing, sword fit, and recoil. Hide the dojo’s foreground walls and incidental labels only for the demonstration.
+
+- 2026-12-06. Keep the guided Attack control square and highlighted beside its prompt. Use objectives and guide markers for navigation. Required loot, bank, and cellar steps use their own prompts, and the guided fishing stop uses its cast menu.

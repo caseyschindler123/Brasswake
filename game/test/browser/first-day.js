@@ -201,8 +201,14 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
     await expect(spar.locator('.f-result > p').last()).toBeInViewport({ratio:1});
     expect(await spar.evaluate(panel=>panel.scrollHeight-panel.clientHeight)).toBeLessThanOrEqual(1);
   };
+  const attack = button('Attack');
+  await expect(attack).toHaveCSS('width','56px');
+  await expect(attack).toHaveCSS('height','56px');
+  await expect(attack).toHaveCSS('outline-width','2px');
+  if(layout==='landscape')await screenshot(page,info,'landscape-square-attack');
   await button('Pause').click();
-  await expect(button('Attack')).toBeDisabled();
+  await expect(attack).toBeDisabled();
+  await expect(attack).toHaveCSS('height','56px');
   await button('Resume').click();
   for(const [i,columns] of ['opening','opening, guard','*'].entries()){
     await button('Attack').click();await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();

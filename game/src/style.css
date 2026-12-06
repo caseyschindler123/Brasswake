@@ -1114,7 +1114,12 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
 #fight.lesson-spar .f-head .f-btns { width:auto; flex-wrap:nowrap; }
 #fight.lesson-spar .f-head b { font-size:17px; white-space:nowrap; }
 #fight.lesson-spar .f-head .btn { min-height:30px; font-size:12px; padding:3px 6px; }
-.lesson-spar > :is(.btn,.combat-action) { align-self:flex-end; min-height:34px; }
+.lesson-spar > .btn { align-self:flex-end; min-height:34px; }
+#fight.lesson-spar > .combat-action {
+  align-self:flex-start; flex:0 0 56px; width:56px; height:56px; min-height:56px;
+}
+#fight.lesson-spar > .combat-action:not(:disabled) { outline:2px solid #ffe092; outline-offset:-4px; }
+#fight.lesson-spar > .combat-action:focus-visible { outline:3px solid #a36326; outline-offset:2px; }
 #fight.lesson-spar > :is(.f-head,.battle-question,.f-result,.spar-watch) { flex:none; min-height:0; }
 .lesson-spar .f-result p { font-size:15px; line-height:1.25; }
 .lesson-spar .res :is(th,td) { padding:2px 8px; }
