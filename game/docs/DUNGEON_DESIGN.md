@@ -50,6 +50,8 @@ An older in-progress character resumes at the safe entry on the same floor. Regi
 
 ## Decision log
 
+- 2026-12-05 — Seat water landmarks at their measured contact height. Render one bearing under both supports of a crane or wheel, and a shallow eroded collar for a root crown or glacial formation. Replace the painted ground under isolated art with the actual liquid and keep submerged construction within its authored solid footprint. The backing wall of every ascent has a dark recess above the upper landing. Use real HUD bounds for stair warning plates, including a matched tap area. Vault chest art follows the local material and the current saved claim. [Catalog feedback and checks](plans/2026-12-05-dungeon-catalog-feedback.md)
+
 - 2026-12-05 — Shape the silhouette across the whole slate or ice boundary. Share relief heights at turns and inset the exposed cap between vertices. Follow a common mineral sample along the run so ridge highlights have texture. Leave stair surrounds and the registered wall foot intact. Tanglewarren's silt shelf varies in width on the wet side of the measured shoreline. Keep its clay grain beneath a water glaze and mask the vertical face against nearer dry ground.
 
 - 2026-12-05 — Break conspicuous natural silhouettes at a few surveyed bank and crest vertices. Root, reed and stone groups sit in rounded shallows on the water side of Tanglewarren corners. Low crystal clusters grow into solid slate at varied heights and leave stair approaches clear. Preserve the measured walkable lip and the exact depth mask. Each regional sheet has three distinct painted cutouts. [Built-in art source and prompts](../../arttools/dungeon_silhouette_inputs.json) and [alpha crop and packing tool](../../arttools/dungeon_silhouette_pack.cjs).

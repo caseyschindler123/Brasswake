@@ -3,6 +3,37 @@ const {screenshot,observeErrors}=require('./flow');
 const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
+test('Mirror Wells stair caption and its tap area clear the actual controls',async({page})=>{
+  await page.goto('/__visual?scene=dungeon');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
+  const f=page.frames().find(frame=>frame.url().includes('visual_test=1'));
+  await f.evaluate(()=>{
+    __bw.DP.exit();__bw.DP.enter(6);__bw.DP.floor(2);
+    const {map}=Scene.debug();
+    for(const e of map.ents)if(['mon','keeper','guard'].includes(e.kind))Object.assign(e,{agg:0,wander:0,chase:0,alert:0});
+    Scene.hop(39,24);
+  });
+  await f.waitForFunction(()=>Scene.debug().viewSettled);
+  await drivePath(f,[[39,23],[39,22],[39,21]],false);
+  expect(await f.evaluate(()=>Scene.pos())).toEqual([39,21]);
+  for(const view of [{width:844,height:390},{width:660,height:350},{width:390,height:720}]){
+    await page.setViewportSize(view);
+    await f.waitForFunction(()=>{
+      const caption=Scene.debug().labels.find(label=>label.e.flight&&label.e.to===3);
+      if(!caption?.band)return false;
+      const canvas=document.querySelector('#stage canvas.over').getBoundingClientRect();
+      const bounds={left:canvas.left+caption.x-caption.width/2,right:canvas.left+caption.x+caption.width/2,
+        top:canvas.top+caption.band.top,bottom:canvas.top+caption.band.bottom};
+      if(bounds.left<canvas.left||bounds.right>canvas.right||bounds.top<canvas.top||bounds.bottom>canvas.bottom)return false;
+      return [...document.querySelectorAll('#combat-bar:not([hidden]), #nav .nav-destinations, .movement-joystick, #placebar, #minimap')]
+        .every(el=>{
+          const b=el.getBoundingClientRect();
+          return !b.width||!b.height||bounds.left>=b.right||bounds.right<=b.left||bounds.top>=b.bottom||bounds.bottom<=b.top;
+        });
+    },null,{timeout:8000});
+  }
+});
+
 test('dungeon exteriors have full landforms or buildings and usable centered doorways in all eight regions',async({page},info)=>{
   test.setTimeout(180000);
   const errors=observeErrors(page);

@@ -1099,6 +1099,15 @@
     ]
   },
   {
+    "path": "art/dun/diagonal/1-vault.webp",
+    "size": 21548,
+    "sha256": "3c728a8f10b693da22eeb173fa4320988060b7570aa331240aa5198ab0e6de57",
+    "dimensions": [
+      320,
+      176
+    ]
+  },
+  {
     "path": "art/dun/diagonal/1-wall.webp",
     "size": 42716,
     "sha256": "a80b3858a0a0b7e06a82d83b0219670f12450245bda6a7ef0da2e0bb6b5825a7",
@@ -1135,6 +1144,15 @@
     ]
   },
   {
+    "path": "art/dun/diagonal/2-vault.webp",
+    "size": 21966,
+    "sha256": "89ba5e52a40e3df5b0d34dcac6cda1955e6a95fa97c7ee6690ec87022a7b05e5",
+    "dimensions": [
+      320,
+      176
+    ]
+  },
+  {
     "path": "art/dun/diagonal/2-wall.webp",
     "size": 41236,
     "sha256": "cdf7fca90fe32f972f0dff885aa9b748f72b68be497815adeeb6a35dd24e87a8",
@@ -1168,6 +1186,15 @@
     "dimensions": [
       352,
       251
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/3-vault.webp",
+    "size": 23324,
+    "sha256": "534ad91f00f57f756dd28b17b0641fdb7eee8738bd294e80deb8eb01517aec6b",
+    "dimensions": [
+      320,
+      176
     ]
   },
   {
@@ -1243,6 +1270,15 @@
     ]
   },
   {
+    "path": "art/dun/diagonal/4-vault.webp",
+    "size": 24616,
+    "sha256": "a2a936155ce725df03316466b6f542b2ae268de3bc72de3446a5425f23aef099",
+    "dimensions": [
+      320,
+      176
+    ]
+  },
+  {
     "path": "art/dun/diagonal/4-wall.webp",
     "size": 37752,
     "sha256": "79184be4fb22698f483570aa73646c2ae7b7960cd8c2b42ebf7da109c132a9cf",
@@ -1276,6 +1312,15 @@
     "dimensions": [
       297,
       352
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/5-vault.webp",
+    "size": 20482,
+    "sha256": "2fdceefa1379fe58e906e8833a60a0199b602eb20649f7f7e1024e9de6181e6a",
+    "dimensions": [
+      320,
+      176
     ]
   },
   {
@@ -1342,6 +1387,15 @@
     ]
   },
   {
+    "path": "art/dun/diagonal/6-vault.webp",
+    "size": 19748,
+    "sha256": "aeafe45174a4f2297cb27ceb57b469d444a5b04a5e8e241fe773a82a31be308f",
+    "dimensions": [
+      320,
+      176
+    ]
+  },
+  {
     "path": "art/dun/diagonal/6-wall.webp",
     "size": 30102,
     "sha256": "7f972dc1fae08b343cedd1cdcc1a0e60226b4022ff69f11827b76987dad40058",
@@ -1387,6 +1441,24 @@
     ]
   },
   {
+    "path": "art/dun/diagonal/7-vault.webp",
+    "size": 22196,
+    "sha256": "46bfb48d97e21f866bf1fc1b14dfaa4d1d512899c3720f5265a21cb03412fc71",
+    "dimensions": [
+      320,
+      176
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/7-bolt.webp",
+    "size": 7952,
+    "sha256": "21326e06990890dcad02c845d0c595acec284f54d486bfee5f6d8b723526b3ff",
+    "dimensions": [
+      160,
+      116
+    ]
+  },
+  {
     "path": "art/dun/diagonal/7-wall.webp",
     "size": 27720,
     "sha256": "9c0b1199888454dd80fbf6410dbda8e1be1c276daaf06f295cea1ef95cfd5163",
@@ -1420,6 +1492,15 @@
     "dimensions": [
       310,
       352
+    ]
+  },
+  {
+    "path": "art/dun/diagonal/8-vault.webp",
+    "size": 19768,
+    "sha256": "4a30a411fc9fc98829161f8ba70affb1daa477e0b9e78e8571d02fc2b834dae6",
+    "dimensions": [
+      320,
+      176
     ]
   },
   {

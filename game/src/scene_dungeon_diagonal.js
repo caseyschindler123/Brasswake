@@ -12,6 +12,76 @@
   const glacierSpireCut = [[1,0],[1,.79],[.83,.79],[.68,.85],[.55,.90],[.40,.85],[.27,.80],[.13,.79],[0,.74]];
   const diagonalFile = (region, part) => 'dun/diagonal/' + region + '-' + part + '.webp';
   const diagonalRock = region => [4,6,7].includes(region);
+  const diagonalPortalCrown = 3.18, diagonalUpperLanding = 1.33;
+  const waterLandmark = {
+    1:{rim:[[.055,.045],[.945,.045],[.945,.965],[.055,.965]],top:.19,bed:-.27,anchor:.94,material:'floor',
+      feet:[[.106,.976],[.901,.905]]},
+    2:{rim:[[.11,.18],[.89,.18],[.89,.80],[.11,.80]],top:.11,bed:-.26,anchor:.85,material:'floor',
+      cut:[[1,0],[1,.75],[.88,.81],[.76,.83],[.67,.87],[.54,.91],[.39,.87],[.22,.81],[0,.75]]},
+    4:{top:-.035,bed:-.20,anchor:.98,offset:.16,rimScale:.73,material:'geology-floor'},
+    5:{rim:[[.13,.17],[.87,.17],[.87,.83],[.13,.83]],top:.22,bed:-.18,anchor:1,material:'floor'},
+    6:{top:.045,bed:-.23,anchor:.91,material:'wall'},
+    7:{top:-.075,bed:-.25,anchor:.759,offset:.08,rimScale:.87,material:'wall',cut:glacierSpireCut}
+  };
+  const erodedLandmarkRim = [[.15,.27],[.39,.12],[.69,.16],[.84,.29],[.91,.52],[.82,.70],
+    [.67,.83],[.43,.89],[.24,.77],[.10,.57]];
+
+  function diagonalAscent(m,flight) {
+    const [x,y]=flight.center.map(n=>n+.5),[dx,dy]=flight.inward,[sx,sy]=flight.side;
+    // Align to the far side of the authored A bay. The flight ends a tile
+    // sooner in a three-tile bay, so its upper landing spans the difference.
+    const wall=.5-m.layout.bay;
+    const side=dungeonEdges.findIndex(([ox,oy])=>ox===dx&&oy===dy);
+    const faces=[-.5,.5].map(offset=>{
+      const tx=Math.floor(x+sx*offset+dx*(wall-.03)),ty=Math.floor(y+sy*offset+dy*(wall-.03));
+      return (ty*m.w+tx)*4+side;
+    });
+    return {wall,faces};
+  }
+
+  function diagonalCaption(text, x, y, width, height, ratio, obstacles, measure) {
+    const gap=6*ratio,lineHeight=15*ratio,pad=7*ratio;
+    const parts=text.split(' · '), variants=[[text]];
+    if(parts.length>2)variants.push([parts.slice(0,-1).join(' · '),parts.at(-1)]);
+    let best=null;
+    for(const lines of variants){
+      const w=Math.max(...lines.map(measure))+2*pad,h=17*ratio+(lines.length-1)*lineHeight;
+      if(w>width-2*gap)continue;
+      const clampY=value=>Math.max(gap,Math.min(height-gap-h,value));
+      const preferred=clampY(y-12*ratio),heights=new Set([preferred]);
+      for(const {top,bottom} of obstacles){heights.add(clampY(top-h-gap));heights.add(clampY(bottom+gap));}
+      for(const top of heights){
+        let lanes=[[gap,width-gap]];
+        for(const block of obstacles){
+          if(top+h+gap<=block.top||top-gap>=block.bottom)continue;
+          lanes=lanes.flatMap(([left,right])=>{
+            if(block.left-gap>=right||block.right+gap<=left)return [[left,right]];
+            return [[left,block.left-gap],[block.right+gap,right]].filter(([a,b])=>b-a>=w);
+          });
+        }
+        for(const [left,right] of lanes){
+          if(right-left<w)continue;
+          const cx=Math.max(left+w/2,Math.min(x,right-w/2));
+          const score=Math.abs(cx-x)+2*Math.abs(top-preferred)+(lines.length-1)*24*ratio;
+          if(!best||score<best.score)best={left:cx-w/2,top,width:w,height:h,lines,lineHeight,score};
+        }
+      }
+    }
+    return best;
+  }
+
+  let dungeonCaptionHUD;
+  function diagonalCaptionHUD(canvas,now) {
+    if(dungeonCaptionHUD?.width===canvas.width&&dungeonCaptionHUD.height===canvas.height&&now<dungeonCaptionHUD.until)
+      return dungeonCaptionHUD.rects;
+    const frame=canvas.getBoundingClientRect(), sx=canvas.width/frame.width,sy=canvas.height/frame.height;
+    const rects=[...document.querySelectorAll('#combat-bar:not([hidden]), #nav .nav-destinations, .movement-joystick, #minimap, #placebar')]
+      .map(el=>el.getBoundingClientRect()).filter(box=>box.width&&box.height)
+      .map(({left,right,top,bottom})=>({left:(left-frame.left)*sx,right:(right-frame.left)*sx,
+        top:(top-frame.top)*sy,bottom:(bottom-frame.top)*sy}));
+    dungeonCaptionHUD={width:canvas.width,height:canvas.height,until:now+100,rects};
+    return rects;
+  }
   // Surveyed bank corners and exposed crests. Entries are vertex x/y,
   // atlas column and height in tiles, with spacing suited to each floor.
   const diagonalSilhouetteSites = {
@@ -77,7 +147,7 @@
   }
 
   function diagonalImage(m,part) {
-    if(!['floor','wall','landmark','fixture','cliff','geology','geology-alt','geology-floor','silhouette'].includes(part))return null;
+    if(!['floor','wall','landmark','fixture','cliff','geology','geology-alt','geology-floor','silhouette','vault','bolt'].includes(part))return null;
     const slot=img(diagonalFile(m.r,part));
     return slot.ok?slot.im:null;
   }
@@ -214,7 +284,7 @@
     const geology=diagonalRock(m.r)&&diagonalImage(m,m.r===4?'geology-floor':'geology');
     g.imageSmoothingEnabled=true;
     for(let y=y0;y<y0+CS;y++)for(let x=x0;x<x0+CS;x++){
-      const i=y*m.w+x,t=x>=m.w||y>=m.h?0:glyphs[i]==='K'?(m.diagonalIslands.has(i)?2:1):m.dt[i],X=x*TS,Y=y*TS;
+      const i=y*m.w+x,t=x>=m.w||y>=m.h?0:glyphs[i]==='K'?(m.diagonalIslands.get(i)||1):m.dt[i],X=x*TS,Y=y*TS;
       const naturalCrossing=t===4&&(m.r===4||m.r===7);
       g.fillStyle=t===1||naturalCrossing?theme.floor:t===4?theme.bridge:t===2?theme.water:t===3?theme.hazard:'#161b22';
       g.fillRect(X,Y,TS,TS);
@@ -568,34 +638,50 @@
     return item;
   }
 
-  function diagonalIslandLayer(list,m,x,y,w,h){
-    const project=tallyView.project,wall=diagonalTexture(m,'wall');
-    const rim=[[.18,.25],[.46,.12],[.78,.19],[.91,.37],[.83,.61],[.95,.75],[.64,.88],[.33,.81],[.13,.61]]
-      .map(([u,v],i)=>[x+u*w,y+v*h,.06+hash(x+i,y,m.f)*.21]);
+  function diagonalIslandLayer(list,m,x,y,w,h,support){
+    const project=tallyView.project,wall=diagonalTexture(m,'wall'),
+      top=diagonalTexture(m,support.material)||diagonalTexture(m,'floor');
+    const natural=!support.rim,hot=m.r===5;
+    const rim=(support.rim||erodedLandmarkRim)
+      .map(([u,v],i)=>{
+        const scale=support.rimScale||1;
+        return [x+(.5+(u-.5)*scale)*w,y+(.5+(v-.5)*scale)*h,
+          support.top+(natural?(hash(x+i,y,m.f)-.5)*.12:0)];
+      });
     const raised=rim.map(coords=>project(...coords));
-    const waterline=rim.map(([u,v],i)=>project(u+(u-x-w/2)*.12,v+(v-y-h/2)*.12,-.57-hash(x,y+i,m.f)*.24));
-    const crop=[0,0,wall?.width||1,(wall?.height||1)*.5],color=m.layout.theme.alternate;
+    const waterline=rim.map(([u,v])=>project(u+(u-x-w/2)*.04,v+(v-y-h/2)*.04,support.bed));
+    const crop=[0,0,wall?.width||1,(wall?.height||1)*.37],color=m.layout.theme.alternate;
     list.push([x+y+(w+h)/2-.12,null,g=>{
+      const [cx,cy]=project(x+w/2,y+h/2,0),halo=g.createRadialGradient(0,0,.1,0,0,1);
+      halo.addColorStop(0,hot?'#69200a9c':'#0d2b3799');halo.addColorStop(1,'#10323c00');
+      g.save();g.translate(cx,cy);g.scale(T*(w+h)*.25,T*(w+h)*.137);
+      g.fillStyle=halo;g.fillRect(-1,-1,2,2);g.restore();
       for(let i=0;i<rim.length;i++){
         const j=(i+1)%rim.length, [a,b]=[rim[i],rim[j]];
-        if(b[1]<=a[1]&&b[0]>=a[0])continue;
+        const front=b[0]-a[0]+a[1]-b[1]<0;
+        if(!front)continue;
         const face=[raised[i],raised[j],waterline[j],waterline[i]];
         diagonalPolygon(g,face,color);
         g.save();g.clip();
         const edge=face[1][0]-face[0][0], rise=face[1][1]-face[0][1];
         const start=[face[0][0]-edge*.45,face[0][1]-rise*.45],end=[face[1][0]+edge*.45,face[1][1]+rise*.45];
         const fringe=[start,end,[end[0],end[1]+T],[start[0],start[1]+T]];
-        diagonalPlane(g,fringe,wall,crop,color,'#132d416d');
+        diagonalPlane(g,fringe,wall,crop,color,hot?'#4b22204d':'#132d4148');
         const water=g.createLinearGradient(0,Math.min(face[0][1],face[1][1]),0,Math.max(face[2][1],face[3][1]));
-        water.addColorStop(0,'#143a4e00');
-        water.addColorStop(1,'#123144af');
+        water.addColorStop(0,'#143a4e00');water.addColorStop(.42,'#143a4e20');
+        water.addColorStop(1,hot?'#8c360aaf':'#143b4ddd');
         diagonalPolygon(g,face,water);
         g.restore();
+        if(support.feet){
+          const waterMark=[a,b].map(([u,v])=>project(u,v,-.12));
+          g.beginPath();g.moveTo(...waterMark[0]);g.lineTo(...waterMark[1]);
+          g.strokeStyle='#74b6ab38';g.lineWidth=.65;g.stroke();
+        }
       }
       diagonalPolygon(g,raised,color);
       g.save();g.clip();
-      diagonalPlane(g,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>project(...p,.14)),
-        wall,crop,color,'#86aab740');
+      diagonalPlane(g,[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(p=>project(...p,support.top)),
+        top,[0,0,top?.width||1,top?.height||1],color,hot?'#36211e38':m.r===4?'#49382c79':'#41627427');
       g.restore();
     }]);
   }
@@ -613,7 +699,8 @@
     for(const {x,y,w,h,landmark} of m.layout.cover){
       if(x+w<x0||y+h<y0||x>x1+4||y>y1+4)continue;
       if(landmark){
-        if(m.diagonalIslands.has(y*m.w+x))diagonalIslandLayer(list,m,x,y,w,h);
+        const support=m.diagonalWaterSupports.get(y*m.w+x);
+        if(support)diagonalIslandLayer(list,m,x,y,w,h,support);
         continue;
       }
       const points=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]].map(([px,py])=>view.project(px,py,plinthAt(px,py)));
@@ -661,15 +748,15 @@
         }
         if(!next)continue;
         const ax=x+(dx>0?1:0),ay=y+(dy>0?1:0),axis=dy?0:1,normal=dx||dy;
-        const stairs=m.layout.stairWalls.get(i*4+side);
+        const stairs=m.diagonalAscent.faces.includes(i*4+side)?'portal':m.layout.stairWalls.get(i*4+side);
         const natural=diagonalRock(m.r);
         const joint=glyph==='X'?plinth:m.layout.glyphs[ny*m.w+nx]==='+'?1.24:null;
         const wallHeight=(vx,vy)=>glyph==='X'?plinthAt(vx,vy):
           joint??(natural?m.diagonalCrests[vy*(m.w+1)+vx]:m.layout.height);
-        const cut=height=>stairs==='rim'?.42:stairs==='lintel'?Math.max(.38,height-2.05):height;
+        const cut=height=>stairs==='rim'?.42:stairs==='portal'?Math.max(.32,height-diagonalPortalCrown):height;
         const ridge=!joint&&!stairs?m.diagonalRidges?.get(i*4+side):null;
         const height=cut(wallHeight(ax,ay))+(ridge?.a||0),nextHeight=cut(wallHeight(ax+1-axis,ay+axis))+(ridge?.b||0);
-        const [px,py]=view.project(ax,ay,stairs==='lintel'?2.05:0);
+        const [px,py]=view.project(ax,ay,stairs==='portal'?diagonalPortalCrown:0);
         if(!visibleFace(px,py,axis,Math.max(height,nextHeight)+Math.max(0,ridge?.crown||0)))continue;
         const end=axis?m.dt[i-m.w]||!m.dt[i-m.w+dx]:m.dt[i-1]||!m.dt[i-1+dy*m.w];
         const along=axis?y:x, row=axis?x:y;
@@ -772,27 +859,49 @@
     const course=(points,i,shade,clip)=>polys.push([points,m.layout.theme.wall,wall,
       [0,(wall?.height||1)*(.10+(i%6)*.123),wall?.width||1,(wall?.height||1)*.125],shade,clip]);
     const a=flight.span/2, far=flight.openingFar, near=flight.openingNear, steps=7;
-    if(up&&m.r===8){
-      // A short return gives the aperture something to look into. Draw
-      // behind the flight and confine it to the surveyed wall opening.
-      const half=m.layout.bay/2, crown=2.05, recess=far-.48, sill=1.33;
-      const facing=(l,r,d,base,top)=>[plane(l,d,top),plane(r,d,top),plane(r,d,base),plane(l,d,base)];
-      const opening=facing(-half,half,far,0,crown);
-      const rear=facing(-half,half,recess,0,crown+.28);
-      const sample=[0,0,wall?.width||1,(wall?.height||1)*.43];
-      const color='#574333';
-      list.push([x+y+.24,null,g=>{
-        g.save();
-        diagonalPolygon(g,opening,color);g.clip();
-        diagonalPlane(g,rear,wall,sample,color,'#28242a50');
-        for(const l of [-half,half]){
-          diagonalPlane(g,[plane(l,far,crown),plane(l,recess,crown),plane(l,recess,0),plane(l,far,0)],
-            wall,sample,color,'#221c2870');
+    if(up){
+      const door=m.diagonalAscent.wall,recess=door-.69,sill=diagonalUpperLanding,crown=diagonalPortalCrown;
+      const half=1, jamb=.10;
+      const across=(l,r,d,base,top)=>[plane(l,d,top),plane(r,d,top),plane(r,d,base),plane(l,d,base)];
+      const opening=across(-half,half,door,0,crown);
+      const roof=[plane(-half,door,crown),plane(half,door,crown),plane(half,recess,crown),plane(-half,recess,crown)];
+      const landing=[plane(-a,far+.025,sill),plane(a,far+.025,sill),plane(a,recess,sill),plane(-a,recess,sill)];
+      const sample=[0,0,wall?.width||1,(wall?.height||1)*.55],color=m.layout.theme.wall;
+      list.push([x+y+.18,null,g=>{
+        if(m.layout.height<crown+.43){
+          // A low burial corridor needs a full stone hood around its upper
+          // passage. Show the deep jambs, the header bed and the outer cap.
+          const outer=1.24,header=crown+.49;
+          for(const [l,r] of [[-outer,-half+jamb],[half-jamb,outer]]){
+            diagonalPlane(g,across(l,r,door,0,crown),wall,sample,color,'#29251f42');
+          }
+          for(const l of [-outer,outer]){
+            diagonalPlane(g,[plane(l,door,header),plane(l,recess,header),plane(l,recess,0),plane(l,door,0)],
+              wall,sample,color,l<0?'#2828244b':'#29231f30');
+          }
+          diagonalPlane(g,across(-outer,outer,door,crown,header),wall,sample,color,'#44332823');
+          diagonalPlane(g,[plane(-outer,door,header),plane(outer,door,header),
+            plane(outer,recess,header),plane(-outer,recess,header)],floor,
+            [0,0,floor?.width||1,floor?.height||1],color,'#261d242f');
         }
-        diagonalPlane(g,[plane(-half,far,sill),plane(half,far,sill),plane(half,recess,sill),plane(-half,recess,sill)],
-          floor,[0,0,floor?.width||1,(floor?.height||1)*.23],color,'#b89a7236');
+        g.save();diagonalPolygon(g,opening,'#090c11');g.clip();
+        diagonalPlane(g,roof,wall,sample,color,'#060911bf');
+        for(const l of [-half+jamb,half-jamb]){
+          diagonalPlane(g,[plane(l,door,crown),plane(l,recess,crown),plane(l,recess,0),plane(l,door,0)],
+            wall,sample,color,l<0?'#10151b99':'#141824c0');
+        }
         g.restore();
+        for(const l of [-half,half-jamb]){
+          diagonalPlane(g,across(l,l+jamb,door,0,crown),wall,sample,color,'#1a192333');
+        }
       }]);
+      for(const l of [-a,a]){
+        course([plane(l,far,sill),plane(l,door,sill),plane(l,door,0),plane(l,far,0)],3,'#181c284e');
+      }
+      tread(landing,6);
+      const threshold=[plane(-a,door+.11,sill),plane(a,door+.11,sill),plane(a,door-.06,sill),plane(-a,door-.06,sill)];
+      course(threshold,2,slate?'#66789048':'#bd9b7038');
+      poly([plane(-a,door-.06,sill),plane(a,door-.06,sill),plane(a,recess,sill),plane(-a,recess,sill)],'#10131bbc');
     }
     // A recessed landing has a masonry lip, an open throat and descending treads.
     const bottom=up?0:-1.44;
@@ -917,6 +1026,7 @@
   }
 
   function dressDiagonalLandforms(m) {
+    m.diagonalAscent=diagonalAscent(m,m.layout.up);
     m.diagonalCrests=diagonalCrests(m);
     m.diagonalDetails=diagonalDetailSites(m);
     if(m.r===4){
@@ -956,17 +1066,20 @@
       });
     }
     m.diagonalPlinthRims=new Set();
-    m.diagonalIslands=new Set();
+    m.diagonalIslands=new Map();
+    m.diagonalWaterSupports=new Map();
     for(const {x,y,w,h,landmark} of m.layout.cover){
       if(landmark){
-        // The landmark reads as an outcrop only when all four shores are wet.
-        const perimeter=[...dungeonEdges].map(([dx,dy])=>
+        const perimeter=dungeonEdges.map(([dx,dy])=>
           Array.from({length:dx?h:w},(_,i)=>{
             const tx=x+(dx<0?-1:dx>0?w:i),ty=y+(dy<0?-1:dy>0?h:i);
             return m.dt[ty*m.w+tx];
           }));
-        if(diagonalRock(m.r)&&perimeter.every(edge=>edge.every(tile=>tile===2))){
-          for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)m.diagonalIslands.add(j*m.w+i);
+        const support=waterLandmark[m.r],liquid=m.r===5?3:2;
+        const isolated=perimeter.filter(edge=>edge.every(tile=>tile===liquid)).length;
+        if(support&&isolated>=3){
+          m.diagonalWaterSupports.set(y*m.w+x,support);
+          for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++)m.diagonalIslands.set(j*m.w+i,liquid);
         }
         continue;
       }
@@ -984,7 +1097,8 @@
     dressDiagonalLandforms(m);
     const {marks,bay}=m.layout,center=(bay-1)/2;
     for(const [key,part] of [['K','landmark'],['k','fixture']])for(const [x,y] of marks[key]||[]){
-      m.props.push({x:x+center,y:y+center,kind:'diagonal_'+part,r:m.r,fade:part==='landmark'});
+      m.props.push({x:x+center,y:y+center,kind:'diagonal_'+part,r:m.r,fade:part==='landmark',
+        support:part==='landmark'?m.diagonalWaterSupports.get(y*m.w+x):null});
       m.lights.push({x:x+bay/2,y:y+bay/2,r:part==='landmark'?108:47,c:m.r===6||m.r===7?3:2});
     }
     for(let i=0;i<m.layout.glyphs.length;i++){
@@ -996,10 +1110,41 @@
       m.props.push({x:x+1,y:y+.5,kind:'dn_bilge_coil',r:1,sc:.74});
     }
     for(const e of m.ents.filter(e=>e.flight))m.lights.push({x:e.x+.5,y:e.y+.5,r:51,c:m.r===6||m.r===7?3:2});
+    for(const part of diagonalFurnishings(m))img(diagonalFile(m.r,part));
     const repaint=()=>{for(const c of m.chunks.values()){c.width=0;c.height=0;}m.chunks.clear();};
     const material=['floor','wall',...(m.r===6?['cliff']:[]),...(m.r===4?['geology-floor']:[]),
       ...(diagonalRock(m.r)?[geologyPart(m)]:[]),...(m.diagonalDetails.length?['silhouette']:[])];
     Promise.all([img(DungeonArt.image).p,...material.map(part=>img(diagonalFile(m.r,part)).p)]).then(repaint);
+  }
+
+  function diagonalFurnishingPart(m,e) {
+    if(e.kind==='chest'&&!e.tutorial)return 'vault';
+    if(e.kind==='dlever'&&m.r===7)return 'bolt';
+    return null;
+  }
+
+  function diagonalFurnishings(m) {
+    return [...new Set(m.ents.map(e=>diagonalFurnishingPart(m,e)).filter(Boolean))];
+  }
+
+  function diagonalFurnishingLayer(list,m,e,ox,oy) {
+    const part=diagonalFurnishingPart(m,e);
+    if(!part)return false;
+    const art=diagonalImage(m,part);
+    if(!art)return false;
+    const frame=part==='vault'?art.width/2:art.width;
+    const offset=part==='vault'&&e.ok==='chestopen'?frame:0;
+    const width=T*(part==='vault'?1.28:1.11),height=width*art.height/frame;
+    const [px,py]=tallyView.project(e.fx+.5,e.fy+.5),left=px-width/2,top=py-height+.5;
+    list.push([e.fx+e.fy+1,null,g=>{
+      g.save();g.imageSmoothingEnabled=true;
+      g.beginPath();g.ellipse(px,py-1,width*.44,2.2,-.12,0,Math.PI*2);
+      g.fillStyle='#12161a56';g.fill();
+      g.drawImage(art,offset,0,frame,art.height,left,top,width,height);
+      g.restore();
+    }]);
+    e.rendered={headX:ox+px,topY:oy+top+2,left:ox+left,right:ox+left+width,bottom:oy+py};
+    return true;
   }
 
   function diagonalProp(m,kind) {
@@ -1013,25 +1158,27 @@
     if(o.x<x0-4||o.x>x1+4||o.y<y0-4||o.y>y1+8)return;
     const item=diagonalProp(m,o.kind.slice(9));
     if(!item)return;
-    const [px,py]=tallyView.project(o.x+.5,o.y+.5);
-    const {image,w,h}=item,left=px-w/2,top=py-h;
-    const focus=tallyView.focus,depth=o.x+o.y+1;
-    const island=m.r===7&&o.kind==='diagonal_landmark'&&m.diagonalIslands.has(Math.floor(o.y)*m.w+Math.floor(o.x));
+    const support=o.support;
+    const offset=support?.offset||0;
+    const [px,py]=tallyView.project(o.x+.5+offset,o.y+.5+offset,support?.top||0);
+    const {image,w,h}=item,left=px-w/2,top=py-h*(support?.anchor||1);
+    const focus=tallyView.focus,depth=o.x+o.y+1,bottom=top+h*(support?.cut?Math.max(...support.cut.map(p=>p[1])):1);
     list.push([depth,null,g=>{
       const draw=q=>{
         q.save();q.imageSmoothingEnabled=true;
-        // This old spire image includes a paved square. Cut the pavement at
-        // the ice toes so the water-backed crag can meet the sculpture.
-        const y=top+(island?h*.10:0);
-        if(island){
-          q.beginPath();q.moveTo(left,y);
-          for(const [u,v] of glacierSpireCut)q.lineTo(left+u*w,y+v*h);
+        if(support?.cut){
+          q.beginPath();q.moveTo(left,top);
+          for(const [u,v] of support.cut)q.lineTo(left+u*w,top+v*h);
           q.closePath();q.clip();
         }
-        q.drawImage(image,left,y,w,h);q.restore();
+        for(const [u,v] of support?.feet||[]){
+          q.beginPath();q.ellipse(left+u*w,top+v*h,w*.092,2.25,-.12,0,Math.PI*2);
+          q.fillStyle='#121b18a1';q.fill();
+        }
+        q.drawImage(image,left,top,w,h);q.restore();
       };
-      const obscures=o.fade&&focus&&depth>focus.depth&&focus.x>=left&&focus.x<=left+w&&focus.y>=top&&focus.y<=py;
-      TallyportArchitecture.reveal(g,draw,obscures?focus:null,[left,top,left+w,py]);
+      const obscures=o.fade&&focus&&depth>focus.depth&&focus.x>=left&&focus.x<=left+w&&focus.y>=top&&focus.y<=bottom;
+      TallyportArchitecture.reveal(g,draw,obscures?focus:null,[left,top,left+w,bottom]);
     }]);
   }
 
@@ -1039,7 +1186,7 @@
     const chunks=m?.layout?.diagonal?[...m.chunks.values()].reduce((sum,c)=>sum+c.width*c.height*4,0):0;
     const art=m?.layout?.diagonal?['floor','wall','landmark','fixture',...(m.r===6?['cliff']:[]),
       ...(m.r===4?['geology-floor']:[]),...(diagonalRock(m.r)?[geologyPart(m)]:[]),
-      ...(m.diagonalDetails.length?['silhouette']:[])]
+      ...(m.diagonalDetails.length?['silhouette']:[]),...diagonalFurnishings(m)]
       .map(part=>diagonalImage(m,part)).filter(Boolean):[];
     return {faceBytes:diagonalFaceBytes,faceLimit:DIAGONAL_FACE_LIMIT,chunks,
       faceCount:diagonalFaces.size,faceEvictions:diagonalFaceEvictions,faceHits:diagonalFaceHits,

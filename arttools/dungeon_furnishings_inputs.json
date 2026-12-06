@@ -1,0 +1,38 @@
+{
+  "west": {
+    "source": "west.png",
+    "sourceId": "exec-220e0c8b-67b5-434f-a241-46620adc0c19",
+    "sha256": "4dee3bc78e3836f3902819a2ff306cf65c1e5c77ae892ed3edeeab5d8fb215e7",
+    "regions": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "reference": "game/art/dun/diagonal/2-fixture.webp",
+    "prompt": "Paint a real transparent PNG sprite atlas for the medieval Brasswake RPG at exact 2:1 isometric camera, near corner in front, left/right bottom edges slope ±1:2, three visible surfaces, upper-left lighting, soft hand-painted detailed texture with realistic scale. 4 equal columns and 2 equal rows with wide gaps; one fully isolated chest at each center, all upright same facing, completely fit inside cells with clean true alpha, bottom center matches each row original tile pivot. Each column is one design: top row closed with recognizable lock, bottom row the exact same chest with lid open and empty dark interior, matching base silhouette and anchoring. Keep each roughly 1.0 m wide by .55 m deep by .62 m tall, designed for 45–58 screen pixels wide beside a 1.75 m human. No character, floor, external shadow, props, lettering, texture background, dramatic glow or ornaments; realistic worn materials, solid distinct silhouettes, richly painted. Columns left to right: 1 Bilge Vaults low tarred-oak strongbox, broad iron straps, square corroded ring lock and salt mark. 2 Sunken Sluice oak and oxidized iron hydraulic maintenance strongbox, clipped corner carcase, mineral lines below dark lock, sparse bronze rivets. 3 Old Barrows low buff limestone stone reliquary with softly carved processional chevrons and faded red ochre, bronze clasp, bevel edges. 4 Tanglewarren rootwood stash, bundled muted mossy wood, bound hemp and a dull antler hasp, old clay grit, organically slanted shape."
+  },
+  "east": {
+    "source": "east.png",
+    "sourceId": "exec-f5e283d4-bcc9-4e9c-af4a-5fe3cc76ad2e",
+    "sha256": "ed7e3a0a1d7ef16ae1a3102c23d2cc823dd505b49029b76993040b51b364395b",
+    "regions": [
+      5,
+      6,
+      7,
+      8
+    ],
+    "reference": "game/art/dun/diagonal/7-fixture.webp",
+    "prompt": "Paint a real transparent PNG sprite atlas for the medieval Brasswake RPG at exact 2:1 isometric camera, near corner in front, left/right bottom edges slope ±1:2, three visible surfaces, upper-left lighting, soft hand-painted detailed texture with realistic scale. 4 equal columns and 2 equal rows with wide gaps; one fully isolated chest at each center, all upright same facing, completely fit inside cells with clean true alpha, bottom center matches each row original tile pivot. Each column is one design: top row closed with recognizable lock, bottom row the exact same chest with lid open and empty dark interior, matching base silhouette and anchoring. Keep each roughly 1.0 m wide by .55 m deep by .62 m tall, designed for 45–58 screen pixels wide beside a 1.75 m human. No character, floor, external shadow, props, lettering, texture background, dramatic glow or ornaments; realistic worn materials, solid distinct silhouettes, richly painted. Columns left to right: 5 Slagdeep squat blackened wrought iron riveted forge box, brass latch, copper heat patina and soot, functionally heavy. 6 Crystal Vaults dark slate coffer with tilted split front bevel, quiet violet mineral streaks and contrasting hammered nickel lock. 7 Ice Halls expedition trunk, frost-dusted weathered blue-grey timber with snug dark ice-forged iron runners and pale sealing rope, recognizable latch. 8 Sealed Stacks archive document chest, dark red walnut with shaped claw footless base, a pair of small geometric brass catalog inlays and keyplate, librarians’ polished wear."
+  },
+  "bolt": {
+    "source": "bolt.png",
+    "sourceId": "exec-753ee1ae-bc7f-4022-abeb-f74de4d4c07d",
+    "sha256": "a9520f2ffa01d1b09fc815062be31373f4cdbc27a25fe4635b39de9c93b4edb1",
+    "regions": [
+      7
+    ],
+    "reference": "game/art/dun/diagonal/7-fixture.webp",
+    "prompt": "Create one fully isolated transparent game sprite, a credible late medieval sheltered glacier passage bolt mechanism for Brasswake Ice Halls Winter Court. Low squat waist-height rugged dark slate plinth and iron guide, bronze-black horizontal sliding drawbolt with a shallow upright hooped handle offset to one side, four feet anchored into faceted dark slate base, a little blue frost in protected seams, ash-wood grip. Clear useful shape at 30 to 43 px, no upright crystal screen, no floating bars or glow, no backdrop or ground tiles, no signage, no lettering or base outline. 2:1 isometric view, see top and two faces with lines ±1:2, upper left practical light, richly hand-painted realist dark glacial materials and a subtle worn-cast iron patina. Transparent alpha around full footprint. Adult 1.75m, mechanism roughly 0.8m tall and 0.9m wide."
+  }
+}

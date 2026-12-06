@@ -2223,8 +2223,8 @@
     }
     let label = null;
     for (let i = labelTargets.length - 1; i >= 0; i--) {
-      const { e, x, y, width, plate } = labelTargets[i];
-      if (!plate && Math.abs(px - x) <= width / 2 && py >= y - 12 && py <= y + 3 && visibleTarget(e)) {
+      const {e,x,y,width,plate,band}=labelTargets[i];
+      if(!plate&&Math.abs(px-x)<=width/2&&py>=(band?.top??y-12)&&py<=(band?.bottom??y+3)&&visibleTarget(e)){
         label = e;
         break;
       }
@@ -2771,6 +2771,7 @@
     NativeCreatureView.trim(now);
     for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue; if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
       if(e.flight&&tallyView){diagonalStairLayer(list,map,e,ox0,oy0);continue;}
+      if(map.layout?.diagonal&&diagonalFurnishingLayer(list,map,e,ox0,oy0))continue;
       if(map.layout?.diagonal&&e.kind==='dgate'){diagonalGateLayer(list,map,e,ox0,oy0);continue;}
       if(map.layout?.diagonal&&e.kind==='dsecret'&&e.cells.length)diagonalGateLayer(list,map,{...e},ox0,oy0);
       if(tallyView&&e.r===1&&(e.kind==='lookout'&&e.x===293&&e.y===929||e.kind==='board'&&e.x===324&&e.y===932)){
@@ -2872,7 +2873,7 @@
       if(e.kind==='estatestall'&&e!==near)continue;
       if ((plate || d < (e.kind === 'mon' ? 3.4 : e.kind === 'folk' ? 2.2 : 4.6)) && !bars.some(b => b.e === e)) {
         let y = sy - (plate ? (mark ? 25 : 9) : mark ? 16 : 3) * dpr;
-        let labelX=sx;
+        let labelX=sx,captionBand;
         const danger = !plate && !locked && (e.kind === 'stairs' || e.kind === 'dtravel') &&
           HuntCharts.floorInfo(e.r, e.kind === 'stairs' ? 0 : e.to);
         const measuredCaption=Boolean(e.flight&&danger);
@@ -2907,17 +2908,24 @@
             o.fillText(txt, labelX, y);
           }
           if (danger) {
-            const line = danger.caption, w = Math.min(ov.width - 12*dpr, o.measureText(line).width + 14*dpr);
-            const x = Math.max(6*dpr, Math.min(ov.width-w-6*dpr, labelX-w/2));
-            const captionY = measuredCaption ? y : y-20*dpr;
-            o.fillStyle = 'rgba(8,15,22,.92)';
-            o.fillRect(x, captionY-12*dpr, w, 17*dpr);
-            o.fillStyle = '#f4dfac';
-            o.fillText(line,x+w/2,captionY,w-10*dpr);
-            if (measuredCaption) { labelX=x+w/2; width=w; }
+            const [heroX,heroY]=sceneGroundPoint(P.fx+.5,P.fy+.5).map(n=>n*z);
+            const hero={left:heroX-11*dpr,right:heroX+11*dpr,top:heroY-21*z,bottom:heroY+3*dpr};
+            const caption=diagonalCaption(danger.caption,labelX,measuredCaption?y:y-20*dpr,ov.width,ov.height,dpr,
+              [...diagonalCaptionHUD(ov,now),hero],line=>o.measureText(line).width);
+            if(caption){
+              const {left,top,width:w,height,lines,lineHeight}=caption,cx=left+w/2,baseline=top+12*dpr;
+              o.fillStyle='rgba(8,15,22,.92)';o.fillRect(left,top,w,height);
+              o.fillStyle='#f4dfac';
+              lines.forEach((line,i)=>o.fillText(line,cx,baseline+i*lineHeight));
+              if(measuredCaption){
+                labelX=cx;width=w;y=baseline;
+                captionBand={top:top/dpr,bottom:(top+height)/dpr};
+              }
+            }
           }
         }
-        if (!locked&&!plate) labelTargets.push({ e, x: labelX / dpr, y: y / dpr, width: width / dpr, plate:false });
+        if(!locked&&!plate&&(!measuredCaption||captionBand))
+          labelTargets.push({e,x:labelX/dpr,y:y/dpr,width:width/dpr,plate:false,band:captionBand});
         if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; o.fillText('sees you', sx, y - (plate ? 20 : 12) * dpr); }
       } }
     placeNpcLabels(drawnNpcs, visibleActors, ox0, oy0);

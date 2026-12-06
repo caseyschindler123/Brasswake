@@ -8,6 +8,85 @@ const {hash} = require('../src/landscape.js');
 
 const scene = fs.readFileSync(path.join(__dirname, '../src/scene_dungeon.js'), 'utf8');
 
+test('each rendered ascent reaches the opening in its actual backing wall',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const {diagonalAscent,diagonalPortalCrown,diagonalUpperLanding}=vm.runInNewContext(source+
+    '\n({diagonalAscent,diagonalPortalCrown,diagonalUpperLanding})',{});
+  assert.ok(diagonalPortalCrown-diagonalUpperLanding>=1.75);
+  const bearings=new Set();
+  for(let r=1;r<=8;r++)for(let f=0;f<4;f++){
+    const layout=Dungeons.build(r,f),w=layout.w,dry=i=>[1,4].includes(layout.tiles[i]);
+    const {up}=layout,portal=diagonalAscent({w,layout},up),[dx,dy]=up.inward;
+    bearings.add(up.inward.join(','));
+    assert.ok(portal.wall<=up.openingFar);
+    assert.equal(new Set(portal.faces).size,2);
+    for(const face of portal.faces){
+      const i=face>>2;
+      assert.equal(layout.tiles[i],0);
+      assert.ok(dry(i+dx+dy*w));
+    }
+  }
+  assert.ok(bearings.size>=2);
+});
+
+test('vault art and ice controls keep the original interactable kinds',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const part=vm.runInNewContext(source+'\ndiagonalFurnishingPart',{});
+  for(let r=1;r<=8;r++){
+    const layout=Dungeons.build(r,3);
+    const vault=layout.entities.find(e=>e.kind==='chest'),bolt=layout.entities.find(e=>e.kind==='dlever');
+    assert.equal(part({r},vault),'vault');
+    assert.equal(part({r},bolt),r===7?'bolt':null);
+    assert.equal(part({r},{kind:'chest',tutorial:true}),null);
+    assert.equal(part({r},{kind:'dcache'}),null);
+  }
+});
+
+test('measured liquid bearings contain both crane feet and retain the solid scenery tiles',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const {dressDiagonalLandforms,waterLandmark}=vm.runInNewContext(source+
+    '\n({dressDiagonalLandforms,waterLandmark})',{hash});
+  const crane=waterLandmark[1],height=55,width=297*height/352;
+  for(const [u,v] of crane.feet){
+    const a=(u-.5)*width/32,b=(v-crane.anchor)*height/16;
+    const x=1+a+b,y=1-a+b;
+    assert.ok(x>2*crane.rim[0][0]&&x<2*crane.rim[2][0]);
+    assert.ok(y>2*crane.rim[0][1]&&y<2*crane.rim[2][1]);
+  }
+  let water=0,molten=0;
+  for(let r=1;r<=8;r++)for(let f=0;f<4;f++){
+    const layout=Dungeons.build(r,f),m={r,f,w:layout.w,h:layout.h,dt:layout.tiles,layout};
+    const terrain=Array.from(m.dt);
+    dressDiagonalLandforms(m);
+    assert.deepEqual(Array.from(m.dt),terrain);
+    for(const [id,support] of m.diagonalWaterSupports){
+      assert.ok(support.bed<support.top);
+      assert.equal(m.dt[id],0);
+      assert.equal(m.diagonalIslands.get(id),r===5?3:2);
+      if(r===5)molten++;else water++;
+    }
+  }
+  assert.ok(water>=10&&molten>=2);
+});
+
+test('dungeon captions fit both HUD axes and keep every fragment of warning text',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const layout=vm.runInNewContext(source+'\ndiagonalCaption',{});
+  const text='Floor IV · Combat Circle VIII · Recommended skill 110–115';
+  for(const [width,height] of [[844,390],[630,330],[390,720]])for(const ratio of [1,2]){
+    const hud=width>height?[[width-166,0,width,246],[0,127,100,221]]:[[0,548,width,640],[0,430,95,535]];
+    const obstacles=hud.map(coords=>{
+      const [left,top,right,bottom]=coords.map(n=>n*ratio);return {left,top,right,bottom};
+    });
+    const box=layout(text,width*.68*ratio,height*.4*ratio,width*ratio,height*ratio,ratio,obstacles,
+      line=>line.length*6.2*ratio);
+    assert.equal(box.lines.join(' · '),text);
+    assert.ok(box.top>=0&&box.top+box.height<=height*ratio&&box.left>=0&&box.left+box.width<=width*ratio);
+    for(const b of obstacles)assert.ok(box.left+box.width<=b.left||box.left>=b.right||
+      box.top+box.height<=b.top||box.top>=b.bottom);
+  }
+});
+
 test('natural crests share room-scale relief across both dungeon axes',()=>{
   const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
   const crests=vm.runInNewContext(source+'\ndiagonalCrests',{hash,CS:16,TS:48});
@@ -45,7 +124,7 @@ test('submerged landmark and the Barrows descent keep their registered contacts'
   const ice=floor(7,1),[x,y]=ice.layout.marks.K[0];
   assert.equal(ice.diagonalIslands.size,9);
   assert.ok(ice.diagonalIslands.has(y*ice.w+x));
-  assert.ok([...ice.diagonalIslands].every(i=>ice.dt[i]===0));
+  assert.ok([...ice.diagonalIslands.keys()].every(i=>ice.dt[i]===0));
   const barrows=floor(3,0);
   for(const x of [18,19,20]){
     assert.ok(barrows.diagonalPlinthRims.has(16*(barrows.w+1)+x));
