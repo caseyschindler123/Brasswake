@@ -146,6 +146,7 @@
     if(at){
       const name=v.type==='dojo'?Interiors.dojo.attendants[0]:v.type==='healer'?'Ward attendant':v.type==='tavern'?'Inn attendant':'Records clerk';
       const e=addEnt(m,{kind:'folk',r:1,x:at[0],y:at[1],name,sub:v.name,
+        venueSeated:v.type==='bank',dir:'dr',
         dojoStudy:v.type==='dojo',job:v.type==='dojo'?'Dojo scribe':undefined,venueLine:v.type==='dojo'?'The study notes are here in the gallery.':'I keep the records for '+building.name+'.',
         spr:folkSprite(null,name)});
       e.x+=building.x;e.y+=building.y;e.fx=e.x;e.fy=e.y;e.venueFloor=v;

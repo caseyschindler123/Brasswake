@@ -1110,6 +1110,11 @@
       paper('ink_parchment',.16,.06,.82,.44);
       paper('rolled_maps',w-.87,.10,.74,.45);
       harbourLine(g,[pr(x+.58,y+.50,z+1.114),pr(x+w-.28,y+.50,z+1.114)],'#b48b5c',.84);
+      if (b.r === 1) {
+        const plan = tallyInteriorSprite(7);
+        if (plan) regionalFace(g,plan,pr(x+.20,y+.05,z+2.03),
+          pr(x+1.29,y+.05,z+2.03),pr(x+.20,y+.05,z+1.32));
+      }
     },[pr(x,y,z+1.14),pr(x+w,y,z+1.14),pr(x,y+table,z),pr(x+w,y+table,z)],
       false,'architect-worktop');
     regionalAdd(list,b,key-.33,g=>{

@@ -467,6 +467,46 @@ const TallyportPlan = (() => {
     slot.tallyportLayout = 1;
   }
 
+  // Surveyed furnishing placements for the pilot. A fitting owns its footprint
+  // in the existing measured collision mask. Mounts reserve no floor cells.
+  const pilot = {
+    1: { Cellar: ['map', 4, 0], Ground: ['map', 7, 0], Upper: ['map', 4, 0] },
+    2: { Ground: ['map', 5, 0] },
+    3: { Ground: ['map', 11, 0], Upper: ['map', 7, 1] },
+    4: { Ground: ['map', 9, 0], Upper: ['map', 9, 0] },
+    5: { Ground: ['painting', 8, 0] },
+    6: { Ground: ['painting', 5, 0], Upper: ['painting', 4, 0] },
+    7: { Ground: ['map', 4, 0] },
+    8: { Ground: ['painting', 2, 0] },
+    9: { Ground: ['painting', 4, 0], Upper: ['painting', 3, 0] },
+    10: { Ground: ['map', 5, 0] },
+    11: { Ground: ['map', 10, 0] },
+    12: { Ground: ['painting', 3, 0] },
+    13: { Ground: ['map', 4, 0] },
+    14: { Ground: ['painting', 2, 0] },
+    15: { Ground: ['painting', 3, 0] },
+    16: { Ground: ['map', 8, 0] },
+    17: { Ground: ['map', 10, 5] },
+    18: { Ground: ['map', 7, 0] },
+  };
+  const newFittings = {
+    1: { Upper: [['Reference shelf', 3, 0, 2, 1]] },
+    2: { Ground: [['Settle', 5, 0, 2, 1]] },
+    4: { Upper: [['Reference shelf', 9, 0, 2, 1]] },
+    6: { Ground: [['Supper table', 5, 4, 1, 2]], Upper: [['Sea chest', 3, 3, 1, 1]] },
+    7: { Ground: [['Splicing bench', 4, 0, 2, 1]] },
+    9: { Upper: [['Settle', 5, 0, 2, 1]] },
+    12: { Ground: [['Sea chest', 4, 0, 1, 1]] },
+    13: { Ground: [['Settle', 0, 0, 2, 1]] },
+    14: { Ground: [['Sea chest', 0, 1, 1, 1]] },
+    15: { Ground: [['Fireplace', 3, 0, 2, 1]] },
+    17: { Ground: [['Splicing bench', 0, 0, 2, 1]] },
+  };
+  for (const b of buildings) for (const floor of b.levels) {
+    floor.mount = pilot[b.id]?.[floor.name];
+    floor.fit.push(...(newFittings[b.id]?.[floor.name] || []));
+  }
+
   return { buildings, roads, fixtures, anchors, spurs, migrateSlot, core: [294, 909, 53, 36], tileMetres, slabMetres: 0.25 };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = TallyportPlan;

@@ -202,6 +202,20 @@
     for(let i=start;i<list.length;i++)tallyLayer(list[i],groundX,groundY,oldX,oldY,z,scale,deckOrder+(i-start)*.0001);
     const [sx,sy]=tallyView.project(groundX,groundY,z);
     const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    if (!me && e.venueSeated && !e.dead && e.tx == null) {
+      const building = upper?.building || world.landmarkCells.get(e.y*world.w+e.x);
+      if (building?.measured && (upper || e.venueId === building.plan.id)) {
+        const direction = tallyFacing(FACING_D8[e.venueActivity || e.dir] ?? 0);
+        const facing = direction <= 1 || direction === 7 ? 0 : direction === 3 || direction === 4 || direction === 5 ? 1 : direction === 6 ? 2 : 3;
+        const chair = tallyInteriorSprite(facing);
+        if (chair) {
+          const width = 10*scale, height = 14*scale;
+          const order = groundX+groundY+(facing === 1 ? .003 : -.003);
+          list.push([order,chair,left+sx-width/2,top+sy-height+1,false,width/lw(chair),0,1]);
+          list.at(-1).drawnHeight = height;
+        }
+      }
+    }
     householdWindowActor(e,list,start,estate);
     const r=e.rendered;
     if(r){

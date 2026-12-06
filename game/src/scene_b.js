@@ -531,7 +531,10 @@
   const FACING_D8 = { f: 0, dl: 1, l: 2, ul: 3, b: 4, ur: 5, s: 6, dr: 7 };
   function npcPose(e, projected=false) {
     const moving = e.tx != null;
-    const still = venueIdleFacing(e,e.npcFacing ?? FACING_D8[e.dir] ?? 0);
+    const fixedSeat = e.venueSeated && projected &&
+      (e.venueFloor?.building.measured || world.landmarkCells.get(e.y*world.w+e.x)?.measured);
+    const still = fixedSeat ? FACING_D8[e.venueActivity || e.dir] ?? 0 :
+      venueIdleFacing(e,e.npcFacing ?? FACING_D8[e.dir] ?? 0);
     const now = performance.now();
     const action = e.react?.until > now ? e.react : e.attack?.until > now ? e.attack : null;
     const windup = e.combat?.windup > 0 && e.chase;

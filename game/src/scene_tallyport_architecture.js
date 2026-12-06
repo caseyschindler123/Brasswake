@@ -10,6 +10,21 @@
   function buildingOpaqueAt(opacity, pixel) {
     return (opacity[pixel >> 3] & (1 << (pixel & 7))) !== 0;
   }
+  const tallyInteriorSprites = new Map();
+  const TALLY_INTERIOR_ATLAS = 'venues/tallyport-furnishings.png';
+  function tallyInteriorSprite(index) {
+    const asset = img(TALLY_INTERIOR_ATLAS);
+    if (!asset.ok) return null;
+    if (!tallyInteriorSprites.has(index)) {
+      const image = mk(96, 96);
+      image.hr = 1;
+      image.sm = 1;
+      image.getContext('2d').drawImage(asset.im, index % 4 * 96, Math.floor(index / 4) * 96, 96, 96, 0, 0, 96, 96);
+      tallyInteriorSprites.set(index, image);
+    }
+    return tallyInteriorSprites.get(index);
+  }
+
   const TallyportArchitecture = (() => {
     const cache = new Map(), swatches = new Map(), doorStates = new WeakMap();
     const roomKeys = new WeakMap();
@@ -25,7 +40,8 @@
     function stats() {
       const entries=Array.from(cache);
       const surfaces=entries.flatMap(([,item])=>[item.canvas,...(item.previews||[]).map(p=>p.canvas)]);
-      return {bytes,temporaryBytes:bufferBytes(),budgetBytes:shellBudget,canvases:surfaces.length,lastInterior,hits,builds,surfaces,
+      const opacityBytes=entries.reduce((sum,[,item])=>sum+(item.opacity?.byteLength||0),0);
+      return {bytes,opacityBytes,temporaryBytes:bufferBytes(),budgetBytes:shellBudget,canvases:surfaces.length,lastInterior,hits,builds,surfaces,
         shells:entries.filter(([,item])=>item.previews).map(([id,item])=>({id,...item}))};
     }
     const rgb = (r,g,b,a) => 'rgba('+[r,g,b,a].join(',')+')';
@@ -589,7 +605,7 @@
         });
         return {canvas,x,y,w,h,polygon};
       });
-      const complete=!!worldPiece('floor1')&&level.fit.every(([name])=>!fixtures[name]||!!fittingArt(fixtures[name][0]));
+      const complete=!!worldPiece('floor1')&&img(TALLY_INTERIOR_ATLAS).ok&&level.fit.every(([name])=>!fixtures[name]||!!fittingArt(fixtures[name][0]));
       return {previews,complete};
     }
     function shell(b,points,facade){
@@ -740,6 +756,7 @@
       'Reception counter':['f1_bankctr',1.11,.37,'x','case'],
       'Council table':['f8_ltable',.86,.54,'x','table'],
       'Council chair':['venue_seat',.92,.32,'x','table'],
+      'Sea chest':['f1_chest',.64,.39,'x','case'],
       'Chest':['f1_chest',.66,.39,'x','case']
     };
     function fittingArt(name){
@@ -1069,6 +1086,61 @@
         }
       }
     }
+    const wallMounts = new WeakMap();
+    function wallMount(b, lev, walls, z) {
+      if (wallMounts.has(lev)) return wallMounts.get(lev);
+      const [kind, x, y] = lev.mount || [];
+      if (!kind) return null;
+      let best = Infinity, wall = null;
+      for (const s of walls) {
+        if (s.front || s.door || distance(s.ia, s.ib) < .60 ||
+          windowOpening(b, s, s.ib, s.ia, z, z + lev.height, false)) continue;
+        const score = Math.hypot(s.mid[0] - x, s.mid[1] - y);
+        if (score < best) { wall = s; best = score; }
+      }
+      const mount = wall && { wall, index: kind === 'map' ? 7 : 6 };
+      wallMounts.set(lev, mount);
+      return mount;
+    }
+
+    function paintWallMount(g, pr, s, index, z) {
+      const art = tallyInteriorSprite(index);
+      if (!art) return;
+      const a = mix(s.ib, s.ia, .13), e = mix(s.ib, s.ia, .87);
+      surface(g, art, pr(...a,z+1.92), pr(...e,z+1.92), pr(...a,z+1.23));
+    }
+
+    const diagonalFittings = {
+      'Deed shelves': [4, 1.45, 1.70],
+      'Reference shelf': [4, 1.12, 1.43],
+      'Kitchen range': [5, 1.30, 1.62],
+      'Fireplace': [5, 1.25, 1.52],
+      'Chart table': [8, 1.70, 1.46],
+      'Splicing bench': [9, 1.55, 1.32],
+      'Supper table': [10, 1.40, 1.22],
+      'Settle': [11, 1.28, 1.12],
+    };
+
+    function paintedFitting(g, pr, fit, z) {
+      const [name,x,y,w,h] = fit;
+      const [index,width,height] = diagonalFittings[name];
+      const sprite = tallyInteriorSprite(index);
+      if (!sprite) return;
+      const [ox] = pr(0,0,z), [step] = pr(1,0,z);
+      const unit = Math.abs(step-ox);
+      const [sx,sy] = pr(x+w/2, y+h*.73, z);
+      // The shelf and masonry face the aisle along the north wall. Project
+      // their fronts along that wall's slope. Table and bench art already
+      // contains its own diagonal perspective.
+      if (index === 4 || index === 5) {
+        const [eastX,eastY] = pr(x+w/2+1,y+h*.73,z);
+        g.save();
+        g.transform(1,(eastY-sy)/(eastX-sx || 1),0,1,sx,sy);
+        g.drawImage(sprite,-width*unit/2,-height*unit,width*unit,height*unit);
+        g.restore();
+      } else g.drawImage(sprite,sx-width*unit/2,sy-height*unit,width*unit,height*unit);
+    }
+
     function occupiedRoom(b,lev,facade,points,pr,add,player,preview=false,focus=null,lessonCut=false) {
       const active=facade&&lev.name!=='Ground'?(preview?world.venues.get(facade.plan.id):revealedVenue()):null;
       const room=active?.building===facade&&active?venueRoom(active):null;
@@ -1104,6 +1176,16 @@
             const light=g.createLinearGradient(...start,...end);
             light.addColorStop(0,'rgba(255,224,151,.32)');light.addColorStop(1,'rgba(255,225,162,0)');
             path(g,[a,e,farE,farA].map(p=>pr(...p,z)));g.fillStyle=light;g.fill();
+          }
+          for (const [name,x,y,w,h] of lev.fit) {
+            if (name !== 'Kitchen range' && name !== 'Fireplace') continue;
+            const [sx,sy] = pr(x+w/2,y+h+.38,z), [right] = pr(x+w/2+1,y+h+.38,z);
+            const radius = Math.max(1,Math.abs(right-sx)*2);
+            const spill = g.createRadialGradient(sx,sy,0,sx,sy,radius);
+            spill.addColorStop(0,'#ff9e4166');
+            spill.addColorStop(1,'#ff9e4100');
+            g.fillStyle = spill;
+            g.fillRect(sx-radius,sy-radius,radius*2,radius*2);
           }
           for(const f of mats)if(floorMat(g,pr,f.x,f.y,z))paintedTrainingMats++;
           if(room?.galleryWell)gallery(g,pr,b,room.galleryWell,z,facade.furniture);
@@ -1149,8 +1231,11 @@
         add(key,g=>reveal(g,draw,focus,box));
       }
       const outerPlanes=obstructedPlanes(walls,()=>lev.height,true);
-      for(const s of (lessonCut ? walls.filter(wall=>!wall.front) : walls))wallLayer(s,base+depth(s.mid)-.015,lev.height,outerPlanes,
-        g=>paintWall(g,pr,b,s,z,lev.height,lev.name!=='Ground',true),true);
+      const mount = wallMount(b,lev,walls,z);
+      for(const s of (lessonCut ? walls.filter(wall=>!wall.front) : walls))wallLayer(s,base+depth(s.mid)-.015,lev.height,outerPlanes,g=>{
+        paintWall(g,pr,b,s,z,lev.height,lev.name!=='Ground',true);
+        if (mount?.wall === s) paintWallMount(g,pr,s,mount.index,z);
+      },true);
       // The flight has an open timber guard on the practice-hall side. Its posts
       // follow the surveyed barrier and stop on each side of the actual doorway.
       const stairGuard=s=>b.id===3&&Math.abs(s.mid[0]-2)<.01&&s.mid[1]>=1&&s.mid[1]<=5.5;
@@ -1179,7 +1264,16 @@
       for(const f of lev.fit) {
         const [label,x,y,w,h]=f;
         if(label==='Training dummy'&&facade)continue; // The training target is the live, interactive dummy at this fitting.
-        const key=base+x+y+(w+h)*.54,high=z+(fixtures[label]?.[1]||1);
+        const key=base+x+y+(w+h)*.54,high=z+(fixtures[label]?.[1]||diagonalFittings[label]?.[2]||1);
+        if (diagonalFittings[label]) {
+          const [sx,sy] = pr(x+w/2,y+h*.73,z);
+          const unit = Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]);
+          const [,width,height] = diagonalFittings[label];
+          const faceOverhang = (diagonalFittings[label][0] === 4 || diagonalFittings[label][0] === 5) ? width*unit/4 : 0;
+          const box = [sx-width*unit/2-2,sy-height*unit-faceOverhang-2,sx+width*unit/2+2,sy+faceOverhang+2];
+          add(key,reuse(f,box,g=>paintedFitting(g,pr,f,z)));
+          continue;
+        }
         const a=[x+w,y],e=[x+w,y+h],c=[x,y+h];
         const box=wallBox(pr,{a,b:e,ia:c,ib:[x,y]},z,high+(label==='Cargo scale'?.66:0));
         const draw=reuse(f,box,g=>furnishing(g,pr,f,z));
@@ -1187,9 +1281,6 @@
         add(key,covers?g=>reveal(g,draw,focus,box):draw);
       }
       for(const f of geo?.furniture||[]){
-        if(f.p==='venue_seat'){
-          const fit=['Patron seat',f.x-.35,f.y-.6,.7,.6];add(base+f.x+f.y-.35,g=>furnishing(g,pr,fit,z));
-        }
         if(f.overlay&&f.p!=='venue_training_mat'){
           const high=f.p==='venue_records'?.90:lev.name==='Ground'?1.72:.65;
           add(base+f.x+f.y+1.1,g=>{

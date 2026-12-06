@@ -1275,7 +1275,7 @@ test('building canvases stay within 32 MiB after visiting every modular building
     const measured=measuredBuildingCache(), measuredCanvases=new Set(measured.surfaces);
     return { peakBytes, missing, regionalPeakBytes, regionalSurfacePeak, missingRegionalRoofs, visited: buildings.length, retained, retainedVisited:buildings.filter(b=>b.view).length,
       measuredPeakBytes,measuredExteriors,measuredRooms,apertures,blockedApertures,measuredIds:buildings.filter(b=>b.measured).map(b=>b.measured.id),
-      measured:{bytes:measured.bytes,canvases:measured.canvases,budgetBytes:measured.budgetBytes,hits:measured.hits,builds:measured.builds},
+      measured:{bytes:measured.bytes,opacityBytes:measured.opacityBytes,canvases:measured.canvases,budgetBytes:measured.budgetBytes,hits:measured.hits,builds:measured.builds},
       measuredBytes:[...measuredCanvases].reduce((total,c)=>total+c.width*c.height*4,0),measuredCount:measuredCanvases.size,
       cache: buildingCache(), observedBytes, canvasCount: canvases.size };
   });
@@ -1297,7 +1297,7 @@ test('building canvases stay within 32 MiB after visiting every modular building
   expect(facts.measured.budgetBytes).toBe(32 * 1024 * 1024);
   expect(facts.measuredPeakBytes).toBeGreaterThan(0);
   expect(facts.measuredPeakBytes).toBeLessThanOrEqual(facts.measured.budgetBytes);
-  expect(facts.measured).toMatchObject({bytes:facts.measuredBytes,canvases:facts.measuredCount});
+  expect(facts.measured).toMatchObject({bytes:facts.measuredBytes+facts.measured.opacityBytes,canvases:facts.measuredCount});
   expect(facts.measured.hits).toBeGreaterThan(0);
   expect(facts.measured.builds).toBeGreaterThan(0);
   expect(facts.retainedVisited).toBeLessThan(facts.visited);
