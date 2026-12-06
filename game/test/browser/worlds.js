@@ -9,6 +9,61 @@ async function ready(page){await expect(page.locator('#artload')).toBeHidden({ti
 async function returnCharacters(page){await page.locator('#nav [data-t=hero]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=reset]').click();}
 async function chooseWorld(page,index){await page.locator(`[data-a=worldpick][data-i="${index}"]`).click();await expect(page.locator(`[data-a=worldpick][data-i="${index}"]`)).toHaveAttribute('aria-pressed','true');}
 
+test('character creation keeps the name visible through keyboard pan, input and rotation', async ({page}, info) => {
+  test.skip(info.project.name === 'desktop-chromium', 'Exercises the coarse-pointer phone shell');
+  await page.setViewportSize({width:844, height:390});
+  await page.addInitScript(() => {
+    const viewport = window.visualViewport;
+    const simulated = {};
+    for (const key of ['height','offsetTop']) {
+      const original = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(viewport), key).get;
+      Object.defineProperty(viewport, key, {get: () => simulated[key] ?? original.call(viewport)});
+    }
+    window.simulateNameKeyboard = (height, offsetTop, event) => {
+      Object.assign(simulated, {height, offsetTop});
+      viewport.dispatchEvent(new Event(event));
+    };
+  });
+  await page.goto('/index.html?visual_test=1');
+  await ready(page);
+  await page.locator('[data-a=newslot]').first().click();
+  const name = page.locator('#cr-name');
+  await name.focus();
+  await page.evaluate(() => window.simulateNameKeyboard(102, 0, 'resize'));
+  await name.pressSequentially('Marigold FarmerXY');
+  await expect(name).toHaveValue('Marigold FarmerX');
+  await name.press('End');
+  await name.press('ArrowLeft');
+  await name.press('Backspace');
+  await name.press('Z');
+  const withinViewport = () => name.evaluate(field => {
+    const r = field.getBoundingClientRect();
+    const v = visualViewport;
+    return field === document.activeElement && r.top >= v.offsetTop - 1 &&
+      r.bottom <= v.offsetTop + v.height + 1;
+  });
+  await expect.poll(withinViewport).toBe(true);
+  await expect(name).toHaveValue('Marigold FarmeZX');
+  await expect.poll(() => name.evaluate(field => field.selectionStart)).toBe(15);
+  await page.evaluate(() => window.simulateNameKeyboard(94, 35, 'scroll'));
+  await expect.poll(withinViewport).toBe(true);
+  await screenshot(page, info, 'creation-landscape-keyboard');
+  await page.setViewportSize({width:390,height:720});
+  await page.evaluate(() => {
+    window.simulateNameKeyboard(310, 0, 'resize');
+    window.dispatchEvent(new Event('orientationchange'));
+  });
+  await expect.poll(withinViewport).toBe(true);
+  await screenshot(page, info, 'creation-portrait-keyboard');
+  await page.evaluate(() => window.simulateNameKeyboard(undefined, undefined, 'resize'));
+  await page.locator('[data-a=pick][data-id=thief]').click();
+  await expect(page.locator('[data-a=crnext]')).toBeEnabled();
+  await expect(name).toHaveValue('Marigold FarmeZX');
+  await name.focus();
+  await page.evaluate(() => window.simulateNameKeyboard(310, 0, 'resize'));
+  await expect.poll(withinViewport).toBe(true);
+});
+
 test('free creation controls change the real turning and walking preview and persist appearance',async({page},info)=>{
   const warmBackdrops=new Set();
   page.on('requestfinished',request=>{
@@ -20,6 +75,11 @@ test('free creation controls change the real turning and walking preview and per
   const styles=page.getByRole('combobox',{name:'Hair style',exact:true});
   await expect(styles.locator('option')).toHaveText(['Ponytail','Long','Low braid']);
   await expect(styles).toHaveValue('ponytail');
+  const skinTone=page.getByRole('combobox',{name:'Skin tone',exact:true});
+  await skinTone.selectOption('dark');
+  await expect(styles.locator('option')).toHaveText(['Ponytail','Long','Low braid']);
+  await expect(styles).toHaveValue('ponytail');
+  await skinTone.selectOption('standard');
   const preview=page.locator('#cr-preview');
   const picture=()=>preview.evaluate(c=>c.toDataURL());
   await expect.poll(()=>preview.evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===3&&v>0))).toBe(true);
@@ -32,12 +92,11 @@ test('free creation controls change the real turning and walking preview and per
   await expect.poll(picture).not.toBe(tied);
   await page.getByRole('combobox',{name:'Body',exact:true}).selectOption('0');
   await expect(page.getByRole('combobox',{name:'Build',exact:true})).toHaveCount(0);
-  const skinTone=page.getByRole('combobox',{name:'Skin tone',exact:true});
   await expect(skinTone.locator('option')).toHaveText(['Standard','Dark','Light']);
   await skinTone.selectOption('dark');
-  await expect(styles.locator('option')).toHaveText(['Natural Afro','Low puff','Short','Shaggy']);
+  await expect(styles.locator('option')).toHaveText(['Shoulder-length','Gathered','Short','Shaggy']);
   await expect(styles).toHaveValue('shoulder');
-  const colours=page.getByRole('combobox',{name:'Hair colour',exact:true});
+  const colours=page.getByRole('combobox',{name:'Hair color',exact:true});
   await expect(colours.locator('option')).toHaveCount(7);
   await expect(page.getByRole('combobox',{name:'Facial hair',exact:true})).toHaveCount(0);
   await expect.poll(()=>preview.evaluate(c=>Array.from(c.getContext('2d').getImageData(0,0,c.width,c.height).data).some((n,i)=>i%4===3&&n>0))).toBe(true);
@@ -73,6 +132,8 @@ test('free creation controls change the real turning and walking preview and per
     for(const tone of ['standard','light','dark']){
       await skinTone.selectOption(tone);
       await expect(skinTone).toHaveValue(tone);
+      await expect(styles).toHaveValue('gathered');
+      await expect(styles.locator('option')).toHaveText(['Shoulder-length','Gathered','Short','Shaggy']);
       let frame;
       await expect.poll(async()=>{
         frame=await preview.evaluate((canvas,probe)=>probe.frames.get(canvas),toneProbe);

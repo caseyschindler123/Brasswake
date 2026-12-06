@@ -208,6 +208,7 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   "Compare open and covered hair at town and doll scale"
  ],
  "fits": [
+  "measurements/2026-12-06-dark-male-hair-fit.md",
   "measurements/hair-man-dark-loose.md",
   "measurements/buzz-roots.md"
  ],
@@ -253,6 +254,7 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   "Compare open and covered hair at town and doll scale"
  ],
  "fits": [
+  "measurements/2026-12-06-dark-male-hair-fit.md",
   "measurements/hair-man-dark-gathered.md",
   "measurements/buzz-roots.md"
  ],
@@ -298,6 +300,7 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   "Compare open and covered hair at town and doll scale"
  ],
  "fits": [
+  "measurements/2026-12-06-dark-male-hair-fit.md",
   "measurements/hair-man-dark-short.md",
   "measurements/buzz-roots.md"
  ],
@@ -343,6 +346,7 @@ The [packed identity index](../../src/artfittedidentities.js) selects the free o
   "Compare open and covered hair at town and doll scale"
  ],
  "fits": [
+  "measurements/2026-12-06-dark-male-hair-fit.md",
   "measurements/hair-man-dark-shaggy.md",
   "measurements/buzz-roots.md"
  ],

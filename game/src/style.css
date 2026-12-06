@@ -460,7 +460,8 @@ h3.won { color: var(--verd); } h3.lost { color: var(--wax); }
 .tt-btn small { font: 400 13.5px var(--body); color: #e7d3a0; letter-spacing: .04em; }
 .tt-btn.quiet { background: linear-gradient(#4a3620, #2e2012); border-color: #a8873e; }
 .tt-btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 2px #2a1a0c, 0 2px 0 #1c1108; }
-#title.creating { justify-content: flex-start; background: #2e1d0e; overflow-y: auto; }
+#title.creating { justify-content: flex-start; background: #2e1d0e; overflow-y: auto; bottom: var(--creation-keyboard-inset, 0px); }
+.cr-details { flex-shrink: 0; }
 .cr { margin: 10px; padding: 16px 14px 18px; background: #f6ecd0; border: 3px solid var(--wood2); border-radius: 10px; box-shadow: 0 0 0 2px #c79a3a inset; display: flex; flex-direction: column; gap: 12px; }
 .cr h2 { font-size: 30px; text-align: center; }
 .cr-name { display: flex; align-items: center; gap: 10px; } .cr-name span { font: 400 18px var(--display); }

@@ -643,6 +643,29 @@
     return phoneShell.matches && (!vv || Math.abs(vv.scale-1)<.01) &&
       (!nativeEditorFocused() || (vv && vv.height>=document.documentElement.clientHeight-1));
   }
+  function fitCreationName(vv) {
+    const title = $('#title');
+    const field = document.activeElement;
+    if (!phoneShell.matches || field?.id !== 'cr-name' || !vv || vv.height < field.offsetHeight) {
+      title.style.removeProperty('--creation-keyboard-inset');
+      return;
+    }
+    // The phone shell normally tracks the visual viewport. During rotation
+    // it can fall back to layout height, leaving part of the panel covered.
+    const visibleBottom = vv.offsetTop + vv.height;
+    const covered = Math.max(0, $('#app').getBoundingClientRect().bottom - visibleBottom);
+    title.style.setProperty('--creation-keyboard-inset', covered + 'px');
+    const panel = title.getBoundingClientRect();
+    const input = field.getBoundingClientRect();
+    const top = Math.max(panel.top, vv.offsetTop);
+    const bottom = Math.min(panel.bottom, visibleBottom);
+    if (bottom - top < input.height) return;
+    const margin = Math.min(6, (bottom - top - input.height) / 2);
+    // Scroll only the panel. Refocusing or rewriting the input can reset the
+    // caret and disturb the native keyboard's composing text.
+    if (input.top < top + margin) title.scrollTop += input.top - top - margin;
+    else if (input.bottom > bottom - margin) title.scrollTop += input.bottom - bottom + margin;
+  }
   function vvFit() {
     const vv = window.visualViewport;
     const app = $('#app');
@@ -675,6 +698,7 @@
     const covered = vv ? Math.max(0, app.getBoundingClientRect().bottom - vv.offsetTop - vv.height) : 0;
     app.style.setProperty('--kb', (editingSql ? covered : 0) + 'px');
     app.style.setProperty('--boat-kb', (document.activeElement?.id === 'boat-name' ? covered : 0) + 'px');
+    fitCreationName(vv);
     fitPanel();
   }
   if (window.visualViewport) {
@@ -2149,7 +2173,7 @@
           <p id="cr-preview-status" role="status">Loading preview…</p>
           <div class="row"><button class="btn sm quiet" data-a="crturn" data-dir="-1" aria-label="Turn left">↶</button><button class="btn sm quiet" data-a="crwalk" aria-pressed="${!!CR.moving}">${CR.moving?'Stand':'Walk'}</button><button class="btn sm quiet" data-a="crturn" data-dir="1" aria-label="Turn right">↷</button></div>
         </div>
-        <div class="cr-controls">${select('skinTone','Skin tone',PaintedCharacterView.skinTones)}${select('hairstyle','Hair style',PaintedTwoBody.hairstylesForTone(L.body,L.skinTone))}${select('hc','Hair colour',HAIRCN.map((n,i)=>[i,n]))}</div>
+        <div class="cr-controls">${select('skinTone','Skin tone',PaintedCharacterView.skinTones)}${select('hairstyle','Hair style',PaintedTwoBody.hairstyles(L.body))}${select('hc','Hair color',HAIRCN.map((n,i)=>[i,n]))}</div>
       </div>
       <div class="row end"><button class="btn quiet" data-a="crback">Back</button><button class="btn solid" data-a="begin">Begin</button></div>
     </div>`,'creating');
@@ -4500,6 +4524,7 @@
     if(e.target.id!=='cr-name'||!CR)return;
     CR.name=e.target.value;
     updateCreationNext();
+    if (phoneShell.matches) settlePhoneViewport();
   });
   $('#title').addEventListener('change',e=>{
     const key=e.target.dataset?.create;

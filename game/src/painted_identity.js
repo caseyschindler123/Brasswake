@@ -28,6 +28,12 @@ const PaintedIdentity = (() => {
     'woman-light-southeast': [[34,33],[34,35],[32,37],[32,40],[31,43],[28,45],[25,46]],
   };
   const faceCache = new WeakMap();
+  const darkManFreeHairScale = {
+    loose: [.86, .82],
+    gathered: [.94, .90],
+    short: [.98, .92],
+    shaggy: [.90, .85],
+  };
 
   function profile(appearance) {
     const body = appearance.combo > 5 ? 'woman' : 'man';
@@ -126,7 +132,19 @@ const PaintedIdentity = (() => {
   }
 
   function tintedHair(g, fit, name, colors, draped) {
-    const part = layer(fit,name);
+    let part = layer(fit,name);
+    if (part && fit.key.startsWith('man-dark-') && name.endsWith('-free')) {
+      const [sx, sy] = darkManFreeHairScale[fit.style];
+      // Reduce the silhouette around the upper scalp. Keep the face, hats,
+      // and the separately registered compressed layers at their fitted size.
+      const [cx, crownY] = fit.source.crown;
+      const cy = crownY + (fit.source.neckTop - crownY) * .16;
+      part = {
+        ...part,
+        offset: [cx + (part.offset[0] - cx) * sx, cy + (part.offset[1] - cy) * sy],
+        size: [part.size[0] * sx, part.size[1] * sy],
+      };
+    }
     if (!part || !colors && !draped) return part;
     const key = [fit.key,name,draped,...(colors||[])].join('|');
     if (hairCache.has(key)) return hairCache.get(key);

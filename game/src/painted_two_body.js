@@ -17,11 +17,6 @@ const PaintedTwoBody = (() => {
     [['ponytail', 'Ponytail'], ['long', 'Long'], ['braid', 'Low braid']],
   ];
   const hairstyles = body => HAIRSTYLES[body] || [];
-  function hairstylesForTone(body, tone) {
-    if (tone !== 'dark') return hairstyles(body);
-    const names = { shoulder: 'Natural Afro', long: 'Natural Afro', gathered: 'Low puff', ponytail: 'Low puff' };
-    return hairstyles(body).map(([id, label]) => [id, names[id] || label]);
-  }
   const hairstyle = (body, style) => hairstyles(body).find(([id]) => id === style)?.[0] ?? hairstyles(body)[0]?.[0];
   function styleBank(art, appearance) {
     const style = hairstyle(Number(appearance.combo > 5), appearance.hairstyle);
@@ -210,6 +205,6 @@ const PaintedTwoBody = (() => {
     return fitted;
   }
 
-  return {motion,actionSource,actionPose,indexFor,doll,outfit,supports,sourceFiles,widen,fittedState,hairstyles,hairstylesForTone,hairstyle,headStyle:body=>heads[body]};
+  return {motion,actionSource,actionPose,indexFor,doll,outfit,supports,sourceFiles,widen,fittedState,hairstyles,hairstyle,headStyle:body=>heads[body]};
 })();
 if (typeof module !== 'undefined') module.exports = PaintedTwoBody;

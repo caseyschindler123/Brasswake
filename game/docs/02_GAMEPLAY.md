@@ -25,7 +25,7 @@ This guide covers the current rules, progression and player controls. See the [s
 - **Supporting characters:** all other activities, including exercises. They arrive ashore with the story introduction and guide skipped.
 - **Shared within each world:** houses, chests, household gold and gear, the named-rare codex, learned commands, the installed Grand Atlas and first-time exercise, Great Truth and dojo payouts. The teaching system also shares introduced techniques and readiness within each world.
 - **Per character:** skills, gear, bag, bank, technique knowledge/four-slot loadout, crafting/covert pages, purse, dailies, errands, rumors, exploration and business discovery. Knowledge does not transfer between characters; banks remain separate.
-- **Selection and creation.** Pick a world and an empty slot. Enter a name and choose a class, then choose body, skin tone, hair style and hair colour. Turn the character or play the walk in the preview. Back returns to the name and class, and Begin saves the character and prepares the scene. The main begins with the Marigold rescue and a supporting character arrives ashore in Tallyport. During rescue, open Character menu for save controls or Return to characters. Ashore, use Skills and Return to characters. World changes retire active scene entities and pending actions.
+- **Selection and creation.** Pick a world and an empty slot. Enter a name and choose a class, then choose body, skin tone, hair style and hair color. Hairstyle labels stay the same when skin tone changes. On a phone, the name field follows the visible panel while typing with the native keyboard. Turn the character or play the walk in the preview. Back returns to the name and class, and Begin saves the character and prepares the scene. The main begins with the Marigold rescue and a supporting character arrives ashore in Tallyport. During rescue, open Character menu for save controls or Return to characters. Ashore, use Skills and Return to characters. World changes retire active scene entities and pending actions.
 - **Migration:** all five legacy slots and shared household data move into world one. Account v9/character v8 export/import includes all worlds. No save wipe.
 
 ### Deletion
@@ -466,6 +466,8 @@ A new main character is hauled aboard the Marigold after choosing their name, fo
 - 2026-12-06. The regional release removes estate expansion and perimeter fencing. Land around the house stays open. Each new tilled square has a single 100-gold fee, physical stalls retain their pricing, and saved plots and stall benefits carry forward. [Verified release](RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion)
 
 Dated decisions and proposals are historical records. Refer to the current sections above and [release history](RELEASE_HISTORY.md) for shipped rules and evidence.
+
+- 2026-12-06. Use the same creation hairstyle labels for every skin tone. Keep the name field in the visible panel during native keyboard edits. Implemented locally for First Steps. [Builder record](plans/2026-12-06-first-steps-creation-hair.md)
 
 - 2026-12-05. Start character creation with name and class, then show a turnable appearance preview. The Marigold dialogue uses the saved name and the standard guided introduction stays available after landfall.
 - 2026-12-05. Show the destination floor and combat Circle on measured dungeon stairs. Keep attack coaching out of combat labels and charts. Creature pose, projectiles and impacts supply the cues.

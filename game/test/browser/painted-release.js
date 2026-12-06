@@ -4,6 +4,74 @@ const {open}=require('./dev-helper');
 const {observeErrors,screenshot}=require('./flow');
 const {isRetiredArt}=require('../../retired-art');
 
+test('painted release · hair fits the six bodies on dolls and directional poses', async ({page}, info) => {
+  await open(page);
+  const result = await page.evaluate(async () => {
+    Scene.pause();
+    await PaintedGear.preload();
+    const view = Scene.debug();
+    const canvas = (width, height) => Object.assign(document.createElement('canvas'), {width, height});
+    const doll = canvas(300, 450);
+    const sheet = canvas(1040, 42 * 118);
+    const g = sheet.getContext('2d');
+    g.fillStyle = '#e8e1d2';
+    g.fillRect(0, 0, sheet.width, sheet.height);
+    const states = [-1, 0, 5, 10, 13, 16, 19, 20, 22, 23];
+    let dolls = 0, poses = 0;
+    async function ready(read, label) {
+      const end = performance.now() + 5000;
+      do {
+        const image = read();
+        if (image) return image;
+        await new Promise(requestAnimationFrame);
+      } while (performance.now() < end);
+      throw Error('Missing ' + label);
+    }
+    for (const body of [0, 1]) for (const tone of ['standard', 'dark', 'light']) {
+      for (const [hairstyle, label] of PaintedTwoBody.hairstyles(body)) for (const covered of [false, true]) {
+        const look = {...__bw.HOST.app(), combo:body*5+1, build:0, skinTone:tone,
+          hairstyle, hc:['#2e1c10','#8f5e34'], hat:covered ? 2 : -1, wpn:-1,
+          gear:PaintedGear.resolve(covered ? {hat:2,wpn:-1} : {wpn:-1}),
+          armorGear:null, shield:-1};
+        look.key = JSON.stringify(look);
+        const top = dolls * 118;
+        g.fillStyle = '#332b23';
+        g.font = '16px sans-serif';
+        g.fillText([body ? 'Woman' : 'Man', tone, label, covered ? 'helmet' : 'free'].join(' · '), 12, top+20);
+        await ready(() => Scene.drawDoll(doll, look), look.key);
+        const [y, x] = view.paintedDollFitting(look).head;
+        g.drawImage(doll, x-44, y-24, 88, 84, 12, top+25, 88, 84);
+        dolls++;
+        for (let source = 0; source < 8; source++) {
+          const rows = body === 0 && tone === 'dark' ? states : [-1];
+          for (const row of rows) {
+            const sprite = await ready(() => {
+              const image = view.npcFrame(look, {row, frame:0, source});
+              return image?.paintedTwoBody && image.integratedHair && !image.pendingParts ? image : null;
+            }, [look.key, row, source].join('/'));
+            poses++;
+            if (row !== -1) continue;
+            const [crown, center] = sprite.anchor;
+            g.save();
+            g.translate(130 + source*113, top+28);
+            g.beginPath();
+            g.rect(0, 0, 100, 78);
+            g.clip();
+            g.imageSmoothingEnabled = false;
+            g.drawImage(sprite, 50-center*4, 25-crown*4, sprite.width*4, sprite.height*4);
+            g.restore();
+          }
+        }
+      }
+    }
+    return {dolls, poses, image:sheet.toDataURL()};
+  });
+  expect(result).toMatchObject({dolls:42, poses:912});
+  const path = info.outputPath('hair-fits.png');
+  await fs.writeFile(path, Buffer.from(result.image.split(',')[1], 'base64'));
+  await info.attach('hair-fits', {path, contentType:'image/png'});
+});
+
 test('painted release · idle rear-quarter women retain both shirt and leather shoulders',async({page})=>{
  await open(page);
  await page.waitForFunction(()=>window.__bw?.HOST?.app && Scene.debug().world?.ents?.length);
