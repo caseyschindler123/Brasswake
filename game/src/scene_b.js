@@ -616,15 +616,28 @@
     release(canvas);
   }
   function npcDraw(e, bx, by, sort, list) {
+    const pose = npcPose(e,!!tallyView);
     // The world-space camera rectangle includes the corners outside a diamond view.
     // Test the entire uncropped costume cell before requesting an animated pose.
     if(tallyView&&AD.painted&&!e.mounted&&!(npcLabelTimes.get(e)>performance.now())&&!bars.some(b=>b.e===e)){
-      const [x,y]=tallyView.project(e.fx+(e.ax||0)+.5,e.fy+(e.ay||0)+.5,tallyElevation(e.venueFloor));
-      const scale=(e.npcLook.height||1)/K,margin=12; // Includes the shadow, lean and a painted edge.
-      const dx=AD.painted.width*scale+Math.abs(e.ox||0)+margin,dy=AD.painted.height*scale+margin;
-      if(x+dx<0||x-dx>vw||y+dy<0||y-dy>vh)return false;
+      const grade=map===world?regionalElevation(map,e.fx,e.fy):0;
+      const estate=tallyView.householdWindows?householdActorHome(e):null;
+      const elevation=e.venueFloor?tallyElevation(e.venueFloor):estate?.householdEntry?.deck||0;
+      const [x,y]=tallyView.project(e.pool?.x??(e.fx+(e.ax||0)+.5),
+        e.pool?.y??(e.fy+(e.ay||0)+.5),grade+elevation);
+      const {width,height}=AD.painted,scale=pose.scale*TALLY_ADULT_SCALE/K,margin=12;
+      const art=AD.twoBodyMovement, shift=(e.ox||0)*TALLY_ADULT_SCALE;
+      if(art?.origin && (pose.row<10||pose.row===23)){
+        // Registered idle and movement share an origin. The whole backing
+        // cell includes held gear and hair, even before we know its crop.
+        const [ox,oy]=art.origin, left=(pose.flip?width-ox:ox)*scale;
+        if(x+shift-left+width*scale+margin<0||x+shift-left-margin>vw||
+          y+(height-oy)*scale+margin<0||y-oy*scale-margin>vh)return false;
+      }else{
+        const dx=width*scale+Math.abs(shift)+margin,dy=height*scale+margin;
+        if(x+dx<0||x-dx>vw||y+dy<0||y-dy>vh)return false;
+      }
     }
-    const pose = npcPose(e,!!tallyView);
     const riding = e.mounted && !e.dead && !e.quarry;
     const sourceImage = npcFrame(e.npcLook, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose);
     const horse = riding && MountView.frame(sourceImage,{direction:pose.direction,distance:e.wd||0,moving:e.tx!=null,running:true,breed:Mounts.regionalBreed(e.r)});
@@ -1952,7 +1965,9 @@
     const texture=gpat(material.name);
     if(!texture)return;
     if(!kellPavingBlend){
-      const mask=mk(16,16).getContext('2d'),raster=mk(TS,TS).getContext('2d');
+      // Each paving edge immediately uploads its mask and reuses both buffers.
+      const mask=mk(16,16).getContext('2d',{willReadFrequently:true});
+      const raster=mk(TS,TS).getContext('2d',{willReadFrequently:true});
       kellPavingBlend={mask,raster,coverage:mask.createImageData(16,16)};
     }
     const {mask,raster,coverage}=kellPavingBlend,size=coverage.width;
@@ -2077,7 +2092,9 @@
     return true;
   }
   function paintChunk(m, cX, cY) {
-    const c = mk(CS * TS, CS * TS), g = c.getContext('2d'), X0 = cX * CS, Y0 = cY * CS, bid = (x, y) => m.b[y * m.w + x];
+    const c = mk(CS * TS, CS * TS);
+    const g = c.getContext('2d', m === world ? {willReadFrequently:true} : undefined);
+    const X0 = cX * CS, Y0 = cY * CS, bid = (x, y) => m.b[y * m.w + x];
     const tk=(x,y)=>{
       if(x<0||y<0||x>=m.w||y>=m.h)return -1;
       const i=y*m.w+x;
@@ -2657,7 +2674,9 @@
     if(map.dungeonFloor){g.fillStyle='#070c1266';g.fillRect(0,0,vw,vh);}
     const [x0,y0,x1,y1]=tallyView?.bounds||[Math.max(0,ox0/T|0),Math.max(0,oy0/T|0),Math.min(map.w-1,(ox0+vw)/T|0),Math.min(map.h-1,(oy0+vh)/T|0)];
     if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
-    let budget = fade >= 1 ? 99 : 1;
+    // A pending overworld entry can stay fully faded for several frames.
+    // Spend that time preparing one chunk at a time while art finishes loading.
+    let budget = map !== world && fade >= 1 ? 99 : 1;
     if (map.ship) { g.restore(); shipBackdrop(g, now); g.save(); tallyGroundTransform(g,ox0,oy0); budget = -1e9; }
     else if (map.paint) { if (!IMG[map.paint]) img(map.paint); if (have(map.paint)) g.drawImage(IMG[map.paint].im, -ox0, -oy0, map.w * T, map.h * T); else { g.fillStyle = '#6b4a2e'; g.fillRect(-ox0, -oy0, map.w * T, map.h * T); } budget = -1e9; }
     if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) { const key = cY * 1000 + cX; let ch = map.chunks.get(key); if (ch && map === world) { map.chunks.delete(key); map.chunks.set(key,ch); } if (!ch) { if (budget-- <= 0) { g.fillStyle = colOf(map.pal[map.b[Math.min(map.h - 1, cY * CS + 4) * map.w + Math.min(map.w - 1, cX * CS + 4)]], 0); g.fillRect(cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); continue; } ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } else if (!ch.tx && !map.dungeon && budget > 0 && (ch.gv !== gVer || performance.now() >= ch.retryAt)) { budget--; ch.width = ch.height = 0; ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); }
