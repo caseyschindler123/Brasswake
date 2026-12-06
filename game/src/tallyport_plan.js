@@ -151,7 +151,7 @@ const TallyportPlan = (() => {
           [[0,2,"E",2,4],[2,3,"E",4,4],[0,1,"E",2,1]],
           [
             ["Tap bench", 4, 0, 3, 1],
-            ["Kitchen range", 2, 6, 1, 1]
+            ["Kitchen range", 2, 3, 1, 1]
           ]),
         level("Upper", 2.4,
           [
@@ -163,7 +163,7 @@ const TallyportPlan = (() => {
           [[0,2,"E",2,4],[2,3,"E",4,4],[1,3,"S",5,2]],
           [
             ["Bunks", 2, 5, 1, 2],
-            ["Guest bed", 5, 3, 1, 3]
+            ["Guest bed", 4, 3, 2, 1]
           ]),
       ]),
     parcel(7, "Harbour Workshop", 332, 936, 6, 4, [334,937],
@@ -309,7 +309,7 @@ const TallyportPlan = (() => {
           [[2,3,"S",8,3],[1,3,"E",4,5]],
           [
             ["Rope rack", 0, 4, 1, 3],
-            ["Tally desk", 5, 1, 2, 1],
+            ["Tally desk", 5, 0, 2, 1],
             ["Bonded crates", 8, 5, 3, 2]
           ]),
       ]),
@@ -325,7 +325,7 @@ const TallyportPlan = (() => {
           [[0,1,"E",5,2],[0,2,"S",2,5],[1,3,"S",9,5]],
           [
             ["Barrel cradle", 8, 1, 3, 2],
-            ["Dispatch desk", 9, 7, 2, 1]
+            ["Dispatch desk", 10, 5, 2, 1]
           ]),
       ]),
     parcel(18, "Harbour Office", 284, 989, 11, 8, [284,989],
@@ -473,7 +473,7 @@ const TallyportPlan = (() => {
     1: { Cellar: ['map', 4, 0], Ground: ['map', 7, 0], Upper: ['map', 4, 0] },
     2: { Ground: ['map', 5, 0] },
     3: { Ground: ['map', 11, 0], Upper: ['map', 7, 1] },
-    4: { Ground: ['map', 9, 0], Upper: ['map', 9, 0] },
+    4: { Ground: ['map', 9, 0], Upper: ['map', 7, 0] },
     5: { Ground: ['painting', 8, 0] },
     6: { Ground: ['painting', 5, 0], Upper: ['painting', 4, 0] },
     7: { Ground: ['map', 4, 0] },
@@ -490,19 +490,49 @@ const TallyportPlan = (() => {
     18: { Ground: ['map', 7, 0] },
   };
   const newFittings = {
-    1: { Upper: [['Reference shelf', 3, 0, 2, 1]] },
+    1: {
+      Cellar: [['Archive desk', 3, 4, 2, 1], ['Vault chests', 7, 0, 2, 1], ['Deed crates', 7, 5, 2, 1]],
+      Ground: [['Waiting bench', 5, 5, 2, 1], ['Ledger cabinet', 7, 0, 2, 1]],
+      Upper: [['Reference shelf', 3, 0, 2, 1], ['Clerks’ desk', 3, 4, 2, 1], ['Ledger cabinet', 8, 5, 2, 1]],
+    },
     2: { Ground: [['Settle', 5, 0, 2, 1]] },
-    4: { Upper: [['Reference shelf', 9, 0, 2, 1]] },
-    6: { Ground: [['Supper table', 5, 4, 1, 2]], Upper: [['Sea chest', 3, 3, 1, 1]] },
+    4: { Upper: [['Reference shelf', 9, 0, 2, 1], ['Instrument bench', 0, 4, 2, 1],
+      ['Chart chest', 1, 7, 2, 1], ['Pilots’ desk', 8, 7, 2, 1], ['Settle', 10, 5, 2, 1]] },
+    6: { Ground: [['Supper table', 4, 1, 1, 2], ['Pantry stores', 2, 0, 2, 1],
+      ['Tea table', 6, 3, 1, 1]], Upper: [['Sea chest', 3, 3, 1, 1],
+      ['Sea chest', 6, 5, 1, 1], ['Guest desk', 6, 0, 1, 1]] },
     7: { Ground: [['Splicing bench', 4, 0, 2, 1]] },
     9: { Upper: [['Settle', 5, 0, 2, 1]] },
     12: { Ground: [['Sea chest', 4, 0, 1, 1]] },
     13: { Ground: [['Settle', 0, 0, 2, 1]] },
     14: { Ground: [['Sea chest', 0, 1, 1, 1]] },
     15: { Ground: [['Fireplace', 3, 0, 2, 1]] },
-    17: { Ground: [['Splicing bench', 0, 0, 2, 1]] },
+    16: { Ground: [['Splicing bench', 1, 7, 2, 1], ['Cargo supplies', 10, 7, 2, 1],
+      ['Ledger cabinet', 8, 0, 2, 1], ['Packing desk', 10, 3, 2, 1]] },
+    17: { Ground: [['Splicing bench', 0, 0, 2, 1], ['Cargo supplies', 0, 2, 2, 1],
+      ['Cargo supplies', 10, 3, 2, 1], ['Packing desk', 6, 5, 2, 1], ['Ledger cabinet', 10, 8, 2, 1]] },
+    18: { Ground: [['Ledger cabinet', 2, 0, 2, 1], ['Harbourmaster’s desk', 2, 4, 2, 1],
+      ['Waiting bench', 9, 4, 2, 1], ['Dispatch desk', 7, 0, 2, 1], ['Chart chest', 9, 6, 2, 1]] },
+  };
+  // Rugs and lamps are visual layers. Chairs incorporated into a desk grouping
+  // fit within its existing reservation so the walking aisle stays open.
+  const roomDressing = {
+    1: {
+      Cellar: {lamps:[[4,0],[8,0]], rugs:[[3,3,2,1.1]]},
+      Ground: {lamps:[[3,0],[9,0]], rugs:[[3.1,3.1,3.4,1.6]]},
+      Upper: {lamps:[[5,0],[9,0]], rugs:[[3,3.1,2.8,1.55],[7.3,3.3,2.2,1.35]]},
+    },
+    4: {Upper: {lamps:[[1,3],[7,0]], rugs:[[6.65,1.75,3.6,2.55],[8,6.25,2.8,1.45]]}},
+    6: {
+      Ground: {lamps:[[3,0],[5,0]], rugs:[[4.2,1.15,2.4,2.5]]},
+      Upper: {lamps:[[2,0],[6,0]], rugs:[[2.28,4.37,1.5,1.65],[4.4,3.25,1.75,2.66]]},
+    },
+    16: {Ground: {lamps:[[6,0],[10,0],[0,5]], rugs:[[5.1,.85,2.3,1.5]]}},
+    17: {Ground: {lamps:[[2,0],[7,0],[10,0]], rugs:[[8.85,6.6,2.2,1.4]]}},
+    18: {Ground: {lamps:[[1,0],[5,0],[9,0]], rugs:[[.65,5.75,2.8,1.7],[6.3,3.65,3.3,1.85]]}},
   };
   for (const b of buildings) for (const floor of b.levels) {
+    floor.dressing = roomDressing[b.id]?.[floor.name];
     floor.mount = pilot[b.id]?.[floor.name];
     floor.fit.push(...(newFittings[b.id]?.[floor.name] || []));
   }

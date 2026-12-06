@@ -206,13 +206,18 @@
       const building = upper?.building || world.landmarkCells.get(e.y*world.w+e.x);
       if (building?.measured && (upper || e.venueId === building.plan.id)) {
         const direction = tallyFacing(FACING_D8[e.venueActivity || e.dir] ?? 0);
-        const facing = direction <= 1 || direction === 7 ? 0 : direction === 3 || direction === 4 || direction === 5 ? 1 : direction === 6 ? 2 : 3;
-        const chair = tallyInteriorSprite(facing);
+        const chair = tallyChair(direction);
         if (chair) {
-          const width = 10*scale, height = 14*scale;
-          const order = groundX+groundY+(facing === 1 ? .003 : -.003);
-          list.push([order,chair,left+sx-width/2,top+sy-height+1,false,width/lw(chair),0,1]);
-          list.at(-1).drawnHeight = height;
+          const width = 13*scale, height = 18*scale;
+          const x = left+sx-width*chair.anchor, y = top+sy-height+1.5*scale;
+          const order = groundX+groundY;
+          const add = (image,bias)=>{
+            const layer = [order+bias,image,x,y,false,width/lw(image),0,1];
+            layer.drawnHeight = height;
+            list.push(layer);
+          };
+          if (!chair.rear) add(chair.image,-.002);
+          add(chair.foreground,.002);
         }
       }
     }

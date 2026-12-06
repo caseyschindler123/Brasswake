@@ -25,6 +25,29 @@
     return tallyInteriorSprites.get(index);
   }
 
+  // These are the screen-space silhouettes after the town camera turns the actor.
+  // The apron and near arm fall in front of the legs. Preserve the transparent
+  // pixels of the painted arm rails when separating the foreground.
+  const tallyChairParts = new Map();
+  function tallyChair(direction) {
+    if (tallyChairParts.has(direction)) return tallyChairParts.get(direction);
+    const rear = direction >= 3 && direction <= 5;
+    const index = rear ? 1 : direction === 0 ? 0 : direction < 3 ? 3 : 2;
+    const image = tallyInteriorSprite(index);
+    if (!image) return null;
+    const foreground = mk(96,96);
+    foreground.hr = 1;
+    foreground.sm = 1;
+    const ctx = foreground.getContext('2d');
+    const rails = index === 0 ? [[0,39,21,38],[75,39,21,38],[18,67,60,8]] :
+      index === 2 ? [[23,57,73,18]] : [[0,57,73,18]];
+    if (rear) ctx.drawImage(image,0,0);
+    else for (const [x,y,w,h] of rails) ctx.drawImage(image,x,y,w,h,x,y,w,h);
+    const seat = {image, foreground, rear, anchor: index === 2 ? .44 : index === 3 ? .56 : .50};
+    tallyChairParts.set(direction,seat);
+    return seat;
+  }
+
   const TallyportArchitecture = (() => {
     const cache = new Map(), swatches = new Map(), doorStates = new WeakMap();
     const roomKeys = new WeakMap();
@@ -756,7 +779,6 @@
       'Reception counter':['f1_bankctr',1.11,.37,'x','case'],
       'Council table':['f8_ltable',.86,.54,'x','table'],
       'Council chair':['venue_seat',.92,.32,'x','table'],
-      'Sea chest':['f1_chest',.64,.39,'x','case'],
       'Chest':['f1_chest',.66,.39,'x','case']
     };
     function fittingArt(name){
@@ -1087,38 +1109,82 @@
       }
     }
     const wallMounts = new WeakMap();
-    function wallMount(b, lev, walls, z) {
+    function roomMounts(b, lev, walls, z) {
       if (wallMounts.has(lev)) return wallMounts.get(lev);
-      const [kind, x, y] = lev.mount || [];
-      if (!kind) return null;
-      let best = Infinity, wall = null;
-      for (const s of walls) {
-        if (s.front || s.door || distance(s.ia, s.ib) < .60 ||
-          windowOpening(b, s, s.ib, s.ia, z, z + lev.height, false)) continue;
-        const score = Math.hypot(s.mid[0] - x, s.mid[1] - y);
-        if (score < best) { wall = s; best = score; }
+      const tallFits = lev.fit.filter(([label]) => {
+        const index = diagonalFittings[label]?.[0];
+        return index === 4 || index === 5 || index === 14 || index === 19;
+      });
+      const available = walls.filter(s => !s.front && !s.door && distance(s.ia,s.ib) >= .60 &&
+        !windowOpening(b,s,s.ib,s.ia,z,z+lev.height,false) &&
+        !tallFits.some(([,x,y,w,h]) => s.mid[0] >= x-.2 && s.mid[0] <= x+w+.2 &&
+          s.mid[1] >= y-.25 && s.mid[1] <= y+h+.25));
+      const mounted = new Map();
+      const requests = [...(lev.mount ? [lev.mount] : []),
+        ...(lev.dressing?.lamps || []).map(([x,y])=>['sconce',x,y])];
+      for (const [kind,x,y] of requests) {
+        let best = Infinity, wall = null;
+        for (const s of available) {
+          if (mounted.has(s)) continue;
+          const span = distance(s.ia,s.ib);
+          const score = Math.hypot(s.mid[0]-x,s.mid[1]-y) + (kind === 'sconce' ? 0 : Math.max(0,1.1-span)*3);
+          if (score < best) { wall = s; best = score; }
+        }
+        if (wall) mounted.set(wall,kind);
       }
-      const mount = wall && { wall, index: kind === 'map' ? 7 : 6 };
-      wallMounts.set(lev, mount);
-      return mount;
+      wallMounts.set(lev,mounted);
+      return mounted;
     }
 
-    function paintWallMount(g, pr, s, index, z) {
-      const art = tallyInteriorSprite(index);
+    function paintWallMount(g, pr, s, kind, z) {
+      const lamp = kind === 'sconce', art = tallyInteriorSprite(lamp ? 16 : kind === 'map' ? 7 : 6);
       if (!art) return;
-      const a = mix(s.ib, s.ia, .13), e = mix(s.ib, s.ia, .87);
-      surface(g, art, pr(...a,z+1.92), pr(...e,z+1.92), pr(...a,z+1.23));
+      const half = Math.min(.46,(lamp ? .13 : .58)/distance(s.ia,s.ib));
+      const a = mix(s.ib,s.ia,.5-half), e = mix(s.ib,s.ia,.5+half);
+      if (lamp) {
+        const [x,y] = pr(...mix(a,e,.5),z+1.96);
+        const radius = Math.max(2,Math.abs(pr(s.mid[0]+.42,s.mid[1],z+1.96)[0]-x));
+        const light = g.createRadialGradient(x,y,0,x,y,radius);
+        light.addColorStop(0,'#ffc56c55');
+        light.addColorStop(1,'#ffc56c00');
+        g.fillStyle=light;
+        g.fillRect(x-radius,y-radius,radius*2,radius*2);
+      }
+      surface(g,art,pr(...a,z+(lamp?2.11:2.13)),pr(...e,z+(lamp?2.11:2.13)),pr(...a,z+(lamp?1.59:1.19)));
     }
 
     const diagonalFittings = {
-      'Deed shelves': [4, 1.45, 1.70],
-      'Reference shelf': [4, 1.12, 1.43],
+      'Deed shelves': [4, 2.42, 2.19],
+      'Reference shelf': [4, 1.65, 1.96],
       'Kitchen range': [5, 1.30, 1.62],
       'Fireplace': [5, 1.25, 1.52],
-      'Chart table': [8, 1.70, 1.46],
+      'Chart table': [8, 2.85, 1.60, true],
+      'Pilots’ desk': [8, 1.88, 1.35, true],
       'Splicing bench': [9, 1.55, 1.32],
-      'Supper table': [10, 1.40, 1.22],
-      'Settle': [11, 1.28, 1.12],
+      'Supper table': [10, 1.82, 1.30, true],
+      'Settle': [11, 1.58, 1.18],
+      'Waiting bench': [11, 1.64, 1.18],
+      'Archive desk': [12, 1.74, 1.49, true],
+      'Writing desk': [12, 1.74, 1.49, true],
+      'Audit desk': [12, 1.74, 1.49, true],
+      'Clerks’ desk': [12, 1.74, 1.49, true],
+      'Instrument bench': [8, 1.68, 1.28],
+      'Tally desk': [12, 1.74, 1.49, true],
+      'Packing desk': [9, 1.74, 1.38],
+      'Dispatch desk': [12, 1.74, 1.49, true],
+      'Harbourmaster’s desk': [12, 1.78, 1.52, true],
+      'Guest desk': [12, 1.16, 1.24],
+      'Tea table': [13, 1.26, 1.17],
+      'Guest bed': [14, 2.23, 2.62],
+      'Sea chest': [15, .86, .86],
+      'Chart chest': [15, 1.18, 1.00],
+      'Strongboxes': [17, 1.54, 1.20],
+      'Vault chests': [17, 1.65, 1.16],
+      'Deed crates': [17, 1.54, 1.19],
+      'Pantry stores': [18, 1.62, 1.28],
+      'Cargo supplies': [18, 1.92, 1.63],
+      'Ledger cabinet': [19, 1.58, 2.02],
+      'Ledger shelves': [19, 1.76, 2.12],
     };
 
     function paintedFitting(g, pr, fit, z) {
@@ -1177,6 +1243,10 @@
             light.addColorStop(0,'rgba(255,224,151,.32)');light.addColorStop(1,'rgba(255,225,162,0)');
             path(g,[a,e,farE,farA].map(p=>pr(...p,z)));g.fillStyle=light;g.fill();
           }
+          for (const [x,y,w,h] of lev.dressing?.rugs || []) {
+            const rug = worldPiece('f1_rug');
+            if (rug) surface(g,rug,pr(x,y,z+.012),pr(x+w,y,z+.012),pr(x,y+h,z+.012),null,.12);
+          }
           for (const [name,x,y,w,h] of lev.fit) {
             if (name !== 'Kitchen range' && name !== 'Fireplace') continue;
             const [sx,sy] = pr(x+w/2,y+h+.38,z), [right] = pr(x+w/2+1,y+h+.38,z);
@@ -1231,10 +1301,11 @@
         add(key,g=>reveal(g,draw,focus,box));
       }
       const outerPlanes=obstructedPlanes(walls,()=>lev.height,true);
-      const mount = wallMount(b,lev,walls,z);
+      const mounts = roomMounts(b,lev,walls,z);
       for(const s of (lessonCut ? walls.filter(wall=>!wall.front) : walls))wallLayer(s,base+depth(s.mid)-.015,lev.height,outerPlanes,g=>{
         paintWall(g,pr,b,s,z,lev.height,lev.name!=='Ground',true);
-        if (mount?.wall === s) paintWallMount(g,pr,s,mount.index,z);
+        const kind = mounts.get(s);
+        if (kind) paintWallMount(g,pr,s,kind,z);
       },true);
       // The flight has an open timber guard on the practice-hall side. Its posts
       // follow the surveyed barrier and stop on each side of the actual doorway.
@@ -1268,10 +1339,19 @@
         if (diagonalFittings[label]) {
           const [sx,sy] = pr(x+w/2,y+h*.73,z);
           const unit = Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]);
-          const [,width,height] = diagonalFittings[label];
-          const faceOverhang = (diagonalFittings[label][0] === 4 || diagonalFittings[label][0] === 5) ? width*unit/4 : 0;
+          const [index,width,height,chair] = diagonalFittings[label];
+          const faceOverhang = index === 4 || index === 5 ? width*unit/4 : 0;
           const box = [sx-width*unit/2-2,sy-height*unit-faceOverhang-2,sx+width*unit/2+2,sy+faceOverhang+2];
-          add(key,reuse(f,box,g=>paintedFitting(g,pr,f,z)));
+          const draw = reuse(f,box,g=>paintedFitting(g,pr,f,z));
+          const covers = focus && key > focus.depth && Math.hypot((box[0]+box[2])/2-focus.x,
+            (box[1]+box[3])/2-focus.y) < Math.max(box[2]-box[0],box[3]-box[1]);
+          add(key,covers ? g=>reveal(g,draw,focus,box) : draw);
+          if (chair) {
+            // Tuck the chair under the front of the table within the fitting's
+            // reservations. A separate depth places its back in front.
+            const cx=x+w*.31,cy=y+h*.87, [px,py]=pr(cx,cy,z), seat=tallyChair(5);
+            if (seat) add(base+cx+cy+.21,g=>g.drawImage(seat.image,px-unit*.34,py-unit*.95,unit*.68,unit*.95));
+          }
           continue;
         }
         const a=[x+w,y],e=[x+w,y+h],c=[x,y+h];
