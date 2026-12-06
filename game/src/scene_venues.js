@@ -270,7 +270,7 @@
       const core = m.blds.filter(b => b.r === r && (b.townCore||Math.abs(b.x-cx)<=26&&Math.abs(b.y-cy)<=21) && !b.cartographer);
       const bySlot = slot => core.find(b => b.slot === slot) || m.blds.find(b=>b.r===r&&b.slot===slot&&b.townLandmark);
       const entity = (kind, i) => m.ents.find(e => e.r === r && e.kind === kind && (i === undefined || e.i === i));
-      const titles = { guild: nick + ' Guildhall', bank: nick + ' Counting House', casino: nick + ' Card Room',
+      const titles = { guild: nick + ' Guildhall', bank: r === 3 ? 'Wool Bank' : nick + ' Counting House', casino: nick + ' Card Room',
         shop: nick + ' Provisioners', work: nick + ' Workshop', healer: nick + ' Infirmary',
         tavern: host.tavern(r), dojo: nick + ' Training Hall' };
       for (const b of core) {

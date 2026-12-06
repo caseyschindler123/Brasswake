@@ -2099,7 +2099,8 @@
     if(map!==world)return map.ents;
     const dojo=currentDojo();
     if(P?.venueFloor)return venueRoom(P.venueFloor).ents;
-    return map.ents.filter(e=>e.kind==='dojo'||!e.venueId?.startsWith('dojo-')||e.venueId===dojo?.plan.id);
+    return map.ents.filter(e=>!(e.outdoorOdalys&&dojo?.r===1)&&
+      (e.kind==='dojo'||!e.venueId?.startsWith('dojo-')||e.venueId===dojo?.plan.id));
   }
   let labelTargets = [];
   const visibleTarget = e => !P?.venueSteps && (P?.venueFloor||null)===(e.venueFloor||null) && !e.hidden && e.dying == null && !venueHiddenEntity(e) && householdWindowReach(e);
@@ -2149,8 +2150,9 @@
       const x=(r.headX-ox0)*zoom, y=((r.topY+(r.bottomY??r.bottom))/2-oy0)*zoom;
       if (x>=0 && x<=width && y>=0 && y<=height) bodies.push({e,x,y});
     }
-    // Give the closest speakers first choice of the space over their heads.
-    const speakers=[...drawn].sort((a,b)=>Math.hypot(a.fx-P.fx,a.fy-P.fy)-Math.hypot(b.fx-P.fx,b.fy-P.fy));
+    // Place the lesson speaker first, then give nearby speakers priority.
+    const speakers=[...drawn].sort((a,b)=>Number(b.kind==='odalys')-Number(a.kind==='odalys')||
+      Math.hypot(a.fx-P.fx,a.fy-P.fy)-Math.hypot(b.fx-P.fx,b.fy-P.fy));
     for(const speaker of speakers){
       const {label,x,y,width:w,height:h}=npcLabels.get(speaker);
       const center=clamp(x,5+w/2,width-5-w/2), bottom=clamp(y,5+h,height-5);
@@ -2789,11 +2791,12 @@
       list.push([depth + (bars.length && (me || bars.some(b => b.e === e)) ? 4000 : 0), im, px, py, flip, sc, e.flash > 0 ? 1 : 0, e.dying != null ? Math.max(0, e.dying) : me && host.visibility && host.visibility().hidden ? .45 : 1, 0, me && s.fx && im.mask ? s.fx : null, null, creature]);
     };
     drawingNpcFrames = true;
-    const visibleActors=vFloor?map.ents.filter(e=>{
+    const actors=vFloor?map.ents.filter(e=>{
       const b=vFloor.building, projectedY=e.fy+vFloor.floor*VENUE_STOREY_HEIGHT/T;
       return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
     }).concat(venueRoom(vFloor).ents):townWindowVenues.size?map.ents.concat(
       [...townWindowVenues].flatMap(v=>venueRoom(v).ents)):map.ents;
+    const visibleActors=currentDojo()?.r===1?actors.filter(e=>!e.outdoorOdalys):actors;
     NativeCreatureView.trim(now);
     for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue; if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
       if(e.flight&&tallyView){diagonalStairLayer(list,map,e,ox0,oy0);continue;}
@@ -2879,6 +2882,7 @@
       const plate = !locked && (selected || d < 5) && combatEntity(e) && sight(e);
       if (npcIdentity(e)) {
         if (!locked && visibleTarget(e)) {
+          if(e.kind==='odalys'&&d<5)showNpcLabel(e,now);
           if (d < 2.6 || (d < 3.1 && nearbyNpcs.has(e))) {
             closeNpcs.add(e);
             if (!nearbyNpcs.has(e)) showNpcLabel(e, now);

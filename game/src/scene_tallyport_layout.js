@@ -253,6 +253,17 @@
     m.props.push({kind:'stall',x:313,y:933,r:1,solid:0,measuredBox:[313,933,1,1]},{kind:'f1_bench',x:321,y:934,r:1,solid:1,measuredBox:[321,934,2,1]});
     for(let x=321;x<=322;x++)m.solid[934*m.w+x]=1;
     for(const {b,staff} of assignments)measuredStaff(m,b,staff,measuredProtected(m,b));
+    // Odalys meets townsfolk on Quay Street, near the guildhall.
+    const odalys=m.ents.find(e=>e.r===1&&e.kind==='npc'&&e.i===0);
+    const quay=[[312,930],[312,931],[313,930]].find(([x,y])=>{
+      const i=y*m.w+x;
+      return m.townPublic[i]&&!m.solid[i]&&!m.occ.has(i)&&!m.landmarkCells.has(i);
+    });
+    if(odalys&&quay){
+      measuredSiting(m,odalys,quay);
+      odalys.outdoorOdalys=true;
+      m.keep[quay[1]*m.w+quay[0]]=1;
+    }
     // The seeded population remains intact. Move overlapping outdoor actors onto the nearest public street.
     for(const e of m.ents){
       if(e.r!==1||e.venueId||fixtureKinds[e.kind]||!changed.has(e.y*m.w+e.x))continue;

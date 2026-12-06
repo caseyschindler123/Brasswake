@@ -141,7 +141,8 @@
     o.modular = true;
     o.plan = options.plan || worldBuildingPlan(o, options);
     o.diagram = options.diagram;
-    if(options.foundation)o.foundation=options.foundation;
+    // Surface actors use the same tile-center anchor as the diagonal renderer.
+    if(options.foundation)o.foundation={...options.foundation,centerFeet:true};
     if(o.foundation&&!m.venue){
       // Bounded tile lookup shared by path searches, physical movement and save recovery.
       m.landmarkCells ||= new Map();

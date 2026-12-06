@@ -272,7 +272,7 @@ test('venues · all eight towns have correctly staffed and furnished public buil
   });
   expect(result).toHaveLength(56);
   expect(result.filter(room => !room.inside || !room.occupied || !room.accessible)).toEqual([]);
-  const purpose = { healer: [/Infirmary/, 'bed'], banker: [/Counting House/, 'bankctr'], shopkeep: [/Provisioners/, 'counter'],
+  const purpose = { healer: [/Infirmary/, 'bed'], banker: [/Counting House|Wool Bank/, 'bankctr'], shopkeep: [/Provisioners/, 'counter'],
     tavern: [/./, 'bar'], casino: [/Card Room/, 'rtable'], registrar: [/Guildhall/, 'ltable'], bench: [/Workshop/, 'chest'] };
   const missingFittings = [];
   for (const room of result) {
@@ -641,6 +641,63 @@ test('venues · a physical stair restores its upper room and returns to the same
       saved:slot.pos,floor:slot.interior??null,liveFloor:Scene.venueState()};
   })).toEqual({at:route.ground,sameView:true,safe:true,saved:route.ground,floor:null,liveFloor:null});
   expect(errors).toEqual([]);
+});
+
+test('venues · Wool Bank blocks its drawn wall and admits players through the doorway',async({page},info)=>{
+  test.setTimeout(110000);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  const frame=await surface(page);
+  const bank=await frame.evaluate(()=>{
+    const {world,movementClear}=Scene.debug(),b=world.blds.find(b=>b.plan.id==='bank-3');
+    const doors=b.plan.doors[0], point=p=>[b.x+p.x,b.y+p.y];
+    const markers=world.cartography.destinations.filter(p=>p.type==='bank');
+    return {id:b.plan.id,unit:[doors.outside,doors,doors.inside].map(point),
+      wallClear:movementClear(b.x+3,b.y+5.82,b.x+3,b.y+5.53),
+      markers:markers.map(p=>[p.id,p.name]),address:markers.find(p=>p.r===3)?.at};
+  });
+  expect(bank.wallClear).toBe(false);
+  expect(bank.markers).toHaveLength(8);
+  expect(bank.markers.every(([,name])=>name.includes('Bank'))).toBe(true);
+  expect(bank.markers.find(([id])=>id.startsWith('service:3:bank:'))?.[1]).toBe('Wool Bank');
+  expect(bank.address).toEqual(bank.unit[0]);
+  await walkAgainstFront(frame,bank);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  await screenshot(page,info,'wool-bank-wall');
+  await stage(frame,bank.unit[0]);
+  await drive(frame,bank.unit.slice(1));
+  await screenshot(page,info,'wool-bank-doorway');
+  await drive(frame,bank.unit.slice(0,2).reverse());
+});
+
+test('venues · Odalys is reachable outdoors and keeps her nameplate in the dojo',async({page},info)=>{
+  test.setTimeout(100000);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  const frame=await surface(page);
+  const outdoor=await frame.evaluate(()=>{
+    const {world}=Scene.debug(),e=Scene.find(e=>e.kind==='npc'&&e.r===1&&e.i===0);
+    const i=e.y*world.w+e.x;
+    return {name:e.name,outdoors:!world.venueRoofs.has(i),publicStreet:!!world.townPublic[i],at:[e.x,e.y]};
+  });
+  expect(outdoor).toMatchObject({name:'Odalys Brine',outdoors:true,publicStreet:true});
+  await approach(frame,'npc',{r:1,i:0});
+  const plate=frame.locator('.npc-nameplate[aria-label="Odalys Brine"]');
+  await expect(plate).toBeVisible();
+  await screenshot(page,info,'odalys-quay-street');
+  await frame.evaluate(()=>{
+    __bw.S.gd=3;__bw.S.tut=1;__bw.S.met['1.0']=1;__bw.S.seen['intro.assembled']=1;
+    Scene.enterHall(1);
+  });
+  await approach(frame,'odalys');
+  expect(await frame.evaluate(()=>Scene.ents().filter(e=>e.name==='Odalys Brine').map(e=>e.kind))).toEqual(['odalys']);
+  await frame.getByRole('button',{name:'Close conversation'}).click();
+  await expect(plate).toHaveCount(1);
+  await expect(plate).toBeVisible();
+  await frame.waitForTimeout(5200);
+  await expect(plate).toBeVisible();
+  await screenshot(page,info,'odalys-dojo');
+  await plate.click();
+  await require('./first-day-helper').speech(frame,'#say [data-a=intropractice]');
+  await expect(frame.locator('#enc')).toContainText('A safe first ability');
 });
 
 const townWalks=[{

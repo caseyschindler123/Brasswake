@@ -34,9 +34,15 @@
     sheen.addColorStop(0,'#f8e5b941');sheen.addColorStop(.62,'#19151600');sheen.addColorStop(1,'#201a1c46');
     g.fillStyle=sheen;g.fillRect(0,0,c.width,c.height);
     g.restore();
-    const mark=type==='architect'?45:58,y=type==='architect'?26:13,x=(c.width-mark)/2;
+    const mark=type==='architect'?45:type==='bank'?45:58,y=type==='architect'?26:13,x=(c.width-mark)/2;
     g.strokeStyle='#17110fdc';ServicePlaces.paint(g,type,x+1,y+2,mark);
     g.strokeStyle=emblem;ServicePlaces.paint(g,type,x,y,mark);
+    if(type==='bank'){
+      g.fillStyle=emblem;
+      g.font='bold 16px Georgia';
+      g.textAlign='center';
+      g.fillText(r===3?'WOOL BANK':'BANK',c.width/2,74);
+    }
     if(type==='casino'){
       g.fillStyle='#dc5553';g.beginPath();g.moveTo(x+mark*.625,y+mark*.25);g.lineTo(x+mark*.75,y+mark*.416);
       g.lineTo(x+mark*.625,y+mark*.58);g.lineTo(x+mark*.5,y+mark*.416);g.closePath();g.fill();
