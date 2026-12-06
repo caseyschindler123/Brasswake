@@ -17574,6 +17574,24 @@
     ]
   },
   {
+    "path": "art/venues/regional-furnishings.png",
+    "size": 400118,
+    "sha256": "bd156771b31996ffca3f6c97d1c414fac0cd1895b09777302ffc9cde65505e24",
+    "dimensions": [
+      384,
+      384
+    ]
+  },
+  {
+    "path": "art/venues/tallyport-furnishings.png",
+    "size": 427436,
+    "sha256": "a700a119221a4eec92f3dfe2ec1ea9e580db2fa4dfba30a0c962fbcd7ff29f56",
+    "dimensions": [
+      384,
+      480
+    ]
+  },
+  {
     "path": "art/world/harbor.webp",
     "sha256": "7f520a21addb80c9ac1fb2ea44b04796a89fd6e69f55fe852686222ffcb5c8d8",
     "size": 657966,

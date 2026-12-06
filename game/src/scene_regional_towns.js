@@ -83,6 +83,7 @@
     }
     regionalWindowDuty(m);
     fitMapRoomStaff(m);
+    for(const b of m.blds)fitRegionalInterior(m,b);
   }
 
   function fitMapRoomStaff(m) {

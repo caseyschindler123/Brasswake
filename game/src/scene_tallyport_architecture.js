@@ -13,13 +13,14 @@
   const tallyInteriorSprites = new Map();
   const TALLY_INTERIOR_ATLAS = 'venues/tallyport-furnishings.png';
   function tallyInteriorSprite(index) {
-    const asset = img(TALLY_INTERIOR_ATLAS);
+    const regional=index>=20, offset=regional?index-20:index;
+    const asset = img(regional?'venues/regional-furnishings.png':TALLY_INTERIOR_ATLAS);
     if (!asset.ok) return null;
     if (!tallyInteriorSprites.has(index)) {
       const image = mk(96, 96);
       image.hr = 1;
       image.sm = 1;
-      image.getContext('2d').drawImage(asset.im, index % 4 * 96, Math.floor(index / 4) * 96, 96, 96, 0, 0, 96, 96);
+      image.getContext('2d').drawImage(asset.im, offset % 4 * 96, Math.floor(offset / 4) * 96, 96, 96, 0, 0, 96, 96);
       tallyInteriorSprites.set(index, image);
     }
     return tallyInteriorSprites.get(index);

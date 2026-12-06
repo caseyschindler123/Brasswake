@@ -609,7 +609,12 @@
     return m;
   }
 
-  function venueRoom(v){return v.room ||= v.measuredLevel?measuredUpper(v):v.type==='estate'?estateUpper(v):venueUpper(v);}
+  function venueRoom(v){
+    if(v.room)return v.room;
+    const room=v.room=v.measuredLevel?measuredUpper(v):v.type==='estate'?estateUpper(v):venueUpper(v);
+    if(v.r>1&&v.type!=='estate')fitRegionalInterior(room,v.building,room.blds[0],v);
+    return room;
+  }
   function venueProgress(v){
     if(v.measuredFlight)return clamp((P.fy-v.street[1])/(v.landing[1]-v.street[1]),0,1);
     return clamp((v.street[1]-P.fy)*Math.sign(v.floor)-.5,0,1);

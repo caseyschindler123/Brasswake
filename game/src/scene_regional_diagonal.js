@@ -905,6 +905,7 @@
     const visual=mount&&TallyportArchitecture.signPanel({x:0,y:0,levels:[{height:base+height}]},
       {side:mount.side},mount.anchor,mount.normal,tallyView.project);
     const doors=[];
+    const mounts=inside?regionalInteriorMounts(b,room,shape,z,z+height,level):null;
     for(const [index,bay] of shape.bays.entries()){
       if(!inside&&!bay.front&&!bay.door)continue;
       const {a,b:e}=bay, mid=regionalMix(a,e,.5);
@@ -929,6 +930,8 @@
       wallBounds.push(...townShutterBounds(window,pr),...townShutterBounds(upperWindow,pr));
       regionalAdd(list,b,key,g=>{
         regionalBay(g,pr,b,bay,z,wallZ,index,{occupied:inside,window});
+        const art=mounts?.get(bay);
+        if(art)regionalMountedArt(g,b,pr,bay,z,art);
         if(b.slot==='palace'&&inside&&!window&&!bay.door&&bay.length>.9&&index%5===2)
           councilBanner(g,pr,a,e,bay.normal,z,wallZ);
         if(!inside&&upper&&!setback)regionalBay(g,pr,b,bay,base+height,top,index,{upper:true,window:upperWindow});
@@ -950,6 +953,7 @@
       }
       regionalScreens(b,pr,z,list);
       regionalFurniture(b,room,z,list,level);
+      if(mounts?.fallback)regionalPartitionArt(b,room,pr,z,list,mounts.fallback);
       if(well)regionalWell(b,list,pr,z,well);
       if(venue)regionalStairs(b,venue,list,pr,opening,z);
       return;
@@ -1028,9 +1032,7 @@
     const bounds=[pr(...window.a,window.sill),pr(...window.e,window.head)];
     if(bounds.every(p=>p[0]<-24||p[0]>vw+24||p[1]<-24||p[1]>vh+24))return null;
     const view=townWindowDraw(b,'upper'+index,pr,window,()=>{
-      const layers=[[b.x+b.y-2,null,g=>regionalFloor(g,pr,b,room,regionalShape(room),z,venueRoom(venue).galleryWell)]];
-      regionalFurniture(b,room,z,layers,venue);
-      return layers;
+      return regionalRoomLayers(b,regionalShape(room),pr,z,room,venue);
     },venue);
     regionalAdd(list,b,key-.006,view.paint,view.polygon);
     return window;
@@ -1057,18 +1059,22 @@
     }
   }
 
-  function regionalRoomLayers(b,shape,pr,z){
-    const layers=[[b.x+b.y-2,null,g=>regionalFloor(g,pr,b,b,shape,z)]];
+  function regionalRoomLayers(b,shape,pr,z,room=b,venue=null){
+    const layers=[[b.x+b.y-2,null,g=>regionalFloor(g,pr,b,room,shape,z,venue&&venueRoom(venue).galleryWell)]];
+    const mounts=regionalInteriorMounts(b,room,shape,z,z+regionalHeight(b),venue);
     for(const bay of shape.bays.filter(s=>!s.front)){
       const mid=regionalMix(bay.a,bay.b,.5);
       const index=shape.bays.indexOf(bay),top=z+regionalHeight(b);
       layers.push([b.x+b.y+mid[0]+mid[1],null,g=>{
         regionalBay(g,pr,b,bay,z,top,0,{occupied:true});
+        const art=mounts?.get(bay);
+        if(art)regionalMountedArt(g,b,pr,bay,z,art);
         if(b.slot==='palace'&&!bay.door&&bay.length>.9&&index%5===2)councilBanner(g,pr,bay.a,bay.b,bay.normal,z,top);
       }]);
     }
-    regionalFurniture(b,b,z,layers,null);
-    regionalScreens(b,pr,z,layers);
+    regionalFurniture(b,room,z,layers,venue);
+    if(mounts?.fallback)regionalPartitionArt(b,room,pr,z,layers,mounts.fallback);
+    if(!venue)regionalScreens(b,pr,z,layers);
     return layers;
   }
 
@@ -1136,6 +1142,106 @@
     },[pr(x,y,z+2.31),pr(x+w,y,z+2.31),pr(x,y,z+1.23),pr(x+w,y,z+1.23)],
       false,'architect-plan-board');
   }
+  const regionalMountCache=new WeakMap();
+  function regionalInteriorMounts(b,room,shape,z,top,level){
+    const dressing=room.interiorDressing;
+    if(!dressing)return null;
+    if(regionalMountCache.has(room))return regionalMountCache.get(room);
+    const mounts=new Map();
+    const choices=shape.bays.flatMap((bay,index)=>{
+      if(bay===dressing.wallStorage||dressing.pieces.some(p=>p.wall===bay)||bay.front||bay.door||bay.length<.69||(!level&&regionalWindow(b,bay,z,top,index)))return [];
+      const [x,y]=regionalMix(bay.a,bay.b,.5);
+      const tall=[...dressing.pieces,dressing.replacement].filter(p=>p?.height>1.35);
+      const blocked=tall.some(p=>Math.hypot(x-p.x,y-p.y)<1.38);
+      return [{bay,score:bay.length+(blocked?-2:0)+hash(index,dressing.seed,593)*.5}];
+    }).sort((a,c)=>c.score-a.score);
+    if(choices.length)mounts.set(choices[0].bay,dressing.frame);
+    else {
+      // A low frame belongs on the opaque apron below a window. It does
+      // not cover the aperture, its shutter or a surveyed door.
+      const apron=shape.bays.find(s=>!s.front&&!s.door&&s.length>=.54);
+      if(apron)mounts.set(apron,dressing.frame==='chart'?'lowChart':'lowPainting');
+      else if(shape.partitions.length)mounts.fallback=shape.partitions[0];
+    }
+    if(choices[1]&&dressing.pieces.length>=2)mounts.set(choices[1].bay,'sconce');
+    if(dressing.wallStorage)mounts.set(dressing.wallStorage,'storage');
+    regionalMountCache.set(room,mounts);
+    return mounts;
+  }
+
+  function regionalMountedArt(g,b,pr,bay,z,kind){
+    const lamp=kind==='sconce', low=kind.startsWith('low'), chart=/chart/i.test(kind);
+    const painting=b.r===8&&b.slot!=='palace'?35:26+b.r;
+    const storage=kind==='storage';
+    const art=lamp?tallyInteriorSprite(16):storage?tallyInteriorSprite(19):
+      chart?worldPiece('wall_chart_'+b.r)||tallyInteriorSprite(7):tallyInteriorSprite(painting);
+    if(!art)return;
+    const span=Math.min(.44,(lamp?.15:.59)/bay.length);
+    const inward=point=>[point[0]-bay.normal[0]*.12,point[1]-bay.normal[1]*.12];
+    const a=inward(regionalMix(bay.a,bay.b,.5+span)),e=inward(regionalMix(bay.a,bay.b,.5-span));
+    const top=z+(low?.76:lamp?2.17:storage?1.91:2.06), bottom=z+(low?.22:lamp?1.63:storage?1.01:1.21);
+    regionalFace(g,art,pr(...a,top),pr(...e,top),pr(...a,bottom),null,chart?.05:0);
+  }
+
+  function regionalPartitionArt(b,room,pr,z,list,wall){
+    const {x,y}=wall, art=tallyInteriorSprite(room.interiorDressing.frame==='chart'?7:26+b.r);
+    if(!art)return;
+    const a=pr(x+.16,y+.875,z+1.24), e=pr(x+.84,y+.875,z+1.24), foot=pr(x+.16,y+.875,z+.64);
+    regionalAdd(list,b,b.x+b.y+x+y+1.02,g=>regionalFace(g,art,a,e,foot),[a,e,foot],
+      true,'interior-partition-frame:'+z);
+  }
+
+  function regionalDressingLayers(b,room,pr,z,list){
+    const dressing=room.interiorDressing;
+    if(!dressing)return;
+    const [zero]=pr(0,0,z),[east]=pr(1,0,z),unit=Math.abs(east-zero);
+    const [,base]=pr(0,0,z),[,high]=pr(0,0,z+1),metre=base-high;
+    const add=(p)=>{
+      const image=tallyInteriorSprite(p.art);
+      if(!image)return;
+      const [sx,sy]=pr(p.x,p.y,z);
+      const w=p.width*unit,h=p.height*metre;
+      const tilted=p.art===4||p.art===5, edge=tilted?w*.25:0;
+      regionalAdd(list,b,b.x+b.y+p.x+p.y+.025,g=>{
+        if(tilted){
+          const [ex,ey]=pr(p.x+1,p.y,z);
+          g.save();g.transform(1,(ey-sy)/(ex-sx||1),0,1,sx,sy);
+          g.drawImage(image,-w/2,-h,w,h);g.restore();
+        }else g.drawImage(image,sx-w/2,sy-h,w,h);
+      },[[sx-w/2,sy-h-edge],[sx+w/2,sy+edge]],p.height>1.12,'interior:'+p.key+':'+p.x+':'+p.y+':'+z);
+      if(['desk','chartTable','dining'].includes(p.key)&&!p.source){
+        // A chair tucked into the front of the fitting shares its blocked
+        // cell. Its height is measured separately from the worktop.
+        const x=p.x-.27,y=p.y+.25, [left,bottom]=pr(x,y,z),chair=tallyChair(4);
+        const sw=unit*.58,sh=metre*.91;
+        if(chair)regionalAdd(list,b,b.x+b.y+x+y+.13,g=>g.drawImage(chair.image,left-sw/2,bottom-sh,sw,sh),
+          [[left-sw/2,bottom-sh],[left+sw/2,bottom]],false,'interior-tucked-chair:'+p.x+':'+p.y+':'+z);
+      }
+    };
+    for(const p of dressing.pieces)add(p);
+    if(dressing.replacement)add(dressing.replacement);
+    if(dressing.rug){
+      const p=dressing.rug, art=worldPiece('f'+b.r+'_rug');
+      const span=dressing.rugKind==='runner'?1.45:1.67, along=dressing.rugKind==='runner'?.70:1.15;
+      if(art) {
+        const x=p.x-span/2,y=p.y-along/2;
+        const a=pr(x,y,z+.015), e=pr(x+span,y,z+.015), c=pr(x,y+along,z+.015);
+        regionalAdd(list,b,b.x+b.y-1,g=>{
+          g.save();regionalPath(g,(regionalShape(room).points||[[0,0],[room.w,0],[room.w,room.h],[0,room.h]]).map(q=>pr(...q,z)));
+          g.clip();regionalFace(g,art,a,e,c,null,.13);g.restore();
+        },[a,e,c,pr(x+span,y+along,z)],false,'interior-rug:'+z);
+      }
+    }
+    for(const p of dressing.pieces.filter(p=>p.key==='hearth')){
+      const [x,y]=pr(p.x,p.y+.34,z),r=unit*.72;
+      regionalAdd(list,b,b.x+b.y-.95,g=>{
+        const light=g.createRadialGradient(x,y,0,x,y,r);
+        light.addColorStop(0,'#ffaa4a66');light.addColorStop(1,'#ffaa4a00');
+        g.fillStyle=light;g.fillRect(x-r,y-r,2*r,2*r);
+      },[[x-r,y-r],[x+r,y+r]],false,'interior-hearth:'+z);
+    }
+  }
+
   function regionalFurniture(b,room,z,list,level){
     const pr=(x,y,h=0)=>tallyView.project(b.x+x,b.y+y,h);
     const legacy=[];
@@ -1144,9 +1250,22 @@
       if(b.stalls)venueStableLayers(b,legacy);
       if(b.slot==='architect')architectWorkwall(b,pr,z,list);
     }
+    regionalDressingLayers(b,room,pr,z,list);
     const furniture=room.furniture||[];
     for(const f of furniture){
       const {p,x,y}=f,kind=p.replace(/^f\d+_/,'');
+      if(room.interiorDressing?.replacement?.source===f)continue;
+      if(kind==='venue_seat'&&room.interiorDressing){
+        const cell=Math.floor(y)*room.w+Math.floor(x);
+        if(room.interiorDressing.seats.has(cell))continue;
+        const chair=tallyChair(hash(b.x+Math.floor(x),b.y+Math.floor(y),125)<.5?3:7);
+        if(chair){
+          const [sx,sy]=pr(x,y-.38,z), unit=Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]);
+          regionalAdd(list,b,b.x+b.y+x+y,g=>g.drawImage(chair.image,sx-unit*.34,sy-unit*.91,unit*.68,unit*.91),
+            [[sx-unit*.34,sy-unit*.91],[sx+unit*.34,sy]],false,'interior-seat:'+x+':'+y+':'+z);
+          continue;
+        }
+      }
       if(kind==='venue_training_mat'){
         regionalAdd(list,b,b.x+b.y-.05,g=>TallyportArchitecture.floorMat(g,pr,x,y,z),
           [pr(x-1.16,y-3.24,z),pr(x+1.16,y-3.24,z),pr(x-1.16,y,z),pr(x+1.16,y,z)]);

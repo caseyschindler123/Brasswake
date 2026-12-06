@@ -532,7 +532,8 @@
   function npcPose(e, projected=false) {
     const moving = e.tx != null;
     const fixedSeat = e.venueSeated && projected &&
-      (e.venueFloor?.building.measured || world.landmarkCells.get(e.y*world.w+e.x)?.measured);
+      (e.venueFloor?.building.enter || world.venueRoofs.get(e.y*world.w+e.x)?.enter ||
+        world.landmarkCells.get(e.y*world.w+e.x)?.measured);
     const still = fixedSeat ? FACING_D8[e.venueActivity || e.dir] ?? 0 :
       venueIdleFacing(e,e.npcFacing ?? FACING_D8[e.dir] ?? 0);
     const now = performance.now();

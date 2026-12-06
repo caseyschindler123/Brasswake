@@ -203,8 +203,9 @@
     const [sx,sy]=tallyView.project(groundX,groundY,z);
     const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
     if (!me && e.venueSeated && !e.dead && e.tx == null) {
-      const building = upper?.building || world.landmarkCells.get(e.y*world.w+e.x);
-      if (building?.measured && (upper || e.venueId === building.plan.id)) {
+      const cell=e.y*world.w+e.x;
+      const building = upper?.building || world.venueRoofs.get(cell) || world.landmarkCells.get(cell);
+      if (building?.enter && !building.home && (upper || e.venueId === building.plan.id)) {
         const direction = tallyFacing(FACING_D8[e.venueActivity || e.dir] ?? 0);
         const chair = tallyChair(direction);
         if (chair) {
