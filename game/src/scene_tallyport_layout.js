@@ -108,16 +108,6 @@
     if(!at)throw Error('No accessible practice position in '+b.name);
     return at;
   }
-  function measuredContactClear(e){
-    if(map!==world||!Number.isFinite(e.fx)||Math.abs(P.fx-e.fx)>2||Math.abs(P.fy-e.fy)>2)return true;
-    const nearby=world.landmarkProximity.get(Math.round(e.fy)*world.w+Math.round(e.fx));
-    for(const b of nearby||[]){
-      if(!b.measured)continue;
-      const level=P.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0]:b;
-      if(!LandmarkFootprints.footClear(level.measuredCollision,P.fx-b.x,P.fy-b.y,e.fx-b.x,e.fy-b.y,.015,!!P.venueFloor))return false;
-    }
-    return true;
-  }
   function measuredSiting(m,e,at){sit(m,e,...at);e.fx=e.x;e.fy=e.y;e.tx=e.ty=null;}
   function measuredStaff(m,b,entries,reserved){
     const casino={poker:[2,3],blackjack:[11,3],wheel:[6,3]};

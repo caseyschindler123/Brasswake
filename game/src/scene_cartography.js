@@ -93,7 +93,12 @@
     for (const r of [1, 2, 5]) visit(...townArrival(r));
     while (head < tail) {
       const id = queue[head++], x = id % m.w, y = Math.floor(id / m.w);
-      for(const [dx,dy] of chartSteps)if(!m.regionalGrade||regionalGradeClear(m,x,y,x+dx,y+dy))visit(x+dx,y+dy);
+      const walls=m.pavedWallSteps?.get(id)||0;
+      for(let step=0;step<chartSteps.length;step++){
+        if(walls&(1<<step))continue;
+        const [dx,dy]=chartSteps[step];
+        if(!m.regionalGrade||regionalGradeClear(m,x,y,x+dx,y+dy))visit(x+dx,y+dy);
+      }
     }
     return seen;
   }

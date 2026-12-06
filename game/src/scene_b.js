@@ -2258,12 +2258,13 @@
   }
 
   function interactionDistance(e) {
-    if (!visibleTarget(e) || e.empty || !measuredContactClear(e)) return Infinity;
+    if (!visibleTarget(e) || e.empty) return Infinity;
     if(map===world&&!P.venueFloor&&!regionalContact(P,e,map))return Infinity;
-    return InteractionRules.distance(P,e,map,P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null, InteractionRules.reachFor(e,true));
+    return InteractionRules.distance(P,e,map,P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null,
+      InteractionRules.reachFor(e,true),map===world?buildingContactClear:null);
   }
   function farmOfferReach(e){
-    return visibleTarget(e)&&!e.tameFlight&&InteractionRules.distance(P,e,map,null,1.5)!==Infinity;
+    return visibleTarget(e)&&!e.tameFlight&&InteractionRules.distance(P,e,map,null,1.5,map===world?buildingContactClear:null)!==Infinity;
   }
 
   function contextTarget() {

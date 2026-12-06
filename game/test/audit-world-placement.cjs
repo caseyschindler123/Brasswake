@@ -22,7 +22,7 @@ async function main() {
       const body = original.replace(worldReady, worldReady +
         'window.__placementSpawns=m.ents.map(e=>[e,e.x,e.y]);')
         .replace(returnScene, 'window.__placementHooks={genDungeon,genShip,venueRoom,regionalShape,playerMovementTile,' +
-          'landmarkStepClear,chartReachable,publicNpcGround,livingNpcPublic,livingNpcReach,livingNpcStops,householdFoundation};\n  ' + returnScene);
+          'landmarkStepClear,chartReachable,chartSteps,publicNpcGround,livingNpcPublic,livingNpcReach,livingNpcStops,householdFoundation};\n  ' + returnScene);
       await route.fulfill({ response, body });
     });
     await page.goto(`http://localhost:${process.env.BW_TEST_PORT || 8781}/__visual?scene=tallyport`);
@@ -69,6 +69,17 @@ function audit() {
   const issues = [], wallIssues = [], exceptions = {}, underRoof = [], spaces = {}, roles = {};
   const route = { actors: 0, stops: 0, cells: 0, localCells: 0, localEdges: 0 };
   const reachable = hooks.chartReachable(world);
+  const chartOffsets=hooks.chartSteps.map(([dx,dy])=>dx+dy*world.w);
+  let blockedLinks=0,cutLinks=0;
+  for(const [id,bits] of world.pavedWallSteps)for(let step=0;step<chartOffsets.length;step++){
+    if(!(bits&(1<<step)))continue;
+    blockedLinks++;
+    const other=id+chartOffsets[step];
+    if(reachable[id]&&!reachable[other])cutLinks++;
+    const x=id%world.w,y=Math.floor(id/world.w);
+    if(hooks.landmarkStepClear(world,x,y,other%world.w,Math.floor(other/world.w)))
+      wallIssues.push({test:'sparse wall link disagrees with movement',at:[x,y]});
+  }
   const four = [[1, 0], [0, 1], [-1, 0], [0, -1]];
   const eight = four.concat([[1, 1], [-1, 1], [-1, -1], [1, -1]]);
   const human = e => NpcAppearance.isHuman(e) || !!e.npcLook ||
@@ -110,7 +121,7 @@ function audit() {
       if (roomReach.has(b)) return roomReach.get(b);
       const q=(b.plan?.doors||[]).flatMap(d=>Array.from({length:d.span||1},(_,i)=>[
         b.x+d.outside.x+i*d.facing.y,b.y+d.outside.y+i*d.facing.x
-      ]));
+      ])).filter(([x,y])=>reachable[tile(x,y)]);
       const seen=new Set(q.map(([x,y])=>tile(x,y)));
       for(let k=0;k<q.length;k++){
         const [x,y]=q[k];
@@ -282,7 +293,8 @@ function audit() {
       }
     }
   }
-  return {spaces,roles,route,exceptions,underRoof,issues,walls,wallIssues,camps,estates};
+  return {spaces,roles,route,exceptions,underRoof,issues,walls,wallIssues,camps,estates,
+    pavedReach:{blockedLinks,cutLinks}};
 }
 
 main().catch(error => { console.error(error); process.exitCode=1; });

@@ -138,6 +138,22 @@
     }
     return null;
   }
+  function buildingContactClear(x,y,nx,ny){
+    const dx=nx-x,dy=ny-y,segments=Math.max(1,Math.ceil(Math.hypot(dx,dy)*2));
+    const checked=new Set(),floor=P.venueFloor;
+    for(let i=0;i<=segments;i++){
+      const cx=Math.round(x+dx*i/segments),cy=Math.round(y+dy*i/segments);
+      for(const b of world.landmarkProximity.get(cy*world.w+cx)||[]){
+        if(checked.has(b))continue;
+        checked.add(b);
+        if(floor&&b!==floor.building)continue;
+        const shape=floor?(b.measured?venueRoom(floor).blds[0].measuredCollision:null)
+          :b.measuredCollision||b.regionalOutline||b.foundation||b.surfaceCollision;
+        if(shape&&!LandmarkFootprints.footClear(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,.015,!!floor))return false;
+      }
+    }
+    return true;
+  }
   function worldBuilding(m, o, options = {}) {
     const closed = !!options.closed, shape = options.shape || 'rect';
     o.modular = true;

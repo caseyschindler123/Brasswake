@@ -193,6 +193,27 @@ test('all eight town walks use the approved entrances and physical grade graph',
   expect(errors).toEqual([]);
 });
 
+test('paved courtyard walls block conversation and leave nearby open contact available',async({page})=>{
+  test.setTimeout(90000);
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const proof=await frame.evaluate(()=>{
+    const {world,P,movementClear,interactionDistance}=Scene.debug();
+    const from=[628,1004],across=[628,1005],beside=[629,1004];
+    const snapshot={x:P.x,y:P.y,fx:P.fx,fy:P.fy};
+    const actor=([x,y])=>({kind:'folk',x,y,fx:x,fy:y});
+    const oldStyle=at=>Number.isFinite(InteractionRules.distance(P,actor(at),world,null,1.75));
+    const contact=at=>Number.isFinite(interactionDistance(actor(at)));
+    try{
+      Object.assign(P,{x:from[0],y:from[1],fx:from[0],fy:from[1]});
+      return {paving:oldStyle(across),wallBlocksMotion:!movementClear(...from,...across),
+        wallBlocksContact:!contact(across),openContact:contact(beside)};
+    }finally{Object.assign(P,snapshot);}
+  });
+  expect(proof).toEqual({paving:true,wallBlocksMotion:true,wallBlocksContact:true,openContact:true});
+});
+
 test('live window apertures show a named worker without exposing solid east and south walls',async({page},info)=>{
   test.setTimeout(150000);
   const errors=observeErrors(page);

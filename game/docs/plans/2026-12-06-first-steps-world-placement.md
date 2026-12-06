@@ -41,4 +41,10 @@ The report lists ferry landings and seated residents separately. Four indoor sta
 | Seeded building exteriors | 272 parcels and 6,016 wall segments. Of 13,563 samples, 484 starts already overlapped collision. The remaining 13,079 could start and zero crossed a wall |
 | Estate outlines | 33 blueprints with 33 registered doors, 231 wall edges and 693 blocked crossing samples |
 
+### Wall reachability follow-up
+
+The local wall index records both directions of each blocked paved link. Surface and venue floods consult that index, and the audit seeds a room only from street approaches reached by the surface flood. Comparing the earlier and corrected surface floods identified 87 tiles that were reachable only through a wall. All 188 directed links agreed with actual movement. The repeated NPC and wall audit returned zero flags.
+
+Contact checks the wall geometry along the line to each eligible interaction face. A browser regression compares tile-only contact, movement and conversation at the Reedworkers’ Hall courtyard, then checks a nearby open approach.
+
 The Coordinator owns the integrated playthrough and release verification.

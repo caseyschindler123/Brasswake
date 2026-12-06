@@ -103,6 +103,7 @@
   }
 
   function registerRegionalWallClearance(m) {
+    const blockedSteps=m.pavedWallSteps=new Map();
     const normal={north:[0,-1],east:[1,0],south:[0,1],west:[-1,0]};
     for(const b of m.blds){
       if(!b.plan||b.foundation||b.regionalOutline)continue;
@@ -115,6 +116,11 @@
         // side. Courts and shared walls can have walkable paving on both.
         if(m.solid[i]||m.solid[i+dx+dy*m.w])continue;
         edges.push({a:[x0,y0],b:[x1,y1]});
+        const other=i+dx+dy*m.w;
+        const forward=chartSteps.findIndex(([sx,sy])=>sx===dx&&sy===dy);
+        const back=chartSteps.findIndex(([sx,sy])=>sx===-dx&&sy===-dy);
+        blockedSteps.set(i,(blockedSteps.get(i)||0)|(1<<forward));
+        blockedSteps.set(other,(blockedSteps.get(other)||0)|(1<<back));
         for(let sy=-1;sy<=1;sy++)for(let sx=-1;sx<=1;sx++)nearby.add(i+sx+sy*m.w);
       }
       if(!edges.length)continue;

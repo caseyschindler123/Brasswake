@@ -38,7 +38,10 @@
     const reached = new Set(queue.map(([x,y]) => y*m.w+x));
     for (let i = 0; i < queue.length; i++) {
       const [x,y] = queue[i];
-      for (const [dx,dy] of chartSteps) {
+      const walls=m.pavedWallSteps?.get(y*m.w+x)||0;
+      for (let step=0;step<chartSteps.length;step++) {
+        if(walls&(1<<step))continue;
+        const [dx,dy]=chartSteps[step];
         const nx = x+dx, ny = y+dy, index = ny*m.w+nx;
         if (reached.has(index) || !open(nx,ny)) continue;
         reached.add(index); queue.push([nx,ny]);
