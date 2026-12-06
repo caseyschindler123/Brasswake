@@ -214,7 +214,7 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await bag.click();
   await expect(f.locator('#doll')).toBeVisible();
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-  const gift=await f.evaluate(()=>__bw.S.gk);
+  const {gift,oldWeapon}=await f.evaluate(()=>({gift:__bw.S.gk,oldWeapon:__bw.S.eq.weapon}));
   await f.locator(`[data-a=item][data-id="${gift}"]`).click();
   await f.locator('[data-a=equip]').click();
   expect(await f.evaluate(()=>__bw.S.eq.weapon)).toBe(gift);
@@ -223,11 +223,13 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await speech(f);
   await f.locator('#nav [data-t=hero]').click();if(await coach.isVisible())await coach.click();await f.locator('[data-a=skilltab][data-id=stats]').click();await expect(f.getByRole('heading',{name:'New arrival',exact:true})).toBeVisible();
   await f.locator('#nav [data-t=bag]').click();if(await coach.isVisible())await coach.click();await expect(f.locator('#doll')).toBeVisible();await expect(f.locator('.bag-worn [data-a=item]').first()).toBeVisible();await screenshot(f,info,'equipped-weapon-after-first-fight');await f.locator('#view .pclose').click();
-  await visit(f,'stallkeep',stats,{r:1});await f.locator('#sheet [data-a=sellcommon]').click();await expect(f.locator('#sheet')).toContainText('Choose goods to sell');await f.locator('#sheet [data-a=sellallcommon]').click();await expect(f.locator('#sheet')).toContainText('Review this sale');await f.locator('#sheet [data-a=sellconfirm]').click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(8);await speech(f);
+  await visit(f,'stallkeep',stats,{r:1});await f.locator('#sheet [data-a=sellcommon]').click();await expect(f.locator('#sheet')).toContainText('Choose goods to sell');await expect(f.locator('#sheet')).toContainText('Tap the price');await expect(f.locator('#coach')).toBeHidden();await f.locator('#sheet [data-a=sellpick][data-id="'+oldWeapon+'"]').click();await expect(f.locator('#sheet')).toContainText('Review this sale');await f.locator('#sheet [data-a=sellconfirm]').click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(8);await speech(f);
   await person(f,'dojo',stats);await person(f,'odalys',stats);await speech(f,'#say [data-a=learnpractice]');
   const trainingBefore=await f.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,skills:JSON.stringify(__bw.S.sk)}));
+  const guidedAnswers=['SELECT name FROM items','SELECT name, city FROM customers','SELECT name FROM vendors ORDER BY name'];
   for(let i=0;i<3;i++){
-    await query(f,await f.evaluate(()=>__bw.Q.task.sql));stats.queries++;
+    if(i===2){await expect(f.locator('#enc [data-lesson-example]')).toBeInViewport({ratio:1});await screenshot(f,info,'guided-technique-sort-example');}
+    await query(f,guidedAnswers[i]);stats.queries++;
     await expect(f.locator('#enc')).toContainText('Your query gives the requested result.');
     expect(await f.evaluate(()=>__bw.Q.practiceScore[0])).toBe(i+1);
     if(i<2)await f.locator('#enc [data-a=learnnext]').click();

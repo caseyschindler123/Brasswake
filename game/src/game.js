@@ -791,8 +791,13 @@
     if(F||DU||Q&&Q.kind!=='learning')return toast('Finish or leave the current activity before starting dojo practice.');
     const old=d.continue&&Q?.kind==='learning'?Q:null,r=+d.r||old?.r||here(),sp=d.spec||old?.specialist||null;
     if(!Scene.inHall()||Scene.region()!==r)return toast('Visit this town’s dojo to practice with its specialists. You can review explanations in Ledger → Lessons.');
-    const selection=old?.practiceSelection||{circle:[9,10].includes(+d.advanced)?+d.advanced:r,specialist:sp},task=selection.circle>8?AdvancedSQL.next(selection.circle,rid()):Learning.next(learningState(),{...selection,seed:rid()});if(!task)return toast('No practice question is available for that SQL concept.');
-    openQ({kind:'learning',owner:S,world:A.world,r,specialist:sp,practiceSelection:selection,task:prepareLearning(task),title:sp?Learning.specialists(r).find(s=>s.id===sp)?.title:'Mixed dojo practice',step:'turn',practiceScore:old?.practiceScore||[0,0],assisted:false,first:true});
+    const guidedTechnique = r === 1 && gid() === 'page' && !!(d.guided || old?.guidedTechnique);
+    const score = old?.practiceScore || [0,0];
+    const selection = old?.practiceSelection || {circle:[9,10].includes(+d.advanced)?+d.advanced:r,specialist:sp};
+    const task = guidedTechnique ? FirstDay.techniqueRound(score[0]) :
+      selection.circle>8 ? AdvancedSQL.next(selection.circle,rid()) : Learning.next(learningState(),{...selection,seed:rid()});
+    if(!task)return toast('No practice question is available for that SQL concept.');
+    openQ({kind:'learning',owner:S,world:A.world,r,specialist:sp,practiceSelection:selection,task:prepareLearning(task),title:guidedTechnique?'First technique training':sp?Learning.specialists(r).find(s=>s.id===sp)?.title:'Mixed dojo practice',step:'turn',practiceScore:score,guidedTechnique,assisted:false,first:true});
   }
   function learnConcept(d) {
     if(F||DU||Q&&Q.kind!=='learning')return toast('Leave the current activity first. Your lesson will remain in Ledger → Lessons.');
@@ -815,19 +820,28 @@
     if(!Q||Q.kind!=='learning'||Q.owner!==S||Q.world!==A.world)return;
     const res=Engine.grade(Q.task,sql),o=$('#q-out');Q.draft=sql;
     if(res.err){Q.first=false;o.innerHTML=`<div class="verdict err"><h3>That query did not run</h3><p>${esc(res.err)}</p><p>Fix it and try again. Practice costs no resources.</p></div>`;return showOut();}
-    const assisted=!!Q.assisted,first=Q.first;recordLearning(Q.task,{ok:res.ok,assisted,first,sql});
+    const assisted=!!Q.assisted,first=Q.first;
+    // A guided win earns technique progress without counting as mastery evidence.
+    recordLearning(Q.task,{ok:res.ok,assisted:assisted||Q.guidedTechnique,first,sql});
     if(res.ok&&!assisted)trainSql(res.used||[],Q.task.r||Q.r,sql,{practice:true});
     if(!assisted&&first){Q.practiceScore[res.ok?0:1]++;}
     Q.first=false;
     const done=Q.practiceScore.some(n=>n>=3),message=assisted?'You worked through that with help. Try a fresh question independently.':res.ok?'Your query gives the requested result.':`The specialist takes this exchange. ${res.msg||'Compare what was requested with your result.'}`;
-    Q.result=`<h2>${res.ok?'That worked':'Keep practicing'}</h2><p>${esc(message)}</p>${res.got?tableHTML(res.got,6):''}${!res.ok?`<details class="lesson"><summary>Study one correct solution</summary><div class="lb"><pre class="code">${codeHL(Q.task.sql)}</pre></div></details>`:''}<p>You ${Q.practiceScore[0]} · specialist ${Q.practiceScore[1]}. ${done?'The bout is finished. You can start another whenever you like.':'First to three scored exchanges; there is no time limit.'}</p><p>No health, supplies, gold or equipment were spent. RPG skills were unchanged.</p>${learningSummary(Q.r)}<button class="btn solid" data-a="learnnext">${done?'Start another bout':'Next question'}</button>`;
+    if (Q.guidedTechnique) {
+      Q.result = '<h2>' + (res.ok?'That worked':'Keep practicing') + '</h2><p>' + esc(message) + '</p>' +
+        (res.got ? tableHTML(res.got,6) : '') +
+        (!res.ok ? '<details class="lesson"><summary>Study one correct solution</summary><div class="lb"><pre class="code">'+codeHL(Q.task.sql)+'</pre></div></details>' : '') +
+        '<p>You '+Q.practiceScore[0]+' · Odalys '+Q.practiceScore[1]+'. '+(done?'The bout is finished.':'First to three scored exchanges.')+'</p>';
+    } else {
+      Q.result=`<h2>${res.ok?'That worked':'Keep practicing'}</h2><p>${esc(message)}</p>${res.got?tableHTML(res.got,6):''}${!res.ok?`<details class="lesson"><summary>Study one correct solution</summary><div class="lb"><pre class="code">${codeHL(Q.task.sql)}</pre></div></details>`:''}<p>You ${Q.practiceScore[0]} · specialist ${Q.practiceScore[1]}. ${done?'The bout is finished. You can start another whenever you like.':'First to three scored exchanges; there is no time limit.'}</p><p>No health, supplies, gold or equipment were spent. RPG skills were unchanged.</p>${learningSummary(Q.r)}<button class="btn solid" data-a="learnnext">${done?'Start another bout':'Next question'}</button>`;
+    }
     if(done&&Q.practiceScore[0]>=3&&!Q.specialist&&Q.practiceSelection.circle===Q.r){
       const learned=Techniques.teach(S,Q.r);
       if(gid()==='page'&&Q.r===1)gDone('page');
       if(learned.length){
         const names=learned.map(id=>{const move=Techniques.get(id);return esc(move.name)+' ('+esc(rpgName(move.discipline))+' '+move.requirement+')';});
         Q.result+=`<p>You learned ${names.join(', ')}. They’re in your Technique Book.</p>`;
-        if(Q.r===1)Q.result+='<p>Visit the dojo in Brackwater to learn Circle II SQL concepts, including how to filter rows.</p>';
+        if(Q.r===1&&!Q.guidedTechnique)Q.result+='<p>Visit the dojo in Brackwater to learn Circle II SQL concepts, including how to filter rows.</p>';
         toast('Dojo training completed. Techniques added to your book.');
       }
     }
@@ -915,9 +929,10 @@
     const head = cur => `<header class="q-head"><button class="q-x" data-a="${taming?'farmleave':'qleave'}">‹ Leave</button><div class="q-steps">${taming?
       TamingView.bars(FarmField.tameState(farmState(),S,Q.req.page)||{}):
       names.map(s => `<span class="${s === cur ? 'on' : ''}">${s}</span>`).join('<i>›</i>')}</div></header>`;
-    el.className = 'q'+(Q.roll?' action-query':'')+(Q.step==='turn'?' battle-workspace':'')+(taming?' taming-encounter':'')+(Q.kind==='cargo'?' cargo-lesson':'');
+    el.className = 'q'+(Q.roll?' action-query':'')+(Q.step==='turn'?' battle-workspace':'')+(taming?' taming-encounter':'')+(Q.kind==='cargo'?' cargo-lesson':'')+(Q.guidedTechnique?' guided-technique':'');
     if(taming&&Q.step!=='turn')return drawTameScene(el);
     if (Q.kind === 'cargo' && Q.step === 'turn') return drawCargoEditor(el, head);
+    if (Q.guidedTechnique) return drawGuidedTechnique(el, head);
     if (['cargo-inspect','cargo-result','dummy-choose','dummy-write'].includes(Q.step)) return drawLessonStep(el, head);
     if (Q.step[0] === 'i') return drawIntro(el, head('Learn'));
     if (Q.step === 'practice-result') { el.innerHTML = head('Result') + `<div class="q-body">${Q.result}</div><footer class="q-foot"><button class="btn solid big" data-a="introcontinue">Continue</button></footer>`; return; }
@@ -1039,6 +1054,24 @@
       '<p>SELECT chooses columns. Put a comma between names, or use * for every column. FROM names the source table.</p>' + manifestHTML() +
       (ready ? examples.map(task => '<pre class="code">' + SqlEd.hl(task.sql, new Set(['manifest'])) + '</pre>' +
         tableHTML(manifestDb().read(task.sql))).join('') : ''));
+  }
+
+  function drawGuidedTechnique(el, head) {
+    const task=Q.task, [wins,losses]=Q.practiceScore;
+    if (Q.step === 'result') {
+      const advanced=Q.boutDone&&wins>=3;
+      const label=advanced?'Continue with Tamsin':Q.boutDone?'Start another bout':'Next question';
+      el.innerHTML=head('Result') + '<div class="q-body">' + Q.result + '</div>' +
+        '<footer class="q-foot"><button class="btn solid big" data-a="'+(advanced?'qleave':'learnnext')+'">'+label+'</button></footer>';
+      return;
+    }
+    const example = task.model ? '<p class="guided-dojo-example" data-lesson-example><b>Sort A to Z</b> <code>' + esc(task.model) + '</code></p>' : '';
+    el.innerHTML = '<div class="battle-question">' + head('Your turn') +
+      '<div class="guided-dojo-prompt"><p class="ask">' + esc(task.ask) + '</p>' +
+      '<p class="guided-dojo-score">You ' + wins + ' · Odalys ' + losses + ' · First to 3</p>' + example +
+      '<div id="q-out"></div></div></div>' + kbHTML(task,Q.r,'Run',true);
+    kbDraw();
+    kbFocus();
   }
 
   function drawCargoEditor(el, head) {
@@ -1412,6 +1445,7 @@
     open:cfg=>openF(cfg),
     stale:()=>staleDevice(),
     task:(circle,e,cfg,presented)=>{
+      if(gid()==='chest'&&e?.tutorial)return prepareLearning(Learning.next(learningState(),{circle:0,beginnerCreature:true,seed:rid(),presented}));
       if(e?.rankedOpponent)return circle>8?AdvancedSQL.next(circle,rid(),presented):Learning.next(learningState(),{circle,seed:rid(),presented});
       if(circle===0)return prepareLearning(Learning.next(learningState(),{circle,beginnerCreature:true,seed:rid(),presented}));
       if(circle>8)return prepareLearning(AdvancedSQL.next(circle,rid(),presented));
@@ -2630,8 +2664,8 @@
     { id: 'fight', ob: 'Go to the green south of town and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Meet me at the green south of town."'] },
     { id: 'loot', ob: 'Tap the body to take what it dropped', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"You won. Tap the body to see what it dropped, then choose what to take. I have a spare weapon for you once you’ve finished."' },
     { id: 'bag', ob: 'Open your Bag and equip the weapon Tamsin gave you', tabs: ['bag', 'hero'], say: ['"We had a spare weapon aboard the Marigold, so I brought it for you. Open your Bag, tap the weapon, and choose Equip. You can see what you’re wearing and holding on the left side of the Bag."','"I brought two pieces of dark bread as well. Each restores 12 health. Tap the bread under Supplies and choose Eat if you’re hurt. Save the Healing Draught for when you need up to 30 health back."'] },
-    { id: 'sell', ob: 'Sell the old weapon at the stall', at: () => off(entAt(x => x.kind === 'stallkeep' && x.r === 1), 1, 1), arrow: () => entAt(x => x.kind === 'stallkeep' && x.r === 1), say: '"Your old weapon won’t fetch much, but the stallkeeper will take it. Choose Sell goods, then choose the old weapon and review the sale. You’ll keep whatever you’re wearing or holding."' },
-    { id: 'page', ob: 'Complete Odalys’s free technique training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: ['"Go back to Odalys for a free mixed teaching bout. You’ll learn techniques for swords, fencing, archery and Magery, even if you haven’t trained those skills yet."','"Open Skills and go to Techniques when you’re ready to equip one. Tap a move to see what it does and how much skill you need, then put it in one of your four action slots."'] },
+    { id: 'sell', ob: 'Sell the old weapon at the stall', at: () => off(entAt(x => x.kind === 'stallkeep' && x.r === 1), 1, 1), arrow: () => entAt(x => x.kind === 'stallkeep' && x.r === 1), say: '"Your old weapon won’t fetch much, but the stallkeeper will take it. Choose Sell goods. Tap the price beside your old weapon to review the sale. You’ll keep whatever you’re wearing or holding."' },
+    { id: 'page', ob: 'Complete Odalys’s free technique training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: ['"Go back to Odalys for three short SQL exercises. You’ll learn techniques for swords, fencing, archery and Magery, even if you haven’t trained those skills yet."','"Open Skills and go to Techniques when you’re ready to equip one. Tap a move to see what it does and how much skill you need, then put it in one of your four action slots."'] },
     { id: 'bank', ob: 'Talk to the banker and deposit your gold', at: () => off(entAt(x => x.kind === 'banker' && x.r === 1), -1, 0), arrow: () => entAt(x => x.kind === 'banker' && x.r === 1), say: '"See the banker before we go any farther. You can leave your gold in the bank while we look around the vaults."' },
     { id: 'tower', ob: 'Climb the harbor tower by the pier', at: () => off(SP('tower'), 1, 1), arrow: () => SP('tower'), say: '"Come up the harbor tower with me. From there I can show you where the road goes when it leaves town."' },
     { id: 'fish', ob: 'Cast a line off the end of the pier, or tap Tamsin to skip', tabs: ['map'], at: () => off(SP('pierfish'), 2, 0), arrow: () => SP('pierfish'), say: '"Everyone in Tallyport fishes. Cast a line off the end of the pier if you like, or tap me and we’ll skip it."' },
@@ -3523,7 +3557,9 @@
     return owned(p.id) ? { ...base, meta: book.name, pill: 'in your book' } :
       { ...base, meta: book.name + ' · ' + book.what, price: p.price + ' gold', a: 'buypage', d: { id: p.id }, off: S.gold < p.price };
   });
-  function shopSheet(e, line, goods, extra) { setTimeout(() => e.kind==='stablekeep'?null:coach(goods&&goods.some(g=>/page/i.test(g.a||''))?'shop':'trade'), 0); CE = e; sheet(`<div class="shop-head">${portraitHTML(e)}<div><p class="eyebrow">${esc(e.sub || '')}</p><h2>${esc(e.name)}</h2></div></div><p class="story">${esc(line)}</p><ul class="goods">${goods.map(goodHTML).join('')}</ul><div class="row end">${extra || ''}<button class="btn sm quiet" data-a="chat">Chat</button></div>`); }
+  function shopSheet(e, line, goods, extra) { const firstSale = gid()==='sell' && e.kind==='stallkeep' && e.r===1;
+    if (firstSale) unCoach('trade');
+    else if (e.kind!=='stablekeep') setTimeout(() => coach(goods?.some(g=>/page/i.test(g.a||''))?'shop':'trade'), 0); CE = e; sheet(`<div class="shop-head">${portraitHTML(e)}<div><p class="eyebrow">${esc(e.sub || '')}</p><h2>${esc(e.name)}</h2></div></div><p class="story">${esc(line)}</p><ul class="goods">${goods.map(goodHTML).join('')}</ul><div class="row end">${extra || ''}<button class="btn sm quiet" data-a="chat">Chat</button></div>`); }
   /* ---------- the bank: one account shared by every town's banker. Gold and up to 60 things kept there are safe when you die. ---------- */
   const BANK_SLOTS = 60;
   function bankSheet(e) { if (e) CE = e; S.bank = S.bank || { gold: 0, items: [] }; coach('bank'); const B = S.bank, worn = new Set(Object.values(S.eq || {})), free = S.inv.filter(it => !worn.has(it.id)), pt=portraitHTML(CE);
@@ -3804,7 +3840,7 @@
       if (t === 1 && e.i === 0 && S.tabs && S.tabs[1] && !S.letter) return dlg(e, '"Is that the ships register? Corin went looking for it." Odalys turns the scroll over before she hands it back. "Come up to my study. Ilva Thorne left a letter I’d like you to read."', [{ t: 'Go up to her study', a: 'letter' }, bye]);
       if (t === 1 && e.i === 0 && gid() === 'odalys') return dlg(e, '"Not out here. Meet me in the dojo, north-east of the square."', [bye]);
       if (t === 1 && e.i === 0 && S.odp === 1) { S.odp = 2; save(); return dlg(e, '"I heard you used WITH, RANK and a join in the same query. That’s how I’d have done it. Bring me your next one and we’ll see what else you can do with it."', [bye]); }
-      if (t === 1 && e.i === 0 && gid() === 'page') return dlg(e, '"Meet me inside the dojo, north-east of the square. We’ll use a free mixed teaching bout to learn your first special techniques."', [bye]);
+      if (t === 1 && e.i === 0 && gid() === 'page') return dlg(e, '"Meet me inside the dojo, north-east of the square. We’ll use three short SQL exercises to learn your first techniques."', [bye]);
       const mine = jobsOf(e), next = mine.find(c => !S.done[c.id]), nd = mine.filter(c => S.done[c.id]).length, key = t + '.' + e.i, first = !S.met[key]; S.met[key] = 1;
       const line = e.i === 0 ? (!next ? TALK.m[t - 1][3] : first ? TALK.m[t - 1][0] : TALK.m[t - 1][1 + (nd % 2)]) : first ? TALK.s[t - 1][e.i - 1] : next ? TALK.again[nd % 3] : '"That’s everything I had for you. Thanks for the help."';
       dlg(e, line, [next && { t: next.title, n: `exercise · ${15 * t + 10} gold`, a: 'offer', d: { id: next.id } }, e.i === 0 && { t: 'Pages for sale', n: `${CIRCLE[t]} Circle`, a: 'pages' }, nd && { t: 'Past exercises', n: nd + ' done', a: 'jobs' }, e.i !== 1 && { t: 'Ilva Thorne', a: 'ask', d: { k: 'story' } }, { t: 'This place', a: 'ask', d: { k: 'place' } }, bye]);
@@ -3907,7 +3943,7 @@
     traveler(e) { dlg(e, TRVL[e.i] || '"See you in the bracket."', [bye]); },
     sorrel(e) { if (!isMain()) return dlg(e, '"I’m Sorrel Ashby. If you’ve put your name down for the tournament, I hope I’ll see you in the final."', [bye]); const line=Dojo.sorrelLine({met:!!S.djs,wonHere:!!DJ(e.r).sorrel,lostHere:!!DJ(e.r).sorrelLost,wonFinal:!!DJ(8).sorrel,wins:Object.values(S.dj||{}).filter(d=>d.sorrel).length}); S.djs=(S.djs||0)+1;save();dlg(e,line,[bye]); },
     foe(e) { dlg(e, '"Good bout."', [bye]); },
-    odalys(e) { if(gid()==='page')return dlg(e,'"Win a free mixed teaching bout to learn this dojo’s techniques. You will keep that knowledge while you develop the skill to equip them."',[{t:'Begin technique training',a:'learnpractice',d:{r:1}},bye]);if (gid()==='odalys' && !S.seen['intro.practice']) {
+    odalys(e) { if(gid()==='page')return dlg(e,'“Win three short exchanges to learn four techniques. We’ll choose columns and sort names.”',[{t:'Begin technique training',a:'learnpractice',d:{r:1,guided:1}},bye]);if (gid()==='odalys' && !S.seen['intro.practice']) {
         if (S.met['1.0']) return openDummyQuiz();
         if (S.seen['intro.spar']) return beginFirstQuiz();
       }
@@ -4325,7 +4361,7 @@
     pendingSale=null;
     const vendor=saleVendor();if(!vendor)return toast('Visit a stallkeeper or travelling trader to sell goods.');
     const worn=new Set(Object.values(S.eq)),items=S.inv.filter(it=>!it.unique&&!worn.has(it.id)),hides=have('hide'),scrolls=Object.keys(S.scr).filter(id=>S.scr[id]>0&&owned(id)).map(pageById);
-    sheet(`<p class="eyebrow">${esc(vendor.name)}</p><h2>Choose goods to sell</h2><p>Choose a piece to review its sale. Equipped gear is kept.</p><ul class="goods">${items.map(it=>goodHTML({item:it,name:it.name,meta:it.rarity+' · '+it.slot,price:worth(it)+' gold',a:'sellpick',d:{id:it.id}})).join('')}${scrolls.map(p=>goodHTML({ic:'scroll',name:p.name+' scroll',meta:'Already learned · '+S.scr[p.id]+' spare',price:20*p.c+' gold each',a:'sellpick',d:{id:'scroll:'+p.id}})).join('')}${hides?goodHTML({ic:'pelt',name:'Hides ×'+hides,meta:'Sell your hides for 3 gold each.',price:hides*3+' gold',a:'sellpick',d:{id:'hides'}}):''}</ul>${items.some(it=>it.rarity==='common')?'<button class="btn quiet" data-a="sellallcommon">Review all unworn common gear</button>':''}${!items.length&&!hides&&!scrolls.length?'<p>There is nothing to sell. Your equipped gear stays with you.</p>':''}<button class="btn quiet" data-a="closesheet">Done</button>`);
+    sheet(`<p class="eyebrow">${esc(vendor.name)}</p><h2>Choose goods to sell</h2><p>Tap the price beside an item to review its sale. Equipped gear stays with you.</p><ul class="goods">${items.map(it=>goodHTML({item:it,name:it.name,meta:it.rarity+' · '+it.slot,price:worth(it)+' gold',a:'sellpick',d:{id:it.id}})).join('')}${scrolls.map(p=>goodHTML({ic:'scroll',name:p.name+' scroll',meta:'Already learned · '+S.scr[p.id]+' spare',price:20*p.c+' gold each',a:'sellpick',d:{id:'scroll:'+p.id}})).join('')}${hides?goodHTML({ic:'pelt',name:'Hides ×'+hides,meta:'Sell your hides for 3 gold each.',price:hides*3+' gold',a:'sellpick',d:{id:'hides'}}):''}</ul>${items.some(it=>it.rarity==='common')?'<button class="btn quiet" data-a="sellallcommon">Review all unworn common gear</button>':''}${!items.length&&!hides&&!scrolls.length?'<p>There is nothing to sell. Your equipped gear stays with you.</p>':''}<button class="btn quiet" data-a="closesheet">Done</button>`);
   }
   function previewCommonSale(id) {
     const vendor=saleVendor();if(!vendor)return toast('Visit a stallkeeper or travelling trader to sell goods.');

@@ -295,3 +295,85 @@ for(const layout of ['landscape','portrait','desktop']) test('cargo guidance kee
   await expect(page.locator('#onboard')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('guided return sells the old weapon and requires three short dojo wins',async({page},info)=>{
+  test.setTimeout(300000);
+  const errors=observeErrors(page),stats={fixture:false,steps:0,queries:0};
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+  const f=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const gear=await f.evaluate(()=>{
+    __bw.ACT.closesheet();__bw.S.gd=7;__bw.S.tut=2;
+    delete __bw.S.seen.trade;
+    __bw.S.techniques={v:1,legacyMigrated:true,learned:{},equipped:[null,null,null,null],dojo:{},supply:'bandage'};
+    const old=__bw.makeItem('common',1,'weapon','swords'),current=__bw.makeItem('uncommon',1,'weapon','swords');
+    __bw.S.inv.push(old,current);__bw.S.eq.weapon=current.id;return {old:old.id,current:current.id};
+  });
+  await visit(f,'stallkeep',stats,{r:1});
+  await expect(f.locator('#coach')).toBeHidden();
+  await f.locator('#sheet [data-a=sellcommon]').click();
+  await expect(f.locator('#sheet')).toContainText('Tap the price');
+  await screenshot(page,info,'guided-sale-price');
+  await f.locator('#sheet [data-a=sellpick][data-id="'+gear.old+'"]').click();
+  await expect(f.locator('#sheet')).toContainText('Review this sale');
+  await f.locator('#sheet [data-a=sellconfirm]').click();
+  await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(8);
+  expect(await f.evaluate(({old,current})=>[__bw.S.inv.some(it=>it.id===old),__bw.S.eq.weapon===current],gear)).toEqual([false,true]);
+  await speech(f);await person(f,'dojo',stats);await person(f,'odalys',stats);
+  await speech(f,'#say [data-a=learnpractice]');
+  await query(f,'SELECT category FROM items');
+  await expect(f.locator('#enc')).toContainText('Odalys 1');
+  await f.locator('#enc [data-a=learnnext]').click();
+  await expect(f.locator('#enc .ask')).toHaveText('Show the name of every item in items.');
+  const answers=['SELECT name FROM items','SELECT name, city FROM customers','SELECT name FROM vendors ORDER BY name'];
+  const prompts=['Show the name of every item in items.','Show each customer’s name followed by their city.','Show every vendor name from A to Z.'];
+  for(const [i,sql] of answers.entries()){
+    await expect(f.locator('#enc .ask')).toHaveText(prompts[i]);
+    await expect(f.locator('#kb [data-fn=run]')).toBeInViewport({ratio:1});
+    if(i===2){
+      await expect(f.locator('#enc [data-lesson-example]')).toBeInViewport({ratio:1});
+      await screenshot(page,info,'guided-first-sort-example');
+    }
+    await query(f,sql);
+    expect(await f.evaluate(()=>__bw.Q.practiceScore)).toEqual([i+1,1]);
+    if(i<2){
+      expect(await f.evaluate(()=>Object.keys(__bw.S.techniques.learned))).toEqual([]);
+      await f.locator('#enc [data-a=learnnext]').click();
+    }
+  }
+  await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(9);
+  expect(await f.evaluate(()=>Object.keys(__bw.S.techniques.learned))).toEqual(expect.arrayContaining(['swords.cross-cut','fencing.stop-thrust','archery.true-shot','magery.frost-dart']));
+  expect(await f.evaluate(()=>Object.values((__bw.A.learning||{}).ready||{}).some(Boolean))).toBe(false);
+  await f.getByRole('button',{name:'Continue with Tamsin'}).click();
+  await f.evaluate(()=>__bw.ACT.learnpractice({r:1}));
+  expect(await f.evaluate(()=>__bw.Q.guidedTechnique)).toBe(false);
+  expect(errors).toEqual([]);
+});
+
+test('guided starter guardian stays within the taught SELECT forms',async({page},info)=>{
+  test.setTimeout(210000);
+  const errors=observeErrors(page),stats={fixture:true,steps:0,queries:0};
+  const {crossDoor,liveFight}=require('./dungeon-helper');
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
+  const f=page.frames().find(f=>f.url().includes('visual_test=1'));
+  await f.evaluate(()=>{
+    __bw.ACT.closesheet();__bw.S.gd=12;__bw.S.tut=2;
+    __bw.S.knownEntrances={...__bw.S.knownEntrances,1:true};
+  });
+  await crossDoor(f,1,stats);
+  stats.fixture=false;
+  await visit(f,'guard',stats,{tutorial:true});
+  const prompts=[];
+  await liveFight(f,stats,ask=>{
+    const sql=beginnerAnswer(ask);
+    expect(sql).toMatch(/^SELECT (?:[a-z_]+|\*) FROM [a-z_]+$/i);
+    prompts.push({ask,sql});
+    return sql;
+  },40);
+  expect(prompts.length).toBeGreaterThan(0);
+  await info.attach('guardian-queries',{body:JSON.stringify(prompts,null,2),contentType:'application/json'});
+  await visit(f,'chest',stats,{tutorial:true});
+  await expect(f.locator('#sheet')).toContainText('Starter chest');
+  expect(errors).toEqual([]);
+});

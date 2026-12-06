@@ -1836,6 +1836,15 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
   #enc.cargo-lesson .cargo-inspect-layout .tw { margin-block:0; }
   #enc.cargo-lesson .manifest :is(caption,th,td) { padding-block:4px; }
 }
+#enc.guided-technique .guided-dojo-prompt { padding:5px 9px; }
+#enc.guided-technique .guided-dojo-prompt p { margin:0; }
+#enc.guided-technique .guided-dojo-score { font-size:13px; color:#e6d2a9; }
+#enc.guided-technique .guided-dojo-example { font-size:14px; color:#fff2cb; }
+#enc.guided-technique .guided-dojo-example code { display:inline-block; margin-inline-start:.5em; color:#ffdb87; white-space:normal; }
+@media (orientation:landscape) and (max-height:490px) {
+  #enc.guided-technique.battle-workspace { --battle-key-height:clamp(25px,7.4dvh,34px); }
+  #enc.guided-technique.battle-workspace > .battle-question { max-height:none; }
+}
 #view.battle-workspace:not([hidden]) {
   inset:var(--hud-bottom,64px) 0 var(--kb,0px); width:auto; height:auto;
   background:var(--wood); color:var(--cream); padding-bottom:7px;

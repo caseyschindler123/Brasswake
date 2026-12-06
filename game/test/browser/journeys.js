@@ -21,7 +21,7 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   await speech(page,'[data-a=odx][data-n="2"]');
   const spar=page.locator('#fight.lesson-spar');
   for(const [i,columns] of [['1','opening'],['2','opening, guard'],['3','*']]){
-    await expect(spar.locator('b')).toContainText(i+'/3');
+    await expect(spar.locator('.f-head b')).toContainText(i+'/3');
     await spar.getByRole('button',{name:'Attack',exact:true}).click();
     await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();
     await spar.getByRole('button',{name:'Write',exact:true}).click();
@@ -46,7 +46,6 @@ for (const [path,look] of [['warrior',0],['thief',2],['mage',4],['crafter',6]]) 
   await expect(page.locator('#enc')).toContainText('Your first ability');
   expect(await page.evaluate(()=>!!__bw.S.seen['intro.practice'])).toBe(true);
   await screenshot(page,info,'safe-first-ability');
-  await page.locator('#enc [data-a=qleave]').last().click();
   await finishGuidedDay(page,info,stats,path==='mage',path==='thief');
   expect(stats.steps).toBeGreaterThan(10);expect(errors).toEqual([]);
   if(process.env.BW_EARNED_GUIDED_SAVE==='1'){

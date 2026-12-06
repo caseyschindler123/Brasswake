@@ -33,3 +33,17 @@ test('companion takes a walkable detour, stops short, and bounds failed searches
   assert.deepEqual(Companion.route([1,1],[7,1],()=>false),[]);
   assert.deepEqual(Companion.route([1,1],[100,100],()=>true,5),[]);
 });
+
+test('required dojo rounds use one column, two columns, and one simple sort', async () => {
+  Engine.init(await init(),World);
+  const rounds = [0,1,2].map(FirstDay.techniqueRound);
+  assert.deepEqual(rounds.map(t=>t.sql),[
+    'SELECT name FROM items',
+    'SELECT name, city FROM customers',
+    'SELECT name FROM vendors ORDER BY name'
+  ]);
+  for (const t of rounds) assert.equal(Engine.grade(t,t.sql).ok,true);
+  assert.equal(Engine.grade(rounds[2],'SELECT name FROM vendors ORDER BY name DESC').ok,false);
+  assert.equal(Engine.grade(rounds[2],rounds[2].model).ok,false);
+  assert.equal(FirstDay.techniqueRound(3),null);
+});
