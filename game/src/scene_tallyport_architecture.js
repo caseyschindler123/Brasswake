@@ -1,11 +1,22 @@
   // Project physical faces independently: ground distance is in tiles, elevation in metres.
+  // Keep opacity queries on the CPU after building a static raster.
+  function buildingOpacity(pixels) {
+    const opacity = new Uint8Array(Math.ceil(pixels.length / 32));
+    for (let i = 0; i < pixels.length / 4; i++) {
+      if (pixels[i * 4 + 3] > 100) opacity[i >> 3] |= 1 << (i & 7);
+    }
+    return opacity;
+  }
+  function buildingOpaqueAt(opacity, pixel) {
+    return (opacity[pixel >> 3] & (1 << (pixel & 7))) !== 0;
+  }
   const TallyportArchitecture = (() => {
     const cache = new Map(), swatches = new Map(), doorStates = new WeakMap();
     const roomKeys = new WeakMap();
     const shellBudget = 32 * 1024 * 1024, shellScale = 2;
-    let bytes = 0, lastInterior = null, underlay, hits = 0, builds = 0;
-    // Reserve the scratch canvas and the one RGBA region in transit to it.
-    const bufferBytes=()=>underlay?underlay.width*underlay.height*8:0;
+    let bytes = 0, lastInterior = null, revealLayer, hits = 0, builds = 0;
+    // Account for the scratch canvas used to rasterize the faded layer.
+    const bufferBytes=()=>revealLayer?revealLayer.width*revealLayer.height*4:0;
     function trimShells(){
       while(bytes+bufferBytes()>shellBudget&&cache.size){
         const [old,v]=cache.entries().next().value;cache.delete(old);bytes-=v.bytes;
@@ -598,7 +609,8 @@
       const complete=furnished&&IMG['architecture/region-1.webp']?.ok&&IMG['landmarks/bank-1.webp']?.ok&&
         (b.id!==3||IMG['landmarks/dojo-1.webp']?.ok)&&(b.id!==5||IMG['landmarks/casino-1.webp']?.ok);
       const size=c=>c.width*c.height*4;
-      const item={canvas,previews,px,py,w,h,version:artVer,complete,bytes:size(canvas)+
+      const opacity=buildingOpacity(g.getImageData(0,0,canvas.width,canvas.height).data);
+      const item={canvas,opacity,previews,px,py,w,h,version:artVer,complete,bytes:size(canvas)+opacity.byteLength+
         previews.reduce((sum,p)=>sum+size(p.canvas),0)};
       cache.set(key,item);bytes+=item.bytes;
       trimShells();
@@ -618,27 +630,44 @@
       if(!focus||!focus.transparency||!box||!g.getTransform||g.canvas.width<2){draw(g);return;}
       const {x,y,r,transparency}=focus;
       const m=g.getTransform(),scale=m.a;
-      const x0=Math.max(0,Math.floor(Math.max(x-r,box[0])*scale+m.e)-1);
-      const y0=Math.max(0,Math.floor(Math.max(y-r,box[1])*scale+m.f)-1);
-      const x1=Math.min(g.canvas.width,Math.ceil(Math.min(x+r,box[2])*scale+m.e)+1);
-      const y1=Math.min(g.canvas.height,Math.ceil(Math.min(y+r,box[3])*scale+m.f)+1);
+      if(x+r<=box[0]||x-r>=box[2]||y+r<=box[1]||y-r>=box[3]){draw(g);return;}
+      const centerX=x*scale+m.e,centerY=y*scale+m.f,clipRadius=r*scale+1;
+      const x0=Math.max(0,Math.floor(centerX-clipRadius));
+      const y0=Math.max(0,Math.floor(centerY-clipRadius));
+      const x1=Math.min(g.canvas.width,Math.ceil(centerX+clipRadius));
+      const y1=Math.min(g.canvas.height,Math.ceil(centerY+clipRadius));
       const w=x1-x0,h=y1-y0;
       if(w<=0||h<=0){draw(g);return;}
-      underlay ||= mk(1,1);
-      if(underlay.width<w||underlay.height<h){
-        if(underlay.width<w)underlay.width=w;
-        if(underlay.height<h)underlay.height=h;
+      revealLayer ||= mk(1,1);
+      if(revealLayer.width<w||revealLayer.height<h){
+        if(revealLayer.width<w)revealLayer.width=w;
+        if(revealLayer.height<h)revealLayer.height=h;
         trimShells();
       }
-      const q=underlay.getContext('2d'),cx=x*scale+m.e-x0,cy=y*scale+m.f-y0;
-      // Copy only the intersecting device pixels. A canvas-to-canvas draw can
-      // snapshot the entire live scene for every foreground wall bay in WebKit.
-      q.putImageData(g.getImageData(x0,y0,w,h),0,0);
+      const q=revealLayer.getContext('2d'),cx=centerX-x0,cy=centerY-y0;
+      // Rasterize the foreground inside the reveal rectangle. Only that
+      // rectangle needs masking, and the live town canvas stays write-only.
+      q.clearRect(0,0,w,h);
+      q.save();
+      q.beginPath();q.rect(0,0,w,h);q.clip();
+      q.setTransform(m.a,m.b,m.c,m.d,m.e-x0,m.f-y0);
+      q.imageSmoothingEnabled=g.imageSmoothingEnabled;
+      q.imageSmoothingQuality=g.imageSmoothingQuality;
+      draw(q);
+      q.restore();
       const brush=q.createRadialGradient(cx,cy,r*scale*.60,cx,cy,r*scale);
       brush.addColorStop(0,'rgba(0,0,0,'+transparency+')');brush.addColorStop(1,'transparent');
-      q.save();q.globalCompositeOperation='destination-in';q.fillStyle=brush;q.fillRect(0,0,w,h);q.restore();
+      q.save();q.globalCompositeOperation='destination-out';q.fillStyle=brush;q.fillRect(0,0,w,h);q.restore();
+      g.save();
+      g.setTransform(1,0,0,1,0,0);
+      const circle=new Path2D();circle.arc(centerX,centerY,clipRadius,0,Math.PI*2);
+      const outside=new Path2D();outside.rect(0,0,g.canvas.width,g.canvas.height);outside.addPath(circle);
+      g.clip(outside,'evenodd');
+      g.setTransform(m);
       draw(g);
-      g.save();g.setTransform(1,0,0,1,0,0);g.drawImage(underlay,0,0,w,h,x0,y0,w,h);g.restore();
+      g.restore();
+      g.save();g.setTransform(1,0,0,1,0,0);g.clip(circle);
+      g.drawImage(revealLayer,0,0,w,h,x0,y0,w,h);g.restore();
     }
     function shellOverlap(item,origin,scale,edges,focus,base){
       if(!focus)return false;
@@ -652,9 +681,9 @@
       const depthAt=sourceX=>frontDepth(edges,(sourceX/n-item.px)/16)+base-.04;
       let hit=false;
       if(Math.max(depthAt(x0),depthAt(x1),depthAt((x0+x1)/2))>hero){
-        const width=x1-x0,data=item.canvas.getContext('2d').getImageData(x0,y0,width,y1-y0).data;
-        for(let col=0;col<width&&!hit;col++)if(depthAt(x0+col+.5)>hero){
-          for(let i=col*4+3;i<data.length;i+=width*4)if(data[i]>100){hit=true;break;}
+        const width=item.canvas.width;
+        for(let col=x0;col<x1&&!hit;col++)if(depthAt(col+.5)>hero){
+          for(let row=y0;row<y1;row++)if(buildingOpaqueAt(item.opacity,row*width+col)){hit=true;break;}
         }
       }
       item.probe={key,hit};return hit;
@@ -668,7 +697,7 @@
         const d=frontDepth(edges,Math.max(-b.h+.01,Math.min(b.w-.01,dx)));
         if(!Number.isFinite(d)&&Math.abs(dx)>.5+Math.max(b.w,b.h))continue;
         const key=base+(Number.isFinite(d)?d:b.w+b.h)-.04;
-        const left=origin[0]+(x-item.px)*scale,top=origin[1]-item.py*scale,width=w*scale+.015,height=item.h*scale;
+        const left=origin[0]+(x-item.px)*scale,top=origin[1]-item.py*scale,width=w*scale,height=item.h*scale;
         const draw=g=>g.drawImage(item.canvas,x*unit,0,w*unit,item.canvas.height,left,top,width,height);
         const box=[left,top,left+width,top+height];
         add(key,obstructs&&key>focus.depth?g=>reveal(g,draw,focus,box):draw);

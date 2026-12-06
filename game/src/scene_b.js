@@ -16,8 +16,34 @@
   const DSRC = [[0, 0], [1, 1], [2, 1], [3, 1], [4, 0], [3, 0], [2, 0], [1, 0]];
   // Visible character slots share a bounded set of fitted sprite descriptors.
   const fittedSprites = new Map();
-  const PAINTED_ASSETS=new Map(),PAINTED_ASSET_LIMIT=48*1024*1024,PAINTED_LOADING=new Set();
-  function paintedAsset(file){const entry=img(file);if(!entry.ok&&!PAINTED_LOADING.has(file)){PAINTED_LOADING.add(file);entry.p.then(ok=>{PAINTED_LOADING.delete(file);if(ok)paintedAsset(file);});}if(entry.ok){PAINTED_ASSETS.delete(file);PAINTED_ASSETS.set(file,entry.im.width*entry.im.height*4);let bytes=[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0);for(const [old,size]of PAINTED_ASSETS){if(bytes<=PAINTED_ASSET_LIMIT)break;if(old===file)continue;PAINTED_ASSETS.delete(old);delete IMG[old];bytes-=size;}}return entry;}
+  const PAINTED_ASSETS = new Map(), PAINTED_ASSET_LIMIT = 48 * 1024 * 1024;
+  const PAINTED_LOADING = new Set();
+  let paintedAssetBytes = 0;
+  function paintedAsset(file) {
+    // Character frames request their own sources and only cache complete frames.
+    // Atlas loading and eviction do not invalidate the static town rasters.
+    const entry = img(file, false, false);
+    if (!entry.ok && !PAINTED_LOADING.has(file)) {
+      PAINTED_LOADING.add(file);
+      entry.p.then(ok => {
+        PAINTED_LOADING.delete(file);
+        if (ok) paintedAsset(file);
+      });
+    }
+    if (entry.ok) {
+      const size = PAINTED_ASSETS.get(file) ?? entry.im.width * entry.im.height * 4;
+      if (PAINTED_ASSETS.has(file)) PAINTED_ASSETS.delete(file);
+      else paintedAssetBytes += size;
+      PAINTED_ASSETS.set(file, size);
+      while (paintedAssetBytes > PAINTED_ASSET_LIMIT && PAINTED_ASSETS.size > 1) {
+        const [old, bytes] = PAINTED_ASSETS.entries().next().value;
+        PAINTED_ASSETS.delete(old);
+        delete IMG[old];
+        paintedAssetBytes -= bytes;
+      }
+    }
+    return entry;
+  }
   const paintedProfile=a=>a?Math.floor((a.combo-1)/5)*3+(Number.isInteger(a.build)&&a.build>=0&&a.build<3?a.build:0):undefined;
   function paintedBody(a){const index=CharacterProfiles.index(a),base=AD.painted?.combos[index],profile=base?.sex*3+base?.build;return AD.painted?.slots?.[profile]?.armor?.[a.armorGear]||base;}
   function fittedBodyLook(appearance){
@@ -402,7 +428,7 @@
     const keepTail=rear&&(garment||readyLayers.some(layer=>layer.id===10));
     const raw=paintedPixels(file,pose),bodyImage=paintedLayer(file,pose,a,null,integratedFace(pose,sr),false,keepTail,identity);
     const actionClothes=garment?actionGarment(a,bank.file,legacy,pose,raw,finish):null;
-    const c=mk(H.width,H.height),g=c.getContext('2d'),gearOptions={direction:sr,state,phase:k/Math.max(1,poses.length-1)};
+    const c=mk(H.width,H.height),g=c.getContext('2d',{willReadFrequently:true}),gearOptions={direction:sr,state,phase:k/Math.max(1,poses.length-1)};
     PaintedGear.drawWorld(g,a,frame,{...gearOptions,layer:'back'});
     for(const layer of readyLayers.filter(l=>l.id!==10)){
       if(layer.fittedMetal){fitMovingMetal(bodyImage,pose,raw,layer.frame,a,layer);continue;}
@@ -492,7 +518,13 @@
     return s;
   }
   // NPCs compose only visible frames; native eight-view equipment preserves handedness.
-  const NPC_FRAMES = new Map(), NPC_FRAME_LIMIT = 160, npcRetired = [];
+  const NPC_FRAMES = new Map(), npcRetired = [];
+  const NPC_FRAME_LIMIT = 768, NPC_FRAME_BUDGET = 16 * 1024 * 1024;
+  let npcFrameBytes = 0;
+  // Include the lazily generated outline and reserve space for legacy mirrors.
+  const npcFrameCost = frame => (AD.painted?.directions === 8 ? 4 : 8) * (
+    frame.width * frame.height + (frame.width + 8) * (frame.height + 8) +
+    (frame.mask ? frame.mask.width * frame.mask.height : 0));
   const HUMAN_MIRRORS=new WeakMap();
   function mirroredHuman(c){let mirror=HUMAN_MIRRORS.get(c);if(!mirror){mirror=flipC(c);HUMAN_MIRRORS.set(c,mirror);}return mirror;}
   let drawingNpcFrames = false;
@@ -559,18 +591,30 @@
       return image;
     }
     NPC_FRAMES.set(key,image);
+    npcFrameBytes += npcFrameCost(image);
     retireNpcFrames();
     return image;
   }
   function retireNpcFrames(){
-    if (NPC_FRAMES.size > NPC_FRAME_LIMIT) {
+    while (NPC_FRAMES.size > 1 && (NPC_FRAMES.size > NPC_FRAME_LIMIT || npcFrameBytes > NPC_FRAME_BUDGET)) {
       const oldest = NPC_FRAMES.keys().next().value, canvas = NPC_FRAMES.get(oldest);
       NPC_FRAMES.delete(oldest);
+      npcFrameBytes -= npcFrameCost(canvas);
       if (drawingNpcFrames) npcRetired.push(canvas);
       else releaseHumanFrame(canvas);
     }
   }
-  function releaseHumanFrame(canvas){const mirror=HUMAN_MIRRORS.get(canvas);if(mirror){if(mirror.mask)mirror.mask.width=mirror.mask.height=0;mirror.width=mirror.height=0;}if(canvas.mask)canvas.mask.width=canvas.mask.height=0;canvas.width=canvas.height=0;}
+  function releaseHumanFrame(canvas) {
+    const release = image => {
+      const edge = ACTOR_EDGES.get(image);
+      if (edge) edge.width = edge.height = 0;
+      if (image.mask) image.mask.width = image.mask.height = 0;
+      image.width = image.height = 0;
+    };
+    const mirror = HUMAN_MIRRORS.get(canvas);
+    if (mirror) release(mirror);
+    release(canvas);
+  }
   function npcDraw(e, bx, by, sort, list) {
     // The world-space camera rectangle includes the corners outside a diamond view.
     // Test the entire uncropped costume cell before requesting an animated pose.
@@ -2082,7 +2126,13 @@
     TerrainEdges.paint(m,g,X0,Y0,CS,TS,m===world?null:worldPiece('seawall'),m===world);
     return c;
   }
-  function trim() { if (map.chunks.size < 70) return; const pcx = P.x / CS | 0, pcy = P.y / CS | 0; for (const [k, c] of map.chunks) { const x = k % 1000, y = k / 1000 | 0; if (Math.abs(x - pcx) > 5 || Math.abs(y - pcy) > 6) { c.width = c.height = 0; map.chunks.delete(k); } } }
+  function trim() {
+    while (map.chunks.size > 70) {
+      const [key, canvas] = map.chunks.entries().next().value;
+      map.chunks.delete(key);
+      canvas.width = canvas.height = 0;
+    }
+  }
 
   /* ---------- movement and interaction ---------- */
   const actorFootprint = e => !!(e && (e.npcLook || combatEntity(e) || e.kind==='stock'));
@@ -2610,8 +2660,9 @@
     let budget = fade >= 1 ? 99 : 1;
     if (map.ship) { g.restore(); shipBackdrop(g, now); g.save(); tallyGroundTransform(g,ox0,oy0); budget = -1e9; }
     else if (map.paint) { if (!IMG[map.paint]) img(map.paint); if (have(map.paint)) g.drawImage(IMG[map.paint].im, -ox0, -oy0, map.w * T, map.h * T); else { g.fillStyle = '#6b4a2e'; g.fillRect(-ox0, -oy0, map.w * T, map.h * T); } budget = -1e9; }
-    if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) { const key = cY * 1000 + cX; let ch = map.chunks.get(key); if (!ch) { if (budget-- <= 0) { g.fillStyle = colOf(map.pal[map.b[Math.min(map.h - 1, cY * CS + 4) * map.w + Math.min(map.w - 1, cX * CS + 4)]], 0); g.fillRect(cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); continue; } ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } else if (!ch.tx && !map.dungeon && budget > 0 && (ch.gv !== gVer || performance.now() >= ch.retryAt)) { budget--; ch.width = ch.height = 0; ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); }
-    if (budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } trim(); }
+    if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) { const key = cY * 1000 + cX; let ch = map.chunks.get(key); if (ch && map === world) { map.chunks.delete(key); map.chunks.set(key,ch); } if (!ch) { if (budget-- <= 0) { g.fillStyle = colOf(map.pal[map.b[Math.min(map.h - 1, cY * CS + 4) * map.w + Math.min(map.w - 1, cX * CS + 4)]], 0); g.fillRect(cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); continue; } ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } else if (!ch.tx && !map.dungeon && budget > 0 && (ch.gv !== gVer || performance.now() >= ch.retryAt)) { budget--; ch.width = ch.height = 0; ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); }
+    if (budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } }
+    if (map === world) trim();
     const ph = now / 520 | 0, vl = [];
     if(!map.ship)for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
       const i=y*map.w+x;
@@ -3217,7 +3268,17 @@
     last=ts;
     if(elapsed<.5)host.farmTick?.(elapsed);
     if(ts>=farmRefreshAt){farmRefreshAt=ts+1000;farmRefresh();}
-    step(Math.min(.05,elapsed));draw();raf=requestAnimationFrame(loop);
+    // Town rendering can miss a refresh while building a cold raster. Give
+    // active movement up to one extra simulation step to recover that time.
+    const movingInTown=elapsed>.05&&map===world&&!map.pending&&!document.hidden&&
+      (P.path.length||heldKeys.size||joy?.pointer!=null)&&inputAvailable()&&
+      (Geography.inTown(P.x,P.y)||map.townPublic[P.y*map.w+P.x]||
+        map.publicVenueDistrict?.has(P.y*map.w+P.x));
+    const frameMap=map,framePlayer=P;
+    step(Math.min(.05,elapsed));
+    if(movingInTown&&map===frameMap&&P===framePlayer&&inputAvailable())
+      step(Math.min(.05,elapsed-.05));
+    draw();raf=requestAnimationFrame(loop);
   }
   let cameraScale=1,cameraCenter=[0,0],cameraShift=[0,0],cameraDrawTime=0,wheelZoomUntil=0,pinch=null;
   function size() { if (!wrap) return; const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;const nextZoom=(w>=1100?3:2)*cameraScale,nextDpr=Math.min(3,window.devicePixelRatio||1);if(zoom===nextZoom&&vw===Math.ceil(w/nextZoom)&&vh===Math.ceil(h/nextZoom)&&dpr===nextDpr&&ov.width===Math.round(w*nextDpr)&&ov.height===Math.round(h*nextDpr))return;dpr=nextDpr;zoom=nextZoom; vw = Math.ceil(w / zoom); vh = Math.ceil(h / zoom); cv.width = vw * K; cv.height = vh * K; cv.style.width = vw * zoom + 'px'; cv.style.height = vh * zoom + 'px'; ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr); cx.imageSmoothingEnabled = false; lightCv = mk(vw, vh);if(!running&&map&&P)draw(); }
@@ -3272,9 +3333,10 @@
   let flies = [], flyT = 0, SHOWB = false;
   function go(m, x, y) { adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; place(x, y); updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; flies = []; anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
   function load(pos, r) {
-    if (!world) world = genWorld(); for (const [, c] of world.chunks) c.width = c.height = 0; world.chunks.clear();
+    if (!world) world = genWorld();
     const p = safePosition(r === 'dock' ? world.spots.dock : pos, r);
     go(world, p[0], p[1]);
+    trim();
   }
   function dungeonReturn(r,back){
     if(!world)world=genWorld();
@@ -3698,7 +3760,7 @@
       return null;
     },
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
-    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats, measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
+    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats, measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, bytes: npcFrameBytes, budgetBytes: NPC_FRAME_BUDGET, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:paintedAssetBytes,assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
     hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], playHumanAction };

@@ -285,7 +285,10 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   expect(sprites.clothDelta).toBeGreaterThan(1000);
   expect(sprites.bootVisible).toBe(true);
   expect(sprites.bootDelta).toBe(0);
-  expect(sprites.cache).toMatchObject({ frames: 160, limit: 160, materials:32, materialLimit:32, assetLimit:48*1024*1024 });
+  expect(sprites.cache).toMatchObject({ limit: 768, budgetBytes:16*1024*1024, materials:32, materialLimit:32, assetLimit:48*1024*1024 });
+  expect(sprites.cache.frames).toBeLessThanOrEqual(sprites.cache.limit);
+  expect(sprites.cache.bytes).toBeGreaterThan(0);
+  expect(sprites.cache.bytes).toBeLessThanOrEqual(sprites.cache.budgetBytes);
   expect(sprites.cache.assetBytes).toBeLessThanOrEqual(sprites.cache.assetLimit);
   expect(sprites.guideName).toBe('Tamsin');
   expect(sprites.guideLook).not.toEqual(sprites.odalys);

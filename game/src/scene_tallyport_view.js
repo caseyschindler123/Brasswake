@@ -30,6 +30,13 @@
     // The ship's local width faces the quay, and its length follows the harbor's east axis.
     const a=map.ship?-1:1,b=weight/2,c=map.ship?1:-weight,d=1-b,det=a*d-b*c,
       height=tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;
+    // Walls, openings, and roof slices share one backing-pixel translation.
+    if (map === world) {
+      const tx = centerX - T * (a * fx + c * fy);
+      const ty = centerY - T * (b * fx + d * fy) + height * TALLY_METRE;
+      centerX += Math.round(tx * K) / K - tx;
+      centerY += Math.round(ty * K) / K - ty;
+    }
     const project=(x,y,z=0)=>[centerX+T*(a*(x-fx)+c*(y-fy)),
       centerY+T*(b*(x-fx)+d*(y-fy))+(height-z)*TALLY_METRE];
     const unproject=(sx,sy,z=0)=>{

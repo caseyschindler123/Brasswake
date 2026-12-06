@@ -51,7 +51,7 @@
     }
     return g=>g.drawImage(item.image,left,top,item.w,item.h);
   }
-  let regionalBytes = 0, regionalArtVersion,regionalRoofBuilds=0;
+  let regionalBytes = 0, regionalRoofBuilds=0;
   const regionalMix = (a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
   function regionalPath(g,points){
     points.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));
@@ -642,13 +642,12 @@
       architectWorkwall:b=>['architect-worktop','architect-plan-board']
         .every(id=>regionalSurfaceOwners.get(b)?.get(id)?.image.width>0)};
   }
-  function regionalRoofColumns(image,left,top,edges,scale){
+  function regionalRoofColumns(image,left,top,edges,scale,pixels){
     // Keep the material in one raster. Each strip uses the front edge at
     // its projected X, even where the outline turns into a court or setback.
     const front=edges.filter(({a,b})=>(b[1]-a[1])>(b[0]-a[0])).map(({a,b})=>[
       T*(a[0]-a[1]),T*(b[0]-b[1]),a[0]+a[1],b[0]+b[1]
     ]);
-    const pixels=image.getContext('2d').getImageData(0,0,image.width,image.height).data;
     const strips=[];
     const stride=8*scale;
     for(let x=0;x<image.width;x+=stride){
@@ -686,8 +685,14 @@
     return edges;
   }
   function regionalCachedRoof(b,shape,pr,height,shoulder){
-    if(regionalArtVersion!==artVer){
-      regionalShells.clear();regionalBytes=0;regionalArtVersion=artVer;
+    // These rasters use the region's roof and architecture atlases plus deposits.
+    const architecture = ArchitectureArt.at['architecture_'+b.r+'_eave_front']?.f;
+    const version = Number(!!IMG[BakedRoof.file(b.r)]?.ok) +
+      2 * Number(!!IMG[architecture]?.ok) + 4 * Number(RoofWeather.ready());
+    const cached = regionalShells.get(b);
+    if(cached && cached.version!==version){
+      regionalShells.delete(b);
+      regionalBytes-=cached.bytes;
     }
     const origin=pr(0,0),rise=TALLY_METRE;
     const local=(x,y,z=0)=>[T*(x-y),T*(x+y)/2-rise*z];
@@ -700,7 +705,9 @@
         const image=mk(Math.ceil(w*scale),Math.ceil(h*scale)),g=image.getContext('2d',{willReadFrequently:true});
         g.scale(scale,scale);g.translate(-left,-top);
         paint(g);
-        return {image,left,top,scale,columns:regionalRoofColumns(image,left,top,edges,scale)};
+        const pixels=g.getImageData(0,0,image.width,image.height).data;
+        return {image,left,top,scale,opacity:buildingOpacity(pixels),
+          columns:regionalRoofColumns(image,left,top,edges,scale,pixels)};
       };
       const drum=b.slot==='dojo'&&shape.points;
       const center=drum&&[b.w*.5,shape.points.reduce((sum,p)=>sum+p[1],0)/shape.points.length];
@@ -719,7 +726,7 @@
             {face:11,shade:.2,bakedBase:true});
         });
       }
-      const bytes=[roof,lower].reduce((sum,i)=>sum+(i?i.image.width*i.image.height*4+i.columns.length*64:0),0);
+      const bytes=[roof,lower].reduce((sum,i)=>sum+(i?i.image.width*i.image.height*4+i.columns.length*64+i.opacity.byteLength:0),0);
       const boxes=[...roof.columns,...(lower?.columns||[])].map(s=>s.box);
       if(boxes.length)regionalRoofBounds.set(b,[
         Math.min(...boxes.map(p=>p[0])),Math.min(...boxes.map(p=>p[1])),
@@ -729,7 +736,7 @@
         const [old,value]=regionalShells.entries().next().value;
         regionalBytes-=value.bytes;regionalShells.delete(old);
       }
-      const result={...roof,lower,bytes,hit:null};
+      const result={...roof,lower,bytes,version,hit:null};
       if(bytes>regionalBudget)return {origin,item:result};
       regionalShells.set(b,result);regionalBytes+=bytes;
     }
@@ -786,8 +793,11 @@
         const x0=Math.max(strip.x,Math.floor((x-4)*scale)),x1=Math.min(strip.right,Math.ceil((x+4)*scale));
         const y0=Math.max(strip.low,Math.floor((y-12)*scale)),y1=Math.min(strip.high,Math.ceil((y+13)*scale));
         if(x0>=x1||y0>=y1)continue;
-        const data=image.getContext('2d').getImageData(x0,y0,x1-x0,y1-y0).data;
-        for(let i=3;i<data.length&&!hit;i+=4)hit=data[i]>100;
+        for(let row=y0;row<y1&&!hit;row++){
+          for(let col=x0;col<x1;col++){
+            if(buildingOpaqueAt(raster.opacity,row*image.width+col)){hit=true;break;}
+          }
+        }
         if(hit)break;
       }
       raster.hit={key:hitKey,hit};

@@ -30,14 +30,14 @@ const Scene = (() => {
 
   /* ---------- generated art: the artifact's own image files. The painters below remain as the fallback. ---------- */
   var artVer = 0; const AD = typeof ArtData !== 'undefined' ? ArtData : null, IMG = {}, ACUT = {}; let curR = 1;
-  function img(name,retry=false) {
+  function img(name,retry=false,affectsSceneArt=true) {
     if(retry&&IMG[name]?.failed)delete IMG[name];
     if(IMG[name])return IMG[name];
     const entry=IMG[name]={im:new Image(),ok:false};
     entry.p=new Promise(resolve=>{
       const done=ok=>{
         clearTimeout(timer);entry.im.onload=entry.im.onerror=null;entry.ok=ok;entry.failed=!ok;
-        if(ok)artVer++;
+        if(ok&&affectsSceneArt)artVer++;
         resolve(ok);
       };
       const timer=setTimeout(()=>done(false),60000);

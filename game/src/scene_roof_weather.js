@@ -126,5 +126,5 @@
       return {bytes,budget,atlasReady:!!image,atlasBytes:image?image.naturalWidth*image.naturalHeight*4:0,
         drawn:{...drawn},surfaces:[...cache.values()].map(v=>v.image)};
     }
-    return {plan,paint,quad,eave,cachedQuad,stats};
+    return {plan,paint,quad,eave,cachedQuad,stats,ready:()=>!!atlas()};
   })();

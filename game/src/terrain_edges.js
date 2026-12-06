@@ -153,12 +153,16 @@ const TerrainEdges=(()=>{
       maskCache=null;
       throw Error('Terrain canvas is unavailable');
     }
-    let low=255,high=0;
+    let low=255,high=0,left=side,top=side,right=-1,bottom=-1;
     for(let y=0;y<side;y++){
       for(let x=0;x<side;x++){
-        samples[x]=opacity(x,y);
-        low=Math.min(low,samples[x]);
-        high=Math.max(high,samples[x]);
+        const alpha=samples[x]=opacity(x,y);
+        low=Math.min(low,alpha);
+        high=Math.max(high,alpha);
+        if(alpha){
+          left=Math.min(left,x);right=Math.max(right,x);
+          top=Math.min(top,y);bottom=y;
+        }
       }
       const row=y*pixels;
       for(let x=0;x<pixels;x++){
@@ -168,6 +172,16 @@ const TerrainEdges=(()=>{
     }
     if(!high)return;
     if(low===255){fill(g);return;}
+    // Include both stencil samples involved in interpolation at each edge.
+    // There is no texture or alpha change outside this rectangle.
+    const begin = min => indices.findIndex(i=>i+1>=min);
+    const end = max => {
+      const firstOutside = indices.findIndex(i=>i>max);
+      return firstOutside<0?pixels:firstOutside;
+    };
+    const x0px=begin(left),x1px=end(right),y0px=begin(top),y1px=end(bottom);
+    const w=x1px-x0px,h=y1px-y0px;
+    if(x0px<0||y0px<0||w<=0||h<=0)return;
     // Ground textures and the chunk base are opaque. Blend their pixels in
     // the chunk itself so a dropped intermediate canvas draw cannot leave
     // only the polygonal interiors in a chunk marked ready.
@@ -175,18 +189,18 @@ const TerrainEdges=(()=>{
     layer.translate(-x0*size,-y0*size);
     fill(layer);
     layer.restore();
-    const src=layer.getImageData(0,0,pixels,pixels).data;
-    const chunk=g.getImageData(0,0,pixels,pixels),dst=chunk.data;
-    for(let y=0,i=0;y<pixels;y++){
+    const src=layer.getImageData(x0px,y0px,w,h).data;
+    const chunk=g.getImageData(x0px,y0px,w,h),dst=chunk.data;
+    for(let y=y0px,i=0;y<y1px;y++){
       const row=indices[y]*pixels;
-      for(let x=0;x<pixels;x++,i+=4){
+      for(let x=x0px;x<x1px;x++,i+=4){
         const top=rows[row+x];
         const alpha=(top+(rows[row+pixels+x]-top)*weights[y])/255;
         if(!alpha)continue;
         for(let c=i;c<i+3;c++)dst[c]+=(src[c]-dst[c])*alpha;
       }
     }
-    g.putImageData(chunk,0,0);
+    g.putImageData(chunk,x0px,y0px);
   }
 
   function shoreIntersects(m,x0,y0,count){

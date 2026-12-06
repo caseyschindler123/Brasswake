@@ -107,6 +107,34 @@ test('continuous wall material matches across depth slices on both axes and at f
   }
 });
 
+test('town camera moves static door and eave points together at backing-pixel boundaries',async({page})=>{
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const proof=await frame.evaluate(()=>{
+    Scene.pause();
+    const {P,draw,TS,zoom}=Scene.debug(), start=[P.fx,P.fy];
+    const anchors=[[P.x+.27,P.y+1.63],[P.x-1.12,P.y+.118]];
+    const sample=()=>anchors.map(([x,y])=>Scene.projectGround(x,y).map(v=>v*TS/16/zoom));
+    const first=sample();
+    let drift=0,travel=0;
+    for(let i=1;i<=12;i++){
+      P.fx=start[0]+i*.019;
+      P.fy=start[1]+i*.006;
+      draw();
+      const shift=sample().map((point,k)=>point.map((v,axis)=>v-first[k][axis]));
+      for(let axis=0;axis<2;axis++){
+        travel=Math.max(travel,Math.abs(shift[0][axis]));
+        drift=Math.max(drift,Math.abs(shift[0][axis]-shift[1][axis]),
+          Math.abs(shift[0][axis]-Math.round(shift[0][axis])));
+      }
+    }
+    return {drift,travel};
+  });
+  expect(proof.travel).toBeGreaterThan(2);
+  expect(proof.drift).toBeLessThan(0.0001);
+});
+
 test('all eight town walks use the approved entrances and physical grade graph',async({page})=>{
   test.setTimeout(150000);
   const errors=observeErrors(page);
