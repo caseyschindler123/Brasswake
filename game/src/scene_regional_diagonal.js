@@ -28,8 +28,11 @@
     let surfaces=regionalSurfaceOwners.get(owner);
     if(!surfaces){surfaces=new Map();regionalSurfaceOwners.set(owner,surfaces);}
     const [left,top,right,bottom]=box;
-    // Cache the palace's broad floor despite the per-surface limit. The floor is low contrast at play scale.
-    const scale=owner.slot==='palace'&&id.startsWith('floor:')?1.25:owner.regionalGrade?1.5:2;
+    const floor=id.startsWith('floor:');
+    const preferred=owner.slot==='palace'&&floor?1.25:owner.regionalGrade?1.5:2;
+    // Broad public floors can lower their backing density while their cached
+    // stair, wall and furniture pieces retain the detailed scale.
+    const scale=floor?Math.min(preferred,Math.sqrt(regionalSurfaceBudget/(16*(right-left+2)*(bottom-top+2)))):preferred;
     const width=Math.ceil((right-left)*scale),height=Math.ceil((bottom-top)*scale),bytes=width*height*4;
     if(!bytes||bytes>regionalSurfaceBudget/4)return paint;
     let item=surfaces.get(id);
@@ -407,7 +410,10 @@
       const crowns=[null,null,[.79,.52,.31],[.88,.64,.29],[.81,.57,.51],[.90,.85,.42],[.77,.73,.42],[.90,.50,.26],[.83,.61,.29]];
       const tiers=crowns[b.r]||crowns[2],rise=b.r===7?2.8:b.r===3?1.58:2.17;
       const rings=[[1.04,z],...tiers.map((f,i)=>[f,z+rise*(i+1)/4]),[.03,z+rise]];
-      const point=(p,j)=>[...regionalMix(center,p,rings[j][0]),rings[j][1]];
+      const point=(p,j)=>{
+        const wear=hash(b.x+p[0]*100,b.y+p[1]*100,1761)-.5;
+        return [...regionalMix(center,p,rings[j][0]+wear*.015),rings[j][1]+wear*.058];
+      };
       for(let j=0;j<rings.length-1;j++)for(let i=0;i<points.length;i++){
         const next=(i+1)%points.length;
         const corners=[point(points[i],j),point(points[next],j),point(points[next],j+1),point(points[i],j+1)];
@@ -420,6 +426,12 @@
           [phase+i*.19,j*.33]);
         g.restore();
         if(j===0&&(i+b.x)%3===1)RoofWeather.quad(g,pr,corners,weather,{face:i,edge:0,shade:.22,bakedBase:true});
+      }
+      for(const [i,p] of points.entries()){
+        const a=point(p,0),e=point(points[(i+1)%points.length],0);
+        if(e[1]-a[1]<=e[0]-a[0])continue;
+        regionalFace(g,fascia,pr(...a),pr(...e),pr(a[0],a[1],a[2]-.16),roof,.17);
+        harbourLine(g,[pr(a[0],a[1],a[2]-.14),pr(e[0],e[1],e[2]-.14)],'#453b36a8',.62);
       }
       return;
     }
@@ -522,11 +534,22 @@
       g.save();g.beginPath();regionalPath(g,[pr(...a,z-.14),...lip.map(v=>mapped(...v)),pr(...e,z-.14)]);g.clip();
       regionalWall(g,pr,architecturePiece(b.r,'upper_plain'),a,e,z-.14,z+rise+.05,wall,normal[0]>.35?.29:.14);
       g.restore();
-      const returnAt=v=>[v[0]+normal[0]*.13,v[1]+normal[1]*.13];
+      const shared=b.partySeams?.some(([x,y])=>Math.abs(b.x+a[0]-x)<.025&&
+        Math.abs(b.x+e[0]-x)<.025&&b.y+Math.min(a[1],e[1])<y+1&&b.y+Math.max(a[1],e[1])>y);
+      const returnAt=v=>{
+        const lip=shared?.025:.145+.050*hash(b.x+v[0]*100,b.y+v[1]*100,1776);
+        return [v[0]+normal[0]*lip,v[1]+normal[1]*lip];
+      };
       regionalWall(g,pr,null,a,e,z-.31,z-.07,roof,.57);
       regionalWall(g,pr,fascia,returnAt(a),returnAt(e),z-.15,z+.045,roof,.17);
       regionalContinuousWall(g,pr,fascia,returnAt(a),returnAt(e),z-.13,z+.026,roof,.12,1.7,.21);
-      regionalFace(g,fascia,pr(...a,z+.027),pr(...e,z+.027),pr(...returnAt(a),z+.027),roof,.08);
+      for(let i=1;i<lip.length;i++){
+        const p=lip[i-1],q=lip[i],left=returnAt(p),right=returnAt(q);
+        const u=t(alongY?p[0]:p[1])+.022,v=t(alongY?q[0]:q[1])+.022;
+        regionalFace(g,im,pr(...p,u),pr(...q,v),pr(...left,u-.026),roof,.13,
+          [Math.hypot(q[0]-p[0],q[1]-p[1])*1.5/fieldWidth,.20],[phase+p[0]+p[1],0]);
+        regionalFace(g,fascia,pr(...left,u-.026),pr(...right,v-.026),pr(...left,u-.146),roof,.24);
+      }
       RoofWeather.eave?.(g,pr,returnAt(a),returnAt(e),z+.027,weather,
         {face:Math.floor(a[0]*3+a[1]*7),shade:.19,wet:b.r===2,bakedBase:true});
       g.restore();
@@ -613,7 +636,11 @@
   }
   function regionalCacheStats(){
     return {bytes:regionalBytes,budgetBytes:regionalBudget,roofs:regionalShells,builds:regionalRoofBuilds,
-      surfaces:regionalSurfaceBytes,surfaceBudget:regionalSurfaceBudget};
+      surfaces:regionalSurfaceBytes,surfaceBudget:regionalSurfaceBudget,
+      floor:b=>(regionalSurfaceOwners.get(b)?.get('floor:0:flat')||
+        regionalSurfaceOwners.get(b)?.get('floor:0:open'))?.image,
+      architectWorkwall:b=>['architect-worktop','architect-plan-board']
+        .every(id=>regionalSurfaceOwners.get(b)?.get(id)?.image.width>0)};
   }
   function regionalRoofColumns(image,left,top,edges,scale){
     // Keep the material in one raster. Each strip uses the front edge at
@@ -766,6 +793,7 @@
       raster.hit={key:hitKey,hit};
     }
     const mask=focus&&raster.hit?.hit?regionalRoofMask(raster,focus,x,y,depth,b):null;
+    const cutaway=regionalOccupiedSightline(b);
     for(const strip of columns){
       const [l,t,r,d]=strip.box,box=[ox+l,oy+t,ox+r,oy+d];
       if(box[2]<0||box[0]>vw||box[3]<0||box[1]>vh)continue;
@@ -777,13 +805,50 @@
         // Abut at device pixels so adjacent slices cannot leave cracks or
         // double-blend a column as the camera moves.
         const x=g===cx?Math.round(box[0]*K)/K:box[0],end=g===cx?Math.round(box[2]*K)/K:box[2];
-        if(end>x)g.drawImage(source,sx,sy,strip.right-strip.x,strip.high-strip.low,
-          x,box[1],end-x,box[3]-box[1]);
+        if(end<=x)return;
+        if(cutaway){
+          g.save();g.beginPath();g.rect(0,0,vw,vh);regionalPath(g,cutaway);g.clip('evenodd');
+        }
+        g.drawImage(source,sx,sy,strip.right-strip.x,strip.high-strip.low,x,box[1],end-x,box[3]-box[1]);
+        if(cutaway)g.restore();
       };
       const item=[key,null,paint];
       item.tallyFacade=b;item.tallyBox=box;
       list.push(item);
     }
+  }
+  function regionalOccupiedSightline(neighbour){
+    if(tallyView.occupiedSightline===undefined){
+      tallyView.occupiedSightline=null;
+      const cell=P.y*map.w+P.x;
+      const building=map===world&&(map.landmarkCells?.get(cell)||map.venueRoofs?.get(cell));
+      if((building?.slot==='dojo'||building?.slot==='architect')&&!building.measured&&buildingContainsPlayer(building)){
+        const shape=regionalShape(building);
+        const points=shape.points||[[0,0],[building.w,0],[building.w,building.h],[0,building.h]];
+        const z=building.regionalRise||0;
+        const corners=points.flatMap(([x,y])=>[z,z+regionalHeight(building)].map(h=>
+          tallyView.project(building.x+x,building.y+y,h))).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+        const half=points=>{
+          const kept=[];
+          for(const p of points){
+            while(kept.length>1){
+              const a=kept.at(-2),b=kept.at(-1);
+              if((b[0]-a[0])*(p[1]-a[1])>(b[1]-a[1])*(p[0]-a[0]))break;
+              kept.pop();
+            }
+            kept.push(p);
+          }
+          return kept.slice(0,-1);
+        };
+        const outline=[...half(corners),...half(corners.reverse())];
+        tallyView.occupiedSightline={building,outline};
+      }
+    }
+    const sight=tallyView.occupiedSightline;
+    if(!sight||sight.building===neighbour||sight.building.r!==neighbour.r)return null;
+    const b=sight.building,dx=Math.max(0,b.x-neighbour.x-neighbour.w,neighbour.x-b.x-b.w);
+    const dy=Math.max(0,b.y-neighbour.y-neighbour.h,neighbour.y-b.y-b.h);
+    return Math.hypot(dx,dy)<=5?sight.outline:null;
   }
   function regionalHeight(b){
     if(b.regionalDesign)return b.regionalDesign.eave;
@@ -825,9 +890,10 @@
       regionalFloor(g,pr,b,room,shape,z,well,opening);
     },points.flatMap(p=>well?[pr(...p,z),pr(...p,base)]:[pr(...p,z)]),false,'floor:'+(level?.floor||0)+':'+(opening?'open':'flat'));
     venueDoors(b,[],true);
-    const sign= !inside && world.cartography?.destinations.find(d=>d.kind==='service'&&d.building===b);
-    const signDoor=sign&&shape.bays.find(bay=>bay.door===sign.door) ||
-      (sign&&shape.bays.find(bay=>bay.door));
+    const sign=!level&&world.cartography?.destinations.find(d=>d.kind==='service'&&d.building===b);
+    const mount=sign&&regionalSignMount(b,shape,sign,height);
+    const visual=mount&&TallyportArchitecture.signPanel({x:0,y:0,levels:[{height:base+height}]},
+      {side:mount.side},mount.anchor,mount.normal,tallyView.project);
     const doors=[];
     for(const [index,bay] of shape.bays.entries()){
       if(!inside&&!bay.front&&!bay.door)continue;
@@ -835,15 +901,18 @@
       const key=b.x+b.y+mid[0]+mid[1];
       const front=bay.front;
       const wallZ=inside?top:base+height;
-      const nearSign=signDoor&&Math.hypot(mid[0]-signDoor.a[0],mid[1]-signDoor.a[1])<1.7;
       const wallBounds=[a,e].flatMap(p=>[0,.55].flatMap(d=>{
         const x=p[0]+bay.normal[0]*d,y=p[1]+bay.normal[1]*d;
         return [pr(x,y,z-.12),pr(x,y,top+.14)];
       }));
-      const window=!nearSign&&!level?regionalWindow(b,bay,z,wallZ,index):null;
-      if(window&&!inside&&window.mode!=='closed'&&wallBounds.some(p=>p[0]>-25&&p[0]<vw+25&&p[1]>-25&&p[1]<vh+25)){
-        const view=townWindowDraw(b,index,pr,window,()=>regionalRoomLayers(b,shape,pr,z));
-        regionalAdd(list,b,key-.006,view.paint,view.polygon);
+      const candidate=!level?regionalWindow(b,bay,z,wallZ,index):null;
+      const window=candidate&&visual&&townSignCovers(visual,pr,candidate)?null:candidate;
+      if(window&&!inside&&wallBounds.some(p=>p[0]>-25&&p[0]<vw+25&&p[1]>-25&&p[1]<vh+25)){
+        if(window.mode==='closed')townWindowClosed(b,index,pr,window);
+        else{
+          const view=townWindowDraw(b,index,pr,window,()=>regionalRoomLayers(b,shape,pr,z));
+          regionalAdd(list,b,key-.006,view.paint,view.polygon);
+        }
       }
       const upperWindow=upperRoom&&!setback&&!bay.door?regionalUpperWindow(list,b,bay,index,pr,
         upperRoom,venue,base+tallyElevation(venue),top,key):null;
@@ -857,13 +926,9 @@
       if(bay.door&&!level)regionalDoor(b,bay,tallyView.project,z,wallZ,list,doors,inside,shape);
     }
     tallyDoorFaces.push(...doors);
-    if(signDoor){
-      const {normal,a,b:e}=signDoor,anchor=regionalMix(a,e,-.22);
-      const mount=[b.x+anchor[0],b.y+anchor[1]];
-      const d={side:Math.abs(normal[0])>Math.abs(normal[1])?'E':'S'};
-      const visual=TallyportArchitecture.signPanel({x:0,y:0,levels:[{height:height+base}]},d,mount,normal,tallyView.project);
+    if(visual&&!inside){
       visual.type=sign.type;visual.region=b.r;
-      tallySignFaces.push({...visual,facade:b,depth:visual.key,doorFaces:doors,serviceId:b.serviceId});
+      tallySignFaces.push({...visual,facade:b,depth:visual.key,doorFaces:doors,serviceId:sign.id});
       regionalAdd(list,b,visual.key,g=>TallyportArchitecture.sign(g,tallyView.project,visual),visual.polygon);
     }
     if(inside){
@@ -903,10 +968,53 @@
     if(item.lower)regionalRoofLayers(list,b,origin,item.lower);
     regionalRoofLayers(list,b,origin,item);
   }
+  const regionalSignMounts=new WeakMap();
+  function regionalSignMount(b,shape,sign,height){
+    if(regionalSignMounts.has(b))return regionalSignMounts.get(b);
+    const door=shape.bays.find(bay=>bay.door===sign.door)||shape.bays.find(bay=>bay.door);
+    if(!door)return null;
+    const normal=door.normal,side=normal[0]>.5?'E':'S',axis=side==='E'?1:0;
+    const start=Math.min(door.a[axis],door.b[axis]),wall=door.a[1-axis];
+    const options=shape.bays.map((bay,index)=>({bay,index,lo:Math.min(bay.a[axis],bay.b[axis]),
+      hi:Math.max(bay.a[axis],bay.b[axis])})).filter(({bay,lo,hi})=>bay.front&&!bay.door&&
+      Math.abs(bay.a[1-axis]-wall)<.025&&Math.abs(bay.b[1-axis]-wall)<.025&&
+      lo+.10<Math.min(hi,start-.12)&&bay.normal[0]*normal[0]+bay.normal[1]*normal[1]>.99)
+      .sort((a,b)=>b.hi-a.hi);
+    let fallback;
+    for(const {bay,index,lo,hi} of options){
+      const target=Math.max(lo+.065,Math.min(start-.24,hi-.07));
+      const local=axis?[wall,target]:[target,wall];
+      const mount={side,anchor:[b.x+local[0],b.y+local[1]],normal};
+      fallback ||= mount;
+      const window=regionalWindow(b,bay,0,height,index);
+      if(!window||target<Math.min(window.a[axis],window.e[axis])-.085||
+        target>Math.max(window.a[axis],window.e[axis])+.085){
+        regionalSignMounts.set(b,mount);
+        return mount;
+      }
+      if(start-hi>1.7)break;
+    }
+    const target=start-.13,local=axis?[wall,target]:[target,wall];
+    const mount=fallback||{side,anchor:[b.x+local[0],b.y+local[1]],normal};
+    regionalSignMounts.set(b,mount);
+    return mount;
+  }
+  function townSignCovers(sign,pr,window){
+    const signRange=axis=>[Math.min(...sign.polygon.map(p=>p[axis])),Math.max(...sign.polygon.map(p=>p[axis]))];
+    const opening=[pr(...window.a,window.sill),pr(...window.e,window.sill),
+      pr(...window.e,window.head),pr(...window.a,window.head)];
+    return [0,1].every(axis=>{
+      const [lo,hi]=signRange(axis),values=opening.map(p=>p[axis]);
+      return Math.min(hi,Math.max(...values))-Math.max(lo,Math.min(...values))>.6;
+    });
+  }
   function regionalUpperWindow(list,b,bay,index,pr,room,venue,z,top,key){
-    const window=regionalWindow(b,bay,z,top,index);
+    const window=regionalWindow(b,bay,z,top,index,venue.floor);
     if(!window||window.head<=window.sill)return null;
-    if(window.mode==='closed')return window;
+    if(window.mode==='closed'){
+      townWindowClosed(b,'upper'+index,pr,window);
+      return window;
+    }
     const bounds=[pr(...window.a,window.sill),pr(...window.e,window.head)];
     if(bounds.every(p=>p[0]<-24||p[0]>vw+24||p[1]<-24||p[1]>vh+24))return null;
     const view=townWindowDraw(b,'upper'+index,pr,window,()=>{
@@ -918,15 +1026,14 @@
     return window;
   }
 
-  function regionalWindow(b,bay,z,wallZ,index){
+  function regionalWindow(b,bay,z,wallZ,index,floor=0){
     if(!b.enter||bay.door||!bay.front||bay.length<.76||!b.plan)return null;
     const mid=regionalMix(bay.a,bay.b,.5),{normal}=bay;
     if(b.partySeams?.some(([x,y])=>Math.abs(b.x+mid[0]-x)<.025&&b.y+mid[1]>=y&&b.y+mid[1]<=y+1))return null;
     const complexity=b.w+b.h;
     if((index+b.x)%3!==1&&!(complexity<12&&(index+b.y)%2===0))return null;
-    const roll=hash(b.x+index,b.y,b.r);
-    const mode=b.r===2?'awning':(b.r===7||b.r===8&&b.slot!=='house')&&roll<.64?'lead':
-      roll<.1?'closed':roll<.27?'ajar':'open';
+    const mode=townWindowMode(b.r,b.x,b.y,index,floor,
+      {glass:b.r===7||b.r===8&&b.slot!=='house',publicRoom:['civic','work','guild'].includes(b.slot)});
     return {a:regionalMix(bay.a,bay.b,.14),e:regionalMix(bay.a,bay.b,.86),normal,
       sill:z+.83,head:Math.min(wallZ-.22,z+2.01),mode};
   }
@@ -961,36 +1068,95 @@
     bed:['Guest bed',.69,1.25,.70], cupboard:['Dispensary cabinet',.79,.49,1.75],
     shelf:['Stock shelves',.91,.45,1.74], bench:['Square bench',.98,.49,.60],
     strongbox:['Strongboxes',.77,.59,.78], bar:['Tap bench',1.36,.59,1.05],
-    hearth:['Kitchen range',1.06,.67,1.68], kegs:['Barrel cradle',1.06,.71,1.03],
+    hearth:['Kitchen range',1.06,.67,1.68], kegs:['Barrel cradle',1.06,.71,1.03], chest:['Chest',.78,.59,.66],
+    anvil:['Anvil',.71,.52,1.02], chart_counter:['Chart table',1.18,.73,1.02],
+    map_cabinet:['Plan cabinet',.87,.45,1.57], scroll_rack:['Roll rack',.58,.40,1.45],
+    trough:['West manger',.92,.63,.76],
     venue_poker:['Poker table',1.45,1.05,1], venue_blackjack:['Blackjack table',1.43,.92,1],
     venue_wheel:['Wheel',1.14,1.05,1.1], venue_seat:['Patron seat',.47,.46,.55]
   };
+  function architectWorkwall(b,pr,z,list){
+    const north=regionalShape(b).bays.filter(bay=>!bay.door&&bay.normal[1]<-.99);
+    if(!north.length)return;
+    const wall=Math.min(...north.map(bay=>bay.a[1]));
+    const points=north.filter(bay=>Math.abs(bay.a[1]-wall)<.02).flatMap(bay=>[bay.a[0],bay.b[0]]);
+    // The projection stops inside the non-walkable perimeter row. It leaves
+    // the standing square and the route between desk, vendor and door clear.
+    const left=Math.min(...points)+.59,right=Math.max(...points)-.48;
+    const w=Math.min(2.33,right-left),x=left+(right-left-w)*.52,y=wall+.16;
+    if(w<1.40)return;
+    const table=.60,wood=architecturePiece(b.r,'post_inner'),edge=architecturePiece(b.r,'cornice');
+    const key=b.x+b.y+x+w/2+y+table;
+    regionalAdd(list,b,key,g=>{
+      for(const sx of [x+.10,x+w-.26])
+        regionalBox(g,pr,wood,sx,y+.28,.13,.22,z,z+1.04,'#6c5038');
+      regionalBox(g,pr,wood,x,y,w,table,z+.97,z+1.10,'#815d3c',edge);
+      const paper=(key,start,v,span,deep)=>{
+        const art=worldPiece(key);
+        if(!art)return;
+        regionalFace(g,art,pr(x+start,y+v,z+1.108),pr(x+start+span,y+v,z+1.108),
+          pr(x+start,y+v+deep,z+1.108));
+      };
+      paper('ink_parchment',.16,.06,.82,.44);
+      paper('rolled_maps',w-.87,.10,.74,.45);
+      harbourLine(g,[pr(x+.58,y+.50,z+1.114),pr(x+w-.28,y+.50,z+1.114)],'#b48b5c',.84);
+    },[pr(x,y,z+1.14),pr(x+w,y,z+1.14),pr(x,y+table,z),pr(x+w,y+table,z)],
+      false,'architect-worktop');
+    regionalAdd(list,b,key-.33,g=>{
+      const a=[x+.04,y+.03],e=[x+w-.04,y+.03];
+      regionalWall(g,pr,wood,a,e,z+1.26,z+2.27,'#5f4937',.16);
+      regionalWall(g,pr,edge,a,e,z+2.22,z+2.29,'#a8865d',.05);
+      const plan=worldPiece('wall_chart_'+b.r);
+      const u=x+.14,v=x+w*.64,line=y+.044;
+      regionalFace(g,plan,pr(u,line,z+2.15),pr(v,line,z+2.15),pr(u,line,z+1.40),'#d5b782');
+      const p=(side,h)=>pr(side,line,z+h);
+      const start=v+.09,end=x+w-.15;
+      harbourFill(g,[p(start,2.06),p(end,2.04),p(end,1.48),p(start+.06,1.52)],'#d7c09a');
+      const at=t=>start+(end-start)*t;
+      harbourLine(g,[p(at(.15),1.65),p(at(.15),1.91),p(at(.76),1.91),p(at(.76),1.72),
+        p(at(.52),1.72),p(at(.52),1.61),p(at(.15),1.61)],'#726654',.65);
+      harbourLine(g,[p(at(.42),1.91),p(at(.42),1.76),p(at(.76),1.76)],'#897052',.52);
+      for(const sx of [u+.07,start+.09])
+        harbourFill(g,[p(sx,2.06),p(sx+.035,2.045),p(sx,2.03),p(sx-.035,2.045)],'#e2b672');
+    },[pr(x,y,z+2.31),pr(x+w,y,z+2.31),pr(x,y,z+1.23),pr(x+w,y,z+1.23)],
+      false,'architect-plan-board');
+  }
   function regionalFurniture(b,room,z,list,level){
     const pr=(x,y,h=0)=>tallyView.project(b.x+x,b.y+y,h);
     const legacy=[];
     if(!level){
       venueSurfaceLayers(b,legacy);
       if(b.stalls)venueStableLayers(b,legacy);
+      if(b.slot==='architect')architectWorkwall(b,pr,z,list);
     }
-    const furniture=room.plan?worldView(room).furniture:[];
+    const furniture=room.furniture||[];
     for(const f of furniture){
-      const x=f.gridX,y=f.gridY,kind=f.kind.replace(/^f\d+_/,'');
+      const {p,x,y}=f,kind=p.replace(/^f\d+_/,'');
       if(kind==='venue_training_mat'){
         regionalAdd(list,b,b.x+b.y-.05,g=>TallyportArchitecture.floorMat(g,pr,x,y,z),
           [pr(x-1.16,y-3.24,z),pr(x+1.16,y-3.24,z),pr(x-1.16,y,z),pr(x+1.16,y,z)]);
         continue;
       }
-      const box=regionalFittings[kind];
+      const box=f.fit||regionalFittings[kind];
       if(box){
         const [name,w,d,h]=box,ox=x-w/2,oy=y-d;
         regionalAdd(list,b,b.x+b.y+x+y,g=>TallyportArchitecture.furnishing(g,pr,[name,ox,oy,w,d],z),
           [pr(ox,oy,z+h),pr(ox+w,oy,z+h),pr(ox,oy+d,z),pr(ox+w,oy+d,z)],h>1.15,'fitting:'+kind+':'+x+':'+y+':'+z);
         continue;
       }
-      legacy.push([(b.y+y)*T,f.image,(b.x+x)*T-lw(f.image)/2,b.y*T+f.y]);
+      const image=kind.startsWith('venue_')?venuePiece(kind)?.c:worldPiece(p)||worldPiece('f1_'+kind);
+      if(image)legacy.push([(b.y+y)*T,image,(b.x+x)*T-lw(image)/2,(b.y+y)*T-lh(image)]);
     }
     for(const layer of legacy){
       const w=lw(layer[1])*(layer[5]||1),x=(layer[2]+w/2)/T,y=layer[0]/T;
+      tallyLayer(layer,x,y,x*T,y*T,z,1);
+      list.push(layer);
+    }
+    if(!level)for(const prop of world.townRoomProps?.get(b)||[]){
+      const art=spr(prop.kind,prop.r);
+      if(!art?.c)continue;
+      const x=prop.x+.5,y=prop.y+.5;
+      const layer=[0,art.c,x*T-art.ax,y*T-art.ay];
       tallyLayer(layer,x,y,x*T,y*T,z,1);
       list.push(layer);
     }
@@ -1043,6 +1209,18 @@
   const regionalRails = new Set(['fence','gate','pi_fence','pi_palisade','wall']);
   function regionalStreetProp(list,o,x0,y0,x1,y1){
     if(o.r===8&&o.kind==='land_gate')return true;
+    if(o.r===7&&o.kind==='sc_boulders'){
+      if(o.x<x0-3||o.x>x1+3||o.y<y0-3||o.y>y1+3)return true;
+      const variant=(o.x+Math.round(o.y/3))%4,art=catalogSceneryPiece('rock'+variant);
+      if(!art)return false;
+      const x=o.x+.5+(hash(o.x,o.y,444)-.5)*.16,y=o.y+.5;
+      const size=[.94,.89,.96,1][variant],z=regionalCellGrade(map,o.x,o.y);
+      list.push([x+y,null,g=>{
+        const [sx,sy]=tallyView.project(x,y,z);
+        g.drawImage(art.c,sx-art.ax*size,sy-art.ay*size,lw(art.c)*size,lh(art.c)*size);
+      }]);
+      return true;
+    }
     if(o.r===1||(!regionalRails.has(o.kind)&&o.kind!=='stall'))return false;
     if(o.x<x0-3||o.x>x1+3||o.y<y0-3||o.y>y1+3)return true;
     if(o.kind==='stall'){

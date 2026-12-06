@@ -30,6 +30,14 @@ const NpcAppearance = (() => {
   }
   // Outfit, hair colour, skin, cloth, hat, carried equipment.
   const NAMED = {
+    'Mara Vane': [7, 1, 1, '#4f746f'],
+    'Nessa Ward': [8, 0, 3, '#7d604d'],
+    'Hugh Dale': [3, 1, 1, '#766347'],
+    'Edith Ford': [7, 2, 1, '#636052'],
+    'Bram Voss': [3, 0, 3, '#785c44'],
+    'Anwen Flint': [7, 4, 1, '#665979'],
+    'Runa Pine': [7, 3, 0, '#48645c'],
+    'Iona Vale': [8, 0, 3, '#725663'],
     'Tamsin': [6, 1, 0, '#48677b'],
     'Bram Tull': [1, 4, 2, '#4d5b69', 0],
     'Ilva Thorne': [7, 5, 1, '#61697b'],
@@ -141,7 +149,7 @@ const NpcAppearance = (() => {
     herbalist: { outfit: 2, color: '#71916a' },
   };
   const HUMAN = new Set([
-    'npc', 'folk', 'banker', 'tavern', 'registrar', 'stallkeep', 'healer', 'shopkeep', 'casino', 'rival',
+    'npc', 'folk', 'banker', 'tavern', 'registrar', 'stallkeep', 'healer', 'shopkeep', 'casino', 'rival', 'architect',
     'home', 'peddler', 'ferry', 'specialist', 'guide', 'master', 'student', 'sorrel', 'traveler', 'odalys',
     'foe', 'cartographer', 'stablekeep', 'venuefolk', 'adventurer',
   ]);

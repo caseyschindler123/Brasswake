@@ -1,29 +1,44 @@
   // Each aperture draws a clipped slice of its own interior at the wall's depth.
   // Static layers are cached in depth bands, so a moving person can pass behind furniture.
-  let townWindowActors=new Map(),townWindowRooms=new Set(),townApertures=[],townWindowVenues=new Set();
+  const townWindowReview=typeof location!=='undefined'&&new URLSearchParams(location.search).has('visual_test');
+  let townWindowActors=new Map(),townWindowRooms=new Set(),townApertures=[],townClosedWindows=[],townWindowVenues=new Set();
   const townWindowCache=new Map(),townWindowBudget=3*1024*1024;
   let townWindowBytes=0,townWindowVersion=-1;
   function townWindowFrame() {
-    townWindowActors=new Map();townWindowRooms=new Set();townApertures=[];townWindowVenues=new Set();
+    townWindowActors=new Map();townWindowRooms=new Set();townApertures=[];townClosedWindows=[];townWindowVenues=new Set();
     if(townWindowVersion!==artVer){
       townWindowCache.clear();townWindowBytes=0;townWindowVersion=artVer;
     }
   }
   function townWindowCapture(e,list,start) {
-    if(map!==world||!townWindowRooms.size)return;
+    if(map!==world||e.kind==='roadsign')return;
     const cell=Math.round(e.fx)+Math.round(e.fy)*map.w;
     const b=e.venueFloor?.building||map.venueRoofs?.get(cell);
-    if(!b||!townWindowRooms.has(b)||e.kind==='roadsign'||e.venueFloor&&!townWindowVenues.has(e.venueFloor))return;
+    if(!b?.enter||b.home||buildingContainsPlayer(b)||revealedVenue()?.building===b)return;
+    const hidden=list.splice(start);
+    e.rendered=null;
+    if(!townWindowRooms.has(b)||e.venueFloor&&!townWindowVenues.has(e.venueFloor))return;
     let layers=townWindowActors.get(b);
     if(!layers)townWindowActors.set(b,layers=[]);
-    for(const layer of list.splice(start)){
+    for(const layer of hidden){
       layer.windowFloor=e.venueFloor?.floor||0;
       layer.windowActor=e.name;
       layers.push(layer);
     }
-    // The sprite remains visible through the aperture. Normal interaction still
-    // requires venue access and must not consider this exterior paint.
-    e.rendered=null;
+  }
+  function townWindowMode(r,x,y,bay,floor=0,{glass=false,publicRoom=false}={}){
+    const lot=hash(x,y,1709+r*17);
+    const roll=hash(x+bay*7,y+floor*23,1811+r);
+    if((!publicRoom&&lot<.17)||roll<(r===7?.34:.24))return 'closed';
+    if(glass&&roll>.68)return 'lead';
+    if(r===2&&roll>.46)return 'awning';
+    return roll<.51?'ajar':'open';
+  }
+  function townWindowClosed(b,id,project,{a,e,sill,head}){
+    if(!townWindowReview)return;
+    const polygon=[project(...a,sill),project(...e,sill),project(...e,head),project(...a,head)];
+    if(polygon.some(([x,y])=>x>=0&&x<=vw&&y>=0&&y<=vh))
+      townClosedWindows.push({id,building:b.plan.id,pixel:polygon.map(p=>p.map(v=>v*zoom))});
   }
   function townWindowActorLayer(g,layer) {
     const [,im,px,py,flip,scale,,opacity]=layer;
@@ -191,6 +206,7 @@
       regionalWall(g,pr,null,u,v,(sill+head)/2-.02,(sill+head)/2+.02,'#493d34');
     }else{
       const leaves=townShutterLeaves(window);
+      if(mode==='closed')regionalWall(g,pr,wood,a,e,sill,head,tone,.36);
       if(mode==='awning'){
         regionalWall(g,pr,null,l,r,head-.16,head,'#32251e45');
         for(const [start,end] of [[a,e],[e,a]]){

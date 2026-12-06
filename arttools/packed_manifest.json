@@ -4547,6 +4547,15 @@
     ]
   },
   {
+    "path": "art/landscape/catalog-scenery.webp",
+    "size": 28576,
+    "sha256": "81733bedd9eef40374d8478b013c62cb769f2b60e0eda02622b1ab6046556a5c",
+    "dimensions": [
+      600,
+      368
+    ]
+  },
+  {
     "path": "art/mobs.webp",
     "size": 1492156,
     "sha256": "fd3fd4dfc54623d1fd56eeb7c6069b55d1b1533c8db41033bd7676a29df5cf12",

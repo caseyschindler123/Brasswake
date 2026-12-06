@@ -31,6 +31,18 @@ test('named characters retain one look across scenes and across world rebuilds',
   assert.ok(looks.some(l => l.wkind === 'book'));
 });
 
+test('all eight architect services use distinct painted human appearances', () => {
+  const names = ['Mara Vane', 'Nessa Ward', 'Hugh Dale', 'Edith Ford', 'Bram Voss', 'Anwen Flint', 'Runa Pine', 'Iona Vale'];
+  const looks = names.map((name, i) => {
+    const actor = { kind: 'architect', name, r: i + 1 };
+    assert.ok(NPC.isHuman(actor), name);
+    const look = NPC.describe(actor);
+    assert.deepEqual(NPC.describe({ ...actor, x: 233, y: 567 }), look, name);
+    return look;
+  });
+  assert.equal(new Set(looks.map(look => JSON.stringify(look))).size, names.length);
+});
+
 test('regional extras are deterministic and repeated job labels vary by placement', () => {
   const extras = Array.from({ length: 40 }, (_, i) => ({ kind: 'folk', r: 8, x: i + 1, y: 2, name: 'Porter' }));
   const looks = extras.map(NPC.describe);

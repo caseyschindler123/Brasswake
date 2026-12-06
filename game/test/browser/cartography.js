@@ -737,6 +737,19 @@ test('cartography · walking reveals the actual fog raster and persists by chara
 
 test('cartography · eight real shops have reachable keepers and road signs read their approaches', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await adventure(page,{movingTraffic:true});
+  const posts = await frame.evaluate(async () => {
+    await Scene.preload(2);
+    const { heights, variant } = Scene.townCatalogAudit().roadPost;
+    const canvases = new Set();
+    for (let mask=1; mask<16; mask++) {
+      const directions = [0,1,2,3].filter(heading => mask & (1 << heading));
+      canvases.add(variant(2,directions)?.c.toDataURL());
+    }
+    return { distinct:canvases.size, missing:canvases.has(undefined), north:heights[3], east:heights[1] };
+  });
+  expect(posts.distinct).toBe(15);
+  expect(posts.missing).toBe(false);
+  expect(posts.north).toBeLessThan(posts.east);
   const result = await frame.evaluate(() => {
     const { world: m } = Scene.debug(), cardinal = [[0, -1], [1, 0], [0, 1], [-1, 0]];
     // A mobile actor can reserve this square. Both the real route planner and

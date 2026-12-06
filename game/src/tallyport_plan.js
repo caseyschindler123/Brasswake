@@ -375,7 +375,7 @@ const TallyportPlan = (() => {
     ["Field bookseller", 310, 934],
     ["Town nursery", 316, 934],
     ["Architect", 319, 934],
-    ["Drill board", 323, 934],
+    ["Drill board", 324, 932],
     ["Trials clerk", 324, 933],
     ["Workbench", 337, 935],
     ["Square bench · west end", 321, 934],

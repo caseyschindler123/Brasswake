@@ -1193,7 +1193,7 @@ test('building canvases stay within 32 MiB after visiting every modular building
     Scene.pause();
     const { world, draw, buildingCache, measuredBuildingCache, regionalBuildingCache } = Scene.debug();
     const buildings = world.blds.filter(b => b.modular).sort((a, b) => (b.r === 8) - (a.r === 8) || a.r - b.r || a.y - b.y || a.x - b.x);
-    let peakBytes = 0, measuredPeakBytes = 0, regionalPeakBytes=0;
+    let peakBytes = 0, measuredPeakBytes = 0, regionalPeakBytes=0, regionalSurfacePeak=0;
     const missingRegionalRoofs=[];
     const measuredExteriors = [], measuredRooms = [], blockedApertures = [];
     let apertures = 0;
@@ -1241,8 +1241,11 @@ test('building canvases stay within 32 MiB after visiting every modular building
           draw();
         }
       }
-      if(!b.measured&&!b.home?.blueprint&&d&&b.inside&&(!b.view?.floor.width||!b.view?.roof.width))missing.push(b.plan.id);
+      // Regional fittings render directly from their measured records. Check
+      // the floor actually used by the diagonal renderer, not the legacy view.
+      if(!b.measured&&!b.home?.blueprint&&d&&b.inside&&!regionalBuildingCache().floor(b)?.width)missing.push(b.plan.id);
       regionalPeakBytes=Math.max(regionalPeakBytes,regionalBuildingCache().bytes);
+      regionalSurfacePeak=Math.max(regionalSurfacePeak,regionalBuildingCache().surfaces);
       measuredPeakBytes = Math.max(measuredPeakBytes, measuredBuildingCache().bytes);
       peakBytes = Math.max(peakBytes, buildingCache().bytes);
     }
@@ -1256,7 +1259,7 @@ test('building canvases stay within 32 MiB after visiting every modular building
     }
     const observedBytes = Array.from(canvases, c => c.width * c.height * 4).reduce((total, bytes) => total + bytes, 0);
     const measured=measuredBuildingCache(), measuredCanvases=new Set(measured.surfaces);
-    return { peakBytes, missing, regionalPeakBytes, missingRegionalRoofs, visited: buildings.length, retained, retainedVisited:buildings.filter(b=>b.view).length,
+    return { peakBytes, missing, regionalPeakBytes, regionalSurfacePeak, missingRegionalRoofs, visited: buildings.length, retained, retainedVisited:buildings.filter(b=>b.view).length,
       measuredPeakBytes,measuredExteriors,measuredRooms,apertures,blockedApertures,measuredIds:buildings.filter(b=>b.measured).map(b=>b.measured.id),
       measured:{bytes:measured.bytes,canvases:measured.canvases,budgetBytes:measured.budgetBytes,hits:measured.hits,builds:measured.builds},
       measuredBytes:[...measuredCanvases].reduce((total,c)=>total+c.width*c.height*4,0),measuredCount:measuredCanvases.size,
@@ -1267,6 +1270,8 @@ test('building canvases stay within 32 MiB after visiting every modular building
   expect(facts.missingRegionalRoofs).toEqual([]);
   expect(facts.regionalPeakBytes).toBeGreaterThan(0);
   expect(facts.regionalPeakBytes).toBeLessThanOrEqual(16*1024*1024);
+  expect(facts.regionalSurfacePeak).toBeGreaterThan(0);
+  expect(facts.regionalSurfacePeak).toBeLessThanOrEqual(8*1024*1024);
   expect(facts.cache.budgetBytes).toBe(32 * 1024 * 1024);
   expect(facts.peakBytes).toBeLessThanOrEqual(facts.cache.budgetBytes);
   expect(facts.cache).toMatchObject({ bytes: facts.observedBytes, views: facts.retained, canvases: facts.canvasCount });

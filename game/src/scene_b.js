@@ -1871,6 +1871,37 @@
       g.fillRect(left,top,Math.min(X+TS,px+radius)-left,Math.min(Y+TS,py+radius)-top);
     }
   }
+  let kellPavingBlend;
+  function paintKellPavingEdge(g,x,y,dx,dy,material){
+    const texture=gpat(material.name);
+    if(!texture)return;
+    if(!kellPavingBlend){
+      const mask=mk(16,16).getContext('2d'),raster=mk(TS,TS).getContext('2d');
+      kellPavingBlend={mask,raster,coverage:mask.createImageData(16,16)};
+    }
+    const {mask,raster,coverage}=kellPavingBlend,size=coverage.width;
+    for(let v=0;v<size;v++)for(let u=0;u<size;u++){
+      const sx=(u+.5)/size,sy=(v+.5)/size;
+      const depth=dx?(dx>0?1-sx:sx):(dy>0?1-sy:sy);
+      const field=vn((x+sx)*2.4,(y+sy)*2.4,384)*.65+vn((x+sx)*6.8,(y+sy)*6.8,388)*.35;
+      const opacity=Math.max(0,Math.min(1,(.18+field*.68-depth)/.26));
+      coverage.data[4*(v*size+u)+3]=Math.round(255*opacity*opacity*(3-2*opacity));
+    }
+    mask.putImageData(coverage,0,0);
+    const X=x*TS,Y=y*TS;
+    raster.clearRect(0,0,TS,TS);
+    raster.save();
+    raster.translate(-X,-Y);
+    raster.fillStyle=texture;
+    raster.fillRect(X,Y,TS,TS);
+    if(material.tint){raster.fillStyle=material.tint;raster.fillRect(X,Y,TS,TS);}
+    raster.restore();
+    raster.save();
+    raster.globalCompositeOperation='destination-in';
+    raster.drawImage(mask.canvas,0,0,TS,TS);
+    raster.restore();
+    g.drawImage(raster.canvas,X,Y);
+  }
   function paintAldermootPavers(g,x,y){
     const rowHeight=TS*.225, pitch=TS*.36, tone=['#a29986','#aba18e','#9d9586','#b0a591'];
     g.save();g.beginPath();g.rect(x,y,TS,TS);g.clip();
@@ -1960,8 +1991,10 @@
       if(C.name==='plaza')paintAldermootPavers(g,X,Y);
       if (C.name === 'planks') { if (y + 1 < H && m.t[(y + 1) * W + x] === 4) { g.fillStyle = 'rgba(0,0,0,.3)'; g.fillRect(X, Y + TS - 4, TS, 4); } continue; }
       for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue; const ni = ny * W + nx;
-        if(C.name==='cobble'&&m.reg?.[y*W+x]===7&&m.reg[ni]===7&&m.t[ni]<=2){
-          paintHighwatchPavingSnow(g,x,y,dx,dy);
+        const region=m.reg?.[y*W+x];
+        if(C.name==='cobble'&&m.reg[ni]===region&&m.t[ni]<=2&&(region===6||region===7)){
+          if(region===7)paintHighwatchPavingSnow(g,x,y,dx,dy);
+          else paintKellPavingEdge(g,x,y,dx,dy,GCL[gclass(m,m.b[ni],m.gk[ni])]);
           continue;
         }
         if (m.t[ni] > 1) continue; const nc = GCL[gclass(m, m.b[ni], m.gk[ni])]; g.fillStyle = gpat(nc.name) || '#000'; for (let i = 0; i < 6; i++) { const a = (i + q()) / 6 * TS, r1 = 3 + q() * 7; g.beginPath(); g.ellipse(X + (dx ? (dx > 0 ? TS : 0) : a), Y + (dy ? (dy > 0 ? TS : 0) : a), dx ? r1 : r1 * 1.3, dy ? r1 : r1 * 1.3, 0, 0, 7); g.fill(); } } }
@@ -2587,7 +2620,7 @@
     for (const o of map.props) { if(map.layout?.diagonal&&o.kind.startsWith("diagonal_")){diagonalPropLayer(list,map,o,x0,y0,x1,y1);continue;} if (map.estates?.building.has(o.y*map.w+o.x))continue;
       if(diagonalHouseholds&&!o.berth&&HARBOUR_VESSELS[o.kind])o.berth=harbourVesselSite(o,map);
       if(tallyView&&o.berth){tallyHarbourVessel(list,o);continue;}
-      if(diagonalHouseholds&&regionalStreetProp(list,o,x0,y0,x1,y1))continue;
+      if(diagonalHouseholds&&(o.townRoomOwned||regionalStreetProp(list,o,x0,y0,x1,y1)))continue;
       if(tallyView&&o.r===1&&o.kind.startsWith('dock_')&&o.x>=x0-2&&o.x<=x1+2&&o.y>=y0-2&&o.y<=y1+2&&harbourCargo(list,o))continue;
       if(tallyView&&o.measuredBox){
         if(o.x>=x0-3&&o.x<=x1+3&&o.y>=y0-3&&o.y<=y1+3)tallyStreetLayer(list,o.kind==='stall'?'stall':'bench',o.measuredBox);
@@ -2742,7 +2775,7 @@
       if(e.flight&&tallyView){diagonalStairLayer(list,map,e,ox0,oy0);continue;}
       if(map.layout?.diagonal&&e.kind==='dgate'){diagonalGateLayer(list,map,e,ox0,oy0);continue;}
       if(map.layout?.diagonal&&e.kind==='dsecret'&&e.cells.length)diagonalGateLayer(list,map,{...e},ox0,oy0);
-      if(tallyView&&e.r===1&&(e.kind==='lookout'&&e.x===293&&e.y===929||e.kind==='board'&&e.x===323&&e.y===934)){
+      if(tallyView&&e.r===1&&(e.kind==='lookout'&&e.x===293&&e.y===929||e.kind==='board'&&e.x===324&&e.y===932)){
         e.tallyShear=0;tallyWaterfrontFixture(list,e.kind,e.x,e.y,e);continue;
       }
       if(diagonalHouseholds&&e.r!==1&&e.kind==='board'){
@@ -3594,6 +3627,12 @@
     inInterior: () => !!(P?.venueFloor||P?.venueSteps||estateInteriorState()), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
     traveling: () => !!(P && (P.moving||P.path.length)),
     townEntranceAudit: () => world ? townEntrances(world) : [],
+    townCatalogAudit: () => ({
+      signs:tallySignFaces.map(s=>({id:s.serviceId,side:s.side,anchor:s.anchor,rail:s.rail,polygon:s.polygon})),
+      roadPost:{heights:roadPostHeight,variant:roadPostVariant},
+      occupiedSightline:tallyView?.occupiedSightline?.building.plan.id||null,
+      closedWindows:townClosedWindows
+    }),
     serviceSignBounds: id => {
       const item=serviceFrame?.list.find(layer=>layer.service?.id===id);
       if(item)return [item[2],item[3],lw(item[1]),lh(item[1])];

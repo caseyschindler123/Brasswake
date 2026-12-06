@@ -21,7 +21,7 @@
       const spec=RegionalWalks[r].buildings[id];
       worldBuilding(m,b,{id,name:actor.name+' · Architect',serviceId:'service:'+r+':architect',diagram:regionalDiagram(spec),doors:[{side,offset}]});
       regionalDetail(b,spec);
-      b.furniture=spec.counter.map(([i,j])=>({p:'f'+r+'_counter',x:i+.5,y:j+.85}));
+      b.furniture=spec.counter.map(([i,j])=>({p:'f'+r+'_counter',x:i+.5,y:j+.84,fit:['Drafting counter',.91,.68,1.08]}));
       for(const [i,j] of spec.counter)m.solid[index(x+i,y+j)]=1;
       m.blds.push(b);
       const prior=index(actor.x,actor.y);
@@ -70,7 +70,72 @@
       }
     }
     applyRegionalGround(m);
+    furnishRegionalRooms(m);
+    m.townRoomProps=new Map();
+    for(const prop of m.props){
+      const owner=m.venueRoofs.get(index(prop.x,prop.y));
+      if(!owner?.enter||owner.measured||owner.plan.id!==prop.venueId)continue;
+      const entries=m.townRoomProps.get(owner)||[];
+      entries.push(prop);m.townRoomProps.set(owner,entries);
+      prop.townRoomOwned=true;
+    }
     regionalWindowDuty(m);
+  }
+
+  const townRoomFittings={
+    architect:[['Drafting desk',.94,.76,.90],['Plan cabinet',.87,.45,1.57],['Waiting bench',.90,.46,.52]],
+    civic:[['Dispatch desk',.94,.71,.90],['Document shelves',.90,.48,1.76],['Waiting bench',1.68,.49,.52]],
+    temple:[['Temple lectern',.88,.54,1.13],['Waiting bench',1.73,.48,.52],['Waiting bench',1.73,.48,.52],['Document shelves',.86,.42,1.76]],
+    palace:[['Reception counter',2.62,.69,1.11,11,11],['Dispatch desk',1.24,.71,.90,22,11],
+      ['Council table',3.70,1.66,.86,12,4],['Council chair',.62,.61,.92,12,3],['Council chair',.62,.61,.92,14,3],
+      ['Council chair',.62,.61,.92,12,6],['Council chair',.62,.61,.92,14,6],
+      ['Document shelves',1.81,.48,1.76,22,4],['Document shelves',1.81,.48,1.76,7,5],
+      ['Waiting bench',2.23,.49,.52,10,13],['Waiting bench',2.23,.49,.52,21,13],
+      ['Writing desk',1.30,.77,.90,6,9],['Writing desk',1.30,.77,.90,25,8]],
+    stable:[['Saddle rack',.85,.49,1.43],['Stock shelves',.88,.46,1.58]],
+    house:[['Guest bed',.72,.92,.68],['Chest',.78,.59,.66]],
+    cottage:[['Guest bed',.72,.92,.68],['Chest',.78,.59,.66]]
+  };
+  function furnishRegionalRooms(m){
+    for(const b of m.blds){
+      let fittings=townRoomFittings[b.slot];
+      if(!b.enter||b.home||b.measured||!fittings)continue;
+      if(['house','cottage','stable'].includes(b.slot)&&b.furniture.length)continue;
+      const reserved=new Set();
+      const cell=(x,y)=>b.x+x+(b.y+y)*m.w;
+      for(const f of b.furniture)reserved.add(cell(Math.floor(f.x),Math.floor(f.y)));
+      if(b.slot==='architect'){
+        reserved.add(cell(2,1));reserved.add(cell(1,2));
+        if(b.regionalDesign?.talk)reserved.add(cell(...b.regionalDesign.talk));
+      }
+      const workers=m.ents.filter(e=>e.venueId===b.plan.id&&e.solid);
+      for(const [n,[name,width,depth,height,wantX,wantY]] of fittings.entries()){
+        const across=Math.ceil(width),along=Math.ceil(depth),before=venueReach(m,b);
+        const x0=wantX??(n%2?b.w-2:1),y0=wantY??(n===2?b.h-2:1);
+        const choices=[];
+        for(let y=1;y+along<b.h;y++)for(let x=1;x+across<b.w;x++){
+          const cells=[];
+          for(let dy=0;dy<along;dy++)for(let dx=0;dx<across;dx++)cells.push(cell(x+dx,y+dy));
+          if(cells.some(i=>!before.has(i)||reserved.has(i)||m.solid[i]||m.occ.has(i)||
+            m.doorApproaches.has(i)||m.venueStairs.has(i)))continue;
+          // Keep the central processional route free from the door to the dais.
+          if(b.slot==='palace'&&y+along>8&&x<18&&x+across>15)continue;
+          choices.push({x,y,cells,distance:Math.abs(x-x0)+Math.abs(y-y0)});
+        }
+        choices.sort((a,b)=>a.distance-b.distance);
+        for(const {x,y,cells} of choices){
+          for(const i of cells)m.solid[i]=1;
+          const after=venueReach(m,b);
+          const accessible=workers.every(e=>chartSteps.some(([dx,dy])=>after.has(e.x+dx+(e.y+dy)*m.w)));
+          if(after.size===before.size-cells.length&&accessible){
+            b.furniture.push({p:'catalog',fit:[name,width,depth,height],x:x+across/2,y:y+along-.075});
+            for(const i of cells)reserved.add(i);
+            break;
+          }
+          for(const i of cells)m.solid[i]=0;
+        }
+      }
+    }
   }
 
   function regionalWorldMini(m) {

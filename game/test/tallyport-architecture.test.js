@@ -34,8 +34,9 @@ function paint(id,level,actor) {
     venuePiece:name=>({c:art(name)}),artProp:name=>({c:art(name)}),serviceSign:()=>art('sign'),
     hash:(x,y,r)=>((Math.imul(x,733)^Math.imul(y,1931)^Math.imul(r,421))>>>0)%997/997,
     clamp:(v,lo,hi)=>Math.min(hi,Math.max(lo,v))});
-  for(const file of ['buildings','landmark_footprints','measured_floor','tallyport_plan','regional_building_forms','scene_tallyport_architecture','scene_regional_diagonal','scene_roof_weather','scene_town_windows'])
+  for(const file of ['buildings','landmark_footprints','measured_floor','tallyport_plan','regional_building_forms','scene_tallyport_architecture','scene_regional_diagonal','scene_roof_weather','scene_town_windows','scene_tallyport_harbour','scene_services'])
     vm.runInContext(fs.readFileSync(path.join(folder,file+'.js'),'utf8'),runtime);
+  runtime.serviceSign=()=>art('sign');
   const [town,render]=vm.runInContext('[TallyportPlan,tallyArchitectureLayers]',runtime);
   const building=town.buildings.find(b=>b.id===id),queue=[];
   const player=actor&&{x:building.x+actor[0],y:building.y+actor[1],z:actor[2]};
@@ -147,6 +148,10 @@ test('projecting service faces follow the outward wall normal on either frontage
     const [a,b]=faces.signs[0].polygon;
     const slope=(b[1]-a[1])/(b[0]-a[0]);
     assert.ok(Math.abs(slope-(building.doors[0].side==='S'?-.5:.5))<1e-6);
+    const sign=faces.signs[0],axis=sign.side==='S'?0:1;
+    const door=building.doors[0];
+    assert.ok(sign.anchor[axis]<(axis?building.y:building.x)+door.k+(door.span-door.widthTiles)/2);
+    assert.ok(sign.rail<building.levels[0].height);
     assert.equal(faces.doors.length,building.doors.length);
   }
 });

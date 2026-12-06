@@ -2,7 +2,19 @@
   const LANDSCAPE_IMAGES=new Map();
   const LANDSCAPE_TRUNKS=new WeakMap(), LANDSCAPE_SILHOUETTES=new WeakMap();
   const landscapeReduced=typeof matchMedia==='function'?matchMedia('(prefers-reduced-motion: reduce)'):null;
+  const catalogSceneryKeys=['tree-shelfcap','tree-inkcap','rock0','rock1','rock2','rock3'];
+  function catalogSceneryPiece(key){
+    const cell=catalogSceneryKeys.indexOf(key);
+    if(cell<0)return null;
+    if(LANDSCAPE_IMAGES.has(key))return LANDSCAPE_IMAGES.get(key);
+    const file='landscape/catalog-scenery.webp';
+    if(!img(file).ok)return null;
+    const c=cut(file,(cell%3)*200,Math.floor(cell/3)*184,200,184);
+    const art={c,ax:100/K,ay:172/K};
+    LANDSCAPE_IMAGES.set(key,art);return art;
+  }
   function landscapePiece(r,key) {
+    if(r===6&&key.startsWith('tree-'))return catalogSceneryPiece(key);
     if(typeof LandscapeArt==='undefined')return null;
     const name=LandscapeArt.files[r-1],rc=LandscapeArt.at[r]&&LandscapeArt.at[r][key];
     if(!name||!rc)return null;if(!IMG[name])img(name);if(!have(name))return null;
@@ -11,7 +23,8 @@
     const s={c,ax:anchor?anchor[0]/K:lw(c)/2,ay:anchor?anchor[1]/K:lh(c)-1};LANDSCAPE_IMAGES.set(id,s);return s;
   }
   function landscapeEntry(o,foot,actors,now) {
-    const s=landscapePiece(o.r,o.key);if(!s)return null;
+    const s=landscapePiece(o.r,o.key)||(o.fallbackKey&&o.fallbackKey!==o.key?landscapePiece(o.r,o.fallbackKey):null);
+    if(!s)return null;
     const scale=o.scale||1,w=lw(s.c)*scale*(o.width||1),h=lh(s.c)*scale;
     const originX=o.flip?w-s.ax*scale*(o.width||1):s.ax*scale*(o.width||1),originY=s.ay*scale;
     const x=o.x*T+8-originX,y=foot-originY;

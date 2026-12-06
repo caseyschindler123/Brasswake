@@ -31,12 +31,19 @@ test('regional architect shops have native doors, interior vendors and chart app
       }
       if(!found||e.venueId!==b.plan.id)throw Error('Architect counter has no path in region '+r);
       Scene.hop(...world(d.outside));
-      return {outside:world(d.outside),marker:place?.at,door:world(d),inside,path:found,name:e.name};
+      return {outside:world(d.outside),marker:place?.at,door:world(d),inside,path:found,name:e.name,
+        painted:!!e.npcLook,hasCounter:b.furniture.some(f=>f.fit?.[0]==='Drafting counter')};
     },r);
     expect(site.marker).toEqual(site.outside);
+    expect(site.painted).toBe(true);
+    expect(site.hasCounter).toBe(true);
     await frame.waitForFunction(()=>Scene.debug().viewSettled);
     await drivePath(frame,[site.door,site.inside,...site.path],false);
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.path.at(-1)||site.inside);
+    expect(await frame.evaluate(r=>{
+      const {world,regionalBuildingCache}=Scene.debug();
+      return regionalBuildingCache().architectWorkwall(world.blds.find(b=>b.plan?.id==='architect-'+r));
+    },r)).toBe(true);
     const tap=await frame.evaluate(r=>{
       const {zoom}=Scene.debug(),e=Scene.find(e=>e.kind==='architect'&&e.r===r);
       const [x,y]=Scene.projectGround(e.fx+.5,e.fy+.5);
@@ -213,16 +220,23 @@ test('solid town shutters appear edge-on on both street faces and prop open over
     return scans;
   });
   const needed=new Set(['east','south','awning']);
+  let closedSeen=0;
   for(const at of places){
     await frame.evaluate(at=>Scene.hop(...at),at);
     await frame.waitForFunction(()=>Scene.debug().viewSettled);
     const visible=await frame.evaluate(()=>{
       const {regionalWindows}=Scene.debug(),box=document.querySelector('#stage').getBoundingClientRect();
-      return regionalWindows().apertures.filter(w=>w.mode==='ajar'||w.mode==='awning').filter(w=>
+      const apertures=regionalWindows().apertures,closed=Scene.townCatalogAudit().closedWindows;
+      const exposed=closed.filter(s=>apertures.some(w=>w.b.plan.id===s.building&&w.id===s.id));
+      const open=apertures.filter(w=>w.mode==='ajar'||w.mode==='awning').filter(w=>
         w.pixel.every(([x,y])=>x>20&&x<box.width-20&&y>20&&y<box.height-60))
         .map(w=>({side:w.side,mode:w.mode,id:w.b.plan.id,pixel:w.pixel}));
+      return {open,closed:closed.length,exposed};
     });
-    for(const target of visible){
+    expect(visible.exposed).toEqual([]);
+    if(!closedSeen&&visible.closed)await screenshot(page,info,'closed-shutter-street');
+    closedSeen+=visible.closed;
+    for(const target of visible.open){
       const key=target.mode==='awning'?'awning':target.side;
       if(!needed.delete(key))continue;
       await screenshot(page,info,'solid-shutters-'+key);
@@ -231,6 +245,7 @@ test('solid town shutters appear edge-on on both street faces and prop open over
     if(!needed.size)break;
   }
   expect([...needed]).toEqual([]);
+  expect(closedSeen).toBeGreaterThan(0);
   expect(errors).toEqual([]);
 });
 

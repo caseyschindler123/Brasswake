@@ -16,7 +16,11 @@ const Landscape = (() => {
   function tree(x,y,r=1,biome=r) {
     const grove=field(x/11,y/11,271),species=hash(x,y,272)<(r===4?.28:r===8?.55:.42)?1:0;
     const age=hash(x,y,273),stage=age<.13?0:age<.37?1:age<.91?2:3;
-    return {x,y,r,species,stage,key:'tree'+(species*4+stage),
+    const fallbackKey='tree'+(species*4+stage),variant=hash(x,y,289);
+    const key=r===6&&species===0&&stage>=2&&variant<.58
+      ? variant<.31?'tree-shelfcap':'tree-inkcap'
+      : fallbackKey;
+    return {x,y,r,species,stage,key,fallbackKey,
       scale:(.9+hash(x,y,274)*.2)*(r===6?.87:1),width:.91+hash(x,y,275)*.18,
       flip:hash(x,y,276)<.5,phase:hash(x,y,277)*Math.PI*2,
       grove,biome,bird:stage>1&&r!==6&&hash(x,y,278)<.045};

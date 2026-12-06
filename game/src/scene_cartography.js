@@ -203,9 +203,13 @@
       from: named.get(chartFerryId(ferry.id, 'from')).at, to: named.get(chartFerryId(ferry.id, 'to')).at }));
     m.cartography = { destinations, named, ferryLinks, navigator: Navigation.create(m.w, m.h, (x, y) => chartRouteOpen(m, x, y), (x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny)) };
     const signs = [];
+    const streetFixtures=m.ents.filter(e=>['farmbookseller','farmnursery','farmmarket','board','stallkeep'].includes(e.kind));
     function sign(r, x, y, ids, radius, name, predicate = roads) {
       const at = nearest(x, y, radius, (xx, yy) => predicate(xx, yy) &&
-        !m.ents.some(e => e.x === xx && e.y === yy) && !m.props.some(p => p.x === xx && p.y === yy));
+        !streetFixtures.some(e=>{
+          const dx=xx-e.x,dy=yy-e.y;
+          return Math.abs(dx-dy)<2.1&&Math.abs(dx+dy)<3.1;
+        })&&!m.ents.some(e => e.x === xx && e.y === yy) && !m.props.some(p => p.x === xx && p.y === yy));
       const targets = ids.filter(id => named.has(id));
       if (!at || !targets.length) return;
       const nearby = signs.find(sign => Math.abs(sign.x-at[0])+Math.abs(sign.y-at[1]) <= 5 &&
@@ -335,15 +339,57 @@
     return out;
   }
 
+  const roadPostAxes=[[0,1],[1,0],[-1,0],[0,-1]];
+  const roadPostHeight=[1.89,2.49,2.19,1.58];
+  function roadPostVariant(region,directions) {
+    const wood=architecturePiece(region,'post_inner');
+    if(!wood)return null;
+    const atlasKey='solid-road-post:'+region+':'+directions.join('');
+    if(ACUT[atlasKey])return ACUT[atlasKey];
+    const canvas=mk(168,156),g=canvas.getContext('2d');
+    canvas.hr=1;g.scale(K,K);
+    const pr=(x,y,z)=>[28+T*(x-y),48+T*(x+y)*.5-TALLY_METRE*z];
+    regionalBox(g,pr,architecturePiece(region,'foundation'),-.18,-.18,.36,.36,0,.15,'#847561');
+    regionalBox(g,pr,wood,-.070,-.070,.14,.14,.12,2.76,'#745333');
+    regionalBox(g,pr,wood,-.095,-.095,.19,.19,2.67,2.78,'#896742');
+    for(const heading of directions.slice().sort((a,b)=>roadPostHeight[a]-roadPostHeight[b])){
+      const [dx,dy]=roadPostAxes[heading],z=roadPostHeight[heading],far=1.21;
+      const poly=[[.012,-.13],[far-.34,-.13],[far-.34,-.247],[far,0],
+        [far-.34,.247],[far-.34,.13],[.012,.13]];
+      const p=(u,v,side)=>pr(dx*u-dy*side,dy*u+dx*side,z+v);
+      const side=dx-dy>0?.07:-.07,face=poly.map(([u,v])=>p(u,v,side));
+      const back=poly.map(([u,v])=>p(u,v,-side));
+      for(let i=0;i<face.length;i++){
+        const j=(i+1)%face.length;
+        harbourFill(g,[back[i],back[j],face[j],face[i]],i>1&&i<5?'#a28150':'#68482c');
+      }
+      g.save();g.beginPath();regionalPath(g,face);g.clip();
+      regionalFace(g,wood,p(0,.247,side),p(far,.247,side),p(0,-.247,side),'#957248',heading===0||heading===2?.16:.06);
+      harbourLine(g,[p(.13,.077,side),p(far-.34,.08,side),p(far-.07,.004,side)],'#dcba7b',.55);
+      harbourLine(g,[p(.10,-.09,side),p(far-.38,-.09,side),p(far-.05,-.01,side)],'#3b2b1b',.55);
+      for(const u of [.15,.25]){
+        const [x,y]=p(u,0,side);
+        g.fillStyle='#3b2f26';g.fillRect(x-.58,y-.6,1.12,1.19);
+        g.fillStyle='#c0a67a';g.fillRect(x-.54,y-.59,.48,.42);
+      }
+      g.restore();
+    }
+    return ACUT[atlasKey]={c:canvas,ax:28,ay:48};
+  }
   function roadSignArt(e,projected=false) {
     const cache=projected?'projectedSignArt':'signArt';
     if (e[cache]) return e[cache];
     if (map !== world || !world?.cartography) return null;
-    const image = img('cartography/boards.webp');
-    if (!image.ok) return null;
     const directions = [...new Set(cartographySign(e).map(arm=>arm.heading))].sort();
     if (!directions.length) return null;
-    const key = (projected?'projected-board:':'board-sign:')+directions.join('');
+    if(projected){
+      const variant=roadPostVariant(e.r,directions);
+      if(variant)e[cache]=variant;
+      return variant;
+    }
+    const image = img('cartography/boards.webp');
+    if (!image.ok) return null;
+    const key = 'board-sign:'+directions.join('');
     if (ACUT[key]) return (e[cache]=ACUT[key]);
     const post = worldProp('road_sign');
     if (!post?.c) return null;
@@ -352,13 +398,6 @@
     // Extract the foot of the existing painted post, excluding its generic board.
     g.drawImage(post.c,post.c.width*.42,post.c.height*.50,post.c.width*.18,post.c.height*.48,57,31,13,78);
     for (const [index,direction] of directions.entries()) {
-      if(projected){
-        // South/east arms descend left/right. North/west arms point uphill.
-        const right=direction===1||direction===3, slope=direction===1||direction===2?.5:-.5;
-        g.save();g.translate(63,18+index*13);g.transform(1,slope,0,1,0,0);
-        g.drawImage(image.im,(right?1:0)*96,0,96,72,right?-2:-53,-9,55,27);
-        g.restore();continue;
-      }
       const x = direction===1 ? 59 : direction===2 ? 5 : 32;
       const cell = [3,1,0,2][direction];
       g.drawImage(image.im,cell*96,0,96,72,x,5+index*16,61,38);

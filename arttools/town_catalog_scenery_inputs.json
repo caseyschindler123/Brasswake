@@ -1,0 +1,59 @@
+{
+  "sources": [
+    {
+      "file": "exec-4ead095a-a03e-4ef4-92d7-1576efb17901.png",
+      "sha256": "b319cb6c2c651d00381553697aa4f58e1713b93d2bc36f8151be9e9206a14e36",
+      "shapes": [
+        [
+          "shelfcap",
+          0,
+          144,
+          188
+        ]
+      ]
+    },
+    {
+      "file": "exec-d8cd8aab-bee1-4ba4-8129-c2bfa66f3813.png",
+      "sha256": "abefd1841dff14dddb1b5dc27549c1b958576f5b49a99a1c96f646659e070580",
+      "shapes": [
+        [
+          "inkcap",
+          0,
+          156,
+          169
+        ]
+      ]
+    },
+    {
+      "file": "exec-18016956-93c3-4f8d-a818-791df03f16d9.png",
+      "sha256": "0d84ade79ccf0b69e3671e497dd8cd3afae81d0155a0ea98e2771d00757b81d5",
+      "grid": 2,
+      "shapes": [
+        [
+          "rock0",
+          0,
+          66,
+          111
+        ],
+        [
+          "rock1",
+          1,
+          88,
+          105
+        ],
+        [
+          "rock2",
+          2,
+          60,
+          123
+        ],
+        [
+          "rock3",
+          3,
+          76,
+          116
+        ]
+      ]
+    }
+  ]
+}

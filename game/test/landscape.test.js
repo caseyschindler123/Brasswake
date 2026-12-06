@@ -62,12 +62,16 @@ test('farm orchards use aligned existing trunks without introducing or moving ph
 
 test('every regional family has two species and four distinct growth stages with stable shape variation',()=>{
   for(let r=1;r<=8;r++){
-    const keys=new Set(),scales=new Set(),widths=new Set();
+    const stages=new Set(),variants=new Set(),scales=new Set(),widths=new Set();
     for(let x=0;x<1000;x++){
-      const t=Landscape.tree(x,31,r);keys.add(t.key);scales.add(t.scale);widths.add(t.width);
+      const t=Landscape.tree(x,31,r);stages.add(t.fallbackKey);scales.add(t.scale);widths.add(t.width);
+      if(t.key!==t.fallbackKey){
+        assert.equal(r,6);assert.equal(t.species,0);assert.ok(t.stage>=2);variants.add(t.key);
+      }
       assert.deepEqual(t,Landscape.tree(x,31,r));assert.ok(t.scale>=.78&&t.scale<=1.1);assert.ok(t.width>=.91&&t.width<=1.09);
     }
-    assert.equal(keys.size,8);assert.ok(scales.size>900);assert.ok(widths.size>900);
+    assert.equal(stages.size,8);assert.ok(scales.size>900);assert.ok(widths.size>900);
+    assert.deepEqual([...variants].sort(),r===6?['tree-inkcap','tree-shelfcap']:[]);
   }
 });
 
