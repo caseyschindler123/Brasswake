@@ -66,103 +66,218 @@
   const SHIP_SHORE = Prologue.gangplank[0];
   const SHIP_PIER_WIDTH = 3;
   const shipArrived = () => map.ship.phase === 'arrival';
-  const shipOpening = (x,y) => shipArrived() && Prologue.plank(x,y);
   const shipProject = (x,y,z=0) => tallyView.project(x,y,z);
-  function shipEdges() {
-    const edges=[];
-    for (let y=5;y<30;y++) for (let x=5;x<13;x++) {
-      if (!Prologue.hull(x,y)) continue;
-      for (const [dx,dy,a,b] of [
-        [-1,0,[x,y],[x,y+1]], [1,0,[x+1,y+1],[x+1,y]],
-        [0,-1,[x+1,y],[x,y]], [0,1,[x,y+1],[x+1,y]]
-      ]) if (!Prologue.hull(x+dx,y+dy)) edges.push({x,y,dx,dy,a,b});
+  // Each station clears the outermost walkable tile as the deck widens.
+  // The extra paint at the tapered ends is outside the collision footprint.
+  const SHIP_STATIONS = [
+    [4.05,9.4,9.6], [4.8,8.85,10.15], [6,7.97,11.04], [7,7.92,11.08],
+    [9,6.95,12.05], [12,5.95,13], [15,4.96,13], [18,4.96,13], [19,4.96,13],
+    [27,4.96,13], [28,5.66,13], [30,5.96,13], [30.38,6.22,12.75]
+  ];
+  const shipTimberPatterns = new Map();
+  function shipTimber(g, colour) {
+    if (shipTimberPatterns.has(colour)) return shipTimberPatterns.get(colour);
+    const palettes={
+      deck:['#a77b4e','#ba8e5d','#b28454','#a87c50','#b58a59','#ad8154'],
+      pier:['#796047','#917558','#87684c','#957554','#81674c','#9b7e5d'],
+      ramp:['#967145','#ad8553','#a27c4d','#947044','#aa8352','#9c7749']
+    };
+    const tile=mk(72,252),paint=tile.getContext('2d'),q=rng(752);
+    const colours=palettes[colour];
+    for (let i=0;i<colours.length;i++) {
+      const x=i*12,joint=(i*47+28)%252;
+      paint.fillStyle=colours[i];paint.fillRect(x,0,12,252);
+      paint.fillStyle='#493426';paint.fillRect(x,0,1,252);paint.fillRect(x,joint,12,1);
+      paint.fillStyle='#f0cd9366';paint.fillRect(x+1,0,1,252);paint.fillRect(x+1,joint+1,10,1);
+      for (let j=0;j<11;j++) {
+        const u=x+2+q()*9,v=q()*252,h=12+q()*42;
+        paint.fillStyle=j%2?'#edc38939':'#573b272f';
+        paint.fillRect(u,v,1,h);
+        if(v+h>252)paint.fillRect(u,0,1,v+h-252);
+      }
+      paint.fillStyle='#473e32';paint.fillRect(x+3,joint+4,1.5,1.5);paint.fillRect(x+9,joint+4,1.5,1.5);
     }
-    return edges;
+    const pattern=g.createPattern(tile,'repeat');
+    shipTimberPatterns.set(colour,pattern);
+    return pattern;
   }
-  const SHIP_EDGES = shipEdges();
-  function shipSurface(g, material, x,y,w,d,z) {
-    const points=[shipProject(x,y,z),shipProject(x+w,y,z),shipProject(x+w,y+d,z),shipProject(x,y+d,z)];
-    harbourFill(g,points,'#a57b50');
-    if (material) shipQuad(g,material,shipRect(0,0,material.width,material.height),points);
+  function shipGroundPlane(g,x,y,z,scale,across) {
+    const a=shipProject(x,y,z),u=shipProject(x+1,y,z),v=shipProject(x,y+1,z);
+    const [h,w]=across?[v,u]:[u,v];
+    g.transform((h[0]-a[0])/scale,(h[1]-a[1])/scale,(w[0]-a[0])/scale,(w[1]-a[1])/scale,...a);
   }
-  function shipSide(g,wood,a,b,drop,hull=false) {
-    const top=[shipProject(...a),shipProject(...b)];
-    const points=[...top,shipProject(...b,-drop),shipProject(...a,-drop)];
-    harbourFill(g,points,'#5f3825');
-    if (wood) shipQuad(g,wood,shipRect(0,0,wood.width,wood.height),points);
-    if (hull) {
-      harbourFill(g,points,'#593723b8');
-      for (const z of [-.18,-.40,-.62]) {
-        harbourLine(g,[shipProject(...a,z),shipProject(...b,z)],'#39261e',1.2);
-        harbourLine(g,[shipProject(...a,z-.045),shipProject(...b,z-.045)],'#9b7148',.55);
+  function shipBoards(g,points,kind) {
+    g.save();
+    harbourFill(g,points,'#98744e');
+    g.clip();
+    shipGroundPlane(g,0,0,0,TS,false);
+    g.fillStyle=shipTimber(g,kind);
+    g.fillRect(-64*TS,-64*TS,128*TS,128*TS);
+    g.restore();
+  }
+  function shipWater(g,bounds,now) {
+    const [left,top,right,bottom]=bounds;
+    g.fillStyle='#2a657d';g.fillRect(0,0,vw,vh);
+    // Same painted material and native scale as Tallyport. Scroll one
+    // continuous plane with the current, anchored to the scene camera.
+    const material=gpat('deep');
+    if(material){
+      g.save();
+      shipGroundPlane(g,0,now/41000,-SHIP_DEPTH,TS,true);
+      g.fillStyle=material;
+      g.fillRect((top-3-now/41000)*TS,(left-3)*TS,(bottom-top+6)*TS,(right-left+6)*TS);
+      g.restore();
+      // A broader pass of the same painted waves breaks up the small repeat
+      // without adding visible grids or drawing separate crests per tile.
+      const swellScale=TS/1.67;
+      g.save();
+      shipGroundPlane(g,2.8,-1.6,-SHIP_DEPTH,swellScale,true);
+      g.globalAlpha=.31;
+      g.fillStyle=material;
+      g.fillRect((top-3)*swellScale,(left-4)*swellScale,(bottom-top+6)*swellScale,(right-left+7)*swellScale);
+      g.restore();
+      g.fillStyle='#284c5a24';g.fillRect(0,0,vw,vh);
+    }
+    if(shipArrived()){
+      // The reflected light fades out from the pier toward open water.
+      const a=shipProject(SHIP_SHORE,18,-SHIP_DEPTH);
+      const span=3.9*T;
+      const light=g.createLinearGradient(a[0]+span*.5,a[1]-span,a[0]-span*.5,a[1]+span);
+      light.addColorStop(0,'#69a29300');light.addColorStop(.48,'#69a29338');
+      light.addColorStop(.78,'#30575544');light.addColorStop(1,'#30575500');
+      g.fillStyle=light;g.fillRect(0,0,vw,vh);
+    }
+  }
+  const shipRim = (station,side,z=0) => shipProject(station[side],station[0],z);
+  function shipHull(g) {
+    const stations=SHIP_STATIONS;
+    const rim=side=>stations.map(s=>shipRim(s,side));
+    const waterline=stations.map(([y,left,right])=>shipProject(right+.15,y,-SHIP_DEPTH));
+    const shadow=stations.map(([y,left,right])=>shipProject(right+.54,y+.12,-SHIP_DEPTH));
+    harbourFill(g,[...waterline,...shadow.reverse()],'#172f394a');
+    const port=rim(1),starboard=rim(2);
+    shipBoards(g,[...port,...starboard.slice().reverse()],'deck');
+    const paint=worldPiece('ship_three');
+    const bottom=([y,left,right])=>shipProject(right-(right-left)*.065,y,-SHIP_DEPTH);
+    const side=[[...starboard],stations.map(bottom)];
+    harbourFill(g,[...side[0],...side[1].slice().reverse()],'#694830');
+    if(paint) {
+      // Sample the flagship's hand-painted strakes. Map them to the full
+      // length of the physical hull, keeping registration at station joins.
+      for (let i=1;i<stations.length;i++) {
+        const u=y=>480+(y-stations[0][0])*14;
+        const l=u(stations[i-1][0]),r=u(stations[i][0]);
+        shipQuad(g,paint,shipRect(l,574,r-l,122),[
+          starboard[i-1],starboard[i],side[1][i],side[1][i-1]]);
       }
     }
-    harbourLine(g,top,'#4c3020',1.3);
-    harbourLine(g,[shipProject(...a,-drop+.14),shipProject(...b,-drop+.14)],'#a97e46',.7);
+    harbourFill(g,[...starboard,...stations.slice().reverse().map(s=>shipRim(s,2,-.22))],'#233e63');
+    harbourLine(g,starboard,'#593e2b',1.35);
+    harbourLine(g,stations.map(s=>shipRim(s,2,-.22)),'#c29457',.72);
+    harbourLine(g,stations.map(s=>shipRim(s,2,-.49)),'#4f372b',.95);
+    harbourLine(g,side[1],'#293735',1.15);
+    const stern=stations.at(-1),a=shipRim(stern,1),b=shipRim(stern,2);
+    const c=shipProject(stern[2]-.4,stern[0],-SHIP_DEPTH),d=shipProject(stern[1]+.4,stern[0],-SHIP_DEPTH);
+    harbourFill(g,[a,b,c,d],'#684830');
+    if(paint)shipQuad(g,paint,shipRect(995,540,95,100),[a,b,c,d]);
+    harbourFill(g,[a,b,shipRim(stern,2,-.24),shipRim(stern,1,-.24)],'#233e63');
+    harbourLine(g,[shipRim(stern,1,-.24),shipRim(stern,2,-.24)],'#d1aa69',1.1);
+    harbourLine(g,[a,b],'#4d3427',1.7);
+  }
+  function shipDock(g,top,bottom) {
+    const x=SHIP_SHORE,edge=x+SHIP_PIER_WIDTH,y=Prologue.gangplank[1];
+    shipBoards(g,shipRect(x,top,SHIP_PIER_WIDTH,bottom-top).map(p=>shipProject(...p)),'pier');
+    harbourFill(g,[shipProject(edge,top),shipProject(edge,bottom),
+      shipProject(edge,bottom,-.70),shipProject(edge,top,-.70)],'#6e5140');
+    for(const z of [-.12,-.31,-.63])
+      harbourLine(g,[shipProject(edge,top,z),shipProject(edge,bottom,z)],z===-.12?'#b0946b':'#513c2f',1.1);
+    for(let row=Math.ceil(top/2.4)*2.4;row<bottom;row+=2.4){
+      const foot=shipProject(edge+.10,row,-.82),cap=shipProject(edge+.10,row,.14);
+      harbourLine(g,[foot,cap],'#544032',3.2);
+      harbourLine(g,[[foot[0]+.55,foot[1]],[cap[0]+.55,cap[1]]],'#937953',.7);
+    }
+    const from=13;
+    shipBoards(g,shipRect(from,y+.035,x-from,.93).map(p=>shipProject(...p)),'ramp');
+    for(const side of [.04,.96]){
+      const start=shipProject(from,y+side,.31),end=shipProject(x,y+side,.31);
+      harbourLine(g,[start,end],'#55402c',1.9);
+      harbourLine(g,[start,end],'#bd9866',.65);
+      for(const post of [from+.12,from+1.49,x-.09])
+        harbourLine(g,[shipProject(post,y+side),shipProject(post,y+side,.31)],'#745333',1.4);
+    }
+    for(const row of [y-1.65,y+2.65]){
+      const base=shipProject(x+.22,row),cap=shipProject(x+.22,row,.6);
+      harbourLine(g,[base,cap],'#553923',3.5);
+      harbourLine(g,[[cap[0]-1.8,cap[1]+1],[cap[0]+1.8,cap[1]+1]],'#d0b17c',1.3);
+    }
   }
   function shipBackdrop(g,now) {
-    const {project,unproject}=tallyView;
-    const corners=[[0,0],[vw,0],[0,vh],[vw,vh]].map(p=>unproject(...p,-SHIP_DEPTH));
+    const corners=[[0,0],[vw,0],[0,vh],[vw,vh]].map(p=>tallyView.unproject(...p,-SHIP_DEPTH));
     const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
-    g.fillStyle='#20536a';g.fillRect(0,0,vw,vh);
-    // Low-contrast bands and broken crests lie on the water plane.
-    for (let y=Math.floor(Math.min(...ys))-2;y<Math.max(...ys)+2;y++) {
-      for (let x=Math.floor(Math.min(...xs))-2;x<Math.max(...xs)+2;x++) {
-        const r=((x*137+y*67)**2%991)/991;
-        const swell=Math.sin(now/1700+x*.7+y*.43);
-        const a=project(x+r*.8,y+r*.7+swell*.11,-SHIP_DEPTH);
-        const b=project(x+r*.8+.14+r*.45,y+r*.7+swell*.11,-SHIP_DEPTH);
-        harbourLine(g,[a,b],r>.78?'#497987':r>.46?'#316379':'#214c63',r>.78?1:.65);
+    const bounds=[Math.min(...xs)-2,Math.min(...ys)-2,Math.max(...xs)+2,Math.max(...ys)+2];
+    // Wrap the drift at the art's period so long sessions stay covered.
+    const water=img('g/deep.webp');
+    const period=(water.im?.width||TS)/TS*41000;
+    shipWater(g,bounds,now%period);
+    shipHull(g);
+    if(shipArrived())shipDock(g,bounds[1],bounds[3]);
+  }
+  function shipRailLayers(list) {
+    for(const side of [1,2])for(let i=1;i<SHIP_STATIONS.length;i++){
+      const a=SHIP_STATIONS[i-1],b=SHIP_STATIONS[i];
+      if(side===2&&a[0]===18&&shipArrived())continue;
+      const count=Math.ceil(b[0]-a[0]);
+      for(let j=0;j<count;j++){
+        const at=t=>[a[side]+(b[side]-a[side])*t,a[0]+(b[0]-a[0])*t];
+        const from=at(j/count),to=at((j+1)/count);
+        const depth=from[0]+from[1]+.32;
+        list.push([depth,null,g=>{
+          const p=shipProject(...from,.42),q=shipProject(...to,.42);
+          harbourLine(g,[shipProject(...from),p],'#65482f',1.85);
+          harbourLine(g,[p,q],'#4c3527',2.3);
+          harbourLine(g,[shipProject(...from,.27),shipProject(...to,.27)],'#2b4b76',1.9);
+          harbourLine(g,[p,q],'#d2ac68',.92);
+        }]);
       }
-    }
-    const pier=worldPiece('pier'),edge=worldPiece('pier_edge');
-    const deck= pier && harbourDeckMaterial(pier);
-    for (let y=5;y<30;y++) {
-      const row=Array.from({length:8},(_,i)=>i+5).filter(x=>Prologue.hull(x,y));
-      shipSurface(g,deck,row[0],y,row.length,1,0);
-    }
-    for (const {x,y,a,b,dx,dy} of SHIP_EDGES) {
-      if ((dx>0||dy>0) && !shipOpening(x+dx,y+dy)) shipSide(g,edge,a,b,SHIP_DEPTH,true);
-    }
-    if (shipArrived()) {
-      for (let y=Math.floor(Math.min(...ys))-1;y<Math.max(...ys)+2;y++) {
-        const farEdge=SHIP_SHORE+SHIP_PIER_WIDTH;
-        shipSurface(g,pier,SHIP_SHORE,y,SHIP_PIER_WIDTH,1,0);
-        shipSide(g,edge,[farEdge,y],[farEdge,y+1],.70);
-      }
-      const y=Prologue.gangplank[1];
-      for (const row of [y-1.65,y+2.65]) {
-        const base=project(SHIP_SHORE+.22,row), cap=project(SHIP_SHORE+.22,row,.6);
-        harbourLine(g,[base,cap],'#553923',4);
-        harbourLine(g,[[base[0]+.8,base[1]],[cap[0]+.8,cap[1]]],'#b38959',1);
-        harbourLine(g,[[cap[0]-2,cap[1]+1],[cap[0]+2,cap[1]+1]],'#d0b17c',1.3);
-      }
-      for (let x=13;x<SHIP_SHORE;x+=.5) shipSurface(g,deck,x,y+.03,Math.min(.5,SHIP_SHORE-x),.94,0);
-      for (const side of [.03,.97]) harbourLine(g,[project(13,y+side,.16),project(SHIP_SHORE,y+side,.16)],'#674727',1.8);
     }
   }
   function shipLayers(list) {
-    for (const {x,y,dx,dy,a,b} of SHIP_EDGES) {
-      if (shipOpening(x+dx,y+dy)) continue;
-      list.push([x+y+(dx+dy>0?1.72:.24),null,g=>{
-        const cap=[shipProject(...a,.39),shipProject(...b,.39)];
-        harbourLine(g,cap,'#503624',2.3);
-        harbourLine(g,cap,'#bc9561',.9);
-        const post=shipProject((a[0]+b[0])/2,(a[1]+b[1])/2,.39);
-        harbourLine(g,[post,shipProject((a[0]+b[0])/2,(a[1]+b[1])/2)],'#765235',1.65);
-      }]);
-    }
+    shipRailLayers(list);
+    const stern=SHIP_STATIONS.at(-1);
+    list.push([stern[0]+stern[2],null,g=>{
+      const z=.38,from=shipRim(stern,1,z),to=shipRim(stern,2,z);
+      harbourLine(g,[from,to],'#563a28',2.8);
+      harbourLine(g,[shipRim(stern,1,.24),shipRim(stern,2,.24)],'#2b4b76',1.9);
+      harbourLine(g,[from,to],'#d2ac68',1);
+      for(let x=stern[1];x<=stern[2];x+=1.1)
+        harbourLine(g,[shipProject(x,stern[0]),shipProject(x,stern[0],z)],'#775239',1.9);
+    }]);
     for (const [i,y] of Prologue.masts.entries()) {
       list.push([9+y+1.35,null,g=>{
-        const height=i===1?4.5:3.4, x=9.5, cy=y+.5;
+        const height=i===1?5.9:4.6, x=9.5, cy=y+.5;
         const base=shipProject(x,cy), top=shipProject(x,cy,height);
-        const port=shipProject(x-1.8,cy,height-.32),starboard=shipProject(x+1.8,cy,height-.32);
-        harbourFill(g,[port,starboard,shipProject(x+1.54,cy,height-.74),shipProject(x-1.5,cy,height-.74)],'#c6b396');
-        for (const t of [-1.1,0,.9]) harbourLine(g,[shipProject(x+t,cy,height-.34),shipProject(x+t,cy,height-.72)],'#9f896a',.55);
-        harbourLine(g,[port,starboard],'#735238',1.8);
-        harbourLine(g,[base,top],'#5b3821',5);
-        harbourLine(g,[[base[0]+1,base[1]],[top[0]+1,top[1]]],'#bd9460',1.3);
-        for (const side of [-1,1]) harbourLine(g,[top,shipProject(x+side*2.65,cy+.7,.4)],'#95774f',.65);
+        const port=shipProject(x-1.95,cy,height-.62),starboard=shipProject(x+1.95,cy,height-.62);
+        const collar=shipRect(x-.3,cy-.29,.60,.58).map(p=>shipProject(...p,.12));
+        harbourFill(g,collar,'#725237');
+        harbourLine(g,[collar[2],collar[3]],'#b38a51',.75);
+        // Running rigging is tied to the rail and the lower shrouds.
+        for (const side of [-1,1]) for(const lead of [-.50,.63]) {
+          harbourLine(g,[top,shipProject(x+side*2.7,cy+lead,.40)],'#6b523a',.65);
+        }
+        for(const z of [height-1.56,height-2.38]) {
+          const reach=.28+(height-z)*.44;
+          harbourLine(g,[shipProject(x-reach,cy+.20,z),shipProject(x+reach,cy+.20,z)],'#856c4b',.6);
+        }
+        harbourLine(g,[port,starboard],'#49392b',2.55);
+        harbourLine(g,[base,top],'#533921',4.7);
+        harbourLine(g,[[base[0]+.9,base[1]],[top[0]+.9,top[1]]],'#ba905e',1.3);
+        // Lash the furled cloth to the yard at intervals.
+        const cloth=[port,shipProject(x-1.43,cy,height-.78),shipProject(x,cy,height-.91),
+          shipProject(x+1.43,cy,height-.79),starboard];
+        harbourLine(g,cloth,'#aa9272',2.7);
+        harbourLine(g,cloth,'#d4c19a',1.45);
+        for(const t of [-1.33,-.83,-.25,.36,.98,1.44])
+          harbourLine(g,[shipProject(x+t,cy,height-.58),shipProject(x+t,cy,height-.88)],'#7b6248',.58);
       }]);
     }
   }
@@ -170,15 +285,30 @@
     if (map.ship.phase !== 'rescue') return;
     const t=map.ents.find(e=>e.shipPerson==='tamsin');
     if (!t) return;
-    const hand=shipProject(t.fx+.24,t.fy+.5,.66);
-    const swimmer=shipProject(P.fx+.5,P.fy+.5,shipHeroElevation()+(map.ship.time<3.7?.16:.58));
-    harbourLine(g,[hand,[(hand[0]+swimmer[0])/2,(hand[1]+swimmer[1])/2+3],swimmer],'#e2c28b',1.25);
-    if (map.ship.time<3.7) {
-      const {time}=map.ship, r=.23+Math.sin(time*4)*.05;
-      const ring=Array.from({length:13},(_,i)=>{
-        const angle=i*Math.PI/6;
-        return shipProject(P.fx+.5+r*Math.cos(angle),P.fy+.5+r*Math.sin(angle),shipHeroElevation()+.04);
-      });
-      harbourLine(g,ring,'#a5ccd0',.85);
+    const hand=shipProject(t.fx+.25,t.fy+.51,.79);
+    const lead=shipProject(4.97,18.52,.48);
+    const submerged=map.ship.time<3.7;
+    const swimmer=shipProject(P.fx+.5,P.fy+.5,shipHeroElevation()+(submerged?.18:.56));
+    const crew=map.ents.find(e=>e.shipPerson==='crew');
+    const tail=crew&&shipProject(crew.fx+.4,crew.fy+.24,.62);
+    const taut=(a,b,sag)=>{
+      g.moveTo(...a);g.quadraticCurveTo((a[0]+b[0])/2,(a[1]+b[1])/2+sag,...b);
+    };
+    g.save();
+    g.beginPath();
+    if(tail)taut(tail,hand,4.2);
+    taut(hand,lead,1.2);
+    taut(lead,swimmer,2.15);
+    g.lineCap='round';
+    g.lineWidth=1.45;g.strokeStyle='#654f3a';g.stroke();
+    g.lineWidth=.77;g.strokeStyle='#d6ba86';g.stroke();
+    if(submerged) {
+      const time=map.ship.time,center=shipProject(P.fx+.53,P.fy+.5,shipHeroElevation()+.035);
+      const r=3.4+Math.sin(time*4)*.57;
+      for(const [scale,alpha] of [[1,.68],[1.64,.26]]){
+        g.beginPath();g.ellipse(center[0],center[1],r*scale,r*.31*scale,-.09,.17,Math.PI*1.20);
+        g.strokeStyle='rgba(193,221,206,'+alpha+')';g.lineWidth=.65;g.stroke();
+      }
     }
+    g.restore();
   }

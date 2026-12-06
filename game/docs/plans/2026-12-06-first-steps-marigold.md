@@ -22,3 +22,7 @@ The three prologue rule tests cover legal deck cells, the saved gangplank endpoi
 ## Release
 
 Queue locally with the SQL lesson commit as a prerequisite. The combined cargo and dojo check belongs to the First Steps integration playthrough.
+
+## Harbor visual follow-up
+
+The ship uses Tallyport’s painted deep-water texture on a continuous plane with a second, broader pass to vary the swell. Each timber surface has continuous board seams and staggered joints. The rebuilt hull follows a gentler taper, with furled sails, rigging and the rescue line tied into the scene. The playable hull and crossing remain the original tile layout. A geometry check verified the painted outline covers all 163 hull cells. The navy and gold trim matches the colors visible on the docked Marigold. Phone and desktop Chromium passed the ordinary crossing and the 120 ms frame-burst case. A local 390 × 720 Chromium draw probe measured median synchronous draw time of 2.4 ms before the follow-up and 1.1 ms after it. This sample does not measure device frame rate.
