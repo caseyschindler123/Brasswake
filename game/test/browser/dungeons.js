@@ -194,7 +194,7 @@ test('dungeon strata keep opaque, aligned joins at native and fractional zoom, i
     const canvas=mk(320,260),g=canvas.getContext('2d',{willReadFrequently:true});
     let tested=0;
     const defects=[];
-    for(const r of [4,6,8])for(const axis of [0,1])for(const zoom of [.7,1,1.37,2.2]){
+    for(const r of [4,6,7,8])for(const axis of [0,1])for(const zoom of [.7,1,1.37,2.2]){
       const m={r,f:0,layout:{height:5.8,theme:{alternate:'#49382e'}}};
       const natural=r!==8;
       stock=natural?material:ashlar;
@@ -204,8 +204,9 @@ test('dungeon strata keep opaque, aligned joins at native and fractional zoom, i
         g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,canvas.width,canvas.height);
         g.translate(x,y);g.scale(zoom,zoom);
         for(let i=0;i<2;i++){
+          const ridge=r===6||r===7?{crown:i===0?.25:-.25,shelf:i===0?.5:.125,notch:i===0?.25:.125}:null;
           const face=paint(m,heights[i],axis,-1,6+(natural?i:0),false,natural,
-            heights[i+1],false,natural?3:0,0,0,null,3);
+            heights[i+1],false,natural?3:0,0,0,null,3,ridge);
           g.drawImage(face.canvas,width*i-face.x,8*i-face.y,face.width,face.height);
         }
         return g.getImageData(0,0,canvas.width,canvas.height).data;
@@ -225,7 +226,7 @@ test('dungeon strata keep opaque, aligned joins at native and fractional zoom, i
     }
     return {tested,defects};
   },renderer);
-  expect(result.tested).toBe(504);
+  expect(result.tested).toBe(672);
   expect(result.defects).toEqual([]);
 });
 

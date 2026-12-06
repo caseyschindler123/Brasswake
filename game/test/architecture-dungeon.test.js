@@ -104,6 +104,54 @@ test('shore deposits and roots stay on their own cached top plane',()=>{
   assert.ok(painted>1000);
 });
 
+test('rock relief shares its vertices through bends and clears the stair surrounds',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const relief=vm.runInNewContext(source+'\ndiagonalRidge',{});
+  let varied=0;
+  for(const r of [6,7])for(let f=0;f<4;f++){
+    const layout=Dungeons.build(r,f),m={r,f,layout};
+    for(let y=1;y<layout.h-1;y++)for(let x=1;x<layout.w-1;x++){
+      const east=relief(m,x,y,0),south=relief(m,x,y,1);
+      if(east&&south){
+        assert.equal(east.a,south.a);
+        const along=relief(m,x+1,y,0),bend=relief(m,x+1,y,1);
+        if(along)assert.equal(east.b,along.a);
+        if(bend)assert.equal(east.b,bend.a);
+        if(east.crown||east.notch!==south.notch||east.a!==east.b)varied++;
+      }
+      for(const axis of [0,1]){
+        const reach=Math.min(...layout.flights.map(({center})=>
+          Math.hypot(x+(1-axis)*.5-center[0],y+axis*.5-center[1])));
+        if(reach<2)assert.equal(relief(m,x,y,axis),null);
+      }
+    }
+  }
+  assert.ok(varied>1000);
+});
+
+test('Tanglewarren shelf varies across a run and keeps paint on the wet side of both normals',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
+  const {diagonalBankApron,diagonalBankFace,diagonalBankReach}=vm.runInNewContext(source+
+    '\n({diagonalBankApron,diagonalBankFace,diagonalBankReach})',{TS:48});
+  const m={r:4,f:3,layout:{ledgeDepth:.52}};
+  const width=Array.from({length:25},(_,i)=>diagonalBankReach(m,3+i,8));
+  assert.ok(Math.max(...width)-Math.min(...width)>.25);
+  assert.ok(width.every((n,i)=>!i||Math.abs(n-width[i-1])<.23));
+  for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const point=(x,y)=>assert.ok(x>=144&&x<=192&&y>=240&&y<=288);
+    const g={beginPath(){},closePath(){},fill(){},moveTo:point,lineTo:point};
+    diagonalBankApron(g,m,3,5,dx,dy,null);
+  }
+  for(const [dx,dy] of [[1,0],[0,1]]){
+    const a=diagonalBankFace(m,[[3,5],[3+dx,5+dy]]);
+    const b=diagonalBankFace(m,[[3+dx,5+dy],[3+2*dx,5+2*dy]]);
+    assert.deepEqual(a[2],b.at(-1));
+    assert.ok(a.slice(2).every(([,,z])=>z<0&&z>-m.layout.ledgeDepth));
+    assert.equal(a[0][2],0);
+    assert.equal(a[1][2],0);
+  }
+});
+
 test('bank and crest dressing stays within surveyed water and stone, with space around flights',()=>{
   const source=fs.readFileSync(path.join(__dirname,'../src/scene_dungeon_diagonal.js'),'utf8');
   const sites=vm.runInNewContext(source+'\ndiagonalDetailSites',{});
