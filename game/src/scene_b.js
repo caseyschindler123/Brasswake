@@ -2437,6 +2437,35 @@
     cached.set(key,c);if(cached.size>24)cached.delete(cached.keys().next().value);
     return c;
   }
+  function drawIllustrated(e,bx,by,depth,now,list) {
+    if (e.dead || e.dying != null) return false;
+    const entry = IllustratedCreatureView.artFor(e,Dungeons.species);
+    if (!entry) return false;
+    const moving = e.tx != null;
+    const physical = e.npcLook ? npcPose(e).direction : (FACING_D8[e.dir] ?? 0);
+    const facing = tallyView ? tallyFacing(physical) : physical;
+    const distance = (e.wd || 0)*Math.hypot(1,tallyView?.c || 0);
+    const combat = e.chase ? e.combat : null;
+    const image = IllustratedCreatureView.sample(entry,facing,moving,distance,combat,now);
+    if (!image) return false;
+    const sc = entry.displayScale || 1;
+    const x = bx-image.originX/K*sc;
+    const y = by-image.originY/K*sc+1;
+    const stable = entry.bounds[facing];
+    const factor = sc/K;
+    const [lo,hi,top,bottom] = stable;
+    e.rendered = {creature:true,headX:bx+(lo+hi)/2*factor,topY:by+1+top*factor,
+      left:bx+lo*factor,right:bx+hi*factor,bottom:by+1+bottom*factor,
+      leftX:bx+lo*factor,rightX:bx+hi*factor};
+    if(entry.shadow && e.kind!=='estateanimal'){
+      const shadow = NativeCreatureView.shadow(IllustratedCreatureView.directions[facing]);
+      const scale = entry.shadow;
+      list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale/2+1,false,scale]);
+    }
+    list.push([depth+(bars.some(b=>b.e===e)?4000:0),image,x,y,false,sc,e.flash>0?1:0,1,0,null,null,combatEntity(e)]);
+    return true;
+  }
+
   function draw() { if (P && host.app) { const ak = artVer + JSON.stringify(host.app()); if (P.sv !== ak) { P.sv = ak;P.gaitProfile=paintedProfile(host.app()); P.spr = heroArt(); } }
     WORLD_BUILDING_CACHE.beginFrame();
     try {
@@ -2591,6 +2620,7 @@
         const shadow=humanShadow();
         list.push([depth-.1,shadow,bx-lw(shadow)/2,by-2]);
       }
+      if(!me && drawIllustrated(e,bx,by,depth,now,list)) return;
       if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list);return;}
       if (e.fs != null) { const c = fsCut(e.fs, e.ff | 0); if (c) list.push([depth, c, bx - lw(c) / 2 + (e.ox || 0), by - lh(c) + 2, !!e.flip]); else if (e.spr) list.push([depth, (e.spr.f || e.spr)[0], bx - 8, by - 15]); return; }
       if(pastureHorse(e)){
@@ -2603,7 +2633,9 @@
         return;
       }
       if (!e.spr) return;
-      const s = e.spr, moving = me ? (P.moving || P.path.length) && !locked : e.tx != null;
+      const binding = !me && !e.dead && IllustratedCreatureView.binding(e);
+      const s = (binding && artMob(binding,true)) || e.spr;
+      const moving = me ? (P.moving || P.path.length) && !locked : e.tx != null;
       const facing=me?(P.d8||0):(FACING_D8[e.dir]??0), pictureFacing=tallyView?tallyFacing(facing):facing;
       const direction = tallyView?Object.keys(FACING_D8)[pictureFacing]:e.dir || 'f', left = DIRV[direction]?.[0] < 0;
       const diagonal = !me && direction.length === 2;
@@ -3376,13 +3408,28 @@
       g.restore();
     }
   }
+  function illustratedMouth(e) {
+    if (IllustratedCreatureView.identity(e)!=='ashwing-dragon' || !IllustratedCreatureArt['ashwing-dragon']) return null;
+    const bearing = FACING_D8[e.dir] ?? 0;
+    const facing = tallyView ? tallyFacing(bearing) : bearing;
+    // Measured jaw centers at desktop play scale, relative to ground contact.
+    const [x,y] = [[0,-44],[-71,-56],[-79,-88],[-67,-131],[0,-141],[78,-126],[85,-97],[83,-36]][facing];
+    return [x/3,y/3];
+  }
+
   function drawCreatureFlights(g,ox,oy) {
-    for(const {attack,origin,at,end,age} of map.creatureFlights||[]){
+    for(const {attack,origin,at,end,age,artMouth} of map.creatureFlights||[]){
       const style=Effects.creatureSpell(attack.style);
       const lift=attack.type==='mark'?5:attack.burst?14+24*Math.max(0,1-age*2):14;
-      const [x,y]=tallyEffectPoint(at[0],at[1],lift,ox,oy);
+      let [x,y]=tallyEffectPoint(at[0],at[1],lift,ox,oy);
       const [sx,sy]=tallyEffectPoint(origin[0],origin[1],lift,ox,oy);
       const [ex,ey]=tallyEffectPoint(end[0],end[1],lift,ox,oy);
+      if (artMouth) {
+        const [gx,gy]=tallyEffectPoint(origin[0],origin[1],0,ox,oy);
+        const settle = Math.max(0,1-age/.24);
+        x+=(gx+artMouth[0]-sx)*settle;
+        y+=(gy+artMouth[1]-sy)*settle;
+      }
       g.save();g.translate(x,y);g.rotate(Math.atan2(ey-sy,ex-sx));
       if(style){
         if(attack.burst){

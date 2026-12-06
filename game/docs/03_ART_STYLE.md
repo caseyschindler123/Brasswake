@@ -74,6 +74,8 @@ World frames compose lazily through bounded caches and generated ground/head/han
 
 ## Creatures
 
+The illustrated creature work uses painted directional cels registered to a ground origin. Travel advances by world distance. Attack preparation, release and recovery follow the encounter's clocks. Keep the Icebound Guard's four walking and eight axe cels and Ashwing's six walking and six attack cels for every bearing. Keep the native wolf gait and successful insect cycles. The [production plan](plans/2026-12-05-illustrated-creature-motion.md) records local verification.
+
 The shipped creature controller reuses painted facings and distance-driven gaits. Alert, preparation and release move the body around the registered support point, with distinct weight shifts for casting, heavy blows, leaps and dragon attacks. Keep feet, flight baseline, shadow and selection bounds registered. Human opponents use their fitted action frames.
 
 Species-specific releases include physical shots, travelling spells, breath cones, a lightning line and aimed area effects. For example, the Rivet Thrower fires a physical shot, the Crystal Seer uses a lightning line, and the Ashwing Dragon hurls a slower bursting fireball. Use body pose, gathered magic, the released effect and its impact to communicate danger. Keep predictive ground marks and tactical coaching out of ordinary encounters. Solid cover stops a shot and damage resolves at impact. Passive, tamed and stable actors follow their own activity paths. [Creature attack definitions](../src/creature_attacks.js) · [Creature combat build and study](plans/2026-12-04-world-creature-combat.md)

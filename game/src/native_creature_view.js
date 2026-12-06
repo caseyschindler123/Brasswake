@@ -24,7 +24,11 @@ const NativeCreatureView = (() => {
       return page;
     }
     const [width,height] = entry.cell;
-    const bytes = width * height * 8 * (entry.attack ? 16 : 8) * 4;
+    const columns = entry.columns || (entry.attack ? 16 : 8);
+    const rows = entry.bearings?.length || 8;
+    const retainedFrames = entry.columns ? 8 : frameLimit;
+    const bytes = width * height * (rows * columns + (entry.columns ? Math.min(retainedFrames,rows*columns) : 0)) * 4;
+    if (bytes > limit) return null;
     let loaded = [...pages.values()].reduce((sum,item) => sum+item.bytes,0);
     for (const [url,old] of [...pages].sort((a,b) => a[1].used-b[1].used)) {
       if (loaded + bytes <= limit) break;
@@ -34,7 +38,7 @@ const NativeCreatureView = (() => {
       discard(url,old);
     }
     const image = new Image();
-    page = {image,bytes,used:tick,frames:new Map()};
+    page = {image,bytes,used:tick,frames:new Map(),retainedFrames};
     pages.set(entry.motion,page);
     image.src = 'art/'+entry.motion;
     return page;
@@ -61,17 +65,17 @@ const NativeCreatureView = (() => {
 
   function frame(entry, direction, index, tick) {
     if (index < 0) return null;
+    const row = (entry.bearings || keys).indexOf(direction);
+    if (row < 0) return null;
     const page = motionPage(entry,tick);
     if (!page?.image.complete || !page.image.naturalWidth) return null;
-    const row = keys.indexOf(direction);
-    if (row < 0) return null;
-    const key = row*16+index;
+    const key = row*(entry.columns || 16)+index;
     if (page.frames.has(key)) return page.frames.get(key);
     const [w,h] = entry.cell;
     const canvas = Object.assign(document.createElement('canvas'),{width:w,height:h,hr:1});
     [canvas.originX,canvas.originY] = entry.anchor;
     canvas.getContext('2d').drawImage(page.image,index*w,row*h,w,h,0,0,w,h);
-    if (page.frames.size === frameLimit) page.frames.delete(page.frames.keys().next().value);
+    if (page.frames.size === page.retainedFrames) page.frames.delete(page.frames.keys().next().value);
     page.frames.set(key,canvas);
     return canvas;
   }

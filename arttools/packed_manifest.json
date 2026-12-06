@@ -18265,5 +18265,41 @@
       1448,
       1263
     ]
+  },
+  {
+    "path": "art/creatures/illustrated/d72-walk.webp",
+    "size": 173680,
+    "sha256": "ed482e7aef37c87f670391026b27c88cbbb36d3045d6d33c90a46f7ee8b14876",
+    "dimensions": [
+      288,
+      672
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d72-attack.webp",
+    "size": 395010,
+    "sha256": "82355b9b23a174d152693a0996ffa038f6203e1f581f512094e54fd61c08c6e9",
+    "dimensions": [
+      768,
+      704
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/ashwing-dragon-walk.webp",
+    "size": 1448272,
+    "sha256": "f0caa29aad84622fc00590073858bed4213a56eb504cf221604f677ef27fcb92",
+    "dimensions": [
+      1308,
+      1392
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/ashwing-dragon-attack.webp",
+    "size": 1547916,
+    "sha256": "fa5efed0c005ece044d26607630747493ad43bb061c8bce1609687b7847c50dc",
+    "dimensions": [
+      1356,
+      1376
+    ]
   }
 ]

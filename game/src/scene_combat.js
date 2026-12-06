@@ -246,16 +246,22 @@
         const resolve=oldWindup&&(launches||attack?.type==='cone')?s.phase==='chase':canAttack&&!waiting;
         if(LiveCombat.advanceEnemy(s,dt,{canAttack:resolve},p)){
           s.striking=.34;
+          s.artReleased=true;
           const origin=[e.fx,e.fy], target=[P.fx,P.fy];
           if(launches){
-            (map.creatureFlights??=[]).push(LiveCombat.attacks.release(attack,origin,s.aim,e,s));
+            const flight = LiveCombat.attacks.release(attack,origin,s.aim,e,s);
+            if (typeof illustratedMouth === 'function') flight.artMouth = illustratedMouth(e);
+            (map.creatureFlights??=[]).push(flight);
             if(typeof creatureRelease==='function')creatureRelease(e,attack);
           }else if(attack?.type==='cone'){
             if(typeof creatureBreath==='function')creatureBreath(e,attack,s.aim);
             if(visible&&detectable&&LiveCombat.hitsPattern(pattern,origin,s.aim,target))
               host.combatHit?.(e,s,{attack,round:s.round-1});
           }else if(LiveCombat.hitsPattern(pattern,origin,s.aim,target))host.combatHit?.(e,s);
-        }else if(oldWindup&&!s.windup&&s.phase==='chase')s.striking=.34;
+        }else if(oldWindup&&!s.windup&&s.phase==='chase'){
+          s.striking=.34;
+          s.artReleased=false;
+        }
         if(!oldWindup&&s.windup){
           s.chargedAttack=attack;
           s.windupTotal=s.windup=attack?.windup??s.windup;
