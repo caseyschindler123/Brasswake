@@ -511,7 +511,7 @@
     const floor = dungeonChart();
     if (locked || !P || (!floor && (map !== world || !host.waypoint))) return;
     const chart = floor || world.cartography;
-    const step = floor ? dungeonChartGuide() : host.waypoint();
+    const step = floor ? dungeonChartGuide() : host.dojoGuide?.() || host.waypoint();
     if(!step || step.arrived){chart.compass=null;return;}
     const id=step.target?.id || step.id;
     if(chart.compass?.id!==id)chart.compass={id};
@@ -531,18 +531,22 @@
     }
     compass.time=now;
     // Keep the bearing next to the distance. Only its needle turns at corners.
-    const width=Math.min(264*dpr,ov.width-24*dpr);
-    const left=(ov.width-width)/2, needle=left+15*dpr;
+    const width=Math.min((step.tutorial?220:264)*dpr,ov.width-(step.tutorial?96:24)*dpr);
+    const left=step.tutorial?Math.max(84*dpr,(ov.width-width)/2):(ov.width-width)/2;
+    const needle=left+15*dpr;
     // Narrow play puts the action bar at the bottom. Keep the guide below the map and floor label.
     const narrow=ov.width<560*dpr || ov.width<ov.height;
-    const y=narrow?Math.min(128*dpr,ov.height*.45):ov.height-111*dpr;
+    // First landfall keeps its compass above both action-bar layouts and to
+    // the right of the map. Other waypoints retain their established placement.
+    const y=step.tutorial?(narrow?54:23)*dpr:narrow?Math.min(128*dpr,ov.height*.45):ov.height-111*dpr;
     o.save();
-    o.fillStyle='rgba(12,36,42,.92)';o.fillRect(left,y-13*dpr,width,26*dpr);
+    o.fillStyle=step.tutorial?'rgba(36,27,15,.94)':'rgba(12,36,42,.92)';o.fillRect(left,y-13*dpr,width,26*dpr);
+    if(step.tutorial){o.strokeStyle='#ad8450';o.lineWidth=dpr;o.strokeRect(left,y-13*dpr,width,26*dpr);}
     o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;o.textAlign='center';
     const label=step.waiting?'Finding route · '+step.name:step.distance?step.name+' · '+step.distance+' tiles':step.name;
-    o.fillStyle='#d1eff3';o.fillText(label,left+(width+22*dpr)/2,y+4*dpr,width-35*dpr);
+    o.fillStyle=step.tutorial?'#fbe7ab':'#d1eff3';o.fillText(label,left+(width+22*dpr)/2,y+4*dpr,width-35*dpr);
     o.translate(needle,y);o.scale(dpr,dpr);
-    o.lineWidth=2;o.strokeStyle='#173942';o.fillStyle='#a5e5f4';o.beginPath();
+    o.lineWidth=2;o.strokeStyle=step.tutorial?'#392719':'#173942';o.fillStyle=step.tutorial?'#f5cc68':'#a5e5f4';o.beginPath();
     if(step.waiting || compass.angle==null)o.arc(0,0,3,0,Math.PI*2);
     else{
       o.rotate(compass.angle);

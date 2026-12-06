@@ -104,7 +104,8 @@ for(const skip of [true,false]){
   });
 }
 
-test('an old dock checkpoint goes directly to the dojo introduction',async({page})=>{
+test('an old dock checkpoint goes directly to the dojo introduction and route compass',async({page},info)=>{
+  await page.setViewportSize({width:844,height:390});
   await page.addInitScript(()=>{
     const key='brasswake.acct.v9';
     if (localStorage.getItem(key)) return;
@@ -119,6 +120,21 @@ test('an old dock checkpoint goes directly to the dojo introduction',async({page
   await page.locator('[data-a=playslot][data-i="0"]').click();
   await expect(page.locator('#say')).toContainText('Odalys Brine');
   expect(await page.evaluate(()=>[__bw.S.gd,__bw.S.tut,Scene.inShip()])).toEqual([3,0,false]);
+  expect(await page.evaluate(()=>__bw.HOST.dojoGuide())).toBeNull();
+  await page.getByRole('button',{name:'Close conversation'}).click();
+  await expect.poll(()=>page.evaluate(()=>Scene.debug().map.cartography.compass?.id)).toBe('guide-dojo');
+  const route=await page.evaluate(()=>({step:__bw.HOST.dojoGuide(),dojo:Scene.spots().dojo1,
+    saved:__bw.S.cartography.waypoint}));
+  expect(route.step).toMatchObject({name:'Dojo',distance:expect.any(Number),tutorial:true});
+  expect(route.step.distance).toBeGreaterThan(12);
+  expect(route.step.at).not.toEqual(route.dojo);
+  expect(route.saved).toBeNull();
+  await screenshot(page,info,'landscape-dojo-compass');
+  await page.setViewportSize({width:390,height:720});
+  await expect(page.getByRole('button',{name:'Open map'})).toBeVisible();
+  await screenshot(page,info,'portrait-dojo-compass');
+  await page.getByRole('button',{name:'Journal'}).click();
+  expect(await page.evaluate(()=>__bw.HOST.dojoGuide())).toBeNull();
 });
 
 test('creation · class and name lead to appearance, and the saved character opens from a full-screen transition',async({page},info)=>{

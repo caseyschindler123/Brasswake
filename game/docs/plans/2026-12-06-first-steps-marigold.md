@@ -26,3 +26,7 @@ Queue locally with the SQL lesson commit as a prerequisite. The combined cargo a
 ## Harbor visual follow-up
 
 The ship uses Tallyport’s painted deep-water texture on a continuous plane with a second, broader pass to vary the swell. Each timber surface has continuous board seams and staggered joints. The rebuilt hull follows a gentler taper, with furled sails, rigging and the rescue line tied into the scene. The playable hull and crossing remain the original tile layout. A geometry check verified the painted outline covers all 163 hull cells. The navy and gold trim matches the colors visible on the docked Marigold. Phone and desktop Chromium passed the ordinary crossing and the 120 ms frame-burst case. A local 390 × 720 Chromium draw probe measured median synchronous draw time of 2.4 ms before the follow-up and 1.1 ms after it. This sample does not measure device frame rate.
+
+## Dock wayfinding follow-up
+
+The dojo compass appears after Tamsin’s introduction closes, with a bearing along a walkable route and the remaining tile count. Its position clears the landscape action bar and the portrait location label. It hides during conversation, panels, active combat and pursuit. It uses a temporary route and leaves the saved map waypoint untouched. The old dock checkpoint and compass passed in phone and desktop Chromium. The final phone run verified both 844 × 390 and 390 × 720 placements, and both captures were inspected.
