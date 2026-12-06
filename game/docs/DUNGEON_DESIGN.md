@@ -42,6 +42,14 @@ Keep the mouth of a descent visible across its full traversable width. At a fore
 
 Use the full collision radius for both sides of every change of floor. Check offset at the crossing line and transfer it only if the destination geometry clears the landing. Save fractional foot coordinates. Test immediate reversal and reloading on the landing. The Tallyport west-rail dojo case stays in the venue regression suite.
 
+## Water frontage, stair portals and captions
+
+Seat a wheel or crane with both feet on the same measured bearing. Use the actual water surface below the frame. Match a root crown, outcrop or glacial block to a shallow eroded collar and continue its contact face below the waterline. Keep the support inside the authored solid footprint and keep the adjoining route clear. Across natural boundaries, share vertex heights and carry material sampling around turns and along both exposed face orientations.
+
+Build the ascent portal as a dark recess in the backing wall above the upper landing, with readable returns and a sill joined to the stair. An exposed descent keeps the walking lip and the open width of the flight. Use vault furniture that fits the dungeon's materials and retain the saved claim state.
+
+Fit warning plates around actual HUD, player and viewport bounds, using the drawn plate as its tap target. Keep the area status clear of nearby actor nameplates. Verify the ascent and return, the plate and its target, and the area status with a named actor present at normal and magnified portrait, rotated phone and desktop sizes. Pair the [browser dungeon scenarios](../test/browser/dungeons.js) with opened captures of the relevant water, portal and vault views.
+
 ## Save and terrain contract
 
 Revision 6 layouts retain each entity ID, encounter identity, hunt placement group, surface approach, arrival flag, gate state, daily seal, reward and story record. Terrain values remain wall 0, dry 1, water or drop 2, hazard 3 and crossing 4. Closed gates add both movement and sight barriers. Territorial placements use the same tile system for collision, targeting, AI spawn homes and charts.

@@ -47,15 +47,15 @@ The engine/content test prints `ALL GOOD` on success. Node and Git are also requ
 1. `slice.py`: replay the manifest's boxes into working pieces, applying original alpha cleanup. Preserve recorded foot points, cell indices and other metadata. Whole backgrounds/ground, portrait quarters and mountain ranges keep their original handling. Mountain records contain final dimensions rather than crop boxes, so cleanup is repeated and its dimensions checked. Supported new IDs absent from the manifest use detection.
 2. `ui_pack.py`: menu frames, buttons, ornaments and textures.
 3. `pack.py`: main atlases, portraits, backdrops, ground, icons and coordinates. The historical C, X and Y building sheets are excluded from the rebuild. This includes the later 64-creature extension from `creature_manifest.json`: the original base atlases are decoded, extended and re-encoded in the original order, and the new coordinates are merged.
-4. `dojo_pack.py`: dojo fighters, halls, objects, portraits, prizes and story art. The historical exterior DX sheets are no longer required.
+4. `dojo_pack.py`: dojo fighters, objects, portraits, prizes and Sorrel’s note. Measured rooms use modular construction in place of the archived hall paintings.
 5. `body_pack.py`: bodies, hair, beards, head gear, weapons, equipment icons and paper-doll anchors. Existing stride and hood cleanup are retained.
 6. `kit_pack.py`: Tallyport interior textures, furniture and wall pieces.
 
 Required raw IDs are listed in `build_art.py` and returned by `required_inputs()`:
 
-- Main slicing uses the active crop records. Retired C01–22, X01–02, Y01–08 and DX01–02 stay in the historical inputs.
+- Main slicing uses the active crop records. Retired C01–22, X01–02, Y01–08, DX01–02, DI01–08, DJ01–02 and S04 stay in the historical inputs.
 - UI: UI01-04, UJ01-02, UK01-02 (8).
-- Dojo: DS01–37, DP01, DH01, DI01–08 and DJ01–03.
+- Dojo: DS01–37, DP01, DH01 and DJ03.
 - Body: HW01-50, HR01-50, HA01-30, HK01-10, HP01-10, HH01-12, HF01-06, HM01-06, HX01-02, HI01-02 (178).
 - Kit: KT02, KT04-06, KF01, KW01 (6); KT01/03 are present but not consumed.
 - Later creatures: MW01-08, ML01-04, MR01-02, MP01-02 and fallen MWD01-08, MLD01-04, MRD01-02, MPD01-02 (32 sheets, 64 creatures). The historical manifest's fallen_sheet labels use MW01D, but the files and original extension tool use MWD01.
@@ -74,10 +74,13 @@ python -I arttools/slice.py "<raw folder>" work/sliced new --manifest art/sliced
 
 - [Diagonal dungeon art](arttools/dungeon_diagonal_art.cjs) with [crop receipt](arttools/dungeon_diagonal_inputs.json). Use the repo-pinned Playwright Chromium and the original archived sheets. [Dungeon art direction](game/docs/03_ART_STYLE.md#diagonal-dungeon-materials)
 - [Painted outdoor approaches and direction boards](arttools/surface_art.py) with [source receipt](arttools/surface_art_inputs.json). Retained independent dungeon terrain, props and creature cuts use [the dungeon kit packer](arttools/dungeon_art.py). The former interior portal paintings and flat gate atlas are historical.
-- [Walk-in estate art](arttools/walk_in_estate_art.cjs) supplies catalogue previews and the level-camera façade. [Estate yard fixtures](arttools/estate_art.cjs) rebuild the fence kit, stable and tilled soil. The [side-fence packer](arttools/estate_fence_art.cjs) owns side rails and the corresponding post. [Measured estate materials](game/docs/03_ART_STYLE.md#buildings-homes-places)
+- [Walk-in estate registration](arttools/walk_in_estate_art.cjs) reads the archived facades and emits only geometry. Keep the 33 blueprint registrations, traces, heights and legacy door metadata. [Estate fixtures](arttools/estate_art.cjs) rebuild the retained soil and grain. The diagonal renderer draws physical stall rails. Archive recipes and the [perimeter kit receipt](arttools/estate_fence_source.json) document the old images. Build validation rejects the retired facade, fence and stable-kit output paths. [Measured estate materials](game/docs/03_ART_STYLE.md#buildings-homes-places)
+- [Creature Animation](game/docs/CREATURE_ANIMATION.md) gives the native directional and illustrated motion rebuild commands and required source receipts.
 - [Directional creature crops](arttools/creature_facings.py), [monster family art](arttools/monster_families.py), [fitted character packs](character-studies/production/README.md) and the [painted horse herd](game/docs/PAINTED_HORSES.md) each preserve their own source registrations. Use the command in the relevant handoff.
 
 Keep the source and generated paths listed by each packer. The legacy base pack and these newer packers cover different inputs. Use the [packed integrity checker](arttools/check_packed_art.js) on the final committed inventory.
+
+The world packer prunes the former palace, temple and city gate skyline cuts from the landmark atlas and keeps the lighthouse. The retired output guard also rejects the old dojo hall JPEGs and DJ01, DJ02 and S04 backdrops. Use archived inputs for provenance and the active packers for shipping outputs. [Retired art guard](game/retired-art.js)
 
 ## Validation and baseline
 

@@ -1,6 +1,6 @@
 # Brasswake: art style and art pipeline
 
-Last updated December 5, 2026. This guide owns image style, source preparation, packing and visual review. The [measured town method](TOWN_DESIGN.md) and [dungeon design](DUNGEON_DESIGN.md) own spatial rules. [Release history](RELEASE_HISTORY.md) records verified source identities and review limits. [Diagonal world and character entry](RELEASE_HISTORY.md#diagonal-world-and-character-entry) covers the current estate, dungeon, creature and creation changes.
+Last updated December 6, 2026. This guide owns image style, source preparation, packing and visual review. The [measured town method](TOWN_DESIGN.md) and [dungeon design](DUNGEON_DESIGN.md) own spatial rules. [Release history](RELEASE_HISTORY.md) records verified source identities and review limits.
 
 Use the [artwork review protocol](ART_REVIEW_PROTOCOL.md) for source, fit and play-scale evidence. The [verification workflow](05_CODING_WORKFLOW.md#choose-the-development-environment) distinguishes direct scene captures, ordinary movement and real audio or save checks. Choose coverage by the change and preserve the relevant physical entrance, grounded placement, and packed-art checks.
 
@@ -74,7 +74,7 @@ World frames compose lazily through bounded caches and generated ground/head/han
 
 ## Creatures
 
-The illustrated creature work uses painted directional cels registered to a ground origin. Travel advances by world distance. Attack preparation, release and recovery follow the encounter's clocks. Keep the Icebound Guard's four walking and eight axe cels and Ashwing's six walking and six attack cels for every bearing. Keep the native wolf gait and successful insect cycles. The [production plan](plans/2026-12-05-illustrated-creature-motion.md) records local verification.
+Painted directional cels use a fixed ground origin and the approved standing body. Travel advances by world distance. Attack preparation, release and recovery follow the encounter's clocks. Keep the native wolf gait and the existing insect cycles. Use the [creature animation guide](CREATURE_ANIMATION.md) for commission, packing and verification.
 
 The shipped creature controller reuses painted facings and distance-driven gaits. Alert, preparation and release move the body around the registered support point, with distinct weight shifts for casting, heavy blows, leaps and dragon attacks. Keep feet, flight baseline, shadow and selection bounds registered. Human opponents use their fitted action frames.
 
@@ -105,11 +105,11 @@ Existing four-direction walk sheets keep their painted gait phases, with a fores
 
 ## Buildings, homes, places
 
-All eight architect styles use registered foundations and regional material profiles for four house tiers. Aldermoot also offers the castle, for 33 blueprints. The shared outdoor camera projects the finished roof and wall planes, openings, floor cutaways, doors, fences, stalls, cultivated plots and placement preview from the physical estate. Use the standing player for scale. Keep stairs, furnishings and the movement boundary tied to the same plan as the façade. Existing irregular homes can keep their original footprint and door clearance. The shared modular kit renders legacy paintable houses.
+All eight architect styles use registered foundations and regional material profiles for four house tiers. Aldermoot also offers the castle, for 33 blueprints. The shared outdoor camera projects roofs, openings, floor cutaways, doors, physical stall rails, cultivated plots and placement previews. Use the standing player for scale. Keep stairs, furnishings and collision tied to the same plan as the façade. Existing irregular homes can keep their original footprint and door clearance. The shared modular kit renders legacy paintable houses.
 
-The released household sheet supplies reusable surface textures. Roof profile and pitch vary by town, while the tier sets storeys and window rows. The castle uses a stone terrace, twin slate rooflines and four crenellated towers. Older closed and open walk-in images still serve the catalogue and level-camera façade. Source crops and foundation traces remain recorded. [Diagonal household build](plans/2026-12-04-diagonal-households.md) · [Walk-in estate source history](plans/2026-12-03-walk-in-estates-and-coastal-property.md)
+The household sheets supply reusable surface textures. Roof profile and pitch vary by town, while the tier sets storeys and window rows. The castle uses a stone terrace, twin slate rooflines and four crenellated towers. Catalog and placement previews use measured geometry. Older closed and open facades are archived with their source crops. Their foundation traces and door registrations remain in the runtime. [Walk-in estate source history](plans/2026-12-03-walk-in-estates-and-coastal-property.md)
 
-Physical stalls reuse the reviewed painted rail, post, soil and stall pieces. Open house approaches use the common surface reveal. Independently projected roof fascia and gable assemblies keep overlaps attached to the roof; sound wall bays follow their own floor rhythms. Authored cedar, limestone, wattle and pine, rooted crop clumps and Four Fords diagonal fittings use the catalog material sheets described in the [source record](reference/housing-catalog-art-sources.md). Repack the side fence and post from [the source receipt](../../arttools/estate_fence_source.json) with `node arttools/estate_fence_art.cjs <image archive> <sharp@0.34.5 module directory>`. The historic C buildings, X bank, DX dojo and Y player-home sheets remain in source records. The active game uses measured façades, modular components and numeric legacy collision dimensions. [Art retirement](plans/2026-12-04-diagonal-art-retirement.md)
+Physical stalls use projected rails and posts with retained soil and bedding. The old property fence sprites and flat stable kit are archived. Open house approaches use the common surface reveal. Projected fascia and gable assemblies follow the roof, and window bays vary by floor. Authored cedar, limestone, wattle and pine, rooted crop clumps and Four Fords diagonal fittings use the [housing catalog source record](reference/housing-catalog-art-sources.md). [Town Design](TOWN_DESIGN.md#owned-estate-geometry) owns the current exterior and placement rules.
 
 - **Mountain ranges (U):** a whole massif filling a wide image. Its foot thins out to nothing so it can sit on any ground. No sky, no ground.
 - **Ground textures (V):** seamless and tileable, seen from directly above, no single large feature, even light. The left edge matches the right and the top matches the bottom.
@@ -261,7 +261,7 @@ The Suno restoration is released and verified at `b0a4067`: 11 former Suno conte
 
 ### Painted modular world architecture
 
-Released and verified at `639f24e`; see the closed [rollout plan](plans/2026-11-25-world-architecture.md) and [release history](RELEASE_HISTORY.md#painted-modular-world-and-dungeon-architecture).
+This historical release at `639f24e` introduced the underlying modular art kit. For present-day geometry and production, use [Town Design](TOWN_DESIGN.md) and [Dungeon Design](DUNGEON_DESIGN.md). [Original rollout and verification](RELEASE_HISTORY.md#painted-modular-world-and-dungeon-architecture)
 
 The approved modular finish now covers all eight regional families: Tallyport plaster/oak/clay, Brackwater weathered timber/reed, Haverly warm carved sandstone, Four Fords brick/oak/thatch, Cinderwick basalt/copper, Kell cave masonry/slate, Highwatch stone/timber/snow-edged slate and Aldermoot pale carved masonry/bronze. Shared geometry constructs walls, convex/recessed corners, directional eaves, roofs, fitted caps/terminals/valleys and matching upper storeys. Entrances use regional carved surrounds; no canopy covers their leaf. Mounted service plaques use regional wood and a recognizable symbol shared with the map. Chimneys sample the roof height and overlap its painted lip.
 

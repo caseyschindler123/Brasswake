@@ -1,5 +1,7 @@
 # Regional households and physical blueprints
 
+**Historical implementation record.** Physical blueprints and regional homes shipped in the [regional release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion). The fence, yard allocation and expansion proposals below were superseded by [open household ground](2026-12-05-open-household-ground-and-catalog.md). Use [Gameplay](../02_GAMEPLAY.md#10-houses) for current rules.
+
 Implemented in the housing worktree. Combined World verification and publication are pending. Complex because purchases and property placement cross slot and shared-world save boundaries. Baseline origin/main c09035be9f4c3a13f8d723c7f01ea135224f447b. Sol owns implementation in codex/regional-households. Coordinator owns integration, review and publication. Deliver every design and working yard.
 
 ## Evidence and constraints

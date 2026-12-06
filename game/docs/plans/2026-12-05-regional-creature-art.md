@@ -1,5 +1,7 @@
 # Regional creature art review and implementation plan · 5 December 2026
 
+**Historical roster audit.** The [regional release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion) shipped the approved essential sets. Optional or superseded proposals below remain historical. The [animation guide](../CREATURE_ANIMATION.md) owns current production practice.
+
 Planning baseline c09035be9f4c3a13f8d723c7f01ea135224f447b. Review by the regional release coordinator before implementation. The regional-batch directory contains the evidence named below. No gameplay changes, instructional overlays, save migrations or independent publication.
 
 ## Decision and evidence

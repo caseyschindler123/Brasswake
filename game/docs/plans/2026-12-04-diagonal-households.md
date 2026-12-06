@@ -1,5 +1,7 @@
 # Diagonal households
 
+**Later change.** The [regional release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion) removed property fencing and expansion, while preserving registered household assets. [Current house and farm rules](../02_GAMEPLAY.md#10-houses) supersede the fence and parcel directions below.
+
 Released on December 5, 2026 UTC in [the diagonal world update](../RELEASE_HISTORY.md#diagonal-world-and-character-entry). The build plan and local observations below are historical.
 
 Base e29cdb5. Preserve saved coordinates, footprint traces, doors, stairs, prices and the physical stall/taming contract. Use a shared camera weight near households and during placement. Keep dungeon camera activation independent.

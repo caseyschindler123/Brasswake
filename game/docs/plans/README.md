@@ -2,7 +2,15 @@
 
 Each dated file records its own scope, status, and evidence. Use the status at the top of the relevant plan and the exact [release record](../RELEASE_HISTORY.md) for published behavior. Current rules are in the [documentation index](../README.md).
 
-## Diagonal world batch
+## Regional release records
+
+- [Verified December 6 release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion)
+- Towns: [world rollout](2026-12-05-diagonal-world-rollout.md), [measured walks](2026-12-05-eight-walks.md), [atlas](2026-12-05-eight-walks.html) and [catalog fixes](2026-12-05-town-catalog-fixes.md)
+- Households: [regional blueprints and build record](regional-households.md), [early visual agreement](regional-style.md) and [open grounds and catalog revisions](2026-12-05-open-household-ground-and-catalog.md)
+- Dungeons: [regional depth and materials](2026-12-05-regional-dungeons.md) and [catalog feedback](2026-12-05-dungeon-catalog-feedback.md)
+- Creatures: [illustrated motion](2026-12-05-illustrated-creature-motion.md) and [roster audit](2026-12-05-regional-creature-art.md)
+
+## Earlier diagonal world batch
 
 - [Combined build and release plan](2026-12-04-diagonal-world-batch.md)
 - [Diagonal houses, farms and taming](2026-12-04-diagonal-households.md)

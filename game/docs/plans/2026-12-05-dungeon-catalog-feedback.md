@@ -1,5 +1,7 @@
 # Dungeon catalog feedback
 
+**Released December 6, 2026.** See the [regional release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion) for exact verification and [Dungeon Design](../DUNGEON_DESIGN.md#water-frontage-stair-portals-and-captions) for current practice.
+
 Casey reviewed the frozen regional catalog at cf3a16a. This follow-up covers dungeon visuals, supports and warning plates. The scope is complex because the same measured portal must agree across 32 physical floors, foreground masks and responsive HUD layouts. The work uses the existing terrain, travel, gates and reward rules.
 
 | View | Acceptance check | Implementation | Verification |

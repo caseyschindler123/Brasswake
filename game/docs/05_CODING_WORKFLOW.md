@@ -107,6 +107,8 @@ Hosted smoke always runs for game publication, with affected audio/battle/arriva
 
 Follow the exact commit through deployment and hosted verification. Open the relevant captures. Update affected current descriptions and lasting decisions in their owning documents. Record the released commit, Actions run, verification date, available HTML hash, completed checks and material limits in [Release History](RELEASE_HISTORY.md). Close an existing plan only when its stated scope ships. Tooling-only evidence belongs in its plan or completion report. Use documentation-only closure for the verified batch and reuse the existing game evidence.
 
+Record the build SHA for local screenshots and for prepared saves used in a hosted browser replay. For a geometry change, pair native movement or touch evidence with opened captures at ordinary and fractional zoom. For a saved rule change, exercise the current action and load a historically valid save. The [documentation index](README.md#current-game-references) points to the current browser scenarios and compatibility tests.
+
 ## Completion and boundaries
 
 Report classification, outcome, actual checks, commit/local status, applicable deployment status and material limitations. No routine cost attribution. Discuss costs only when requested or needed for paid-action approval; existing paid-image/settings approval boundaries remain unchanged. Never expose credentials, overwrite unrelated work, force-push or bypass sandbox controls. Delegate only bounded independent work when the benefit warrants it; prefer one agent for coupled/simple work.

@@ -1,6 +1,8 @@
 # Housing catalog revisions and open household ground
 
-Built from the reviewed combined snapshot cf3a16ab655aef188f8219655d3f30a2a702f327. Status is in progress. Casey's catalog notes supersede the property and fence editor. Deployment belongs to the regional release coordinator.
+**Released December 6, 2026.** The [regional release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion) records public checks. Use [Gameplay](../02_GAMEPLAY.md#10-houses) for current house, farm and stable rules.
+
+Built from the reviewed combined snapshot `cf3a16ab655aef188f8219655d3f30a2a702f327`. Casey's catalog notes superseded the property and fence editor. The regional release coordinator owned integration and deployment.
 
 ## Implementation and acceptance
 

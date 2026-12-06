@@ -1,5 +1,7 @@
 # Regional dungeon depth and materials
 
+**Released December 6, 2026.** See the [regional release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion) for exact verification and [Dungeon Design](../DUNGEON_DESIGN.md) for current terrain, materials and joins.
+
 Coordinator-approved on 2026-12-05. Base c09035be9f4c3a13f8d723c7f01ea135224f447b. Complex because changing the painted silhouette can hide traversable ground, break player transparency or multiply the live face cache. Sol 6.2 implemented the renderer on codex/regional-dungeons. The coordinator owns integration, release and live verification.
 
 ## Evidence and boundaries

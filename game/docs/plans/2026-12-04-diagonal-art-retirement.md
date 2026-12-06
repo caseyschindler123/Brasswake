@@ -2,6 +2,8 @@
 
 Released on December 5, 2026 UTC in [the diagonal world update](../RELEASE_HISTORY.md#diagonal-world-and-character-entry). The build plan and local observations below are historical.
 
+The later regional cleanup sources remove 70 estate files (9,121,992 offline bytes) and 11 town and dojo images plus three skyline cuts (about 1.85 MB). The closed and open facade images kept in this earlier pass are part of the later removal. Dungeon and creature audits found their checked assets still had live consumers. The cleanup release has its own verification. [Current rebuild paths](../../../REBUILD_ART.md#replay-the-owning-packer-for-newer-art)
+
 ## Scope and risk
 
 The diagonal dungeon scenes replace the expedition paintings and flat gate sprites. Measured landmarks replace the old bank and dojo exterior sheets. Some shared atlas dimensions still define collision around older saved homes and rural buildings. Verify rendering and saved positions before retiring those assets. Keep the eight painted dungeon surface entrances and unrelated atlas entries used by the current game.

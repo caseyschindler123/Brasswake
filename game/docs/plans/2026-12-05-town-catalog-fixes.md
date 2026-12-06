@@ -1,5 +1,7 @@
 # Town catalog fixes
 
+**Released December 6, 2026.** See the [regional release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion) for exact verification and the [town design guide](../TOWN_DESIGN.md) for current practice.
+
 The town catalog pass starts from the integrated review build `cf3a16a`. The coordinator owns publication.
 
 | Issue | Build decision | Acceptance |

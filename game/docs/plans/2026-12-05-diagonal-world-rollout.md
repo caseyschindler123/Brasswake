@@ -1,5 +1,7 @@
 # Eight towns and the open world
 
+**Historical implementation plan.** The rollout shipped December 6, 2026 in the [regional release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion). The [town design guide](../TOWN_DESIGN.md) and runtime registers own current behavior.
+
 **Planning review · 5 December 2026.** Base `c09035be9f4c3a13f8d723c7f01ea135224f447b`. Complex work. The camera, footprint, route and hit-test contracts cross regional boundaries. An inaccurate conversion can trap an old save, conceal an exit or change which actor receives a tap. The paused Sol branch contains partial, unverified renderer work. The maps and instructions below specify the remaining full build.
 
 [Eight measured town maps and parcel index](2026-12-05-town-atlas.html) · [Regional visual contract](regional-style.md) · [Measured town method](../TOWN_DESIGN.md) · [Original street briefs](2026-11-30-eight-town-layouts.md)

@@ -1,5 +1,7 @@
 # Regional visual contract · planned for the coordinated build
 
+**Historical visual agreement.** Use [Town Design](../TOWN_DESIGN.md) for current public and private architecture. The [open household ground revision](2026-12-05-open-household-ground-and-catalog.md) superseded the earlier fence and parcel scope.
+
 World owns the surface projection, street plans, workshops, architect NPCs and service signs. Housing owns estate geometry, materials, placement previews, fences, stalls and the architect purchase sheet. Use the same visual grammar independently. No new runtime dependency is required between renderers. Keep the single shared camera in scene_tallyport_view.js. World removes only the obsolete proximity-weight helper in scene_household_diagonal.js. Housing may start now against c09035b.
 
 Use Estates.plan(home.blueprint).style even on a foreign site. Match preview and built finish exactly, including chosen paint. Use blueprint ID plus saved home ID for cosmetic variation, never site region or gameplay RNG. Keep each blueprint's approved bounds, registered entry, collision, clearances and levels. Fit wings, porch, recess and stepped mass inside those bounds. Keep circulation open.

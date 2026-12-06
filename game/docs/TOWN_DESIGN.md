@@ -1,6 +1,6 @@
 # Measured town design
 
-Use this method for new or rebuilt towns. Tallyport is the first 2:1 design. Owned estates and dungeon interiors use the same ground projection, with their own registered layouts. The [Tallyport register](../src/tallyport_plan.js) owns the coordinates, dimensions, floor partitions, furniture, streets and entrances. The [street and interior build record](plans/2026-12-04-tallyport-streets-and-interiors.md) records the implementation and regressions.
+Use this method for new or rebuilt towns. The surface uses a shared 2:1 projection, with separate registered layouts for owned estates and dungeon interiors. Use the [Tallyport register](../src/tallyport_plan.js) and the [regional plans](../src/regional_town_plans.js) for current lots and routes. The [measured walks](../src/regional_walks.js) supply public grade, entrance and floor data.
 
 ## Survey the working settlement
 
@@ -84,7 +84,9 @@ Compare the registered lots, door bays, routes and stair landings to the generat
 
 Use the blueprint’s measured foundation, opening and floor plans for the placement preview and the built house. Town material and roof profiles determine the roof shape, pitch and wall finish. Tier determines the storeys and window rows. Fit eaves, hip and gable returns, sills and roof intersections to those planes. On the Aldermoot castle, register the terrace and each crenellated tower against its standing-level footprint.
 
-Tie the gate, raised rails, shore corner, stall, crop rows and clearance quote to the same world coordinates. In the fence editor, a handle moves along one world axis. Compare the proposed boundary with the purchased boundary after confirmation and reload. Test along the edges of the camera transition, around the dry perimeter, at a coastal fence end and inside an occupied floor. Older parcels that cannot safely retrofit keep their original footprint and door clearance. [Household build and catalog](plans/2026-12-04-diagonal-households.md)
+Lay each new foundation out with a dry, buildable one-tile setback on every side and corner and a clear route to its door. Keep the grounds open. Site farm squares and stall footprints through their own placement previews. Keep physical pen rails, crop rows and their approaches on the measured terrain plane. Preview, commit and reload should agree on collision, clearance and placement. Review the coastal setback, open approach, occupied pen and adjacent crops at play zoom. Use [household gameplay](02_GAMEPLAY.md#10-houses) for fees and legacy property rules.
+
+Set the eave beyond the wall where the form supports it. Model the edge thickness and seat the fascia, brackets and gable under the roof. Vary silhouette, window bays and shutter states by roof run and storey. Project furnishings with the actual floor. At private eaves, sort nearby trees by rooted contact and the occupied roof plane. Verify trees on either side of the house from the street and from the cutaway.
 
 ## Tallyport
 
@@ -98,7 +100,7 @@ Within that outline the stair hall uses the 2 × 5 planning rectangle at (0,1), 
 
 ## Regional street and building rollout
 
-The planned regional build uses the original world grid and a 2:1 camera throughout the surface. Register through streets, market courts, secondary lanes and doorstep walks together. Preserve ferry berths, gate cells and route joins. Place built districts over their measured terrain and protect old positions and paid property. Review doorway position from a walking approach and against the overhead plan. Use the [regional atlas](plans/2026-12-05-town-atlas.html) and [regional rollout record](plans/2026-12-05-diagonal-world-rollout.md).
+Register through streets, market courts, secondary lanes and doorstep walks together. Preserve ferry berths, town gate cells and route joins. Place built districts over measured terrain and protect old positions and paid property. Review each doorway from a walking approach and against the overhead plan. Use the [eight-town atlas](plans/2026-12-05-eight-walks.html) for the measured design and check current coordinates against the runtime registers.
 
 Large parcels normally use actual wings, courts, transepts, recessed bays or a setback occupied floor. Register each footprint with its openings, furniture, stair landings, roof and collision. Existing floor coordinates continue to refer to the same parcel. A retired legal position recovers to a safe point on the same connected floor.
 
@@ -165,13 +167,13 @@ Exterior openings show the same furnished interior used by the player. Use a dee
 
 Build shutter leaves as solid timber with a distinct outside face and braced reverse, dark end grain, a lit top bevel and visible hinge pins. A typical leaf is about 6 cm thick. Rotate the complete leaf about its hinge for partly open shutters. Project Brackwater's rain hood with a visible underside, support stays and a narrow shadow at the opening head. Fit the full swing within the painted bounds. At play zoom inspect an edge-on leaf on both east and south walls and a propped hood. The original window outline still controls the clipped room view and reach.
 
-Choose public shutter states from stable building, bay and floor coordinates. Mix open, partly open and closed leaves and let some lots close all of their shutters. An opaque closed leaf consumes the entire aperture. Give successive floors their own opening schedule. Draw the room's fixtures and named people only inside its cutaway or clipped open bays. Give each gong, bucket and fixed furnishing one owning room so it can be drawn at the right level without appearing over its roof from the street.
+Choose public shutter states from stable building, bay and floor coordinates. Mix open, partly open and closed leaves and let some lots close all of their shutters. An opaque closed leaf consumes the entire aperture. Give successive floors their own opening schedule. Draw the room's fixtures and named people only inside its cutaway or clipped open bays. Give each gong, bucket and fixed furnishing one owning room so it can be drawn at the right level without appearing over its roof from the street. Register public staff under a stable service identity and use their assigned painted appearance in the room and window. Walk to the interaction point and verify the portrait, sprite, name and service for each new keeper.
 
 Cache only immutable painted layers. The window preview can reuse depth bands of floors, walls, partitions and fittings. Render live actors, doors, reveal and changing light separately. Bound the preview raster cache and invalidate it when art changes. Record frame submission time and retained bytes on a busy phone scene. Pan across long material joins at native and fractional zoom. Texture coordinates start at the actual structure, so slicing a wall for depth does not restart a paint strip.
 
 Cache the actual diagonal floor, including its stair opening. Broad rooms may lower the floor's backing density to fit the per-surface limit while nearby trim and fixed fittings retain their original backing scale. Check the complete surface and roof caches after visiting the largest rooms.
 
-Roof modules are measured in metres. Use clay tiles or split shingles around 0.20–0.35 m wide. Paint courses from one surface coordinate field and use separate beam and eave pieces. Use reeds or split shingles in Brackwater. Keep town pavers in staggered courses with low-contrast joints. Reserve patterned marble for public trim and ceremonial accents.
+Roof modules are measured in metres. Use clay tiles or split shingles around 0.20–0.35 m wide. Paint courses from one surface coordinate field and use separate beam and eave pieces. Use reeds or split shingles in Brackwater. Keep town pavers in staggered courses with low-contrast joints. Reserve patterned marble for public trim and ceremonial accents. [Regional roof material sources](reference/roof-material-art-sources.md)
 
 Large civic halls use quiet stone courses and a readable aisle from the public door. At the Council Palace, restrained stone veining, a woven runner and wall-hung council banners distinguish the processional route. Furnish the adjoining areas for reception, waiting, writing, records and council meetings. Fit smaller rooms for their job too. An architect needs a mapped counter, a working surface with plans and paper, and visibly mounted reference drawings. Put recognisable work surfaces and storage where the inside view can see them from the doorway. In narrow shops, fit a bracketed worktop inside the rear wall's reserved depth. Test the physical footprint of every fitting against door and stair approaches, reachable standing cells and staff interaction. Keep the aisle, threshold and stair approaches clear.
 
@@ -179,15 +181,17 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 ## Decision log
 
-- 2026-12-05 — Record the shared estate camera, measured shells and boundary editor now used by all 33 blueprints. Keep town parcel rules and estate save checks with their own layouts.
+- 2026-12-06 — The regional release ships the eight measured towns and updates architects, roofs, windows, rooms and street signs. Owned grounds stay open, and old paid house, farm and stable records remain readable. [Verified release](RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion)
+
+- 2026-12-05 — The first diagonal estate release added the shared camera, measured shells and a boundary editor for all 33 blueprints. The December 6 release superseded the boundary editor.
 
 - 2026-12-04 — Keep projected pier and coastal drop faces off adjoining walkable tops in both visible orientations. Check exposed water and foreground ground separately at normal and increased zoom.
 - 2026-12-04 — Adopt projecting building signs, full-body clearance checks at stair transitions and a bounded interior render cache as town design rules. The [Tallyport streets and interiors build plan](plans/2026-12-04-tallyport-streets-and-interiors.md) records their implementation and verified release.
-- 2026-12-05 — Specify regional grade geometry, independent party-wall interiors, live window apertures, architectural scale and material continuity for the coordinated rollout. The implementation remains local pending the release gate.
+- 2026-12-05 — Specify regional grade geometry, independent party-wall interiors, live window apertures, architectural scale and material continuity for the coordinated rollout.
 - 2026-12-05 — Sort cutaway roof segments by the local eave and limit farther gable paint at roof returns. Use a feathered exterior reveal over grounded actors and paths at the Bookbinder lane and other regional roof overlaps.
 - 2026-12-05 — Assign visible roof condition by lot and exposure. Highwatch keeps snow and ice, Brackwater grows moss and reeds, and formal and historic Aldermoot follow distinct maintenance patterns. Estate roof weather follows the placement site's climate.
-- 2026-12-05 — Replace temporary roof paint patches with authored snow, moss, reeds and ivy. Public roofs and estates use the same climate-driven deposits. Keep the roof's material condition in the base texture and keep the estate weather face cache within its 2 MiB limit. This change is planned for the coordinated release.
+- 2026-12-05 — Replace temporary roof paint patches with authored snow, moss, reeds and ivy. Public roofs and estates use the same climate-driven deposits. Keep the roof's material condition in the base texture and keep the estate weather face cache within its 2 MiB limit.
 - 2026-12-05 — Paint the covered part of Brackwater's channel in the continuous water pass. Shade gently below piles and retain the existing deck and shoreline depth.
-- 2026-12-05 — Give the Council Palace a clear ceremonial aisle, preserve continuous masonry at Kell's public grades, feather exposed Highwatch paving and strengthen the eaves and braces on covered walks and rain shutters. This visual review pass is planned for release.
+- 2026-12-05 — Give the Council Palace a clear ceremonial aisle, preserve continuous masonry at Kell's public grades, feather exposed Highwatch paving and strengthen the eaves and braces on covered walks and rain shutters.
 
 - 2026-12-05 — Mount service signs below the eaves, vary public shutters, fit service rooms to their uses and assign fixed props to their physical rooms. Tallyport's noticeboard is at (324,932). Kell's lower lapidary bench occupies the level 2 × 1 bay at (615,433). The [catalog fixes](plans/2026-12-05-town-catalog-fixes.md) record the review.

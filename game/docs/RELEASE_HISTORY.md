@@ -1,8 +1,16 @@
 # Verified release history
 
-Entries run newest first and use UTC dates. The latest confirmed hosted source is `dd1c3d9ad05c106d7fde85aaeeb61aed2e25608a`. A later documentation commit can advance main without changing the game. The [public receipt](https://caseyschindler123.github.io/Brasswake/release.json) identifies the current deployment.
+Entries run newest first and use UTC dates. A later documentation commit can advance main without changing the game. The [public receipt](https://caseyschindler123.github.io/Brasswake/release.json) identifies the current deployment.
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
+
+## Regional towns, households, dungeons and creature motion
+
+Published December 6, 2026. The release is `cd398a2af36725bfbe6f4022e020a638c2cef1d0`. The served HTML matched SHA-256 `8c0fc510948829011c1446d30267540788f884b9f9ff8642229c03c5d61d8e9e` at 17:31:28 UTC. Hosted verification completed at 17:35:04 UTC. [GitHub Actions run 47672223587](https://github.com/caseyschindler123/Brasswake/actions/runs/47672223587)
+
+- Scope, core, build and all 12 browser jobs passed on the full attempt. Hosted verification completed on the same commit on attempt two, reusing the successful upstream jobs. It covered standard entry, an arrival and dojo lesson, battle and SQL, persistent audio controls, and offline download, cold reopen and save restoration.
+- The release delivers the eight measured town walks, working regional architect shops and revised street signs, shutters and interiors. Household grounds stay open. Existing paid plots and stable assets carry forward. All eight dungeons received revised materials, water frontage, supports and stair portals. Illustrated creature work covers the approved Guard and Ashwing drawings and the essential roster. [Regional build records](plans/README.md#regional-release-records)
+- Local review used a 145-frame town, household and dungeon catalog on an earlier integrated build, followed by targeted checks of later changes. Phone coverage used browser emulation. Physical-device performance remains unverified.
 
 ## Diagonal world and character entry
 

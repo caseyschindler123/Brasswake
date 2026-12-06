@@ -1,5 +1,7 @@
 # Eight signature town walks
 
+**Historical design proposal.** The measured walks shipped in the [regional release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion). Use the [runtime register](../../src/regional_walks.js) for realized geometry and the [town guide](../TOWN_DESIGN.md) for current design rules.
+
 **5 December 2026 · proposal for audit · gameplay build on hold.** The [measured atlas](2026-12-05-eight-walks.html) and this document govern the new geometry. The [world rollout plan](2026-12-05-diagonal-world-rollout.md) still governs countryside, regional art, services, native controls, performance, integration and release. The [earlier parcel study](2026-12-05-town-atlas.html) preserves the intermediate design. Use the new atlas for baseline comparisons. The input is the c09035b survey plus the ac97370 streets and architects and the paused 125-parcel study. Nothing here asserts the current game realizes the drawings.
 
 ## Review and source of measurements
