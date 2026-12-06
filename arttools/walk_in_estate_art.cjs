@@ -1,78 +1,35 @@
-/* Pack closed estate art and its registered open-door edit. */
+/* Rebuild collision and entrance registrations from the archived façades. */
 const fs=require('node:fs');
 const path=require('node:path');
 const {createHash}=require('node:crypto');
-const [raw,sharpPath]=process.argv.slice(2);
-if(!raw||!sharpPath)throw Error('Usage: node arttools/walk_in_estate_art.cjs <image archive> <sharp module>');
-const sharp=require(path.resolve(sharpPath));
-const root=path.resolve(__dirname,'..');
+const [archive]=process.argv.slice(2);
+if(!archive)throw Error('Usage: node arttools/walk_in_estate_art.cjs <image archive>');
 const definitions=require('./walk_in_estate_sources.json');
-const runtime=path.join(root,'game/src/artestates.js');
-const manifestPath=path.join(__dirname,'packed_manifest.json');
-const hash=b=>createHash('sha256').update(b).digest('hex');
-const assets=[];
+const legacyDoorFractions=Object.fromEntries(Object.entries(require('./estate_art_inputs.json'))
+  .filter(([,source])=>source.door).sort(([a],[b])=>a.localeCompare(b)).map(([id,source])=>[id,source.door]));
+const runtime=path.join(__dirname,'../game/src/artestates.js');
+const hash=bytes=>createHash('sha256').update(bytes).digest('hex');
 const records={};
 
-async function write(name,img){
-  const target='art/estates/'+name+'.webp';
-  const {data,info}=await img.webp({lossless:true}).toBuffer({resolveWithObject:true});
-  fs.writeFileSync(path.join(root,'game',target),data);
-  assets.push({path:target,sha256:hash(data),size:data.length,dimensions:[info.width,info.height]});
-  return info;
-}
-async function pack(id,d){
-  const closed=fs.readFileSync(path.join(raw,d.closed)), open=fs.readFileSync(path.join(raw,d.open));
-  const source=await sharp(closed).metadata();
-  if(!source.hasAlpha||hash(closed)!==d.closedSha256||hash(open)!==d.openSha256)
-    throw Error('Unexpected estate source or missing transparency: '+id);
-  const [w,h]=d.size, native=w*48, [originX,originY]=d.origin;
+for(const [id,d] of Object.entries(definitions)){
+  const closed=fs.readFileSync(path.join(archive,d.closed));
+  const open=fs.readFileSync(path.join(archive,d.open));
+  if(hash(closed)!==d.closedSha256||hash(open)!==d.openSha256||closed.toString('ascii',12,16)!=='IHDR')
+    throw Error('Unexpected estate source: '+id);
+  const [w,h]=d.size,[originX,originY]=d.origin,native=w*48;
+  const sourceHeight=closed.readUInt32BE(20),height=Math.round(sourceHeight*native/d.span);
   const split=Math.round((d.front[d.opening][0]+d.front[d.opening+1][0])/2);
   const sill=(d.door+.5)*48;
-  const leftScale=sill/(split-originX), rightScale=(native-sill)/(originX+d.span-split);
-  const offset=Math.round(originX*leftScale), join=offset+sill;
-  const width=Math.round(join+(source.width-split)*rightScale);
-  const height=Math.round(source.height*native/d.span), yScale=height/source.height;
-  const pixelX=x=>x<=split?offset+Math.round((x-originX)*leftScale):join+Math.round((x-split)*rightScale);
-  const pixelY=y=>Math.round(y*yScale);
+  const leftScale=sill/(split-originX),rightScale=(native-sill)/(originX+d.span-split);
+  const pixelX=x=>x<=split?Math.round((x-originX)*leftScale):sill+Math.round((x-split)*rightScale);
+  const pixelY=y=>Math.round(y*(height/sourceHeight));
   const grade=pixelY(originY);
-  const mark=([x,y])=>[pixelX(x)-offset,pixelY(y)];
-  const front=d.front.map(mark);
-  const rear=d.rearX.map(x=>[pixelX(x)-offset,grade-h*48]);
-  const polygon=d.patch.map(([x,y])=>[pixelX(x),pixelY(y)]);
-  const px=Math.min(...polygon.map(p=>p[0])),py=Math.min(...polygon.map(p=>p[1]));
-  const pw=Math.max(...polygon.map(p=>p[0]))-px+1,ph=Math.max(...polygon.map(p=>p[1]))-py+1;
-  const points=polygon.map(([x,y])=>[x-px,y-py].join(',')).join(' ');
-  const mask=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="'+pw+'" height="'+ph+'"><polygon points="'+points+'" fill="white"/></svg>');
-  async function align(input){
-    const common={top:0,height:source.height};
-    const strips=await Promise.all([
-      sharp(input).extract({...common,left:0,width:split}).resize(join,height,{fit:'fill'}).png().toBuffer(),
-      sharp(input).extract({...common,left:split,width:source.width-split}).resize(width-join,height,{fit:'fill'}).png().toBuffer(),
-    ]);
-    return sharp({create:{width,height,channels:4,background:'#00000000'}})
-      .composite(strips.map((input,i)=>({input,left:i?join:0,top:0}))).png().toBuffer();
-  }
-  const original=await align(closed);
-  // Refit this design's individually painted open leaf and shaded passage to
-  // the new jambs. Only the measured aperture is changed in the open frame.
-  const leaf=await sharp(open).flatten({background:'#1c160f'})
-    .resize(pw,ph,{fit:'fill'}).ensureAlpha().png().toBuffer();
-  const name=id+'-walk-in';
-  await write(name,sharp(original));
-  await write(name+'-open',sharp(leaf).composite([{input:mask,blend:'dest-in'}]));
-  records[id]={file:'estates/'+name+'.webp',open:'estates/'+name+'-open.webp',openAt:[px,py],offset,grade,height,door:d.door,
-    trace:{w,h,grade,front,rear,opening:d.opening},source:[hash(closed),hash(open)]};
+  const front=d.front.map(([x,y])=>[pixelX(x),pixelY(y)]);
+  const rear=d.rearX.map(x=>[pixelX(x),grade-h*48]);
+  records[id]={height,door:d.door,trace:{w,h,grade,front,rear,opening:d.opening}};
 }
-(async()=>{
-  for(const [id,d] of Object.entries(definitions))await pack(id,d);
-  const legacyDoorFractions=Object.fromEntries(
-    Object.entries(require('./estate_art_inputs.json')).filter(([,source])=>source.door)
-      .sort(([a],[b])=>a.localeCompare(b)).map(([id,source])=>[id,source.door]));
-  fs.writeFileSync(runtime,
-    '/* Generated by arttools/walk_in_estate_art.cjs. */\nconst EstateArt = '+
-    JSON.stringify({legacyDoorFractions})+';\n\n/* Walk-in registrations generated by arttools/walk_in_estate_art.cjs. */\n'+
-    'EstateArt.walkIn = '+JSON.stringify(records,null,2)+';\n');
-  const manifest=JSON.parse(fs.readFileSync(manifestPath,'utf8')).filter(a=>!/-walk-in(?:-open)?\.webp$/.test(a.path));
-  const all=manifest.concat(assets).sort((a,b)=>a.path<b.path?-1:a.path>b.path?1:0);
-  fs.writeFileSync(manifestPath,JSON.stringify(all,null,2)+'\n');
-})().catch(e=>{console.error(e);process.exitCode=1;});
+
+fs.writeFileSync(runtime,
+  '/* Geometry generated by arttools/walk_in_estate_art.cjs. */\nconst EstateArt = '+
+  JSON.stringify({legacyDoorFractions})+';\n\n'+
+  'EstateArt.walkIn = '+JSON.stringify(records,null,2)+';\n');

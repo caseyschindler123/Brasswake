@@ -340,17 +340,6 @@
   function worldBuildingLayers(o, list) {
     if(revealedVenue()?.building===o){venueStairLayers(o,list);return;}
     const inside = o.inside, bx = o.x * T, by = o.y * T;
-    if(o.walkInEstate) {
-      estateFacadeLayers(o,list);
-      if(o.fa<1){
-        const v=worldView(o);
-        for(const a of v.walls.concat(v.furniture)){
-          list.push([by+a.sortY,a.image,bx+a.x,by+a.y,false,1,0,(1-o.fa)*(a.front?.16:1)]);
-        }
-        venueStairLayers(o,list);
-      }
-      return;
-    }
     const design=o.townLandmark&&LandmarkArt[o.townLandmark+'-'+o.r];
     if(design){
       venueDoors(o,list,true);

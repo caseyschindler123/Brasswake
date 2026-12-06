@@ -2589,7 +2589,6 @@
     else if (map.paint) { if (!IMG[map.paint]) img(map.paint); if (have(map.paint)) g.drawImage(IMG[map.paint].im, -ox0, -oy0, map.w * T, map.h * T); else { g.fillStyle = '#6b4a2e'; g.fillRect(-ox0, -oy0, map.w * T, map.h * T); } budget = -1e9; }
     if (!map.paint && !map.ship) for (let cY = y0 / CS | 0; cY <= (y1 / CS | 0); cY++) for (let cX = x0 / CS | 0; cX <= (x1 / CS | 0); cX++) { const key = cY * 1000 + cX; let ch = map.chunks.get(key); if (!ch) { if (budget-- <= 0) { g.fillStyle = colOf(map.pal[map.b[Math.min(map.h - 1, cY * CS + 4) * map.w + Math.min(map.w - 1, cX * CS + 4)]], 0); g.fillRect(cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); continue; } ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } else if (!ch.tx && !map.dungeon && budget > 0 && (ch.gv !== gVer || performance.now() >= ch.retryAt)) { budget--; ch.width = ch.height = 0; ch = paintChunk(map, cX, cY); map.chunks.set(key, ch); } g.drawImage(ch, cX * CS * T - ox0, cY * CS * T - oy0, CS * T, CS * T); }
     if (budget > 0 && !map.dungeon && P.path.length) { const v = DIRV[P.dir], cX = ((v[0] > 0 ? x1 : x0) / CS | 0) + v[0], cY = ((v[1] > 0 ? y1 : y0) / CS | 0) + v[1]; for (let k = -1; k <= 1 && budget > 0; k++) { const X = cX + (v[0] ? 0 : k), Y = cY + (v[1] ? 0 : k), key = Y * 1000 + X; if (X >= 0 && Y >= 0 && X * CS < map.w && Y * CS < map.h && !map.chunks.has(key)) { map.chunks.set(key, paintChunk(map, X, Y)); budget--; } } trim(); }
-    if(map===world&&!tallyView)drawEstateGround(g,map,ox0,oy0,x0,y0,x1,y1);
     const ph = now / 520 | 0, vl = [];
     for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){
       const i=y*map.w+x;
@@ -2682,7 +2681,6 @@
         for (const f of R.fur) { const pc = kitPiece('f_' + f.p); if (pc) list.push([ty + (f.y + 1) * T - 3, pc, bx + (f.x + .5) * T - lw(pc) / 2, ty + (f.y + 1) * T - lh(pc) - 1]); } } if (o.fa <= 0) continue; }
       list.push([o.by, s.c, o.x * T - (s.ax || 0), o.by - s.ay + 1, false, s.k, 0, o.enter ? o.fa : undefined]); }
     if(diagonalHouseholds)householdYardLayers(list,map,x0,y0,x1,y1);
-    else if(map===world)appendEstateStalls(list,map,x0,y0,x1,y1);
     if(!diagonalHouseholds)venueFloorLayers(g,list,ox0,oy0);
     if(tallyView){tallySceneryLayers(list);tallyLayers=list;
       if(diagonalHouseholds){regionalDesignLayers(list,x0,y0,x1,y1);tallyPierEdges(list);regionalCityWall(list,x0,y0,x1,y1);for(const b of regionalVisible)regionalBuilding(b,list);}
@@ -2853,7 +2851,6 @@
     g.globalAlpha = 1;
     if(tallyView){g.save();tallyGroundTransform(g,ox0,oy0);}
     if (SHOWB) { g.fillStyle = 'rgba(255,30,30,.32)'; for (let y = Math.max(0, y0 - 1); y <= Math.min(map.h - 1, y1 + 1); y++) for (let x = Math.max(0, x0 - 1); x <= Math.min(map.w - 1, x1 + 1); x++) if (map.solid[y * map.w + x]) g.fillRect(x * T - ox0, y * T - oy0, T, T); }   // the blocked-ground switch
-    if (GHOST && map===world && !diagonalHouseholds) drawEstatePreview(g,GHOST,ox0,oy0);
     if(tallyView)g.restore();
     if(GHOST&&diagonalHouseholds)householdPreview(g,GHOST);
     const bio = map.pal[curB], fx = bio.fx; for (const p of parts) { g.fillStyle = fx === 'rain' ? 'rgba(170,200,210,.4)' : fx === 'snow' ? 'rgba(255,255,255,.85)' : fx === 'ember' ? `rgba(255,${120 + p.s * 80 | 0},40,${p.l})` : `rgba(200,190,230,${p.l * .5})`; g.fillRect(p.x | 0, p.y | 0, 1, fx === 'rain' ? 4 : 1); }
@@ -3296,7 +3293,7 @@
   function homeSpr(o) {
     const h=o.home, key=[h.blueprint,o.w,o.h,h.shape,h.mat,h.wall,h.roof,artVer].join('|');
     if(HOMEC[key])return HOMEC[key];
-    const sprite=estateHomeSprite(o)||architectureHome(o)||
+    const sprite=architectureHome(o)||
       building(o.w,o.h,{wall:h.wall,roof:h.roof},7+h.shape*31+h.mat,null);
     HOMEC[key]=sprite;
     const keys=Object.keys(HOMEC);

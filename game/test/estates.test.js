@@ -21,8 +21,7 @@ test('every estate has a fitted open door at the centre of its physical approach
   for(const {id,w,h} of E.catalog){
     const design=art[id];
     assert.ok(design,id);
-    assert.ok(fs.statSync(path.resolve(__dirname,'../art',design.file)).size>0,id);
-    assert.ok(fs.statSync(path.resolve(__dirname,'../art',design.open)).size>0,id);
+    assert.ok(Number.isSafeInteger(design.height)&&design.height>0,id);
     const shape=Footprint.compileTrace(design.trace);
     assert.equal(shape.w,w,id);
     assert.equal(shape.h,h,id);

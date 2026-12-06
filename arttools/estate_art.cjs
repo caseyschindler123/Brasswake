@@ -1,4 +1,4 @@
-/* Regenerate the packed estate yard fixtures from the recorded ImageGen sources. */
+/* Regenerate the active tilled-soil texture from its recorded ImageGen source. */
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -11,7 +11,7 @@ const output = path.join(root,'game/art/estates');
 const manifestPath = path.join(__dirname,'packed_manifest.json');
 const manifest = JSON.parse(fs.readFileSync(manifestPath,'utf8'));
 const sources = require('./estate_art_inputs.json');
-const fixtures = ['fence-kit','stable-kit','tilled-soil'];
+const fixtures = ['tilled-soil'];
 const assets = [];
 fs.mkdirSync(output,{recursive:true});
 

@@ -316,20 +316,6 @@
     m.solid[(landing[1]-b.y)*w+landing[0]-b.x]=0;
     return m;
   }
-  function estateFacadeLayers(b,list) {
-    const art=EstateArt.walkIn?.[b.home.blueprint];
-    const s=estateHomeSprite(b);
-    if(art&&s){
-      venueDoors(b,list,true);
-      if(b.fa>0){
-        const facade=estateHomeFinish(landmarkFacade(art,b.doorMotion?.[0]?.amount>=.45)||s.c,b.home);
-        list.push([b.by+1,facade,b.x*T-s.ax,b.by+1-s.ay,false,s.k,0,b.fa]);
-      }
-    }else{
-      venueDoors(b,list,true);
-      if(s&&b.fa>0)list.push([b.by+1,s.c,b.x*T-s.ax,b.by+2-s.ay,false,s.k,0,b.fa]);
-    }
-  }
   function estateRoom(h,floor) {
     const blueprint=Estates.plan(h.blueprint);
     if(!blueprint||floor<0||floor>=blueprint.floors)return null;
@@ -433,85 +419,8 @@
       else {g.fillStyle='#657455';g.fillRect(x,y,T,T);}
     }
   }
-  function estatePicture(filename) {
-    if(!filename)return null;
-    const path='estates/'+filename+'.webp';
-    if(!IMG[path])img(path);
-    return have(path)?IMG[path].im:null;
-  }
-  function estateHomeSprite(o) {
-    const id=o.home.blueprint;
-    const registered=o.home.layout===2&&EstateArt.walkIn?.[id];
-    if(registered){
-      const source=estatePicture(id+'-walk-in');
-      if(!source)return null;
-      source.hr=1;
-      const c=estateHomeFinish(source,o.home);
-      c.sm=1;
-      return {c,k:1,ax:registered.offset/K,ay:registered.grade/K};
-    }
-    return null;
-  }
-  const estateFinishes=new WeakMap();
-  function estateHomeFinish(source,home) {
-    if(home.wall===PAINT_COLORS.wall&&home.roof===PAINT_COLORS.roof||!home.wall&&!home.roof)return source;
-    if(!estateFinishes.has(source))estateFinishes.set(source,new Map());
-    const finishes=estateFinishes.get(source), key=home.wall+'|'+home.roof;
-    if(finishes.has(key)){
-      const c=finishes.get(key);
-      c.hr=source.hr;
-      return c;
-    }
-    const c=mk(source.width,source.height),g=c.getContext('2d');
-    g.drawImage(source,0,0);
-    const im=g.getImageData(0,0,c.width,c.height),a=im.data;
-    const wall=home.wall&&home.wall!==PAINT_COLORS.wall?hexRgb(home.wall):null;
-    const roof=home.roof&&home.roof!==PAINT_COLORS.roof?hexRgb(home.roof):null;
-    for(let i=0;i<a.length;i+=4){
-      if(a[i+3]<8)continue;
-      const y=Math.floor(i/4/c.width)/c.height, color=y<.46?roof:y>.57?wall:null;
-      if(!color)continue;
-      const light=(a[i]*.2126+a[i+1]*.7152+a[i+2]*.0722)/255;
-      if(light<.18)continue;
-      for(let ch=0;ch<3;ch++)a[i+ch]=Math.round(.42*a[i+ch]+.58*Math.min(255,color[ch]*light/.55));
-    }
-    g.putImageData(im,0,0);
-    c.hr=source.hr;
-    c.sm=1;
-    if(finishes.size>=3)finishes.delete(finishes.keys().next().value);
-    finishes.set(key,c);
-    return c;
-  }
-  const PAINT_COLORS={wall:Content.PAINT.wall[0][1],roof:Content.PAINT.roof[0][1]};
-  function drawEstatePreview(g,ghost,ox,oy) {
-    const quote=ghost.quote;
-    g.save();
-    for(const object of quote?.objects||[]){
-      const [x,y]=Estates.xy(object.key);
-      g.fillStyle='#d6a24d80';g.fillRect(x*T-ox,y*T-oy,T,T);
-    }
-    for(const error of quote?.errors||[]){
-      if(!error.key)continue;
-      const [x,y]=Estates.xy(error.key);
-      g.fillStyle='#d8433970';g.fillRect(x*T-ox,y*T-oy,T,T);
-    }
-    if(ghost.blueprint){
-      const o={...ghost,r:ghost.blueprint.style,home:{id:'preview',layout:2,blueprint:ghost.blueprint.id,shape:ghost.blueprint.shape,mat:0,w:ghost.w}};
-      const sprite=estateHomeSprite(o);
-      if(sprite){
-        const {c,k,ax,ay}=sprite;
-        g.globalAlpha=.65;
-        g.drawImage(c,ghost.x*T-ox-ax,(ghost.y+ghost.h)*T-oy-ay,lw(c)*k,lh(c)*k);
-      }
-    }else if(ghost.kind==='stall'||ghost.kind==='plot'){
-      g.globalAlpha=.62;
-      const sprite=estatePicture(ghost.kind==='stall'?'stable-kit':'tilled-soil');
-      if(sprite)g.drawImage(sprite,ghost.x*T-ox,ghost.y*T-oy,ghost.w*T,ghost.h*T);
-    }
-    g.restore();
-  }
   function drawEstateGround(g,m,ox,oy,x0,y0,x1,y1) {
-    const soil=estatePicture('tilled-soil'), bedding=m.estates?.stalls.size&&img('g/dry.webp');
+    const soil=img('estates/tilled-soil.webp'), bedding=m.estates?.stalls.size&&img('g/dry.webp');
     if(bedding?.ok)for(const stall of m.estates.stalls.values()){
       if(stall.x+2<x0||stall.x>x1||stall.y+3<y0||stall.y>y1)continue;
       g.globalAlpha=.72;
@@ -528,7 +437,7 @@
     for(const e of m.ents){
       if(e.kind!=='farmplot'||e.soil!=='tilled'||e.x<x0||e.x>x1||e.y<y0||e.y>y1)continue;
       const x=e.x*T-ox,y=e.y*T-oy;
-      if(soil)g.drawImage(soil,x,y,T+.25,T+.25);
+      if(soil.ok)g.drawImage(soil.im,x,y,T+.25,T+.25);
       else {g.fillStyle='#5c3e2b';g.fillRect(x,y,T,T);}
       if(e.watered){g.fillStyle='#23191040';g.fillRect(x,y,T,T);}
       if(tallyView){
@@ -546,20 +455,5 @@
           g.fillStyle='#79814c';g.fillRect(x+T*.52,y+T*.56,1.8,1.7);
         }
       }
-    }
-  }
-  function appendEstateStalls(list,m,x0,y0,x1,y1) {
-    if(!m.estates?.stalls.size)return;
-    const art=estatePicture('stable-kit');
-    if(!art)return;
-    const rails=estatePicture('fence-kit');
-    const k=2*T/art.width;
-    for(const s of m.estates.stalls.values()){
-      if(s.x+3<x0||s.x>x1+1||s.y+3<y0||s.y>y1+3)continue;
-      const height=3.15*T;
-      const shell=[(s.y+2)*T,art,s.x*T,(s.y+3)*T-height,false,k];
-      shell.drawnHeight=height;
-      list.push(shell);
-      if(rails)list.push([(s.y+3)*T,rails,s.x*T,(s.y+3)*T-9,false,2*T/rails.width,0,1]);
     }
   }
