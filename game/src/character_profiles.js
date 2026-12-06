@@ -32,7 +32,7 @@ const CharacterProfiles = (() => {
     'Sister Calloway':[0,.99,'A working healer and duelist; capable without exaggerated bulk.'],
     'Old Pell Marrow':[0,.98,'An older duelist; ordinary proportions without making age equal frailty.'],
     'Jessamy Crane':[1,1,'A professional competitor with an athletic build.'],
-    'Master Ilgrave':[1,1.03,'A practised weapons examiner, with a strong formal stance.'],
+    'Master Ilgrave':[1,1.03,'A practiced weapons examiner, with a strong formal stance.'],
     'The Archivist Under':[0,1,'A quiet ordinary silhouette beneath archival robes.'],
     'Lady Oriel Vant':[2,1.01,'A broad individual silhouette, distinct from the other Aldermoot residents.'],
     'Scrivener Hale Quarto':[0,.99,'An ordinary clerk body with a less imposing silhouette.'],

@@ -69,7 +69,7 @@ const Interiors = (() => {
     work: { pieces: [['shelf',1.6,1.7],['chest',4.65,1.85],['!venue_tools',3.45,2.4]],
       resident: ['Apprentice', 'Sorting tools', [4,2], 'l', 'The small tools go back on the bench. You can use them when I’m done sorting them.'] },
     dojo: { pieces: [['bench',1.8,2.4],['!venue_training_mat',4.4,3.7]],
-      resident: ['Pupil', 'Waiting to practise', [2,2], 's', 'I come early to watch the others spar. It gives me something to work on when it’s my turn.'] },
+      resident: ['Pupil', 'Waiting to practice', [2,2], 's', 'I come early to watch the others spar. It gives me something to work on when it’s my turn.'] },
   };
 
   function diagram(w, h, cuts = [], partitions = []) {
