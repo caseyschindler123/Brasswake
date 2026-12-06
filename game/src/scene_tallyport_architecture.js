@@ -1069,7 +1069,7 @@
         }
       }
     }
-    function occupiedRoom(b,lev,facade,points,pr,add,player,preview=false,focus=null) {
+    function occupiedRoom(b,lev,facade,points,pr,add,player,preview=false,focus=null,lessonCut=false) {
       const active=facade&&lev.name!=='Ground'?(preview?world.venues.get(facade.plan.id):revealedVenue()):null;
       const room=active?.building===facade&&active?venueRoom(active):null;
       const z=heightOf(b,lev),geo=facade?.measuredLevel===lev?facade:room?.blds[0];
@@ -1149,14 +1149,14 @@
         add(key,g=>reveal(g,draw,focus,box));
       }
       const outerPlanes=obstructedPlanes(walls,()=>lev.height,true);
-      for(const s of walls)wallLayer(s,base+depth(s.mid)-.015,lev.height,outerPlanes,
+      for(const s of (lessonCut ? walls.filter(wall=>!wall.front) : walls))wallLayer(s,base+depth(s.mid)-.015,lev.height,outerPlanes,
         g=>paintWall(g,pr,b,s,z,lev.height,lev.name!=='Ground',true),true);
       // The flight has an open timber guard on the practice-hall side. Its posts
       // follow the surveyed barrier and stop on each side of the actual doorway.
       const stairGuard=s=>b.id===3&&Math.abs(s.mid[0]-2)<.01&&s.mid[1]>=1&&s.mid[1]<=5.5;
       const dividerHeight=s=>stairGuard(s)?.93:b.id===11&&s.mid[1]<=4?1.02:lev.height-.18;
       const dividerPlanes=obstructedPlanes(partitions,dividerHeight,false);
-      for(const s of partitions){
+      for(const s of (lessonCut ? [] : partitions)){
         const stall=b.id===11&&s.mid[1]<=4,h=dividerHeight(s);
         wallLayer(s,base+depth(s.mid)-.012,h,dividerPlanes,g=>{
           if(stairGuard(s)){
@@ -1209,7 +1209,7 @@
           else stair(g,pr,flight,z,rise,false);});
       }
     }
-    function collect({building:b,level='Ground',occupied=false,project,add,player,now=performance.now(),facade,visibility}){
+    function collect({building:b,level='Ground',occupied=false,lessonCut=false,project,add,player,now=performance.now(),facade,visibility}){
       const pr=(x,y,z=0)=>project(b.x+x,b.y+y,z);
       const lev=typeof level==='object'?level:b.levels.find(l=>l.name===level)||b.levels.find(l=>l.name==='Ground');
       const points=outline(b,facade),hit={signs:[],doors:[]};
@@ -1236,7 +1236,8 @@
           }
         }
       }
-      if(occupied)occupiedRoom(b,lev,facade,points,pr,add,player,false,focus);
+      if(occupied)occupiedRoom(b,lev,facade,points,pr,add,player,false,focus,lessonCut);
+      if(lessonCut)return hit;
       const s=signGeometry(b,pr);
       if(s){
         const {a,e,lo,hi,key,polygon}=s,paint=g=>sign(g,pr,s);

@@ -468,6 +468,7 @@
     const entries=schemaTable!=null?KB.schema.tables:KB.schema.previews, name=schemaTable ?? schemaPreview;
     if (panel.open) entries.add(name);
     else entries.delete(name);
+    updateCargoCue();
     if (schemaPreview!=null && panel.open && !panel.lastElementChild.hasChildNodes()) {
       panel.lastElementChild.innerHTML=battleTableRows(name);
     }
@@ -549,12 +550,13 @@
     const symbolRail = !battle || KB.sys ? '' : `<div class="battle-query-symbols" role="group" aria-label="SQL symbols">${commonSymbols.map(([symbol,name])=>key(symbol,'',null,name)).join('')}<button type="button" class="k symbol-toggle" data-fn="sym">${KB.sym?'Letters':'Symbols'}</button></div>`;
     el.innerHTML = battle ? `<aside class="battle-query-reference" aria-label="SQL reference">${bar}${reference}</aside><div class="battle-query-controls">${symbolRail}<div class="battle-query-keys${KB.sym?' symbols-mode':''}">${keys}</div><div class="battle-query-run">${run}${action}</div></div>` : bar + keys;
     if (battle && KB.list === 'tables') el.querySelector('.battle-table-browser').scrollTop = schemaScroll;
+    updateCargoCue();
   }
   const kbFocus = () => { const ta = $('#sql'); if (ta && !KB.sys) { try { ta.focus({ preventScroll: true }); } catch (e) { } } };
   const deepNames = () => Deep.TABLES.map(t => t.name);
   let HLT = null; const hlTables = () => HLT || (HLT = new Set(World.ORDER.concat(deepNames(), ['my_skills', 'bestiary', 'my_bag', 'my_materials', 'recipes']).map(t => t.toLowerCase())));
   function hlSync() { const ta = $('#sql'), pre = $('#sqlhl'); if (!ta || !pre) return; const foc = document.activeElement === ta || !KB.sys; pre.innerHTML = SqlEd.hl(ta.value, hlTables(), foc ? ta.selectionEnd : null) + '\n'; pre.scrollTop = ta.scrollTop; pre.classList.toggle('ph', !ta.value); }
-  function kbGrow() { const ta = $('#sql'); if (!ta) return; saveLessonDraft(ta); if (ta.closest('.battle-query-editor')) { hlSync(); return; } const style=getComputedStyle(ta),min = parseFloat(style.minHeight) || 52, lh = 16 * 1.3, max = parseFloat(style.getPropertyValue('--query-max-height'))||Math.round(lh * 6 + 16); ta.style.height = 'auto'; const h = Math.min(max, Math.max(min, ta.scrollHeight + 2)); ta.style.height = h + 'px'; if (ta.selectionStart >= ta.value.length) ta.scrollTop = ta.scrollHeight; hlSync(); if (h !== ta._h) { ta._h = h; fitAll(); } }
+  function kbGrow() { const ta = $('#sql'); if (!ta) return; saveLessonDraft(ta); updateCargoCue(); if (ta.closest('.battle-query-editor')) { hlSync(); return; } const style=getComputedStyle(ta),min = parseFloat(style.minHeight) || 52, lh = 16 * 1.3, max = parseFloat(style.getPropertyValue('--query-max-height'))||Math.round(lh * 6 + 16); ta.style.height = 'auto'; const h = Math.min(max, Math.max(min, ta.scrollHeight + 2)); ta.style.height = h + 'px'; if (ta.selectionStart >= ta.value.length) ta.scrollTop = ta.scrollHeight; hlSync(); if (h !== ta._h) { ta._h = h; fitAll(); } }
   document.addEventListener('selectionchange', () => { if (document.activeElement && document.activeElement.id === 'sql') hlSync(); });
   document.addEventListener('scroll', e => { if (e.target && e.target.id === 'sql') { const pre = $('#sqlhl'); if (pre) pre.scrollTop = e.target.scrollTop; } }, true);
   function insert(text, word) {
@@ -913,8 +915,9 @@
     const head = cur => `<header class="q-head"><button class="q-x" data-a="${taming?'farmleave':'qleave'}">‹ Leave</button><div class="q-steps">${taming?
       TamingView.bars(FarmField.tameState(farmState(),S,Q.req.page)||{}):
       names.map(s => `<span class="${s === cur ? 'on' : ''}">${s}</span>`).join('<i>›</i>')}</div></header>`;
-    el.className = 'q'+(Q.roll?' action-query':'')+(Q.step==='turn'?' battle-workspace':'')+(taming?' taming-encounter':'');
+    el.className = 'q'+(Q.roll?' action-query':'')+(Q.step==='turn'?' battle-workspace':'')+(taming?' taming-encounter':'')+(Q.kind==='cargo'?' cargo-lesson':'');
     if(taming&&Q.step!=='turn')return drawTameScene(el);
+    if (Q.kind === 'cargo' && Q.step === 'turn') return drawCargoEditor(el, head);
     if (['cargo-inspect','cargo-result','dummy-choose','dummy-write'].includes(Q.step)) return drawLessonStep(el, head);
     if (Q.step[0] === 'i') return drawIntro(el, head('Learn'));
     if (Q.step === 'practice-result') { el.innerHTML = head('Result') + `<div class="q-body">${Q.result}</div><footer class="q-foot"><button class="btn solid big" data-a="introcontinue">Continue</button></footer>`; return; }
@@ -1011,7 +1014,7 @@
 
   function drawLessonStep(el, head) {
     const inspect = Q.step === 'cargo-inspect', result = Q.step === 'cargo-result', write = Q.step === 'dummy-write';
-    const body = inspect ? '<h2>Help the porter</h2><p>Tamsin needs the destination of each supply. SQL reads the records in the Ledger.</p>' + manifestHTML() :
+    const body = inspect ? '<div class="cargo-inspect-layout"><div><h2>Help the porter</h2><p><b>Tamsin</b> “SQL means Structured Query Language. Let’s use it to find where these supplies go.”</p><p>Bread takes up one <b>row</b>. The <b>destination</b> column tells us where each supply goes.</p></div>' + manifestHTML() + '</div>' :
       result ? Q.result : write ? '<h2>' + esc(Q.practicePage) + '</h2><p>' + esc(Q.task.ask) + '</p>' : '<h2>Training dummy</h2><p>Choose your starter action. The dummy cannot fight back.</p>';
     const [action, label] = inspect ? ['qturn', 'Write the query'] : result ? ['cargoack', 'Give Tamsin the result'] : write ? ['qturn', 'Write'] : ['practicepage', starterAction()];
     const control = Q.step === 'dummy-choose' ? combatButton({ id:label === 'Spark' ? 'spark' : 'attack',
@@ -1026,6 +1029,7 @@
     const key = Q.kind === 'cargo' ? 'intro.cargoDraft' : 'intro.dummyDraft';
     if (S.seen[key] === input.value) return;
     Q.draft = S.seen[key] = input.value;
+    if (Q.kind === 'cargo' && $('#q-out')) $('#q-out').hidden = true;
     save();
   }
 
@@ -1037,13 +1041,58 @@
         tableHTML(manifestDb().read(task.sql))).join('') : ''));
   }
 
+  function drawCargoEditor(el, head) {
+    el.innerHTML = '<div class="battle-question">' + head('Your turn') +
+      '<div class="cargo-cue"><p><b>Find every cargo destination.</b> <span id="cargo-next" role="status"></span></p><button class="btn sm quiet" data-a="cargoexample">Example</button></div>' +
+      '<div id="q-out" class="cargo-feedback" hidden></div></div>' + kbHTML(Q.task, Q.r, 'Run', true);
+    const input = $('#enc #sql');
+    input.value = Q.draft;
+    input.setSelectionRange(input.value.length, input.value.length);
+    kbDraw();
+    kbGrow();
+    kbFocus();
+  }
+
+  function updateCargoCue() {
+    if (Q?.kind !== 'cargo' || Q.step !== 'turn') return;
+    const input = $('#enc #sql'), cue = $('#cargo-next');
+    if (!input || !cue) return;
+    const sql = input.value.trim().replace(/\s+/g, ' ').toLowerCase();
+    const command = (word, text) => KB.list === 'cmd' ? [text, '[data-ins="'+word+'"]'] :
+      ['Open Commands, then tap '+word+'.', '[data-fn=lcmd]'];
+    const field = (insert, text) => KB.list !== 'tables' ?
+      ['Open Tables to find the manifest.', '[data-a=ftables]'] :
+      !KB.schema.tables.has('manifest') && insert === 'destination' ?
+        ['Open Fields for manifest.', '[data-schema-table=manifest] > summary'] : [text, '[data-ins='+insert+']'];
+    let next;
+    if (!sql) next = command('SELECT', 'Start with SELECT.');
+    else if (sql === 'select') next = field('destination', 'Tap destination in manifest.');
+    else if (sql === 'select destination') next = command('FROM', 'Tap FROM to name the table.');
+    else if (sql === 'select destination from') next = field('manifest', 'Tap manifest, the table name.');
+    else if (sql === 'select destination from manifest' || sql === 'select destination from manifest;')
+      next = ['Tap Run to read the destinations.', '[data-fn=run]'];
+    else next = ['Keep typing, open Example, or run your query.', '[data-a=cargoexample]'];
+    if (cue.textContent !== next[0]) cue.textContent = next[0];
+    const active = $('#enc ' + next[1]), previous = $('#enc [data-cargo-focus]');
+    if (previous !== active) {
+      previous?.removeAttribute('data-cargo-focus');
+      if (active) active.dataset.cargoFocus = '';
+    }
+  }
+
+  function cargoExample() {
+    if (Q?.kind !== 'cargo' || Q.step !== 'turn') return;
+    sheet('<h2>Show every cargo destination</h2><pre class="code">' + codeHL(FirstDay.tasks[1].sql) + '</pre>' +
+      '<p>SELECT chooses the column. FROM names the table. Tap the highlighted controls or type the query yourself.</p>');
+  }
+
   function openCargoLesson(onComplete) {
     if (S.seen['intro.cargo']) return onComplete?.();
     if (!ready || Q) return;
     COLS.manifest = FirstDay.columns;
+    $('#onboard').hidden = true;
     const draft = S.seen['intro.cargoDraft'];
-    const task = { ...FirstDay.tasks[1], schemaOnly:true, ask:'Show every cargo destination.',
-      tip:'After SELECT, choose destination. After FROM, choose manifest.' };
+    const task = { ...FirstDay.tasks[1], schemaOnly:true, ask:'Show every cargo destination.' };
     const result = S.seen['intro.cargoResult'] && draft && practiceGrade(task, draft);
     const step = result?.ok ? 'cargo-result' : draft == null ? 'cargo-inspect' : 'turn';
     openQ({ kind:'cargo', r:1, step, draft:draft ?? 'SELECT ', title:'Cargo manifest', onComplete, task,
@@ -1055,15 +1104,24 @@
   function runCargoLesson(sql) {
     const result = practiceGrade(Q.task, sql);
     if (!result.ok) {
-      $('#q-out').innerHTML = '<div class="verdict bad"><p>' + esc(result.err || 'Select the destination column from manifest.') + '</p></div>' +
-        (result.got ? tableHTML(result.got) : '');
-      return showOut();
+      Q.cargoWrongRows = result.got;
+      const feedback = $('#q-out');
+      feedback.hidden = false;
+      feedback.innerHTML = '<p role="alert">' + esc(result.err ? 'The query did not run. Check Example and try again.' : 'The porter needs destinations. Edit the query and try again.') + '</p>' +
+        (result.err || result.got ? '<button class="btn sm quiet" data-a="cargofeedback">Details</button>' : '');
+      Q.cargoError = result.err;
+      return;
     }
     Q.result = cargoResultHTML(result);
     Q.step = 'cargo-result';
     S.seen['intro.cargoResult'] = 1;
     save();
     drawQ();
+  }
+
+  function cargoFeedback() {
+    if (Q?.kind !== 'cargo' || Q.step !== 'turn') return;
+    sheet(Q.cargoError ? '<h2>Query error</h2><p>' + esc(Q.cargoError) + '</p>' : '<h2>What your query returned</h2>' + tableHTML(Q.cargoWrongRows));
   }
 
   function acknowledgeCargo() {
@@ -1495,9 +1553,7 @@
       if(pr.width<sr.width*.88&&pr.left>sr.left+20)right=Math.max(0,sr.right-pr.left);
       else bottom=Math.max(0,sr.bottom-pr.top);
     }
-    const fighters = ODX?.students;
-    const focus = fighters ? { fx:(fighters[0].fx+fighters[1].fx)/2, fy:(fighters[0].fy+fighters[1].fy)/2 } : F?.ent;
-    Scene.FX.viewport({right,bottom},panel?focus:null);
+    Scene.FX.viewport({right,bottom},panel?F?.ent:null);
     if(SB)fitConversation();
   }
   window.addEventListener('resize',()=>{kbGrow();vvFit();});
@@ -2292,6 +2348,7 @@
   function boatRender(error) {
     if(startupPending || !boatActive() || !$('#title').hidden)return;
     const panel=$('#onboard'),p=S.prologue,free=['walk','arrival'].includes(p.phase);
+    if (Q?.kind === 'cargo') { panel.hidden = true; return; }
     const tool = Prologue.toolFor[p.phase];
     $('#app').classList.add('prologue');panel.hidden=false;$('#nav').hidden=false;renderNav();
     document.querySelector('[data-guide-control]')?.removeAttribute('data-guide-control');
@@ -2839,7 +2896,7 @@
 
   /* ----- Odalys and the dummy: the first thing you see in Tallyport ----- */
   const sparTurns = [
-    ['opening', 'Find the opening.', 'SELECT chooses the opening column. FROM names the table.'],
+    ['opening', 'Find the opening.', 'SELECT chooses the opening column.'],
     ['opening, guard', 'Read the opening and guard.', 'A comma asks for both columns.'],
     ['*', 'Read the whole table.', 'A star asks for every column.']
   ];
@@ -2863,6 +2920,7 @@
     const match = ODX, [columns, question, note] = sparTurns[match.turn];
     const [attacker, defender] = match.turn % 2 ? [...match.students].reverse() : match.students;
     const done = match.phase === 'done', el = $('#fight');
+    Scene.FX.lesson(match.students, match.turn % 2, true);
     const button = (action, label, solid = false, disabled = false) => '<button class="btn sm ' + (solid ? 'solid' : 'quiet') +
       '" data-a="' + action + '"' + (disabled ? ' disabled' : '') + '>' + label + '</button>';
     const editor = ['inspect','write','run'].includes(match.phase);
@@ -2872,19 +2930,25 @@
       sparPreview:{ cols:['opening','guard','reach'], rows:[[sparOpening(match.turn),'high','close']] } };
     const labels = { inspect:'Write', write:'Next SQL step', run:'Run', result:'Watch strike', landed:'Next turn' };
     el.className = 'lesson-spar ' + (editor ? 'st-prompt' : 'st-after');
-    el.innerHTML = '<div class="f-head"><div><b>' + esc(attacker.name) + ' · ' + (match.turn+1) + '/3</b></div>' +
+    el.dataset.sparPhase = match.phase;
+    const narration = match.phase === 'action' ? (match.turn===0 ? 'Watch how a query sets up the strike.' : 'Watch the next query.') :
+      match.phase === 'inspect' ? 'Openings is the table. Look at its three columns.' :
+      match.phase === 'write' && match.chunks === 0 ? 'SELECT starts the query.' :
+      match.phase === 'write' && match.chunks === 2 ? 'FROM names the source table.' :
+      match.phase === 'result' ? 'The result shows where to strike.' :
+      match.phase === 'striking' ? 'Watch the defender.' : note;
+    el.innerHTML = '<div class="f-head"><div><b>Sparring · ' + (match.turn+1) + '/3</b></div>' +
       '<div class="f-btns">' + (done ? button('sparreplay','Replay') : button('sparpause',match.paused ? 'Resume' : 'Pause',false,match.phase === 'striking')) +
       button('sparskip',done ? (S.seen['intro.practice'] ? 'Done' : 'Try the dummy') : 'Skip',done) + button('sparexit','Leave') + '</div></div>' +
-      '<div class="battle-question"><p class="ask">' + (match.phase === 'action' ? 'Choose a starter action.' : question) + '</p></div>' +
+      '<div class="battle-question"><p class="ask">' + (match.phase === 'action' ? 'Start with Attack.' : question) + '</p></div>' +
       (editor ? '<div class="spar-watch" inert>' + kbHTML(task,1,'Run',true) + '</div>' : '') +
       '<div class="f-result" aria-live="polite">' + (match.result ? tableHTML(match.result) : '') +
-      '<p>' + (match.phase === 'landed' || done ? esc(attacker.name + ' strikes ' + defender.name + ' at the ' + match.result.rows[0][0] + '.') : note) + '</p></div>' +
+      '<p>' + (match.phase === 'landed' || done ? esc(attacker.name + ' strikes ' + defender.name + ' at the ' + match.result.rows[0][0] + '.') : '<b>Odalys</b> '+esc(narration)) + '</p></div>' +
       (match.phase === 'action' ? combatButton({ id:'attack', slot:null, name:'Attack', discipline:'swords' }, 'sparadvance', match.paused) :
         done || ['run','striking'].includes(match.phase) ? '' : button('sparadvance',labels[match.phase],true,match.paused));
     if (editor) {
       KB.list = match.phase === 'inspect' || (match.phase === 'write' && match.chunks === 2) ? 'tables' : 'cmd';
       COLS.openings = task.sparPreview.cols;
-      if (match.phase === 'inspect') KB.schema.previews.add('openings');
       kbDraw();
       const input = $('#fight #sql');
       input.readOnly = true;
@@ -2939,7 +3003,9 @@
       match.phase = 'striking';
       match.cancelStrike = playSparStrike(attacker, defender, 'attack', () => {
         if (ODX !== match) return;
-        Scene.FX.hit(defender, '✓', '#ffe9a0');
+        const opening = sparOpening(match.turn);
+        Scene.FX.swing(attacker, defender, 'hit', null, true);
+        Scene.FX.hit(defender, opening[0].toUpperCase()+opening.slice(1)+'!', '#ffe9a0');
         match.phase = match.turn === 2 ? 'done' : 'landed';
         if (match.phase === 'done') { S.seen['intro.spar'] = 1; save(); }
         drawLessonSpar();
@@ -2967,7 +3033,9 @@
     match.cancelStrike?.();
     pauseSparring(false);
     Scene.FX.lock(false);
+    Scene.FX.lesson();
     Scene.FX.inset(0);
+    if (!match.students) Scene.FX.viewport({});
     delete COLS.openings;
     if (match.students) {
       $('#fight').hidden = true;
@@ -3001,15 +3069,19 @@
     const demo = ODX = { owner:S };
     pauseSparring(true);
     Scene.FX.lock(true);
+    Scene.FX.lesson([o,dummy]);
     demo.cancelStrike = playSparStrike(o, dummy, 'attack', () => {
       if (ODX !== demo) return;
+      Scene.FX.swing(o, dummy, 'hit', null, true);
       Scene.FX.hit(dummy, 'Crack!', '#ffe08a');
       hurtDummy(dummy, true);
       demo.timer = setTimeout(() => {
         if (ODX !== demo || S !== demo.owner) return;
         closeLessonSpar(false, true);
         CE = o;
-        dlg(o, '“I found the weakest joint with SQL. Watch how these two read an opening.”', [{ t:'Watch the match', a:'odx', d:{ n:2 } }]);
+        const students = [0,1].map(i => Scene.find(e => e.kind === 'student' && e.i === i));
+        const names = students.map(e => e?.name.split(' ')[0]).filter(Boolean).join(' and ');
+        dlg(o, '“SQL found that weak joint. Watch '+(names || 'my students')+' use it to find an opening.”', [{ t:'Watch the match', a:'odx', d:{ n:2 } }]);
       }, FAST() ? 60 : 550);
     });
   }
@@ -4732,7 +4804,7 @@
       drawQ();
     },
     reviewintro: () => {showFirstSqlReference(); },
-    intropractice: openDummyQuiz, cargoack: acknowledgeCargo,
+    intropractice: openDummyQuiz, cargoack: acknowledgeCargo, cargoexample: cargoExample, cargofeedback: cargoFeedback,
     sparpause: toggleLessonSpar, sparadvance: advanceLessonSpar, sparreplay: startLessonSpar,
     sparskip: () => closeLessonSpar(true), sparexit: () => closeLessonSpar(false),
     introcheck: d => introCheck(d), introcontinue: () => { if (!Q || Q.step !== 'practice-result') return; Q.i++; Q.task = REPS[Q.i]; Q.tries = 0; Q.step = 'turn'; drawQ(); },

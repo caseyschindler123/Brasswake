@@ -209,6 +209,7 @@ async function orientAboard(page,info,screenshot,reopen){
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','cargo');
   if(reopen)await reopen('cargo');
   await page.locator('[data-a=boatmanifest]').click();
+  await expect(page.locator('#onboard')).toBeHidden();
   await page.getByRole('button',{name:'Write the query'}).click();
   if (reopen) {
     await page.locator('#sql').fill('SELECT destination');
@@ -221,6 +222,7 @@ async function orientAboard(page,info,screenshot,reopen){
   await page.locator('#kb [data-fn=run]').click();
   await expect(page.locator('#enc')).toContainText('Destinations for the porter');
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','cargo');
+  await expect(page.locator('#onboard')).toBeHidden();
   await page.getByRole('button',{name:'Give Tamsin the result'}).click();
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
 }

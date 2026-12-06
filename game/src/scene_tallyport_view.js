@@ -29,7 +29,7 @@
     if(!weight)return;
     // The ship's local width faces the quay, and its length follows the harbor's east axis.
     const a=map.ship?-1:1,b=weight/2,c=map.ship?1:-weight,d=1-b,det=a*d-b*c,
-      height=tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;
+      height=lessonFrame?.building===currentDojo()?regionalElevation(map,focusX,focusY):tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;
     // Walls, openings, and roof slices share one backing-pixel translation.
     if (map === world) {
       const tx = centerX - T * (a * fx + c * fy);
@@ -179,13 +179,23 @@
     if(layer.drawnHeight!=null)layer.drawnHeight*=scale;
     layer[0]=groundX+groundY+depthBias;
   }
+  function lessonLunge(e) {
+    const frame=lessonFrame, pose=e.attack, now=performance.now();
+    if (!frame || frame.actors[frame.attacking]!==e || !pose || pose.until<=now) return [0,0];
+    const opponent=frame.actors[1-frame.attacking];
+    const phase=Math.max(0,1-(pose.until-now)/pose.duration);
+    const push=phase<.55 ? phase/.55 : (1-phase)/.45;
+    const reach=.58*push*push;
+    return [(opponent.fx-e.fx)*reach,(opponent.fy-e.fy)*reach];
+  }
   function tallyActorLayers(e,list,start,me,legacyLift) {
     const estate=!me&&tallyView.householdWindows?householdActorHome(e):null;
     const grade=map===world?regionalElevation(map,e.fx,e.fy):0;
     const height=e.venueFloor?tallyElevation(e.venueFloor):estate?.householdEntry?.deck||0;
     const z=me?tallyPlayerElevation():grade+height;
-    const groundX=e.pool?.x??e.fx+(e.ax||0)+.5,groundY=e.pool?.y??e.fy+(e.ay||0)+.5;
-    const oldX=groundX*T,oldY=e.pool?groundY*T:(e.fy+(e.ay||0))*T+15-legacyLift;
+    const x=e.pool?.x??e.fx+(e.ax||0)+.5,y=e.pool?.y??e.fy+(e.ay||0)+.5;
+    const [dx,dy]=lessonLunge(e),groundX=x+dx,groundY=y+dy;
+    const oldX=x*T,oldY=e.pool?y*T:(e.fy+(e.ay||0))*T+15-legacyLift;
     const scale=e.npcLook||me ? 1+(TALLY_ADULT_SCALE-1)*tallyView.weight : 1;
     const upper=me?revealedVenue():e.venueFloor;
     const deckOrder=upper?.type==='estate'?200:0;
@@ -242,10 +252,11 @@
         corners.every(p=>p[1]<-8)||corners.every(p=>p[1]-top>vh+8))continue;
       const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
       const box=[Math.min(...xs)-8,Math.min(...ys)-top,Math.max(...xs)+8,Math.max(...ys)+8];
-      const occupied=buildingContainsPlayer(facade)||revealedVenue()?.building===facade;
+      const lessonCut = lessonFrame?.building === facade;
+      const occupied=lessonCut||buildingContainsPlayer(facade)||revealedVenue()?.building===facade;
       const layer=occupied?revealedVenue()?.floor||0:0;
       venueDoors(facade,[],true);
-      const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,
+      const hits=tallyArchitectureLayers({building:record,level:layer>0?'Upper':layer<0?'Cellar':'Ground',occupied,lessonCut,
         project:tallyView.project,add:(depth,paint)=>{
           const item=[depth,null,paint];item.tallyFacade=facade;item.tallyBox=box;list.push(item);
         },player:{x:P.fx+.5,y:P.fy+.5,z:tallyPlayerElevation()},visibility:host.visibilitySettings?.(),now,facade});

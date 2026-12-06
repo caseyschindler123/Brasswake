@@ -159,7 +159,10 @@ test('cargo lesson runs a real query and waits for acknowledgment',async({page},
   await expect(f.locator('#enc .manifest')).toContainText('Healing Draught');
   await f.getByRole('button',{name:'Write the query'}).click();
   await query(f,'SELECT name FROM manifest');
-  await expect(f.locator('#q-out')).toContainText('Bread');
+  await expect(f.locator('#q-out')).toContainText('Edit the query');
+  await f.getByRole('button',{name:'Details',exact:true}).click();
+  await expect(f.locator('#sheet')).toContainText('Bread');
+  await f.locator('#sheet .sheet-x').click();
   await query(f,'SELECT destination FROM manifest');
   await expect(f.locator('#enc .res')).toContainText('Galley');
   expect(await f.evaluate(()=>__bw.S.seen['intro.cargo'])).toBeUndefined();
@@ -172,35 +175,56 @@ test('cargo lesson runs a real query and waits for acknowledgment',async({page},
   expect(errors).toEqual([]);
 });
 
-test('dojo lesson shows the live editor, pauses, replays and skips',async({page},info)=>{
-  test.setTimeout(120000);
+for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows the live editor, pauses, replays and skips · '+layout,async({page},info)=>{
+  test.skip(layout==='desktop' ? info.project.name!=='desktop-chromium' : info.project.name!=='phone-chromium');
+  test.setTimeout(210000);
   const errors=observeErrors(page);
-  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  if(layout==='portrait')await page.setViewportSize({width:390,height:720});
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const before=await f.evaluate(()=>{
     __bw.ACT.closesheet();__bw.S.gd=3;__bw.S.tut=0;
     delete __bw.S.met['1.0'];delete __bw.S.seen['intro.practice'];delete __bw.S.seen['intro.spar'];
-    Scene.enterHall(1);__bw.HOST.interact(Scene.find(e=>e.kind==='odalys'));
     return {hp:__bw.S.hp,gold:__bw.S.gold};
   });
+  const stats={steps:0,fixture:false};
+  await person(f,'dojo',stats);
+  await person(f,'odalys',stats);
   await speech(f,'[data-a=odx][data-n="1"]');
+  await f.waitForFunction(()=>Scene.find(e=>e.kind==='dummy'&&e.i===9)?.ok==='dj_dummy2');
+  await screenshot(page,info,layout+'-odalys-strike');
   await speech(f,'[data-a=odx][data-n="2"]');
   const spar=f.locator('#fight.lesson-spar'),button=name=>spar.getByRole('button',{name,exact:true});
+  const visibleStep=async name=>{
+    await expect(button(name)).toBeInViewport({ratio:1});
+    await expect(spar.locator('.f-result > p').last()).toBeInViewport({ratio:1});
+    expect(await spar.evaluate(panel=>panel.scrollHeight-panel.clientHeight)).toBeLessThanOrEqual(1);
+  };
   await button('Pause').click();
   await expect(button('Attack')).toBeDisabled();
   await button('Resume').click();
   for(const [i,columns] of ['opening','opening, guard','*'].entries()){
     await button('Attack').click();await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();
-    if(i===0)await screenshot(page,info,'spar-inspecting-openings');
+    await visibleStep('Write');
+    if(i===0)await screenshot(page,info,layout+'-spar-inspecting-openings');
     await button('Write').click();
-    for(let chunk=0;chunk<3;chunk++)await button('Next SQL step').click();
+    for(let chunk=0;chunk<3;chunk++){
+      await visibleStep('Next SQL step');
+      if(i===2&&chunk===2)await screenshot(page,info,layout+'-spar-writing-star');
+      await button('Next SQL step').click();
+    }
     await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM openings');
+    await visibleStep('Run');
     await button('Run').click();
     await expect(spar.locator('th')).toHaveCount(i+1);
-    if(i===2)await screenshot(page,info,'spar-query-result');
+    if(i===2)await screenshot(page,info,layout+'-spar-query-result');
+    await visibleStep('Watch strike');
     await button('Watch strike').click();
+    if(i===0){
+      await f.waitForFunction(()=>Scene.ents().some(e=>e.kind==='student'&&e.react?.until>performance.now()));
+      await screenshot(page,info,layout+'-spar-contact');
+    }
     await expect(spar.locator('.f-result')).toContainText('strikes');
     if(i<2)await button('Next turn').click();
   }
@@ -209,5 +233,65 @@ test('dojo lesson shows the live editor, pauses, replays and skips',async({page}
   await button('Skip').click();
   await expect(f.locator('#enc')).toContainText('Training dummy');
   expect(await f.evaluate(()=>({hp:__bw.S.hp,gold:__bw.S.gold}))).toEqual({hp:before.hp,gold:before.gold+25});
+  expect(errors).toEqual([]);
+});
+
+for(const layout of ['landscape','portrait','desktop']) test('cargo guidance keeps each control clear · '+layout,async({page},info)=>{
+  test.skip(layout==='desktop' ? info.project.name!=='desktop-chromium' : info.project.name!=='phone-chromium');
+  test.setTimeout(150000);
+  if(layout==='portrait')await page.setViewportSize({width:390,height:720});
+  if(layout==='portrait')await page.emulateMedia({reducedMotion:'reduce'});
+  const errors=observeErrors(page);
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  await page.locator('[data-a=newslot]').first().click();
+  await chooseCreationAppearance(page,'Nora Vale','warrior');
+  await page.locator('[data-a=begin]').click();
+  await expect(page.locator('#onboard')).toBeVisible({timeout:45000});
+  await page.evaluate(()=>{__bw.S.prologue={...Prologue.fresh(),phase:'cargo',named:true};__bw.save();__bw.render();});
+  const open=()=>page.getByRole('button',{name:'Read the manifest'}).click();
+  let frame=0;
+  const capture=async(name)=>{
+    await expect(page.locator('#onboard')).toBeHidden();
+    await screenshot(page,info,layout+'-'+String(++frame).padStart(2,'0')+'-'+name);
+  };
+  const next=async(name,cue)=>{
+    const target=page.locator('#enc [data-cargo-focus]');
+    await expect(target).toHaveAccessibleName(name);
+    await expect(page.locator('#cargo-next')).toHaveText(cue);
+    await expect(target).toBeInViewport({ratio:1});
+    if(layout==='portrait')await expect(target).toHaveCSS('animation-name','none');
+    await capture(name.toLowerCase());
+    await target.click();
+  };
+  await open();
+  await expect(page.locator('#enc')).toContainText('Structured Query Language');
+  await expect(page.locator('#enc')).toContainText('Bread takes up one row');
+  await expect(page.locator('#enc .manifest tbody tr').last()).toBeInViewport({ratio:1});
+  await capture('inspect');
+  await page.getByRole('button',{name:'Write the query'}).click();
+  await page.getByRole('button',{name:'Example'}).click();
+  await expect(page.locator('#sheet pre')).toHaveText('SELECT destination FROM manifest');
+  await page.locator('#sheet .sheet-x').click();
+  await next('Tables','Open Tables to find the manifest.');
+  await next('destination','Tap destination in manifest.');
+  await next('Commands','Open Commands, then tap FROM.');
+  await next('FROM','Tap FROM to name the table.');
+  await next('Tables','Open Tables to find the manifest.');
+  await next('manifest','Tap manifest, the table name.');
+  await next('Run','Tap Run to read the destinations.');
+  await expect(page.locator('#enc .res')).toContainText('Galley');
+  await capture('result');
+  await page.locator('#enc [data-a=qleave]').click();
+  await expect(page.locator('#onboard')).toBeVisible();
+  await page.reload();
+  await page.locator('[data-a=playslot]').first().click();
+  await expect(page.locator('#onboard')).toBeVisible();
+  await open();
+  await expect(page.locator('#enc .res')).toContainText('Galley');
+  await expect(page.locator('#onboard')).toBeHidden();
+  await page.getByRole('button',{name:'Give Tamsin the result'}).click();
+  await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
+  await expect(page.locator('#onboard')).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -2,7 +2,7 @@
   /* ===== mainland and island regions, ground painted in chunks as you walk ===== */
   const [WW, WH] = Geography.size, CS = 8, TOWN = Geography.towns;
   let world = null, curReg = 1, curB = 1, curT = null, tcheck = 0, inset = 0, locked = false, ambNow = 0, anims = [], floats = [], slashes = [], shots = [], bars = [];
-  let viewportInsets={top:0,right:0,bottom:0,left:0},viewportFocus=null;
+  let viewportInsets={top:0,right:0,bottom:0,left:0},viewportFocus=null, lessonFrame=null;
   let miniCanvas, miniContext;
   const miniMarkerColors={mon:'#e06a50',guard:'#e06a50',boss:'#ff5a3a',stairs:'#a98be6',chest:'#a98be6',page:'#f3c95a',corpse:'#f3c95a',camp:'#ff9a4a',architect:'#e8d79a'};
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -638,8 +638,10 @@
         if(x+dx<0||x-dx>vw||y+dy<0||y-dy>vh)return false;
       }
     }
+    const look = lessonFrame?.actors.includes(e) && e.npcLook.wpn < 0 ?
+      { ...e.npcLook, wpn:1, wkind:'sword', key:e.npcLook.key+':lesson-sword' } : e.npcLook;
     const riding = e.mounted && !e.dead && !e.quarry;
-    const sourceImage = npcFrame(e.npcLook, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose);
+    const sourceImage = npcFrame(look, riding ? {...pose,row:-1,frame:0,progress:undefined} : pose);
     const horse = riding && MountView.frame(sourceImage,{direction:pose.direction,distance:e.wd||0,moving:e.tx!=null,running:true,breed:Mounts.regionalBreed(e.r)});
     const image = horse || (!AD.painted&&e.venueSeated&&sourceImage?venueSeatedFrame(sourceImage):sourceImage);
     if (!image) return false;
@@ -2665,9 +2667,12 @@
       cameraShift=cameraShift.map(n=>Math.abs(n)<.1?0:n*keep);
     }
     cameraDrawTime=now;
-    const centerX=(baseX+cameraShift[0])/zoom,centerY=(baseY+cameraShift[1])/zoom,target=viewportFocus&&viewportFocus.hp!==0?viewportFocus:null;
-    const focusX=target&&Math.abs((target.fx??target.x)-P.fx)*T<visibleW-32?(P.fx+(target.fx??target.x))/2:P.fx;
-    const focusY=target&&Math.abs((target.fy??target.y)-P.fy)*T<vv-32?(P.fy+(target.fy??target.y))/2:P.fy;
+    const frame = lessonFrame?.building === currentDojo() ? lessonFrame : null;
+    const centerX=(frame?baseX:baseX+cameraShift[0])/zoom;
+    const centerY=(frame?baseY+vv*zoom*.10:baseY+cameraShift[1])/zoom;
+    const target=viewportFocus&&viewportFocus.hp!==0?viewportFocus:null;
+    const focusX=frame ? frame.x : target&&Math.abs((target.fx??target.x)-P.fx)*T<visibleW-32?(P.fx+(target.fx??target.x))/2:P.fx;
+    const focusY=frame ? frame.y : target&&Math.abs((target.fy??target.y)-P.fy)*T<vv-32?(P.fy+(target.fy??target.y))/2:P.fy;
     setTallyCamera(focusX,focusY,centerX,centerY);
     cam.x = map.w*T<visibleW?map.w*T/2-centerX:clamp(focusX*T+8-centerX,-viewportInsets.left/zoom,map.w*T-visibleW-viewportInsets.left/zoom);
     cam.y = map.h*T<vv?map.h*T/2-centerY:clamp(focusY*T+8-centerY-venueLift(),(map.dungeonFloor?-4*T:0)-viewportInsets.top/zoom,map.h*T-vv-viewportInsets.top/zoom);
@@ -2882,7 +2887,7 @@
       return !buildingContains(b,e.x,e.y)&&!buildingContains(b,e.fx,projectedY);
     }).concat(venueRoom(vFloor).ents):townWindowVenues.size?map.ents.concat(
       [...townWindowVenues].flatMap(v=>venueRoom(v).ents)):map.ents;
-    const visibleActors=currentDojo()?.r===1?actors.filter(e=>!e.outdoorOdalys):actors;
+    const visibleActors=frame ? frame.actors : currentDojo()?.r===1?actors.filter(e=>!e.outdoorOdalys):actors;
     NativeCreatureView.trim(now);
     for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue; if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
       if(e.flight&&tallyView){diagonalStairLayer(list,map,e,ox0,oy0);continue;}
@@ -2899,9 +2904,11 @@
       if(diagonalHouseholds&&e.kind==='farmplot'&&e.crop&&e.obj?.c){householdCropLayers(e,list,ox0,oy0);continue;}
       ent(e);if(tallyView){tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT);townWindowCapture(e,list,start);} }
     const heroStart=list.length;
-    if(P.spr&&P.spr.doll&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
-    if (P.flash > 0) P.flash -= .016; ent(P, true);
-    if(tallyView){tallyActorLayers(P,list,heroStart,true,lift);serviceFrame=null;}else{livingLayers(list,now);serviceLayers(list);}
+    if (!frame) {
+      if(P.spr&&P.spr.doll&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
+      if (P.flash > 0) P.flash -= .016; ent(P, true);
+    }
+    if(tallyView){if(!frame)tallyActorLayers(P,list,heroStart,true,lift);serviceFrame=null;}else{livingLayers(list,now);serviceLayers(list);}
     landscapeOcclusion(list,woodedParcels,ox0,oy0);
     list.sort((a, c2) => a[0] - c2[0]);
     for (const layer of list) { if(layer.householdWindowOnly)continue; if(tallyView&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
@@ -2959,9 +2966,29 @@
     if (fade > 0) { g.fillStyle = `rgba(5,7,9,${fade})`; g.fillRect(0, 0, vw, vh); }
     // crisp overlay: names, markers, health bars, damage numbers, corner map
     const o = ox, z = zoom * dpr, plates=[], closeNpcs=new Set(), drawnNpcs=new Set(), dojoWin=host.dojoWin?.()||0; labelTargets = []; o.clearRect(0, 0, ov.width, ov.height); o.textAlign = 'center'; o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`;
-    drawRoadDirections(o,z,ox0,oy0);
+    if (!frame) drawRoadDirections(o,z,ox0,oy0);
     const top = e => tallyView ? (e.rendered ? e.rendered.topY-oy0 : tallyEffectPoint(e.fx,e.fy,20,ox0,oy0)[1])*z : e.curatedEntrance ? (e.y*T-(e.obj?.surfaceFile ? Math.max(13,e.obj.ay-29) : 13)-oy0)*z : e.rendered?(e.rendered.topY-oy0)*z:(e.fy * T - (e.spr && e.spr.art && e.spr.f[0] ? Math.max(6, lh(e.spr.f[0]) * (e.spr.msc || 1) - 13 * Math.min(1, e.spr.msc || 1)) : e.obj?.c?.hr ? lh(e.obj.c)*(e.objectScale||1) - 12 : e.big ? 34 : e.obj ? 8 : 12) - oy0) * z;
-    for (const e of visibleActors) { if (e.hidden || e.dying != null || e.kind==='dojo'&&currentDojo() || venueHiddenEntity(e)) continue; const sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = top(e); if (sx < -50 || sy < -30 || sx > ov.width + 50 || sy > ov.height) continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
+    if (frame) {
+      o.save();
+      for (const [i, actor] of frame.actors.entries()) {
+        if (!actor.rendered) continue;
+        const standingX = sceneGroundPoint(actor.fx+.5,actor.fy+.5)[0]*z;
+        const center = baseX*dpr;
+        const sx = center + Math.sign(standingX-center || (i ? 1 : -1))*Math.max(64*dpr,Math.abs(standingX-center));
+        const sy = top(actor)-8*dpr;
+        const label = frame.roles && i === frame.attacking ? 'Attacking' : frame.roles ? 'Defending' : '';
+        const color = i === frame.attacking ? '#ffdc81' : '#b7e5e1';
+        o.font = '700 '+14*dpr+'px Alegreya Sans, sans-serif';
+        o.lineJoin = 'round'; o.lineWidth = 4*dpr; o.strokeStyle = '#201507'; o.fillStyle = color;
+        o.strokeText(actor.name, sx, sy); o.fillText(actor.name, sx, sy);
+        if (label) {
+          o.font = '700 '+12*dpr+'px Alegreya Sans, sans-serif';
+          o.strokeText(label, sx, sy-15*dpr); o.fillText(label, sx, sy-15*dpr);
+        }
+      }
+      o.restore();
+    }
+    for (const e of frame ? [] : visibleActors) { if (e.hidden || e.dying != null || e.kind==='dojo'&&currentDojo() || venueHiddenEntity(e)) continue; const sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = top(e); if (sx < -50 || sy < -30 || sx > ov.width + 50 || sy > ov.height) continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
       if (mark) { o.font = `700 ${15 * dpr}px Georgia, serif`; o.fillStyle = '#0a0c0e'; o.fillText(mark[0], sx + dpr, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr + dpr); o.fillStyle = mark[1]; o.fillText(mark[0], sx, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr); o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`; }
       if(diagonalHouseholds&&e.kind==='myhome'&&d<2.3)continue;
       const selected = !locked && host.combatSelected?.(e);
@@ -3050,12 +3077,14 @@
     { const gt = !locked && host.guide && host.guide(); if (gt) { const [tx,ty]=tallyEffectPoint(gt[0],gt[1],38,ox0,oy0),gx=tx*z,gy=ty*z+Math.sin(now/220)*5*dpr, m = 26 * dpr, W2 = ov.width, H2 = ov.height, inside = gx > m && gx < W2 - m && gy > m && gy < H2 - m;
       o.save(); if (inside) { o.translate(gx, gy); o.rotate(Math.PI / 2); } else { const cx = W2 / 2, cy = H2 / 2, a = Math.atan2(gy - cy, gx - cx), k = Math.min((W2 / 2 - m) / Math.abs(Math.cos(a) || 1e-6), (H2 / 2 - m) / Math.abs(Math.sin(a) || 1e-6)); o.translate(cx + Math.cos(a) * k, cy + Math.sin(a) * k); o.rotate(a); }
       const L = 22 * dpr; o.beginPath(); o.moveTo(L * .55, 0); o.lineTo(-L * .45, -L * .42); o.lineTo(-L * .2, 0); o.lineTo(-L * .45, L * .42); o.closePath(); o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(20,12,4,.9)'; o.stroke(); o.fillStyle = '#f2c94c'; o.fill(); o.restore(); } }
-    cartographyDrawGuide(o,now);
+    if (!frame) cartographyDrawGuide(o,now);
     floats = floats.filter(f => now - f.born < 1000);
     o.font = `700 ${17 * dpr}px 'Alegreya Sans', sans-serif`;
     for (const f of floats) {
       const e = f.e === 'me' ? P : f.e, age = Math.max(f.t, (now - f.born) / 1000);
-      const [x,y]=tallyEffectPoint(e.fx,e.fy,26,ox0,oy0),sx=x*z+f.dx*dpr,sy=y*z-age*34*dpr;
+      const lessonImpact = frame?.roles && frame.actors.includes(e);
+      const [x,y]=tallyEffectPoint(e.fx,e.fy,lessonImpact?10:26,ox0,oy0);
+      const sx=x*z+(lessonImpact?0:f.dx)*dpr,sy=y*z-age*(lessonImpact?15:34)*dpr;
       o.globalAlpha = Math.min(1, (1 - age) * 2.2); o.lineWidth = 4 * dpr; o.strokeStyle = 'rgba(8,10,12,.9)';
       o.strokeText(f.txt, sx, sy); o.fillStyle = f.col; o.fillText(f.txt, sx, sy);
     }
@@ -3301,7 +3330,13 @@
     draw();raf=requestAnimationFrame(loop);
   }
   let cameraScale=1,cameraCenter=[0,0],cameraShift=[0,0],cameraDrawTime=0,wheelZoomUntil=0,pinch=null;
-  function size() { if (!wrap) return; const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;const nextZoom=(w>=1100?3:2)*cameraScale,nextDpr=Math.min(3,window.devicePixelRatio||1);if(zoom===nextZoom&&vw===Math.ceil(w/nextZoom)&&vh===Math.ceil(h/nextZoom)&&dpr===nextDpr&&ov.width===Math.round(w*nextDpr)&&ov.height===Math.round(h*nextDpr))return;dpr=nextDpr;zoom=nextZoom; vw = Math.ceil(w / zoom); vh = Math.ceil(h / zoom); cv.width = vw * K; cv.height = vh * K; cv.style.width = vw * zoom + 'px'; cv.style.height = vh * zoom + 'px'; ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr); cx.imageSmoothingEnabled = false; lightCv = mk(vw, vh);if(!running&&map&&P)draw(); }
+  function lessonZoom(w,h) {
+    const [a,b]=lessonFrame.actors, dx=a.fx-b.fx, dy=a.fy-b.fy;
+    const width=w-viewportInsets.left-viewportInsets.right;
+    const height=h-viewportInsets.top-Math.max(inset,viewportInsets.bottom);
+    return Math.max(1.35,Math.min(4.25,width/(Math.abs(dx-dy)*T+46),height/(Math.abs(dx+dy)*T/2+62)));
+  }
+  function size() { if (!wrap) return; const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;const nextZoom=lessonFrame ? lessonZoom(w,h) : (w>=1100?3:2)*cameraScale,nextDpr=Math.min(3,window.devicePixelRatio||1);if(zoom===nextZoom&&vw===Math.ceil(w/nextZoom)&&vh===Math.ceil(h/nextZoom)&&dpr===nextDpr&&ov.width===Math.round(w*nextDpr)&&ov.height===Math.round(h*nextDpr))return;dpr=nextDpr;zoom=nextZoom; vw = Math.ceil(w / zoom); vh = Math.ceil(h / zoom); cv.width = vw * K; cv.height = vh * K; cv.style.width = vw * zoom + 'px'; cv.style.height = vh * zoom + 'px'; ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr); cx.imageSmoothingEnabled = false; lightCv = mk(vw, vh);if(!running&&map&&P)draw(); }
 
   /* ---------- public ---------- */
   function init(el, h) {
@@ -3730,6 +3765,17 @@
   }
   const FX = {
     heal() { if (map && P) { emit('heal'); slashes.push({ x: P.fx, y: P.fy - .5, t: 0, row: 3, f: 0, d: .9, rise: .8 }); } }, treasure(x, y) { if (map) { emit('coins'); slashes.push({ x, y: y - .4, t: 0, row: 3, f: 3, d: .8, rise: .6 }); } },
+    lesson(actors=null, attacking=0, roles=false) {
+      const building = actors && currentDojo(), previous = lessonFrame;
+      if (previous && previous.actors !== actors) previous.actors.forEach((actor,i) => { actor.npcFacing = previous.facing[i]; });
+      const facing = previous?.actors === actors ? previous.facing : actors?.map(actor => actor.npcFacing);
+      lessonFrame = building ? { building, actors, attacking, roles, facing,
+        x:(actors[0].fx+actors[1].fx)/2, y:(actors[0].fy+actors[1].fy)/2 } : null;
+      if (lessonFrame) for (const [i, actor] of actors.entries()) {
+        if (actor.npcLook) actor.npcFacing = npcFacingTarget(actor, actors[1-i], actor.npcFacing);
+      }
+      size();
+    },
     lock(v) { locked = !!v; clearSceneControls(); }, inset(px) { inset = px || 0; }, viewport(edges={},target=null){let changed=viewportFocus!==target;for(const key of ['top','right','bottom','left']){const value=Math.max(0,Number(edges[key])||0);changed=changed||value!==viewportInsets[key];viewportInsets[key]=value;}viewportFocus=target;size();if(changed&&!running&&map&&P)draw();}, bars(b) { bars = b || []; },
     face(e) { const dx = e.x - P.x, dy = e.y - P.y; P.dg = null; P.d8 = D8(Math.sign(dx), Math.sign(dy)); P.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 's' : 'l') : (dy > 0 ? 'f' : 'b'); faceActor(e,-dx,-dy); e.busy = 1; e.tx = null; e.fx = e.x; e.fy = e.y; },
     free(e) { if (e) e.busy = 0; },
