@@ -1065,7 +1065,7 @@
         '<footer class="q-foot"><button class="btn solid big" data-a="'+(advanced?'qleave':'learnnext')+'">'+label+'</button></footer>';
       return;
     }
-    const example = task.model ? '<p class="guided-dojo-example" data-lesson-example><b>Sort A to Z</b> <code>' + esc(task.model) + '</code></p>' : '';
+    const example = task.model ? '<p class="guided-dojo-example" data-lesson-example><b>Example</b> <code>' + esc(task.model) + '</code></p>' : '';
     el.innerHTML = '<div class="battle-question">' + head('Your turn') +
       '<div class="guided-dojo-prompt"><p class="ask">' + esc(task.ask) + '</p>' +
       '<p class="guided-dojo-score">You ' + wins + ' · Odalys ' + losses + ' · First to 3</p>' + example +

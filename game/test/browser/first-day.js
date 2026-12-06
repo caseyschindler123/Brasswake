@@ -337,7 +337,10 @@ test('guided return sells the old weapon and requires three short dojo wins',asy
     await expect(f.locator('#enc .ask')).toHaveText(prompts[i]);
     await expect(f.locator('#kb [data-fn=run]')).toBeInViewport({ratio:1});
     if(i===2){
-      await expect(f.locator('#enc [data-lesson-example]')).toBeInViewport({ratio:1});
+      const example=f.locator('#enc [data-lesson-example]');
+      await expect(example).toBeInViewport({ratio:1});
+      await expect(example.locator('b')).toHaveText('Example');
+      await expect(example.locator('code')).toHaveText('SELECT name FROM customers ORDER BY name');
       await screenshot(page,info,'guided-first-sort-example');
     }
     await query(f,sql);
