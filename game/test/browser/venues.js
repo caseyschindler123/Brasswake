@@ -113,25 +113,80 @@ async function walkAgainstFront(frame,b,offset=2,inside=false){
   const box=await frame.locator('.movement-joystick').boundingBox(),mouse=frame.page().mouse;
   const center=[box.x+box.width/2,box.y+box.height/2];
   const site=await frame.evaluate(({id,offset,inside})=>{
-    const {world}=Scene.debug(),b=world.blds.find(o=>o.plan?.id===id),d=b.plan.doors[0];
-    const {x:dx,y:dy}=d.facing, start=inside?d.inside:d.outside;
-    for(const n of [-offset,offset,-offset-1,offset+1]){
-      const x=b.x+start.x+n*dy,y=b.y+start.y+n*dx,i=y*world.w+x;
-      if(!world.solid[i]&&!world.occ.has(i))return {at:[x,y],dx,dy,n,measured:!!b.measured};
+    const {world,movementClear}=Scene.debug(),b=world.blds.find(o=>o.plan?.id===id),d=b.plan.doors[0];
+    const {x:doorX,y:doorY}=d.facing, start=inside?d.inside:d.outside;
+    const shape=b.measured?b.foundation:b.regionalOutline||b.foundation;
+    const wallEdges=all=>shape?shape.edges.filter(e=>!e.door&&(all||e.front||b.regionalOutline)):
+      b.plan.roofEdges.filter(e=>(all||e.side===d.side)&&b.plan.tiles[e.y*b.w+e.x]===Buildings.WALL)
+        .map(e=>({a:[e.x0,e.y0],b:[e.x1,e.y1]}));
+    const frontEdges=wallEdges(false),allEdges=wallEdges(true);
+    const footY=shape&&!shape.centerFeet?15/16:.5;
+    const offsets=[-offset,offset,-offset-1,offset+1];
+    if(!b.measured)for(let n=offset+2;n<Math.max(b.w,b.h);n++)offsets.push(-n,n);
+    const blocked=(x,y)=>{
+      const i=y*world.w+x,owner=world.landmarkCells?.get(i),actor=world.occ.get(i);
+      const wall=owner?.plan.tiles[(y-owner.y)*owner.w+x-owner.x]===Buildings.WALL;
+      return world.solid[i]&&(!wall||world.landmarkPropCells?.has(i))||
+        actor&&!actor.npcLook&&!['stairs','dtravel','stock'].includes(actor.kind);
+    };
+    const occupies=(x,y)=>shape?LandmarkFootprints.footInside(shape,x-b.x,y-b.y):
+      Buildings.contains(b.plan,x-b.x,y-b.y);
+    function approach(x,y,dx,dy,fromInside,slideSign,allWalls=false){
+      const i=y*world.w+x;
+      if(world.solid[i]||world.occ.has(i)||world.t[i]===4)return null;
+      const edges=allWalls?allEdges:frontEdges;
+      const site={at:[x,y],dx,dy,inside:fromInside,slideSign,footY,edges};
+      if(b.measured)return site;
+      if(allWalls&&(occupies(x,y)!==fromInside||!movementClear(x,y,x,y)))return null;
+      // Find a physical wall contact on the same grade. Native input still
+      // has to reach that wall and obey its clearance below.
+      const direction=fromInside?1:-1;
+      let tx=x,ty=y;
+      for(let step=0;step<100;step++){
+        const nx=tx+dx*direction*.025,ny=ty+dy*direction*.025;
+        if(!Movement.clear(nx,ny,blocked,tx,ty)||!movementClear(tx,ty,nx,ny))break;
+        tx=nx;ty=ny;
+      }
+      if(Math.hypot(tx-x,ty-y)<.10||LandmarkFootprints.clear({edges},tx-b.x+.5,ty-b.y+footY,
+        tx-b.x+.5,ty-b.y+footY,.19,true))return null;
+      if(!allWalls||b.slot!=='dojo')return site;
+      const slide=(x,y,nx,ny)=>LandmarkFootprints.footSlide(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,false);
+      for(const sign of [slideSign,-slideSign]){
+        const foot={x:Math.round(tx),y:Math.round(ty),fx:tx,fy:ty};
+        Movement.advance(foot,dx*direction+dy*sign,dy*direction+dx*sign,.95,blocked,()=>true,movementClear,slide);
+        if(Math.abs((foot.fx-tx)*dy+(foot.fy-ty)*dx)>.42)return {...site,slideSign:sign};
+      }
+      return null;
+    }
+    for(const n of offsets){
+      const result=approach(b.x+start.x+n*doorY,b.y+start.y+n*doorX,doorX,doorY,inside,
+        Math.sign(n)*(inside&&b.measured?-1:1));
+      if(result)return result;
+    }
+    if(!b.measured){
+      // A stilt wall can face open water. Find a reachable wall from another
+      // part of the parcel or from the occupied floor of the same building.
+      for(const fromInside of [false,true])for(let y=b.y-2;y<=b.y+b.h+1;y++)for(let x=b.x-2;x<=b.x+b.w+1;x++){
+        for(const [dx,dy] of [[doorX,doorY],[doorY,doorX],[-doorX,-doorY],[-doorY,-doorX]]){
+          const result=approach(x,y,dx,dy,fromInside,1,true);
+          if(result)return result;
+        }
+      }
     }
     throw Error('No walking approach on the tested wall of '+b.name);
   },{id:b.id,offset,inside});
   await stage(frame,site.at);
-  const footDistance=()=>frame.evaluate(({id,dx,dy})=>{
+  const footDistance=()=>frame.evaluate(({id,dx,dy,footY,edges})=>{
     const {world,P}=Scene.debug(),b=world.blds.find(o=>o.plan?.id===id);
-    const x=P.fx-b.x+.5,y=P.fy-b.y+(b.foundation.centerFeet?.5:15/16);
-    const edges=b.foundation.edges.filter(e=>!e.door&&e.front);
+    const shape=b.measured?b.foundation:b.regionalOutline||b.foundation;
+    const x=P.fx-b.x+.5,y=P.fy-b.y+footY;
     const distances=edges.map(({a,b})=>{
       const dx=b[0]-a[0],dy=b[1]-a[1],length=dx*dx+dy*dy;
       const u=length?Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/length)):0;
       return Math.hypot(x-a[0]-u*dx,y-a[1]-u*dy);
     });
-    return {distance:Math.min(...distances),outside:!LandmarkFootprints.contains(b.foundation.points,x,y),along:x*dy+y*dx};
+    const outside=shape?!LandmarkFootprints.contains(shape.points,x,y):!Buildings.contains(b.plan,P.x-b.x,P.y-b.y);
+    return {distance:Math.min(...distances),outside,along:x*dy+y*dx};
   },{...site,id:b.id});
   async function steer(dx,dy){
     const [sx,sy]=await frame.evaluate(([x,y])=>Scene.projectHeading(x,y),[dx,dy]);
@@ -139,17 +194,17 @@ async function walkAgainstFront(frame,b,offset=2,inside=false){
   }
   await mouse.move(...center);await mouse.down();
   try{
-    const direction=inside?1:-1;
+    const direction=site.inside?1:-1;
     await steer(site.dx*direction,site.dy*direction);
     await expect.poll(async()=>(await footDistance()).distance).toBeLessThan(.23);
     const feet=await footDistance();
-    expect(feet.outside).toBe(!inside);expect(feet.distance).toBeGreaterThanOrEqual(.1599);
+    expect(feet.outside).toBe(!site.inside);expect(feet.distance).toBeGreaterThanOrEqual(.1599);
     if(b.kind==='dojo'){
-      const sign=Math.sign(site.n)*(inside&&site.measured?-1:1);
+      const sign=site.slideSign;
       await steer(site.dx*direction+site.dy*sign,site.dy*direction+site.dx*sign);
       await expect.poll(async()=>Math.abs((await footDistance()).along-feet.along)).toBeGreaterThan(.35);
       const sliding=await footDistance();
-      expect(sliding.outside).toBe(!inside);expect(sliding.distance).toBeGreaterThanOrEqual(.1599);
+      expect(sliding.outside).toBe(!site.inside);expect(sliding.distance).toBeGreaterThanOrEqual(.1599);
     }
   }finally{await mouse.up();}
 }
@@ -246,11 +301,14 @@ test('venues · civic layouts have real open space and preserve existing roads a
     const civic = [1, 2, 3].map(r => {
       const b = registry.find(v => v.type === 'civic' && v.r === r).building, p = b.plan;
       const open = [...p.tiles].flatMap((t, i) => t === Buildings.VOID || t === Buildings.COURT ? [i] : []);
-      const yard = open.filter(i => p.tiles[i] === Buildings.COURT).map(i => [b.x + i % b.w, b.y + Math.floor(i / b.w)])
+      const courts = open.filter(i => p.tiles[i] === Buildings.COURT);
+      const yard = courts.map(i => [b.x + i % b.w, b.y + Math.floor(i / b.w)])
         .find(([x, y]) => !world.occ.has(y * world.w + x));
+      const d=p.doors[0], entry=[b.x+d.inside.x,b.y+d.inside.y];
       return { shape: p.shape, open: open.length, court: p.tiles.includes(Buildings.COURT),
         freeAndOpen: open.every(i => !world.solid[(b.y + Math.floor(i / b.w)) * world.w + b.x + i % b.w] && !p.roof[i]),
-        doors: p.doors.map(d=>d.side), yard };
+        doors: p.doors.map(d=>d.side), yard, courtCells:courts.length,
+        connectedYard:!!yard&&!!world.cartography.navigator.route(entry,yard,[]) };
     });
     const capitalBounds = Geography.city(8);
     const capital = world.blds.filter(b => b.x >= capitalBounds[0] && b.y >= capitalBounds[1] &&
@@ -278,7 +336,7 @@ test('venues · civic layouts have real open space and preserve existing roads a
       ferries: Scene.ferries().map(f => f.id) };
   });
   expect(facts.civic[0]).toMatchObject({ shape: 'L', court: false, freeAndOpen: true, doors: ['east','south'] });
-  expect(facts.civic[1]).toMatchObject({ shape: 'courtyard', court: true, freeAndOpen: true, doors: ['south'] });
+  expect(facts.civic[1]).toMatchObject({ court: true, courtCells:16, connectedYard:true, freeAndOpen: true, doors: ['south'] });
   expect(facts.civic[2]).toMatchObject({ court: false, freeAndOpen: true, doors: ['south'] });
   for (const b of facts.civic) expect(b.open).toBeGreaterThan(4);
   expect(facts.capital).toBeGreaterThanOrEqual(60);
@@ -598,7 +656,8 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
   const errors=observeErrors(page),frame=await surface(page);
   const town=await frame.evaluate(r=>{
     const {world}=Scene.debug(),routes=Scene.venues().filter(v=>v.r===r).map(v=>({
-      id:v.id,type:v.type,floor:v.floor,ground:v.street,step:[v.stair.x,v.stair.y],landing:v.landing
+      id:v.id,type:v.type,floor:v.floor,ground:v.street,step:[v.stair.x,v.stair.y],landing:v.landing,
+      reserved:world.venueGroundLandings.has(v.street[0]+v.street[1]*world.w)
     }));
     const rooms=world.blds.filter(b=>b.r===r&&b.townLandmark).map(b=>{
       const d=b.plan.doors[0], px=b.x+d.outside.x,py=b.y+d.outside.y;
@@ -610,6 +669,7 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
   },region);
   expect(town.rooms.map(b=>b.kind).sort()).toEqual(['bank','casino','dojo']);
   expect(town.routes.map(b=>b.floor).sort()).toEqual(region===1||region===8?[-1,1,1,1,1,1]:[-1,1,1,1,1]);
+  expect(town.routes.filter(route=>!route.reserved)).toEqual([]);
   if(region===1)expect(town.routes.map(b=>b.type).sort()).toEqual(['bank','bank','civic','dojo','healer','tavern']);
   for(const b of landmarks?town.rooms:[]){
     expect(b.access,b.name+' approach from town').toBe(true);
@@ -644,11 +704,17 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
       const {map,world,P}=Scene.debug();
       return map===world&&world.venueRoofs.get(P.y*world.w+P.x).slot===kind;
     },b.kind)).toBe(true);
-    await frame.waitForFunction(id=>{const o=Scene.debug().world.blds.find(b=>b.plan?.id===id);return (o.measured||o.view?.floor)&&o.fa===0;},b.id);
+    await frame.waitForFunction(id=>{
+      const {world,regionalBuildingCache}=Scene.debug();
+      const room=world.blds.find(b=>b.plan?.id===id);
+      return room.inside&&room.fa===0&&(room.measured||regionalBuildingCache().floor(room)?.width>0);
+    },b.id);
     if(region!==1){
       const proof=await frame.evaluate(landmarkProof,{id:b.id,overlay:!!process.env.BW_LANDMARK_PROOF});
       if(proof.image)await info.attach(b.kind+'-'+region+'-registration',{body:Buffer.from(proof.image,'base64'),contentType:'image/png'});
       expect(proof,b.name+' native origin, doorway patch and rendered floor mask').toMatchObject({width:true,grade:true,aperture:true,mismatched:0});
+      expect(proof.native,b.name+' occupied diagonal floor agrees with its parcel').toMatchObject({mismatched:0});
+      expect(proof.native.painted).toBeGreaterThan(0);
       expect(proof.sideError,b.name+' side wall returns').toBeLessThanOrEqual(6);
       expect(proof.medianContact,b.name+' structural foundation').toBeLessThan(4);
       expect(proof.nearWorstContact,b.name+' projecting posts, trim and steps').toBeLessThan(12);
@@ -773,15 +839,14 @@ test('world scenery · shrubs and shallow ponds admit the hero while the Bilge l
   // player's legs. Inspect one real frame to verify the water paints first.
   const [x,y]=sites.pond;
   await drivePath(frame,[[x,y-.35]],false);
-  await frame.waitForFunction(()=>!Scene.debug().P.moving);
+  await frame.waitForFunction(()=>!Scene.traveling()&&Scene.debug().viewSettled);
   const layers=await frame.evaluate(([x,y])=>{
-    const {P,map,spr,draw}=Scene.debug(),pond=map.props.find(p=>p.x===x&&p.y===y&&p.kind==='sc_oasis');
-    const water=spr(pond.kind,pond.r).c, hero=P.spr;
-    const frames=new Set([hero.idle8,hero.w8,hero.f,hero.l,hero.s,hero.b].filter(Boolean).flat(2));
+    const {P,map,spr,draw,heroPaintImage}=Scene.debug(),pond=map.props.find(p=>p.x===x&&p.y===y&&p.kind==='sc_oasis');
+    const water=spr(pond.kind,pond.r).c;
     const context=document.querySelector('#stage canvas.game').getContext('2d'),paint=context.drawImage,order=[];
     context.drawImage=function(im,...args){
       if(im===water)order.push('pond');
-      if(frames.has(im))order.push('hero');
+      if(heroPaintImage()===im)order.push('hero');
       return paint.call(this,im,...args);
     };
     try{draw();}finally{delete context.drawImage;}

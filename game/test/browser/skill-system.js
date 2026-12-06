@@ -512,10 +512,10 @@ test('skill system · SQL concealment spends steps on a real approach and runnin
     const s = __bw.S;
     s.sk.hiding = 45; s.sk.stealth = 25;
     if (!__bw.Combat.equip('hide', 0).ok) throw Error('Could not assign Hide');
-    const dirs = [[1, 0, 's', 'ArrowRight'], [-1, 0, 'l', 'ArrowLeft'], [0, 1, 'f', 'ArrowDown'], [0, -1, 'b', 'ArrowUp']];
+    const dirs = [[1, 0, 's'], [-1, 0, 'l'], [0, 1, 'f'], [0, -1, 'b']];
     for (const target of map.ents) {
       if (target.kind !== 'mon' || target.r !== 1 || target.inst.tpl !== 'b102') continue;
-      for (const [dx, dy, dir, key] of dirs) {
+      for (const [dx, dy, dir] of dirs) {
         const cells = [3, 2, 1].map(n => [target.x - n * dx, target.y - n * dy]);
         if (!cells.every(([x, y]) => {
           const i = y * map.w + x;
@@ -524,7 +524,15 @@ test('skill system · SQL concealment spends steps on a real approach and runnin
         // Keep the gull facing away, with its normal detection still active.
         Object.assign(target, { wander: 1, dir, t: 120, calm: 120, agg: 0, chase: 0, alert: 0 });
         Scene.hop(...cells[0]);
-        return { cells, dx, dy, key };
+        // The training step must end two world tiles from the gull. Project
+        // that cardinal route into the keyboard and joystick's screen axes.
+        const screen = Scene.projectHeading(dx, dy);
+        const [x, y] = screen, cutoff = Math.sin(Math.PI / 8);
+        const keys = [
+          Math.abs(x) > cutoff && (x > 0 ? 'ArrowRight' : 'ArrowLeft'),
+          Math.abs(y) > cutoff && (y > 0 ? 'ArrowDown' : 'ArrowUp'),
+        ].filter(Boolean);
+        return { cells, screen, keys };
       }
     }
     throw Error('No clear approach to a Tallyport gull');
@@ -543,9 +551,12 @@ test('skill system · SQL concealment spends steps on a real approach and runnin
 
   await f.locator('body').evaluate(body => { body.tabIndex = -1; body.focus({ preventScroll: true }); });
   await withRoll(f, 0, async () => {
-    await page.keyboard.down(route.key);
-    try { await f.waitForFunction(() => __bw.CONCEAL.steps===5); }
-    finally { await page.keyboard.up(route.key); }
+    try {
+      for (const key of route.keys) await page.keyboard.down(key);
+      await f.waitForFunction(() => __bw.CONCEAL.steps===5);
+    } finally {
+      for (const key of [...route.keys].reverse()) await page.keyboard.up(key);
+    }
     await expect.poll(() => f.evaluate(() => Scene.pos())).toEqual(route.cells[1]);
   });
   await expect(hide.locator('.action-label')).toHaveText('Reveal');
@@ -579,7 +590,7 @@ test('skill system · SQL concealment spends steps on a real approach and runnin
   await page.mouse.move(x, y);
   await page.mouse.down();
   try {
-    await page.mouse.move(x + route.dx * radius, y + route.dy * radius);
+    await page.mouse.move(x + route.screen[0] * radius, y + route.screen[1] * radius);
     await expect(stick).toHaveAttribute('data-test-arrival-mode', 'run');
     await expect(stick).toHaveAttribute('data-mode', 'rest');
     await expect(hide.locator('.action-label')).toHaveText('Hide');

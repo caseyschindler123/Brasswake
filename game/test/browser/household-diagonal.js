@@ -37,7 +37,14 @@ module.exports = ({surface}) => {
     expect(empty.samples.every(s=>s.actors===0&&s.furnishings>0)).toBe(true);
     expect(empty.bytes).toBeGreaterThan(0);
     expect(empty.bytes).toBeLessThanOrEqual(3*1024*1024);
-    await screenshot(page,info,'empty-windows-both-faces');
+    // Keep the live renderer from continuously redrawing while WebKit
+    // composites each proof, including the two distinct motion frames.
+    const capture=async name=>{
+      await frame.evaluate(()=>{Scene.pause();Scene.debug().draw();});
+      try{await screenshot(page,info,name);}
+      finally{await frame.evaluate(()=>Scene.resume());}
+    };
+    await capture('empty-windows-both-faces');
     const closeup=async(bounds,label)=>{
       const png=await frame.evaluate(bounds=>{
         const {zoom}=Scene.debug(),cv=document.querySelector('#stage canvas.game'),stage=document.querySelector('#stage');
@@ -96,7 +103,7 @@ module.exports = ({surface}) => {
         throw Error('No visible walkable route for '+side);
       },{side,site});
       expect(motion.blocked).toBe(true);
-      await screenshot(page,info,side+'-resident-start');
+      await capture(side+'-resident-start');
       const first=await closeup(motion.bounds,side+'-window-start-detail');
       await frame.evaluate(async ({from,next})=>{
         const {world,draw}=Scene.debug(),actor=world.ents.find(e=>e.id==='window-resident');
@@ -115,7 +122,7 @@ module.exports = ({surface}) => {
         actor.tx=actor.ty=null;
       },motion);
       expect(await frame.evaluate(side=>Scene.debug().householdWindows().samples.some(s=>s.side===side&&s.actors>0),side)).toBe(true);
-      await screenshot(page,info,side+'-resident-after-420ms');
+      await capture(side+'-resident-after-420ms');
       expect(await closeup(motion.bounds,side+'-window-after-420ms-detail')).not.toBe(first);
     }
     if(info.project.name.startsWith('phone'))await frame.evaluate(({x,y,w,h,look})=>{
@@ -131,7 +138,7 @@ module.exports = ({surface}) => {
         clientX:rect.left+rect.width/2,clientY:rect.top+rect.height/2}));
     });
     await expect.poll(()=>frame.evaluate(()=>Scene.debug().zoom)).not.toBe(startZoom);
-    await screenshot(page,info,'occupied-fractional-zoom');
+    await capture('occupied-fractional-zoom');
     const profile=await frame.evaluate(async()=>{
       const samples=await new Promise(resolve=>{
         const ticks=[];
@@ -144,7 +151,7 @@ module.exports = ({surface}) => {
     });
     expect(profile.bytes).toBeLessThanOrEqual(3*1024*1024);
     require('node:fs').writeFileSync(info.outputPath('window-profile.json'),JSON.stringify(profile,null,2));
-    await screenshot(page,info,'same-room-exterior');
+    await capture('same-room-exterior');
     const drift=await frame.evaluate(({x,y,w,h,look})=>{
       const {world,P,draw}=Scene.debug(), b=world.blds.find(o=>o.home?.id==='window-house'),d=b.plan.doors[0];
       draw();
@@ -157,7 +164,7 @@ module.exports = ({surface}) => {
     },site);
     if(info.project.name==='desktop-chromium')expect(drift).toBeLessThan(3);
     expect(await frame.evaluate(()=>Scene.debug().householdWindows().samples.length)).toBe(0);
-    await screenshot(page,info,'same-room-cutaway');
+    await capture('same-room-cutaway');
     if(info.project.name.startsWith('phone')){
       await page.setViewportSize({width:390,height:720});
       await frame.evaluate(({x,y,w,h,look})=>{
@@ -166,7 +173,7 @@ module.exports = ({surface}) => {
         Scene.FX.viewport({},look);
         draw();
       },site);
-      await screenshot(page,info,'portrait-390x720-window-frontage');
+      await capture('portrait-390x720-window-frontage');
     }
   });
   test('estate shutters keep solid edges on both street faces at native and fractional zoom',async({page},info)=>{

@@ -2,6 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
+const vm=require('node:vm');
 const Buildings=require('../src/buildings');
 const RegionalBuildingForms=require('../src/regional_building_forms');
 const RegionalTownPlans=require('../src/regional_town_plans');
@@ -87,4 +88,11 @@ test('the approved atlas compiles to the checked-in runtime register',()=>{
   require('node:child_process').execFileSync(process.execPath,[
     path.resolve(__dirname,'../docs/plans/compile-eight-walks.cjs'),'--check'
   ]);
+  const forms=fs.readFileSync(path.resolve(__dirname,'../src/scene_regional_forms.js'),'utf8');
+  const {regionalDiagram}=vm.runInNewContext(forms+'\n({regionalDiagram})');
+  for(const town of RegionalWalks.slice(1))for(const [id,spec] of Object.entries(town.buildings)){
+    if(spec.surveyed)continue;
+    const plan=Buildings.compile({...spec,id,diagram:regionalDiagram(spec)});
+    assert.equal(plan.tiles.join(''),spec.grid,id);
+  }
 });

@@ -1,6 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
 const fs=require('node:fs/promises');
+const kellMushrooms=['tree-inkcap','tree-shelfcap'];
 async function scene(page,name='tallyport'){
   await page.goto('/__visual?scene='+name);await expect(page.locator('body')).toHaveAttribute('data-ready',name,{timeout:45000});
   const f=page.frames().find(f=>f.url().includes('visual_test=1'));const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();return f;
@@ -8,7 +9,9 @@ async function scene(page,name='tallyport'){
 
 for(let region=1;region<=8;region++)test('living landscape · regional woodland '+region+' keeps routes and reveals foreground actors',async({page},info)=>{
   const errors=observeErrors(page),f=await scene(page);
-  const facts=await f.evaluate(r=>{
+  const variants=region===6?kellMushrooms:[];
+  if(variants.length)await f.waitForFunction(keys=>keys.every(key=>Scene.debug().landscape.piece(6,key)),variants);
+  const facts=await f.evaluate(({r,variants})=>{
     const {world:m,landscape}=Scene.debug();
     for(const e of m.ents){e.wander=0;e.tx=null;e.fx=e.x;e.fy=e.y;}
     const [cx,cy]=Scene.towns()[r];
@@ -22,15 +25,25 @@ for(let region=1;region<=8;region++)test('living landscape · regional woodland 
     const keys=Object.keys(LandscapeArt.at[r]);
     const details=Landscape.visible(m.landscape,found.x-9,found.y-9,found.x+9,found.y+9);
     let anchorError=0;
-    for(const key of keys.filter(k=>k.startsWith('tree')))for(const flip of [false,true])for(const width of [.91,1.09]){
-      const item=landscape.entry({...found,key,flip,width},found.y*16+15,[],1000),p=item[10];
-      anchorError=Math.max(anchorError,Math.abs(item[2]+p.originX-(found.x*16+8)),Math.abs(item[3]+p.originY-(found.y*16+15)));
+    const spriteMismatches=[];
+    for(const key of keys.filter(k=>k.startsWith('tree')).concat(variants)){
+      const art=landscape.piece(r,key);
+      for(const flip of [false,true])for(const width of [.91,1.09]){
+        const item=landscape.entry({...found,key,flip,width},found.y*16+15,[],1000);
+        if(!art||item?.[1]!==art.c){spriteMismatches.push({key,flip,width});continue;}
+        const p=item[10];
+        anchorError=Math.max(anchorError,Math.abs(item[2]+p.originX-(found.x*16+8)),Math.abs(item[3]+p.originY-(found.y*16+15)));
+      }
     }
-    return {r,keys,stageKeys:[...new Set([...m.landscape.trees.values()].filter(t=>t.r===r).map(t=>t.key))],
+    return {r,keys,spriteMismatches,stageKeys:[...new Set([...m.landscape.trees.values()].filter(t=>t.r===r).map(t=>t.key))].sort(),
       alpha:entry&&entry[7],pieces:keys.map(k=>!!landscape.piece(r,k)),details:details.length,
       anchorError,physical:m.solid[(found.y-1)*m.w+found.x],family:Landscape.families[r]};
-  },region);
-  expect(facts.keys).toHaveLength(16);expect(facts.stageKeys).toHaveLength(8);expect(facts.pieces.every(Boolean)).toBe(true);
+  },{r:region,variants});
+  const expectedTrees=Array.from({length:8},(_,i)=>'tree'+i).concat(variants).sort();
+  expect(facts.keys).toHaveLength(16);
+  expect(facts.stageKeys).toEqual(expectedTrees);
+  expect(facts.pieces.every(Boolean)).toBe(true);
+  expect(facts.spriteMismatches).toEqual([]);
   expect(facts.alpha).toBe(.16);expect(facts.physical).toBe(0);expect(facts.details).toBeGreaterThan(2);
   expect(facts.anchorError).toBeLessThan(1e-8);
   await f.waitForTimeout(3400);await f.evaluate(()=>{Scene.pause();Scene.debug().draw();});
@@ -147,7 +160,12 @@ test('living world · enhanced dungeon depth remains readable at phone and deskt
 });
 test('living world · returning to characters retires house placement and dojo keeps the town location',async({page})=>{
   const errors=observeErrors(page),f=await scene(page);
-  await f.evaluate(()=>{__bw.S.deeds=[{shape:0,mat:0}];__bw.ACT.bagdeed({k:'0'});});
+  const uid='return-cottage-blueprint';
+  await f.evaluate(uid=>{__bw.S.deeds=[{blueprint:'1-cottage',uid}];__bw.save();},uid);
+  await f.locator('#nav [data-t=bag]').click();
+  const bagCoach=f.locator('[data-a=coachok]');
+  if(await bagCoach.isVisible())await bagCoach.click();
+  await f.locator('[data-a=bagdeed]').first().click();
   await f.locator('[data-a=placedeed]').click();
   await expect(f.locator('#placebar')).toBeVisible();expect(await f.evaluate(()=>!!Scene.ghostNow())).toBe(true);
   await f.locator('#nav [data-t=hero]').click();const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await f.locator('[data-a=charactersettings]').click();await f.locator('[data-a=reset]').click();
@@ -155,6 +173,7 @@ test('living world · returning to characters retires house placement and dojo k
   await f.locator('[data-a=worldpick][data-i="1"]').click();await expect(f.locator('#placebar')).toHaveCount(0);expect(await f.evaluate(()=>Scene.ghostNow())).toBeNull();
   await f.locator('[data-a=worldpick][data-i="0"]').click();await f.locator('[data-a=playslot]').click();
   await expect(f.locator('#title')).toBeHidden();
+  expect(await f.evaluate(uid=>__bw.S.deeds.some(deed=>deed.uid===uid),uid)).toBe(true);
   await f.evaluate(()=>Scene.enterHall(1,[]));expect(await f.evaluate(()=>Scene.location().name)).toBe('Tallyport');expect(errors).toEqual([]);
 });
 
@@ -539,9 +558,27 @@ test('town construction fits the character while Aldermoot retains its original 
   expect(mismatches).toEqual([]);
 });
 
-async function stageRegionalHunt(page) {
+async function stageRegionalHunt(page, { onlyHunter = false } = {}) {
   await require('./dev-helper').open(page);
   await page.evaluate(()=>Dev.teleport({region:1}));
+  if(onlyHunter){
+    await page.waitForFunction(()=>__bw.A.adventurers?.people);
+    await page.evaluate(()=>{
+      const {map,adventurers}=Scene.debug(), [x,y]=Scene.pos();
+      const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[x+dx,y+dy]).find(([nx,ny])=>{
+        const i=ny*map.w+nx;
+        return !map.solid[i]&&!map.occ.has(i)&&map.t[i]!==4;
+      });
+      if(!at)throw Error('No place to stage the regional hunter');
+      const people=__bw.A.adventurers.people, hunter=people[4];
+      // Place the scheduled hunter within view and keep unrelated travelers
+      // from taking the mark during the hero-to-hunter handoff.
+      for(const traveler of people)traveler.wait=Math.max(traveler.wait,60);
+      Object.assign(hunter,{scene:0,at,hunt:0});
+      const actor=adventurers?.actors.get(hunter.id);
+      if(actor)Scene.hallMove(actor,...at);
+    });
+  }
   await page.waitForFunction(()=>Scene.debug().adventurers?.actors.get(4)?.rendered);
   return page.evaluate(()=>{
     const {map:m,adventurers:view}=Scene.debug(), hunter=view.actors.get(4), a=hunter.adventurer;
@@ -789,7 +826,7 @@ test('regional adventurer takes reciprocal stairs with the same equipment, wound
 
 test('regional adventurer and hero cannot share a monster target',async({page})=>{
   const errors=observeErrors(page);
-  await stageRegionalHunt(page);
+  await stageRegionalHunt(page,{onlyHunter:true});
   const mark=await page.evaluate(()=>{
     const {hunter,a,foes,rt,x,y}=hunt,foe=foes[0];
     foe.npcHunter=null;
@@ -810,7 +847,7 @@ test('regional adventurer and hero cannot share a monster target',async({page})=
     Scene.endChase(creature);
     creature.combat.phase='idle';creature.returning=false;
     other.agg=0;
-    Scene.combatTarget(other.id);
+    if(!Scene.combatTarget(other.id))throw Error('Could not switch the hero’s target');
   });
   await page.waitForFunction(()=>hunt.foes[0].npcHunter===hunt.hunter);
   const creaturePlate=page.locator(`button[data-creature-id="${mark.id}"]`);

@@ -586,13 +586,24 @@ test('an obstructed legacy rebuild can relocate with its stall and household con
       __bw.S.homes.push(h);
       Scene.restoreHomes(__bw.S.homes);
       if(h.layout)throw Error('Obstructed footprint was incorrectly replaced');
+      const e=Scene.find(e=>e.kind==='myhome'&&e.hid===h.id);
+      let reachable=false;
+      for(const [dx,dy] of [[0,1],[0,0],[-1,0],[1,0],[-1,1],[1,1]]){
+        const at=[e.x+dx,e.y+dy],i=at[1]*world.w+at[0];
+        if(world.solid[i]||world.t[i]>1)continue;
+        Scene.hop(...at);
+        if(Scene.farmReach(e)){reachable=true;break;}
+      }
+      if(!reachable){
+        Scene.dropHome(h.id);
+        __bw.S.homes.pop();
+        continue;
+      }
       const f=__bw.A.worlds[0].farm;
       f.stable.stalls={'stall-1':{home:h.id}};
       f.stable.capacity=1;
       f.stable.animals={pet:{species:'pony',name:'Hazel',cargo:{},rider:null,stall:'stall-1'}};
       __bw.save();
-      Scene.warp(...Scene.homeDoor(h.id));
-      const e=Scene.find(e=>e.kind==='myhome'&&e.hid===h.id);
       __bw.setCE(e);
       __bw.SH.myhome(e);
       return {id:h.id,x,y,owned:h.land.length};
@@ -600,9 +611,14 @@ test('an obstructed legacy rebuild can relocate with its stall and household con
     throw Error('No legacy fixture with an obstructing stall');
   });
   await frame.locator('[data-a=estaterelocate]').click();
+  await expect(frame.locator('#placebar')).toBeVisible();
   const at=await frame.evaluate(()=>{
     const ghost=Scene.ghostNow();
-    for(let y=900;y<976;y+=2)for(let x=330;x<396;x+=2){
+    // The rebuilt town and its service approaches occupy more of the old
+    // search rectangle. Survey dry countryside around the original home.
+    const {home}=ghost;
+    for(let y=home.y-80;y<=home.y+100;y+=3)for(let x=home.x-100;x<=home.x+100;x+=3){
+      if(Scene.estateRegion(x,y)!==home.r||Geography.inTown(x,y,7))continue;
       const q=Scene.estateFits({...ghost,x,y});
       if(q.why)continue;
       Scene.ghost({...ghost,x,y});
@@ -663,7 +679,7 @@ test('an estate can pay to clear five generated trees',async({page},info)=>{
     __bw.HOST.ghostMoved();
   },site);
   const preview=frame.locator('#placebar');
-  await expect(preview).toContainText('5 objects to move');
+  await expect(preview).toContainText('5 objects to clear');
   await expect(preview).toContainText('500 gold');
   await screenshot(page,info,'five-tree-clearance-quote');
   await preview.getByRole('button',{name:'Build here',exact:true}).click();
@@ -1677,8 +1693,8 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
   });
   expect(survey.buildings).toBeGreaterThan(100);expect(survey.misplaced).toEqual([]);
   await estateScreenshot(page,page,info,'tree-canopies-stable-floor');
-  // Recolour vegetation in one real frame. A marker pixel on the floor or back
-  // wall can only come from outdoor foliage drawn through the room.
+  // Tag outdoor foliage in a real frame. The floor and solid wall should stay
+  // clear, while an open window can legitimately show the landscape.
   const plantPixels=estate=>page.evaluate(estate=>{
     const d=Scene.debug(),building=d.world.blds.find(b=>estate?b.home?.id==='canopy-cottage':b.measured?.name==='Harbour Stables');
     const canvas=document.querySelector('#stage canvas.game'),ctx=canvas.getContext('2d'),paint=new Map();
@@ -1688,6 +1704,8 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
       const color=copy.getContext('2d');color.drawImage(sprite.c,0,0);color.globalCompositeOperation='source-in';
       color.fillStyle='#ff00ff';color.fillRect(0,0,copy.width,copy.height);paint.set(sprite.c,copy);
     }
+    d.draw();
+    const baseline=ctx.getImageData(0,0,canvas.width,canvas.height).data;
     let data;
     try{ctx.drawImage=function(image,...args){return original.call(this,paint.get(image)||image,...args);};
       d.draw();data=ctx.getImageData(0,0,canvas.width,canvas.height).data;
@@ -1698,6 +1716,7 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
     const {w,h}=building;
     const floor=[project(.2,.2),project(w-.2,.2),project(w-.2,h-.2),project(.2,h-.2)];
     const back=[project(.2,0,.18),project(w-.2,0,.18),project(w-.2,0,2.1),project(.2,0,2.1)];
+    const openings=estate?[]:d.measuredRearRoomWindowFaces(building).map(face=>face.map(([x,y])=>[x*ratio,y*ratio]));
     function within(px,py,polygon){
       let sign=0;
       for(let i=0;i<polygon.length;i++){const [x,y]=polygon[i],[u,v]=polygon[(i+1)%polygon.length];
@@ -1705,14 +1724,20 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
       return true;
     }
     let inside=0,outside=0;
-    for(let p=0;p<data.length;p+=4){if(data[p]<220||data[p+1]>25||data[p+2]<220)continue;
-      const i=p/4,x=i%canvas.width,y=Math.floor(i/canvas.width);
-      if(within(x,y,floor)||within(x,y,back))inside++;else outside++;
+    const hits=[];
+    const marker=(data,i)=>data[i]>=220&&data[i+1]<=25&&data[i+2]>=220;
+    for(let p=0;p<data.length;p+=4){
+      if(!marker(data,p)||marker(baseline,p))continue;
+      const i=p/4,x=i%canvas.width+.5,y=Math.floor(i/canvas.width)+.5;
+      const onFloor=within(x,y,floor);
+      const onSolidBackWall=within(x,y,back)&&!openings.some(face=>within(x,y,face));
+      if(onFloor||onSolidBackWall){inside++;if(hits.length<5)hits.push([x,y]);}else outside++;
     }
-    return {inside,outside};
+    return {inside,outside,hits,openings:openings.length};
   },estate);
   const pixels=await plantPixels(false);
-  expect(pixels.inside).toBe(0);expect(pixels.outside).toBeGreaterThan(50);
+  expect(pixels.openings).toBeGreaterThan(0);
+  expect(pixels.inside,JSON.stringify(pixels)).toBe(0);expect(pixels.outside).toBeGreaterThan(50);
   await page.evaluate(()=>{const stable=Scene.debug().world.blds.find(b=>b.measured?.name==='Harbour Stables');Scene.hop(stable.x+stable.w,stable.y+stable.h);});
   await estateScreenshot(page,page,info,'tree-canopies-stable-exterior');
   await page.evaluate(()=>{const b=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];Scene.hop(b.x+d.outside.x,b.y+d.outside.y+1);});
@@ -1737,7 +1762,7 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
   expect(home.during).toEqual([0,0]);expect(home.reserved).toBe('canopy-cottage');
   await estateScreenshot(page,page,info,'tree-canopies-estate-floor');
   const cottage=await plantPixels(true);
-  expect(cottage.inside).toBe(0);expect(cottage.outside).toBeGreaterThan(50);
+  expect(cottage.inside,JSON.stringify(cottage)).toBe(0);expect(cottage.outside).toBeGreaterThan(50);
   const restored=await page.evaluate(i=>{const {world}=Scene.debug();Scene.dropHome('canopy-cottage');return [world.o[i],world.fo[i],world.solid[i]];},home.i);
   expect(restored).toEqual(home.before);expect(errors).toEqual([]);
 });

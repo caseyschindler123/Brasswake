@@ -30,6 +30,8 @@ Reserve the bracket, board width, thickness and hanging height when laying out t
 
 At the floor-change line, sweep the character’s full collision radius along the centre and both usable edges of the flight. Use each storey’s actual wall outline, including bevels, rails and fixed obstacles. Switch floors only when the fractional foot position fits within the destination footprint and the approach to the landing is clear of walls and fixed obstacles. Commit the floor and position together. If the landing narrows, guide the approach into that clearance while the player can still back down.
 
+Reserve each surveyed landing on its own floor from fixed furniture and from the standing and walking routes of public-room workers. Check that a worker can keep moving and the player can still return down the stair.
+
 Keep the Tallyport dojo’s west rail as a regression case. A climb roughly one third of a tile west of centre cleared the lower wall but placed the player inside the upper gallery bevel. For each new or changed stair, walk up and down along both rails and the centre with ordinary movement controls. Pause or reverse at the last tread and walk away from both landings. Check save and resume near the transition, including recovery from a previously invalid landing position.
 
 ## Author from the ground outline

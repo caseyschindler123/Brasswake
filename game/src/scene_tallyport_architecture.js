@@ -193,6 +193,17 @@
         sill:lo+(b.id===1?.61:.84),head:Math.min(hi-.22,lo+(b.id===1?2.33:2.02)),
         mode:townWindowMode(1,b.x,b.y,index,Math.round(lo),{publicRoom:b.id<12})};
     }
+    function rearRoomWindowFaces(b,project){
+      const level=b.levels.find(l=>l.name==='Ground');
+      return levelGeometry(b,level).walls.flatMap(s=>{
+        if(s.front)return [];
+        const opening=windowOpening(b,s,s.ib,s.ia,0,level.height,s.door);
+        if(!opening||opening.mode==='closed')return [];
+        const {a,e,sill,head}=opening;
+        const at=(p,z)=>project(b.x+p[0],b.y+p[1],z);
+        return [[at(a,head),at(e,head),at(e,sill),at(a,sill)]];
+      });
+    }
     function paintWall(g,pr,b,s,bottom,height,upper,interior,cutHeight,before=height,after=height){
       const lo=bottom,hi=bottom+Math.min(height,cutHeight??height),h=hi-lo;
       if(h<=.015)return;
@@ -1238,7 +1249,7 @@
       }
       return hit;
     }
-    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame};
+    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame,rearRoomWindowFaces};
   })();
   function tallyArchitectureLayers(view){return TallyportArchitecture.collect(view);}
   function tallyStreetFitting(g,project,kind,x,y,w,h){return TallyportArchitecture.streetFitting(g,project,kind,x,y,w,h);}

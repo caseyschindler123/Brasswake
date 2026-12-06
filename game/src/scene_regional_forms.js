@@ -168,7 +168,7 @@
           const x=b.x+Math.floor(mid[0]-offset),y=b.y+Math.floor(mid[1]-offset);
           const i=x+y*m.w;
           if(m.venueRoofs.get(i)!==b||m.solid[i]||m.occ.has(i)||
-            m.doorApproaches.has(i)||m.venueStairs.has(i))continue;
+            m.doorApproaches.has(i)||m.venueStairs.has(i)||m.venueGroundLandings.has(i))continue;
           if(b.furniture.some(f=>b.x+Math.floor(f.x)===x&&b.y+Math.floor(f.y)===y))continue;
           if(!chartSteps.some(([dx,dy])=>m.venueRoofs.get(i+dx+dy*m.w)===b&&chartOpen(m,x+dx,y+dy)))continue;
           options.push({x,y,i,dist:Math.hypot(worker.x-x,worker.y-y)});
@@ -190,7 +190,7 @@
     duty.wait=4+(b.x%5)*.65;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
       const x=e.x+dx,y=e.y+dy,i=x+y*map.w;
-      if(Math.hypot(x-home[0],y-home[1])>1||map.doorApproaches.has(i)||map.venueStairs.has(i)||
+      if(Math.hypot(x-home[0],y-home[1])>1||map.doorApproaches.has(i)||map.venueStairs.has(i)||map.venueGroundLandings.has(i)||
         map.venueRoofs.get(i)!==b||!npcStepClear(e,dx,dy))continue;
       const before=venueReach(map,b);
       if(!before.has(i)||venueReach(map,b,i).size!==before.size-1)continue;

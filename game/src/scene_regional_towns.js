@@ -70,6 +70,7 @@
       }
     }
     applyRegionalGround(m);
+    m.venueGroundLandings=new Set([...m.venues.values()].map(({street:[x,y]})=>index(x,y)));
     furnishRegionalRooms(m);
     m.townRoomProps=new Map();
     for(const prop of m.props){
@@ -93,6 +94,7 @@
       ['Waiting bench',2.23,.49,.52,10,13],['Waiting bench',2.23,.49,.52,21,13],
       ['Writing desk',1.30,.77,.90,6,9],['Writing desk',1.30,.77,.90,25,8]],
     stable:[['Saddle rack',.85,.49,1.43],['Stock shelves',.88,.46,1.58]],
+    work:[['Chest',.78,.59,.66]],
     house:[['Guest bed',.72,.92,.68],['Chest',.78,.59,.66]],
     cottage:[['Guest bed',.72,.92,.68],['Chest',.78,.59,.66]]
   };
@@ -101,6 +103,8 @@
       let fittings=townRoomFittings[b.slot];
       if(!b.enter||b.home||b.measured||!fittings)continue;
       if(['house','cottage','stable'].includes(b.slot)&&b.furniture.length)continue;
+      const workshopChest=b.slot==='work'?'f'+b.r+'_chest':null;
+      if(workshopChest&&(b.r===1||!b.venueBench||b.furniture.some(f=>f.p===workshopChest)))continue;
       const reserved=new Set();
       const cell=(x,y)=>b.x+x+(b.y+y)*m.w;
       for(const f of b.furniture)reserved.add(cell(Math.floor(f.x),Math.floor(f.y)));
@@ -117,7 +121,7 @@
           const cells=[];
           for(let dy=0;dy<along;dy++)for(let dx=0;dx<across;dx++)cells.push(cell(x+dx,y+dy));
           if(cells.some(i=>!before.has(i)||reserved.has(i)||m.solid[i]||m.occ.has(i)||
-            m.doorApproaches.has(i)||m.venueStairs.has(i)))continue;
+            m.doorApproaches.has(i)||m.venueStairs.has(i)||m.venueGroundLandings.has(i)))continue;
           // Keep the central processional route free from the door to the dais.
           if(b.slot==='palace'&&y+along>8&&x<18&&x+across>15)continue;
           choices.push({x,y,cells,distance:Math.abs(x-x0)+Math.abs(y-y0)});
@@ -128,11 +132,21 @@
           const after=venueReach(m,b);
           const accessible=workers.every(e=>chartSteps.some(([dx,dy])=>after.has(e.x+dx+(e.y+dy)*m.w)));
           if(after.size===before.size-cells.length&&accessible){
-            b.furniture.push({p:'catalog',fit:[name,width,depth,height],x:x+across/2,y:y+along-.075});
+            b.furniture.push({p:workshopChest||'catalog',fit:[name,width,depth,height],x:x+across/2,y:y+along-.075});
             for(const i of cells)reserved.add(i);
             break;
           }
           for(const i of cells)m.solid[i]=0;
+        }
+      }
+      if(workshopChest&&!b.furniture.some(f=>f.p===workshopChest)){
+        // A narrow workshop still needs storage. Place a shallow chest
+        // within the rear perimeter row, clear of walkable tiles.
+        const bay=regionalShape(b).bays.filter(s=>!s.door&&s.normal[1]<-.99&&s.length>=.8)
+          .sort((a,c)=>a.a[1]-c.a[1]||c.a[0]+c.b[0]-a.a[0]-a.b[0])[0];
+        if(bay){
+          const [x,y]=regionalMix(bay.a,bay.b,.5);
+          b.furniture.push({p:workshopChest,fit:['Chest',.74,.55,.64],x,y:y+.78});
         }
       }
     }
