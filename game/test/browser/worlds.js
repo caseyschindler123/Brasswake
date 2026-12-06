@@ -53,11 +53,36 @@ test('free creation controls change the real turning and walking preview and per
   const original=await picture();
   await colours.selectOption('2');
   await expect.poll(()=>preview.evaluate(c=>c.toDataURL())).not.toBe(original);
+  // A tone change replaces the canvas. Blank and fallback frames can differ
+  // from the previous image before the requested front pose has painted.
+  const toneProbe=await page.evaluateHandle(()=>{
+    const original=Scene.previewHuman, frames=new WeakMap();
+    Scene.previewHuman=(canvas,look,direction,movingTime,allowFallback)=>{
+      const result=original(canvas,look,direction,movingTime,allowFallback);
+      if(result==='ready'&&direction===0&&movingTime===null){
+        const pixels=canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data;
+        const hasPixels=pixels.some((value,i)=>i%4===3&&value>0);
+        frames.set(canvas,{tone:look.skinTone,hasPixels,png:canvas.toDataURL()});
+      }
+      return result;
+    };
+    return {frames,restore:()=>{Scene.previewHuman=original;}};
+  });
   const tones=[];
-  for(const tone of ['standard','light','dark']){
-    const before=await preview.evaluate(c=>c.toDataURL());await skinTone.selectOption(tone);
-    await expect.poll(()=>preview.evaluate(c=>c.toDataURL())).not.toBe(before);
-    tones.push(await preview.evaluate(c=>c.toDataURL()));
+  try{
+    for(const tone of ['standard','light','dark']){
+      await skinTone.selectOption(tone);
+      await expect(skinTone).toHaveValue(tone);
+      let frame;
+      await expect.poll(async()=>{
+        frame=await preview.evaluate((canvas,probe)=>probe.frames.get(canvas),toneProbe);
+        return frame&&{tone:frame.tone,hasPixels:frame.hasPixels};
+      }).toEqual({tone,hasPixels:true});
+      tones.push(frame.png);
+    }
+  }finally{
+    await toneProbe.evaluate(probe=>probe.restore());
+    await toneProbe.dispose();
   }
   expect(new Set(tones).size).toBe(3);
   const gallery=await page.context().newPage();

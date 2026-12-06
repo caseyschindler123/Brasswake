@@ -291,7 +291,9 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   expect(sprites.guideLook).not.toEqual(sprites.odalys);
   await screenshot(page, info, 'npc-directions-and-materials');
   await frame.evaluate(() => { document.querySelector('#npc-visual-evidence').remove(); Scene.guideOff(); Scene.resume(); });
+  await screenshot(page, info, 'npc-roaming-town');
 
+  const viewport = await (await frame.frameElement()).boundingBox();
   const staff = await frame.evaluate(() => {
     const e = Scene.find(a => a.kind === 'npc' && a.r === 1 && a.i === 0), { map, npcPose } = Scene.debug();
     const initial = npcPose(e).direction;
@@ -306,13 +308,23 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   });
   expect(staff.initial).not.toBe(staff.expected);
   await expect(frame.locator('#world-contact')).toContainText(staff.name);
-  await frame.waitForTimeout(650); // Let the scene transition clear for the screenshot.
-  await screenshot(page, info, 'npc-facing-town');
-  const camera=await frame.evaluate(()=>({...Scene.debug().cam}));
-  const nameplate=frame.locator('.npc-nameplate').filter({hasText:staff.name});
-  if(info.project.use.hasTouch)await nameplate.tap();else await nameplate.click();
+  // Nearby nameplates expire and can move every frame as other people pass.
+  // Sample the actual hit target without waiting for its geometry to stabilize.
+  const target = await frame.waitForFunction(name => {
+    const plate = [...document.querySelectorAll('.npc-nameplate')].find(el => el.getAttribute('aria-label') === name);
+    if (!plate) return null;
+    const rect = plate.getBoundingClientRect(), x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    if (!plate.contains(document.elementFromPoint(x,y))) return null;
+    window.npcFacingClick = false;
+    plate.addEventListener('click', event => { window.npcFacingClick = event.isTrusted; }, { once:true });
+    return {x,y,camera:{...Scene.debug().cam}};
+  }, staff.name, {timeout:5000});
+  const {x,y,camera} = await target.jsonValue();
+  if(info.project.use.hasTouch)await page.touchscreen.tap(viewport.x+x,viewport.y+y);
+  else await page.mouse.click(viewport.x+x,viewport.y+y);
   const panel=frame.locator('#say .conversation-panel');
   await expect(panel).toContainText(staff.name);
+  expect(await frame.evaluate(()=>window.npcFacingClick)).toBe(true);
   await frame.waitForFunction(()=>__bw.SB && !__bw.SB.typing);
   const bounds=await panel.evaluate(element=>{
     const rect=element.getBoundingClientRect(), stage=element.closest('#stage').getBoundingClientRect();

@@ -3,15 +3,15 @@ const measureNamedWorker=require('../measure-town-window.cjs');
 const {drivePath}=require('./movement');
 const {observeErrors,screenshot}=require('./flow');
 
-test('regional architect shops have native doors, interior vendors and chart approaches',async({page})=>{
-  test.setTimeout(180000);
+for(const first of [1,3,5,7])test('regional architect shops have native doors, interior vendors and chart approaches in towns '+first+' and '+(first+1),async({page})=>{
+  test.setTimeout(90000);
   const errors=observeErrors(page);
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
   if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
   await frame.evaluate(()=>{__bw.S.gold=100;__bw.S.bank.gold=100000;__bw.S.deeds=[];});
-  for(let r=1;r<=8;r++){
+  for(const r of [first,first+1]){
     const site=await frame.evaluate(r=>{
       const {world:m}=Scene.debug(),b=m.blds.find(b=>b.plan?.id==='architect-'+r),d=b.plan.doors[0];
       const vendors=m.ents.filter(e=>e.kind==='architect'&&e.r===r);

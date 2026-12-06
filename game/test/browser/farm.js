@@ -632,7 +632,7 @@ test('farm · paid legacy plots and mixed stable capacity survive offline and on
   test.skip(info.project.name!=='desktop-chromium','The cold-cache offline package has its own cross-profile gate.');
   test.setTimeout(260000);
   await boot(page,{download:true});
-  const expected=await page.evaluate(()=>{
+  const {saved,...expected}=await page.evaluate(()=>{
     const w=__bw.A.worlds[__bw.A.world],h=w.homes.find(h=>h.id==='farm-test-home'),f=w.farm||=Farm.create();
     const b=Estates.plan('1-cottage'),{world}=Scene.debug(),[cx,cy]=Scene.towns()[1];
     const sites=[[375,977],[415,932],[309,890]];
@@ -658,14 +658,29 @@ test('farm · paid legacy plots and mixed stable capacity survive offline and on
     f.workers.old={paid:720000,tiles:[id]};
     __bw.S.deeds=[{blueprint:b.id},{blueprint:b.id}];
     Scene.restoreHomes(w.homes);
-    __bw.save();
-    return {land:old.land,gate:old.gate,plot:id,crop:other};
+    const saved=__bw.save();
+    return {saved,land:old.land,gate:old.gate,plot:id,crop:other};
   });
-  const reopen=async()=>{
-    await page.reload();
+  expect(saved,'The legacy account must be written before the browser goes offline').toBe(true);
+  const reopen=async offline=>{
+    await context.setOffline(offline);
+    await page.close();
+    // A new document must restore the real device save without boot's seed script.
+    page=await context.newPage();
+    const response=await page.goto('/Brasswake/',{waitUntil:'domcontentloaded'});
+    if(offline)expect(response?.fromServiceWorker(),'Offline navigation uses the downloaded release').toBe(true);
     await expect(page.locator('#artload')).toBeHidden({timeout:55000});
-    await page.locator('[data-a=playslot]').first().click();
-    await page.waitForFunction(()=>Scene.debug().viewSettled);
+    const slot=page.locator('[data-a=playslot]').first();
+    await expect(slot).toContainText('Ada');
+    await slot.click();
+    await expect(page.locator('#title')).toBeHidden({timeout:45000});
+    await expect(page.locator('#hud')).toContainText('Ada');
+    // The arrival banner uses capped simulation ticks. The farm can be used
+    // as soon as the character and regional map are ready.
+    await expect.poll(()=>page.evaluate(()=>{
+      const {map,world}=Scene.debug();
+      return __bw.S.uid==='farm-main'&&!!Scene.pos()&&!!map&&map===world&&!map.pending;
+    }),{timeout:45000,message:'The saved character enters the playable surface'}).toBe(true);
   };
   const inspect=()=>page.evaluate(()=>{
     const w=__bw.A.worlds[__bw.A.world],h=w.homes.find(h=>h.id==='offline-paid-home'),f=w.farm;
@@ -675,17 +690,17 @@ test('farm · paid legacy plots and mixed stable capacity survive offline and on
       cargo:f.stable.animals.pony.cargo['crop:oats'],deeds:new Set(__bw.S.deeds.map(d=>d.uid)).size,
       item:h.chest[0].id,fences:!!Scene.debug().world.estates.fences};
   });
-  await context.setOffline(true);
-  await reopen();
+  await reopen(true);
   expect(await inspect()).toEqual({...expected,gold:161,spaces:3,physical:2,reservation:'stall-2',
     cargo:2,deeds:2,item:'heirloom',fences:false});
   await home(page);
   await open(page).getByRole('button',{name:/^Plot 0,0/}).click();
   await click(page,'Till');
-  expect((await state(page)).gold).toBe(161);
+  const tilled=await state(page);
+  expect(tilled.gold).toBe(161);
+  expect(tilled.parcels['farm-test-home'].tiles['0,0'].soil).toBe('tilled');
   await screenshot(page,info,'offline-grandfathered-till');
-  await context.setOffline(false);
-  await reopen();
+  await reopen(false);
   expect((await state(page)).parcels['farm-test-home'].tiles['0,0'].soil).toBe('tilled');
   expect(await inspect()).toMatchObject({...expected,gold:161,spaces:3,reservation:'stall-2',deeds:2});
   const conflict=await page.evaluate(()=>{

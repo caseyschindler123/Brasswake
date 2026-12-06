@@ -643,10 +643,13 @@ test('venues · a physical stair restores its upper room and returns to the same
   expect(errors).toEqual([]);
 });
 
-const townWalks=Array.from({length:8},(_,i)=>({
-  region:i+1,name:'town '+(i+1)+' has walk-in landmarks and connected floors',landmarks:true,
-  floor:i===0?v=>v.type==='bank':()=>true,
-}));
+const townWalks=[{
+  region:1,name:'town 1 has walk-in landmarks and connected floors',landmarks:true,floor:v=>v.type==='bank',
+}];
+for(let region=2;region<=8;region++)townWalks.push(
+  {region,name:'town '+region+' has walk-in landmarks',landmarks:true,floor:()=>false},
+  {region,name:'town '+region+' has connected floors',floor:()=>true},
+);
 townWalks.push(
   {region:1,name:'Tallyport dojo study is reachable from the street and back',floor:v=>v.type==='dojo'},
   {region:1,name:'Tallyport service floors connect to their surveyed landings',floor:v=>!['bank','dojo'].includes(v.type)},

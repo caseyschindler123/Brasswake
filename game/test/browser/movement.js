@@ -11,47 +11,56 @@ async function drivePath(frame, path, run = true, allowResolvedCombat = false) {
   const mouse = page.mouse, x = box.x + box.width / 2, y = box.y + box.height / 2;
   async function leg(target,dx,dy,running,tiles,from) {
     const distance = box.width / 2 * (running ? .84 : .38);
-    const available=await base.evaluate(n=>{
-      if(n.getAttribute('aria-disabled')==='true')return false;
-      n.addEventListener('pointerdown',e=>n.dataset.driverPointer=String(e.pointerId),{once:true});return true;
-    });
-    if(!available)return false;
     await mouse.move(x, y);
-    await mouse.down();
-    try {
-      // Observe progress in the rendering page. Polling it across the browser
-      // protocol every 40 ms generated thousands of trace actions on a full
-      // guided day, competing with WebKit rendering and delaying teardown.
-      // Input, the collision authority and the actual crossing remain intact.
-      await frame.evaluate(({target,dx,dy,precision,from,tiles,running,allowResolvedCombat})=>{
-        const n=document.querySelector('.movement-joystick');n.dataset.driverReached='';
-        // Distance advances on clamped scene time. A busy WebKit frame can take
-        // longer to paint than the simulation step it contributes.
-        const started=performance.now(), sceneStart=Scene.tacticalTime();
-        const budget=(tiles+1)*(running?600:900)+1200;
-        let last=from.join(','),progressed=started;
-        window.__bwDriverLeg=new Promise(resolve=>{
+    const heading = await base.evaluate((n,{target,dx,dy,precision,from,tiles,running,allowResolvedCombat})=>{
+      if(n.getAttribute('aria-disabled')==='true')return null;
+      const heading=Scene.projectHeading(dx,dy);
+      const listeners=new AbortController(), options={signal:listeners.signal};
+      // Start the simulation budget when native input deflects the thumb.
+      // Browser automation can take time between pressing and steering it.
+      const budget=(tiles+1)*(running?600:900)+1200;
+      let pointer, animation;
+      window.__bwDriverLeg=new Promise(resolve=>{
+        const timeout=setTimeout(()=>finish(false),4*budget);
+        function finish(reached){
+          clearTimeout(timeout);
+          cancelAnimationFrame(animation);
+          listeners.abort();
+          if(pointer!==undefined&&n.hasPointerCapture(pointer))
+            n.dispatchEvent(new PointerEvent('pointercancel',{pointerId:pointer}));
+          resolve(reached);
+        }
+        n.addEventListener('pointerdown',e=>{pointer=e.pointerId;},{...options,once:true});
+        function start(e){
+          if(e.pointerId!==pointer||!n.hasPointerCapture(pointer))return;
+          n.removeEventListener('pointermove',start);
+          const sceneStart=Scene.tacticalTime();
+          let [lastX,lastY]=from, progressed=performance.now();
           function stopAtCentre(){
-            const p=Scene.debug().P,now=performance.now();
-            if(!n.hasPointerCapture(+n.dataset.driverPointer)){resolve(false);return;}
-            if((dx?(p.fx-target[0])*dx>=0:Math.abs(p.fx-target[0])<=precision)&&(dy?(p.fy-target[1])*dy>=0:Math.abs(p.fy-target[1])<=precision)){
-              n.dataset.driverReached='true';n.dispatchEvent(new PointerEvent('pointercancel',{pointerId:+n.dataset.driverPointer}));resolve(true);return;
-            }
+            const p=Scene.debug().P, now=performance.now();
+            if(!n.hasPointerCapture(pointer))return finish(false);
+            if((dx?(p.fx-target[0])*dx>=0:Math.abs(p.fx-target[0])<=precision)&&
+               (dy?(p.fy-target[1])*dy>=0:Math.abs(p.fy-target[1])<=precision))return finish(true);
             const fight=__bw.F;
             const blockedByFight=fight&&!(allowResolvedCombat&&fight.live&&fight.st==='after'&&!fight.over&&!fight.busy);
-            if(blockedByFight||__bw.SB||__bw.Q||Scene.tacticalTime()-sceneStart>=budget||now-started>=4*budget){resolve(false);return;}
-            const current=[p.fx,p.fy].join(',');
-            if(current!==last){last=current;progressed=now;}
-            else if(now-progressed>1000){resolve(false);return;}
-            requestAnimationFrame(stopAtCentre);
+            if(blockedByFight||__bw.SB||__bw.Q||Scene.tacticalTime()-sceneStart>=budget)return finish(false);
+            if(p.fx!==lastX||p.fy!==lastY){lastX=p.fx;lastY=p.fy;progressed=now;}
+            else if(now-progressed>1000)return finish(false);
+            animation=requestAnimationFrame(stopAtCentre);
           }
-          requestAnimationFrame(stopAtCentre);
-        });
-      },{target,dx,dy,precision,from,tiles,running,allowResolvedCombat});
-      const [sx,sy] = await frame.evaluate(([dx,dy]) => Scene.projectHeading(dx,dy), [dx,dy]);
+          animation=requestAnimationFrame(stopAtCentre);
+        }
+        n.addEventListener('pointermove',start,options);
+      });
+      return heading;
+    },{target,dx,dy,precision,from,tiles,running,allowResolvedCombat});
+    if(!heading)return false;
+    const [sx,sy]=heading;
+    try {
+      await mouse.down();
       await mouse.move(x + sx * distance, y + sy * distance);
       return await frame.evaluate(()=>window.__bwDriverLeg);
-    } finally { await mouse.up(); }
+    } finally { if(!page.isClosed())await mouse.up(); }
   }
   async function align(axis,coordinate,at) {
     if(Math.abs(at[axis]-coordinate)<=precision)return true;

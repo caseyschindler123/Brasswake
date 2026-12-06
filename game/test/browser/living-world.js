@@ -655,7 +655,7 @@ test('regional adventurers ride, fight, settle a death and replace the fallen li
 });
 
 test('a learned Steal keeps its slot and leaves Bag reachable at either distance',async({page},info)=>{
-  await stageRegionalHunt(page);
+  await stageRegionalHunt(page,{onlyHunter:true});
   const steal=page.locator('#combat-bar [data-id=steal]'),bag=page.locator('#nav').getByRole('button',{name:'Bag',exact:true});
   await expect(steal).toBeVisible();
   await expect(steal).toHaveAttribute('aria-disabled','true');
