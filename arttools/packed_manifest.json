@@ -18304,8 +18304,8 @@
   },
   {
     "path": "art/creatures/illustrated/ashwing-dragon-attack.webp",
-    "size": 1535340,
-    "sha256": "810cb73e63b9fa6b17fa405b3ca88c98e97b7d343671b5d46ef9945b4e518961",
+    "size": 1535006,
+    "sha256": "31b6511d16df68b8ab3d3fce9c975c5e2e9d6f456eb1c6f2be1db2bc62c0b06d",
     "dimensions": [
       1356,
       1376
@@ -18790,11 +18790,11 @@
   },
   {
     "path": "art/creatures/illustrated/k1-attack.webp",
-    "size": 192930,
-    "sha256": "16d7334b1d2c24451e7b47e047e34462f71d121b98ea3f46d23834c6f605570f",
+    "size": 191382,
+    "sha256": "2793f8daa76e8cc66c203ebb15295842c9e1eb7e1836f562ca41f3f44d451bdc",
     "dimensions": [
       432,
-      648
+      664
     ]
   },
   {

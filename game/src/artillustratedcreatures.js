@@ -2025,7 +2025,7 @@ const IllustratedCreatureArt = {
     "attack": {
       "anchor": [
         55,
-        76
+        78
       ],
       "bearings": [
         "f",
@@ -2039,7 +2039,7 @@ const IllustratedCreatureArt = {
       ],
       "cell": [
         108,
-        81
+        83
       ],
       "columns": 4,
       "combatPage": true,
