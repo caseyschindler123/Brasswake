@@ -481,64 +481,51 @@ test('world conversations page long speech and leave every reply reachable in a 
 });
 
 test('dojo fighters reuse their walking outfits while sparring', async ({ page }, info) => {
+  if (info.project.use.hasTouch) await page.setViewportSize({width:390,height:720});
   const errors = observeErrors(page), frame = await scene(page, 'dojo');
   await frame.waitForFunction(() => {
-    const students = Scene.ents().filter(e => e.kind === 'student' && e.spar), { npcPose, npcFrame, map } = Scene.debug();
-    return students.length === 2 && students.every(e => [0,2,3,4,5,6,7].every(ff=>{
-      const pose=npcPose({...e,tx:null,npcFacing:6,ff,ffPose:null});
-      return npcFrame(e.npcLook,pose)?.gait===PaintedCharacterView.state(e.npcLook,pose.row);
-    })) && students.every(e=>{
-      const pose=npcPose({...e,tx:null,npcFacing:6,ff:2,ffPose:null});
-      const gait=PaintedCharacterView.state(e.npcLook,pose.row);
-      // Exercise every timed frame as its source warms. A held frame may be
-      // drawn during loading, but cannot pass for a different animation tick.
-      const frames=Array.from({length:ArtData.painted.actions},(_,frame)=>npcFrame(e.npcLook,{...pose,frame}));
-      return frames.every((image,frame)=>image&&!image.pendingParts&&image.gait===gait&&image.gaitFrame===frame);
-    }) &&
-      map.blds.some(b => {
-        if(b.townLandmark!=='dojo'||b.r!==1||b.furniture.filter(f=>f.p==='venue_training_mat').length!==2)return false;
-        if(!b.measured)return b.view?.furniture.filter(f=>f.sortY===0).length===2;
-        const floor=Scene.debug().measuredBuildingCache().lastInterior;
-        return floor?.id===b.measured.id && floor.level==='Ground' && floor.paintedTrainingMats===2;
+    const students = Scene.ents().filter(e => e.kind === 'student' && e.spar);
+    const { npcPose, npcFrame } = Scene.debug();
+    return students.length === 2 && students.every(e => {
+      const row = {swing:10, thrust:13, cast:16}[e.npcLook.style] || 10;
+      return [row,20].every(actionRow => {
+        const base = npcPose({...e, attack:null, react:null});
+        const gait = PaintedCharacterView.state(e.npcLook, actionRow);
+        return Array.from({length:ArtData.painted.actions}, (_, frame) => {
+          const image = npcFrame(e.npcLook,{...base,row:actionRow,frame});
+          return image && !image.pendingParts && image.gait === gait && image.gaitFrame === frame;
+        }).every(Boolean);
       });
+    });
   });
   const poses = await frame.evaluate(() => {
-    const e = Scene.find(e => e.kind === 'student' && e.spar), { npcPose, npcFrame } = Scene.debug();
-    const sample = (ff,ffPose=null) => npcPose({...e,tx:null,npcFacing:6,ff,ffPose});
-    const poses=[0, 2, 3, 4, 5, 6, 7].map(ff => {
-      const pose = sample(ff);
-      const image = npcFrame(e.npcLook, pose);
-      return { row: pose.row, frame: pose.frame, image: image.toDataURL(), gait: image.gait, headWidth: image.anchor[2],
-        height: image.height, direction: pose.direction, lean: pose.lean, scale: pose.scale };
+    const e = Scene.find(e => e.kind === 'student' && e.spar);
+    const { npcPose, npcFrame } = Scene.debug();
+    const duration = 5000;
+    const origin = [e.fx,e.fy];
+    const directions = [[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]];
+    const headings = directions.map(([dx,dy]) => {
+      const cancel = Scene.playHumanAction(e,{fx:e.fx+dx,fy:e.fy+dy},'attack',duration);
+      const pose = npcPose({...e,react:null});
+      cancel();
+      return pose.direction;
     });
-    const attack=sample(2);
-    const full=Array.from({length:ArtData.painted.actions},(_,frame)=>npcFrame(e.npcLook,{...attack,frame}));
-    const timed=[2,5].map(ff=>[.10,.50,.85].map(fraction=>{
-      const hold=280, pose=sample(ff,{frame:ff,at:performance.now()-hold*fraction,hold});
-      const image=npcFrame(e.npcLook,pose);
-      return [pose.frame,image.gaitFrame,image.gait];
-    }));
-    return {poses,timed,actions:full.map(frame=>[frame.gait,frame.gaitFrame]),unique:new Set(full.map(frame=>frame.toDataURL())).size};
+    const cancel = Scene.playHumanAction(e,{fx:e.fx+1,fy:e.fy},'attack',duration);
+    const base = npcPose({...e,react:null});
+    const samples = [0,3,6,9,11].map(frame => {
+      const until = performance.now() + duration * (1 - (frame + .5) / ArtData.painted.actions);
+      const pose = npcPose({...e,react:null,attack:{...e.attack,until}});
+      const image = npcFrame(e.npcLook,pose);
+      return [pose.frame,image.gaitFrame,image.toDataURL()];
+    });
+    cancel();
+    return {headings,samples,row:base.row,canceled:!e.attack,stationary:origin[0]===e.fx&&origin[1]===e.fy};
   });
-  expect(poses.poses[0].gait).toBe('idle');
-  expect(poses.poses.slice(1, 5).every(p => p.row >= 10 && p.row < 19)).toBeTruthy();
-  expect(poses.poses.slice(1, 5).map(p=>p.frame)).toEqual([0,3,6,9]);
-  expect(new Set(poses.poses.slice(1, 5).map(p => p.image)).size).toBe(4);
-  expect(poses.actions).toEqual(Array.from({length:12},(_,frame)=>[poses.poses[1].gait,frame]));
-  expect(poses.unique).toBeGreaterThan(4);
-  for (const [i,frames] of [[0,[0,1,2]],[1,[9,10,11]]])
-    expect(poses.timed[i]).toEqual(frames.map(frame=>[frame,frame,poses.poses[1].gait]));
-  expect(poses.poses[5]).toMatchObject({row:22,gait:'block',frame:6});
-  expect(poses.poses[5].lean).not.toBe(0);
-  const [idle, hit] = [poses.poses[0], poses.poses[6]];
-  expect(hit.row).toBe(20);
-  expect(hit.frame).toBe(6);
-  expect(hit.gait).toBe('hit');
-  expect(hit.direction).toBe(idle.direction);
-  expect(hit.scale).toBe(idle.scale);
-  expect(hit.image).not.toBe(idle.image);
-  expect(Math.abs(hit.headWidth - idle.headWidth)).toBeLessThanOrEqual(2);
-  expect(Math.abs(hit.height - idle.height)).toBeLessThanOrEqual(6);
+  expect(poses.headings).toEqual([0,1,2,3,4,5,6,7]);
+  expect(poses.samples.map(([frame,drawn]) => [frame,drawn])).toEqual([0,3,6,9,11].map(f=>[f,f]));
+  expect(new Set(poses.samples.map(sample=>sample[2])).size).toBeGreaterThan(3);
+  expect(poses.row).toBeGreaterThanOrEqual(10);
+  expect(poses.canceled && poses.stationary).toBeTruthy();
   const order = await frame.evaluate(() => {
     const d = Scene.debug();
     d.draw();
@@ -547,10 +534,8 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
       : room.view.furniture.filter(f => f.sortY === 0).map(f => f.image);
     const fighters = Scene.ents().filter(e => e.spar).flatMap(e => {
       const pose=d.npcPose(e,!!room.measured);
-      if (pose.row<10||pose.row>=19) return [d.npcFrame(e.npcLook,pose)];
-      // The render may advance within this attack quarter between the probe and draw.
-      const first=Math.floor(pose.frame/3)*3;
-      return [first,first+1,first+2].map(frame=>d.npcFrame(e.npcLook,{...pose,frame}));
+      return Array.from({length:ArtData.painted.actions}, (_,frame) =>
+        d.npcFrame(e.npcLook,{...pose,frame}));
     });
     const context = document.querySelector('#stage canvas.game').getContext('2d'), original = context.drawImage;
     const order = [];
@@ -566,6 +551,41 @@ test('dojo fighters reuse their walking outfits while sparring', async ({ page }
   expect(order.order).toEqual(order.measured?['floor','fighter','fighter']:['mat','mat','fighter','fighter']);
   await frame.waitForTimeout(1100); // Let the venue name clear above the ring.
   await screenshot(page, info, 'npc-directional-dojo');
+  const results = await frame.evaluate(async () => {
+    const [a,b] = Scene.ents().filter(actor => actor.spar);
+    __bw.pauseSparring(true);
+    let canceledContacts = 0, contacts = 0;
+    const cancel = __bw.playSparStrike(a,b,'attack',() => canceledContacts++);
+    cancel();
+    __bw.playSparStrike(b,a,'attack',() => contacts++);
+    await new Promise(resolve => setTimeout(resolve,800));
+    const expired = [a,b].every(actor => !actor.attack || actor.attack.until < performance.now());
+    __bw.pauseSparring(false);
+    return {canceledContacts,contacts,expired};
+  });
+  expect(results).toEqual({canceledContacts:0,contacts:1,expired:true});
+  const rosters = await frame.evaluate(() => {
+    return [2,4,5,6,7,8,1,3].map(region => {
+      Scene.enterHall(region);
+      return {
+        region:Scene.inHall(),
+        students:Scene.ents().filter(actor => actor.spar).map(actor => [actor.dojoStudentIndex,!!actor.npcLook])
+      };
+    });
+  });
+  expect(rosters).toEqual([2,4,5,6,7,8,1,3].map(region => ({
+    region, students:[[(region-1)*3,true],[(region-1)*3+1,true]]
+  })));
+  await frame.waitForFunction(() => {
+    const [a,b] = Scene.ents().filter(e => e.spar);
+    return a && b && [a,b].some(e => {
+      const {npcPose,npcFrame} = Scene.debug();
+      const pose = npcPose(e);
+      return pose.row >= 10 && pose.row < 19 && pose.frame >= 4 && pose.frame <= 7 &&
+        npcFrame(e.npcLook,pose)?.gaitFrame === pose.frame;
+    });
+  });
+  await screenshot(page, info, 'npc-haverly-spar');
   expect(errors).toEqual([]);
 });
 

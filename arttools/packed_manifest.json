@@ -964,15 +964,6 @@
     ]
   },
   {
-    "path": "art/dj/fs.webp",
-    "size": 843248,
-    "sha256": "3f49f5b87cf9a0b267a63722e3d46088664eb4603a6299ff28bcafd5a2692ac0",
-    "dimensions": [
-      960,
-      3700
-    ]
-  },
-  {
     "path": "art/dun/diagonal/1-fixture.webp",
     "size": 10828,
     "sha256": "7ff42aeb10814cb318599e2d9baea9eb260b613a84bba60b487e49349ac3da91",

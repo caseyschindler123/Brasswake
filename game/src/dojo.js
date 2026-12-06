@@ -1,23 +1,22 @@
 /* The dojos: one per town, an optional tournament in each. Who's there, what they say, what you win. */
 const Dojo = (() => {
-  // fighter rows in dj/fs.webp: 0-7 masters, 8 Sorrel, 9-11 the travellers, 12-35 students (three per town), 36 Odalys
   const MASTERS = [
-    { name: 'Hesper Coyle', row: 0, pt: 'DG01_1', style: 'fists' },
-    { name: 'Pell Rushing', row: 1, pt: 'DG01_2', style: 'staff' },
-    { name: 'Sela Marrow', row: 2, pt: 'DG01_3', style: 'spell' },
-    { name: 'Gus Harrow', row: 3, pt: 'DG01_4', style: 'staff' },
-    { name: 'Ness Corrigan', row: 4, pt: 'DG02_1', style: 'fists' },
-    { name: 'Aurel Dunn', row: 5, pt: 'DG02_2', style: 'spell' },
-    { name: 'Signe Vale', row: 6, pt: 'DG02_3', style: 'blade' },
-    { name: 'Oswin Gale', row: 7, pt: 'DG02_4', style: 'spell' }];
-  const RIVAL = { name: 'Sorrel Ashby', row: 8, pt: 'DG03_1', sub: 'Travelling duelist' };
+    { name: 'Hesper Coyle', pt: 'DG01_1', style: 'fists' },
+    { name: 'Pell Rushing', pt: 'DG01_2', style: 'staff' },
+    { name: 'Sela Marrow', pt: 'DG01_3', style: 'spell' },
+    { name: 'Gus Harrow', pt: 'DG01_4', style: 'staff' },
+    { name: 'Ness Corrigan', pt: 'DG02_1', style: 'fists' },
+    { name: 'Aurel Dunn', pt: 'DG02_2', style: 'spell' },
+    { name: 'Signe Vale', pt: 'DG02_3', style: 'blade' },
+    { name: 'Oswin Gale', pt: 'DG02_4', style: 'spell' }];
+  const RIVAL = { name: 'Sorrel Ashby', pt: 'DG03_1', sub: 'Travelling duelist' };
   const TRAVEL = [
-    { name: 'Brick Dorran', row: 9, pt: 'DG03_2', sub: 'Travelling fighter' },
-    { name: 'Granny Wick', row: 10, pt: 'DG03_3', sub: 'Travelling fighter' },
-    { name: 'Pip Lowell', row: 11, pt: 'DG03_4', sub: 'Travelling fighter' }];
+    { name: 'Brick Dorran', pt: 'DG03_2', sub: 'Travelling fighter' },
+    { name: 'Granny Wick', pt: 'DG03_3', sub: 'Travelling fighter' },
+    { name: 'Pip Lowell', pt: 'DG03_4', sub: 'Travelling fighter' }];
   const SN = [['Davy Pruitt', 'Ines Marlowe', 'Bo Kettering'], ['Fen Abbot', 'Lew Cattail', 'Tad Mossop'], ['Clara Penn', 'Ambrose Tull', 'Polly Fairweather'], ['Hob Wheatley', 'Rosa Benn', 'Jory Long'],
     ['Cass Ferrow', 'Dunstan Cole', 'Kit Spindle'], ['Lorne Vey', 'Silla Grey', 'Ash Mott'], ['Britta Lund', 'Ivo Strand', 'Tilde Rask'], ['Edmund Sallow', 'Lavinia Stroud', 'Percy Nib']];
-  const STUDENTS = r => SN[r - 1].map((name, i) => { const k = (r - 1) * 3 + i; return { name, row: 12 + k, pt: `DG${String(4 + (k >> 2)).padStart(2, '0')}_${(k & 3) + 1}`, sub: 'Student' }; });
+  const STUDENTS = r => SN[r - 1].map((name, i) => { const k = (r - 1) * 3 + i; return { name, dojoStudentIndex: k, pt: `DG${String(4 + (k >> 2)).padStart(2, '0')}_${(k & 3) + 1}`, sub: 'Student' }; });
   const SPECIALIST_LINES = [
     ["I practise sorting. A list of supplies is more useful when the expensive ones, or the ones running low, are where you can find them. I'll show you how ORDER BY changes a result.", "Sometimes you only need the first few names in a list. I work on LIMIT, and how sorting helps you choose which rows come first.", "The harbor books repeat the same cities and trades all over the place. I use DISTINCT when I need one of each value, or one of each combination."],
     ["I work out which rows belong in a result. A condition can compare a price or a place, and AND or OR lets you combine those decisions.", "If the clerk gives you a list of places or a range of prices, you shouldn't have to write a separate query for each one. Come and try IN and BETWEEN.", "I look for names that follow a pattern and records with a fact still missing. LIKE and NULL checks do different jobs, so we'll try both."],
@@ -28,7 +27,7 @@ const Dojo = (() => {
     ["I number rows and rank results. Ties make ROW_NUMBER, RANK and DENSE_RANK behave differently, so I'll show you the same list each way.", "I keep the rows visible while calculating over a group or an ordered stretch of them. The partition and the frame decide which neighbors count.", "I compare a row with the one before it. LAG is useful when you want to see what changed rather than just read the latest number."],
     ["I practise adding, changing and removing rows in disposable copies. You'll see what your statement changes, and the company books will stay untouched.", "I set up tables, rules and reusable views. We can also give a lookup an index. Each exercise starts with a fresh copy so you can try things safely.", "I combine lists and review changes before keeping them. UNION and UNION ALL handle repeated rows differently; transactions let us check work before committing it."]
   ];
-  const ODALYS = { name: 'Odalys Brine', row: 36, pt: 'G01_1' };
+  const ODALYS = { name: 'Odalys Brine', pt: 'G01_1' };
   const TOWN = ['Tallyport', 'Brackwater', 'Haverly', 'Four Fords', 'Cinderwick', 'Kell', 'Highwatch', 'Aldermoot'];
   // everyone else in a bracket of sixteen: named, never met
   const FILL = ['Agnes Rook', 'Barnaby Fisk', 'Corra Vane', 'Dell Hatcher', 'Edda Moss', 'Finch Tolley', 'Garet Plume', 'Hilde Bracken', 'Ivor Stoat', 'Jessamy Cole', 'Kett Durst', 'Lark Pemberton', 'Mott Granger', 'Nell Sparrow', 'Osric Thale', 'Prue Hollis', 'Quill Barlow', 'Ros Tanner', 'Sim Abernathy', 'Tess Ingle', 'Ulf Carrow', 'Vida Moon', 'Wat Harker', 'Yara Fell'];

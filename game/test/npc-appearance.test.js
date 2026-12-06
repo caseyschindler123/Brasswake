@@ -5,7 +5,7 @@ const Content = require('../src/quests');
 
 test('Brackwater named cast keeps its complexion away from home', () => {
   const townspeople=['Ilse Fenn','Hob Sedge','Tam Osk','Sister Calloway','Pell Rushing'].map(name=>({kind:'npc',name}));
-  const students=['Fen Abbot','Lew Cattail','Tad Mossop'].map((name,i)=>({kind:'student',name,fs:15+i}));
+  const students=['Fen Abbot','Lew Cattail','Tad Mossop'].map((name,i)=>({kind:'student',name,dojoStudentIndex:3+i}));
   const cast=townspeople.concat(students);
   const tones=r=>cast.map(actor=>NPC.describe({...actor,r}).skinTone);
   assert.equal(tones(2).filter(t=>t==='dark').length,7);
@@ -21,7 +21,7 @@ test('named characters retain one look across scenes and across world rebuilds',
   }
   assert.equal(NPC.describe({kind:'npc',name:'Pim Underhill'}).hairstyle,'short');
   const odalys = { kind: 'npc', name: 'Odalys Brine', r: 1, x: 28, y: 42 };
-  assert.deepEqual(NPC.describe(odalys), NPC.describe({ ...odalys, kind: 'odalys', fs: 36, x: 6, y: 6 }));
+  assert.deepEqual(NPC.describe(odalys), NPC.describe({ ...odalys, kind: 'odalys', x: 6, y: 6 }));
   const looks = Content.FOLK.flat().map(([name], i) => NPC.describe({ kind: 'npc', name, r: (i / 3 | 0) + 1 }));
   assert.equal(new Set(looks.map(l => JSON.stringify(l))).size, looks.length);
   assert.ok(looks.some(l => l.combo <= 5));
@@ -96,7 +96,7 @@ test('all towns retain a mix of palettes with stable island, northern and capita
 
 test('human rendering excludes creature spawns, guards, stock, and creatures examined in town', () => {
   for (const kind of ['mon', 'guard', 'stock', 'keeper', 'dummy', 'landmark', 'corpse']) {
-    assert.equal(NPC.describe({ kind, fs: 0, name: 'Tamsin' }), null);
+    assert.equal(NPC.describe({ kind, name: 'Tamsin' }), null);
   }
   const humans = Content.BOSSES.filter(b => NPC.describe({ ...b, kind: 'boss' }));
   assert.deepEqual(humans.map(b => b.r), [1, 8]);

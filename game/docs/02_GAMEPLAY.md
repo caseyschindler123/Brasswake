@@ -366,7 +366,7 @@ Duskflower petals dye clothing violet. Glassbell flowers reveal nearby tracks fo
 
 Each town’s master offers a ranked live bout. A character earns the next bout by winning the previous town’s rank, starting with Hesper Coyle in Tallyport. The character starts at full strength, uses equipped attacks and carried healing supplies, and regains their original resources on leaving. The first victory records a personal rank. The main character presents the first seven Trial marks and the Aldermoot rank to enter the Grand Audit. Existing Council winners keep their record. The SQL tournament and its household prizes use their own qualification. [Regional progression and release checks](plans/2026-12-01-eight-region-hunting-release.md)
 
-- **In every town:** sparring students, practice dummies, bouts you can watch, and lessons.
+- **In every town:** sparring students, practice dummies, bouts you can watch, and lessons. Sparring students face their partner and alternate human attack and recoil animations.
 - **Tournament:** 16 seats, 15 × circle gold to enter, 4 bouts, then the master spars you for the prize.
   - Opponents answer in (22,000 + 900 × answer length) ms × [1.6, 1.4, 1.25, 1.1, 0.95] by bout.
   - Their chance of a wrong query by bout: [0.4, 0.32, 0.25, 0.18, 0.12].
@@ -468,6 +468,7 @@ A new main character is hauled aboard the Marigold after choosing their name, fo
 Dated decisions and proposals are historical records. Refer to the current sections above and [release history](RELEASE_HISTORY.md) for shipped rules and evidence.
 
 - 2026-12-06. Use the same creation hairstyle labels for every skin tone. Keep the name field in the visible panel during native keyboard edits. Implemented locally for First Steps. [Builder record](plans/2026-12-06-first-steps-creation-hair.md)
+- 2026-12-06. Use the shared human actions for dojo sparring and retain the named students and their looks as roster data.
 
 - 2026-12-05. Start character creation with name and class, then show a turnable appearance preview. The Marigold dialogue uses the saved name and the standard guided introduction stays available after landfall.
 - 2026-12-05. Show the destination floor and combat Circle on measured dungeon stairs. Keep attack coaching out of combat labels and charts. Creature pose, projectiles and impacts supply the cues.

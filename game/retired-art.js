@@ -4,7 +4,7 @@ const retired = [
   /^art\/(?:b[1-8]|bc|hm)\.webp$/,
   /^art\/estates\/[1-8]-(?:cottage|homestead|great-house|manor|castle)(?:-walk-in(?:-open)?)?\.webp$/,
   /^art\/estates\/(?:fence-kit|fence-post|fence-side|stable-kit)\.webp$/,
-  /^art\/(?:bk|dj\/dx|dun\/gates)\.webp$/,
+  /^art\/(?:bk|dj\/(?:dx|fs)|dun\/gates)\.webp$/,
   /^art\/(?:dj\/I[1-8]|bg\/(?:DJ0[12]|S04))\.jpg$/,
   /^art\/dun\/expeditions\/\d-(?:front|back|keeper|link-\d+)\.webp$/,
   /^art\/(?:chars|folk|atk|diag)\.webp$/,

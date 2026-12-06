@@ -36,27 +36,7 @@ def shelf(items, width=1400):
     for k, im in items: at.alpha_composite(im, tuple(pos[k][:2]))
     return at, pos
 data = {}
-# ---- fighters: DS01-DS37, eight frames each (stand, ready, three attack frames, recover, hit, bow), one row each ----
-CW, CH, FH = 120, 100, 66
-fs = Image.new('RGBA', (8 * CW, 37 * CH), (0, 0, 0, 0)); notes = []
-for n in range(1, 38):
-    im = load(f'DS{n:02d}').convert('RGBA'); cw, chh = im.width // 4, im.height // 2
-    fr = []
-    for i in range(8):
-        c = im.crop(((i % 4) * cw, (i // 4) * chh, (i % 4 + 1) * cw, (i // 4 + 1) * chh)); a = np.array(c); al = a[:, :, 3] > 40
-        lab, k = ndimage.label(ndimage.binary_dilation(al, iterations=3))
-        if k: sz = ndimage.sum(al, lab, range(1, k + 1)); keep = np.isin(lab, [j + 1 for j, s in enumerate(sz) if s >= max(sz) * .04]); a[:, :, 3] = np.where(keep, a[:, :, 3], 0)
-        a[:, :, 3] = np.where(a[:, :, 3] < 18, 0, a[:, :, 3]); al = a[:, :, 3] > 60; ys, xs = np.nonzero(al); foot = ys.max()
-        body = al[int(ys.min() + (foot - ys.min()) * .25): int(ys.min() + (foot - ys.min()) * .85)]; bx = float(np.average(np.arange(al.shape[1]), weights=body.sum(0) ** 2 + 1e-6))
-        fr.append((Image.fromarray(a), foot, bx, foot - ys.min()))
-    sc = FH / float(np.median([fr[i][3] for i in (0, 1, 5)]))
-    for i, (c, foot, bx, h) in enumerate(fr):
-        s = scaled(c, sc); x0 = round(i * CW + CW / 2 - bx * sc); y0 = round((n - 1) * CH + CH - 3 - foot * sc)
-        box = (max(0, i * CW - x0), max(0, (n - 1) * CH - y0), min(s.width, (i + 1) * CW - x0), min(s.height, n * CH - y0))
-        part = s.crop(box); fs.alpha_composite(part, (x0 + box[0], y0 + box[1]))
-        lost = np.array(s)[:, :, 3].sum() - np.array(part)[:, :, 3].sum()
-        if lost > np.array(s)[:, :, 3].sum() * .03: notes.append(f'DS{n:02d} frame {i + 1}: {lost / np.array(s)[:, :, 3].sum():.0%} cut off')
-save(fs, 'dj/fs.webp', 88); data['fs'] = {'cw': CW, 'ch': CH, 'n': 37}
+notes = []
 # ---- objects, in the order the prompt lists them; height on screen at 3x ----
 PN = [('dummy', 84), ('dummy1', 84), ('dummy2', 62), ('rack', 76), ('bench', 34), ('board', 110), ('gong', 86), ('cup', 60), ('brazier', 62), ('barrel', 46), ('mats', 42), ('note', 72)]
 ps = blobs(load('DP01').convert('RGBA'), .003, 6)

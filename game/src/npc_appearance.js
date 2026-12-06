@@ -164,7 +164,7 @@ const NpcAppearance = (() => {
 
   function stableIdentity(e) {
     if(e.adventurer)return ['adventurer',e.adventurer.id,e.adventurer.life].join('|');
-    if (named(e.name) || (e.fs >= 12 && e.fs <= 35)) return e.name;
+    if (named(e.name) || (Number.isInteger(e.dojoStudentIndex))) return e.name;
     // Repeated occupation labels identify distinct extras by their original placements.
     const place = e.hid || e.venueId || e.route || (e.kind === 'folk' || e.kind === 'peddler' ? [e.x, e.y].join(',') : '');
     return [e.kind, e.r, e.name, place, e.side].join('|');
@@ -184,8 +184,8 @@ const NpcAppearance = (() => {
     const seed = index => hash(identity + ':' + index);
     let parts = named(e.name) || encounter(e);
     let generated = false;
-    if (!parts && e.fs >= 12 && e.fs <= 35) {
-      const index = e.fs - 12;
+    if (!parts && Number.isInteger(e.dojoStudentIndex)) {
+      const index = e.dojoStudentIndex;
       parts = [STUDENT_OUTFITS[index], STUDENT_COLOUR[index], STUDENT_SKIN[e.name] ?? TOWN_SKIN[seed(3) % 3], UNIFORM[(index / 3) | 0]];
     }
     if (!parts) {

@@ -5,7 +5,7 @@ Usage: python arttools/build_art.py "C:\\Users\\caseys\\source\\SQL Game"
 Required raw PNG IDs:
   slice/pack: active IDs in art/sliced/manifest.json.
   ui_pack: UI01-04, UJ01-02, UK01-02.
-  dojo_pack: DS01-37, DP01, DH01, DJ03.
+  dojo_pack: DP01, DH01, DJ03.
   body_pack: HW01-50, HR01-50, HA01-30, HK01-10, HP01-10,
              HH01-12, HF01-06, HM01-06, HX01-02, HI01-02.
   kit_pack: KT02, KT04-06, KF01, KW01. KT01/03 are not consumed.

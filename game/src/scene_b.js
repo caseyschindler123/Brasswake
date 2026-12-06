@@ -499,9 +499,15 @@
   const FACING_D8 = { f: 0, dl: 1, l: 2, ul: 3, b: 4, ur: 5, s: 6, dr: 7 };
   function npcPose(e, projected=false) {
     const moving = e.tx != null;
-    const still = venueIdleFacing(e,e.npcFacing ?? (e.fs == null || !e.ff ? FACING_D8[e.dir] || 0 : e.flip ? 2 : 6));
-    const physical = moving ? NpcAppearance.direction(e.tx - e.fx, e.ty - e.fy, still) : still;
-    if (moving) e.npcFacing = physical;
+    const still = venueIdleFacing(e,e.npcFacing ?? FACING_D8[e.dir] ?? 0);
+    const now = performance.now();
+    const action = e.react?.until > now ? e.react : e.attack?.until > now ? e.attack : null;
+    const windup = e.combat?.windup > 0 && e.chase;
+    let physical = still;
+    if (action?.facing != null) physical = action.facing;
+    else if (windup) physical = npcFacingTarget(e, P, still);
+    else if (moving) physical = NpcAppearance.direction(e.tx - e.fx, e.ty - e.fy, still);
+    if (moving || windup) e.npcFacing = physical;
     const direction=projected?tallyFacing(physical):physical;
     e.gaitProfile=paintedProfile(e.npcLook);
     const [source, flip] = AD.painted?.directions===8?[direction,0]:DSRC[direction];
@@ -509,21 +515,24 @@
     let row = !moving?-1:(AD.painted?.directions===8?0:source)+(moving&&e.npcRun?5:0),
       frame = moving ? ActorRig.phase(distance,!!e.npcRun,AD.painted?.frames||8,e.gaitProfile) : 0;
     let scale = AD.painted?e.npcLook.height||1:1, lean = 0;
-    if(AD.painted){if(e.dead)return{direction,row:19,frame:Math.min((AD.painted.actions||4)-1,Math.floor((performance.now()-(e.fallenAt||0))/450*(AD.painted.actions||4))),source,flip,scale,lean};if(e.react&&e.react.until>performance.now())return{direction,row:e.react.row,frame:Math.min((AD.painted.actions||4)-1,Math.floor((1-(e.react.until-performance.now())/e.react.duration)*(AD.painted.actions||4))),source,flip,scale,lean};if(e.attack&&e.attack.until>performance.now())return{direction,row:e.attack.row,frame:Math.min((AD.painted.actions||4)-1,Math.floor((1-(e.attack.until-performance.now())/e.attack.duration)*(AD.painted.actions||4))),source,flip,scale,lean};if(e.venueSeated&&!moving)row=23;}
-    if(AD.painted&&e.combat?.windup>0&&e.chase){
-      row=e.combat.profile.magic?16:({swing:10,thrust:13,cast:16}[e.npcLook.style]||10);
+    if (AD.painted) {
+      const frames = AD.painted.actions || 4;
+      if (e.dead) {
+        frame = clamp(Math.floor((now - (e.fallenAt || 0)) / 450 * frames), 0, frames - 1);
+        return {direction, row:19, frame, source, flip, scale, lean};
+      }
+      if (action) {
+        frame = clamp(Math.floor((1 - (action.until - now) / action.duration) * frames), 0, frames - 1);
+        return {direction, row:action.row, frame, source, flip, scale, lean};
+      }
+      if (e.venueSeated && !moving) row = 23;
+    }
+    if (AD.painted && windup) {
+      row=e.combat.profile.magic ? 16 : HUMAN_ATTACK_ROWS[e.npcLook.style] ?? 10;
       const total=e.combat.windupTotal||e.combat.profile.windup;
       frame=Math.max(0,Math.floor((1-e.combat.windup/total)*((AD.painted.actions||4)/2)));
       return {direction,row,frame,source,flip,scale,lean};
     }
-    if (!moving && e.fs != null && e.ff >= 2 && e.ff <= 5) {
-      const attack = { swing: 10, thrust: 13, cast: 16 }[e.npcLook.style];
-      row = attack + (AD.painted?.directions===8?0:source === 0 ? 0 : source >= 3 ? 2 : 1);
-      const progress=e.ffPose?.frame===e.ff?clamp((performance.now()-e.ffPose.at)/e.ffPose.hold,0,.999999):0;frame = AD.painted?Math.min((AD.painted.actions||4)-1,Math.floor((e.ff-2+progress)/4*(AD.painted.actions||4))):e.ff-2;
-      return { direction, row, frame, source: AD.painted?source:source === 0 ? 0 : source >= 3 ? 4 : 2, flip, scale, lean };
-    }
-    if (!moving && e.fs != null && e.ff === 6){lean=flip?2:-2;if(AD.painted){row=22;frame=Math.floor((AD.painted.actions||4)/2);}}
-    if (!moving && e.fs != null && e.ff === 7) { row=20;frame=Math.floor((AD.painted?.actions||4)/2); }
     return { direction, row, frame, source, flip, scale, lean,
       progress: moving ? ActorRig.strideProgress(distance,!!e.npcRun,e.gaitProfile) : undefined };
   }
@@ -1832,8 +1841,6 @@
   }
 
   /* ---------- a dojo hall: one painted room, 14 x 21 tiles. The back wall takes the top four rows, the door is in the middle of the bottom. ---------- */
-  // a fighter from the dojo sheet: row, frame 0-7 (stand, ready, three attack frames, recover, hit, bow), facing right unless flipped
-  function fsCut(row, f) { const F = AD && AD.dojo && AD.dojo.fs; if (!F) return null; if (!IMG['dj/fs.webp']) img('dj/fs.webp'); if (!have('dj/fs.webp')) return null; return cut('dj/fs.webp', f * F.cw, row * F.ch, F.cw, F.ch); }
 
   /* ---------- ground, painted a chunk at a time ---------- */
   const PATS = {}; let patCtx = null;
@@ -2716,7 +2723,6 @@
       }
       if(!me && drawIllustrated(e,bx,by,depth,now,list)) return;
       if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list);return;}
-      if (e.fs != null) { const c = fsCut(e.fs, e.ff | 0); if (c) list.push([depth, c, bx - lw(c) / 2 + (e.ox || 0), by - lh(c) + 2, !!e.flip]); else if (e.spr) list.push([depth, (e.spr.f || e.spr)[0], bx - 8, by - 15]); return; }
       if(pastureHorse(e)){
         const horse=pastureFrame(e,tallyView?tallyFacing(FACING_D8[e.dir]??0):FACING_D8[e.dir],e.tx!=null);
         if(!horse)return;
@@ -3552,6 +3558,30 @@
     slashes.push({x:e.fx,y:e.fy,aim,cone,breath:true,t:0,d:.44});
     creatureRelease(e,attack);
   }
+  function npcFacingTarget(actor, target, fallback = 0) {
+    if (!Number.isFinite(target?.fx) || !Number.isFinite(target.fy)) return fallback;
+    return NpcAppearance.direction(target.fx - actor.fx, target.fy - actor.fy, fallback);
+  }
+
+  const HUMAN_ATTACK_ROWS = {swing:10, thrust:13, cast:16, spell:16};
+
+  function playHumanAction(actor, target, action, duration) {
+    const e = who(actor);
+    if (!e?.npcLook) return () => {};
+    e.npcFacing = npcFacingTarget(e, who(target), e.npcFacing ?? FACING_D8[e.dir] ?? 0);
+    const reaction = action === 'hit' || action === 'guard';
+    const row = reaction ? (action === 'hit' ? 20 : 22)
+      : HUMAN_ATTACK_ROWS[action] ?? HUMAN_ATTACK_ROWS[e.npcLook.style] ?? 10;
+    const slot = reaction ? 'react' : 'attack';
+    const pose = {row, facing:e.npcFacing, duration, until:performance.now() + duration};
+    e[slot] = pose;
+    if (AD?.painted) {
+      const bank = paintedBody(e.npcLook).states[PaintedCharacterView.state(e.npcLook,row)];
+      if (bank) paintedAsset(bank.file);
+    }
+    return () => { if (e[slot] === pose) delete e[slot]; };
+  }
+
   function creatureRelease(e,attack) {
     const style=Effects.creatureSpell(attack.style);
     emit('creature',Effects.creature(e.name));
@@ -3595,8 +3625,8 @@
     lock(v) { locked = !!v; clearSceneControls(); }, inset(px) { inset = px || 0; }, viewport(edges={},target=null){let changed=viewportFocus!==target;for(const key of ['top','right','bottom','left']){const value=Math.max(0,Number(edges[key])||0);changed=changed||value!==viewportInsets[key];viewportInsets[key]=value;}viewportFocus=target;size();if(changed&&!running&&map&&P)draw();}, bars(b) { bars = b || []; },
     face(e) { const dx = e.x - P.x, dy = e.y - P.y; P.dg = null; P.d8 = D8(Math.sign(dx), Math.sign(dy)); P.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 's' : 'l') : (dy > 0 ? 'f' : 'b'); faceActor(e,-dx,-dy); e.busy = 1; e.tx = null; e.fx = e.x; e.fy = e.y; },
     free(e) { if (e) e.busy = 0; },
-    swing(a, b, kind, style) {
-      const A = who(a), B = who(b); if (!A || !B) return; if (a === 'me'){P.atkDuration=AD?.painted?.actions===12 ? .5 : .3;P.atk=P.atkDuration;}else if(AD?.painted&&A.npcLook){const row=kind==='spell'?16:({swing:10,thrust:13,cast:16}[A.npcLook.style]||10);A.attack={row,duration:500,until:performance.now()+500};const bank=paintedBody(A.npcLook).states[PaintedCharacterView.state(A.npcLook,row)];paintedAsset(bank.file);}
+    swing(a, b, kind, style, paintedLanded = false) {
+      const A = who(a), B = who(b); if (!A || !B) return; if (a === 'me'){P.atkDuration=AD?.painted?.actions===12 ? .5 : .3;P.atk=P.atkDuration;}else if (AD?.painted && A.npcLook && !paintedLanded) playHumanAction(A,B,kind === 'spell' ? 'cast' : 'attack',500);
       const dx = B.fx - A.fx, dy = B.fy - A.fy, d = Math.hypot(dx, dy) || 1;
       if (kind === 'spell') {
         if (a !== 'me') emit('creature', Effects.creature(A.name));
@@ -3645,5 +3675,5 @@
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats, measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:[...PAINTED_ASSETS.values()].reduce((a,b)=>a+b,0),assetLimit:PAINTED_ASSET_LIMIT }) }),
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
-    hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], fsReady: () => !!(AD && AD.dojo && (IMG['dj/fs.webp'] || img('dj/fs.webp')) && have('dj/fs.webp')) };
+    hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], playHumanAction };
 })();

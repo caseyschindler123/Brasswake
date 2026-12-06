@@ -55,7 +55,7 @@ Required raw IDs are listed in `build_art.py` and returned by `required_inputs()
 
 - Main slicing uses the active crop records. Retired C01–22, X01–02, Y01–08, DX01–02, DI01–08, DJ01–02 and S04 stay in the historical inputs.
 - UI: UI01-04, UJ01-02, UK01-02 (8).
-- Dojo: DS01–37, DP01, DH01 and DJ03.
+- Dojo: DP01, DH01 and DJ03.
 - Body: HW01-50, HR01-50, HA01-30, HK01-10, HP01-10, HH01-12, HF01-06, HM01-06, HX01-02, HI01-02 (178).
 - Kit: KT02, KT04-06, KF01, KW01 (6); KT01/03 are present but not consumed.
 - Later creatures: MW01-08, ML01-04, MR01-02, MP01-02 and fallen MWD01-08, MLD01-04, MRD01-02, MPD01-02 (32 sheets, 64 creatures). The historical manifest's fallen_sheet labels use MW01D, but the files and original extension tool use MWD01.

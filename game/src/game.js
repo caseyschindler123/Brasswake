@@ -2474,21 +2474,21 @@
   /* ---------- the dojos: practice dummies, students sparring, a tournament in every town ---------- */
   const DJ = r => { S.dj = S.dj || {}; return S.dj[r] || (S.dj[r] = {}); };
   const tName = r => REGIONS[r - 1].name;
-  let DU = null, SPT = 0, SPN = 0, ODX = null;
-  const fsEnt = (o, kind, x, y, ex) => Object.assign({ kind, x, y, fs: o.row, ff: 0, name: o.name, sub: o.sub || '', pt: o.pt }, ex || {});
+  let DU = null, SPT = 0, SPN = 0, sparPaused = false, cancelAmbientStrike = null, ODX = null;
+  const dojoEnt = (o, kind, x, y, ex) => Object.assign({ kind, x, y, dojoStudentIndex: o.dojoStudentIndex, name: o.name, sub: o.sub || '', pt: o.pt }, ex || {});
   function hallFill(r) {
     const M = Dojo.MASTERS[r - 1], st = Dojo.STUDENTS(r), b = S.djb && S.djb.r === r ? S.djb : null, intro = r === 1 && ['odalys','page'].includes(gid()), out = [];
-    out.push(fsEnt(M, 'master', 6, 1, { sub: 'Master of the dojo' }));
-    if (intro) { out.push(fsEnt(st[0], 'student', 9, 4, { i: 0, ff: 0 }), fsEnt(st[1], 'student', 10, 3, { i: 1, ff: 0 }), fsEnt(Dojo.ODALYS, 'odalys', 6, 3, { sub: 'First Circle master' }), { kind: 'dummy', i: 9, x: 6, y: 4, name: 'Training dummy', sub: 'Odalys’s', ok: 'dj_dummy' }); }
-    else { out.push(fsEnt(st[0], 'student', 5, 4, { i: 0, ff: 1, spar: 1 }), fsEnt(st[1], 'student', 8, 4, { i: 1, ff: 1, spar: 1, flip: 1 })); }
-    out.push(fsEnt(st[2], 'student', 9, 3, { i: 2 }));
-    if (b && !b.out) { out.push(fsEnt(Dojo.RIVAL, 'sorrel', 5, 5)); const tv = Dojo.TRAVEL[b.trav]; out.push(fsEnt(tv, 'traveler', 3, 3, { i: b.trav })); }
+    out.push(dojoEnt(M, 'master', 6, 1, { sub: 'Master of the dojo' }));
+    if (intro) { out.push(dojoEnt(st[0], 'student', 9, 4, { i: 0 }), dojoEnt(st[1], 'student', 10, 3, { i: 1 }), dojoEnt(Dojo.ODALYS, 'odalys', 6, 3, { sub: 'First Circle master' }), { kind: 'dummy', i: 9, x: 6, y: 4, name: 'Training dummy', sub: 'Odalys’s', ok: 'dj_dummy' }); }
+    else { out.push(dojoEnt(st[0], 'student', 5, 4, { i: 0, npcFacing: 6, spar: 1 }), dojoEnt(st[1], 'student', 8, 4, { i: 1, npcFacing: 2, spar: 1 })); }
+    out.push(dojoEnt(st[2], 'student', 9, 3, { i: 2 }));
+    if (b && !b.out) { out.push(dojoEnt(Dojo.RIVAL, 'sorrel', 5, 5)); const tv = Dojo.TRAVEL[b.trav]; out.push(dojoEnt(tv, 'traveler', 3, 3, { i: b.trav })); }
     if (r > 1 && DJ(r - 1).sorrel && Dojo.NOTES[r - 2]) out.push({ kind: 'rnote', x: 4, y: 5, name: 'A note on a post', sub: 'Pinned with a dagger', ok: 'dj_note' });
     return out;
   }
   function dojoEntered(r) { clearInterval(SPT); SPN = 0; SPT = setInterval(sparTick, 140); if (r === 1 && gid() === 'odalys') setTimeout(() => { const o = Scene.find(x => x.kind === 'odalys'); if (o && !SB) { CE = o; dlg(o, '"Over here. Let’s have a look at you."', [bye]); } }, 600); }
   function dojoLeft() {
-    clearInterval(SPT); SPT = 0; if (DU) duClose(true);
+    clearInterval(SPT); SPT = 0; pauseSparring(false); if (DU) duClose(true);
     if(rankedBout){clearRankedBout();retireLiveFight();renderHud();toast('You conceded by leaving the dojo.');}
   }
   function rankedDojoEncounter(e) {
@@ -2547,18 +2547,50 @@
     renderHud();
   }
   // the two students in the ring trade blows when nothing else is going on
-  const SEQ = [1, 2, 3, 4, 4, 5, 1, 1];
-  function fighterPose(e,frame,hold){if(e.ff!==frame||!e.ffPose)e.ffPose={frame,at:performance.now(),hold};e.ff=frame;}
-  function sparTick() {
-    if (!sceneUp || !Scene.inHall()) { clearInterval(SPT); SPT = 0; return; }
-    if (DU && DU.mode !== 'watch') return; const pr = Scene.ents().filter(e => e.spar); if (pr.length < 2 || (DU && DU.mode === 'watch')) return;
-    const n = SPN++ % 40, who = (SPN / 40 | 0) % 2, a = pr[who], d = pr[1 - who];
-    if (n < 16) { const frame=SEQ[Math.min(SEQ.length-1,n>>1)];fighterPose(a,frame,frame===4?560:280); d.ff = n >= 7 && n < 11 ? 6 : 1; } else { a.ff = 1; d.ff = 1; }
+  function pauseSparring(paused) {
+    sparPaused = paused;
+    cancelAmbientStrike?.();
+    cancelAmbientStrike = null;
+    SPN = 0;
   }
-  // a short animation of one fighter striking another (or the dummy); calls done when it lands
-  function strike(att, def, done) {
-    const fr = [2, 3, 4, 4, 5, 1]; let i = 0; if (!att) return done && done();
-    const t = setInterval(() => { fighterPose(att,fr[i],FAST()?1:fr[i]===4?220:110); if (i === 3) { if (def && def.fs != null) def.ff = 6; if (done) done(); } if (++i >= fr.length) { clearInterval(t); setTimeout(() => { if (def && def.fs != null) def.ff = 1; }, 300); } }, FAST() ? 1 : 110);
+
+  function sparTick() {
+    if (!sceneUp || !Scene.inHall()) {
+      clearInterval(SPT);
+      SPT = 0;
+      pauseSparring(false);
+      return;
+    }
+    if (sparPaused || DU) return;
+    const pair = Scene.ents().filter(actor => actor.spar);
+    if (pair.length < 2) return;
+    const tick = SPN++ % 40;
+    if (tick !== 0 && tick !== 20) return;
+    const attacker = tick === 0 ? 0 : 1;
+    cancelAmbientStrike?.();
+    cancelAmbientStrike = timedSparStrike(pair[attacker], pair[1 - attacker], 'attack', null, 1120);
+  }
+
+  function timedSparStrike(attacker, defender, action, onLand, duration) {
+    const cancelAttack = Scene.playHumanAction(attacker, defender, action, duration);
+    let cancelReaction;
+    const contact = setTimeout(() => {
+      cancelReaction = Scene.playHumanAction(defender, attacker, 'hit', Math.max(1, duration * .35));
+      onLand?.();
+    }, Math.max(1, duration * .55));
+    return () => {
+      clearTimeout(contact);
+      cancelAttack();
+      cancelReaction?.();
+    };
+  }
+
+  function playSparStrike(attacker, defender, action, onLand) {
+    return timedSparStrike(attacker, defender, action, onLand, FAST() ? 1 : 660);
+  }
+
+  function strike(attacker, defender, done) {
+    return playSparStrike(attacker, defender, 'attack', done);
   }
   function hurtDummy(e, broken) { if (!e) return; e.ok = broken ? 'dj_dummy2' : 'dj_dummy1'; e.obj = null; e.sv = -1; if (!broken) setTimeout(() => { e.ok = 'dj_dummy'; e.obj = null; e.sv = -1; }, 550); }
   const djTask = c => { const tpl = pick(BOUNTIES.filter(b => b.r === c)).id; return makeTask({ tpl, seed: seeded(tpl) }); };
@@ -2574,13 +2606,15 @@
   const veil = html => html.replace(/>([^<]*)</g, (m, t) => '>' + t.replace(/&[a-z#0-9]+;|[A-Za-z0-9_]/g, x => x.length > 1 ? '•' : '•') + '<');
   const hlq = sql => SqlEd.hl(sql, new Set(tablesIn(sql).concat(['training_dummy', 'dummy_joints'])));
   function duOpen(cfg) {
+    cancelAmbientStrike?.();
     closeSay(); closeSheet(); DU = Object.assign({ st: 'prompt', score: [0, 0], round: 0, out: '' }, cfg); Scene.FX.lock(true);
     $('#fight').hidden = false; $('#nav').hidden = true; $('#world-contact').hidden = true; $('#app').classList.add('infight'); Scene.resume();
     if (DU.mode === 'duel' || DU.mode === 'watch') duRound(); else { DU.task = djTask(DU.c); duDraw(); }
   }
   function duClose(quiet) { if (!DU) return; clearInterval(DU.timer); const d = DU; DU = null; $('#fight').hidden = true; $('#fight').innerHTML = ''; $('#nav').hidden = false; $('#app').classList.remove('infight'); Scene.FX.lock(false); Scene.FX.inset(0);
-    if (d.mode === 'duel' && d.opp) { d.opp.ff = 0; } if (!quiet) render(); }
+    d.cancelStrike?.(); if (!quiet) render(); }
   function duRound() {
+    DU.cancelStrike?.();
     clearInterval(DU.timer); DU.st = 'prompt'; DU.out = ''; DU.round++; DU.c = DU.mode === 'watch' ? DU.r : djCircle(DU.r, DU.bout); DU.task = djTask(DU.c);
     const L = DU.task.sql.length, mul = DU.mode === 'watch' ? .5 : [1.6, 1.4, 1.25, 1.1, .95][DU.bout];
     DU.o = { st: 'think', t0: Date.now(), think: 3000 + rnd() * 3000, T: (22000 + L * 900) * mul, wrong: rnd() < (DU.mode === 'watch' ? .3 : [.4, .32, .25, .18, .12][DU.bout]), typed: 0, tries: 0 };
@@ -2603,8 +2637,12 @@
   function duEnd(w, mine) {
     if (!DU || DU.st !== 'prompt') return; clearInterval(DU.timer); DU.st = 'after'; DU.score[w]++; DU.mine = mine || '';
     const me = DU.mode === 'watch' ? DU.a : 'me', them = DU.mode === 'watch' ? DU.b : DU.opp;
-    if (DU.mode === 'watch') { const win = w ? DU.b : DU.a, lose = w ? DU.a : DU.b; strike(win, lose); }
-    else if (w) strike(them, null, () => Scene.FX.swing(them, 'me', 'hit')); else { Scene.FX.swing('me', them, S.path === 'mage' ? 'spell' : 'hit'); them.ff = 6; setTimeout(() => { if (them) them.ff = 1; }, 600); }
+    if (DU.mode === 'watch') { const win = w ? DU.b : DU.a, lose = w ? DU.a : DU.b; DU.cancelStrike = strike(win, lose); }
+    else if (w) DU.cancelStrike = strike(them, 'me', () => Scene.FX.swing(them, 'me', 'hit', undefined, true));
+    else {
+      Scene.FX.swing('me', them, S.path === 'mage' ? 'spell' : 'hit');
+      DU.cancelStrike = Scene.playHumanAction(them, 'me', 'hit', FAST() ? 1 : 300);
+    }
     const need = 2; DU.done = DU.score[0] >= need || DU.score[1] >= need; duDraw();
   }
   function duRun() {
@@ -2626,7 +2664,7 @@
     } else {
       const o = D.opp, lab = D.bout === 4 ? 'Against the master' : ['Round of sixteen', 'Quarter-final', 'Semi-final', 'Final'][D.bout];
       h = `<div class="f-head"><div><b>You ${pips(D.score[0])} · ${pips(D.score[1])} ${esc(o.name)}</b><small>${lab} · first to two rounds</small></div><div class="f-btns">${D.st === 'prompt' ? '<button class="btn sm quiet" data-a="duyield">Yield round</button>' : ''}</div></div><p class="ask">${esc(D.task.ask)} ${needLine(D.task)}</p>`;
-      if (D.st === 'prompt') h += `<div class="du-strip">${portraitHTML({kind:'rival',r:D.r,name:o.name,fs:o.row})}<div><small>${esc(o.name)} <span id="du-op"></span></small><pre class="code du-oq" id="du-oq"></pre><small id="du-ol" class="cap2"></small></div></div><div id="f-out"></div>${kbHTML(D.task, D.c, 'Strike', true)}`;
+      if (D.st === 'prompt') h += `<div class="du-strip">${portraitHTML({kind:'rival',r:D.r,name:o.name,dojoStudentIndex:o.dojoStudentIndex})}<div><small>${esc(o.name)} <span id="du-op"></span></small><pre class="code du-oq" id="du-oq"></pre><small id="du-ol" class="cap2"></small></div></div><div id="f-out"></div>${kbHTML(D.task, D.c, 'Strike', true)}`;
       else { const won = D.score[0] > D.score[1] && D.done, lost = D.done && !won;
         h += `<div class="verdict ${D.mine ? 'ok' : 'err'}"><p>${D.mine ? 'You took the round.' : `${esc(o.name)} took the round.`}</p></div><p class="cap2">${esc(o.name)}’s query:</p><pre class="code du-oq">${hlq(SqlEd.format(D.task.sql))}</pre>${D.mine ? `<p class="cap2">Yours:</p><pre class="code du-oq">${hlq(SqlEd.format(D.mine))}</pre>` : ''}<div class="row end">${D.done ? `<button class="btn solid" data-a="duover">${won ? 'You win the bout' : lost ? 'You lose the bout' : 'Go on'}</button>` : '<button class="btn solid" data-a="dunext">Next round</button>'}</div>`; }
     }
@@ -2656,21 +2694,21 @@
     if (b && !b.out && b.round < 4) return sheet(`${head}<p class="story">You’re facing ${esc(djOpp(b, b.round).name)} in bout ${b.round + 1} of 4. You both get the same query to write each round. Answer correctly before your opponent to take the round, and win two rounds to take the bout.</p>${bracketHTML(b)}<div class="row end"><button class="btn quiet" data-a="closesheet">Later</button><button class="btn solid" data-a="djfight">Fight the next bout</button></div>`);
     sheet(`${head}<p class="story">There are sixteen fighters in the tournament. Win four bouts to face the master. You and your opponent get the same question each round, and whoever answers correctly first wins that round. Entry costs ${fee} gold.</p>${st.champ ? `<p class="cap2">You won this tournament${st.master ? ' and beat the master' : ''}.</p>` : ''}${b && b.out ? `<p class="cap2">You went out in the ${['round of sixteen', 'quarter-final', 'semi-final', 'final'][b.round]}. Pay again to have another go.</p>` : ''}<div class="row end"><button class="btn quiet" data-a="closesheet">Not now</button><button class="btn solid" data-a="djsign"${S.gold < fee ? ' disabled' : ''}>Enter, ${fee} gold</button></div>`);
   }
-  function djFight() { const b = S.djb, r = b.r, o = djOpp(b, b.round), e = Scene.find(x => x.name === o.name && x.fs != null) || null; boutStart(r, b.round, o, e); }
+  function djFight() { const b = S.djb, r = b.r, o = djOpp(b, b.round), e = Scene.find(x => x.name === o.name && x.dojoDynamic) || null; boutStart(r, b.round, o, e); }
   function boutStart(r, bout, o, e) {
-    closeSheet(); closeSay(); Scene.ents().filter(x => x.spar).forEach((x, k) => { x.spar = 0; x.ff = 0; x.flip = 0; if (x !== e) Scene.hallMove(x, 10, k ? 3 : 2); });
+    closeSheet(); closeSay(); Scene.ents().filter(x => x.spar).forEach((x, k) => { x.spar = 0; x.npcFacing = 0; if (x !== e) Scene.hallMove(x, 10, k ? 3 : 2); });
     let opp = e;
-    if (!opp) { opp = Scene.hallAdd(fsEnt(o, 'foe', 8, 4, { flip: 1, ff: 1 })); } else { Scene.hallMove(opp, 8, 4); opp.flip = 1; opp.ff = 1; }
+    if (!opp) { opp = Scene.hallAdd(dojoEnt(o, 'foe', 8, 4, { npcFacing: 2 })); } else { Scene.hallMove(opp, 8, 4); opp.npcFacing = 2; }
     Scene.hallHop(5, 4); Scene.FX.face(opp); duOpen({ mode: 'duel', r, bout, opp, oppData: o });
   }
   function boutOver() {
-    const d = DU, won = d.score[0] > d.score[1], r = d.r; duClose(true); d.opp.ff = 7;
+    const d = DU, won = d.score[0] > d.score[1], r = d.r; duClose(true); Scene.playHumanAction(d.opp, 'me', 'guard', 500);
     if (d.bout === 4) { const st = DJ(r); if (won && !st.master) { st.master = 1; const pd = !!A.djp['m' + r]; if (!pd) { A.djp['m' + r] = 1; const P2 = Object.assign({ id: 'i' + rid(), rarity: 'unique', unique: 1, tier: r }, JSON.parse(JSON.stringify(Dojo.PRIZES[r - 1]))); give(P2); S.gold += 60 * r; S.blessd = (S.blessd || 0) + 1; if (r >= 5) (S.pscr = S.pscr || []).push(makePscr(r + 1)); setTimeout(() => toast(r >= 5 ? 'Also: a bless deed and a power scroll' : 'Also: a bless deed'), 900); } save(); const M = Scene.find(x => x.kind === 'master'); CE = M; const say = pd ? '"Good bout. The prize has already been claimed, but you’ve earned that win."' : Dojo.SAY[r - 1].win + (isMain() ? '\n\n' + Dojo.SAY[r - 1].ilva.join(' ') : ''); return dlg(M || { name: Dojo.MASTERS[r - 1].name, pt: Dojo.MASTERS[r - 1].pt }, say, [pd ? { t: 'Thanks', a: 'closesheet' } : { t: 'Take the prize', n: Dojo.PRIZES[r - 1].name, a: 'closesheet' }]); }
       save(); render(); return toast(won ? 'You beat the master again.' : 'The master wins. Try again any time.'); }
     const b = S.djb; if (!won) { if(b.round===3)DJ(r).sorrelLost=1; b.out = 1; save(); render(); return toast(`${d.opp.name} advances. You can enter the tournament again at the board.`); }
     if (b.round === 3) { DJ(r).sorrel = 1; }
     b.round++; if (b.round === 4) { const st = DJ(r); st.champ = 1; let purse=0; if (!A.djp['c' + r]) { A.djp['c' + r] = 1; purse=120*r;S.gold += purse; } S.djb = null; save(); render(); const M = Scene.find(x => x.kind === 'master');
-      const so = Scene.find(x => x.kind === 'sorrel'); if (so) so.ff = 7;
+      const so = Scene.find(x => x.kind === 'sorrel'); if (so) Scene.playHumanAction(so, 'me', 'guard', 500);
       setTimeout(() => { CE = M; dlg(M, `"You’ve won the ${tName(r)} tournament.${purse ? ` Here’s your purse of ${purse} gold.` : ''} When you’re ready for another bout, I’ll face you myself."`, [{ t: 'Spar the master', n: 'first to two rounds', a: 'djmaster' }, { t: 'Later', a: 'closesheet' }]); }, 500);
       return toast(purse ? `+${purse} gold · Champion of the ${tName(r)} dojo` : `Champion of the ${tName(r)} dojo. The purse was already paid.`); }
     save(); render(); toast(`Through to the ${['', 'quarter-final', 'semi-final', 'final'][b.round]}`);
@@ -4254,7 +4292,7 @@
     djboard: () => { closeSay(); djBoard(Scene.inHall()); }, djsign: () => { const r = Scene.inHall(); if (!r || S.gold < 15 * r) return; djSign(r); closeSheet(); Scene.refreshHall(hallFill(r)); toast('You’re in the bracket'); render(); setTimeout(() => djBoard(r), 300); },
     djfight: () => { if (S.djb && S.djb.r === Scene.inHall()) djFight(); }, djmaster: () => { const r = Scene.inHall(), M = Scene.find(x => x.kind === 'master'); if (r && M && DJ(r).champ) boutStart(r, 4, Dojo.MASTERS[r - 1], M); },
     djilva: () => { const r = Scene.inHall(), M = Scene.find(x => x.kind === 'master'); CE = M; dlg(M, Dojo.SAY[r - 1].ilva.join(' '), [bye]); },
-    djwatch: () => { const pr = Scene.ents().filter(x => x.spar); if (pr.length < 2) return; closeSay(); pr.forEach(x => x.ff = 1); duOpen({ mode: 'watch', r: Scene.inHall(), a: pr[0], b: pr[1] }); },
+    djwatch: () => { const pr = Scene.ents().filter(x => x.spar); if (pr.length < 2) return; closeSay(); duOpen({ mode: 'watch', r: Scene.inHall(), a: pr[0], b: pr[1] }); },
     dudone: () => { duClose(); }, dunext: () => { if (DU) duRound(); }, duyield: () => { if (DU && DU.mode === 'duel') duEnd(1); }, duover: () => { if (DU) boutOver(); },
     odx: d => odx(+d.n),
  gnext: () => { closeSay(); if (gid() === 'fish') gDone('fish'); }, bankopen: () => { closeSay(); bankSheet(CE); },
@@ -4763,7 +4801,7 @@
     void cloudInit();
   }
   GearScreen=EquipmentScreen.create({state:()=>S,item:itemById,bonus,page:bestPage,defs:WEAP,skill:rv,physicalFactor:()=>Progression.physicalFactor(S),spellFactor:()=>Progression.spellFactor(S),circle:here,difficulty:()=>diffOf(here()),sheet,escape:esc,icon:ico,itemIcon,stats:statLine,save,render,toast,service:()=>({entity:CE,valid:liveService('bench')||liveService('enchanter')}),materialName:key=>MATS[key]||key,skillName:rpgName,accuracy:(skill,diff)=>odds(skill,diff,'correct').p,sync:()=>{Progression.normalize(S);if(sceneUp)Scene.refresh();}});
-  if (location.protocol === 'file:' || location.hostname === 'localhost') window.__bw = { Combat,LiveCombat,Techniques,runLiveSQL,CMap, CONCEAL, beginSkillWork, combatUtility, maxHp, get A() { return A; }, makeItem, gain, odds, dropBody, insFee, trainCost, makePscr, maybeDye, homeSheet, get DU() { return DU; }, get FI() { return FI; }, errandFor, get PK() { return PK; }, get WH() { return WH; }, get BJ() { return BJ; }, get Q() { return Q; }, get F() { return F; }, KB, get S() { return S; }, get DG() { return DG; }, DP, get SB() { return SB; }, get TR() { return TR; }, setCE: e => { CE = e; }, HOST, SH, START, ACT, render, save, odds, gain, diffOf };
+  if (location.protocol === 'file:' || location.hostname === 'localhost') window.__bw = { Combat,LiveCombat,Techniques,runLiveSQL,CMap, CONCEAL, beginSkillWork, combatUtility, maxHp, get A() { return A; }, makeItem, gain, odds, dropBody, insFee, trainCost, makePscr, maybeDye, homeSheet, playSparStrike, pauseSparring, get DU() { return DU; }, get FI() { return FI; }, errandFor, get PK() { return PK; }, get WH() { return WH; }, get BJ() { return BJ; }, get Q() { return Q; }, get F() { return F; }, KB, get S() { return S; }, get DG() { return DG; }, DP, get SB() { return SB; }, get TR() { return TR; }, setCE: e => { CE = e; }, HOST, SH, START, ACT, render, save, odds, gain, diffOf };
   // speech and story use curly quotes; SQL, code and table data keep straight ones
   const cq = t => t.replace(/"/g, (m, i) => (i === 0 || /[\s(\[\u2014\u2013-]/.test(t[i - 1])) ? '\u201c' : '\u201d'), RAW = 'pre,code,textarea,input,script,style,td,th,.qbox,.code,.sqlhl,[data-raw]';
   function curl(n) { if (n.nodeType === 3) { if (n.data.indexOf('"') < 0) return; const p = n.parentElement; if (!p || p.closest(RAW)) return; const v = cq(n.data); if (v !== n.data) n.data = v; } else if (n.nodeType === 1 && !n.matches(RAW)) for (const c of n.childNodes) curl(c); }
