@@ -1,23 +1,27 @@
 /* Saved arrival story. Old characters without this optional object stay ashore. */
 const Prologue = (() => {
-  const phases = ['rescue', 'name', 'home', 'recognition', 'question', 'where', 'walk', 'decktalk', 'chart', 'kit', 'hero', 'ledger', 'arrival', 'done'];
+  const phases = ['rescue', 'name', 'home', 'recognition', 'question', 'where', 'walk', 'decktalk', 'chart', 'kit', 'hero', 'ledger', 'cargo', 'arrival', 'done'];
   const origins = [
     { id: 'sunspire', name: 'Sunspire', detail: 'A distant realm whose merchants trade glass and medicines.' },
     { id: 'sylvanreach', name: 'Sylvanreach', detail: 'A distant realm known here through its cloth merchants.' },
     { id: 'dwarrowdeep', name: 'Dwarrowdeep', detail: 'A distant realm whose foundries trade across the sea.' }
   ];
-  const route = { rescue: { rescued: 'name' }, name: { named: 'home' }, home: { home: 'recognition' }, recognition: { continue: 'question' }, question: { remember: 'where' }, where: { continue: 'walk' }, walk: { spoke: 'decktalk' }, decktalk: { rest: 'chart' }, chart: { continue: 'kit' }, kit: { continue: 'hero' }, hero: { continue: 'ledger' }, ledger: { continue: 'arrival' }, arrival: { land: 'done' } };
+  const route = { rescue: { rescued: 'name' }, name: { named: 'home' }, home: { home: 'recognition' }, recognition: { continue: 'question' }, question: { remember: 'where' }, where: { continue: 'walk' }, walk: { spoke: 'decktalk' }, decktalk: { rest: 'chart' }, chart: { continue: 'kit' }, kit: { continue: 'hero' }, hero: { continue: 'ledger' }, ledger: { continue: 'cargo' }, cargo: { acknowledged: 'arrival' }, arrival: { land: 'done' } };
   const toolFor = {chart:'map',kit:'bag',hero:'hero',ledger:'ledger'};
-  const entry = [5, 18], width = 18, height = 36;
+  const entry = [5, 18], gangplank = [16, 18], width = 18, height = 36;
   const origin = id => origins.find(o => o.id === id) || null;
   const cleanName = value => String(value || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, 16);
+  const masts = [10, 18, 25];
+  function hull(x, y) {
+    if (y < 5 || y > 29) return false;
+    const [left, right] = y === 5 ? [9, 9] : y < 9 ? [8, 10] : y < 12 ? [7, 11] : y < 15 ? [6, 12] : y < 27 ? [5, 12] : [6, 12];
+    return x >= left && x <= right;
+  }
+  const plank = (x, y) => y === gangplank[1] && x >= 13 && x <= gangplank[0];
+  const atExit = (x, y) => x === gangplank[0] && y === gangplank[1];
   function deck(x, y, arrival) {
     if (!Number.isInteger(x) || !Number.isInteger(y)) return false;
-    if (arrival && y === 18 && x >= 13 && x <= 16) return true;
-    if (y < 5 || y > 29) return false;
-    const bounds = y === 5 ? [9, 9] : y < 9 ? [8, 10] : y < 12 ? [7, 11] : y < 15 ? [6, 12] : y < 27 ? [5, 12] : [6, 12];
-    if (x < bounds[0] || x > bounds[1]) return false;
-    return !(x === 9 && [10, 18, 25].includes(y));
+    return (arrival && plank(x, y)) || (hull(x, y) && !(x === 9 && masts.includes(y)));
   }
   const fresh = () => ({ v: 1, phase: 'rescue', origin: 'sunspire', named: false, steps: 0, tools: [], pos: entry.slice() });
   function normalize(value) {
@@ -28,10 +32,13 @@ const Prologue = (() => {
     p.named = !!value.named;
     p.steps = Math.max(0, Math.min(10000, Math.floor(Number(value.steps) || 0)));
     p.tools = Array.from(new Set((Array.isArray(value.tools)?value.tools:[]).filter(t=>['world','map','bag','hero','ledger'].includes(t))));
-    if (Array.isArray(value.pos) && deck(value.pos[0], value.pos[1], p.phase === 'arrival')) p.pos = value.pos.slice(0, 2);
     // A corrupted or partially imported checkpoint returns to its missing question.
     if (!['rescue', 'name', 'done'].includes(p.phase) && !p.named) p.phase = 'name';
     if (!['rescue', 'name', 'home', 'done'].includes(p.phase) && !p.origin) p.phase = 'home';
+    if (Array.isArray(value.pos) && deck(value.pos[0], value.pos[1], p.phase === 'arrival')) {
+      // If dock preparation was interrupted, let the player cross again.
+      p.pos = p.phase === 'arrival' && atExit(...value.pos) ? [gangplank[0] - 1, gangplank[1]] : value.pos.slice(0, 2);
+    }
     return p;
   }
   const active = p => !!p && p.v === 1 && p.phase !== 'done';
@@ -74,16 +81,17 @@ const Prologue = (() => {
       recognition: { title: 'A familiar name', text: '“' + recognition(path, who, realm) + '”' },
       question: { title: 'An impossible journey', text: `“How the hell did you get out here? ${realm} is weeks away by ship. Were you sailing with someone?”` },
       where: { title: 'Bound for Tallyport', text: '“Yesterday?” Tamsin looks out to sea. “I’m glad we found you.”\n\n“You’re off the coast of Brasswake. We should reach Tallyport in another three days if the weather holds. Try to get some rest.”' },
-      walk: { title: 'Find your feet', text: 'Once you feel steady, Tamsin clears a space beside the cargo. Push the joystick on your left to walk over to her, then tap Talk. You can also use the arrow keys.' },
-      decktalk: { title: 'A little help ashore', text: '“You’re doing better. When we dock, I’ll introduce you to Odalys Brine. She teaches SQL. It’s how people here put power into a spell or a strike, and you’ll need it for the other skills you practise, too.”\n\n“She’ll help you get started. You don’t have to decide what you’ll do with it yet, and you can stay with us while we ask about your journey.”' },
-      chart: { title: 'A map for the journey', text: '“Tap the little map in the upper left. I sketched the coast and marked where we’re landing. It’s a pretty shitty map, but once you’re ashore, it’ll fill in as you walk. Tap × to come back to the deck.”' },
-      kit: { title: 'Your things', text: '“Tap the Bag up top. We tucked a Healing Draught and some bandages in with your things. Tap an item to see what it does, or tap a gear slot on the left to change what you’re wearing.”' },
-      hero: { title: 'Find your strength', text: '“Tap the sword icon to open Skills. Your skills improve as you use them, and you can still learn a new trade. Once you’ve learned a technique, you can put it in one of the four slots under Techniques.”' },
-      ledger: { title: 'A place to learn', text: '“Tap the book icon to open your Ledger. You can practise queries there and go back to any lessons you’ve had. Odalys will show you where to start when we land. Close the Ledger with × when you’re ready.”' },
-      arrival: { title: 'Tallyport · three days later', text: 'Three days later, the Marigold ties up at Tallyport. “Come on,” Tamsin says. “Let’s find Odalys.” Walk to the gangplank on the right, then tap Step ashore.' }
+      walk: { title: 'Find your feet', text: 'Push the movement stick or press the arrow keys to walk over to Tamsin. Tap her name when you get close.' },
+      decktalk: { title: 'A little help ashore', text: '“You’re doing better. When we dock, I’ll introduce you to Odalys Brine. She teaches SQL. It’s how people here put power into a spell or a strike, and you’ll need it for the other skills you practice, too.”\n\n“She’ll help you get started. You don’t have to decide what you’ll do with it yet, and you can stay with us while we ask about your journey.”' },
+      chart: { title: 'A map for the journey', text: '“Tap Map. I sketched the coast and marked where we’re landing. It’s a pretty shitty map, but once you’re ashore, it’ll fill in as you walk. Tap × to come back to the deck.”' },
+      kit: { title: 'Your things', text: '“Tap Bag. We tucked a Healing Draught and some bandages in with your things. Tap an item to see what it does, or tap a gear slot to change what you’re wearing.”' },
+      hero: { title: 'Find your strength', text: '“Open Skills. Your skills improve as you use them, and you can still learn a new trade. Once you’ve learned a technique, you can put it in one of the four slots under Techniques.”' },
+      ledger: { title: 'A place to learn', text: '“Open the Ledger. You can practice queries there and go back to any lessons you’ve had. We’ll try a query against the cargo manifest before we land. Close the Ledger with × when you’re ready.”' },
+      cargo: { title: 'Read the manifest', text: '“Try reading the cargo list with a query. Odalys can show you what else SQL can do when we get to Tallyport.”' },
+      arrival: { title: 'Tallyport · three days later', text: 'Three days later, the Marigold ties up at Tallyport. “Come on,” Tamsin says. “Let’s find Odalys.” Walk across the gangplank onto the pier.' }
     };
     return beats[p.phase] || null;
   }
-  return { phases, origins, origin, fresh, normalize, active, advance, moved, skip, viewed, toolsAvailable, toolFor, home, cleanName, recognition, beat, deck, entry, width, height };
+  return { phases, origins, origin, fresh, normalize, active, advance, moved, skip, viewed, toolsAvailable, toolFor, home, cleanName, recognition, beat, hull, deck, plank, atExit, entry, gangplank, masts, width, height };
 })();
 if (typeof module !== 'undefined') module.exports = Prologue;

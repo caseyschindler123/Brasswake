@@ -5,6 +5,7 @@ test('legacy saves opt out, checkpoints normalize, and malformed imports cannot 
   assert.equal(P.normalize(null),null);assert.equal(P.normalize({v:2}),null);
   assert.equal(P.normalize({v:1,phase:'walk'}).phase,'name');
   assert.equal(P.normalize({v:1,phase:'arrival',named:true,origin:'sunspire',pos:[99,99]}).pos.join(','),'5,18');
+  assert.deepEqual(P.normalize({...P.fresh(),phase:'arrival',named:true,pos:P.gangplank}).pos,[15,18]);
   assert.equal(P.cleanName('  New\u0000 Reader  '),'New Reader');
 });
 test('fixed new homeland, legacy origins and actual movement gate the rescue-to-land route',()=>{
@@ -19,7 +20,10 @@ test('fixed new homeland, legacy origins and actual movement gate the rescue-to-
     assert.equal(p.steps,3);assert.deepEqual(P.moved(p,[0,0]),p);
     p=P.advance(p,'spoke');p=P.advance(p,'rest');
     for(const phase of ['chart','kit','hero','ledger']){assert.equal(p.phase,phase);assert.equal(P.toolsAvailable(p),true);assert.equal(P.advance(p,'continue').phase,phase);p=P.viewed(p,P.toolFor[phase]);p=P.normalize(p);p=P.advance(p,'continue');}
-    p=P.moved(p,[16,18]);p=P.advance(p,'land');
+    assert.equal(p.phase,'cargo');
+    assert.equal(P.advance(p,'continue').phase,'cargo');
+    p=P.advance(p,'acknowledged');
+    p=P.moved(p,P.gangplank);p=P.advance(p,'land');
     assert.equal(P.active(p),false);assert.equal(P.home(p),origin.name);assert.equal(P.normalize(p).phase,'done');
   }
 });

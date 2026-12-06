@@ -11,6 +11,7 @@
     return Math.sign(venue.floor)*((level?.height??2.4)+.25);
   }
   function tallyPlayerElevation(){
+    if (map.ship?.phase === 'rescue') return shipHeroElevation();
     const step=P?.venueSteps;
     const grade=map===world?regionalElevation(map,P.fx,P.fy):0;
     if(!step)return grade+(P?.venueFloor?tallyElevation(P.venueFloor):householdGroundElevation(P));
@@ -18,7 +19,7 @@
     return grade+base+(tallyElevation(step)-base)*venueProgress(step);
   }
   function setTallyCamera(focusX,focusY,centerX,centerY) {
-    const weight=Number(map===world||!!map.layout?.diagonal||!!map.estateRoom);
+    const weight=Number(map===world||!!map.layout?.diagonal||!!map.estateRoom||!!map.ship);
     tallyView=null;
     tallySignFaces=[];
     tallyDoorFaces=[];
@@ -26,20 +27,21 @@
     townWindowFrame();
     regionalRoofFrame();
     if(!weight)return;
-    const b=weight/2,c=-weight,d=1-b,det=d-b*c,
+    // The ship's local width faces the quay, and its length follows the harbor's east axis.
+    const a=map.ship?-1:1,b=weight/2,c=map.ship?1:-weight,d=1-b,det=a*d-b*c,
       height=tallyPlayerElevation(), fy=focusY+.5, fx=focusX+.5;
-    const project=(x,y,z=0)=>[centerX+T*((x-fx)+c*(y-fy)),
+    const project=(x,y,z=0)=>[centerX+T*(a*(x-fx)+c*(y-fy)),
       centerY+T*(b*(x-fx)+d*(y-fy))+(height-z)*TALLY_METRE];
     const unproject=(sx,sy,z=0)=>{
       const u=(sx-centerX)/T,v=(sy-centerY-(height-z)*TALLY_METRE)/T;
-      return [fx+(d*u-c*v)/det,fy+(v-b*u)/det];
+      return [fx+(d*u-c*v)/det,fy+(a*v-b*u)/det];
     };
     const corners=[[0,0],[vw,0],[vw,vh],[0,vh]].map(([x,y])=>unproject(x,y));
     const xs=corners.map(q=>q[0]),ys=corners.map(q=>q[1]);
     const preferences=host.visibilitySettings?.(),[heroX,heroY]=project(P.fx+.5,P.fy+.5,height+.90);
     const focus=(preferences?.transparency??.8)>0?{x:heroX,y:heroY,r:preferences?.radius??32,
       depth:P.fx+P.fy+1,transparency:preferences?.transparency??.8}:null;
-    tallyView={weight,b,c,d,project,unproject,focus,bounds:[
+    tallyView={weight,a,b,c,d,project,unproject,focus,bounds:[
       Math.max(0,Math.floor(Math.min(...xs))-1),Math.max(0,Math.floor(Math.min(...ys))-1),
       Math.min(map.w-1,Math.ceil(Math.max(...xs))+1),Math.min(map.h-1,Math.ceil(Math.max(...ys))+1)
     ]};
@@ -53,7 +55,7 @@
     return sceneGroundPoint(x,y,z).map(v=>v*zoom);
   }
   function projectHeading(dx,dy) {
-    const vx=dx+(tallyView?.c||0)*dy,vy=(tallyView?.b||0)*dx+(tallyView?.d??1)*dy;
+    const vx=(tallyView?.a??1)*dx+(tallyView?.c||0)*dy,vy=(tallyView?.b||0)*dx+(tallyView?.d??1)*dy;
     const n=Math.hypot(vx,vy)||1;
     return [vx/n,vy/n];
   }
@@ -75,7 +77,7 @@
   }
   function tallyGroundTransform(g,left,top) {
     const [x,y]=tallyView.project(left/T,top/T);
-    g.transform(1,tallyView.b,tallyView.c,tallyView.d,x,y);
+    g.transform(tallyView.a,tallyView.b,tallyView.c,tallyView.d,x,y);
   }
   function tallyGroundTap(px,py){
     if(tallyView){

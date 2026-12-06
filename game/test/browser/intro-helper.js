@@ -44,20 +44,35 @@ async function returnToCharacters(page){
 async function shipApproach(page,property){
   for(let attempt=0;attempt<10;attempt++){
     const path=await page.evaluate(property=>{
-      const {map:m,P}=Scene.debug(),e=m.ents.find(e=>e[property]);if(!e)throw Error('No ship target '+property);
+      const {map:m,P}=Scene.debug(),e=property==='shipExit'?{x:Prologue.gangplank[0],y:Prologue.gangplank[1]}:m.ents.find(e=>e[property]);if(!e)throw Error('No ship target '+property);
       const start=P.y*m.w+P.x,q=[start],prev=new Map([[start,start]]);
       for(let i=0;i<q.length;i++){
         const k=q[i],x=k%m.w,y=Math.floor(k/m.w);
-        if(Math.abs(x-e.x)+Math.abs(y-e.y)===1){const path=[];for(let n=k;n!==start;n=prev.get(n))path.push([n%m.w,Math.floor(n/m.w)]);return path.reverse();}
+        if(property==='shipExit'?x===e.x-1&&y===e.y:Math.abs(x-e.x)+Math.abs(y-e.y)===1){const path=[];for(let n=k;n!==start;n=prev.get(n))path.push([n%m.w,Math.floor(n/m.w)]);return path.reverse();}
         for(const [dx,dy]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+dx,Y=y+dy,n=Y*m.w+X;if(X<0||Y<0||X>=m.w||Y>=m.h||prev.has(n)||m.solid[n]||m.occ.has(n))continue;prev.set(n,k);q.push(n);}
       }throw Error('No safe deck route');
     },property);
-    if(!path.length){await expect(page.locator('#world-contact')).toBeVisible();await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');await page.waitForTimeout(500);return;}
+    if(!path.length){if(property!=='shipExit')await expect(page.locator('#world-contact')).toBeVisible();await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled','false');await page.waitForTimeout(500);return;}
     await drivePath(page,path,false);await page.waitForTimeout(120);
   }throw Error('Could not approach ship target');
 }
+async function walkAshore(page) {
+  const [dx,dy]=await page.evaluate(()=>Scene.projectHeading(1,0));
+  const stick=page.locator('.movement-joystick'),box=await stick.boundingBox();
+  const x=box.x+box.width/2,y=box.y+box.height/2;
+  await page.mouse.move(x,y);
+  await page.mouse.down();
+  try {
+    await page.mouse.move(x+dx*box.width*.38,y+dy*box.height*.38);
+    await expect(page.locator('#onboard')).toBeHidden();
+  } finally { await page.mouse.up(); }
+}
 async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunspire',rescue=true,visibleOnly=false,railApproachOffset={}}={}){
   const holdInput=async({key,stickMove},{duration,label,leave=false})=>{
+    const axis={ArrowUp:[0,-1],ArrowDown:[0,1]};
+    const logical=stickMove||{dx:axis[key][0],dy:axis[key][1],run:false};
+    const [dx,dy]=await page.evaluate(({dx,dy})=>Scene.projectHeading(dx,dy),logical);
+    stickMove={dx,dy,run:logical.run};
     const mouse=page.mouse;
     try{
       if(stickMove){
@@ -111,7 +126,10 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
     else await expect(ctx).toHaveText(label,{timeout:1});
   };
   await expect(page.locator('#onboard')).toContainText('Hold on');
-  if(screenshot)await screenshot(page,info,'rescue-in-the-sea');
+  if(screenshot){
+    await expect.poll(()=>page.evaluate(()=>Scene.debug().map.ship?.time)).toBeGreaterThan(.75);
+    await screenshot(page,info,'rescue-in-the-sea');
+  }
   if(rescue)await expect(page.locator('[data-a=boatname]')).toBeVisible({timeout:15000});
   await nameAboard(page,name);
   if(screenshot)await screenshot(page,info,'where-are-you-from');
@@ -142,18 +160,11 @@ async function fullArrival(page,info,screenshot,{name='New Reader',origin='sunsp
   await page.locator('[data-a=boatnext]').click();
   await orientAboard(page,info,screenshot);
   await expect(page.locator('#onboard')).toContainText('three days later');
-  if(visibleOnly){
-    await expect(page.locator('#world-contact')).toBeVisible();await expect(page.locator('#world-contact')).toHaveText('Tamsin');
-    // Re-anchor on the rail north of the plank. A southeast thumb hold
-    // slides south at the rail, then east through the open gangplank.
-    await pulse('ArrowUp',1.3);
-    await offsetRailApproach(railApproachOffset.gangplank);
-    await runToEastRail(2.35);
-    await walkUntil({stickMove:{dx:1,dy:1,run:true}},'Gangplank');
-  }else await shipApproach(page,'shipExit');
+  await shipApproach(page,'shipExit');
   if(screenshot)await screenshot(page,info,'gangplank-arrival');
-  await expect(page.locator('#world-contact')).toHaveText('Gangplank');if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();
-  await expect(page.locator('#onboard')).toBeHidden();await expect(page.locator('#hud')).toContainText(name);
+  await walkAshore(page);
+  await expect(page.locator('#hud')).toContainText(name);
+  await expect(page.locator('#say')).toContainText('Odalys Brine');
 }
 async function orientAboard(page,info,screenshot,reopen){
   // Keep extra layout probes out of the existing frame-throughput stress runs.
@@ -168,14 +179,23 @@ async function orientAboard(page,info,screenshot,reopen){
       await expect(page.locator('#onboard [data-a=boatnext]')).toBeInViewport({ratio:1});
       await expect(control).toBeInViewport({ratio:1});
     }
+    await expect(control).toHaveAttribute('data-guide-control',tab);
+    if (review && phase === 'chart') {
+      await page.emulateMedia({reducedMotion:'reduce'});
+      expect(await control.evaluate(el=>getComputedStyle(el).animationName)).toBe('none');
+      expect(await control.evaluate(el=>getComputedStyle(el).outlineStyle)).toBe('solid');
+      await page.emulateMedia({reducedMotion:'no-preference'});
+      expect(await control.evaluate(el=>getComputedStyle(el).animationDuration)).toBe('3.6s');
+    }
     if(review&&screenshot&&phase==='chart')await screenshot(page,info,'boat-chart-controls');
     if(review&&phase==='chart'){
-      await expect(page.locator('#onboard .say-text')).toContainText('little map in the upper left');
+      await expect(page.locator('#onboard .say-text')).toContainText('Tap Map');
       await page.locator('#onboard .boat-content').evaluate(el=>{el.scrollTop=el.scrollHeight;});
       await expect(page.locator('#onboard [data-a=boatnext]')).toBeInViewport({ratio:1});
       await expect(control).toBeInViewport({ratio:1});
     }
     await control.click();
+    await expect(control).not.toHaveAttribute('data-guide-control');
     await expect(page.locator('#view')).toBeVisible();
     await expect(page.locator('.boat-tool-note')).toContainText('Tamsin');
     if(tab==='map'){await expect(page.locator('#view .boat-chart svg')).toBeVisible();await expect(page.locator('#view')).toContainText('not your explored land map');}
@@ -186,5 +206,22 @@ async function orientAboard(page,info,screenshot,reopen){
     await expect(page.locator('#onboard [data-a=boatnext]')).toBeEnabled();
     await page.locator('#onboard [data-a=boatnext]').click();
   }
+  await expect(page.locator('#onboard')).toHaveAttribute('data-phase','cargo');
+  if(reopen)await reopen('cargo');
+  await page.locator('[data-a=boatmanifest]').click();
+  await page.getByRole('button',{name:'Write the query'}).click();
+  if (reopen) {
+    await page.locator('#sql').fill('SELECT destination');
+    await page.locator('#enc [data-a=qleave]').click();
+    await reopen('cargo');
+    await page.locator('[data-a=boatmanifest]').click();
+    await expect(page.locator('#sql')).toHaveValue('SELECT destination');
+  }
+  await page.locator('#sql').fill('SELECT destination FROM manifest');
+  await page.locator('#kb [data-fn=run]').click();
+  await expect(page.locator('#enc')).toContainText('Destinations for the porter');
+  await expect(page.locator('#onboard')).toHaveAttribute('data-phase','cargo');
+  await page.getByRole('button',{name:'Give Tamsin the result'}).click();
+  await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
 }
-module.exports={nameAboard,skipArrival,shipApproach,fullArrival,returnToCharacters,orientAboard,settleTitle};
+module.exports={nameAboard,skipArrival,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle};

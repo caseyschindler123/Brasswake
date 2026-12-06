@@ -1268,7 +1268,18 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
 #minimap .boat-chart { border:0; border-radius:0; height:100%; }
 #minimap .boat-chart svg { width:100%; height:100%; }
 #minimap figcaption { display:none; }
-#app.prologue:has(#onboard[data-phase=chart]) #minimap { outline:2px solid #f9d77f; outline-offset:2px; }
+#app.prologue [data-guide-control] {
+  outline: 2px solid #f9d77f;
+  outline-offset: 2px;
+  animation: boat-control-pulse 3.6s ease-in-out infinite;
+}
+@keyframes boat-control-pulse {
+  0%, 100% { outline-color: #f9d77f; box-shadow: 0 0 3px #f9d77f50; }
+  50% { outline-color: #fff1ba; box-shadow: 0 0 10px 3px #f9d77fa0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #app.prologue [data-guide-control] { animation: none; }
+}
 .view-close { position:sticky; top:0; height:0; z-index:5; flex:none; }
 .view-close .pclose { top:0; }
 #view:has(.view-close) { gap:12px; }

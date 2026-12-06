@@ -2085,7 +2085,11 @@
     Scene.showBlocked(S.showb);
     applyGifts();
     restoreAccountScene(true);
-    if (gOn()) gEnter(true, true);
+    if (gOn()) {
+      const earlyDockStep = S.gd < gix('odalys');
+      if (earlyDockStep) { S.gd = gix('odalys'); save(); }
+      gEnter(!earlyDockStep, true);
+    }
     if (!$('#title').hidden) Scene.pause();
   }
 
@@ -2288,7 +2292,13 @@
   function boatRender(error) {
     if(startupPending || !boatActive() || !$('#title').hidden)return;
     const panel=$('#onboard'),p=S.prologue,free=['walk','arrival'].includes(p.phase);
+    const tool = Prologue.toolFor[p.phase];
     $('#app').classList.add('prologue');panel.hidden=false;$('#nav').hidden=false;renderNav();
+    document.querySelector('[data-guide-control]')?.removeAttribute('data-guide-control');
+    if (tool && !p.tools.includes(tool)) {
+      const target = tool === 'map' ? $('#minimap') : $('#nav [data-t="'+tool+'"]');
+      if (target) target.dataset.guideControl = tool;
+    }
     const coast=$('#minimap .mini-coast');
     if(!coast.firstElementChild)coast.innerHTML=boatChart();
     coast.hidden=false;$('#minimap canvas').hidden=true;
@@ -2298,14 +2308,14 @@
     panel.classList.toggle('boat-hint',free);panel.classList.toggle('boat-dialogue',spoken);panel.dataset.phase=p.phase;
     const paragraphs=FirstDay.dialogue(beat.text).map(t=>`<p class="boat-paragraph${spoken?' say-text':''}">${esc(t)}</p>`).join('');
     if(spoken){
-      const tool=Prologue.toolFor[p.phase];
       const knownName=p.named&&Prologue.cleanName(S.name);
       const reply={name:{t:knownName?`“${knownName}.”`:'Tell Tamsin',a:'boatname'},home:{t:`“${Prologue.home(p)}.”`,a:'boathome'},
         recognition:{t:'“Yes, that’s me.”',a:'boatnext',d:{step:'continue'}},
         question:{t:`“I was in ${Prologue.home(p)} yesterday.”`,a:'boatnext',d:{step:'remember'}},
         where:{t:'Get to your feet',a:'boatnext',d:{step:'continue'}},
-        decktalk:{t:'Let Tamsin show you around',a:'boatnext',d:{step:'rest'}}}[p.phase];
-      const response=tool?{t:p.phase==='ledger'?'Rest until landfall':'Continue',a:'boatnext',d:{step:'continue'},off:!p.tools.includes(tool)}:reply;
+        decktalk:{t:'Let Tamsin show you around',a:'boatnext',d:{step:'rest'}},
+        cargo:{t:'Read the manifest',a:'boatmanifest'}}[p.phase];
+      const response=tool?{t:'Continue',a:'boatnext',d:{step:'continue'},off:!p.tools.includes(tool)}:reply;
       const nameField=p.phase==='name'&&!knownName?`<label class="boat-name">Your name<input id="boat-name" maxlength="16" autocomplete="off" autocapitalize="words" value="${esc(S.name)}"></label>`:'';
       const content=`<div class="boat-content">${paragraphs}</div>${error?`<p class="boat-error" role="alert">${esc(error)}</p>`:''}<div class="opts boat-actions">${nameField}${optHTML(response)}</div><footer class="boat-menu"><button data-a="skipguide">Skip the intro and guided start</button></footer>`;
       panel.innerHTML=speechFrame(Scene.find(e=>e.shipPerson==='tamsin'),content);
@@ -2321,15 +2331,24 @@
     sheet(`<h2>Character menu</h2><p class="cap2">Your arrival resumes where you leave it. Progress saves automatically on this device.</p>${savePanel()}<div class="row end">${Prologue.toolsAvailable(S.prologue)?'<button class="btn" data-a="tab" data-t="hero">Equipment and skills</button>':''}<button class="btn quiet" data-a="boatmenu">Return to characters</button><button class="btn solid" data-a="closesheet">Continue playing</button></div>`);
   }
   function boatAdvance(action,input) {if(!boatActive())return;S.prologue=Prologue.advance(S.prologue,action,input);save();boatRender();}
+  function boatManifest() {
+    if (!boatActive() || S.prologue.phase !== 'cargo') return;
+    const owner = S;
+    openCargoLesson(() => {
+      if (S === owner && boatActive() && S.prologue.phase === 'cargo' && S.seen['intro.cargo']) {
+        boatAdvance('acknowledged');
+      }
+    });
+  }
   function boatName(){const name=Prologue.cleanName($('#boat-name')?.value??S.name);if(!name)return boatRender('Tell Tamsin what to call you.');S.name=name;boatAdvance('named',name);renderHud();}
   function boatLand(skip) {
     if(entry||!boatActive()||!skip&&S.prologue.phase!=='arrival')return;
     save();
-    $('#onboard').hidden=true;$('#onboard').innerHTML='';$('#app').classList.remove('prologue');$('#nav').classList.remove('boat-menu-only');$('#nav').hidden=false;closeSay();Scene.FX.inset(0);Scene.FX.lock(false);
+    $('#onboard').hidden=true;$('#onboard').innerHTML='';$('#app').classList.remove('prologue');$('#nav').classList.remove('boat-menu-only');$('#nav').hidden=false;closeSay();Scene.FX.inset(0);Scene.pause();
     enterPreparedScene(()=>{
       S.prologue=skip?Prologue.skip(S.prologue):Prologue.advance(S.prologue,'land');
       sceneOwner=S;S.pos=Scene.pos();CMap.moved(...S.pos);HOST._k=null;
-      if(skip)gSkip();else{S.gd=1;save();gEnter();render();}
+      if(skip)gSkip();else{S.gd=gix('odalys');save();gEnter();render();}
     },()=>{
       // Keep autosaves on the ship checkpoint until the dock is ready.
       sceneOwner=null;
@@ -2339,11 +2358,11 @@
   function boatTalk(e) {
     if(e.shipPerson==='tamsin'){
       if(S.prologue.phase==='walk'){if(S.prologue.steps<3)return dlg(e,'“Take a few steps first. I want to know you can stand without falling over.”',[bye]);return boatAdvance('spoke');}
-      return dlg(e,'“The gangplank’s over there on the right. I’ll meet you on the pier.”',[bye]);
+      return dlg(e,'“Cross the gangplank. I’ll meet you on the pier.”',[bye]);
     }
     dlg(e,e.shipPerson==='captain'?'“Bram Tull. I captain the Marigold. We trade along this coast, so I can get you to Tallyport, but your home is well beyond our run. Get your strength back first. You’ve had enough trouble for one day.”':'“You gave us a fright. Tamsin spotted you just before we turned south. I’m glad she did.”',[bye]);
   }
-  function boatCargo(e){const row=FirstDay.rows.find(r=>r[0]===e.cargo);sheet(`<p class="eyebrow">Cargo aboard the Marigold</p><h2>${esc(e.name)}</h2><p>The crew’s manifest lists what each crate contains, how much there is, and where it belongs.</p>${row?`<p>${esc(row[0])} · ${row[1]} · ${esc(row[2])}</p>`:''}<p>These supplies are cargo for Tallyport. Odalys will use a practice copy of this list to teach you SQL ashore.</p><button class="btn solid" data-a="closesheet">Close</button>`);}
+  function boatCargo(e){const row=FirstDay.rows.find(r=>r[0]===e.cargo);sheet(`<p class="eyebrow">Cargo aboard the Marigold</p><h2>${esc(e.name)}</h2><p>The crew’s manifest lists what each crate contains, how much there is, and where it belongs.</p>${row?`<p>${esc(row[0])} · ${row[1]} · ${esc(row[2])}</p>`:''}<p>These supplies are cargo for Tallyport. Tamsin has a practice copy of the manifest.</p><button class="btn solid" data-a="closesheet">Close</button>`);}
   const wait = () => `<p class="loading">${engineErr ? esc(engineErr) : 'The Ledger is opening…'}</p>`;
 
   function vDungeonMap() {
@@ -2550,7 +2569,7 @@
     { id: 'walk', ob: 'Push the joystick gently to walk', at: () => off(SP('dock'), 3, 0), say: '"Welcome ashore. We’ll take it easy while you get your land legs back. Give the joystick on your left a little push and I’ll walk with you."' },
     { id: 'run', ob: 'Push the joystick toward its rim to run', at: () => off(SP('dock'), 11, 0), say: '"You look steadier now. Push the joystick farther out to run, and let go to stop. If we get separated, your Journal up top shows what to do next."' },
     { id: 'folk', ob: 'Walk up to someone on the dock and tap to talk', at: () => off(T1(), -14, 2), arrow: () => nearest(e => e.kind === 'folk' && e.r === 1), say: '"A few people have been asking how you’re doing. Go up to someone and tap them to say hello. I’ll be here when you’re done."' },
-    { id: 'odalys', ob: 'Go into the dojo, north-east of the square (!)', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: ['"There’s something you should know before we see Odalys. She taught Ilva Thorne, and Ilva trained Corin Hale, our last champion. Corin died in the Bilge Vaults. Now Tallyport needs someone to take the Trials so it can get its seat on the council back."','"All I’ve asked Odalys for is a lesson, so you can see if the work suits you. She’s at the dojo northeast of the square. Walk through the doorway. I’ll wait outside while you talk."'] },
+    { id: 'odalys', ob: 'Go into the dojo northeast of the square', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: ['"Welcome to Tallyport. Let’s find Odalys Brine, the SQL teacher I told you about. She’s at the dojo northeast of the square. Walk through the doorway and I’ll wait outside."','"Odalys taught Ilva Thorne, who trained our last champion, Corin Hale. He died in the Bilge Vaults. Tallyport needs someone to take the Trials to win its council seat back. You can start with a lesson and see how the work suits you."'] },
     { id: 'fight', ob: 'Go to the green south of town and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Meet me at the green south of town."'] },
     { id: 'loot', ob: 'Tap the body to take what it dropped', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"You won. Tap the body to see what it dropped, then choose what to take. I have a spare weapon for you once you’ve finished."' },
     { id: 'bag', ob: 'Open your Bag and equip the weapon Tamsin gave you', tabs: ['bag', 'hero'], say: ['"We had a spare weapon aboard the Marigold, so I brought it for you. Open your Bag, tap the weapon, and choose Equip. You can see what you’re wearing and holding on the left side of the Bag."','"I brought two pieces of dark bread as well. Each restores 12 health. Tap the bread under Supplies and choose Eat if you’re hurt. Save the Healing Draught for when you need up to 30 health back."'] },
@@ -3804,7 +3823,7 @@
     },
     mon(e) { if (gid()==='odalys' && S.met['1.0'] && !S.seen['intro.practice']) return dlg({name:'Your next lesson'}, '"Try your first ability on Odalys’s training dummy before you face a creature. She’s in the dojo northeast of the square. Tamsin will be waiting outside."', [bye]); if (!ready) return toast(engineErr || 'The Ledger is still opening'); START.monster(e); },
     node(e) { const t = e.r; S.mats[t] = have(t) + 1; Scene.kill(e); save(); toast(`+1 ${MATS[t]}`); },
-    dojo() { if(ready)toast('Walk through the doorway to enter the dojo.'); }, hallexit(e) { if(e&&e.shipExit)return boatLand(false); },
+    dojo() { if(ready)toast('Walk through the doorway to enter the dojo.'); },
     master(e) {
       const r = e.r, d = DJ(r), first = !d.met, prize = !A.djp['m' + r];
       d.met = 1; save();
@@ -3933,6 +3952,7 @@
       else if(DG)return DP.travel(e.id,offset);
     },
     shipRescued:owner=>{if(owner===S && boatActive() && S.prologue.phase==='rescue')boatAdvance('rescued');},
+    shipLanded(owner) { if (owner === S) boatLand(false); },
     moved(x, y, dun, run) { if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) gMoved(x, y, dun, run); if (!dun && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); if(!L.ground)coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
     hud(n,at) {
       const button=$('#world-contact'), aboard=boatActive();
@@ -4482,7 +4502,7 @@
       const previous=tab;
       if(PL&&d.t!=='world')ACT.placecancel();
       if(tab!==d.t){unCoach('map','ledger','hero','bag');if(d.t==='hero')techniqueFilter=null;}
-      if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);save();}
+      if(boatActive()){S.prologue=Prologue.viewed(S.prologue,d.t);document.querySelector('[data-guide-control="'+d.t+'"]')?.removeAttribute('data-guide-control');save();}
       tab=d.t;
       if(tab==='ledger'){lsub='grimoire';con.editing=false;}
       if(tab==='map')sel=S.region;
@@ -4558,7 +4578,7 @@
     },
     delpick: () => delPick(),
     delslot: d => deletionStart('character',+d.i), delworld:()=>deletionStart('world'), deleteverify:()=>deletionVerify(), deletecommit:()=>deletionCommit(),
-    charactermenu:()=>characterMenu(), boatskiprescue:()=>boatAdvance('rescued'), boatname:()=>boatName(), boathome:d=>boatAdvance('home',d.id), boatnext:d=>boatAdvance(d.step), boatmenu:()=>returnCharacters(),
+    charactermenu:()=>characterMenu(), boatskiprescue:()=>boatAdvance('rescued'), boatname:()=>boatName(), boathome:d=>boatAdvance('home',d.id), boatnext:d=>boatAdvance(d.step), boatmanifest:()=>boatManifest(), boatmenu:()=>returnCharacters(),
     skipguide: () => { if(boatActive())return boatLand(true); hideTitle(); gSkip(); }, gskip: () => gSkip(),
 
     djboard: () => { closeSay(); djBoard(Scene.inHall()); }, djsign: () => { const r = Scene.inHall(); if (!r || S.gold < 15 * r) return; djSign(r); closeSheet(); Scene.refreshHall(hallFill(r)); toast('You’re in the bracket'); render(); setTimeout(() => djBoard(r), 300); },

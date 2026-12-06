@@ -1,7 +1,7 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
-const {nameAboard,shipApproach}=require('./intro-helper');
+const {nameAboard,shipApproach,walkAshore}=require('./intro-helper');
 
 for(const permanent of [false,true]){
   test(`creation · artwork ${permanent?'falls back if the detailed portrait is unavailable':'recovers after one interrupted download'}`,async({page})=>{
@@ -51,8 +51,7 @@ for(const skip of [true,false]){
       if(skip)await page.locator('[data-a=skipguide]').click();
       else{
         await shipApproach(page,'shipExit');
-        await expect(page.locator('#world-contact')).toHaveText('Gangplank');
-        await page.locator('#world-contact').click();
+        await walkAshore(page);
       }
     };
     await page.goto('/index.html?visual_test=1');
@@ -99,10 +98,28 @@ for(const skip of [true,false]){
     await land();
     await expect(page.locator('#artload')).toBeHidden();
     await expect(page.locator('#onboard')).toBeHidden();
-    await expect.poll(saved).toMatchObject({phase:'done',gd:skip?15:1,tut:skip?3:0,pos:[expect.any(Number),expect.any(Number)]});
+    await expect.poll(saved).toMatchObject({phase:'done',gd:skip?15:3,tut:skip?3:0,pos:[expect.any(Number),expect.any(Number)]});
     expect(await page.evaluate(()=>Scene.inShip())).toBe(false);
+    if (!skip) await expect(page.locator('#say')).toContainText('Odalys Brine');
   });
 }
+
+test('an old dock checkpoint goes directly to the dojo introduction',async({page})=>{
+  await page.addInitScript(()=>{
+    const key='brasswake.acct.v9';
+    if (localStorage.getItem(key)) return;
+    const world={main:0,cur:0,slots:[{
+      v:8,wv:3,uid:'old-dock',name:'Dock Reader',path:'warrior',look:0,hp:50,
+      pos:[288,931],region:1,tallyportLayout:1,regionalLayout:1,
+      gd:2,tut:0,prologue:{v:1,phase:'done',name:'Dock Reader',named:true}
+    },null,null,null,null]};
+    localStorage.setItem(key,JSON.stringify({v:9,world:0,worlds:[world,{},{}]}));
+  });
+  await page.goto('/index.html?visual_test=1');
+  await page.locator('[data-a=playslot][data-i="0"]').click();
+  await expect(page.locator('#say')).toContainText('Odalys Brine');
+  expect(await page.evaluate(()=>[__bw.S.gd,__bw.S.tut,Scene.inShip()])).toEqual([3,0,false]);
+});
 
 test('creation · class and name lead to appearance, and the saved character opens from a full-screen transition',async({page},info)=>{
   if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
@@ -208,6 +225,7 @@ test('creation · startup requests music before input and reveals the roster if 
 });
 
 async function visibleRescue(page,info,railApproachOffset){
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Sea Traveller',"thief",'1');await page.locator('[data-a=begin]').click();
   await require('./intro-helper').fullArrival(page,info,screenshot,{name:'Sea Traveller',origin:'dwarrowdeep',visibleOnly:true,railApproachOffset});
 }
@@ -376,7 +394,6 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
   await page.locator('#nav [data-t=hero]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=reset]').click();await require('./intro-helper').settleTitle(page);await page.locator('[data-a=playslot][data-i="0"]').click();
   await expect(page.locator('#onboard')).toBeVisible();
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);expect(await page.evaluate(()=>__bw.S.pos)).toBe(null);await expect(page.locator('#toast')).toBeEmpty();
-  if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();await page.locator('[data-a=boatnext]').click();await require('./intro-helper').orientAboard(page,info,screenshot,reopen);await reopen('arrival');await shipApproach(page,'shipExit');await expect(page.locator('#world-contact')).toHaveText('Gangplank');
-  if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();
-  await expect(page.locator('#onboard')).toBeHidden();await expect.poll(()=>page.evaluate(()=>({done:__bw.S.prologue.phase,gd:__bw.S.gd,ship:Scene.inShip()}))).toEqual({done:'done',gd:1,ship:false});await screenshot(page,info,'resumed-arrival-ashore');expect(errors).toEqual([]);
+  if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();await page.locator('[data-a=boatnext]').click();await require('./intro-helper').orientAboard(page,info,screenshot,reopen);await reopen('arrival');await shipApproach(page,'shipExit');await walkAshore(page);
+  await expect(page.locator('#onboard')).toBeHidden();await expect.poll(()=>page.evaluate(()=>({done:__bw.S.prologue.phase,gd:__bw.S.gd,ship:Scene.inShip()}))).toEqual({done:'done',gd:3,ship:false});await screenshot(page,info,'resumed-arrival-ashore');expect(errors).toEqual([]);
 });
