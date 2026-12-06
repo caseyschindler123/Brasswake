@@ -38,3 +38,19 @@ test('species overrides preserve shared guard and crawler identities', () => {
   assert.equal(view.binding({kind:'corpse',species:'weir-hydra'}),undefined);
   assert.equal(view.artFor({kind:'mon',inst:{tpl:'b403'}},{}),null);
 });
+
+test('illustrated release pages can replace recent travel pages within the shared budget', () => {
+  const loads=[],released=[];
+  class Image {
+    set src(value){this.url=value;loads.push(value);}
+    removeAttribute(attribute){if(attribute==='src')released.push(this.url);}
+  }
+  const source=fs.readFileSync(require.resolve('../src/native_creature_view.js'),'utf8');
+  const cache=vm.runInNewContext(source+';NativeCreatureView',{Image});
+  const page=(motion,combatPage=false)=>({cell:[220,225],columns:8,bearings:view.directions,motion,combatPage});
+  cache.frame(page('walk-one'),'f',0,1000);
+  cache.frame(page('walk-two'),'f',0,1030);
+  cache.frame(page('release',true),'f',0,1050);
+  assert.deepEqual(loads,['art/walk-one','art/release']);
+  assert.deepEqual(released,['art/walk-one']);
+});

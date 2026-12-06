@@ -49,6 +49,7 @@ def read_source(source, plan):
     cels = {}
     for name,(directions,count) in plan.items():
         for direction in directions:
+            seen = set()
             for phase in range(count):
                 filename = f"{name}-{direction}-{phase}.png"
                 path = source / filename
@@ -59,6 +60,10 @@ def read_source(source, plan):
                     frame = im.copy()
                 if not frame.getbbox() or len(origin)!=2:
                     raise ValueError((path, "blank or unregistered"))
+                rendered = sha256(frame.tobytes()).hexdigest()
+                if rendered in seen:
+                    raise ValueError((path, "repeated drawing in the same cycle"))
+                seen.add(rendered)
                 cels[name,direction,phase] = frame,origin,sha256(path.read_bytes()).hexdigest()
     measured_scales = source/"scales.json"
     scales = json.loads(measured_scales.read_text(encoding="utf-8-sig")) if measured_scales.exists() else {}
@@ -100,6 +105,7 @@ def pack(id,source,audit,baseline):
     cels = dict(items)
     prepare(cels,density,height,receipt.get("reviewHeight"),scales)
     result = {"stride":STRIDE.get(id,1.34),"release":RELEASE_PHASE.get(id,2),
+              "baseScale":preferred.get("base") or 1,
               "displayScale":round(1/density,6),"shadow":SHADOW.get(id,round(max(.62,height/64),2))}
     evidence = {"input":receipt, "sourceChecksums":{f"{a}-{d}-{i}.png":x[2] for (a,d,i),x in items.items()},
                 "height":height,"density":density,"relativeScales":scales}
@@ -125,6 +131,8 @@ def pack(id,source,audit,baseline):
                              dimensions=list(atlas.size)))
         result[action] = dict(motion=path,cell=[w,h],anchor=anchor,columns=count,
                               bearings=[DIRECTIONS[d] for d in bearings])
+        if action == "attack":
+            result[action]["combatPage"] = True
         evidence[action] = dict(bytes=len(compressed),decodedBytes=bytes_rgba,bearings=bearings,poses=count)
     result["bounds"] = []
     for direction in DIRECTIONS:

@@ -70,7 +70,15 @@ const PaintedCharacterView = (() => {
   }
   function dye(color){if(!valid(color))return null;const c=rgb(color);return{shadow:hex(c.map(n=>n*.38)),mid:color,light:hex(mix(c,[255,255,255],.48))};}
   const actionRamps=new WeakMap();
-  function paintAction(pixels,masks,finish){
+  function enemyHands(frame, state) {
+    if (state==='walk' || state==='run') return frame.sockets;
+    const {leftPalm,rightPalm,leftForearm,rightForearm,...other} = frame.sockets;
+    // Idle and action banks predate the anatomical convention in the
+    // authored gait. Their hand and forearm attachments use opposite labels.
+    return {...other,leftPalm:rightPalm,rightPalm:leftPalm,
+      leftForearm:rightForearm || rightPalm,rightForearm:leftForearm || leftPalm};
+  }
+  function paintAction(pixels,masks,finish,keepTexture=false){
     let colors=actionRamps.get(finish);
     if(!colors){
       colors=finish.map(stops=>stops&&ramp({shadow:hex(stops[0]),mid:hex(stops[1]),light:hex(stops[2])}));
@@ -81,7 +89,10 @@ const PaintedCharacterView = (() => {
       const id=Math.round(masks[i]/24);
       const shade=Math.round(pixels[i]*.2126+pixels[i+1]*.7152+pixels[i+2]*.0722);
       const color=(colors[id]||colors[7])[shade];
-      pixels[i]=color[0];pixels[i+1]=color[1];pixels[i+2]=color[2];
+      // Enemy outfits use the full painted separation between cloth folds or
+      // plate planes, including on the frames where body and costume are fit.
+      const detail=keepTexture && id!==4 ? (shade-128)*(id===3?.35:.24) : 0;
+      pixels[i]=color[0]+detail;pixels[i+1]=color[1]+detail;pixels[i+2]=color[2]+detail;
     }
   }
   function paintedHair(colors) {
@@ -275,6 +286,6 @@ const PaintedCharacterView = (() => {
       let fit=scale;for(const x of [bounds[0],bounds[2]])for(const y of [bounds[1],bounds[3]]){const dx=((x-grip[0])*c-(y-grip[1])*s)*(flip?-1:1),dy=(x-grip[0])*s+(y-grip[1])*c;fit=Math.min(fit,dx>0?(293-hand[0])/dx:dx<0?(hand[0]-7)/-dx:Infinity,dy>0?(443-hand[1])/dy:dy<0?(hand[1]-7)/-dy:Infinity);}return{flip,scale:Math.max(0,fit)};
     });return candidates[0].scale>=scale?candidates[0]:candidates.sort((a,b)=>b.scale-a.scale)[0];
   }
-  return{decodeMaterials,tintPixels,tintStrands,replaceHair,compressHair,paintAction,state,sourceDirection,slotSources,component,fitCarry,dyePalette:dye,skinTone,skinTones};
+  return{decodeMaterials,tintPixels,tintStrands,replaceHair,compressHair,paintAction,enemyHands,state,sourceDirection,slotSources,component,fitCarry,dyePalette:dye,skinTone,skinTones};
 })();
 if(typeof module!=='undefined')module.exports=PaintedCharacterView;

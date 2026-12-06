@@ -199,7 +199,8 @@ const NpcAppearance = (() => {
     const alternate = generated && seed(9) % 3 === 0;
     const hairstyle = NAMED_HAIR[e.name] || (woman ? (alternate ? 'long' : 'ponytail') : (alternate ? 'gathered' : 'shoulder'));
     const wardrobe = e.name === 'Sorrel Ashby' ? {gear:{cloak:'cloak-travelling',weapon:'w'+wpn}} : {};
-    return {...wardrobe,combo,build:profile.build,height:profile.height,hair:woman?9:5,hairstyle,hc:HAIR[colour],skin,skinTone:view.skinTone(null, skin),cloth,beard:-1,hat,wpn,wkind,style,shield,metal};
+    const finish = encounter(e) || e.kind==='boss' ? {enemyFinish:true} : {};
+    return {...wardrobe,...finish,combo,build:profile.build,height:profile.height,hair:woman?9:5,hairstyle,hc:HAIR[colour],skin,skinTone:view.skinTone(null, skin),cloth,beard:-1,hat,wpn,wkind,style,shield,metal};
   }
 
   // Screen coordinates, clockwise from south through west. The legacy cardinal

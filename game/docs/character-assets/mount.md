@@ -8,6 +8,10 @@ The base bay supplies the common 168 × 152 frame and (84,117) origin. Its [pack
 
 Farm and riding horses share the same painted herd files. Pasture and wild horses use the free coat and distance-driven walk. The stable card, taming screen and field guide show the free coat. On mounting, render the matching saddled coat with the seated player. Ordinary regional livestock uses its regional mount breed. The pack pony uses Tideglass Grey and the Cinder courser uses Cinder Draft. Keep the retired livestock horse cell empty when repacking the creature atlas. The farm browser suite follows a pony from its visible field frame through taming, its stall and the mounted frame.
 
+## Hart, ram, elk and Glasshorn
+
+These animals reuse the world body and its travel phases. The rider uses the existing seated outfit with its directional leg overlap. Register the seat from the resting body's back and use the same ground origin as the unmounted animal. Compare all eight headings through the full distance-driven cycle, including transitions to standing. The [illustrated creature motion plan](../plans/2026-12-05-illustrated-creature-motion.md) tracks local review of this fit.
+
 ## Brine Coast Cob
 
 ```json

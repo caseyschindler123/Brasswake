@@ -18301,5 +18301,743 @@
       1356,
       1376
     ]
+  },
+  {
+    "path": "art/creatures/illustrated/a29-walk.webp",
+    "size": 111278,
+    "sha256": "355268ef384e6766066d818442ee3bd11a4df2cf04f9661aeb7273e437000874",
+    "dimensions": [
+      328,
+      576
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/a29-attack.webp",
+    "size": 112280,
+    "sha256": "51d743520397b73bd40fb33f754fdaac9fc735fc147904cff61308c713c09534",
+    "dimensions": [
+      348,
+      512
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k4-walk.webp",
+    "size": 506852,
+    "sha256": "a448654e3c5de08712fa9fd61f5c12d1540c2296f4b7af59e94c8c4c32e99b40",
+    "dimensions": [
+      604,
+      968
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k4-attack.webp",
+    "size": 548890,
+    "sha256": "58d9dcc907029c8985b2f2fe30a2144999bc7b726a0431319329b882e21ac3e4",
+    "dimensions": [
+      584,
+      1176
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b202-walk.webp",
+    "size": 165610,
+    "sha256": "49d25f7a6ef450e85a0f762921d37e43465f23553f7c61bc917ea8ee41bbcb44",
+    "dimensions": [
+      592,
+      472
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b202-attack.webp",
+    "size": 205894,
+    "sha256": "e010b7808b5c6f2e1cb043485f9c46be457b15f8c535c3800f47735f72b09c41",
+    "dimensions": [
+      616,
+      832
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d21-walk.webp",
+    "size": 185394,
+    "sha256": "a12e9f86c686154f1657ab90d5ef79fdc4da869a0aa815e650a7d676bc6ba6b1",
+    "dimensions": [
+      512,
+      552
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d21-attack.webp",
+    "size": 196496,
+    "sha256": "4d458ffa01ade540041c5800ff4e99d024a9371f297ec2be21a41b541b1044bd",
+    "dimensions": [
+      516,
+      568
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/mire-crocodile-walk.webp",
+    "size": 162994,
+    "sha256": "92d7fc781d49167b5615dda50f5f27cb7818a4f651584394ce31f5f276312ff0",
+    "dimensions": [
+      644,
+      504
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/mire-crocodile-attack.webp",
+    "size": 173782,
+    "sha256": "bb02bdc009e8f816b1c3bdcd1fabb47abbced5eecd58615fee2c56b9b455a3cd",
+    "dimensions": [
+      632,
+      536
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b701-walk.webp",
+    "size": 115090,
+    "sha256": "63773301c76ae1c03bfc6b3eb85cb870142cacf2f1d56cbc051f21f4af31bd0a",
+    "dimensions": [
+      440,
+      332
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b701-attack.webp",
+    "size": 249700,
+    "sha256": "a73e8632ee5284c7e7306064777ae719cf3a1039a4d3b01315c707978e09f27a",
+    "dimensions": [
+      448,
+      704
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b703-walk.webp",
+    "size": 114386,
+    "sha256": "0296fda299629bd4379fc9d5210403823625675cadb059d34481ecc6a9ca39fd",
+    "dimensions": [
+      348,
+      308
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b703-attack.webp",
+    "size": 246256,
+    "sha256": "0f37f70d57cf4c29db55bd4fce2928bb71cb537f8f781637e5b6474cfe293675",
+    "dimensions": [
+      444,
+      600
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l09-walk.webp",
+    "size": 167840,
+    "sha256": "6fa485e34342c71726c8e9bdafed41c237ad0ed5acd102f26a04b6d659b3bb37",
+    "dimensions": [
+      616,
+      504
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l09-attack.webp",
+    "size": 169402,
+    "sha256": "4ae9233223dc7f289e9751e78cc0af19bf0ee8b2ff6789be183bbed201f7d54f",
+    "dimensions": [
+      604,
+      576
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/flood-eel-walk.webp",
+    "size": 90438,
+    "sha256": "73bc233b3329eaf5822ed429f454a551ce71ed802b150eee298eabdc56eb83a7",
+    "dimensions": [
+      568,
+      464
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/flood-eel-attack.webp",
+    "size": 107520,
+    "sha256": "ccec34d0d82878eeae573ce12decc2280e45dfeda67f0cfea01297c9f04e7605",
+    "dimensions": [
+      688,
+      504
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l22-walk.webp",
+    "size": 158960,
+    "sha256": "8ddb052c885d90f1152882abd8739bab7d1984cc42347be819c0ad2c502c301a",
+    "dimensions": [
+      412,
+      536
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l22-attack.webp",
+    "size": 149882,
+    "sha256": "8ceb2202e565f6c06800b09558d3fe8ddcfc67644bfb858c76f4fc3d110568d7",
+    "dimensions": [
+      464,
+      664
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b101-walk.webp",
+    "size": 67706,
+    "sha256": "b9dbc7a997417d110a6af894ecb01edb50d9d64a5d5e2d7d4b65bcb86af79479",
+    "dimensions": [
+      384,
+      252
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b101-attack.webp",
+    "size": 145912,
+    "sha256": "f4927e17f02bcf6c2cbd28c374bee578adb183199ae4e6217e05a7362f322411",
+    "dimensions": [
+      412,
+      568
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d11-walk.webp",
+    "size": 116234,
+    "sha256": "449a1c59bb78c82c164e7e4856c2af429956b5bb2e4c5395b151205fcc92dbfa",
+    "dimensions": [
+      308,
+      408
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d11-attack.webp",
+    "size": 126696,
+    "sha256": "45f49a076ca9e651705134d4b104934d5e8ca0070c841593e9fe7d7a90c2b474",
+    "dimensions": [
+      312,
+      464
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/a35-walk.webp",
+    "size": 184928,
+    "sha256": "1fa253de4e58e790b09125ed55d9eac7c09affcfe0c65133d56fa9cca938dfb9",
+    "dimensions": [
+      364,
+      640
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/a35-attack.webp",
+    "size": 206640,
+    "sha256": "08873e26466b09a429040048dc057bb9c2bbd4a383f4c80a278daaf569caaa82",
+    "dimensions": [
+      412,
+      656
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b501-walk.webp",
+    "size": 149096,
+    "sha256": "1b13e479293e9ae18bdf5eb7f266c95f8c23b9b128036ea415e2033d089c2db5",
+    "dimensions": [
+      336,
+      396
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b501-attack.webp",
+    "size": 337362,
+    "sha256": "2cb2bc1cbebe0559c56baa892bddb8f8bc08e05b6ff67097b3ab1c5b07a7b4dc",
+    "dimensions": [
+      524,
+      872
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b601-walk.webp",
+    "size": 79516,
+    "sha256": "197e4def067af2861bdaa44e2ab319753e61d25e17535cd913bcff2e825ac5b6",
+    "dimensions": [
+      332,
+      336
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b601-attack.webp",
+    "size": 176240,
+    "sha256": "5451679ddf54ad15caea4922df4d8bcd131e67f5422b895cb4ab0a4a11ec4f6c",
+    "dimensions": [
+      500,
+      728
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b604-walk.webp",
+    "size": 169610,
+    "sha256": "1a8c4f24e6c50f36624653d10dfcef03cac7fcace020dac81c9f5a45d3a4abad",
+    "dimensions": [
+      368,
+      412
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b604-attack.webp",
+    "size": 384690,
+    "sha256": "a424db5c86183c06d8aa0ff7cae2813c9fb9bd26203c7f8b7bc3d0bcf5aaa931",
+    "dimensions": [
+      516,
+      848
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b804-walk.webp",
+    "size": 124736,
+    "sha256": "9f8e06f82df7259cd44ae20a05e091a7a400d26d55c51e1d41efff62822f273c",
+    "dimensions": [
+      276,
+      376
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/b804-attack.webp",
+    "size": 291266,
+    "sha256": "e8fd8b2b03ab9d1b02eac261536499ea6d51578ac7c35831c7da97269863a438",
+    "dimensions": [
+      440,
+      792
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k5-walk.webp",
+    "size": 454658,
+    "sha256": "d4260d5ddbf627e363390903b55b10c1e8a9394556d99e80ebd2fad69d829793",
+    "dimensions": [
+      412,
+      896
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k5-attack.webp",
+    "size": 468050,
+    "sha256": "805b418d7962589aa203bf0d71e46cbca8fb6b0efd340b5a1650bc2e42179460",
+    "dimensions": [
+      636,
+      920
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k6-walk.webp",
+    "size": 285524,
+    "sha256": "f76799770bdb83ad84d2523f56fa45cb4e802060c96427c770a0a398869566be",
+    "dimensions": [
+      320,
+      792
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k6-attack.webp",
+    "size": 337480,
+    "sha256": "06c7a1f0004aff5a9d19eb6a52c6c4565b83d1bdd0c11066f9dfe1b1fb2b5725",
+    "dimensions": [
+      480,
+      832
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d61-walk.webp",
+    "size": 158870,
+    "sha256": "b7736c720c8f8345d770df12e10e3127e83af80fbdab083790fa62c41e998fe6",
+    "dimensions": [
+      244,
+      480
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d61-attack.webp",
+    "size": 168350,
+    "sha256": "53be4bbe8da793009afc2183a70cf55aa6ddb4061651fc3025a83457aad37d1b",
+    "dimensions": [
+      336,
+      528
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/rime-mammoth-walk.webp",
+    "size": 810118,
+    "sha256": "dc10f3fc2c7cdd7d9762d171a415474643861fb8be28f3909ad3c9b51def0bdf",
+    "dimensions": [
+      688,
+      1064
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/rime-mammoth-attack.webp",
+    "size": 759972,
+    "sha256": "94f0517ca45f70d6c43af6faf69cfab8a17442b22620a3fb8fc682252ccea9ea",
+    "dimensions": [
+      724,
+      1096
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l12-walk.webp",
+    "size": 234156,
+    "sha256": "2f674dec39084ab4c7e696675c41ff2fd4639dafc6b13a81bd34def98a3b4d86",
+    "dimensions": [
+      488,
+      536
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l12-attack.webp",
+    "size": 558982,
+    "sha256": "a92c0dd3841d2538fe7a3d9f2c70854eb646b1cf79d245dd3d05e4ea6632f6e5",
+    "dimensions": [
+      748,
+      1216
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d12-walk.webp",
+    "size": 196254,
+    "sha256": "ae5bc873f10f62c179d50cdfb0f734956eeb59edaff25adda058a4811c5eb6f9",
+    "dimensions": [
+      308,
+      688
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d12-attack.webp",
+    "size": 196822,
+    "sha256": "49f0c349cad57c3733ccf5351855890185333fbda77931e548157fe20b4de518",
+    "dimensions": [
+      404,
+      680
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d31-walk.webp",
+    "size": 167946,
+    "sha256": "50aeb778a4d36f34d341c00493d2f4445599eaee5e4e6d5452be633dacdecb5c",
+    "dimensions": [
+      248,
+      680
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d31-attack.webp",
+    "size": 165242,
+    "sha256": "917c777d0ebbd58135d5d04332be66f676083a650de6bbdc2400ee3274a259a9",
+    "dimensions": [
+      404,
+      672
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d32-walk.webp",
+    "size": 155042,
+    "sha256": "101ee7cc5e88d46dc1c88a5feacde5f6afb4ea80a01e378fd3520dbe9c52713f",
+    "dimensions": [
+      228,
+      616
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d32-attack.webp",
+    "size": 184560,
+    "sha256": "097f5d335c5e8f670d48962312bbfbde5188f40fb197e08babed4158f958ecae",
+    "dimensions": [
+      348,
+      616
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d81-walk.webp",
+    "size": 163732,
+    "sha256": "da225909ddfe1f51f30a724fd4428fe037cca1fc3450b8701ad30158e5904853",
+    "dimensions": [
+      328,
+      648
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/d81-attack.webp",
+    "size": 168130,
+    "sha256": "8c98e7630e589d277df7ff97f15bfabadf4a9d4b81715f28fe8c1bcadbec2206",
+    "dimensions": [
+      564,
+      688
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k1-walk.webp",
+    "size": 151932,
+    "sha256": "cab276f8091f7f33b859e0a3868d045c43395f28216e1ecf7d1417d8df247c97",
+    "dimensions": [
+      248,
+      592
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k1-attack.webp",
+    "size": 192930,
+    "sha256": "16d7334b1d2c24451e7b47e047e34462f71d121b98ea3f46d23834c6f605570f",
+    "dimensions": [
+      432,
+      648
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k2-walk.webp",
+    "size": 192228,
+    "sha256": "e77792a487a0866bb64f95be5caaaa431457757f1f1433b43e48df19c97adf80",
+    "dimensions": [
+      240,
+      656
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k2-attack.webp",
+    "size": 204738,
+    "sha256": "55ac1e033eb0639ba78c6d0c9c13dba420cf8e6320a32d9695596fc3345790cb",
+    "dimensions": [
+      416,
+      664
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k3-walk.webp",
+    "size": 125012,
+    "sha256": "e04bb9d35aa0d028f16bf0a2963ce6a7850f879d92ef89affb309f415f08e4a9",
+    "dimensions": [
+      236,
+      592
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k3-attack.webp",
+    "size": 133582,
+    "sha256": "2e2dabc1de9baa83c006e91b5c9b4599dcff72008bb195f54d2b8d5ded55c984",
+    "dimensions": [
+      400,
+      624
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k7-walk.webp",
+    "size": 152908,
+    "sha256": "a152bde4ff213bb54ac512672158982bb4aabdc865be677e5c3252940b6826c9",
+    "dimensions": [
+      244,
+      696
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k7-attack.webp",
+    "size": 181068,
+    "sha256": "cd93903010e040d037422e0fb060c69443aaab73ac25a6403e1a8b7e7e639e34",
+    "dimensions": [
+      448,
+      752
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k8-walk.webp",
+    "size": 211202,
+    "sha256": "f0a614876d44d6203f65e0cae45363185bdfc1c072dfb7c6f9af1d81eeaa785d",
+    "dimensions": [
+      256,
+      672
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/k8-attack.webp",
+    "size": 253312,
+    "sha256": "0bf879697c12d7f7c2e001b15995534897284ffea25af66e8ecaf79527656c10",
+    "dimensions": [
+      444,
+      752
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l16-walk.webp",
+    "size": 58474,
+    "sha256": "e98c74f378a1d26d9f1ae1741f98231f78c3885d056de3fc48b57065fe1e60f1",
+    "dimensions": [
+      208,
+      300
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l16-attack.webp",
+    "size": 133594,
+    "sha256": "f83a78d2814cd0cf596ec64838f6e78089d1e29f77c70f6d3d2c5882e4b02767",
+    "dimensions": [
+      256,
+      640
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l17-walk.webp",
+    "size": 73024,
+    "sha256": "2fca874dfc4a981d9c250ad04dfd7104c78cf997e79e6c1262e5f3829c239cd7",
+    "dimensions": [
+      152,
+      432
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l17-attack.webp",
+    "size": 65186,
+    "sha256": "d327bd2d74fca55c2c5638279ffa1707f6c5409a1b26f943b799b7bcfe3f33c7",
+    "dimensions": [
+      180,
+      440
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l18-walk.webp",
+    "size": 84676,
+    "sha256": "eae47d70a0e8dc0ed1fd4c3764ae76cfa54e05ff3ccd44dd7397251ef0a55873",
+    "dimensions": [
+      176,
+      416
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l18-attack.webp",
+    "size": 77384,
+    "sha256": "40eaa04f9fe684c7814f3f1769c5763d3014a3369fc7f18ae6f1cc3dbeff4ca9",
+    "dimensions": [
+      304,
+      440
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l19-walk.webp",
+    "size": 358946,
+    "sha256": "30cc936fbd9d14161d2cfc153b80dc28e5fae6d79c24c7428134361e7d60abf9",
+    "dimensions": [
+      400,
+      776
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l19-attack.webp",
+    "size": 392052,
+    "sha256": "195905af4d58fedcc1b04e42e0b560643eea43cf027e887f62ece6b7914ffe82",
+    "dimensions": [
+      736,
+      960
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l20-walk.webp",
+    "size": 570356,
+    "sha256": "ac98b77e213ec9e335fc2ddd6572a76918a490c127653d1f4c00fa1883311f60",
+    "dimensions": [
+      608,
+      912
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l20-attack.webp",
+    "size": 521786,
+    "sha256": "e262af982f2b878ce207662b89885ffd8cd3a22d8b17892f1e857998fb79569b",
+    "dimensions": [
+      824,
+      1000
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l23-walk.webp",
+    "size": 483306,
+    "sha256": "4987441ebf044a92341302faac423a340aa9fd9d35021aecac474cc0b52a1282",
+    "dimensions": [
+      428,
+      856
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l23-attack.webp",
+    "size": 366878,
+    "sha256": "3c2064ccc3fec2459444f807a871dba0d30ea4784cef11bbe9fe9ff854c1ea72",
+    "dimensions": [
+      676,
+      888
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l25-walk.webp",
+    "size": 133286,
+    "sha256": "10881cad368b0429566d61cc9ca560d775dc4603e44b859d7bddb657919f8b3c",
+    "dimensions": [
+      264,
+      632
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l25-attack.webp",
+    "size": 126250,
+    "sha256": "bf0a8f3adfcd1f027a248b0989d57d3f87f08115a3ef4b7fa76f3216c61f27fe",
+    "dimensions": [
+      440,
+      648
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l26-walk.webp",
+    "size": 133272,
+    "sha256": "610870e591f0dabd3cccf5a63b8a63f88efc2b728206fec0e289aeedf5270744",
+    "dimensions": [
+      236,
+      640
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l26-attack.webp",
+    "size": 131406,
+    "sha256": "a62c0be54e1a200c50878db2b05b560a278d436a955d85ca3b95b151d47a4749",
+    "dimensions": [
+      280,
+      640
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l27-walk.webp",
+    "size": 245792,
+    "sha256": "601ed47180e83849fa3725324f96b0e01b375a06f506b2cb8672628d134aa319",
+    "dimensions": [
+      316,
+      768
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l27-attack.webp",
+    "size": 263110,
+    "sha256": "e72d88b7f478939f4e3ac14f83e26ebba56a519e3cb63bf787d915a2c863408b",
+    "dimensions": [
+      520,
+      816
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l28-walk.webp",
+    "size": 229604,
+    "sha256": "0e2a3de086852fceb143dce58943fc20539b440302751b6babe932e3052e202a",
+    "dimensions": [
+      276,
+      760
+    ]
+  },
+  {
+    "path": "art/creatures/illustrated/l28-attack.webp",
+    "size": 261894,
+    "sha256": "6a6aa24fa451d09cc37b203b9f785b9c4872cdc4a292742425d38311b11c53b8",
+    "dimensions": [
+      480,
+      776
+    ]
   }
 ]

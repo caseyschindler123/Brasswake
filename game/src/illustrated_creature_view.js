@@ -45,5 +45,40 @@ const IllustratedCreatureView = (() => {
     return ['mon','keeper','guard'].includes(actor.kind) ? bindings[actor.species] : undefined;
   }
 
-  return {action,artFor,binding,directions,identity,sample};
+  function variantScale(actor, species, entry) {
+    if (actor.species === 'seal7-0') return 1/1.03;
+    if (actor.species === 'bookworm') return .74;
+    const rated = species[identity(actor)];
+    return rated?.rating && entry.baseScale && !IllustratedCreatureArt[identity(actor)]
+      ? rated.scale/entry.baseScale : 1;
+  }
+
+  const variantFrames = new Map([['deep7',new WeakMap()],['bookworm',new WeakMap()]]);
+  function coat(actor, image) {
+    const frames = variantFrames.get(actor.species);
+    if (!frames) return image;
+    const winter = actor.species === 'deep7';
+    const previous = frames.get(image);
+    if (previous) return previous;
+    const canvas = Object.assign(document.createElement('canvas'),{
+      width:image.width,height:image.height,hr:image.hr,originX:image.originX,originY:image.originY});
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(image,0,0);
+    const frame=ctx.getImageData(0,0,canvas.width,canvas.height);
+    const pixels=frame.data;
+    for(let i=0;i<pixels.length;i+=4){
+      if(!pixels[i+3])continue;
+      const grey=.213*pixels[i]+.715*pixels[i+1]+.072*pixels[i+2];
+      if(grey<39)continue;
+      const light=Math.min(238,grey*(winter?1.24:1.12)+(winter?36:30));
+      pixels[i]=light*(winter?.96:1.13);
+      pixels[i+1]=light*(winter?.99:.99);
+      pixels[i+2]=light*(winter?1.02:.72);
+    }
+    ctx.putImageData(frame,0,0);
+    frames.set(image,canvas);
+    return canvas;
+  }
+
+  return {action,artFor,binding,coat,directions,identity,sample,variantScale};
 })();

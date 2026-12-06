@@ -30,15 +30,15 @@ const NativeCreatureView = (() => {
     const bytes = width * height * (rows * columns + (entry.columns ? Math.min(retainedFrames,rows*columns) : 0)) * 4;
     if (bytes > limit) return null;
     let loaded = [...pages.values()].reduce((sum,item) => sum+item.bytes,0);
-    for (const [url,old] of [...pages].sort((a,b) => a[1].used-b[1].used)) {
+    const canReplace = old => tick-old.used>=1000 || (entry.combatPage && !old.combatPage);
+    for (const [url,old] of [...pages].filter(([,page])=>canReplace(page)).sort((a,b) => a[1].used-b[1].used)) {
       if (loaded + bytes <= limit) break;
-      // Keep pages encountered recently together, including during cold scene entry.
-      if (tick-old.used < 1000) return null;
       loaded -= old.bytes;
       discard(url,old);
     }
+    if (loaded + bytes > limit) return null;
     const image = new Image();
-    page = {image,bytes,used:tick,frames:new Map(),retainedFrames};
+    page = {image,bytes,used:tick,frames:new Map(),retainedFrames,combatPage:!!entry.combatPage};
     pages.set(entry.motion,page);
     image.src = 'art/'+entry.motion;
     return page;

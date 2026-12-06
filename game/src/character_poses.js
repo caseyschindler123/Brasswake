@@ -53,18 +53,18 @@ const CharacterPoses = (() => {
     const hat=a.gear?.head;
     if(hat)PaintedIdentity.draw(g,fit,PaintedIdentity.layer(fit,hat));
     const fingers=grips.map(point);
-    const [,seatY,bitX,bitY]=MountArt.registration[row][position.column];
-    const muzzleX=flip?g.canvas.width-bitX:bitX;
-    const muzzleY=y+bitY-seatY;
+    const attachment = position.unsaddled ? null : MountArt.registration[row][position.column];
+    const muzzleX = attachment && (flip ? g.canvas.width-attachment[2] : attachment[2]);
+    const muzzleY = attachment && y+attachment[3]-attachment[1];
     const rein=(hand,offset)=>{
       const [hx,hy]=hand,bx=muzzleX+offset,by=muzzleY;
       g.beginPath();g.moveTo(hx,hy);
       g.quadraticCurveTo((hx+bx)/2,(hy+by)/2+3,bx,by);
       g.lineWidth=1.05;g.strokeStyle='#433024';g.stroke();
     };
-    if(turn>=3)rein(fingers[0],-1);
+    if(attachment&&turn>=3)rein(fingers[0],-1);
     foreground();
-    if(turn<3){rein(fingers[0],-1);rein(fingers[1],1);}
+    if(attachment&&turn<3){rein(fingers[0],-1);rein(fingers[1],1);}
     return {x:fit.x,top:fit.top};
   }
 

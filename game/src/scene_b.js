@@ -283,11 +283,12 @@
       const j=(fy*aw+fx)*4;
       const overlaps=fx>=0&&fx<aw&&fy>=0&&fy<ah&&painted.color[j+3]>96;
       if(overlaps&&painted.mask[j]===240)continue;
-      const texture=overlaps?.70:0;
+      const sameMaterial=overlaps && Math.round(painted.mask[j]/24)===kind;
+      const texture=(a.enemyFinish ? (sameMaterial?.54:0) : (overlaps?.70:0));
       for(let c=0;c<3;c++)pixels[i+c]=color[i+c]*(1-texture)+(texture?painted.color[j+c]*texture:0);
       pixels[i+3]=color[i+3];
     }
-    PaintedCharacterView.paintAction(pixels,mask,finish);
+    PaintedCharacterView.paintAction(pixels,mask,finish,a.enemyFinish);
     PaintedCharacterView.tintPixels(pixels,mask,{...a, skinTone:'standard'});
     g.putImageData(image,0,0);
     return crop;
@@ -370,7 +371,7 @@
     const authored=action?PaintedTwoBody.actionPose(action,legacy)
       :PaintedTwoBody.motion(art,bodyLook,state,sr,fitIndex,legacy);
     if(!authored)return null;
-    const file=authored.file,outfit=PaintedTwoBody.outfit(a),garment=action&&outfit!=='tunic';
+    const file=authored.file,outfit=PaintedTwoBody.outfit(a),garment=action&&(outfit!=='tunic'||a.enemyFinish);
     const identityFile = PaintedIdentity.file(a);
     const identityImage = identityFile ? paintedAsset(identityFile) : null;
     const hair = identityImage ? null : fittedHairAsset(a);
@@ -393,6 +394,7 @@
     });
     const readyLayers=layers.filter(l=>l.ready);
     const pose=authored,frame={...PaintedTwoBody.widen(pose,a.build,art.origin[0])};
+    if(a.enemyFinish)frame.sockets=PaintedCharacterView.enemyHands(frame,state);
     const identity=PaintedIdentity.fit(a,frame,sr,false,identityImage?.im);
     if(identity) frame.identity=identity;
     frame.carryPose=CharacterPoses.carryPose(a,false,sr,state);
@@ -2417,24 +2419,59 @@
   function farmMountedFrame(rider,animal,direction,moving,distance){
     if(!rider||!animal)return null;
     const sprite=monSprite(animal.sprite,true);
-    const frames=sprite[direction]||sprite.s||sprite.f;
-    if(!frames?.length)return null;
-    const i=moving?Math.floor(distance*2)%frames.length:0;
-    const base=frames[i];
+    const entry=IllustratedCreatureView.artFor({sprite:animal.sprite},Dungeons.species);
+    const facing=FACING_D8[direction] ?? 0;
+    const now=performance.now();
+    const mount=entry && IllustratedCreatureView.sample(entry,facing,moving,distance,null,now);
+    const neutral=entry && IllustratedCreatureView.sample(entry,facing,false,0,null,now);
+    if(!sprite?.f && !mount)return null;
+    const side=DIRV[direction]?.[0]<0;
+    const row=sprite?.[direction]||(side&&sprite?.l)||sprite?.s||sprite?.f;
+    const phase=moving && row ? Math.floor(distance*2)%row.length : 0;
+    let base=mount || row[phase];
+    let stable=neutral||row?.[0]||base;
+    const flip=!mount && side && !sprite[direction] && !sprite.l;
+    if (!mount && sprite.native) {
+      const index=NativeCreatureView.frameIndex(sprite.native,moving,distance/(sprite.msc||1),null);
+      base=NativeCreatureView.frame(sprite.native,direction,index,now)||base;
+    }else if(!mount && sprite.gaitId && moving){
+      base=CreatureMotion.frame(sprite.gaitId,direction,base,distance);
+    }else if(!mount && direction.length===2 && !sprite[direction]){
+      const tilt=direction[0]==='d'?.25:-.25;
+      const sign=side&&sprite.l?-1:1;
+      base=projectCreatureProfile(base,tilt*sign);
+      stable=projectCreatureProfile(stable,tilt*sign);
+    }
+    const reference=actorBounds(stable);
+    const groundX=stable.originX??stable.width/2,groundY=stable.originY??stable.height;
+    const scale=Math.min(1.16,47*K/Math.max(1,reference.right-reference.left+1));
     let cached=farmRiderFrames.get(rider);
-    if(!cached){cached=new Map();farmRiderFrames.set(rider,cached);}
-    const key=[animal.name,direction,i,base.width,base.height].join(':');
-    if(cached.has(key))return cached.get(key);
-    const c=mk(120*K,108*K),g=c.getContext('2d'),flip=DIRV[direction]?.[0]<0&&!sprite[direction];
-    const w=44*K,h=w*base.height/base.width,bx=(c.width-w)/2,by=c.height-1*K;
+    if(!cached){cached=new WeakMap();farmRiderFrames.set(rider,cached);}
+    if(cached.has(base))return cached.get(base);
+    const c=mk(120*K,108*K),g=c.getContext('2d');
+    const by=c.height-1*K;
+    const bx=c.width/2;
+    const originX=base.originX??base.width/2,originY=base.originY??base.height;
     g.save();
-    if(flip){g.translate(c.width,0);g.scale(-1,1);}
-    g.drawImage(base,bx,by-h,w,h);
+    g.translate(bx,by);if(flip)g.scale(-1,1);
+    g.drawImage(base,-originX*scale,-originY*scale,base.width*scale,base.height*scale);
     g.restore();
-    const rw=Math.min(rider.width,52*K), rh=rw*rider.height/rider.width;
-    g.drawImage(rider,(c.width-rw)/2,by-h*.63-rh*.68,rw,rh);
-    c.hr=true;c.originX=c.width/2;c.originY=by;c.anchor=[Math.round(by-h*.63-rh*.68),c.width/2,13*K];
-    cached.set(key,c);if(cached.size>24)cached.delete(cached.keys().next().value);
+    const height=(groundY-reference.top)*scale;
+    const quadrupedBack = {a2:.57,a6:.58,a17:.54,a35:.56};
+    const bodyX = (reference.left+reference.right)/2-groundX;
+    const seatX = bx+(flip?-bodyX:bodyX)*scale*.4;
+    const seatY = by-height*(quadrupedBack[animal.sprite]||.58);
+    const position={facing,lean:0,unsaddled:true};
+    const seated=CharacterPoses.rider(g,rider,position,seatX,seatY,()=>{});
+    if(seated)c.anchor=[seated.top,seated.x,rider.anchor?.[2]||13*K];
+    else{
+      const hip=Math.round((rider.originY??rider.height)*.62);
+      const top=seatY-hip;
+      g.drawImage(rider,0,0,rider.width,hip,seatX-rider.width/2,top,rider.width,hip);
+      c.anchor=[top+(rider.anchor?.[0]||0),seatX,13*K];
+    }
+    c.hr=1;c.originX=bx;c.originY=by;
+    if(seated || !rider.riderAppearance)cached.set(base,c);
     return c;
   }
   function drawIllustrated(e,bx,by,depth,now,list) {
@@ -2444,22 +2481,29 @@
     const moving = e.tx != null;
     const physical = e.npcLook ? npcPose(e).direction : (FACING_D8[e.dir] ?? 0);
     const facing = tallyView ? tallyFacing(physical) : physical;
-    const distance = (e.wd || 0)*Math.hypot(1,tallyView?.c || 0);
-    const combat = e.chase ? e.combat : null;
-    const image = IllustratedCreatureView.sample(entry,facing,moving,distance,combat,now);
-    if (!image) return false;
-    const sc = entry.displayScale || 1;
-    const x = bx-image.originX/K*sc;
-    const y = by-image.originY/K*sc+1;
+    const variant = IllustratedCreatureView.variantScale(e,Dungeons.species,entry);
+    const distance = (e.wd || 0)*Math.hypot(1,tallyView?.c || 0)/variant;
+    const ordinaryElk = IllustratedCreatureView.identity(e)==='a35' && e.species!=='deep7';
+    const combat = e.chase && !ordinaryElk ? e.combat : null;
+    const direction = IllustratedCreatureView.directions[facing];
+    const [action,index] = IllustratedCreatureView.action(entry,moving,distance,combat);
+    const cardinal = action==='walk' && !entry.walk.bearings.includes(direction) ? e.spr?.[direction] : null;
+    const frame = cardinal?.[index] || IllustratedCreatureView.sample(entry,facing,moving,distance,combat,now);
+    if (!frame) return false;
+    const image = IllustratedCreatureView.coat(e,frame);
+    const sc = cardinal ? readableCreatureScale(e.spr,e.spr.msc || 1) : (entry.displayScale || 1)*variant;
+    const unit = image.hr ? K : 1;
+    const x = bx-(image.originX ?? image.width/2)/unit*sc;
+    const y = by-(image.originY ?? image.height)/unit*sc+1;
     const stable = entry.bounds[facing];
-    const factor = sc/K;
+    const factor = (entry.displayScale || 1)*variant/K;
     const [lo,hi,top,bottom] = stable;
     e.rendered = {creature:true,headX:bx+(lo+hi)/2*factor,topY:by+1+top*factor,
       left:bx+lo*factor,right:bx+hi*factor,bottom:by+1+bottom*factor,
       leftX:bx+lo*factor,rightX:bx+hi*factor};
     if(entry.shadow && e.kind!=='estateanimal'){
-      const shadow = NativeCreatureView.shadow(IllustratedCreatureView.directions[facing]);
-      const scale = entry.shadow;
+      const shadow = NativeCreatureView.shadow(direction);
+      const scale = entry.shadow*variant;
       list.push([depth-.1,shadow,bx-lw(shadow)*scale/2,by-lh(shadow)*scale/2+1,false,scale]);
     }
     list.push([depth+(bars.some(b=>b.e===e)?4000:0),image,x,y,false,sc,e.flash>0?1:0,1,0,null,null,combatEntity(e)]);
