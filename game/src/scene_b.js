@@ -868,6 +868,22 @@
     const w=Math.min(o.measureText(place.name).width+18*dpr,ov.width-112*dpr);
     o.fillStyle='rgba(18,29,27,.94)';o.fillRect(84*dpr,8*dpr,w,24*dpr);o.fillStyle='#fff0ce';o.fillText(place.name,93*dpr,25*dpr,w-12*dpr);o.restore();
   }
+  function drawDungeonAreaStatus(o) {
+    if (!map.dungeonFloor || locked) return null;
+    const area=Dungeons.roomAt(map.layout,P.x,P.y);
+    const danger=HuntCharts.floorInfo(map.r,map.f,map.layout);
+    const label=(danger?danger.caption:'Floor '+(map.f+1))+' · '+(area?area.name:map.layout.name);
+    o.save();
+    o.textAlign='left';
+    o.font='600 '+12*dpr+"px 'Alegreya Sans', sans-serif";
+    const left=8,top=84,height=23,width=Math.min(o.measureText(label).width/dpr+16,ov.width/dpr-16);
+    o.fillStyle='rgba(8,15,22,.85)';
+    o.fillRect(left*dpr,top*dpr,width*dpr,height*dpr);
+    o.fillStyle='#f4dfac';
+    o.fillText(label,16*dpr,100*dpr,ov.width-36*dpr);
+    o.restore();
+    return {left,top,right:left+width,bottom:top+height};
+  }
   function resetWorld(){
     pause();clearSceneControls();
     for(const m of new Set([world,map]))if(m&&m.chunks){for(const c of m.chunks.values())c.width=c.height=0;m.chunks.clear();}
@@ -2114,7 +2130,7 @@
     plate.label.style.opacity = Math.min(1, (npcLabelTimes.get(e) - now) / 300);
   }
 
-  function placeNpcLabels(drawn, visibleActors, ox0, oy0) {
+  function placeNpcLabels(drawn, visibleActors, ox0, oy0, status) {
     if (!drawn.size) return;
     const placed=[], width=ov.width/dpr, height=ov.height/dpr;
     // Keep mobile hit slop around each painted actor free of other talk buttons.
@@ -2131,13 +2147,14 @@
     for(const speaker of speakers){
       const {label,x,y,width:w,height:h}=npcLabels.get(speaker);
       const center=clamp(x,5+w/2,width-5-w/2), bottom=clamp(y,5+h,height-5);
+      const overlaps=(l,t,r)=>l<r.right+2&&l+w>r.left-2&&t<r.bottom+2&&t+h>r.top-2;
       let left=center-w/2,top=bottom-h,found=false,fallback=null;
       for(const row of [0,-1,-2,-3,1,2]){
         const t=top+row*(h+3);
         if(t<4||t+h>height-4)continue;
         for(const shift of [0,-w*.55,w*.55,-w,w]){
           const l=clamp(center+shift-w/2,4,width-w-4);
-          if(placed.some(r=>l<r.right+2&&l+w>r.left-2&&t<r.bottom+2&&t+h>r.top-2))continue;
+          if(status&&overlaps(l,t,status)||placed.some(r=>overlaps(l,t,r)))continue;
           fallback ||= [l,t];
           if(bodies.some(({e,x,y})=>e!==speaker&&x>=l-bodyClearance&&x<=l+w+bodyClearance&&
             y>=t-bodyClearance&&y<=t+h+bodyClearance))continue;
@@ -2146,6 +2163,9 @@
         if(found)break;
       }
       if(!found&&fallback)[left,top]=fallback;
+      const covered=status&&overlaps(left,top,status);
+      label.style.visibility=covered?'hidden':'';
+      if(covered)continue;
       placed.push({left,top,right:left+w,bottom:top+h});
       label.style.left=Math.round(left+w/2)+'px';
       label.style.top=Math.round(top+h)+'px';
@@ -2928,10 +2948,8 @@
           labelTargets.push({e,x:labelX/dpr,y:y/dpr,width:width/dpr,plate:false,band:captionBand});
         if ((e.kind === 'mon' || e.kind === 'rival') && e.alert > 0 && host.thief() && !locked) { o.fillStyle = '#e06a50'; o.fillText('sees you', sx, y - (plate ? 20 : 12) * dpr); }
       } }
-    placeNpcLabels(drawnNpcs, visibleActors, ox0, oy0);
     nearbyNpcs = closeNpcs;
     for (const [e,{label}] of npcLabels) if (!drawnNpcs.has(e)) { label.remove(); npcLabels.delete(e); }
-    renderCombatPlates(interactionAvailable()?plates:[]);
     for (const b of bars) { const e = b.e === 'me' ? P : b.e, sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = (b.e === 'me' ? tallyEffectPoint(P.fx,P.fy,22,ox0,oy0)[1]*z : top(e)) - 6 * dpr, w = 44 * dpr, h = 6 * dpr; o.fillStyle = 'rgba(8,10,12,.85)'; o.fillRect(sx - w / 2 - dpr, sy - dpr, w + 2 * dpr, h + 2 * dpr); o.fillStyle = '#3a1c18'; o.fillRect(sx - w / 2, sy, w, h); o.fillStyle = b.e === 'me' ? '#6fbf5a' : '#e0563e'; o.fillRect(sx - w / 2, sy, w * clamp(b.pct, 0, 1), h); if (b.name) { o.lineWidth = 3 * dpr; o.strokeStyle = 'rgba(8,10,12,.85)'; o.strokeText(b.name, sx, sy - 4 * dpr); o.fillStyle = '#ece5d0'; o.fillText(b.name, sx, sy - 4 * dpr); } }
     // the guided start: a bouncing arrow over the next thing to do, or at the screen edge pointing toward it
     { const gt = !locked && host.guide && host.guide(); if (gt) { const [tx,ty]=tallyEffectPoint(gt[0],gt[1],38,ox0,oy0),gx=tx*z,gy=ty*z+Math.sin(now/220)*5*dpr, m = 26 * dpr, W2 = ov.width, H2 = ov.height, inside = gx > m && gx < W2 - m && gy > m && gy < H2 - m;
@@ -3000,7 +3018,9 @@
       o.font=`400 ${30*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#f3ead5';o.fillText(banner.a,ov.width/2,by,width-24*dpr);
       o.font=`italic 400 ${16*dpr}px 'IM Fell English',Georgia,serif`;o.fillStyle='#e6c47c';o.fillText(banner.b,ov.width/2,by+24*dpr,width-24*dpr);o.restore();
     }
-    if(map.dungeonFloor && !locked){ const area=Dungeons.roomAt(map.layout,P.x,P.y);o.textAlign='left';o.font=`600 ${12*dpr}px 'Alegreya Sans',sans-serif`;const danger=HuntCharts.floorInfo(map.r,map.f,map.layout);const label=(danger?danger.caption:'Floor '+(map.f+1))+' · '+(area?area.name:map.layout.name);const tw=o.measureText(label).width;o.fillStyle='rgba(8,15,22,.85)';o.fillRect(8*dpr,84*dpr,Math.min(tw+16*dpr,ov.width-16*dpr),23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,ov.width-36*dpr);o.textAlign='center';}
+    const dungeonStatus=drawDungeonAreaStatus(o);
+    placeNpcLabels(drawnNpcs,visibleActors,ox0,oy0,dungeonStatus);
+    renderCombatPlates(interactionAvailable()?plates:[],dungeonStatus);
     if(vFloor&&!locked){o.save();o.textAlign='left';o.font='600 '+12*dpr+'px Alegreya Sans, sans-serif';const label=vFloor.floor<0?vFloor.name:(vFloor.type==='estate'?'Floor '+(vFloor.floor+1):'Upper floor')+' · '+vFloor.name;const width=Math.min(ov.width-112*dpr,o.measureText(label).width+16*dpr);o.fillStyle='rgba(12,24,28,.9)';o.fillRect(8*dpr,84*dpr,width,23*dpr);o.fillStyle='#f4dfac';o.fillText(label,16*dpr,100*dpr,width-16*dpr);o.restore();}
     combatLabels(o,ox0,oy0,z);
     const contact = interactionAvailable() ? near : null;

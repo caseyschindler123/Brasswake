@@ -2,12 +2,12 @@
   const combatEntity = e => !!(e && (['mon','boss','guard','keeper'].includes(e.kind) || e.rankedOpponent) && !e.dead && e.dying == null);
   let combatPlateLayer;
   const combatPlates=new Map();
-  function renderCombatPlates(plates) {
+  function renderCombatPlates(plates, status) {
     if(!combatPlateLayer)return;
     const width=ov.width/dpr,height=ov.height/dpr,placed=[];
     const stage=plates.length?wrap.getBoundingClientRect():null;
     const chrome=stage?Array.from(document.querySelectorAll('#top, #combat-bar, #combat-target, #movement-joystick, #minimap, #world-contact'),el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
-    const reserved=[], adventurers=[];
+    const reserved=status?[[status.left,status.top,status.right,status.bottom]]:[], adventurers=[];
     if(stage){
       const ox=Math.round(cam.x*K)/K,oy=Math.round(cam.y*K)/K;
       for(const {e,x,y,width} of labelTargets){

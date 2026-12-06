@@ -34,6 +34,56 @@ test('Mirror Wells stair caption and its tap area clear the actual controls',asy
   }
 });
 
+test('dungeon area status keeps nearby nameplates clear and selectable',async({page},info)=>{
+  await page.setViewportSize({width:844,height:390});
+  const errors=observeErrors(page);
+  await page.goto('/__visual?scene=dungeon');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  await frame.evaluate(()=>{
+    __bw.DP.exit();__bw.DP.enter(6);__bw.DP.floor(3);
+    const {map}=Scene.debug();
+    for(const e of map.ents)if(['mon','guard','keeper'].includes(e.kind))Object.assign(e,{agg:0,wander:0,chase:0,alert:0});
+    const room=map.layout.rooms.filter(room=>room.id!=='A').sort((a,b)=>b.cells.length-a.cells.length)[0];
+    const at=room.cells.filter(i=>!map.solid[i]&&!map.occ.has(i)).map(i=>[i%map.w,Math.floor(i/map.w)])
+      .sort((a,b)=>Math.hypot(a[0]-room.cx,a[1]-room.cy)-Math.hypot(b[0]-room.cx,b[1]-room.cy))[0];
+    Scene.hop(...at);
+  });
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  const plate=frame.getByRole('button',{name:/Prism Weaver, Circle/}).first();
+  for(const [width,height,shot] of [[844,390,'dungeon-area-status-landscape'],[660,350],[390,720,'dungeon-area-status-portrait']]){
+    await page.setViewportSize({width,height});
+    await expect(plate).toBeVisible();
+    const layout=await frame.evaluate(()=>{
+      const canvas=document.querySelector('#stage canvas.over'),context=canvas.getContext('2d');
+      const bounds=canvas.getBoundingClientRect(),ratio=Math.min(3,devicePixelRatio||1);
+      const fillRect=context.fillRect;
+      let status;
+      context.fillRect=function(x,y,width,height){
+        if(x===8*ratio&&y===84*ratio&&height===23*ratio)
+          status={left:bounds.left+x/ratio,top:bounds.top+y/ratio,right:bounds.left+(x+width)/ratio,bottom:bounds.top+(y+height)/ratio};
+        return fillRect.apply(this,arguments);
+      };
+      try{Scene.debug().draw();}finally{context.fillRect=fillRect;}
+      const overlapping=[...document.querySelectorAll('.creature-plate,.npc-nameplate')].filter(button=>{
+        const r=button.getBoundingClientRect();
+        return status&&r.width&&r.height&&getComputedStyle(button).visibility==='visible'&&
+          r.left<status.right&&r.right>status.left&&r.top<status.bottom&&r.bottom>status.top;
+      }).map(button=>button.getAttribute('aria-label'));
+      return {status,overlapping};
+    });
+    expect(layout.status).toBeDefined();
+    expect(layout.overlapping).toEqual([]);
+    if(shot)await screenshot(page,info,shot);
+  }
+  const id=await plate.getAttribute('data-creature-id');
+  const target=frame.locator('.creature-plate[data-creature-id="'+id+'"]');
+  if(info.project.use.hasTouch)await target.tap();
+  else await target.click();
+  await expect(target).toHaveAttribute('aria-pressed','true');
+  expect(errors).toEqual([]);
+});
+
 test('dungeon exteriors have full landforms or buildings and usable centered doorways in all eight regions',async({page},info)=>{
   test.setTimeout(180000);
   const errors=observeErrors(page);
