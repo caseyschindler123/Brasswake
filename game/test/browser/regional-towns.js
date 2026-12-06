@@ -139,9 +139,16 @@ test('all eight town walks use the approved entrances and physical grade graph',
     const elevated=world.blds.filter(b=>b.r===2&&b.regionalRise>0).length;
     const shops=world.blds.filter(b=>b.regionalTrade&&world.cartography.destinations.some(p=>p.building===b)).length;
     const casino=world.blds.find(b=>b.plan?.id==='casino-3');
-    return {count,failures,pairs,elevated,shops,casino:casino.x};
+    const candidate=world.ents.find(e=>e.r===2&&e.kind==='rival');
+    const rivalApproach=[[0,1],[0,-1],[1,0],[-1,0]].some(([dx,dy])=>{
+      const x=candidate.x+dx,y=candidate.y+dy,i=x+y*world.w;
+      return !world.solid[i]&&world.t[i]!==4&&movementClear(x,y,candidate.x,candidate.y)&&
+        !!world.cartography.navigator.route(world.cartography.named.get('town2').at,[x,y]);
+    });
+    const courtyard=movementClear(628.25,1004.88,628.25,1004.26);
+    return {count,failures,pairs,elevated,shops,casino:casino.x,courtyard,rivalApproach};
   });
-  expect(proof).toEqual({count:189,failures:[],pairs:10,elevated:15,shops:6,casino:580});
+  expect(proof).toEqual({count:189,failures:[],pairs:10,elevated:15,shops:6,casino:580,courtyard:false,rivalApproach:true});
   if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
   // Take the full Kell flight through normal input. The adjacent retaining
   // face is not an alternative path to the archive.

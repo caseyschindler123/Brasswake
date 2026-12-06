@@ -70,6 +70,7 @@
       }
     }
     applyRegionalGround(m);
+    registerRegionalWallClearance(m);
     m.venueGroundLandings=new Set([...m.venues.values()].map(({street:[x,y]})=>index(x,y)));
     furnishRegionalRooms(m);
     m.townRoomProps=new Map();
@@ -81,6 +82,82 @@
       prop.townRoomOwned=true;
     }
     regionalWindowDuty(m);
+    fitMapRoomStaff(m);
+  }
+
+  function fitMapRoomStaff(m) {
+    for(const b of m.blds.filter(b=>b.cartographer&&!b.measured)){
+      const actor=m.ents.find(e=>e.kind==='cartographer'&&e.venueId===b.plan.id);
+      if(!actor)continue;
+      const reached=venueReach(m,b);
+      const approach=(x,y)=>chartSteps.some(([dx,dy])=>reached.has(x+dx+(y+dy)*m.w)&&
+        landmarkStepClear(m,x+dx,y+dy,x,y));
+      if(m.venueRoofs.get(actor.x+actor.y*m.w)===b&&approach(actor.x,actor.y))continue;
+      const options=[...reached].map(i=>[i%m.w,Math.floor(i/m.w),i]).filter(([x,y,i])=>
+        b.plan.tiles[(y-b.y)*b.w+x-b.x]===Buildings.FLOOR&&!m.doorApproaches.has(i)&&
+        !b.furniture.some(f=>b.x+Math.floor(f.x)===x&&b.y+Math.floor(f.y)===y)&&approach(x,y))
+        .sort(([x,y],[nx,ny])=>Math.hypot(x-actor.x,y-actor.y)-Math.hypot(nx-actor.x,ny-actor.y));
+      const next=options.find(([, ,i])=>venueReach(m,b,i).size===reached.size-1);
+      if(next)regionalMoveOccupant(m,actor,next[0],next[1]);
+    }
+  }
+
+  function registerRegionalWallClearance(m) {
+    const normal={north:[0,-1],east:[1,0],south:[0,1],west:[-1,0]};
+    for(const b of m.blds){
+      if(!b.plan||b.foundation||b.regionalOutline)continue;
+      const edges=[];
+      const nearby=new Set();
+      for(const {x,y,side,x0,y0,x1,y1} of b.plan.roofEdges){
+        if(b.plan.doors.some(d=>d.x===x&&d.y===y&&d.side===side))continue;
+        const [dx,dy]=normal[side],xx=b.x+x,yy=b.y+y,i=yy*m.w+xx;
+        // The tile mask already blocks walls with a solid cell on either
+        // side. Courts and shared walls can have walkable paving on both.
+        if(m.solid[i]||m.solid[i+dx+dy*m.w])continue;
+        edges.push({a:[x0,y0],b:[x1,y1]});
+        for(let sy=-1;sy<=1;sy++)for(let sx=-1;sx<=1;sx++)nearby.add(i+sx+sy*m.w);
+      }
+      if(!edges.length)continue;
+      b.surfaceCollision={edges,centerFeet:true};
+      for(const i of nearby){
+        if(!m.landmarkProximity.has(i))m.landmarkProximity.set(i,[]);
+        m.landmarkProximity.get(i).push(b);
+      }
+    }
+  }
+
+  function fitTownNpcApproaches(m,reachable) {
+    for(const e of m.ents){
+      if(e.venueId||!['folk','rival','specialist'].includes(e.kind)||!e.roam&&!Geography.inTown(e.x,e.y,9))continue;
+      const publicRoad=e.wander>=2;
+      const canStand=(x,y,openStreet)=>{
+        const i=y*m.w+x;
+        if(m.reg[i]!==e.r||!chartDry(m,x,y)||m.venueRoofs.has(i)||m.doorApproaches.has(i))return false;
+        if(m.occ.has(i)&&m.occ.get(i)!==e)return false;
+        return !openStreet||(e.roam||m.townPublic[i])&&(publicRoad?publicNpcGround(m,e,i):[2,3,6].includes(m.t[i]));
+      };
+      const approach=(x,y,openStreet)=>chartSteps.some(([dx,dy])=>{
+        const nx=x+dx,ny=y+dy;
+        if(openStreet&&(e.roam ? nx<e.roam[0]||ny<e.roam[1]||nx>e.roam[2]||ny>e.roam[3]
+          : e.wander!==3&&Math.hypot(nx-TOWN[e.r][0],ny-TOWN[e.r][1])>=26))return false;
+        return canStand(nx,ny,openStreet)&&reachable[ny*m.w+nx]&&landmarkStepClear(m,nx,ny,x,y);
+      });
+      if(canStand(e.x,e.y,false)&&approach(e.x,e.y,publicRoad))continue;
+      let at;
+      // The capital's authored walking bounds include outlying lawns where
+      // the next connected street can be more than twelve steps away.
+      const search=e.roam?22:12;
+      for(let d=1;d<=search&&!at;d++)for(let dy=-d;dy<=d&&!at;dy++){
+        const dx=d-Math.abs(dy);
+        for(const x of [e.x-dx,e.x+dx]){
+          const y=e.y+dy;
+          if(canStand(x,y,true)&&approach(x,y,publicRoad)){at=[x,y];break;}
+        }
+      }
+      if(!at)continue;
+      regionalMoveOccupant(m,e,...at);
+      if(Array.isArray(e.home))e.home=at.slice();
+    }
   }
 
   const townRoomFittings={

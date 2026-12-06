@@ -1769,6 +1769,7 @@
     regionalTownSetup(m);
     m.mini=regionalWorldMini(m);
     const fittedReachable=chartReachable(m);
+    fitTownNpcApproaches(m,fittedReachable);
     // Wild populations arrive after fixed terrain and casting steps are settled.
     for (const t of m.terr) for (let slot = 0; slot < t.n; slot++) {
       const life=wildLife(t,slot);
@@ -1789,7 +1790,7 @@
     return m;
   }
   function reach(m, sx, sy) { const seen = new Uint8Array(m.w * m.h), qu = new Int32Array(m.w * m.h); let h = 0, tl = 0; qu[tl++] = sy * m.w + sx; seen[qu[0]] = 1; while (h < tl) { const k = qu[h++], x = k % m.w, y = k / m.w | 0; for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue; const nk = ny * m.w + nx; if (seen[nk] || m.solid[nk]) continue; seen[nk] = 1; qu[tl++] = nk; } } return seen; }
-  function freeNear(m, t, rad) {
+  function freeNear(m, t, rad, suitable) {
     for (let i = 0; i < 60; i++) {
       const x = t.x + Math.round((Math.random() * 2 - 1) * rad);
       const y = t.y + Math.round((Math.random() * 2 - 1) * rad);
@@ -1797,14 +1798,15 @@
       if (x < 2 || y < 2 || x >= m.w - 2 || y >= m.h - 2 || !m.seen[k] || m.solid[k] ||
           m.keep[k] || m.t[k] > 1 || m.occ.has(k) || m.doorApproaches?.has(k)) continue;
       if (P && Math.hypot(x - P.x, y - P.y) < 5) continue;
+      if (suitable && !suitable(x,y)) continue;
       return [x, y];
     }
     return null;
   }
-  function campSpawn(m,t){
+  function campSpawn(m,t,suitable){
     const spots=t.spots.filter(([x,y])=>{
       const i=y*m.w+x;
-      if(m.solid[i]||m.occ.has(i))return false;
+      if(m.solid[i]||m.occ.has(i)||suitable&&!suitable(x,y))return false;
       return !(P&&map===m&&Math.abs(x-P.fx)*T<vw/2+T&&Math.abs(y-P.fy)*T<vh/2+T);
     });
     return spots.length?spots[Math.floor(Math.random()*spots.length)]:null;
@@ -1816,7 +1818,14 @@
   }
   function spawnMon(m,t,slot,life=wildLife(t,slot)) {
     if(life.delay)return false;
-    const p=t.camp?campSpawn(m,t):freeNear(m,t,t.rad||7);
+    const human=NpcAppearance.isHuman({kind:'mon',species:t.species,tpl:t.tpl,inst:{lk:t.lk}});
+    const range=t.camp?2:(t.rad||7)+2;
+    const patrol=human?(x,y)=>D4.some(([dx,dy])=>{
+      const nx=x+dx,ny=y+dy,i=ny*m.w+nx;
+      return chartDry(m,nx,ny)&&!m.keep[i]&&!m.doorApproaches?.has(i)&&
+        Math.hypot(nx-t.x,ny-t.y)<=range&&landmarkStepClear(m,x,y,nx,ny);
+    }):null;
+    const p=t.camp?campSpawn(m,t,patrol):freeNear(m,t,t.rad||7,patrol);
     if(!p)return false;
     const inst=host.spawn(t.tpl);
     if(t.species)Object.assign(inst,{art:t.species,nm:Dungeons.species[t.species].name,c:t.c,lair:t.lair,elite:false});
@@ -1824,7 +1833,7 @@
     addEnt(m,{kind:'mon',x:p[0],y:p[1],r:t.r,species:t.species,inst,terr:t,slot,lifeKey:life.lifeKey,lifeGeneration:life.generation,
       pocketsEmpty:!!life.pocketsEmpty,agg:t.agg&&Dungeons.combatProfile({inst}).hostile,name:host.monName(inst),
       spr:monSprite(inst.art||inst.lk||inst.tpl),big:t.lead&&['l14','l12','l11'].includes(t.lk),wander:1,
-      home:[t.x,t.y],range:t.camp?2:(t.rad||7)+2,alert:0,t:Math.random()*3});
+      home:[t.x,t.y],range,alert:0,t:Math.random()*3});
     return true;
   }
   function spawnNode(m, t) { const p = freeNear(m, t, (t.rad || 7) + 4); if (!p) return false; addEnt(m, { kind: 'node', x: p[0], y: p[1], r: t.r, terr: t, name: host.matName(t.r), sub: 'Gather', ok: 'node' }); return true; }
@@ -2399,7 +2408,7 @@
       if(e.returning&&e.tx==null&&!locked&&e.t<=0){const [ax,ay]=e.pursuitAnchor;if(e.x===ax&&e.y===ay)e.returning=false;else{const next=Backstab.returnStep([e.x,e.y],[ax,ay],(x,y)=>!blocked(x,y,e)&&!heroOverlaps(x,y),512,{diagonals:true,edgeClear:creatureEdgeClear});e.t=next ? .15 : 1;if(next){faceActor(e,next[0]-e.x,next[1]-e.y);sit(map,e,...next);e.tx=e.x;e.ty=e.y;}}}
       if (e.tx != null) { const dx = e.tx - e.fx, dy = e.ty - e.fy, dd = Math.hypot(dx, dy), npcRun = !(e.wander >= 2) && !!(e.hunt&&e.chase>0||!e.hunt&&e.run), sp = (e.wander >= 2 ? 1.4 : e.hunt && e.chase > 0 ? (FLY[e.inst && e.inst.tpl] ? 4.0 : SLOW[e.inst && e.inst.tpl] ? 1.9 : 3.6) : e.hunt ? 2.0 : e.run ? 2.4 : e.kind === 'mon' ? (FLY[e.inst.tpl] ? 1.6 : SLOW[e.inst.tpl] ? .5 : .9) : 1.1) * (npcRun?RUN_SCALE:WALK_SCALE) * dt; advanceGait(e,Math.min(sp,dd),npcRun); e.walk = (e.walk || 0) + dt * 7 * (npcRun?RUN_SCALE:WALK_SCALE); if (dd <= sp) { e.fx = e.tx; e.fy = e.ty; e.tx = null; } else { e.fx += dx / dd * sp; e.fy += dy / dd * sp; } }
       else if (e.wander && !e.returning && e.t <= 0 && d > 1.6) { if(livingNpcStep(e,dt))continue;
-        if (e.wander >= 2) { const choices=e.npcLook?ACTOR_STEPS:D4; let v = e.mv && Math.random() < .8 ? e.mv : choices[Math.random() * choices.length | 0]; const nx = e.x + v[0], ny = e.y + v[1], tt = nx >= 0 && ny >= 0 && nx < map.w && ny < map.h ? map.t[ny * map.w + nx] : 9; if ((tt === 2 || tt === 3 || (e.wander === 3 && tt === 6)) && npcStepClear(e,v[0],v[1]) && !(map.doorApproaches && map.doorApproaches.has(ny * map.w + nx)) && !heroOverlaps(nx,ny) && (e.roam ? nx >= e.roam[0] && ny >= e.roam[1] && nx <= e.roam[2] && ny <= e.roam[3] : e.wander === 3 || Math.hypot(nx - TOWN[e.r][0], ny - TOWN[e.r][1]) < 26)) { e.mv = v; e.dir = dirOf(v[0], v[1]); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.t = Math.random() < .12 ? 1 + Math.random() * 4 : 0; } else { e.mv = null; e.t = .2 + Math.random() * .8; } }
+        if (e.wander >= 2) { const choices=e.npcLook?ACTOR_STEPS:D4; let v = e.mv && Math.random() < .8 ? e.mv : choices[Math.random() * choices.length | 0]; const nx = e.x + v[0], ny = e.y + v[1], tile = nx >= 0 && ny >= 0 && nx < map.w && ny < map.h ? ny * map.w + nx : -1; if (publicNpcGround(map,e,tile) && npcStepClear(e,v[0],v[1]) && !(map.doorApproaches && map.doorApproaches.has(ny * map.w + nx)) && !heroOverlaps(nx,ny) && (e.roam ? nx >= e.roam[0] && ny >= e.roam[1] && nx <= e.roam[2] && ny <= e.roam[3] : e.wander === 3 || Math.hypot(nx - TOWN[e.r][0], ny - TOWN[e.r][1]) < 26)) { e.mv = v; e.dir = dirOf(v[0], v[1]); sit(map, e, nx, ny); e.tx = nx; e.ty = ny; e.t = Math.random() < .12 ? 1 + Math.random() * 4 : 0; } else { e.mv = null; e.t = .2 + Math.random() * .8; } }
         else if (e.kind === 'mon') {   // creatures roam their ground: pick a spot, walk to it, rest, go again. Prey bolts when you come close, then tires.
           const tp = e.inst.tpl, fly = FLY[tp]; if (PREY[tp] && d < 4.4 && !(e.tired > 0)) { e.goal = [e.x + Math.round((e.x - P.x) / d * 5), e.y + Math.round((e.y - P.y) / d * 5)]; e.steps = 0; e.run = 1; e.tired = 4.5; }
           if (!e.goal) { const a = Math.random() * 6.283, rr = 2 + Math.random() * e.range * (fly ? .95 : .65); e.goal = [Math.round(e.home[0] + Math.cos(a) * rr), Math.round(e.home[1] + Math.sin(a) * rr)]; e.steps = 0; e.run = 0; }
@@ -3441,7 +3450,14 @@
   }
   // Tamsin, who walks you through your first day: she waits at the next place you need to go
   let GUIDE = null;
-  function guidePut(x, y, o) { const m = world; if (!m) return null; const free = (a, b) => a > 1 && b > 1 && a < m.w - 2 && b < m.h - 2 && !m.solid[b * m.w + a] && m.t[b * m.w + a] !== 4 && !m.occ.has(b * m.w + a);
+  function guidePut(x, y, o) {
+    const m=world;
+    if(!m)return null;
+    const free=(a,b)=>{
+      const i=b*m.w+a;
+      return a>1&&b>1&&a<m.w-2&&b<m.h-2&&!m.solid[i]&&m.t[i]!==4&&!m.occ.has(i)&&
+        m.venueRoofs.get(i)?.slot!=='dojo';
+    };
     let at = null; for (let d = 0; d < 6 && !at; d++) for (let dy = -d; dy <= d && !at; dy++) for (let dx = -d; dx <= d; dx++) if ((Math.abs(dx) === d || Math.abs(dy) === d) && free(x + dx, y + dy) && !(P && P.x === x + dx && P.y === y + dy)) { at = [x + dx, y + dy]; break; }
     if (!at) return GUIDE; if (!GUIDE || !m.ents.includes(GUIDE)) { GUIDE = addEnt(m, Object.assign({ kind: 'guide', solid: 0, x: at[0], y: at[1], r: 1, name: 'Tamsin', sub: 'Deckhand, the Marigold', ak: AD && AD.chars.country ? AD.chars.country.fisher2 : null, pt: AD && AD.faces ? AD.faces.fisher : undefined }, o || {})); GUIDE.spr = folkSprite(GUIDE.ak, 'Tamsin', { hat: '#2e3a4a', top: '#3a5a6a' }); return GUIDE; }
     const k = GUIDE.y * m.w + GUIDE.x; if (m.occ.get(k) === GUIDE) m.occ.delete(k); GUIDE.x = at[0]; GUIDE.y = at[1]; GUIDE.fx = at[0]; GUIDE.fy = at[1]; GUIDE.tx = null; return GUIDE; }
@@ -3452,7 +3468,7 @@
     e.repath = (e.repath || 0) - dt;
     if (e.tx == null && e.repath <= 0) {
       e.repath=.35;
-      const path = Companion.route([e.x,e.y],[P.x,P.y],(x,y)=>!blocked(x,y,e));
+      const path = Companion.route([e.x,e.y],[P.x,P.y],(x,y)=>!blocked(x,y,e)&&world.venueRoofs.get(y*world.w+x)?.slot!=='dojo');
       if (path.length) { const p=path[0];e.dir=dirOf(p[0]-e.x,p[1]-e.y);e.tx=p[0];e.ty=p[1]; }
     }
     if (e.tx != null) {

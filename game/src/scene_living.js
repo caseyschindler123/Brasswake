@@ -80,10 +80,15 @@
   }
 
   const LIVING_NPCS = new WeakMap();
+  function publicNpcGround(m,e,i) {
+    const tile=m.t[i];
+    return tile===2||tile===3||tile===6&&(e.wander===3||m.regionalDecks?.has(i));
+  }
+
   function livingNpcPublic(e,state,x,y,occupied=false) {
     const m=state.map,i=y*m.w+x;
     if(x<1||y<1||x>=m.w-1||y>=m.h-1||Math.hypot(x-state.home[0],y-state.home[1])>8
-      ||m.solid[i]||![2,3,...(e.wander===3?[6]:[])].includes(m.t[i])
+      ||m.solid[i]||!publicNpcGround(m,e,i)
       ||(m.reg&&m.reg[i]!==e.r)||(m.venueRoofs&&m.venueRoofs.has(i))
       ||(m.doorApproaches&&m.doorApproaches.has(i)))return false;
     if(e.roam&&(x<e.roam[0]||y<e.roam[1]||x>e.roam[2]||y>e.roam[3]))return false;
@@ -101,7 +106,7 @@
       const steps=[[0,-1],[1,0],[0,1],[-1,0]];
       for(let n=0;n<4;n++){
         const [dx,dy]=steps[(n+state.seed%4)%4],xx=x+dx,yy=y+dy,next=yy*m.w+xx;
-        if(parent.has(next)||!livingNpcPublic(e,state,xx,yy))continue;
+        if(parent.has(next)||!livingNpcPublic(e,state,xx,yy)||!landmarkStepClear(m,x,y,xx,yy))continue;
         parent.set(next,i);queue.push(next);
       }
     }

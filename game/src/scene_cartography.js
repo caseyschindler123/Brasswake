@@ -63,7 +63,7 @@
         { p: 'mapmaker_stool', x: 1.6, y: 5.5 }, { p: 'chart_supply_' + r, x: shop.w - 1.7, y: 3.8 },
       ];
       const px = shop.x, py = shop.y;
-      const entity = (kind, dx, dy, fields) => addEnt(m, { kind, r, x: px + dx, y: py + dy, ...fields });
+      const entity = (kind, dx, dy, fields) => addEnt(m, { kind, r, x: px + dx, y: py + dy, venueId:shop.plan.id, ...fields });
       const ak = AD && AD.chars.extra.registrar;
       entity('cartographer', 4, 3, { ak, name: 'Cartographer', sub: shop.name,
         spr: folkSprite(ak, 'cartographer' + r, { apron: '#455e66' }) });

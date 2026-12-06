@@ -181,6 +181,8 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 ## Decision log
 
+- 2026-12-06 — First Steps placement audit, pending release. Physical courtyard and shared walls use the rendered wall edge where adjacent paving remains usable. Town placements and public walk routes account for walls, grades and connected approaches. [Audit coverage](plans/2026-12-06-first-steps-world-placement.md#full-placement-audit)
+
 - 2026-12-06 — First Steps, pending release. Surveyed surface foundations use the projected tile center for collision. Public bank signs and chart entries identify bank service, including Wool Bank in Haverly. Odalys meets townsfolk on Quay Street and has a persistent nearby nameplate in the training hall. [World placement plan](plans/2026-12-06-first-steps-world-placement.md)
 
 - 2026-12-06 — The regional release ships the eight measured towns and updates architects, roofs, windows, rooms and street signs. Owned grounds stay open, and old paid house, farm and stable records remain readable. [Verified release](RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion)

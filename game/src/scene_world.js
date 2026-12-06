@@ -121,7 +121,8 @@
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return true;
     for(const b of nearby){
-      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.regionalOutline||b.foundation;
+      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&b.surfaceCollision);
+      if(!shape)continue;
       if(!LandmarkFootprints.footClear(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed))return false;
     }
     return true;
@@ -130,7 +131,8 @@
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return null;
     for(const b of nearby){
-      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.regionalOutline||b.foundation;
+      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&b.surfaceCollision);
+      if(!shape)continue;
       const slide=LandmarkFootprints.footSlide(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed);
       if(slide)return slide;
     }
@@ -362,7 +364,7 @@
     const nearby=world.landmarkProximity?.get(P.y*world.w+P.x);
     if(nearby)for(const b of nearby){
       const x=P.fx-b.x+.5,y=P.fy-b.y+15/16;
-      for(const {a,b:end,front} of b.foundation.edges){
+      for(const {a,b:end,front} of b.foundation?.edges||[]){
         if(!front||x<a[0]||x>end[0])continue;
         const contact=a[1]+(x-a[0])*(end[1]-a[1])/(end[0]-a[0]);
         if(y>=contact)by=Math.max(by,b.by+1.1);

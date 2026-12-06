@@ -19,4 +19,26 @@ Label Haverly’s bank Wool Bank. Identify bank service on the public signs and 
 
 The phone captures use a browser viewport. Physical devices and the complete integrated first day remain outside this local verification.
 
+## Full placement audit
+
+Run `node test/audit-world-placement.cjs <report.json> [capture-directory]` from `game/` against a build served by `node test/server.js`. Use the same `BW_TEST_PORT` for both and set `BW_PLACEMENT_PHONE=1` for the 390 × 720 capture. Inspection hooks run exclusively in the script's disposable browser context.
+
+The audit checks authored surface spawns, home points, named venues, available patrol steps, public routes, upper rooms, cellar rooms, all dungeon floors, both dojo rosters and visiting fighters, the guided training-hall approach, and Marigold crew placements. For patrols it enumerates the local legal graph and calls the public-walk route builder. Camp checks include authored candidate spawns as well as the live encounter sample.
+
+The exterior sweep uses the rendered wall planes of all 272 seeded parcels. It also checks the shared renderer and collision trace for all 33 estate blueprints. It found 158 wall crossings in a first pass, chiefly at courtyards and tiled shared or recessed walls with usable paving on both sides. Collision now registers those rendered edges. Doorways use the existing apertures and the sweep leaves true open recesses intact.
+
+Brackwater’s candidate now stands on the connected market walk. Town pedestrians and specialists with obstructed or isolated placements use nearby approaches. Cinderwick and Highwatch Map Room staff now stand beside reachable floor cells. Public walk routes honor the physical wall and grade checks, and the companion waits outside the dojo. Humanoid encounter spawn selection requires room for a patrol step.
+
+The report lists ferry landings and seated residents separately. Four indoor staff members have usable approaches and no safe alternate patrol cell. The audit also tries gated dungeon approaches with their gate cells open. The live screenshots sample occlusion at flagged locations in both viewport sizes. The measurements cover one seeded world, bounded route graphs, and the listed quest and venue variants.
+
+### Final counts
+
+| Coverage | Result |
+| --- | --- |
+| Actor instances | 904 total, with 607 on the surface, 67 upstairs or in cellars, 134 in dungeons, 85 in dojo rosters and visitor variants, 10 across Marigold states, and one guide approach |
+| Homes and patrols | 278 homes, 413 wandering actors, and 259 stops from 93 public walkers. Five camps supplied 73 authored spawn options for eight humanoid groups |
+| Exceptions | 72 seated residents, eight ferry landings, four stationary indoor duties, and two dungeon approaches reachable after opening gates |
+| Seeded building exteriors | 272 parcels and 6,016 wall segments. Of 13,563 samples, 484 starts already overlapped collision. The remaining 13,079 could start and zero crossed a wall |
+| Estate outlines | 33 blueprints with 33 registered doors, 231 wall edges and 693 blocked crossing samples |
+
 The Coordinator owns the integrated playthrough and release verification.
