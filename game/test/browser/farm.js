@@ -274,9 +274,13 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
     await expect.poll(()=>page.evaluate(({ridden,breed})=>{
       const {world,draw,P}=Scene.debug();
       const pony=world.ents.find(e=>e.kind==='farmwild'&&e.species==='pony');
-      const dir=P.d8||0, rider=P.spr?.idle8?.[dir]?.[0];
-      const frame=ridden?rider&&MountView.frame(rider,{direction:dir,breed}):
-        pony&&MountView.horse({direction:{f:0,dl:1,l:2,ul:3,b:4,ur:5,s:6,dr:7}[pony.dir],breed,saddled:false});
+      const vectors=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]];
+      const physical = ridden ? P.d8||0 : ({f:0,dl:1,l:2,ul:3,b:4,ur:5,s:6,dr:7}[pony?.dir] ?? 0);
+      const [x,y]=Scene.projectHeading(...vectors[physical]);
+      const direction=(Math.round(Math.atan2(-x,y)/(Math.PI/4))+8)%8;
+      const rider=P.spr?.idle8?.[direction]?.[0];
+      const frame=ridden?rider&&MountView.frame(rider,{direction,breed}):
+        pony&&MountView.horse({direction,breed,saddled:false,moving:pony.tx!=null,distance:pony.wd});
       if(!frame||frame.pendingParts)return false;
       const g=document.querySelector('#stage canvas.game').getContext('2d'), original=g.drawImage;
       let matched=false;
