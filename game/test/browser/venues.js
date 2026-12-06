@@ -695,9 +695,12 @@ test('venues · Odalys is reachable outdoors and keeps her nameplate in the dojo
   await frame.waitForTimeout(5200);
   await expect(plate).toBeVisible();
   await screenshot(page,info,'odalys-dojo');
-  await plate.click();
-  await require('./first-day-helper').speech(frame,'#say [data-a=intropractice]');
-  await expect(frame.locator('#enc')).toContainText('A safe first ability');
+  if(info.project.use.hasTouch)await plate.tap();
+  else await plate.click();
+  const encounter=frame.locator('#enc');
+  await expect(encounter.getByRole('heading',{name:'Training dummy'})).toBeVisible();
+  await encounter.getByRole('button',{name:'Spark',exact:true}).click();
+  await expect(encounter.getByText('Show the name of every item in items.',{exact:true})).toBeVisible();
 });
 
 const townWalks=[{

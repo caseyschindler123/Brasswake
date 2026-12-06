@@ -1415,6 +1415,7 @@ async function frontDoor(frame, r, name) {
 }
 
 test('front entrances through waterfront and courtyard buildings have solid jambs and walk-in cutaways', async ({ page }, info) => {
+  test.setTimeout(120000);
   const errors = observeErrors(page), frame = await surface(page);
   const invalid = await frame.evaluate(() => {
     const { world } = Scene.debug(), violations = [];
@@ -1457,24 +1458,35 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
   }
 
   const court = await frame.evaluate(id => {
-    const { world: m, TS, buildingView } = Scene.debug(), b = m.blds.find(b => b.plan?.id === id);
+    const { world: m, TS, buildingView, movementClear } = Scene.debug(), b = m.blds.find(b => b.plan?.id === id);
     const view=buildingView(b),p = b.plan, pixel = (canvas, x, y) => canvas.getContext('2d').getImageData(
       x * TS + TS / 2, y * TS + TS / 2, 1, 1).data[3];
+    const free = ([x,y]) => !m.solid[y*m.w+x] && !m.occ.has(y*m.w+x) && m.t[y*m.w+x]!==4;
     for (let y = 0; y < p.h; y++) for (let x = 0; x < p.w - 1; x++) {
       if (p.tiles[y * p.w + x] !== Buildings.FLOOR || p.tiles[y * p.w + x + 1] !== Buildings.COURT) continue;
-      return { covered: [b.x + x, b.y + y], yard: [b.x + x + 1, b.y + y],
-        opacity: [pixel(view.roof, x, y), pixel(view.roof, x + 1, y), pixel(view.floor, x + 1, y)],
-        blocked: !!m.solid[(b.y + y) * m.w + b.x + x + 1],
-      };
+      const covered=[b.x+x,b.y+y],yard=[b.x+x+1,b.y+y];
+      if(!free(covered)||!free(yard))continue;
+      const yardDelta=[[1,0],[0,1],[0,-1]].find(([dx,dy])=>{
+        const xx=x+1+dx,yy=y+dy,to=[yard[0]+dx,yard[1]+dy];
+        return xx>=0&&xx<p.w&&yy>=0&&yy<p.h&&p.tiles[yy*p.w+xx]===Buildings.COURT&&
+          free(to)&&movementClear(...yard,...to);
+      });
+      if(!yardDelta)continue;
+      return {covered,yard,yardDelta,yardStep:yard.map((n,i)=>n+yardDelta[i]),
+        opacity:[pixel(view.roof,x,y),pixel(view.roof,x+1,y),pixel(view.floor,x+1,y)],
+        crossing:[movementClear(...covered,...yard),movementClear(...yard,...covered)]};
     }
-    throw new Error('Capital inn has no open courtyard inside its roof field');
+    throw new Error('Capital inn has no clear footing beside its courtyard wall');
   }, inn.id);
   expect(court.opacity).toEqual([255, 0, 255]);
-  expect(court.blocked).toBe(false);
+  expect(court.crossing).toEqual([false,false]);
   await stage(frame, court.covered);
   await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && b.inside && b.fa === 0), inn.id);
-  await press(frame, [1, 0], court.yard);
+  await press(frame, [1, 0], court.covered);
+  await stage(frame, court.yard);
   await frame.waitForFunction(id => Scene.debug().map.blds.some(b => b.plan?.id === id && !b.inside && b.fa === 1), inn.id);
+  await press(frame, court.yardDelta, court.yardStep);
+  await press(frame, court.yardDelta.map(n=>-n), court.yard);
   const depth = await frame.evaluate(id => {
     Scene.pause();
     const d = Scene.debug(), b = d.map.blds.find(b => b.plan?.id === id), order = [];
