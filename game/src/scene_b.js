@@ -529,15 +529,16 @@
   function mirroredHuman(c){let mirror=HUMAN_MIRRORS.get(c);if(!mirror){mirror=flipC(c);HUMAN_MIRRORS.set(c,mirror);}return mirror;}
   let drawingNpcFrames = false;
   const FACING_D8 = { f: 0, dl: 1, l: 2, ul: 3, b: 4, ur: 5, s: 6, dr: 7 };
-  function npcPose(e, projected=false) {
+  function npcPose(e, projected=false, now=performance.now()) {
     const moving = e.tx != null;
     const fixedSeat = e.venueSeated && projected &&
       (e.venueFloor?.building.enter || world.venueRoofs.get(e.y*world.w+e.x)?.enter ||
         world.landmarkCells.get(e.y*world.w+e.x)?.measured);
     const still = fixedSeat ? FACING_D8[e.venueActivity || e.dir] ?? 0 :
       venueIdleFacing(e,e.npcFacing ?? FACING_D8[e.dir] ?? 0);
-    const now = performance.now();
-    const action = e.react?.until > now ? e.react : e.attack?.until > now ? e.attack : null;
+    const usualAction = e.react?.until > now ? e.react : e.attack?.until > now ? e.attack : null;
+    const drill = !usualAction && dojoDrillPose(e,now);
+    const action = usualAction || drill;
     const windup = e.combat?.windup > 0 && e.chase;
     let physical = still;
     if (action?.facing != null) physical = action.facing;
@@ -558,7 +559,7 @@
         return {direction, row:19, frame, source, flip, scale, lean};
       }
       if (action) {
-        frame = clamp(Math.floor((1 - (action.until - now) / action.duration) * frames), 0, frames - 1);
+        frame = drill?.frame ?? clamp(Math.floor((1 - (action.until - now) / action.duration) * frames), 0, frames - 1);
         return {direction, row:action.row, frame, source, flip, scale, lean};
       }
       if (e.venueSeated && !moving) row = 23;
@@ -619,8 +620,8 @@
     if (mirror) release(mirror);
     release(canvas);
   }
-  function npcDraw(e, bx, by, sort, list) {
-    const pose = npcPose(e,!!tallyView);
+  function npcDraw(e, bx, by, sort, list, now) {
+    const pose = npcPose(e,!!tallyView,now);
     // The world-space camera rectangle includes the corners outside a diamond view.
     // Test the entire uncropped costume cell before requesting an animated pose.
     if(tallyView&&AD.painted&&!e.mounted&&!(npcLabelTimes.get(e)>performance.now())&&!bars.some(b=>b.e===e)){
@@ -2865,7 +2866,7 @@
         list.push([depth-.1,shadow,bx-lw(shadow)/2,by-2]);
       }
       if(!me && drawIllustrated(e,bx,by,depth,now,list)) return;
-      if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list);return;}
+      if(e.npcLook){npcDraw(e,bx,by,depth+(bars.some(b=>b.e===e)?4000:0),list,now);return;}
       if(pastureHorse(e)){
         const horse=pastureFrame(e,tallyView?tallyFacing(FACING_D8[e.dir]??0):FACING_D8[e.dir],e.tx!=null);
         if(!horse)return;
@@ -2957,7 +2958,7 @@
       }
       if(tallyView&&e.measuredFitting){tallyStreetLayer(list,e.measuredFitting,[e.x,e.y,1,1],e);continue;}
       if(diagonalHouseholds&&e.kind==='farmplot'&&e.crop&&e.obj?.c){householdCropLayers(e,list,ox0,oy0);continue;}
-      ent(e);if(tallyView){tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT);townWindowCapture(e,list,start);} }
+      ent(e);if(tallyView){tallyActorLayers(e,list,start,false,(e.venueFloor?.floor||0)*VENUE_STOREY_HEIGHT,now);townWindowCapture(e,list,start);} }
     const heroStart=list.length;
     if (!frame) {
       if(P.spr&&P.spr.doll&&!(host.mounted&&host.mounted()))list.push([heroDepth-1,humanShadow(),P.fx*T+2,P.fy*T+14-lift]);
@@ -3865,6 +3866,50 @@
   }
 
   const HUMAN_ATTACK_ROWS = {swing:10, thrust:13, cast:16, spell:16};
+  const DOJO_DRILL_CONTACT_FRAME = 3;
+
+  function playDojoDrill(attacker,defender) {
+    faceActor(attacker,defender.fx-attacker.fx,defender.fy-attacker.fy);
+    faceActor(defender,attacker.fx-defender.fx,attacker.fy-defender.fy);
+    const drill={attacker,defender,start:Infinity};
+    attacker.dojoDrill=defender.dojoDrill=drill;
+    // Start the shared clock only once both painted action sheets are ready.
+    const ready=(actor,partner,row,frame)=>{
+      const look=actor.npcLook,state=PaintedCharacterView.state(look,row);
+      const direction=tallyFacing(npcFacingTarget(actor,partner));
+      const action=PaintedTwoBody.actionSource(AD.twoBodyMovement,fittedBodyLook(look),state,direction,frame);
+      const bank=paintedBody(look).states[state];
+      const files=action ? [action.file] : [bank.file];
+      if(action&&(PaintedTwoBody.outfit(look)!=='tunic'||look.enemyFinish))files.push(bank.file);
+      return files.map(file=>paintedAsset(file).p);
+    };
+    if(AD?.painted&&attacker.npcLook&&defender.npcLook)
+      Promise.all([...ready(attacker,defender,13,DOJO_DRILL_CONTACT_FRAME),...ready(defender,attacker,20,0)]).then(results=>{
+        if(results.every(Boolean)&&attacker.dojoDrill===drill)drill.start=performance.now();
+      });
+    return () => {
+      for(const e of [attacker,defender])if(e.dojoDrill===drill)delete e.dojoDrill;
+    };
+  }
+
+  function dojoDrillPose(e,now) {
+    const drill=e.dojoDrill;
+    if(!drill||!e.spar||e.busy||drill.attacker.busy||drill.defender.busy)return null;
+    const phase=(now-drill.start)/900;
+    if(phase<0||phase>=1)return null;
+    const frames=AD.painted.actions||12;
+    const contact=DOJO_DRILL_CONTACT_FRAME/frames;
+    if(e===drill.attacker){
+      // The first extension makes contact. Yield quickly so the deeper
+      // frame that follows leaves room for the defender's recoil.
+      const reach=phase<contact?.15*(phase/contact)**2:.15*(1-(phase-contact)/(1-contact))**5;
+      return {row:13,frame:Math.floor(phase*frames),push:reach};
+    }
+    if(phase<contact)return null;
+    const release=(phase-contact)/(1-contact);
+    return {row:20,frame:Math.min(frames-1,Math.floor(release*frames)),
+      push:-.055*Math.sin(Math.PI*release)};
+  }
 
   function playHumanAction(actor, target, action, duration) {
     const e = who(actor);
@@ -3990,5 +4035,5 @@
     startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
-    hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], playHumanAction };
+    hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], playHumanAction, playDojoDrill };
 })();

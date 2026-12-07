@@ -387,6 +387,10 @@
 }
 ```
 
+## Ambient dojo partner contact
+
+Ambient dojo partners use the shared one-hand thrust and hit poses for an unarmed drill. The first upper-body contact is on zero-based thrust frame 3, when the partner starts the hit pose. Both sprites settle back to guard as the hand retracts. The planted floor cells remain occupied throughout, and the rendered position carries the shadow and pick bounds. See the [ambient dojo contact plan](../plans/2026-12-07-ambient-dojo-contact.md) for the eight-hall checks.
+
 ## Polearm attack
 
 ```json

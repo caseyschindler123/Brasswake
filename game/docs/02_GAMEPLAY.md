@@ -372,7 +372,7 @@ Duskflower petals dye clothing violet. Glassbell flowers reveal nearby tracks fo
 
 Each town’s master offers a ranked live bout. A character earns the next bout by winning the previous town’s rank, starting with Hesper Coyle in Tallyport. The character starts at full strength, uses equipped attacks and carried healing supplies, and regains their original resources on leaving. The first victory records a personal rank. The main character presents the first seven Trial marks and the Aldermoot rank to enter the Grand Audit. Existing Council winners keep their record. The SQL tournament and its household prizes use their own qualification. [Regional progression and release checks](plans/2026-12-01-eight-region-hunting-release.md)
 
-- **In every town:** sparring students, practice dummies, bouts you can watch, and lessons. Sparring students face their partner and alternate human attack and recoil animations.
+- **In every town:** sparring students, practice dummies, bouts you can watch, and lessons. Ambient partners face one another on adjacent tiles and trade controlled jabs. The defender recoils when the hand reaches the upper body, and both return to guard.
 - **Tournament:** 16 seats, 15 × circle gold to enter, 4 bouts, then the master spars you for the prize.
   - Opponents answer in (22,000 + 900 × answer length) ms × [1.6, 1.4, 1.25, 1.1, 0.95] by bout.
   - Their chance of a wrong query by bout: [0.4, 0.32, 0.25, 0.18, 0.12].
@@ -469,6 +469,7 @@ A new main character is hauled aboard the Marigold after choosing their name, fo
 
 ## Decision log
 
+- 2026-12-07. Give [ambient dojo partners](plans/2026-12-07-ambient-dojo-contact.md) legal adjacent ring positions and time the recoil to the painted hand contact.
 - 2026-12-07. Player furnishings start new houses empty, preserve old furnished rooms and let characters place their own inventory. Confirm the placement against usable floor, wall or support space before taking items from the Bag.
 
 - 2026-12-06. First Steps teaches the manifest query aboard the Marigold, introduces basic selection through a dojo match and keeps the required return and entrance guardian within the taught forms. Implemented locally. [First Steps SQL plan](plans/2026-12-06-first-steps-sql.md), [Guided return plan](plans/2026-12-06-first-steps-guided-return.md)

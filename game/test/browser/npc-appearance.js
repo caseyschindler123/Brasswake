@@ -483,6 +483,107 @@ test('world conversations page long speech and leave every reply reachable in a 
   await expect(frame.locator('#view')).toContainText('SQL concepts');
 });
 
+test('ambient dojo jabs reach both ways on the painted contact frame', async ({page},info)=>{
+  test.setTimeout(120000);
+  if(info.project.use.hasTouch)await page.setViewportSize({width:390,height:720});
+  const errors=observeErrors(page),frame=await scene(page,'tallyport');
+  const results=await frame.evaluate(async()=>{
+    __bw.S.gd=99;
+    const canvas=document.querySelector('#stage canvas.game'),ctx=canvas.getContext('2d');
+    const sample=(scene,pair,time)=>{
+      const clock=performance.now,draw=ctx.drawImage;
+      performance.now=()=>time;
+      const poses=pair.map(e=>scene.npcPose(e,true,time));
+      const images=poses.map((pose,i)=>scene.npcFrame(pair[i].npcLook,pose));
+      const boxes=[];
+      ctx.drawImage=function(image,x,y,w,h){
+        const i=images.indexOf(image);
+        if(i>=0&&Number.isFinite(h))boxes[i]=[x,y,w,h];
+        return draw.apply(this,arguments);
+      };
+      try{scene.draw();}finally{ctx.drawImage=draw;performance.now=clock;}
+      if(images.some((im,i)=>!im||im.pendingParts||!boxes[i]||im.gaitFrame!==poses[i].frame))
+        return {ready:false};
+      const edges=images.map((im,i)=>{
+        const [x,y,w,h]=boxes[i],rows=new Map();
+        const pixel=im.getContext('2d').getImageData(0,0,im.width,im.height).data;
+        for(let j=0;j<im.height;j++)for(let k=0;k<im.width;k++){
+          if(pixel[(j*im.width+k)*4+3]<=180)continue;
+          const row=Math.floor(3*(y+j*h/im.height)),px=x+k*w/im.width;
+          const edge=rows.get(row)||[Infinity,-Infinity];
+          edge[0]=Math.min(edge[0],px);
+          edge[1]=Math.max(edge[1],px);
+          rows.set(row,edge);
+        }
+        return rows;
+      });
+      const shared=[...edges[0].keys()].filter(y=>edges[1].has(y));
+      const top=Math.min(...shared),height=Math.max(...shared)-top;
+      // Only compare shared upper-body scanlines. Foot and shadow overlap
+      // cannot count as a landed jab.
+      const gap=Math.min(...shared.filter(y=>y>=top+.15*height&&y<=top+.58*height)
+        .map(y=>edges[1].get(y)[0]-edges[0].get(y)[1]));
+      return {ready:true,gap,rows:poses.map(p=>p.row),frames:poses.map(p=>p.frame),
+        directions:poses.map(p=>p.direction)};
+    };
+    const samples=[];
+    for(let region=1;region<=8;region++){
+      Scene.enterHall(region);
+      __bw.pauseSparring(true);
+      const scene=Scene.debug(),pair=Scene.ents().filter(e=>e.spar);
+      if(pair.length!==2)throw Error('Missing drill pair in dojo '+region);
+      const stage=pair.map(e=>[e.x,e.y,e.fx,e.fy]);
+      const occupied=pair.every(e=>{
+        const i=e.y*scene.world.w+e.x;
+        return !scene.world.solid[i]&&scene.world.occ.get(i)===e;
+      });
+      for(let attacker=0;attacker<2;attacker++){
+        const actor=pair[attacker],cancel=Scene.playDojoDrill(actor,pair[1-attacker]);
+        try{
+          const drill=actor.dojoDrill,until=performance.now()+5000;
+          let readings;
+          do{
+            await new Promise(resolve=>requestAnimationFrame(resolve));
+            if(Number.isFinite(drill.start))
+              readings=[180,226,600].map(ms=>sample(scene,pair,drill.start+ms));
+            if(performance.now()>until)throw Error('Drill art did not load in dojo '+region);
+          }while(!readings?.every(s=>s.ready));
+          const positions=pair.map(e=>[e.x,e.y,e.fx,e.fy]);
+          samples.push({region,attacker,occupied,stage,positions,readings});
+        }finally{cancel();}
+      }
+    }
+    const tallyport=Scene.enterHall(1);
+    Scene.enterHall(2);
+    const entrance=[tallyport.x+5,tallyport.y+4];
+    Scene.load(entrance,1);
+    const player=Scene.debug().P;
+    const alternate=Scene.ents().filter(e=>e.spar).map(e=>[e.x,e.y]);
+    return {samples,entrance,player:[player.x,player.y],alternate};
+  });
+  expect(results.samples).toHaveLength(16);
+  for(const {region,attacker,occupied,stage,positions,readings:[windup,contact,recover]} of results.samples){
+    const label='Dojo '+region+', student '+attacker;
+    expect(occupied,label).toBe(true);
+    expect(stage[1].slice(0,2),label).toEqual([stage[0][0]+1,stage[0][1]-1]);
+    expect(positions,label).toEqual(stage);
+    expect(windup.rows[1-attacker],label).toBe(-1);
+    expect(contact.directions,label).toEqual([6,2]);
+    expect([contact.rows[attacker],contact.frames[attacker]],label).toEqual([13,3]);
+    expect([contact.rows[1-attacker],contact.frames[1-attacker]],label).toEqual([20,0]);
+    expect(windup.gap,label).toBeGreaterThan(8);
+    expect(contact.gap,label).toBeLessThanOrEqual(3.5);
+    expect(contact.gap,label).toBeGreaterThan(-7);
+    expect(recover.gap,label).toBeGreaterThan(8);
+  }
+  expect(results.player).toEqual(results.entrance);
+  expect(results.alternate).toEqual([
+    [results.entrance[0]+1,results.entrance[1]],
+    [results.entrance[0]+2,results.entrance[1]-1],
+  ]);
+  expect(errors).toEqual([]);
+});
+
 test('dojo fighters reuse their walking outfits while sparring', async ({ page }, info) => {
   if (info.project.use.hasTouch) await page.setViewportSize({width:390,height:720});
   const errors = observeErrors(page), frame = await scene(page, 'dojo');

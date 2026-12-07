@@ -2696,7 +2696,7 @@
     const M = Dojo.MASTERS[r - 1], st = Dojo.STUDENTS(r), b = S.djb && S.djb.r === r ? S.djb : null, intro = r === 1 && ['odalys','page'].includes(gid()), out = [];
     out.push(dojoEnt(M, 'master', 6, 1, { sub: 'Master of the dojo' }));
     if (intro) { out.push(dojoEnt(st[0], 'student', 9, 4, { i: 0 }), dojoEnt(st[1], 'student', 10, 3, { i: 1 }), dojoEnt(Dojo.ODALYS, 'odalys', 6, 3, { sub: 'First Circle master' }), { kind: 'dummy', i: 9, x: 6, y: 4, name: 'Training dummy', sub: 'Odalys’s', ok: 'dj_dummy' }); }
-    else { out.push(dojoEnt(st[0], 'student', 5, 4, { i: 0, npcFacing: 6, spar: 1 }), dojoEnt(st[1], 'student', 8, 4, { i: 1, npcFacing: 2, spar: 1 })); }
+    else { out.push(dojoEnt(st[0], 'student', 5, 4, { i: 0, spar: 1 }), dojoEnt(st[1], 'student', 6, 3, { i: 1, spar: 1 })); }
     out.push(dojoEnt(st[2], 'student', 9, 3, { i: 2 }));
     if (b && !b.out) { out.push(dojoEnt(Dojo.RIVAL, 'sorrel', 5, 5)); const tv = Dojo.TRAVEL[b.trav]; out.push(dojoEnt(tv, 'traveler', 3, 3, { i: b.trav })); }
     if (r > 1 && DJ(r - 1).sorrel && Dojo.NOTES[r - 2]) out.push({ kind: 'rnote', x: 4, y: 5, name: 'A note on a post', sub: 'Pinned with a dagger', ok: 'dj_note' });
@@ -2780,11 +2780,16 @@
     if (sparPaused || DU) return;
     const pair = Scene.ents().filter(actor => actor.spar);
     if (pair.length < 2) return;
+    if (SB || Q || F || pair.some(actor => actor.busy)) {
+      cancelAmbientStrike?.();
+      cancelAmbientStrike = null;
+      return;
+    }
     const tick = SPN++ % 40;
     if (tick !== 0 && tick !== 20) return;
     const attacker = tick === 0 ? 0 : 1;
     cancelAmbientStrike?.();
-    cancelAmbientStrike = timedSparStrike(pair[attacker], pair[1 - attacker], 'attack', null, 1120);
+    cancelAmbientStrike = Scene.playDojoDrill(pair[attacker], pair[1 - attacker]);
   }
 
   function timedSparStrike(attacker, defender, action, onLand, duration) {

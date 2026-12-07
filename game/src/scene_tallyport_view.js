@@ -189,13 +189,19 @@
     const reach=.58*push*push;
     return [(opponent.fx-e.fx)*reach,(opponent.fy-e.fy)*reach];
   }
-  function tallyActorLayers(e,list,start,me,legacyLift) {
+  function tallyActorLayers(e,list,start,me,legacyLift,now) {
     const estate=!me&&tallyView.householdWindows?householdActorHome(e):null;
     const grade=map===world?regionalElevation(map,e.fx,e.fy):0;
     const height=e.venueFloor?tallyElevation(e.venueFloor):estate?.householdEntry?.deck||0;
     const z=me?tallyPlayerElevation():grade+height;
     const x=e.pool?.x??e.fx+(e.ax||0)+.5,y=e.pool?.y??e.fy+(e.ay||0)+.5;
-    const [dx,dy]=lessonLunge(e),groundX=x+dx,groundY=y+dy;
+    const drill=!me&&e.spar&&e.dojoDrill;
+    const partner=drill&&(e===drill.attacker?drill.defender:drill.attacker);
+    const stance=.235+(dojoDrillPose(e,now)?.push||0);
+    const [dx,dy]=partner&&!e.busy&&!partner.busy&&!(e.attack?.until>now)&&!(e.react?.until>now)
+      ? [(partner.fx-e.fx)*stance,(partner.fy-e.fy)*stance]
+      : lessonLunge(e);
+    const groundX=x+dx,groundY=y+dy;
     const oldX=x*T,oldY=e.pool?y*T:(e.fy+(e.ay||0))*T+15-legacyLift;
     const scale=e.npcLook||me ? 1+(TALLY_ADULT_SCALE-1)*tallyView.weight : 1;
     const upper=me?revealedVenue():e.venueFloor;

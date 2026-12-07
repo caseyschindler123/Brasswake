@@ -442,7 +442,30 @@
       if(world.occ.get(i)===e)world.occ.delete(i);
       return false;
     });
-    for(const actor of fill)dojoActor(b,actor,true);
+    for(const actor of fill.filter(e=>!e.spar))dojoActor(b,actor,true);
+    const pair=fill.filter(e=>e.spar);
+    if(pair.length!==2){
+      for(const actor of pair)dojoActor(b,actor,true);
+      return;
+    }
+    const [first,second]=pair;
+    const spots=[[first.x,first.y],[6,4],[5,5]].find(([x,y])=>
+      [[x,y],[x+1,y-1]].every(([lx,ly])=>{
+        const [xx,yy]=dojoAt(b,lx,ly),index=yy*world.w+xx;
+        if(P.x===xx&&P.y===yy||world.occ.has(index)||world.solid[index])return false;
+        if(!b.measured)return Buildings.walkable(b.plan,lx,ly);
+        const at=measuredDojoPosition(b,lx,ly);
+        return at[0]===xx&&at[1]===yy;
+      }));
+    if(spots){
+      const [x,y]=spots;
+      const a=dojoActor(b,{...first,x,y},true), c=dojoActor(b,{...second,x:x+1,y:y-1},true);
+      faceActor(a,1,-1);
+      faceActor(c,-1,1);
+    }else{
+      // Keep both teachers available when the drill stance is occupied.
+      for(const actor of pair)dojoActor(b,{...actor,spar:0},true);
+    }
   }
   function updateDojo() {
     const b=currentDojo();
