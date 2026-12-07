@@ -243,15 +243,26 @@ test('four additional painted weapons equip from normal loot and show their own 
       return draw.call(this,image,...args);
     };
     try{
-      for(const [n,role] of [[28,'swords'],[29,'fencing'],[30,'swords'],[31,'fencing']]){
+      const {S,ACT,HOST,makeItem}=__bw;
+      const loot=[[28,'swords'],[29,'fencing'],[30,'swords'],[31,'fencing']].map(([n,role])=>{
         let item;
-        for(let i=0;i<256&&item?.v!==n;i++)item=__bw.makeItem('epic',6,'weapon',role);
+        for(let i=0;i<256&&item?.v!==n;i++)item=makeItem('epic',6,'weapon',role);
         if(item.v!==n)throw Error('Loot did not produce '+n);
-        __bw.S.inv.push(item);
-        __bw.ACT.equip({id:item.id});
-        const live=__bw.HOST.app(),id='w'+n,entry=ArtData.reviewedArmory.entries[id];
+        return item;
+      });
+      const requirement=Math.max(...loot.map(item=>AdvancementRewards.equipLevel(item,EquipmentRules.materialOf(item))));
+      const current=CharacterLevels.view(S);
+      if(!current.ok)throw Error('Invalid armory fixture character');
+      if(current.level<requirement)S.progression.xp=CharacterLevels.table[requirement-1].totalXp;
+      const advanced=CharacterLevels.view(S);
+      if(!advanced.ok||advanced.level<requirement)throw Error('Armory fixture does not meet the loot level requirement');
+      for(const item of loot){
+        const n=item.v;
+        S.inv.push(item);
+        ACT.equip({id:item.id});
+        const live=HOST.app(),id='w'+n,entry=ArtData.reviewedArmory.entries[id];
         const appearance={...live,key:'armory-source-'+n,weaponMaterial:null};
-        if(live.wpn!==n||live.gear.weapon!==id||!PaintedGear.icon(item))throw Error('Inventory binding '+n);
+        if(S.eq.weapon!==item.id||live.wpn!==n||live.gear.weapon!==id||!PaintedGear.icon(item))throw Error('Inventory binding '+n);
         const cv=Object.assign(document.createElement('canvas'),{width:300,height:450});
         for(let k=0;k<160&&!Scene.drawDoll(cv,appearance);k++)await new Promise(ok=>setTimeout(ok,15));
         if(!pixels.has(entry.rect.join(',')))failures.push(id+'/doll');

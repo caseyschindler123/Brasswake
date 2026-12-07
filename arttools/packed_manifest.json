@@ -23362,38 +23362,38 @@
   },
   {
     "path": "art/human-actions/direction-twohand-man-1-tunic-leather-fit.webp",
-    "size": 30612,
-    "sha256": "caed791ac86f187db1033603e9e63fec95ad811c28d3e9f1699ff1915b1aa2c6",
+    "size": 27160,
+    "sha256": "45201cfebd3387322b4cdb47c6abaa52a899d5c37c19747a7ad0dbd13dcc64ca",
     "dimensions": [
-      132,
-      304
+      126,
+      278
     ]
   },
   {
     "path": "art/human-actions/direction-twohand-man-1-tunic-mail-fit.webp",
-    "size": 31714,
-    "sha256": "43c6ad97b8fc762ad8a586b7387899e82b3bca8cf68e5251e5fe7412c349a2d8",
+    "size": 28622,
+    "sha256": "dd09abb0d9509e4506fe1491ae401eb55acad122943ffdf045abcd2a297f3938",
     "dimensions": [
-      132,
-      304
+      126,
+      278
     ]
   },
   {
     "path": "art/human-actions/direction-twohand-man-1-tunic-robe-fit.webp",
-    "size": 35010,
-    "sha256": "61f472dd1d92a15f08bcd92ac1dff907b08a613073a27649d4cd48e98cdf1504",
+    "size": 31782,
+    "sha256": "9313e85e42efdbb0efd1ac97d94a44e5d17164dff1e41c9409ec3b52f06a4bda",
     "dimensions": [
-      132,
-      304
+      126,
+      278
     ]
   },
   {
     "path": "art/human-actions/direction-twohand-man-1-tunic.webp",
-    "size": 31404,
-    "sha256": "9e52f88957c2c57851e7c8af5dca93e3d76acae7e7cae26a011e590bd01f2a7e",
+    "size": 27816,
+    "sha256": "0f11d222b304d088d753273f9f29f8a647eec91d28303645bbb19e2fdbe329a0",
     "dimensions": [
-      132,
-      304
+      126,
+      278
     ]
   },
   {

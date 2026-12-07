@@ -268,14 +268,25 @@ for(let sex=0;sex<2;sex++)for(let build=0;build<3;build++)for(const batch of war
    c.remove();
    for(const [j,[state,row,wpn=-1,wkind='',shield=-1]]of cases.entries()){
     const a={...appearance,wpn,wkind,shield,style:row===16?'cast':row===13?'thrust':'swing',gear:PaintedGear.resolve({wpn,shieldIndex:shield})};a.key=JSON.stringify(a);
-    const pose={row,source:0,frame:0},deadline=performance.now()+5000;let im;
-    while(((im=npcFrame(a,pose))?.gait!==state||im?.pendingParts)&&performance.now()<deadline)await new Promise(requestAnimationFrame);
-    if(im?.gait!==state)throw Error('State failed to load: '+state);
+    const illustrated=row>=10&&row<23;
     const n=['walk','run'].includes(state)?24:['idle','sit'].includes(state)?1:ArtData.painted.actions;
-    for(let source=0;source<ArtData.painted.directions;source++)for(let k=0;k<n;k++){
-     const image=npcFrame(a,{source,row,frame:k});checked++;
-     if(!image||image.gait!==state||image.gaitFrame!==k||image.width<=0||image.width>=256||image.height<=0||image.height>=256||!image.anchor.every(Number.isFinite)||(['walk','run'].includes(state)&&image.feet.length!==2))failures.push({outfit,state,source,k});
-     if(g&&[0,2,4].includes(source)&&k===Math.floor((n-1)/2)){const x=column*160+[0,2,4].indexOf(source)*53+26,y=250+j*100+90;g.drawImage(image,x-image.originX,y-image.originY);}
+    const isReady=(image,frame)=>image&&image.gait===state&&image.gaitFrame===frame&&
+      !image.pendingParts&&(!illustrated||image.illustratedAction);
+    for(let source=0;source<ArtData.painted.directions;source++){
+     // Illustrated actions load a different page for each bearing. Wait for this
+     // bearing's real first cel before inspecting the rest of its playback slots.
+     const pose={row,source,frame:0},deadline=performance.now()+5000;
+     let first=npcFrame(a,pose);
+     while(!isReady(first,0)&&performance.now()<deadline){
+      await new Promise(requestAnimationFrame);
+      first=npcFrame(a,pose);
+     }
+     if(!isReady(first,0))throw Error(`Painted frame did not load: outfit ${outfit}, ${state}, bearing ${source}`);
+     for(let k=0;k<n;k++){
+      const image=k===0?first:npcFrame(a,{source,row,frame:k});checked++;
+      if(!isReady(image,k)||image.width<=0||image.width>=256||image.height<=0||image.height>=256||!image.anchor.every(Number.isFinite)||(['walk','run'].includes(state)&&image.feet.length!==2))failures.push({outfit,state,source,k});
+      if(g&&[0,2,4].includes(source)&&k===Math.floor((n-1)/2)&&image?.width>0&&image.height>0){const x=column*160+[0,2,4].indexOf(source)*53+26,y=250+j*100+90;g.drawImage(image,x-image.originX,y-image.originY);}
+     }
     }
     if(g){g.fillStyle='#302a21';g.fillText(state,column*160+3,262+j*100);}
    }

@@ -192,7 +192,25 @@ test('painted release · representative equipment and battle attachments survive
  });
  expect(result).toMatchObject({frames:24,missing:[],directions:8,actions:12,gear:{weapon:'w27',head:'head-2',hands:'hands-plated',feet:'feet-riding',cloak:'cloak-travelling'}});
  const file=info.outputPath('painted-release-fit.png');await fs.writeFile(file,Buffer.from(result.image.split(',')[1],'base64'));await info.attach('painted-release-fit',{path:file,contentType:'image/png'});
- const equipped=await page.evaluate(()=>{Dev.skills({archery:80});Dev.grant({weapon:'archery',rarity:'legendary',tier:8,variant:27});for(const slot of ['armor','head','hands','feet','cloak'])Dev.grant({slot,rarity:'epic',tier:8});return __bw.HOST.app().gear;});expect(equipped.weapon).toBe('w27');for(const slot of ['head','hands','feet','cloak'])expect(equipped[slot]).toBeTruthy();
+ const equipped=await page.evaluate(()=>{
+  Dev.skills({archery:80});
+  const slots=['weapon','armor','head','hands','feet','cloak'];
+  const items=slots.map(slot=>Dev.grant(slot==='weapon'
+    ? {slot,weapon:'archery',rarity:'legendary',tier:8,variant:27,equip:false}
+    : {slot,rarity:'epic',tier:8,equip:false}));
+  const {S,ACT,HOST}=__bw;
+  const requirement=Math.max(...items.map(item=>AdvancementRewards.equipLevel(item,EquipmentRules.materialOf(item))));
+  const current=CharacterLevels.view(S);
+  if(!current.ok)throw Error('Invalid equipment fixture character');
+  if(current.level<requirement)S.progression.xp=CharacterLevels.table[requirement-1].totalXp;
+  const advanced=CharacterLevels.view(S);
+  if(!advanced.ok||advanced.level<requirement)throw Error('Equipment fixture does not meet the granted items’ level requirement');
+  for(const item of items)ACT.equip({id:item.id});
+  return {gear:HOST.app().gear,missing:items.filter(item=>S.eq[item.slot]!==item.id).map(item=>item.slot)};
+ });
+ expect(equipped.missing).toEqual([]);
+ expect(equipped.gear.weapon).toBe('w27');
+ for(const slot of ['head','hands','feet','cloak'])expect(equipped.gear[slot]).toBeTruthy();
  await page.locator('#nav [data-t=bag]').click();await page.locator('#doll').scrollIntoViewIfNeeded();await page.waitForFunction(()=>document.querySelector('#doll')?.getContext('2d').getImageData(150,100,1,1).data[3]>0);await screenshot(page,info,'painted-release-hero');
  await page.locator('#view .pclose').click();await screenshot(page,info,'painted-release-world');expect(errors).toEqual([]);
 });
