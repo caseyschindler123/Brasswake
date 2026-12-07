@@ -109,6 +109,48 @@ async function drive(frame, path, run=false) {
   await frame.waitForFunction(() => !Scene.traveling());
 }
 
+test('venues · the regional gallery floor and Aldermoot apartment clear foreground geometry',async({page},info)=>{
+  test.setTimeout(90000);
+  const errors=observeErrors(page),frame=await surface(page);
+  const sites=await frame.evaluate(()=>{
+    const {world}=Scene.debug();
+    const door=b=>{
+      const d=b.plan.doors.find(d=>d.side==='south')||b.plan.doors[0];
+      return [d.outside,d,d.inside].map(p=>[b.x+p.x,b.y+p.y]);
+    };
+    const v=world.venues.get('dojo-4'),b=v.building;
+    const dojo=door(b),toLocal=([x,y])=>[x-b.x,y-b.y];
+    const path=Navigation.create(b.w,b.h,(x,y)=>{
+      const wx=b.x+x,wy=b.y+y,i=wy*world.w+wx;
+      return !(wx===v.stair.x&&wy===v.stair.y)&&Buildings.walkable(b.plan,x,y)&&!world.solid[i]&&!world.occ.get(i)?.solid;
+    },(x,y,nx,ny)=>LandmarkFootprints.footClear(b.foundation,x,y,nx,ny,Movement.radius,false))
+      .route(toLocal(dojo[2]),toLocal(v.street),[])?.path.slice(1).map(([x,y])=>[b.x+x,b.y+y]);
+    if(!path)throw Error('No native approach to the Four Fords staircase');
+    const home=world.blds.find(b=>b.plan?.id==='building-8-342-179');
+    return {dojo:[...dojo,...path,[v.stair.x,v.stair.y],v.landing],home:door(home)};
+  });
+  await stage(frame,sites.dojo[0]);
+  await drive(frame,sites.dojo.slice(1));
+  expect(await frame.evaluate(()=>Scene.venueState()?.id)).toBe('dojo-4');
+  const deck=await frame.evaluate(()=>{
+    const d=Scene.debug(),b=d.P.venueFloor.building,c=d.regionalBuildingCache().floor(b,1);
+    return {height:c?.height||0,limit:Math.ceil(((b.w+b.h)*8+4)*2)};
+  });
+  expect(deck.height).toBeGreaterThan(0);
+  expect(deck.height).toBeLessThanOrEqual(deck.limit);
+  await screenshot(page,info,'four-fords-gallery-and-well');
+
+  await stage(frame,sites.home[0]);
+  expect(await frame.evaluate(()=>Scene.townCatalogAudit().occupiedSightline)).toBeNull();
+  await drive(frame,sites.home.slice(1));
+  await expect.poll(()=>frame.evaluate(()=>Scene.townCatalogAudit().occupiedSightline)).toBe('building-8-342-179');
+  expect(await frame.evaluate(()=>Scene.outdoors())).toBe(false);
+  await screenshot(page,info,'aldermoot-apartment-occupied');
+  await drive(frame,[sites.home[1],sites.home[0]]);
+  await expect.poll(()=>frame.evaluate(()=>Scene.townCatalogAudit().occupiedSightline)).toBeNull();
+  expect(errors).toEqual([]);
+});
+
 async function walkAgainstFront(frame,b,offset=2,inside=false){
   const box=await frame.locator('.movement-joystick').boundingBox(),mouse=frame.page().mouse;
   const center=[box.x+box.width/2,box.y+box.height/2];

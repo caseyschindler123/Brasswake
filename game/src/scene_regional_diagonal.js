@@ -236,6 +236,31 @@
       [room.w/2,room.h/2]);
     g.restore();
   }
+  function regionalGalleryFloor(g,pr,b,room,shape,base,z,well,opening){
+    const {x,y,w,h}=well;
+    const rim=[[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+    g.save();
+    g.beginPath();
+    regionalPath(g,rim.map(p=>pr(...p,z)));
+    g.clip();
+    // The lower floor is visible through the aperture at its own height.
+    // Keep daylight on the upper deck and leave the well below in shadow.
+    g.fillStyle='#28232a';g.fill();
+    regionalFloor(g,pr,b,b,regionalShape(b),base);
+    for(const {p,x,y} of b.furniture||[]){
+      if(p==='venue_training_mat')TallyportArchitecture.floorMat(g,pr,x,y,base);
+    }
+    g.fillStyle='#21191f88';g.fill();
+    const beam=architecturePiece(b.r,'foundation');
+    for(const [a,e] of [[rim[0],rim[1]],[rim[0],rim[3]]]){
+      regionalWall(g,pr,beam,a,e,z-.38,z,'#5f5149',.30);
+      const shade=g.createLinearGradient(...pr(...a,z-.38),...pr(...a,z-1.20));
+      shade.addColorStop(0,'rgba(27,19,26,.78)');shade.addColorStop(1,'rgba(27,19,26,0)');
+      harbourFill(g,[pr(...a,z-.38),pr(...e,z-.38),pr(...e,z-1.20),pr(...a,z-1.20)],shade);
+    }
+    g.restore();
+    regionalFloor(g,pr,b,room,shape,z,well,opening);
+  }
   function councilBanner(g,pr,a,b,normal,z,top){
     const rod=Math.min(z+2.34,top-.17),hem=rod-1.40;
     const p=(t,h,depth=.169)=>{
@@ -628,17 +653,19 @@
     const box=[Math.min(...xs)-2,Math.min(...ys)-2,Math.max(...xs)+2,Math.max(...ys)+2];
     if(box[2]<-8||box[0]>vw+8||box[3]<-8||box[1]>vh+8)return;
     if(cacheId!==null)paint=regionalSurfacePaint(b,cacheId,box,paint);
-    const focus=tallyView.focus;
-    const obscures=canReveal&&focus&&key>focus.depth&&focus.x+4>=box[0]&&focus.x-4<=box[2]&&focus.y+13>=box[1]&&focus.y-13<=box[3];
-    const item=[key,null,obscures?g=>TallyportArchitecture.reveal(g,paint,focus,box):paint];
+    const focus=tallyView.focus,cutaway=canReveal&&regionalOccupiedSightline(b,box,key);
+    const obscures=!cutaway&&canReveal&&focus&&key>focus.depth&&focus.x+4>=box[0]&&focus.x-4<=box[2]&&focus.y+13>=box[1]&&focus.y-13<=box[3];
+    const item=[key,null,cutaway?g=>{
+      g.save();g.clip(cutaway,'evenodd');paint(g);g.restore();
+    }:obscures?g=>TallyportArchitecture.reveal(g,paint,focus,box):paint];
     item.tallyFacade=b;item.tallyBox=box;
     list.push(item);
   }
   function regionalCacheStats(){
     return {bytes:regionalBytes,budgetBytes:regionalBudget,roofs:regionalShells,builds:regionalRoofBuilds,
       surfaces:regionalSurfaceBytes,surfaceBudget:regionalSurfaceBudget,
-      floor:b=>(regionalSurfaceOwners.get(b)?.get('floor:0:flat')||
-        regionalSurfaceOwners.get(b)?.get('floor:0:open'))?.image,
+      floor:(b,level=0)=>(regionalSurfaceOwners.get(b)?.get('floor:'+level+':flat')||
+        regionalSurfaceOwners.get(b)?.get('floor:'+level+':open'))?.image,
       architectWorkwall:b=>['architect-worktop','architect-plan-board']
         .every(id=>regionalSurfaceOwners.get(b)?.get(id)?.image.width>0)};
   }
@@ -782,7 +809,11 @@
   }
   function regionalRoofLayers(list,b,origin,raster){
     const {image,columns,left,top,scale}=raster;
-    const [ox,oy]=origin,base=b.x+b.y,focus=tallyView.focus;
+    const [ox,oy]=origin,base=b.x+b.y;
+    const screen=[ox+left,oy+top,ox+left+image.width/scale,oy+top+image.height/scale];
+    const occupied=regionalOccupiedSightline(b,screen,base+b.w+b.h);
+    // The room silhouette already clears the player. Keep the roof outside it solid.
+    const focus=occupied?null:tallyView.focus;
     const x=focus?.x-ox-left,y=focus?.y-oy-top,depth=focus?.depth-base;
     const hitKey=focus&&[Math.floor(x*scale),Math.floor(y*scale),depth].join('/');
     if(hitKey&&raster.hit?.key!==hitKey){
@@ -803,11 +834,11 @@
       raster.hit={key:hitKey,hit};
     }
     const mask=focus&&raster.hit?.hit?regionalRoofMask(raster,focus,x,y,depth,b):null;
-    const cutaway=regionalOccupiedSightline(b);
     for(const strip of columns){
       const [l,t,r,d]=strip.box,box=[ox+l,oy+t,ox+r,oy+d];
       if(box[2]<0||box[0]>vw||box[3]<0||box[1]>vh)continue;
       const key=base+strip.depth+.025;
+      const cutaway=occupied&&regionalOccupiedSightline(b,box,key);
       const faded=mask?.range.has(strip);
       const source=faded?mask.image:image;
       const sx=faded?strip.x-mask.left:strip.x,sy=faded?strip.low-mask.top:strip.low;
@@ -816,9 +847,7 @@
         // double-blend a column as the camera moves.
         const x=g===cx?Math.round(box[0]*K)/K:box[0],end=g===cx?Math.round(box[2]*K)/K:box[2];
         if(end<=x)return;
-        if(cutaway){
-          g.save();g.beginPath();g.rect(0,0,vw,vh);regionalPath(g,cutaway);g.clip('evenodd');
-        }
+        if(cutaway){g.save();g.clip(cutaway,'evenodd');}
         g.drawImage(source,sx,sy,strip.right-strip.x,strip.high-strip.low,x,box[1],end-x,box[3]-box[1]);
         if(cutaway)g.restore();
       };
@@ -827,15 +856,17 @@
       list.push(item);
     }
   }
-  function regionalOccupiedSightline(neighbour){
+  function regionalOccupiedSightline(neighbour,box,key){
     if(tallyView.occupiedSightline===undefined){
       tallyView.occupiedSightline=null;
       const cell=P.y*map.w+P.x;
-      const building=map===world&&(map.landmarkCells?.get(cell)||map.venueRoofs?.get(cell));
-      if((building?.slot==='dojo'||building?.slot==='architect')&&!building.measured&&buildingContainsPlayer(building)){
-        const shape=regionalShape(building);
-        const points=shape.points||[[0,0],[building.w,0],[building.w,building.h],[0,building.h]];
-        const z=building.regionalRise||0;
+      const level=revealedVenue();
+      const building=map===world&&(level?.building||map.venueRoofs?.get(cell)||map.landmarkCells?.get(cell));
+      if(building?.enter&&!building.home&&!building.measured&&buildingContainsPlayer(building,false)){
+        const room=level?.building===building?venueRoom(level).blds[0]:building;
+        const shape=regionalShape(room);
+        const points=shape.points||shape.bays.flatMap(bay=>[bay.a,bay.b]);
+        const z=(building.regionalRise||0)+tallyElevation(level);
         const corners=points.flatMap(([x,y])=>[z,z+regionalHeight(building)].map(h=>
           tallyView.project(building.x+x,building.y+y,h))).sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
         const half=points=>{
@@ -851,19 +882,44 @@
           return kept.slice(0,-1);
         };
         const outline=[...half(corners),...half(corners.reverse())];
-        tallyView.occupiedSightline={building,outline};
+        if(outline.length>=3){
+          const [xs,ys]=[outline.map(p=>p[0]),outline.map(p=>p[1])];
+          const outside=new Path2D();
+          outside.rect(0,0,vw,vh);
+          regionalPath(outside,outline);
+          tallyView.occupiedSightline={building,outside,
+            bounds:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
+        }
       }
     }
     const sight=tallyView.occupiedSightline;
     if(!sight||sight.building===neighbour||sight.building.r!==neighbour.r)return null;
-    const b=sight.building,dx=Math.max(0,b.x-neighbour.x-neighbour.w,neighbour.x-b.x-b.w);
-    const dy=Math.max(0,b.y-neighbour.y-neighbour.h,neighbour.y-b.y-b.h);
-    return Math.hypot(dx,dy)<=5?sight.outline:null;
+    const {building,bounds,outside}=sight;
+    if(key<building.x+building.y-.30||box[2]<=bounds[0]||box[0]>=bounds[2]||
+      box[3]<=bounds[1]||box[1]>=bounds[3])return null;
+    return outside;
   }
   function regionalHeight(b){
     if(b.regionalDesign)return b.regionalDesign.eave;
     return ['palace','civic','dojo','casino'].includes(b.slot)?2.7:
       ['warehouse','work'].includes(b.slot)||b.stalls?3:2.4;
+  }
+  function regionalGalleryFrontage(b,list,pr,base,z){
+    const shape=regionalShape(b);
+    for(const [index,bay] of shape.bays.entries()){
+      if(!bay.front)continue;
+      const {a,b:e}=bay,mid=regionalMix(a,e,.5);
+      const key=b.x+b.y+mid[0]+mid[1];
+      const window=regionalWindow(b,bay,base,z,index);
+      if(window&&window.mode!=='closed'){
+        const view=townWindowDraw(b,index,pr,window,()=>regionalRoomLayers(b,shape,pr,base));
+        regionalAdd(list,b,key-.007,view.paint,view.polygon);
+      }
+      const bounds=[pr(...a,base),pr(...e,base),pr(...a,z),pr(...e,z),...townShutterBounds(window,pr)];
+      regionalAdd(list,b,key-.001,g=>regionalBay(g,pr,b,bay,base,z,index,{window}),bounds,
+        false,'gallery-base:'+index);
+      if(bay.door)regionalDoor(b,bay,tallyView.project,base,z,list,[],false,shape);
+    }
   }
   function regionalBuilding(b,list){
     const active=revealedVenue(),inside=!!b.enter&&(buildingContainsPlayer(b)||active?.building===b);
@@ -896,9 +952,10 @@
       }
     }
     if(near||inside)regionalAdd(list,b,min,g=>{
-      if(well)regionalFloor(g,pr,b,b,regionalShape(b),base);
-      regionalFloor(g,pr,b,room,shape,z,well,opening);
-    },points.flatMap(p=>well?[pr(...p,z),pr(...p,base)]:[pr(...p,z)]),false,'floor:'+(level?.floor||0)+':'+(opening?'open':'flat'));
+      if(well)regionalGalleryFloor(g,pr,b,room,shape,base,z,well,opening);
+      else regionalFloor(g,pr,b,room,shape,z,null,opening);
+    },points.map(p=>pr(...p,z)),false,'floor:'+(level?.floor||0)+':'+(opening?'open':'flat'));
+    if(well&&z>base)regionalGalleryFrontage(b,list,pr,base,z);
     venueDoors(b,[],true);
     const sign=!level&&world.cartography?.destinations.find(d=>d.kind==='service'&&d.building===b);
     const mount=sign&&regionalSignMount(b,shape,sign,height);
