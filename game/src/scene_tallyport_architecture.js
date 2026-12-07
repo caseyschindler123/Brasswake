@@ -812,7 +812,7 @@
     }
 
     const furnitureSettings = {
-      'drafting-desk': [['map',-.26,0],['drafting-tools',.43,.11]],
+      'drafting-desk': [['navigation-chart',-.21,0],['desk-compass',.48,-.13]],
       'reading-table': [['book-open',-.19,.05],['cup',.29,.09]],
       'dining-table': [['meal',-.22,.03],['cup',.18,-.15],['plate',.37,.12]],
     };
@@ -825,7 +825,9 @@
       const wood=drum(176,524,36,148);
       if(!wood)return;
       if(definition.art==='bookcase'){
-        const art=tallyInteriorSprite(42),floor=(pose.z??0)*furnishingMetres,height=1.64;
+        const art=pose.caseStock==='scrolls'?worldPiece('scroll_rack'):
+          tallyInteriorSprite(pose.caseStock==='folios'?4:42);
+        const floor=(pose.z??0)*furnishingMetres,height=1.64;
         if(!art)return;
         // The side and cap carry the depth from the painted front to the wall.
         face(g,pr,wood,a,d,z+floor,z+floor+height,null,.28);
@@ -847,7 +849,7 @@
         const at=geometry.placeProp(id,pose,'top',prop,{x,y});
         if(!at)continue;
         const [p,q,r,s]=geometry.footprint(prop,at).map(project);
-        if(prop==='map'){
+        if(prop==='map'||prop==='navigation-chart'){
           const map=worldPiece('grand_atlas');
           if(map){
             triangle(g,map,[[25,3],[262,3],[282,112]],[p,q,r]);
@@ -855,7 +857,8 @@
           }
           continue;
         }
-        const art=prop==='cup'?sample('venues/fittings.webp',[373,350,22,23]):
+        const cartographyProp=['desk-compass','ink-parchment','study-lantern'].includes(prop);
+        const art=cartographyProp?worldPiece(geometry.get(prop).art):prop==='cup'?sample('venues/fittings.webp',[373,350,22,23]):
           prop==='plate'?sample('venues/fittings.webp',[364,370,26,15]):
           prop==='meal'?sample('venues/fittings.webp',[342,352,25,27]):
           venuePiece(geometry.get(prop).art)?.c;
@@ -864,9 +867,11 @@
         else{
           const [sx,sy]=project(geometry.contact(prop,at));
           const unit=Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]);
-          const width=prop==='cup'?unit*.24:unit*(prop==='meal'?.46:.54);
+          const [[left],[right]]=geometry.get(prop).outline;
+          const width=cartographyProp?unit*(right-left)*1.19:
+            prop==='cup'?unit*.24:unit*(prop==='meal'?.46:.54);
           const height=width*art.height/art.width;
-          g.drawImage(art,sx-width/2,sy-height*.82,width,height);
+          g.drawImage(art,sx-width/2,sy-height*(cartographyProp?.96:.82),width,height);
         }
       }
     }
@@ -1209,6 +1214,7 @@
       const mounted = new Map();
       const requests = [...(lev.mount&&b.id!==10 ? [lev.mount] : []),
         ...(lev.dressing?.lamps || []).map(([x,y])=>['sconce',x,y])];
+      if(b.id===4&&lev.name==='Upper')requests.unshift(['compass',8.2,0]);
       for (const [kind,x,y] of requests) {
         let best = Infinity, wall = null;
         for (const s of available) {
@@ -1224,9 +1230,10 @@
     }
 
     function paintWallMount(g, pr, s, kind, z) {
-      const lamp = kind === 'sconce', art = tallyInteriorSprite(lamp ? 16 : kind === 'map' ? 7 : 6);
+      const lamp = kind === 'sconce',compass=kind==='compass';
+      const art=compass?worldPiece('compass_sign'):tallyInteriorSprite(lamp ? 16 : kind === 'map' ? 7 : 6);
       if (!art) return;
-      const half = Math.min(.46,(lamp ? .13 : .58)/distance(s.ia,s.ib));
+      const half = Math.min(.46,(lamp ? .13 : compass?.28:.58)/distance(s.ia,s.ib));
       const a = mix(s.ib,s.ia,.5-half), e = mix(s.ib,s.ia,.5+half);
       if (lamp) {
         const [x,y] = pr(...mix(a,e,.5),z+1.96);
@@ -1237,7 +1244,8 @@
         g.fillStyle=light;
         g.fillRect(x-radius,y-radius,radius*2,radius*2);
       }
-      surface(g,art,pr(...a,z+(lamp?2.11:2.13)),pr(...e,z+(lamp?2.11:2.13)),pr(...a,z+(lamp?1.59:1.19)));
+      const top=z+(lamp?2.11:2.13),bottom=z+(lamp?1.59:compass?1.53:1.19);
+      surface(g,art,pr(...a,top),pr(...e,top),pr(...a,bottom));
     }
 
     const diagonalFittings = {
@@ -1430,13 +1438,15 @@
           if(label==='Pilots’ desk'||label==='Instrument bench'||label==='Chart table'){
             const pose={x:x+w/2,y:y+h/2};
             const id='drafting-desk';
-            const settings=label==='Chart table'?furnitureSettings[id]:[['drafting-tools',.1,0]];
+            const settings=label==='Chart table'?furnitureSettings[id]:
+              label==='Pilots’ desk'?[['ink-parchment',-.15,.08]]:[['desk-compass',.04,.04]];
             const bounds=wallBox(pr,{a:[x,y],b:[x+w,y],ia:[x,y+h],ib:[x+w,y+h]},z,z+1.4);
             add(key,reuse(f,bounds,g=>furnishingObject(g,pr,id,pose,z,settings)));
             if(label!=='Instrument bench'){
-              const [px,py]=pr(pose.x-.34,pose.y+.48,z);
-              const unit=Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]),seat=tallyChair(5);
-              if(seat)add(base+pose.x+pose.y+.24,g=>g.drawImage(seat.image,px-unit*.32,py-unit*.91,unit*.64,unit*.91));
+              const cx=pose.x-.08,cy=pose.y+(label==='Chart table'?.65:.41);
+              const [px,py]=pr(cx,cy,z);
+              const unit=Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]),seat=tallyChair(tallyFacing(NpcAppearance.direction(0,-1)));
+              if(seat)add(base+cx+cy+.1,g=>g.drawImage(seat.image,px-unit*.34,py-unit*.95,unit*.68,unit*.95));
             }
             continue;
           }

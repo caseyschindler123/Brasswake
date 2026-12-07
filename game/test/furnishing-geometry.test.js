@@ -27,3 +27,13 @@ test('case backs meet the opaque interval and turn toward the aisle', () => {
   }
   assert.equal(furniture.againstWall('wall-bookcase',[0,0],[.72,0],[0,1],[0,0]),null);
 });
+
+test('the expanded navigation chart and compass both fit the drafting top', () => {
+  const pose={x:0,y:0,turn:0};
+  const chart=furniture.placeProp('drafting-desk',pose,'top','navigation-chart',{x:-.21,y:0});
+  const compass=furniture.placeProp('drafting-desk',pose,'top','desk-compass',{x:.48,y:-.13});
+  assert.ok(chart&&compass);
+  assert.equal(chart.z,compass.z);
+  const edges=id=>furniture.footprint(id,id==='navigation-chart'?chart:compass).map(([x])=>x);
+  assert.ok(Math.max(...edges('navigation-chart'))<Math.min(...edges('desk-compass')));
+});

@@ -447,6 +447,16 @@ test('civic upper rooms and cellars keep fitted groups clear of partitions and s
           !map.solid[p.approach]&&BW_FURNISHINGS.footprint(p.furnishingId,p).slice(0,2).every(([x,y])=>
             Math.abs((x-p.wall.a[0])*p.wall.normal[0]+(y-p.wall.a[1])*p.wall.normal[1]+.13)<1e-6)))
           throw Error('Archive cases must meet the opaque wall and keep a usable approach');
+        const north=cases.map(p=>p.x).sort((a,b)=>a-b);
+        if(new Set(cases.map(p=>p.caseStock)).size!==3||north[1]-north[0]>1.08||north[2]-north[1]<2)
+          throw Error('Archive cases need a paired collection and separate scroll storage');
+        for(let y=4;y<=8;y++)for(let x=3;x<=7;x++){
+          const i=y*room.w+x;
+          if(room.plan.tiles[i]!==Buildings.COURT||!map.solid[i]||d.pieces.some(p=>p.cells.includes(i)))
+            throw Error('The courtyard is open below the upper gallery');
+        }
+        const copying=d.pieces.find(piece=>piece.copying);
+        if(!copying||map.solid[copying.approach])throw Error('The upper gallery copying desk needs a clear approach');
       }
       results.push({id,complete:expected.every(p=>kinds.has(p)),valid,
         carpets:d.carpets.length,chairs:d.chairLayouts.size,

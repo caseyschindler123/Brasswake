@@ -241,6 +241,14 @@
       if(rug)for(const {x,y,w,h} of dressing.carpets){
         regionalFace(g,rug,pr(x,y,z+.015),pr(x+w,y,z+.015),pr(x,y+h,z+.015),null,.09);
       }
+      if(dressing.archivePilot)for(const {x,y,copying} of dressing.pieces){
+        if(!copying)continue;
+        const [sx,sy]=pr(x+.28,y+.04,z),radius=Math.abs(pr(x+1.8,y,z)[0]-pr(x,y,z)[0]);
+        g.save();g.translate(sx,sy);g.scale(1,.64);
+        const light=g.createRadialGradient(0,0,0,0,0,radius);
+        light.addColorStop(0,'#ffd28d82');light.addColorStop(1,'#e9ad5800');
+        g.fillStyle=light;g.fillRect(-radius,-radius,radius*2,radius*2);g.restore();
+      }
     }
     g.restore();
   }
@@ -1275,15 +1283,19 @@
       if(p.furnishingId){
         const id=p.furnishingId;
         const bounds=BW_FURNISHINGS.footprint(id,p).flatMap(([x,y])=>[pr(x,y,z),pr(x,y,z+p.height)]);
-        const settings=p.key==='dining'?[]:TallyportArchitecture.furnitureSettings[id];
+        const settings=p.key==='reader'?(p.copying?
+          [['ink-parchment',-.15,.04],['book-open',.34,-.07],['study-lantern',-.49,-.19]]:
+          [['book-open',-.02,.08]]):[];
         regionalAdd(list,b,b.x+b.y+p.x+p.y+.035,g=>
           TallyportArchitecture.furnishingObject(g,pr,id,p,z,settings),
         bounds,p.key==='archive','furnishing:'+id+':'+p.x+':'+p.y+':'+z);
         if(p.key==='reader'){
-          const [x,y]=pr(p.x-.4,p.y+.38,z),seat=tallyChair(5);
-          if(seat)regionalAdd(list,b,b.x+b.y+p.x+p.y+.24,g=>
+          const cx=p.x+(p.copying?.69:-.08),cy=p.y+(p.copying?.09:.49);
+          const facing=p.copying?NpcAppearance.direction(-1,0):NpcAppearance.direction(0,-1);
+          const [x,y]=pr(cx,cy,z),seat=tallyChair(tallyFacing(facing));
+          if(seat)regionalAdd(list,b,b.x+b.y+cx+cy+.1,g=>
             g.drawImage(seat.image,x-unit*.30,y-metre*.94,unit*.60,metre*.94),
-          [[x-unit*.3,y-metre*.94],[x+unit*.3,y]],false,'reader-chair:'+p.x+':'+p.y+':'+z);
+          [[x-unit*.3,y-metre*.94],[x+unit*.3,y]],false,'reader-chair:'+cx+':'+cy+':'+z);
         }
         return;
       }

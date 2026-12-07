@@ -15,4 +15,6 @@ The shared placement geometry gives an empty base a footprint, an oriented conta
 - [ ] Obtain the Coordinator’s review of matched phone captures.
 - [ ] Complete the remaining furnished floors. Reconcile the runtime inventory with the existing 223-floor register, audit every catalog variant and capture the final gallery.
 
+The review revision gives the navigator a larger chart, a brass compass on the table and a compass rose on an opaque wall bay. In Kell, the center is a five-by-five courtyard. Its 25 cells are excluded from the upper-floor walking mask. The reachable gallery holds a copying station with a lantern, paired bookcases and separate scroll storage.
+
 The pilot uses local Chromium screenshots at the default gameplay zoom in a 390 × 720 phone viewport. Desktop captures show more of each floor. Physical iPhone verification is pending. The rollout remains subject to the Coordinator’s review.

@@ -73,7 +73,7 @@
   // These reference points describe where the intentional clusters belong.
   // The fitter can slide a piece within the same room to keep a route clear.
   const regionalFeatureAnchors = {
-    'civic-6:1': [[4,2],[3,1],[5,1],[7,1],[6,10],[7,3],[2,9]],
+    'civic-6:1': [[4,2],[2.5,.13],[3.5,.13],[7.5,.13],[6,10],[7,3],[2,9]],
     'civic-7:1': [[5,8],[1,3],[7,8],[4,8],null,[6,10],[3,7]],
     'bank-3:-1': [[3,1],[3,3],[5,1],[7,4],[8,3]],
     'building-8-313-143:0': [[15,8],[12,10],[19,10],[12,12],[19,12],
@@ -129,19 +129,19 @@
     const tavernPilot=b.r===4&&b.slot==='tavern'&&!venue;
     const isPilot=archivePilot||tavernPilot;
     const opaqueBays=archivePilot?roof.bays.filter(bay=>!bay.front&&!bay.door&&!bay.passage):[];
-    function addArchiveCase(piece,target){
+    function addArchiveCase(piece,target,caseStock){
       const id='wall-bookcase',seen=starts.map(reach);
       const candidates=opaqueBays.map(wall=>{
         const inward=wall.normal.map(value=>-value);
         const face=p=>p.map((value,i)=>value+.13*inward[i]);
         const pose=BW_FURNISHINGS.againstWall(id,face(wall.a),face(wall.b),inward,target||[4,1]);
-        if(!pose||lots.some(p=>Math.hypot(p.x-pose.x,p.y-pose.y)<1.02))return null;
+        if(!pose||lots.some(p=>Math.hypot(p.x-pose.x,p.y-pose.y)<.97))return null;
         const profile=BW_FURNISHINGS.footprint(id,pose);
         // Use the wall strip itself so the new case consumes no walking cell.
         if(profile.some(([x,y])=>open(Math.floor(x),Math.floor(y))))return null;
         const access=[.44,.77,1.08,1.38].map(d=>cell(Math.floor(pose.x+d*inward[0]),Math.floor(pose.y+d*inward[1])));
         const approach=access.find(i=>seen.some(route=>route.has(i)));
-        return approach==null?null:{...piece,...pose,wall,approach,cells:[],furnishingId:id};
+        return approach==null?null:{...piece,...pose,wall,approach,cells:[],furnishingId:id,caseStock};
       }).filter(Boolean);
       const [x,y]=target||[4,1];
       candidates.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
@@ -161,7 +161,7 @@
       const piece=regionalInteriorPiece(key,b);
       const target=anchors?.[ordinal];
       if(archivePilot&&key==='archive'){
-        addArchiveCase(piece,target);
+        addArchiveCase(piece,target,['folios','books','scrolls'][ordinal-1]);
         continue;
       }
       const furnishingId=archivePilot&&key==='reader'?'reading-table':
@@ -214,7 +214,8 @@
           .map(([dx,dy])=>cell(x+dx,y+dy))).find(k=>after.some(seen=>seen.has(k)));
         if(approach!=null&&after.every((seen,n)=>seen.size===before[n].size-indices.filter(i=>before[n].has(i)).length&&
           access[n].every(at=>approaches(seen,at))&&lots.every(p=>!before[n].has(p.approach)||seen.has(p.approach)))){
-          lots.push({...piece,x:cx,y:cy+.035,approach,cell:indices[0],cells:indices,furnishingId});
+          const copying=archivePilot&&key==='reader'&&ordinal===4;
+          lots.push({...piece,x:cx,y:cy+.035,approach,cell:indices[0],cells:indices,furnishingId,copying});
           break;
         }
         for(const i of indices)m.solid[i]=0;
