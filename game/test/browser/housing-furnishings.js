@@ -55,7 +55,7 @@ test('household furnishings carry a cup and preserve the original sword',async({
     (S.deeds||=[]).push({uid:'housing-proof-deed',blueprint:blueprint.id});
     S.gold+=site.quote.price;
     Scene.hop(site.x+Math.floor(blueprint.w/2),site.y+blueprint.h+1);
-    return {x:site.x+blueprint.w/2+.015,y:site.y+blueprint.h/2+.015};
+    return {x:site.x,y:site.y,w:blueprint.w,h:blueprint.h};
   });
   await page.locator('#nav [data-t=bag]').click();
   const coach=page.locator('[data-a=coachok]');
@@ -68,7 +68,14 @@ test('household furnishings carry a cup and preserve the original sword',async({
     else await page.mouse.click(stage.x+pos[0],stage.y+pos[1]);
   };
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  await tapStage(await page.evaluate(({x,y})=>Scene.projectGround(x,y),site));
+  // The ghost floors its top-left position after subtracting half its size.
+  // Aim halfway inside that snap interval so integer touch coordinates stay in it.
+  const buildPoint=await page.evaluate(({x,y,w,h})=>Scene.projectGround(x+w/2+.5,y+h/2+.5),site);
+  await tapStage(buildPoint);
+  await expect.poll(()=>page.evaluate(()=>{
+    const {x,y,why}=Scene.ghostNow();
+    return {x,y,why};
+  }),{message:'The build tap selects the quoted estate plot'}).toEqual({x:site.x,y:site.y,why:null});
   await page.locator('[data-a=placego]').click();
   expect(await page.evaluate(()=>{
     const [home]=__bw.S.homes;
