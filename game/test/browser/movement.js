@@ -41,9 +41,10 @@ async function drivePath(frame, path, run = true, allowResolvedCombat = false) {
             if(!n.hasPointerCapture(pointer))return finish(false);
             if((dx?(p.fx-target[0])*dx>=0:Math.abs(p.fx-target[0])<=precision)&&
                (dy?(p.fy-target[1])*dy>=0:Math.abs(p.fy-target[1])<=precision))return finish(true);
-            const fight=__bw.F;
+            // Hosted verification has the real controls without the local test bridge.
+            const local=window.__bw, fight=local?.F;
             const blockedByFight=fight&&!(allowResolvedCombat&&fight.live&&fight.st==='after'&&!fight.over&&!fight.busy);
-            if(blockedByFight||__bw.SB||__bw.Q||Scene.tacticalTime()-sceneStart>=budget)return finish(false);
+            if(blockedByFight||local?.SB||local?.Q||Scene.tacticalTime()-sceneStart>=budget)return finish(false);
             if(p.fx!==lastX||p.fy!==lastY){lastX=p.fx;lastY=p.fy;progressed=now;}
             else if(now-progressed>1000)return finish(false);
             animation=requestAnimationFrame(stopAtCentre);

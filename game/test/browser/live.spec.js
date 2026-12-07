@@ -1,14 +1,15 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
-const { observeErrors, playerFlow } = require('./flow');
+const { observeErrors, playerFlow, screenshot } = require('./flow');
 const {fullArrival}=require('./intro-helper');
-const {screenshot}=require('./flow');
+const {drivePath}=require('./movement');
+const {speech,clickWorld}=require('./first-day-helper');
 const selected = new Set(require('../live-suites').suitesFromLiveEnvironment());
 
 async function dismissTravelTalk(page) {
   const coach = page.locator('#coach [data-a=coachok]');
   if (await coach.isVisible()) await coach.click();
-  const leave = page.locator('#say [data-a=closesheet]');
+  const leave = page.getByRole('button',{name:'Close conversation',exact:true});
   const speech = page.locator('#say-text');
   for (let i = 0; i < 5 && await speech.isVisible(); i++) {
     if (await leave.isVisible()) { await leave.click(); return; }
@@ -126,7 +127,7 @@ async function walkToDojo(page, info) {
   const roadY=streetY+Math.floor(streetWidth/2);
   const path=[[ax,ay+1],[Math.max(quayX,streetX),ay+1],[streetX,roadY],
     [door.out[0],roadY],door.out];
-  const name='Davy Pruitt',contact=page.locator('#world-contact').filter({hasText:name});
+  const name='Odalys Brine';
   async function reach(worldPoint){
     const target=onChart(worldPoint);
     let at=await townChartPosition(page);
@@ -154,18 +155,77 @@ async function walkToDojo(page, info) {
       await reach([door.out[0]+leaf,door.out[1]]);
     }
     await holdTownDirection(page,0,-1,2.8,name);
-    entered=await contact.isVisible()||await townChartPosition(page)===null;
+    entered=await page.evaluate(()=>Scene.inHall()===1);
     if(entered)break;
   }
   expect(entered,'Cross the pupils’ entrance into the Harbour Training Hall').toBe(true);
-  // Walk the sparring floor until the real interaction becomes available.
-  const sparring=dojo.levels.find(l=>l.name==='Ground').rooms.find(r=>r.n==='Sparring floor');
-  for(const [dx,distance] of [[-1,2.2],[1,sparring.w/2],[-1,sparring.w/2]]){
-    if(await contact.isVisible())break;
-    await holdTownDirection(page,dx,0,distance,name);
+}
+
+async function meetDojoTeacher(page, name) {
+  await dismissTravelTalk(page);
+  const contact=page.locator('#world-contact').filter({hasText:name});
+  for(let attempt=0;attempt<4;attempt++){
+    if(await contact.isVisible())return contact.tap();
+    const {path,at,kind}=await page.evaluate(name=>{
+      const {map,P,movementClear}=Scene.debug(),teacher=Scene.find(e=>e.name===name&&!e.hidden);
+      if(!teacher||!Scene.inHall())throw Error('Missing dojo teacher '+name);
+      const at=[teacher.x,teacher.y],start=P.y*map.w+P.x;
+      const queue=[start],previous=new Map([[start,start]]);
+      for(let i=0;i<queue.length;i++){
+        const cell=queue[i],x=cell%map.w,y=Math.floor(cell/map.w);
+        if(Math.abs(x-teacher.x)+Math.abs(y-teacher.y)===1&&movementClear(x,y,...at)){
+          const path=[];
+          for(let n=cell;n!==start;n=previous.get(n))path.push([n%map.w,Math.floor(n/map.w)]);
+          return {path:path.reverse(),at,kind:teacher.kind};
+        }
+        for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+          const nx=x+dx,ny=y+dy,key=ny*map.w+nx;
+          const distance=Math.abs(nx-teacher.x)+Math.abs(ny-teacher.y);
+          if(nx<0||ny<0||nx>=map.w||ny>=map.h||distance>18||previous.has(key)||
+              map.solid[key]||map.occ.has(key)||!movementClear(x,y,nx,ny))continue;
+          previous.set(key,cell);queue.push(key);
+        }
+      }
+      throw Error('No walkable approach to '+name);
+    },name);
+    if(!path.length)return clickWorld(page,at,kind);
+    await drivePath(page,path,false);
+    await dismissTravelTalk(page);
   }
-  await expect(contact,'Walk through the pupils’ entrance and reach Davy').toBeVisible();
+  await expect(contact,'Reach the real interaction for '+name).toBeVisible();
   await contact.tap();
+}
+
+async function firstDojoLesson(page,info) {
+  await meetDojoTeacher(page,'Odalys Brine');
+  await speech(page,'#say [data-a=odx][data-n="1"]');
+  await speech(page,'#say [data-a=odx][data-n="2"]');
+  const spar=page.locator('#fight.lesson-spar');
+  for(const [turn,columns] of ['opening','opening, guard','*'].entries()){
+    await expect(spar.locator('.f-head b')).toContainText((turn+1)+'/3');
+    await spar.getByRole('button',{name:'Attack',exact:true}).click();
+    await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();
+    await spar.getByRole('button',{name:'Write',exact:true}).click();
+    for(let chunk=0;chunk<3;chunk++)await spar.getByRole('button',{name:'Next SQL step'}).click();
+    await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM openings');
+    await spar.getByRole('button',{name:'Run',exact:true}).click();
+    await expect(spar.locator('th')).toHaveCount(turn+1);
+    if(!turn)await screenshot(page,info,'published-dojo-sparring-result');
+    await spar.getByRole('button',{name:'Watch strike'}).click();
+    await expect(spar.locator('.f-result')).toContainText('strikes');
+    if(turn<2)await spar.getByRole('button',{name:'Next turn'}).click();
+  }
+  await spar.getByRole('button',{name:'Try the dummy'}).click();
+  const lesson=page.locator('#enc');
+  await expect(lesson.locator('#sql')).toHaveCount(0);
+  await lesson.getByRole('button',{name:'Attack',exact:true}).click();
+  await lesson.getByRole('button',{name:'Write',exact:true}).click();
+  await lesson.locator('#sql').fill('SELECT name FROM items');
+  await lesson.locator('#kb [data-fn=run]').tap();
+  await expect(lesson).toContainText('Your first ability');
+  await screenshot(page,info,'published-dojo-dummy');
+  await lesson.locator('[data-a=qleave]').last().click();
+  await expect(lesson).toBeHidden();
 }
 
 // Answer from the published wording. Each row is a way a player could apply
@@ -182,12 +242,13 @@ const sortingAnswers = [
 ];
 
 async function learnSorting(page, info) {
-  await walkToDojo(page,info);
+  await meetDojoTeacher(page,'Davy Pruitt');
   const menu = page.locator('#sheet');
   await expect(menu).toContainText('Davy Pruitt');
-  await menu.getByRole('button', { name: 'Explain and try it' }).click();
+  await menu.locator('[data-a=learnconcept][data-id=sort]').click();
   const exercise = page.locator('#enc');
-  await expect(exercise.getByRole('heading', { name: 'Earlier SQL concepts', exact: true })).toBeVisible();
+  // The cargo and first ability lessons already taught SELECT on this save.
+  await expect(exercise.getByRole('heading', { name: 'Earlier SQL concepts', exact: true })).toBeHidden();
   await expect(exercise.getByRole('heading', { name: 'Sorting rows', exact: true })).toBeVisible();
   await expect(exercise.getByText('What it returns', { exact: true })).toBeVisible();
   await expect(exercise.locator('table.res').first()).toBeVisible();
@@ -211,7 +272,7 @@ async function learnSorting(page, info) {
   const note = page.locator('#view .sql-concept', { hasText: 'Sorting rows' });
   await note.locator('summary').click();
   await expect(note).toContainText('Use ORDER BY when the order of the rows matters.');
-  await expect(note.getByRole('button', { name: 'Practise this SQL concept safely' })).toBeVisible();
+  await expect(note.getByRole('button', { name: 'Practice this SQL concept safely' })).toBeVisible();
 }
 
 if (selected.has('audio')) test('the published generated soundtrack and effects obey independent persistent controls', async ({ page }, info) => {
@@ -250,8 +311,22 @@ if (selected.has('arrival')) test('the published rescue reaches Tallyport and a 
   const expected=process.env.BW_EXPECT_COMMIT;expect(expected).toMatch(/^[a-f0-9]{40}$/);const errors=observeErrors(page);
   await page.goto('./?commit='+expected);await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Sea Traveller',"thief",'1');await page.locator('[data-a=begin]').click();
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await fullArrival(page,info,screenshot,{name:'Sea Traveller',origin:'dwarrowdeep',visibleOnly:true});
+  await dismissTravelTalk(page);
+  await expect.poll(()=>page.evaluate(()=>Scene.debug().map.cartography.compass?.id)).toBe('guide-dojo');
+  await screenshot(page,info,'published-dojo-compass');
+  await walkToDojo(page,info);
+  await firstDojoLesson(page,info);
   await learnSorting(page,info);
+  // This character earned every checkpoint in the test's own clean context.
+  await expect.poll(()=>page.evaluate(()=>{
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    const world=account.worlds[account.world],slot=world.slots[world.cur];
+    return {name:slot.name,phase:slot.prologue.phase,cargo:!!slot.seen['intro.cargo'],
+      sparring:!!slot.seen['intro.spar'],dummy:!!slot.seen['intro.practice'],
+      select:!!world.learning.introduced.select,sort:!!world.learning.introduced.sort};
+  })).toEqual({name:'Sea Traveller',phase:'done',cargo:true,sparring:true,dummy:true,select:true,sort:true});
   expect(await page.evaluate(()=>typeof window.__bw)).toBe('undefined');expect(errors).toEqual([]);
 });
 
