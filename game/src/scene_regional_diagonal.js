@@ -857,6 +857,8 @@
     }
   }
   function regionalOccupiedSightline(neighbour,box,key){
+    // Freestanding city walls have no building owner.
+    if(!neighbour)return null;
     if(tallyView.occupiedSightline===undefined){
       tallyView.occupiedSightline=null;
       const cell=P.y*map.w+P.x;

@@ -160,7 +160,11 @@
     o.plan = options.plan || worldBuildingPlan(o, options);
     o.diagram = options.diagram;
     // Surface actors use the same tile-center anchor as the diagonal renderer.
-    if(options.foundation)o.foundation={...options.foundation,centerFeet:true};
+    if(options.foundation){
+      // A venue floor can inherit the surface's already normalized footprint.
+      const foundation=options.foundation;
+      o.foundation=m.venue&&foundation.centerFeet===true?foundation:{...foundation,centerFeet:true};
+    }
     if(o.foundation&&!m.venue){
       // Bounded tile lookup shared by path searches, physical movement and save recovery.
       m.landmarkCells ||= new Map();
