@@ -159,6 +159,8 @@ Each dimension below counts 1.50 m modules from the northwest tile. Entrance cod
 
 ## Regional streets, grades and windows
 
+The Reedworkers’ Hall has an open framed passage from its south aisle to the drying courtyard. Keep the floor clear on both sides of the passage and retain solid jambs and courtyard walls.
+
 Lay out each settlement from its public routes and use the region's building vocabulary. Draw the actual floor, upper setbacks, passages, stair runs and protected approaches before editing terrain. The [eight-town atlas](plans/2026-12-05-eight-walks.html) gives the cell register, each doorway and the elevation profile. Keep the original building and service IDs as save keys. When a parcel moves, map its old coordinates once and preserve both room-local coordinates and adjoining buildings.
 
 Connect each flight to real terrain heights. Use one grade sampler for movement, camera, signs, actors and taps. Keep steep side edges closed. Reserve both landings and the full width of the flight. Before shipping, traverse at both edges and the centre, reverse on the run, reload at each landing and repeat at fractional zoom. Check both wet edge orientations, including the nearer dry side of an inside corner. Make overhead shelter locally transparent where it obstructs the player.
@@ -180,6 +182,8 @@ Large civic halls use quiet stone courses and a readable aisle from the public d
 Carry stone courses across neighbouring retaining faces. Keep the taller joins at actual construction breaks, and give treads, risers and landings separate lighting while sampling uninterrupted stone along each course. Keep fixed props on level ground with the complete footprint supported. Feather exposed paving into snow in Highwatch and gravel or dirt in Kell. Paint the projecting roof, rake, fascia and bracket separately on covered walks. Give ordinary roofs a supported projection and material thickness at slope changes and party-wall returns. Set each bracket back on the post or wall and leave clear room for the survey's walking route.
 
 ## Decision log
+
+- 2026-12-06 — The Reedworkers’ Hall courtyard keeps its public walking route through one framed interior opening. The south street door keeps its original address and service key.
 
 - 2026-12-06 — First Steps placement audit, pending release. Physical courtyard and shared walls use the rendered wall edge where adjacent paving remains usable. Town placements and public walk routes account for walls, grades and connected approaches. [Audit coverage](plans/2026-12-06-first-steps-world-placement.md#full-placement-audit)
 

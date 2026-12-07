@@ -133,7 +133,8 @@
       (plan?.roofEdges||[
         {x0:0,y0:0,x1:w,y1:0},{x0:w,y0:0,x1:w,y1:h},
         {x0:w,y0:h,x1:0,y1:h},{x0:0,y0:h,x1:0,y1:0}
-      ]).map(e=>({a:[e.x0,e.y0],b:[e.x1,e.y1],door:doors.find(d=>d.x===e.x&&d.y===e.y&&d.side===e.side)})));
+      ]).map(e=>({a:[e.x0,e.y0],b:[e.x1,e.y1],door:doors.find(d=>d.x===e.x&&d.y===e.y&&d.side===e.side),
+        passage:regionalCourtyardPassage(room,e)})));
     const perimeter=new Set(plan?.roofEdges.map(e=>e.y*w+e.x));
     const partitions=tileWalls.filter(({x,y})=>!perimeter.has(y*w+x)&&
       [[0,1],[1,0],[0,-1],[-1,0]].some(([dx,dy])=>plan.tiles[(y+dy)*w+x+dx]===Buildings.FLOOR));
@@ -308,14 +309,15 @@
         regionalWall(g,pr,wall,far,v,low,high,mat[0],.23);
       }
     };
-    if(door&&!upper){
-      const trim=bay.surveyed?.065:.16;
+    if((door||bay.passage)&&!upper){
+      const trim=bay.passage||(bay.surveyed?.065:.16);
       const head=Math.min(top-.20,z+2.05);
       wallPart(0,trim);wallPart(1-trim,1);wallPart(trim,1-trim,head);
       const lo=regionalMix(a,e,trim),hi=regionalMix(a,e,1-trim);
       const post=architecturePiece(b.r,'post_inner');
-      for(const p of [lo,hi]){
-        const t=[p[0]+(e[0]-a[0])*.046,p[1]+(e[1]-a[1])*.046];
+      for(const [index,p] of [lo,hi].entries()){
+        const offset=bay.passage&&index===0?-.046:.046;
+        const t=[p[0]+(e[0]-a[0])*offset,p[1]+(e[1]-a[1])*offset];
         regionalWall(g,pr,post,p,t,z,head,'#654e39',.11);
       }
       regionalWall(g,pr,post,lo,hi,head-.10,head+.05,'#654e39',.08);
@@ -968,7 +970,7 @@
     const chart=!level&&b.regionChartMount;
     if(inside&&chart)placeMapWallChartTarget(pr,z,chart);
     for(const [index,bay] of shape.bays.entries()){
-      if(!inside&&!bay.front&&!bay.door)continue;
+      if(!inside&&!bay.front&&!bay.door&&!bay.passage)continue;
       const {a,b:e}=bay, mid=regionalMix(a,e,.5);
       const key=b.x+b.y+mid[0]+mid[1];
       const front=bay.front;
@@ -1212,7 +1214,7 @@
     if(regionalMountCache.has(room))return regionalMountCache.get(room);
     const mounts=new Map();
     const choices=shape.bays.flatMap((bay,index)=>{
-      if(bay===b.regionChartMount?.wall||bay===dressing.wallStorage||dressing.pieces.some(p=>p.wall===bay)||bay.front||bay.door||bay.length<.69||(!level&&regionalWindow(b,bay,z,top,index)))return [];
+      if(bay===b.regionChartMount?.wall||bay===dressing.wallStorage||dressing.pieces.some(p=>p.wall===bay)||bay.front||bay.door||bay.passage||bay.length<.69||(!level&&regionalWindow(b,bay,z,top,index)))return [];
       const [x,y]=regionalMix(bay.a,bay.b,.5);
       const tall=[...dressing.pieces,dressing.replacement].filter(p=>p?.height>1.35);
       const blocked=tall.some(p=>Math.hypot(x-p.x,y-p.y)<1.38);

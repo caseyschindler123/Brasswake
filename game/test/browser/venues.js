@@ -394,15 +394,28 @@ test('venues · civic layouts have real open space and preserve existing roads a
   expect(facts.ferries).toEqual(['tallyport-brackwater', 'brackwater-haverly', 'four-fords-cinderwick', 'cinderwick-aldermoot']);
   expect(facts.civic[1].yard).toBeTruthy();
   expect(facts.streets).toHaveLength(8);
+  const passage=await frame.evaluate(yard=>{
+    const {world,movementClear}=Scene.debug(), b=world.blds.find(b=>b.plan?.id==='civic-2');
+    const d=b.plan.doors[0],street=[b.x+d.outside.x,b.y+d.outside.y];
+    const path=world.cartography.navigator.route(street,yard,[])?.path;
+    const inside=[b.x+6,b.y+8],court=[b.x+6,b.y+7];
+    const wall=[[b.x+5,b.y+8],[b.x+5,b.y+7]];
+    const threshold=path?.findIndex(([x,y])=>x===inside[0]&&y===inside[1])??-1;
+    return {street,path,crossing:threshold>=0?path[threshold+1]:null,court,
+      adjoiningWall:movementClear(...wall[0],...wall[1])};
+  },facts.civic[1].yard);
+  expect(passage.crossing).toEqual(passage.court);
+  expect(passage.adjoiningWall).toBe(false);
+  await stage(frame,passage.street);
+  await drive(frame,passage.path.slice(1));
+  await screenshot(page,info,'venue-reedworkers-courtyard');
+  await drive(frame,passage.path.slice(0,-1).reverse());
   if (info.project.name !== 'phone-webkit') {
     for (const street of facts.streets) {
       await stage(frame, street.at);
       await frame.waitForTimeout(650); // Capture the street once the region fade clears.
       await screenshot(page, info, `venue-regional-civic-${street.r}`);
     }
-    await stage(frame, facts.civic[1].yard);
-    await frame.waitForTimeout(650);
-    await screenshot(page, info, 'venue-reedworkers-courtyard');
   }
   expect(errors).toEqual([]);
 });

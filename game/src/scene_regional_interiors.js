@@ -192,7 +192,7 @@
       // A wall hearth may occupy the shallow perimeter strip that is
       // already solid. Its firebox opens to the interior aisle.
       for(const bay of roof.bays){
-        if(bay.front||bay.door||bay.normal[1]>-.94||bay.length<.84)continue;
+        if(bay.front||bay.door||bay.passage||bay.normal[1]>-.94||bay.length<.84)continue;
         const [x,y]=regionalMix(bay.a,bay.b,.5), back=y+.38;
         if(floor(Math.floor(x),Math.floor(back))&&!m.solid[cell(Math.floor(x),Math.floor(back))])continue;
         if(!floor(Math.floor(x),Math.floor(back+.77)))continue;
@@ -228,7 +228,7 @@
     }else if(!lots.length){
       // The smallest cottage has no free furniture square. Shelving hangs
       // on its own wall bay and leaves the interior walking mask intact.
-      wallStorage=roof.bays.find(s=>!s.front&&!s.door&&s.length>=.74);
+      wallStorage=roof.bays.find(s=>!s.front&&!s.door&&!s.passage&&s.length>=.74);
     }
     const center=lots.find(p=>/dais|reader|dining|tea|desk|bed|chartTable/.test(p.key))||replacement||lots[0];
     const carpets=[];

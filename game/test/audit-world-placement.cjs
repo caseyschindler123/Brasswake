@@ -243,7 +243,11 @@ function audit() {
   const walls = { parcels: 0, faces: 0, samples: 0, blockedStarts: 0, gaps: 0, families:{} };
   for(const b of world.blds){
     const family=b.measured?'measured':b.foundation?'surveyed':b.regionalOutline?'bevel':b.plan?'tile':'scenery';
-    const edges=b.measured?b.foundation.edges:hooks.regionalShape(b).bays;
+    const edges=b.measured?b.foundation.edges:hooks.regionalShape(b).bays.flatMap(edge=>{
+      if(!edge.passage)return [edge];
+      const at=t=>edge.a.map((n,i)=>n+(edge.b[i]-n)*t);
+      return [{a:edge.a,b:at(edge.passage)},{a:at(1-edge.passage),b:edge.b}];
+    });
     const counts=walls.families[family] ||= {parcels:0,faces:0,samples:0};
     walls.parcels++;counts.parcels++;
     for(const {a,b:end,door} of edges){

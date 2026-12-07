@@ -10,6 +10,12 @@
     }).join(''));
   }
 
+  function regionalCourtyardPassage(room, edge) {
+    // Reedworkers enter the drying court from the south aisle. This is an
+    // interior opening and stays separate from the public service door.
+    return room.plan?.id==='civic-2'&&edge.x===6&&edge.y===8&&edge.side==='north' ? .16 : 0;
+  }
+
   function regionalBevel(plan,bevel){
     const [a,b]=bevel,dx=b[0]-a[0],dy=b[1]-a[1];
     const cross=([x,y])=>dx*(y-a[1])-dy*(x-a[0]);

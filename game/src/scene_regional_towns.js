@@ -111,18 +111,29 @@
       if(!b.plan||b.foundation||b.regionalOutline)continue;
       const edges=[];
       const nearby=new Set();
-      for(const {x,y,side,x0,y0,x1,y1} of b.plan.roofEdges){
+      for(const edge of b.plan.roofEdges){
+        const {x,y,side,x0,y0,x1,y1}=edge;
         if(b.plan.doors.some(d=>d.x===x&&d.y===y&&d.side===side))continue;
         const [dx,dy]=normal[side],xx=b.x+x,yy=b.y+y,i=yy*m.w+xx;
+        const other=i+dx+dy*m.w,passage=regionalCourtyardPassage(b,edge);
+        if(passage){
+          // Reserve both sides for foot traffic before seating and furniture.
+          m.doorApproaches.add(i);
+          m.doorApproaches.add(other);
+        }
         // The tile mask already blocks walls with a solid cell on either
         // side. Courts and shared walls can have walkable paving on both.
         if(m.solid[i]||m.solid[i+dx+dy*m.w])continue;
-        edges.push({a:[x0,y0],b:[x1,y1]});
-        const other=i+dx+dy*m.w;
-        const forward=chartSteps.findIndex(([sx,sy])=>sx===dx&&sy===dy);
-        const back=chartSteps.findIndex(([sx,sy])=>sx===-dx&&sy===-dy);
-        blockedSteps.set(i,(blockedSteps.get(i)||0)|(1<<forward));
-        blockedSteps.set(other,(blockedSteps.get(other)||0)|(1<<back));
+        const a=[x0,y0],end=[x1,y1];
+        if(passage){
+          edges.push({a,b:regionalMix(a,end,passage)},{a:regionalMix(a,end,1-passage),b:end});
+        }else{
+          edges.push({a,b:end});
+          const forward=chartSteps.findIndex(([sx,sy])=>sx===dx&&sy===dy);
+          const back=chartSteps.findIndex(([sx,sy])=>sx===-dx&&sy===-dy);
+          blockedSteps.set(i,(blockedSteps.get(i)||0)|(1<<forward));
+          blockedSteps.set(other,(blockedSteps.get(other)||0)|(1<<back));
+        }
         for(let sy=-1;sy<=1;sy++)for(let sx=-1;sx<=1;sx++)nearby.add(i+sx+sy*m.w);
       }
       if(!edges.length)continue;
