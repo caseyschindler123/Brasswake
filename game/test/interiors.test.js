@@ -211,15 +211,16 @@ test('Haverly stairs take an off-centre approach both ways and ignore crossing t
   world.wideVenueStairs=new Map([[y*world.w+x-1,[flight]]]);
   const walk=(dx,dy,d)=>Movement.advance(api.P,dx,dy,d,(x,y)=>methods.venueBlocks(x,y,true)??false,
     undefined,methods.venueStairStepClear,undefined,methods.moveOnStairs);
-  for(const offset of [-.39,-.58,.30]){
+  const offsets=[-.39,-.58,.30,.41];
+  for(const offset of offsets){
     api.go(world,...flight.street);
     api.P.fx+=offset;
     api.P.x=Math.round(api.P.fx);
     walk(0,-1,1.85);
-    assert.equal(api.P.venueFloor,flight);
+    assert.equal(api.P.venueFloor?.id,flight.id,'held ascent at offset '+offset);
     assert.equal(api.P.venueSteps,null);
     walk(0,1,1.9);
-    assert.equal(api.P.venueFloor,null);
+    assert.equal(api.P.venueFloor,null,'held descent at offset '+offset);
     assert.equal(api.P.venueSteps,null);
   }
   api.go(world,x-1,flight.street[1]);
@@ -230,7 +231,7 @@ test('Haverly stairs take an off-centre approach both ways and ignore crossing t
   assert.equal(api.P.venueFloor,undefined);
   assert.equal(api.P.venueSteps,undefined);
   assert.ok(api.P.fx>x-.2,'the landing remains usable as a walkway');
-  assert.equal(changes,6);
+  assert.equal(changes,offsets.length*2);
   const [sx,sy]=flight.street;
   assert.equal(methods.venueStairStepClear(sx-.72,sy-.48,sx-.72,sy-.52,.10),true);
   assert.equal(methods.venueStairStepClear(sx-.72,sy-.48,sx-.72,sy-.52,.25),false);

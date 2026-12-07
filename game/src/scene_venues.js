@@ -684,6 +684,13 @@
     return floor===v?v.landing:(floor||null)===(v.parent||null)?v.street:null;
   }
 
+  function venueStairFootLimits(v,radius){
+    const [left,right]=venueStairEdges(v);
+    // Keep a tangent foot corner on the flight side of a rounded tile edge.
+    const inset=radius+1e-9;
+    return [left+inset,right-inset];
+  }
+
   function venueFlightsNear(x,y){
     const index=y*world.w+x;
     return world.wideVenueStairs?.get(index)||world.measuredStairs?.get(index)||
@@ -706,8 +713,8 @@
   function venueStairStepClear(x,y,nx,ny,radius=Movement.radius){
     if(map!==world||!world.venueStairs)return true;
     if(P.venueSteps){
-      const [left,right]=venueStairEdges(P.venueSteps);
-      return nx>=left+radius&&nx<=right-radius;
+      const [left,right]=venueStairFootLimits(P.venueSteps,radius);
+      return nx>=left&&nx<=right;
     }
     const crossing=venueFlightsNear(Math.round(nx),Math.round(ny)).filter(flight=>{
       if(!venueStairFrom(flight,P.venueFloor))return false;
@@ -799,8 +806,8 @@
       const flight=venueFlightsNear(Math.round(P.fx),Math.round(P.fy)).find(v=>
         venueStairEntry(v,oldX,oldY,P.fx,P.fy,Movement.radius));
       if(!flight)return;
-      const [left,right]=venueStairEdges(flight);
-      P.fx=clamp(P.fx,left+Movement.radius,right-Movement.radius);
+      const [left,right]=venueStairFootLimits(flight,Movement.radius);
+      P.fx=clamp(P.fx,left,right);
       P.venueSteps=flight;
       venueRoom(flight);
     }
