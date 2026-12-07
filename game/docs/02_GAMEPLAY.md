@@ -331,7 +331,7 @@ Every town has a staffed stable. The stable offers a bay and ten named breeds fo
 ## 10. Houses
 
 - **Buying.** Each of the eight architects sells four original home designs in the local style. The Aldermoot architect also sells the castle. Buy a blueprint from your purse and bank, then open it from your bag. Drag the translucent home onto legal countryside. Each tree or loose rock moved for construction costs 100 gold. Water, bog, mountains, paths, towns and fixed objects block construction. The confirmation shows the total before spending.
-- **Walk-in homes.** Walk through the door as it opens. The roof and front wall fade and you can still see the yard outside. The cutaway follows the painted foundation. The cottage is 5×5, the homestead is 7×6, the great house is 9×7, the manor is 12×9 and the castle is 18×14. A great house has two furnished floors. A manor and the castle have three, linked by physical stairs. The castle is a single roofed keep with a furnished, enclosed great hall on its ground floor.
+- **Walk-in homes.** Walk through the door as it opens. The roof and front wall fade and you can still see the yard outside. The cutaway follows the painted foundation. The cottage is 5×5, the homestead is 7×6, the great house is 9×7, the manor is 12×9 and the castle is 18×14. A great house has two floors. A manor and the castle have three, linked by physical stairs. The castle is a single roofed keep with an enclosed great hall on its ground floor. Newly constructed player homes have empty rooms ready to furnish.
 - **Open ground.** A new home requires a one-tile dry, buildable setback on every side and corner and a clear approach to the door. The ground stays open and there is no yard purchase. At the home, choose a separate square to till or a site for a stall. An in-place house upgrade previews the price difference and any construction clearance.
 - **Existing homes.** Earlier homes retain their contents, registered plots, cultivated crops, bought stalls and valid saved positions. Saved parcel limits remain readable for compatibility. They no longer enclose or reserve the ground. A smaller historical house can update in place if its foundation and approach fit. When the site is constrained, preview free relocation with its crops and stalls. [Save compatibility](01_ARCHITECTURE.md#state-and-saves)
 - **What every house has:**
@@ -344,11 +344,11 @@ Every town has a staffed stable. The stable offers a bay and ten named breeds fo
   - The feather bed leaves you well rested for 1 hour (+25% skill gain).
   - The garden gives 2 food and 2–3 of the region's material once a day.
 
-### Player furnishings (planned)
+### Player furnishings
 
 New houses start empty, with their architecture and stairs ready. Visit the regional woodworker through the town shop, then choose **Furnish** inside a house. Tap the floor or wall to aim, or select a tabletop or shelf. Rotate, nudge and check the preview before placing. Recover a small or obscured item from **On this floor**. Moving a table carries its contents. Picking it up offers to pack the complete group.
 
-Existing houses keep their fitted rooms and previously purchased upgrades. Household storage stays accessible inside empty houses. A placed bed enables sleep, and the crafted study shelf enables study. The display retains the exact item, its condition and ownership. Items that move to recovery during replacement or abandonment are available under **Household recovery** in the Bag. [Prices and placement coverage](plans/2026-12-07-player-furnishings.md)
+Existing houses keep their fitted rooms and previously purchased upgrades. Household storage stays accessible inside empty houses. A placed bed enables sleep, and the crafted study shelf enables study. The display retains the exact item, its condition and ownership. Stacked goods return to their original inventory family and quantities. Items that move to recovery during replacement or abandonment are available under **Household recovery** in the Bag. [Prices and placement coverage](plans/2026-12-07-player-furnishings.md)
 
 ### Household farming, harvesting and taming
 
@@ -469,7 +469,7 @@ A new main character is hauled aboard the Marigold after choosing their name, fo
 
 ## Decision log
 
-- 2026-12-07: Planned player furnishings start new houses empty, preserve old furnished rooms and let characters place their own inventory. Confirm the placement against usable floor, wall or support space before taking items from the Bag.
+- 2026-12-07. Player furnishings start new houses empty, preserve old furnished rooms and let characters place their own inventory. Confirm the placement against usable floor, wall or support space before taking items from the Bag.
 
 - 2026-12-06. First Steps teaches the manifest query aboard the Marigold, introduces basic selection through a dojo match and keeps the required return and entrance guardian within the taught forms. Implemented locally. [First Steps SQL plan](plans/2026-12-06-first-steps-sql.md), [Guided return plan](plans/2026-12-06-first-steps-guided-return.md)
 

@@ -1,6 +1,6 @@
 # Player house furnishings
 
-Status: Planned for the overnight release. The implementation starts from `a21c46e3` and uses the placement geometry from `7997b7ba` and the shared furnishing renderer from `eb859ff4`.
+Published December 7, 2026 UTC. New builds start empty and regional woodworkers supply the furnishings. The shared placement system preserves inventory records and quantities. [Overnight Iteration release record](../RELEASE_HISTORY.md#overnight-iteration)
 
 ## Milestones
 

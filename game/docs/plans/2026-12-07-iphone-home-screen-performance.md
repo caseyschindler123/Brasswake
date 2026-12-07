@@ -1,6 +1,6 @@
 # iPhone Home Screen frame timing
 
-Base `a21c46e38fb094f3a4771a5a4beb0561d512550f`. Local development for the overnight project. Publication and physical iPhone 14 review are pending.
+Published December 7, 2026 UTC. The narrower patch shipped. The timing evidence uses desktop-hosted WebKit. Physical iPhone 14 Home Screen behavior and sustained 60 Hz remain unverified. [Overnight Iteration release record](../RELEASE_HISTORY.md#overnight-iteration)
 
 ## Runtime
 

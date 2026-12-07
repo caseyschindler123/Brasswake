@@ -54,6 +54,8 @@ Register each upper floor against its own exterior outline. Include stair enclos
 
 Check trees at both root and crown. Walk around the intact building and inspect each occupied floor from the nearest tree. Apply the same check after placing or restoring an owned home.
 
+The released public furnishing register covers 223 floors across eight towns. It includes the three pilot rooms and stock furnished residences. Keep player-owned homes, closed exterior lots and non-walkable openings out of this register. Fit portable objects to named supports and place wall-backed cases against opaque bays. [Worldwide furnishing review](plans/2026-12-07-interior-furnishing-pilot.md#worldwide-review)
+
 ## Plan the interior render cache
 
 For each occupied floor, identify stationary work reused every frame. Start with the floor finish, fixed rugs, threshold wear and other painted floor details. Wall faces and caps, fixed counters, shelves, stair treads and rails are also candidates. Keep separate pieces wherever a character can pass behind or in front, or where a wall can fade. Composite those pieces in scene depth order. Keep people, moving doors, changing contents, animated light and the player’s transparency circle live.
@@ -185,7 +187,7 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 - 2026-12-07 — The worldwide furnishing review registers 223 public and stock-residence floors. Modular settings follow room use and keep service approaches open. Cases require a solid wall bay and backed storage that cannot fit becomes a low chest in the existing reservation. [Worldwide furnishing review](plans/2026-12-07-interior-furnishing-pilot.md#worldwide-review)
 
-- 2026-12-07 — The three-room furnishing pilot uses opaque wall faces for bookcase attachment, named support surfaces for portable props and the floor paint pass for regional textiles. The pilot is pending review. [Furnishing pilot](plans/2026-12-07-interior-furnishing-pilot.md)
+- 2026-12-07 — The three-room furnishing pilot uses opaque wall faces for bookcase attachment, named support surfaces for portable props and the floor paint pass for regional textiles. The approved pilot preceded the worldwide rollout. [Furnishing pilot](plans/2026-12-07-interior-furnishing-pilot.md)
 
 - 2026-12-06 — The Reedworkers’ Hall courtyard keeps its public walking route through one framed interior opening. The south street door keeps its original address and service key.
 

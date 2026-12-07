@@ -1,6 +1,6 @@
 # Interior furnishing pilot
 
-Status is worldwide local review. The base is `a21c46e38fb094f3a4771a5a4beb0561d512550f`. The coordinator approved the amended three-room pilot before the wider pass.
+Published December 7, 2026 UTC. The three-room pilot was approved before the 223-floor rollout. [Overnight Iteration release record](../RELEASE_HISTORY.md#overnight-iteration)
 
 The shared placement geometry gives an empty base a footprint, an oriented contact point and named support surfaces. A setting consists of individually positioned portable objects. The parent transforms both its surfaces and each supported object through quarter turns. Support checks use the whole prop footprint. Housing can supply its own item art and select one of four generic display footprints. All dimensions in this interface are in tiles. The world renderer converts elevation to metres for the town projection.
 
@@ -14,11 +14,11 @@ The shared placement geometry gives an empty base a footprint, an oriented conta
 - [x] Assemble the three pilot schemes with existing painted textures and prop cuts.
 - [x] Obtain the Coordinator’s review of matched phone captures.
 - [x] Reconcile worldwide scope and compare the entry and service routes against the approved pilot.
-- [ ] Complete the final worldwide visual review before release selection.
+- [x] Review the worldwide layout and publish the 223-floor register.
 
 The review revision gives the navigator a larger chart, a brass compass on the table and a compass rose on an opaque wall bay. In Kell, the center is a five-by-five courtyard. Its 25 cells are excluded from the upper-floor walking mask. The reachable gallery holds a copying station with a lantern, paired bookcases and separate scroll storage.
 
-The pilot uses local Chromium screenshots at the default gameplay zoom in a 390 × 720 phone viewport. Desktop captures show more of each floor. Physical iPhone verification is pending. The rollout remains subject to the Coordinator’s review.
+The pilot uses local Chromium screenshots at the default gameplay zoom in an emulated 390 × 720 phone viewport. Desktop captures show more of each floor. Physical iPhone verification remains open.
 
 ## Worldwide review
 
