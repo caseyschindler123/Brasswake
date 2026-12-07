@@ -400,19 +400,21 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await screenshot(page,info,'journal-after-the-guide');
 });
 
-test('first-day boundaries · paid skill training shows the before, after and gain',async({page},info)=>{
+test('first-day boundaries · earned point investment has a preview and saves without a dojo fee',async({page},info)=>{
   await openDev(page);
-  await expect(page.locator('#toast [role=status]')).toHaveCount(0);
-  await page.evaluate(()=>{Dev.skills({swords:12});Dev.resources({gold:10000});__bw.ACT.djtrain();});
-  await sheet(page).locator('[data-a=train][data-id=swords][data-n="1"]').click();
-  const gain=sheet(page).locator('.practice-gains');
-  await expect(gain).toContainText('Swordsmanship');
-  await expect(gain).toContainText('12.0 → 13.0 (+1.0)');
-  await expect.poll(()=>page.evaluate(()=>__bw.S.sk.swords)).toBe(13);
-  await screenshot(page,info,'visible-skill-training-gain');
+  await page.evaluate(()=>{__bw.S.progression.xp=CharacterLevels.table[1].totalXp;__bw.render();});
+  const balance=await page.evaluate(()=>__bw.S.gold);
+  await page.locator('#hud [data-a=progression]').click();
+  await sheet(page).locator('[data-a=progressdetail][data-id=swords]').click();
+  await sheet(page).locator('[data-a=progressadjust]').click();
+  await expect(sheet(page)).toContainText('Invest 1 in Swordsmanship');
+  expect(await page.evaluate(()=>__bw.S.sk.swords)).toBe(40);
+  await sheet(page).locator('[data-a=confirmprogress]').click();
+  expect(await page.evaluate(()=>[__bw.S.gold,__bw.S.sk.swords,CharacterLevels.view(__bw.S).skill.unspent])).toEqual([balance,41,7]);
+  await screenshot(page,info,'earned-point-allocation');
 });
 
-test('first-day boundaries · battle gains stay visible after an exchange and victory',async({page},info)=>{
+test('first-day boundaries · battle XP settles once on victory and leaves invested skills unchanged',async({page},info)=>{
   await openDev(page);
   await expect(page.locator('#toast [role=status]')).toHaveCount(0);
   await page.evaluate(()=>{
@@ -430,21 +432,18 @@ test('first-day boundaries · battle gains stay visible after an exchange and vi
     await page.waitForFunction(()=>__bw.Combat.descriptor('basic.swords').ready);
     await page.locator('#combat-bar [data-id="basic.swords"]').click();
     const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
-    const before=await page.evaluate(()=>__bw.S.sk.swords);
+    const before=await page.evaluate(()=>[__bw.S.sk.swords,__bw.S.progression.xp]);
     await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
     await page.evaluate(()=>{window.gainTestRandom=Math.random;Math.random=()=>.01;});
     try{await page.locator('#kb [data-fn=run]').click();await page.waitForFunction(()=>__bw.F&&!__bw.F.busy);}finally{await page.evaluate(()=>{Math.random=window.gainTestRandom;});}
-    const after=await page.evaluate(()=>__bw.S.sk.swords);
-    expect(after).toBeGreaterThan(before);
-    if(!await page.evaluate(()=>__bw.F.over))await page.locator('#combat-result [data-a=combatdetails]').click();
-    const gain=page.locator('#fight .practice-gains, #sheet .practice-gains').filter({visible:true});
-    await expect(gain).toBeVisible();
-    await expect(gain).toContainText(`${before.toFixed(1)} → ${after.toFixed(1)} (+${(after-before).toFixed(1)})`);
+    const after=await page.evaluate(()=>[__bw.S.sk.swords,__bw.S.progression.xp,__bw.F.over]);
+    expect(after[0]).toBe(before[0]);
+    if(after[2]) expect(after[1]).toBeGreaterThan(before[1]); else expect(after[1]).toBe(before[1]);
   };
   await submit();
-  await screenshot(page,info,'battle-exchange-skill-gain');
-  await page.locator('#sheet .sheet-x').click();
+  await screenshot(page,info,'battle-exchange-xp-pending');
+  if(await page.locator('#sheet .sheet-x').isVisible())await page.locator('#sheet .sheet-x').click();
   await submit();
   expect(await page.evaluate(()=>__bw.F.over)).toBeTruthy();
-  await screenshot(page,info,'battle-victory-skill-gain');
+  await screenshot(page,info,'battle-victory-xp');
 });

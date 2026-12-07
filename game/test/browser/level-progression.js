@@ -1,0 +1,737 @@
+const {test,expect}=require('@playwright/test');
+const {chooseCreationAppearance}=require('./creation-helper');
+const {skipArrival}=require('./intro-helper');
+const {clickWorld,speech}=require('./first-day-helper');
+const {dismiss,liveFight}=require('./dungeon-helper');
+const {observeErrors,screenshot}=require('./flow');
+const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
+const Levels=require('../../src/character_levels');
+const Rewards=require('../../src/advancement_rewards');
+
+const sheet=page=>page.locator('#sheet');
+const control=(page,name)=>sheet(page).locator('[data-a='+name+']');
+const bag=page=>page.locator('#nav [data-t=bag]');
+const inventoryItem=(page,id)=>page.locator('#view [data-a=item][data-id="'+id+'"]');
+const readSave=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v10')));
+const development=page=>page.locator('#hud [data-a=progression]');
+const level=page=>page.evaluate(()=>CharacterLevels.view(__bw.S));
+const actual=page=>page.evaluate(()=>({
+  name:__bw.S.name,uid:__bw.S.uid,xp:__bw.S.progression.xp,stats:__bw.S.attr,ranks:__bw.S.sk,
+  hp:__bw.S.hp,maxHp:__bw.maxHp(),gold:__bw.S.gold,weapon:__bw.S.eq.weapon,
+  inv:__bw.S.inv,progression:__bw.S.progression,kills:__bw.S.stats.kills,
+}));
+const learned=page=>page.evaluate(()=>__bw.S.techniques);
+
+async function start(page,account){
+  await page.addInitScript(account=>{
+    window.__bwFast=true;
+    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
+    if(account && !localStorage.getItem('brasswake.acct.v10')){
+      localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
+    }
+  },account ? JSON.parse(JSON.stringify(account)) : null);
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+}
+async function enter(page,index=0){
+  await page.locator('#title [data-a=playslot][data-i="'+index+'"]').click();
+  await expect(page.locator('#title')).toBeHidden({timeout:45000});
+  await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map?.pending);
+  await dismiss(page);
+}
+async function createWarrior(page){
+  const name='Juniper';
+  await start(page);
+  await page.locator('#title [data-a=newslot]').first().click();
+  await chooseCreationAppearance(page,name,'warrior');
+  await page.locator('#title [data-a=begin]').click();
+  await skipArrival(page,name);
+  await dismiss(page);
+  await speech(page);
+}
+async function close(page){
+  const x=sheet(page).locator('.sheet-x');
+  if(await x.isVisible())await x.click();
+}
+async function worldView(page){
+  await close(page);
+  const closeView=page.locator('#view .view-close [data-a=tab]');
+  if(await closeView.isVisible())await closeView.click();
+  await expect(page.locator('#stage')).toBeVisible();
+}
+async function returnToRoster(page){
+  await worldView(page);
+  await page.getByRole('button',{name:'Settings',exact:true}).click();
+  await page.locator('#view').getByRole('button',{name:'Return to characters',exact:true}).click();
+  await expect(page.locator('#title')).toBeVisible();
+}
+async function openManual(page){
+  await close(page);
+  await development(page).click();
+  await expect(sheet(page).getByRole('heading',{name:'Character development'})).toBeVisible();
+}
+async function preview(page,id,count){
+  await sheet(page).locator('[data-a=progressdetail][data-id="'+id+'"]').click();
+  await sheet(page).locator('#progress-count').fill(String(count));
+  await control(page,'progressadjust').click();
+  await expect(sheet(page).getByRole('heading',{name:'Review point changes'})).toBeVisible();
+}
+async function retrainList(page){
+  const summary=sheet(page).locator('summary').filter({hasText:/^Retrain$/});
+  if(!await summary.evaluate(node=>node.parentElement.open))await summary.click();
+}
+async function selectCharge(page,id){
+  await openManual(page);
+  await retrainList(page);
+  await sheet(page).locator('[data-a=progression][data-id="'+id+'"]').click();
+}
+async function visitDojo(page,region=1){
+  await worldView(page);
+  await speech(page);
+  // Positioning is a test fixture. The instructor, activity and purchases use
+  // the same rendered interaction buttons as an ordinary visit.
+  await page.evaluate(region=>Scene.enterHall(region),region);
+  await page.waitForFunction(region=>Scene.inHall()===region,region);
+  const master=await page.evaluate(()=>{
+    const e=Scene.find(e=>e.kind==='master'&&!e.hidden);
+    if(!e)throw Error('No master in the current dojo');
+    const {map}=Scene.debug();
+    const at=[[e.x-1,e.y],[e.x+1,e.y],[e.x,e.y-1],[e.x,e.y+1]]
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&Scene.debug().movementClear(x,y,e.x,e.y));
+    if(!at)throw Error('No clear path to dojo master');
+    Scene.hop(...at);
+    return {name:e.name,at:[e.x,e.y]};
+  });
+  const contact=page.locator('#world-contact');
+  if(await contact.getAttribute('aria-label')===master.name)await contact.click();
+  else await clickWorld(page,master.at,'master');
+  await expect(page.locator('#say')).toContainText(master.name);
+}
+async function openVendor(page,region=1){
+  await visitDojo(page,region);
+  await speech(page,'#say [data-a=advancementshop], #say [data-a=djtrain]');
+  await expect(sheet(page).getByRole('heading',{name:'Dojo advancement'})).toBeVisible();
+}
+async function purchase(page,kind,tier=1,skill=''){
+  const previous=await actual(page);
+  const row=sheet(page).locator('[data-a=advancementbuy][data-kind="'+kind+'"][data-tier="'+tier+'"][data-skill="'+skill+'"]');
+  if(kind==='mastery'){
+    await sheet(page).getByText('Individual power scrolls',{exact:true}).click();
+    await sheet(page).getByText('Swordsmanship',{exact:true}).click();
+  }
+  await row.click();
+  const state=await actual(page);
+  expect(state.gold).toBe(previous.gold-Rewards.price(kind,tier));
+  const newItems=state.inv.filter(item=>!previous.inv.some(before=>before.id===item.id));
+  expect(newItems).toHaveLength(1);
+  expect(newItems[0].advancement).toMatchObject({kind,tier});
+  return newItems[0].id;
+}
+async function itemSheet(page,id){
+  await close(page);
+  if(!await inventoryItem(page,id).isVisible()){
+    await bag(page).click();
+    await dismiss(page);
+  }
+  await inventoryItem(page,id).click();
+}
+async function readItem(page,id){
+  await itemSheet(page,id);
+  await control(page,'advancementuse').click();
+}
+async function cover(page,info,name){
+  if(info.project.name==='phone-chromium'){
+    const initial=page.viewportSize();
+    await page.setViewportSize({width:390,height:720});
+    await screenshot(page,info,name+'-390x720');
+    await page.setViewportSize(initial);
+  }else await screenshot(page,info,name);
+}
+
+async function selectWildOpponent(page,{region,templates=['b102'],isolated=false}) {
+  await worldView(page);
+  await speech(page);
+  const picked=await page.evaluate(({region,templates,isolated})=>{
+    if(Scene.inHall()||Scene.region()!==region)Scene.load(Scene.towns()[region],region);
+    const world=Scene.debug().world;
+    const [px,py]=Scene.pos();
+    const enemies=world.ents.filter(e=>e.kind==='mon'&&e.r===region&&!e.dead&&!e.dying&&!e.hidden);
+    const hazards=isolated?enemies.filter(e=>Dungeons.combatProfile(e).hostile):[];
+    const candidates=enemies.filter(e=>e.inst&&!e.inst.elite&&!e.tutorial&&!e.npcHunter&&templates.includes(e.inst.tpl))
+      .filter(e=>hazards.every(h=>Math.hypot(e.x-h.x,e.y-h.y)>10))
+      .map(e=>({e,profile:Dungeons.combatProfile(e),distance:Math.hypot(e.x-px,e.y-py)}));
+    candidates.sort((a,b)=>a.distance-b.distance);
+    for(const {e,profile} of candidates){
+      const side=[[e.x-1,e.y],[e.x+1,e.y],[e.x,e.y-1],[e.x,e.y+1]]
+        .find(([x,y])=>!world.solid[y*world.w+x]&&!world.occ.has(y*world.w+x)&&Scene.debug().movementClear(x,y,e.x,e.y));
+      if(!side)continue;
+      Scene.hop(...side);
+      return {id:e.id,name:e.name,danger:profile.diff,at:[e.x,e.y]};
+    }
+    return null;
+  },{region,templates,isolated});
+  if(!picked)return null;
+  // Fix only the target for the already-spawned foe. Actions, SQL, loot and
+  // XP still run through the ordinary visible combat controls.
+  await page.evaluate(id=>{
+    const entity=Scene.find(e=>e.id===id&&!e.dead);
+    if(!entity||!__bw.Combat.selectTarget(entity))throw Error('No live target '+id);
+  },picked.id);
+  await expect.poll(()=>page.evaluate(()=>__bw.Combat.snapshot().target?.id)).toBe(picked.id);
+  return picked;
+}
+async function restAtTavern(page,region){
+  const state=await actual(page);
+  if(state.hp===state.maxHp)return;
+  await worldView(page);
+  await page.evaluate(region=>{
+    Scene.load(Scene.towns()[region],region);
+    const e=Scene.find(e=>e.kind==='tavern'&&e.r===region);
+    if(!e)throw Error('Missing tavern in Circle '+region);
+    const {map}=Scene.debug();
+    const side=[[e.x-1,e.y],[e.x+1,e.y],[e.x,e.y-1],[e.x,e.y+1]]
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&Scene.debug().movementClear(x,y,e.x,e.y));
+    if(!side)throw Error('No dry approach to tavern');
+    Scene.hop(...side);
+  },region);
+  await page.waitForFunction(()=>!Scene.find(e=>!e.dead&&(e.combat?.phase==='chase'||e.chase>0||e.engaged)),
+    null,{timeout:15000});
+  const contact=page.locator('#world-contact');
+  await expect(contact).toHaveAccessibleName('Tavern keeper');
+  await contact.click();
+  await dismiss(page);
+  await control(page,'rest').click();
+  await expect.poll(()=>actual(page)).toMatchObject({hp:state.maxHp,gold:state.gold-4*region});
+  await close(page);
+}
+async function defeat(page,stats,opponent){
+  const before=await actual(page);
+  await liveFight(page,stats,null,24);
+  const after=await actual(page);
+  if(opponent)expect(await page.evaluate(id=>!!Scene.find(e=>e.id===id&&e.kind==='corpse'),opponent.id)).toBe(true);
+  expect(after.kills).toBe(before.kills+1);
+  expect(after.xp).toBeGreaterThan(before.xp);
+  expect(after.ranks).toEqual(before.ranks);
+  return after;
+}
+
+async function huntAdvice(page,info){
+  await worldView(page);
+  await page.evaluate(()=>{
+    const e=Scene.find(e=>e.kind==='cartographer'&&e.r===1);
+    if(!e)throw Error('Missing Tallyport cartographer');
+    const {map}=Scene.debug();
+    const side=[[e.x-1,e.y],[e.x+1,e.y],[e.x,e.y-1],[e.x,e.y+1]]
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&Scene.debug().movementClear(x,y,e.x,e.y));
+    if(!side)throw Error('No clear approach to the Tallyport cartographer');
+    Scene.hop(...side);
+    __bw.HOST.interact(e);
+  });
+  await dismiss(page);
+  await control(page,'cmaphunt').click();
+  await expect(sheet(page).getByRole('heading',{name:'Where can I hunt?'})).toBeVisible();
+  const advice=(await sheet(page).locator('#sheet-body').innerText()).replace(/\s+/g,' ').trim();
+  expect(advice).toContain('Split Weir');
+  await cover(page,info,'fresh-waterline-hunt-advice');
+  await close(page);
+  return advice;
+}
+
+test('level progression · a fresh warrior gains the first level at the Tallyport waterline',async({page},info)=>{
+  test.skip(info.project.name!=='phone-chromium','The complete first-level route runs once on the phone profile.');
+  test.setTimeout(680000);
+  const errors=observeErrors(page);
+  await createWarrior(page);
+  const fresh=await actual(page);
+  expect(fresh).toMatchObject({xp:0,kills:0,ranks:{swords:40,healing:30}});
+  expect(await level(page)).toMatchObject({level:1,skill:{spent:70},stat:{spent:120}});
+  await expect(development(page)).toHaveAccessibleName(/level 1.*52 XP/);
+  expect((await learned(page)).learned).toEqual({});
+  const advice=await huntAdvice(page,info);
+
+  const startedAt=Date.now(),stats={queries:0,fights:0},fights=[];
+  try {
+    while((await level(page)).level===1&&fights.length<70){
+      if((await actual(page)).hp<55)await restAtTavern(page,1);
+      let target;
+      await expect.poll(async()=>{
+        target=await selectWildOpponent(page,{region:1,templates:['b102','b103'],isolated:true});
+        return Boolean(target);
+      },{message:'an isolated waterline creature is available or respawns',timeout:300000,intervals:[1000,4000]}).toBe(true);
+      const state=await defeat(page,stats,target);
+      fights.push({enemy:target.name,danger:target.danger,xp:state.xp,elapsedMs:Date.now()-startedAt});
+      if(fights.length%10===0)console.log('Waterline after '+fights.length+' defeats: '+state.xp+' XP in '+Math.round((Date.now()-startedAt)/1000)+' seconds');
+    }
+  } finally {
+    const report={advice,fights,queries:stats.queries,elapsedMs:Date.now()-startedAt};
+    await info.attach('fresh waterline XP',{body:JSON.stringify(report,null,2),contentType:'application/json'});
+  }
+  expect(fights[0].xp).toBeGreaterThan(0);
+  expect(await level(page)).toMatchObject({level:2,skill:{spent:70,unspent:8},stat:{spent:120,unspent:2}});
+  await expect(development(page)).toHaveAccessibleName(/level 2/);
+  await openManual(page);
+  await preview(page,'swords',2);
+  expect((await actual(page)).ranks.swords).toBe(40);
+  await control(page,'confirmprogress').click();
+  expect((await actual(page)).ranks.swords).toBe(42);
+  expect((await readSave(page)).worlds[0].slots[0].sk.swords).toBe(42);
+  await cover(page,info,'first-earned-level');
+  expect(errors).toEqual([]);
+});
+
+async function investEarlyBuild(page,info){
+  await openManual(page);
+  await sheet(page).locator('[data-a=progressdetail][data-id=swords]').click();
+  await sheet(page).locator('#progress-count').fill('1.5');
+  await control(page,'progressadjust').click();
+  await expect(page.locator('#toast')).toContainText('whole number');
+  expect((await actual(page)).ranks.swords).toBe(40);
+  await openManual(page);
+  await preview(page,'swords',10);
+  expect((await actual(page)).ranks.swords).toBe(40);
+  await expect(sheet(page)).toContainText('Invest 10 in Swordsmanship');
+  await cover(page,info,'swords-investment-preview');
+  await control(page,'confirmprogress').click();
+  expect((await actual(page)).ranks.swords).toBe(50);
+  await close(page);
+  const beforeAttribute=await actual(page);
+  await openManual(page);
+  await preview(page,'str',2);
+  expect((await actual(page)).stats.str).toBe(beforeAttribute.stats.str);
+  await expect(sheet(page)).toContainText(/health/i);
+  await control(page,'confirmprogress').click();
+  expect(await actual(page)).toMatchObject({
+    stats:{str:beforeAttribute.stats.str+2},maxHp:beforeAttribute.maxHp+1,hp:beforeAttribute.hp,
+  });
+  await close(page);
+}
+
+const crossCut={id:'swords.cross-cut',name:'Cross Cut',discipline:'swords'};
+async function earnAndEquipSignature(page,info,signature){
+  await visitDojo(page);
+  await speech(page,'#say [data-a=learninghub]');
+  await sheet(page).locator('[data-a=learnpractice]').filter({hasText:'Technique training'}).click();
+  for(let exchange=1;exchange<=3;exchange++){
+    await dismiss(page);
+    const write=page.locator('#enc [data-a=qturn]');
+    if(await write.isVisible())await write.click();
+    await expect(page.locator('#enc #sql')).toBeVisible();
+    await page.locator('#enc #sql').fill(await page.evaluate(()=>__bw.Q.task.sql));
+    await page.locator('#enc #kb [data-fn=run]').click();
+    await expect(page.locator('#enc')).toContainText('You '+exchange+' · specialist 0');
+    if(exchange<3)await page.locator('#enc [data-a=learnnext]').click();
+  }
+  await expect(page.locator('#enc')).toContainText(signature.name);
+  expect((await learned(page)).learned).toMatchObject({
+    'swords.cross-cut':true,'fencing.stop-thrust':true,'archery.true-shot':true,'magery.frost-dart':true,
+  });
+  await page.locator('#enc .q-head [data-a=qleave]').click();
+  await page.locator('#nav [data-t=hero]').click();
+  await dismiss(page);
+  await page.locator('#view [data-a=skilltab][data-id=techniques]').click();
+  await page.locator('#view [data-a=techniquefilter][data-id="'+signature.discipline+'"]').click();
+  const entry=page.locator('#view [data-technique="'+signature.id+'"]');
+  await entry.locator('summary').click();
+  await expect(entry).toContainText('50/50');
+  await entry.locator('[data-a=combatequip]').click();
+  expect((await learned(page)).equipped[0]).toBe(signature.id);
+  await cover(page,info,signature.id.split('.')[1]+'-equipped');
+  await worldView(page);
+}
+
+async function useSignature(page,info,stats,signature){
+  expect(await selectWildOpponent(page,{region:1})).toBeTruthy();
+  const attack=page.locator('#combat-bar [data-a=combatbegin][data-id="'+signature.id+'"]');
+  await expect(attack).toBeVisible();
+  await attack.click();
+  await expect(page.locator('#fight #sql')).toBeVisible();
+  const action=await page.evaluate(()=>({id:__bw.F.actionId,sql:__bw.F.task.sql,circle:__bw.F.kc}));
+  expect(action).toMatchObject({id:signature.id,circle:0});
+  await cover(page,info,signature.id.split('.')[1]+'-live-sql');
+  await defeat(page,stats);
+  const account=await readSave(page),world=account.worlds[account.world],actor=world.slots[world.cur];
+  expect(actor.techniques.equipped[0]).toBe(signature.id);
+  expect(actor.sk[signature.discipline]).toBe(50);
+}
+
+test('level progression · Circle I training gives a prepared level 5 learner a usable signature',async({page},info)=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page);
+  const account=fixtureAccount();
+  account.cur=account.main=0;
+  const sword={id:'training-sword',name:'Iron Short Sword',slot:'weapon',w:'swords',tier:1,rarity:'common',stats:{dmg:16}};
+  account.slots[0]=fixtureCharacter({name:'Learner',inv:[sword],eq:{weapon:sword.id},pos:[320,933]},
+    {level:5});
+  await start(page,account);
+  await enter(page);
+  expect((await learned(page)).learned).toEqual({});
+  await investEarlyBuild(page,info);
+  await earnAndEquipSignature(page,info,crossCut);
+  await useSignature(page,info,{queries:0,fights:0},crossCut);
+  expect(errors).toEqual([]);
+});
+
+test('level progression · fencing, archery and magery learn their own signatures on separate slots',async({page},info)=>{
+  test.skip(info.project.name!=='desktop-chromium','The three additional disciplines run once on the desktop profile.');
+  test.setTimeout(240000);
+  const errors=observeErrors(page);
+  const disciplines=[
+    {id:'fencing.stop-thrust',name:'Stop Thrust',discipline:'fencing',path:'thief',gear:'Iron Dagger',character:'Flint'},
+    {id:'archery.true-shot',name:'True Shot',discipline:'archery',path:'warrior',gear:'Ash Shortbow',character:'Ash'},
+    {id:'magery.frost-dart',name:'Frost Dart',discipline:'magery',path:'mage',gear:'Ash Staff',character:'Iris'},
+  ];
+  const account=fixtureAccount();
+  account.cur=account.main=0;
+  disciplines.forEach((d,index)=>{
+    const weapon={id:d.discipline+'-starter',name:d.gear,slot:'weapon',w:d.discipline,tier:1,rarity:'common',stats:{dmg:16}};
+    account.slots[index]=fixtureCharacter({name:d.character,path:d.path,inv:[weapon],eq:{weapon:weapon.id}},
+      {level:5,skills:{[d.discipline]:40,healing:30}});
+  });
+  await start(page,account);
+  for(const [index,signature] of disciplines.entries()){
+    await enter(page,index);
+    expect((await learned(page)).learned).toEqual({});
+    await openManual(page);
+    await preview(page,signature.discipline,10);
+    await control(page,'confirmprogress').click();
+    await close(page);
+    await earnAndEquipSignature(page,info,signature);
+    await useSignature(page,info,{queries:0,fights:0},signature);
+    await returnToRoster(page);
+  }
+  expect(errors).toEqual([]);
+});
+
+test('level progression · a purchased scroll transfers through the household and binds one retraining mode',async({page},info)=>{
+  test.setTimeout(180000);
+  const errors=observeErrors(page);
+  const account=fixtureAccount(), world=account.worlds[0];
+  world.main=world.cur=0;
+  world.slots[0]=fixtureCharacter({name:'Maren',gold:5000,pos:[320,933]},{level:7});
+  world.slots[1]=fixtureCharacter({name:'Sable',gold:200},{level:7});
+  world.wv=3;
+  world.homes=[{id:'retrain-house',name:'Shared home',shape:0,mat:2,r:1,x:420,y:920,w:3,h:2,chest:[]}];
+  await start(page,account);
+  await enter(page);
+
+  await selectCharge(page,'creation');
+  await sheet(page).locator('[data-a=progressdetail][data-id=str]').click();
+  await control(page,'progressadjust').click();
+  await expect(page.locator('#toast')).toContainText('different mode');
+  expect((await actual(page)).progression.correctionRemaining).toBe(10);
+  await selectCharge(page,'creation');
+  await preview(page,'healing',3);
+  await control(page,'confirmprogress').click();
+  expect(await actual(page)).toMatchObject({ranks:{healing:27},progression:{correctionRemaining:7}});
+  await close(page);
+
+  await openVendor(page);
+  const id=await purchase(page,'retrain');
+  await close(page);
+  await openHouse(page,'retrain-house');
+  await sheet(page).getByText('Put something in',{exact:true}).click();
+  await sheet(page).locator('[data-a=hput][data-id="'+id+'"]').click();
+  expect((await actual(page)).inv.some(item=>item.id===id)).toBe(false);
+  const held=await readSave(page);
+  expect(held.worlds[0].homes[0].chest.filter(item=>item.id===id)).toHaveLength(1);
+  await close(page);
+  await returnToRoster(page);
+  await enter(page,1);
+  await openHouse(page,'retrain-house');
+  await sheet(page).locator('[data-a=htake][data-id="'+id+'"]').click();
+  expect((await actual(page)).inv.filter(item=>item.id===id)).toHaveLength(1);
+  expect((await readSave(page)).worlds[0].homes[0].chest).toHaveLength(0);
+
+  await readItem(page,id);
+  await preview(page,'swords',3);
+  await expect(sheet(page)).toContainText('Reclaim 3 in Swordsmanship');
+  expect((await actual(page)).inv.some(item=>item.id===id)).toBe(true);
+  await cover(page,info,'partial-retraining-preview');
+  await control(page,'confirmprogress').click();
+  const partial=await actual(page);
+  expect(partial.inv.some(item=>item.id===id)).toBe(false);
+  expect(partial.progression.retraining[id]).toEqual({ownerId:partial.uid,mode:'skills',remaining:7});
+  expect(partial.ranks.swords).toBe(37);
+  await selectCharge(page,id);
+  await sheet(page).locator('[data-a=progressdetail][data-id=int]').click();
+  await control(page,'progressadjust').click();
+  await expect(page.locator('#toast')).toContainText('different mode');
+  expect((await actual(page)).progression.retraining[id]).toEqual(partial.progression.retraining[id]);
+
+  await page.reload();
+  await enter(page,1);
+  await selectCharge(page,id);
+  await preview(page,'swords',7);
+  await control(page,'confirmprogress').click();
+  const done=await actual(page);
+  expect(done.progression.retraining[id]).toBeUndefined();
+  expect(done.ranks.swords).toBe(30);
+  expect(done.inv.some(item=>item.id===id)).toBe(false);
+  const data=await readSave(page);
+  expect(data.worlds[0].slots[0].progression.retraining[id]).toBeUndefined();
+  expect(data.worlds[0].homes[0].chest).toHaveLength(0);
+  expect(errors).toEqual([]);
+});
+
+async function openHouse(page,id){
+  await worldView(page);
+  const house=await page.evaluate(id=>{
+    const home=__bw.A.homes.find(home=>home.id===id);
+    if(!home)throw Error('Missing shared home');
+    if(Scene.inHall())Scene.load(Scene.towns()[home.r],home.r);
+    const e=Scene.debug().world.ents.find(e=>e.kind==='myhome'&&e.hid===id);
+    if(!e)throw Error('Shared home has no exterior door');
+    const {map}=Scene.debug();
+    const at=[[e.x,e.y+1],[e.x+1,e.y],[e.x-1,e.y],[e.x,e.y-1]]
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x)&&Scene.debug().movementClear(x,y,e.x,e.y));
+    if(!at)throw Error('House has no clear approach');
+    Scene.hop(...at);
+    return e.name;
+  },id);
+  const contact=page.getByRole('button',{name:house,exact:true});
+  await contact.click();
+  await expect(sheet(page).getByRole('heading',{name:'Shared home',exact:true})).toBeVisible();
+}
+
+test('level progression · a legitimate level 50 character unlocks ordered tomes without spending rejected items',async({page},info)=>{
+  test.setTimeout(200000);
+  const errors=observeErrors(page);
+  const account=fixtureAccount(),world=account.worlds[0];
+  world.main=world.cur=0;
+  world.wv=3;
+  const sword={id:'cap-keeper-sword',name:'Iron Short Sword',slot:'weapon',w:'swords',tier:1,rarity:'common',stats:{dmg:16}};
+  world.slots[0]=fixtureCharacter({name:'Cap keeper',gold:350000,inv:[sword],eq:{weapon:sword.id},pos:[320,933]},
+    {level:50,skills:{swords:100,healing:60}});
+  await start(page,account);
+  await enter(page);
+  const base=await actual(page);
+  expect(base.progression).toMatchObject({xp:93000,unlockedCap:50,storyClaims:[],xpReceipts:{}});
+  expect(await level(page)).toMatchObject({level:50,atCap:true,skill:{entitlement:490}});
+  const stats={fights:0,queries:0};
+  expect(await selectWildOpponent(page,{region:1})).toBeTruthy();
+  await liveFight(page,stats,null,24);
+  expect(await actual(page)).toMatchObject({xp:93000,kills:1});
+
+  await openVendor(page,8);
+  const combined=[];
+  const beforeOvertaking=Math.floor((700-Levels.table.at(-1).ordinarySkills)/10);
+  for(let n=0;n<=beforeOvertaking;n++)combined.push(await purchase(page,'combined'));
+  const cap60=await purchase(page,'level',2);
+  const cap55=await purchase(page,'level');
+  const power105=await purchase(page,'mastery',1,'swords');
+  await readItem(page,cap60);
+  await expect(page.locator('#toast')).toContainText('next cap tome in order');
+  await readItem(page,power105);
+  await expect(page.locator('#toast')).toContainText('Raise your character level cap');
+  expect((await actual(page)).inv.map(i=>i.id)).toEqual(expect.arrayContaining([combined[0],cap60,cap55,power105]));
+
+  await readItem(page,cap55);
+  expect(await level(page)).toMatchObject({level:50,xp:93000,atCap:false,unlockedCap:55,skill:{caps:{swords:100}}});
+  expect((await actual(page)).inv.some(item=>item.id===cap55)).toBe(false);
+  await readItem(page,power105);
+  expect(await level(page)).toMatchObject({level:50,skill:{caps:{swords:100},scrollCaps:{swords:105}}});
+  expect((await actual(page)).inv.some(item=>item.id===power105)).toBe(false);
+  await readItem(page,cap60);
+  await expect(page.locator('#toast')).toContainText('Reach your current cap first');
+  for(const id of combined.slice(0,beforeOvertaking)) {
+    await readItem(page,id);
+    expect((await actual(page)).inv.some(item=>item.id===id)).toBe(false);
+  }
+  await readItem(page,combined.at(-1));
+  await expect(sheet(page).getByRole('heading',{name:'Use this tome now?'})).toBeVisible();
+  expect(await level(page)).toMatchObject({skill:{entitlement:620,combinedTomes:13,projectedAt70:700}});
+  await cover(page,info,'combined-tome-preview');
+  await control(page,'advancementuse').click();
+  expect(await level(page)).toMatchObject({skill:{entitlement:630,combinedTomes:14,projectedAt70:700}});
+  const current=await actual(page);
+  expect(current.inv.some(i=>combined.includes(i.id))).toBe(false);
+  expect(current.inv.filter(i=>i.id===cap60)).toHaveLength(1);
+  await close(page);
+  expect(await selectWildOpponent(page,{region:1})).toBeTruthy();
+  const postUnlock=await defeat(page,stats);
+  expect(postUnlock.xp).toBeLessThan(Levels.table[50].totalXp);
+  await page.reload();
+  await enter(page);
+  expect(await actual(page)).toMatchObject({xp:postUnlock.xp,progression:{
+    unlockedCap:55,combinedTomes:14,skillScrolls:{swords:105},storyClaims:[],
+  }});
+  expect((await actual(page)).inv.filter(item=>item.advancement).map(item=>item.id)).toEqual([cap60]);
+  expect(errors).toEqual([]);
+});
+
+test('level progression · a gated item and an intact scroll retain unique ownership through corpse recovery',async({page})=>{
+  test.setTimeout(140000);
+  const errors=observeErrors(page);
+  const account=fixtureAccount(),world=account.worlds[0];
+  world.main=world.cur=0;
+  world.wv=3;
+  const scroll=Rewards.item('retrain',{id:'corpse-scroll'});
+  const armor={id:'corpse-plate',name:'Starsteel Plate Armor',slot:'armor',tier:8,rarity:'common',stats:{def:9},
+    equipment:{v:1,material:'starsteel',baseName:'Plate Armor',baseRarity:'common',quality:'standard'}};
+  const home={id:'death-house',name:'Shared home',shape:0,mat:2,r:1,x:420,y:920,w:3,h:2,chest:[]};
+  world.homes=[home];
+  world.slots[0]=fixtureCharacter({name:'Rowan',hp:30,gold:27,inv:[scroll]},
+    {level:44,skills:{harvesting:95}});
+  // The invalid worn reference simulates a stale loadout while keeping one legal item.
+  world.slots[1]=fixtureCharacter({name:'Kit',gold:16,inv:[armor],eq:{armor:armor.id}});
+  await start(page,account);
+  await enter(page,1);
+  expect(await page.evaluate(()=>__bw.S.eq.armor)).toBeUndefined();
+  await itemSheet(page,armor.id);
+  await control(page,'equip').click();
+  await expect(page.locator('#toast')).toContainText('Equip at level 32');
+  expect(await page.evaluate(()=>__bw.S.eq.armor)).toBeUndefined();
+  expect((await actual(page)).inv.filter(item=>item.id===armor.id)).toHaveLength(1);
+  await close(page);
+  await openHouse(page,'death-house');
+  await sheet(page).getByText('Put something in',{exact:true}).click();
+  await sheet(page).locator('[data-a=hput][data-id="'+armor.id+'"]').click();
+  await close(page);
+  await returnToRoster(page);
+  await enter(page);
+
+  await page.evaluate(()=>{
+    const w=__bw.A.worlds[0],home='death-house',f=w.farm||=Farm.create();
+    f.parcels[home]={tiles:{'0,0':{id:Farm.tileId(home,'0,0'),soil:'tilled',
+      crop:{id:'glassbell',life:Farm.nextId(f),elapsed:48*60000,care:3}}},furrows:[]};
+    __bw.save();
+  });
+  await openHouse(page,'death-house');
+  await control(page,'farmhome').click();
+  await sheet(page).getByRole('button',{name:/^Plot 0,0/}).click();
+  await sheet(page).getByRole('button',{name:'Harvest',exact:true}).click();
+  await expect(page.locator('#enc .farm-risk')).toContainText('30 poison damage');
+  await page.evaluate(()=>{__bw.Q.farmRoll=0;});
+  await page.locator('#enc #sql').fill('SELECT -1');
+  await page.locator('#enc #kb [data-fn=run]').click();
+  await expect(page.locator('#enc')).toContainText('Poison overcame you');
+  const death=(await readSave(page)).worlds[0];
+  expect(death.slots[0].inv.some(item=>item.id===scroll.id)).toBe(false);
+  expect(death.slots[0].remains.loot.items.filter(item=>item.id===scroll.id)).toHaveLength(1);
+  expect(death.homes[0].chest.filter(item=>item.id===armor.id)).toHaveLength(1);
+  await page.reload();
+  await enter(page);
+  const remains=await page.evaluate(()=>{
+    const e=Scene.find(e=>e.kind==='corpse'&&e.mine);
+    if(!e)throw Error('Missing restored personal corpse');
+    const {map}=Scene.debug();
+    const at=[[e.x+1,e.y],[e.x-1,e.y],[e.x,e.y+1],[e.x,e.y-1]]
+      .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+    if(!at)throw Error('No clear ground beside remains');
+    Scene.hop(...at);
+    return [e.x,e.y];
+  });
+  await clickWorld(page,remains,'corpse');
+  const take=page.locator('[data-a=lootall]');
+  await expect(take).toBeVisible();
+  await take.click();
+  expect((await actual(page)).inv.filter(item=>item.id===scroll.id)).toHaveLength(1);
+  const after=(await readSave(page)).worlds[0];
+  expect(after.slots[0].remains?.loot?.items?.filter(item=>item.id===scroll.id)??[]).toHaveLength(0);
+  expect(after.homes[0].chest.filter(item=>item.id===armor.id)).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('level progression · the harvest submitter keeps SQL credit while the carer receives crop XP',async({page})=>{
+  test.setTimeout(220000);
+  const errors=observeErrors(page), account=fixtureAccount(), world=account.worlds[0];
+  const house='crop-credit-house';
+  world.main=world.cur=0;
+  world.slots[0]=fixtureCharacter({name:'Carer',uid:'crop-carer',pos:[320,933]});
+  world.slots[1]=fixtureCharacter({name:'Harvester',uid:'crop-harvester'});
+  world.slots[2]=fixtureCharacter({name:'Capped carer',uid:'crop-capped'},{level:50});
+  world.slots[3]=fixtureCharacter({name:'Replacement',uid:'crop-replacement'});
+  world.homes=[{id:house,name:'Shared home',shape:0,mat:2,r:1,x:420,y:920,w:3,h:2,chest:[]}];
+  world.wv=3;
+  await start(page,account);
+  await enter(page);
+  await page.evaluate(house=>{
+    const world=__bw.A.worlds[0], farm=world.farm||=Farm.create();
+    const fixtures=[
+      ['0,0',6*Farm.minute,0,null],
+      ['1,0',12*Farm.minute,2,'crop-capped'],
+      ['2,0',12*Farm.minute,2,'crop-deleted'],
+    ];
+    const tiles=Object.fromEntries(fixtures.map(([key,elapsed,care,carer])=>[
+      key,{id:Farm.tileId(house,key),soil:'tilled',crop:{id:'oats',life:Farm.nextId(farm),elapsed,care,carer}}
+    ]));
+    farm.parcels[house]={tiles,furrows:[]};
+    __bw.save();
+  },house);
+
+  async function plot(key){
+    await openHouse(page,house);
+    await control(page,'farmhome').click();
+    await sheet(page).getByRole('button',{name:new RegExp('^Plot '+key)}).click();
+  }
+  await plot('0,0');
+  await sheet(page).getByRole('button',{name:'Water',exact:true}).click();
+  await sheet(page).getByRole('button',{name:'Weed',exact:true}).click();
+  await page.evaluate(house=>{
+    const farm=__bw.A.worlds[0].farm;
+    if(farm.parcels[house].tiles['0,0'].crop.carer!=='crop-carer')throw Error('Real tending must identify the carer');
+    Farm.advance(farm,6*Farm.minute,()=>{});
+    __bw.save();
+  },house);
+  await returnToRoster(page);
+  await enter(page,1);
+  const submission=async key=>{
+    await plot(key);
+    await sheet(page).getByRole('button',{name:'Harvest',exact:true}).click();
+    const sql=await page.evaluate(()=>__bw.Q.task.sql);
+    const query=page.locator('#enc');
+    await query.locator('#sql').fill(sql);
+    return {sql,run:query.locator('#kb [data-fn=run]'),query};
+  };
+  const first=await submission('0,0');
+  await page.evaluate(()=>{
+    const setItem=Storage.prototype.setItem;
+    Storage.prototype.setItem=function(key,value){
+      if(key==='brasswake.acct.v10')throw new DOMException('Fixture quota','QuotaExceededError');
+      return setItem.call(this,key,value);
+    };
+    window.restoreCropStorage=()=>{Storage.prototype.setItem=setItem;};
+  });
+  await first.run.click();
+  await expect(page.locator('#toast')).toContainText('could not be written');
+  await page.evaluate(()=>window.restoreCropStorage());
+  const xp=async()=>((await readSave(page)).worlds[0].slots.slice(0,4).map(actor=>actor.progression.xp));
+  let saved=(await readSave(page)).worlds[0];
+  expect(saved.farm.parcels[house].tiles['0,0'].crop.carer).toBe('crop-carer');
+  expect(await xp()).toEqual([0,0,Levels.table[49].totalXp,0]);
+
+  await first.run.click();
+  await expect(first.query).toContainText('Full result');
+  await first.query.locator('[data-a=qleave]').last().click();
+  saved=(await readSave(page)).worlds[0];
+  expect(saved.farm.parcels[house].tiles['0,0'].crop).toBeNull();
+  const transcript=saved.learningHistory.history.filter(row=>row.sql===first.sql);
+  expect(transcript.length).toBeGreaterThan(0);
+  expect(new Set(transcript.map(row=>row.id.split(':')[1])).size).toBe(1);
+  for(const row of transcript)expect(row).toMatchObject({
+    actor:'crop-harvester',profession:'farming',activity:'crop',verdict:'correct',rpg:'success',retry:false,alreadyApplied:false
+  });
+  const afterCarer=await xp();
+  expect(afterCarer[0]).toBeGreaterThan(0);
+  expect(afterCarer.slice(1)).toEqual([0,Levels.table[49].totalXp,0]);
+
+  const atCap=await submission('1,0');
+  await atCap.run.click();
+  await expect(atCap.query).toContainText('Full result');
+  await atCap.query.locator('[data-a=qleave]').last().click();
+  expect(await xp()).toEqual(afterCarer);
+
+  const deletedCarer=await submission('2,0');
+  await deletedCarer.run.click();
+  await expect(deletedCarer.query).toContainText('Full result');
+  await deletedCarer.query.locator('[data-a=qleave]').last().click();
+  const afterDeleted=await xp();
+  expect(afterDeleted[1]).toBeGreaterThan(0);
+  expect(afterDeleted[3]).toBe(0);
+  await page.reload();
+  await enter(page,1);
+  expect(await xp()).toEqual(afterDeleted);
+  saved=(await readSave(page)).worlds[0];
+  expect(saved.farm.parcels[house].tiles['2,0'].crop).toBeNull();
+  expect(errors).toEqual([]);
+});

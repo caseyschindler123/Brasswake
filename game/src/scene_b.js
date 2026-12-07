@@ -3530,7 +3530,10 @@
     if(frameCapture && frameCapture.intervals.length < frameCaptureLimit)recordFrame(ts);
     const elapsed=Math.max(0,(ts-last)/1000||0);
     last=ts;
-    if(elapsed<.5)host.farmTick?.(elapsed);
+    if(elapsed<.5){
+      const travel=!!(P&&inputAvailable()&&(P.tx!=null||P.path.length||heldKeys.size||joy?.pointer!=null));
+      host.farmTick?.(elapsed,travel);
+    }
     if(ts>=farmRefreshAt){farmRefreshAt=ts+1000;farmRefresh();}
     // Town rendering can miss a refresh while building a cold raster. Give
     // active movement up to one extra simulation step to recover that time.

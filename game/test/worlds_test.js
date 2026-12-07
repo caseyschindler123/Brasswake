@@ -53,7 +53,7 @@ test('legacy accounts retain every character, bank, main and household in world 
       slots:Array.from({length:5},(_,i)=>({v:7,name:'Legacy '+i,bank:{gold:i*10,items:[{id:'i'+i}]},boss:{1:1}})),
       homes:[{id:'home',store:[{id:'heirloom'}]}],codex:{rare:1},paid:{job:1},djp:{m1:1},cmds:{intro:2}};
     const a=Worlds.normalize(legacy);
-    assert.equal(a.v,9);assert.equal(a.main,2);assert.equal(a.cur,4);assert.equal(a.rev,24);
+    assert.equal(a.v,Worlds.version);assert.equal(a.main,2);assert.equal(a.cur,4);assert.equal(a.rev,24);
     assert.deepEqual(a.slots,legacy.slots);assert.deepEqual(a.homes,legacy.homes);
     assert.deepEqual(a.cmds,legacy.cmds);assert.equal(a.wv,3);
     for(const w of a.worlds.slice(1)){assert.deepEqual(w.slots,Array(5).fill(null));assert.deepEqual(w.homes,[]);}

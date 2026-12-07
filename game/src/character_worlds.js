@@ -1,8 +1,8 @@
 // Each world owns its five characters and shared household/learning rewards.
 // The active-world facade is deliberately absent from serialized saves.
 const CharacterWorlds = (() => {
-  const version = 9, count = 3, slots = 5;
-  const shared = ['cur', 'main', 'slots', 'homes', 'codex', 'paid', 'djp', 'cmds', 'learning', 'atlas', 'wv', 'landmarkSurvey', 'adventurers'];
+  const version = 10, count = 3, slots = 5;
+  const shared = ['cur', 'main', 'slots', 'homes', 'codex', 'paid', 'djp', 'cmds', 'learning', 'learningHistory', 'atlas', 'wv', 'landmarkSurvey', 'adventurers'];
   const learning = typeof Learning !== 'undefined' ? Learning : typeof require === 'function' ? require('./learning') : null;
   const farmRules = typeof Farm !== 'undefined' ? Farm : require('./farm');
   const record = value => value && typeof value === 'object' && !Array.isArray(value);
@@ -38,9 +38,9 @@ const CharacterWorlds = (() => {
     return kinds[2]==='graves'?2:1;
   }
   const clone = value => JSON.parse(JSON.stringify(value));
-  const freshWorld = () => ({estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}});
-  const supports = value => [6,7,8,version].includes(value);
-  function normalizeWorld(value, index) {
+  const freshWorld = () => ({era:1, estateVersion:1, landmarkSurvey:1, cur:-1, main:-1, slots:Array(slots).fill(null), homes:[], codex:{}, paid:{}, djp:{}, cmds:{}});
+  const supports = value => [6,7,8,9,version].includes(value);
+  function normalizeWorld(value, index, era) {
     const source = record(value) ? value : {}, world = freshWorld();
     world.estateVersion=source.estateVersion===1?1:0;
     world.slots = Array.from({length:slots}, (_, index) => record(source.slots?.[index]) ? clone(source.slots[index]) : null);
@@ -52,6 +52,11 @@ const CharacterWorlds = (() => {
     // any ordinary character/world state or changing the account envelope.
     const records = [source.learning,...world.slots.map(s=>s&&s.learningSnapshot)].filter(record);
     if(records.length){records.sort((a,b)=>(b.rev||0)-(a.rev||0));world.learning=learning?learning.normalize(records[0]):clone(records[0]);}
+    if (source.learningHistory) {
+      const history = typeof LearningHistory !== 'undefined' ? LearningHistory : require('./learning_history');
+      world.learningHistory = history.normalize(clone(source.learningHistory));
+    }
+    if (source.era === 1) world.era = 1;
     if (record(source.adventurers)) {
       const rules = typeof Adventurers === 'undefined' ? require('./adventurers') : Adventurers;
       world.adventurers = rules.normalize(source.adventurers,index+1);
@@ -62,6 +67,7 @@ const CharacterWorlds = (() => {
     if (record(source.atlas)) world.atlas = clone(source.atlas);
     if (Number.isInteger(source.wv)) world.wv = source.wv;
     for (const key of ['cur','main']) if (Number.isInteger(source[key]) && source[key]>=0 && source[key]<slots && world.slots[source[key]]) world[key] = source[key];
+    if(era===1)for(const [key,value] of Object.entries(source))if(!Object.hasOwn(world,key))world[key]=clone(value);
     return world;
   }
   function facade(account) {
@@ -69,15 +75,16 @@ const CharacterWorlds = (() => {
       get(){return this.worlds[this.world][key];},set(value){this.worlds[this.world][key]=value;}});
     return account;
   }
-  function fresh() {return facade({v:version,rev:0,at:0,world:0,worlds:Array.from({length:count},freshWorld)});}
+  function fresh() {return facade({v:version,era:1,rev:0,at:0,world:0,worlds:Array.from({length:count},freshWorld)});}
   function normalize(value) {
     if (!record(value) || !supports(value.v)) return null;
     const account = fresh();
     for (const key of ['rev','at']) if (Number.isFinite(value[key]) && value[key]>=0) account[key]=value[key];
-    if (value.v === version) {
-      account.worlds = Array.from({length:count},(_,index)=>normalizeWorld(value.worlds?.[index],index));
+    if (value.v === 9 || value.v === version) {
+      account.worlds = Array.from({length:count},(_,index)=>normalizeWorld(value.worlds?.[index],index,value.era));
       if (Number.isInteger(value.world) && value.world>=0 && value.world<count) account.world=value.world;
     } else account.worlds[0]=normalizeWorld(value,0);
+    if (value.v === version && record(value.progressionReset)) account.progressionReset = clone(value.progressionReset);
     const snapshots=[value.examMastery,...account.worlds.flatMap(w=>w.slots.map(slot=>slot?.examMasterySnapshot))];
     const newest=snapshots.filter(s=>record(s)&&Number.isSafeInteger(s.rev)&&s.rev>=0&&record(s.history)&&record(s.points)&&record(s.towns)&&Array.isArray(s.recent)).sort((a,b)=>b.rev-a.rev)[0];
     if(newest)account.examMastery=clone(newest);
@@ -88,6 +95,7 @@ const CharacterWorlds = (() => {
         && capital.run.entrants.every((e,i)=>record(e)&&e.id===i&&Number.isInteger(e.chips)&&e.chips>=0&&Number.isInteger(e.table)&&e.table>=0&&e.table<10)
         && capital.run.entrants.reduce((sum,e)=>sum+e.chips,0)===120000))
       account.capitalPoker=clone(capital);
+    if(value.v===version&&value.era===1)for(const [key,entry] of Object.entries(value))if(!Object.hasOwn(account,key))account[key]=clone(entry);
     return account;
   }
   function select(account,index) {
@@ -95,6 +103,6 @@ const CharacterWorlds = (() => {
     account.world=index;
     return true;
   }
-  return {version,count,slots,freshWorld,fresh,supports,normalize,select};
+  return {version,count,slots,freshWorld,fresh,supports,normalize,select,legacySurvey};
 })();
 if (typeof module !== 'undefined') module.exports = CharacterWorlds;

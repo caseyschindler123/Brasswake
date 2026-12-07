@@ -678,7 +678,7 @@ test('venues · a physical stair restores its upper room and returns to the same
   await screenshot(page,info,'venue-upstairs-recovery-ward');
   const expected={...upper.state,x:upper.walk[0]-upper.origin[0],y:upper.walk[1]-upper.origin[1]};
   await expect.poll(()=>frame.evaluate(()=>{
-    const a=JSON.parse(localStorage.getItem('brasswake.acct.v9')), w=a.worlds[a.world];
+    const a=JSON.parse(localStorage.getItem('brasswake.acct.v10')), w=a.worlds[a.world];
     return w.slots[w.cur].interior;
   }),{message:'Walking upstairs autosaves the current floor and position'}).toEqual(expected);
   await hero(frame);
@@ -688,7 +688,7 @@ test('venues · a physical stair restores its upper room and returns to the same
   expect(traveler.interior).toEqual(expected);
   expect(traveler.pos).toEqual(route.ground);
   await frame.evaluate(({traveler,at})=>{
-    __bw.A.slots[1]={...traveler,name:'Ground-floor Visitor',interior:null,pos:at};
+    __bw.A.slots[1]={...traveler,name:'Ground-floor Visitor',uid:'ground-floor-visitor',interior:null,pos:at};
     __bw.save();
   },{traveler,at:route.ground});
   await frame.evaluate(()=>{Scene.debug().draw();Scene.pause();});
@@ -702,7 +702,7 @@ test('venues · a physical stair restores its upper room and returns to the same
   await drive(page,[route.landing,route.step,route.ground]);
   expect(await page.evaluate(()=>{
     const at=Scene.pos(), {world,map}=Scene.debug(),i=at[1]*world.w+at[0];
-    const a=JSON.parse(localStorage.getItem('brasswake.acct.v9')),w=a.worlds[a.world],slot=w.slots[w.cur];
+    const a=JSON.parse(localStorage.getItem('brasswake.acct.v10')),w=a.worlds[a.world],slot=w.slots[w.cur];
     return {at,sameView:map===world,safe:!world.solid[i]&&!world.occ.has(i)&&world.t[i]!==4,
       saved:slot.pos,floor:slot.interior??null,liveFloor:Scene.venueState()};
   })).toEqual({at:route.ground,sameView:true,safe:true,saved:route.ground,floor:null,liveFloor:null});

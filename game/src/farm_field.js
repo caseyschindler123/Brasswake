@@ -65,7 +65,7 @@ const FarmField = (() => {
   function subject(f,page) {
     if(page.view==='plot'){
       const tile=f.parcels[page.entity.hid]?.tiles[page.key];
-      if(tile?.crop&&Farm.ripe(tile.crop))return {id:tile.crop.id,life:tile.crop.life,tile};
+      if(tile?.crop&&Farm.ripe(tile.crop))return {id:tile.crop.id,life:tile.crop.life,carer:tile.crop.carer,tile};
     }
     if(page.view==='wild'){
       const patch=f.patches[page.entity.farmKey];
@@ -151,13 +151,13 @@ const FarmField = (() => {
         gain(s,'harvesting',c.gate,quality);
       }
       return {message:seeds?`You gathered ${seeds} seed and ${samples} ${c.sample.toLowerCase()}${samples===1?'':'s'}.`:
-        'The plant is lost.'+(hit?` Poison deals ${hit} damage.`:''),hit};
+        'The plant is lost.'+(hit?` Poison deals ${hit} damage.`:''),hit,progress:seeds?{activity:plant.tile?'crop':'field',tier:c.circle||req.circle,carer:plant.carer||null,lot:plant.life,specimen:plant.id,samples}:null};
     }
     if(req.op==='job'){
       if(quality<.7)return {message:'The job is unfinished. Try again with fresh materials.'};
       f.jobs[req.skill]={day:Farm.currentDay(f),count:job(f,req.skill)+1};
       gain(s,req.skill,req.gate,quality);
-      return {message:'You completed the job and returned the materials.'};
+      return {message:'You completed the job and returned the materials.',progress:{activity:'nursery',tier:req.circle}};
     }
     return null;
   }
@@ -183,7 +183,7 @@ const FarmField = (() => {
       f.stable.animals[sight.life]={species,name:a.name,cargo:{},rider:null,...(attempt.stall?{stall:attempt.stall}:{})};
       f.discoveries[species]=true;
       retire(f,species);
-      return {message:a.name+' is tamed and has a place in your stable.',tamed:true,bars};
+      return {message:a.name+' is tamed and has a place in your stable.',tamed:true,bars,progress:{activity:'tame',tier:a.circle||req.circle,lot:sight.life,animal:sight.life,specimen:species}};
     }
     const next=tameRequest(f,s,req.page,req.key);
     if(!attempt.patience){

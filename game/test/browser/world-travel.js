@@ -405,7 +405,7 @@ test('regional town travel and a home pad save arrivals immediately and reject r
   await openMap(frame);
   await frame.locator('[data-a=cmaptravel][data-id=town2]').click();
   const brackwater = await frame.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    const saved = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
     const world = saved.worlds[saved.world], slot = world.slots[world.cur];
     return { actual: Scene.pos(), stored: slot.pos, region: slot.region };
   });
@@ -418,7 +418,7 @@ test('regional town travel and a home pad save arrivals immediately and reject r
   await openMap(page);
   await page.locator('[data-a=tphome][data-h="h-travel"]').click();
   const cottage = await page.evaluate(() => {
-    const saved = JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    const saved = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
     const world = saved.worlds[saved.world], slot = world.slots[world.cur];
     return { actual: Scene.pos(), stored: slot.pos, region: slot.region };
   });
@@ -479,7 +479,8 @@ test('a cloud replacement invalidates an open ferry ticket at the same quay', as
       if (kind === 'user') return { id: async () => 'ferry-fixture' };
       const json = await account;
       return { doc: key => ({
-        get: async () => key.endsWith('/acct') ? { exists: true, data: () => ({ json }) } : { exists: false },
+        get: async () => key.endsWith('/acct-progression-v1')
+          ? {exists:true,data:()=>({id:'ferry-remote-checkpoint',json})} : {exists:false},
         set: async () => {},
       }) };
     } };
@@ -496,6 +497,10 @@ test('a cloud replacement invalidates an open ferry ticket at the same quay', as
     world.slots[world.cur].name = 'Cloud Ferry Keeper';
     window.__restoreFerryAccount(JSON.stringify(remote));
   });
+  await expect(page.locator('#toast')).toContainText('Two saved versions');
+  expect(await page.locator('#hud').textContent()).not.toContain('Cloud Ferry Keeper');
+  await page.evaluate(()=>__bw.ACT.cloudchoices());
+  await page.getByRole('button',{name:'Continue account',exact:true}).click();
   await expect(page.locator('#hud')).toContainText('Cloud Ferry Keeper');
   await expect(page.locator('#say')).toBeHidden();
   await page.evaluate(data => __bw.ACT.ferryboard(data), staleTicket);

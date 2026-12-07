@@ -327,12 +327,13 @@ const CartographyScreen = (() => {
     function huntSites(r) {
       const all = catalogue().filter(site => site.r === r);
       const camps = all.filter(site => site.hunt).map(site => ({ ...site,
-        quarry: site.hunt.species
-          ? site.hunt.species.map(species=>({name:Dungeons.species[species].name,...Dungeons.combatProfile({species})}))
-          : [{ name:site.hunt.quarry, ...Dungeons.combatProfile({inst:{tpl:site.hunt.tpl}}) }],
+        quarry: site.hunt.campId ? [
+          ...(site.hunt.species||[]).map(species=>({name:Dungeons.species[species].name,...Dungeons.combatProfile({species})})),
+          ...(site.hunt.templates||[]).map(({tpl,name})=>({name,...Dungeons.combatProfile({inst:{tpl}})})),
+        ] : [{ name:site.hunt.quarry, ...Dungeons.combatProfile({inst:{tpl:site.hunt.tpl}}) }],
         role:site.hunt.role }));
       const entrance = all.find(site => site.id === 'stairs'+r), floor = HuntCharts.floorInfo(r,0);
-      if (entrance && floor) camps.push({ ...entrance, quarry:floor.quarry, role:'Dungeon practice' });
+      if (entrance && floor) camps.push({ ...entrance, quarry:floor.quarry, role:'Dungeon hunt' });
       return camps;
     }
 
@@ -350,12 +351,12 @@ const CartographyScreen = (() => {
         const role = g.practice ? site.role : site.role === 'Dungeon practice' ? 'Dungeon expedition' : site.role === 'Field practice' ? 'Quieter quarry' : site.role;
         return `<section class="sec"><p class="eyebrow">${esc(role)}</p><div class="row"><h3 class="grow">${esc(site.name)}</h3><button class="btn sm quiet" data-a="cmaphuntwaypoint" data-id="${esc(site.id)}" data-ticket="${record.ticket}" aria-label="Mark ${esc(site.name)} on my map"${set?' disabled':''}>${set?'Waypoint set':'Mark on my map'}</button></div><p class="cap2">${esc(site.danger || 'Wilderness · '+HuntCharts.labels(site.quarry[0].dangerCircle))} · ${esc(site.quarry.map(q=>q.name).join(', '))}</p><p>${esc(g.risk + '.')} ${esc(reason)}</p></section>`;
       });
-      const limit = p.skill >= 120 ? 'You’ve mastered this discipline. Hunt for coin, trophies or a challenge.' : p.skill >= p.cap ? 'A power scroll can raise this discipline’s cap.' : !p.canTrain ? 'Check this discipline’s training settings and your total skill limit.' : '';
-      const opening = p.skill < 40 ? 'Ask at the dojo about weapon lessons up to 45.'+(r===2?' For gentler quarry, go back to Tallyport and look for the harbor gulls.':'') : '';
+      const limit = p.level ? (p.skill>=p.cap?'A later character level or a studied mastery scroll can increase this ceiling.':p.canTrain?'Spend available points in Character development.':'Earn XP for more points to invest.') : p.skill >= 120 ? 'You’ve mastered this discipline. Hunt for coin, trophies or a challenge.' : p.skill >= p.cap ? 'A power scroll can raise this discipline’s cap.' : !p.canTrain ? 'Check this discipline’s training settings and your total skill limit.' : '';
+      const opening = !p.matches && p.level ? 'Equip a weapon that uses your chosen discipline before challenging stronger quarry.' : p.skill<40 && r===2 ? 'For gentler quarry, try the harbor gulls in Tallyport.' : '';
       const marked = p.mark ? HuntCharts.numerals[p.mark] : 'None';
       const concepts = Learning.regionConcepts(r), ready = concepts.filter(id=>Learning.ready(p.learning,id)).length;
       const prep = [opening,limit,!p.supplied?'Bring bandages or draughts for the return.':''].filter(Boolean).join(' ');
-      sheet(`<p class="eyebrow">${esc(name(r))} · Free advice</p><h2>Where can I hunt?</h2><div class="cmap-filters" style="grid-template-columns:auto minmax(0,1fr);max-width:22rem;align-items:center"><label for="hunt-discipline">Plan for</label><select id="hunt-discipline" data-ticket="${record.ticket}">${choices}</select></div><p class="cap2">${discipline} ${p.skill} · Highest Trial mark ${marked} · ${ready} of ${concepts.length} local SQL concepts ready${p.techniques.length?`<br>Learned techniques within reach · ${esc(p.techniques.map(t=>t.name).join(', '))}`:''}</p>${rows[0]||''}${prep?`<p>${esc(prep)}</p>`:''}${rows.slice(1).join('')}<div class="row end"><button class="btn sm quiet" data-a="cmaphuntback" data-ticket="${record.ticket}">Back to cartographer</button></div>`);
+      sheet(`<p class="eyebrow">${esc(name(r))} · Free advice</p><h2>Where can I hunt?</h2><p>${esc(HuntCharts.advice(r,p,sites))}</p><div class="cmap-filters" style="grid-template-columns:auto minmax(0,1fr);max-width:22rem;align-items:center"><label for="hunt-discipline">Plan for</label><select id="hunt-discipline" data-ticket="${record.ticket}">${choices}</select></div><p class="cap2">${discipline} ${p.skill} · Highest Trial mark ${marked} · ${ready} of ${concepts.length} local SQL concepts ready${p.techniques.length?`<br>Learned techniques within reach · ${esc(p.techniques.map(t=>t.name).join(', '))}`:''}</p>${rows[0]||''}${prep?`<p>${esc(prep)}</p>`:''}${rows.slice(1).join('')}<div class="row end"><button class="btn sm quiet" data-a="cmaphuntback" data-ticket="${record.ticket}">Back to cartographer</button></div>`);
     }
 
     function shop(e) {

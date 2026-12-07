@@ -8,11 +8,15 @@ const {skipArrival}=require('./intro-helper');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 async function titleReady(page){await expect(page.locator('#artload')).toBeHidden({timeout:45000});await expect(page.locator('#title [data-a=offlinedownload]')).toBeEnabled({timeout:25000});}
 async function hero(page){await page.locator('#nav [data-t=hero]').click();await dismissCoach(page);await page.locator('[data-a=skilltab][data-id=skills]').click();}
-async function openMagery(page){await page.locator('[data-a=progressdetail][data-id=magery]').click();}
-async function setMagery(page,value){
-  await openMagery(page);
-  await page.locator('#sheet input[data-target=magery]').fill(value);
-  await page.locator('#sheet [data-a=progresstarget][data-id=magery]').click();
+async function openMagery(page){await page.locator('#view [data-a=progressdetail][data-id=magery]').click();}
+async function setMagery(page,count){
+  await page.locator('#hud [data-a=progression]').click();
+  await page.locator('#sheet summary').getByText('Retrain',{exact:true}).click();
+  await page.locator('#sheet [data-a=progression][data-id=creation]').click();
+  await page.locator('#sheet [data-a=progressdetail][data-id=magery]').click();
+  await page.locator('#sheet #progress-count').fill(String(count));
+  await page.locator('#sheet [data-a=progressadjust]').click();
+  await page.locator('#sheet [data-a=confirmprogress]').click();
   await page.locator('#sheet .sheet-x').click();
 }
 async function newHero(page){await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Plane Traveller',"mage");await page.locator('[data-a=begin]').click();await skipArrival(page,'Plane Traveller');}
@@ -35,11 +39,11 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   const m=await page.evaluate(async()=>await(await fetch('offline-manifest.json',{cache:'no-store'})).json());
   await screenshot(page,info,'offline-ready-title');
   await newHero(page);await hero(page);
-  await setMagery(page,'55');
+  await setMagery(page,2);
   await page.locator('[data-a=charactersettings]').click();await page.locator('#view [data-a=savenow]').click();await expect(page.locator('#view [data-save-status]')).toContainText('Saved on this device');
   const backup=await downloadFile(page);expect(backup.name).toMatch(/^Brasswake-save-.+\.txt$/);
   const account=JSON.parse(Buffer.from(backup.bytes.toString().trim(),'base64').toString('utf8'));
-  expect(account.worlds).toHaveLength(3);expect(account.worlds[account.world].slots[0]).toMatchObject({name:'Plane Traveller',skillTargets:{magery:55}});
+  expect(account.worlds).toHaveLength(3);expect(account.worlds[account.world].slots[0]).toMatchObject({name:'Plane Traveller',sk:{magery:38},progression:{era:1,correctionRemaining:8}});
   await screenshot(page,info,'offline-save-file');await page.locator('.sheet-x').click();
   await page.waitForLoadState('networkidle');
   await context.setOffline(true);await page.close();
@@ -50,14 +54,14 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   const assets=[m.files.find(f=>/^art\/dun\/.+\.webp$/.test(f.url)),m.files.find(f=>/^art\/mu\/m_crystal\.mp3$/.test(f.url)),m.files.find(f=>f.url==='vendor/fonts/IBMPlexMono-Regular.ttf')];
   for(const asset of assets){expect(asset).toBeTruthy();const bytes=await reopened.evaluate(async url=>[...new Uint8Array(await(await fetch(url)).arrayBuffer())],asset.url);expect(sha(Buffer.from(bytes))).toBe(asset.sha256);}
   await reopened.locator('[data-a=playslot]').click();await hero(reopened);await openMagery(reopened);
-  await expect(reopened.locator('#sheet input[data-target=magery]')).toHaveValue('55');await reopened.locator('#sheet .sheet-x').click();
+  await expect(reopened.locator('#sheet')).toContainText('38 / 45');await reopened.locator('#sheet .sheet-x').click();
   await reopened.locator('#nav [data-t=ledger]').click();await dismissCoach(reopened);await reopened.locator('[data-a=lsub][data-s=sandbox]').click();await reopened.getByRole('button',{name:'Write SQL'}).click();
   await reopened.locator('#view #sql').fill('SELECT 43 AS airplane_check');await reopened.locator('[data-a=conrun]').click();await expect(reopened.locator('#con-out td')).toHaveText('43');
-  await hero(reopened);await setMagery(reopened,'56');
+  await hero(reopened);await setMagery(reopened,2);
   await reopened.locator('[data-a=charactersettings]').click();await reopened.locator('#view [data-a=savenow]').click();await expect(reopened.locator('#view [data-save-status]')).toContainText('Saved on this device');
   const planeBackup=await downloadFile(reopened);
   const planeAccount=JSON.parse(Buffer.from(planeBackup.bytes.toString().trim(),'base64').toString('utf8'));
-  expect(planeAccount.worlds[planeAccount.world].slots[0].skillTargets.magery).toBe(56);
+  expect(planeAccount.worlds[planeAccount.world].slots[0]).toMatchObject({sk:{magery:36},progression:{era:1,correctionRemaining:6}});
   await reopened.locator('.sheet-x').click();
   await screenshot(reopened,info,'offline-playing-and-saving');
   await reopened.locator('#view [data-a=import]').click();
@@ -65,7 +69,7 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   await expect(reopened.locator('#save-file-status')).toContainText('Choose Load');
   await screenshot(reopened,info,'offline-load-file');
   await reopened.locator('[data-a=doimport]').click();await hero(reopened);await openMagery(reopened);
-  await expect(reopened.locator('#sheet input[data-target=magery]')).toHaveValue('55');
+  await expect(reopened.locator('#sheet')).toContainText('38 / 45');
   await reopened.waitForLoadState('networkidle');await reopened.reload();
   await expect(reopened.locator('[data-a=playslot]')).toContainText('Plane Traveller');
   if(live)expect(await reopened.evaluate(()=>typeof window.__bw)).toBe('undefined');

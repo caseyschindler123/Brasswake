@@ -1,0 +1,113 @@
+{
+  "v": 9,
+  "rev": 47,
+  "at": 1796560000100,
+  "world": 2,
+  "settings": { "music": false, "textScale": 125 },
+  "accountExtra": { "bookmark": "world-2", "nested": ["preserve", 5] },
+  "examMastery": { "rev": 1, "points": { "mb800.finance": 8 }, "towns": {}, "recent": [], "history": {} },
+  "capitalPoker": { "weekend": 20261128, "results": [
+    { "weekend": 20261128, "owner": "1:world-b-main", "player": "Bee", "champion": "Nell", "place": 14, "prize": 0 }
+  ] },
+  "worlds": [
+    {
+      "id": "household-a",
+      "cur": 2, "main": 2, "wv": 3, "estateVersion": 1, "landmarkSurvey": 2,
+      "slots": [
+        null,
+        { "v": 8, "uid": "world-a-support", "name": "Attic", "gold": 71, "bank": { "gold": 910, "items": [{ "id": "private-a" }] }, "seen": { "c207": 1 } },
+        { "v": 8, "uid": "world-a-main", "name": "Aster", "horse": { "owned": true, "mounted": false },
+          "inv": [{ "id": "equipped-a" }], "eq": { "weapon": "equipped-a" },
+          "stats": { "ok": 90, "bad": 16 }, "done": { "c103": 1 },
+          "remains": { "x": 10, "y": 11, "loot": { "gold": 30 } },
+          "surfaceBodies": { "gull:1": { "loot": { "items": [{ "id": "personal-drop" }] } } },
+          "deathPending": { "r": 1, "at": [20, 21] },
+          "farmBless": { "expires": 12400 },
+          "learningSnapshot": { "v": 1, "rev": 8, "introduced": { "alias": true },
+            "evidence": { "eq": { "attempts": [{ "key": "0123456789abcdef", "data": "items", "variant": "compare", "ok": true, "actorUid": "world-a-main" }] } },
+            "ready": { "limit": true }, "recent": [], "legacyNotes": { "origin": "mirror-a" }
+          }
+        },
+        null,
+        null
+      ],
+      "homes": [{
+        "id": "home-a", "x": 190, "y": 880, "r": 1, "blueprint": "1-cottage",
+        "gold": 23, "chest": [{ "id": "stored-a", "item": { "owner": "world-a-main" } }],
+        "land": ["191,882"],
+        "furnishings": { "v": 1, "pieces": [
+          { "id": "shelf", "owner": "world-a-main", "shape": "shelf", "transform": { "floor": 1, "x": 2, "y": 2 } },
+          { "id": "mug", "owner": "previously-deleted", "parent": "shelf", "support": "top", "shape": "cup", "payload": { "store": "inv", "value": { "id": "display-a" } } },
+          { "id": "unlocked", "shape": "chair" }
+        ] }
+      }],
+      "householdRecovery": [
+        { "id": "recovery-a", "owner": "world-a-support", "payload": { "store": "inv", "value": { "id": "restorable-a" } } }
+      ],
+      "farm": {
+        "v": 1, "gold": 702, "time": 3200, "serial": 44,
+        "parcels": { "home-a": { "tiles": { "1,2": { "id": "home-a@1,2", "soil": "tilled", "crop": { "id": "oats", "life": 23, "elapsed": 200, "care": 1, "carer": "world-a-main" } } }, "furrows": [] } },
+        "workers": { "home-a": { "paid": 725000, "tiles": ["home-a@1,2"] } },
+        "stands": { "1": { "listings": { "crop:oats": { "stock": 3, "sold": 2 } } } },
+        "chests": { "home-a": { "seed:oats": 3 } },
+        "stable": { "capacity": 2, "stalls": { "stall-1": { "home": "home-a" }, "stall-2": { "home": "home-a" } },
+          "animals": { "horse-23": { "species": "pony", "name": "Fern", "rider": "world-a-main", "stall": "stall-1", "cargo": { "crop:oats": 4 } } } },
+        "sightings": { "hart": { "life": 32, "pos": [480, 700], "attempt": { "owner": "world-a-support", "stall": "stall-2", "step": 2, "rev": 3 } } },
+        "pity": { "hart": 4 },
+        "jobs": { "meal": { "delivered": 9 } },
+        "futureFarmField": { "id": "retain-a" }
+      },
+      "adventurers": { "v": 1, "clock": 9, "people": [
+        { "id": 0, "pursuit": { "uid": "world-a-main", "until": 35 }, "purse": 27, "body": true },
+        { "id": 1, "bank": 42, "bag": [{ "key": "meat", "n": 2 }], "event": { "kind": "history", "actorUid": "world-a-main" } }
+      ] },
+      "atlas": { "owned": true, "homeId": "home-a" },
+      "codex": { "quarry": true },
+      "paid": { "c103": 1 },
+      "djp": { "m1": 1 },
+      "cmds": { "c106": 1 },
+      "learning": { "v": 1, "rev": 3, "introduced": { "sort": true }, "evidence": {}, "ready": {}, "recent": [] },
+      "unknownWorld": { "owner": "world-a-main", "item": "preserve", "slot": 2 }
+    },
+    {
+      "id": "household-b",
+      "cur": 4, "main": 4, "wv": 3, "landmarkSurvey": 1,
+      "slots": [
+        null, null, null, null,
+        { "v": 8, "name": "Bee", "uid": "world-b-main", "gold": 51, "done": { "c201": 1 },
+          "learningSnapshot": { "v": 1, "rev": 11, "introduced": { "sort": true }, "evidence": {}, "ready": {}, "recent": [] },
+          "examMasterySnapshot": { "rev": 17, "points": { "mb800.finance": 16 }, "towns": { "2": 3 }, "day": "2026-12-05",
+            "recent": ["exam-q1"], "history": { "exam-q1": { "first": true, "tries": 2 } }
+          }
+        }
+      ],
+      "homes": [{ "id": "home-b", "x": 410, "y": 1090, "r": 3, "chest": [{ "id": "stored-b" }] }],
+      "farm": { "v": 1, "gold": 98 },
+      "codex": { "marsh": true },
+      "paid": { "c201": 1 },
+      "djp": { "m3": 1 },
+      "cmds": { "intro": 1 },
+      "learning": { "v": 1, "rev": 11, "introduced": { "select": true }, "evidence": {}, "ready": {}, "recent": [] }
+    },
+    {
+      "id": "household-c",
+      "cur": 1, "main": 1, "wv": 2,
+      "slots": [
+        null,
+        { "v": 8, "name": "Cairn", "uid": "world-c-main", "gold": 54, "poi": { "p7-6": "2026-11-29" }, "seen": { "c407": 1 },
+          "learningSnapshot": { "v": 1, "rev": 4, "introduced": { "join": true }, "evidence": {}, "ready": {}, "recent": [] }
+        },
+        null, null, null
+      ],
+      "homes": [{ "id": "home-c", "x": 5, "y": 27, "chest": [{ "id": "stored-c" }] }],
+      "farm": { "v": 1, "gold": 343, "stable": { "capacity": 1, "animals": {
+        "horse-2": { "species": "pony", "name": "Moss", "rider": null, "cargo": { "crop:oats": 6 } }
+      } } },
+      "codex": { "crystal": true },
+      "paid": { "c407": 1 },
+      "djp": { "m7": 1 },
+      "cmds": { "c407": 1 },
+      "atlas": { "owned": true, "homeId": "home-c" }
+    }
+  ]
+}

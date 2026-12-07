@@ -15,19 +15,38 @@
     await wait(()=>Scene.pos()&&document.querySelector('#artload')?.hidden&&!bw().F&&!bw().Q);
     Engine.resetSandbox();bw().ACT.tab({t:'world'});return snapshot();
   }
+  function devProgression(skills,attributes) {
+    const state=bw().S.progression;
+    if(state?.era!==1)return;
+    const skillTotal=Object.values(skills).reduce((sum,value)=>sum+value,0);
+    const statTotal=Object.values(attributes).reduce((sum,value)=>sum+value,0);
+    const maxSkill=Math.max(0,...Object.values(skills)), maxStat=Math.max(...Object.values(attributes));
+    const row=CharacterLevels.table.find(entry=>entry.totalXp>=state.xp&&entry.individualSkill>=maxSkill&&
+      entry.individualStat>=maxStat&&entry.totalStats>=statTotal&&skillTotal<=700);
+    if(!row)throw Error('No level fits the requested test character');
+    for(const [id,value] of Object.entries(skills))if(value>100){
+      if(['farming','harvesting','taming'].includes(id))throw Error('Invalid farming-family mastery');
+      state.skillScrolls[id]=100+5*Math.ceil((value-100)/5);
+    }
+    state.unlockedCap=Math.max(state.unlockedCap,50,5*Math.ceil(row.level/5),...Object.values(state.skillScrolls).map(rank=>rank-50));
+    state.xp=row.totalXp;
+    state.combinedTomes=Math.max(state.combinedTomes,Math.ceil((skillTotal-row.ordinarySkills)/10));
+  }
   function skills(values={}){
     idle();const next={...bw().S.sk};
     for(const [id,value]of Object.entries(values)){
-      if(!Progression.ids.includes(id)||!Number.isFinite(value)||value<0||value>Progression.skillCap(bw().S,id))throw Error('Invalid skill '+id);
+      if(!Progression.ids.includes(id)||!Number.isSafeInteger(value)||value<0||value>120)throw Error('Invalid skill '+id);
       next[id]=value;
     }
     if(Object.values(next).reduce((a,b)=>a+b,0)>700)throw Error('Skill total exceeds 700');
+    devProgression(next,bw().S.attr);
     bw().S.sk=next;Progression.normalize(bw().S);bw().render();return snapshot();
   }
   function attributes(values={}){
     idle();const next={...bw().S.attr};for(const [id,value]of Object.entries(values)){
       if(!['str','dex','int'].includes(id)||!Number.isFinite(value)||value<10||value>100)throw Error('Invalid attribute');next[id]=value;}
     if(Object.values(next).reduce((a,b)=>a+b,0)>225)throw Error('Attribute total exceeds 225');
+    devProgression(bw().S.sk,next);
     bw().S.attr=next;Progression.normalize(bw().S);bw().render();return snapshot();
   }
   function resources(values={}){

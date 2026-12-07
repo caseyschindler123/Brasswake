@@ -129,7 +129,7 @@ test('household furnishings carry a cup and preserve the original sword',async({
   await page.evaluate(()=>{
     window.savedWrite=Storage.prototype.setItem;
     Storage.prototype.setItem=function(key,value){
-      if(key==='brasswake.acct.v9')throw new Error('Test save write failure');
+      if(key==='brasswake.acct.v10')throw new Error('Test save write failure');
       return window.savedWrite.call(this,key,value);
     };
   });

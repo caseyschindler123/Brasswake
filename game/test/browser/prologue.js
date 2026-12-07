@@ -1,3 +1,4 @@
+const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
@@ -43,7 +44,7 @@ for(const skip of [true,false]){
     const phase=skip?'name':'arrival';
     const slot=page.locator('[data-a=playslot][data-i="0"]');
     const saved=()=>page.evaluate(()=>{
-      const account=JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+      const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
       const {prologue,gd,tut,pos}=account.worlds[0].slots[0];
       return {phase:prologue.phase,gd,tut,pos};
     });
@@ -106,16 +107,16 @@ for(const skip of [true,false]){
 
 test('an old dock checkpoint goes directly to the dojo introduction and route compass',async({page},info)=>{
   await page.setViewportSize({width:844,height:390});
-  await page.addInitScript(()=>{
-    const key='brasswake.acct.v9';
-    if (localStorage.getItem(key)) return;
-    const world={main:0,cur:0,slots:[{
-      v:8,wv:3,uid:'old-dock',name:'Dock Reader',path:'warrior',look:0,hp:50,
-      pos:[288,931],region:1,tallyportLayout:1,regionalLayout:1,
-      gd:2,tut:0,prologue:{v:1,phase:'done',name:'Dock Reader',named:true}
-    },null,null,null,null]};
-    localStorage.setItem(key,JSON.stringify({v:9,world:0,worlds:[world,{},{}]}));
+  const account=fixtureAccount();
+  account.main=account.cur=0;
+  account.slots[0]=fixtureCharacter({
+    uid:'old-dock',name:'Dock Reader',hp:50,pos:[288,931],
+    gd:2,tut:0,prologue:{v:1,phase:'done',name:'Dock Reader',named:true}
   });
+  await page.addInitScript(account=>{
+    const key='brasswake.acct.v10';
+    if (!localStorage.getItem(key)) localStorage.setItem(key,JSON.stringify(account));
+  },JSON.parse(JSON.stringify(account)));
   await page.goto('/index.html?visual_test=1');
   await page.locator('[data-a=playslot][data-i="0"]').click();
   await expect(page.locator('#say')).toContainText('Odalys Brine');
@@ -328,7 +329,7 @@ test('a failed character-entry SQL download leaves the world picker available an
   await page.route('**/sql-asm.js',route=>route.abort('failed'));
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#title')).toBeVisible();
-  expect(await page.evaluate(()=>localStorage.getItem('brasswake.acct.v9'))).toBeNull();
+  expect(await page.evaluate(()=>localStorage.getItem('brasswake.acct.v10'))).toBeNull();
   await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Retry Traveller',"warrior");await page.locator('[data-a=begin]').click();
   await expect(page.locator('#picker-load')).toContainText('could not be downloaded');
   await expect(page.locator('#title')).toBeVisible();
@@ -337,7 +338,7 @@ test('a failed character-entry SQL download leaves the world picker available an
   await page.getByRole('button',{name:'Try again',exact:true}).click();
   await expect(page.locator('#onboard')).toBeVisible();
   expect(await page.evaluate(()=>{
-    const account=JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
     return ['rescue','name'].includes(account.worlds[account.world].slots[0].prologue.phase);
   })).toBe(true);
 });

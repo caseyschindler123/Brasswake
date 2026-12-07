@@ -1,0 +1,24 @@
+{
+  "v": 6,
+  "rev": 8,
+  "at": 1795000000300,
+  "cur": 3,
+  "main": 1,
+  "slots": [
+    null,
+    { "v": 5, "name": "Original main", "stats": { "ok": 22 }, "done": { "c103": 1, "non-command": 1 },
+      "inv": [{ "id": "gone" }], "bank": { "gold": 900, "items": [] }, "gold": 10 },
+    null,
+    { "v": 6, "name": "Early traveller", "seen": { "c104": 1, "c106": 1 }, "poi": { "p1-2": "2026-11-12" },
+      "stats": { "ok": 0, "bad": 100 } },
+    null
+  ],
+  "homes": [{ "shape": 0, "mat": 2, "x": 20, "y": 800, "chest": [{ "id": "household-title" }] }],
+  "wv": 2,
+  "codex": { "shrine": 1 },
+  "paid": { "c103": 1 },
+  "djp": { "m1": 1 },
+  "cmds": {},
+  "settings": { "volume": 20, "captions": true },
+  "otherAccountRecord": { "flag": true }
+}

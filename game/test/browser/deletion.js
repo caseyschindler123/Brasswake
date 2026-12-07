@@ -1,13 +1,13 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
-const Worlds = require('../../src/character_worlds');
+const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const { skipArrival } = require('./intro-helper');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 
 const titleAction = (page, name) => page.locator(`#title [data-a="${name}"]`);
 const sheetAction = (page, name) => page.locator(`#sheet [data-a="${name}"]`);
 const ready = page => expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
-const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('brasswake.acct.v9')));
+const stored = page => page.evaluate(() => JSON.parse(localStorage.getItem('brasswake.acct.v10')));
 
 async function create(page, name) {
   await titleAction(page, 'newslot').first().click();
@@ -38,19 +38,16 @@ async function enterVerification(page, phrase) {
 }
 
 function riderAccount() {
-  const account = Worlds.fresh();
+  const account = fixtureAccount();
   account.rev = 17;
   account.cur = account.main = 0;
-  account.slots[0] = {
-    name: 'Ada', v: 8, wv: 3, region: 1, path: 'warrior', look: 0, tut: 3, g: 'done',
-    horse: { owned: true, mounted: false },
-  };
+  account.slots[0] = fixtureCharacter({ name: 'Ada', horse: { owned: true, mounted: false } });
   return JSON.parse(JSON.stringify(account));
 }
 
 async function seedAccount(page, account) {
   await page.addInitScript(value => {
-    const key = 'brasswake.acct.v9';
+    const key = 'brasswake.acct.v10';
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(value));
   }, account);
 }
@@ -61,26 +58,33 @@ async function existingRider(page) {
   return fixture;
 }
 
-async function delayedCloudRead(page, account) {
-  await page.addInitScript(account => {
-    const cloud = { saved: null };
+async function delayedCloudRead(page, account, base) {
+  await page.addInitScript(({account,baseRevision}) => {
+    const baseId = 'deletion-base-checkpoint';
+    localStorage.setItem('brasswake.acct.v10.cloud',JSON.stringify({id:baseId,baseId,rev:baseRevision}));
+    const cloud = { writes:[], remote:{
+      id:'deletion-remote-checkpoint', parent:baseId, lineage:[baseId], json:JSON.stringify(account),
+    } };
+    const pending=new Promise(resolve=>{cloud.deliver=resolve;});
     const ref = {
-      get: () => new Promise(resolve => {
-        cloud.deliver = () => resolve({ exists: true, data: () => ({ json: JSON.stringify(account) }) });
-      }),
-      set: async payload => { cloud.saved = JSON.parse(payload.json); },
+      get: async () => {
+        cloud.requested=true;
+        await pending;
+        return {exists:true,data:()=>cloud.remote};
+      },
+      set: async payload => {cloud.writes.push(JSON.parse(payload.json));cloud.remote=payload;},
     };
-    const db = { doc: path => path.endsWith('/acct') ? ref : { get: async () => ({ exists: false }) } };
+    const db = { doc: path => path.endsWith('/acct-progression-v1') ? ref : { set: async () => {} } };
     const connection = new Promise(resolve => { cloud.connect = () => resolve(db); });
     const user = { id: async () => 'deletion-delayed-read-fixture' };
     window.claude = { use: async service => service === 'db' ? connection : user };
     window.__deleteCloudRead = cloud;
-  }, account);
+  }, {account,baseRevision:base.rev});
 }
 
 async function openCloudRead(page) {
   await page.evaluate(() => window.__deleteCloudRead.connect());
-  await page.waitForFunction(() => typeof window.__deleteCloudRead.deliver === 'function');
+  await page.waitForFunction(() => window.__deleteCloudRead.requested === true);
 }
 
 test('deletion · backing up keeps both character confirmations valid and stale hot data cannot undo deletion', async ({ page }, info) => {
@@ -159,9 +163,9 @@ for (const unavailable of [false, true]) test(unavailable
   const errors = observeErrors(page);
   await existingRider(page);
   await page.addInitScript(unavailable => {
-    const cloud = { writes: [], saved: null };
+    const cloud = { writes: [], saved: null, checkpoint: null };
     const ref = {
-      get: async () => ({ exists: false }),
+      get: async () => cloud.checkpoint ? {exists:true,data:()=>cloud.checkpoint} : {exists:false},
       async set(payload) {
         const account = JSON.parse(payload.json);
         cloud.writes.push(account);
@@ -171,9 +175,11 @@ for (const unavailable of [false, true]) test(unavailable
             : resolve();
         });
         cloud.saved = account;
+        cloud.checkpoint = payload;
       },
     };
-    const db = { doc: () => ref }, user = { id: async () => 'deletion-cloud-fixture' };
+    const db = { doc: path => path.endsWith('/acct-progression-v1') ? ref : {set:async()=>{}} };
+    const user = { id: async () => 'deletion-cloud-fixture' };
     window.claude = { use: async service => service === 'db' ? db : user };
     window.__deleteCloud = cloud;
   }, unavailable);
@@ -236,9 +242,9 @@ test('deletion · the device persists deletion before attempting scene restorati
 test('deletion · a higher-revision startup cloud read cannot resurrect a character deleted while it was pending', async ({ page }) => {
   test.setTimeout(120000);
   const errors = observeErrors(page);
-  const stale = await existingRider(page);
-  stale.rev = 100;
-  await delayedCloudRead(page, stale);
+  const base = await existingRider(page);
+  const stale = {...base,rev:100};
+  await delayedCloudRead(page, stale, base);
   await page.goto('/index.html?visual_test=1');
   await ready(page);
   await characterWarning(page);
@@ -253,22 +259,29 @@ test('deletion · a higher-revision startup cloud read cannot resurrect a charac
   expect(beforeCloud.worlds[0].slots[0]).toBeNull();
 
   await page.evaluate(() => window.__deleteCloudRead.deliver());
-  await expect.poll(() => page.evaluate(() => window.__deleteCloudRead.saved?.rev)).toBeGreaterThan(stale.rev);
-  const cloud = await page.evaluate(() => window.__deleteCloudRead.saved);
+  await expect(titleAction(page,'cloudchoices')).toBeVisible();
+  expect(await page.evaluate(() => ({
+    writes:window.__deleteCloudRead.writes.length,
+    remote:JSON.parse(window.__deleteCloudRead.remote.json).worlds[0].slots[0].name,
+  }))).toEqual({writes:0,remote:'Ada'});
+  expect(await stored(page)).toEqual(beforeCloud);
+  await titleAction(page,'cloudchoices').click();
+  await page.getByRole('button',{name:'Continue this device',exact:true}).click();
+  await expect.poll(() => page.evaluate(() => window.__deleteCloudRead.writes.length)).toBe(1);
+  const cloud = await page.evaluate(() => JSON.parse(window.__deleteCloudRead.remote.json));
   expect(cloud.worlds[0]).toMatchObject({ cur: -1, main: -1 });
   expect(cloud.worlds[0].slots[0]).toBeNull();
-  expect(await stored(page)).toMatchObject({ rev: cloud.rev });
   expect((await stored(page)).worlds[0].slots[0]).toBeNull();
   await expect(titleAction(page, 'playslot')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
 test('deletion · backgrounding an unselected account preserves a newer pending cloud save', async ({ page }) => {
-  const errors = observeErrors(page), local = Worlds.fresh(), remote = riderAccount();
+  const errors = observeErrors(page), local = fixtureAccount(), remote = riderAccount();
   local.rev = 49;
   remote.rev = 50;
   await seedAccount(page, JSON.parse(JSON.stringify(local)));
-  await delayedCloudRead(page, remote);
+  await delayedCloudRead(page, remote, local);
   await page.goto('/index.html?visual_test=1');
   await ready(page);
   await expect(titleAction(page, 'playslot')).toHaveCount(0);
@@ -291,12 +304,12 @@ test('deletion · backgrounding an unselected account preserves a newer pending 
   await page.waitForTimeout(1700);
   const beforeCloud = await stored(page);
   await page.evaluate(() => window.__deleteCloudRead.deliver());
-  await page.waitForFunction(() => window.__deleteCloudRead.saved !== null);
   expect(revisions).toEqual([local.rev, local.rev, local.rev]);
   expect(beforeCloud.rev).toBe(local.rev);
+  expect(await page.evaluate(() => window.__deleteCloudRead.writes)).toEqual([]);
   await expect(titleAction(page, 'playslot')).toContainText('Ada');
   const device = await stored(page);
-  const cloud = await page.evaluate(() => window.__deleteCloudRead.saved);
+  const cloud = await page.evaluate(() => JSON.parse(window.__deleteCloudRead.remote.json));
   for (const account of [device, cloud]) {
     expect(account.rev).toBeGreaterThanOrEqual(remote.rev);
     expect(account.worlds[0].slots[0]).toMatchObject({

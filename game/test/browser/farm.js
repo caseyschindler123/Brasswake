@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const Worlds=require('../../src/character_worlds');
+const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {observeErrors,screenshot}=require('./flow');
 const {query}=require('./first-day-helper');
 
@@ -7,13 +7,14 @@ const open=page=>page.locator('#sheet');
 const click=(page,name)=>open(page).getByRole('button',{name,exact:true}).click();
 const state=page=>page.evaluate(()=>structuredClone(__bw.A.worlds[__bw.A.world].farm));
 const menu=page=>click(page,'Done');
-async function boot(page,{download=false}={}){
-  const a=Worlds.fresh(), w=a.worlds[0];
+async function boot(page,{download=false,level=1,skills,supportSkills}={}){
+  const a=fixtureAccount(), w=a.worlds[0];
   w.cur=w.main=0;
-  w.slots[0]={v:8,wv:3,uid:'farm-main',name:'Ada',path:'crafter',look:6,tut:3,g:'done',gd:99,hp:50,region:1,gold:700,seen:{hero:1,shop:1,bag:1}};
-  w.slots[1]={...w.slots[0],uid:'farm-support',name:'Rowan',gold:0};
+  const farmer={path:'crafter',look:6,hp:50,seen:{hero:1,shop:1,bag:1}};
+  w.slots[0]=fixtureCharacter({...farmer,uid:'farm-main',name:'Ada',gold:700},{level,skills});
+  w.slots[1]=fixtureCharacter({...farmer,uid:'farm-support',name:'Rowan',gold:0},{skills:supportSkills});
   await page.addInitScript(a=>{
-    if(!localStorage.getItem('brasswake.acct.v9'))localStorage.setItem('brasswake.acct.v9',JSON.stringify(a));
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(a));
     // These prepared characters exercise farm rules, independent of audio preload.
     localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
   },JSON.parse(JSON.stringify(a)));
@@ -136,7 +137,7 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   await page.evaluate(()=>{
     const original=Storage.prototype.setItem;
     Storage.prototype.setItem=function(key,value){
-      if(key==='brasswake.acct.v9'){
+      if(key==='brasswake.acct.v10'){
         const account=JSON.parse(value);
         if(account.worlds[account.world].farm?.parcels['farm-test-home']?.tiles['0,0']){
           Storage.prototype.setItem=original;
@@ -179,7 +180,7 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
 test('farm · open both guides, grow a field seed, tame and release the marsh hart',async({page},info)=>{
   test.setTimeout(180000);
   const errors=observeErrors(page);
-  await boot(page);await home(page);await deposit(page,620);
+  await boot(page,{skills:{farming:15,harvesting:15,taming:30}});await home(page);await deposit(page,620);
   await click(page,'Till ground · 100 gold');
   await (await pickInstallation(page,'plot')).click();
   await home(page);await click(page,'Farm stable');await click(page,'Place stall · 400 gold');
@@ -234,7 +235,6 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   // food check, mount choice and release are real player actions.
   await page.evaluate(()=>{
     const f=__bw.A.worlds[0].farm;
-    Object.assign(__bw.S.sk,{farming:15,harvesting:15,taming:30});
     __bw.S.farmGoods={'crop:oats':1};
     const {world}=Scene.debug(),market=world.ents.find(e=>e.r===2&&e.kind==='farmmarket');
     const pos=[];
@@ -376,7 +376,7 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
 test('farm · clock pauses in sheets and a lethal harvest survives a failed save and reload',async({page},info)=>{
   test.setTimeout(120000);
   const errors=observeErrors(page);
-  await boot(page);await home(page);await deposit(page,20);
+  await boot(page,{level:44,skills:{harvesting:95}});await home(page);await deposit(page,20);
   const paused=(await state(page)).time;
   await page.waitForTimeout(750);
   expect((await state(page)).time).toBe(paused);
@@ -388,7 +388,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
     const tile={id:Farm.tileId(home,'0,0'),soil:'tilled',crop:null};
     farm.parcels[home]={tiles:{'0,0':tile},furrows:[]};
     tile.soil='tilled';tile.crop={id:'glassbell',life:Farm.nextId(farm),elapsed:48*60000,care:3};
-    __bw.S.sk.harvesting=95;__bw.S.hp=30;
+    __bw.S.hp=30;
     __bw.S.deeds=[{blueprint:'1-cottage',uid:'protected-a'},{blueprint:'1-cottage',uid:'protected-b'}];
     __bw.save();
   });
@@ -399,7 +399,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
     __bw.Q.farmRoll=0;
     const original=Storage.prototype.setItem;
     Storage.prototype.setItem=function(k,v){
-      if(k==='brasswake.acct.v9')throw new DOMException('fixture','QuotaExceededError');
+      if(k==='brasswake.acct.v10')throw new DOMException('fixture','QuotaExceededError');
       return original.call(this,k,v);
     };
     window.restoreFarmStorage=()=>{Storage.prototype.setItem=original;};
@@ -411,7 +411,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
   await page.evaluate(()=>window.restoreFarmStorage());
   await query(page,'SELECT -1');
   await expect(page.locator('#enc')).toContainText('Poison overcame you');
-  const pending=await page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v9')));
+  const pending=await page.evaluate(()=>JSON.parse(localStorage.getItem('brasswake.acct.v10')));
   expect(pending.worlds[0].slots[0].deathPending).toBeTruthy();
   expect(pending.worlds[0].slots[0].deeds.map(deed=>deed.uid)).toEqual(['protected-a','protected-b']);
   expect(pending.worlds[0].slots[0].remains?.deeds).toBeUndefined();
@@ -432,7 +432,7 @@ test('farm · clock pauses in sheets and a lethal harvest survives a failed save
 
 test('farm · spot the hart, retry the paid answer, then resume the exact turn after reload',async({page},info)=>{
   test.setTimeout(155000);
-  await boot(page);
+  await boot(page,{skills:{taming:29},supportSkills:{taming:30}});
   const spot=await page.evaluate(()=>{
     const active=__bw.A.worlds[__bw.A.world], f=active.farm;
     const {world}=Scene.debug(), market=world.ents.find(e=>e.kind==='farmmarket'&&e.r===2);
@@ -447,8 +447,7 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
     }
     if(!pos)throw Error('No straight dry approach to the hart');
     const [x,y]=pos;
-    __bw.S.sk.taming=29;__bw.S.farmGoods={'crop:clover':3};
-    active.slots[1].sk={taming:30};
+    __bw.S.farmGoods={'crop:clover':3};
     f.stable.capacity=1;f.sightings.hart={pos,life:Farm.nextId(f),terrain:'bank'};
     Scene.hop(x+3,y);Scene.farmRefresh();__bw.save();
     return {far:[x+3,y],close:[x+1,y]};
@@ -465,7 +464,11 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   await expect(page.locator('#toast')).toContainText('shies away');
   await expect.poll(()=>page.evaluate(()=>!!Scene.ents().find(e=>e.species==='hart')?.tameFlight)).toBe(true);
   expect((await state(page)).sightings.hart.attempt).toBeUndefined();
-  await page.evaluate(()=>{__bw.S.sk.taming=30;});
+  await page.locator('#hud [data-a=progression]').click();
+  await open(page).locator('[data-a=progressdetail][data-id=taming]').click();
+  await click(page,'Invest');
+  await expect(open(page)).toContainText('Animal Taming · 30');
+  await open(page).locator('.sheet-x').click();
   await talk();await click(page,'Offer Dusk clover sprig');await tame();
   await page.locator('#sql').fill('SELECT 1');
   await enc.getByRole('button',{name:/Leave/}).click();
@@ -486,7 +489,7 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   await page.evaluate(()=>{
     const original=Storage.prototype.setItem;
     Storage.prototype.setItem=function(key,value){
-      if(key==='brasswake.acct.v9')throw new Error('fixture rejected this write');
+      if(key==='brasswake.acct.v10')throw new Error('fixture rejected this write');
       return original.call(this,key,value);
     };
     window.restoreTamingWrite=()=>{Storage.prototype.setItem=original;};
@@ -538,10 +541,10 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
 
 test('farm · catch the right fish and tame land, perched and swimming companions',async({page},info)=>{
   test.setTimeout(170000);
-  await boot(page);
+  await boot(page,{level:44,skills:{fishing:80,taming:95}});
   const enc=page.locator('#enc'), errors=observeErrors(page);
   await page.evaluate(()=>{
-    __bw.S.sk.fishing=80;__bw.S.sk.taming=95;__bw.S.farmGoods={'crop:glassbell':1};
+    __bw.S.farmGoods={'crop:glassbell':1};
     __bw.A.worlds[0].farm.stable.capacity=4;__bw.save();
   });
   async function fish(region,cast,key,quantity){

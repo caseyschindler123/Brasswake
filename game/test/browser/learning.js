@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const Worlds = require('../../src/character_worlds');
+const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const SqlEd = require('../../src/sqled');
 const { open: openDev } = require('./dev-helper');
 const { observeErrors, screenshot, warmCharacterPickerAudio } = require('./flow');
@@ -129,7 +129,7 @@ for (const region of [1, 2, 3, 4, 5, 6, 7, 8]) {
 const protectedState = page => page.evaluate(() => {
   const s = __bw.S;
   return JSON.parse(JSON.stringify({
-    hp: s.hp, mana: s.mana, stamina: s.stamina, gold: s.gold,
+    hp: s.hp, mana: s.mana, stamina: s.stamina, gold: s.gold, xp: s.progression?.xp,
     equipment: s.eq, inventory: s.inv, food: s.food, tonics: s.tonics,
     mats: s.mats, bank: s.bank, stats: s.stats, attributes: s.attr, skills: s.sk,
     remains: s.remains, death: s.deathPending, streak: s.streak, best: s.best,
@@ -139,6 +139,9 @@ const protectedState = page => page.evaluate(() => {
 const mastery = page => page.evaluate(() => JSON.parse(JSON.stringify({
   evidence: __bw.A.learning.evidence, ready: __bw.A.learning.ready, sqlPractice: __bw.S.skills
 })));
+
+const practiceAttempts = page => page.evaluate(() =>
+  (__bw.A.learningHistory?.history ?? []).filter(row => row.kind === 'attempt' && row.profession === 'dojo'));
 
 test('dojo learning · help preserves a draft, disclosure earns no readiness, and a loss costs nothing', async ({ page }, info) => {
   test.setTimeout(90000);
@@ -155,6 +158,7 @@ test('dojo learning · help preserves a draft, disclosure earns no readiness, an
   await tryQuestion(page, task);
   const before = await protectedState(page);
   const beforeMastery = await mastery(page);
+  const beforeAttempts = (await practiceAttempts(page)).length;
   const draft = 'SELECT 42 AS my_draft';
   await page.locator('#sql').fill(draft);
   await action(page, 'help', '#enc').click();
@@ -174,15 +178,23 @@ test('dojo learning · help preserves a draft, disclosure earns no readiness, an
   await expect(lesson(page)).toContainText('You worked through that with help');
   await expect(lesson(page)).toContainText('You 0 · specialist 0');
   expect(await mastery(page)).toEqual(beforeMastery);
+  const assisted = (await practiceAttempts(page)).slice(beforeAttempts);
+  expect(assisted.length).toBeGreaterThan(0);
+  for (const row of assisted) expect(row).toMatchObject({verdict:'correct',assisted:true});
 
   for (let losses = 1; losses <= 3; losses++) {
     await action(page, 'learnnext', '#enc').click();
+    const prior = (await practiceAttempts(page)).length;
     await answer(page, 'SELECT -987654321 AS unrelated_result');
     await expect(lesson(page)).toContainText('You 0 · specialist ' + losses);
+    const wrong = (await practiceAttempts(page)).slice(prior);
+    expect(wrong.length).toBeGreaterThan(0);
+    for (const row of wrong) expect(row).toMatchObject({verdict:'wrong',assisted:false});
   }
   await expect(lesson(page)).toContainText('The bout is finished');
   expect(await protectedState(page)).toEqual(before);
   const afterLossMastery = await mastery(page);
+  expect(afterLossMastery.ready).toEqual(beforeMastery.ready);
   expect(afterLossMastery.sqlPractice).toEqual(beforeMastery.sqlPractice);
   await expect(page.locator('#toast > div')).toHaveCount(0);
   await screenshot(page, info, 'free-bout-loss');
@@ -199,9 +211,8 @@ test('dojo learning · help preserves a draft, disclosure earns no readiness, an
 });
 
 function twoWorlds() {
-  const account = Worlds.fresh();
-  const saved = name => ({ v: 8, wv: 3, name, path: 'warrior', look: 0, tut: 3, gd: -1,
-    g: 'done', hp: 29, tabs: { hero: 1 }, seen: { hero: 1 } });
+  const account = fixtureAccount();
+  const saved = name => fixtureCharacter({ name, gd: -1, hp: 29, tabs: { hero: 1 }, seen: { hero: 1 } });
   Object.assign(account.worlds[0], { cur: 0, main: 0 });
   account.worlds[0].slots[0] = saved('Original learner');
   account.worlds[0].slots[1] = saved('Next character');
@@ -214,7 +225,7 @@ test('dojo learning · switching characters and worlds retires the previous prac
   test.setTimeout(75000);
   const errors = observeErrors(page);
   await page.addInitScript(account => {
-    if (!localStorage.getItem('brasswake.acct.v9')) localStorage.setItem('brasswake.acct.v9', JSON.stringify(account));
+    if (!localStorage.getItem('brasswake.acct.v10')) localStorage.setItem('brasswake.acct.v10', JSON.stringify(account));
   }, twoWorlds());
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });

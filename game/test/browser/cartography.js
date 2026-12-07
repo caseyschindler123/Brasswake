@@ -1,3 +1,4 @@
+const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const { test, expect } = require('@playwright/test');
 const { PNG } = require('playwright-core/lib/utilsBundle');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
@@ -41,9 +42,9 @@ test('cartography free hunt advice previews an equipped weapon and marks a real 
     });
     await action(frame,'cmaphunt','#sheet').click();
     await expect(frame.locator('#sheet h2')).toHaveText('Where can I hunt?');
-    const mixed=r===1?['hunt:1:L1a','hunt:1:L1b']:['hunt:2:H2'];
-    await expect(action(frame,'cmaphuntwaypoint','#sheet')).toHaveCount(3+mixed.length);
-    for(const id of mixed)await expect(frame.locator(`#sheet [data-a=cmaphuntwaypoint][data-id="${id}"]`)).toBeVisible();
+    const mixed=r===1?['hunt:1:H1']:['hunt:2:H2'];
+    await expect(frame.locator(`#sheet [data-a=cmaphuntwaypoint][data-id="${mixed[0]}"]`)).toBeVisible();
+    if(r===1)await expect(frame.locator('#sheet [data-a=cmaphuntwaypoint][data-id="hunt:1:L1a"]')).toHaveCount(0);
     await expect(frame.locator('#sheet')).toContainText(r===1?'Wharf Rat':'Marsh Goblin');
     await expect(frame.locator('#sheet')).toContainText(r===1?'Floor I · Combat Circle I':'Floor I · Combat Circle II');
     const discipline = frame.locator('#sheet #hunt-discipline');
@@ -57,7 +58,7 @@ test('cartography free hunt advice previews an equipped weapon and marks a real 
     await expect(frame.locator('#sheet')).toBeHidden();
     const after = await frame.evaluate(id=>{
       const {explored,maps,waypoint} = __bw.CMap.snapshot(), route = Scene.cartographyRoute(id), m = Scene.debug().world;
-      const t = m.terr.find(t=>t.x===route?.target.site[0]&&t.y===route?.target.site[1]&&t.tpl===route.target.hunt.tpl);
+      const t = m.terr.find(t=>route?.target.hunt.campId?t.camp===route.target.hunt.campId:t.x===route?.target.site[0]&&t.y===route?.target.site[1]&&t.tpl===route.target.hunt.tpl);
       return {gold:__bw.S.gold,explored,maps,waypoint,realTerritory:!!t,dry:route?.path.every(([x,y])=>!m.solid[y*m.w+x]&&m.t[y*m.w+x]!==4)};
     },camp);
     expect(after).toEqual({...before,waypoint:{id:camp},realTerritory:true,dry:true});
@@ -76,6 +77,39 @@ test('cartography free hunt advice previews an equipped weapon and marks a real 
   expect(errors).toEqual([]);
 });
 
+test('cartography marks the Cove entrance it recommends to a prepared level 5 hunter',async({page},info)=>{
+  const errors=observeErrors(page), frame=await adventure(page);
+  await standBy(frame,'cartographer',{r:1},true);
+  await frame.evaluate(()=>{
+    const character=__bw.S;
+    Object.assign(character,CharacterLevels.newProgression('warrior'));
+    const sword={id:'hunt-fixture-sword',name:'Iron Short Sword',slot:'weapon',w:'swords',tier:1,rarity:'common',stats:{dmg:16}};
+    character.inv.push(sword);
+    character.eq.weapon=sword.id;
+    character.progression.xp=CharacterLevels.table[4].totalXp;
+    character.sk.swords=50;
+    character.hp=Progression.maxHp(character);
+    character.bandages=4;
+  });
+  await action(frame,'cmaphunt','#sheet').click();
+  const sheet=frame.locator('#sheet');
+  await expect(sheet).toContainText('Try a single Sentry at the edge of Smugglers’ Cove');
+  await screenshot(page,info,'hunt-advice-prepared-cove');
+  const entrance='hunt:1:L1a';
+  const marker='[data-a=cmaphuntwaypoint][data-id="'+entrance+'"]';
+  const mark=sheet.locator(marker);
+  const card=sheet.locator('section:has('+marker+')');
+  await expect(card).toContainText('Suitable with care');
+  await expect(card).not.toContainText('Return challenge');
+  await mark.click();
+  await expect(sheet).toBeHidden();
+  expect(await frame.evaluate(id=>({
+    selected:__bw.CMap.snapshot().waypoint.id,
+    camp:Scene.cartographyRoute(id)?.target.hunt.campId
+  }),entrance)).toEqual({selected:entrance,camp:'L1a'});
+  expect(errors).toEqual([]);
+});
+
 test('cartography gives reachable hunts in all later towns and identifies optional mastery',async({page},info)=>{
   const errors=observeErrors(page), frame=await adventure(page);
   const circles=['II–III','III–IV','IV','V','VI','VII'];
@@ -91,7 +125,10 @@ test('cartography gives reachable hunts in all later towns and identifies option
     await buttons.first().click();
     await expect(frame.locator('#sheet')).toBeHidden();
     expect(await frame.evaluate(id=>{
-      const route=Scene.cartographyRoute(id), world=Scene.debug().world, target=route?.target;
+      const world=Scene.debug().world, known=world.cartography.named.get(id);
+      const town=world.cartography.named.get('town'+known?.r)?.at;
+      const route=Scene.cartographyRoute(id, town), target=route?.target;
+      if(!target)return {from:town,destination:known?.at};
       if(target?.hunt?.campId){
         const camp=world.camps.find(c=>c.id===target.hunt.campId);
         return camp&&camp.entry.join()===target.at.join()&&target.hunt.species.every(id=>
@@ -99,7 +136,7 @@ test('cartography gives reachable hunts in all later towns and identifies option
       }
       return target?.hunt && world.terr.some(t=>t.tpl===target.hunt.tpl&&t.x===target.site[0]&&t.y===target.site[1]) &&
         Math.hypot(target.at[0]-target.site[0],target.at[1]-target.site[1]) >= target.hunt.radius+3;
-    },camp)).toBe(true);
+    },camp),camp).toBe(true);
   }
   await frame.evaluate(()=>{
     __bw.S.gd=-1;
@@ -644,13 +681,13 @@ test('cartography routes from the Archive arrival without taking the ascent',asy
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
   // Resume an established cartographer in the town square. Seed only the
   // first visit so the imported save must survive a fresh document.
-  const account=require('../../src/character_worlds').fresh();
+  const account=fixtureAccount();
   account.cur=account.main=0;
-  account.slots[0]={v:8,wv:3,name:'Harbour Cartographer',path:'warrior',look:4,region:1,
-    pos:[320,933],tut:3,g:'done',tabs:{bag:1,hero:1,map:1,ledger:1}};
+  account.slots[0]=fixtureCharacter({name:'Harbour Cartographer',look:4,
+    pos:[320,933],tabs:{bag:1,hero:1,map:1,ledger:1}});
   await page.addInitScript(account=>{
     localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
-    if(!localStorage.getItem('brasswake.acct.v9'))localStorage.setItem('brasswake.acct.v9',JSON.stringify(account));
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
   },JSON.parse(JSON.stringify(account)));
   const errors=observeErrors(page),frame=page.mainFrame();
   await page.goto('/index.html?visual_test=1');
@@ -718,9 +755,9 @@ test('cartography · walking reveals the actual fog raster and persists by chara
 
   // Supply a supporting character at the original tile, then switch through the real title controls.
   await page.evaluate(start => {
-    const snapshot = JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    const snapshot = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
     const world = snapshot.worlds[snapshot.world];
-    __bw.A.slots[1] = { ...world.slots[world.cur], name: 'Supporting Cartographer', pos: start,
+    __bw.A.slots[1] = { ...world.slots[world.cur], name: 'Supporting Cartographer', uid: 'supporting-cartographer', pos: start,
       cartography: Cartography.create() };
     __bw.save();
   }, start);
@@ -957,7 +994,7 @@ test('cartography · buying a map charges once and only permits local regional t
   await frame.locator('#view [data-a=cmaptravel][data-id=stairs1]').click();
   await expect.poll(() => position(frame)).toEqual(arrival);
   expect(await frame.evaluate(() => {
-    const stored = JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    const stored = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
     const world = stored.worlds[stored.world], s = world.slots[world.cur];
     return { at: s.pos, region: s.region, gold: s.gold, owns: s.cartography.maps[1], surface: !Scene.inDungeon() };
   })).toEqual({ at: arrival, region: 1, gold: 400, owns: true, surface: true });
@@ -1071,9 +1108,9 @@ test('cartography · the Grand Atlas is a single installed household feature gat
   expect(await page.evaluate(() => ({ at: Scene.pos(), house: __bw.A.atlas.homeId, gold: __bw.S.gold, restored: !!Scene.find(e => e.kind === 'homeatlas') })))
     .toEqual({ at: target, house: home.id, gold: 1500, restored: true });
   await page.evaluate(() => {
-    const stored = JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    const stored = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
     const world = stored.worlds[stored.world];
-    __bw.A.slots[1] = { ...world.slots[world.cur], name: 'Supporting Atlas Reader', cartography: Cartography.create() };
+    __bw.A.slots[1] = { ...world.slots[world.cur], name: 'Supporting Atlas Reader', uid: 'supporting-atlas-reader', cartography: Cartography.create() };
     __bw.save();
   });
   await openTab(page, 'hero');

@@ -7,6 +7,8 @@ const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '../..');
 const key = 'brasswake.acct.v9';
+const v9Release='1403f1828d5f14ad82438d8054791effbcf6ba45';
+const v10Key='brasswake.acct.v10';
 const priorFarmReader='c09035be9f4c3a13f8d723c7f01ea135224f447b';
 const releases = [
   '3e4601a75be8f2a2fd460410e23c62cf54276bb8',
@@ -27,13 +29,15 @@ function between(code, first, last) {
 
 // Execute the real save adapter and cartography timer without the UI, clock,
 // or canvas. Earlier runtime functions come from immutable Git revisions.
-function runtime(storage, revision) {
+function runtime(storage, revision=v9Release) {
+  const v10=revision===null;
   const code = source('game', revision);
   const dependencies = ['geography', 'world_progress', 'cartography', 'progression',
     'prologue', 'character_worlds', 'dungeon_progress', 'interiors'];
-  const modern=!revision||revision===priorFarmReader;
+  const modern=v10||revision===priorFarmReader||revision===v9Release;
   if (modern) dependencies.unshift('tallyport_plan','taming_catalog','farm','estates');
-  if (!revision) dependencies.unshift('regional_walks','regional_save');
+  if (v10||revision===v9Release) dependencies.unshift('regional_walks','regional_save');
+  if(v10)dependencies.push('advancement_rewards','character_levels','learning_history','progression_reset','progression_snapshots');
   if (modern) dependencies.push('adventurers', 'equipment_rules', 'horse_catalog', 'mounts', 'character_profiles', 'techniques');
   const timers = new Map();
   let timerId = 0, itemId = 99;
@@ -48,7 +52,7 @@ function runtime(storage, revision) {
     document: { querySelectorAll: () => [] },
     $: () => null, boatActive: () => false, now: () => 1000, rid: () => ++itemId,
     region: quiet, esc: quiet, sheet: quiet, toast: quiet, render: quiet, closeSheet: quiet,
-    surfaceBodies: quiet, fitPanel: quiet,
+    surfaceBodies: quiet, fitPanel: quiet, title: quiet,
     resetTactics: quiet, CONCEAL: {}, Sneaking: { reveal: quiet },
     setTimeout(callback, delay) {
       timers.set(++timerId, { callback, delay });
@@ -64,6 +68,7 @@ function runtime(storage, revision) {
     between(code, '  const CMap = CartographyScreen.create(', '  function vMap('),
   ];
   if (modern) sections.push(between(code, '  function equipmentTree', '  const activePursuit'));
+  if (v10) sections.push(between(code, '  const equipmentRequirement', '  function supportGains'));
   sections.push(`globalThis.saveProbe = {
     fresh, account: CharacterWorlds.fresh,
     writeFixture(account) { A = account; loadCur(); save(); },
@@ -74,7 +79,7 @@ function runtime(storage, revision) {
       Object.assign(S, {hp:1, mana:0, stamina:0, bandages:0, tonics:0});
       try { save(); } finally { rankedBout = null; }
     },
-    loadDevice() { A = loadA(); loadCur(); },
+    loadDevice() { A = loadA()||freshA(); loadCur(); },
     markStartingPosition() { CMap.restore(); CMap.moved(...Geography.towns[1]); },
     save,
   };`);
@@ -212,7 +217,7 @@ for (const release of releases) {
     for(let index=0;index<2;index++)assert.deepEqual(storedAgain.worlds[index].slots[storedAgain.worlds[index].cur].learningSnapshot,written.worlds[index].learning,'The real older writer preserves the character mirror');
     const current=runtime(storage);current.loadDevice();current.save();
     const restored=JSON.parse(storage.get(key));
-    for(let index=0;index<2;index++)assert.deepEqual(restored.worlds[index].learning,written.worlds[index].learning,'Current reader restores canonical world learning');
+    for(let index=0;index<2;index++)assert.deepEqual(restored.worlds[index].learning,written.worlds[index].learning,'Final era-zero reader restores canonical world learning');
     assert.deepEqual(persistentData(restored),persistentData(written));
   });
 }
@@ -311,4 +316,28 @@ test('a farm-aware previous reader round trips paid land, stalls, crops and held
   assert.equal(after.slots[0].bank.gold,123);
   assert.equal(Farm.freeStalls(after.farm).length,0);
   assert.equal(after.farm.stable.capacity,3);
+});
+
+test('the real v10 device flow starts fresh and fences later v9 writes',()=>{
+  const legacy=currentSave();
+  const storage=new Map([[key,JSON.stringify(legacy)]]);
+  const v10=runtime(storage,null);
+  v10.loadDevice();
+  assert.equal(storage.has(v10Key),false);
+  assert.equal(v10.save(),true);
+  const saved=JSON.parse(storage.get(v10Key));
+  assert.equal(saved.v,10);
+  assert.equal(saved.era,1);
+  assert.ok(saved.worlds.every(world=>world.slots.every(slot=>slot===null)&&!world.homes.length));
+  assert.equal(JSON.parse(storage.get(key)).rev,legacy.rev);
+  saved.worlds[1].workbenchExample={name:'Current-era proof'};
+  storage.set(v10Key,JSON.stringify(saved));
+  storage.set(key,JSON.stringify({...legacy,rev:9000}));
+  const reopened=runtime(storage,null);
+  reopened.loadDevice();
+  assert.equal(reopened.save(),true);
+  const settled=JSON.parse(storage.get(v10Key));
+  assert.ok(settled.worlds.every(world=>world.slots.every(slot=>slot===null)));
+  assert.equal(settled.worlds[1].workbenchExample.name,'Current-era proof');
+  assert.equal(JSON.parse(storage.get(key)).rev,9000);
 });

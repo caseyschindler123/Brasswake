@@ -1,0 +1,68 @@
+{
+  "character": {
+    "uid": "level-46-specialist",
+    "sk": {
+      "swords": 98,
+      "healing": 30
+    },
+    "attr": {
+      "str": 60,
+      "dex": 35,
+      "int": 25
+    },
+    "progression": {
+      "era": 1,
+      "revision": 24,
+      "xp": 81996,
+      "unlockedCap": 50,
+      "combinedTomes": 24,
+      "skillScrolls": {},
+      "correctionRemaining": 10,
+      "retraining": {},
+      "xpReceipts": {},
+      "storyClaims": []
+    }
+  },
+  "operation": {
+    "type": "award-xp",
+    "source": "kill",
+    "actorId": "level-46-specialist",
+    "stream": "split-weir",
+    "sequence": 1,
+    "danger": 1
+  },
+  "receipt": {
+    "type": "award-xp",
+    "actorId": "level-46-specialist",
+    "source": "kill",
+    "stream": "split-weir",
+    "sequence": 1,
+    "baseXp": 1,
+    "awardedXp": 1,
+    "bonus": {
+      "equipment": 0,
+      "study": 0,
+      "rested": 0,
+      "total": 0
+    },
+    "bonusXp": 0,
+    "acceptedXp": 1,
+    "overflowXp": 0,
+    "xpBefore": 81996,
+    "xpAfter": 81997,
+    "levelBefore": 46,
+    "levelAfter": 47,
+    "ordinarySkillPoints": 9,
+    "skillPoints": 5,
+    "replacedSkillPoints": 4,
+    "statPoints": 2,
+    "levelUps": [
+      {
+        "level": 47,
+        "ordinarySkillPoints": 9,
+        "statPoints": 2,
+        "skillPoints": 5
+      }
+    ]
+  }
+}

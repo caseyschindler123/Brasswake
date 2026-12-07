@@ -44,9 +44,9 @@ test('offline download cold reopens with SQL, all assets, saves and portable fil
 test('failed device saves stay visible and file backups remain available',async({page,context},info)=>{
   await context.addInitScript(()=>Object.defineProperty(navigator,'canShare',{configurable:true,value:()=>false}));
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});await newHero(page);await hero(page);
-  const before=await page.evaluate(()=>{window.originalSet=Storage.prototype.setItem;const saved=localStorage.getItem('brasswake.acct.v9');Storage.prototype.setItem=function(k,v){if(k==='brasswake.acct.v9')throw new DOMException('Full','QuotaExceededError');return originalSet.call(this,k,v);};return saved;});
+  const before=await page.evaluate(()=>{window.originalSet=Storage.prototype.setItem;const saved=localStorage.getItem('brasswake.acct.v10');Storage.prototype.setItem=function(k,v){if(k==='brasswake.acct.v10')throw new DOMException('Full','QuotaExceededError');return originalSet.call(this,k,v);};return saved;});
   await page.locator('[data-a=charactersettings]').click();await page.locator('#view [data-a=savenow]').click();await expect(page.locator('#save-warning')).toBeVisible();await expect(page.locator('#view [data-save-status]')).toContainText('could not be saved');
-  expect(await page.evaluate(()=>localStorage.getItem('brasswake.acct.v9'))).toBe(before);
+  expect(await page.evaluate(()=>localStorage.getItem('brasswake.acct.v10'))).toBe(before);
   await screenshot(page,info,'save-storage-warning');
   await page.locator('#save-warning [data-a=backup]').click();const pending=page.waitForEvent('download');await page.locator('[data-a=savefile]').click();
   const download=await pending,backup=await fs.readFile(await download.path());expect(JSON.parse(Buffer.from(backup.toString().trim(),'base64')).worlds[0].slots[0].name).toBe('Plane Traveller');
@@ -64,7 +64,7 @@ test('save-file import waits for confirmation and native sharing receives the fu
   await page.locator('#save-file').setInputFiles({name:shared.name,mimeType:'text/plain',buffer:Buffer.from(shared.code)});await expect(page.locator('#save-file-status')).toContainText('Choose Load');
   await expect(page.locator('#sheet')).toBeVisible();await page.locator('[data-a=doimport]').click();await expect(page.locator('#sheet')).toBeHidden();
   await page.waitForLoadState('networkidle');await page.goto('/__health');
-  await page.evaluate(()=>localStorage.removeItem('brasswake.acct.v9'));
+  await page.evaluate(()=>localStorage.removeItem('brasswake.acct.v10'));
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await expect(page.locator('[data-a=playslot]')).toHaveCount(0);
   await page.locator('#title [data-a=import]').click();

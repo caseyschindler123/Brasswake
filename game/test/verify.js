@@ -23,16 +23,16 @@ const groups=new Set(selected.coreGroups);
 const entries=[
   ['Packed art', ['../arttools/check_packed_art.js']],
   ['Engine and content', ['test/test.js']],
-  ['Character skills, attributes and professional actions', ['--test', 'test/progression.test.js', 'test/farm.test.js', 'test/battle-rules.test.js', 'test/slice-trials.test.js', 'test/creature-loot.test.js','test/creature-attacks.test.js', 'test/live-combat.test.js', 'test/techniques.test.js', 'test/combat-controller.test.js', 'test/skill-actions.test.js', 'test/backstab.test.js', 'test/npc-appearance.test.js','test/equipment-rules.test.js','test/equipment-view.test.js','test/resource-equipment.test.js']],
-  ['Arrival, first-day teaching and companion routing', ['--test', 'test/first-day.test.js', 'test/prologue.test.js', 'test/learning.test.js', 'test/advanced-sql.test.js']],
+  ['Character skills, attributes and professional actions', ['--test', 'test/progression.test.js', 'test/character-levels.test.js', 'test/advancement-rewards.test.js', 'test/advancement-orders.test.js', 'test/balance/progression-release.test.cjs', 'test/balance/pack.test.cjs', 'test/farm.test.js', 'test/battle-rules.test.js', 'test/slice-trials.test.js', 'test/creature-loot.test.js','test/creature-attacks.test.js', 'test/live-combat.test.js', 'test/techniques.test.js', 'test/combat-controller.test.js', 'test/skill-actions.test.js', 'test/backstab.test.js', 'test/npc-appearance.test.js','test/equipment-rules.test.js','test/equipment-view.test.js','test/resource-equipment.test.js']],
+  ['Arrival, first-day teaching and companion routing', ['--test', 'test/first-day.test.js', 'test/prologue.test.js', 'test/learning.test.js', 'test/learning-history.test.js', 'test/profession-curriculum.test.js', 'test/advanced-sql.test.js']],
   ['Narrative continuity', ['test/narrative_test.js']],
-  ['World geography, construction and migration', ['--test', 'test/geography.test.js', 'test/buildings.test.js', 'test/building-cache.test.js', 'test/world-progress.test.js', 'test/world-services.test.js', 'test/cartography.test.js', 'test/navigation.test.js', 'test/water-depth.test.js', 'test/interiors.test.js', 'test/home-restoration.test.js','test/settlements.test.js','test/tallyport-plan.test.js','test/regional-town-plans.test.js','test/tallyport-architecture.test.js','test/estates.test.js','test/housing-furnishings.test.js','test/furnishing-geometry.test.js']],
+  ['World geography, construction and migration', ['--test', 'test/geography.test.js', 'test/buildings.test.js', 'test/building-cache.test.js', 'test/world-progress.test.js', 'test/world-services.test.js', 'test/cartography.test.js', 'test/region-progression-guidance.test.js', 'test/navigation.test.js', 'test/water-depth.test.js', 'test/interiors.test.js', 'test/home-restoration.test.js','test/settlements.test.js','test/tallyport-plan.test.js','test/regional-town-plans.test.js','test/tallyport-architecture.test.js','test/estates.test.js','test/housing-furnishings.test.js','test/furnishing-geometry.test.js']],
   ['Poker', ['test/pk_test.js']],
   ['Casino', ['--test', 'test/house_test.js', 'test/exam-mastery.test.js', 'test/capital-poker.test.js']],
   ['Sound and magic', ['--test', 'test/effects.test.js']],
   ['Dungeon layouts and progression', ['--test', 'test/dungeons.test.js', 'test/dungeon-progress.test.js', 'test/dungeon-play.test.js', 'test/architecture-dungeon.test.js', 'test/architecture-art.test.js']],
   ['Music routing, assets and playback lifecycle', ['--test', 'test/music.test.js']],
-  ['World ownership, continuous motion and presentation', ['--test', 'test/worlds_test.js', 'test/movement.test.js', 'test/interaction-rules.test.js', 'test/actor-rig.test.js', 'test/painted-character.test.js', 'test/fitted-head-integration.test.js', 'test/paper-hand.test.js', 'test/painted-book-carry.test.js', 'test/human-locomotion.test.js', 'test/human-costume.test.js', 'test/human-sprites.test.js', 'test/living-places.test.js', 'test/landscape.test.js', 'test/respawn.test.js','test/attachment-fit.test.js','test/deletion-rules.test.js','test/mounts.test.js','test/save-compatibility.test.js']],
+  ['World ownership, continuous motion and presentation', ['--test', 'test/worlds_test.js', 'test/movement.test.js', 'test/interaction-rules.test.js', 'test/actor-rig.test.js', 'test/painted-character.test.js', 'test/fitted-head-integration.test.js', 'test/paper-hand.test.js', 'test/painted-book-carry.test.js', 'test/human-locomotion.test.js', 'test/human-costume.test.js', 'test/human-sprites.test.js', 'test/living-places.test.js', 'test/landscape.test.js', 'test/respawn.test.js','test/attachment-fit.test.js','test/deletion-rules.test.js','test/mounts.test.js','test/save-compatibility.test.js','test/progression-reset.test.js','test/progression-snapshots.test.js']],
   ['Build', ['build.js']],
   ['Workflow tooling', ['--test', 'test/workflow.test.js', 'test/protocol.test.js', 'test/scope.test.js', 'test/release-queue.test.js', 'test/repair-validation.test.js']],
   ['Offline storage and server', ['--test','test/server.test.js','test/offline.test.js']],
@@ -42,10 +42,10 @@ for(let i=0;i<entries.length;i++)if(groups.has('all')||groups.has(names[i]))run(
 const compact = {
   'quick-world': ['interiors', 'building-cache', 'home-restoration', 'movement', 'tallyport-architecture'],
   'quick-combat': ['combat-controller', 'battle-rules'],
-  'quick-inventory': ['equipment-rules', 'equipment-view', 'progression'],
-  'quick-sql': ['learning', 'advanced-sql'],
+  'quick-inventory': ['equipment-rules', 'equipment-view', 'progression', 'character-levels', 'advancement-rewards', 'advancement-orders'],
+  'quick-sql': ['learning', 'advanced-sql', 'learning-history', 'profession-curriculum'],
   'quick-audio': ['effects', 'music'],
-  'quick-saves': ['save-compatibility'],
+  'quick-saves': ['save-compatibility', 'progression-reset', 'progression-snapshots'],
 };
 const affectedTests = Object.entries(compact).flatMap(([name, names]) => groups.has(name) ? names : []);
 if (affectedTests.length)

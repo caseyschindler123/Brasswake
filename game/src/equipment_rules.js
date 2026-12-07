@@ -313,7 +313,7 @@ const EquipmentRules = (() => {
     const circlePower = 1 + .12 * (page - 1);
     const circlePenalty = clamp(1 - .2 * (circle(targetCircle) - page), .4, 1);
     const multiplier = circlePower * circlePenalty * equipment * attributeFactor * physicalFactor * studyFactor * ambushFactor * power;
-    const damage = baseRoll => power > 0 ? Math.max(1, Math.round((baseRoll + skill / 8) * multiplier)) : 0;
+    const damage = baseRoll => power > 0 ? Math.max(1, Math.round((baseRoll + skill / (skillId === 'fencing' ? 16 : 8)) * multiplier)) : 0;
     const low = Math.ceil(finite(range[0]));
     const high = Math.max(low, Math.floor(finite(range[1], low)));
     let totalOnHit = 0;

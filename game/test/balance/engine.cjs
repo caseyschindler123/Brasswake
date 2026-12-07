@@ -11,6 +11,10 @@ const runtime = name => require(path.join(root, name + '.js'));
 const LiveCombat = runtime('live_combat');
 const Techniques = runtime('techniques');
 const Progression = runtime('progression');
+const CharacterLevels = runtime('character_levels');
+const AdvancementRewards = runtime('advancement_rewards');
+const AdvancementOrders = runtime('advancement_orders');
+const Farm = runtime('farm');
 const BattleRules = runtime('battle_rules');
 const Movement = runtime('movement');
 const ActorRig = runtime('actor_rig');
@@ -19,6 +23,7 @@ const EquipmentRules = runtime('equipment_rules');
 const QueryFeedback = runtime('query_feedback');
 const Content = runtime('quests');
 const DungeonProgress = runtime('dungeon_progress');
+const DungeonDiagonal = runtime('dungeon_diagonal');
 const SliceTrials = runtime('slice_trials');
 const Buildings = runtime('buildings');
 const Interiors = runtime('interiors');
@@ -33,7 +38,7 @@ function section(source, first, next) {
   return source.slice(a, b);
 }
 const g = (a,b) => section(game,a,b);
-const dependencies = { LiveCombat, Techniques, Progression, BattleRules, EquipmentRules,
+const dependencies = { LiveCombat, Techniques, Progression, CharacterLevels, AdvancementRewards, AdvancementOrders, Farm, BattleRules, EquipmentRules,
   CreatureLoot:runtime('creature_loot'), Dungeons:runtime('dungeons'), Deep:runtime('deep'),
   Backstab:runtime('backstab'), Content, SliceTrials, QueryFeedback:{...QueryFeedback,prepare:noop}, noop, yes, no };
 const controller = new Function('LiveCombat','Techniques','BattleRules',
@@ -41,14 +46,16 @@ const controller = new Function('LiveCombat','Techniques','BattleRules',
 
 const createRuntime = new Function('lib','S','rnd','io',[
   '"use strict";',
-  'const {LiveCombat,Techniques,Progression,BattleRules,EquipmentRules,CreatureLoot,Dungeons,Deep,Backstab,Content,SliceTrials,QueryFeedback,noop,yes,no}=lib;',
+  'const {LiveCombat,Techniques,Progression,CharacterLevels,AdvancementRewards,AdvancementOrders,Farm,BattleRules,EquipmentRules,CreatureLoot,Dungeons,Deep,Backstab,Content,SliceTrials,QueryFeedback,noop,yes,no}=lib;',
   'const {BOSSES,UNIQUES,CIRCLE}=Content; let F=null,DG=null,CE=io.entity,rankedBout=null; const ready=true,Q=null,DU=null;',
   'const now=()=>1+Math.round(io.elapsed()*1000), rid=()=>1+Math.floor(rnd()*2147483647), dayKey=()=>"day-"+Math.floor(now()/86400000);',
   'const Scene=io.scene, DP=io.dungeon, Engine={grade:()=>io.result}, $=()=>({value:"SELECT 1"});',
+  'const A={world:0,worlds:[io.world||{}]}, farmState=()=>({time:io.farmTime?.()||0}), sceneUp=false, sceneOwner=null;',
   'const WOUNDS=Backstab.memory(), Sound={sfx:noop}, gid=noop, staleDevice=no, save=noop, toast=noop, renderHud=noop;',
   'const Sneaking={reveal:noop},CONCEAL={};',
   'const activePursuit=()=>!!io.entity, isMain=()=>io.isMain!==false;',
-  'const esc=String,gainLine=noop,spoilsHTML=noop,barsF=noop,drawF=noop,tick=noop,drawFightRepair=noop,recordLearning=noop,trainSql=noop;',
+  // The study supplies seeded SQL grades and observes combat, without a household learning ledger.
+  'const esc=String,gainLine=noop,spoilsHTML=noop,barsF=noop,drawF=noop,tick=noop,drawFightRepair=noop,recordAttempt=noop,recordLearning=noop,trainSql=noop,curriculumPractical=noop;',
   'const farmSeedDrop=noop, grant=o=>{if(o.gold||o.items?.length)io.drop(o);return o;};',
   'const livePaused=no, retireLiveFight=()=>{F=null;}, openF=f=>{F=f;}, CombatController=io.factory;',
   g('const pick = a','function RNG('),
@@ -56,6 +63,10 @@ const createRuntime = new Function('lib','S','rnd','io',[
   g('const heal = (n, quiet)','const rankName'),
   g('function makePscr(t)','// the dojo masters'),
   g('const itemById = id','const doneIn'),
+  g('const orderState =','function combatReceipt'),
+  g('function combatReceipt','function professionOutcome').replace('function combatReceipt', 'function authoredCombatReceipt'),
+  'const combatReceipt=(...args)=>CharacterLevels.view(S).ok ? authoredCombatReceipt(...args) : undefined;',
+  g('function professionOutcome','function ordersBoard'),
   g('const SLOTS =','function give(it)'),
   g('function stall()','function tick()'),
   g('function combatLife(e)','function surfaceLife'),
@@ -75,12 +86,14 @@ const createRuntime = new Function('lib','S','rnd','io',[
 
 // Use the browser's release, awareness, path pacing, push, lunge and bleed.
 // Terrain, rendering and player controls are adapted for the study.
-const createArena = new Function('LiveCombat','ActorRig','Movement','InteractionRules','map','P','host','geometry','noop',[
+const createArena = new Function('LiveCombat','ActorRig','Movement','InteractionRules','DungeonDiagonal','map','P','host','geometry','noop',[
   '"use strict";',
   'const locked=false,document={hidden:false},world=null,revealedVenue=()=>false;',
   'const clearSight=(...coords)=>LiveCombat.clearLine(...coords,combatOpaque);',
   'const creatureRelease=(actor,attack)=>host.creatureRelease?.(actor,attack);',
   'const clearSceneControls=()=>Movement.stop(P), onTile=noop, advanceGait=noop, landmarkStepClear=(_map,...step)=>geometry.clearStep?.(...step)??true;',
+  // Prepared arenas model solid tiles and fixture edges directly. They contain no furnished building floors.
+  'const floorFurnitureReservation=noop, buildingFloorHit=noop;',
   'const terrainBlocked=(x,y)=>x<0||y<0||x>=map.w||y>=map.h||!!map.solid[y*map.w+x]||!!geometry.occupied?.has(y*map.w+x);',
   `function blocked(x,y,ignore) {
     if(terrainBlocked(x,y))return true;
@@ -182,7 +195,7 @@ function runBattle(config) {
   if(!pull)Object.assign(e,{x:homeX,y:homeY,fx:homeX,fy:homeY,home:[homeX,homeY],dir:'s'});
   const primary=e;
   const enemies=[e,...[pull?.add,pull?.third].filter(Boolean).map(foe=>structuredClone(foe))];
-  const map={...geometry,ents:enemies,occ:new Map(geometry.occ)};
+  const map={...geometry,ents:[...enemies,...(geometry.doors||[])],occ:new Map(geometry.occ)};
   if(pull)for(const foe of enemies)map.occ.set(foe.y*map.w+foe.x,foe);
   const entities=()=>enemies;
   const incoming=pull&&Object.fromEntries(enemies.map(foe=>[foe.id,{
@@ -249,13 +262,16 @@ function runBattle(config) {
       }
       combat.reset(target);
     }};
-  arena=createArena(LiveCombat,ActorRig,Movement,InteractionRules,map,player,worldHost,geometry,noop);
+  arena=createArena(LiveCombat,ActorRig,Movement,InteractionRules,DungeonDiagonal,map,player,worldHost,geometry,noop);
   // The challenge and guide gates are intentionally satisfied by encounter setup.
   const elapsed=()=>((config.elapsedStartSeconds||0)+activeSeconds+sqlSeconds);
   const dungeon=config.keepDungeonProgress&&e.inst?.dungeon
     ? ()=>DungeonProgress.ensure(s,e.r,'day-'+Math.floor(elapsed()/86400)) : null;
   if(dungeon)assert(DungeonProgress.alive(dungeon(),e,1+Math.round(elapsed()*1000)),'Encounter still respawning: '+e.id);
-  const io={entity:e,elapsed,result:null,drop:o=>{dropped=o;},
+  const world=structuredClone(config.world||{});
+  const creditCombat=!!config.world&&s.progression?.era===1;
+  const farmTime=()=>Math.round(((config.foregroundStartSeconds??config.elapsedStartSeconds??0)+activeSeconds)*1000);
+  const io={entity:e,elapsed,world,farmTime,isMain:config.isMain,result:null,drop:o=>{dropped=o;},
     dungeon:{current:dungeon||(()=>({kills:{[e.id]:config.generation??0}})),
       victory:dungeon?(target=>DungeonProgress.defeat(dungeon(),target,1+Math.round(elapsed()*1000))):yes},
     scene:{FX:{hit:noop,swing:noop,heal:noop},endChase:noop,corpse:(_e,o)=>{dropped=o;},combatLunge:arena.lunge,
@@ -420,6 +436,9 @@ function runBattle(config) {
     if(dt<1e-9){reason='horizon';break;}
     activeSeconds+=dt;
     if(!e.dead||retreatAt!==null)movePlayer(dt);
+    if(creditCombat&&(player.moving||api.fight?.busy)) {
+      AdvancementOrders.credit(world.advancementOrders ||= AdvancementOrders.fresh(),s.uid,'combat',dt*1000);
+    }
     if(exit){status='escape';reason='crossed dungeon exit';break;}
     if(pull?.runOnly&&retreatStep>=pull.retreatPath.length){status='escape';reason='reached route endpoint';break;}
     arena.step(dt);
@@ -444,6 +463,7 @@ function runBattle(config) {
     queries,commits,wrong,mistakes,grades,actionCounts,manaSpent,gold,grossGold,skillGain:skillGains[discipline]||0,skillGains,
     startingHp,startingEnemyHp,openingRange:pull?round(Math.hypot(px-homeX,py-homeY)):openingRange,finalDistance:round(LiveCombat.distance(player,e)),
     hits,enemyAttacks:swings,loot:dropped,state:s,
+    ...(config.world && {world}),
     ...(pull?{startingMana,incoming,falls,overlapSeconds:round(overlapSeconds),peakPursuers,killer,firstDamageAt,retreatAt,exit,
       finalPosition:[round(player.fx),round(player.fy)]}:{}),
     ...(trace?{events}:{})};

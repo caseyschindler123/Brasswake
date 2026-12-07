@@ -837,41 +837,33 @@ test('skill system · a failed ordinary theft starts live pursuit after closing 
   expect(errors).toEqual([]);
 });
 
-test('skill system · a newer cloud save cancels combat and migrates every character', async ({page})=>{
+test('skill system · an old cloud account cannot replace a live era-1 fight', async ({page})=>{
   await page.addInitScript(()=>{
-    const db={doc:path=>path.endsWith('/save')?{get:async()=>({exists:false})}:{get:async()=>({exists:true,data:()=>({json:JSON.stringify(window.__skillRemote)})}),set:async()=>{}}};
-    window.claude={use:async kind=>kind==='db'?await new Promise(resolve=>{window.__provideSkillCloud=()=>resolve(db);}):{id:async()=>'skill-cloud-fixture'}};
+    const snapshots=new Map();
+    window.cloudSkillReads=[];
+    window.claude={use:async kind=>kind==='db'?await new Promise(resolve=>{window.__provideSkillCloud=()=>resolve({
+      doc:path=>({get:async()=>{window.cloudSkillReads.push(path);const data=path.endsWith('/acct')?{json:JSON.stringify(window.__skillRemote)}:snapshots.get(path);return {exists:!!data,data:()=>data};},set:async data=>{snapshots.set(path,data);}}),
+    });}):{id:async()=>'skill-cloud-fixture'}};
   });
   const errors=observeErrors(page),f=await adventure(page);
   await f.evaluate(()=>{
-    __bw.S.pages={a1:1};__bw.S.sk.swords=80;__bw.S.hp=__bw.maxHp();
+    __bw.S.pages={a1:1};
     const sword=__bw.makeItem('common',1,'weapon','swords');
     __bw.S.inv.push(sword);__bw.S.eq.weapon=sword.id;
     __bw.save();
-    const stored=JSON.parse(localStorage.getItem('brasswake.acct.v9'));
-    const remote={...stored.worlds[stored.world],v:7,rev:stored.rev+10000,at:stored.at};
-    const active=remote.slots[remote.cur];active.v=6;active.bank.gold=321;
-    for(const key of ['attr','mana','stamina','skillModes','skillTargets','attrModes','attrTargets'])delete active[key];
-    remote.slots[(remote.cur+1)%5]={...structuredClone(active),name:'Cloud companion',path:'thief'};
-    window.__skillRemote=remote;
+    const stored=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const raw=stored.worlds[stored.world];
+    window.__skillRemote={...raw,v:7,rev:stored.rev+10000,at:stored.at};
+    window.__skillRemote.slots[raw.cur].bank.gold=321;
   });
   await standBy(f,'mon');
   await beginCombat(f,'basic.swords');
-  const before=await f.evaluate(()=>{
-    window.__oldSkillFoe=__bw.F.ent;
-    return {queries:__bw.S.stats.q,hp:__bw.F.foe.hp};
-  });
-  await f.locator('#sql').fill(await f.evaluate(()=>__bw.F.task.sql));
-  expect(await f.evaluate(()=>__bw.Combat.snapshot().worldPaused)).toBe(true);
+  const sql=await f.evaluate(()=>__bw.F.task.sql);
+  await f.locator('#sql').fill(sql);
   await f.evaluate(()=>window.__provideSkillCloud());
-  await expect(f.locator('#fight')).toBeHidden();await expect(f.locator('#hud')).toBeVisible();
-  await expect(f.locator('#app')).not.toHaveClass(/infight/);
-  await f.waitForTimeout(1200);
-  expect(await f.evaluate(()=>({queries:__bw.S.stats.q,hp:window.__oldSkillFoe.combat.hp}))).toEqual(before);
-  expect(await f.evaluate(()=>({account:__bw.A.v,world:__bw.A.world,bank:__bw.S.bank.gold,fight:__bw.F,busy:window.__oldSkillFoe.busy,
-    characters:__bw.A.slots.filter(Boolean).map(({v,uid,horse})=>({v,uid,horse})),companion:__bw.A.slots.find(s=>s&&s.name==='Cloud companion').attr})))
-    .toEqual({account:9,world:0,bank:321,fight:null,busy:0,characters:Array.from({length:2},()=>({
-      v:8,uid:expect.stringMatching(/\S/),horse:{owned:false,mounted:false},
-    })),companion:{str:35,dex:60,int:25}});
+  await f.waitForFunction(()=>window.cloudSkillReads.some(path=>path.includes('acct-progression-v1')));
+  await expect(f.locator('#fight')).toBeVisible();
+  await expect(f.locator('#sql')).toHaveValue(sql);
+  expect(await f.evaluate(()=>({v:__bw.A.v,foreign:__bw.S.bank.gold===321,legacy:window.cloudSkillReads.some(path=>path.endsWith('/acct'))}))).toEqual({v:10,foreign:false,legacy:false});
   expect(errors).toEqual([]);
 });

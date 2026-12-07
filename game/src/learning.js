@@ -741,7 +741,7 @@ const Learning = (() => {
     return added;
   }
   const dataKey = datasets => datasets.join('|') || 'no-table';
-  function record(state, task, { ok, assisted = false, first = true, sql } = {}) {
+  function record(state, task, { ok, assisted = false, first = true, sql, focus = null, demonstrated = null } = {}) {
     const question = annotate(task);
     if (!state || !question) return [];
     const { fingerprint: key, family, variant, concepts, datasets } = question;
@@ -755,8 +755,9 @@ const Learning = (() => {
     }
     const earned = [];
     if (changed && first && !assisted && typeof ok === 'boolean') {
-      const used = ok && typeof sql === 'string' ? conceptsFor(sql) : concepts;
+      const used = ok && Array.isArray(demonstrated) ? demonstrated : ok && typeof sql === 'string' ? conceptsFor(sql) : concepts;
       for (const id of concepts) {
+        if (Array.isArray(focus) && !focus.includes(id)) continue;
         if (ready(state, id) || !used.includes(id)) continue;
         const evidence = state.evidence[id] ||= { attempts: [] };
         // Distinctness applies to the scored window. A fresh presentation can

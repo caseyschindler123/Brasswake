@@ -101,7 +101,7 @@ test('a stale tab cannot confirm its own blueprint quote',async({page,context})=
   await newest.goto('/index.html?visual_test=1');
   await expect(newest.locator('#artload')).toBeHidden({timeout:45000});
   await newest.evaluate(slotIndex=>{
-    const key='brasswake.acct.v9', save=JSON.parse(localStorage.getItem(key));
+    const key='brasswake.acct.v10', save=JSON.parse(localStorage.getItem(key));
     const slot=save.worlds[save.world].slots[slotIndex];
     slot.bank.gold-=4000;
     slot.deeds.push({blueprint:'1-cottage'});
@@ -112,7 +112,7 @@ test('a stale tab cannot confirm its own blueprint quote',async({page,context})=
   await stale.click();
   await expect(original.locator('#toast')).toContainText('Reload to use the newer save');
   const saved=await original.evaluate(()=>{
-    const account=JSON.parse(localStorage.getItem('brasswake.acct.v9')), world=account.worlds[account.world];
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10')), world=account.worlds[account.world];
     const slot=world.slots[world.cur];
     return {gold:slot.bank.gold,deeds:slot.deeds};
   });
@@ -236,7 +236,7 @@ test('an estate blueprint builds once and saves a physical stall and tilled grou
     const homeCount=__bw.S.homes.length;
     const write=Storage.prototype.setItem;
     Storage.prototype.setItem=function(key,value){
-      if(key==='brasswake.acct.v9'){
+      if(key==='brasswake.acct.v10'){
         const account=JSON.parse(value);
         if(account.worlds[account.world].homes.length>homeCount){
           Storage.prototype.setItem=write;
@@ -825,7 +825,7 @@ test('a paid legacy deed places one home with no second debit and survives reloa
     gold:__bw.S.gold+__bw.S.bank.gold,house:__bw.S.homes.at(-1)}));
   expect(home).toMatchObject({deeds:1,homes:plot.before+1,gold:0,house:{x:plot.x,y:plot.y,shape:0,mat:2}});
   const saved=await frame.evaluate(id=>{
-    const account=JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
     return account.worlds[account.world].homes.find(h=>h.id===id);
   },home.house.id);
   expect(saved).toMatchObject(home.house);

@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const Dungeons = require('../../src/dungeons.js');
+const DungeonDiagonal = require('../../src/dungeon_diagonal.js');
 const LiveCombat = require('../../src/live_combat.js');
 const Movement = require('../../src/movement.js');
 const Progression = require('../../src/progression.js');
@@ -42,7 +43,14 @@ function arenaFromLayout(layout) {
     if (!['dgate', 'dsecret'].includes(e.kind)) continue;
     for (const [x, y] of e.cells || []) solid[y * w + x] = opaque[y * w + x] = 1;
   }
-  return { w, h, solid, opaque, occ, occupied, separateActors: true };
+  const terrain = { w, h, solid, opaque, occ, occupied, separateActors: true };
+  if (layout.diagonal) {
+    terrain.layout = layout;
+    terrain.doors = layout.entities.filter(e => e.kind === 'dtravel');
+    terrain.clearStep = (x, y, nx, ny) => DungeonDiagonal.fixtureClear(layout, x, y, nx, ny) &&
+      layout.flights.every(stair => DungeonDiagonal.flightClear(stair, [x, y], [nx, ny]));
+  }
+  return terrain;
 }
 
 function retreatRoute(terrain, start, end) {
@@ -60,6 +68,7 @@ function retreatRoute(terrain, start, end) {
       const nx = x + dx, ny = y + dy, next = ny * w + nx;
       if (blocked(nx, ny) || previous[next] !== -1) continue;
       if (!Movement.clear(x + dx / 2, y + dy / 2, blocked)) continue;
+      if (terrain.clearStep && !terrain.clearStep(x, y, nx, ny)) continue;
       queue.push(next);
       previous[next] = index;
     }
@@ -72,11 +81,12 @@ function retreatRoute(terrain, start, end) {
   return path.reverse();
 }
 
-function scenario(template) {
+function scenario(template, fitted = false) {
   const { r, player, primaryPatrol, addPatrol } = template;
   const f = Dungeons.get(r).storyFloor;
   assert.equal(f, 0, 'The camp and keeper fixtures use the same entrance floor');
-  const layout = Dungeons.build(r, f);
+  // The original timings were measured on the previous authored floor plan.
+  const layout = fitted ? Dungeons.build(r, f) : Dungeons.previousBuild(r, f);
   const terrain = arenaFromLayout(layout);
   const nativeEnemy = (id, position) => {
     const e = layout.entities.find(entity => entity.id === id);
@@ -86,6 +96,7 @@ function scenario(template) {
     const range = e.lieutenant || e.kind === 'keeper' ? 2 : 4;
     assert(Math.hypot(x - e.x, y - e.y) <= range, 'Prepared patrol lies beyond its authored roam range');
     assert(!terrain.solid[y * terrain.w + x] && !terrain.occupied.has(y * terrain.w + x));
+    if (fitted) assert(terrain.clearStep(x, y, x, y), 'The authored patrol footprint must clear fitted fixtures');
     if (position) {
       const path = retreatRoute(terrain, [e.x, e.y], position);
       assert(path.every(([px, py]) => Math.hypot(px - e.x, py - e.y) <= range));
@@ -99,13 +110,23 @@ function scenario(template) {
   const third = template.third && nativeEnemy(template.third);
   const opaque = (x, y) => x < 0 || y < 0 || x >= terrain.w || y >= terrain.h || terrain.opaque[y * terrain.w + x];
   const exit = layout.entities.find(e => e.kind === 'dtravel' && e.to === -1);
-  assert.equal(exit.x, layout.entry[0]);
-  assert.equal(exit.y + 2, layout.entry[1]);
+  if (fitted) assert.equal(exit.flight, layout.up);
+  else {
+    assert.equal(exit.x, layout.entry[0]);
+    assert.equal(exit.y + 2, layout.entry[1]);
+  }
   function approach(point) {
     const distance = Math.hypot(point[0] - add.x, point[1] - add.y);
     assert(distance > 1 && distance <= LiveCombat.RULES.noticeRange);
     assert(LiveCombat.clearLine(...point, add.x, add.y, opaque), 'Extra attacker must be visible from the pull point');
-    const retreatPath = [...retreatRoute(terrain, point, layout.entry), [exit.x, exit.y]];
+    const retreatPath = [...retreatRoute(terrain, point, layout.entry)];
+    if (fitted) {
+      const landing = DungeonDiagonal.arrival(exit.flight);
+      assert(terrain.clearStep(...layout.entry, ...landing));
+      assert(terrain.clearStep(...landing, ...exit.flight.center));
+      assert.notEqual(DungeonDiagonal.flightCrossing(exit.flight, landing, exit.flight.center), null);
+      retreatPath.push(landing, exit.flight.center);
+    } else retreatPath.push([exit.x, exit.y]);
     if (third) {
       assert(Math.hypot(point[0] - third.x, point[1] - third.y) > LiveCombat.RULES.noticeRange,
         'The third patrol starts outside notice range');
@@ -119,7 +140,10 @@ function scenario(template) {
     primary, add, third, ...contact, ranged, terrain, exit: exit.id };
 }
 
-const scenarios = templates.map(scenario);
+const scenarios = templates.map(template => scenario(template));
+const fittedCamp = scenario({
+  key: 'fitted-brackwater-camp', r: 2, primary: 'r2f0-B-1', add: 'r2f0-I-1', player: [10, 3]
+}, true);
 const reactionSeconds = { fight: Infinity, retreat: 2.75, 'late-retreat': 18 };
 const querySeconds = 20;
 
@@ -145,4 +169,4 @@ function runPull(save, route, { profile, extra, response, seed, trace = false, t
   });
 }
 
-module.exports = { scenarios, profiles, reactionSeconds, querySeconds, runPull };
+module.exports = { scenarios, fittedCamp, profiles, reactionSeconds, querySeconds, runPull };

@@ -250,10 +250,13 @@
       }
     }
     for(const camp of m.camps){
-      const species=[...new Set(m.terr.filter(t=>t.camp===camp.id&&t.species).map(t=>t.species))];
-      if(!species.length)continue;
+      const territories=m.terr.filter(t=>t.camp===camp.id);
+      const species=[...new Set(territories.map(t=>t.species).filter(id=>id&&Dungeons.species[id]))];
+      const templates=[...new Set(territories.filter(t=>!t.species&&t.tpl).map(t=>t.tpl))];
+      if(!species.length&&!templates.length)continue;
       const site=destination('hunt:'+camp.r+':'+camp.id,camp.r,'hunt',camp.name,[camp.x,camp.y],camp.entry);
-      site.hunt={campId:camp.id,species,agg:true,role:'Mixed hunting ground',
+      if(!site)continue;
+      site.hunt={campId:camp.id,species,templates:templates.map(tpl=>({tpl,name:host.monName({tpl})})),agg:true,role:'Mixed hunting ground',
         reason:'Start at the edge and draw one creature into open ground.'};
       m.keep[camp.entry[1]*m.w+camp.entry[0]]=1;
     }

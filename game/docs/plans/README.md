@@ -2,6 +2,8 @@
 
 Each dated file records its own scope, status, and evidence. Use the status at the top of the relevant plan and the exact [release record](../RELEASE_HISTORY.md) for published behavior. Current rules are in the [documentation index](../README.md).
 
+For the proposed leveling system and world-wide SQL curriculum, see the [coordinator plan and Studies A–F](2026-12-07-character-progression-and-sql-curriculum.md). Local integration and validation are in progress.
+
 ## Regional release records
 
 - [Verified December 6 release](../RELEASE_HISTORY.md#regional-towns-households-dungeons-and-creature-motion)

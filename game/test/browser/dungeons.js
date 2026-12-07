@@ -437,7 +437,7 @@ test('an old-layout expedition restores at its same-floor landing and keeps earn
     __bw.DP.floor(1);const m=Scene.debug().map,p=__bw.DP.current();
     m.discovered.fill(1);p.claimed.vault=true;p.seals[0]=true;p.keeper=true;p.gates['r1f1-gate']=true;p.lore['r1f1-lore']=true;
     __bw.S.gold=123;__bw.S.bank.gold=345;__bw.save();
-    const raw=JSON.parse(localStorage.getItem('brasswake.acct.v9')),world=raw.worlds[raw.world],slot=world.slots[world.cur],layout=Dungeons.build(1,1);
+    const raw=JSON.parse(localStorage.getItem('brasswake.acct.v10')),world=raw.worlds[raw.world],slot=world.slots[world.cur],layout=Dungeons.build(1,1);
     const point=layout.rooms.find(r=>r.id==='J').cells.map(i=>[i%layout.w,Math.floor(i/layout.w)]).find(p=>DungeonProgress.validPosition(layout,p));
     const enemy=layout.entities.find(e=>e.kind==='dmon'&&!e.tutorial);
     slot.dungeon={...slot.dungeon,layout:2,x:point[0],y:point[1]};slot.dungeons[1].layout=2;
@@ -445,7 +445,7 @@ test('an old-layout expedition restores at its same-floor landing and keeps earn
     slot.dungeons[1].kills[enemy.id]=Date.now();slot.dungeons[1].bodies={[enemy.id]:{x:1,y:1,until:Date.now()+120000,loot:{gold:19},empty:false}};
     return {raw,enemy:enemy.id,at:layout.entry,entry:layout.entry,size:layout.w*layout.h};
   });
-  await page.addInitScript(raw=>localStorage.setItem('brasswake.acct.v9',JSON.stringify(raw)),seed.raw);
+  await page.addInitScript(raw=>localStorage.setItem('brasswake.acct.v10',JSON.stringify(raw)),seed.raw);
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=playslot]').first().click();await page.waitForFunction(()=>!!__bw.DG);
   const restored=await page.evaluate(id=>{
@@ -464,8 +464,8 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
   let f=page.frames().find(f=>f.url().includes('visual_test=1'));
   const id=await f.evaluate(()=>{
-    __bw.S.sk.swords=8;
-    const weapon=__bw.makeItem('common',1,'weapon','swords');
+    __bw.S.sk={swords:8};
+    const weapon=__bw.makeItem('common',1,'weapon','swords',{source:'starter'});
     __bw.S.inv.push(weapon);__bw.S.eq.weapon=weapon.id;
     const m=Scene.debug().map;
     for(const creature of m.ents){creature.agg=0;creature.wander=0;}
@@ -485,7 +485,7 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     await dismiss(f);
     await f.locator('#fight #sql').fill(await f.evaluate(()=>__bw.F.task.sql));
     if(!promptCaptured){
-      await screenshot(page,info,'training-sql-prompt');
+      await screenshot(page,info,'dungeon-sql-prompt');
       promptCaptured=true;
     }
     await f.evaluate(()=>{window.trainingRandom=Math.random;Math.random=()=>.01;});
@@ -495,15 +495,15 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   await commit();
   const wounded=await f.evaluate(id=>{
     const life=__bw.S.combatLives['d:'+id];
-    return {used:life.used,practice:life.practice?.swords,skill:__bw.S.sk.swords,maximum:__bw.F.foe.max,dead:!!__bw.F.over};
+    return {used:life.used,skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,maximum:__bw.F.foe.max,dead:!!__bw.F.over};
   },id);
   expect(wounded.dead).toBe(false);expect(wounded.used).toBeGreaterThan(0);expect(wounded.used).toBeLessThan(wounded.maximum);
-  expect(wounded.skill).toBeGreaterThan(8);
-  expect(wounded.practice).toBeDefined();
-  await screenshot(page,info,'training-useful-hit');
+  expect(wounded.skill).toBe(8);
+  expect(wounded.xp).toBe(0);
+  await screenshot(page,info,'dungeon-useful-hit');
   const reopen=async()=>{
     const saved=await f.evaluate(()=>{
-      const account=JSON.parse(localStorage.getItem('brasswake.acct.v9')), world=account.worlds[account.world];
+      const account=JSON.parse(localStorage.getItem('brasswake.acct.v10')), world=account.worlds[account.world];
       return world.slots[world.cur].dungeon;
     });
     expect(saved).toMatchObject({r:1,f:0});
@@ -515,8 +515,8 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   await reopen();
   expect(await f.evaluate(id=>{
     const life=__bw.S.combatLives['d:'+id];
-    return {used:life.used,practice:life.practice?.swords,skill:__bw.S.sk.swords};
-  },id)).toEqual({used:wounded.used,practice:wounded.practice,skill:wounded.skill});
+    return {used:life.used,skill:__bw.S.sk.swords,xp:__bw.S.progression.xp};
+  },id)).toEqual({used:wounded.used,skill:wounded.skill,xp:wounded.xp});
   for(let attempts=0;attempts<10;attempts++){
     const status=await f.evaluate(id=>{
       if(__bw.F?.over)return true;
@@ -528,8 +528,9 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
     await f.waitForFunction(()=>__bw.Combat.snapshot().recovery.ready);
     await commit();
   }
-  const victory=await f.evaluate(id=>({skill:__bw.S.sk.swords,used:__bw.S.combatLives['d:'+id].used,body:__bw.F?.body?.id}),id);
-  expect(victory).toEqual({skill:9,used:wounded.maximum,body:id});
+  const victory=await f.evaluate(id=>({skill:__bw.S.sk.swords,xp:__bw.S.progression.xp,used:__bw.S.combatLives['d:'+id].used,body:__bw.F?.body?.id}),id);
+  expect(victory).toMatchObject({skill:8,used:wounded.maximum,body:id});
+  expect(victory.xp).toBeGreaterThan(wounded.xp);
   await f.locator('[data-a=floot]').click();await dismiss(f);
   const cash=f.locator('.lootbox [aria-label="Gold"]');
   await expect(cash).toBeVisible();await cash.click();
@@ -543,32 +544,28 @@ test('the same dungeon life preserves useful HP through reload and a partial cor
   },id);
   expect(rest).toHaveLength(1);
   await f.locator('[data-a=lootall]').click();
-  expect(await f.evaluate(item=>({balance:__bw.S.gold,owned:__bw.S.inv.filter(it=>it.id===item).length,skill:__bw.S.sk.swords}),rest[0]))
-    .toEqual({balance,owned:1,skill:victory.skill});
+  expect(await f.evaluate(item=>({balance:__bw.S.gold,owned:__bw.S.inv.filter(it=>it.id===item).length,skill:__bw.S.sk.swords,xp:__bw.S.progression.xp}),rest[0]))
+    .toEqual({balance,owned:1,skill:victory.skill,xp:victory.xp});
   expect(errors).toEqual([]);
 });
-test('version six accounts migrate without losing their character or bank',async({page})=>{
-  await page.goto('/__visual?scene=tallyport');
-  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
-  const f=page.frames().find(f=>f.url().includes('visual_test=1'));
-  const account=await f.evaluate(()=>{
-    const stored=JSON.parse(localStorage.getItem('brasswake.acct.v9'));
-    const legacy={...stored.worlds[stored.world],v:6,rev:stored.rev,at:stored.at};
-    const slot=legacy.slots[legacy.cur];slot.v=5;slot.bank.gold=321;
-    delete slot.dungeon;delete slot.dungeons;
-    return legacy;
-  });
-  const name=account.slots[account.cur].name;
-  await page.addInitScript(a=>{
-    for(const version of [7,8,9])localStorage.removeItem('brasswake.acct.v'+version);
-    localStorage.setItem('brasswake.acct.v6',JSON.stringify(a));
-  },account);
-  await page.waitForLoadState('networkidle');
+test('an old save leaves the new roster empty and remains untouched',async({page})=>{
+  const legacy=structuredClone(require('../fixtures/progression-reset/legacy-v6.json'));
+  legacy.slots[legacy.main].bank.gold=321;
+  await page.addInitScript(save=>localStorage.setItem('brasswake.acct.v6',JSON.stringify(save)),legacy);
   await page.goto('/index.html?visual_test=1');
-  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.locator('[data-a=playslot]').first().click();
-  expect(await page.evaluate(()=>({v:__bw.A.v,world:__bw.A.world,character:__bw.S.v,name:__bw.S.name,gold:__bw.S.bank.gold,dungeon:__bw.S.dungeon,uid:__bw.S.uid,horse:__bw.S.horse})))
-    .toEqual({v:9,world:0,character:8,name,gold:321,dungeon:null,uid:expect.stringMatching(/\S/),horse:{owned:false,mounted:false}});
+  const title=page.locator('#title');
+  await expect(title.locator('[data-a=playslot]')).toHaveCount(0);
+  await expect(title.locator('[data-a=newslot]').first()).toBeEnabled();
+  await title.locator('[data-a=savenow]').click();
+  const copies=await page.evaluate(()=>({
+    current:JSON.parse(localStorage.getItem('brasswake.acct.v10')),
+    legacy:JSON.parse(localStorage.getItem('brasswake.acct.v6')),
+  }));
+  expect(copies.legacy).toEqual(legacy);
+  expect(copies.current).toMatchObject({v:10,era:1,world:0});
+  for(const world of copies.current.worlds){
+    expect(world).toMatchObject({cur:-1,main:-1,slots:[null,null,null,null,null],homes:[],cmds:{},paid:{}});
+  }
 });
 
 test('five fully mapped characters compact local and cloud saves and reload an inactive slot',async({page},info)=>{
@@ -584,11 +581,11 @@ test('five fully mapped characters compact local and cloud saves and reload an i
     }
     const legacy=JSON.stringify(maps);
     for(let i=0;i<5;i++){
-      const s=JSON.parse(JSON.stringify(__bw.S));s.name='Map keeper '+i;s.dungeons=JSON.parse(JSON.stringify(maps));__bw.A.slots[i]=s;
+      const s=JSON.parse(JSON.stringify(__bw.S));s.name='Map keeper '+i;s.uid='map-keeper-'+i;s.dungeons=JSON.parse(JSON.stringify(maps));__bw.A.slots[i]=s;
     }
     __bw.S.dungeons=maps;__bw.save();
     const inspect=()=>{
-      const raw=localStorage.getItem('brasswake.acct.v9'),a=JSON.parse(raw),world=a.worlds[a.world];
+      const raw=localStorage.getItem('brasswake.acct.v10'),a=JSON.parse(raw),world=a.worlds[a.world];
       return {bytes:raw.length*2,revision:a.rev,current:__bw.A.rev,slots:world.slots.filter(Boolean).length,
         compact:world.slots.every(s=>Object.values(s.dungeons).every(p=>Object.values(p.seen).every(v=>typeof v==='string')))};
     };
@@ -599,24 +596,26 @@ test('five fully mapped characters compact local and cloud saves and reload an i
   });
   for(const state of saved){expect(state.revision).toBe(state.current);expect(state.slots).toBe(5);expect(state.compact).toBe(true);expect(state.bytes).toBeLessThan(1048576);}
   await page.addInitScript(()=>{
-    const remote=JSON.parse(localStorage.getItem('brasswake.acct.v9')),world=remote.worlds[remote.world];
-    remote.rev+=10000;world.cur=-1;
-    for(const s of world.slots)for(const p of Object.values(s.dungeons))for(const floor of Object.keys(p.seen))p.seen[floor]=Array.from({length:124*109},(_,i)=>i);
-    const db={doc:key=>({
-      get:async()=>key.endsWith('/acct')?{exists:true,data:()=>({json:JSON.stringify(remote)})}:{exists:false},
-      set:async data=>{window.__capacityCloudWrite=data.json.length*2;}
-    })};
+    let checkpoint=null;
+    const db={doc:key=>key.endsWith('/acct-progression-v1')?{
+      get:async()=>checkpoint?{exists:true,data:()=>checkpoint}:{exists:false},
+      set:async data=>{checkpoint=data;window.__capacityCloudWrite=data.json;}
+    }:{set:async()=>{},get:async()=>({exists:false})}};
     window.claude={use:async kind=>kind==='db'?db:{id:async()=>'capacity-fixture'}};
   });
   await page.waitForLoadState('networkidle');
   await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await page.waitForFunction(()=>window.__capacityCloudWrite>0);
+  await page.waitForFunction(()=>!!window.__capacityCloudWrite);
   const cloud=await page.evaluate(()=>{
-    const raw=localStorage.getItem('brasswake.acct.v9'),a=JSON.parse(raw),world=a.worlds[a.world];
-    return {bytes:raw.length*2,cloudBytes:window.__capacityCloudWrite,rev:a.rev,cur:world.cur,
+    const raw=localStorage.getItem('brasswake.acct.v10'),a=JSON.parse(raw),world=a.worlds[a.world];
+    const upload=window.__capacityCloudWrite,remote=JSON.parse(upload),remoteWorld=remote.worlds[remote.world];
+    return {bytes:raw.length*2,cloudBytes:upload.length*2,rev:a.rev,cloudRev:remote.rev,cur:world.cur,
+      sameMaps:JSON.stringify(remoteWorld.slots.map(slot=>slot.dungeons))===JSON.stringify(world.slots.map(slot=>slot.dungeons)),
       compact:world.slots.every(s=>Object.values(s.dungeons).every(p=>Object.values(p.seen).every(v=>typeof v==='string')))};
   });
-  expect(cloud.rev).toBeGreaterThan(10000);expect(cloud.cur).toBe(-1);expect(cloud.compact).toBe(true);
+  expect(cloud.rev).toBeGreaterThanOrEqual(saved[1].revision);
+  expect(cloud.cloudRev).toBeGreaterThanOrEqual(saved[1].revision);
+  expect(cloud).toMatchObject({cur:-1,compact:true,sameMaps:true});
   expect(cloud.bytes).toBeLessThan(1048576);expect(cloud.cloudBytes).toBeLessThan(1048576);
   await screenshot(page,info,'five-mapped-characters');
   await page.locator('[data-a=playslot]').nth(4).click();

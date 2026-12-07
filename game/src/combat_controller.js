@@ -148,6 +148,7 @@ const CombatController = (() => {
           if(s.mana<view.mana)s.prepared--;else s.mana-=view.mana;
         }else s[view.effect==='draught'?'tonics':'bandages']--;
         const healed=h.heal(base),bonus=Math.min(Math.round(base*.25),h.maxHp()-s.hp);
+        h.healed?.(view.effect,healed);
         cooldown=LiveCombat.recovery(view.recovery,view.discipline,s.attr.dex);
         const note='Restored '+healed+' health.';
         h.open({...action,st:'after',instant:true,boost:bonus,baseHealed:healed,pline:note});

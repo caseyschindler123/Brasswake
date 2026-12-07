@@ -1,0 +1,41 @@
+{
+  "professionSkills": {
+    "farming": ["farming"],
+    "harvesting": ["harvesting"],
+    "taming": ["taming"],
+    "fishing": ["fishing"],
+    "smith": ["smith"],
+    "alchemy": ["alchemy"],
+    "carpentry": ["carpentry"],
+    "inscription": ["inscription"],
+    "rogue": ["hiding", "stealth", "stealing", "lockpicking"],
+    "healing": ["healing", "anatomy"],
+    "arcane": ["magery", "eval", "meditation", "resisting"],
+    "arms": ["swords", "fencing", "archery", "tactics", "parrying"],
+    "cartography": ["cartography"]
+  },
+  "circles": [
+    ["select", "sort", "limit", "distinct", "arithmetic", "alias"],
+    ["filter", "boolean", "in", "between", "like", "null"],
+    ["agg", "group", "having"],
+    ["join", "outer", "self", "relation-alias"],
+    ["case", "coalesce", "text", "rounding", "safe-math", "date"],
+    ["sub", "exists", "correlated", "derived", "cte"],
+    ["window", "rank", "partition", "frame", "lag"],
+    ["insert", "update", "delete", "create", "constraints", "view", "index", "union", "transaction"]
+  ],
+  "independentFarmReceipt": {
+    "request": {
+      "conceptId": "outer",
+      "profession": "farming",
+      "activity": "harvest",
+      "presentation": "ordinary",
+      "variantId": "reconcile",
+      "datasetKey": "harvest_receipts",
+      "seed": "crop-receipt-2"
+    },
+    "actor": {"id": "character-b", "world": "world-1"},
+    "sqlResult": {"resultMatch": true, "demonstratedConceptIds": ["outer"]},
+    "rpgOutcomes": ["harvested", "field-failure"]
+  }
+}

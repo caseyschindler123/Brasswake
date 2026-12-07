@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const Worlds = require('../../src/character_worlds');
+const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
 const { open: openDev } = require('./dev-helper');
@@ -243,10 +243,9 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
 test('mounts · a purchased horse survives device reload and import in its original world and slot', async ({ page },info) => {
   test.setTimeout(120000);
   const settleRequests=waitForWorldRequests(page);
-  const errors = observeErrors(page), account = Worlds.fresh();
-  const character = name => ({
-    v: 8, wv: 3, name, path: 'warrior', look: 0, tut: 3, g: 'done', gd: 99, hp: 80,
-    region: 1, gold: 700, tabs: { hero: 1 }, seen: { hero: 1, shop: 1 },
+  const errors = observeErrors(page), account = fixtureAccount();
+  const character = name => fixtureCharacter({
+    name, hp: 80, gold: 700, tabs: { hero: 1 }, seen: { hero: 1, shop: 1 },
   });
   for (const world of account.worlds.slice(0, 2)) world.cur = world.main = 0;
   account.worlds[0].slots[0] = character('Rider');
@@ -255,7 +254,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await page.addInitScript(value => {
     // Use the device mute preference so navigation leaves no audio preload to cancel.
     localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
-    if (!localStorage.getItem('brasswake.acct.v9')) localStorage.setItem('brasswake.acct.v9', JSON.stringify(value));
+    if (!localStorage.getItem('brasswake.acct.v10')) localStorage.setItem('brasswake.acct.v10', JSON.stringify(value));
   }, JSON.parse(JSON.stringify(account)));
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
@@ -346,7 +345,7 @@ test('mounts · a purchased horse survives device reload and import in its origi
     const original=Storage.prototype.setItem;
     Storage.prototype.setItem=function(key,value){
       const result=original.call(this,key,value);
-      if(key==='brasswake.acct.v9'){
+      if(key==='brasswake.acct.v10'){
         const account=JSON.parse(value),world=account.worlds[account.world],slot=world.slots[world.cur];
         if(slot?.dungeon){
           window.__firstMountedDungeonSave={horse:slot.horse,dungeon:slot.dungeon};

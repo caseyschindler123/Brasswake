@@ -321,7 +321,7 @@ if (selected.has('arrival')) test('the published rescue reaches Tallyport and a 
   await learnSorting(page,info);
   // This character earned every checkpoint in the test's own clean context.
   await expect.poll(()=>page.evaluate(()=>{
-    const account=JSON.parse(localStorage.getItem('brasswake.acct.v9'));
+    const account=JSON.parse(localStorage.getItem('brasswake.acct.v10')||localStorage.getItem('brasswake.acct.v9'));
     const world=account.worlds[account.world],slot=world.slots[world.cur];
     return {name:slot.name,phase:slot.prologue.phase,cargo:!!slot.seen['intro.cargo'],
       sparring:!!slot.seen['intro.spar'],dummy:!!slot.seen['intro.practice'],

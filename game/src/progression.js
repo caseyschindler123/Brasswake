@@ -22,12 +22,22 @@ const Progression = (() => {
   const mode = (s, id, stat = false) => (stat ? s.attrModes : s.skillModes)?.[id] || 'up';
   const total = s => value(ids.reduce((n,id) => n + units(s.sk[id]), 0));
   const statTotal = s => value(stats.reduce((n,id) => n + units(s.attr[id]), 0));
-  const skillCap = (s,id) => !['farming','harvesting','taming'].includes(id)&&[105,110,115,120].includes(s.pcap?.[id]) ? s.pcap[id] : 100;
+  const skillCap = (s, id) => s.progression?.era === 1 && typeof CharacterLevels !== 'undefined'
+    ? CharacterLevels.view(s).skill?.caps[id] ?? 0
+    : !['farming','harvesting','taming'].includes(id)&&[105,110,115,120].includes(s.pcap?.[id]) ? s.pcap[id] : 100;
   const target = (s,id,stat=false) => finite((stat ? s.attrTargets : s.skillTargets)?.[id], stat ? STAT_MAX : skillCap(s,id));
   const combatEntries = Object.freeze([0, 40, 53, 62, 70, 78, 85, 91, 96]);
   const combatCeilings = Object.freeze([10, 53, 62, 70, 78, 85, 91, 96, 100]);
   const huntingDisciplines = new Set(['swords','fencing','archery','magery']);
   function normalize(s) {
+    if (s.progression?.era === 1 && typeof CharacterLevels !== 'undefined') {
+      const state = CharacterLevels.view(s);
+      if (!state.ok) throw new Error('Invalid character progression');
+      s.hp = Math.min(maxHp(s), finite(s.hp, maxHp(s)));
+      s.mana = Math.min(maxMana(s), finite(s.mana, maxMana(s)));
+      s.stamina = Math.min(maxStamina(s), finite(s.stamina, maxStamina(s)));
+      return s;
+    }
     s.bandages = s.bandages == null ? 4 : Math.max(0,Math.min(999,Math.floor(Number(s.bandages)||0)));
     s.sk = s.sk && typeof s.sk === 'object' ? s.sk : {};
     s.pcap = Object.fromEntries(ids.filter(id => !['farming','harvesting','taming'].includes(id)&&[105,110,115,120].includes(s.pcap?.[id])).map(id => [id,s.pcap[id]]));
@@ -56,6 +66,12 @@ const Progression = (() => {
   function setMode(s,id,next,stat=false) { if(!(stat?stats:ids).includes(id)||!['up','down','lock'].includes(next))return false; (stat?s.attrModes:s.skillModes)[id]=next; return true; }
   function setTarget(s,id,n,stat=false) { if(!(stat?stats:ids).includes(id)||!Number.isFinite(n))return false; const lo=stat?STAT_MIN:0,hi=stat?STAT_MAX:skillCap(s,id),v=value(Math.max(units(lo),Math.min(units(hi),units(n)))); (stat?s.attrTargets:s.skillTargets)[id]=v;if((stat?s.attr[id]:s.sk[id]||0)>=v)(stat?s.attrModes:s.skillModes)[id]='lock';return true; }
   function available(s,id,stat=false) {
+    if (s.progression?.era === 1 && typeof CharacterLevels !== 'undefined') {
+      const state = CharacterLevels.view(s);
+      if (!state.ok) return 0;
+      const group = stat ? state.stat : state.skill;
+      return Math.max(0, Math.min(group.unspent, (stat ? group.ceiling : group.caps[id]) - ((stat ? s.attr : s.sk)[id] || 0)));
+    }
     if(!(stat?stats:ids).includes(id)||mode(s,id,stat)!=='up')return 0;
     const bag=stat?s.attr:s.sk, keys=stat?stats:ids, floor=stat?STAT_MIN:0, cap=stat?STAT_CAP:CAP;
     const room=units(cap)-units(stat?statTotal(s):total(s));
@@ -63,6 +79,7 @@ const Progression = (() => {
     return value(Math.max(0,Math.min(units(Math.min(stat?STAT_MAX:skillCap(s,id),target(s,id,stat)))-units(bag[id]),room+donors)));
   }
   function change(s,id,amount,stat=false) {
+    if (s.progression?.era === 1) return {before: (stat ? s.attr : s.sk)[id] || 0, after: (stat ? s.attr : s.sk)[id] || 0};
     const bag=stat?s.attr:s.sk, before=finite(bag[id]), n=Math.min(Math.max(0,units(amount)),units(available(s,id,stat)));
     if(!n)return {id,before,after:before,capped:mode(s,id,stat)==='up',reason:mode(s,id,stat)==='up'?'cap':'mode',losses:[]};
     const keys=stat?stats:ids, floor=stat?STAT_MIN:0, room=units(stat?STAT_CAP:CAP)-units(stat?statTotal(s):total(s));let need=Math.max(0,n-room);const losses=[];
@@ -76,12 +93,14 @@ const Progression = (() => {
     return {id,before,after:bag[id],losses};
   }
   function trainAttribute(s,id,quality,random=Math.random) {
+    if (s.progression?.era === 1) return null;
     if(!(quality>0)||mode(s,id)!=='up'||!affinity[id])return null;
     const pair=affinity[id], first=random()<.75?pair[0]:pair[1];
     const chosen=[first,...pair.filter(k=>k!==first)].find(k=>mode(s,k,true)==='up'&&available(s,k,true)>0);
     return chosen?change(s,chosen,.2*Math.min(1,quality),true):null;
   }
   function gain(s,id,diff,quality,options={}) {
+    if (s.progression?.era === 1) return null;
     if(!ids.includes(id)||!(quality>0)||mode(s,id)!=='up')return null;
     const random=options.random||Math.random,v=s.sk[id]||0,cp=skillCap(s,id),room=available(s,id);
     if(v>=options.ceiling)return {id,before:v,after:v,capped:true,losses:[]};
@@ -152,6 +171,7 @@ const Progression = (() => {
     return .6*(combatCeilings[circle]-combatEntries[circle])/(circle<=4?78:98);
   }
   function combatGain(s,id,opponent,share,quality,options={}) {
+    if (s.progression?.era === 1) return null;
     if(!ids.includes(id)||!(share>0)||!(quality>0)||mode(s,id)!=='up')return null;
     const before=s.sk[id]||0, room=available(s,id);
     if (before<100 && huntingDisciplines.has(id) && !opponent.tutorial)

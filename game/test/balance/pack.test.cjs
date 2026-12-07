@@ -3,7 +3,9 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { makeCharacter } = require('./engine.cjs');
-const { scenarios, reactionSeconds, runPull } = require('./pack-scenarios.cjs');
+const { scenarios, fittedCamp, reactionSeconds, runPull } = require('./pack-scenarios.cjs');
+const Dungeons = require('../../src/dungeons.js');
+const { Levels, Rewards, invest, restore } = require('./progression-release-support.cjs');
 
 const brackwater = scenarios.find(route => route.key === 'brackwater-keeper');
 const camp = scenarios.find(route => route.key === 'brackwater-camp');
@@ -109,4 +111,33 @@ test('the third authored patrol joins during movement while both original enemie
   assert.deepEqual(beforeNotice(clear), beforeNotice(crossed));
   assert.equal(clear.exit, brackwater.exit);
   assert.equal(crossed.exit, brackwater.exit);
+});
+
+test('a fitted Gatehouse pair settles each defeat once and keeps the escape XP for the single defeat', () => {
+  const character = save('swords', 60);
+  Object.assign(character.state, Levels.newProgression('warrior'));
+  character.state.progression.xp = Levels.table[19].totalXp;
+  invest(character.state, [['swords', 60]], ['str', 'dex', 'int']);
+  restore(character.state);
+  const original = structuredClone(character);
+  const [primary, add] = [fittedCamp.primary, fittedCamp.add];
+  const xpFor = foe => Rewards.killXP(Dungeons.combatProfile(foe).diff);
+  const killStream = result => result.state.progression.xpReceipts['kill:kill'];
+  const options = {...policy, extra: true, profile: 'prepared'};
+
+  const cleared = runPull(character, fittedCamp, options);
+  assert.equal(cleared.status, 'win');
+  assert.deepEqual(cleared.falls.map(fall => fall.id), [primary.id, add.id]);
+  assert.equal(cleared.peakPursuers, 2);
+  assert(cleared.incoming[add.id].chasedAt < cleared.falls[0].activeSeconds);
+  assert.equal(cleared.state.progression.xp, original.state.progression.xp + xpFor(primary) + xpFor(add));
+  assert.deepEqual(killStream(cleared), {through: 2, pending: []});
+
+  const escaped = runPull(character, fittedCamp, {...options, response: 'retreat', fullRetreat: true});
+  assert.equal(escaped.status, 'escape');
+  assert.equal(escaped.exit, fittedCamp.exit);
+  assert.deepEqual(escaped.falls.map(fall => fall.id), [primary.id]);
+  assert.equal(escaped.state.progression.xp, original.state.progression.xp + xpFor(primary));
+  assert.deepEqual(killStream(escaped), {through: 1, pending: []});
+  assert.deepEqual(character, original);
 });
