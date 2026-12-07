@@ -187,9 +187,10 @@
   // by the caller so the query can also serve stair landings and restoration.
   function floorSolidHit(room,floor,x,y,nx,ny,radius,contact=false,opening=null){
     const index=floorSolidIndex(room,floor);
+    // A flight step can overrun the far lip. The arrival check owns the
+    // destination floor, while structural edges still check the whole sweep.
     const onFlight=opening&&Math.min(x,nx)>=opening.x+radius&&
-      Math.max(x,nx)<=opening.x+opening.w-radius&&Math.min(y,ny)>=opening.y&&
-      Math.max(y,ny)<=opening.y+opening.h;
+      Math.max(x,nx)<=opening.x+opening.w-radius&&y>=opening.y&&y<=opening.y+opening.h;
     for(let row=Math.floor(Math.min(y,ny)-radius);row<=Math.floor(Math.max(y,ny)+radius);row++)
       for(let col=Math.floor(Math.min(x,nx)-radius);col<=Math.floor(Math.max(x,nx)+radius);col++){
         const solids=index.get(col+':'+row);

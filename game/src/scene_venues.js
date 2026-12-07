@@ -781,6 +781,8 @@
       return room.measuredCollision||room.regionalOutline||room.foundation;
     };
     const source=P.venueFloor,fromShape=shapeFor(source),toShape=shapeFor(floor);
+    const mouths=venueStairMouths(stair);
+    const lip=clamp(y,Math.min(...mouths),Math.max(...mouths));
     const clear=(shape,fx,fy,nx,ny,sealed)=>!shape||LandmarkFootprints.footClear(
       shape,fx-b.x,fy-b.y,nx-b.x,ny-b.y,radius,sealed);
     const solid=(tx,ty)=>{
@@ -793,8 +795,8 @@
       const center=x+(landingX-x)*i/8;
       if(!clear(fromShape,x,y,center,y,!!source)||!clear(toShape,center,y,center,landingY,!!floor))continue;
       if(!Movement.clear(center,landingY,solid))continue;
-      if(buildingFloorHit(world,source,x,y,center,y,radius,false,stair)||
-        buildingFloorHit(world,floor,center,landingY,center,landingY,radius))continue;
+      if(buildingFloorHit(world,source,x,lip,center,lip,radius,false,stair)||
+        buildingFloorHit(world,floor,center,lip,center,landingY,radius))continue;
       if(b.home&&!householdCanStand(b.home,floor?.floor||0,center-b.x+.5,landingY-b.y+.5))continue;
       return center;
     }
@@ -815,15 +817,13 @@
     if(progress>0&&progress<1)return;
     const floor=progress>=1?stair:stair.parent||null;
     const changed=floor!==(P.venueFloor||null);
-    if(changed){
-      const nextX=venueLandingX(stair,floor,P.fx,P.fy);
-      if(nextX===null){
-        P.fx=oldX;P.fy=oldY;
-        P.x=Math.round(oldX);P.y=Math.round(oldY);
-        return;
-      }
-      P.fx=nextX;
+    const nextX=venueLandingX(stair,floor,P.fx,P.fy);
+    if(nextX===null){
+      P.fx=oldX;P.fy=oldY;
+      P.x=Math.round(oldX);P.y=Math.round(oldY);
+      return;
     }
+    P.fx=nextX;
     P.x=Math.round(P.fx);P.y=Math.round(P.fy);
     P.venueSteps=null;
     if(changed){P.venueFloor=floor;host.venueChanged?.();}
