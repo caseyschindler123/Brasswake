@@ -277,6 +277,32 @@ test('verification transport rejects malformed, oversized and expanding payloads
   const highEntropy=require('node:crypto').randomBytes(MAX_ENCODED_BYTES).toString('hex');
   assert.throws(()=>encodeSelection(highEntropy),/Actions transport size limit/);
 });
+test('the overnight furnishing and repair tests are registered for the full gate', () => {
+  const files = [];
+  const filename = path.join(__dirname, 'verify.js');
+  const plan = chooseUI({ scope: 'full' });
+  const modules = {
+    './select-tests': { selection: () => plan, saveSelection() {} },
+    'node:child_process': {
+      spawnSync(_node, args) {
+        files.push(...args);
+        return { status: 0 };
+      },
+    },
+  };
+  require('node:vm').runInNewContext(fs.readFileSync(filename, 'utf8'), {
+    __dirname,
+    require: name => modules[name] ?? require(name),
+    process: { argv: [process.execPath, filename, '--defer-ui'], env: {}, chdir() {} },
+    console: { log() {} },
+  }, { filename });
+  for (const file of ['furnishing-geometry', 'housing-furnishings', 'repair-validation']) {
+    assert.equal(files.filter(arg => arg === 'test/' + file + '.test.js').length, 1, file);
+  }
+  const protocol = require('../package.json').scripts['test:protocol'].split(/\s+/);
+  assert.ok(protocol.includes('test/repair-validation.test.js'));
+  assert.ok(MODULES.includes('housing-furnishings'));
+});
 test('deferred execution cannot suppress explicitly requested full UI',()=>{
   const result=spawnSync(process.execPath,[path.join(__dirname,'verify.js'),'--defer-ui','--ui'],{encoding:'utf8'});
   assert.notEqual(result.status,0);assert.match(result.stderr,/Cannot defer an explicit --ui request/);
