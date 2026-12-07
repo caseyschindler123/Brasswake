@@ -409,6 +409,62 @@
       const polygon=[pr(...a,high),pr(...e,high),pr(...e,low),pr(...a,low)];
       return {a,e,low,high,polygon};
     }
+    function doorWithinReveal(polygon,focus,radius=focus.r){
+      const [a,b,c,d]=polygon,{x,y}=focus;
+      return radius>0&&focus.transparency>0&&
+        x+radius>=Math.min(a[0],b[0],c[0],d[0])&&x-radius<=Math.max(a[0],b[0],c[0],d[0])&&
+        y+radius>=Math.min(a[1],b[1])&&y-radius<=Math.max(c[1],d[1]);
+    }
+    // Trace the inside of the same opening used by the door and its room preview.
+    // Keep the sill on the floor plane, with no painted line across the walk.
+    function innerDoorTrim(g,polygon,focus=null,radius=focus?.r) {
+      const [leftTop,rightTop,rightFoot,leftFoot]=polygon;
+      if(focus&&!doorWithinReveal(polygon,focus,radius))return;
+      g.save();
+      path(g,polygon);
+      if(focus){
+        g.moveTo(focus.x+6,focus.y);
+        g.ellipse(focus.x,focus.y,6,13,0,0,Math.PI*2);
+        g.clip('evenodd');
+        // The even-odd hole can extend beyond the door.
+        path(g,polygon);
+      }
+      g.clip();
+      const inset=(p,q,foot)=>mix(mix(p,q,.065),foot,.023);
+      g.beginPath();
+      g.moveTo(...mix(leftFoot,rightFoot,.065));
+      g.lineTo(...inset(leftTop,rightTop,leftFoot));
+      g.lineTo(...inset(rightTop,leftTop,rightFoot));
+      g.lineTo(...mix(rightFoot,leftFoot,.065));
+      g.lineJoin='round';
+      if(focus){
+        const {x,y,transparency}=focus;
+        const fade=(colour,alpha)=>{
+          const edge=g.createRadialGradient(x,y,radius*.60,x,y,radius);
+          edge.addColorStop(0,`rgba(${colour},${alpha*transparency})`);
+          edge.addColorStop(1,`rgba(${colour},0)`);
+          return edge;
+        };
+        g.strokeStyle=fade('14,29,21',1);
+        g.lineWidth=3.8;
+        g.stroke();
+        g.strokeStyle=fade('156,207,144',.98);
+        g.lineWidth=1.65;
+        g.stroke();
+      }else{
+        g.strokeStyle='rgba(22,15,11,.83)';
+        g.lineWidth=3.6;
+        g.stroke();
+        g.strokeStyle='rgba(217,188,140,.60)';
+        g.lineWidth=1.05;
+        g.stroke();
+      }
+      g.restore();
+    }
+    function doorLatch(g,pr,hinge,end,grade=0){
+      face(g,pr,null,mix(hinge,end,.76),mix(hinge,end,.92),grade+.77,grade+.95,null,0,'#211b16');
+      face(g,pr,null,mix(hinge,end,.78),mix(hinge,end,.91),grade+.83,grade+.90,null,0,'#c4a777');
+    }
     function thresholdFrame(g,pr,a,e,high,normal,focus,key,r=1) {
       const stage=architecturePiece(r,'foundation'),grain=architecturePiece(r,'post_inner');
       const extend=(p,n)=>[p[0]+n*normal[0],p[1]+n*normal[1]];
@@ -417,7 +473,9 @@
       const top=Math.min(...pts.map(p=>p[1])),bottom=Math.max(...pts.map(p=>p[1]));
       const glow=q=>{
         surface(q,stage,pr(...extend(a,-.03),.028),pr(...extend(e,-.03),.028),
-          pr(...extend(a,.19),.028),null,-.16,'#b5a482');
+          pr(...extend(a,.19),.028),null,-.23,'#b5a482');
+        surface(q,null,pr(...extend(a,.11),.03),pr(...extend(e,.11),.03),
+          pr(...extend(a,.18),.03),null,0,'#ded0a28c');
         for(const [p,far] of [[a,e],[e,a]]){
           face(q,pr,grain,p,extend(p,-.11),.02,high,null,-.04,'#aa8d67');
           face(q,pr,grain,p,mix(p,far,.027),.04,high,null,-.10,'#aa8d67');
@@ -464,7 +522,10 @@
       const angle=open*Math.PI*.46,center=mix(hingeA,hingeB,.5);
       const panel=(a,e,reverse=false)=>{
         if(d.side==='E'&&b.id!==3)eastDoorLeaf(g,pr,a,e,high,reverse);
-        else face(g,pr,leaf,a,e,.015,high,null,shade);
+        else{
+          face(g,pr,leaf,a,e,.015,high,null,shade);
+          doorLatch(g,pr,reverse?e:a,reverse?a:e);
+        }
       };
       clip(g,polygon,()=>{
         if(d.span===2){
@@ -484,6 +545,7 @@
       const lintel=b.id===3?drum(240,447,147,65):b.id===1?bank(222,273,85,15):arch('cornice');
       face(g,pr,lintel,a,e,high,high+(b.id===3?.48:.16),null,shade);
       capQuad(g,pr,trim,[a,e,insideB,insideA],high);
+      innerDoorTrim(g,polygon);
       if(b.id===5){
         const cardCrest=sample('landmarks/casino-1.webp',[324,167,66,47]);
         face(g,pr,cardCrest,mix(a,e,-.16),mix(a,e,1.16),high+.15,high+.56,null,shade);
@@ -1619,16 +1681,18 @@
             add(front-.001,g=>g.drawImage(canvas,origin[0]+(x-item.px)*scale,origin[1]+(y-item.py)*scale,w*scale,h*scale));
           }
         }
-        const covered=focus&&front>focus.depth&&wallCovers(b,pr,a,e,0,d.heightMetres,focus);
+        const covered=focus&&front>focus.depth&&(wallCovers(b,pr,a,e,0,d.heightMetres,focus)||
+          (occupied&&doorWithinReveal(polygon,focus)));
         const draw=g=>door(g,pr,b,d,motion.amount),box=covered&&wallBox(pr,{a,b:e},0,d.heightMetres+.5);
         add(front,covered?g=>reveal(g,draw,focus,box):draw);
         add(front+.002,g=>thresholdFrame(g,pr,a,e,d.heightMetres,d.side==='S'?[0,1]:[1,0],focus,front));
+        if(covered&&!revealedVenue())add(front+.003,g=>innerDoorTrim(g,polygon,focus));
         const info={at:d.at,outside:d.out,side:d.side,serviceId:facade?.serviceId,buildingId:b.id};
         hit.doors.push({...info,polygon});
       }
       return hit;
     }
-    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnishingProps,furnitureSettings,measuredFurnishingPlan,
+    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame,innerDoorTrim,doorWithinReveal,doorLatch,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnishingProps,furnitureSettings,measuredFurnishingPlan,
       measuredWallDressing:(b,lev)=>[...roomMounts(b,lev,levelGeometry(b,lev).walls,heightOf(b,lev)).values()]};
   })();
   function tallyArchitectureLayers(view){return TallyportArchitecture.collect(view);}

@@ -1309,14 +1309,26 @@
       const height=2.08;
       const amount=b.doorMotion?.[0]?.amount??(occupied?1:0),angle=amount*Math.PI*.49;
       const end=[left+(right-left)*Math.cos(angle),sill-(right-left)*Math.sin(angle)];
-      add((a[0]+a[1]+end[0]+end[1])/2,g=>{
-        householdPanel(g,householdWall(pr,a,end,gradeZ,gradeZ+height),style.trim,15,-.36);
+      const leafDepth=(a[0]+a[1]+end[0]+end[1])/2;
+      const leaf=householdWall(pr,a,end,gradeZ,gradeZ+height);
+      const focus=preview?null:tallyView.focus;
+      add(leafDepth,g=>{
+        const paint=g=>{
+          householdPanel(g,leaf,style.trim,15,-.36);
+          TallyportArchitecture.doorLatch(g,pr,a,end,gradeZ);
+        };
+        householdReveal(g,paint,focus&&leafDepth>focus.depth?focus:null,leaf);
+      });
+      const opening=[pr(...a,gradeZ+height),pr(...c,gradeZ+height),pr(...c,gradeZ),pr(...a,gradeZ)];
+      add(depth+.005,g=>{
+        const foreground=focus&&depth>focus.depth?focus:null;
+        householdReveal(g,g=>TallyportArchitecture.innerDoorTrim(g,opening),foreground,opening);
+        if(foreground&&entry&&!revealedVenue())TallyportArchitecture.innerDoorTrim(g,opening,foreground,Math.min(foreground.r,24));
       });
       for(const p of [a,c]){
         const half=p===a?-.085:.085;
         const q=[p[0]+half,p[1]],face=householdWall(pr,p,q,gradeZ,gradeZ+height+.08);
         add(p[0]+p[1]+.004,g=>{
-          const focus=preview?null:tallyView.focus;
           householdReveal(g,g=>{
             householdPanel(g,face,style.trim,plan.style===6||plan.style===8?13:15,-.14);
             householdPanel(g,householdWall(pr,p,[p[0],p[1]-.11],gradeZ,gradeZ+height+.08),style.wall,plan.style-1,-.31);

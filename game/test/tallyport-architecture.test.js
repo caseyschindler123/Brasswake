@@ -52,12 +52,35 @@ function paint(id,level,actor) {
     return {depth,points:points.slice(from),images:images.slice(firstImage)};
   });
   return {building,points,images,layers,faces,shutter:vm.runInContext('townShutterLeaves',runtime),
+    innerDoorTrim:vm.runInContext('TallyportArchitecture.innerDoorTrim',runtime),
     weather:vm.runInContext('RoofWeather',runtime),weatherContext:g,enableWeatherAtlas(){
       const load=runtime.img;
       runtime.img=file=>file==='architecture/roof-deposits.webp'?
         {ok:true,im:{file,naturalWidth:640,naturalHeight:320}}:load(file);
     }};
 }
+test('the doorway cue clips to the aperture and cuts out the foreground player',()=>{
+  const {innerDoorTrim}=paint(1),clips=[],rings=[],weights=[];
+  const opening=[[15,8],[35,18],[35,44],[15,34]];
+  let path;
+  const g={
+    save(){},restore(){},
+    beginPath(){path=[];},closePath(){},moveTo(...p){path.push(p);},lineTo(...p){path.push(p);},
+    ellipse(...p){path.push(p);},clip(rule){clips.push({rule,path});},
+    createRadialGradient(...args){rings.push(args);return {addColorStop(){}};},
+    stroke(){weights.push(this.lineWidth);},
+  };
+  const focus={x:33,y:28,r:20,transparency:.8};
+  innerDoorTrim(g,opening,{...focus,transparency:0});
+  innerDoorTrim(g,opening,{...focus,x:100});
+  assert.deepEqual(clips,[]);
+  innerDoorTrim(g,opening,focus);
+  assert.equal(clips[0].rule,'evenodd');
+  assert.deepEqual(clips[0].path.at(-1).slice(0,4),[33,28,6,13]);
+  assert.deepEqual(clips[1].path,opening);
+  assert.deepEqual(rings,[[33,28,12,33,28,20],[33,28,12,33,28,20]]);
+  assert.ok(weights[0]>weights[1],'the dark edge surrounds the green stroke');
+});
 function has(points,x,y,z) {
   return points.some(p=>[x,y,z].every((v,i)=>Math.abs(p[i]-v)<1e-5));
 }

@@ -357,6 +357,34 @@ module.exports = ({surface}) => {
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.outside);
     expect(await elevation()).toBeLessThan(site.height);
   });
+  test('a legacy deed uses its street doorstep and returns through the interior exit',async({page},info)=>{
+    const errors=observeErrors(page),frame=await surface(page);
+    const doorstep=await frame.evaluate(()=>{
+      const candidates=[[343,353],[383,363],[431,363],[231,441]],{world}=Scene.debug();
+      const cover=([x,y])=>world.props.filter(p=>Math.abs(p.x-x-1)<=4&&p.y>=y&&p.y<=y+5).length;
+      candidates.sort((a,b)=>cover(a)-cover(b));
+      const [x,y]=candidates.find(([x,y])=>!Scene.homeFits(x,y,3,2))||candidates[0];
+      const id='legacy-door-proof',r=Scene.estateRegion(x,y);
+      const home={id,name:'Legacy Cottage',x,y,r,w:3,h:2,shape:0,mat:0,chest:[]};
+      __bw.S.homes.push(home);
+      Scene.restoreHomes(__bw.S.homes);
+      const at=Scene.homeDoor(id);
+      Scene.hop(...at);
+      return at;
+    });
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    await screenshot(page,info,'legacy-deed-doorstep');
+    await frame.waitForFunction(()=>Scene.debug().interactionTarget?.kind==='myhome');
+    await frame.evaluate(()=>Scene.act());
+    await frame.locator('[data-a=estateenter]').click();
+    await frame.waitForFunction(()=>Scene.debug().map.estateRoom?.id==='legacy-door-proof');
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    await screenshot(page,info,'legacy-deed-interior-exit');
+    await frame.waitForFunction(()=>Scene.debug().interactionTarget?.action==='leave');
+    await frame.evaluate(()=>Scene.act());
+    await expect.poll(()=>frame.evaluate(()=>Scene.pos())).toEqual(doorstep);
+    expect(errors).toEqual([]);
+  });
   test('household wall material is continuous across depth slices at native and fractional zoom',async({page},info)=>{
     const frame=await surface(page);
     const results=await frame.evaluate(async()=>{

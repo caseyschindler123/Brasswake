@@ -376,6 +376,22 @@
         (inside && a.front ? .16 : 1)*(design?1-o.fa:1)]);
     }
     if (!design && o.fa > 0) list.push([o.by + 1, v.roof, bx, by - v.wallHeight - (o.storeyLift || 0), false, 1, 0, o.fa]);
+    if(tallyView&&map.estateRoom?.floor===0&&o.indoor){
+      const door=o.plan.doors.find(d=>d.side==='south');
+      if(door){
+        // The old room uses a doorstep action one tile inside the registered
+        // south opening. Keep its frame legible through the faded frontage.
+        const center=o.x+door.x+.5,sill=o.y+door.y+1,head=2.05;
+        const left=[center-.5,sill],right=[center+.5,sill],depth=center+sill;
+        const {project,focus}=tallyView;
+        const opening=[project(...left,head),project(...right,head),project(...right),project(...left)];
+        list.push([depth,null,g=>{
+          TallyportArchitecture.thresholdFrame(g,project,left,right,head,[0,1],focus,depth,o.r);
+          TallyportArchitecture.innerDoorTrim(g,opening);
+          if(focus&&depth>focus.depth)TallyportArchitecture.innerDoorTrim(g,opening,focus);
+        }]);
+      }
+    }
     if(!design)venueDoors(o,list);
     venueStairLayers(o,list);
   }

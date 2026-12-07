@@ -335,6 +335,10 @@
         regionalWall(g,pr,post,p,t,z,head,'#654e39',.11);
       }
       regionalWall(g,pr,post,lo,hi,head-.10,head+.05,'#654e39',.08);
+      if(bay.passage){
+        const opening=[pr(...lo,head),pr(...hi,head),pr(...hi,z),pr(...lo,z)];
+        TallyportArchitecture.innerDoorTrim(g,opening);
+      }
       return;
     }
     if(window){
@@ -643,6 +647,7 @@
     const rotate=Math.sin(t*Math.PI*.48)*(1-trim*2)*length,width=Math.cos(t*Math.PI*.48);
     const tip=[pivot[0]+(end[0]-pivot[0])*width-normal[0]*rotate,pivot[1]+(end[1]-pivot[1])*width-normal[1]*rotate];
     const points=[p(pivot,head),p(tip,head),p(tip,z),p(pivot,z)];
+    const local=(x,y,h)=>project(b.x+x,b.y+y,h);
     const paint=g=>{
       const wood=architecturePiece(b.r,'door');
       // The open leaf stays behind the fixed jamb plane.
@@ -650,11 +655,12 @@
       if(t>.1)regionalPath(g,polygon);
       if(t>.1)g.clip();
       regionalFace(g,wood,points[0],points[1],points[3],'#604832',normal[0]>.35?.23:.07);
+      TallyportArchitecture.doorLatch(g,local,pivot,tip,z);
       g.restore();
+      TallyportArchitecture.innerDoorTrim(g,polygon);
     };
     const hit={polygon,index:b.plan.doors.indexOf(door),planId:b.plan.id};
     hits.push(hit);
-    const local=(x,y,h)=>project(b.x+x,b.y+y,h);
     regionalAdd(list,b,key+.003,g=>TallyportArchitecture.thresholdFrame(g,(x,y,h)=>local(x,y,z+h),lo,hi,head-z,normal,tallyView.focus,key,b.r),
       [...points,...polygon]);
     if(t>.08&&!inside){
@@ -662,18 +668,24 @@
         ()=>regionalRoomLayers(b,shape,local,z));
       regionalAdd(list,b,key-.014,view.paint,view.polygon);
     }
-    regionalAdd(list,b,key,paint,[...points,...polygon],true);
+    regionalAdd(list,b,key,paint,[...points,...polygon],true,null,polygon,inside);
   }
-  function regionalAdd(list,b,key,paint,points,canReveal=false,cacheId=null){
+  function regionalAdd(list,b,key,paint,points,canReveal=false,cacheId=null,opening=null,occupied=false){
     const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
     const box=[Math.min(...xs)-2,Math.min(...ys)-2,Math.max(...xs)+2,Math.max(...ys)+2];
     if(box[2]<-8||box[0]>vw+8||box[3]<-8||box[1]>vh+8)return;
     if(cacheId!==null)paint=regionalSurfacePaint(b,cacheId,box,paint);
     const focus=tallyView.focus,cutaway=canReveal&&regionalOccupiedSightline(b,box,key);
-    const obscures=!cutaway&&canReveal&&focus&&key>focus.depth&&focus.x+4>=box[0]&&focus.x-4<=box[2]&&focus.y+13>=box[1]&&focus.y-13<=box[3];
+    const obscures=!cutaway&&canReveal&&focus&&key>focus.depth&&(
+      (focus.x+4>=box[0]&&focus.x-4<=box[2]&&focus.y+13>=box[1]&&focus.y-13<=box[3])||
+      (occupied&&opening&&TallyportArchitecture.doorWithinReveal(opening,focus))
+    );
     const item=[key,null,cutaway?g=>{
       g.save();g.clip(cutaway,'evenodd');paint(g);g.restore();
-    }:obscures?g=>TallyportArchitecture.reveal(g,paint,focus,box):paint];
+    }:obscures?g=>{
+      TallyportArchitecture.reveal(g,paint,focus,box);
+      if(opening&&!revealedVenue())TallyportArchitecture.innerDoorTrim(g,opening,focus);
+    }:paint];
     item.tallyFacade=b;item.tallyBox=box;
     list.push(item);
   }
@@ -1005,6 +1017,12 @@
       const upperWindow=upperRoom&&!setback&&!bay.door?regionalUpperWindow(list,b,bay,index,pr,
         upperRoom,venue,base+tallyElevation(venue),top,key):null;
       wallBounds.push(...townShutterBounds(window,pr),...townShutterBounds(upperWindow,pr));
+      let passage=null;
+      if(bay.passage&&!level){
+        const lo=regionalMix(a,e,bay.passage),hi=regionalMix(a,e,1-bay.passage);
+        const head=Math.min(wallZ-.20,z+2.05);
+        passage=[pr(...lo,head),pr(...hi,head),pr(...hi,z),pr(...lo,z)];
+      }
       regionalAdd(list,b,key,g=>{
         regionalBay(g,pr,b,bay,z,wallZ,index,{occupied:inside,window});
         const art=mounts?.get(bay);
@@ -1013,8 +1031,28 @@
         if(b.slot==='palace'&&inside&&!window&&!bay.door&&bay.length>.9&&index%5===2)
           councilBanner(g,pr,a,e,bay.normal,z,wallZ);
         if(!inside&&upper&&!setback)regionalBay(g,pr,b,bay,base+height,top,index,{upper:true,window:upperWindow});
-      },wallBounds,front,'wall:'+index+':'+(level?.floor||0)+':'+inside+':'+wallZ+':'+(window?.mode||0)+':'+(upperWindow?.mode||0));
+      },wallBounds,front||!!passage,'wall:'+index+':'+(level?.floor||0)+':'+inside+':'+wallZ+':'+(window?.mode||0)+':'+(upperWindow?.mode||0),passage,inside);
       if(bay.door&&!level)regionalDoor(b,bay,tallyView.project,z,wallZ,list,doors,inside,shape);
+    }
+    if(b.home&&!b.home.blueprint){
+      // Older deeds use the doorstep action to enter a separate room. Mark that
+      // existing doorstep with a closed leaf on the south facade.
+      const center=estateDoorOffset(b.home)+.5;
+      const lo=[center-.38,b.h],hi=[center+.38,b.h],head=base+1.98;
+      const face=[pr(...lo,head),pr(...hi,head),pr(...hi,base),pr(...lo,base)];
+      let wallMidpoint=center;
+      for(const bay of shape.bays){
+        if(bay.normal[1]>.99&&bay.b[0]<=hi[0]&&bay.a[0]>=lo[0]){
+          wallMidpoint=Math.max(wallMidpoint,(bay.a[0]+bay.b[0])/2);
+        }
+      }
+      const key=b.x+b.y+wallMidpoint+b.h+.004;
+      regionalAdd(list,b,key,g=>{
+        regionalFace(g,architecturePiece(b.r,'door'),face[0],face[1],face[3],'#604832',.11);
+        TallyportArchitecture.doorLatch(g,pr,hi,lo,base);
+        TallyportArchitecture.innerDoorTrim(g,face);
+        TallyportArchitecture.thresholdFrame(g,(x,y,h)=>pr(x,y,base+h),lo,hi,head-base,[0,1],null,key,b.r);
+      },face,true);
     }
     tallyDoorFaces.push(...doors);
     if(visual&&!inside){
