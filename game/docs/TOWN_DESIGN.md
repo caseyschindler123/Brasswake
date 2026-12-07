@@ -171,7 +171,7 @@ Connect each flight to real terrain heights. Use one grade sampler for movement,
 
 Exterior openings show the same furnished interior used by the player. Use a deep reveal, finite sill and hinged wood shutter. Brackwater can use propped shutters for rain. Small leaded panes suit wealthy Aldermoot and exposed Highwatch. A shared party wall stays solid and has no windows. Clip to the surveyed aperture before drawing the room. Use the room's own static paint and moving actors in depth order. Keep interaction and navigation gated by the real opening. Verify east and south windows, an empty room, the room with a moving actor, and the matching indoor view. Retain a visible physical jamb and threshold regardless of the reveal setting.
 
-Planned doorway rendering adds a recessed jamb shadow, a contrasting sill edge and a latch on the moving leaf. When the player’s reveal fades a usable opening, a green inner line with a dark edge follows its jambs and lintel. Apply the door’s depth and aperture clip, preserve the actor silhouette and leave the sill free of the colored line.
+Doorway rendering adds a recessed jamb shadow, a contrasting sill edge and a latch on the moving leaf. When the player’s reveal fades a usable opening, a green inner line with a dark edge follows its jambs and lintel. Apply the door’s depth and aperture clip, preserve the actor silhouette and leave the sill free of the colored line.
 
 Build shutter leaves as solid timber with a distinct outside face and braced reverse, dark end grain, a lit top bevel and visible hinge pins. A typical leaf is about 6 cm thick. Rotate the complete leaf about its hinge for partly open shutters. Project Brackwater's rain hood with a visible underside, support stays and a narrow shadow at the opening head. Fit the full swing within the painted bounds. At play zoom inspect an edge-on leaf on both east and south walls and a propped hood. The original window outline still controls the clipped room view and reach.
 
@@ -189,9 +189,9 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 ## Decision log
 
-- 2026-12-07 — Planned doorway readability work covers measured entrances, regional passages and household exits. It adopts the opening’s own geometry for the physical trim and reveal cue. [Doorway rendering plan](plans/2026-12-07-building-access-doorways.md)
+- 2026-12-07 — Doorway readability covers measured entrances, regional passages and household exits. Physical trim and the reveal cue follow the opening’s geometry. [Building Access release](RELEASE_HISTORY.md#building-access)
 
-- 2026-12-07 — Pending release. Interior stairs use directional mouth crossings, a shared tread and collision width, and a separate clearance check at arrival. The Haverly tread is 1.28 tiles wide with a retained service aisle. Touch can target the visible flight. [Interior stair placement and traversal](plans/2026-12-07-interior-stair-access.md)
+- 2026-12-07 — Interior stairs use directional mouth crossings, a shared tread and collision width, and a separate clearance check at arrival. The Haverly tread is 1.28 tiles wide with a retained service aisle. Touch can target the visible flight. [Interior stair placement and traversal](plans/2026-12-07-interior-stair-access.md)
 
 - 2026-12-07 — The worldwide furnishing review registers 223 public and stock-residence floors. Modular settings follow room use and keep service approaches open. Cases require a solid wall bay and backed storage that cannot fit becomes a low chest in the existing reservation. [Worldwide furnishing review](plans/2026-12-07-interior-furnishing-pilot.md#worldwide-review)
 

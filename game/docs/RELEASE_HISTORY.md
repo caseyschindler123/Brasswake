@@ -4,6 +4,13 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Building Access
+
+Published December 7, 2026 UTC at `5e2559bff8f903b24931ba4c905ae6fe34496eed`. All seven applicable jobs passed. The quick publication ran from 14:12:57 to 14:19:28 UTC (6 minutes 31 seconds). Hosted checks passed on the exact build and covered playable entry and persistent audio controls. The public receipt and independently fetched HTML matched SHA-256 `ab7768673597291d3b8ee65a1e7e294d8b4a6a825585cd38f85c1ccde72eae6b`. [Quick publication run 47839208245](https://github.com/caseyschindler123/Brasswake/actions/runs/47839208245)
+
+- Doorway trim and reveal cues follow the actual opening. Interior walls and substantial furnishings block movement at their painted footprint. Stairs use directional entry, tread clearance and a separate landing check. Dungeon checks cover substantial fixture bases and reachable bypasses. [Doorways](plans/2026-12-07-building-access-doorways.md), [Interior collision](plans/2026-12-07-interior-collision.md), [Stair access](plans/2026-12-07-interior-stair-access.md)
+- The final local integration passed full core verification, all 84 directed crossings on 42 public flights in desktop and portrait Chromium, and the 17 multi-storey estate blueprints plus a saved furnished Manor on desktop. Route audits reached all 41 flagged endpoints through the actual movement checks. Browser checks included opening wall charts from their painted faces, including touch, and the measured Tallyport west rail. Phone results use emulation. Physical iPhone performance remains unverified.
+
 ## Overnight Iteration
 
 Published December 7, 2026 UTC at `ea38cb1158ea00c8ae0b0201bdf1e4882e23f68c`. The full publication ran from 10:54:18 to 12:11:18 UTC (77 minutes). All 17 applicable jobs passed, including 12 browser shards, Pages and the verified-build record. The public receipt and independently fetched HTML matched SHA-256 `ddecde51bbb826729de8c802e542f537e8e7afd0af0e316545544c28738215b1`. The `brasswake-fully-verified` tag points to the same commit. [Full publication run 47804735023](https://github.com/caseyschindler123/Brasswake/actions/runs/47804735023)
