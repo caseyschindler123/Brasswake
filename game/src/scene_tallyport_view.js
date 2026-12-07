@@ -37,7 +37,8 @@
       centerX += Math.round(tx * K) / K - tx;
       centerY += Math.round(ty * K) / K - ty;
     }
-    const project=(x,y,z=0)=>[centerX+T*(a*(x-fx)+c*(y-fy)),
+    const projectX=(x,y)=>centerX+T*(a*(x-fx)+c*(y-fy));
+    const project=(x,y,z=0)=>[projectX(x,y),
       centerY+T*(b*(x-fx)+d*(y-fy))+(height-z)*TALLY_METRE];
     const unproject=(sx,sy,z=0)=>{
       const u=(sx-centerX)/T,v=(sy-centerY-(height-z)*TALLY_METRE)/T;
@@ -48,7 +49,7 @@
     const preferences=host.visibilitySettings?.(),[heroX,heroY]=project(P.fx+.5,P.fy+.5,height+.90);
     const focus=(preferences?.transparency??.8)>0?{x:heroX,y:heroY,r:preferences?.radius??32,
       depth:P.fx+P.fy+1,transparency:preferences?.transparency??.8}:null;
-    tallyView={weight,a,b,c,d,project,unproject,focus,bounds:[
+    tallyView={weight,a,b,c,d,project,projectX,unproject,focus,bounds:[
       Math.max(0,Math.floor(Math.min(...xs))-1),Math.max(0,Math.floor(Math.min(...ys))-1),
       Math.min(map.w-1,Math.ceil(Math.max(...xs))+1),Math.min(map.h-1,Math.ceil(Math.max(...ys))+1)
     ]};

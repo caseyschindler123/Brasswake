@@ -174,6 +174,8 @@ The phone shell uses a standalone manifest, viewport-fit, opaque status backing 
 
 **Town rendering.** Overworld terrain creates at most one cold chunk per frame and keeps up to 70 recently used chunks. Static building layers share backing-pixel alignment. NPC composition skips offscreen figures where their registered art bounds allow it. Composed NPC frames use a 16 MiB budget and a 768-frame cap. Active input in town can recover part of a slow frame with a second simulation step of up to 50 ms. [Town rendering plan](plans/2026-12-06-first-steps-town-rendering.md), [Terrain and actor follow-up](plans/2026-12-06-first-steps-town-performance-followup.md)
 
+**Phone frame timing (planned).** The world canvas and native-resolution overlay retain their own backing scales. Scene rendering skips offscreen label work, resizes backing buffers only when their dimensions change, and limits sight traces to actors that can use them. Character Settings can record up to 3,600 scene frame intervals for a local clipboard report. The report includes viewport and canvas sizes, device DPR, safe areas and standalone status. [iPhone Home Screen frame timing](plans/2026-12-07-iphone-home-screen-performance.md)
+
 ## State and saves
 
 **Regional compatibility.** `regional_save.js` translates obsolete outdoor positions of the moved Haverly Card Room once, including relevant saved return and recovery points. Ambiguous positions on the adjoining Wool Market stay put unless the saved venue identifies the Card Room. Room-local coordinates remain valid. Household normalization preserves existing home, farm and stall records, assigns unique IDs to legacy deeds without merging duplicates, and retains older paid stable capacity alongside physical stalls. The account and character envelopes remain v9 and v8. [Save compatibility tests](../test/save-compatibility.test.js)
@@ -303,6 +305,7 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 - 2026-12-07: Planned new-house furnishing records use additive house-level versioning. Preserve old fitted floor plans and ownership. Recovery belongs to the world and can outlive its last home.
 
+- 2026-12-07. Preserve the native overlay and the established world backing scale. Measure delivered frame intervals independently from simulation time, and offer an opt-in frame report in Character Settings. Implemented locally. [iPhone Home Screen frame timing](plans/2026-12-07-iphone-home-screen-performance.md)
 - 2026-12-06. Use the same paved wall edges for route clearance and contact. Budget overworld terrain composition by frame and preserve shared backing-pixel alignment for town layers. Implemented locally. [World placement plan](plans/2026-12-06-first-steps-world-placement.md), [Town rendering plan](plans/2026-12-06-first-steps-town-rendering.md)
 
 - 2026-12-06. Build and till quotes inspect physical site claims. Historic land and gate fields are passive compatibility data, and legacy stable capacity is carried separately from physical stalls.

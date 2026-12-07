@@ -9,6 +9,58 @@ async function ready(page){await expect(page.locator('#artload')).toBeHidden({ti
 async function returnCharacters(page){await page.locator('#nav [data-t=hero]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=reset]').click();}
 async function chooseWorld(page,index){await page.locator(`[data-a=worldpick][data-i="${index}"]`).click();await expect(page.locator(`[data-a=worldpick][data-i="${index}"]`)).toHaveAttribute('aria-pressed','true');}
 
+test('frame timing copies a DPR 3 report across phone rotation and visibility changes', async ({browser, baseURL}, info) => {
+  test.skip(info.project.name === 'desktop-chromium', 'Exercises the touch viewport');
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 3 });
+  try {
+    await page.addInitScript(() => {
+      Object.defineProperty(navigator, 'standalone', { value: true });
+      Object.defineProperty(navigator, 'clipboard', { value: {
+        writeText: async text => { window.copiedFrameReport = JSON.parse(text); },
+      } });
+    });
+    await page.goto(`${baseURL}/index.html?visual_test=1`);
+    await ready(page);
+    await page.locator('[data-a=newslot]').first().click();
+    await chooseCreationAppearance(page, 'Frame Tester', 'warrior');
+    await page.locator('[data-a=begin]').click();
+    await skipArrival(page, 'Frame Tester');
+    const settings = page.locator('[data-a=charactersettings]');
+    const timing = page.getByText('Frame timing', { exact: true });
+    await settings.click();
+    await timing.click();
+    await page.getByRole('button', { name: 'Start recording' }).click();
+    await page.evaluate(async () => {
+      for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+      Object.defineProperty(document, 'hidden', { value: true, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await page.setViewportSize({ width: 844, height: 390 });
+    await page.evaluate(async () => {
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+      for (let i = 0; i < 6; i++) await new Promise(requestAnimationFrame);
+    });
+    await settings.click();
+    await timing.click();
+    await page.getByRole('button', { name: 'Stop and copy report' }).click();
+    const report = await page.evaluate(() => window.copiedFrameReport);
+    expect(report.start).toMatchObject({ dpr: 3, standalone: true, viewport: [390,844] });
+    expect(report.end).toMatchObject({ dpr: 3, standalone: true, viewport: [844,390] });
+    expect(report.start.safeArea).toEqual([0,0,0,0]);
+    expect(report.end.safeArea).toEqual([0,0,0,0]);
+    expect(report.start.overlay[0]).toBeGreaterThan(0);
+    expect(report.end.overlay[0]).toBeGreaterThan(report.start.overlay[0]);
+    expect(report.interruptions).toBeGreaterThanOrEqual(1);
+    expect(report.samples).toBeGreaterThan(4);
+    expect(report.samples).toBe(report.intervalsMs.length);
+    expect(report.worstMs).toBeGreaterThanOrEqual(report.p95Ms);
+    expect(await page.evaluate(() => Scene.frameCaptureActive())).toBe(false);
+  } finally {
+    await page.context().close();
+  }
+});
+
 test('character creation keeps the name visible through keyboard pan, input and rotation', async ({page}, info) => {
   test.skip(info.project.name === 'desktop-chromium', 'Exercises the coarse-pointer phone shell');
   await page.setViewportSize({width:844, height:390});

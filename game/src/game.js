@@ -4480,6 +4480,11 @@
       <div class="character-return"><p class="eyebrow">World ${A.world+1} · ${isMain()?'Main character':'Supporting character'}</p><button class="btn solid" data-a="${boatActive()?'boatmenu':'reset'}">Return to characters</button></div>
       ${soundSettingsHTML()}
       <section class="sec"><h2>Character visibility</h2><p>Adjust how much of an obstruction fades when it covers you.</p>${revealRows}</section>
+      <details class="sec"><summary>Frame timing</summary>
+        <p>Record up to 3,600 frames while you play. Return here to copy the report.</p>
+        <button class="btn sm quiet" data-a="${Scene.frameCaptureActive()?'copyframes':'recordframes'}">${Scene.frameCaptureActive()?'Stop and copy report':'Start recording'}</button>
+        <textarea id="frame-report" hidden readonly aria-label="Frame timing report"></textarea>
+      </details>
       <section class="sec"><h2>Save codes</h2><button class="btn sm quiet" data-a="export">Save code</button></section>
       </section>`;
   }
@@ -4896,6 +4901,18 @@
     skilltab:d=>{if(['skills','techniques','stats'].includes(d.id)){if(skillTab!==d.id)techniqueFilter=null;skillTab=d.id;render();$('#view').scrollTop=0;}},
     hidefromskills:()=>{ACT.tab({t:'world'});if(tab==='world')Combat.begin('hide');},
     charactersettings:()=>ACT.tab({t:'settings'}),
+    recordframes: () => {
+      ACT.tab({ t: 'world' });
+      if (tab === 'world') { Scene.startFrameCapture(); toast('Recording frame timing'); }
+    },
+    copyframes: async () => {
+      const box = $('#frame-report');
+      const report = Scene.finishFrameCapture();
+      if (report) box.value = JSON.stringify(report);
+      if (!box.value) return;
+      try { await navigator.clipboard.writeText(box.value); toast('Frame report copied'); }
+      catch { box.hidden = false; box.focus(); box.select(); toast('Copy the selected report'); }
+    },
     ...CMap.actions,
     snd: d => { const p = Sound.pref(); if (d.k === 'mu') Sound.setMu(!p.mu); else Sound.setFx(!p.fx); render(); },
     tab: d => {

@@ -214,10 +214,17 @@
       if(!combatEntity(e)||e.npcHunter)continue;
       const s=combatState(e);if(!s)continue;
       if(s.striking>0)s.striking=Math.max(0,s.striking-dt);
-      const p=s.profile,anchor=e.pursuitAnchor||e.home||[e.x,e.y],d=LiveCombat.distance(P,e),visible=clearSight(e.fx,e.fy,P.fx,P.fy),oldPhase=s.phase;
-      const facing=(P.fx-e.fx)*(DIRV[e.dir]?.[0]??0)+(P.fy-e.fy)*(DIRV[e.dir]?.[1]??1)>0;
-      const concealed=!!host.visibility?.().hidden;
-      const detectable=s.phase==='chase'?!concealed||(host.detects?host.detects(d,facing,true):true):(host.detects?host.detects(d,facing,!!e.agg):true);
+      const p=s.profile,anchor=e.pursuitAnchor||e.home||[e.x,e.y],d=LiveCombat.distance(P,e),oldPhase=s.phase;
+      // An idle or alerted creature can only gain awareness inside its notice range.
+      // Chasing creatures still use sight for facing, pursuit and attacks at every distance.
+      const needsSight=oldPhase==='chase'||(oldPhase!=='return'&&e.agg&&d<=p.noticeRange);
+      const visible=needsSight&&clearSight(e.fx,e.fy,P.fx,P.fy);
+      let detectable=false;
+      if(visible){
+        const facing=(P.fx-e.fx)*(DIRV[e.dir]?.[0]??0)+(P.fy-e.fy)*(DIRV[e.dir]?.[1]??1)>0;
+        const chasing=oldPhase==='chase';
+        detectable=(chasing&&!host.visibility?.().hidden)||(host.detects?.(d,facing,chasing||!!e.agg)??true);
+      }
       const insideCamp=!e.terr?.camp||Math.hypot(P.fx-anchor[0],P.fy-anchor[1])<=Math.max(e.inst?.lead?4:5,p.attack?.notice?p.attack.range:0);
       LiveCombat.awareness(s,dt,{distance:d,homeDistance:Math.hypot(e.fx-anchor[0],e.fy-anchor[1]),visible,detectable,
         aggressive:insideCamp&&!!e.agg&&host.aggro(),safe:!!host.safeGround?.(e)},p);
@@ -287,12 +294,15 @@
   }
   function combatLabels(o,ox0,oy0,z){
     if(!host.combatEnabled?.())return;
+    const w=34*dpr,h=3*dpr;
     for(const e of map.ents){
-      if(!combatEntity(e)||!sight(e))continue;
-      const s=combatState(e);if(!s||(!e.agg&&!s.awareness&&s.hp===s.max))continue;
+      if(!combatEntity(e))continue;
+      const screenX=(tallyView ? tallyView.projectX(e.fx+.5,e.fy+.5) : e.fx*T+8-ox0)*z;
+      if(screenX<0||screenX>ov.width)continue;
       const [sx,sy]=tallyEffectPoint(e.fx,e.fy,36,ox0,oy0);
-      const x=sx*z,y=sy*z,w=34*dpr,h=3*dpr;
-      if(x<0||y<0||x>ov.width||y>ov.height)continue;
+      const x=sx*z,y=sy*z;
+      if(y<0||y>ov.height||!sight(e))continue;
+      const s=combatState(e);if(!s||(!e.agg&&!s.awareness&&s.hp===s.max))continue;
       o.fillStyle='#101b24';o.fillRect(x-w/2-1,y-1,w+2,h*3+3);
       o.fillStyle='#b54646';o.fillRect(x-w/2,y,w*Math.max(0,s.hp/s.max),h);
       o.fillStyle=s.phase==='chase'?'#ed844f':'#d7b15b';o.fillRect(x-w/2,y+h*2,w*s.awareness/100,h);

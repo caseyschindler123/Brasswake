@@ -3015,7 +3015,13 @@
       }
       o.restore();
     }
-    for (const e of frame ? [] : visibleActors) { if (e.hidden || e.dying != null || e.kind==='dojo'&&currentDojo() || venueHiddenEntity(e)) continue; const sx = (e.rendered?e.rendered.headX-ox0:sceneGroundPoint(e.fx+.5,e.fy+.5)[0])*z, sy = top(e); if (sx < -50 || sy < -30 || sx > ov.width + 50 || sy > ov.height) continue; const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
+    for (const e of frame ? [] : visibleActors) {
+      if (e.hidden || e.dying != null || e.kind==='dojo'&&currentDojo()) continue;
+      const sx = (e.rendered ? e.rendered.headX-ox0 : tallyView ? tallyView.projectX(e.fx+.5,e.fy+.5) : (e.fx+.5)*T-ox0)*z;
+      if (sx < -50 || sx > ov.width + 50 || venueHiddenEntity(e)) continue;
+      const sy = top(e);
+      if (sy < -30 || sy > ov.height) continue;
+      const d = Math.hypot(e.fx - P.fx, e.fy - P.fy), mark = e.kind === 'folk' ? null : host.mark(e);
       if (mark) { o.font = `700 ${15 * dpr}px Georgia, serif`; o.fillStyle = '#0a0c0e'; o.fillText(mark[0], sx + dpr, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr + dpr); o.fillStyle = mark[1]; o.fillText(mark[0], sx, sy - 2 * dpr + Math.sin(now / 300) * 2 * dpr); o.font = `600 ${12 * dpr}px 'Alegreya Sans', sans-serif`; }
       if(diagonalHouseholds&&e.kind==='myhome'&&d<2.3)continue;
       const selected = !locked && host.combatSelected?.(e);
@@ -3337,9 +3343,53 @@
     }
     return c.toDataURL();
   }
+  let frameCapture = null;
+  const frameCaptureLimit = 3600;
+  function frameEnvironment() {
+    const probe = document.createElement('div');
+    probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;' +
+      'padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)';
+    wrap.append(probe);
+    const style = getComputedStyle(probe);
+    const safeArea = [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(parseFloat);
+    probe.remove();
+    const viewport=window.visualViewport;
+    return { viewport: [viewport?.width ?? innerWidth, viewport?.height ?? innerHeight],
+      safeArea, insets: { ...viewportInsets }, dpr: window.devicePixelRatio,
+      world: [cv.width, cv.height], overlay: [ov.width, ov.height], zoom,
+      standalone: matchMedia('(display-mode: standalone)').matches || navigator.standalone === true };
+  }
+  function startFrameCapture() {
+    frameCapture = { start: frameEnvironment(), intervals: [], previous: null, interruptions: 0 };
+  }
+  function interruptFrameCapture() {
+    if (frameCapture?.previous != null) {
+      frameCapture.previous = null;
+      frameCapture.interruptions++;
+    }
+  }
+  function recordFrame(ts) {
+    if (document.hidden) { interruptFrameCapture(); return; }
+    const sample = frameCapture;
+    if (sample.previous !== null) sample.intervals.push(ts - sample.previous);
+    sample.previous = ts;
+  }
+  function finishFrameCapture() {
+    const sample = frameCapture;
+    frameCapture = null;
+    if (!sample) return null;
+    const sorted = sample.intervals.slice().sort((a, b) => a - b);
+    const percentile = p => sorted.length ? Math.round(sorted[Math.ceil(p * sorted.length) - 1] * 10) / 10 : null;
+    return { version: 1, build: document.querySelector('meta[name="brasswake-release"]')?.content,
+      start: sample.start, end: frameEnvironment(), samples: sorted.length,
+      limit: frameCaptureLimit, interruptions: sample.interruptions, medianMs: percentile(.5), p95Ms: percentile(.95),
+      worstMs: percentile(1), over50Ms: sorted.filter(ms => ms > 50).length,
+      intervalsMs: sample.intervals.map(ms => Math.round(ms * 10) / 10) };
+  }
   function loop(ts) {
     raf=0;
     if(!running)return;
+    if(frameCapture && frameCapture.intervals.length < frameCaptureLimit)recordFrame(ts);
     const elapsed=Math.max(0,(ts-last)/1000||0);
     last=ts;
     if(elapsed<.5)host.farmTick?.(elapsed);
@@ -3363,11 +3413,34 @@
     const height=h-viewportInsets.top-Math.max(inset,viewportInsets.bottom);
     return Math.max(1.35,Math.min(4.25,width/(Math.abs(dx-dy)*T+46),height/(Math.abs(dx+dy)*T/2+62)));
   }
-  function size() { if (!wrap) return; const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;const nextZoom=lessonFrame ? lessonZoom(w,h) : (w>=1100?3:2)*cameraScale,nextDpr=Math.min(3,window.devicePixelRatio||1);if(zoom===nextZoom&&vw===Math.ceil(w/nextZoom)&&vh===Math.ceil(h/nextZoom)&&dpr===nextDpr&&ov.width===Math.round(w*nextDpr)&&ov.height===Math.round(h*nextDpr))return;dpr=nextDpr;zoom=nextZoom; vw = Math.ceil(w / zoom); vh = Math.ceil(h / zoom); cv.width = vw * K; cv.height = vh * K; cv.style.width = vw * zoom + 'px'; cv.style.height = vh * zoom + 'px'; ov.width = Math.round(w * dpr); ov.height = Math.round(h * dpr); cx.imageSmoothingEnabled = false; lightCv = mk(vw, vh);if(!running&&map&&P)draw(); }
+  function size() {
+    if (!wrap) return;
+    const width = wrap.clientWidth, height = wrap.clientHeight;
+    if (!width || !height) return;
+    const nextZoom = lessonFrame ? lessonZoom(width, height) : (width >= 1100 ? 3 : 2) * cameraScale;
+    const nextDpr = Math.min(3, window.devicePixelRatio || 1);
+    const nextW = Math.ceil(width / nextZoom), nextH = Math.ceil(height / nextZoom);
+    const overlayW = Math.round(width * nextDpr), overlayH = Math.round(height * nextDpr);
+    if (zoom === nextZoom && vw === nextW && vh === nextH && dpr === nextDpr &&
+        ov.width === overlayW && ov.height === overlayH) return;
+    dpr = nextDpr; zoom = nextZoom; vw = nextW; vh = nextH;
+    if (cv.width !== vw * K) cv.width = vw * K;
+    if (cv.height !== vh * K) cv.height = vh * K;
+    cv.style.width = vw * zoom + 'px';
+    cv.style.height = vh * zoom + 'px';
+    if (ov.width !== overlayW) ov.width = overlayW;
+    if (ov.height !== overlayH) ov.height = overlayH;
+    cx.imageSmoothingEnabled = false;
+    if (!lightCv) lightCv = mk(vw, vh);
+    if (lightCv.width !== vw) lightCv.width = vw;
+    if (lightCv.height !== vh) lightCv.height = vh;
+    if (!running && map && P) draw();
+  }
 
   /* ---------- public ---------- */
   function init(el, h) {
     host = h; wrap = el; cv = mk(1, 1); ov = mk(1, 1); cv.className = 'game'; ov.className = 'over'; el.prepend(ov); el.prepend(cv); cx = cv.getContext('2d'); ox = ov.getContext('2d');
+    document.addEventListener('visibilitychange', interruptFrameCapture);
     miniCanvas = el.querySelector('#minimap canvas');
     miniContext = miniCanvas?.getContext('2d');
     combatPlateLayer=document.createElement('div');combatPlateLayer.id='combat-nameplates';el.append(combatPlateLayer);
@@ -3634,7 +3707,7 @@
   }
   function refresh() { if (!map) return; if(map.dungeonFloor && host.dungeonState)dungeonApply(map,host.dungeonState()); if (P) P.spr = heroArt(); for (const e of map.ents) if (e.kind === 'cache' && e.ok === 'chest' && host.cacheOpen(e.cid)) { e.ok = 'chestopen'; e.obj = null; e.sv = -1; } const c = map.ents.find(e => e.kind === 'chest'); if (c && host.chestOpen()) { c.ok = 'chestopen'; c.obj = spr('chestopen', c.r); c.sub = 'Open'; } }
   function resume() { size(); if (!map || running) { if (map) draw(); return; } running = true; last = performance.now(); if (!raf) raf = requestAnimationFrame(loop); }
-  function pause() { running = false; clearSceneControls(); }
+  function pause() { running = false; interruptFrameCapture(); clearSceneControls(); }
   function act() { if (near) interactNear(near); }
   function portrait(e) { if(pastureHorse(e))return pastureFrame(e,6,false)?.toDataURL()||''; if (e.kind==='boss'&&NpcAppearance.isHuman(e))return ''; if (e.spr && e.spr.big) return 'art/f/' + e.spr.big + '.webp'; if (e.ok && !e.obj) e.obj = spr(e.ok, e.r); const s = e.obj?.c || (e.spr?.f || e.spr)?.[0], k = 4; if (!s) return ''; if (s.hr) { try { return s.toDataURL(); } catch (x) { return ''; } } const c = mk(s.width * k, s.height * k), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(s, 0, 0, c.width, c.height); return c.toDataURL(); }
   const backdrop = (r, dun) => AD ? 'art/bg/I' + String(dun ? 8 + r : r).padStart(2, '0') + '.jpg' : '';
@@ -3856,6 +3929,7 @@
     },
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
     pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, bytes: npcFrameBytes, budgetBytes: NPC_FRAME_BUDGET, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:paintedAssetBytes,assetLimit:PAINTED_ASSET_LIMIT }) }),
+    startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},
     hallAdd: o => {const b=currentDojo();return b?dojoActor(b,o,true):map?addEnt(map,{r:curReg,...o}):null;}, hallMove(o,x,y){if(currentDojo())moveDojoActor(o,x,y);else if(map){sit(map,o,x,y);o.fx=x;o.fy=y;o.tx=o.ty=null;}}, ents: () => map ? sceneEntities() : [], playHumanAction };
