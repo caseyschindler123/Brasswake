@@ -1,10 +1,11 @@
 const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { parseArgs, validateParents, sourceJob, failedCases, failedCoreCases, dispatchOnce, readCases, resolveCases,
-  checkExecution } = require('./repair-validation');
+  checkExecution, currentReceipt, recoverReceipt } = require('./repair-validation');
 
 const repo = { full_name: 'caseyschindler123/Brasswake' };
 const project = 'phone-webkit';
@@ -89,6 +90,75 @@ test('a persisted receipt suppresses a competing or resumed dispatch after an un
     }), /Connection dropped/);
     assert.equal(dispatchOnce(file, input, assert.fail), false);
     assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')), input);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('a definitive permission or validation rejection permits one fresh claim', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-repair-reject-'));
+  try {
+    const base = path.join(dir, 'receipt.json');
+    for (const httpStatus of [403, 422]) {
+      const claim = currentReceipt(base);
+      assert.throws(() => dispatchOnce(claim, input, () => {
+        assert.equal(currentReceipt(base), claim);
+        assert.equal(dispatchOnce(claim, input, assert.fail), false);
+        throw Object.assign(Error('Explicit GitHub rejection'), { httpStatus });
+      }), /Explicit GitHub rejection/);
+      assert.notEqual(currentReceipt(base), claim);
+    }
+    const retry = currentReceipt(base);
+    let submissions = 0;
+    assert.equal(dispatchOnce(retry, input, () => { submissions += 1; }), true);
+    assert.equal(dispatchOnce(retry, input, assert.fail), false);
+    assert.equal(submissions, 1);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('stale startup or ambiguous receipts require explicit recovery and a successful hosted lookup', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-repair-recover-'));
+  try {
+    const base = path.join(dir, 'receipt.json');
+    fs.closeSync(fs.openSync(base, 'wx')); // Crash immediately after obtaining the exclusive claim.
+    assert.throws(() => recoverReceipt(base, assert.fail), /Wait ten minutes/);
+    const later = Date.now() + 11 * 60 * 1000;
+    assert.throws(() => recoverReceipt(base, () => { throw Error('GitHub unavailable'); }, later), /unavailable/);
+    assert.equal(currentReceipt(base), base);
+    const hosted = { id: 42 };
+    assert.equal(recoverReceipt(base, () => hosted, later), hosted);
+    assert.equal(currentReceipt(base), base);
+    assert.equal(recoverReceipt(base, () => undefined, later), undefined);
+    assert.equal(recoverReceipt(base, () => undefined, later), undefined); // A competing recovery is idempotent.
+    const retry = currentReceipt(base);
+    assert.notEqual(retry, base);
+    assert.throws(() => dispatchOnce(retry, input, () => {
+      throw Object.assign(Error('Server response is ambiguous'), { httpStatus: 502 });
+    }), /ambiguous/);
+    assert.equal(currentReceipt(base), retry);
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('separate processes submit once after a rejected claim', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bw-repair-concurrent-'));
+  try {
+    const base = path.join(dir, 'receipt.json');
+    const submissions = path.join(dir, 'submissions');
+    assert.throws(() => dispatchOnce(base, input, () => {
+      throw Object.assign(Error('Forbidden'), { httpStatus: 403 });
+    }), /Forbidden/);
+    const worker = `
+      const fs = require('node:fs');
+      const [modulePath, base, submissions] = process.argv.slice(1);
+      const { currentReceipt, dispatchOnce } = require(modulePath);
+      dispatchOnce(currentReceipt(base), {}, () => fs.appendFileSync(submissions, 'submitted\\n'));
+    `;
+    const run = () => new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, ['-e', worker, require.resolve('./repair-validation'), base, submissions],
+        { stdio: 'inherit' });
+      child.once('error', reject);
+      child.once('exit', code => code === 0 ? resolve() : reject(Error(`Worker exited with ${code}`)));
+    });
+    await Promise.all([run(), run(), run()]);
+    assert.equal(fs.readFileSync(submissions, 'utf8'), 'submitted\n');
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });
 

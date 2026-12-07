@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { spawnSync } = require('node:child_process');
-const { createHash } = require('node:crypto');
+const { createHash, randomUUID } = require('node:crypto');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -17,6 +17,7 @@ const engines = { 'phone-chromium': 'chromium', 'phone-webkit': 'webkit', 'deskt
 const browserStep = 'Verify every selected suite in this profile';
 const coreStep = 'Verify selected core and release tooling';
 const buildStep = 'Build only for selected browser-tooling checks';
+const recoveryDelayMs = 10 * 60 * 1000;
 
 function validate(input) {
   for (const key of keys) {
@@ -41,7 +42,12 @@ function parseArgs(args) {
 function command(file, args, options = {}) {
   const result = spawnSync(file, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024, ...options });
   if (result.error) throw result.error;
-  if (result.status !== 0) throw Error(`${file} ${args[0]} failed (${result.status ?? result.signal}). ${result.stderr || ''}`);
+  if (result.status !== 0) {
+    const error = Error(`${file} ${args[0]} failed (${result.status ?? result.signal}). ${result.stderr || ''}`);
+    // Only an HTTP response printed by gh --include establishes rejection.
+    error.httpStatus = Number(/^HTTP\/\S+ (\d{3})\b/.exec(result.stdout || '')?.[1]);
+    throw error;
+  }
   return result.stdout?.trim() || '';
 }
 
@@ -157,7 +163,7 @@ function fetchPlan(input) {
     activeSourceJobs: jobs.jobs.filter(item => item.status === 'in_progress').map(item => item.id) };
 }
 
-function findRun(input, runFile) {
+function findRun(input, runFile, firstReceipt) {
   if (fs.existsSync(runFile)) {
     const runId = fs.readFileSync(runFile, 'utf8').trim();
     assert(id.test(runId), 'Invalid hosted run ID in the local receipt.');
@@ -166,10 +172,35 @@ function findRun(input, runFile) {
       'Hosted run does not match the local receipt.');
     return run;
   }
-  const list = JSON.parse(api(`actions/workflows/${workflow}/runs?event=workflow_dispatch&branch=main&per_page=100`));
-  const matches = list.workflow_runs.filter(run => run.display_title === `Repair validation ${correlation(input)}`);
+  const query = new URLSearchParams({ event: 'workflow_dispatch', branch: 'main', per_page: '100' });
+  if (fs.existsSync(firstReceipt)) {
+    // Allow for clock skew between the local receipt and GitHub's created_at.
+    const since = new Date(fs.statSync(firstReceipt).mtimeMs - recoveryDelayMs).toISOString();
+    query.set('created', '>=' + since);
+  }
+  const pages = JSON.parse(api(`actions/workflows/${workflow}/runs?${query}`, ['--paginate', '--slurp']));
+  const runs = new Map(pages.flatMap(page => page.workflow_runs.map(run => [run.id, run])));
+  assert(runs.size >= Math.max(...pages.map(page => page.total_count)),
+    'GitHub did not return the complete run search. Retry status before recovering.');
+  const matches = [...runs.values()].filter(run => run.display_title === `Repair validation ${correlation(input)}`);
   assert(matches.length <= 1, 'More than one hosted run matches this receipt.');
   return matches[0];
+}
+
+function currentReceipt(base) {
+  let file = base;
+  for (let attempt = 2; fs.existsSync(file + '.retry'); attempt += 1) file = `${base}.${attempt}`;
+  return file;
+}
+
+function permitRetry(file) {
+  try {
+    const marker = fs.openSync(file + '.retry', 'wx');
+    try { fs.fsyncSync(marker); }
+    finally { fs.closeSync(marker); }
+  } catch (error) {
+    if (error.code !== 'EEXIST') throw error;
+  }
 }
 
 function dispatchOnce(file, receipt, dispatch) {
@@ -183,24 +214,44 @@ function dispatchOnce(file, receipt, dispatch) {
     fs.writeFileSync(fd, JSON.stringify(receipt) + '\n');
     fs.fsyncSync(fd);
   } finally { fs.closeSync(fd); }
-  dispatch();
+  try { dispatch(); }
+  catch (error) {
+    if ([400, 401, 403, 404, 405, 422, 429].includes(error.httpStatus)) permitRetry(file);
+    throw error;
+  }
   return true;
+}
+
+function recoverReceipt(file, findHosted, now = Date.now()) {
+  assert(fs.existsSync(file), 'No unresolved dispatch receipt.');
+  assert(now - fs.statSync(file).mtimeMs >= recoveryDelayMs, 'Wait ten minutes after the dispatch claim before recovery.');
+  const run = findHosted();
+  if (!run) permitRetry(file);
+  return run;
 }
 
 function local(commandName, input) {
   const origin = command('git', ['remote', 'get-url', 'origin']);
   assert(/^https:\/\/github\.com\/caseyschindler123\/Brasswake(?:\.git)?$/i.test(origin), 'Expected the Brasswake GitHub origin.');
   const directory = path.join(command('git', ['rev-parse', '--path-format=absolute', '--git-common-dir']), 'brasswake-repair-validation');
-  const file = path.join(directory, correlation(input) + '.json');
-  const runFile = file + '.run';
+  const base = path.join(directory, correlation(input) + '.json');
+  const runFile = base + '.run';
+  const file = currentReceipt(base);
+  const findHosted = () => findRun(input, runFile, base);
   const status = () => {
-    const run = findRun(input, runFile);
-    const receipt = fs.existsSync(file);
+    const run = findHosted();
+    const receipt = fs.existsSync(base);
+    const pending = fs.existsSync(currentReceipt(base));
     console.log(JSON.stringify({ ...input, jobUrl: `https://github.com/${repo}/actions/runs/${input.run}/job/${input.job}`,
-      receipt, validationUrl: run?.html_url, status: run?.status || (receipt ? 'awaiting-run-discovery' : 'no-receipt'),
+      receipt, validationUrl: run?.html_url,
+      status: run?.status || (pending ? 'awaiting-run-discovery' : receipt ? 'ready-to-retry' : 'no-receipt'),
       conclusion: run?.conclusion }));
     return Boolean(run);
   };
+  if (commandName === 'recover') {
+    recoverReceipt(file, findHosted);
+    return status();
+  }
   if (commandName === 'status' || (commandName === 'dispatch' && fs.existsSync(file))) return status();
   const [commit, ...parents] = command('git', ['rev-list', '--parents', '-n', '1', input.repair]).split(' ');
   assert.equal(commit, input.repair);
@@ -215,16 +266,26 @@ function local(commandName, input) {
   assert.equal(definition.state, 'active', 'Repair validation workflow must be active on GitHub.');
   const published = command('git', ['ls-remote', remote, ref]);
   if (published) assert.equal(published, `${input.repair}\t${ref}`, 'Existing repair ref differs.');
-  else command('git', ['push', `--force-with-lease=${ref}:`, remote, `${input.repair}:${ref}`]);
+  else {
+    try { command('git', ['push', `--force-with-lease=${ref}:`, remote, `${input.repair}:${ref}`]); }
+    catch (error) {
+      // Another worktree may have won creation of this same exact ref.
+      if (command('git', ['ls-remote', remote, ref]) !== `${input.repair}\t${ref}`) throw error;
+    }
+  }
   fs.mkdirSync(directory, { recursive: true });
   dispatchOnce(file, { ...input, activeSourceJobs: plan.activeSourceJobs, requestedAt: new Date().toISOString() }, () => {
-    const response = JSON.parse(command('gh', ['api', '--hostname', 'github.com',
+    const output = command('gh', ['api', '--include', '--hostname', 'github.com',
       `repos/${repo}/actions/workflows/${workflow}/dispatches`, '--method', 'POST', '--input', '-',
       '-H', 'X-GitHub-Api-Version: 2026-03-10'], {
       input: JSON.stringify({ ref: 'main', inputs: { ...input, correlation: correlation(input) } }),
-    }) || '{}');
+      timeout: 60_000,
+    });
+    const response = JSON.parse(output.split(/\r?\n\r?\n/).at(1) || '{}');
     if (id.test(String(response.workflow_run_id))) {
-      fs.writeFileSync(runFile, `${response.workflow_run_id}\n`, { flag: 'wx' });
+      const temporary = runFile + '.' + randomUUID();
+      fs.writeFileSync(temporary, `${response.workflow_run_id}\n`, { flag: 'wx', flush: true });
+      fs.renameSync(temporary, runFile);
       console.log(JSON.stringify({ validationUrl: response.html_url, run: response.workflow_run_id }));
     }
   });
@@ -385,7 +446,7 @@ function main([action, ...args]) {
   if (action === 'preflight') return preflight();
   if (action === 'checkout-check') return verifiedCheckout();
   if (action === 'execute') return execute();
-  assert(['plan', 'dispatch', 'status'].includes(action), 'Expected plan, dispatch or status.');
+  assert(['plan', 'dispatch', 'status', 'recover'].includes(action), 'Expected plan, dispatch, status or recover.');
   return local(action, parseArgs(args));
 }
 
@@ -395,4 +456,4 @@ if (require.main === module) {
 }
 
 module.exports = { parseArgs, validateParents, sourceJob, failedCases, failedCoreCases, dispatchOnce, readCases,
-  resolveCases, checkExecution, browserValidation };
+  resolveCases, checkExecution, browserValidation, currentReceipt, recoverReceipt };
