@@ -6,6 +6,25 @@ const DungeonDiagonal = (() => {
   const revision = 6, radius = .16, thickness = .30;
   const directions = [[0,1],[1,0],[0,-1],[-1,0]];
   const wallDirections = [[0,-1],[0,1],[-1,0],[1,0]];
+  const footprints = typeof LandmarkFootprints==='undefined'?require('./landmark_footprints'):LandmarkFootprints;
+  // Fixture art is anchored at its front foot. Offsets locate the solid base
+  // relative to that anchor, in tiles, and leave the rope, roots and ice apron open.
+  const fixtureBases = [
+    [.02,-.38,.42,.42], [-.28,-.28,.60,.60], [-.18,-.18,.42,.42], null,
+    [-.43,.01,.64,.56], [-.27,-.27,.60,.60], [-.29,-.23,.29,.29], [-.26,-.23,.58,.52],
+  ];
+  function fixtureBase(region,x,y){
+    const base=fixtureBases[region-1];
+    if(!base)return {x,y};
+    const [dx,dy,w,h]=base,left=x+dx-w/2,top=y+dy-h/2;
+    const points=[[left,top],[left+w,top],[left+w,top+h],[left,top+h]];
+    return {x,y,points,edges:points.map((a,i)=>({a,b:points[(i+1)%points.length]}))};
+  }
+  function fixtureClear(layout,x,y,nx,ny,clearance=radius){
+    return !layout?.fixtures?.some(fixture=>fixture.points&&
+      (!footprints.clear(fixture,x,y,nx,ny,clearance)||
+        footprints.contains(fixture.points,nx,ny)));
+  }
   const dry = code => code === 1 || code === 4;
   const terrain = {'#':0,' ':0,X:0,K:0,'~':2,'!':3,'=':4};
   const at = (m,x,y) => y < 0 || x < 0 || x >= m.w || y >= m.h ? 0 : m.tiles[y*m.w+x];
@@ -60,7 +79,9 @@ const DungeonDiagonal = (() => {
       if(/[ABgvshclqKk1-9]/.test(glyph))(marks[glyph] ||= []).push([x,y]);
     }));
     const ledgeDepth=r===7?1.45:r===5?.98:r===6?.62:.52;
-    return {r,f,purpose,height,drop,thickness,ledgeDepth,bay,w,h,tiles,glyphs,marks,cover,rows};
+    const center=(bay-1)/2;
+    const fixtures=(marks.k||[]).map(([x,y])=>fixtureBase(r,x+center,y+center));
+    return {r,f,purpose,height,drop,thickness,ledgeDepth,bay,w,h,tiles,glyphs,marks,cover,rows,fixtures};
   }
 
   function stairs(m,which) {
@@ -188,7 +209,7 @@ const DungeonDiagonal = (() => {
       let best=null,cost=Infinity;
       for(const point of dryCells){
         const i=index(point), score=dist(point,target)+prefer(point);
-        if(score>=cost||openingCells.has(i)||taken.has(i)||!filter(point))continue;
+        if(score>=cost||openingCells.has(i)||taken.has(i)||!fixtureClear(m,...point,...point)||!filter(point))continue;
         best=point;cost=score;
       }
       if(!best)throw Error('No clear position '+r+'/'+f+' '+target);
@@ -287,6 +308,6 @@ const DungeonDiagonal = (() => {
       opaque:Uint8Array.from(tiles,t=>+(t===0))};
   }
 
-  return {revision,measure,stairs,flightCrossing,sameFloorStep,arrival,flightClear,clearDisc,clipLedge,rehouse};
+  return {revision,measure,stairs,flightCrossing,sameFloorStep,arrival,flightClear,clearDisc,fixtureClear,clipLedge,rehouse};
 })();
 if (typeof module !== 'undefined') module.exports = DungeonDiagonal;

@@ -2159,7 +2159,13 @@
 
   /* ---------- movement and interaction ---------- */
   const actorFootprint = e => !!(e && (e.npcLook || combatEntity(e) || e.kind==='stock'));
-  const blocked = (x, y, ignore) => { if (x < 0 || y < 0 || x >= map.w || y >= map.h) return true; const i = y * map.w + x; if (map.solid[i]) return true; const e = map.occ.get(i); return !!e && e !== ignore; };
+  const blocked = (x,y,ignore)=>{
+    if(x<0||y<0||x>=map.w||y>=map.h)return true;
+    const i=y*map.w+x;
+    if(map.solid[i]||!DungeonDiagonal.fixtureClear(map.layout,x,y,x,y))return true;
+    const e=map.occ.get(i);
+    return !!e&&e!==ignore;
+  };
   function playerBlocked(x,y,continuous=false) {
     if(x<0||y<0||x>=map.w||y>=map.h)return true;
     const index=y*map.w+x;
@@ -2182,7 +2188,9 @@
   const playerMovementTile=(x,y)=>playerBlocked(x,y,true);
   const playerMovementClear=(x,y,nx,ny)=>
     (!map.layout?.diagonal||map.layout.flights.every(stair=>DungeonDiagonal.flightClear(stair,[x,y],[nx,ny])))&&
-    venueStairStepClear(x,y,nx,ny)&&landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor)&&householdStepClear(nx,ny,x,y)&&
+    DungeonDiagonal.fixtureClear(map.layout,x,y,nx,ny)&&
+    venueStairStepClear(x,y,nx,ny)&&
+    landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor)&&householdStepClear(nx,ny,x,y)&&
     !buildingFloorHit(map,P?.venueFloor,x,y,nx,ny,Movement.radius,false,P?.venueSteps);
   function playerMovementSlide(x,y,nx,ny){
     const edge=buildingFloorHit(map,P.venueFloor,x,y,nx,ny,Movement.radius,false,P.venueSteps);
@@ -2280,8 +2288,10 @@
   function interactionDistance(e) {
     if (!visibleTarget(e) || e.empty) return Infinity;
     if(map===world&&!P.venueFloor&&!regionalContact(P,e,map))return Infinity;
+    const clearContact=map===world?buildingContactClear:map.layout?.diagonal?
+      (x,y,nx,ny)=>DungeonDiagonal.fixtureClear(map.layout,x,y,nx,ny,.015):null;
     return InteractionRules.distance(P,e,map,P.venueFloor?(x,y)=>venueCollision(P.venueFloor,x,y):null,
-      InteractionRules.reachFor(e,true),map===world?buildingContactClear:null);
+      InteractionRules.reachFor(e,true),clearContact);
   }
   function farmOfferReach(e){
     return visibleTarget(e)&&!e.tameFlight&&InteractionRules.distance(P,e,map,null,1.5,map===world?buildingContactClear:null)!==Infinity;
@@ -2408,7 +2418,8 @@
   const WALK = ActorRig.speed(false), RUN = ActorRig.speed(true), WALK_SCALE=ActorRig.paceScale(false), RUN_SCALE=ActorRig.paceScale(true), DIRV = { f: [0,1], dl: [-1,1], l: [-1,0], ul: [-1,-1], b: [0,-1], ur: [1,-1], s: [1,0], dr: [1,1] }, D4 = [[1, 0], [-1, 0], [0, 1], [0, -1]], dirOf = (dx, dy) => dx > 0 ? 's' : dx < 0 ? 'l' : dy > 0 ? 'f' : 'b';
   const ACTOR_STEPS = [[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1]];
   const heroOverlaps=(x,y)=>!!P&&!revealedVenue()&&Math.abs(P.fx-x)<.5+Movement.radius&&Math.abs(P.fy-y)<.5+Movement.radius;
-  const creatureEdgeClear = (x,y,nx,ny) => landmarkStepClear(map,x,y,nx,ny);
+  const creatureEdgeClear=(x,y,nx,ny)=>landmarkStepClear(map,x,y,nx,ny)&&
+    DungeonDiagonal.fixtureClear(map.layout,x,y,nx,ny);
   function npcStepClear(e,dx,dy) {
     const nx=e.x+dx, ny=e.y+dy;
     if(map.estates?.building.has(ny*map.w+nx))return false;
@@ -3510,6 +3521,7 @@
     npcLabels.clear();
     npcLabelLayer?.replaceChildren();
     const usable=(xx,yy)=>!playerBlocked(xx,yy)&&landmarkStepClear(map,xx,yy,xx,yy)&&
+      DungeonDiagonal.fixtureClear(map.layout,xx,yy,xx,yy)&&
       !buildingFloorHit(map,null,xx,yy,xx,yy,Movement.radius)&&householdStepClear(xx,yy);
     // An older position can now overlap a newly placed wall or fitting.
     if(map&&!usable(x,y)){

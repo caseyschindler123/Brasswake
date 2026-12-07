@@ -24,3 +24,18 @@ The floor query takes a room, its venue where applicable, successive foot center
 - Use the legacy sprite anchor for isolated estate rooms. Keep player-placed objects on their transformed floor geometry and update the lookup when the household record changes.
 
 The public inventory counted 208 mounted bookcases, 118 catalog desks and tables, 28 fitted beds, 297 other sprite fittings, 83 measured solid fittings, and 177 legacy chest substitutions. The flooring controls include 83 regional carpets and 14 training mats. Loose display items, supported props and hidden replacements have no separate solid footprint. The measured wall survey and stable gates retain their dedicated collision. Combined verification covers the stair transition and remaining visual occlusion.
+
+## Dungeon secondary fixtures
+
+| Region | Anchors | Painted base |
+| --- | --- | --- |
+| Bilge Vaults | 5 solid | Ballast barrel, with loose rope around it |
+| Sunken Sluice | 3 solid | Iron valve and stone plinth |
+| Old Barrows | 4 solid | Burial urn |
+| Tanglewarren | 4 passable | Low roots and shelf fungi |
+| Slagdeep | 2 solid | Loaded bogie, with loose clinker around it |
+| Crystal Vaults | 3 solid | Resonator and stone bearing |
+| Ice Halls | 2 solid | Timber bollard, with a passable ice apron |
+| Sealed Stacks | 3 solid | Book press and timber feet |
+
+All 32 floors and 56 mouths were swept at five offsets per mouth. All 22 solid fixtures have a route around at least one side, and previously reachable item, reward, gate and stair approaches remain reachable in the open and closed gate checks. The entity placement comparison found zero coordinate changes. The separate Bilge shortcut coil follows its gate in both states.

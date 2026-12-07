@@ -56,7 +56,11 @@ Revision 6 layouts retain each entity ID, encounter identity, hunt placement gro
 
 An older in-progress character resumes at the safe entry on the same floor. Regional adventurers route to the measured landing and use an integer tile for their path after crossing. Old fog coordinates clear while visits remain. Still-recoverable enemy corpses move to that floor’s landing with their original loot, expiry and collection state. Dropped player items remain tied to the existing recoverable surface body. Deliberate save or reload at a current landing retains fractional coordinates that pass the physical clearance check.
 
+The [Building Access collision work](plans/2026-12-07-interior-collision.md) plans small swept footprints at the painted bases of substantial secondary fittings. Ground roots, loose rope and the ice apron remain passable. Dungeon terrain cells continue to represent the original surveyed floors.
+
 ## Decision log
+
+- 2026-12-07 — Register solid portions of the eight regional fixture cuts with the same placement anchor used by the renderer. Player movement, creature paths and saved-position checks use the resulting base. Keep the Bilge shortcut coil under the existing gate rules.
 
 - 2026-12-05 — Seat water landmarks at their measured contact height. Render one bearing under both supports of a crane or wheel, and a shallow eroded collar for a root crown or glacial formation. Replace the painted ground under isolated art with the actual liquid and keep submerged construction within its authored solid footprint. The backing wall of every ascent has a dark recess above the upper landing. Use real HUD bounds for stair warning plates, including a matched tap area. Vault chest art follows the local material and the current saved claim. [Catalog feedback and checks](plans/2026-12-05-dungeon-catalog-feedback.md)
 

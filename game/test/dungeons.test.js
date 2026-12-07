@@ -68,7 +68,7 @@ test('irregular room labels use real floor membership and the starter room stays
   for(const e of m.entities.filter(e=>e.kind==='dmon'&&!e.tutorial))assert.ok(Math.hypot(e.x-m.entry[0],e.y-m.entry[1])>8,e.id+' outside initial discovery radius');
 });
 
-function distances(m, blocked = new Set(), origin = m.entry) {
+function distances(m, blocked = new Set(), origin = m.entry, edgeClear = () => true) {
   const start = id(m, ...origin);
   const queue = [start], result = new Map([[start, 0]]);
   for (let i = 0; i < queue.length; i++) {
@@ -76,7 +76,7 @@ function distances(m, blocked = new Set(), origin = m.entry) {
     for (const [nx, ny] of around(x, y)) {
       if (nx < 0 || ny < 0 || nx >= m.w || ny >= m.h) continue;
       const next = id(m, nx, ny);
-      if (!passable(m.tiles[next]) || result.has(next) || blocked.has(next)) continue;
+      if (!passable(m.tiles[next]) || result.has(next) || blocked.has(next)||!edgeClear(x,y,nx,ny)) continue;
       result.set(next, result.get(cell) + 1);
       queue.push(next);
     }
@@ -87,6 +87,65 @@ function distances(m, blocked = new Set(), origin = m.entry) {
 function approach(m, result, entity) {
   return Math.min(...around(entity.x, entity.y).map(([x, y]) => result.get(id(m, x, y)) ?? Infinity));
 }
+
+test('dungeon scenery preserves the measured mouths, reward approaches and a bypass around each solid base',()=>{
+  let solid=0,cover=0,mouths=0;
+  for(const {r,f} of floors){
+    const m=Dungeons.build(r,f),label=r+'/'+(f+1);
+    const clear=(x,y,nx,ny)=>Diagonal.fixtureClear(m,x,y,nx,ny);
+    const blocked=(x,y)=>x<0||y<0||x>=m.w||y>=m.h||!passable(m.tiles[id(m,x,y)]);
+    const travel=m.entities.filter(e=>e.flight);
+    for(const e of travel){
+      mouths++;
+      for(const offset of [-.6,-.37,0,.37,.6]){
+        const point=Diagonal.arrival(e.flight,offset);
+        assert.ok(Diagonal.clearDisc(point,blocked)&&clear(...point,...point),e.id+' landing '+offset);
+      }
+    }
+    const gates=m.entities.filter(e=>['dgate','dsecret'].includes(e.kind));
+    const permanent=m.entities.filter(e=>!['dmon','keeper','dtravel','dgate','dsecret'].includes(e.kind));
+    for(const opened of [false,true]){
+      const obstacles=new Set(permanent.map(e=>entityId(m,e)));
+      if(!opened)for(const gate of gates)
+        for(const [x,y] of [[gate.x,gate.y],...gate.cells||[]])obstacles.add(id(m,x,y));
+      const before=distances(m,obstacles),after=distances(m,obstacles,m.entry,clear);
+      const stops=m.entities.filter(e=>['chest','ltable','keeper','dtravel','dlore','dsecret','dlever','dcache'].includes(e.kind));
+      for(const e of stops)if(Number.isFinite(approach(m,before,e)))
+        assert.ok(Number.isFinite(approach(m,after,e)),label+' '+e.id+' with gates '+opened);
+    }
+    for(const fixture of m.fixtures){
+      if(!fixture.points){
+        cover++;
+        assert.ok(clear(fixture.x,fixture.y,fixture.x,fixture.y),label);
+        continue;
+      }
+      solid++;
+      const [left,back]=fixture.points[0],[right,front]=fixture.points[2];
+      const center=[(left+right)/2,(back+front)/2],key=label+' '+[fixture.x,fixture.y];
+      assert.equal(clear(...center,...center),false,key);
+      const axes=[
+        [[left-.3,center[1]],[right+.3,center[1]]],
+        [[center[0],back-.3],[center[0],front+.3]],
+      ];
+      function bypass([a,b]){
+        if(![a,b].every(point=>Diagonal.clearDisc(point,blocked)&&clear(...point,...point)))return false;
+        assert.equal(clear(...a,...b),false,key+' direct crossing');
+        const shift=Math.abs(a[0]-b[0])>.01?[0,.7]:[.7,0];
+        return [-1,1].some(sign=>{
+          const offset=([x,y])=>[x+sign*shift[0],y+sign*shift[1]];
+          const route=[a,offset(a),offset(b),b];
+          return route.slice(1).every((end,i)=>{
+            const start=route[i];
+            return clear(...start,...end)&&Array.from({length:9},(_,n)=>start.map((value,j)=>value+(end[j]-value)*n/8))
+              .every(point=>Diagonal.clearDisc(point,blocked));
+          });
+        });
+      }
+      assert.ok(axes.some(bypass),key+' bypass');
+    }
+  }
+  assert.deepEqual({solid,cover,mouths},{solid:22,cover:4,mouths:56});
+});
 
 test('all 32 measured floors have distinct, connected terrain and preserve the revision 5 entity catalog',()=>{
   assert.equal(floors.length,32);

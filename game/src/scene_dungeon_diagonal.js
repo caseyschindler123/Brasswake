@@ -1096,10 +1096,15 @@
   function dressDiagonalDungeon(m) {
     dressDiagonalLandforms(m);
     const {marks,bay}=m.layout,center=(bay-1)/2;
-    for(const [key,part] of [['K','landmark'],['k','fixture']])for(const [x,y] of marks[key]||[]){
-      m.props.push({x:x+center,y:y+center,kind:'diagonal_'+part,r:m.r,fade:part==='landmark',
-        support:part==='landmark'?m.diagonalWaterSupports.get(y*m.w+x):null});
-      m.lights.push({x:x+bay/2,y:y+bay/2,r:part==='landmark'?108:47,c:m.r===6||m.r===7?3:2});
+    const color=m.r===6||m.r===7?3:2;
+    for(const [x,y] of marks.K||[]){
+      m.props.push({x:x+center,y:y+center,kind:'diagonal_landmark',r:m.r,fade:true,
+        support:m.diagonalWaterSupports.get(y*m.w+x)});
+      m.lights.push({x:x+bay/2,y:y+bay/2,r:108,c:color});
+    }
+    for(const {x,y} of m.layout.fixtures){
+      m.props.push({x,y,kind:'diagonal_fixture',r:m.r});
+      m.lights.push({x:x+.5,y:y+.5,r:47,c:color});
     }
     for(let i=0;i<m.layout.glyphs.length;i++){
       if(m.layout.glyphs[i]!=='+'||(i%m.w)%2||Math.floor(i/m.w)%2)continue;

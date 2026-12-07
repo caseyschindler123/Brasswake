@@ -3,6 +3,55 @@ const {screenshot,observeErrors,warmCharacterPickerAudio}=require('./flow');
 const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
+test('the Sunken Sluice valve stops feet at its plinth and leaves an open shoulder',async({page,browserName},info)=>{
+  await page.goto('/__visual?scene=dungeon');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  await frame.evaluate(()=>{
+    __bw.DP.exit();__bw.DP.enter(2);__bw.DP.floor(1);
+    for(const e of Scene.ents())if(['mon','keeper','guard'].includes(e.kind))
+      Object.assign(e,{agg:0,wander:0,chase:0,alert:0});
+    Scene.hop(28,8);
+  });
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  const touch=browserName==='chromium'&&info.project.use.hasTouch?
+    await page.context().newCDPSession(page):null;
+  async function steer(dx,dy,run){
+    const [sx,sy]=await frame.evaluate(([x,y])=>Scene.projectHeading(x,y),[dx,dy]);
+    const box=await frame.locator('.movement-joystick').boundingBox();
+    const x=box.x+box.width/2,y=box.y+box.height/2;
+    const target={x:x+sx*box.width*.32,y:y+sy*box.width*.32};
+    if(touch)await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    else{await page.mouse.move(x,y);await page.mouse.down();}
+    try{
+      if(touch)await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[target]});
+      else await page.mouse.move(target.x,target.y);
+      return await run();
+    }finally{
+      if(touch)await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+      else await page.mouse.up();
+    }
+  }
+  const contact=await steer(0,-1,async()=>{
+    await frame.waitForFunction(()=>Scene.dungeonFoot()[1]<6.74);
+    return await frame.evaluate(()=>new Promise(resolve=>{
+      let previous,stable=0;
+      function sample(){
+        const foot=Scene.dungeonFoot();
+        stable=foot[1]===previous?stable+1:0;
+        previous=foot[1];
+        if(stable===4)resolve(foot);
+        else requestAnimationFrame(sample);
+      }
+      requestAnimationFrame(sample);
+    }));
+  });
+  expect(contact[1]).toBeGreaterThanOrEqual(6.68-.001);
+  await steer(1,0,()=>frame.waitForFunction(()=>Scene.dungeonFoot()[0]>=28.88));
+  await steer(0,-1,()=>frame.waitForFunction(()=>Scene.dungeonFoot()[1]<=6.04));
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual([29,6]);
+});
+
 test.describe('Barrows release rehearsal', () => {
   test.use({hasTouch:true});
 

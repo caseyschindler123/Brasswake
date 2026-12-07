@@ -129,7 +129,7 @@ const DungeonProgress = (() => {
     };
     if(layout.diagonal){
       const diagonal=typeof DungeonDiagonal==='undefined'?require('./dungeon_diagonal'):DungeonDiagonal;
-      return diagonal.clearDisc(point,blocked);
+      return diagonal.clearDisc(point,blocked)&&diagonal.fixtureClear(layout,...point,...point);
     }
     return point.every(Number.isInteger)&&!blocked(...point);
   }

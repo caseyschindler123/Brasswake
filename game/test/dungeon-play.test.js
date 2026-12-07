@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const Content = require('../src/quests.js');
 
-const source = ['dungeon_layouts.js', 'dungeon_plans_marsh.js', 'dungeon_plans_forge.js', 'dungeon_plans_halls.js',
+const source = ['landmark_footprints.js','dungeon_layouts.js', 'dungeon_plans_marsh.js', 'dungeon_plans_forge.js', 'dungeon_plans_halls.js',
   'dungeon_expeditions.js', 'dungeon_diagonal_plans.js', 'dungeon_diagonal.js', 'slice_trials.js', 'dungeons.js', 'dungeon_progress.js', 'dungeon_play.js']
   .map(name => fs.readFileSync(path.join(__dirname, '../src', name), 'utf8')).join('\n');
 const { Dungeons, DungeonProgress, DungeonPlay } = vm.runInNewContext(`${source}\n({ Dungeons, DungeonProgress, DungeonPlay })`, {setTimeout,clearTimeout});
