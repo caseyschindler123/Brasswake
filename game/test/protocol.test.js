@@ -184,7 +184,7 @@ test('coverage unions failed pushes; publication uses only actual live differenc
       runGit:(...args)=>{
         if(args[0]==='rev-parse')return candidate;
         if(args[0]==='diff')return (batchLive && args.includes(batchLive)?batchFiles:args.includes(published)?liveFiles:pushFiles).join('\0')+'\0';
-        if(args[0]==='show')return args[1].endsWith('package-lock.json')?currentLock:currentPackage;
+        if(args[0]==='show')return args[1]==='-s'?'':args[1].endsWith('package-lock.json')?currentLock:currentPackage;
         return '';
       }});
   }
@@ -318,10 +318,22 @@ test('Actions retains all profiles, validates the plan and isolates nightly queu
   assert.match(deploy,/BW_VERIFIED_BASE: \$\{\{ needs\.scope\.outputs\.coverage_base \}\}/);
   assert.match(workflow,/run: node test\/deployment-baseline\.js\n/);
   assert.doesNotMatch(workflow,/run: npm run (build|verify|test:protocol|test:live)/);
-  assert.equal((workflow.match(/run: node build\.js/g)||[]).length,2);
-  assert.equal((workflow.match(/needs\.scope\.outputs\.release == 'true'/g)||[]).length,2);
+  assert.equal((workflow.match(/run: env GITHUB_SHA="\$BW_SOURCE" node build\.js/g)||[]).length,2);
+  assert.equal((workflow.match(/needs\.scope\.outputs\.release == 'true'/g)||[]).length,3);
   assert.match(workflow,/schedule:\n    - cron: '20 9 \* \* \*'/);assert.match(workflow,/'nightly'.*'validation'.*'release'/);
   assert.match(workflow,/publish:[\s\S]*?default: false/);assert.doesNotMatch(workflow,/continue-on-error: true/);
+});
+test('a full publication mode cannot pass with a focused or different candidate plan', () => {
+  const candidate = 'a'.repeat(40);
+  const state = { scope: 'success', core: 'success', browser: 'success', expectedCommit: candidate };
+  const focused = chooseUI({ files: ['game/src/audio.js'] });
+  const full = chooseUI({ files: ['game/src/audio.js'], scope: 'full' });
+  assert.equal(releaseGate({ ...state, plan: { ...focused, mode: 'quick', candidate } }), false);
+  focused.suites = normalizeSuites([...focused.suites, 'canary']);
+  assert.equal(releaseGate({ ...state, plan: { ...focused, mode: 'quick', candidate } }), true);
+  assert.equal(releaseGate({ ...state, plan: { ...focused, mode: 'full', candidate } }), false);
+  assert.equal(releaseGate({ ...state, plan: { ...full, mode: 'full', candidate } }), true);
+  assert.equal(releaseGate({ ...state, plan: { ...full, mode: 'full', candidate: 'b'.repeat(40) } }), false);
 });
 test('workflow YAML rejects duplicate keys and preserves baseline/publication wiring',()=>{
   const YAML=require('yaml');const document=YAML.parseDocument(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8'),{uniqueKeys:true});
@@ -345,11 +357,13 @@ test('core and browser share one selection on the exact commit and can start ind
   assert.equal(scope.needs,undefined);
   assert.equal(core.needs,'scope');
   assert.equal(browser.needs,'scope');
-  assert.ok(Object.values(jobs).every(job=>job.steps[0].with.ref==='${{ github.sha }}'));
+  for (const job of [core, browser]) assert.equal(job.steps[0].with.ref, '${{ needs.scope.outputs.candidate }}');
+  assert.equal(scope.steps[0].with.ref, '${{ github.sha }}');
+  assert.equal(scope.outputs.candidate, '${{ steps.source.outputs.candidate }}');
   const selectors=Object.values(jobs).flatMap(job=>job.steps).filter(s=>s.run==='node test/select-tests.js');
   assert.deepEqual(selectors,[scope.steps.find(s=>s.id==='select')]);
   assert.equal(scope.outputs.plan,'${{ steps.select.outputs.plan }}');
-  const verify=core.steps.find(s=>s.run==='node test/verify.js --defer-ui --use-selection');
+  const verify=core.steps.find(s=>s.name==='Verify selected core and release tooling');
   assert.equal(verify.env.BW_SELECTION,'${{ needs.scope.outputs.plan }}');
   assert.equal(browser.env.BW_SCENES,'${{ needs.scope.outputs.scenes }}');
   assert.equal(browser.env.BW_SCENE_PROFILES,'${{ needs.scope.outputs.scene_profiles }}');
@@ -362,22 +376,23 @@ test('required browser shards cross all profiles and keep independent evidence a
   const profiles=require('../playwright.config').projects.map(p=>({project:p.name,browser:p.use.browserName}));
   assert.deepEqual(Object.keys(matrix).sort(),['include','project','shard']);
   assert.deepEqual(matrix.project,profiles.map(p=>p.project));
-  assert.deepEqual(matrix.shard,[1,2,3,4]);assert.deepEqual(matrix.include,profiles);
+  const shards = fullWorkflowShards(matrix);
+  assert.deepEqual(shards,[1,2,3,4]);assert.deepEqual(matrix.include,profiles);
   // Include only adds the correct browser to each project/shard combination;
   // it must not replace the Cartesian axes with standalone profile rows.
-  const rows=matrix.project.flatMap(project=>matrix.shard.map(shard=>({...matrix.include.find(p=>p.project===project),shard})));
+  const rows=matrix.project.flatMap(project=>shards.map(shard=>({...matrix.include.find(p=>p.project===project),shard})));
   assert.equal(rows.length,12);assert.ok(rows.every(row=>row.browser));
   assert.equal(browser.strategy['fail-fast'],false);assert.equal(browser['timeout-minutes'],90);
   assert.equal(browser.env.BW_UI_WORKERS,'1');
   assert.equal(browser.if,"needs.scope.outputs.ui == 'true'");assert.equal(browser.needs,'scope');
   const verify=browser.steps.find(s=>s.name==='Verify every selected suite in this profile');
-  assert.equal(verify.run,'node test/browser-shard.js ${{ matrix.project }} ${{ matrix.shard }}/4');
+  assert.match(verify.run,/test\/browser-shard\.js .*contains\(fromJSON\(needs\.scope\.outputs\.shards/);
   const evidence=browser.steps.find(s=>s.name==='Retain profile evidence');
   assert.equal(evidence.if,'always()');assert.equal(evidence.with.name,'browser-${{ matrix.project }}-${{ matrix.shard }}');
   const names=rows.map(row=>evidence.with.name.replace('${{ matrix.project }}',row.project).replace('${{ matrix.shard }}',row.shard));
   assert.equal(new Set(names).size,12);
   assert.deepEqual(build.needs,['scope','core','browser']);
-  const gate=build.steps.find(s=>s.run==='node game/test/release-gate.js');
+  const gate=build.steps.find(s=>s.name==='Require scope, core and every selected browser profile');
   assert.equal(gate.env.BW_SCOPE_RESULT,'${{ needs.scope.result }}');
   assert.equal(gate.env.BW_BROWSER_RESULT,'${{ needs.browser.result }}');
   assert.equal(gate.env.BW_CORE_RESULT,'${{ needs.core.result }}');
@@ -407,7 +422,7 @@ test('painted session requires a matching active main push and retains full core
       if(args[0]==='rev-parse')return candidate;
       if(args[0]==='cat-file' && noComparison)throw Error('missing comparison');
       if(args[0]==='diff')return (args[4]===previous||args[4]===expectedBase?delta:[]).join('\0')+'\0';
-      if(args[0]==='show')return args[1].endsWith('package-lock.json')?lock:packageBefore;
+      if(args[0]==='show')return args[1]==='-s'?'':args[1].endsWith('package-lock.json')?lock:packageBefore;
       return '';
     },
   });
@@ -552,14 +567,21 @@ test('actual discovery retains full long flows and all projects; smoke stays bou
   assert.ok(full.length>music.length);assert.ok(full.every(t=>full.filter(c=>c.project===t.project).length===full.length/3));
 });
 
+function fullWorkflowShards(matrix) {
+  const fallback = matrix.shard.match(/^\$\{\{ fromJSON\(needs\.scope\.outputs\.shards \|\| '(\[[\d,]+\])'\) \}\}$/);
+  assert.ok(fallback, 'The browser matrix uses the verification plan with a full fallback.');
+  return JSON.parse(fallback[1]);
+}
+
 test('actual required shard discovery is disjoint and exactly preserves the full inventory',t=>{
   const browser=require('yaml').parse(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8')).jobs.browser;
   const {matrix}=browser.strategy,workers=browser.env.BW_UI_WORKERS;
+  const shards=fullWorkflowShards(matrix);
   const full=listSuites(ALL_SUITES,{workers}),key=c=>JSON.stringify([c.project,c.file,c.title]);
   const expected=full.map(key).sort();assert.equal(new Set(expected).size,expected.length);
   const combined=[];
   for(const project of matrix.project){
-    const discovered=matrix.shard.map(shard=>listSuites(ALL_SUITES,{project,shard:shard+'/'+matrix.shard.length,workers,workflowShard:true}));
+    const discovered=shards.map(shard=>listSuites(ALL_SUITES,{project,shard:shard+'/'+shards.length,workers,workflowShard:true}));
     const sets=discovered.map(cases=>new Set(cases.map(key)));
     assert.ok(sets.every(set=>set.size>0));
     for(let i=0;i<sets.length;i++)for(let j=i+1;j<sets.length;j++)

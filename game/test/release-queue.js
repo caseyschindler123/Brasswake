@@ -4,6 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { publishedSource, isSHA } = require('./deployment-baseline');
+const { readVerified, rollbackFiles, saveSourcesHash, trailer } = require('./release-verification');
 
 const prefix = 'refs/brasswake/';
 const activeRef = prefix + 'active';
@@ -136,18 +137,33 @@ function activate(result, previous) {
   catch (error) { discardWorktree(result.folder, result.candidate); throw error; }
   return result;
 }
-function prepare(base, live, shas) {
+function markMode(result, mode, extra = '') {
+  git('-C', result.folder, 'commit', '--allow-empty', '-m', 'Select Brasswake publication mode',
+    '-m', 'Brasswake-Mode: ' + mode + extra);
+  result.candidate = git('-C', result.folder, 'rev-parse', 'HEAD');
+}
+function prepare(base, live, shas, mode) {
   assert(!lookup(activeRef), 'A batch is already active. Resume it first.');
   assert(git('rev-parse', 'origin/main') === exact(base), 'Main moved. Show a fresh inventory.');
   assert(ancestor(exact(live), base), 'Invalid live baseline.');
   const items = orderedSelection(shas, base);
+  assert(!mode || ['quick', 'full'].includes(mode), 'Choose quick or full verification.');
   const result = { base, live, parent: base, ...assemble(base, items), items, repairs: [] };
+  if (mode) {
+    result.mode = mode;
+    result.owner = process.env.CODEX_THREAD_ID;
+    try { markMode(result, mode); }
+    catch (error) { discardWorktree(result.folder, result.candidate); throw error; }
+  }
   return activate(result, zero);
 }
 function getActive(sha) {
   const active = record(activeRef);
   assert(active && active.candidate === exact(sha), 'Active candidate changed. Inspect the batch.');
   return active;
+}
+function assertReleaseOwner(batch, owner) {
+  assert(!batch.owner || batch.owner === owner, 'Resume this release in its owning chat.');
 }
 function refresh() { git('fetch', '--no-tags', 'origin', 'refs/heads/main:refs/remotes/origin/main'); }
 function repair(sha, fixes) {
@@ -165,7 +181,11 @@ function repair(sha, fixes) {
     throw Error('The repair has no CI-triggering change. Inspect the failed run before retrying.');
   }
   git('-C', patch.folder, 'commit', '--allow-empty', '-m', 'Verify repairs against the selected Brasswake batch',
-    '-m', 'Brasswake-Batch-Base: ' + active.base + '\nBrasswake-Batch-Live: ' + active.live);
+    '-m', 'Brasswake-Batch-Base: ' + active.base + '\nBrasswake-Batch-Live: ' + active.live +
+      (active.mode ? '\nBrasswake-Mode: ' + active.mode : '') +
+      (active.restore ? '\nBrasswake-Restore: ' + active.restore + '\nBrasswake-Recovery-Live: ' + active.live +
+        '\nBrasswake-Recovery-Manifest: ' + active.manifestSha256 +
+        '\nBrasswake-Recovery-Worker: ' + active.workerSha256 : ''));
   patch.candidate = git('-C', patch.folder, 'rev-parse', 'HEAD');
   git('update-ref', prefix + 'attempts/' + sha, oid);
   const result = activate({ ...active, previous: sha, pushStarted: false, parent: sha, ...patch, repairs: [...active.repairs, ...fixes] }, oid);
@@ -207,7 +227,8 @@ function abandon(sha) {
 }
 function complete(batch, evidence) {
   const done = tag(batch.candidate, { candidate: batch.candidate, ...evidence });
-  const updates = ['start', 'delete ' + activeRef + ' ' + batch.oid];
+  const updates = ['start', 'delete ' + activeRef + ' ' + batch.oid,
+    'create ' + prefix + 'finished/' + batch.candidate + ' ' + done];
   for (const item of batch.items) {
     updates.push('delete ' + prefix + 'ready/' + item.sha + ' ' + item.oid,
       'create ' + prefix + 'done/' + item.sha + ' ' + done);
@@ -229,10 +250,44 @@ function activeReleases() {
   return ['queued', 'in_progress', 'pending', 'waiting', 'requested'].flatMap(status =>
     gh('run', 'list', '--workflow', 'pages.yml', '--branch', 'main', '--status', status, '--limit', '100',
       '--json', 'event,status,url,displayTitle').filter(run => run.event === 'push' ||
-        (run.event === 'workflow_dispatch' && run.displayTitle !== 'Validate Brasswake without publication')));
+        (run.event === 'workflow_dispatch' && !run.displayTitle.startsWith('Validate Brasswake without publication'))));
 }
 function requireIdle(runs) {
   assert(!runs.length, 'Release already underway. Wait for ' + runs.map(run => run.url).join(', '));
+}
+async function rollback(base, live, owner) {
+  refresh();
+  assert(owner, 'Run rollback in its owning release chat.');
+  const active = record(activeRef);
+  if (active) {
+    assert(active.mode === 'rollback' && active.owner === owner && active.base === base && active.live === live,
+      'A batch is already active. Resume its owner.');
+    assert((await publishedSource()).commit === live || git('rev-parse', 'origin/main') === active.candidate,
+      'Live changed. Review the recovery baseline.');
+    return push(active.candidate);
+  }
+  requireIdle(activeReleases());
+  assert(git('rev-parse', 'origin/main') === exact(base) && (await publishedSource()).commit === exact(live),
+    'Main or live changed. Refresh the inventory.');
+  assert(ancestor(live, base) && lines(git('diff', '--name-only', live, base)).every(file => /\.md$/i.test(file)),
+    'Main has unpublished changes. Reconcile them before recovery.');
+  const receipt = readVerified();
+  assert(receipt, 'Complete the first fully verified playable release before using rollback.');
+  const paths = rollbackFiles(receipt.commit, live);
+  assert(receipt.saveSourcesSha256 === saveSourcesHash(live), 'The published build changed save or packaging sources.');
+  const result = { base, live, parent: base, ...assemble(base, []), mode: 'rollback', owner, items: [], repairs: [],
+    restore: receipt.commit, manifestSha256: receipt.manifestSha256, workerSha256: receipt.workerSha256 };
+  try {
+    command('git', ['-C', result.folder, '--literal-pathspecs', 'restore', '--source=' + receipt.commit,
+      '--staged', '--worktree', '--pathspec-from-file=-', '--pathspec-file-nul'], { input: paths.join('\0') + '\0' });
+    markMode(result, 'rollback', '\nBrasswake-Restore: ' + receipt.commit + '\nBrasswake-Recovery-Live: ' + live +
+      '\nBrasswake-Recovery-Manifest: ' + receipt.manifestSha256 + '\nBrasswake-Recovery-Worker: ' + receipt.workerSha256);
+    refresh();
+    assert(git('rev-parse', 'origin/main') === base && (await publishedSource()).commit === live,
+      'Main or live moved while preparing recovery.');
+  } catch (error) { discardWorktree(result.folder, result.candidate); throw error; }
+  activate(result, zero);
+  return { ...push(result.candidate), restore: receipt.commit };
 }
 function status(batch) {
   const [run] = runsForCandidate(batch.candidate);
@@ -279,13 +334,14 @@ function repairCoverage(before, verified) {
     ancestor(live, exact(verified)), 'Repair coverage must include the original batch and verified live baseline.');
   return 'BW_DIFF_BASE=' + base + '\nBW_BATCH_LIVE_BASE=' + live + '\n';
 }
-function hostedReceipt(run, sha) {
+function hostedReceipt(run, sha, requirePlayable) {
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), 'brasswake-live-receipt-'));
   try {
     command('gh', ['run', 'download', String(run.databaseId), '--name', 'live-verification', '--dir', directory]);
-    const file = path.join(directory, 'work', 'live-release.json');
+    const file = path.join(directory, 'work', requirePlayable ? 'live-playable.json' : 'live-release.json');
     const receipt = JSON.parse(fs.readFileSync(file, 'utf8'));
-    assert(receipt.commit === sha && /^[0-9a-f]{64}$/.test(receipt.htmlSha256), 'Hosted receipt does not match the candidate.');
+    assert(receipt.commit === sha && /^[0-9a-f]{64}$/.test(receipt.htmlSha256) &&
+      (!requirePlayable || receipt.playable === true), 'Hosted receipt does not match the candidate.');
     return receipt;
   } finally { fs.rmSync(directory, { recursive: true, force: true }); }
 }
@@ -295,6 +351,11 @@ async function cli([action, ...args]) {
     case 'ci-base': {
       const env = repairCoverage(process.env.BW_DIFF_BASE, process.env.BW_RELEASE_BASE);
       if (env) fs.appendFileSync(process.env.GITHUB_ENV, env);
+      if (trailer('Mode') === 'quick') {
+        const verified = readVerified();
+        if (verified && ancestor(verified.commit, process.env.BW_RELEASE_BASE))
+          fs.appendFileSync(process.env.GITHUB_ENV, 'BW_FULL_BASE=' + verified.commit + '\n');
+      }
       return { repair: Boolean(env) };
     }
     case 'ready': return ready(args[0], args[1], currentOwner, args.slice(2));
@@ -302,16 +363,31 @@ async function cli([action, ...args]) {
     case 'list': {
       git('fetch', '--no-tags', 'origin');
       const { commit } = await publishedSource();
-      return { ...inventory(git('rev-parse', 'origin/main'), commit), running: activeReleases() };
+      return { ...inventory(git('rev-parse', 'origin/main'), commit), running: activeReleases(), fullyVerified: readVerified() };
     }
+    case 'full-test': {
+      refresh();
+      const sha = exact(args[0] || git('rev-parse', 'origin/main'));
+      assert(ancestor(sha, 'origin/main'), 'Validation requires an exact SHA from fetched main.');
+      return { candidate: sha, dispatch: command('gh', ['workflow', 'run', 'pages.yml', '--ref', 'main',
+        '-f', 'scope=full', '-f', 'publish=false', '-f', 'source=' + sha]) };
+    }
+    case 'rollback': return rollback(args[0], args[1], currentOwner);
     case 'prepare':
       refresh();
       requireIdle(activeReleases());
-      assert((await publishedSource()).commit === args[1], 'Live changed. Refresh the inventory.');
-      return prepare(args[0], args[1], args.slice(2));
+      {
+        const [flag, ...rest] = args;
+        const mode = flag === '--full' ? 'full' : flag === '--quick' ? 'quick' : undefined;
+        assert(!mode || currentOwner, 'Select the publication mode from its owning release chat.');
+        const [base, live, ...shas] = mode ? rest : args;
+        assert((await publishedSource()).commit === live, 'Live changed. Refresh the inventory.');
+        return prepare(base, live, shas, mode);
+      }
     case 'push': {
       refresh();
       const batch = getActive(args[0]);
+      assertReleaseOwner(batch, currentOwner);
       if (git('rev-parse', 'origin/main') !== batch.candidate) {
         requireIdle(activeReleases());
         // After a hosted-only failure, the failed candidate may already be live.
@@ -323,6 +399,22 @@ async function cli([action, ...args]) {
     case 'route': {
       const [sha, job, ...paths] = args;
       return routeFailure(status(getActive(sha)), job, paths);
+    }
+    case 'probe':
+    case 'probe-recover': {
+      const [candidate, repairSha, runId, attempt, jobId] = args;
+      const batch = getActive(candidate);
+      const report = status(batch);
+      assert(report.run && String(report.run.databaseId) === runId && /^\d+$/.test(attempt) &&
+        report.jobs.some(job => String(job.databaseId) === jobId && ['failure', 'timed_out'].includes(job.conclusion)),
+        'Probe requires a failed job from the active candidate run.');
+      assert(git('rev-parse', exact(repairSha) + '^') === candidate, 'Probe repair must be based on the exact candidate.');
+      assert(currentOwner && (currentOwner === batch.owner || (report.handoffs.includes(jobId + '/' + currentOwner) &&
+        batch.items.some(item => item.owner === currentOwner))), 'Only the active release owner or its assigned repair chat can dispatch this probe.');
+      const probe = path.join(git('rev-parse', '--show-toplevel'), 'game', 'test', 'repair-validation.js');
+      assert(fs.existsSync(probe), 'Use a checkout of the active candidate containing the repair probe.');
+      return { probe: command(process.execPath, [probe, action === 'probe' ? 'dispatch' : 'recover',
+        '--candidate', candidate, '--repair', repairSha, '--run', runId, '--attempt', attempt, '--job', jobId]) };
     }
     case 'sent': {
       const [sha, job, owner] = args;
@@ -337,23 +429,32 @@ async function cli([action, ...args]) {
     }
     case 'repair': {
       refresh();
-      const { run, jobs } = status(getActive(args[0]));
+      const batch = getActive(args[0]);
+      assertReleaseOwner(batch, currentOwner);
+      const { run, jobs } = status(batch);
       assert(run && (run.conclusion === 'failure' || jobs.some(job => ['failure','timed_out'].includes(job.conclusion))),
         'A repair requires a failed job on this exact candidate.');
       return repair(args[0], args.slice(1));
     }
-    case 'abandon': refresh(); return abandon(args[0]);
+    case 'abandon':
+      refresh();
+      assertReleaseOwner(getActive(args[0]), currentOwner);
+      return abandon(args[0]);
     case 'finish': {
       refresh();
+      const finished = record(prefix + 'finished/' + exact(args[0]));
+      if (finished) return finished;
       const batch = getActive(args[0]);
+      assertReleaseOwner(batch, currentOwner);
       const { run, jobs } = status(batch);
       const evidence = validateCompletion(batch, run, jobs);
       if (evidence.hosted) {
         // The exact run already exercised the hosted game. Its receipt remains
         // authoritative when a subsequent release is live before this chat resumes.
         let receipt;
-        try { receipt = hostedReceipt(run, batch.candidate); }
+        try { receipt = hostedReceipt(run, batch.candidate, Boolean(batch.mode)); }
         catch (error) {
+          if (batch.mode) throw error;
           receipt = await publishedSource();
           assert(receipt.commit === batch.candidate, 'Cannot confirm the historical hosted receipt: ' + error.message);
         }
@@ -362,7 +463,7 @@ async function cli([action, ...args]) {
       complete(batch, evidence);
       return evidence;
     }
-    default: throw Error('Use ready, adopt, list, prepare, push, status, repair, route, sent, abandon or finish. Read the Brasswake release skill for arguments.');
+    default: throw Error('Use ready, adopt, list, prepare, push, status, repair, probe, probe-recover, route, sent, abandon, finish, full-test or rollback.');
   }
 }
 if (require.main === module) cli(process.argv.slice(2)).then(result => console.log(JSON.stringify(result, null, 2)))

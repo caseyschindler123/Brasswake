@@ -14,7 +14,7 @@ async function publishedSource({ fetchImpl = fetch, verify = verifyRelease } = {
   return verify({ baseURL: site, expectedCommit: metadata.commit, fetchImpl, timeoutMs: 20000 });
 }
 function isAncestor(older, newer) {
-  const result = spawnSync('git', ['merge-base', '--is-ancestor', older, newer], { cwd: root, encoding: 'utf8' });
+  const result = spawnSync('git', ['merge-base', '--is-ancestor', older, newer], { encoding: 'utf8' });
   if (result.status !== 0 && result.status !== 1) throw Error('Cannot establish release ancestry.');
   return result.status === 0;
 }
@@ -35,6 +35,18 @@ if (require.main === module) (async () => {
   if (process.env.GITHUB_SHA && process.env.GITHUB_SHA !== candidate) throw Error('Checkout does not match the requested candidate.');
   if (process.argv.includes('--guard')) {
     const publish = publicationDecision(receipt.commit,candidate,process.env.BW_VERIFIED_BASE);
+    const { trailer, readVerified, rollbackFiles, saveSourcesHash } = require('./release-verification');
+    if (publish && trailer('Mode') === 'rollback') {
+      const target = readVerified();
+      const expectedLive = trailer('Recovery-Live');
+      const remoteHead = execFileSync('git', ['ls-remote', 'origin', 'refs/heads/main'],
+        { cwd: root, encoding: 'utf8' }).split(/\s/)[0];
+      if (remoteHead !== candidate || receipt.commit !== expectedLive || target?.commit !== trailer('Restore') ||
+          target.manifestSha256 !== trailer('Recovery-Manifest') || target.workerSha256 !== trailer('Recovery-Worker') ||
+          target.saveSourcesSha256 !== saveSourcesHash(candidate))
+        throw Error('Recovery baseline moved. Refresh the release inventory.');
+      rollbackFiles(target.commit, expectedLive);
+    }
     if (process.env.GITHUB_OUTPUT) fs.appendFileSync(process.env.GITHUB_OUTPUT,'publish='+publish+'\n');
     console.log(publish ? 'Forward publication matches the verified baseline.' : 'Candidate already published; verify it without republishing.');
   } else if (process.env.GITHUB_ENV) {
@@ -42,4 +54,4 @@ if (require.main === module) (async () => {
   }
   console.log('Verified published baseline: ' + receipt.commit);
 })().catch(error => { console.error(error.message); process.exitCode = 1; });
-module.exports = { publishedSource, assertDeploymentOrder, publicationDecision, isSHA };
+module.exports = { publishedSource, assertDeploymentOrder, publicationDecision, isAncestor, isSHA, site };

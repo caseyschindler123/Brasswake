@@ -3,6 +3,8 @@ const { decodeSelection } = require('./selection-transport');
 /* Missing plans and skipped/failed selected jobs fail closed. */
 function releaseGate({ scope, core, plan, browser, expectedCommit }) {
   return scope === 'success' && core === 'success' && validSelection(plan) &&
+    (!plan.mode || (['quick', 'full', 'rollback'].includes(plan.mode) && plan.candidate === expectedCommit &&
+      (plan.mode === 'quick' ? !plan.release || plan.suites.includes('canary') : plan.tier === 'full'))) &&
     (plan.tier !== 'session' || !expectedCommit || plan.sessionProfile.candidate === expectedCommit) &&
     (plan.ui ? browser === 'success' : browser === 'skipped');
 }

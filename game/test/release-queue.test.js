@@ -5,6 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const queue = require('./release-queue');
+const { readVerified, rollbackFiles, saveSourcesHash, verifiedRef } = require('./release-verification');
 const owner = '00000000-0000-4000-8000-000000000001';
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 
@@ -103,6 +104,53 @@ test('conflicts leave the source checkout intact; an unpushed draft can be relea
   queue.abandon(batch.candidate);
   assert.equal(queue.inventory(base, base).ready.length, 2);
   assert.throws(() => queue.requireIdle([{ url: 'existing-run' }]), /existing-run/);
+});
+
+test('full mode is bound to the first push and preserved across a repair', t => {
+  const { base, commit } = fixture(t);
+  const source = commit('game.txt', 'selected feature');
+  queue.ready(source, 'focused feature check', owner);
+  const batch = queue.prepare(base, base, [source], 'full');
+  const mode = sha => git('show', '-s', '--format=%(trailers:key=Brasswake-Mode,valueonly)', sha);
+  assert.equal(mode(batch.candidate), 'full');
+  assert.equal(git('diff', '--name-only', source, batch.candidate), '');
+  queue.push(batch.candidate);
+  git('switch', '--detach', batch.candidate);
+  const fix = commit('game.txt', 'fixed feature');
+  const repaired = queue.repair(batch.candidate, [fix]);
+  assert.equal(repaired.mode, 'full');
+  assert.equal(mode(repaired.candidate), 'full');
+  assert.equal(repaired.previous, batch.candidate);
+});
+
+test('rollback preserves save source provenance and refuses a changed reader', t => {
+  const { commit } = fixture(t);
+  fs.mkdirSync('game/src', { recursive: true });
+  commit('game/src/game.js', 'old reader');
+  const target = commit('game/src/style.css', 'previous presentation');
+  const live = commit('game/src/style.css', 'new presentation');
+  process.chdir('game');
+  assert.deepEqual(rollbackFiles(target, live), ['game/src/style.css']);
+  assert.equal(saveSourcesHash(target), saveSourcesHash(live));
+  assert.throws(() => rollbackFiles(live, target), /older/);
+  process.chdir('..');
+  const changed = commit('game/src/game.js', 'new reader');
+  assert.notEqual(saveSourcesHash(target), saveSourcesHash(changed));
+  assert.throws(() => rollbackFiles(target, changed), /no proven lossless save\/cache path/);
+});
+
+test('a fully verified remote tag must carry the exact playable and save identities', t => {
+  const { base } = fixture(t);
+  assert.equal(readVerified(), null);
+  const digest = 'a'.repeat(64);
+  const receipt = { commit: base, htmlSha256: digest, version: digest, manifestSha256: digest,
+    workerSha256: digest, saveSourcesSha256: saveSourcesHash(base), run: '42', attempt: '1' };
+  git('tag', '-a', 'brasswake-fully-verified', base, '-m', JSON.stringify(receipt));
+  git('push', 'origin', verifiedRef);
+  const verified = readVerified();
+  const { oid, ...data } = verified;
+  assert.deepEqual(data, receipt);
+  assert.equal(oid, git('rev-parse', verifiedRef));
 });
 
 test('a repair retains source-chat ownership, rejects a stale fix, and advances only the failed batch', t => {

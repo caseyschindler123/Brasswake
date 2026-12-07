@@ -18,10 +18,17 @@ const needsBootstrap = !trackedRules.includes('git bw-release ready');
 const existing = fs.existsSync(bootstrap) && fs.readFileSync(bootstrap, 'utf8');
 if (needsBootstrap && existing && !existing.startsWith(marker)) throw Error('Existing primary AGENTS.override.md needs a manual integration.');
 fs.mkdirSync(target, { recursive: true });
-for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js'])
+for (const file of ['release-queue.js', 'deployment-baseline.js', 'verify-release.js', 'release-verification.js'])
   fs.copyFileSync(path.join(__dirname, file), path.join(target, file));
 fs.mkdirSync(personal, { recursive: true });
-fs.copyFileSync(path.join(root, skill), path.join(personal, 'SKILL.md'));
+const installedSkill = path.join(personal, 'SKILL.md');
+const releaseSkill = fs.readFileSync(path.join(root, skill), 'utf8');
+const localAuthority = fs.existsSync(installedSkill)
+  ? fs.readFileSync(installedSkill, 'utf8').match(/^\*\*Project selection exception\.\*\*[^\r\n]*/m)?.[0]
+  : undefined;
+fs.writeFileSync(installedSkill, localAuthority
+  ? releaseSkill.replace(/^For a multi-chat project, follow the locally installed Coordinator skill\.[^\r\n]*/m, () => localAuthority)
+  : releaseSkill);
 git('config', '--local', 'alias.bw-release', '!node "$(git rev-parse --path-format=absolute --git-common-dir)/brasswake-tools/release-queue.js"');
 if (needsBootstrap) {
   const exclude = path.join(common, 'info', 'exclude');

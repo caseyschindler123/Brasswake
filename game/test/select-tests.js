@@ -103,7 +103,11 @@ function chooseUI(options={}) {
 }
 function selection({ forceFull = false, env = process.env, runGit = git, assertOrder = assertDeploymentOrder, now = Date.now() } = {}) {
   const event = env.GITHUB_EVENT_NAME || 'local';
-  const scope = forceFull ? 'full' : env.BW_VERIFY_SCOPE || 'auto';
+  const mode = event === 'push' && env.CI
+    ? runGit('show', '-s', '--format=%(trailers:key=Brasswake-Mode,valueonly)', 'HEAD').trim()
+    : '';
+  if (mode && !['quick', 'full', 'rollback'].includes(mode)) throw Error('Unknown publication mode.');
+  let scope = forceFull || ['full', 'rollback'].includes(mode) ? 'full' : env.BW_VERIFY_SCOPE || 'auto';
   const publishValue = env.BW_PUBLISH || 'false';
   if (!['true', 'false'].includes(publishValue)) throw Error('Invalid publication request.');
   const options = { event, scope, publish: publishValue === 'true', ref: env.GITHUB_REF || 'refs/heads/main' };
@@ -131,7 +135,8 @@ function selection({ forceFull = false, env = process.env, runGit = git, assertO
       const publishedDelta=collectChanges(coverageBase,undefined,runGit);
       const historical=publishedDelta.filter(isGame);
       currentFiles=[...new Set([...currentFiles,...publishedDelta])];
-      const fixtureDelta=collectChanges(FIXTURE_BASE,undefined,runGit).filter(f=>!isGame(f));
+      const fixtureBase = mode === 'quick' && isSHA(env.BW_FULL_BASE) ? env.BW_FULL_BASE : FIXTURE_BASE;
+      const fixtureDelta=collectChanges(fixtureBase,undefined,runGit).filter(f=>!isGame(f));
       files=[...new Set([...files,...historical,...fixtureDelta])];
       releaseChanged=historical.length>0;
     }
@@ -156,12 +161,15 @@ function selection({ forceFull = false, env = process.env, runGit = git, assertO
     }
   } catch { baselineAvailable = false; releaseChanged = undefined; }
   const candidate = runGit('rev-parse','HEAD').trim();
+  if (mode === 'quick' && (!isSHA(env.BW_FULL_BASE) || currentFiles.some(file =>
+    /^\.github\/|^game\/test\/(?:release-|rollback-|repair-validation|deployment-baseline|scope-policy|select-tests|verify|live|ui-suites|browser-shard|selection-transport)|^game\/(?:build\.js|playwright\.config\.js|package(?:-lock)?\.json)$|^arttools\/(?:check_packed_art|packed_manifest)|^game\/src\/(?:game|shell|offline|service-worker|regional_save|character_worlds|world_progress|dungeon_progress|farm|estates|interiors|mounts|cartography|progression)\./.test(file))))
+    scope = 'full';
   if (coverageBase && publishingEvent && releaseChanged !== false) assertOrder(coverageBase,candidate);
   const alreadyPublished = publishingEvent && coverageBase === candidate &&
     (files.some(isGame) || runtimeChanged || packagingChanged);
-  const normal = { ...options, files, runtimeChanged, packagingChanged, baselineAvailable, releaseChanged, alreadyPublished };
+  const normal = { ...options, scope, files, runtimeChanged, packagingChanged, baselineAvailable, releaseChanged, alreadyPublished };
   const selected = chooseUI(normal);
-  const session = selected.release ? releaseSession({ ...options, ci:env.CI, coverageBase, candidate,
+  const session = selected.release && !mode ? releaseSession({ ...options, ci:env.CI, coverageBase, candidate,
     baselineAvailable, runtimeChanged, packagingChanged, files:currentFiles, now }) : undefined;
   if (session === null)
     return { ...chooseUI({...normal,scope:'full'}), reason:'Session release profile did not match verified scope; complete verification selected.', base, coverageBase, files };
@@ -175,7 +183,9 @@ function selection({ forceFull = false, env = process.env, runGit = git, assertO
         : 'Approved targeted hotfix session: affected core and browser suites, with full hosted verification.',
       sessionProfile:session, base, coverageBase, files:[...new Set([...files,...currentFiles])] };
   }
-  return { ...selected, base, coverageBase, files };
+  if (mode === 'quick' && selected.release && selected.tier === 'focused')
+    selected.suites = normalizeSuites([...selected.suites, 'canary']);
+  return { ...selected, base, coverageBase, files, ...(mode ? { mode, candidate } : {}) };
 }
 function saveSelection(selected) {
   if (!validSelection(selected)) throw Error('Invalid verification selection.');
@@ -184,7 +194,12 @@ function saveSelection(selected) {
   if (process.env.GITHUB_OUTPUT) {
     const outputs = { ui: selected.ui, core: selected.core, release: selected.release, live: selected.live, coverage_base: selected.coverageBase || '',
       suites: JSON.stringify(selected.suites), scenes: JSON.stringify(selected.scenes), scene_profiles: JSON.stringify(selected.sceneProfiles),
-      ui_session_profile: selected.sessionProfile?.id || '', plan: encodeSelection(selected) };
+      ui_session_profile: selected.sessionProfile?.id || '',
+      full: selected.tier === 'full',
+      rollback: selected.mode === 'rollback',
+      shards: selected.mode === 'quick' && selected.tier === 'focused' && selected.suites.length <= 3
+        ? '[1]' : '[1,2,3,4]',
+      plan: encodeSelection(selected) };
     fs.appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(outputs).map(([k,v]) => k + '=' + v).join('\n') + '\n');
   }
 }

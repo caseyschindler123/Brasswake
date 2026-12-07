@@ -57,9 +57,9 @@ function discover(args, project) {
 }
 
 function runShard([project, shard, option, ...extra]) {
-  if (!PROFILES.includes(project) || !/^[1-4]\/4$/.test(shard) ||
+  if (!PROFILES.includes(project) || !/^(?:1\/1|[1-4]\/4)$/.test(shard) ||
       (option !== undefined && option !== '--list') || extra.length) {
-    throw Error('Expected a browser project, a shard from 1/4 to 4/4, and optional --list.');
+    throw Error('Expected a browser project, 1/1 or a shard from 1/4 to 4/4, and optional --list.');
   }
   const args = ['--project=' + project];
   const native = [...args, '--shard=' + shard];
@@ -70,7 +70,7 @@ function runShard([project, shard, option, ...extra]) {
   // Keep the existing split for focused plans, session filters, and any full
   // inventory lacking empirical timings. Every runner for a profile sees the same inputs.
   let partition;
-  if (!process.env.BW_UI_SESSION_PROFILE && suitesFromEnvironment().length === ALL_SUITES.length) {
+  if (shard !== '1/1' && !process.env.BW_UI_SESSION_PROFILE && suitesFromEnvironment().length === ALL_SUITES.length) {
     partition = timedPartition(discover(args, project).cases, project, 4);
   }
   if (!partition) return listOnly ? print(discover(native, project).report) : execute(native);

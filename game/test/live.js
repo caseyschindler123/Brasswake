@@ -29,6 +29,11 @@ async function main() {
       ...(suites ? { BW_LIVE_SUITES: JSON.stringify(suites) } : {}) },
   });
   if (result.error) throw result.error;
+  if (result.status === 0) {
+    const final = await verifyRelease({ baseURL, expectedCommit: commit });
+    if (final.htmlSha256 !== receipt.htmlSha256) throw Error('Hosted HTML changed during browser checks.');
+    fs.writeFileSync('../work/live-playable.json', JSON.stringify({ ...final, playable: true }, null, 2) + '\n');
+  }
   process.exitCode = result.status ?? 1;
 }
 main().catch(error => { console.error(error.message); process.exitCode = 1; });

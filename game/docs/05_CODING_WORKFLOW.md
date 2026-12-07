@@ -1,6 +1,6 @@
 # Automatic coding and release workflow
 
-Use this guide to choose local checks, register verified commits and release Casey's selected batch. The [scope-based testing record](plans/2026-11-25-scope-based-testing-and-dev-mode.md) and [selective batch-release record](plans/2026-12-04-selective-batch-releases.md) preserve implementation evidence. The dated decision log records earlier policies.
+Use this guide to choose local checks, register verified commits and release Casey's selected batch. The [scope-based testing record](plans/2026-11-25-scope-based-testing-and-dev-mode.md), [selective batch-release record](plans/2026-12-04-selective-batch-releases.md) and [release modes and recovery record](plans/2026-12-07-release-modes-and-recovery.md) preserve implementation evidence. The dated decision log records earlier policies.
 
 ## Classify and scope
 
@@ -93,6 +93,8 @@ Call setup commands while no fight/query is active; use `reset(seed)` before pre
 
 Use an isolated branch and worktree for each task. Commit after local checks and register each source SHA, its originating chat, its checks and any prerequisite SHAs with `git bw-release ready`. Work queued in this clone stays available across worktrees and chat restarts. It remains on this machine until Casey approves a batch.
 
+For a multi-chat project, say **“you’re a new coordinator.”** The locally installed Coordinator skill records the personal review and deployment choices before the build. If Casey delegates selection for that project, the Coordinator still displays the inventory and verifies its reviews, prerequisites and holds. Say **“resume coordinating”** with the project name to recover the local record.
+
 A fresh Brasswake chat receiving **deploy** runs `git bw-release list`. Show the verified main and hosted baselines, ready commits and prerequisites, legacy work, and any unpublished commits already on main as described in the [release skill](../../.agents/skills/brasswake-release/SKILL.md). Wait for Casey to select the batch and freeze the exact SHAs before preparation or push. An existing release keeps its owner. The deploy chat follows the exact candidate through CI, routes attributable failures to the originating chats and verifies the outcome. The queue retains held entries. Markdown-only pushes skip Pages. Tooling-only changes validate without publishing unchanged game output.
 
 The queue uses local Git refs under `refs/brasswake/`. Ready refs retain source objects and chat metadata. An atomic active ref records the selection and candidate for recovery. The deploy chat updates main with a normal fast-forward push after checking for a running publisher. An unfinished batch remains visible until its exact CI and applicable hosted checks pass. Repair pushes retain the original batch and live baselines so a test-only repair still exercises the selected batch. Private chat IDs stay in the local refs.
@@ -101,7 +103,18 @@ From a checkout containing the queue, run `node game/test/install-release-queue.
 
 ### Verification and release records
 
-CI verifies the live baseline, executes selected core/build and browser checks in all required profiles with zero retries, and enforces the aggregate. Nightly/manual full validation never publishes by default; explicit manual publication requires full checks on main. Preserve the fresh baseline/ancestry guard, cumulative unpublished game coverage and exact hosted commit/HTML checks. A stale/divergent candidate cannot publish.
+| Say in the release chat | Result |
+| --- | --- |
+| **Deploy** | Select the ready batch for the usual Pages URL. Run packed art, build integrity, affected checks and the browser save/reload canary. Use full coverage for unfamiliar changes, infrastructure and persistence changes or a missing fully verified baseline. |
+| **Full test** | Run the complete suite against an exact main SHA. This Actions run has no publication step. |
+| **Release** | Select the ready batch and require the full suite before publication. Use this for a public or store build. |
+| **Rollback** | Use the latest fully verified playable build after checking the displayed main and live SHAs. Pages publishes the recovery as a new forward commit after its compatibility and full checks pass. |
+
+CI stores the selected mode in the candidate and keeps it through repairs. Narrow quick checks use one job per profile. Broader focused checks and full verification use four shards per profile so longer cases can run in parallel. The aggregate runs before the Pages guard and checks the exact SHA and scope. Repairs and unpublished changes since verified live remain part of coverage.
+
+The overnight schedule pins the current hosted game SHA and runs the complete suite. It verifies the same hosted build after the aggregate and retains the evidence in Actions. If a deployment supersedes that SHA, the overnight run cannot publish or restore anything. The fully verified tag records the last passing playable commit, HTML and offline-package hashes, and the Actions run/attempt. A full release can advance the same tag. The first qualifying run seeds it.
+
+Recovery validates current main and live again immediately before publishing and reproduces the verified package. The automatic recovery supports reviewed presentation changes whose save and service-worker code remain identical. It exercises a failed and completed offline update and verifies that the saved character survives browser restarts. If gameplay, save or worker changes make compatibility uncertain, use a reviewed forward repair. An older downloaded copy continues to work offline until the player connects and finishes the update.
 
 Hosted smoke always runs for game publication, with affected audio/battle/arrival checks; current changed-asset releases retain the complete offline download/reopen/restore flow. A cheaper same-path offline check is not activated without equivalent evidence. Full/risky plans retain all hosted flows. A missing standalone hosted scope defaults to all; malformed scope fails closed. Reuse successful CI hosted evidence rather than running duplicate independent flows.
 
@@ -116,6 +129,8 @@ Report classification, outcome, actual checks, commit/local status, applicable d
 Before delegating, give the worker a concrete deliverable, owned files, relevant context and a stopping condition. Start with one worker and add another only for separate work with a clear benefit. Keep write ownership distinct. Review and integrate the result. The main agent owns the classification, acceptance criteria, final diff and release follow-through.
 
 ## Decision log
+
+- 2026-12-07. Casey chose a focused deployment route for iterations, full validation on demand, and a full gate before public release. Overnight validation records fully verified playable builds. Recovery remains an explicit release-owner action with save and offline compatibility evidence.
 
 - 2026-12-04: Casey chose local commits after testing, explicit batch selection in a fresh deploy chat, parallel CI on the combined candidate and failure handoffs to the originating chats. The deploy chat owns integration and hosted verification. This supersedes the automatic per-task publication rule.
 
