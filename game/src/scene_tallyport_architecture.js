@@ -666,18 +666,20 @@
         front=Math.max(front,depth(mix(s.a,s.b,(dx-a)/(b-a))));
       }return front;
     }
-    // Capture just the pixels behind one obstruction. Blending this capture back
-    // over the finished wall fades all of its plaster, trim and windows together.
+    // Fade each obstruction as a unit so its plaster, trim and windows agree.
     function reveal(g,draw,focus,box){
-      if(!focus||!focus.transparency||!box||!g.getTransform||g.canvas.width<2){draw(g);return;}
+      if(!focus||!box||!g.getTransform||g.canvas.width<2){draw(g);return;}
       const {x,y,r,transparency}=focus;
       const m=g.getTransform(),scale=m.a;
-      if(x+r<=box[0]||x-r>=box[2]||y+r<=box[1]||y-r>=box[3]){draw(g);return;}
-      const centerX=x*scale+m.e,centerY=y*scale+m.f,clipRadius=r*scale+1;
-      const x0=Math.max(0,Math.floor(centerX-clipRadius));
-      const y0=Math.max(0,Math.floor(centerY-clipRadius));
-      const x1=Math.min(g.canvas.width,Math.ceil(centerX+clipRadius));
-      const y1=Math.min(g.canvas.height,Math.ceil(centerY+clipRadius));
+      // Use the same obstruction raster at every opacity and radius setting.
+      // Include the maximum Settings radius and two pixels for antialiasing.
+      const pad=2,reach=Math.max(64,r)+pad;
+      if(x+reach<=box[0]||x-reach>=box[2]||y+reach<=box[1]||y-reach>=box[3]){draw(g);return;}
+      const centerX=x*scale+m.e,centerY=y*scale+m.f,radius=r*scale;
+      const x0=Math.max(0,Math.floor((box[0]-pad)*scale+m.e));
+      const y0=Math.max(0,Math.floor((box[1]-pad)*scale+m.f));
+      const x1=Math.min(g.canvas.width,Math.ceil((box[2]+pad)*scale+m.e));
+      const y1=Math.min(g.canvas.height,Math.ceil((box[3]+pad)*scale+m.f));
       const w=x1-x0,h=y1-y0;
       if(w<=0||h<=0){draw(g);return;}
       revealLayer ||= mk(1,1);
@@ -687,8 +689,8 @@
         trimShells();
       }
       const q=revealLayer.getContext('2d'),cx=centerX-x0,cy=centerY-y0;
-      // Rasterize the foreground inside the reveal rectangle. Only that
-      // rectangle needs masking, and the live town canvas stays write-only.
+      // Paint the whole visible bay once. An inverse clip on the live canvas
+      // can change texture sampling even past the edge of the reveal.
       q.clearRect(0,0,w,h);
       q.save();
       q.beginPath();q.rect(0,0,w,h);q.clip();
@@ -697,18 +699,12 @@
       q.imageSmoothingQuality=g.imageSmoothingQuality;
       draw(q);
       q.restore();
-      const brush=q.createRadialGradient(cx,cy,r*scale*.60,cx,cy,r*scale);
-      brush.addColorStop(0,'rgba(0,0,0,'+transparency+')');brush.addColorStop(1,'transparent');
-      q.save();q.globalCompositeOperation='destination-out';q.fillStyle=brush;q.fillRect(0,0,w,h);q.restore();
-      g.save();
-      g.setTransform(1,0,0,1,0,0);
-      const circle=new Path2D();circle.arc(centerX,centerY,clipRadius,0,Math.PI*2);
-      const outside=new Path2D();outside.rect(0,0,g.canvas.width,g.canvas.height);outside.addPath(circle);
-      g.clip(outside,'evenodd');
-      g.setTransform(m);
-      draw(g);
-      g.restore();
-      g.save();g.setTransform(1,0,0,1,0,0);g.clip(circle);
+      if(transparency&&cx+radius>0&&cx-radius<w&&cy+radius>0&&cy-radius<h){
+        const brush=q.createRadialGradient(cx,cy,radius*.60,cx,cy,radius);
+        brush.addColorStop(0,'rgba(0,0,0,'+transparency+')');brush.addColorStop(1,'transparent');
+        q.save();q.globalCompositeOperation='destination-out';q.fillStyle=brush;q.fillRect(0,0,w,h);q.restore();
+      }
+      g.save();g.setTransform(1,0,0,1,0,0);
       g.drawImage(revealLayer,0,0,w,h,x0,y0,w,h);g.restore();
     }
     function shellOverlap(item,origin,scale,edges,focus,base){
