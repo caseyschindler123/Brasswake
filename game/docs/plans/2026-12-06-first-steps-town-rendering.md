@@ -1,5 +1,7 @@
 # First Steps town movement and rendering
 
+Completed and published December 7, 2026 UTC. [First Steps release record](../RELEASE_HISTORY.md#first-steps)
+
 - Base `cad86c7`
 - Owner Town Movement & Rendering
 - Local handoff through the Brasswake release queue
@@ -58,4 +60,4 @@ The joystick checks ran the normal movement step for thirty 1/60-second steps pe
 
 ### Local checks
 
-The final build passed 59 focused Node tests, eight phone Chromium tests, and two phone WebKit tests. The browser checks covered circular reveals, live window occlusion, crossing real doors, camera alignment, terrain blends, and walking all eight headings. The terrain pixel hashes matched exactly at the eight sampled arrival chunks. The motion recordings and the 390×720, 844×390, and 1280×800 captures were reviewed locally. The eight-town timing run uses desktop Edge, with phone dimensions supplied by the fixture. Physical phone performance and the integrated release are Coordinator coverage.
+The final build passed 59 focused Node tests, eight phone Chromium tests, and two phone WebKit tests. The browser checks covered circular reveals, live window occlusion, crossing real doors, camera alignment, terrain blends, and walking all eight headings. The terrain pixel hashes matched exactly at the eight sampled arrival chunks. The motion recordings and the 390×720, 844×390, and 1280×800 captures were reviewed locally. The eight-town timing run uses desktop Edge, with phone dimensions supplied by the fixture. Physical phone performance remains unverified.

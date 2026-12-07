@@ -1,5 +1,7 @@
 # First Steps occupied floors and foreground roofs
 
+Completed and published December 7, 2026 UTC. [First Steps release record](../RELEASE_HISTORY.md#first-steps)
+
 Based on integrated commit `86a68bb`. Review references include gallery floors 062, 104, 125, and 197, apartment floor 166, and partial roof coverage in floors 046 and 112.
 
 ## Render changes

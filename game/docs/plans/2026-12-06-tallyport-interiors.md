@@ -1,6 +1,6 @@
 # Tallyport interior furnishing pilot
 
-Status: local pilot for Coordinator review. Integrated base: `7b2a6fe`.
+Completed and published December 7, 2026 UTC. [First Steps release record](../RELEASE_HISTORY.md#first-steps)
 
 The scope covers 18 measured ground floors, five upper floors, the Counting House cellar, and Tallyport's architect. The named second-floor rooms and cellar keep their existing stair transitions. Unmeasured player-estate interiors use their saved furniture.
 
@@ -13,7 +13,7 @@ The scope covers 18 measured ground floors, five upper floors, the Counting Hous
 - [x] Verify core tests, the bank and dojo tutorial scenarios, and the 32 MiB measured-building cache limit.
 - [x] Capture the review revision from within the bank, pilots’ loft, inn and harbour workplaces. Pair all eight chair headings with an empty and occupied view.
 - [ ] Coordinator review of the pilot and the live captures.
-- [ ] All-world expansion, after approval.
+- [x] The [regional interiors plan](2026-12-06-world-interiors.md) records the wider rollout.
 
 The review revision adds workstations and document storage in the bank and harbour buildings, a chart and instrument work area in the loft, cargo groupings in both stores, and occupied and empty seating at the tavern and card room. Sconces and rugs leave the physical footprint intact. Desk chairs share the existing reservation, and their backs sort separately.
 

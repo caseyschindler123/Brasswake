@@ -4,6 +4,15 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## First Steps
+
+Published December 7, 2026 UTC at commit `a21c46e38fb094f3a4771a5a4beb0561d512550f`. Hosted verification completed at 07:49:17 UTC. The public receipt and independently fetched HTML matched SHA-256 `5b33e0f992461cbed4b8d4470a80c5772315c3d682e671d1a96eabcb8dd64cad`. [GitHub Actions run 47758522089](https://github.com/caseyschindler123/Brasswake/actions/runs/47758522089)
+
+- Scope, core, build, all 12 browser jobs and Pages passed on the successful attempt. All eight hosted checks passed on the same commit, including the rescue through the visible dojo flow, battle SQL, audio controls and offline cold reopen with save restoration.
+- First Steps brings the diagonal Marigold crossing, the cargo query, the painted dojo demonstration and the independent dummy exercise into one guided sequence. The guided return teaches a single alphabetical sort and awards the four starter techniques. The entrance guardian uses the selection forms taught that day. Creation keeps the name field in view during keyboard edits and uses consistent hairstyle labels across skin tones. [Creation and hair](plans/2026-12-06-first-steps-creation-hair.md), [Marigold and wayfinding](plans/2026-12-06-first-steps-marigold.md), [SQL lessons](plans/2026-12-06-first-steps-sql.md), [Guided dojo return](plans/2026-12-06-first-steps-guided-return.md), [Sparring animation](plans/2026-12-06-first-steps-npc-animation.md)
+- The release adds paved-wall clearance for routes and conversation, steadier town rendering, restored gallery depth, and furnished regional interiors. The eight interactive map charts sit on reachable wall planes. Local interior review covered the Tallyport pilot and all 198 remaining regional floors. [Placement and collision](plans/2026-12-06-first-steps-world-placement.md), [Town movement and rendering](plans/2026-12-06-first-steps-town-rendering.md), [Terrain and actor performance](plans/2026-12-06-first-steps-town-performance-followup.md), [Occupied floors and roof sightlines](plans/2026-12-06-first-steps-occupied-floors.md), [Tallyport furnishing pilot](plans/2026-12-06-tallyport-interiors.md), [Regional interiors](plans/2026-12-06-world-interiors.md)
+- Phone checks used browser emulation. Native iPhone keyboard behavior, installed Home Screen behavior and physical-device performance remain unverified. Browser timing samples still show cold-frame spikes. Sustained 60 fps remains unverified.
+
 ## Regional towns, households, dungeons and creature motion
 
 Published December 6, 2026. The release is `cd398a2af36725bfbe6f4022e020a638c2cef1d0`. The served HTML matched SHA-256 `8c0fc510948829011c1446d30267540788f884b9f9ff8642229c03c5d61d8e9e` at 17:31:28 UTC. Hosted verification completed at 17:35:04 UTC. [GitHub Actions run 47672223587](https://github.com/caseyschindler123/Brasswake/actions/runs/47672223587)

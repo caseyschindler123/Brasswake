@@ -1,6 +1,6 @@
 # First Steps world placement and collision
 
-Status: Local implementation for the coordinated First Steps release.
+Completed and published December 7, 2026 UTC. [First Steps release record](../RELEASE_HISTORY.md#first-steps)
 
 ## Scope
 
@@ -47,4 +47,4 @@ The local wall index records both directions of each blocked paved link. Surface
 
 Contact checks the wall geometry along the line to each eligible interaction face. A browser regression compares tile-only contact, movement and conversation at the Reedworkers’ Hall courtyard, then checks a nearby open approach.
 
-The Coordinator owns the integrated playthrough and release verification.
+The release record above covers integrated verification.

@@ -1,5 +1,7 @@
 # Worldwide interiors
 
+Completed and published December 7, 2026 UTC. [First Steps release record](../RELEASE_HISTORY.md#first-steps)
+
 The worldwide pass starts from the integrated First Steps revision `6a37ba9`. The Tallyport pilot covers 25 floors, and the second pass covers the other 198. Player-owned rooms stay governed by the player's saved placement and customization. Closed exteriors keep their exterior-only role.
 
 | Scope | Furnishing direction |

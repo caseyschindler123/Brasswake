@@ -1,5 +1,7 @@
 # First Steps town performance follow-up
 
+Completed and published December 7, 2026 UTC. [First Steps release record](../RELEASE_HISTORY.md#first-steps)
+
 The follow-up starts from integrated commit `7b2a6fe`. It depends on the original town rendering change, queued as `0cc12ff`. The normal-game benchmarks use Edge at 844×390 with the visual-test query flag removed.
 
 ## Findings and changes

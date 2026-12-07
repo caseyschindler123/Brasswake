@@ -1,6 +1,6 @@
 # First Steps guided return
 
-Status: planned for the coordinated First Steps release.
+Completed and published December 7, 2026 UTC. [First Steps release record](../RELEASE_HISTORY.md#first-steps)
 
 The required dojo return follows the first weapon sale. The previous mixed pool could ask for arithmetic, aliases, multiple sort keys, or limits before the player had seen those forms.
 

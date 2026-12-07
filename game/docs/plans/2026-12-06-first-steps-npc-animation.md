@@ -1,6 +1,6 @@
 # First Steps NPC combat animation
 
-Status: locally verified. The First Steps Coordinator owns integration and release.
+Completed and published December 7, 2026 UTC. [First Steps release record](../RELEASE_HISTORY.md#first-steps)
 
 - Keep the 24 students' appearance indices independent of the retired fighter sheet. Preserve the three students per dojo, named portraits, tournament indices and guide progression.
 - Play ambient and scored exchanges with the human attack and reaction frames. Choose world facing before projecting the scene, keep the actors' ground positions fixed, and let the existing body and equipment frames supply the weight shift. Use the guard action as a closing salute. The human asset bank has no bow.

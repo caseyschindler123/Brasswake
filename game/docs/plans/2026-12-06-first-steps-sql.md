@@ -1,6 +1,6 @@
 # First Steps SQL and combat training
 
-Status: planned for the coordinated First Steps release.
+Completed and published December 7, 2026 UTC. [First Steps release record](../RELEASE_HISTORY.md#first-steps)
 
 The change spans ship progression, dojo animation, the combat query interface, and recovery of older saves. Missing practice progress can block the guide.
 
@@ -15,7 +15,7 @@ The boat calls openCargoLesson after the Ledger phase. The animation integration
 
 - Core verification and packaging passed with npm run verify -- --defer-ui.
 - Eight focused Chromium checks passed across phone and desktop. The checks covered actual cargo SQL and acknowledgment, the three-turn replayable match, unfinished quiz recovery, and Ledger review through the standard player flow.
-- Reviewed the 390 × 720 and 1280 × 800 sparring captures. The combined boat progression, painted sparring motion, and earned profession journeys remain integration checks.
+- Reviewed the 390 × 720 and 1280 × 800 sparring captures. The release record above covers the integrated checks.
 
 The combined-review correction passed core verification, five cargo browser checks, the earned rescue-to-shore case, and three public-approach dojo checks. The browser checks covered landscape and portrait phones plus desktop. The dojo captures include the starter dummy strike and student contact.
 
