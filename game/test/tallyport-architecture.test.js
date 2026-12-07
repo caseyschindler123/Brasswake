@@ -29,12 +29,14 @@ function paint(id,level,actor) {
     c.getContext=()=>g;
     return c;
   }
-  const runtime=vm.createContext({artVer:1,IMG:{},P:{},performance:{now:()=>1},mk:canvas,
+  const runtime=vm.createContext({T:16,artVer:1,IMG:{},P:{},performance:{now:()=>1},mk:canvas,
     img:file=>({ok:true,im:{file}}),architecturePiece:(_r,name)=>art(name),worldPiece:art,
     venuePiece:name=>({c:art(name)}),artProp:name=>({c:art(name)}),serviceSign:()=>art('sign'),
     hash:(x,y,r)=>((Math.imul(x,733)^Math.imul(y,1931)^Math.imul(r,421))>>>0)%997/997,
     clamp:(v,lo,hi)=>Math.min(hi,Math.max(lo,v))});
-  for(const file of ['buildings','landmark_footprints','measured_floor','tallyport_plan','regional_building_forms','scene_tallyport_architecture','scene_regional_diagonal','scene_roof_weather','scene_town_windows','scene_tallyport_harbour','scene_services'])
+  for(const file of ['buildings','landmark_footprints','measured_floor','tallyport_plan','regional_building_forms',
+    'character_profiles','npc_appearance','furnishing_geometry','scene_regional_interiors','scene_tallyport_architecture',
+    'scene_tallyport_view','scene_regional_diagonal','scene_roof_weather','scene_town_windows','scene_tallyport_harbour','scene_services'])
     vm.runInContext(fs.readFileSync(path.join(folder,file+'.js'),'utf8'),runtime);
   runtime.serviceSign=()=>art('sign');
   const [town,render]=vm.runInContext('[TallyportPlan,tallyArchitectureLayers]',runtime);

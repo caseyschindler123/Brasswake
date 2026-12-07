@@ -183,6 +183,8 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 ## Decision log
 
+- 2026-12-07 — The worldwide furnishing review registers 223 public and stock-residence floors. Modular settings follow room use and keep service approaches open. Cases require a solid wall bay and backed storage that cannot fit becomes a low chest in the existing reservation. [Worldwide furnishing review](plans/2026-12-07-interior-furnishing-pilot.md#worldwide-review)
+
 - 2026-12-07 — The three-room furnishing pilot uses opaque wall faces for bookcase attachment, named support surfaces for portable props and the floor paint pass for regional textiles. The pilot is pending review. [Furnishing pilot](plans/2026-12-07-interior-furnishing-pilot.md)
 
 - 2026-12-06 — The Reedworkers’ Hall courtyard keeps its public walking route through one framed interior opening. The south street door keeps its original address and service key.

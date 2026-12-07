@@ -465,6 +465,25 @@ test('civic upper rooms and cellars keep fitted groups clear of partitions and s
     const tavern=world.blds.find(b=>b.plan?.id==='building-4-337-711');
     if(!tavern.interiorDressing.carpets.some(carpet=>carpet.w*carpet.h>=3.3))
       throw Error('Waystone supper group needs a shared carpet');
+    const workshops=world.blds.filter(b=>b.enter&&b.r>1&&b.slot==='work');
+    for(const workshop of workshops){
+      const dressing=workshop.interiorDressing;
+      const worktops=[...dressing.pieces.map(piece=>[piece.furnishingId,piece]),
+        ...[...dressing.legacyCases.values()].map(chest=>['low-storage-chest',chest])];
+      if(!worktops.some(([id,pose])=>pose.settings?.some(([prop,x,y])=>prop==='drafting-tools'&&
+          BW_FURNISHINGS.placeProp(id,pose,'top',prop,{x,y}))))
+        throw Error('No supported hand tools in '+workshop.name);
+    }
+    const guest=Scene.venues().find(v=>v.building.plan.id==='building-6-591-442'&&v.floor===1);
+    if(!Scene.restoreVenue({v:1,id:guest.id,r:6,f:1}))throw Error('Cannot enter the Glowworm guest floor');
+    const guestPieces=guest.room.blds[0].interiorDressing.pieces;
+    if(!guestPieces.some(piece=>piece.key==='bed'&&piece.sleep?.wall)||
+      !guestPieces.some(piece=>piece.key==='bedside'&&piece.settings.some(([prop])=>prop==='study-lantern')))
+      throw Error('Guest floor needs a wall-backed bed and an illuminated bedside surface');
+    const townhouse=world.blds.find(b=>b.plan?.id==='building-8-275-158').interiorDressing;
+    if(!townhouse.pieces.some(piece=>piece.key==='reader'||piece.key==='tea')||
+      ![...townhouse.legacyCases.values()].some(piece=>piece.domestic))
+      throw Error('The townhouse needs a reading group and one retired duplicate table');
     return results;
   });
   expect(summary.every(r=>r.complete&&r.valid&&(r.carpets>0||r.audience.length)),JSON.stringify(summary)).toBe(true);

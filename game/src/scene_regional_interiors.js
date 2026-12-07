@@ -23,7 +23,7 @@
     cottage: [['chest','settle'],'painting',null],
   };
   const regionalUpperByUse = {
-    tavern: [['bed','chest','tea'],'painting','rug'],
+    tavern: [['bed','bedside','chest'],'painting','rug'],
     healer: [['cabinet','bench','chest'],'painting','runner'],
     bank: [['vaultStack','reader','archive','vault','mapChest'],'chart','runner'],
     dojo: [['cabinet','desk','bench'],'chart','runner'],
@@ -38,6 +38,25 @@
     [['trade','gear','mapChest','reader','hearth','gear','bench'],'chart','rug'],
     [['reader','archive','vault','mapChest','archive','desk'],'chart','runner'],
   ];
+  const regionalCivicGround = {
+    2:[['trade','cargo','bench','chest'],'painting',null],
+    3:[['trade','desk','cabinet','bench'],'chart','runner'],
+    4:[['gear','settle','bench','chest'],'chart','rug'],
+    5:[['trade','vault','cabinet','desk'],'chart',null],
+    6:[['reader','cabinet','cart','mapChest'],'chart','runner'],
+    7:[['chartTable','hearth','settle','gear'],'chart','rug'],
+  };
+  const civicGroundPurpose=['','Exchange cargo and record harbour traffic','Sort and bundle marsh reeds',
+    'Weigh and register fleece lots','Rest between crossings and repair harness','Receive and secure ore samples',
+    'Receive readers and move the collections','Warm travellers and record the weather','Receive petitions and hear the council'];
+  const roomPurpose={bank:'Count deposits and consult account records',casino:'Play cards and wait for an open seat',
+    guild:'Register company work and review the rolls',palace:'Receive petitions and hear the council',
+    tavern:'Eat supper and sit by the fire',inn:'Receive travellers and serve meals',work:'Work at trade benches and sort tools',
+    shop:'Consult samples and sort stock',healer:'Treat patients and prepare supplies',dojo:'Train and consult lesson notes',
+    stable:'Tend horses and store tack',cartographer:'Read route charts and consult maps',architect:'Review building plans and survey notes',
+    temple:'Gather for services and read in quiet',warehouse:'Receive and tally freight',house:'Rest and work at home',cottage:'Rest and store household goods'};
+  const upperPurpose={tavern:'Prepare a room for an overnight guest',healer:'Rest and tend patients',
+    bank:'Check stored ledgers and secure deposits',dojo:'Copy lessons and store training equipment',casino:'Read the tables and wait to play'};
   const regionalHomeDesigns = [
     [['chest','tea'],'painting','rug'], [['settle','cabinet'],'chart',null],
     [['bed','chest'],'painting','runner'], [['tea','bench'],'painting',null],
@@ -57,6 +76,7 @@
   // metres, width and depth of physical furniture in tiles.
   const regionalInteriorPieces = {
     desk:[12,1.35,1.24,.82,.72], cabinet:[19,.85,1.62,.77,.47],
+    bedside:[13,.94,.95,.76,.62],
     trade:[0,1.34,1.28,.85,.74], bookbinder:[27,1.34,1.28,.85,.74],
     dining:[10,1.46,1.21,.86,.78], tea:[13,1.14,1.07,.82,.77],
     chartTable:[8,1.43,1.30,.88,.79], bed:[14,1.24,1.66,.82,.89],
@@ -73,6 +93,7 @@
   // These reference points describe where the intentional clusters belong.
   // The fitter can slide a piece within the same room to keep a route clear.
   const regionalFeatureAnchors = {
+    'civic-3:1': [[4,1],[2,1],[5.5,.13],[5,1],[7,1]],
     'civic-6:1': [[4,2],[2.5,.13],[3.5,.13],[7.5,.13],[6,10],[7,3],[2,9]],
     'civic-7:1': [[5,8],[1,3],[7,8],[4,8],null,[6,10],[3,7]],
     'bank-3:-1': [[3,1],[3,3],[5,1],[7,4],[8,3]],
@@ -82,6 +103,7 @@
 
   function regionalInteriorDesign(b, venue) {
     if (venue) return regionalUpperByUse[venue.type] || regionalCivicUpper[b.r];
+    if(b.slot==='civic'&&regionalCivicGround[b.r])return regionalCivicGround[b.r];
     if (regionalCityShops[b.name]) return regionalCityShops[b.name];
     if (b.name === 'City Workshop') {
       const crafts = ['bookbinder','trade','desk','cargo','chartTable','cabinet'];
@@ -97,10 +119,41 @@
     return {key, art:image, width, height, span, depth};
   }
 
+  function furnishingSettingsFor(use, id, variant=0) {
+    const compact=id==='compact-table';
+    if(use==='chart')return compact?[['map',0,0]]:[['navigation-chart',-.21,0],['desk-compass',.48,-.13]];
+    if(use==='dining')return compact?(variant%2?[['meal',0,0]]:[['cup',-.12,.04]]):
+      variant%3===0?[['meal',-.22,.03],['cup',.24,-.14]]:
+      variant%3===1?[['plate',.04,.04],['cup',.46,.02]]:[];
+    if(use==='tea')return variant%2?[['cup',-.15,.02],['cup',.19,-.10]]:[['book-open',-.04,0]];
+    if(use==='bedside')return variant%2?[['study-lantern',-.20,-.08],['book-open',.12,.06]]:
+      [['study-lantern',-.19,-.08],['cup',.14,.06]];
+    if(use==='work')return compact?[['drafting-tools',0,0]]:
+      variant%2?[['drafting-tools',-.31,.11],['ink-parchment',.30,-.06]]:[['drafting-tools',.07,.04]];
+    if(use==='copy')return compact?[['ink-parchment',0,0]]:
+      [['ink-parchment',-.15,.04],['book-open',.34,-.07],['study-lantern',-.49,-.19]];
+    if(use==='study')return compact||variant%2?[['book-open',-.02,.08]]:
+      [['book-open',-.28,.02],['rolled-chart',.39,-.11]];
+    if(use==='empty')return [];
+    return compact||variant%2?[['ink-parchment',-.01,.04]]:
+      [['book-open',-.25,.10],['ink-parchment',.27,-.11]];
+  }
+
+  function regionalTableUse(key, b) {
+    if(key==='bedside')return 'bedside';
+    if(key==='chartTable')return 'chart';
+    if(key==='tea'||key==='dining'||key==='council')return key==='council'?'records':key;
+    if(key==='reader')return 'study';
+    return b.cartographer?'chart':b.slot==='healer'?'study':'records';
+  }
+
   function fitRegionalInterior(m, b, room=b, venue=null) {
     if (b.r===1 || !b.enter || b.home || b.measured || room.interiorDressing) return;
     const [uses,frame,rug] = regionalInteriorDesign(b,venue);
+    const purpose=venue?(upperPurpose[venue.type]||venue.name):
+      b.slot==='civic'?civicGroundPurpose[b.r]:roomPurpose[b.cartographer?'cartographer':b.slot];
     const {w,h} = room;
+    const original=room.furniture||[];
     const cell=(x,y)=>(room.y+y)*m.w+room.x+x;
     const forbidden=new Set((room.furniture||[]).map(f=>cell(Math.floor(f.x),Math.floor(f.y))));
     for(const p of m.reserved||[]) forbidden.add(p);
@@ -124,18 +177,17 @@
       if(floor(x,y)&&m.occ.get(cell(x,y))?.solid)staff.push([x,y]);
     }
     const approaches=(seen,[x,y])=>chartSteps.some(([dx,dy])=>seen.has(cell(x+dx,y+dy))&&step(x+dx,y+dy,x,y));
-    const roof=regionalShape(room), lots=[];
+    const roof=regionalShape(room), lots=[], legacyCases=new Map(), legacyTables=new Map();
     const archivePilot=b.plan.id==='civic-6'&&venue?.floor===1;
     const tavernPilot=b.r===4&&b.slot==='tavern'&&!venue;
-    const isPilot=archivePilot||tavernPilot;
-    const opaqueBays=archivePilot?roof.bays.filter(bay=>!bay.front&&!bay.door&&!bay.passage):[];
-    function addArchiveCase(piece,target,caseStock){
-      const id='wall-bookcase',seen=starts.map(reach);
+    const opaqueBays=roof.bays.filter(bay=>!bay.front&&!bay.door&&!bay.passage);
+    function addWallCase(piece,target,caseStock,id='wall-bookcase'){
+      const seen=starts.map(reach);
       const candidates=opaqueBays.map(wall=>{
         const inward=wall.normal.map(value=>-value);
         const face=p=>p.map((value,i)=>value+.13*inward[i]);
         const pose=BW_FURNISHINGS.againstWall(id,face(wall.a),face(wall.b),inward,target||[4,1]);
-        if(!pose||lots.some(p=>Math.hypot(p.x-pose.x,p.y-pose.y)<.97))return null;
+        if(!pose||lots.some(p=>p.wall&&(p.wall===wall||Math.hypot(p.x-pose.x,p.y-pose.y)<.97)))return null;
         const profile=BW_FURNISHINGS.footprint(id,pose);
         // Use the wall strip itself so the new case consumes no walking cell.
         if(profile.some(([x,y])=>open(Math.floor(x),Math.floor(y))))return null;
@@ -145,27 +197,60 @@
       }).filter(Boolean);
       const [x,y]=target||[4,1];
       candidates.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
-      if(candidates.length)lots.push(candidates[0]);
+      if(!candidates.length)return null;
+      lots.push(candidates[0]);
+      return candidates[0];
     }
     const seed=Math.floor(hash(b.x,b.y,(venue?.floor||0)+915)*0x1000000);
     const anchors=regionalFeatureAnchors[b.plan.id+':'+(venue?.floor||0)];
     const residence=b.slot==='house'||b.slot==='cottage';
+    const drawingRoom=residence&&w*h>=70&&!venue;
+    const hadBed=original.some(f=>/_bed$/.test(f.p)||/guest bed/i.test(f.fit?.[0]||''));
     const roomWide=w*h>=85 || ['tavern','inn'].includes(b.slot)&&w*h>=48;
     const tight=w<6||h<5;
-    const requested=residence&&!tight&&w*h>=48 ?
+    const requested=drawingRoom?[
+      ...(hadBed?[]:['bed']), 'bedside', seed%2?'reader':'tea', 'settle', 'chest',
+    ]:residence&&!tight&&w*h>=48 ?
       [...new Set([...uses,seed%3===0?'reader':'tea','chest','bench'])] : uses;
-    const limit=anchors?requested.length:tight?1:roomWide||residence&&w*h>=48?5:venue?.floor<0?4:3;
+    const limit=anchors||drawingRoom?requested.length:tight&&venue?.type!=='tavern'?1:roomWide||residence&&w*h>=48?5:venue?.floor<0?4:3;
+    function bedPose(x,y){
+      for(const wall of opaqueBays){
+        if(wall.normal[1]>-.999||Math.abs(y-wall.a[1]-1)>.05)continue;
+        const a=[wall.a[0],wall.a[1]+.13],b=[wall.b[0],wall.b[1]+.13];
+        const pose=BW_FURNISHINGS.againstWall('guest-bed',a,b,[0,1],[x+.5,y+.5]);
+        if(!pose)continue;
+        const points=BW_FURNISHINGS.footprint('guest-bed',pose);
+        if(points.every(([px,py])=>px>=x&&px<x+1&&py>=wall.a[1]+.12&&py<y+1))return {...pose,wall};
+      }
+      return null;
+    }
+    const omitted=[];
     for(const [ordinal,key] of requested.entries()) {
-      if(ordinal>=limit)break;
-      if(key==='hearth'||b.slot==='palace'&&!venue&&key==='archive')continue;
-      const piece=regionalInteriorPiece(key,b);
-      const target=anchors?.[ordinal];
-      if(archivePilot&&key==='archive'){
-        addArchiveCase(piece,target,['folios','books','scrolls'][ordinal-1]);
+      if(ordinal>=limit){
+        omitted.push({piece:key,reason:'Room capacity reserves circulation before optional furnishings'});
         continue;
       }
-      const furnishingId=archivePilot&&key==='reader'?'reading-table':
-        tavernPilot&&key==='dining'?'dining-table':null;
+      if(key==='hearth'||b.slot==='palace'&&!venue&&key==='archive')continue;
+      let piece=regionalInteriorPiece(key,b);
+      const bed=lots.find(p=>p.key==='bed');
+      const working=lots.find(p=>p.key==='desk'||p.key==='trade'||p.key==='cargo');
+      const target=anchors?.[ordinal]||(key==='bed'?[venue?.type==='tavern'?Math.min(2,w-2):Math.max(1,w-3),1]:
+        key==='bedside'&&bed?[bed.x-1,Math.max(1,bed.y)]:
+          key==='chest'&&bed?[bed.x+1,Math.max(1,bed.y)+.1]:
+          drawingRoom&&(key==='reader'||key==='tea'||key==='settle')?[2+(key==='settle'?2:0),Math.min(3,h-2)]:
+            b.slot==='warehouse'&&working?[working.x+1.4,working.y]:null);
+      if(key==='archive'||key==='cabinet'){
+        const stock=archivePilot?['folios','books','scrolls'][ordinal-1]:key==='cabinet'?'ledgers':
+          ['folios','books','scrolls'][(seed+ordinal)%3];
+        if(addWallCase(piece,target,stock)||!archivePilot&&addWallCase(piece,target,stock,'narrow-bookcase'))continue;
+        omitted.push({piece:key,reason:'No opaque bay with a clear approach',substitute:archivePilot?null:'chest'});
+        if(archivePilot)continue;
+        piece=regionalInteriorPiece('chest',b);
+      }
+      const table=['desk','chartTable','dining','tea','reader','bedside','council'].includes(key);
+      const furnishingId=table&&key!=='council'?(key==='reader'?'reading-table':key==='bedside'||key==='tea'||key==='desk'&&tight||key==='dining'&&tight?
+        'compact-table':key==='dining'?'dining-table':key==='chartTable'&&!tight?'drafting-desk':
+          tight?'compact-table':'work-table'):null;
       if(furnishingId){
         const [[left],[right]]=BW_FURNISHINGS.get(furnishingId).outline;
         piece.span=right-left;
@@ -184,6 +269,7 @@
           b.slot==='palace'&&xx>=15&&xx<=17&&yy>=(key==='dais'?10:8)||
           roof.partitions.some(p=>p.x===xx&&p.y===yy)))continue;
         const cx=x+across*.5,cy=y+along*.5;
+        const sleep=key==='bed'?bedPose(x,y):null;
         // The visible volume needs floor underneath it. Narrow upper
         // galleries, voids and the backs of partitions do not support a
         // sprite that is wider than its focus tile.
@@ -202,10 +288,11 @@
           ['dining','tea','chartTable','reader'].includes(key)?Math.abs(edge-2)*.8:edge;
         const neighbor=lots.length?Math.min(...lots.map(f=>Math.hypot(f.x-cx,f.y-cy))):0;
         const clustering=ordinal?Math.abs(neighbor-2.05)*.6:0;
-        choices.push({cx,cy,cells,score:priority+clustering+hash(x,y,seed+ordinal*31)*.9-(wall?.7:0)});
+        choices.push({cx,cy,sleep,cells,score:priority+clustering+hash(x,y,seed+ordinal*31)*.9-(wall?.7:0)-(sleep?14:0)});
       }
       choices.sort((a,c)=>a.score-c.score);
-      for(const {cx,cy,cells} of choices){
+      const priorCount=lots.length;
+      for(const {cx,cy,sleep,cells} of choices){
         const indices=cells.map(row=>row[2]);
         for(const i of indices)m.solid[i]=1;
         const after=starts.map(reach);
@@ -215,11 +302,15 @@
         if(approach!=null&&after.every((seen,n)=>seen.size===before[n].size-indices.filter(i=>before[n].has(i)).length&&
           access[n].every(at=>approaches(seen,at))&&lots.every(p=>!before[n].has(p.approach)||seen.has(p.approach)))){
           const copying=archivePilot&&key==='reader'&&ordinal===4;
-          lots.push({...piece,x:cx,y:cy+.035,approach,cell:indices[0],cells:indices,furnishingId,copying});
+          const woolDesk=b.r===3&&venue?.type==='civic'&&key==='desk';
+          const use=copying||woolDesk?'copy':archivePilot&&key==='reader'?'study':tavernPilot&&key==='dining'?'empty':regionalTableUse(key,b);
+          const settings=furnishingId?furnishingSettingsFor(use,furnishingId,seed+ordinal):undefined;
+          lots.push({...piece,x:sleep?.x??cx,y:sleep?.y??cy+.035,sleep,approach,cell:indices[0],cells:indices,furnishingId,copying,settings});
           break;
         }
         for(const i of indices)m.solid[i]=0;
       }
+      if(lots.length===priorCount)omitted.push({piece:piece.key,reason:'No footprint retains the required approaches'});
     }
     if(uses.includes('hearth')){
       // A wall hearth may occupy the shallow perimeter strip that is
@@ -234,16 +325,51 @@
         break;
       }
     }
-    if(b.slot==='palace'&&!venue){
-      const shelves=roof.bays.filter(s=>!s.door&&s.normal[1]<-.94&&s.a[1]<1&&s.length>=.98)
-        .map(wall=>({wall,at:regionalMix(wall.a,wall.b,.5)}))
-        .filter(({at:[x,y]})=>x>=23&&mapSolidAtPerimeter(x,y)&&floor(Math.floor(x),Math.floor(y+1.2)))
-        .sort((a,b)=>Math.abs(a.at[0]-27.5)-Math.abs(b.at[0]-27.5))[0];
-      if(shelves)lots.push({...regionalInteriorPiece('archive',b),x:shelves.at[0],y:shelves.at[1]+.65,
-        span:Math.min(1.34,shelves.wall.length-.1),depth:.46,wall:shelves.wall,wallFormat:'document case'});
+    if(b.slot==='palace'&&!venue&&!addWallCase(regionalInteriorPiece('archive',b),[27.5,.13],'ledgers'))
+      omitted.push({piece:'palace document case',reason:'No opaque bay with a clear approach'});
+
+    for(const item of original){
+      const kind=item.p.replace(/^f\d+_/,'');
+      const label=item.fit?.[0]||item.label||'';
+      if(drawingRoom&&kind==='rtable'&&lots.some(p=>p.key==='reader'||p.key==='tea')){
+        const reserved=!!m.solid[cell(Math.floor(item.x),Math.floor(item.y))];
+        legacyCases.set(item,{x:item.x,y:item.y-.36,mounted:false,domestic:true,hidden:!reserved});
+        omitted.push({piece:'Second household table',reason:'The sitting area already has a reading surface',
+          substitute:reserved?'Low storage in the reserved cell':null});
+        continue;
+      }
+      if(/^(shelf|cupboard|map_cabinet|scroll_rack)$/.test(kind)||/shel(?:f|ves)|roll rack|cabinet/i.test(label)){
+        const stock=/roll|scroll|map/i.test(kind+' '+label)?'scrolls':/ledger|cabinet|cupboard/i.test(kind+' '+label)?'ledgers':'books';
+        const near=[item.x,item.y-.42];
+        const mounted=archivePilot?lots.find(piece=>piece.key==='archive'):
+          addWallCase(regionalInteriorPiece('cabinet',b),near,stock)||addWallCase(regionalInteriorPiece('cabinet',b),near,stock,'narrow-bookcase');
+        // Preserve the legacy cell reservation with storage that suits an aisle.
+        legacyCases.set(item,{x:near[0],y:near[1],mounted:!!mounted});
+        if(!mounted)omitted.push({piece:label||kind,reason:'The original storage has no opaque bay',substitute:'chest'});
+      }
+      if(!/^(ltable|rtable|chart_counter)$/.test(kind)&&!/desk|meeting table|work bench|chart table/i.test(label))continue;
+      const id=kind==='ltable'?'dining-table':kind==='chart_counter'?'drafting-desk':'compact-table';
+      const use=kind==='chart_counter'||/draft|chart/i.test(label)?'chart':
+        b.slot==='tavern'||b.slot==='inn'?'dining':b.slot==='work'||b.slot==='warehouse'?'work':kind==='rtable'?'tea':'records';
+      const pose={x:item.x,y:item.y-(kind==='ltable'?.48:.36)};
+      const setting=tavernPilot&&kind==='ltable'?
+        [['meal',-.22,.03],['cup',.18,-.15],['plate',.37,.12]]:furnishingSettingsFor(use,id,seed+legacyTables.size);
+      legacyTables.set(item,{...pose,id,use,settings:setting});
     }
-    function mapSolidAtPerimeter(x,y){
-      return !floor(Math.floor(x),Math.floor(y+.44))||!!m.solid[cell(Math.floor(x),Math.floor(y+.44))];
+    const trayUse={venue_meal:'dining',venue_records:'records',venue_tools:'work'};
+    for(const item of original){
+      const use=trayUse[item.p];
+      if(!use)continue;
+      const supports=[...legacyTables.values()].filter(table=>table.use===use);
+      const host=supports.sort((a,b)=>Math.hypot(a.x-item.x,a.y-item.y)-Math.hypot(b.x-item.x,b.y-item.y))[0];
+      if(host&&!tavernPilot)host.settings=furnishingSettingsFor(use,host.id,0);
+      else if(!host){
+        const table=lots.find(piece=>piece.settings);
+        const storage=use==='work'&&[...legacyCases.values()][0];
+        if(table)table.settings=furnishingSettingsFor(use,table.furnishingId,0);
+        else if(storage)storage.settings=[['drafting-tools',0,0]];
+        else omitted.push({piece:item.p,reason:'No suitable surface in reach of the service area',substitute:'Existing service fixture without a loose tray'});
+      }
     }
 
     // Compact houses often have no spare blocking cell. Dress their existing
@@ -251,7 +377,7 @@
     const existing=(room.furniture||[]).find(f=>/(?:_shelf|_bed|_chest|_hearth|_ltable|_cupboard|_rtable)$/.test(f.p)||
       /Guest bed|Chest|shelves|Drafting desk/.test(f.fit?.[0]||''));
     let replacement=null, wallStorage=null;
-    if(existing&&(tight||!lots.length)){
+    if(existing&&!legacyCases.has(existing)&&!legacyTables.has(existing)&&(tight||!lots.length)){
       const form=existing.fit?.[0]||existing.p;
       const key=/bed/i.test(form)?'bed':/_hearth/.test(form)?'hearth':
         /shelf|shelves|cupboard/.test(form)?'cabinet':/chest/i.test(form)?'chest':'desk';
@@ -284,7 +410,12 @@
         break;
       }
     };
-    if(rug&&isPilot){
+    if(drawingRoom){
+      const living=lots.find(p=>p.key==='reader'||p.key==='tea');
+      cover(living,2.55,2.12);
+      if(!carpets.length)cover(living,1.8,1.3);
+    }
+    if(rug&&(archivePilot||tavernPilot)){
       if(tavernPilot){
         const table=room.furniture?.find(f=>f.p==='f4_ltable');
         if(table){
@@ -304,7 +435,39 @@
         if(b.slot!=='palace')cover(center,1.85,rug==='runner'?2.45:1.55);
         const secondary=lots.filter(p=>p!==center&&['reader','council','trade','bench'].includes(p.key));
         for(const p of secondary.slice(0,b.slot==='palace'?1:2))cover(p,1.45,1.18);
-      }else cover(center,rug==='runner'?1.36:1.55,rug==='runner'?1.9:1.04);
+      }else{
+        const group=lots.find(p=>p.furnishingId&&p.settings)||center||[...legacyTables.values()][0];
+        cover(group,rug==='runner'?2.05:2.85,rug==='runner'?3.35:2.35);
+        if(!carpets.length)cover(group,1.65,1.95);
+        if(!carpets.length)cover(group,1.25,1.12);
+      }
+    }
+    if(!carpets.length&&venue?.type==='tavern'){
+      cover(lots.find(p=>p.key==='bedside'),1.35,1.45);
+      if(!carpets.length)cover(lots.find(p=>p.key==='bedside'),.91,.80);
+    }
+    let activityMount=null;
+    const surfacesPlaced=lots.some(p=>p.furnishingId)||legacyTables.size||legacyCases.size;
+    if(!surfacesPlaced&&!carpets.length){
+      if(residence||venue?.type==='tavern'){
+        const homeFocus=replacement||center||{x:w*.5,y:h*.45};
+        cover(homeFocus,1.65,1.35);
+        if(!carpets.length)cover(homeFocus,1.05,.89);
+        if(!carpets.length){
+          const near=[...starts[0]||[]];
+          const reachable=near.length?reach(near):new Set();
+          for(let y=1;y<h-1&&!carpets.length;y++)for(let x=1;x<w-1&&!carpets.length;x++){
+            if(reachable.has(cell(x,y))&&supportsCarpet(x+.12,y+.06,.76,.88))carpets.push({x:x+.12,y:y+.06,w:.76,h:.88});
+          }
+        }
+      }
+      if(!carpets.length){
+        const kind={stable:'tack',dojo:'study-chart',healer:'sconce',casino:'sconce'}[b.slot]||
+          (residence||venue?.type==='tavern'?'household':'study-chart');
+        activityMount={kind,near:center?[center.x,center.y]:[w*.45,h*.5]};
+        if(!opaqueBays.some(bay=>bay.length>=.6))
+          omitted.push({piece:'Activity wall detail',reason:'No solid wall wide enough for the activity mount'});
+      }
     }
     const seats=new Set();
     if(venue){
@@ -324,6 +487,6 @@
     }
     room.interiorDressing={
       frame, rugKind:rug, carpets, focal:center, pieces:lots, replacement,
-      seed, uses:requested, seats, chairLayouts, wallStorage, archivePilot, tavernPilot,
+      seed, purpose, uses:requested, seats, chairLayouts, wallStorage, archivePilot, tavernPilot, legacyTables, legacyCases, omitted, activityMount, drawingRoom,
     };
   }

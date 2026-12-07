@@ -819,14 +819,13 @@
     const furnishingMetres = 1.5;
     function furnishingObject(g,pr,id,pose,z,settings=[]) {
       const geometry=BW_FURNISHINGS,definition=geometry.get(id);
-      const project=([x,y,height])=>pr(x,y,z+height*furnishingMetres);
       const ground=([x,y])=>[x,y];
       const [a,b,c,d]=geometry.footprint(id,pose).map(ground);
       const wood=drum(176,524,36,148);
       if(!wood)return;
       if(definition.art==='bookcase'){
         const art=pose.caseStock==='scrolls'?worldPiece('scroll_rack'):
-          tallyInteriorSprite(pose.caseStock==='folios'?4:42);
+          tallyInteriorSprite(pose.caseStock==='ledgers'?19:pose.caseStock==='folios'?4:42);
         const floor=(pose.z??0)*furnishingMetres,height=1.64;
         if(!art)return;
         // The side and cap carry the depth from the painted front to the wall.
@@ -845,6 +844,12 @@
       for(const [i,[from,to]] of [[a,b],[b,c],[c,d],[d,a]].entries())
         face(g,pr,wood,from,to,z+top-.13,z+top,null,i%2?.24:.08);
       capQuad(g,pr,wood,[a,b,c,d],z+top);
+      furnishingProps(g,pr,id,pose,z,settings);
+    }
+
+    function furnishingProps(g,pr,id,pose,z,settings) {
+      const geometry=BW_FURNISHINGS;
+      const project=([x,y,height])=>pr(x,y,z+height*furnishingMetres);
       for(const [prop,x,y] of settings){
         const at=geometry.placeProp(id,pose,'top',prop,{x,y});
         if(!at)continue;
@@ -857,7 +862,7 @@
           }
           continue;
         }
-        const cartographyProp=['desk-compass','ink-parchment','study-lantern'].includes(prop);
+        const cartographyProp=['desk-compass','ink-parchment','study-lantern','rolled-chart'].includes(prop);
         const art=cartographyProp?worldPiece(geometry.get(prop).art):prop==='cup'?sample('venues/fittings.webp',[373,350,22,23]):
           prop==='plate'?sample('venues/fittings.webp',[364,370,26,15]):
           prop==='meal'?sample('venues/fittings.webp',[342,352,25,27]):
@@ -1201,6 +1206,11 @@
     }
 
     const wallMounts = new WeakMap();
+    const measuredActivityDetails={
+      '3:Ground':['study-chart',3,1], '4:Ground':['compass',2,1], '5:Ground':['sconce',7,0],
+      '9:Upper':['sconce',2,0], '11:Ground':['tack',3,0], '12:Ground':['maritime',2,0],
+      '14:Ground':['sconce',2,0], '15:Ground':['maritime',0,2],
+    };
     function roomMounts(b, lev, walls, z) {
       if (wallMounts.has(lev)) return wallMounts.get(lev);
       const tallFits = lev.fit.filter(([label]) => {
@@ -1215,6 +1225,8 @@
       const requests = [...(lev.mount&&b.id!==10 ? [lev.mount] : []),
         ...(lev.dressing?.lamps || []).map(([x,y])=>['sconce',x,y])];
       if(b.id===4&&lev.name==='Upper')requests.unshift(['compass',8.2,0]);
+      const activity=measuredActivityDetails[b.id+':'+lev.name];
+      if(activity)requests.unshift(activity);
       for (const [kind,x,y] of requests) {
         let best = Infinity, wall = null;
         for (const s of available) {
@@ -1223,28 +1235,33 @@
           const score = Math.hypot(s.mid[0]-x,s.mid[1]-y) + (kind === 'sconce' ? 0 : Math.max(0,1.1-span)*3);
           if (score < best) { wall = s; best = score; }
         }
-        if (wall) mounted.set(wall,kind);
+        if(wall)mounted.set(wall,kind);
+        else if(kind==='sconce'){
+          const apron=walls.find(s=>!s.front&&!s.door&&distance(s.ia,s.ib)>=.60&&!mounted.has(s));
+          if(apron)mounted.set(apron,'low-sconce');
+        }
       }
       wallMounts.set(lev,mounted);
       return mounted;
     }
 
     function paintWallMount(g, pr, s, kind, z) {
-      const lamp = kind === 'sconce',compass=kind==='compass';
-      const art=compass?worldPiece('compass_sign'):tallyInteriorSprite(lamp ? 16 : kind === 'map' ? 7 : 6);
+      const lamp = kind.endsWith('sconce'),low=kind==='low-sconce',compass=kind==='compass',tack=kind==='tack';
+      const art=compass?worldPiece('compass_sign'):tallyInteriorSprite(tack?40:lamp?16:/map|chart/.test(kind)?7:6);
       if (!art) return;
       const half = Math.min(.46,(lamp ? .13 : compass?.28:.58)/distance(s.ia,s.ib));
       const a = mix(s.ib,s.ia,.5-half), e = mix(s.ib,s.ia,.5+half);
       if (lamp) {
-        const [x,y] = pr(...mix(a,e,.5),z+1.96);
-        const radius = Math.max(2,Math.abs(pr(s.mid[0]+.42,s.mid[1],z+1.96)[0]-x));
+        const height=z+(low?.51:1.96);
+        const [x,y] = pr(...mix(a,e,.5),height);
+        const radius = Math.max(2,Math.abs(pr(s.mid[0]+.42,s.mid[1],height)[0]-x));
         const light = g.createRadialGradient(x,y,0,x,y,radius);
         light.addColorStop(0,'#ffc56c55');
         light.addColorStop(1,'#ffc56c00');
         g.fillStyle=light;
         g.fillRect(x-radius,y-radius,radius*2,radius*2);
       }
-      const top=z+(lamp?2.11:2.13),bottom=z+(lamp?1.59:compass?1.53:1.19);
+      const top=z+(low?.79:lamp?2.11:2.13),bottom=z+(low?.27:lamp?1.59:compass?1.53:tack?.84:1.19);
       surface(g,art,pr(...a,top),pr(...e,top),pr(...a,bottom));
     }
 
@@ -1300,6 +1317,49 @@
         g.drawImage(sprite,-width*unit/2,-height*unit,width*unit,height*unit);
         g.restore();
       } else g.drawImage(sprite,sx-width*unit/2,sy-height*unit,width*unit,height*unit);
+    }
+
+    const measuredFurnishings = new WeakMap();
+    function measuredFurnishingPlan(b,lev) {
+      if(measuredFurnishings.has(lev))return measuredFurnishings.get(lev);
+      const {walls}=levelGeometry(b,lev),z=heightOf(b,lev);
+      const bays=walls.filter(wall=>!wall.door&&!wall.front&&
+        !windowOpening(b,wall,wall.ib,wall.ia,z,z+lev.height,wall.door));
+      const used=new Set(), plan=new Map();
+      for(const [i,f] of lev.fit.entries()){
+        const [label,x,y,w,h]=f, target=[x+w/2,y+h/2];
+        if(/shel(?:f|ves)|(?:roll|ledger|dispensary) (?:rack|cabinet)/i.test(label)){
+          const stock=/roll/i.test(label)?'scrolls':/ledger|deed|dispensary/i.test(label)?'ledgers':'books';
+          const cases=bays.filter(wall=>!used.has(wall)).flatMap(wall=>{
+            const normal=inward(wall.a,wall.b);
+            for(const id of ['wall-bookcase','narrow-bookcase']){
+              const pose=BW_FURNISHINGS.againstWall(id,wall.ia,wall.ib,normal,target);
+              if(pose&&BW_FURNISHINGS.footprint(id,pose).every(([px,py])=>
+                px>=x-.035&&px<=x+w+.035&&py>=y-.035&&py<=y+h+.035))
+                return [{id,pose:{...pose,caseStock:stock},wall,label}];
+            }
+            return [];
+          }).sort((a,b)=>Math.hypot(a.pose.x-target[0],a.pose.y-target[1])-Math.hypot(b.pose.x-target[0],b.pose.y-target[1]));
+          const chosen=cases[0];
+          if(chosen)used.add(chosen.wall);
+          plan.set(f,chosen||{label,substitute:'Chest',reason:'No opaque wall meets the surveyed reservation'});
+          continue;
+        }
+        if(!/desk|table|splicing bench|packing|instrument bench/i.test(label)||/poker|blackjack/i.test(label))continue;
+        const purpose=/chart/.test(label.toLowerCase())?'chart':/supper/i.test(label)?'dining':/tea/i.test(label)?'tea':
+          /study|meeting/i.test(label)?'study':/instrument|splicing|packing/i.test(label)?'work':'records';
+        const pilot=b.id===4&&lev.name==='Upper';
+        const turn=w<h?1:0;
+        const id=pilot?'drafting-desk':Math.max(w,h)<1.5||Math.min(w,h)<.74?'compact-table':
+          purpose==='chart'?'drafting-desk':purpose==='dining'?'dining-table':purpose==='study'?'reading-table':'work-table';
+        const pose={x:target[0],y:target[1],turn};
+        const settings=pilot&&label==='Instrument bench'?[['desk-compass',.04,.04]]:
+          pilot&&label==='Pilots’ desk'?[['ink-parchment',-.15,.08]]:
+          furnishingSettingsFor(purpose,id,b.id+i);
+        plan.set(f,{label,id,pose,settings,purpose,chair:purpose!=='work'&&purpose!=='tea'});
+      }
+      measuredFurnishings.set(lev,plan);
+      return plan;
     }
 
     function occupiedRoom(b,lev,facade,points,pr,add,player,preview=false,focus=null,lessonCut=false) {
@@ -1430,39 +1490,29 @@
           capQuad(g,pr,cap,[s.a,s.b,s.ib,s.ia],z+h);
         });
       }
+      const fitted=measuredFurnishingPlan(b,lev);
       for(const f of lev.fit) {
         const [label,x,y,w,h]=f;
         if(label==='Training dummy'&&facade)continue; // The training target is the live, interactive dummy at this fitting.
         const key=base+x+y+(w+h)*.54,high=z+(fixtures[label]?.[1]||diagonalFittings[label]?.[2]||1);
-        if(b.id===4&&lev.name==='Upper'){
-          if(label==='Pilots’ desk'||label==='Instrument bench'||label==='Chart table'){
-            const pose={x:x+w/2,y:y+h/2};
-            const id='drafting-desk';
-            const settings=label==='Chart table'?furnitureSettings[id]:
-              label==='Pilots’ desk'?[['ink-parchment',-.15,.08]]:[['desk-compass',.04,.04]];
-            const bounds=wallBox(pr,{a:[x,y],b:[x+w,y],ia:[x,y+h],ib:[x+w,y+h]},z,z+1.4);
-            add(key,reuse(f,bounds,g=>furnishingObject(g,pr,id,pose,z,settings)));
-            if(label!=='Instrument bench'){
-              const cx=pose.x-.08,cy=pose.y+(label==='Chart table'?.65:.41);
-              const [px,py]=pr(cx,cy,z);
-              const unit=Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]),seat=tallyChair(tallyFacing(NpcAppearance.direction(0,-1)));
-              if(seat)add(base+cx+cy+.1,g=>g.drawImage(seat.image,px-unit*.34,py-unit*.95,unit*.68,unit*.95));
-            }
+        const setup=fitted.get(f);
+        if(setup){
+          const bounds=wallBox(pr,{a:[x,y],b:[x+w,y],ia:[x,y+h],ib:[x+w,y+h]},z,z+(setup.wall?1.7:1.4));
+          if(setup.substitute){
+            add(key,reuse(f,bounds,g=>furnishing(g,pr,['Chest',x,y,Math.min(w,.95),Math.min(h,.65)],z)));
             continue;
           }
-          if(label==='Reference shelf'){
-            const id='wall-bookcase',target=[x+w/2,y+h/2];
-            const shelves=walls.filter(s=>!s.door&&!s.front&&
-              !windowOpening(b,s,s.ib,s.ia,z,z+lev.height,s.door))
-              .map(s=>BW_FURNISHINGS.againstWall(id,s.ia,s.ib,inward(s.a,s.b),target))
-              .filter(p=>p&&Math.abs(p.x-target[0])<1&&Math.abs(p.y-target[1])<.7)
-              .sort((a,b)=>Math.hypot(a.x-target[0],a.y-target[1])-Math.hypot(b.x-target[0],b.y-target[1]));
-            if(shelves.length){
-              const pose=shelves[0];
-              add(base+pose.x+pose.y+.05,g=>furnishingObject(g,pr,id,pose,z));
-              continue;
-            }
+          const {id,pose,settings}=setup;
+          add(setup.wall?base+pose.x+pose.y+.05:key,reuse(f,bounds,g=>furnishingObject(g,pr,id,pose,z,settings)));
+          if(setup.chair){
+            const [cx,cy]=BW_FURNISHINGS.transform(pose,[-.08,Math.min(.65,Math.min(w,h)*.41)]);
+            const [px,py]=pr(cx,cy,z);
+            const unit=Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]);
+            const facing=pose.turn?NpcAppearance.direction(1,0):NpcAppearance.direction(0,-1);
+            const seat=tallyChair(tallyFacing(facing));
+            if(seat)add(base+cx+cy+.1,g=>g.drawImage(seat.image,px-unit*.34,py-unit*.95,unit*.68,unit*.95));
           }
+          continue;
         }
         if (diagonalFittings[label]) {
           const [sx,sy] = pr(x+w/2,y+h*.73,z);
@@ -1578,7 +1628,8 @@
       }
       return hit;
     }
-    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnitureSettings};
+    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnishingProps,furnitureSettings,measuredFurnishingPlan,
+      measuredWallDressing:(b,lev)=>[...roomMounts(b,lev,levelGeometry(b,lev).walls,heightOf(b,lev)).values()]};
   })();
   function tallyArchitectureLayers(view){return TallyportArchitecture.collect(view);}
   function tallyStreetFitting(g,project,kind,x,y,w,h){return TallyportArchitecture.streetFitting(g,project,kind,x,y,w,h);}

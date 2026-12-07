@@ -594,7 +594,8 @@
     const furnishings = [];
     const pieces = type === 'tavern' ? ['bed','bed','chest','rtable','stool'] : type === 'healer' ? ['bed','bed','cupboard']
       : type==='bank'?['shelf','shelf','strongbox','rtable']: [...Interiors.civic[r].fittings,'shelf','bench'];
-    const positions = [[1,1],[w-2,1],[w-2,h-2],[2,h-3],[3,h-2]];
+    const positions = type==='civic'&&r===3?[[2,1],[5,1],[4,2],[7,1],[7,2]]:
+      [[1,1],[w-2,1],[w-2,h-2],[2,h-3],[3,h-2]];
     const layout = type === 'dojo' ? Interiors.dojo.gallery : pieces.map((piece,i)=>[piece,...positions[i]]);
     layout.forEach(([piece,x,y])=>{
       const at=venueRoomSpot(m,[x,y]);

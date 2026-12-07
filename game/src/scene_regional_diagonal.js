@@ -228,21 +228,20 @@
     g.clip(opening?'evenodd':'nonzero');
     if(b.slot==='palace'){
       councilFloor(g,pr,b,room,z);
-      g.restore();
-      return;
+    }else{
+      const stone=['bank','civic','warehouse','work'].includes(b.slot);
+      const art=continuousMaterial(worldPiece('floor'+(stone?b.r:Math.min(b.r,5)))||worldPiece('floor1'));
+      regionalCap(g,pr,art,0,0,room.w,room.h,z,stone?'#847b65':'#8f7251',stone?.04:.09,
+        [room.w/2,room.h/2]);
     }
-    const stone=['bank','civic','palace','warehouse','work'].includes(b.slot);
-    const art=continuousMaterial(worldPiece('floor'+(stone?b.r:Math.min(b.r,5)))||worldPiece('floor1'));
-    regionalCap(g,pr,art,0,0,room.w,room.h,z,stone?'#847b65':'#8f7251',stone?.04:.09,
-      [room.w/2,room.h/2]);
     const dressing=room.interiorDressing;
-    if(dressing?.archivePilot||dressing?.tavernPilot){
+    if(dressing){
       const rug=worldPiece('f'+b.r+'_rug');
       if(rug)for(const {x,y,w,h} of dressing.carpets){
         regionalFace(g,rug,pr(x,y,z+.015),pr(x+w,y,z+.015),pr(x,y+h,z+.015),null,.09);
       }
-      if(dressing.archivePilot)for(const {x,y,copying} of dressing.pieces){
-        if(!copying)continue;
+      for(const {x,y,settings} of dressing.pieces){
+        if(!settings?.some(([prop])=>prop==='study-lantern'))continue;
         const [sx,sy]=pr(x+.28,y+.04,z),radius=Math.abs(pr(x+1.8,y,z)[0]-pr(x,y,z)[0]);
         g.save();g.translate(sx,sy);g.scale(1,.64);
         const light=g.createRadialGradient(0,0,0,0,0,radius);
@@ -1183,19 +1182,10 @@
     if(w<1.40)return;
     const table=.60,wood=architecturePiece(b.r,'post_inner'),edge=architecturePiece(b.r,'cornice');
     const key=b.x+b.y+x+w/2+y+table;
+    const pose={x:x+w/2,y:y+table/2};
     regionalAdd(list,b,key,g=>{
-      for(const sx of [x+.10,x+w-.26])
-        regionalBox(g,pr,wood,sx,y+.28,.13,.22,z,z+1.04,'#6c5038');
-      regionalBox(g,pr,wood,x,y,w,table,z+.97,z+1.10,'#815d3c',edge);
-      const paper=(key,start,v,span,deep)=>{
-        const art=worldPiece(key);
-        if(!art)return;
-        regionalFace(g,art,pr(x+start,y+v,z+1.108),pr(x+start+span,y+v,z+1.108),
-          pr(x+start,y+v+deep,z+1.108));
-      };
-      paper('ink_parchment',.16,.06,.82,.44);
-      paper('rolled_maps',w-.87,.10,.74,.45);
-      harbourLine(g,[pr(x+.58,y+.50,z+1.114),pr(x+w-.28,y+.50,z+1.114)],'#b48b5c',.84);
+      TallyportArchitecture.furnishingObject(g,pr,'survey-table',pose,z,
+        [['map',-.24,0],['rolled-chart',.46,.06]]);
       if (b.r === 1) {
         const plan = tallyInteriorSprite(7);
         if (plan) regionalFace(g,plan,pr(x+.20,y+.05,z+2.03),
@@ -1245,8 +1235,17 @@
       if(apron)mounts.set(apron,dressing.frame==='chart'?'lowChart':'lowPainting');
       else if(shape.partitions.length)mounts.fallback=shape.partitions[0];
     }
-    if(choices[1]&&dressing.pieces.length>=2)mounts.set(choices[1].bay,'sconce');
-    if(choices[2]&&dressing.pieces.length>=5)mounts.set(choices[2].bay,b.slot==='palace'?'portrait':'sconce');
+    if(dressing.activityMount){
+      const [x,y]=dressing.activityMount.near;
+      const available=choices.filter(({bay})=>!mounts.has(bay)).map(({bay})=>{
+        const [px,py]=regionalMix(bay.a,bay.b,.5);
+        return {bay,distance:Math.hypot(x-px,y-py)};
+      }).sort((a,b)=>a.distance-b.distance);
+      const bay=available[0]?.bay||choices[0]?.bay;
+      if(bay)mounts.set(bay,dressing.activityMount.kind);
+    }
+    if(choices[1]&&dressing.pieces.length>=2&&!mounts.has(choices[1].bay))mounts.set(choices[1].bay,'sconce');
+    if(choices[2]&&dressing.pieces.length>=5&&!mounts.has(choices[2].bay))mounts.set(choices[2].bay,b.slot==='palace'?'portrait':'sconce');
     if(dressing.wallStorage)mounts.set(dressing.wallStorage,'storage');
     regionalMountCache.set(room,mounts);
     return mounts;
@@ -1256,13 +1255,14 @@
     const lamp=kind==='sconce', low=kind.startsWith('low'), chart=/chart/i.test(kind);
     const painting=b.r===8&&(b.slot!=='palace'||kind==='portrait')?35:26+b.r;
     const storage=kind==='storage';
-    const art=lamp?tallyInteriorSprite(16):storage?tallyInteriorSprite(19):
+    const art=lamp?tallyInteriorSprite(16):storage?tallyInteriorSprite(19):kind==='tack'?tallyInteriorSprite(40):
+      kind==='household'?tallyInteriorSprite(painting):
       chart?worldPiece('wall_chart_'+b.r)||tallyInteriorSprite(7):tallyInteriorSprite(painting);
     if(!art)return;
     const span=Math.min(.44,(lamp?.15:.59)/bay.length);
     const inward=point=>[point[0]-bay.normal[0]*.12,point[1]-bay.normal[1]*.12];
     const a=inward(regionalMix(bay.a,bay.b,.5+span)),e=inward(regionalMix(bay.a,bay.b,.5-span));
-    const top=z+(low?.76:lamp?2.17:storage?1.91:2.06), bottom=z+(low?.22:lamp?1.63:storage?1.01:1.21);
+    const top=z+(low?.76:lamp?2.17:storage?1.91:2.06), bottom=z+(low?.22:lamp?1.63:kind==='tack'?.81:storage?1.01:1.21);
     regionalFace(g,art,pr(...a,top),pr(...e,top),pr(...a,bottom),null,chart?.05:0);
   }
 
@@ -1283,14 +1283,11 @@
       if(p.furnishingId){
         const id=p.furnishingId;
         const bounds=BW_FURNISHINGS.footprint(id,p).flatMap(([x,y])=>[pr(x,y,z),pr(x,y,z+p.height)]);
-        const settings=p.key==='reader'?(p.copying?
-          [['ink-parchment',-.15,.04],['book-open',.34,-.07],['study-lantern',-.49,-.19]]:
-          [['book-open',-.02,.08]]):[];
         regionalAdd(list,b,b.x+b.y+p.x+p.y+.035,g=>
-          TallyportArchitecture.furnishingObject(g,pr,id,p,z,settings),
-        bounds,p.key==='archive','furnishing:'+id+':'+p.x+':'+p.y+':'+z);
-        if(p.key==='reader'){
-          const cx=p.x+(p.copying?.69:-.08),cy=p.y+(p.copying?.09:.49);
+          TallyportArchitecture.furnishingObject(g,pr,id,p,z,p.settings),
+        bounds,!!p.wall,'furnishing:'+id+':'+p.x+':'+p.y+':'+z);
+        if((['reader','desk','chartTable','dining'].includes(p.key)||dressing.drawingRoom&&p.key==='tea')&&p.settings?.length){
+          const cx=p.x+(p.copying?.69:-.08),cy=p.y+(p.copying?.09:p.key==='reader'?.49:.35);
           const facing=p.copying?NpcAppearance.direction(-1,0):NpcAppearance.direction(0,-1);
           const [x,y]=pr(cx,cy,z),seat=tallyChair(tallyFacing(facing));
           if(seat)regionalAdd(list,b,b.x+b.y+cx+cy+.1,g=>
@@ -1301,14 +1298,19 @@
       }
       const image=tallyInteriorSprite(p.art);
       if(!image)return;
+      if(p.sleep){
+        const [x,y]=pr(p.x+.045,p.y+.55,z),w=1.59*unit,h=1.86*metre;
+        regionalAdd(list,b,b.x+b.y+p.x+p.y+.47,g=>g.drawImage(image,x-w*.51,y-h,w,h),
+          [[x-w*.51,y-h],[x+w*.49,y]],true,'sleeping-area:'+p.x+':'+p.y+':'+z);
+        return;
+      }
       const [sx,sy]=pr(p.x,p.y,z);
-      if(p.key==='publicBench'||p.wallFormat==='document case'){
-        const bench=p.key==='publicBench',label=bench?'Waiting bench':'Document shelves';
-        const x=p.x-p.span/2,y=p.y-(bench?p.depth/2:p.depth),h=p.height;
+      if(p.key==='publicBench'){
+        const label='Waiting bench',x=p.x-p.span/2,y=p.y-p.depth/2,h=p.height;
         regionalAdd(list,b,b.x+b.y+p.x+p.y,g=>
           TallyportArchitecture.furnishing(g,pr,[label,x,y,p.span,p.depth],z),
         [pr(x,y,z+h),pr(x+p.span,y,z+h),pr(x,y+p.depth,z),pr(x+p.span,y+p.depth,z)],
-        !bench,'palace-'+label+':'+p.x+':'+p.y);
+        false,'palace-'+label+':'+p.x+':'+p.y);
         return;
       }
       const w=p.width*unit,h=p.height*metre;
@@ -1349,14 +1351,6 @@
     };
     for(const p of dressing.pieces)add(p);
     if(dressing.replacement)add(dressing.replacement);
-    for(const [i,{x,y,w,h}] of dressing.carpets.entries()){
-      if(dressing.archivePilot||dressing.tavernPilot)break;
-      const art=worldPiece('f'+b.r+'_rug');
-      if(!art)continue;
-      const a=pr(x,y,z+.015),e=pr(x+w,y,z+.015),c=pr(x,y+h,z+.015);
-      regionalAdd(list,b,b.x+b.y-.25,g=>regionalFace(g,art,a,e,c,null,i?.20:.09),
-        [a,e,c,pr(x+w,y+h,z)],false,'interior-rug:'+z+':'+i);
-    }
     for(const p of dressing.pieces){
       if(p.key!=='hearth'&&p.key!=='reader')continue;
       const [x,y]=pr(p.x,p.y+.34,z),r=unit*(p.key==='reader'?.63:.72);
@@ -1380,7 +1374,7 @@
         regionalAdd(list,b,b.x+b.y+cx+cy+.38,g=>TallyportArchitecture.grandAtlasDesk(g,pr,x,y,w,d,z),
           [...top,pr(x+w,y+d,z),pr(x,y+d,z)],true,'grand-atlas-display');
       }
-      if(!room.interiorDressing?.tavernPilot)venueSurfaceLayers(b,legacy);
+      if(!room.interiorDressing)venueSurfaceLayers(b,legacy);
       if(b.stalls)venueStableLayers(b,legacy);
       if(b.slot==='architect')architectWorkwall(b,pr,z,list);
     }
@@ -1389,14 +1383,26 @@
     for(const f of furniture){
       const {p,x,y}=f,kind=p.replace(/^f\d+_/,'');
       if(room.interiorDressing?.replacement?.source===f)continue;
-      if(room.interiorDressing?.archivePilot&&kind==='shelf'&&
-        room.interiorDressing.pieces.some(piece=>piece.furnishingId==='wall-bookcase'))continue;
-      if(room.interiorDressing?.tavernPilot&&kind==='ltable'){
-        const id='dining-table',pose={x,y:y-.48};
-        const bounds=BW_FURNISHINGS.footprint(id,pose).flatMap(([x,y])=>[pr(x,y,z),pr(x,y,z+1.16)]);
+      if(kind==='stool'&&room.interiorDressing?.drawingRoom&&
+        [...room.interiorDressing.legacyCases.values()].some(storage=>storage.domestic))continue;
+      const storage=room.interiorDressing?.legacyCases.get(f);
+      if(storage){
+        if(!storage.hidden&&!room.interiorDressing.archivePilot){
+          const ox=storage.x-.39,oy=storage.y-.24;
+          const top={x:storage.x,y:oy+.255};
+          regionalAdd(list,b,b.x+b.y+x+y,g=>{
+            TallyportArchitecture.furnishing(g,pr,['Chest',ox,oy,.78,.51],z);
+            if(storage.settings)TallyportArchitecture.furnishingProps(g,pr,'low-storage-chest',top,z,storage.settings);
+          },[pr(ox,oy,z+(storage.settings?.87:.68)),pr(ox+.78,oy+.51,z)],false,'storage-chest:'+x+':'+y+':'+z);
+        }
+        continue;
+      }
+      const surface=room.interiorDressing?.legacyTables.get(f);
+      if(surface){
+        const bounds=BW_FURNISHINGS.footprint(surface.id,surface).flatMap(([x,y])=>[pr(x,y,z),pr(x,y,z+1.16)]);
         regionalAdd(list,b,b.x+b.y+x+y-.1,g=>
-          TallyportArchitecture.furnishingObject(g,pr,id,pose,z,TallyportArchitecture.furnitureSettings[id]),
-        bounds,false,'waystone-supper:'+z);
+          TallyportArchitecture.furnishingObject(g,pr,surface.id,surface,z,surface.settings),
+        bounds,false,'surface:'+x+':'+y+':'+z);
         continue;
       }
       if(kind==='venue_seat'&&room.interiorDressing){
