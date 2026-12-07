@@ -25,15 +25,18 @@ function validate(input) {
       `Invalid ${key}.`);
   }
   assert.notEqual(input.candidate, input.repair, 'Candidate and repair must differ.');
+  assert(input.validator === undefined || (typeof input.validator === 'string' &&
+    (input.validator === '' || sha.test(input.validator))), 'Invalid validator SHA.');
   return input;
 }
 
 function parseArgs(args) {
-  assert.equal(args.length, keys.length * 2, 'Supply --candidate, --repair, --run, --attempt and --job.');
+  assert([keys.length * 2, (keys.length + 1) * 2].includes(args.length),
+    'Supply --candidate, --repair, --run, --attempt and --job, with optional --validator.');
   const input = {};
   for (let index = 0; index < args.length; index += 2) {
     const key = args[index].slice(2);
-    assert(args[index].startsWith('--') && keys.includes(key) && !Object.hasOwn(input, key), 'Invalid or duplicate option.');
+    assert(args[index].startsWith('--') && [...keys, 'validator'].includes(key) && !Object.hasOwn(input, key), 'Invalid or duplicate option.');
     input[key] = args[index + 1];
   }
   return validate(input);
@@ -60,7 +63,9 @@ function repairRef(input) {
 }
 
 function correlation(input) {
-  return createHash('sha256').update(JSON.stringify([repo, ...keys.map(key => input[key])])).digest('hex');
+  const identity = [repo, ...keys.map(key => input[key])];
+  if (input.validator) identity.push(input.validator);
+  return createHash('sha256').update(JSON.stringify(identity)).digest('hex');
 }
 
 function validateParents(input, parents) {
@@ -163,14 +168,28 @@ function fetchPlan(input) {
     activeSourceJobs: jobs.jobs.filter(item => item.status === 'in_progress').map(item => item.id) };
 }
 
+function acceptedRun(runId) {
+  return { id: runId, html_url: `https://github.com/${repo}/actions/runs/${runId}`, status: 'accepted-pending-index' };
+}
+
+function readAcceptedRun(runId, fetchRun) {
+  assert(id.test(runId), 'Invalid hosted run ID in the local receipt.');
+  try { return fetchRun(runId); }
+  catch (error) {
+    if (!/\(HTTP 404\)\s*$/.test(error.message)) throw error;
+    return acceptedRun(runId);
+  }
+}
+
 function findRun(input, runFile, firstReceipt) {
   if (fs.existsSync(runFile)) {
     const runId = fs.readFileSync(runFile, 'utf8').trim();
-    assert(id.test(runId), 'Invalid hosted run ID in the local receipt.');
-    const run = JSON.parse(api(`actions/runs/${runId}`));
-    assert(run.path === `.github/workflows/${workflow}` && run.display_title === `Repair validation ${correlation(input)}`,
-      'Hosted run does not match the local receipt.');
-    return run;
+    return readAcceptedRun(runId, acceptedId => {
+      const run = JSON.parse(api(`actions/runs/${acceptedId}`));
+      assert(run.path === `.github/workflows/${workflow}` && run.display_title === `Repair validation ${correlation(input)}`,
+        'Hosted run does not match the local receipt.');
+      return run;
+    });
   }
   const query = new URLSearchParams({ event: 'workflow_dispatch', branch: 'main', per_page: '100' });
   if (fs.existsSync(firstReceipt)) {
@@ -230,6 +249,25 @@ function recoverReceipt(file, findHosted, now = Date.now()) {
   return run;
 }
 
+function checkRepeatRevision(input, main, previous, changedFiles) {
+  assert.equal(main, input.validator, 'The explicit validator SHA must be current GitHub main.');
+  assert(previous?.status === 'completed' && sha.test(previous.head_sha), 'A completed original validation is required.');
+  assert.notEqual(input.validator, previous.head_sha, 'The original run already used this validator revision.');
+  assert(changedFiles(previous.head_sha, input.validator), 'The trusted validator workflow or implementation must have changed.');
+}
+
+function verifyRepeat(input, directory) {
+  const main = JSON.parse(api('git/ref/heads/main')).object.sha;
+  const original = { ...input, validator: undefined };
+  const originalReceipt = path.join(directory, correlation(original) + '.json');
+  const previous = findRun(original, originalReceipt + '.run', originalReceipt);
+  checkRepeatRevision(input, main, previous, (before, after) => {
+    command('git', ['merge-base', '--is-ancestor', before, after]);
+    return command('git', ['diff', '--name-only', before, after, '--',
+      '.github/workflows/repair-validation.yml', 'game/test/repair-validation.js']);
+  });
+}
+
 function local(commandName, input) {
   const origin = command('git', ['remote', 'get-url', 'origin']);
   assert(/^https:\/\/github\.com\/caseyschindler123\/Brasswake(?:\.git)?$/i.test(origin), 'Expected the Brasswake GitHub origin.');
@@ -260,6 +298,7 @@ function local(commandName, input) {
   console.log(JSON.stringify({ ...plan, selection: undefined,
     mode: plan.cases.length ? 'exact failed cases' : 'affected-job fallback' }));
   if (commandName === 'plan' || status()) return;
+  if (input.validator) verifyRepeat(input, directory);
 
   const ref = repairRef(input);
   const definition = JSON.parse(api(`actions/workflows/${workflow}`));
@@ -274,6 +313,7 @@ function local(commandName, input) {
     }
   }
   fs.mkdirSync(directory, { recursive: true });
+  let accepted;
   dispatchOnce(file, { ...input, activeSourceJobs: plan.activeSourceJobs, requestedAt: new Date().toISOString() }, () => {
     const output = command('gh', ['api', '--include', '--hostname', 'github.com',
       `repos/${repo}/actions/workflows/${workflow}/dispatches`, '--method', 'POST', '--input', '-',
@@ -282,13 +322,18 @@ function local(commandName, input) {
       timeout: 60_000,
     });
     const response = JSON.parse(output.split(/\r?\n\r?\n/).at(1) || '{}');
-    if (id.test(String(response.workflow_run_id))) {
+    const runId = String(response.workflow_run_id);
+    if (id.test(runId)) {
       const temporary = runFile + '.' + randomUUID();
-      fs.writeFileSync(temporary, `${response.workflow_run_id}\n`, { flag: 'wx', flush: true });
+      fs.writeFileSync(temporary, `${runId}\n`, { flag: 'wx', flush: true });
       fs.renameSync(temporary, runFile);
-      console.log(JSON.stringify({ validationUrl: response.html_url, run: response.workflow_run_id }));
+      accepted = acceptedRun(runId);
     }
   });
+  if (accepted) {
+    console.log(JSON.stringify({ validationUrl: accepted.html_url, run: accepted.id, status: accepted.status }));
+    return;
+  }
   status();
 }
 
@@ -296,6 +341,7 @@ function preflight() {
   assert.equal(process.env.GITHUB_REPOSITORY, repo);
   assert.equal(process.env.GITHUB_REF, 'refs/heads/main');
   const input = validate(JSON.parse(process.env.BW_REPAIR_INPUT));
+  if (input.validator) assert.equal(process.env.GITHUB_SHA, input.validator, 'Main changed before this validator started.');
   assert.equal(input.correlation, correlation(input), 'Dispatch correlation does not match the input.');
   assert.equal(JSON.parse(api(`git/ref/${repairRef(input).slice(5)}`)).object.sha, input.repair);
   const commit = JSON.parse(api(`git/commits/${input.repair}`));
@@ -456,4 +502,5 @@ if (require.main === module) {
 }
 
 module.exports = { parseArgs, validateParents, sourceJob, failedCases, failedCoreCases, dispatchOnce, readCases,
-  resolveCases, checkExecution, browserValidation, currentReceipt, recoverReceipt };
+  resolveCases, checkExecution, browserValidation, currentReceipt, recoverReceipt, correlation, readAcceptedRun,
+  checkRepeatRevision };

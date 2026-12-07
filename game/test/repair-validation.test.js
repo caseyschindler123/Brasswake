@@ -5,7 +5,7 @@ const os = require('node:os');
 const path = require('node:path');
 const test = require('node:test');
 const { parseArgs, validateParents, sourceJob, failedCases, failedCoreCases, dispatchOnce, readCases, resolveCases,
-  checkExecution, currentReceipt, recoverReceipt } = require('./repair-validation');
+  checkExecution, currentReceipt, recoverReceipt, correlation, readAcceptedRun, checkRepeatRevision } = require('./repair-validation');
 
 const repo = { full_name: 'caseyschindler123/Brasswake' };
 const project = 'phone-webkit';
@@ -169,9 +169,35 @@ test('workflow stays manual and read-only outside release concurrency', () => {
   assert.match(workflow.concurrency.group, /^repair-validation-/);
   assert.equal(workflow.concurrency['cancel-in-progress'], false);
   const job = workflow.jobs.validate;
+  assert.equal(job.env.PLAYWRIGHT_BROWSERS_PATH, job.env.BW_REPAIR_CHECKOUT + '/work/playwright-browsers');
   assert.equal(job.environment, undefined);
   for (const step of job.steps.filter(step => step.uses?.startsWith('actions/checkout@'))) {
     assert.equal(step.with['persist-credentials'], false);
   }
   assert.doesNotMatch(JSON.stringify(job), /secrets\.|deploy-pages|upload-pages-artifact/);
+});
+
+test('an accepted run stays discoverable through a transient 404', () => {
+  assert.deepEqual(readAcceptedRun('42', () => { throw Error('gh: Not Found (HTTP 404)\n'); }), {
+    id: '42', html_url: 'https://github.com/caseyschindler123/Brasswake/actions/runs/42', status: 'accepted-pending-index',
+  });
+  const listed = { id: 42, status: 'in_progress' };
+  assert.equal(readAcceptedRun('42', () => listed), listed);
+  assert.throws(() => readAcceptedRun('42', () => { throw Error('Forbidden (HTTP 403)'); }), /Forbidden/);
+});
+
+test('an explicit repeat uses a different receipt and requires a changed current main validator', () => {
+  const validator = 'c'.repeat(40);
+  const repeat = { ...input, validator };
+  const args = Object.entries(repeat).flatMap(([key, value]) => ['--' + key, value]);
+  assert.deepEqual(parseArgs(args), repeat);
+  assert.throws(() => parseArgs(args.with(-1, 'main')), /Invalid validator/);
+  assert.equal(correlation(input), correlation({ ...input, validator: '' }));
+  assert.notEqual(correlation(input), correlation(repeat));
+  const previous = { status: 'completed', head_sha: 'd'.repeat(40) };
+  checkRepeatRevision(repeat, validator, previous, (before, after) => before === previous.head_sha && after === validator);
+  assert.throws(() => checkRepeatRevision(repeat, input.repair, previous, assert.fail), /current GitHub main/);
+  assert.throws(() => checkRepeatRevision(repeat, validator, undefined, assert.fail), /completed original/);
+  assert.throws(() => checkRepeatRevision(repeat, validator, { ...previous, head_sha: validator }, assert.fail), /already used/);
+  assert.throws(() => checkRepeatRevision(repeat, validator, previous, () => ''), /must have changed/);
 });
