@@ -54,6 +54,14 @@
     if(!AD?.painted||!a)return [];
     const states=['idle','walk','run'],body=paintedBody(a);
     const files=AD.twoBodyMovement?PaintedTwoBody.sourceFiles(AD.twoBodyMovement,fittedBodyLook(a),states):states.map(state=>body?.states[state]?.file);
+    if(a.wpn>=0){
+      const row={swing:10,thrust:13,cast:16}[a.style] || 10;
+      const state=PaintedCharacterView.state(a,row);
+      for(let direction=0;direction<8;direction++){
+        const proof=illustratedHumanPose(a,state,direction,0);
+        if(proof)files.push(proof.file);
+      }
+    }
     const identity = PaintedIdentity.file(a);
     if (identity) files.push(identity);
     else if (AD.fittedHair?.entries[a.hairstyle]) files.push(AD.fittedHair.file);
@@ -103,8 +111,29 @@
     const url=EquipmentView.tintCanvas(entry.im,material.palette,material.family,{...options,protectSkin:false}).toDataURL();EQUIPMENT_ICONS.set(key,url);if(EQUIPMENT_ICONS.size>128)EQUIPMENT_ICONS.delete(EQUIPMENT_ICONS.keys().next().value);return url;
   }
   const PAINTED_PIXELS=new Map(),PAINTED_PIXEL_LIMIT=32;
-  function paintedPixels(file,frame){const key=[file,...frame.r,...frame.m].join("|");if(PAINTED_PIXELS.has(key)){const d=PAINTED_PIXELS.get(key);PAINTED_PIXELS.delete(key);PAINTED_PIXELS.set(key,d);return d;}
-    const c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d',{willReadFrequently:true});g.drawImage(IMG[file].im,...frame.r,0,0,c.width,c.height);const color=g.getImageData(0,0,c.width,c.height).data;g.clearRect(0,0,c.width,c.height);g.drawImage(IMG[file].im,...frame.m,0,0,c.width,c.height);const mask=g.getImageData(0,0,c.width,c.height).data;c.width=c.height=0;const packed=AD.bodyMaterials?.[file]?.[frame.r[0]+","+frame.r[1]];const materials=PaintedCharacterView.decodeMaterials(packed,color.length/4);const d={color,mask,materials};PAINTED_PIXELS.set(key,d);if(PAINTED_PIXELS.size>PAINTED_PIXEL_LIMIT)PAINTED_PIXELS.delete(PAINTED_PIXELS.keys().next().value);return d;}
+  function paintedPixels(file,frame){
+    const key=[file,...frame.r,...frame.m].join("|");
+    if(PAINTED_PIXELS.has(key)){
+      const cached=PAINTED_PIXELS.get(key);
+      PAINTED_PIXELS.delete(key);PAINTED_PIXELS.set(key,cached);
+      return cached;
+    }
+    const c=mk(frame.r[2],frame.r[3]),g=c.getContext('2d',{willReadFrequently:true});
+    g.drawImage(IMG[file].im,...frame.r,0,0,c.width,c.height);
+    const color=g.getImageData(0,0,c.width,c.height).data;
+    g.clearRect(0,0,c.width,c.height);
+    g.drawImage(IMG[file].im,...frame.m,0,0,c.width,c.height);
+    const mask=g.getImageData(0,0,c.width,c.height).data;
+    c.width=c.height=0;
+    const packed=AD.bodyMaterials?.[file]?.[frame.r[0]+","+frame.r[1]];
+    const materials=frame.illustratedAction
+      ? PaintedCharacterView.actionMaterialOwners(mask)
+      : PaintedCharacterView.decodeMaterials(packed,color.length/4);
+    const pixels={color,mask,materials};
+    PAINTED_PIXELS.set(key,pixels);
+    if(PAINTED_PIXELS.size>PAINTED_PIXEL_LIMIT)PAINTED_PIXELS.delete(PAINTED_PIXELS.keys().next().value);
+    return pixels;
+  }
   function paintedSlotBank(slot){return slot.bank||AD.painted.combos[slot.index];}
   const CAPE_TEXTURES=new Map();
   function fittedCapeTexture(a,mantle=false) {
@@ -158,6 +187,7 @@
       shoulders=PaintedIdentity.shoulderMask(frame.shoulders?.[0],c.width,c.height);
       const removable=PaintedIdentity.shoulderMask(frame.shoulders?.[1],c.width,c.height);
       PaintedIdentity.clearBakedHead(data.data,raw.mask,face,identity,raw.materials,shoulders,removable);
+      if(frame.illustratedAction)clearActionCrownFlecks(data,face);
     } else if (only == null) {
       const tail=paintFittedStrands(data,raw.mask,a,face,paper,keepTail);
       if(tail)c.fittedTail=tail;
@@ -170,6 +200,32 @@
     if(shoulders)result.shoulderMask=shoulders;
     if(frame.mirror)c.width=c.height=0;
     return result;
+  }
+  function clearActionCrownFlecks(image,face){
+    const {width,height,data}=image;
+    const left=Math.max(0,Math.floor(face.x-face.width));
+    const right=Math.min(width,Math.ceil(face.x+face.width));
+    const top=Math.max(0,Math.floor(face.y-face.width*.7));
+    const bottom=Math.min(height,Math.ceil(face.y+face.width*.35));
+    const checked=new Set();
+    for(let y=top;y<bottom;y++)for(let x=left;x<right;x++){
+      const start=y*width+x;
+      if(!data[start*4+3]||checked.has(start))continue;
+      const connected=[start];
+      checked.add(start);
+      let reachesBody=false;
+      for(let index=0;index<connected.length;index++){
+        const pixel=connected[index], px=pixel%width;
+        for(const neighbor of [px>0?pixel-1:-1,px<width-1?pixel+1:-1,pixel-width,pixel+width]){
+          if(neighbor>=0&&neighbor<width*height&&data[neighbor*4+3]&&!checked.has(neighbor)){
+            if(Math.floor(neighbor/width)>=bottom){reachesBody=true;continue;}
+            checked.add(neighbor);
+            connected.push(neighbor);
+          }
+        }
+      }
+      if(!reachesBody&&connected.length<=8)for(const pixel of connected)data[pixel*4+3]=0;
+    }
   }
   const shoulderPaths=new WeakMap();
   function shoulderClip(pose,frame,mask,canvas){
@@ -254,7 +310,7 @@
     }
     if(end<image.height)g.drawImage(image,0,end,width,image.height-end,bodyX,y+end,width*fit.bodyScale,image.height-end);
   }
-  function paintedSlot(g,image,source,body,id,offset) {
+  function paintedSlot(g,image,source,body,id,offset,canvasOrigin=[0,0]) {
     if(!body.fittedBody||!source.sockets){g.drawImage(image,...offset);return;}
     if(id===10){
       const old=source.sockets.collar.p,fit=body.sockets.collar.p;
@@ -262,17 +318,17 @@
     }
     const attachment=id===8?'Palm':'Foot';
     const left='left'+attachment,right='right'+attachment;
-    const [l,r]=[source.sockets[left].p,source.sockets[right].p];
+    const l=source.sockets[left]?.p,r=source.sockets[right]?.p;
+    const fittedLeft=body.sockets[left]?.p,fittedRight=body.sockets[right]?.p;
+    if(!l||!r||!fittedLeft||!fittedRight)return;
     const [mx,my]=[(l[0]+r[0])/2,(l[1]+r[1])/2];
     const distance=Math.hypot(l[0]-r[0],l[1]-r[1]);
     if(distance<.5){
-      const fit=body.sockets[right].p;
-      g.drawImage(image,offset[0]+fit[0]-r[0],offset[1]+fit[1]-r[1]);return;
+      g.drawImage(image,offset[0]+fittedRight[0]-r[0],offset[1]+fittedRight[1]-r[1]);return;
     }
-    for(const side of [left,right]){
-      const [x,y]=source.sockets[side].p,fit=body.sockets[side].p;
+    for(const [[x,y],fit] of [[l,fittedLeft],[r,fittedRight]]){
       const dx=fit[0]-x,dy=fit[1]-y,nx=(x-mx)/distance*2,ny=(y-my)/distance*2;
-      const extent=640,tx=mx+dx,ty=my+dy;
+      const extent=640,tx=mx+dx-canvasOrigin[0],ty=my+dy-canvasOrigin[1];
       g.save();g.beginPath();
       g.moveTo(tx-ny*extent,ty+nx*extent);g.lineTo(tx+ny*extent,ty-nx*extent);
       g.lineTo(tx+(ny+nx)*extent,ty+(ny-nx)*extent);
@@ -285,7 +341,7 @@
     const g=bodyImage.getContext('2d');
     g.save();g.globalCompositeOperation='source-atop';
     const x=body.offset?.[0]||0,y=body.offset?.[1]||0;
-    paintedSlot(g,slotImage,slot,body,id,[offset[0]-x,offset[1]-y]);
+    paintedSlot(g,slotImage,slot,body,id,[offset[0]-x,offset[1]-y],body.illustratedAction?[x,y]:undefined);
     g.restore();
   }
   function integratedFace(frame,direction){
@@ -389,15 +445,27 @@
     }
     ctx.putImageData(picture,0,0);
   }
-  function paintedFrame(a,row,k,sr,fitIndex=0){
+  function illustratedHumanPose(appearance, state, direction, frame, drill) {
+    const unarmed=state==='swing' && appearance.wpn<0 && !appearance.gear?.weapon;
+    const action=drill || (unarmed?'unarmed':state);
+    // The player's projectile releases when FX.swing starts. NPCs show the
+    // earlier windup slots while the combat controller is preparing the shot.
+    const releases=['bow','crossbow','cast'].includes(state);
+    const sourceFrame = releases && appearance.key?.startsWith('hero:') && !appearance.actionWindup
+      ? 6 + Math.min(5, frame) : frame;
+    return PaintedTwoBody.illustratedAction(AD.illustratedHumanActions, appearance, action, direction, sourceFrame);
+  }
+
+  function paintedFrame(a,row,k,sr,fitIndex=0,drill=null){
     const H=AD.painted,art=AD.twoBodyMovement,state=PaintedCharacterView.state(a,row);
-    const bodyLook=fittedBodyLook(a),action=PaintedTwoBody.actionSource(art,bodyLook,state,sr,k);
+    const drawn=illustratedHumanPose(a,state,sr,k,drill);
+    const bodyLook=fittedBodyLook(a),action=drawn||PaintedTwoBody.actionSource(art,bodyLook,state,sr,k);
     const body=paintedBody(action?{...a,build:0}:a),bank=body.states[state];
     const source=PaintedCharacterView.sourceDirection(sr,H),poses=bank.frames[source],legacy=poses[k%poses.length];
-    const authored=action?PaintedTwoBody.actionPose(action,legacy)
-      :PaintedTwoBody.motion(art,bodyLook,state,sr,fitIndex,legacy);
+    const authored=drawn || (action?PaintedTwoBody.actionPose(action,legacy)
+      :PaintedTwoBody.motion(art,bodyLook,state,sr,fitIndex,legacy));
     if(!authored)return null;
-    const file=authored.file,outfit=PaintedTwoBody.outfit(a),garment=action&&(outfit!=='tunic'||a.enemyFinish);
+    const file=authored.file,outfit=PaintedTwoBody.outfit(a),garment=action&&!drawn&&(outfit!=='tunic'||a.enemyFinish);
     const identityFile = PaintedIdentity.file(a);
     const identityImage = identityFile ? paintedAsset(identityFile) : null;
     const hair = identityImage ? null : fittedHairAsset(a);
@@ -420,8 +488,9 @@
     });
     const readyLayers=layers.filter(l=>l.ready);
     const pose=authored,frame={...PaintedTwoBody.widen(pose,a.build,art.origin[0])};
-    if(a.enemyFinish)frame.sockets=PaintedCharacterView.enemyHands(frame,state);
-    const identity=PaintedIdentity.fit(a,frame,sr,false,identityImage?.im);
+    if(a.enemyFinish&&!drawn)frame.sockets=PaintedCharacterView.enemyHands(frame,state);
+    const headFit=frame.headSeat?{...frame,head:[frame.head[0]+frame.headSeat,...frame.head.slice(1)]}:frame;
+    const identity=PaintedIdentity.fit(a,headFit,sr,false,identityImage?.im);
     if(identity) frame.identity=identity;
     frame.carryPose=CharacterPoses.carryPose(a,false,sr,state);
     const finish=ArtActionFinishes[outfit],rear=[3,4,5].includes(sr);
@@ -470,8 +539,23 @@
     const draped=a.gear?.head==='head-1'||a.gear?.head==='head-3';
     PaintedGear.drawWorld(g,a,frame,{...gearOptions,layer:'front',shoulderClip:overlap?.other,
       drapeClip:draped?movingDrapeClip(pose,frame,raw.color,c):null});
-    // The right fingers wrap the handle; shields retain their solid front face.
-    for(const side of (a.wpn>=0?[a.wpn===25||a.wpn===26?'leftPalm':'rightPalm']:[]).concat(!frame.carryPose?.image&&(a.gear?.shield==='off-orb'||a.gear?.shield==='off-book')?['leftPalm']:[])){if(!frame.sockets?.[side]||frame.sockets[side].visible===false)continue;const hand=frame.sockets[side].p;g.save();g.beginPath();g.arc(...hand,2.1,0,Math.PI*2);g.clip();drawBody();g.restore();}
+    // Finger paint partly covers the handle; a shield keeps its solid front.
+    const gripping=new Set();
+    if(a.wpn>=0){
+      gripping.add(a.wpn===25||a.wpn===26?frame.archeryGrip||'leftPalm':'rightPalm');
+      if(drawn&&['crossbow','swingtwo','thrusttwo','book'].includes(state))gripping.add('leftPalm');
+    }
+    if(!frame.carryPose?.image&&['off-orb','off-book'].includes(a.gear?.shield))gripping.add('leftPalm');
+    for(const side of gripping){
+      const socket=frame.sockets?.[side];
+      if(!socket||socket.visible===false)continue;
+      g.save();
+      g.beginPath();
+      g.arc(...socket.p,2.1,0,Math.PI*2);
+      g.clip();
+      drawBody();
+      g.restore();
+    }
     if(!rear&&solidCape){
       g.save();g.globalCompositeOperation='destination-over';drawCloak();g.restore();
     }
@@ -483,6 +567,7 @@
     });
     const origin=frame.origin||H.origin;out.originX=origin[0]-left;out.originY=origin[1]-top;out.anchor=[frame.head[0]-top,frame.head[1]-left,frame.head[2]];out.gait=state;out.gaitFrame=k;out.paintedTwoBody=true;out.integratedHair=pose.integratedHair;out.supports=(frame.supports||[]).map(([x,y])=>[x-left,y-top]);out.flight=frame.flight;out.feet=(frame.feet||[]).map(([x,y,floor,height])=>[x-left,y-top,floor-top,height]);
     if(a.fx){const [,,w,h]=frame.r,m=mk(w,h),mg=m.getContext('2d'),md=mg.createImageData(w,h);for(let i=0;i<raw.mask.length;i+=4)if(raw.materials?.[i/4] ? raw.materials[i/4]===1 : Math.round(raw.mask[i]/24)===1){const v=Math.round((raw.color[i]+raw.color[i+1]+raw.color[i+2])/3);md.data[i]=md.data[i+1]=md.data[i+2]=v;md.data[i+3]=raw.color[i+3];}mg.putImageData(md,0,0);out.mask=mk(out.width,out.height);const effect=out.mask.getContext('2d');effect.translate(-left,-top);drawFittedBody(effect,frame,()=>{effect.translate(frame.offset[0],frame.offset[1]);if(frame.mirror){effect.translate(m.width,0);effect.scale(-1,1);}effect.drawImage(m,0,0);});out.mask.hr=1;m.width=m.height=0;}
+    out.illustratedAction=Boolean(drawn);
     out.riderAppearance=a;out.riderIdentity=identity;
     out.pendingParts=layers.some(l=>!l.ready)||Boolean(frame.carryPose&&!frame.carryPose.image);
     if(actionClothes)actionClothes.width=actionClothes.height=0;
@@ -512,7 +597,11 @@
     if(AD.painted?.directions===8&&PaintedTwoBody.supports(a))
       s.moveFrame=(source,frame,running,progress)=>npcFrame(look,{row:running?5:0,source,frame,progress});
     const ar={swing:10,thrust:13,cast:16}[a.style]||10,attacks=lazy(ar,AD.painted?.actions||4,AD.painted?.directions===8?[[0,0],[6,0],[4,0],[2,0]]:[[0,0],[2,0],[4,0],[2,1]]);[s.af,s.as,s.ab,s.al]=attacks;
-    if(AD.painted){s.attack8=lazy(ar,AD.painted.actions||4);s.recoil8=lazy(20,AD.painted.actions||4);s.block8=lazy(22,AD.painted.actions||4);s.seated8=lazy(23,1);}
+    if(AD.painted){s.attack8=lazy(ar,AD.painted.actions||4);s.recoil8=lazy(20,AD.painted.actions||4);s.block8=lazy(22,AD.painted.actions||4);s.fall8=lazy(19,AD.painted.actions||4);s.seated8=lazy(23,1);}
+    if(a.wkind==='bow' && a.wpn!==27 && a.gear?.weapon){
+      const readied={...look,key:look.key+':draw',actionWindup:true};
+      s.bowFrame=(source,frame)=>npcFrame(readied,{row:ar,source,frame});
+    }
     s.f=s.idle8[0];s.s=s.idle8[6];s.l=s.idle8[2];s.b=s.idle8[4];s.fall=lazy(19,AD.painted?.actions||4,[[0,0]])[0];fittedSprites.set(key,s);
     if (fittedSprites.size>3) fittedSprites.delete(fittedSprites.keys().next().value);
     return s;
@@ -529,6 +618,20 @@
   function mirroredHuman(c){let mirror=HUMAN_MIRRORS.get(c);if(!mirror){mirror=flipC(c);HUMAN_MIRRORS.set(c,mirror);}return mirror;}
   let drawingNpcFrames = false;
   const FACING_D8 = { f: 0, dl: 1, l: 2, ul: 3, b: 4, ur: 5, s: 6, dr: 7 };
+
+  function preparedBow(sprite, player, moving, now) {
+    const fight = !moving && !(player.atk>0) && sprite.bowFrame && host.bowPreparation?.();
+    if (!fight) {
+      player.bowPreparation=null;
+      return null;
+    }
+    if (player.bowPreparation?.fight!==fight) player.bowPreparation={fight,start:now};
+    const bearing=npcFacingTarget(player,fight.ent,player.d8);
+    const direction=tallyView?tallyFacing(bearing):bearing;
+    const phase=Math.min(5,Math.max(0,Math.floor((now-player.bowPreparation.start)/55)));
+    const image=sprite.bowFrame(direction,phase);
+    return image?.illustratedAction ? image : null;
+  }
   function npcPose(e, projected=false, now=performance.now()) {
     const moving = e.tx != null;
     const fixedSeat = e.venueSeated && projected &&
@@ -560,7 +663,7 @@
       }
       if (action) {
         frame = drill?.frame ?? clamp(Math.floor((1 - (action.until - now) / action.duration) * frames), 0, frames - 1);
-        return {direction, row:action.row, frame, source, flip, scale, lean};
+        return {direction, row:action.row, frame, source, flip, scale, lean, drill:drill?.painting};
       }
       if (e.venueSeated && !moving) row = 23;
     }
@@ -573,13 +676,13 @@
     return { direction, row, frame, source, flip, scale, lean,
       progress: moving ? ActorRig.strideProgress(distance,!!e.npcRun,e.gaitProfile) : undefined };
   }
-  function npcFrame(a, { row, frame, source, progress }) {
+  function npcFrame(a, { row, frame, source, progress, drill }) {
     const fitIndex=AD.painted&&PaintedTwoBody.supports(a)
       ? PaintedTwoBody.indexFor(AD.twoBodyMovement,PaintedCharacterView.state(a,row),progress??frame/AD.painted.frames) : 0;
-    const key = [a.key, row, frame, source, fitIndex].join('|'), cached = NPC_FRAMES.get(key);
+    const key = [a.key, row, frame, source, fitIndex, drill || ''].join('|'), cached = NPC_FRAMES.get(key);
     if (cached) { NPC_FRAMES.delete(key); NPC_FRAMES.set(key, cached); return cached; }
     if(!dollReady(a))return null;
-    const image=paintedFrame(a,row,frame,source,fitIndex);
+    const image=paintedFrame(a,row,frame,source,fitIndex,drill);
     if(!image || image.pendingParts){
       if(image&&drawingNpcFrames)npcRetired.push(image);
       // A decoded attack frame stays usable while another source sheet reloads.
@@ -588,7 +691,7 @@
         for(let distance=1;distance<AD.painted.actions;distance++){
           for(const index of [frame-distance,frame+distance]){
             if(index<0||index>=AD.painted.actions)continue;
-            const held=NPC_FRAMES.get([a.key,row,index,source,0].join('|'));
+            const held=NPC_FRAMES.get([a.key,row,index,source,0,drill || ''].join('|'));
             if(held)return held;
           }
         }
@@ -2839,6 +2942,7 @@
     const fr=(now/260|0)%2,heroContact=P.fy*T+15;
     const heroDepth=(tallyView?heroContact:worldHeroSort(heroContact))+(vFloor?1000:0);
     const ent = (e, me) => {
+      if(!me && e.mine && P.falling && e.x===P.x && e.y===P.y)return;
       const bx = (e.fx + (e.ax || 0)) * T + 8, by = (e.fy + (e.ay || 0))*T+15-(me?lift:(e.venueFloor?.floor||0)*38);
       if(e.kind==='fish'){
         const x=e.pool.x*T,y=e.pool.y*T,tt=now+e.x*400+e.y*130;
@@ -2880,7 +2984,8 @@
       const binding = !me && !e.dead && IllustratedCreatureView.binding(e);
       const s = (binding && artMob(binding,true)) || e.spr;
       const moving = me ? (P.moving || P.path.length) && !locked : e.tx != null;
-      const facing=me?(P.d8||0):(FACING_D8[e.dir]??0), pictureFacing=tallyView?tallyFacing(facing):facing;
+      const facing=me?(P.falling?.facing??(P.atk>0?P.atkFacing:null)??P.d8??0):(FACING_D8[e.dir]??0);
+      const pictureFacing=tallyView?tallyFacing(facing):facing;
       const direction = tallyView?Object.keys(FACING_D8)[pictureFacing]:e.dir || 'f', left = DIRV[direction]?.[0] < 0;
       const diagonal = !me && direction.length === 2;
       const ordinaryRow = s[direction] || (left && s.l ? s.l : s.s);
@@ -2889,8 +2994,11 @@
         if (s.w8) fl = (P.run && moving && s.r8 ? s.r8 : s.w8)[pictureFacing];
         else if (P.dg && s[P.dg]) fl = s[P.dg];
       }
-      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[pictureFacing]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[pictureFacing]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : me && !moving && s.idle8 ? s.idle8[pictureFacing][0] : me && moving && s.moveFrame ? s.moveFrame(pictureFacing,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f];
-      let actorImage=baseImage;
+      const bowPreparation = me && !P.falling ? preparedBow(s,P,moving,now) : null;
+      const fallen=me ? P.falling?.sprites?.fall8?.[pictureFacing] : null;
+      const fallImage=fallen?.[Math.max(0,Math.min(fallen.length-1,Math.floor((now-P.falling.started)*fallen.length/450)))];
+      const f = s.beast ? fr : (moving ? (me && s.w8 && !(P.atk > 0) ? ActorRig.phase(ActorRig.distance(P),P.run,fl.length,P.gaitProfile) : ((me ? P.walk : e.walk) | 0) % fl.length) : me && s.w8 && fl.length === 8 ? 2 : 0), ak = me && P.atk > 0 && s.af ? s.attack8?s.attack8[pictureFacing]:s['a' + (left ? 'l' : (e.dir || 'f'))] : null, reaction=me&&P.react&&P.react.until>performance.now()?(P.react.row===22?s.block8:s.recoil8)?.[pictureFacing]:null, baseImage = reaction?reaction[Math.min(reaction.length-1,Math.floor((1-(P.react.until-performance.now())/P.react.duration)*reaction.length))]:ak ? ak[Math.min(ak.length-1,Math.floor((1-P.atk/(P.atkDuration||.3))*ak.length))] : bowPreparation || (me && !moving && s.idle8 ? s.idle8[pictureFacing][0] : me && moving && s.moveFrame ? s.moveFrame(pictureFacing,f,P.run,ActorRig.strideProgress(ActorRig.distance(P),P.run,P.gaitProfile)) : fl[f]);
+      let actorImage=fallImage || baseImage;
       if(me&&baseImage&&host.mounted?.()){
         const rider=s.idle8?.[pictureFacing]?.[0]||baseImage, animal=host.farmMount?.();
         const direction=pictureFacing;
@@ -3877,10 +3985,12 @@
     const ready=(actor,partner,row,frame)=>{
       const look=actor.npcLook,state=PaintedCharacterView.state(look,row);
       const direction=tallyFacing(npcFacingTarget(actor,partner));
-      const action=PaintedTwoBody.actionSource(AD.twoBodyMovement,fittedBodyLook(look),state,direction,frame);
+      const painting=row===13?'drillJab':'drillHit';
+      const drawn=illustratedHumanPose(look,state,direction,frame,painting);
+      const action=drawn||PaintedTwoBody.actionSource(AD.twoBodyMovement,fittedBodyLook(look),state,direction,frame);
       const bank=paintedBody(look).states[state];
       const files=action ? [action.file] : [bank.file];
-      if(action&&(PaintedTwoBody.outfit(look)!=='tunic'||look.enemyFinish))files.push(bank.file);
+      if(action&&!drawn&&(PaintedTwoBody.outfit(look)!=='tunic'||look.enemyFinish))files.push(bank.file);
       return files.map(file=>paintedAsset(file).p);
     };
     if(AD?.painted&&attacker.npcLook&&defender.npcLook)
@@ -3902,13 +4012,13 @@
     if(e===drill.attacker){
       // The first extension makes contact. Yield quickly so the deeper
       // frame that follows leaves room for the defender's recoil.
-      const reach=phase<contact?.15*(phase/contact)**2:.15*(1-(phase-contact)/(1-contact))**5;
-      return {row:13,frame:Math.floor(phase*frames),push:reach};
+      const reach=phase<contact?.155*(phase/contact)**3:.155*(1-(phase-contact)/(1-contact))**5;
+      return {row:13,frame:Math.floor(phase*frames),push:reach,painting:'drillJab'};
     }
     if(phase<contact)return null;
     const release=(phase-contact)/(1-contact);
     return {row:20,frame:Math.min(frames-1,Math.floor(release*frames)),
-      push:-.055*Math.sin(Math.PI*release)};
+      push:-.055*Math.sin(Math.PI*release),painting:'drillHit'};
   }
 
   function playHumanAction(actor, target, action, duration) {
@@ -3922,8 +4032,11 @@
     const pose = {row, facing:e.npcFacing, duration, until:performance.now() + duration};
     e[slot] = pose;
     if (AD?.painted) {
-      const bank = paintedBody(e.npcLook).states[PaintedCharacterView.state(e.npcLook,row)];
-      if (bank) paintedAsset(bank.file);
+      const state=PaintedCharacterView.state(e.npcLook,row);
+      const direction=tallyView?tallyFacing(e.npcFacing):e.npcFacing;
+      const painted=illustratedHumanPose(e.npcLook,state,direction,0);
+      const bank=paintedBody(e.npcLook).states[state];
+      if (painted || bank) paintedAsset((painted||bank).file);
     }
     return () => { if (e[slot] === pose) delete e[slot]; };
   }
@@ -3952,13 +4065,21 @@
       if (s.t < FLIGHT) return true;
       const miss = s.impact && (String(s.impact.txt) === 'miss' || String(s.impact.txt) === '0');
       if (s.style) slashes.push({ x: s.tx, y: s.ty, t: 0, style: s.style, phase: miss ? 'fizzle' : 'impact', d: .36 });
-      if (s.impact) landHit(s.impact.b, s.impact.txt, s.impact.col, s.style);
+      if (s.impact) landHit(s.impact.b, s.impact.txt, s.impact.col, s.style, s.impact.guarded);
       return false;
     });
   }
-  function landHit(b, txt, col, style) {
-    const B = who(b); if (!B) return; const text = String(txt), healing = text[0] === '+',blocked=text==='block',miss = text === 'miss' || text === '0'||blocked;
-    if(AD?.painted&&!healing&&(blocked||!miss))B.react={row:blocked?22:20,duration:blocked?240:180,until:performance.now()+(blocked?240:180)};
+  function landHit(b, txt, col, style, guarded=false) {
+    const B = who(b);
+    if (!B) return;
+    const text=String(txt), healing=text[0]==='+';
+    const parry=text==='block'||text==='blocked';
+    const miss=text==='miss'||text==='0'||parry;
+    if(AD?.painted&&!healing&&(parry||!miss)){
+      const block=parry||guarded;
+      const duration=block?240:180;
+      B.react={row:block?22:20,duration,until:performance.now()+duration};
+    }
     if (!healing) emit(miss ? 'miss' : style ? 'spellHit' : b === 'me' ? 'hurt' : 'hit', style);
     if (!miss && !healing) {
       B.flash = .16; if (!style) slashes.push(b === 'me' ? { x: B.fx, y: B.fy, t: 0, row: 3, f: 2, d: .3 } : { x: B.fx, y: B.fy, t: 0, row: 1 });
@@ -3967,6 +4088,12 @@
     floats.push({ e: b, txt: text, col: col || '#fff', born: performance.now(), t: 0, dx: (Math.random() - .5) * 26 });
   }
   const FX = {
+    fall() {
+      if(!P || P.falling)return;
+      const sprites=heroArt();
+      if(!sprites?.fall8)return;
+      P.falling={started:performance.now(),facing:P.d8??0,sprites};
+    },
     heal() { if (map && P) { emit('heal'); slashes.push({ x: P.fx, y: P.fy - .5, t: 0, row: 3, f: 0, d: .9, rise: .8 }); } }, treasure(x, y) { if (map) { emit('coins'); slashes.push({ x, y: y - .4, t: 0, row: 3, f: 3, d: .8, rise: .6 }); } },
     lesson(actors=null, attacking=0, roles=false) {
       const building = actors && currentDojo(), previous = lessonFrame;
@@ -3983,7 +4110,13 @@
     face(e) { const dx = e.x - P.x, dy = e.y - P.y; P.dg = null; P.d8 = D8(Math.sign(dx), Math.sign(dy)); P.dir = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? 's' : 'l') : (dy > 0 ? 'f' : 'b'); faceActor(e,-dx,-dy); e.busy = 1; e.tx = null; e.fx = e.x; e.fy = e.y; },
     free(e) { if (e) e.busy = 0; },
     swing(a, b, kind, style, paintedLanded = false) {
-      const A = who(a), B = who(b); if (!A || !B) return; if (a === 'me'){P.atkDuration=AD?.painted?.actions===12 ? .5 : .3;P.atk=P.atkDuration;}else if (AD?.painted && A.npcLook && !paintedLanded) playHumanAction(A,B,kind === 'spell' ? 'cast' : 'attack',500);
+      const A = who(a), B = who(b);
+      if (!A || !B) return;
+      if (a === 'me'){
+        P.atkDuration=AD?.painted?.actions===12 ? .5 : .3;
+        P.atk=P.atkDuration;
+        P.atkFacing=kind==='archery'?npcFacingTarget(A,B,P.d8):null;
+      }else if (AD?.painted && A.npcLook && !paintedLanded) playHumanAction(A,B,kind === 'spell' ? 'cast' : 'attack',500);
       const dx = B.fx - A.fx, dy = B.fy - A.fy, d = Math.hypot(dx, dy) || 1;
       if (kind === 'spell') {
         if (a !== 'me') emit('creature', Effects.creature(A.name));
@@ -3997,7 +4130,11 @@
       if(!AD?.painted||(a!=='me'&&!A.npcLook))anims.push({ t: 0, d: .2, f: u => { const s = Math.sin(u * Math.PI) * .45; A.ax = dx / d * s; A.ay = dy / d * s; }, end: () => { A.ax = A.ay = 0; } });
       slashes.push({ x: B.fx, y: B.fy, t: 0, flip: dx < 0 });
     },
-    hit(b, txt, col, immediate=false) { const s = !immediate&&shots.find(s => s.target === b && !s.impact); if (s && String(txt)[0] !== '+') s.impact = { b, txt, col }; else landHit(b, txt, col); }
+    hit(b, txt, col, immediate=false, guarded=false) {
+      const s=!immediate&&shots.find(s=>s.target===b&&!s.impact);
+      if(s && String(txt)[0]!=='+')s.impact={b,txt,col,guarded};
+      else landHit(b,txt,col,undefined,guarded);
+    }
   };
   function musicContext() {
     if (!map || !P) return null;

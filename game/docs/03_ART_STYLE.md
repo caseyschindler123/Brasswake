@@ -345,6 +345,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- 2026-12-07. The local illustrated human-action candidate uses complete painted poses with measured palms, forefeet and floor registration. The Watchman shoulder and grip proof and both directions of the Haverly jab passed visual review. The [production plan](plans/2026-12-07-illustrated-human-combat.md) records candidate coverage and local verification.
+
 - 2026-12-06. Housing catalog feedback adds projected eave and join depth, designed private window rhythms, lower-contrast shutters and siding, rooted crop clumps, and diagonal Four Fords fittings.
 
 - 2026-12-05 — Document the released household geometry, diagonal dungeon materials, combat cues and fitted creation preview. Keep selected art proofs scoped to the source, view and revision.

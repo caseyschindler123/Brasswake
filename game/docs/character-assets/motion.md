@@ -2,6 +2,8 @@
 
 [Register and conventions](README.md)
 
+The [illustrated human combat plan](../plans/2026-12-07-illustrated-human-combat.md) tracks the approved local Watchman swing and Haverly jab evidence. The [source receipt](../../../arttools/human_action_proof.json) records action bearings, outfits, original PNG hashes and the assigned playback slots. Production coverage remains planned pending final review and release verification.
+
 ## Standing idle
 
 ```json

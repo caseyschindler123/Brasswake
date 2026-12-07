@@ -236,6 +236,17 @@ const PaintedCharacterView = (() => {
     if (offset !== length) throw Error('Material matte does not match the painted frame');
     return result;
   }
+  function actionMaterialOwners(mask) {
+    const owners = new Uint8Array(mask.length/4);
+    for (let pixel=0;pixel<owners.length;pixel++) {
+      const offset=pixel*4;
+      if (mask[offset+3]<64) continue;
+      const material=Math.round(mask[offset]/24);
+      if (material===1) owners[pixel]=1;
+      if (material===4) owners[pixel]=2;
+    }
+    return owners;
+  }
   function tintPixels(pixels,masks,a,dyeHair=true,face=null,materials=null){
     if(pixels.length!==masks.length)throw Error('Painted color/mask dimensions differ');
     const hair=dyeHair?paintedHair(a.hc):null,faceArea=facePixels(face);
@@ -286,6 +297,6 @@ const PaintedCharacterView = (() => {
       let fit=scale;for(const x of [bounds[0],bounds[2]])for(const y of [bounds[1],bounds[3]]){const dx=((x-grip[0])*c-(y-grip[1])*s)*(flip?-1:1),dy=(x-grip[0])*s+(y-grip[1])*c;fit=Math.min(fit,dx>0?(293-hand[0])/dx:dx<0?(hand[0]-7)/-dx:Infinity,dy>0?(443-hand[1])/dy:dy<0?(hand[1]-7)/-dy:Infinity);}return{flip,scale:Math.max(0,fit)};
     });return candidates[0].scale>=scale?candidates[0]:candidates.sort((a,b)=>b.scale-a.scale)[0];
   }
-  return{decodeMaterials,tintPixels,tintStrands,replaceHair,compressHair,paintAction,enemyHands,state,sourceDirection,slotSources,component,fitCarry,dyePalette:dye,skinTone,skinTones};
+  return{decodeMaterials,actionMaterialOwners,tintPixels,tintStrands,replaceHair,compressHair,paintAction,enemyHands,state,sourceDirection,slotSources,component,fitCarry,dyePalette:dye,skinTone,skinTones};
 })();
 if(typeof module!=='undefined')module.exports=PaintedCharacterView;

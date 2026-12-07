@@ -259,6 +259,45 @@ const PaintedGear = (() => {
   }
   const unit = (x,y) => {const d=Math.hypot(x,y)||1;return[x/d,y/d];};
   const offset = (point,x,y) => [point[0]+x,point[1]+y];
+  const worldBearings=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]];
+  function twoHandedWeaponAim(frame, left, right, direction, state, phase) {
+    const x=left.p[0]-right.p[0],y=left.p[1]-right.p[1];
+    const span=Math.hypot(x,y), heading=unit(...worldBearings[direction]);
+    const contact=phase>=.36 && phase<=.70;
+    const forward=state==='thrusttwo' || state==='crossbow' || frame.illustratedAction && contact;
+    if(span<.5)return {aim:forward?heading:right.axis||heading,grip:right.p};
+    let aim=unit(x,y), grip=right.p;
+    if(forward){
+      // The line through the palms is unsigned. The painted working end is
+      // always at the top of its rectangle and must lead toward the target.
+      let projection=aim[0]*heading[0]+aim[1]*heading[1];
+      if(projection<0){aim=aim.map(component=>-component);projection=-projection;}
+      if(state==='crossbow'&&projection<.62){
+        const toward=Math.atan2(aim[0]*heading[1]-aim[1]*heading[0],projection);
+        const limit=Math.asin(Math.min(1,8/span));
+        const angle=Math.max(-limit,Math.min(limit,toward));
+        const cos=Math.cos(angle),sin=Math.sin(angle);
+        aim=[aim[0]*cos-aim[1]*sin,aim[0]*sin+aim[1]*cos];
+        const reach=x*aim[0]+y*aim[1];
+        return {aim,grip:offset(grip,(x-reach*aim[0])*.5,(y-reach*aim[1])*.5)};
+      }
+      if(state==='swingtwo'&&span<=6&&projection<.62){
+        const reach=x*heading[0]+y*heading[1];
+        return {aim:heading,grip:offset(grip,(x-reach*heading[0])*.5,(y-reach*heading[1])*.5)};
+      }
+      if(projection<.025){
+        // A horizontal hand line can be almost perpendicular in an axial
+        // projection. Bias the rendered tip forward without losing either grip.
+        const bias=Math.min(.1,.95/span);
+        const directed=unit(aim[0]+heading[0]*bias,aim[1]+heading[1]*bias);
+        const handOrder=x*aim[0]+y*aim[1]>=0?1:-1;
+        grip=offset(grip,(aim[0]-directed[0])*span*handOrder*.5,
+          (aim[1]-directed[1])*span*handOrder*.5);
+        aim=directed;
+      }
+    }
+    return {aim,grip};
+  }
   function socketsFor(frame,paper) {
     if (frame.sockets?.leftPalm?.p && frame.sockets?.rightPalm?.p) return frame.sockets;
     const p = frame.hands || [];
@@ -291,23 +330,43 @@ const PaintedGear = (() => {
     g.drawImage(part.image,...part.rect,-width*pivot[0],-height*pivot[1],width,height);
     g.restore();
   }
-  function bowString(g,point,width,height,pivot,angle,flip,drawHand,phase) {
+  function bowString(g,point,width,height,pivot,angle,flip,drawHand,phase,drawnString) {
     const c=Math.cos(angle),s=Math.sin(angle);
     function world(x,y) {
       const dx=(x-pivot[0])*width*flip,dy=(y-pivot[1])*height;
       return [point[0]+c*dx-s*dy,point[1]+s*dx+c*dy];
     }
     const tip=world(.87,.045), heel=world(.87,.955), center=world(.87,.5);
-    const draw=drawHand?.p, extent=(phase??0)>.7 ? Math.max(0,(1-phase)*2) : .95;
+    const draw=drawHand?.p;
+    const extent=drawnString===true ? 1 : (phase??0)>.7 ? Math.max(0,(1-phase)*2) : .95;
     const middle=draw && draw.every(Number.isFinite) ? center.map((v,i) => v+(draw[i]-v)*extent) : center;
     g.save();
     g.beginPath();
     g.moveTo(...tip);
     g.lineTo(...middle);
     g.lineTo(...heel);
-    g.strokeStyle='#b9a789';
-    g.lineWidth=Math.max(.55,height*.008);
+    if(drawnString){
+      g.strokeStyle='#392e22';
+      g.lineWidth=Math.max(1.4,height*.027);
+      g.stroke();
+    }
+    g.strokeStyle=drawnString?'#ead8ae':'#b9a789';
+    g.lineWidth=Math.max(drawnString?.9:.55,height*.008);
     g.stroke();
+    if(drawnString && draw){
+      const [dx,dy]=unit(point[0]-middle[0],point[1]-middle[1]);
+      const length=height*.16;
+      const tip=[point[0]+dx*length,point[1]+dy*length];
+      g.beginPath();
+      g.moveTo(...middle);g.lineTo(...tip);
+      g.strokeStyle='#cfaa72';g.lineWidth=.9;g.stroke();
+      g.beginPath();
+      g.moveTo(...tip);
+      g.lineTo(tip[0]-dx*4+dy*1.6,tip[1]-dy*4-dx*1.6);
+      g.lineTo(tip[0]-dx*4-dy*1.6,tip[1]-dy*4+dx*1.6);
+      g.closePath();
+      g.fillStyle='#d5d9cf';g.fill();
+    }
     g.restore();
   }
   function paperScale(point,width,height,pivot,angle,flip) {
@@ -364,6 +423,8 @@ const PaintedGear = (() => {
     const aspect = [2,6].includes(direction) ? .47 : [1,3,5,7].includes(direction) ? .77 : 1;
     const primary = heldEntry(a.gear.weapon), secondary = heldEntry(a.gear.shield);
     const left=sockets.leftPalm, right=sockets.rightPalm;
+    const reverseRangedGrip=frame.illustratedAction&&frame.archeryGrip==='rightPalm';
+    const rangedSupport=reverseRangedGrip?right:left, rangedDraw=reverseRangedGrip?left:right;
     const twoHandAction = !paper && ['bow','crossbow','swingtwo','thrusttwo'].includes(state) &&
       primary && ['bow','crossbow','two','staff'].includes(primary.kind);
     const draw = (id,entry,off) => {
@@ -379,11 +440,13 @@ const PaintedGear = (() => {
       const center = reader ? {
         p: left.p.map((n,i)=>(n+right.p[i])/2), depth: (left.depth+right.depth)/2,
       } : null;
-      const anchor = stowed ? sockets.torso : family==='shield' ? forearm : center || (off || family==='bow' ? left : right);
+      const anchor = stowed ? sockets.torso : family==='shield' ? forearm
+        : center || (off ? left : family==='bow' ? rangedSupport : family==='crossbow' ? rangedDraw : right);
       if (!anchor?.p || anchor.p.length!==2) return;
       const front = stowed ? [3,4,5].includes(direction) : paper || foreground(anchor,sockets.torso,direction);
       if (layer !== (front?'front':'back')) return;
-      const turn=paper?undefined:direction;
+      // The blade turns with the wrist during an illustrated swing.
+      const turn=paper?undefined:off?direction:frame.weaponView??direction;
       const projection=entry.views?.[turn];
       const part = sample(g,id,off ? a.shieldMaterial : a.weaponMaterial,null,null,turn);
       if (!part) return;
@@ -414,7 +477,17 @@ const PaintedGear = (() => {
         const across=left.p[0]-right.p[0], vertical=left.p[1]-right.p[1], palm=right.axis;
         const support=unit(across,vertical);
         const valid=palm && Math.abs(across)>=height*.15 && support[0]*palm[0]+support[1]*palm[1]>.28;
-        const aim=active ? valid ? support : unit(palm?.[0] || (direction>4?-1:1),palm?.[1] || 0) : unit(paper?-.52:.52,-1);
+        const paintedAim=active && frame.illustratedAction
+          ? twoHandedWeaponAim(frame,rangedSupport,rangedDraw,direction,'crossbow',phase) : null;
+        const aim=paintedAim?.aim || (active
+          ? valid ? support : unit(palm?.[0] || (direction>4?-1:1),palm?.[1] || 0)
+          : unit(paper?-.52:.52,-1));
+        if(paintedAim){
+          point=paintedAim.grip;
+          const reach=(rangedSupport.p[0]-rangedDraw.p[0])*aim[0]+(rangedSupport.p[1]-rangedDraw.p[1])*aim[1];
+          const front=.18+(Math.max(0,reach)+1)/height, back=1-(Math.max(0,-reach)+1)/height;
+          if(front<=back)pivot=[pivot[0],Math.min(back,Math.max(front,pivot[1]))];
+        }
         angle=Math.atan2(aim[0],-aim[1]);
       } else if (!off && family==='grip' && frame.carry) {
         angle=frame.carry.angle;
@@ -422,10 +495,21 @@ const PaintedGear = (() => {
         scaleX=frame.carry.width;
       } else {
         const palmAxis=right?.axis;
-        const aim = two && ['swingtwo','thrusttwo'].includes(state)
-          ? unit(left.p[0]-right.p[0],left.p[1]-right.p[1])
-          : !paper && palmAxis && ['swing','thrust','cast'].includes(state)
-          ? unit(palmAxis[0],palmAxis[1]) : family==='staff' || id==='w7' || id==='w31' ? [.09,-1] : [(direction>4?1:-1)*.31,.95];
+        const fittedTwoHand=two && ['swingtwo','thrusttwo'].includes(state);
+        const held=fittedTwoHand?twoHandedWeaponAim(frame,left,right,direction,state,phase):null;
+        const aim = held?.aim || (!paper && palmAxis && ['swing','thrust','cast'].includes(state)
+          ? unit(palmAxis[0],palmAxis[1]) : family==='staff' || id==='w7' || id==='w31' ? [.09,-1] : [(direction>4?1:-1)*.31,.95]);
+        if(held){
+          point=held.grip;
+          if(state==='thrusttwo'||frame.illustratedAction&&state==='swingtwo'){
+            const travel=(left.p[0]-point[0])*aim[0]+(left.p[1]-point[1])*aim[1];
+            const handleStart=id==='w2'?.751:id==='w4'?.235:id==='w6'?.222:0;
+            const head=handleStart+(Math.max(0,travel)+2)/height;
+            const tail=1-(Math.max(0,-travel)+2)/height;
+            // Slide the item along the fitted axis so both palms stay on its handle.
+            if(head<=tail)pivot=[pivot[0],Math.min(tail,Math.max(head,pivot[1]))];
+          }
+        }
         angle=Math.atan2(aim[0],-aim[1]);
       }
       const measured=paper && entry.paper?.[a.combo>5?'woman':'man'];
@@ -438,7 +522,10 @@ const PaintedGear = (() => {
       } else if(projection && family==='bow')flip=1;
       const fit=paper?paperScale(point,width*scaleX,height*scaleY,pivot,angle,flip):1;
       const displayWidth=width*scaleX*fit,displayHeight=height*scaleY*fit;
-      if(family==='bow')bowString(g,point,displayWidth,displayHeight,pivot,angle,flip,state==='bow'?right:null,phase);
+      if(family==='bow'){
+        const drawHand=state==='bow' && frame.drawnString!==false ? rangedDraw : null;
+        bowString(g,point,displayWidth,displayHeight,pivot,angle,flip,drawHand,phase,frame.drawnString);
+      }
       drawPart(g,part,point,displayWidth,displayHeight,{angle,pivot,glow:off?null:a.glow,flip});
     };
     draw(a.gear.weapon,primary,false);

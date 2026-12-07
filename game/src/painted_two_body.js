@@ -9,6 +9,8 @@ const PaintedTwoBody = (() => {
   const resolved = new WeakMap();
   const paperFits = new WeakMap();
   const actionFits = new WeakMap();
+  const illustratedPages = new Map();
+  const illustratedGeometry = new Map();
   const native = ['S','SE','E','NE','N'];
   const opposite = {SW:'SE',W:'E',NW:'NE'};
   const heads = ['m-curly', 'f-ponytail'];
@@ -170,6 +172,37 @@ const PaintedTwoBody = (() => {
     return cache.get(key);
   }
 
+  function illustratedAction(art, appearance, action, direction, index) {
+    const body = appearance.combo > 5 ? 'woman' : 'man';
+    const key = [body, outfit(appearance), direction].join('/');
+    const packed = art?.pages?.[key];
+    if (!packed) return null;
+    if (!illustratedPages.has(key)) {
+      if(illustratedPages.size>=48)illustratedPages.delete(illustratedPages.keys().next().value);
+      illustratedPages.set(key,JSON.parse(packed));
+    }
+    const page = illustratedPages.get(key);
+    const slot=page.actions[action]?.[index], pose=page.poses[slot];
+    if(!Array.isArray(pose))return pose;
+    const [id,file,y,width,height]=pose;
+    if(!illustratedGeometry.has(id)){
+      if(illustratedGeometry.size>=512)illustratedGeometry.delete(illustratedGeometry.keys().next().value);
+      const [offset,head,supports,packedSockets,weaponView,drawnString,mirror,archeryGrip,headSeat]
+        =JSON.parse(art.geometry[id]);
+      const sockets={};
+      packedSockets.forEach((socket,i)=>{
+        if(!socket)return;
+        const [x,y,depth,dx,dy]=socket;
+        sockets[art.sockets[i]]=dx===undefined?{p:[x,y],depth}:{p:[x,y],depth,axis:[dx,dy]};
+      });
+      illustratedGeometry.set(id,{offset,head,supports,sockets,weaponView:weaponView??undefined,
+        drawnString:drawnString??undefined,mirror:!!mirror,archeryGrip,headSeat,origin:[128,128],
+        gaitState:'action',integratedHair:true,fittedBody:true,illustratedAction:true});
+    }
+    return page.poses[slot]={...illustratedGeometry.get(id),file:art.files[file],
+      r:[0,y,width,height],m:[width,y,width,height]};
+  }
+
   function actionSource(art,appearance,state,direction,index){
     return styleBank(art,appearance)?.actions?.[state]?.[direction*12+index];
   }
@@ -205,6 +238,6 @@ const PaintedTwoBody = (() => {
     return fitted;
   }
 
-  return {motion,actionSource,actionPose,indexFor,doll,outfit,supports,sourceFiles,widen,fittedState,hairstyles,hairstyle,headStyle:body=>heads[body]};
+  return {motion,illustratedAction,actionSource,actionPose,indexFor,doll,outfit,supports,sourceFiles,widen,fittedState,hairstyles,hairstyle,headStyle:body=>heads[body]};
 })();
 if (typeof module !== 'undefined') module.exports = PaintedTwoBody;

@@ -524,7 +524,7 @@ test('ambient dojo jabs reach both ways on the painted contact frame', async ({p
       const gap=Math.min(...shared.filter(y=>y>=top+.15*height&&y<=top+.58*height)
         .map(y=>edges[1].get(y)[0]-edges[0].get(y)[1]));
       return {ready:true,gap,rows:poses.map(p=>p.row),frames:poses.map(p=>p.frame),
-        directions:poses.map(p=>p.direction)};
+        directions:poses.map(p=>p.direction),painted:images.map(image=>image.illustratedAction)};
     };
     const samples=[];
     for(let region=1;region<=8;region++){
@@ -562,6 +562,7 @@ test('ambient dojo jabs reach both ways on the painted contact frame', async ({p
     return {samples,entrance,player:[player.x,player.y],alternate};
   });
   expect(results.samples).toHaveLength(16);
+  await info.attach('dojo-contact-samples',{body:JSON.stringify(results.samples),contentType:'application/json'});
   for(const {region,attacker,occupied,stage,positions,readings:[windup,contact,recover]} of results.samples){
     const label='Dojo '+region+', student '+attacker;
     expect(occupied,label).toBe(true);
@@ -571,6 +572,7 @@ test('ambient dojo jabs reach both ways on the painted contact frame', async ({p
     expect(contact.directions,label).toEqual([6,2]);
     expect([contact.rows[attacker],contact.frames[attacker]],label).toEqual([13,3]);
     expect([contact.rows[1-attacker],contact.frames[1-attacker]],label).toEqual([20,0]);
+    expect(contact.painted,label).toEqual([true,true]);
     expect(windup.gap,label).toBeGreaterThan(8);
     expect(contact.gap,label).toBeLessThanOrEqual(3.5);
     expect(contact.gap,label).toBeGreaterThan(-7);
@@ -587,49 +589,107 @@ test('ambient dojo jabs reach both ways on the painted contact frame', async ({p
 test('dojo fighters reuse their walking outfits while sparring', async ({ page }, info) => {
   if (info.project.use.hasTouch) await page.setViewportSize({width:390,height:720});
   const errors = observeErrors(page), frame = await scene(page, 'dojo');
-  await frame.waitForFunction(() => {
-    const students = Scene.ents().filter(e => e.kind === 'student' && e.spar);
-    const { npcPose, npcFrame } = Scene.debug();
-    return students.length === 2 && students.every(e => {
-      const row = {swing:10, thrust:13, cast:16}[e.npcLook.style] || 10;
-      return [row,20].every(actionRow => {
-        const base = npcPose({...e, attack:null, react:null});
-        const gait = PaintedCharacterView.state(e.npcLook, actionRow);
-        return Array.from({length:ArtData.painted.actions}, (_, frame) => {
-          const image = npcFrame(e.npcLook,{...base,row:actionRow,frame});
-          return image && !image.pendingParts && image.gait === gait && image.gaitFrame === frame;
-        }).every(Boolean);
-      });
-    });
-  });
-  const poses = await frame.evaluate(() => {
+  await frame.waitForFunction(() => Scene.ents().filter(e => e.kind === 'student' && e.spar).length === 2);
+  const poses = await frame.evaluate(async () => {
     const e = Scene.find(e => e.kind === 'student' && e.spar);
-    const { npcPose, npcFrame } = Scene.debug();
+    const { npcPose, npcFrame, draw, map } = Scene.debug();
     const duration = 5000;
     const origin = [e.fx,e.fy];
+    const look=e.npcLook, outfit=PaintedTwoBody.outfit(look);
+    const row={swing:10,thrust:13,cast:16}[look.style]||10;
+    const gait=PaintedCharacterView.state(look,row);
+    const action=gait==='swing'&&look.wpn<0&&!look.gear?.weapon?'unarmed':gait;
+    const projected=Boolean(map.blds.find(building=>building.townLandmark==='dojo'&&building.r===1)?.measured);
+    const rAF=()=>new Promise(resolve=>requestAnimationFrame(resolve));
     const directions = [[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]];
-    const headings = directions.map(([dx,dy]) => {
-      const cancel = Scene.playHumanAction(e,{fx:e.fx+dx,fy:e.fy+dy},'attack',duration);
-      const pose = npcPose({...e,react:null});
-      cancel();
-      return pose.direction;
+    const play=([dx,dy],milliseconds)=>Scene.playHumanAction(e,{fx:e.fx+dx,fy:e.fy+dy},'attack',milliseconds);
+    const resources=performance.getEntriesByType('resource').map(entry=>entry.name);
+    const coldDirection=directions.findIndex((_,facing)=>{
+      const attack={row,facing,duration,until:performance.now()+duration};
+      const source=npcPose({...e,react:null,attack},projected).source;
+      const fit=PaintedTwoBody.illustratedAction(ArtData.illustratedHumanActions,look,action,source,0);
+      return fit&&!resources.some(url=>url.endsWith('/'+fit.file));
     });
-    const cancel = Scene.playHumanAction(e,{fx:e.fx+1,fy:e.fy},'attack',duration);
-    const base = npcPose({...e,react:null});
-    const samples = [0,3,6,9,11].map(frame => {
-      const until = performance.now() + duration * (1 - (frame + .5) / ArtData.painted.actions);
-      const pose = npcPose({...e,react:null,attack:{...e.attack,until}});
-      const image = npcFrame(e.npcLook,pose);
-      return [pose.frame,image.gaitFrame,image.toDataURL()];
-    });
-    cancel();
-    return {headings,samples,row:base.row,canceled:!e.attack,stationary:origin[0]===e.fx&&origin[1]===e.fy};
+    if(coldDirection<0)throw Error('No cold ordinary dojo action heading was available');
+    __bw.pauseSparring(true);
+    try {
+      const clock=performance.now;
+      const context=document.querySelector('#stage canvas.game').getContext('2d'),drawImage=context.drawImage;
+      const stopCold=play(directions[coldDirection],500);
+      let first=null;
+      try {
+        while(performance.now()<e.attack?.until){
+          const now=performance.now(),pose=npcPose({...e,react:null},projected,now);
+          const image=npcFrame(look,pose);
+          if(!pose.drill&&image?.illustratedAction&&!image.pendingParts&&image.gait===gait&&image.gaitFrame===pose.frame){
+            let visible=false;
+            context.drawImage=function(value,...args){
+              if(value===image)visible=true;
+              return drawImage.call(this,value,...args);
+            };
+            try {performance.now=()=>now;draw();}
+            finally {performance.now=clock;context.drawImage=drawImage;}
+            if(visible){first={source:pose.source,frame:pose.frame};break;}
+          }
+          await rAF();
+        }
+      } finally {stopCold();}
+      const headings=directions.map(target=>{
+        const cancel=play(target,duration);
+        const pose=npcPose({...e,react:null});
+        cancel();
+        return pose.direction;
+      });
+      const cancel=play([1,0],duration);
+      const ordinary={...e.attack};
+      const readSamples=()=>{
+        const now=performance.now();
+        return [0,3,6,9,11].map(frame=>{
+          const until=now+duration*(1-(frame+.5)/ArtData.painted.actions);
+          const pose=npcPose({...e,react:null,attack:{...ordinary,until}},projected,now);
+          const image=npcFrame(look,pose);
+          if(pose.drill||!image?.illustratedAction||image.pendingParts||image.gaitFrame!==frame)return null;
+          return [pose.frame,image.gaitFrame,image.toDataURL()];
+        });
+      };
+      let samples;
+      try {
+        const deadline=performance.now()+5000;
+        do {
+          samples=readSamples();
+          if(samples.every(Boolean))break;
+          if(performance.now()>=deadline)throw Error('Illustrated target bearing did not load');
+          await rAF();
+        } while(true);
+      } finally {cancel();}
+      return {headings,samples,first,row,canceled:!e.attack,stationary:origin[0]===e.fx&&origin[1]===e.fy,
+        sameOutfit:e.npcLook===look&&PaintedTwoBody.outfit(e.npcLook)===outfit};
+    } finally {__bw.pauseSparring(false);}
   });
+  expect(poses.first).not.toBeNull();
+  expect(poses.sameOutfit).toBeTruthy();
   expect(poses.headings).toEqual([0,1,2,3,4,5,6,7]);
   expect(poses.samples.map(([frame,drawn]) => [frame,drawn])).toEqual([0,3,6,9,11].map(f=>[f,f]));
   expect(new Set(poses.samples.map(sample=>sample[2])).size).toBeGreaterThan(3);
   expect(poses.row).toBeGreaterThanOrEqual(10);
   expect(poses.canceled && poses.stationary).toBeTruthy();
+  await info.attach('cold-ordinary-dojo-attack',{body:JSON.stringify(poses.first),contentType:'application/json'});
+  await frame.waitForFunction(() => {
+    const { npcPose, npcFrame, map }=Scene.debug();
+    const projected=Boolean(map.blds.find(building=>building.townLandmark==='dojo'&&building.r===1)?.measured);
+    const students=Scene.ents().filter(e=>e.kind==='student'&&e.spar);
+    return students.length===2&&students.every(e=>{
+      const row={swing:10,thrust:13,cast:16}[e.npcLook.style]||10;
+      const base=npcPose({...e,attack:null,react:null,dojoDrill:null},projected);
+      return [row,20].every(actionRow=>{
+        const gait=PaintedCharacterView.state(e.npcLook,actionRow);
+        return Array.from({length:ArtData.painted.actions},(_,frame)=>{
+          const image=npcFrame(e.npcLook,{...base,row:actionRow,frame});
+          return image?.illustratedAction&&!image.pendingParts&&image.gait===gait&&image.gaitFrame===frame;
+        }).every(Boolean);
+      });
+    });
+  });
   const order = await frame.evaluate(() => {
     const d = Scene.debug();
     d.draw();
