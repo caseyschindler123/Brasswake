@@ -3,6 +3,18 @@ const {screenshot,observeErrors}=require('./flow');
 const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
+test.describe('Barrows release rehearsal', () => {
+  test.use({hasTouch:true});
+
+  test('bandage heals and native movement crosses both doorways after using the map', async ({page}, info) => {
+    test.setTimeout(180000);
+    const errors = observeErrors(page);
+    await page.goto('/index.html?visual_test=1');
+    await require('./battle-release').barrowsRelease(page, info, {hosted:false});
+    expect(errors).toEqual([]);
+  });
+});
+
 test('Mirror Wells stair caption and its tap area clear the actual controls',async({page})=>{
   await page.goto('/__visual?scene=dungeon');
   await expect(page.locator('body')).toHaveAttribute('data-ready','dungeon',{timeout:45000});

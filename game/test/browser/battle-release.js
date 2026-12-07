@@ -9,6 +9,7 @@ async function prepareTraveller(page, name, region, locate, {injured = false, sh
   await page.locator('[data-a=newslot]').first().click();
   await chooseCreationAppearance(page,name,"warrior");
   await page.locator('[data-a=begin]').click();
+  await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await skipArrival(page, name);
   await expect(page.locator('#onboard')).toBeHidden();
   await expect(page.locator('.movement-joystick')).toHaveAttribute('aria-disabled', 'false');
@@ -64,7 +65,7 @@ async function battleRelease(page, info, { hosted = true } = {}) {
   await expect(page.locator('#combat-result')).toBeHidden();
   if (hosted) expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
 }
-async function barrowsRelease(page, info) {
+async function barrowsRelease(page, info, { hosted = true } = {}) {
   await prepareTraveller(page, 'Barrows Review', 3, () => {
     const e = Scene.find(e => e.kind === 'stairs' && e.r === 3);
     return [e.x, e.y + 1];
@@ -75,21 +76,24 @@ async function barrowsRelease(page, info) {
   await expect.poll(async () => Number(await hp.getAttribute('aria-valuenow'))).toBeGreaterThan(before);
   await expect(page.getByRole('button', {name:'Boost with SQL?'})).toBeVisible();
   await screenshot(page, info, 'published-barrow-mouth-and-base-heal');
-  // The keys are screen-relative, while the sill and stair axes are physical.
+  const stick = page.getByRole('group', {name:'Movement joystick'});
   for (const inside of [true, false]) {
-    const keys = await page.evaluate(entering => {
+    await expect(stick).toHaveAttribute('aria-disabled', 'false');
+    const [x, y] = await page.evaluate(entering => {
       const exit = entering ? null : Scene.find(e => e.kind === 'dtravel' && e.to < 0);
       if (!entering && !exit?.flight) throw new Error('The measured surface stair is missing');
       const approach = entering ? [0, -1] : exit.flight.inward.map(value => -value);
-      const [x, y] = Scene.projectHeading(...approach), cutoff = Math.sin(Math.PI / 8);
-      return [x > cutoff ? 'd' : x < -cutoff ? 'a' : null,
-        y > cutoff ? 's' : y < -cutoff ? 'w' : null].filter(Boolean);
+      return Scene.projectHeading(...approach);
     }, inside);
+    const {width, height} = await stick.boundingBox();
+    const deflection = Math.min(width, height) * .3;
+    // Press at the full heading in one event so each frame follows the stair axis.
+    await stick.hover({position:{x:width / 2 + x * deflection, y:height / 2 + y * deflection}});
+    await page.mouse.down();
     try {
-      for (const key of keys) await page.keyboard.down(key);
       await expect.poll(() => page.evaluate(() => Scene.inDungeonMap()), {timeout:5000}).toBe(inside);
     } finally {
-      for (const key of keys.reverse()) await page.keyboard.up(key);
+      await page.mouse.up();
     }
     await expect(page.locator('#sheet')).toBeHidden();
     await expect(page.locator('#combat-result')).toBeHidden();
@@ -109,7 +113,7 @@ async function barrowsRelease(page, info) {
       await page.getByRole('button',{name:'Return to dungeon'}).tap();
     }
   }
-  expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
+  if (hosted) expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
 }
 async function rivalConversationRelease(page,info) {
   await prepareTraveller(page,'Rival Review',1,()=>{
