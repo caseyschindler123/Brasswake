@@ -125,6 +125,28 @@
     }
     const approaches=(seen,[x,y])=>chartSteps.some(([dx,dy])=>seen.has(cell(x+dx,y+dy))&&step(x+dx,y+dy,x,y));
     const roof=regionalShape(room), lots=[];
+    const archivePilot=b.plan.id==='civic-6'&&venue?.floor===1;
+    const tavernPilot=b.r===4&&b.slot==='tavern'&&!venue;
+    const isPilot=archivePilot||tavernPilot;
+    const opaqueBays=archivePilot?roof.bays.filter(bay=>!bay.front&&!bay.door&&!bay.passage):[];
+    function addArchiveCase(piece,target){
+      const id='wall-bookcase',seen=starts.map(reach);
+      const candidates=opaqueBays.map(wall=>{
+        const inward=wall.normal.map(value=>-value);
+        const face=p=>p.map((value,i)=>value+.13*inward[i]);
+        const pose=BW_FURNISHINGS.againstWall(id,face(wall.a),face(wall.b),inward,target||[4,1]);
+        if(!pose||lots.some(p=>Math.hypot(p.x-pose.x,p.y-pose.y)<1.02))return null;
+        const profile=BW_FURNISHINGS.footprint(id,pose);
+        // Use the wall strip itself so the new case consumes no walking cell.
+        if(profile.some(([x,y])=>open(Math.floor(x),Math.floor(y))))return null;
+        const access=[.44,.77,1.08,1.38].map(d=>cell(Math.floor(pose.x+d*inward[0]),Math.floor(pose.y+d*inward[1])));
+        const approach=access.find(i=>seen.some(route=>route.has(i)));
+        return approach==null?null:{...piece,...pose,wall,approach,cells:[],furnishingId:id};
+      }).filter(Boolean);
+      const [x,y]=target||[4,1];
+      candidates.sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y));
+      if(candidates.length)lots.push(candidates[0]);
+    }
     const seed=Math.floor(hash(b.x,b.y,(venue?.floor||0)+915)*0x1000000);
     const anchors=regionalFeatureAnchors[b.plan.id+':'+(venue?.floor||0)];
     const residence=b.slot==='house'||b.slot==='cottage';
@@ -137,8 +159,18 @@
       if(ordinal>=limit)break;
       if(key==='hearth'||b.slot==='palace'&&!venue&&key==='archive')continue;
       const piece=regionalInteriorPiece(key,b);
-      const across=Math.ceil(piece.span),along=Math.ceil(piece.depth);
       const target=anchors?.[ordinal];
+      if(archivePilot&&key==='archive'){
+        addArchiveCase(piece,target);
+        continue;
+      }
+      const furnishingId=archivePilot&&key==='reader'?'reading-table':
+        tavernPilot&&key==='dining'?'dining-table':null;
+      if(furnishingId){
+        const [[left],[right]]=BW_FURNISHINGS.get(furnishingId).outline;
+        piece.span=right-left;
+      }
+      const across=Math.ceil(piece.span),along=Math.ceil(piece.depth);
       const fixed=target&&b.slot==='palace'&&(key==='dais'||key==='publicBench');
       const before=starts.map(reach), access=before.map(seen=>staff.filter(at=>approaches(seen,at)));
       const choices=[];
@@ -182,7 +214,7 @@
           .map(([dx,dy])=>cell(x+dx,y+dy))).find(k=>after.some(seen=>seen.has(k)));
         if(approach!=null&&after.every((seen,n)=>seen.size===before[n].size-indices.filter(i=>before[n].has(i)).length&&
           access[n].every(at=>approaches(seen,at))&&lots.every(p=>!before[n].has(p.approach)||seen.has(p.approach)))){
-          lots.push({...piece,x:cx,y:cy+.035,approach,cell:indices[0],cells:indices});
+          lots.push({...piece,x:cx,y:cy+.035,approach,cell:indices[0],cells:indices,furnishingId});
           break;
         }
         for(const i of indices)m.solid[i]=0;
@@ -251,7 +283,20 @@
         break;
       }
     };
-    if(rug){
+    if(rug&&isPilot){
+      if(tavernPilot){
+        const table=room.furniture?.find(f=>f.p==='f4_ltable');
+        if(table){
+          cover({x:table.x+.5,y:table.y-.75},1.86,2.6);
+          if(!carpets.length)cover({x:table.x+.5,y:table.y-.75},1.86,1.8);
+        }
+      }
+      for(const p of lots.filter(p=>p.key==='reader'&&p.furnishingId)){
+        const count=carpets.length;
+        cover(p,3.05,2.6);
+        if(carpets.length===count)cover(p,2.25,1.8);
+      }
+    }else if(rug){
       if(anchors){
         // The palace already has a correctly projected ceremonial runner.
         // Keep its audience floor unified and dress only the clerk group.
@@ -278,6 +323,6 @@
     }
     room.interiorDressing={
       frame, rugKind:rug, carpets, focal:center, pieces:lots, replacement,
-      seed, uses:requested, seats, chairLayouts, wallStorage,
+      seed, uses:requested, seats, chairLayouts, wallStorage, archivePilot, tavernPilot,
     };
   }

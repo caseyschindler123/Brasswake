@@ -183,6 +183,8 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 ## Decision log
 
+- 2026-12-07 — The three-room furnishing pilot uses opaque wall faces for bookcase attachment, named support surfaces for portable props and the floor paint pass for regional textiles. The pilot is pending review. [Furnishing pilot](plans/2026-12-07-interior-furnishing-pilot.md)
+
 - 2026-12-06 — The Reedworkers’ Hall courtyard keeps its public walking route through one framed interior opening. The south street door keeps its original address and service key.
 
 - 2026-12-06 — First Steps placement audit, pending release. Physical courtyard and shared walls use the rendered wall edge where adjacent paving remains usable. Town placements and public walk routes account for walls, grades and connected approaches. [Audit coverage](plans/2026-12-06-first-steps-world-placement.md#full-placement-audit)

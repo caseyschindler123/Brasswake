@@ -441,10 +441,20 @@ test('civic upper rooms and cellars keep fitted groups clear of partitions and s
       const kinds=new Set(d.pieces.map(p=>p.key));
       const valid=d.pieces.every(p=>p.wall||
         p.cells.every(i=>map.solid[i]&&!map.reserved?.has(i))&&!map.solid[p.approach]);
+      if(id==='civic-6'){
+        const cases=d.pieces.filter(p=>p.key==='archive');
+        if(cases.length!==3||!cases.every(p=>p.wall&&!p.wall.front&&!p.wall.door&&!p.wall.passage&&
+          !map.solid[p.approach]&&BW_FURNISHINGS.footprint(p.furnishingId,p).slice(0,2).every(([x,y])=>
+            Math.abs((x-p.wall.a[0])*p.wall.normal[0]+(y-p.wall.a[1])*p.wall.normal[1]+.13)<1e-6)))
+          throw Error('Archive cases must meet the opaque wall and keep a usable approach');
+      }
       results.push({id,complete:expected.every(p=>kinds.has(p)),valid,
         carpets:d.carpets.length,chairs:d.chairLayouts.size,
         audience:d.pieces.filter(p=>p.key==='publicBench').map(p=>[p.x,Math.floor(p.y)])});
     }
+    const tavern=world.blds.find(b=>b.plan?.id==='building-4-337-711');
+    if(!tavern.interiorDressing.carpets.some(carpet=>carpet.w*carpet.h>=3.3))
+      throw Error('Waystone supper group needs a shared carpet');
     return results;
   });
   expect(summary.every(r=>r.complete&&r.valid&&(r.carpets>0||r.audience.length)),JSON.stringify(summary)).toBe(true);

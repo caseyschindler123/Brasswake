@@ -811,6 +811,66 @@
       triangle(g,art,[[25,3],[282,112],[6,112]],[frame[0],frame[2],frame[3]]);
     }
 
+    const furnitureSettings = {
+      'drafting-desk': [['map',-.26,0],['drafting-tools',.43,.11]],
+      'reading-table': [['book-open',-.19,.05],['cup',.29,.09]],
+      'dining-table': [['meal',-.22,.03],['cup',.18,-.15],['plate',.37,.12]],
+    };
+    const furnishingMetres = 1.5;
+    function furnishingObject(g,pr,id,pose,z,settings=[]) {
+      const geometry=BW_FURNISHINGS,definition=geometry.get(id);
+      const project=([x,y,height])=>pr(x,y,z+height*furnishingMetres);
+      const ground=([x,y])=>[x,y];
+      const [a,b,c,d]=geometry.footprint(id,pose).map(ground);
+      const wood=drum(176,524,36,148);
+      if(!wood)return;
+      if(definition.art==='bookcase'){
+        const art=tallyInteriorSprite(42),floor=(pose.z??0)*furnishingMetres,height=1.64;
+        if(!art)return;
+        // The side and cap carry the depth from the painted front to the wall.
+        face(g,pr,wood,a,d,z+floor,z+floor+height,null,.28);
+        face(g,pr,wood,b,c,z+floor,z+floor+height,null,.28);
+        capQuad(g,pr,wood,[a,b,c,d],z+floor+height);
+        face(g,pr,art,d,c,z+floor,z+floor+height);
+        return;
+      }
+      const top=geometry.surface(id,pose,'top').height*furnishingMetres;
+      const [[left,back],,[right,front]]=definition.outline;
+      for(const u of [left+.09,right-.16])for(const v of [back+.07,front-.15]){
+        const points=[[u,v],[u+.08,v],[u+.08,v+.08],[u,v+.08]].map(p=>ground(geometry.transform(pose,p)));
+        for(let i=0;i<4;i++)face(g,pr,wood,points[i],points[(i+1)%4],z,z+top-.075,null,i%2?.26:.09);
+      }
+      for(const [i,[from,to]] of [[a,b],[b,c],[c,d],[d,a]].entries())
+        face(g,pr,wood,from,to,z+top-.13,z+top,null,i%2?.24:.08);
+      capQuad(g,pr,wood,[a,b,c,d],z+top);
+      for(const [prop,x,y] of settings){
+        const at=geometry.placeProp(id,pose,'top',prop,{x,y});
+        if(!at)continue;
+        const [p,q,r,s]=geometry.footprint(prop,at).map(project);
+        if(prop==='map'){
+          const map=worldPiece('grand_atlas');
+          if(map){
+            triangle(g,map,[[25,3],[262,3],[282,112]],[p,q,r]);
+            triangle(g,map,[[25,3],[282,112],[6,112]],[p,r,s]);
+          }
+          continue;
+        }
+        const art=prop==='cup'?sample('venues/fittings.webp',[373,350,22,23]):
+          prop==='plate'?sample('venues/fittings.webp',[364,370,26,15]):
+          prop==='meal'?sample('venues/fittings.webp',[342,352,25,27]):
+          venuePiece(geometry.get(prop).art)?.c;
+        if(!art)continue;
+        if(prop==='plate')surface(g,art,p,q,s);
+        else{
+          const [sx,sy]=project(geometry.contact(prop,at));
+          const unit=Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]);
+          const width=prop==='cup'?unit*.24:unit*(prop==='meal'?.46:.54);
+          const height=width*art.height/art.width;
+          g.drawImage(art,sx-width/2,sy-height*.82,width,height);
+        }
+      }
+    }
+
     function furnishing(g,pr,f,z){
       const [name,x,y,w,h]=f,entry=fixtures[name];
       if(!entry)return;
@@ -1366,6 +1426,34 @@
         const [label,x,y,w,h]=f;
         if(label==='Training dummy'&&facade)continue; // The training target is the live, interactive dummy at this fitting.
         const key=base+x+y+(w+h)*.54,high=z+(fixtures[label]?.[1]||diagonalFittings[label]?.[2]||1);
+        if(b.id===4&&lev.name==='Upper'){
+          if(label==='Pilots’ desk'||label==='Instrument bench'||label==='Chart table'){
+            const pose={x:x+w/2,y:y+h/2};
+            const id='drafting-desk';
+            const settings=label==='Chart table'?furnitureSettings[id]:[['drafting-tools',.1,0]];
+            const bounds=wallBox(pr,{a:[x,y],b:[x+w,y],ia:[x,y+h],ib:[x+w,y+h]},z,z+1.4);
+            add(key,reuse(f,bounds,g=>furnishingObject(g,pr,id,pose,z,settings)));
+            if(label!=='Instrument bench'){
+              const [px,py]=pr(pose.x-.34,pose.y+.48,z);
+              const unit=Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]),seat=tallyChair(5);
+              if(seat)add(base+pose.x+pose.y+.24,g=>g.drawImage(seat.image,px-unit*.32,py-unit*.91,unit*.64,unit*.91));
+            }
+            continue;
+          }
+          if(label==='Reference shelf'){
+            const id='wall-bookcase',target=[x+w/2,y+h/2];
+            const shelves=walls.filter(s=>!s.door&&!s.front&&
+              !windowOpening(b,s,s.ib,s.ia,z,z+lev.height,s.door))
+              .map(s=>BW_FURNISHINGS.againstWall(id,s.ia,s.ib,inward(s.a,s.b),target))
+              .filter(p=>p&&Math.abs(p.x-target[0])<1&&Math.abs(p.y-target[1])<.7)
+              .sort((a,b)=>Math.hypot(a.x-target[0],a.y-target[1])-Math.hypot(b.x-target[0],b.y-target[1]));
+            if(shelves.length){
+              const pose=shelves[0];
+              add(base+pose.x+pose.y+.05,g=>furnishingObject(g,pr,id,pose,z));
+              continue;
+            }
+          }
+        }
         if (diagonalFittings[label]) {
           const [sx,sy] = pr(x+w/2,y+h*.73,z);
           const unit = Math.abs(pr(1,0,z)[0]-pr(0,0,z)[0]);
@@ -1480,7 +1568,7 @@
       }
       return hit;
     }
-    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame,rearRoomWindowFaces,mapChartBays,grandAtlasDesk};
+    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnitureSettings};
   })();
   function tallyArchitectureLayers(view){return TallyportArchitecture.collect(view);}
   function tallyStreetFitting(g,project,kind,x,y,w,h){return TallyportArchitecture.streetFitting(g,project,kind,x,y,w,h);}

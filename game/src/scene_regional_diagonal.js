@@ -235,6 +235,13 @@
     const art=continuousMaterial(worldPiece('floor'+(stone?b.r:Math.min(b.r,5)))||worldPiece('floor1'));
     regionalCap(g,pr,art,0,0,room.w,room.h,z,stone?'#847b65':'#8f7251',stone?.04:.09,
       [room.w/2,room.h/2]);
+    const dressing=room.interiorDressing;
+    if(dressing?.archivePilot||dressing?.tavernPilot){
+      const rug=worldPiece('f'+b.r+'_rug');
+      if(rug)for(const {x,y,w,h} of dressing.carpets){
+        regionalFace(g,rug,pr(x,y,z+.015),pr(x+w,y,z+.015),pr(x,y+h,z+.015),null,.09);
+      }
+    }
     g.restore();
   }
   function regionalGalleryFloor(g,pr,b,room,shape,base,z,well,opening){
@@ -1265,6 +1272,21 @@
     const [zero]=pr(0,0,z),[east]=pr(1,0,z),unit=Math.abs(east-zero);
     const [,base]=pr(0,0,z),[,high]=pr(0,0,z+1),metre=base-high;
     const add=(p)=>{
+      if(p.furnishingId){
+        const id=p.furnishingId;
+        const bounds=BW_FURNISHINGS.footprint(id,p).flatMap(([x,y])=>[pr(x,y,z),pr(x,y,z+p.height)]);
+        const settings=p.key==='dining'?[]:TallyportArchitecture.furnitureSettings[id];
+        regionalAdd(list,b,b.x+b.y+p.x+p.y+.035,g=>
+          TallyportArchitecture.furnishingObject(g,pr,id,p,z,settings),
+        bounds,p.key==='archive','furnishing:'+id+':'+p.x+':'+p.y+':'+z);
+        if(p.key==='reader'){
+          const [x,y]=pr(p.x-.4,p.y+.38,z),seat=tallyChair(5);
+          if(seat)regionalAdd(list,b,b.x+b.y+p.x+p.y+.24,g=>
+            g.drawImage(seat.image,x-unit*.30,y-metre*.94,unit*.60,metre*.94),
+          [[x-unit*.3,y-metre*.94],[x+unit*.3,y]],false,'reader-chair:'+p.x+':'+p.y+':'+z);
+        }
+        return;
+      }
       const image=tallyInteriorSprite(p.art);
       if(!image)return;
       const [sx,sy]=pr(p.x,p.y,z);
@@ -1316,6 +1338,7 @@
     for(const p of dressing.pieces)add(p);
     if(dressing.replacement)add(dressing.replacement);
     for(const [i,{x,y,w,h}] of dressing.carpets.entries()){
+      if(dressing.archivePilot||dressing.tavernPilot)break;
       const art=worldPiece('f'+b.r+'_rug');
       if(!art)continue;
       const a=pr(x,y,z+.015),e=pr(x+w,y,z+.015),c=pr(x,y+h,z+.015);
@@ -1345,7 +1368,7 @@
         regionalAdd(list,b,b.x+b.y+cx+cy+.38,g=>TallyportArchitecture.grandAtlasDesk(g,pr,x,y,w,d,z),
           [...top,pr(x+w,y+d,z),pr(x,y+d,z)],true,'grand-atlas-display');
       }
-      venueSurfaceLayers(b,legacy);
+      if(!room.interiorDressing?.tavernPilot)venueSurfaceLayers(b,legacy);
       if(b.stalls)venueStableLayers(b,legacy);
       if(b.slot==='architect')architectWorkwall(b,pr,z,list);
     }
@@ -1354,6 +1377,16 @@
     for(const f of furniture){
       const {p,x,y}=f,kind=p.replace(/^f\d+_/,'');
       if(room.interiorDressing?.replacement?.source===f)continue;
+      if(room.interiorDressing?.archivePilot&&kind==='shelf'&&
+        room.interiorDressing.pieces.some(piece=>piece.furnishingId==='wall-bookcase'))continue;
+      if(room.interiorDressing?.tavernPilot&&kind==='ltable'){
+        const id='dining-table',pose={x,y:y-.48};
+        const bounds=BW_FURNISHINGS.footprint(id,pose).flatMap(([x,y])=>[pr(x,y,z),pr(x,y,z+1.16)]);
+        regionalAdd(list,b,b.x+b.y+x+y-.1,g=>
+          TallyportArchitecture.furnishingObject(g,pr,id,pose,z,TallyportArchitecture.furnitureSettings[id]),
+        bounds,false,'waystone-supper:'+z);
+        continue;
+      }
       if(kind==='venue_seat'&&room.interiorDressing){
         const cell=Math.floor(y)*room.w+Math.floor(x);
         if(room.interiorDressing.seats.has(cell))continue;
