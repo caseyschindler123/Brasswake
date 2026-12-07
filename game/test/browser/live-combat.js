@@ -1,6 +1,6 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
-const {observeErrors,screenshot}=require('./flow');
+const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
 async function open(page){await page.goto('/__dev/game?visual_test=1');await page.waitForFunction(()=>window.Dev||document.documentElement.dataset.devError,null,{timeout:45000});expect(await page.evaluate(()=>document.documentElement.dataset.devError)).toBeUndefined();}
 async function ready(page,id){await page.waitForFunction(id=>__bw.Combat.descriptor(id).ready,id,{timeout:15000});}
 async function run(page,sql){await page.locator('#fight #sql').fill(sql);await page.locator('#kb [data-fn=run]').click();await page.waitForTimeout(350);}
@@ -497,7 +497,8 @@ test('live combat: native movement pauses melee recovery without erasing progres
 });
 
 test('live combat: earned mixed dojo training grants permanent cross-discipline knowledge and reloads',async({page},info)=>{
-  const errors=observeErrors(page);await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  const errors=observeErrors(page),settleRequests=waitForWorldRequests(page);
+  await page.goto('/index.html?visual_test=1');await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Tech learner',"warrior");await page.locator('[data-a=begin]').click();await require('./intro-helper').skipArrival(page,'Tech learner');
   await page.evaluate(()=>{__bw.S.tut=3;__bw.S.gd=99;__bw.S.seen={...__bw.S.seen,hero:1,fight:1,fprompt:1};Scene.enterHall(1);__bw.ACT.learninghub({r:1});});
   const before=await page.evaluate(()=>({sk:JSON.stringify(__bw.S.sk),gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana}));
@@ -514,7 +515,9 @@ test('live combat: earned mixed dojo training grants permanent cross-discipline 
   await entry.locator('summary').click();
   await expect(entry.getByRole('button',{name:/Equip in slot/})).toBeDisabled();
   await screenshot(page,info,'learned-technique-skill-lock');
-  await page.evaluate(()=>__bw.save());await page.reload();await expect(page.locator('[data-a=playslot]').first()).toContainText('Tech learner');
+  await page.evaluate(()=>__bw.save());
+  await settleRequests();
+  await page.reload();await expect(page.locator('[data-a=playslot]').first()).toContainText('Tech learner');
   expect(await page.evaluate(()=>Object.keys(__bw.S.techniques.learned))).toEqual(learned.ids);expect(errors).toEqual([]);
 });
 
