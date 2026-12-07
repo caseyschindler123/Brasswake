@@ -1,5 +1,5 @@
 const {test,expect}=require('@playwright/test');
-const {screenshot,observeErrors}=require('./flow');
+const {screenshot,observeErrors,warmCharacterPickerAudio}=require('./flow');
 const {dismiss,closeSheet,win,canvasClick,assertTexture,assertPortalArt,capturePortal,walk,crossDoor,interact,engage}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
@@ -806,8 +806,9 @@ for(let r=1;r<=8;r++){
     const musicOn=await f.evaluate(()=>{const on=Sound.pref().mu;Sound.setMu(false);return on;});
     await f.waitForFunction(()=>!Sound.status().pending);
     await page.waitForLoadState('networkidle');
-  await page.goto('/index.html?visual_test=1');
+    await page.goto('/index.html?visual_test=1');
     await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+    await warmCharacterPickerAudio(page);
     await page.locator('[data-a=playslot]').first().click();f=page.mainFrame();
     await f.waitForFunction(()=>!!__bw.DG);
     expect(await f.evaluate(()=>__bw.DG.f)).toBe(count-1);

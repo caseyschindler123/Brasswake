@@ -15,6 +15,16 @@ async function dismissCoach(page) {
   if (await button.isVisible()) await button.click();
 }
 
+async function warmCharacterPickerAudio(page) {
+  // Start the real audio warmup before the slot click starts the world asset load.
+  await page.locator('#title h1').click();
+  await expect.poll(() => page.evaluate(() => Sound.status().effects)).toMatchObject({
+    cached: expect.arrayContaining(['s_hit', 's_hurt', 's_bow']),
+    loading: [],
+    queued: [],
+  });
+}
+
 async function screenshot(page, info, name) {
   const file = info.outputPath(name + '.png');
   await page.screenshot({ path: file, animations: 'disabled' });
@@ -134,4 +144,4 @@ function waitForWorldRequests(page) {
   return () => expect.poll(() => pending.size === 0 && Date.now() - changed >= 550).toBe(true);
 }
 
-module.exports = { observeErrors, playerFlow, screenshot, waitForWorldRequests };
+module.exports = { observeErrors, playerFlow, screenshot, waitForWorldRequests, warmCharacterPickerAudio };

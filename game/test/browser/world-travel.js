@@ -1,5 +1,5 @@
 const { test, expect } = require('@playwright/test');
-const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
+const { observeErrors, screenshot, waitForWorldRequests, warmCharacterPickerAudio } = require('./flow');
 const { drivePath } = require('./movement');
 const worldRequests=new WeakMap();
 
@@ -57,6 +57,7 @@ async function reopenSavedCharacter(page) {
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
+  await warmCharacterPickerAudio(page);
   await page.locator('[data-a=playslot]').first().click();
   await expect(page.locator('#title')).toBeHidden();
 }

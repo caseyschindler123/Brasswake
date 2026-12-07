@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 const Worlds = require('../../src/character_worlds');
 const SqlEd = require('../../src/sqled');
 const { open: openDev } = require('./dev-helper');
-const { observeErrors, screenshot } = require('./flow');
+const { observeErrors, screenshot, warmCharacterPickerAudio } = require('./flow');
 const { speech } = require('./first-day-helper');
 
 const action = (page, name, panel = '') => page.locator(panel + ' [data-a="' + name + '"]');
@@ -218,6 +218,7 @@ test('dojo learning · switching characters and worlds retires the previous prac
   }, twoWorlds());
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
+  await warmCharacterPickerAudio(page);
   await page.locator('[data-a="playslot"][data-i="0"]').click();
   await expect(page.locator('#hud')).toContainText('Original learner');
   const startDraft = async () => {
