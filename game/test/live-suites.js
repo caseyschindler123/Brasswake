@@ -7,7 +7,7 @@ function liveSuites(plan) {
   if (!Array.isArray(plan.files)) return LIVE_SUITES.slice();
   const suites = new Set(plan.suites), selected = new Set(['smoke']);
   const has = names => names.some(name => suites.has(name));
-  if (has(['sound', 'music'])) selected.add('audio');
+  if (has(['sound', 'music']) || (plan.tier === 'quick' && plan.coreGroups.includes('quick-audio'))) selected.add('audio');
   // Changed assets must also be available from the complete offline download.
   if (has(['offline', 'offline-restart']) || plan.files?.some(file => file.startsWith('game/art/')))
     selected.add('offline');

@@ -16,9 +16,17 @@ function suitesFromEnvironment(value = process.env.BW_UI_SUITES) {
   return value === undefined ? ALL_SUITES.slice() : normalizeSuites(JSON.parse(value));
 }
 function validSelection(plan) {
-  if (!plan || !['none', 'focused', 'full', 'session'].includes(plan.tier) ||
+  if (!plan || !['none', 'focused', 'full', 'session', 'quick'].includes(plan.tier) ||
       ['ui', 'core', 'release', 'live'].some(k => typeof plan[k] !== 'boolean') || !Array.isArray(plan.suites)) return false;
   const {PROFILES,SCENES}=require('./scope-policy');
+  if (plan.tier === 'quick') {
+    const { infrastructure, quickProfile } = require('./quick-profile');
+    if (plan.mode !== 'quick' || !plan.live || !plan.ui || !plan.core || plan.sessionProfile != null ||
+        !Array.isArray(plan.files) || !plan.files.length ||
+        plan.files.some(file => typeof file !== 'string' || infrastructure(file))) return false;
+    return Object.entries(quickProfile(plan.files)).every(([key, value]) =>
+      JSON.stringify(plan[key]) === JSON.stringify(value));
+  }
   const groups=['all','protocol','assets','build','audio','engine','actors','world','cards','effects','packaging'];
   if(!Array.isArray(plan.coreGroups)||!plan.coreGroups.length||new Set(plan.coreGroups).size!==plan.coreGroups.length||plan.coreGroups.some(g=>!groups.includes(g))||
     !Array.isArray(plan.profiles)||JSON.stringify(plan.profiles)!==JSON.stringify(PROFILES)||

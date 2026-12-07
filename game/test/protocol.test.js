@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs'), path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { deflateSync } = require('node:zlib');
-const { chooseUI, collectChanges, packagingScripts, selection } = require('./select-tests');
+const { browserShards, chooseUI, collectChanges, packagingScripts, selection } = require('./select-tests');
 const { publishedSource, assertDeploymentOrder, publicationDecision } = require('./deployment-baseline');
 const { ALL_SUITES, MODULES, normalizeSuites, suitesFromEnvironment, validSelection } = require('./ui-suites');
 const { releaseGate } = require('./release-gate');
@@ -330,10 +330,64 @@ test('a full publication mode cannot pass with a focused or different candidate 
   const full = chooseUI({ files: ['game/src/audio.js'], scope: 'full' });
   assert.equal(releaseGate({ ...state, plan: { ...focused, mode: 'quick', candidate } }), false);
   focused.suites = normalizeSuites([...focused.suites, 'canary']);
-  assert.equal(releaseGate({ ...state, plan: { ...focused, mode: 'quick', candidate } }), true);
+  assert.equal(releaseGate({ ...state, plan: { ...focused, mode: 'quick', candidate } }), false);
   assert.equal(releaseGate({ ...state, plan: { ...focused, mode: 'full', candidate } }), false);
   assert.equal(releaseGate({ ...state, plan: { ...full, mode: 'full', candidate } }), true);
   assert.equal(releaseGate({ ...state, plan: { ...full, mode: 'full', candidate: 'b'.repeat(40) } }), false);
+});
+test('quick gameplay stays bounded while full validation and deployment infrastructure keep every shard', () => {
+  const candidate = 'a'.repeat(40), previous = 'b'.repeat(40), published = 'c'.repeat(40), repairBase = 'd'.repeat(40);
+  const packageJson = fs.readFileSync(path.join(__dirname, '../package.json'), 'utf8');
+  const lock = fs.readFileSync(path.join(__dirname, '../package-lock.json'), 'utf8');
+  function plan(files, { mode = 'quick', event = 'push', scope, live = published, batchFiles = [] } = {}) {
+    const comparisons = [];
+    const result = selection({
+      env: { CI: 'true', GITHUB_EVENT_NAME: event, BW_DIFF_BASE: previous, BW_RELEASE_BASE: live,
+        BW_RELEASE_VERIFIED: 'true', BW_VERIFY_SCOPE: scope, BW_BATCH_LIVE_BASE: batchFiles.length ? repairBase : undefined },
+      assertOrder: () => {},
+      runGit: (command, ...args) => {
+        if (command === 'rev-parse') return candidate;
+        if (command === 'show') return args[0] === '-s' ? mode : args[0].endsWith('package-lock.json') ? lock : packageJson;
+        if (command !== 'diff') return '';
+        const at = args[3];
+        comparisons.push(at);
+        return (at === repairBase ? batchFiles : [previous, live].includes(at) ? files
+          : ['game/test/browser/movement.js', 'game/test/browser/journeys.js']).join('\0');
+      },
+    });
+    return { ...result, comparisons };
+  }
+  const statuses = { scope: 'success', core: 'success', browser: 'success', expectedCommit: candidate };
+  for (const file of ['game/src/game.js', 'game/src/scene_b.js', 'game/src/scene_regional_interiors.js',
+    'game/src/scene_town_windows.js', 'game/src/furniture_renderer.js', 'game/art/furniture/table.webp',
+    'game/src/new_gameplay.js']) {
+    const selected = plan([file]);
+    assert.equal(selected.tier, 'quick', file);
+    assert.deepEqual(selected.suites, ['canary', 'scenes']);
+    assert.ok(selected.scenes.includes('interior'));
+    assert.deepEqual(selected.comparisons, [previous, published]);
+    assert.deepEqual(browserShards(selected), [1]);
+    assert.equal(releaseGate({ ...statuses, plan: selected }), true);
+    assert.equal(releaseGate({ ...statuses, plan: { ...selected, scenes: ['title'] } }), false);
+    assert.equal(releaseGate({ ...statuses, plan: { ...selected, coreGroups: ['assets', 'build'] } }), false);
+  }
+  for (const file of ['game/src/game.js', 'game/src/scene_b.js', 'game/src/scene_regional_interiors.js', 'game/src/new_gameplay.js'])
+    assert.ok(plan([file]).coreGroups.includes('quick-saves'), file);
+  assert.ok(!plan(['game/src/scene_town_windows.js']).coreGroups.includes('quick-saves'));
+  assert.ok(plan(['game/test/browser/living-world.js'], { batchFiles: ['game/src/game.js'] }).coreGroups.includes('quick-saves'));
+  assert.equal(plan(['game/src/game.js'], { live: candidate }).live, true);
+  assert.equal(plan(['game/docs/plan.md']).live, false);
+  for (const selected of [
+    plan(['game/src/game.js'], { mode: 'full' }),
+    plan(['game/src/game.js'], { event: 'schedule' }),
+    plan(['game/src/game.js'], { event: 'workflow_dispatch', scope: 'full' }),
+    ...['.github/workflows/pages.yml', 'game/build.js', 'game/src/service-worker.js', 'game/package-lock.json']
+      .map(file => plan(['game/src/game.js', file])),
+  ]) {
+    assert.equal(selected.tier, 'full');
+    assert.deepEqual(selected.suites, ALL_SUITES);
+    assert.deepEqual(browserShards(selected), [1, 2, 3, 4]);
+  }
 });
 test('workflow YAML rejects duplicate keys and preserves baseline/publication wiring',()=>{
   const YAML=require('yaml');const document=YAML.parseDocument(fs.readFileSync(path.join(__dirname,'../../.github/workflows/pages.yml'),'utf8'),{uniqueKeys:true});

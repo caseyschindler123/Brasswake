@@ -1,6 +1,7 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, playerFlow, screenshot } = require('./flow');
+const { drivePath } = require('./movement');
 const { MODULES, suitesFromEnvironment } = require('../ui-suites');
 const selected = new Set(suitesFromEnvironment());
 for (const name of MODULES) if (selected.has(name)) require('./' + name);
@@ -16,13 +17,30 @@ if(selected.has('canary'))test('release canary: boot, real SQL and device persis
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
   await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Canary',"warrior");await page.locator('[data-a=begin]').click();
   await require('./intro-helper').skipArrival(page,'Canary');
+  const position = () => page.evaluate(() => Scene.pos());
+  const destination = await page.evaluate(() => {
+    const [x, y] = Scene.pos(), { map } = Scene.debug();
+    return [[x, y+1], [x-1, y], [x+1, y], [x, y-1]].find(([a, b]) => {
+      const index = b * map.w + a;
+      return a >= 0 && b >= 0 && a < map.w && b < map.h && !map.solid[index] && !map.occ.has(index);
+    });
+  });
+  expect(destination, 'A safe tile next to the arrival point').toBeTruthy();
+  await drivePath(page, [destination], false);
+  await expect.poll(position).toEqual(destination);
   await page.locator('#nav [data-t=ledger]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   await page.locator('[data-a=lsub][data-s=sandbox]').click();await page.getByRole('button',{name:'Write SQL'}).click();await page.locator('#view #sql').fill('SELECT 42 AS canary');await page.locator('[data-a=conrun]').click();
   await expect(page.locator('#con-out td').first()).toHaveText('42');
   await page.locator('#nav [data-t=hero]').click();if(await coach.isVisible())await coach.click();
   await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=savenow]').click();
   await expect.poll(()=>pending.size===0&&Date.now()-lastRequest>=500).toBe(true);
-  await page.reload();await expect(page.locator('[data-a=playslot]').first()).toContainText('Canary');expect(errors).toEqual([]);
+  await page.reload();
+  const slot = page.locator('[data-a=playslot]').first();
+  await expect(slot).toContainText('Canary');
+  await slot.click();
+  await expect(page.locator('#hud')).toContainText('Canary');
+  await expect.poll(position).toEqual(destination);
+  expect(errors).toEqual([]);
 });
 
 // Local tests use the installed SQL engine and local game fonts. The live test
@@ -74,6 +92,22 @@ for (const scene of scenes) {
     if (scene === 'dungeon') expect(await frame.evaluate(() => Scene.inDungeon())).toBeTruthy();
     if (scene === 'dojo') expect(await frame.evaluate(() => Scene.inHall())).toBeTruthy();
     await screenshot(page, info, scene);
+    if (scene === 'interior') {
+      const id = await frame.evaluate(() => {
+        const room = Scene.debug().world.blds.find(b => b.slot === 'palace' && b.r === 8);
+        const door = room?.plan.doors.find(d => d.side === 'south') || room?.plan.doors[0];
+        if (!door) throw Error('Missing Aldermoot palace entrance');
+        Scene.load([room.x + door.inside.x, room.y + door.inside.y], room.r);
+        return room.plan.id;
+      });
+      await frame.waitForFunction(id => {
+        const { world, regionalBuildingCache, viewSettled } = Scene.debug();
+        const room = world.blds.find(b => b.plan?.id === id);
+        return viewSettled && Scene.region() === 8 && room?.inside && room.fa === 0 &&
+          regionalBuildingCache().floor(room)?.width > 0;
+      }, id);
+      await screenshot(page, info, 'aldermoot-public-interior');
+    }
     expect(errors).toEqual([]);
   });
 }

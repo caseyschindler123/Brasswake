@@ -39,7 +39,18 @@ const entries=[
 ];
 const names=['assets','engine','actors','world','engine','world','cards','cards','effects','world','audio','actors','build','protocol','packaging'];
 for(let i=0;i<entries.length;i++)if(groups.has('all')||groups.has(names[i]))run(...entries[i]);
-if (groups.has('all') || groups.has('actors') || groups.has('assets'))
+const compact = {
+  'quick-world': ['interiors', 'building-cache', 'home-restoration', 'movement', 'tallyport-architecture'],
+  'quick-combat': ['combat-controller', 'battle-rules'],
+  'quick-inventory': ['equipment-rules', 'equipment-view', 'progression'],
+  'quick-sql': ['learning', 'advanced-sql'],
+  'quick-audio': ['effects', 'music'],
+  'quick-saves': ['save-compatibility'],
+};
+const affectedTests = Object.entries(compact).flatMap(([name, names]) => groups.has(name) ? names : []);
+if (affectedTests.length)
+  run('Affected gameplay and historical save checks', ['--test', ...affectedTests.map(name => 'test/' + name + '.test.js')]);
+if (groups.has('all') || groups.has('actors') || (groups.has('assets') && selected.tier !== 'quick'))
   run('Illustrated creature animation', ['--test', 'test/illustrated-creatures.test.js','test/enemy-painted-actions.test.js']);
 if(selected.ui&&!deferUI&&!groups.has('all')&&!groups.has('build'))run('Build for selected local browser checks',['build.js']);
 console.log('\nVerification tier: ' + selected.tier + '. ' + selected.reason);

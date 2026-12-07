@@ -4,7 +4,7 @@ const os = require('node:os');
 const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { publishedSource, isSHA } = require('./deployment-baseline');
-const { readVerified, rollbackFiles, saveSourcesHash, trailer } = require('./release-verification');
+const { readVerified, rollbackFiles, saveSourcesHash } = require('./release-verification');
 
 const prefix = 'refs/brasswake/';
 const activeRef = prefix + 'active';
@@ -351,11 +351,6 @@ async function cli([action, ...args]) {
     case 'ci-base': {
       const env = repairCoverage(process.env.BW_DIFF_BASE, process.env.BW_RELEASE_BASE);
       if (env) fs.appendFileSync(process.env.GITHUB_ENV, env);
-      if (trailer('Mode') === 'quick') {
-        const verified = readVerified();
-        if (verified && ancestor(verified.commit, process.env.BW_RELEASE_BASE))
-          fs.appendFileSync(process.env.GITHUB_ENV, 'BW_FULL_BASE=' + verified.commit + '\n');
-      }
       return { repair: Boolean(env) };
     }
     case 'ready': return ready(args[0], args[1], currentOwner, args.slice(2));

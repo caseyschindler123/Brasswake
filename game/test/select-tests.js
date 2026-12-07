@@ -5,6 +5,7 @@ const { assertDeploymentOrder, isSHA } = require('./deployment-baseline');
 const { ALL_SUITES, MODULES, normalizeSuites, validSelection } = require('./ui-suites');
 const { encodeSelection } = require('./selection-transport');
 const { FILE: SESSION_FILE, CHROMIUM, loadSession, releaseSession } = require('./release-session');
+const { infrastructure, quickProfile } = require('./quick-profile');
 const root = path.resolve(__dirname, '../..');
 const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 const protocol = new Set(['game/test/select-tests.js', 'game/test/ui-suites.js',
@@ -135,9 +136,8 @@ function selection({ forceFull = false, env = process.env, runGit = git, assertO
       const publishedDelta=collectChanges(coverageBase,undefined,runGit);
       const historical=publishedDelta.filter(isGame);
       currentFiles=[...new Set([...currentFiles,...publishedDelta])];
-      const fixtureBase = mode === 'quick' && isSHA(env.BW_FULL_BASE) ? env.BW_FULL_BASE : FIXTURE_BASE;
-      const fixtureDelta=collectChanges(fixtureBase,undefined,runGit).filter(f=>!isGame(f));
-      files=[...new Set([...files,...historical,...fixtureDelta])];
+      const fixtureDelta = mode === 'quick' ? [] : collectChanges(FIXTURE_BASE, undefined, runGit).filter(f => !isGame(f));
+      files = [...new Set(mode === 'quick' ? currentFiles : [...files, ...historical, ...fixtureDelta])];
       releaseChanged=historical.length>0;
     }
     // CI validates this ancestor before setting it. A repair to hosted tests can
@@ -161,12 +161,16 @@ function selection({ forceFull = false, env = process.env, runGit = git, assertO
     }
   } catch { baselineAvailable = false; releaseChanged = undefined; }
   const candidate = runGit('rev-parse','HEAD').trim();
-  if (mode === 'quick' && (!isSHA(env.BW_FULL_BASE) || currentFiles.some(file =>
-    /^\.github\/|^game\/test\/(?:release-|rollback-|repair-validation|deployment-baseline|scope-policy|select-tests|verify|live|ui-suites|browser-shard|selection-transport)|^game\/(?:build\.js|playwright\.config\.js|package(?:-lock)?\.json)$|^arttools\/(?:check_packed_art|packed_manifest)|^game\/src\/(?:game|shell|offline|service-worker|regional_save|character_worlds|world_progress|dungeon_progress|farm|estates|interiors|mounts|cartography|progression)\./.test(file))))
+  if (mode === 'quick' && (currentFiles.some(infrastructure) || !baselineAvailable || runtimeChanged || packagingChanged))
     scope = 'full';
   if (coverageBase && publishingEvent && releaseChanged !== false) assertOrder(coverageBase,candidate);
   const alreadyPublished = publishingEvent && coverageBase === candidate &&
     (files.some(isGame) || runtimeChanged || packagingChanged);
+  if (mode === 'quick' && scope === 'auto' && (releaseChanged || alreadyPublished)) {
+    return { tier: 'quick', mode, candidate, core: true, ui: true, release: Boolean(releaseChanged), live: true,
+      reason: 'Bounded gameplay checks against the verified live source and selected batch.',
+      ...quickProfile(files), base, coverageBase, files };
+  }
   const normal = { ...options, scope, files, runtimeChanged, packagingChanged, baselineAvailable, releaseChanged, alreadyPublished };
   const selected = chooseUI(normal);
   const session = selected.release && !mode ? releaseSession({ ...options, ci:env.CI, coverageBase, candidate,
@@ -183,9 +187,10 @@ function selection({ forceFull = false, env = process.env, runGit = git, assertO
         : 'Approved targeted hotfix session: affected core and browser suites, with full hosted verification.',
       sessionProfile:session, base, coverageBase, files:[...new Set([...files,...currentFiles])] };
   }
-  if (mode === 'quick' && selected.release && selected.tier === 'focused')
-    selected.suites = normalizeSuites([...selected.suites, 'canary']);
   return { ...selected, base, coverageBase, files, ...(mode ? { mode, candidate } : {}) };
+}
+function browserShards(plan) {
+  return plan.tier === 'quick' ? [1] : [1, 2, 3, 4];
 }
 function saveSelection(selected) {
   if (!validSelection(selected)) throw Error('Invalid verification selection.');
@@ -197,8 +202,7 @@ function saveSelection(selected) {
       ui_session_profile: selected.sessionProfile?.id || '',
       full: selected.tier === 'full',
       rollback: selected.mode === 'rollback',
-      shards: selected.mode === 'quick' && selected.tier === 'focused' && selected.suites.length <= 3
-        ? '[1]' : '[1,2,3,4]',
+      shards: JSON.stringify(browserShards(selected)),
       plan: encodeSelection(selected) };
     fs.appendFileSync(process.env.GITHUB_OUTPUT, Object.entries(outputs).map(([k,v]) => k + '=' + v).join('\n') + '\n');
   }
@@ -208,4 +212,4 @@ if (require.main === module) {
   if (!process.argv.includes('--dry-run')) saveSelection(selected);
   console.log(JSON.stringify(selected, null, 2));
 }
-module.exports = { chooseUI, selection, saveSelection, runtimePackages, packagingScripts, collectChanges };
+module.exports = { chooseUI, selection, saveSelection, runtimePackages, packagingScripts, collectChanges, browserShards };

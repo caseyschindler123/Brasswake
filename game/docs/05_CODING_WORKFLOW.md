@@ -105,12 +105,12 @@ From a checkout containing the queue, run `node game/test/install-release-queue.
 
 | Say in the release chat | Result |
 | --- | --- |
-| **Deploy** | Select the ready batch for the usual Pages URL. Run packed art, build integrity, affected checks and the browser save/reload canary. Use full coverage for unfamiliar changes, infrastructure and persistence changes or a missing fully verified baseline. |
+| **Deploy** | Select the ready batch for the usual Pages URL. Run packed art, build integrity, compact affected checks and the browser move/save/reopen canary. Run historical-save fixtures for changes that could affect persistence. Use full coverage for release infrastructure, build or dependency changes, or an unverified comparison. |
 | **Full test** | Run the complete suite against an exact main SHA. This Actions run has no publication step. |
 | **Release** | Select the ready batch and require the full suite before publication. Use this for a public or store build. |
 | **Rollback** | Use the latest fully verified playable build after checking the displayed main and live SHAs. Pages publishes the recovery as a new forward commit after its compatibility and full checks pass. |
 
-CI stores the selected mode in the candidate and keeps it through repairs. Narrow quick checks use one job per profile. Broader focused checks and full verification use four shards per profile so longer cases can run in parallel. The aggregate runs before the Pages guard and checks the exact SHA and scope. Repairs and unpublished changes since verified live remain part of coverage.
+CI stores the selected mode in the candidate and keeps it through repairs. Quick deployment uses one job per profile with a movement, SQL and save/reopen canary and selected scene checks. Ordinary shared gameplay files such as `game.js` and `scene_b.js` take the compact checks for world, combat, inventory, SQL, audio and historical saves. The release and overnight profiles retain all four shards per profile and the complete inventory. The aggregate runs before the Pages guard and checks the exact SHA and scope. Repairs preserve the batch delta. The quick profile uses changes in the push, against verified live and from the original batch, so old fixture differences outside those ranges stay out of its scope.
 
 The overnight schedule pins the current hosted game SHA and runs the complete suite. It verifies the same hosted build after the aggregate and retains the evidence in Actions. If a deployment supersedes that SHA, the overnight run cannot publish or restore anything. The fully verified tag records the last passing playable commit, HTML and offline-package hashes, and the Actions run/attempt. A full release can advance the same tag. The first qualifying run seeds it.
 
