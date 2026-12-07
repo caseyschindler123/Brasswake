@@ -711,6 +711,15 @@ li.good .ico { border-radius: 6px; background-color: rgba(120, 95, 50, .16); } l
 
 .placebar{position:fixed;left:8px;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:60;background:rgba(28,22,16,.94);color:#f4ead6;border:1px solid #8a6a3a;border-radius:12px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:14px}
 .placebar span{opacity:.85}
+#furnish-entry{position:absolute;z-index:5;top:8px;left:84px;min-height:44px}
+.furnishbar{left:max(8px,env(safe-area-inset-left));right:auto;max-width:min(460px,calc(100% - 16px));max-height:48vh;overflow:auto}
+.furnishbar .btn{min-width:44px;min-height:44px}
+.furnish-target{display:flex;align-items:center;gap:8px}
+.furnish-target select{min-height:44px;max-width:75%;flex:1}
+.furnishbar input{width:4em}
+@media (orientation:landscape) and (max-height:500px){
+  .furnishbar{max-width:min(350px,42vw);max-height:67vh;bottom:max(6px,env(safe-area-inset-bottom))}
+}
 .swatches{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 12px}
 .swatches .sw{width:34px;height:34px;border-radius:8px;border:2px solid rgba(0,0,0,.25);padding:0}
 .swatches .sw.on{border-color:#f0c040;box-shadow:0 0 0 2px #3a2a10}

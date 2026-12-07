@@ -57,6 +57,7 @@ const CharacterWorlds = (() => {
       world.adventurers = rules.normalize(source.adventurers,index+1);
     }
     if (Array.isArray(source.homes)) world.homes = clone(source.homes);
+    if (Array.isArray(source.householdRecovery)) world.householdRecovery = clone(source.householdRecovery);
     if (record(source.farm)) world.farm = farmRules.normalize(source.farm,world.homes);
     if (record(source.atlas)) world.atlas = clone(source.atlas);
     if (Number.isInteger(source.wv)) world.wv = source.wv;

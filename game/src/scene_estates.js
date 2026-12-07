@@ -232,9 +232,11 @@
     worldBuilding(m,b,{id:id+':0',name:h.name,estate:true,shape:'rect',doors:[door],foundation,
       diagram:estateFloorPlan(h,design,0)});
     estateFurnish(m,b,design,0);
-    const chest={x:h.x+1,y:h.y+1};
-    addEnt(m,{...chest,kind:'estateinterior',action:'manage',name:'Household chest',
-      solid:0,r:b.r,hid:h.id,homeId:h.id,furnishingAnchor:true});
+    if(!h.furnishings||h.furnishings.legacyFit){
+      const chest={x:h.x+1,y:h.y+1};
+      addEnt(m,{...chest,kind:'estateinterior',action:'manage',name:'Household chest',
+        solid:0,r:b.r,hid:h.id,homeId:h.id,furnishingAnchor:true});
+    }
     const stairs=[];
     for(let floor=1;floor<design.floors;floor++){
       const x=h.x+h.w-2-(floor-1)*2, y=h.y+h.h-3;
@@ -282,7 +284,7 @@
   function estateFloorPlan(home,design,floor){
     if(home.householdLayout!==1)return estatePartitions(design,floor);
     const {w,h}=home;
-    const fixtures=estateFurniture(w,h,design,floor);
+    const fixtures=!home.furnishings||home.furnishings.legacyFit?estateFurniture(w,h,design,floor):[];
     const reserved=fixtures.map(([,x,y])=>[x,y]);
     const obstacles=fixtures.filter(([piece])=>piece!=='rug').map(([,x,y])=>[x,y]);
     reserved.push([1,1],[estateDoorOffset(home),h-2]);
@@ -292,7 +294,8 @@
   }
   function estateFurnish(m,b,design,floor) {
     const {w,h}=b;
-    const fitted=estateFurniture(w,h,design,floor)
+    const household=b.household||b.home;
+    const fitted=(household?.furnishings&&!household.furnishings.legacyFit?[]:estateFurniture(w,h,design,floor))
       .filter(([,x,y])=>b.plan.tiles[Math.floor(y)*w+Math.floor(x)]===Buildings.FLOOR);
     b.furniture=fitted.map(([piece,x,y])=>({p:'f'+design.style+'_'+piece,x,y}));
     for(const [piece,x,y] of fitted){
@@ -305,7 +308,7 @@
     const {building:b,landing,stair}=v, {w,h,r}=b, n=w*h;
     const m={w,h,r,venue:v,t:new Uint8Array(n),solid:new Uint8Array(n),keep:new Uint8Array(n),
       o:new Uint8Array(n),b:new Uint8Array(n),reg:new Uint8Array(n),occ:new Map(),ents:[],blds:[]};
-    const upper={x:0,y:0,w,h,r,slot:'upper',by:h*T-1,estateUpper:true,estateStyle:b.estateStyle};
+    const upper={x:0,y:0,w,h,r,slot:'upper',by:h*T-1,estateUpper:true,estateStyle:b.estateStyle,household:b.home};
     worldBuilding(m,upper,{id:v.id+'-room',doors:[],name:v.name,foundation:b.foundation,
       diagram:estateFloorPlan(b.home,Estates.plan(b.home.blueprint),v.floor)});
     upper.indoor=true;
@@ -317,10 +320,10 @@
     return m;
   }
   function estateRoom(h,floor) {
-    const blueprint=Estates.plan(h.blueprint);
+    const blueprint=Estates.plan(h.blueprint)||(!h.blueprint?{floors:1,style:h.r}:null);
     if(!blueprint||floor<0||floor>=blueprint.floors)return null;
     const r=blueprint.style,w=h.w+4,height=h.h+4,n=w*height;
-    const m={w,h:height,r,estateRoom:{id:h.id,floor,name:h.name},venue:{name:h.name},t:new Uint8Array(n).fill(1),
+    const m={w,h:height,r,estateRoom:{id:h.id,floor,name:h.name,home:h},venue:{name:h.name},t:new Uint8Array(n).fill(1),
       b:new Uint8Array(n).fill(r),reg:new Uint8Array(n).fill(h.r),solid:new Uint8Array(n).fill(1),
       keep:new Uint8Array(n),o:new Uint8Array(n),occ:new Map(),pal:[],chunks:new Map(),ents:[],
       props:[],blds:[],lights:[],terr:[],dungeon:false};
@@ -344,7 +347,8 @@
       {kind:'estateinterior',x:2,y:2,action:'manage',name:floor?'Household furnishings':'Household chest'},
     ];
     for(const e of controls){
-      if(e.action==='above'&&floor+1>=blueprint.floors || !open(e.x,e.y))continue;
+      if(e.action==='above'&&floor+1>=blueprint.floors || !open(e.x,e.y) ||
+        e.action==='manage'&&h.furnishings&&!h.furnishings.legacyFit)continue;
       addEnt(m,{...e,solid:0,r,homeId:h.id,ok:e.action==='manage'?'chest':'stairs'});
     }
     const wide=blueprint.floors>1;
@@ -359,8 +363,8 @@
       ...(wide?[['shelf',1.8,1.9],['bench',2.2,height/2],['bench',w-2.3,height/2],
         ['rtable',center+.5,3.1],['stool',center-1.3,3.6],['stool',center+1.8,3.6]]:[['bed',1.6,4.6]]),
     ];
-    venueFit(b,fittings.filter(([,x,y])=>b.plan.tiles[Math.floor(y)*w+Math.floor(x)]===Buildings.FLOOR));
-    if(court){m.estateCourt=b.plan.tiles;b.estateCourt=true;}
+    if(!h.furnishings||h.furnishings.legacyFit)
+      venueFit(b,fittings.filter(([,x,y])=>b.plan.tiles[Math.floor(y)*w+Math.floor(x)]===Buildings.FLOOR));
     return m;
   }
   function enterEstate(h,floor=0,at=null) {
@@ -373,7 +377,8 @@
       const fallback=upper?.landing||[h.x+door.x,h.y+door.y];
       const x=h.x+(at?.[0]??-1), y=h.y+(at?.[1]??-1);
       const valid=at&&Number.isInteger(x)&&Number.isInteger(y)&&
-        (upper?!venueCollision(upper,x,y).solid:Buildings.walkable(building.plan,x-h.x,y-h.y));
+        (upper?!venueCollision(upper,x,y).solid:Buildings.walkable(building.plan,x-h.x,y-h.y))&&
+        !householdBlocked(h,floor,x-h.x,y-h.y);
       go(world,...back);
       P.venueFloor=upper;
       [P.x,P.y]=[P.fx,P.fy]=valid?[x,y]:fallback;
@@ -383,10 +388,269 @@
     const m=estateRoom(h,floor);
     if(!m)return false;
     const [x,y]=at||m.entry;
-    const valid=Number.isInteger(x)&&Number.isInteger(y)&&x>0&&y>0&&x<m.w-1&&y<m.h-1&&!m.solid[y*m.w+x];
+    const valid=Number.isInteger(x)&&Number.isInteger(y)&&x>0&&y>0&&x<m.w-1&&y<m.h-1&&!m.solid[y*m.w+x]&&!householdBlocked(h,floor,x,y);
     go(m,...(valid?[x,y]:m.entry));
     host.venueChanged?.();
     return true;
+  }
+  let householdPreviewPiece=null;
+  const householdShapes={
+    table:[.94,.77],desk:[1.35,.76],shelf:[.9,.53],bed:[.8,1.51],
+    bench:[1.45,.63],chair:[.63,.63],stool:[.54,.54],chest:[.85,.61],basket:[.55,.55],
+    rug:[1.29,1.10],frame:[.77,.09],
+  };
+  const householdSize=piece=>householdShapes[piece.shape]||(piece.shape==='weapon'?[.94,.25]:piece.shape==='cup'?[.16,.16]:[.38,.38]);
+  const householdDescriptorIds={table:'dining-table',desk:'drafting-desk',shelf:'wall-bookcase',chair:'chair',
+    frame:'map',cup:'cup',food:'meal',produce:'meal',scroll:'book-open'};
+  const householdDescriptor=piece=>householdDescriptorIds[piece.shape]||(!Object.hasOwn(householdShapes,piece.shape)&&(
+    piece.shape==='weapon'?'display-long':['armor','shield','cloak'].includes(piece.shape)?'display-wide':
+      ['key','bottle','ring','charm','relic'].includes(piece.shape)?'display-small':'display-medium'));
+  function householdSurfaces(piece){
+    const descriptor=BW_FURNISHINGS.get(householdDescriptor(piece));
+    return descriptor?Object.keys(descriptor.surfaces):[];
+  }
+  function householdGeometry(piece,list){
+    const tr=piece.transform;
+    if(!tr||!Number.isFinite(tr.x)||!Number.isFinite(tr.y)||!Number.isInteger(tr.turn)||tr.turn<0||tr.turn>3||
+      !['floor','wall','surface'].includes(tr.kind))return null;
+    const id=householdDescriptor(piece);
+    const [[left,back]=[],,[right,front]=[]]=BW_FURNISHINGS.get(id)?.outline||[];
+    const [width,depth]=Number.isFinite(left)?[right-left,front-back]:householdSize(piece);
+    let {x,y,turn}=tr,z=0,sortX=x,sortY=y;
+    if(tr.kind==='surface'){
+      const parent=list.find(candidate=>candidate.id===tr.parent);
+      if(!parent||parent.transform.kind!=='floor')return null;
+      const t=parent.transform;
+      const placed=BW_FURNISHINGS.placeProp(householdDescriptor(parent),t,tr.surface,id,tr);
+      if(!placed)return null;
+      ({x,y,z,turn}=placed);
+      sortX=t.x;sortY=t.y;
+    }else if(tr.kind==='wall'){
+      const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][tr.turn];
+      x+=dx*.46;y+=dy*.46;z=.86;
+    }
+    const w=turn%2?depth:width,h=turn%2?width:depth;
+    return {x,y,z,w,h,turn,sortX,sortY};
+  }
+  const householdFloor=(home,floor)=>HousingFurnishings.pieces(home).filter(piece=>piece.transform?.floor===floor);
+  const householdBlocker=piece=>piece.transform.kind==='floor'&&piece.shape!=='rug'&&
+    Object.hasOwn(householdShapes,piece.shape)&&piece.shape!=='frame';
+  const householdCollision=new WeakMap();
+  function householdCells(geo){
+    const cells=[];
+    for(let y=Math.floor(geo.y-geo.h/2+.001);y<Math.ceil(geo.y+geo.h/2-.001);y++)
+      for(let x=Math.floor(geo.x-geo.w/2+.001);x<Math.ceil(geo.x+geo.w/2-.001);x++)cells.push([x,y]);
+    return cells;
+  }
+  function householdColliders(home,floor){
+    let floors=householdCollision.get(home);
+    if(!floors)householdCollision.set(home,floors=new Map());
+    if(!floors.has(floor)){
+      const list=householdFloor(home,floor);
+      floors.set(floor,list.filter(householdBlocker).map(piece=>householdGeometry(piece,list)).filter(Boolean));
+    }
+    return floors.get(floor);
+  }
+  function householdBlocked(home,floor,x,y){
+    return householdColliders(home,floor).some(geo=>householdCells(geo).some(cell=>cell[0]===x&&cell[1]===y));
+  }
+  function householdStepClear(nx,ny){
+    const local=map.estateRoom, building=P.venueFloor?.type==='estate'?P.venueFloor.building:
+      !P.venueFloor&&map===world?map.estates?.building.get(Math.round(ny)*map.w+Math.round(nx)):null;
+    const home=local?.home||building?.home;
+    if(!home)return true;
+    const x=nx-(local?0:building.x)+.5,y=ny-(local?0:building.y)+.5;
+    const radius=Movement.radius;
+    return householdColliders(home,local?.floor||P.venueFloor?.floor||0).every(geo=>{
+      const dx=Math.max(0,Math.abs(geo.x-x)-geo.w/2);
+      const dy=Math.max(0,Math.abs(geo.y-y)-geo.h/2);
+      return dx*dx+dy*dy>=radius*radius;
+    });
+  }
+  function householdContext(){
+    const state=estateInteriorState();
+    if(!state||P.venueSteps)return null;
+    const b=world.blds.find(building=>building.home?.id===state.id.slice(7));
+    if(!b)return null;
+    const v=revealedVenue(),local=map!==world, room=local?map:v?venueRoom(v):world;
+    const plan=(local||v?room.blds[0]:b).plan;
+    const ox=local?0:b.x,oy=local?0:b.y;
+    const protectedTiles=[];
+    if(local)protectedTiles.push(...room.ents.filter(e=>e.kind==='estateinterior').map(e=>[e.x,e.y]));
+    else{
+      if(!v)protectedTiles.push(...b.plan.doors.map(door=>[door.inside.x,door.inside.y]));
+      for(const stairs of b.estateStairs)
+        if((v||null)===stairs.parent||v===stairs){
+          const at=v===stairs?stairs.landing:stairs.street;
+          protectedTiles.push([at[0]-ox,at[1]-oy],[stairs.stair.x-ox,stairs.stair.y-oy]);
+        }
+    }
+    const tile=(x,y)=>x>=0&&y>=0&&x<plan.w&&y<plan.h?plan.tiles[y*plan.w+x]:Buildings.VOID;
+    const solid=(x,y)=>room.solid[(v?y:y+oy)*room.w+(v?x:x+ox)];
+    return {home:b.home,floor:state.f,plan,tile,solid,protectedTiles,ox,oy,player:[P.x-ox,P.y-oy],
+      elevation:local?0:v?tallyElevation(v):b.householdEntry?.deck||0};
+  }
+  function householdCheck(candidate){
+    const ctx=householdContext();
+    if(!ctx||ctx.floor!==candidate.transform.floor)return 'Enter this floor to furnish it.';
+    const {home,plan,tile,solid,player,protectedTiles}=ctx;
+    const list=householdFloor(home,ctx.floor).filter(piece=>piece.id!==candidate.id);
+    list.push(candidate);
+    const moving=HousingFurnishings.linked(list,candidate.id);
+    const hits=(a,b)=>Math.abs(a.x-b.x)<(a.w+b.w)/2-.001&&Math.abs(a.y-b.y)<(a.h+b.h)/2-.001;
+    const occupied=new Set();
+    for(const piece of list){
+      if(!householdBlocker(piece))continue;
+      const geo=householdGeometry(piece,list);
+      if(geo)for(const [x,y] of householdCells(geo))occupied.add(y*plan.w+x);
+    }
+    for(const piece of moving){
+      const tr=piece.transform,geo=householdGeometry(piece,list);
+      if(!geo)return 'Choose an empty surface.';
+      if(tr.kind==='floor'){
+        if(piece.shape==='frame')return 'Choose a wall face.';
+        if(householdCells(geo).some(([x,y])=>tile(x,y)!==Buildings.FLOOR||solid(x,y)||
+          protectedTiles.some(([a,b])=>a===x&&b===y)))return 'Keep walls, stairs and approaches clear.';
+      }else if(tr.kind==='wall'){
+        const outer=tr.x<1||tr.y<1||tr.x>plan.w-1||tr.y>plan.h-1;
+        const [dx,dy]=[[0,1],[-1,0],[0,-1],[1,0]][tr.turn];
+        if(!['frame','lamp'].includes(piece.shape)||tile(Math.floor(tr.x),Math.floor(tr.y))!==Buildings.WALL||
+          tile(Math.floor(tr.x)+dx,Math.floor(tr.y)+dy)!==Buildings.FLOOR||
+          outer&&(tr.face!=='north'||Math.floor(tr.x)%2===0))return 'Choose a solid wall bay.';
+      }else{
+        if(piece.shape==='frame')return 'Choose a wall face.';
+      }
+      for(const other of list){
+        if(other===piece||tr.kind!==other.transform.kind)continue;
+        if(tr.kind==='surface'&&tr.parent!==other.transform.parent)continue;
+        if(tr.kind==='floor'&&((piece.shape==='rug')!==(other.shape==='rug')))continue;
+        const next=householdGeometry(other,list);
+        if(next&&hits(geo,next))return 'That space is occupied.';
+      }
+    }
+    const open=(x,y)=>tile(x,y)!==Buildings.VOID&&tile(x,y)!==Buildings.WALL&&!solid(x,y)&&!occupied.has(y*plan.w+x);
+    if(!open(...player))return 'Leave room where you’re standing.';
+    const reachable=new Set(), queue=[player];
+    for(let i=0;i<queue.length;i++){
+      const [x,y]=queue[i],key=y*plan.w+x;
+      if(!open(x,y)||reachable.has(key))continue;
+      reachable.add(key);
+      queue.push([x+1,y],[x-1,y],[x,y+1],[x,y-1]);
+    }
+    if(protectedTiles.some(([x,y])=>open(x,y)&&!reachable.has(y*plan.w+x)))return 'Keep a path to exits and stairs.';
+    return '';
+  }
+  function householdUpdate(home){
+    const b=world?.blds.find(o=>o.home?.id===home.id);
+    if(b)b.home=home;
+    if(map?.estateRoom?.id===home.id)map.estateRoom.home=home;
+    for(const [key,cache] of householdApertureCache){
+      if(!key.startsWith(home.id+'/'))continue;
+      householdApertureCache.delete(key);
+      householdApertureBytes-=cache.bytes;
+    }
+  }
+  function householdTap(x,y){
+    if(!householdPreviewPiece)return false;
+    const room=householdContext();
+    if(!room)return false;
+    host.householdTap?.(x-room.ox,y-room.oy);
+    return true;
+  }
+  function householdLayers(home,floor,paint,preview=true){
+    const list=householdFloor(home,floor);
+    if(preview&&householdPreviewPiece?.home===home.id&&householdPreviewPiece.transform.floor===floor){
+      const existing=list.findIndex(piece=>piece.id===householdPreviewPiece.id);
+      if(existing>=0)list.splice(existing,1);
+      list.push(householdPreviewPiece);
+    }
+    for(const piece of list){
+      const geo=householdGeometry(piece,list);
+      if(geo)paint(piece,geo);
+    }
+  }
+
+  const householdEquipmentImages=new WeakMap();
+  function householdPiecePaint(g,home,piece,geo,project){
+    const key=({chair:'stool'})[piece.shape]||piece.shape;
+    const id=householdDescriptor(piece);
+    if(BW_FURNISHINGS.get(id)?.surfaces.top||id==='wall-bookcase'){
+      TallyportArchitecture.furnishingObject(g,project,id,{x:geo.x,y:geo.y,z:0,turn:geo.turn},0);
+      return;
+    }
+    const style=Estates.plan(home.blueprint)?.style||home.r;
+    const fittings=piece.shape==='cup'&&img('venues/fittings.webp');
+    const paint=fittings?.ok?cut('venues/fittings.webp',373,350,22,23):
+      piece.shape==='frame'?kitPiece('w_painting'):piece.shape==='lamp'?kitPiece('w_lamp'):
+      householdShapes[piece.shape]&&(worldPiece('f'+style+'_'+key)||worldPiece('f1_'+key));
+    const [sx,sy]=project(geo.x,geo.y,geo.z*1.5);
+    if(paint){
+      if(piece.shape==='rug'){
+        const corners=piece.transform.turn%2?[geo.h,geo.w]:[geo.w,geo.h];
+        const points=[[-1,-1],[1,-1],[-1,1]].map(([a,b])=>{
+          const [x,y]=BW_FURNISHINGS.transform({x:geo.x,y:geo.y,turn:geo.turn},[a*corners[0]/2,b*corners[1]/2]);
+          return project(x,y,.015);
+        });
+        const [[x,y],[u,v],[m,n]]=points;
+        g.transform(u-x,v-y,m-x,n-y,x,y);
+        g.drawImage(paint,0,0,1,1);
+        return;
+      }
+      const width=piece.shape==='cup'?4:lw(paint)*(geo.turn%2?.82:1),height=width*lh(paint)/lw(paint);
+      g.translate(sx,sy);
+      if(geo.turn>1)g.scale(-1,1);
+      g.drawImage(paint,-width/2,-height,width,height);
+      return;
+    }
+    const atlas=img('icons.webp'), fallback=({weapon:'w_swords_1',ring:'ring_1',material:'mat1',
+      produce:'apple',food:'loaf',frame:'scroll',trophy:'trophy'})[piece.shape];
+    const icon=AD?.icons?.at[piece.icon]||AD?.icons?.at[fallback];
+    const item=piece.payload?.store==='inv'?piece.payload.value:null;
+    let equipment=item&&householdEquipmentImages.get(item);
+    if(item?.slot&&item.stats&&!equipment){
+      const url=equipmentIcon(item);
+      if(url){
+        equipment=new Image();
+        equipment.src=url;
+        householdEquipmentImages.set(item,equipment);
+      }
+    }
+    const size=piece.shape==='weapon'?13:piece.shape==='cup'?7:9;
+    g.translate(sx,sy-size/2);
+    if(piece.shape==='weapon')g.rotate(geo.turn*Math.PI/2);
+    if(equipment?.naturalWidth)g.drawImage(equipment,-size/2,-size/2,size,size);
+    else if(icon&&atlas.ok){
+      const cell=atlas.im.width/16;
+      g.drawImage(atlas.im,icon[0]*cell,icon[1]*cell,cell,cell,-size/2,-size/2,size,size);
+    }else{
+      g.fillStyle=piece.shape==='frame'?'#bb995d':'#7a4c31';g.fillRect(-size/2,-size/2,size,size);
+      g.strokeStyle='#32261c';g.strokeRect(-size/2,-size/2,size,size);
+    }
+  }
+  function householdPaintLayers(list){
+    const room=householdContext();
+    if(!room)return;
+    const {home,floor,ox,oy}=room;
+    const base=tallyView?room.elevation:venueLift()/TALLY_METRE;
+    const project=(x,y,z)=>sceneGroundPoint(ox+x,oy+y,base+z);
+    householdLayers(home,floor,(piece,geo)=>{
+      const rug=piece.shape==='rug', deck=tallyView&&floor?200:0;
+      const sort=tallyView?ox+oy+deck+(rug?-.3:geo.sortX+geo.sortY+geo.z*.005):
+        (oy+(rug?.1:geo.sortY))*T+(floor&&map===world?1000:0)+geo.z*.05;
+      const layer=[sort,null,g=>{
+        g.save();
+        if(piece===householdPreviewPiece){
+          const {x,y,w,h}=geo;
+          const points=[[-w,-h],[w,-h],[w,h],[-w,h]].map(([dx,dy])=>project(x+dx/2,y+dy/2,geo.z*1.5));
+          householdPolygon(g,points,piece.invalid?'#c34f4377':'#8eb77577');
+          g.globalAlpha=.68;
+        }
+        householdPiecePaint(g,home,piece,geo,project);
+        g.restore();
+      }];
+      layer.householdFurnishing=true;
+      list.push(layer);
+    });
   }
   function estateInteriorState() {
     if(!P)return null;

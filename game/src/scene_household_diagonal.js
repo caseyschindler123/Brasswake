@@ -668,6 +668,15 @@
       if(overlaps(px-item.w/2,py-item.h,px+item.w/2,py))
         draw.push([item.x+item.y,()=>householdFurniture(g,item.piece,item.image,item.w,item.h,px,py)]);
     }
+    let placed=0;
+    if(!data.preview)householdLayers(b.home,floor,(piece,geo)=>{
+      const [px,py]=project(geo.x,geo.y,geo.z*1.5);
+      if(!overlaps(px-44,py-48,px+44,py+8))return;
+      placed++;
+      draw.push([piece.shape==='rug'?-1:geo.sortX+geo.sortY+geo.z*.005,()=>{
+        g.save();householdPiecePaint(g,b.home,piece,geo,project);g.restore();
+      }]);
+    },false);
     for(const [u,v] of cached.partitions){
       // The two exposed faces of the same wall tile occlude moving figures.
       for(const [a,c] of [[[u,v+1],[u+1,v+1]],[[u+1,v],[u+1,v+1]]]){
@@ -704,7 +713,7 @@
     for(const [,paint] of draw)paint();
     householdPolygon(g,polygon,'#33231532');
     g.restore();
-    return {actors:seenActors,centered,upperBody,furnishings:cached.furniture.length};
+    return {actors:seenActors,centered,upperBody,furnishings:cached.furniture.length+placed};
   }
   const castleLight = {
     lancet:{inset:.27,height:1.22,sill:.93},
@@ -1438,7 +1447,8 @@
   }
   const householdPreviewRooms=new Map();
   function householdPreviewWindowRoom(b,floor){
-    const key=[b.home.blueprint,b.w,b.h,floor].join('/');
+    const legacy=!b.home.furnishings||b.home.furnishings.legacyFit;
+    const key=[b.home.blueprint,b.w,b.h,floor,legacy].join('/');
     if(!householdPreviewRooms.has(key)){
       const design=Estates.plan(b.home.blueprint), mock={w:b.w,h:b.h,x:0,y:0,r:design.style,
         estateStyle:design.style,home:{...b.home,w:b.w,h:b.h,householdLayout:1},foundation:b.foundation};
@@ -1498,7 +1508,7 @@
     const project=(x,y,z=0)=>[canvas.width/2+unit*(x-y-(w-h)/2),
       canvas.height-7+unit*((x+y-w-h)/2-z*TALLY_METRE/T)];
     const layers=[];
-    householdShell({x:0,y:0,w,h,home:{blueprint:id,w,layout:2},foundation:householdFoundation(id)},layers,
+    householdShell({x:0,y:0,w,h,home:{blueprint:id,w,layout:2,furnishings:HousingFurnishings.newHouse()},foundation:householdFoundation(id)},layers,
       {preview:true,projection:project});
     layers.sort((a,b)=>a[0]-b[0]);
     const g=canvas.getContext('2d');
@@ -1600,7 +1610,8 @@
       if(key)householdPolygon(g,householdBox(pr,...Estates.xy(key),1,1,0),'#d8433970');
     }
     if(ghost.blueprint){
-      const home={blueprint:ghost.blueprint.id,w:ghost.w,layout:2};
+      const furnishings=ghost.home?ghost.home.furnishings:HousingFurnishings.newHouse();
+      const home={blueprint:ghost.blueprint.id,w:ghost.w,layout:2,furnishings};
       householdShell({...ghost,home,foundation:householdFoundation(home.blueprint)},layers,{preview:true});
     }else if(ghost.kind==='stall'||ghost.kind==='plot'){
       householdPanel(g,householdBox(pr,ghost.x,ghost.y,ghost.w,ghost.h,0),'#745241',14,-.22);

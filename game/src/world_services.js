@@ -9,7 +9,7 @@ const WorldServices = (() => {
     { name: 'Baker', line: 'There’s dark bread and meat pie today.', sells: ['loaf', 'pie'] },
     { name: 'Fishmonger', line: 'I’ve set the larger fish apart on this tray.', sells: ['fish', 'bigfish'] },
     { name: 'Clothier', line: 'Have a look at the cloaks on the rack.', gear: [['cloak'], ['cloak']] },
-    { name: 'Carpenter', line: 'I can supply materials for your workbench. Iona Vale sells the capital’s house blueprints.', mats: true, materials: [1, 2] },
+    { name: 'Carpenter', line: 'I have furnishings and materials for your workbench. Iona Vale sells the capital’s house blueprints.', mats: true, materials: [1, 2], woodworker:true },
     { name: 'Stonemason', line: 'Iona Vale handles house blueprints. I sell materials for local stonework and craft.', mats: true, materials: [0] },
     { name: 'Jeweller', line: 'The rings are here and the charms next to them.', gear: [['ring'], ['charm']] },
     { name: 'Provisioner', line: 'I have food for the road and material for the workbench.', sells: ['cheese', 'apple', 'chicken'], mats: true },

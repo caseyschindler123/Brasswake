@@ -344,6 +344,12 @@ Every town has a staffed stable. The stable offers a bay and ten named breeds fo
   - The feather bed leaves you well rested for 1 hour (+25% skill gain).
   - The garden gives 2 food and 2–3 of the region's material once a day.
 
+### Player furnishings (planned)
+
+New houses start empty, with their architecture and stairs ready. Visit the regional woodworker through the town shop, then choose **Furnish** inside a house. Tap the floor or wall to aim, or select a tabletop or shelf. Rotate, nudge and check the preview before placing. Recover a small or obscured item from **On this floor**. Moving a table carries its contents. Picking it up offers to pack the complete group.
+
+Existing houses keep their fitted rooms and previously purchased upgrades. Household storage stays accessible inside empty houses. A placed bed enables sleep, and the crafted study shelf enables study. The display retains the exact item, its condition and ownership. Items that move to recovery during replacement or abandonment are available under **Household recovery** in the Bag. [Prices and placement coverage](plans/2026-12-07-player-furnishings.md)
+
 ### Household farming, harvesting and taming
 
 A world household starts with an empty farm wallet. At an owned home, move gold explicitly between the household and a character's carried cash or bank. The wallet pays to till new squares and pays for growing supplies, wages, market rent, guides and stable stalls. The baker and farm stands pay into that same balance. Households in different worlds have independent plots, inventory, books and operating time.
@@ -462,6 +468,8 @@ A new main character is hauled aboard the Marigold after choosing their name, fo
 **Onboarding.** Before landfall, Tamsin introduces the Map, Bag, Skills and Ledger. The current control pulses until opened and has a steady outline when reduced motion is enabled. Tap the minimap to see her coastal chart. Close each view with × to return to the deck. The cargo editor temporarily hides the deck conversation and keeps the boat at the cargo checkpoint until you give Tamsin the query result. You can resume a saved draft or result. Ashore, the Journal shows the next objective and the dojo compass points along the walking route. Older dock checkpoints from the opening walk, run and talk steps resume at the dojo objective. Choosing to skip the arrival continues directly to the dock once it is ready. A failed required load preserves the last saved ship checkpoint.
 
 ## Decision log
+
+- 2026-12-07: Planned player furnishings start new houses empty, preserve old furnished rooms and let characters place their own inventory. Confirm the placement against usable floor, wall or support space before taking items from the Bag.
 
 - 2026-12-06. First Steps teaches the manifest query aboard the Marigold, introduces basic selection through a dojo match and keeps the required return and entrance guardian within the taught forms. Implemented locally. [First Steps SQL plan](plans/2026-12-06-first-steps-sql.md), [Guided return plan](plans/2026-12-06-first-steps-guided-return.md)
 

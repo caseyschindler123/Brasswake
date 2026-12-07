@@ -2163,6 +2163,11 @@
   function playerBlocked(x,y,continuous=false) {
     if(x<0||y<0||x>=map.w||y>=map.h)return true;
     const index=y*map.w+x;
+    const housing=map.estateRoom;
+    const household=P?.venueFloor?.type==='estate'?P.venueFloor.building:
+      !P?.venueFloor&&map===world?map.estates?.building.get(index):null;
+    if(!continuous&&(housing&&householdBlocked(housing.home,housing.floor,x,y)||
+      household?.home&&householdBlocked(household.home,P.venueFloor?.floor||0,x-household.x,y-household.y)))return true;
     const shell=continuous && map.landmarkCells?.get(index);
     const coarseWall=shell && shell.plan.tiles[(y-shell.y)*shell.w+x-shell.x]===Buildings.WALL;
     if(map===world&&P?.venueFloor&&shell===P.venueFloor.building&&coarseWall&&!P.venueSteps)return false;
@@ -2175,7 +2180,7 @@
   const playerMovementTile=(x,y)=>playerBlocked(x,y,true);
   const playerMovementClear=(x,y,nx,ny)=>
     (!map.layout?.diagonal||map.layout.flights.every(stair=>DungeonDiagonal.flightClear(stair,[x,y],[nx,ny])))&&
-    landmarkStepClear(map,x,y,nx,ny,!!P.venueFloor);
+    landmarkStepClear(map,x,y,nx,ny,!!P.venueFloor)&&householdStepClear(nx,ny);
   const playerMovementSlide=(x,y,nx,ny)=>landmarkStepSlide(map,x,y,nx,ny,!!P.venueFloor);
   function sceneEntities() {
     if(map!==world)return map.ents;
@@ -2310,6 +2315,7 @@
     if (!interactionAvailable()) return;
     stopCombatApproach();
     const [wx,wy]=tallyGroundTap(px,py);
+    if(householdTap(wx,wy))return;
     if (GHOST) {
       if(GHOST.kind==='upgrade')return;
       const targeted=GHOST.kind==='plot';
@@ -2924,9 +2930,10 @@
       if (P.flash > 0) P.flash -= .016; ent(P, true);
     }
     if(tallyView){if(!frame)tallyActorLayers(P,list,heroStart,true,lift);serviceFrame=null;}else{livingLayers(list,now);serviceLayers(list);}
+    householdPaintLayers(list);
     landscapeOcclusion(list,woodedParcels,ox0,oy0);
     list.sort((a, c2) => a[0] - c2[0]);
-    for (const layer of list) { if(layer.householdWindowOnly)continue; if(tallyView&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
+    for (const layer of list) { if(layer.householdWindowOnly)continue; if((tallyView||layer.householdFurnishing)&&!layer[1]&&typeof layer[2]==='function'){layer[2](g);continue;} const [, im, px, py, flip, sc, fl, al, rot, fx, plant, creature]=layer; if (!im) continue; const X = Math.round((px - ox0) * K) / K, Y = Math.round((py - oy0) * K) / K, w = lw(im) * (sc || 1), h = layer.drawnHeight ?? lh(im) * (sc || 1); if(layer.floorClip){
       g.save();g.clip(layer.floorClip,'evenodd');
       if(plant)landscapePaint(g,im,X,Y,flip,al,plant,now,layer[0],householdCrossing,householdApproach);
       else{g.globalAlpha=al??1;g.translate(flip?X+w:X,Y);if(flip)g.scale(-1,1);g.drawImage(im,0,0,w,h);}
@@ -3826,6 +3833,8 @@
     enterShip, shipStage, inShip: () => !!(map && map.ship),
     venueState, restoreVenue, venueGround:()=>estateInteriorState()?.back||(P?.venueSteps||P?.venueFloor)?.street.slice()||null,
     enterEstate,leaveEstate,estateFloor:()=>estateInteriorState()?.f,
+    householdContext,householdCheck,householdUpdate,householdSurfaces,
+    householdPreview:piece=>{householdPreviewPiece=piece;},
     inInterior: () => !!(P?.venueFloor||P?.venueSteps||estateInteriorState()), outdoors:()=>!!(P&&map===world&&!world.blds.some(b=>b.enter&&buildingContainsPlayer(b))), venues: () => world && world.venues ? Array.from(world.venues.values()) : [],
     traveling: () => !!(P && (P.moving||P.path.length)),
     townEntranceAudit: () => world ? townEntrances(world) : [],

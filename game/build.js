@@ -3,7 +3,7 @@ const js = ['progression.js', 'techniques.js', 'creature_attacks.js', 'live_comb
 if (/<\/script/i.test(js)) throw new Error('script close in js');
 const creatureArt = ['artcreaturemotion.js','native_creature_view.js','artillustratedcreatures.js','illustrated_creature_view.js'].map(r).join('\n');
 if (/<\/script/i.test(creatureArt)) throw new Error('script close in creature art');
-const runtime = r('offline.js') + '\n' + creatureArt + '\n' + js;
+const runtime = ['offline.js', 'housing_furnishings.js'].map(r).join('\n') + '\n' + creatureArt + '\n' + js;
 const { execFileSync } = require('node:child_process'), { createHash } = require('node:crypto');
 const path = require('node:path');
 const hash = data => createHash('sha256').update(data).digest('hex');

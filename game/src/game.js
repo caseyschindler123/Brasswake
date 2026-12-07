@@ -2129,6 +2129,8 @@
     }
     const world = tab === 'world'; $('#stage').hidden = !world; $('#view').hidden = world;renderCombatUI(true);
     if (!$('#title').hidden) return;
+    updateHouseholdControls(world);
+    if(!world||!currentFurnishing())clearFurnishing();
     if (world) { if (boatActive()){boatRender();return;} if (sceneUp) { if(!Q)Scene.resume(); gPlace(); } return; }
     Scene.pause();
     const sandbox=tab==='ledger' && lsub==='sandbox' && con.editing;
@@ -3473,7 +3475,8 @@
     const extra = R.materials ? '' :
       R.hides ? `<button class="btn sm quiet" data-a="sellhides"${hd ? '' : ' disabled'}>Sell ${hd || 'no'} hide${hd === 1 ? '' : 's'} at ${R.hides * r} gold</button>` :
       specialty && R.gear && !st.items.length ? '<span class="cap2 grow">Sold out for today.</span>' : '';
-    shopSheet(e, specialty ? R.line : R.say[1], goods, extra);
+    shopSheet(e, specialty ? R.line : R.say[1], goods, extra +
+      (specialty?.woodworker ? '<button class="btn sm" data-a="woodworker">Woodworker</button>' : ''));
   }
   const fishLeft = fid => { const d = S.fishd[fid]; return d && d.day === dayKey() ? Math.max(0, 4 - d.n) : 4; };
   function fishOpen(e, i) {
@@ -3694,7 +3697,9 @@
     const title=personal?blueprintName(PL.blueprint):{stall:'Place a stall',plot:'Till a square'}[PL.kind];
     if(g&&q)g.payment=estatePayment(PL.kind,q.price);
     const cost=q&&!q.why?`${q.objects.length?q.objects.length+' objects to clear · ':''}${PL.kind==='house'?'Site · ':''}${estateMoney(q.price)} · ${personal?'purse and bank':'farm wallet'}${available<q.price?' · short '+estateMoney(q.price-available):''}`:'';
-    el.innerHTML=`<b>${esc(title)}</b><span aria-live="polite">${esc(why||cost)}</span><div class="row"><button class="btn sm quiet" data-a="placecancel">Cancel</button><button class="btn sm solid" data-a="placego"${q&&!q.why&&available>=q.price?'':' disabled'}>${label}</button></div>`;
+    const packed=PL.kind==='upgrade'?HousingFurnishings.pieces(PL.home).length:0;
+    const recoveryNote=packed?`<span>${packed} placed items will move to Household recovery.</span>`:'';
+    el.innerHTML=`<b>${esc(title)}</b><span aria-live="polite">${esc(why||cost)}</span>${recoveryNote}<div class="row"><button class="btn sm quiet" data-a="placecancel">Cancel</button><button class="btn sm solid" data-a="placego"${q&&!q.why&&available>=q.price?'':' disabled'}>${label}</button></div>`;
   }
   function beginEstateGround(kind,id){
     const h=homeById(id);
@@ -3717,7 +3722,7 @@
     const {x,y}=g;
     const record=kind==='house'?{
       id:'h'+Date.now().toString(36)+'-'+rid().toString(36),blueprint:blueprint.id,layout:2,householdLayout:1,deedUid,
-      shape:blueprint.shape,mat:0,x,y,w:blueprint.w,h:blueprint.h,r:Scene.estateRegion(x,y),
+      shape:blueprint.shape,mat:0,x,y,w:blueprint.w,h:blueprint.h,r:Scene.estateRegion(x,y),furnishings:HousingFurnishings.newHouse(),
       wall:PAINT.wall[0][1],roof:PAINT.roof[0][1],pad:0,chest:[],name:blueprintName(blueprint),
     }:{...home};
     if(kind==='upgrade')Object.assign(record,{blueprint:blueprint.id,shape:blueprint.shape,layout:2,
@@ -3734,7 +3739,15 @@
     const result=farmCommit(()=>{
       if(kind!=='plot')S.homes[homeIndex]=record;
       if(kind==='house'){pay(quote.price);S.deeds.splice(index,1);}
-      else if(kind==='upgrade')pay(quote.price);
+      else if(kind==='upgrade'){
+        const pieces=HousingFurnishings.pieces(home);
+        if(!HousingFurnishings.editable(home))return 'Open this save with the game version that furnished it.';
+        if(pieces.length){
+          houseWorld().householdRecovery=[...HousingFurnishings.recovery(houseWorld()),...pieces];
+          record.furnishings=HousingFurnishings.withPieces(home,[]).furnishings;
+        }
+        pay(quote.price);
+      }
       else if(kind==='relocate')Farm.shiftParcel(farmState(),record.id,...quote.assetShift);
       else if(kind==='stall'){
         const f=farmState();
@@ -3777,27 +3790,259 @@
     Scene.ghost({ w: HOUSES[deed.shape][1], h: HOUSES[deed.shape][2] }); placeBar();
   }
   function homeById(id) { return (S.homes || []).find(h => h.id === id); }
+  const woodworkerAt = e => e && (['stallkeep','shopkeep'].includes(e.kind) || marketSpecialty(e)?.woodworker);
+  function woodworker(e) {
+    if (!woodworkerAt(e)) return;
+    shopSheet({...e,name:'Woodworker'}, 'Furnishings for your house.', HousingFurnishings.stock(e.r).map(row => ({
+      ic:row.icon, name:row.name, price:row.price+' gold', a:'buyhousegood', d:{id:row.key}, off:S.gold<row.price
+    })));
+    CE = e;
+  }
+  function buyHouseGood(id) {
+    const seller = CE, row = woodworkerAt(seller) && HousingFurnishings.stock(seller.r).find(row => row.key === id);
+    if (!row || !farmReach(seller)) return toast('Return to the woodworker.');
+    const result = farmCommit(() => {
+      if (S.gold < row.price) return 'You need more gold.';
+      if (!HousingFurnishings.receive(S,{store:'houseGoods',key:id,quantity:1},100)) return 'Your furnishings bag is full.';
+      S.gold -= row.price;
+      return true;
+    });
+    if (result !== true) return toast(result);
+    woodworker(seller);
+    toast('Bought '+row.name);
+  }
+  function furnishingsInventory() {
+    const result = [];
+    const add = (source,count,name,icon,shape) => {
+      if (Number.isSafeInteger(count) && count > 0) result.push({source,count,name,icon,shape});
+    };
+    const stack = (store,key,count,name,icon,shape) => add({store,key},count,name,icon,shape);
+    for (const it of S.inv) if (!Object.values(S.eq).includes(it.id)) stack('inv',it.id,1,it.name,it.ic,it.slot||'trophy');
+    for (const [key,count] of Object.entries(S.houseGoods||{})) {
+      const row = HousingFurnishings.catalogItem(key);
+      if (row) stack('houseGoods',key,count,row.name,row.icon,row.shape);
+    }
+    for (const [key,count] of Object.entries(S.furniture||{})) {
+      const row = SkillCrafting.find(key);
+      if (row) stack('furniture',key,count,row.name,row.ic,key);
+    }
+    for (const [key,[name,,icon]] of Object.entries(FOOD)) {
+      if (key === 'meat') stack('meat',null,foodN(key),name,icon,'food');
+      else stack('food',key,foodN(key),name,icon,'food');
+    }
+    for (const [key,count] of Object.entries(S.mats||{})) stack('mats',key,count,matName(key),'mat'+key,'material');
+    for (const [key,count] of Object.entries(S.scr||{})) stack('scr',key,count,pageById(key)?.name||'Page','scroll','scroll');
+    for (const [key,count] of Object.entries(S.dyes||{})) stack('dyes',key,count,(spec(key)?.n||key)+' dye','dye-'+key,'bottle');
+    for (const [key,count] of Object.entries(S.farmGoods||{})) {
+      if (!Farm.good(key)) continue;
+      const [kind,crop] = key.split(':'), row = Farm.crops[crop];
+      stack('farmGoods',key,count,row.name+(kind==='seed'?' seeds':''),kind==='seed'?'seed':row.ic||'apple','produce');
+    }
+    for (const deed of S.deeds||[]) {
+      const blueprint = Estates.plan(deed.blueprint);
+      stack('deeds',deed.uid,1,blueprint ? blueprintName(blueprint) : 'House deed','deed','scroll');
+    }
+    (S.pscr||[]).forEach((value,index)=>add({store:'pscr',index,signature:JSON.stringify(value)},1,pscrName(value),'scroll','scroll'));
+    for (const [key,name,icon,shape] of [
+      ['bandages','Bandage','bandage','scroll'],['tonics','Healing Draught','draught','bottle'],['hints','Hint Key','hintkey','key'],
+      ['runes','Teleport rune','trune','material'],['blessd','Bless deed','deed','scroll'],['gscr','Scroll of Study','scroll','scroll'],
+      ['prepared','Prepared scroll','scroll','scroll']
+    ]) stack(key,null,S[key],name,icon,shape);
+    return result;
+  }
+  let furnishingEdit=null, furnishingChoices=[];
+  const houseWorld=()=>A.worlds[A.world];
+  function updateHouseholdControls(world=tab==='world'){
+    const room=world&&sceneUp&&Scene.householdContext();
+    $('#furnish-entry').hidden=!room;
+  }
+  const furnishingQuantity=piece=>piece.payload?.quantity||1;
+  function furnishingsScreen(){
+    clearFurnishing();
+    const room=Scene.householdContext();
+    if(!room||!HousingFurnishings.editable(room.home))return;
+    const entries=HousingFurnishings.pieces(room.home).filter(piece=>piece.transform?.floor===room.floor);
+    furnishingChoices=furnishingsInventory();
+    sheet(`<h2>Furnish ${esc(room.home.name)}</h2><button class="btn" data-a="household">Household</button><section class="sec"><h3>On this floor</h3>
+      <ul class="goods">${entries.map(piece=>`<li class="good">${ico(piece.icon)}<div><b>${esc(piece.name)}</b><small>×${furnishingQuantity(piece)}</small></div>
+        ${HousingFurnishings.editableBy(piece,S.uid)?`<button class="btn" data-a="furnishmove" data-id="${esc(piece.id)}">Move</button><button class="btn" data-a="furnishpack" data-id="${esc(piece.id)}">Pick up</button>`:'<small>Another character’s item</small>'}</li>`).join('')||'<li>Empty</li>'}</ul></section>
+      <section class="sec"><h3>From your bag</h3><ul class="goods">${furnishingChoices.map((row,index)=>`<li class="good">${ico(row.icon)}<div><b>${esc(row.name||'Material')}</b><small>×${row.count}</small></div><button class="btn" data-a="furnishselect" data-i="${index}">Place</button></li>`).join('')}</ul></section>`);
+  }
+  function startFurnishing(row,existing=false){
+    const room=Scene.householdContext();
+    if(!room||!row||!HousingFurnishings.editable(room.home))return;
+    const {home,floor,player}=room;
+    const transform=existing?{...row.transform}:{floor,kind:'floor',x:player[0]+.5,y:player[1]-.5,turn:0};
+    const piece=existing?{...row,transform}:{id:crypto.randomUUID(),owner:S.uid,name:row.name||'Material',icon:row.icon,shape:row.shape,transform};
+    furnishingEdit={actor:S,world:houseWorld(),home:home.id,floor,row,existing,piece,quantity:1};
+    if(!existing&&row.shape==='frame')setFurnishingTarget('wall');
+    closeSheet();
+    showFurnishing();
+  }
+  function currentFurnishing(){
+    const room=Scene.householdContext(), edit=furnishingEdit;
+    return room&&edit&&edit.actor===S&&edit.world===houseWorld()&&room.home.id===edit.home&&room.floor===edit.floor?room:null;
+  }
+  function clearFurnishing(){
+    if(!furnishingEdit)return;
+    furnishingEdit=null;
+    Scene.householdPreview(null);
+    $('#furnishbar')?.remove();
+  }
+  function setFurnishingTarget(kind,parent,surface){
+    const room=currentFurnishing();
+    if(!room)return;
+    const tr=furnishingEdit.piece.transform;
+    let [x,y]=room.player.map(n=>n+.5);
+    if(kind==='surface'){x=0;y=0;}
+    if(kind==='wall'){y=.5;tr.turn=0;}
+    Object.assign(tr,{kind,x,y,parent,surface,face:'north'});
+  }
+  function furnishingAt(x,y){
+    if(!currentFurnishing())return clearFurnishing();
+    const tr=furnishingEdit.piece.transform;
+    if(tr.kind==='surface')return;
+    alterFurnishing(()=>{
+      tr.x=tr.kind==='wall'?Math.floor(x)+.5:Math.round(x*2)/2;
+      tr.y=tr.kind==='wall'?Math.floor(y)+.5:Math.round(y*2)/2;
+    });
+  }
+  function showFurnishing(){
+    const room=currentFurnishing();
+    if(!room)return clearFurnishing();
+    const edit=furnishingEdit, {piece}=edit, tr=piece.transform;
+    const why=Scene.householdCheck(piece);
+    Scene.householdPreview({...piece,home:edit.home,invalid:!!why});
+    let bar=$('#furnishbar');
+    if(!bar){
+      bar=document.createElement('section');
+      bar.id='furnishbar';bar.className='placebar furnishbar';
+      bar.setAttribute('aria-label','Placement preview');
+      document.body.append(bar);
+    }
+    const focused=document.activeElement?.closest('#furnishbar button, #furnish-target');
+    const focusKey=focused?.dataset;
+    const supports=HousingFurnishings.pieces(room.home).filter(p=>p.id!==piece.id&&p.transform?.floor===room.floor&&p.transform.kind==='floor');
+    edit.targets=[{kind:'floor',name:'Floor'},{kind:'wall',name:'Wall'},...supports.flatMap(p=>
+      Scene.householdSurfaces(p).map(surface=>({kind:'surface',parent:p.id,surface,name:p.name+' · '+surface})))];
+    bar.innerHTML=`<div class="row wrap"><b>${esc(piece.name)}</b><span role="status">${esc(why||'Ready to place')}</span>
+      ${edit.row.count>1?`<label>Quantity <input type="number" id="furnishquantity" min="1" max="${edit.row.count}" value="${edit.quantity}"></label>`:''}</div>
+      <label class="furnish-target">Place on <select id="furnish-target">${edit.targets.map((target,index)=>
+        `<option value="${index}"${target.kind===tr.kind&&(tr.kind!=='surface'||target.parent===tr.parent&&target.surface===tr.surface)?' selected':''}>${esc(target.name)}</option>`).join('')}</select></label>
+      <div class="row wrap">${[['west','←'],['north','↑'],['south','↓'],['east','→']].map(([id,label])=>`<button class="btn" data-a="furnishnudge" data-id="${id}" aria-label="Move ${id}">${label}</button>`).join('')}
+      <button class="btn" data-a="furnishrotate">Rotate</button></div><div class="row">
+      <button class="btn quiet" data-a="furnishcancel">Cancel</button>
+      <button class="btn solid" data-a="furnishcommit"${why?' disabled':''}>${edit.existing?'Move here':'Place here'}</button></div>`;
+    if(focused?.id==='furnish-target')$('#furnish-target').focus({preventScroll:true});
+    else if(focusKey)Array.from(bar.querySelectorAll('button')).find(b=>b.dataset.a===focusKey.a&&b.dataset.id===focusKey.id)?.focus({preventScroll:true});
+  }
+  function alterFurnishing(change){
+    if(!currentFurnishing())return clearFurnishing();
+    const count=$('#furnishquantity');
+    if(count)furnishingEdit.quantity=+count.value;
+    change(furnishingEdit.piece.transform);
+    showFurnishing();
+  }
+  function commitFurnishing(){
+    const room=currentFurnishing();
+    if(!room)return clearFurnishing();
+    const {home}=room, {piece,row,existing}=furnishingEdit;
+    const why=Scene.householdCheck(piece);
+    if(why)return toast(why);
+    const list=HousingFurnishings.pieces(home), next=list.filter(p=>p.id!==piece.id);
+    if(existing&&!HousingFurnishings.linked(list,piece.id).every(p=>HousingFurnishings.editableBy(p,S.uid)))return toast('Another character owns something on this piece.');
+    const qty=+($('#furnishquantity')?.value??1);
+    let updated;
+    const result=farmCommit(()=>{
+      const payload=existing?list.find(p=>p.id===piece.id)?.payload:HousingFurnishings.take(S,row.source,qty);
+      if(!payload)return 'This item or quantity is no longer available.';
+      const entry={...piece,payload};
+      updated=HousingFurnishings.withPieces(home,[...next,entry]);
+      S.homes[S.homes.indexOf(home)]=updated;
+      return true;
+    });
+    if(result!==true)return toast(result);
+    Scene.householdUpdate(updated);clearFurnishing();toast(existing?'Furnishing moved.':'Item placed.');
+  }
+  function packFurnishing(id,confirmed){
+    const room=Scene.householdContext();
+    if(!room)return;
+    const list=HousingFurnishings.pieces(room.home), group=HousingFurnishings.linked(list,id);
+    if(!group.some(p=>p.id===id&&p.transform?.floor===room.floor)||group.some(p=>!HousingFurnishings.editableBy(p,S.uid)))return toast('Another character owns something on this piece.');
+    if(group.length>1&&!confirmed){
+      return sheet(`<h2>Pack this piece and its contents?</h2><p>${group.length} placements will return to your bag.</p><button class="btn solid" data-a="furnishpack" data-id="${esc(id)}" data-confirm="yes">Pack all</button><button class="btn" data-a="furnish">Back</button>`);
+    }
+    const updated=HousingFurnishings.withPieces(room.home,list.filter(p=>!group.includes(p)));
+    const result=farmCommit(()=>{
+      if(group.some(p=>!HousingFurnishings.receive(S,p.payload,100)))return 'Make room in your bag before picking this up.';
+      S.homes[S.homes.indexOf(room.home)]=updated;
+      return true;
+    });
+    if(result!==true)return toast(result);
+    Scene.householdUpdate(updated);furnishingsScreen();toast('Returned to your bag.');
+  }
+  function recoveryScreen(){
+    const rows=HousingFurnishings.recovery(houseWorld()).filter(piece=>HousingFurnishings.editableBy(piece,S.uid));
+    sheet(`<h2>Household recovery</h2><ul class="goods">${rows.map(piece=>`<li class="good">${ico(piece.icon)}<div><b>${esc(piece.name)}</b><small>×${furnishingQuantity(piece)}</small></div><button class="btn" data-a="recoverhousegood" data-id="${esc(piece.id)}">Take</button></li>`).join('')||'<li>Empty</li>'}</ul>`);
+  }
+  function claimHouseholdGood(id){
+    const world=houseWorld(), rows=HousingFurnishings.recovery(world);
+    const piece=rows.find(p=>p.id===id&&HousingFurnishings.editableBy(p,S.uid));
+    if(!piece)return;
+    const result=farmCommit(()=>{
+      if(!HousingFurnishings.receive(S,piece.payload,100))return 'Make room in your bag before taking this.';
+      world.householdRecovery=rows.filter(p=>p!==piece);
+      return true;
+    });
+    if(result!==true)return toast(result);
+    recoveryScreen();
+    if(tab==='bag')render();
+  }
+  function abandonHouse(id,confirmed){
+    const home=homeById(id);
+    if(!home||CE?.hid!==id||CE.kind!=='myhome'||!farmReach(CE)||Scene.inInterior())return;
+    const world=houseWorld(), farm=farmState();
+    if(!HousingFurnishings.editable(home))return toast('Open this save with the game version that furnished it.');
+    if(farm.parcels[id]||Object.values(home.stalls||{}).length||farm.chests[id])return toast('This estate still supports a farm. Remove its farm installations before abandoning it.');
+    const displays=HousingFurnishings.pieces(home);
+    if(!confirmed)return sheet(`<h2>Abandon ${esc(home.name)}?</h2><p>Placed items and the household chest go to Household recovery in the Bag. The building and its upgrades are dismantled.</p><button class="btn solid" data-a="abandonhouse" data-id="${esc(id)}" data-confirm="yes">Abandon house</button><button class="btn" data-a="closesheet">Cancel</button>`);
+    const result=farmCommit(()=>{
+      const packed=(home.chest||[]).map(item=>({id:crypto.randomUUID(),name:item.name,icon:item.ic,payload:{store:'inv',value:item}}));
+      world.householdRecovery=[...HousingFurnishings.recovery(world),...displays,...packed];
+      if(world.atlas?.homeId===id)world.atlas={...world.atlas,homeId:null};
+      world.homes.splice(world.homes.indexOf(home),1);
+      return true;
+    });
+    if(result!==true)return toast(result);
+    Scene.dropHome(id);CMap.restore();closeSheet();render();toast('House abandoned. Your items are in Household recovery.');
+  }
+  const usesLegacyFittings=h=>!h.furnishings||h.furnishings.legacyFit;
+  const hasPiece=(h,shape)=>HousingFurnishings.pieces(h).some(p=>p.shape===shape);
+  const craftedPiece=(h,shape)=>HousingFurnishings.pieces(h).some(p=>p.payload?.store==='furniture'&&p.payload.key===shape);
+  const canSleep=h=>usesLegacyFittings(h)||hasPiece(h,'bed');
+  const canStudy=h=>!!h.shelf||craftedPiece(h,'shelf');
   function homeSheet(h) { if (!h) return; const H = HOUSES[h.shape], wn = PAINT.wall.find(p => p[1] === h.wall), rn = PAINT.roof.find(p => p[1] === h.roof), worn = new Set(Object.values(S.eq || {})), free = S.inv.filter(it => !worn.has(it.id));
     const row = (it, a, lab) => `<li class="good">${ico(it.ic)}<div><b class="r-${it.rarity || 'common'}">${esc(it.name)}</b><small>${esc(it.slot || '')}</small></div><button class="btn sm" data-a="${a}" data-id="${it.id}" data-h="${h.id}">${lab}</button></li>`;
     const sw = (kind, list, cur) => `<div class="swatches">${list.map(p => `<button class="sw${p[1] === cur ? ' on' : ''}" style="background:${p[1]}" data-a="paint" data-h="${h.id}" data-k="${kind}" data-c="${p[1]}" aria-label="${esc(p[0])}"></button>`).join('')}</div>`;
     const troph = Object.keys(S.boss).map(r => BOSSES[r - 1].name)
       .concat(Object.keys(S.lairday || {}).map(id => LAIRS.find(L => L.id === id)?.name).filter(Boolean),Object.values(S.dungeonTrophies||{}));
     sheet(`<p class="eyebrow">${esc(region(h.r).name)} · ${esc(estateStyle(h)?.name||hName(h.shape, h.mat))}</p><h2>${esc(h.name)}</h2>
-      <div class="row"><button class="btn sm" data-a="hbed" data-h="${h.id}"${S.hp < maxHp() ? '' : ' disabled'}>Sleep in the bed</button>${h.pad ? '<span class="pill ok">Teleport pad</span>' : `<button class="btn sm" data-a="hpad" data-h="${h.id}"${S.runes > 0 ? '' : ' disabled'}>Install a teleport pad (1 rune, you have ${S.runes || 0})</button>`}</div>
+      <div class="row">${canSleep(h)?`<button class="btn sm" data-a="hbed" data-h="${h.id}"${S.hp < maxHp() ? '' : ' disabled'}>Sleep in the bed</button>`:''}${h.pad ? '<span class="pill ok">Teleport pad</span>' : `<button class="btn sm" data-a="hpad" data-h="${h.id}"${S.runes > 0 ? '' : ' disabled'}>Install a teleport pad (1 rune, you have ${S.runes || 0})</button>`}</div>
       <button class="btn" data-a="farmhome" data-id="${esc(h.id)}">Household farm</button>
-      ${h.blueprint&&!Scene.inInterior()?`<div class="row">${h.layout===2?'':`<button class="btn sm" data-a="estateenter" data-id="${esc(h.id)}">Enter house</button>`}${h.layout===2?'':`<button class="btn sm" data-a="estaterelocate" data-id="${esc(h.id)}">Preview free relocation</button>`}<button class="btn sm" data-a="estatestall" data-id="${esc(h.id)}">Place stall · 400 gold</button><button class="btn sm" data-a="estateplot" data-id="${esc(h.id)}">Till ground · ${Farm.tillPrice} gold</button>${nextEstateTier(h)?`<button class="btn sm" data-a="estateupgrade" data-id="${esc(h.id)}">Preview upgrade</button>`:''}</div>`:''}
+      ${!Scene.inInterior()?`<button class="btn sm" data-a="estateenter" data-id="${esc(h.id)}">Enter house</button><button class="btn sm quiet" data-a="abandonhouse" data-id="${esc(h.id)}">Abandon house</button>`:''}
+      ${h.blueprint&&!Scene.inInterior()?`<div class="row">${h.layout===2?'':`<button class="btn sm" data-a="estaterelocate" data-id="${esc(h.id)}">Preview free relocation</button>`}<button class="btn sm" data-a="estatestall" data-id="${esc(h.id)}">Place stall · 400 gold</button><button class="btn sm" data-a="estateplot" data-id="${esc(h.id)}">Till ground · ${Farm.tillPrice} gold</button>${nextEstateTier(h)?`<button class="btn sm" data-a="estateupgrade" data-id="${esc(h.id)}">Preview upgrade</button>`:''}</div>`:''}
       <section class="sec"><h2>Chest <small>${h.chest.length} / ${hCap(h)}</small></h2><p class="cap2">Things in here stay put when you die.</p>${h.chest.length ? `<ul class="goods">${h.chest.map(it => row(it, 'htake', 'Take')).join('')}</ul>` : ''}${free.length ? `<details class="lesson"><summary>Put something in</summary><div class="lb"><ul class="goods">${free.map(it => row(it, 'hput', 'Store')).join('')}</ul></div></details>` : ''}</section>
       <section class="sec"><h2>Trophy shelf</h2>${troph.length ? `<ul class="tale plain">${troph.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : '<p class="cap2">Empty. Examiners and lair leaders you beat end up here.</p>'}</section>
-      ${furnitureHTML(h)}
+      ${usesLegacyFittings(h)?furnitureHTML(h):canStudy(h)?`<button class="btn" data-a="studyshelf" data-h="${esc(h.id)}">Study · double gains for 10 minutes</button>`:''}
       ${CMap.houseHTML(h)}
       ${upHTML(h)}
       <section class="sec"><h2>Paint <small>${PAINT_C} gold a coat</small></h2><p class="lab">Walls · ${esc(wn ? wn[0] : '')}</p>${sw('wall', PAINT.wall, h.wall)}<p class="lab">Roof · ${esc(rn ? rn[0] : '')}</p>${sw('roof', PAINT.roof, h.roof)}</section>`); }
   // upgrades bought from inside the house
-  const PAINT_C = 40, hCap = h => (estateStyle(h)?.chest||HOUSES[h.shape][4]) + 10 * (h.xch || 0), xchC = h => 400 * ((h.xch || 0) + 1), BED_C = 900, GARDEN_C = 700;
+  const PAINT_C = 40, hCap = h => (estateStyle(h)?.chest||HOUSES[h.shape][4]) + 10 * ((h.xch || 0)+Math.min(5,HousingFurnishings.pieces(h).reduce((n,p)=>n+(p.payload?.store==='furniture'&&p.payload.key==='chest'?furnishingQuantity(p):0),0))), xchC = h => 400 * ((h.xch || 0) + 1), BED_C = 900, GARDEN_C = 700;
   function upHTML(h) { const today = h.gday === dayKey();
     return `<section class="sec"><h2>Upgrades</h2><ul class="goods">
       ${(h.xch || 0) < 4 ? `<li class="good">${ico('chest')}<div><b>Another chest</b><small>Ten more slots that stay put when you die</small></div><button class="btn sm" data-a="hup" data-k="xch" data-h="${h.id}"${funds() >= xchC(h) ? '' : ' disabled'}>${xchC(h)} gold</button></li>` : ''}
-      ${h.fbed ? '' : `<li class="good">${ico('stew')}<div><b>Feather bed</b><small>Sleeping here leaves you well rested: skill gain +25% for an hour</small></div><button class="btn sm" data-a="hup" data-k="fbed" data-h="${h.id}"${funds() >= BED_C ? '' : ' disabled'}>${BED_C} gold</button></li>`}
+      ${h.fbed || craftedPiece(h,'bed') || !canSleep(h) ? '' : `<li class="good">${ico('stew')}<div><b>Feather bed</b><small>Sleeping here leaves you well rested: skill gain +25% for an hour</small></div><button class="btn sm" data-a="hup" data-k="fbed" data-h="${h.id}"${funds() >= BED_C ? '' : ' disabled'}>${BED_C} gold</button></li>`}
       ${h.garden ? `<li class="good">${ico('apple')}<div><b>Garden</b><small>${today ? 'Picked today. Come back tomorrow.' : 'Ready to pick'}</small></div><button class="btn sm" data-a="hpick" data-h="${h.id}"${today ? ' disabled' : ''}>Pick</button></li>` : `<li class="good">${ico('apple')}<div><b>Garden</b><small>Food and a few ${esc(MATS[h.r])} every day</small></div><button class="btn sm" data-a="hup" data-k="garden" data-h="${h.id}"${funds() >= GARDEN_C ? '' : ' disabled'}>${GARDEN_C} gold</button></li>`}
       </ul></section>`; }
   function homesUp() { Scene.cartographyAtlas(null); const moved = Scene.restoreHomes(S.homes || []); CMap.restore(); return moved; }
@@ -3896,7 +4141,7 @@
     },
     fish(e) { if(gid()!=='fish')coach('fish'); const left = fishLeft(e.fid), fs = rv('fishing'); CE = e; sheet(`<p class="eyebrow">${esc(region(e.r).name)} · the water</p><h2>Fishing ${qm('fish')}</h2><p class="cap2">Fishing ${fs.toFixed(1)} · ${left ? `${left} cast${left === 1 ? '' : 's'} left here today` : 'quiet until tomorrow'} · good fish ${FISHNEED.good}, rare ${FISHNEED.rare}, sunken ${FISHNEED.treasure}</p><ul class="goods">${CASTS.map((c, i) => goodHTML({ ic: 'rod', name: c.n, meta: gOn()&&e.r===1?['Practice the query you know with a cast near the bank.','Use the same query pattern for a more challenging cast.','Use the same query pattern farther out. Rare fish and sunken finds need more Fishing skill.'][i]:c.tip, price: 'Cast', a: 'cast', d: { i }, off: !left })).join('')}</ul>`); },
     shopkeep(e) { SH.stallkeep(e); },
-    stallkeep(e) { const st = stall(); shopSheet(e, TALK.stall[e.r % 3], st.stock.map((it, i) => ({ item: it, name: it.name, cls: 'rar-' + it.rarity, meta: `${it.slot} · ${statLine(it)}`, price: price(it) + ' gold', a: 'buy', d: { i }, off: S.gold < price(it) })), `<span class="cap2 grow">${st.stock.length ? '' : 'Sold out. '}New stock in ${Math.max(0, 6 - st.n)} tasks.</span><button class="btn sm quiet" data-a="sellcommon">Sell goods</button>`); },
+    stallkeep(e) { const st = stall(); shopSheet(e, TALK.stall[e.r % 3], st.stock.map((it, i) => ({ item: it, name: it.name, cls: 'rar-' + it.rarity, meta: `${it.slot} · ${statLine(it)}`, price: price(it) + ' gold', a: 'buy', d: { i }, off: S.gold < price(it) })), `<span class="cap2 grow">${st.stock.length ? '' : 'Sold out. '}New stock in ${Math.max(0, 6 - st.n)} tasks.</span><button class="btn sm quiet" data-a="sellcommon">Sell goods</button><button class="btn sm" data-a="woodworker">Woodworker</button>`); },
     registrar(e) {
       const n = Object.keys(S.boss).length;
       const line = !isMain() ? `"${mainName()} is the one on the Trials roll. Seven regional Examiners award the first seven marks, and the council at Aldermoot awards the eighth at the Grand Audit."` :
@@ -4050,6 +4295,7 @@
       const route = Scene.cartographyGuide(target.id,null,target);
       return {id:target.id,name:target.name,at:route?.at || door,distance:route?.distance,tutorial:true};
     },
+    householdTap:furnishingAt,
     venueChanged() { S.interior=Scene.venueState();if(!S.interior)S.pos=Scene.pos();save();render(); },
     guide() { if (!S.path || Q || F || DU || !gOn()) return null; const g = GD[S.gd]; if (Scene.inHall()) return g.hall ? g.hall() : g.id==='page'?g.arrow():null; if (Scene.inDungeon() !== (g.id === 'chest') || g.id === 'odalys') return null; if(g.id==='chest') return nearest(e=>e.tutorial&&!e.dead&&!e.dying) || nearest(e=>e.kind==='dcache'&&e.tutorial); if(g.id==='vault'){const entrance=Scene.cartographyCatalogue().find(e=>e.kind==='stairs'&&e.r===1),leg=entrance&&Scene.cartographyGuide(entrance.id);if(leg)return leg.at;}return g.arrow ? g.arrow() : null; },
     mark(e) {
@@ -4071,7 +4317,7 @@
     },
     shipRescued:owner=>{if(owner===S && boatActive() && S.prologue.phase==='rescue')boatAdvance('rescued');},
     shipLanded(owner) { if (owner === S) boatLand(false); },
-    moved(x, y, dun, run) { if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) gMoved(x, y, dun, run); if (!dun && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); if(!L.ground)coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
+    moved(x, y, dun, run) { if(PL?.kind==='upgrade'&&Scene.ghostNow()){Scene.ghost(Scene.ghostNow());placeBar();} updateHouseholdControls(); if(furnishingEdit&&!currentFurnishing())clearFurnishing(); if(S.horse?.mounted&&!Mounts.canRide(mountContext()))S.horse=Mounts.dismount(S.horse); if(Scene.inShip()){S.prologue=Prologue.moved(S.prologue,[x,y]);if(S.prologue.steps%3===0)save();return;} const was=CONCEAL.hidden;Sneaking.move(CONCEAL,x,y,run,1);if(CONCEAL.hidden){for(const e of Scene.ents()){if(e.dead||!['mon','rival','guard','keeper','boss'].includes(e.kind))continue;const d=Math.hypot(e.x-x,e.y-y);if(Sneaking.approach(CONCEAL,{id:e.id||e.name,x:e.x,y:e.y},d)){const g=gain('stealth',diffOf(e.r),.6,true);if(g&&g.after>g.before)toast('Stealth +'+(g.after-g.before).toFixed(1));break;}}}if(was)renderHud(); if(Scene.inInterior()){S.interior=Scene.venueState();if(!interiorSaveTimer){const owner=S;interiorSaveTimer=setTimeout(()=>{interiorSaveTimer=0;if(S===owner && sceneOwner===owner)save();},1500);}} if (dun && DG)DP.moved(x,y); if (gOn()) gMoved(x, y, dun, run); if (!dun && !Scene.inInterior()) { S.pos = [x, y]; CMap.moved(x,y); if (S.mv % 3 === 0) { S.lairs = S.lairs || {}; for (const L of Scene.sites()) if (L.kind === 'lair' && !S.lairs[L.id] && Math.hypot(L.x - x, L.y - y) < 11) { S.lairs[L.id] = 1; save(); toast(`Found: ${L.name}. It is on your map now.`); if(!L.ground)coach('lair'); } } } S.mv = (S.mv || 0) + 1; if (S.mv % 5 === 0 && S.hp < maxHp() && !activePursuit()) { heal(1 + Math.floor(rv('healing') / 40), true); renderHud(); } },
     hud(n,at) {
       const button=$('#world-contact'), aboard=boatActive();
       const rear=n && CONCEAL.hidden && Scene.behind(n) && Scene.sight(n) && backstabReason(n)!=='target';
@@ -4310,15 +4556,20 @@
     const gear = spare.filter(item=>!item.trophy).map(bagItemButton);
     const trophies = spare.filter(item=>item.trophy).map(bagItemButton);
     const collections = [bagStack('Named rare collection','trophy',null,'bagrares','')];
+    const furnishings = Object.entries(S.houseGoods||{}).flatMap(([key,count])=>{
+      const row=HousingFurnishings.catalogItem(key);
+      return row?[bagStack(row.name,row.icon,count,'baghousegood',key)]:[];
+    });
     if (Object.values(S.huntFinds || {}).some(Boolean))
       collections.push(bagStack('Dungeon finds','sealstamp',null,'bagfinds',''));
     const group = (name, contents) => contents.length
       ? `<section class="grid bag-items" aria-label="${name}">${contents.join('')}</section>` : '';
     paintDoll();
     return `<div class="bag-layout"><section class="sec bag-worn"><h2>Worn gear</h2><div class="bag-paperdoll"><div class="doll">${SLOTS.slice(0,5).map(worn).join('')}</div>${dollHTML()}<div class="doll">${SLOTS.slice(5).map(worn).join('')}</div></div></section><div class="bag-inventory">
-      <div class="row"><button class="btn sm" data-a="farmbag">Farm goods</button>${['plants','creatures'].filter(id=>farmState().books[id]).map(id=>`<button class="btn sm" data-a="farmbooks" data-id="${id}">${id==='plants'?'Herbalist’s Atlas':'Field Guide to Creatures'}</button>`).join('')}</div>
+      <div class="row"><button class="btn sm" data-a="farmbag">Farm goods</button>${HousingFurnishings.recovery(houseWorld()).some(piece=>HousingFurnishings.editableBy(piece,S.uid))?'<button class="btn sm" data-a="householdrecovery">Household recovery</button>':''}${['plants','creatures'].filter(id=>farmState().books[id]).map(id=>`<button class="btn sm" data-a="farmbooks" data-id="${id}">${id==='plants'?'Herbalist’s Atlas':'Field Guide to Creatures'}</button>`).join('')}</div>
       <section class="place bag-heading"><div><h1>Bag</h1><p class="cap2">${S.inv.length} / 60 items</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
       ${group('Spare equipment',gear)}
+      ${group('Furnishings',furnishings)}
       ${group('Other items',[
         ...supplies,...scrolls.map(id=>bagStack(pageById(id).name,'scroll',S.scr[id],'scrollinfo',id)),
         ...materials,...dyes,...deeds,...trophies,...collections
@@ -4391,12 +4642,18 @@
   }
   function farmCommit(change) {
     if(staleDevice())return 'Reload to use the newer save on this device.';
-    const world=A.worlds[A.world], old=world.farm, actor=structuredClone(slotOut(S)), oldSlot=world.slots[world.cur];
+    const world=A.worlds[A.world], old=world.farm, actor=structuredClone(slotOut(S)),
+      oldSlot=structuredClone(world.slots[world.cur]);
     const homes=world.homes.slice(), revision=A.rev, savedAt=A.at;
+    const {householdRecovery,atlas}=world;
     world.farm=structuredClone(farmState());
     function restore(){
       A.rev=revision;A.at=savedAt;
       world.homes.splice(0,world.homes.length,...homes);
+      if(householdRecovery===undefined)delete world.householdRecovery;
+      else world.householdRecovery=householdRecovery;
+      if(atlas===undefined)delete world.atlas;
+      else world.atlas=atlas;
       world.farm=old;world.slots[world.cur]=oldSlot;
       for(const key of Object.keys(S))if(key!=='homes'&&key!=='codex'&&!Object.hasOwn(actor,key))delete S[key];
       Object.assign(S,actor);
@@ -4572,6 +4829,34 @@
 
   /* ---------- actions ---------- */
   const ACT = {
+    woodworker: () => woodworker(CE),
+    buyhousegood: d => buyHouseGood(d.id),
+    baghousegood: d=>{
+      const row=HousingFurnishings.catalogItem(d.k);
+      if(row)sheet(`<h2>${esc(row.name)}</h2><p>Open Furnish inside your house to place it.</p>`);
+    },
+    household: ()=>homeSheet(Scene.householdContext()?.home),
+    householdrecovery: recoveryScreen,
+    recoverhousegood: d=>claimHouseholdGood(d.id),
+    abandonhouse: d=>abandonHouse(d.id,d.confirm==='yes'),
+    furnish: furnishingsScreen,
+    furnishselect: d => startFurnishing(furnishingChoices[+d.i]),
+    furnishmove: d => {
+      const room=Scene.householdContext(), piece=room&&HousingFurnishings.pieces(room.home).find(p=>p.id===d.id&&p.transform.floor===room.floor);
+      if(piece&&HousingFurnishings.editableBy(piece,S.uid))startFurnishing(piece,true);
+    },
+    furnishnudge: d=>alterFurnishing(tr=>{
+      const step=tr.kind==='surface'?.1:tr.kind==='wall'?1:.5;
+      tr.x+=d.id==='west'?-step:d.id==='east'?step:0;
+      tr.y+=d.id==='north'?-step:d.id==='south'?step:0;
+    }),
+    furnishrotate: ()=>alterFurnishing(tr=>{
+      tr.turn=(tr.turn+1)%4;
+      if(tr.kind==='wall')tr.face=['north','east','south','west'][tr.turn];
+    }),
+    furnishcancel: ()=>{clearFurnishing();furnishingsScreen();},
+    furnishcommit: commitFurnishing,
+    furnishpack: d=>packFurnishing(d.id,d.confirm==='yes'),
     farmcmd:d=>farmScreen.act(d),
     farmhome:d=>{if(CE?.kind==='myhome'&&CE.hid===d.id&&farmReach(CE)&&homeById(d.id))farmScreen.open('home',CE);},
     farmbag:()=>farmScreen.open('bag'),
@@ -4789,7 +5074,7 @@
     },
     estateenter:d=>{
       const h=homeById(d.id);
-      if(!h?.blueprint||h.layout===2||CE?.hid!==h.id||!farmReach(CE))return;
+      if(!h||CE?.hid!==h.id||!farmReach(CE))return;
       closeSheet();Scene.enterEstate(h);
     },
     estaterelocate:d=>{
@@ -4808,7 +5093,7 @@
       g.why = Scene.homeFits(g.x, g.y, g.w, g.h);
       if (g.why) return placeBar();
       const n = S.homes.length + 1;
-      const h = { id: 'h' + Date.now().toString(36) + '-' + rid().toString(36), shape: PL.shape, mat: PL.mat, x: g.x, y: g.y, w: g.w, h: g.h, r: Scene.region(), wall: PAINT.wall[0][1], roof: PAINT.roof[0][1], pad: 0, chest: [], name: n === 1 ? 'Your home' : 'Home ' + n };
+      const h = { id: 'h' + Date.now().toString(36) + '-' + rid().toString(36), shape: PL.shape, mat: PL.mat, x: g.x, y: g.y, w: g.w, h: g.h, r: Scene.region(), wall: PAINT.wall[0][1], roof: PAINT.roof[0][1], pad: 0, chest: [], furnishings:HousingFurnishings.newHouse(), name: n === 1 ? 'Your home' : 'Home ' + n };
       const result=farmCommit(()=>{
         S.deeds.splice(index,1);
         S.homes.push(h);
@@ -4819,8 +5104,8 @@
       ACT.placecancel(); toast('Built. Tap the door to go in.');
     },
     paint: d => { const h = homeById(d.h); if (!h || !['roof','wall'].includes(d.k) || !PAINT[d.k].some(p=>p[1]===d.c) || h[d.k] === d.c) return; if (funds() < PAINT_C) return toast(`A coat of paint costs ${PAINT_C} gold`); pay(PAINT_C); h[d.k] = d.c; Scene.dropHome(h.id); Scene.addHome(h); CMap.restore(); save(); homeSheet(h); },
-    hbed: d => {if(activePursuit())return toast('Lose your pursuer before resting.'); const h = homeById(d.h); heal(maxHp()); S.mana=Progression.maxMana(S);S.stamina=maxStamina(); if (h && h.fbed) S.rest = Date.now() + 60 * 60000; save(); renderHud(); toast(h && h.fbed ? 'You sleep well. Full health, and well rested for an hour.' : 'You sleep. Full health.'); homeSheet(h); },
-    hup: d => { const h = homeById(d.h); if (!h) return; const k = d.k, c = k === 'xch' ? xchC(h) : k === 'fbed' ? BED_C : GARDEN_C; if (funds() < c || (k === 'xch' && (h.xch || 0) >= 4) || (k !== 'xch' && h[k])) return; pay(c); if (k === 'xch') h.xch = (h.xch || 0) + 1; else h[k] = 1; save(); renderHud(); toast('Done. ' + (k === 'xch' ? 'Another chest.' : k === 'fbed' ? 'A feather bed.' : 'A garden out back.')); homeSheet(h); },
+    hbed: d => {if(activePursuit())return toast('Lose your pursuer before resting.'); const h = homeById(d.h); if(!h||!canSleep(h))return; const feather=h.fbed||craftedPiece(h,'bed'); heal(maxHp()); S.mana=Progression.maxMana(S);S.stamina=maxStamina(); if (feather) S.rest = Date.now() + 60 * 60000; save(); renderHud(); toast(feather ? 'You sleep well. Full health, and well rested for an hour.' : 'You sleep. Full health.'); homeSheet(h); },
+    hup: d => { const h = homeById(d.h); if (!h||d.k==='fbed'&&!canSleep(h)) return; const k = d.k, c = k === 'xch' ? xchC(h) : k === 'fbed' ? BED_C : GARDEN_C; if (funds() < c || (k === 'xch' && (h.xch || 0) >= 4) || (k !== 'xch' && h[k])) return; pay(c); if (k === 'xch') h.xch = (h.xch || 0) + 1; else h[k] = 1; save(); renderHud(); toast('Done. ' + (k === 'xch' ? 'Another chest.' : k === 'fbed' ? 'A feather bed.' : 'A garden out back.')); homeSheet(h); },
     hpick: d => { const h = homeById(d.h); if (!h || !h.garden || h.gday === dayKey()) return; h.gday = dayKey(); const o = { food: {}, mats: { [h.r]: rint(2, 3) } }; o.food[pick(['apple', 'loaf', 'honey', 'cheese'])] = 2; const g = grant(o); save(); renderHud(); toast(bitsOf(g).join(' · ')); homeSheet(h); },
     hpad: d => { const h = homeById(d.h); if (!h || h.pad || !(S.runes > 0)) return; S.runes--; h.pad = 1; Scene.dropHome(h.id); Scene.addHome(h); CMap.restore(); save(); toast('The pad is set. Teleport here from the Map.'); homeSheet(h); },
     hput: d => { const h = homeById(d.h); if (!h || h.chest.length >= hCap(h)) return toast('The chest is full'); const i = S.inv.findIndex(it => it.id === d.id); if (i < 0) return; h.chest.push(S.inv.splice(i, 1)[0]); save(); homeSheet(h); },
@@ -4863,8 +5148,8 @@
     lockwork: d => {if(!LOCK||LOCK.owner!==S)return;beginSkillWork(d.kind==='force'?'force':'lock',{key:LOCK.key,r:LOCK.e.r,diff:SkillCrafting.lockDifficulty(LOCK.e.r,DG?DG.f:0)});},
     outrecover: () => beginSkillWork('recover'),
     conceal: () => {if(CONCEAL.hidden){Sneaking.reveal(CONCEAL);renderHud();return;}beginSkillWork('hide');},
-    installfurniture: d => {const h=homeById(d.h);if(!h||!CE||CE.kind!=='myhome'||CE.hid!==h.id&&CE.id!==h.id)return;if(SkillCrafting.install(S,h,d.id)){save();homeSheet(h);toast('Furnishing installed');}},
-    studyshelf: d => {const h=homeById(d.h);if(!h||!h.shelf||!CE||CE.kind!=='myhome')return;if((h.studyUntil||0)>now())return toast('The shelf is already helping your study.');h.studyUntil=now()+10*60000;S.boost=Math.max(S.boost||0,h.studyUntil);save();homeSheet(h);toast('Double skill gains for ten minutes');},
+    installfurniture: d => {const h=homeById(d.h);if(!h||!usesLegacyFittings(h)||!CE||CE.kind!=='myhome'||CE.hid!==h.id&&CE.id!==h.id)return;if(SkillCrafting.install(S,h,d.id)){save();homeSheet(h);toast('Furnishing installed');}},
+    studyshelf: d => {const h=homeById(d.h);if(!h||!canStudy(h)||Scene.householdContext()?.home!==h&&(CE?.kind!=='myhome'||CE.hid!==h.id||!farmReach(CE)))return;if((h.studyUntil||0)>now())return toast('The shelf is already helping your study.');h.studyUntil=now()+10*60000;S.boost=Math.max(S.boost||0,h.studyUntil);save();homeSheet(h);toast('Double skill gains for ten minutes');},
     bench: () => SH.bench(),
     buy: d => { const st = stall(), it = st.stock[+d.i]; if (!it || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.stock.splice(+d.i, 1); give(it); save(); renderHud(); if (CE) SH.stallkeep(CE); toast('Bought ' + it.name); },
     equip: d => { if(staleDevice())return; if(F?.live&&F.st==='after'&&!F.over&&!Combat.active())retireLiveFight();if(activePursuit()||F)return toast('Find safety before changing equipment.');const it = itemById(d.id); if (it&&!it.trophy) { S.eq[it.slot] = it.id;Progression.normalize(S);save(); closeSheet(); render(); if (gid() === 'bag' && it.id === S.gk) { ACT.tab({ t: 'world' }); gDone('bag'); } } },
@@ -4991,6 +5276,11 @@
     creationAppearanceScreen();
     $('#title').scrollTop=scroll;
     $(`[data-create="${key}"]`).focus({preventScroll:true});
+  });
+  document.addEventListener('change',e=>{
+    if(e.target.id!=='furnish-target')return;
+    const target=furnishingEdit?.targets[+e.target.value];
+    if(target)alterFurnishing(()=>setFurnishingTarget(target.kind,target.parent,target.surface));
   });
   document.addEventListener('change',async e=>{if(e.target.id!=='save-file')return;const file=e.target.files[0],box=$('#savebox'),status=$('#save-file-status');if(!file||!box||!status)return;try{if(file.size>8*1024*1024)throw 0;const code=(await file.text()).trim();const o=JSON.parse(decodeURIComponent(escape(atob(code))));if(!o||!CharacterWorlds.supports(o.v))throw 0;box.value=code;status.textContent='Save file ready. Choose Load to replace your current worlds.';}catch(_){box.value='';status.textContent='That file is not a valid Brasswake save. Choose another file or paste a code.';}});
   // Mobile browsers may promote a tap in a narrow gap to the nearest button.
