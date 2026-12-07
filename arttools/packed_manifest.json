@@ -17574,6 +17574,15 @@
     ]
   },
   {
+    "path": "art/venues/regional-civic-furnishings.png",
+    "size": 168881,
+    "sha256": "22caea1b66cb4fb72a0c809fe908c19bf53c823f452e5f370033b4179ad5d1ce",
+    "dimensions": [
+      384,
+      192
+    ]
+  },
+  {
     "path": "art/venues/regional-furnishings.png",
     "size": 400118,
     "sha256": "bd156771b31996ffca3f6c97d1c414fac0cd1895b09777302ffc9cde65505e24",

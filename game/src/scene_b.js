@@ -2329,6 +2329,12 @@
       if(feet||label)return interactNear(GUIDE);
     }
     if (tallyInspectSign(px, py)) return;
+    if(tallyView){
+      const x=Math.round(cam.x*K)/K+px/zoom,y=Math.round(cam.y*K)/K+py/zoom;
+      const fixture=sceneEntities().find(e=>(e.mapWallChart||e.atlasDesk)&&e.rendered?.polygon&&
+        hitObject(e,x,y)&&Number.isFinite(interactionDistance(e)));
+      if(fixture)return interactNear(fixture);
+    }
     if(body) {
       if(npcIdentity(body))showNpcLabel(body,performance.now());
       return interactNear(body);
@@ -2893,7 +2899,12 @@
       [...townWindowVenues].flatMap(v=>venueRoom(v).ents)):map.ents;
     const visibleActors=frame ? frame.actors : currentDojo()?.r===1?actors.filter(e=>!e.outdoorOdalys):actors;
     NativeCreatureView.trim(now);
-    for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue; if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
+    for (const e of visibleActors) { if(e.hidden||e.furnishingAnchor)continue;
+      const mapFixture=e.mapWallChart||e.atlasDesk;
+      if(tallyView&&mapFixture){
+        if(!buildingContainsPlayer(mapFixture)||vFloor)e.rendered=null;
+        continue;
+      } if (tallyView ? e.fx<x0-6||e.fx>x1+6||e.fy<y0-6||e.fy>y1+6 : Math.abs(e.fx*T-ox0-vw/2)>vw/2+60 || Math.abs(e.fy*T-oy0-vh/2)>vh/2+70)continue; if (e.sv !== artVer) dress(e); if (e.flash > 0) e.flash -= .016; const start=list.length; e.rendered=null;
       if(e.flight&&tallyView){diagonalStairLayer(list,map,e,ox0,oy0);continue;}
       if(map.layout?.diagonal&&diagonalFurnishingLayer(list,map,e,ox0,oy0))continue;
       if(map.layout?.diagonal&&e.kind==='dgate'){diagonalGateLayer(list,map,e,ox0,oy0);continue;}

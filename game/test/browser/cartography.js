@@ -839,6 +839,50 @@ test('cartography · eight real shops have reachable keepers and road signs read
   expect(errors).toEqual([]);
 });
 
+test('cartography · the eight interactive charts have reachable wall planes and open from their art', async ({page})=>{
+  test.setTimeout(120000);
+  const errors=observeErrors(page),frame=await adventure(page);
+  for(let r=1;r<=8;r++){
+    const title=await frame.evaluate(r=>{
+      const e=Scene.find(o=>o.r===r&&o.kind==='regionchart');
+      const mount=e?.mapWallChart?.regionChartMount;
+      if(mount?.chart!==e||e.solid)throw Error('No interactive wall mount in region '+r);
+      Scene.hop(e.x,e.y);
+      return e.name;
+    },r);
+    await frame.waitForFunction(r=>{
+      const e=Scene.find(o=>o.r===r&&o.kind==='regionchart');
+      return Scene.debug().viewSettled&&e?.rendered?.polygon?.length===4&&
+        Number.isFinite(Scene.debug().interactionDistance(e));
+    },r,{timeout:40000});
+    const position=await frame.evaluate(r=>{
+      const e=Scene.find(o=>o.r===r&&o.kind==='regionchart'),{zoom}=Scene.debug();
+      return {x:e.rendered.polygon.reduce((n,p)=>n+p[0],0)*zoom/4,
+        y:e.rendered.polygon.reduce((n,p)=>n+p[1],0)*zoom/4};
+    },r);
+    await frame.locator('#stage').click({position});
+    await expect(frame.locator('#sheet h2')).toHaveText(title);
+    await frame.evaluate(()=>__bw.ACT.closesheet());
+    await expect(frame.locator('#sheet')).toBeHidden();
+  }
+  await standBy(frame,'atlasdisplay',{r:8});
+  await frame.waitForFunction(()=>{
+    const e=Scene.find(e=>e.kind==='atlasdisplay');
+    return Scene.debug().viewSettled&&e?.rendered?.polygon?.length===4&&
+      Number.isFinite(Scene.debug().interactionDistance(e));
+  });
+  const atlas=await frame.evaluate(()=>{
+    const {polygon:p}=Scene.find(e=>e.kind==='atlasdisplay').rendered,{zoom}=Scene.debug();
+    return {x:p.reduce((n,q)=>n+q[0],0)*zoom/4,y:p.reduce((n,q)=>n+q[1],0)*zoom/4,
+      diagonal:Math.abs(p[1][1]-p[0][1])>4&&Math.abs(p[3][1]-p[0][1])>4};
+  });
+  expect(atlas.diagonal).toBe(true);
+  await frame.locator('#stage').click({position:{x:atlas.x,y:atlas.y}});
+  await expect(frame.locator('#say .say-name b')).toHaveText('Grand Atlas of Brasswake');
+  await expect(frame.locator('#say')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
 test('cartography · consulting the shop chart sets a safe waypoint without spending or revealing', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await adventure(page);
   await standBy(frame, 'cartographer', { r: 1 }, true);

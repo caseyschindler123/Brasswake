@@ -418,6 +418,40 @@ test('roof deposits use the packed organic sprites on cold and wet town roofs',a
   expect(errors).toEqual([]);
 });
 
+test('civic upper rooms and cellars keep fitted groups clear of partitions and stairs',async({page})=>{
+  await page.goto('/__visual?scene=tallyport');
+  await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
+  const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
+  const summary=await frame.evaluate(()=>{
+    const {world}=Scene.debug(),results=[];
+    for(const [id,floor,expected] of [
+      ['bank-3',-1,['vaultStack','reader','archive']],
+      ['civic-6',1,['reader','archive','cart']],
+      ['civic-7',1,['trade','gear','mapChest']],
+      ['casino-8',1,['settle','cabinet']],
+      ['building-8-313-143',0,['dais','council','publicBench']],
+    ]){
+      const b=world.blds.find(o=>o.plan?.id===id),v=floor&&Scene.venues().find(o=>o.building===b&&o.floor===floor);
+      if(v){
+        const [x,y]=v.landing;
+        if(!Scene.restoreVenue({v:1,id:v.id,r:v.r,f:v.floor,x:x-b.x,y:y-b.y}))
+          throw Error('Could not restore '+id);
+      }
+      const map=v?v.room:world,room=v?map.blds[0]:b,d=room.interiorDressing;
+      const kinds=new Set(d.pieces.map(p=>p.key));
+      const valid=d.pieces.every(p=>p.wall||
+        p.cells.every(i=>map.solid[i]&&!map.reserved?.has(i))&&!map.solid[p.approach]);
+      results.push({id,complete:expected.every(p=>kinds.has(p)),valid,
+        carpets:d.carpets.length,chairs:d.chairLayouts.size,
+        audience:d.pieces.filter(p=>p.key==='publicBench').map(p=>[p.x,Math.floor(p.y)])});
+    }
+    return results;
+  });
+  expect(summary.every(r=>r.complete&&r.valid&&(r.carpets>0||r.audience.length)),JSON.stringify(summary)).toBe(true);
+  expect(summary.find(r=>r.audience.length)?.audience).toEqual([[13,10],[20,10],[13,12],[20,12]]);
+  expect(summary.find(r=>r.id==='casino-8').chairs).toBe(60);
+});
+
 test('the Council Palace ceremonial floor stays walkable through the public entrance',async({page},info)=>{
   if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page);

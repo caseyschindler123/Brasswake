@@ -13,8 +13,10 @@
   const tallyInteriorSprites = new Map();
   const TALLY_INTERIOR_ATLAS = 'venues/tallyport-furnishings.png';
   function tallyInteriorSprite(index) {
-    const regional=index>=20, offset=regional?index-20:index;
-    const asset = img(regional?'venues/regional-furnishings.png':TALLY_INTERIOR_ATLAS);
+    const offset=index>=36?index-36:index>=20?index-20:index;
+    const atlas=index>=36?'venues/regional-civic-furnishings.png':
+      index>=20?'venues/regional-furnishings.png':TALLY_INTERIOR_ATLAS;
+    const asset=img(atlas);
     if (!asset.ok) return null;
     if (!tallyInteriorSprites.has(index)) {
       const image = mk(96, 96);
@@ -795,6 +797,24 @@
         c.getContext('2d').drawImage(im,0,y,im.width,c.height,0,0,im.width,c.height);stored.set(key,c);}
       return stored.get(key);
     }
+    function grandAtlasDesk(g,pr,x,y,w,d,z){
+      const wood=drum(176,524,36,148),hi=z+.99;
+      const p=[x,y],q=[x+w,y],r=[x+w,y+d],s=[x,y+d],rim=.075;
+      for(const [u,v] of [[.08,.08],[.84,.08],[.08,.84],[.84,.84]])
+        post(g,pr,wood,x+u*w,y+v*d,.14,z,hi-.09);
+      face(g,pr,wood,q,r,hi-.15,hi,null,.24);
+      face(g,pr,wood,s,r,hi-.15,hi,null,.08);
+      capQuad(g,pr,wood,[p,q,r,s],hi);
+      const art=worldPiece('grand_atlas');
+      if(!art)return;
+      const frame=[[x+rim,y+rim],[x+w-rim,y+rim],[x+w-rim,y+d-rim],[x+rim,y+d-rim]].map(v=>pr(...v,hi+.004));
+      // Rectify the painted parchment from the original trapezoid onto
+      // the horizontal tabletop. The painted legs are replaced by the
+      // physical desk above, so they cannot skew with the map.
+      triangle(g,art,[[25,3],[262,3],[282,112]],[frame[0],frame[1],frame[2]]);
+      triangle(g,art,[[25,3],[282,112],[6,112]],[frame[0],frame[2],frame[3]]);
+    }
+
     function furnishing(g,pr,f,z){
       const [name,x,y,w,h]=f,entry=fixtures[name];
       if(!entry)return;
@@ -1109,6 +1129,16 @@
         }
       }
     }
+    function mapChartBays(facade) {
+      const b=facade.measured,level=facade.measuredLevel;
+      const bays=levelGeometry(b,level).walls.filter(s=>!s.front&&!s.door&&
+        !windowOpening(b,s,s.ib,s.ia,0,level.height,false));
+      // Use the public map gallery where possible. The back storeroom
+      // walls are separated from visitors by full-height partitions.
+      const gallery=bays.filter(s=>s.mid[1]>=2.25);
+      return (gallery.length?gallery:bays).map(wall=>({wall,a:wall.ib,e:wall.ia}));
+    }
+
     const wallMounts = new WeakMap();
     function roomMounts(b, lev, walls, z) {
       if (wallMounts.has(lev)) return wallMounts.get(lev);
@@ -1121,7 +1151,7 @@
         !tallFits.some(([,x,y,w,h]) => s.mid[0] >= x-.2 && s.mid[0] <= x+w+.2 &&
           s.mid[1] >= y-.25 && s.mid[1] <= y+h+.25));
       const mounted = new Map();
-      const requests = [...(lev.mount ? [lev.mount] : []),
+      const requests = [...(lev.mount&&b.id!==10 ? [lev.mount] : []),
         ...(lev.dressing?.lamps || []).map(([x,y])=>['sconce',x,y])];
       for (const [kind,x,y] of requests) {
         let best = Infinity, wall = null;
@@ -1303,10 +1333,13 @@
       }
       const outerPlanes=obstructedPlanes(walls,()=>lev.height,true);
       const mounts = roomMounts(b,lev,walls,z);
+      const chart=lev.name==='Ground'&&facade?.regionChartMount;
+      if(chart&&!preview)placeMapWallChartTarget(pr,z,chart);
       for(const s of (lessonCut ? walls.filter(wall=>!wall.front) : walls))wallLayer(s,base+depth(s.mid)-.015,lev.height,outerPlanes,g=>{
         paintWall(g,pr,b,s,z,lev.height,lev.name!=='Ground',true);
         const kind = mounts.get(s);
         if (kind) paintWallMount(g,pr,s,kind,z);
+        if (chart?.wall===s) paintMapWallChart(g,pr,z,chart);
       },true);
       // The flight has an open timber guard on the practice-hall side. Its posts
       // follow the surveyed barrier and stop on each side of the actual doorway.
@@ -1451,7 +1484,7 @@
       }
       return hit;
     }
-    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame,rearRoomWindowFaces};
+    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame,rearRoomWindowFaces,mapChartBays,grandAtlasDesk};
   })();
   function tallyArchitectureLayers(view){return TallyportArchitecture.collect(view);}
   function tallyStreetFitting(g,project,kind,x,y,w,h){return TallyportArchitecture.streetFitting(g,project,kind,x,y,w,h);}

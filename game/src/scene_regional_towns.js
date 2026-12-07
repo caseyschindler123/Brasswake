@@ -84,6 +84,7 @@
     regionalWindowDuty(m);
     fitMapRoomStaff(m);
     for(const b of m.blds)fitRegionalInterior(m,b);
+    fitMapWallCharts(m);
   }
 
   function fitMapRoomStaff(m) {
@@ -171,12 +172,8 @@
     architect:[['Drafting desk',.94,.76,.90],['Plan cabinet',.87,.45,1.57],['Waiting bench',.90,.46,.52]],
     civic:[['Dispatch desk',.94,.71,.90],['Document shelves',.90,.48,1.76],['Waiting bench',1.68,.49,.52]],
     temple:[['Temple lectern',.88,.54,1.13],['Waiting bench',1.73,.48,.52],['Waiting bench',1.73,.48,.52],['Document shelves',.86,.42,1.76]],
-    palace:[['Reception counter',2.62,.69,1.11,11,11],['Dispatch desk',1.24,.71,.90,22,11],
-      ['Council table',3.70,1.66,.86,12,4],['Council chair',.62,.61,.92,12,3],['Council chair',.62,.61,.92,14,3],
-      ['Council chair',.62,.61,.92,12,6],['Council chair',.62,.61,.92,14,6],
-      ['Document shelves',1.81,.48,1.76,22,4],['Document shelves',1.81,.48,1.76,7,5],
-      ['Waiting bench',2.23,.49,.52,10,13],['Waiting bench',2.23,.49,.52,21,13],
-      ['Writing desk',1.30,.77,.90,6,9],['Writing desk',1.30,.77,.90,25,8]],
+    palace:[['Reception counter',2.08,.69,1.11,6,8],['Dispatch desk',1.24,.71,.90,26,10],
+      ['Writing desk',1.30,.77,.90,27,8]],
     stable:[['Saddle rack',.85,.49,1.43],['Stock shelves',.88,.46,1.58]],
     work:[['Chest',.78,.59,.66]],
     house:[['Guest bed',.72,.92,.68],['Chest',.78,.59,.66]],

@@ -68,14 +68,74 @@
       entity('cartographer', 4, 3, { ak, name: 'Cartographer', sub: shop.name,
         spr: folkSprite(ak, 'cartographer' + r, { apron: '#455e66' }) });
       entity('regionchart', 4, 1, { name: host.regionName(r) + ' wall chart', sub: 'Read the regional chart', ok: 'wall_chart_' + r });
-      if (r === 8) entity('atlasdisplay', shop.w - 3, 4,
-        { name: 'Grand Atlas of Brasswake', sub: 'Display copy', ok: 'grand_atlas', objectScale: .56 });
+      if (r === 8) shop.atlasDisplay=entity('atlasdisplay', shop.w - 3, 4,
+        { name: 'Grand Atlas of Brasswake', sub: 'Display copy', ok: 'grand_atlas', objectScale: .56, atlasDesk:shop });
       const door = shop.plan.doors.find(d => d.side === 'south') || shop.plan.doors[0];
       const [dx, dy] = [px + door.outside.x, py + door.outside.y];
       venueStreet(m,shop);
       m.keep[dy * m.w + dx] = 1;
       m.spots['cartographer' + r] = [dx, dy];
     }
+  }
+
+  function fitMapWallCharts(m) {
+    for(const chart of m.ents.filter(e=>e.kind==='regionchart')){
+      const b=m.blds.find(o=>o.cartographer&&o.plan.id===chart.venueId);
+      if(!b)continue;
+      const old=chart.y*m.w+chart.x;
+      if(m.occ.get(old)===chart)m.occ.delete(old);
+      const within=(x,y)=>Buildings.walkable(b.plan,x-b.x,y-b.y);
+      const starts=b.plan.doors.map(d=>[b.x+d.inside.x,b.y+d.inside.y])
+        .filter(([x,y])=>within(x,y)&&chartOpen(m,x,y));
+      const cells=starts.slice(), seen=new Set(cells.map(([x,y])=>y*m.w+x));
+      for(const [x,y] of cells)for(const [dx,dy] of chartSteps){
+        const nx=x+dx,ny=y+dy,i=ny*m.w+nx;
+        if(seen.has(i)||!within(nx,ny)||!chartOpen(m,nx,ny)||!landmarkStepClear(m,x,y,nx,ny))continue;
+        seen.add(i);cells.push([nx,ny]);
+      }
+      const bays=b.measured?TallyportArchitecture.mapChartBays(b):
+        regionalShape(b).bays.filter(s=>!s.front&&!s.door).map(wall=>{
+          const inset=([x,y])=>[x-wall.normal[0]*.13,y-wall.normal[1]*.13];
+          return {wall,a:inset(wall.b),e:inset(wall.a)};
+        });
+      let best=null;
+      for(const {wall,a,e} of bays){
+        const length=Math.hypot(a[0]-e[0],a[1]-e[1]);
+        if(length<.85)continue;
+        const mid=[(a[0]+e[0])/2,(a[1]+e[1])/2];
+        for(const [x,y] of cells){
+          const near=Math.hypot(x-b.x+.5-mid[0],y-b.y+.5-mid[1]);
+          if(near>1.8||near<.25)continue;
+          const score=Math.abs(near-.92)*1.9+Math.hypot(x-chart.x,y-chart.y)*.24-length*.42;
+          if(!best||score<best.score)best={wall,a,e,length,x,y,score};
+        }
+      }
+      if(!best){if(chart.solid)m.occ.set(old,chart);continue;}
+      const span=Math.min(.46,.72/best.length);
+      b.regionChartMount={chart,wall:best.wall,a:regionalMix(best.a,best.e,.5-span),
+        e:regionalMix(best.a,best.e,.5+span)};
+      chart.mapWallChart=b;
+      chart.solid=0;
+      regionalMoveOccupant(m,chart,best.x,best.y);
+    }
+  }
+
+  function mapWallChartProjection(pr,z,mount) {
+    const {a,e}=mount,top=z+2.07,bottom=z+.95;
+    return [pr(...a,top),pr(...e,top),pr(...e,bottom),pr(...a,bottom)];
+  }
+  function paintMapWallChart(g,pr,z,mount) {
+    const [a,e,,foot]=mapWallChartProjection(pr,z,mount);
+    const art=worldPiece(mount.chart.ok);
+    if(art)regionalFace(g,art,a,e,foot);
+  }
+  function rememberMapFixtureTarget(entity,polygon){
+    const left=Math.round(cam.x*K)/K,top=Math.round(cam.y*K)/K;
+    entity.rendered={headX:left+polygon.reduce((sum,p)=>sum+p[0],0)/polygon.length,
+      topY:top+Math.min(...polygon.map(p=>p[1])),polygon};
+  }
+  function placeMapWallChartTarget(pr,z,mount){
+    rememberMapFixtureTarget(mount.chart,mapWallChartProjection(pr,z,mount));
   }
 
   // Flood using permanent collision. Roaming actors and respawning wilderness nodes
