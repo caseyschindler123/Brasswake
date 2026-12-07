@@ -350,7 +350,7 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await sheet(page).getByRole('button',{name:'Close',exact:true}).click();
   await page.evaluate(()=>{const e=Scene.guideEnt()||{name:'Tamsin'};__bw.SH.guide(e);});
   await page.locator('#say').click();
-  await expect(page.locator('#say-text')).toContainText('a free mixed teaching bout');
+  await expect(page.locator('#say-text')).toContainText('three short SQL exercises');
   await expect(page.locator('#say-text')).toContainText('swords, fencing, archery and Magery');
   await page.locator('#say-text').click();
   await expect(page.locator('#say-text')).toContainText('one of your four action slots');
@@ -368,10 +368,13 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await speech(page,'#say [data-a=learnpractice]');
   await expect(page.locator('#enc #sql')).toBeVisible();
   const before=await page.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,stamina:__bw.S.stamina,sk:JSON.stringify(__bw.S.sk),attr:JSON.stringify(__bw.S.attr)}));
+  const guidedAnswers=['SELECT name FROM items','SELECT name, city FROM customers','SELECT name FROM vendors ORDER BY name'];
+  await expect.poll(()=>page.evaluate(()=>__bw.Q.guidedTechnique)).toBe(true);
   let learned;
   for(let bout=0;bout<2;bout++){
     for(let i=0;i<3;i++){
-      await page.locator('#enc #sql').fill(await page.evaluate(()=>__bw.Q.task.sql));
+      const sql=bout===0?guidedAnswers[i]:await page.evaluate(()=>__bw.Q.task.sql);
+      await page.locator('#enc #sql').fill(sql);
       await page.locator('#enc #kb [data-fn=run]').click();
       await expect(page.locator('#enc')).toContainText('Your query gives the requested result.');
       expect(await page.evaluate(()=>__bw.Q.practiceScore[0])).toBe(i+1);
@@ -380,7 +383,14 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
     expect(await page.evaluate(()=>__bw.S.gd)).toBe(9);
     const knowledge=await page.evaluate(()=>Object.keys(__bw.S.techniques.learned));
     expect(knowledge).toEqual(expect.arrayContaining(['swords.cross-cut','fencing.stop-thrust','archery.true-shot','magery.frost-dart']));
-    if(bout===0){learned=knowledge;await page.waitForTimeout(350);await page.locator('#enc [data-a=learnnext]').click();}else expect(knowledge).toEqual(learned);
+    if(bout===0){
+      learned=knowledge;
+      await page.waitForTimeout(350);
+      await page.getByRole('button',{name:'Continue with Tamsin',exact:true}).click();
+      await page.evaluate(()=>__bw.ACT.learninghub({r:1}));
+      await sheet(page).getByRole('button',{name:'Technique training · mixed bout',exact:true}).click();
+      await expect.poll(()=>page.evaluate(()=>__bw.Q?.guidedTechnique)).toBe(false);
+    }else expect(knowledge).toEqual(learned);
   }
   expect(await page.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,stamina:__bw.S.stamina,sk:JSON.stringify(__bw.S.sk),attr:JSON.stringify(__bw.S.attr)}))).toEqual(before);
   await page.locator('#enc .q-head [data-a=qleave]').click();
