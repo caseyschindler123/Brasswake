@@ -943,6 +943,12 @@
       }
     }
 
+    function furnishingBase([name,x,y,w,h]){
+      const margin=w<1?.03:.09;
+      if(name==='Anvil')return [x+.14,y+.54,w-.28,.28];
+      return [x+margin,y+margin,w-2*margin,h-2*margin];
+    }
+
     function furnishing(g,pr,f,z){
       const [name,x,y,w,h]=f,entry=fixtures[name];
       if(!entry)return;
@@ -1692,7 +1698,7 @@
       }
       return hit;
     }
-    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,floorMat,thresholdFrame,innerDoorTrim,doorWithinReveal,doorLatch,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnishingProps,furnitureSettings,measuredFurnishingPlan,
+    return {collect,streetFitting,waterfrontFixture,stats,reveal,sign,signPanel,furnishing,furnishingBase,floorMat,thresholdFrame,innerDoorTrim,doorWithinReveal,doorLatch,rearRoomWindowFaces,mapChartBays,grandAtlasDesk,furnishingObject,furnishingProps,furnitureSettings,measuredFurnishingPlan,
       measuredWallDressing:(b,lev)=>[...roomMounts(b,lev,levelGeometry(b,lev).walls,heightOf(b,lev)).values()]};
   })();
   function tallyArchitectureLayers(view){return TallyportArchitecture.collect(view);}

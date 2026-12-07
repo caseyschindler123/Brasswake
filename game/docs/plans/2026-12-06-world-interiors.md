@@ -18,6 +18,8 @@ A floor starts with its existing service and resident layout. Furnishings are se
 
 ## Scale and placement
 
+A follow-up tracks [painted-base collision and access verification](2026-12-07-interior-collision.md).
+
 - The projection uses 16 logical pixels per tile and three backing pixels per logical pixel. Tallyport’s measured reference is 1.5 metres per tile.
 - Regional ground pieces declare painted horizontal span, visible height, and physical width and depth. Typical desks reserve approximately 0.82 × 0.72 tiles and show 1.24 metres of desk and fittings. Case furniture is approximately 0.77 × 0.47 tiles and 1.62 metres tall. A blocked placement reserves its own tile at the existing movement clearance.
 - Empty chairs and actor-centred occupied chairs keep distinct placements. The arm, apron or back may render in front of the actor according to direction. The actor and chair share depth at the same ground contact. Grouped chairs tuck into the desk's reserved tile.

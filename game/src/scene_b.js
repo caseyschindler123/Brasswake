@@ -2175,13 +2175,22 @@
     if(venue!==null)return venue;
     const occupant=map.occ.get(index);
     const doorway=occupant?.kind==='stairs'||occupant?.kind==='dtravel';
-    return !!(map.solid[index]&&(!coarseWall||map.landmarkPropCells?.has(index))) || (!!occupant&&!doorway&&!actorFootprint(occupant));
+    return !!(map.solid[index]&&!floorFurnitureReservation(map,null,x,y)&&
+      (!coarseWall||map.landmarkPropCells?.has(index))) ||
+      (!!occupant&&!doorway&&!actorFootprint(occupant));
   }
   const playerMovementTile=(x,y)=>playerBlocked(x,y,true);
   const playerMovementClear=(x,y,nx,ny)=>
     (!map.layout?.diagonal||map.layout.flights.every(stair=>DungeonDiagonal.flightClear(stair,[x,y],[nx,ny])))&&
-    landmarkStepClear(map,x,y,nx,ny,!!P.venueFloor)&&householdStepClear(nx,ny);
-  const playerMovementSlide=(x,y,nx,ny)=>landmarkStepSlide(map,x,y,nx,ny,!!P.venueFloor);
+    landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor)&&householdStepClear(nx,ny,x,y)&&
+    !buildingFloorHit(map,P?.venueFloor,x,y,nx,ny,Movement.radius,false,P?.venueSteps);
+  function playerMovementSlide(x,y,nx,ny){
+    const edge=buildingFloorHit(map,P.venueFloor,x,y,nx,ny,Movement.radius,false,P.venueSteps);
+    if(!edge)return landmarkStepSlide(map,x,y,nx,ny,!!P.venueFloor);
+    const dx=edge.b[0]-edge.a[0],dy=edge.b[1]-edge.a[1];
+    const along=((nx-x)*dx+(ny-y)*dy)/(dx*dx+dy*dy);
+    return [dx*along,dy*along];
+  }
   function sceneEntities() {
     if(map!==world)return map.ents;
     const dojo=currentDojo();
@@ -2402,9 +2411,17 @@
   function npcStepClear(e,dx,dy) {
     const nx=e.x+dx, ny=e.y+dy;
     if(map.estates?.building.has(ny*map.w+nx))return false;
-    if (blocked(nx,ny,e)||heroOverlaps(nx,ny)) return false;
-    if (dx && dy && (blocked(nx,e.y)||blocked(e.x,ny)||heroOverlaps(nx,e.y)||heroOverlaps(e.x,ny))) return false;
-    return creatureEdgeClear(e.x,e.y,nx,ny);
+    const obstructed=(x,y,ignore)=>{
+      if(floorFurnitureReservation(map,e.venueFloor,x,y)){
+        const occupant=map.occ.get(y*map.w+x);
+        return !!occupant&&occupant!==ignore;
+      }
+      return blocked(x,y,ignore);
+    };
+    if (obstructed(nx,ny,e)||heroOverlaps(nx,ny)) return false;
+    if (dx && dy && (obstructed(nx,e.y)||obstructed(e.x,ny)||heroOverlaps(nx,e.y)||heroOverlaps(e.x,ny))) return false;
+    return creatureEdgeClear(e.x,e.y,nx,ny)&&
+      !buildingFloorHit(map,e.venueFloor,e.x,e.y,nx,ny,Movement.radius);
   }
   function faceActor(e,dx,dy) {
     e.dir = LiveCombat.heading(dx,dy,e.dir);
@@ -3483,8 +3500,32 @@
     window.addEventListener('resize', size);
     new ResizeObserver(size).observe(wrap);
   }
-  function place(x, y) { near = null; labelTargets = []; renderCombatPlates([]); npcLabelTimes = new WeakMap(); nearbyNpcs.clear(); npcLabels.clear(); npcLabelLayer?.replaceChildren(); if (map && (playerBlocked(x,y)||!landmarkStepClear(map,x,y,x,y))) { let best = null; for (let rr = 1; rr < 16 && !best; rr++) for (let dy = -rr; dy <= rr && !best; dy++) for (let dx = -rr; dx <= rr; dx++) { const i = (y + dy) * map.w + x + dx; if (!playerBlocked(x+dx,y+dy) && landmarkStepClear(map,x+dx,y+dy,x+dx,y+dy) && (!map.seen || map.seen[i])) { best = [x + dx, y + dy]; break; } } if (best) { x = best[0]; y = best[1]; } }   // the world can gain a building where a saved game left the hero
-    P = { x, y, fx: x, fy: y, dir: 'f', path: [], walk: 0, wd: 0, spr: heroArt() }; }
+  function place(x,y){
+    near=null;
+    labelTargets=[];
+    renderCombatPlates([]);
+    npcLabelTimes=new WeakMap();
+    nearbyNpcs.clear();
+    npcLabels.clear();
+    npcLabelLayer?.replaceChildren();
+    const usable=(xx,yy)=>!playerBlocked(xx,yy)&&landmarkStepClear(map,xx,yy,xx,yy)&&
+      !buildingFloorHit(map,null,xx,yy,xx,yy,Movement.radius)&&householdStepClear(xx,yy);
+    // An older position can now overlap a newly placed wall or fitting.
+    if(map&&!usable(x,y)){
+      let best=null;
+      for(let radius=1;radius<16&&!best;radius++)
+        for(let dy=-radius;dy<=radius&&!best;dy++)
+          for(let dx=-radius;dx<=radius;dx++){
+            const xx=x+dx,yy=y+dy,i=yy*map.w+xx;
+            if(usable(xx,yy)&&(!map.seen||map.seen[i])){
+              best=[xx,yy];
+              break;
+            }
+          }
+      if(best)[x,y]=best;
+    }
+    P={x,y,fx:x,fy:y,dir:'f',path:[],walk:0,wd:0,spr:heroArt()};
+  }
   let flies = [], flyT = 0, SHOWB = false;
   function go(m, x, y) { adventurersChangingScene(m,x,y); if(host.relocated)host.relocated(); clearSceneControls(); if(P){P.venueFloor=null;P.venueSteps=null;} if(map){map.creatureFlights=[];map.creatureTarget=null;} map = m; place(x, y); updateDojo(); discoverServices(); if(!m.dungeon && !m.venue && host.revealSurface)host.revealSurface(P.x,P.y); fade = 1; parts = []; flies = []; anims = []; floats = []; slashes = []; shots = []; bars = []; locked = false; curReg = m.dungeon ? m.r : (m.reg[y * m.w + x] || 1); curB = m.dungeon ? m.r : (m.b[y * m.w + x] || curReg); curT = null; ambNow = m.pal[curB].amb; need(curReg); if (!m.ship) host.entered(curReg); if (AD && !packs(curReg).every(have)) { m.pending = true; const t = setTimeout(() => { m.pending = false; }, 5000); Promise.all(packs(curReg).map(n => img(n).p)).then(() => { clearTimeout(t); m.pending = false; if (P) P.spr = heroArt(); }); } banner = m.ship ? null : { a: m.venue ? m.venue.name : m.hall ? 'The dojo' : m.dungeon ? host.dungeonName(m.r) : (locationFacts()||{name:host.regionName(curReg)}).name, b: m.venue ? host.regionName(m.r) + ' Ã‚Â· Upper floor' : m.hall ? host.regionName(m.r) : m.dungeonFloor ? 'Floor ' + (m.f+1) + ' · ' + m.layout.name : m.dungeon ? 'walk in, walk out' : locationFacts()?.town?host.regionSub(curReg):'Countryside near '+host.regionName(curReg), t: 3.2 }; }
   function load(pos, r) {
@@ -3928,7 +3969,7 @@
       return null;
     },
     cartographyCatalogue, cartographyBounds, cartographyRoute, cartographyGuide, cartographyMap, townChart, cartographyAtlas, cartographyInsideHome, cartographySign, showRoadDirections, dungeonChart, dungeonChartGuide,
-    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, bytes: npcFrameBytes, budgetBytes: NPC_FRAME_BUDGET, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:paintedAssetBytes,assetLimit:PAINTED_ASSET_LIMIT }) }),
+    pos: () => P ? [P.x, P.y] : null, inDungeon: () => !!(map && map.dungeon && !map.ship), region: () => curReg, find: f => map ? sceneEntities().find(f) : null, showBlocked: v => { SHOWB = !!v; }, homeFits, estateFits, estateRegion:(x,y)=>world.reg[y*world.w+x], addHome, dropHome, clearHomes, homeDoor, ghost, ghostNow: () => GHOST, homeSpr, debug: () => ({ householdHeight:tallyPlayerElevation,householdWindows:householdWindowMetrics,householdWindowReach,viewSettled:!!map&&!map.pending&&!banner&&fade===0, adventurers:adventurerView, landscape: {piece:landscapePiece,entry:landscapeEntry,actors:landscapeActors,images:LANDSCAPE_IMAGES}, dungeonCache: () => diagonalCacheStats(map), buildingCache: WORLD_BUILDING_CACHE.stats, measuredBuildingCache:TallyportArchitecture.stats,measuredFurnishingPlan:TallyportArchitecture.measuredFurnishingPlan,measuredWallDressing:TallyportArchitecture.measuredWallDressing,regionalWallDressing:(b,room,venue)=>[...(regionalInteriorMounts(b,room,regionalShape(room),0,regionalHeight(b),venue)||[])].map(([,kind])=>kind), measuredRearRoomWindowFaces:b=>TallyportArchitecture.rearRoomWindowFaces(b.measured,(x,y,z)=>sceneGroundPoint(x,y,z).map(v=>v*zoom)), regionalBuildingCache:regionalCacheStats, roofWeather:RoofWeather.stats, regionalWall:regionalContinuousWall, regionalWindows:()=>({apertures:townApertures,bytes:townWindowBytes,budget:townWindowBudget,rooms:townWindowRooms.size,actors:[...townWindowActors.values()].reduce((count,layers)=>count+layers.length,0)}), regionalElevation:(x,y)=>regionalElevation(world,x,y), buildingView:worldView, map, P, world, cam, zoom, spr, CS, TS, GCL, gpat, gclass, groundKinds, paintGround, humanSprite:dollSprite, heroPaintImage:()=>heroPaintImage, paintedDollFitting:visibleDollFitting, bldSpr, effects: { shots, slashes, floats }, interactionDistance, movementClear:playerMovementClear, movementTile:playerMovementTile, interactionTarget: near, labels: labelTargets, advanceEffects, draw, npcPose, npcFrame, npcCache: () => ({ frames: NPC_FRAMES.size, limit: NPC_FRAME_LIMIT, bytes: npcFrameBytes, budgetBytes: NPC_FRAME_BUDGET, materials:PAINTED_PIXELS.size, materialLimit:PAINTED_PIXEL_LIMIT,assetBytes:paintedAssetBytes,assetLimit:PAINTED_ASSET_LIMIT }) }),
     startFrameCapture, finishFrameCapture, frameCaptureActive: () => frameCapture !== null,
     warp(x, y) { load([x, y]); }, hop(x, y) { go(map, x, y); }, guidePut, guideOff, guideEnt: () => GUIDE, drawDoll,equipmentIcon, dollKey: () => artVer, enterHall(r,fill){ const b=world?.blds.find(o=>o.r===r&&o.townLandmark==='dojo');if(!b)return null;go(world,...dojoAt(b,6,5));if(fill)dojoRoster(b,fill);return b; }, inHall: () => currentDojo()?.r||0,
     refreshHall(fill){const b=currentDojo();if(b)dojoRoster(b,fill);}, hallHop(x,y){const b=currentDojo();if(b)place(...dojoAt(b,x,y));},

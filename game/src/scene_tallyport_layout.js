@@ -132,7 +132,9 @@
     const b={x:0,y:0,w,h,r:1,slot:'upper',by:h*T-1,indoor:true,inside:true,fa:0,belowGround:v.floor<0,room:{fl:'floor'}};
     measuredLevel(b,building.measured,level,v.id+'-'+level.name);
     m.blds.push(b);for(let i=0;i<w*h;i++)m.solid[i]=b.plan.roof[i]?0:1;
-    for(const [,x,y,fw,fh] of level.fit)measuredCells(x,y,fw,fh,(x,y)=>{m.solid[y*w+x]=1;});
+    for(const [,x,y,fw,fh] of level.fit)measuredCells(x,y,fw,fh,(x,y)=>{
+      if(b.plan.roof[y*w+x])reserveFloorFurniture(m,b,y*w+x);
+    });
     if(!level.drum)b.foundation=building.foundation;
     if(v.type==='dojo'){
       const props=building.furniture.filter(p=>p.p==='venue_training_mat').map(p=>({kind:p.p,x:building.x+p.x,y:building.y+p.y}));
@@ -224,7 +226,9 @@
         m.landmarkCells.set(i,b);measuredStamp(m,x,y,b.plan.roof[yy*b.w+xx]?3:0);
         m.townPublic[i]=0;
       }
-      for(const [,x,y,w,h] of ground.fit)measuredCells(b.x+x,b.y+y,w,h,(xx,yy)=>{m.solid[yy*m.w+xx]=1;});
+      for(const [,x,y,w,h] of ground.fit)measuredCells(b.x+x,b.y+y,w,h,(xx,yy)=>{
+        if(b.plan.roof[(yy-b.y)*b.w+xx-b.x])reserveFloorFurniture(m,b,yy*m.w+xx);
+      });
       const door=b.plan.doors[0],address=[b.x+door.outside.x,b.y+door.outside.y];
       b.room.door=door.x;b.street={at:address,joins:address.slice(),paving:3};
       if(spec.id===3)m.spots.dojo1=address;

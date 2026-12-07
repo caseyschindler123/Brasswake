@@ -13,6 +13,53 @@ async function surface(page) {
 
 const at = frame => frame.evaluate(() => Scene.pos());
 
+test('Haverly gallery movement clears the painted rear wall and bookcase faces',async({page})=>{
+  const frame=await surface(page);
+  const origin=await frame.evaluate(()=>{
+    const venue=Scene.venues().find(v=>v.id==='dojo-3'&&v.floor===1);
+    if(!Scene.restoreVenue({v:1,id:venue.id,r:3,f:1,x:6,y:1}))throw Error('Gallery unavailable');
+    return [venue.building.x,venue.building.y];
+  });
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  const feet=()=>frame.evaluate(([x,y])=>{
+    const {P}=Scene.debug();
+    return [P.fx-x+.5,P.fy-y+.5];
+  },origin);
+  async function hold(dx,dy,axis,limit){
+    const [sx,sy]=await frame.evaluate(([dx,dy])=>Scene.projectHeading(dx,dy),[dx,dy]);
+    const box=await frame.locator('.movement-joystick').boundingBox();
+    const x=box.x+box.width/2,y=box.y+box.height/2;
+    await page.mouse.move(x,y);
+    await page.mouse.down();
+    try{
+      await page.mouse.move(x+sx*box.width*.4,y+sy*box.width*.4);
+      await expect.poll(async()=>(await feet())[axis]).toBeLessThan(limit);
+      return await frame.evaluate(axis=>new Promise(resolve=>{
+        let previous,stable=0;
+        function sample(){
+          const {P}=Scene.debug(),b=P.venueFloor.building;
+          const point=[P.fx-b.x+.5,P.fy-b.y+.5];
+          stable=point[axis]===previous?stable+1:0;
+          previous=point[axis];
+          if(stable===3)resolve(point);
+          else requestAnimationFrame(sample);
+        }
+        requestAnimationFrame(sample);
+      }),axis);
+    }finally{
+      await page.mouse.up();
+    }
+  }
+  const front=await hold(0,-1,1,.97);
+  expect(front[1]).toBeGreaterThanOrEqual(.913);
+  await frame.evaluate(()=>Scene.restoreVenue({v:1,id:'dojo-3',r:3,f:1,x:8,y:1}));
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  const wall=await hold(0,-1,1,.68);
+  expect(wall[1]).toBeGreaterThanOrEqual(.623);
+  const side=await hold(-1,0,0,7);
+  expect(side[0]).toBeGreaterThanOrEqual(6.945);
+});
+
 async function estateScreenshot(frame,page,info,name){
   // Warps legitimately trigger a region title and a fade. Wait for the world
   // camera and placement receipts to clear before capturing the property.

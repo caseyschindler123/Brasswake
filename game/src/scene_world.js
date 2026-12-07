@@ -116,12 +116,126 @@
     const continuous=b.regionalOutline||b.foundation;
     return buildingContains(b,continuous?P.fx:P.x,continuous?P.fy:P.y,roofOnly);
   }
+  const floorSolids = new WeakMap();
+  const regionalWallThickness = .13;
+
+  function floorRectangle(x,y,w,h){
+    return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
+  }
+
+  function reserveFloorFurniture(map,room,index){
+    map.solid[index]=1;
+    (room.furnitureReservations??=new Set()).add(index);
+  }
+
+  function floorFurnitureReservation(m,floor,x,y){
+    if(x<0||y<0||x>=m.w||y>=m.h)return false;
+    const i=y*m.w+x;
+    if(m.estateRoom)return m.blds[0].furnitureReservations?.has(i)||false;
+    const building=floor?.building||m.venueRoofs?.get(i)||m.estates?.building.get(i);
+    if(!building)return false;
+    if(!floor)return building.furnitureReservations?.has(y*m.w+x)||false;
+    const room=venueRoom(floor).blds[0],xx=x-building.x,yy=y-building.y;
+    return xx>=0&&xx<room.w&&yy>=0&&yy<room.h&&room.furnitureReservations?.has(yy*room.w+xx);
+  }
+
+  function floorSolidIndex(room, floor){
+    if(floorSolids.has(room))return floorSolids.get(room);
+    const index=new Map();
+    function add(points,furnishing=false){
+      const edges=points.map((a,i)=>({a,b:points[(i+1)%points.length]}));
+      const solid={points,edges,furnishing};
+      const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+      for(let y=Math.floor(Math.min(...ys));y<=Math.floor(Math.max(...ys));y++)
+        for(let x=Math.floor(Math.min(...xs));x<=Math.floor(Math.max(...xs));x++){
+          const key=x+':'+y;
+          if(!index.has(key))index.set(key,[]);
+          index.get(key).push(solid);
+        }
+    }
+    if(room.household||room.home||room.slot==='home'){
+      registerLegacyHouseholdSolids(room,points=>add(points,true));
+    }else if(room.r>1){
+      const shape=regionalShape(room);
+      for(const partition of shape.partitions)
+        add(floorRectangle(partition.x+.13,partition.y+.13,.73,.73));
+      for(const bay of shape.bays){
+        const trim=bay.passage||(bay.door&&(bay.surveyed?.065:.16));
+        const spans=trim?[[0,trim],[1-trim,1]]:[[0,1]];
+        for(const [lo,hi] of spans){
+          const a=regionalMix(bay.a,bay.b,lo),b=regionalMix(bay.a,bay.b,hi);
+          const inner=([x,y])=>[x-bay.normal[0]*regionalWallThickness,y-bay.normal[1]*regionalWallThickness];
+          add([a,b,inner(b),inner(a)]);
+        }
+      }
+      registerRegionalFurnitureSolids(room,floor,points=>add(points,true));
+    }else if(room.measuredLevel){
+      const fixtures=TallyportArchitecture.measuredFurnishingPlan(room.measured,room.measuredLevel);
+      for(const f of room.measuredLevel.fit){
+        const [label,x,y,w,h]=f,setup=fixtures.get(f);
+        if(/rug|mat|wall art/i.test(label)||label==='Training dummy')continue;
+        if(setup?.id)add(BW_FURNISHINGS.footprint(setup.id,setup.pose),true);
+        else add(floorRectangle(...TallyportArchitecture.furnishingBase(
+          setup?.substitute?['Chest',x,y,Math.min(w,.95),Math.min(h,.65)]:f)),true);
+      }
+    }
+    floorSolids.set(room,index);
+    return index;
+  }
+
+  // Floor coordinates match the renderer. Actor coordinates are converted
+  // by the caller so the query can also serve stair landings and restoration.
+  function floorSolidHit(room,floor,x,y,nx,ny,radius,contact=false,opening=null){
+    const index=floorSolidIndex(room,floor);
+    const onFlight=opening&&Math.min(x,nx)>=opening.x+radius&&
+      Math.max(x,nx)<=opening.x+opening.w-radius&&Math.min(y,ny)>=opening.y&&
+      Math.max(y,ny)<=opening.y+opening.h;
+    for(let row=Math.floor(Math.min(y,ny)-radius);row<=Math.floor(Math.max(y,ny)+radius);row++)
+      for(let col=Math.floor(Math.min(x,nx)-radius);col<=Math.floor(Math.max(x,nx)+radius);col++){
+        const solids=index.get(col+':'+row);
+        if(!solids)continue;
+        for(const solid of solids){
+          // Conversations and fixed service targets retain their authored
+          // interaction reach across a table or counter.
+          if((onFlight||contact)&&solid.furnishing)continue;
+          const edge=LandmarkFootprints.blockingEdge(solid,x,y,nx,ny,radius,true);
+          if(edge)return edge;
+          if(LandmarkFootprints.contains(solid.points,nx,ny))return solid.edges[0];
+        }
+      }
+    return null;
+  }
+
+  function buildingFloorHit(m,floor,x,y,nx,ny,radius,contact=false,flight=null){
+    if(m.estateRoom)return floorSolidHit(m.blds[0],null,x+.5,y+15/16,nx+.5,ny+15/16,radius,contact);
+    if(m!==world)return null;
+    function hit(building){
+      const room=floor?venueRoom(floor).blds[0]:building;
+      // During a regional flight the other deck can carry furniture over
+      // the hero. Only the directed flight inside the painted mouth uses it.
+      const opening=flight?.building===building&&!flight.measuredFlight&&flight.type!=='estate'?
+        regionalStairOpening(building,flight):null;
+      return floorSolidHit(room,floor,x-building.x+.5,y-building.y+.5,
+        nx-building.x+.5,ny-building.y+.5,radius,contact,opening);
+    }
+    if(floor)return hit(floor.building);
+    const buildingAt=(x,y)=>{
+      const i=Math.round(y)*m.w+Math.round(x);
+      return m.venueRoofs?.get(i)||m.estates?.building.get(i);
+    };
+    const from=buildingAt(x,y),to=buildingAt(nx,ny);
+    const originHit=from?.enter?hit(from):null;
+    return originHit||(to!==from&&to?.enter?hit(to):null);
+  }
+
   function landmarkStepClear(m,x,y,nx,ny,sealed=false){
-    if(!regionalGradeClear(m,x,y,nx,ny))return false;
+    if(!sealed&&!regionalGradeClear(m,x,y,nx,ny))return false;
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return true;
     for(const b of nearby){
-      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&b.surfaceCollision);
+      const upper=sealed&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0]:null;
+      const shape=upper?upper.measuredCollision||upper.regionalOutline||upper.foundation:
+        b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&b.surfaceCollision);
       if(!shape)continue;
       if(!LandmarkFootprints.footClear(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed))return false;
     }
@@ -131,7 +245,9 @@
     const nearby=m?.landmarkProximity?.get(Math.round(ny)*m.w+Math.round(nx));
     if(!nearby)return null;
     for(const b of nearby){
-      const shape=sealed&&b.measured&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0].measuredCollision:b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&b.surfaceCollision);
+      const upper=sealed&&P?.venueFloor?.building===b?venueRoom(P.venueFloor).blds[0]:null;
+      const shape=upper?upper.measuredCollision||upper.regionalOutline||upper.foundation:
+        b.measuredCollision||b.regionalOutline||b.foundation||(!sealed&&b.surfaceCollision);
       if(!shape)continue;
       const slide=LandmarkFootprints.footSlide(shape,x-b.x,y-b.y,nx-b.x,ny-b.y,Movement.radius,sealed);
       if(slide)return slide;
@@ -139,6 +255,7 @@
     return null;
   }
   function buildingContactClear(x,y,nx,ny){
+    if(buildingFloorHit(world,P.venueFloor,x,y,nx,ny,.015,true))return false;
     const dx=nx-x,dy=ny-y,segments=Math.max(1,Math.ceil(Math.hypot(dx,dy)*2));
     const checked=new Set(),floor=P.venueFloor;
     for(let i=0;i<=segments;i++){

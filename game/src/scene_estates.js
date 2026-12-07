@@ -301,7 +301,17 @@
     for(const [piece,x,y] of fitted){
       if(piece==='rug')continue;
       const i=(b.y+Math.floor(y))*m.w+b.x+Math.floor(x);
-      m.solid[i]=1;
+      reserveFloorFurniture(m,b,i);
+    }
+  }
+  function registerLegacyHouseholdSolids(room,add){
+    const sizes={rtable:[.83,.65],stool:[.42,.32],bench:[.93,.49],
+      shelf:[.91,.45],bed:[.69,1.25],chest:[.78,.51]};
+    for(const {p,x,y} of room.furniture||[]){
+      const size=sizes[p.replace(/^f\d+_/,'')];
+      if(!size)continue;
+      const [width,depth]=size;
+      add(floorRectangle(x-width/2,y-depth,width,depth));
     }
   }
   function estateUpper(v) {
@@ -378,7 +388,8 @@
       const x=h.x+(at?.[0]??-1), y=h.y+(at?.[1]??-1);
       const valid=at&&Number.isInteger(x)&&Number.isInteger(y)&&
         (upper?!venueCollision(upper,x,y).solid:Buildings.walkable(building.plan,x-h.x,y-h.y))&&
-        !householdBlocked(h,floor,x-h.x,y-h.y);
+        householdCanStand(h,floor,x-h.x+.5,y-h.y+.5)&&
+        !buildingFloorHit(world,upper,x,y,x,y,Movement.radius);
       go(world,...back);
       P.venueFloor=upper;
       [P.x,P.y]=[P.fx,P.fy]=valid?[x,y]:fallback;
@@ -388,7 +399,9 @@
     const m=estateRoom(h,floor);
     if(!m)return false;
     const [x,y]=at||m.entry;
-    const valid=Number.isInteger(x)&&Number.isInteger(y)&&x>0&&y>0&&x<m.w-1&&y<m.h-1&&!m.solid[y*m.w+x]&&!householdBlocked(h,floor,x,y);
+    const valid=Number.isInteger(x)&&Number.isInteger(y)&&x>0&&y>0&&x<m.w-1&&y<m.h-1&&
+      !m.solid[y*m.w+x]&&householdCanStand(h,floor,x+.5,y+15/16)&&
+      !buildingFloorHit(m,null,x,y,x,y,Movement.radius);
     go(m,...(valid?[x,y]:m.entry));
     host.venueChanged?.();
     return true;
@@ -443,29 +456,54 @@
     return cells;
   }
   function householdColliders(home,floor){
-    let floors=householdCollision.get(home);
-    if(!floors)householdCollision.set(home,floors=new Map());
-    if(!floors.has(floor)){
-      const list=householdFloor(home,floor);
-      floors.set(floor,list.filter(householdBlocker).map(piece=>householdGeometry(piece,list)).filter(Boolean));
+    let cached=householdCollision.get(home);
+    if(!cached||cached.furnishings!==home.furnishings){
+      cached={furnishings:home.furnishings,floors:new Map()};
+      householdCollision.set(home,cached);
     }
-    return floors.get(floor);
+    if(!cached.floors.has(floor)){
+      const list=householdFloor(home,floor);
+      const cells=new Map();
+      for(const piece of list.filter(householdBlocker)){
+        const geo=householdGeometry(piece,list);
+        if(!geo)continue;
+        const corners=floorRectangle(geo.x-geo.w/2,geo.y-geo.h/2,geo.w,geo.h);
+        geo.edges=corners.map((a,i)=>({a,b:corners[(i+1)%corners.length]}));
+        for(const [x,y] of householdCells(geo)){
+          const key=x+':'+y;
+          if(!cells.has(key))cells.set(key,[]);
+          cells.get(key).push(geo);
+        }
+      }
+      cached.floors.set(floor,cells);
+    }
+    return cached.floors.get(floor);
   }
   function householdBlocked(home,floor,x,y){
-    return householdColliders(home,floor).some(geo=>householdCells(geo).some(cell=>cell[0]===x&&cell[1]===y));
+    return householdColliders(home,floor).has(x+':'+y);
   }
-  function householdStepClear(nx,ny){
-    const local=map.estateRoom, building=P.venueFloor?.type==='estate'?P.venueFloor.building:
-      !P.venueFloor&&map===world?map.estates?.building.get(Math.round(ny)*map.w+Math.round(nx)):null;
+  function householdStepClear(nx,ny,fromX=nx,fromY=ny){
+    const local=map.estateRoom, building=P?.venueFloor?.type==='estate'?P.venueFloor.building:
+      !P?.venueFloor&&map===world?map.estates?.building.get(Math.round(ny)*map.w+Math.round(nx)):null;
     const home=local?.home||building?.home;
     if(!home)return true;
-    const x=nx-(local?0:building.x)+.5,y=ny-(local?0:building.y)+.5;
+    const x=nx-(local?0:building.x)+.5,y=ny-(local?0:building.y)+(local?15/16:.5);
+    return householdCanStand(home,local?.floor||P?.venueFloor?.floor||0,x,y,
+      x+(fromX-nx),y+(fromY-ny));
+  }
+  function householdCanStand(home,floor,x,y,fromX=x,fromY=y){
     const radius=Movement.radius;
-    return householdColliders(home,local?.floor||P.venueFloor?.floor||0).every(geo=>{
-      const dx=Math.max(0,Math.abs(geo.x-x)-geo.w/2);
-      const dy=Math.max(0,Math.abs(geo.y-y)-geo.h/2);
-      return dx*dx+dy*dy>=radius*radius;
-    });
+    const cells=householdColliders(home,floor);
+    for(let yy=Math.floor(Math.min(y,fromY)-radius);yy<=Math.floor(Math.max(y,fromY)+radius);yy++)
+      for(let xx=Math.floor(Math.min(x,fromX)-radius);xx<=Math.floor(Math.max(x,fromX)+radius);xx++)
+        for(const geo of cells.get(xx+':'+yy)||[]){
+          const dx=Math.max(0,Math.abs(geo.x-x)-geo.w/2);
+          const dy=Math.max(0,Math.abs(geo.y-y)-geo.h/2);
+          if(dx*dx+dy*dy<radius*radius)return false;
+          if((x!==fromX||y!==fromY)&&
+            LandmarkFootprints.blockingEdge(geo,fromX,fromY,x,y,radius,true))return false;
+        }
+    return true;
   }
   function householdContext(){
     const state=estateInteriorState();

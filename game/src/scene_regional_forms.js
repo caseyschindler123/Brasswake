@@ -143,7 +143,7 @@
       if(!spec||spec.surveyed)continue;
       for(const door of b.plan.doors)for(const p of [door,door.inside,door.outside])
         m.doorApproaches.add(b.x+p.x+(b.y+p.y)*m.w);
-      for(const [x,y] of spec.counter||[])m.solid[b.x+x+(b.y+y)*m.w]=1;
+      for(const [x,y] of spec.counter||[])reserveFloorFurniture(m,b,b.x+x+(b.y+y)*m.w);
     }
     for(const e of m.ents){
       const k=e.x+e.y*m.w,b=parcelCells.get(k);

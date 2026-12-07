@@ -11,7 +11,9 @@
   // A passing resident can occupy a square for just one animation tick.
   // Route around fixed scenery and staff, and let the player pass moving traffic.
   function chartRouteOpen(m,x,y) {
-    if(!chartDry(m,x,y)||m.measuredStairs?.has(y*m.w+x))return false;
+    if(x<0||x>=m.w||y<0||y>=m.h)return false;
+    if((!chartDry(m,x,y)&&!(m.t[y*m.w+x]!==4&&floorFurnitureReservation(m,null,x,y)))||
+      m.measuredStairs?.has(y*m.w+x))return false;
     const at=m.occ.get(y*m.w+x);
     return !at || at.kind==='roadsign' || !!(at.wander || at.tx!=null || at.returning || at.chase>0 || at.kind==='adventurer');
   }
@@ -268,7 +270,9 @@
     }
     const ferryLinks = m.ferries.map(ferry => ({ id: ferry.id,
       from: named.get(chartFerryId(ferry.id, 'from')).at, to: named.get(chartFerryId(ferry.id, 'to')).at }));
-    m.cartography = { destinations, named, ferryLinks, navigator: Navigation.create(m.w, m.h, (x, y) => chartRouteOpen(m, x, y), (x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny)) };
+    m.cartography = { destinations, named, ferryLinks, navigator: Navigation.create(m.w, m.h,
+      (x,y)=>chartRouteOpen(m,x,y),
+      (x,y,nx,ny)=>landmarkStepClear(m,x,y,nx,ny)&&!buildingFloorHit(m,null,x,y,nx,ny,Movement.radius)) };
     const signs = [];
     const streetFixtures=m.ents.filter(e=>['farmbookseller','farmnursery','farmmarket','board','stallkeep'].includes(e.kind));
     function sign(r, x, y, ids, radius, name, predicate = roads) {

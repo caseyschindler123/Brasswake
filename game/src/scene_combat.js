@@ -167,7 +167,10 @@
   function combatLunge(e,commit=false){
     if(!combatFacts(e))return false;
     if(LiveCombat.distance(P,e)<=LiveCombat.RULES.meleeRange)return true;
-    const next=LiveCombat.pathStep([P.fx,P.fy],[e.fx,e.fy],playerBlocked,{range:LiveCombat.RULES.meleeRange,maxNodes:16,visible:(x,y)=>clearSight(x,y,e.fx,e.fy)});
+    const next=LiveCombat.pathStep([P.fx,P.fy],[e.fx,e.fy],playerBlocked,{
+      range:LiveCombat.RULES.meleeRange,maxNodes:16,edgeClear:playerMovementClear,
+      visible:(x,y)=>clearSight(x,y,e.fx,e.fy)
+    });
     if(!next||Math.hypot(next[0]-e.fx,next[1]-e.fy)>LiveCombat.RULES.meleeRange||!clearSight(P.fx,P.fy,next[0],next[1]))return false;
     if(commit){clearSceneControls();P.x=P.fx=next[0];P.y=P.fy=next[1];P.path=[];P.moving=false;onTile();}
     return true;

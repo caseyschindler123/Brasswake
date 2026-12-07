@@ -225,7 +225,10 @@
           const accessible=workers.every(e=>chartSteps.some(([dx,dy])=>after.has(e.x+dx+(e.y+dy)*m.w)));
           if(after.size===before.size-cells.length&&accessible){
             b.furniture.push({p:workshopChest||'catalog',fit:[name,width,depth,height],x:x+across/2,y:y+along-.075});
-            for(const i of cells)reserved.add(i);
+            for(const i of cells){
+              reserved.add(i);
+              reserveFloorFurniture(m,b,i);
+            }
             break;
           }
           for(const i of cells)m.solid[i]=0;

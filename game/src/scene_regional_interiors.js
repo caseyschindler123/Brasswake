@@ -154,6 +154,18 @@
       b.slot==='civic'?civicGroundPurpose[b.r]:roomPurpose[b.cartographer?'cartographer':b.slot];
     const {w,h} = room;
     const original=room.furniture||[];
+    if(!venue&&b.slot==='shop'){
+      // The chest beside the counter leaves room for a foot to round the aisle corner.
+      const chest=original.find(p=>p.p.endsWith('_chest')&&p.x===4&&p.y===3);
+      if(chest)chest.x+=.16;
+    }
+    if(!venue&&b.slot==='tavern'){
+      const stool=original.find(p=>p.p.endsWith('_stool')&&p.x===3.5&&p.y===4.75);
+      if(stool){
+        stool.x=4.15;
+        stool.y=4.05;
+      }
+    }
     const cell=(x,y)=>(room.y+y)*m.w+room.x+x;
     const forbidden=new Set((room.furniture||[]).map(f=>cell(Math.floor(f.x),Math.floor(f.y))));
     for(const p of m.reserved||[]) forbidden.add(p);
@@ -305,7 +317,12 @@
           const woolDesk=b.r===3&&venue?.type==='civic'&&key==='desk';
           const use=copying||woolDesk?'copy':archivePilot&&key==='reader'?'study':tavernPilot&&key==='dining'?'empty':regionalTableUse(key,b);
           const settings=furnishingId?furnishingSettingsFor(use,furnishingId,seed+ordinal):undefined;
-          lots.push({...piece,x:sleep?.x??cx,y:sleep?.y??cy+.035,sleep,approach,cell:indices[0],cells:indices,furnishingId,copying,settings});
+          const nearBankLanding=!venue&&b.slot==='bank'&&key==='desk'&&
+            m.venueGroundLandings?.has(cell(Math.floor(cx)+1,Math.floor(cy)));
+          const turn=!venue&&b.slot==='tavern'&&key==='dining'&&[5,7].includes(b.r)?1:0;
+          lots.push({...piece,x:sleep?.x??(nearBankLanding?cx-.45:cx),y:sleep?.y??cy+.035,
+            turn,sleep,approach,cell:indices[0],cells:indices,furnishingId,copying,settings});
+          for(const i of indices)reserveFloorFurniture(m,room,i);
           break;
         }
         for(const i of indices)m.solid[i]=0;
@@ -351,7 +368,8 @@
       const id=kind==='ltable'?'dining-table':kind==='chart_counter'?'drafting-desk':'compact-table';
       const use=kind==='chart_counter'||/draft|chart/i.test(label)?'chart':
         b.slot==='tavern'||b.slot==='inn'?'dining':b.slot==='work'||b.slot==='warehouse'?'work':kind==='rtable'?'tea':'records';
-      const pose={x:item.x,y:item.y-(kind==='ltable'?.48:.36)};
+      const shallowEntry=b.slot==='guild'&&starts.some(([,y])=>y===2);
+      const pose={x:item.x,y:item.y-(kind==='ltable'?(shallowEntry?.10:.48):.36)};
       const setting=tavernPilot&&kind==='ltable'?
         [['meal',-.22,.03],['cup',.18,-.15],['plate',.37,.12]]:furnishingSettingsFor(use,id,seed+legacyTables.size);
       legacyTables.set(item,{...pose,id,use,settings:setting});

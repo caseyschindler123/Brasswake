@@ -166,7 +166,8 @@
     venueFit(b,[['rtable',11.4,5.4],['bench',12.2,5.55],['strongbox',8.15,1.5],
       ['shelf',2.5,1.7],
       ...stations.map(({key,table:[x,y]})=>['!venue_'+key,x,y])]);
-    for (const station of stations) for (const [x,y] of station.footprint) m.solid[(b.y+y)*m.w+b.x+x] = 1;
+    for(const station of stations)
+      for(const [x,y] of station.footprint)reserveFloorFurniture(m,b,(b.y+y)*m.w+b.x+x);
     for (const {key,name,dealer,facing,seats} of stations) {
       const [x,y] = dealer;
       let e;
@@ -558,7 +559,7 @@
       };
       const labels = ['Low stakes','Mid stakes','High stakes','High roller'];
       for (const [x,y] of order) {
-        for(let yy=y;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++)m.solid[yy*w+xx]=1;
+        for(let yy=y;yy<=y+1;yy++)for(let xx=x-1;xx<=x+1;xx++)reserveFloorFurniture(m,b,yy*w+xx);
         fittings.push(['!venue_poker',x+.5,y+1.75]);
       }
       const chairs = [[-2,0,'s'],[-2,1,'s'],[2,0,'l'],[2,1,'l'],[-1,2,'b'],[1,2,'b']];
@@ -600,7 +601,8 @@
     layout.forEach(([piece,x,y])=>{
       const at=venueRoomSpot(m,[x,y]);
       if (!at) return;
-      m.solid[at[1]*w+at[0]]=1;
+      if(piece==='stool')m.solid[at[1]*w+at[0]]=1;
+      else reserveFloorFurniture(m,b,at[1]*w+at[0]);
       furnishings.push([piece,at[0]+.5,at[1]+.9]);
     });
     if (type==='healer') furnishings.push(['!venue_medicine',w-1.6,1.45]);
@@ -643,13 +645,20 @@
     }
     if(upper){
       if(x===upper.stair.x&&y===upper.stair.y)return P.x!==upper.landing[0]||P.y!==upper.landing[1];
+      if(continuous&&!upper.measuredLevel&&upper.type!=='estate'){
+        const room=venueRoom(upper).blds[0],xx=x-upper.building.x,yy=y-upper.building.y;
+        // A coarse rim cell may contain floor on the inside of a surveyed wall.
+        // The continuous wall strip keeps the feet inside the painted surface.
+        if((room.regionalOutline||room.foundation?.points)&&xx>=0&&xx<room.w&&yy>=0&&yy<room.h&&
+          room.plan.tiles[yy*room.w+xx]===Buildings.WALL&&!regionalShape(room).partitionCells.has(yy*room.w+xx))return false;
+      }
       if(continuous&&upper.measuredLevel?.drum){
         const room=venueRoom(upper),xx=x-upper.building.x,yy=y-upper.building.y;
         // A sampled cell can straddle the curved perimeter. Its real wall stops
         // the circular feet. Keep the cell mask for furniture, the well and saves.
         if(xx>=0&&yy>=0&&xx<room.w&&yy<room.h&&!room.blds[0].plan.roof[yy*room.w+xx])return false;
       }
-      return venueCollision(upper,x,y).solid;
+      return venueCollision(upper,x,y).solid&&!floorFurnitureReservation(world,upper,x,y);
     }
     if(stair)return P.x!==stair.street[0]||P.y!==stair.street[1];
     return null;
@@ -761,19 +770,33 @@
     if(!v||v.r!==data.r||data.f!==v.floor)return false;
     const room=venueRoom(v), b=v.building;
     const upper=room.blds[0],{x,y}=data,flight=upper.measuredStair;
-    const shape=upper.measuredCollision||b.foundation;
-    const usable=(xx,yy)=>chartOpen(room,xx,yy)
+    const shape=upper.measuredCollision||upper.regionalOutline||upper.foundation;
+    const usable=(xx,yy)=>xx>=0&&xx<room.w&&yy>=0&&yy<room.h&&
+      (!room.solid[yy*room.w+xx]||floorFurnitureReservation(world,v,xx+b.x,yy+b.y))&&
+      !room.occ.has(yy*room.w+xx)
       &&!(flight&&xx===flight.x&&yy>=flight.y&&yy<flight.y+flight.h)
-      &&(!shape||LandmarkFootprints.footClear(shape,xx,yy,xx,yy,Movement.radius,true));
+      &&!floorSolidHit(upper,v,xx+.5,yy+.5,xx+.5,yy+.5,Movement.radius)
+      &&(!shape||LandmarkFootprints.footInside(shape,xx,yy)&&
+        LandmarkFootprints.footClear(shape,xx,yy,xx,yy,Movement.radius,true));
     let at=v.landing;
     if(Number.isInteger(x)&&Number.isInteger(y)){
       if(usable(x,y))at=[x+b.x,y+b.y];
-      else if((v.measuredLevel?.drum||b.regionalUpper)&&x>=0&&x<room.w&&y>=0&&y<room.h){
+      else if(x>=0&&x<room.w&&y>=0&&y<room.h){
         // Older saves may be on the former roof rim or a moved gallery desk.
         let best=Infinity;
-        for(let yy=0;yy<room.h;yy++)for(let xx=0;xx<room.w;xx++){
-          const distance=(xx-x)**2+(yy-y)**2;
+        const [lx,ly]=[v.landing[0]-b.x,v.landing[1]-b.y];
+        const positions=[[lx,ly]],seen=new Set([ly*room.w+lx]);
+        for(let i=0;i<positions.length;i++){
+          const [xx,yy]=positions[i],distance=(xx-x)**2+(yy-y)**2;
           if(distance<best&&usable(xx,yy)){best=distance;at=[xx+b.x,yy+b.y];}
+          for(const [dx,dy] of chartSteps){
+            const nx=xx+dx,ny=yy+dy,key=ny*room.w+nx;
+            if(seen.has(key)||!usable(nx,ny)||
+              shape&&!LandmarkFootprints.footClear(shape,xx,yy,nx,ny,Movement.radius,true)||
+              floorSolidHit(upper,v,xx+.5,yy+.5,nx+.5,ny+.5,Movement.radius))continue;
+            seen.add(key);
+            positions.push([nx,ny]);
+          }
         }
       }
     }

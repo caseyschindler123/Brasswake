@@ -145,6 +145,6 @@ const LandmarkFootprints = (() => {
     const projection=((nx-x)*dx+(ny-y)*dy)/length;
     return [dx*projection,dy*projection];
   }
-  return {compile,compileTrace,contains,clear,footInside,footClear,footSlide,traces};
+  return {compile,compileTrace,contains,clear,blockingEdge,footInside,footClear,footSlide,traces};
 })();
 if(typeof module!=='undefined')module.exports=LandmarkFootprints;

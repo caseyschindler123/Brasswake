@@ -45,6 +45,16 @@ function fixture() {
     performance:{ now:()=>time }, clamp:(n,a,b)=>Math.max(a,Math.min(b,n)), emit:s=>sounds.push(s),
     folkSprite:()=>null, architecturePiece:()=>null, worldPiece:()=>null, host:{regionName:r=>'Region '+r},
     chartOpen:(m,x,y)=>x>=0 && y>=0 && x<m.w && y<m.h && !m.solid[y*m.w+x] && !m.occ.has(y*m.w+x),
+    reserveFloorFurniture(m,room,i) {
+      m.solid[i]=1;
+      (room.furnitureReservations??=new Set()).add(i);
+    },
+    floorFurnitureReservation(m,floor,x,y) {
+      if(!floor)return false;
+      const {building:b,room}=floor;
+      return room.blds[0].furnitureReservations?.has((y-b.y)*room.w+x-b.x)||false;
+    },
+    floorSolidHit:()=>null,
     addEnt(m,e) { Object.assign(e,{fx:e.x,fy:e.y}); m.ents.push(e); m.occ.set(e.y*m.w+e.x,e); return e; },
     worldBuilding(m,b,opts) {
       b.plan=Buildings.compile({id:opts.id||'hall',x:b.x,y:b.y,w:b.w,h:b.h,diagram:opts.diagram,doors:opts.doors});
