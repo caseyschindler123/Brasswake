@@ -75,7 +75,10 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   test.setTimeout(120000);
   const errors = observeErrors(page), f = await game(page);
   await f.evaluate(() => {
-    __bw.S.sk.swords = 100;
+    const s=__bw.S;
+    s.sk.swords=100;
+    Object.assign(s.progression,{xp:CharacterLevels.table[49].totalXp,unlockedCap:55});
+    if(!CharacterLevels.view(s).ok)throw Error('Prepared swordsman has invalid progression');
     const sword = __bw.makeItem('rare', 1, 'weapon', 'swords');
     __bw.S.inv.push(sword);
     __bw.S.eq.weapon = sword.id;
@@ -131,6 +134,23 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   const store = f.locator('[data-a=bstore]').first(), id = await store.getAttribute('data-id');
   await store.click(); await f.locator('[data-a=btake][data-id="' + id + '"]').click();
   expect(await f.evaluate(id => __bw.S.inv.filter(it => it.id === id).length, id)).toBe(1);
+  const persisted=await f.evaluate(id=>{
+    if(!__bw.save())throw Error('Could not save the loot and bank checkpoint');
+    const s=__bw.S;
+    return {name:s.name,gold:s.gold,bank:s.bank.gold,xp:s.progression.xp,swords:s.sk.swords,
+      items:s.inv.filter(item=>item.id===id).length};
+  },id);
+  await page.goto('/index.html?visual_test=1');
+  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+  const slot=page.locator('[data-a=playslot]').first();
+  await expect(slot).toContainText(persisted.name);
+  await slot.click();
+  await expect(page.locator('#hud')).toContainText(persisted.name);
+  expect(await page.evaluate(id=>{
+    const s=__bw.S;
+    return {name:s.name,gold:s.gold,bank:s.bank.gold,xp:s.progression.xp,swords:s.sk.swords,
+      items:s.inv.filter(item=>item.id===id).length};
+  },id)).toEqual(persisted);
   expect(errors).toEqual([]);
 });
 
@@ -170,7 +190,11 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   await screenshot(page, info, 'fishing-result');
   await f.locator('.pk-dock [data-a=fileave]').click(); await expect(f.locator('#enc')).toBeHidden();
   await f.evaluate(() => {
-    __bw.S.gd = 12; __bw.S.sk.swords = 100;
+    __bw.S.gd = 12;
+    const s=__bw.S;
+    s.sk.swords=100;
+    Object.assign(s.progression,{xp:CharacterLevels.table[49].totalXp,unlockedCap:55});
+    if(!CharacterLevels.view(s).ok)throw Error('Prepared swordsman has invalid progression');
     const sword = __bw.makeItem('rare', 1, 'weapon', 'swords');
     __bw.S.inv.push(sword);
     __bw.S.eq.weapon = sword.id;
@@ -207,6 +231,11 @@ test('fishing, dungeon keys and chest, and dojo practice remain playable', async
   await f.locator('[data-a=dudone]').click();
   await f.evaluate(() => Scene.hop(...Scene.spots().dojo1));
   expect(await f.evaluate(() => Scene.inHall())).toBe(0);
+  expect(await f.evaluate(()=>{
+    if(!__bw.save())return false;
+    const raw=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    return !!ProgressionSnapshots.accountFrom(raw);
+  })).toBe(true);
   expect(errors).toEqual([]);
 });
 

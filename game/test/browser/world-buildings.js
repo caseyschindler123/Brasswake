@@ -448,7 +448,8 @@ test('a coastal castle keeps its physical footprint and stairs on the surface',a
         hall:b.plan.tiles[Math.floor(b.h/2)*b.w+Math.floor(b.w/2)]===Buildings.FLOOR,
         fences:!!world.estates.fences,
         doorway:[d.outside,d,d.inside].map(p=>[b.x+p.x,b.y+p.y]),
-        stairs:b.estateStairs.map(v=>({street:v.street,landing:v.landing,stair:[v.stair.x,v.stair.y]}))};
+        stairs:b.estateStairs.map(v=>({street:v.street,landing:v.landing,stair:[v.stair.x,v.stair.y],
+          westAisle:Math.floor((v.stairEdges?.[0]??v.stair.x-.5)-Movement.radius)}))};
     }
     throw Error('No qualified coastal castle fixture site');
   });
@@ -503,12 +504,15 @@ test('a coastal castle keeps its physical footprint and stairs on the surface',a
   expect(await page.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
   await walkCastle(page,[second.stair,second.street]);
   await expect.poll(()=>page.evaluate(()=>Scene.estateFloor())).toBe(1);
-  const homeAisle=first.street[0]-1;
-  await walkCastle(page,[[homeAisle,second.street[1]],[homeAisle,first.landing[1]],first.landing,
-    first.stair,first.street]);
+  // Walk around the tread and enter at the upper mouth.
+  const homeAisle=first.westAisle;
+  await walkCastle(page,[[homeAisle,second.street[1]],[homeAisle,first.landing[1]],first.landing]);
+  expect(await at(page)).toEqual(first.landing);
+  await walkCastle(page,[first.stair,first.street]);
   await expect.poll(()=>page.evaluate(()=>Scene.estateFloor())).toBe(0);
   await walkCastle(page,[[site.doorway[2][0],first.street[1]],...site.doorway.slice().reverse()]);
   await expect.poll(()=>page.evaluate(()=>Scene.estateFloor())).toBeUndefined();
+  expect(await at(page)).toEqual(site.doorway[0]);
   expect(errors).toEqual([]);
 });
 
@@ -1568,7 +1572,7 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
   await frame.waitForFunction(()=>Scene.debug().viewSettled,null,{timeout:45000});
   const compare=()=>frame.evaluate(()=>{
     Scene.pause();
-    const {P,world,draw,TS,zoom,regionalBuildingCache}=Scene.debug();
+    const {P,world,draw,TS,zoom,regionalBuildingCache,heroPaintImage}=Scene.debug();
     const parcel=world.blds.find(b=>b.x===369&&b.y===167);
     const tree=world.props.find(p=>p.kind==='tree0'&&p.x===369&&p.y===165);
     const canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
@@ -1578,7 +1582,6 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
     const [tx,ty]=pixels(Scene.projectGround(tree.x+.5,tree.y+.5));
     const y=feet-.9*Math.sqrt(1.5)*16/1.5*pixel;
     const copy=()=>g.getImageData(0,0,canvas.width,canvas.height).data;
-    const hero=new Set(Object.values(P.spr).flat(Infinity));
     const order=[],original=g.drawImage;
     __bw.ACT.charactersettings();
     const opacity=document.querySelector('#reveal-transparency'),saved=opacity.value;
@@ -1590,7 +1593,7 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
       draw();draw();
       const rebuilds=regionalBuildingCache().builds-builds;
       g.drawImage=function(image,...args){
-        if(hero.has(image))order.push('player');
+        if(image===heroPaintImage())order.push('player');
         if(image===regionalBuildingCache().roofs.get(parcel)?.image)order.push('roof');
         return original.call(this,image,...args);
       };
@@ -1625,7 +1628,7 @@ test('Bookbinder roof feathers over the player and tree without fading the rest 
   const verify=proof=>{
     expect(proof.inside).toBe(false);
     expect(proof.joins).toBe(3);
-    expect(proof.playerFirst).toBe(true);
+    expect(proof.playerFirst,JSON.stringify(proof)).toBe(true);
     expect(proof.distinctDepths).toBeGreaterThan(8);
     expect(proof.playerPixels,JSON.stringify(proof)).toBeGreaterThan(12);
     expect(proof.rootPixels,JSON.stringify(proof)).toBeGreaterThan(12);

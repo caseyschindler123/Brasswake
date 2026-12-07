@@ -337,10 +337,12 @@ module.exports = ({surface}) => {
         const home={id:'raised-home',name:'Brackwater cottage',blueprint:blueprint.id,layout:2,householdLayout:1,
           x,y,w:blueprint.w,h:blueprint.h,r:Scene.estateRegion(x,y),land:q.cells,gate:q.gate,chest:[],
           cleared:Object.fromEntries(q.objects.map(o=>[o.id,o]))};
+        __bw.S.homes.push(home);
         Scene.addHome(home);
         const b=Scene.debug().world.blds.find(b=>b.home?.id===home.id);
         const d=b.plan.doors[0],global=p=>[x+p.x,y+p.y];
         Scene.hop(...global(d.outside));
+        __bw.save();
         return {outside:global(d.outside),door:global(d),inside:global(d.inside),height:b.householdEntry.deck};
       }
       throw Error('No raised estate fixture site');
@@ -356,6 +358,11 @@ module.exports = ({surface}) => {
     await drivePath(frame,[site.door,site.outside],false);
     expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.outside);
     expect(await elevation()).toBeLessThan(site.height);
+    expect(await frame.evaluate(()=>Scene.venueState())).toBeNull();
+    expect(await frame.evaluate(()=>{
+      const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+      return account?.v===10&&account.worlds[account.world].homes.some(home=>home.id==='raised-home'&&home.layout===2);
+    })).toBe(true);
   });
   test('a legacy deed uses its street doorstep and returns through the interior exit',async({page},info)=>{
     const errors=observeErrors(page),frame=await surface(page);
@@ -374,15 +381,33 @@ module.exports = ({surface}) => {
     });
     await frame.waitForFunction(()=>Scene.debug().viewSettled);
     await screenshot(page,info,'legacy-deed-doorstep');
-    await frame.waitForFunction(()=>Scene.debug().interactionTarget?.kind==='myhome');
-    await frame.evaluate(()=>Scene.act());
-    await frame.locator('[data-a=estateenter]').click();
+    const contact=frame.locator('#world-contact');
+    await expect(contact).toHaveAccessibleName('Legacy Cottage');
+    await contact.click();
+    await frame.getByRole('button',{name:'Enter house'}).click();
     await frame.waitForFunction(()=>Scene.debug().map.estateRoom?.id==='legacy-door-proof');
     await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    const interior=await frame.evaluate(()=>{
+      const {map}=Scene.debug();
+      return {entry:map.entry,at:Scene.pos(),fittings:map.blds[0].furniture.map(item=>item.p.split('_').at(-1))};
+    });
+    expect(interior.at).toEqual(interior.entry);
+    expect(interior.fittings).toEqual(expect.arrayContaining(['chest','rtable','stool','rug','bed']));
+    const [x,y]=interior.entry, floor=[x,y-1];
+    await drivePath(frame,[floor],false);
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(floor);
+    await drivePath(frame,[interior.entry],false);
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(interior.entry);
+    await expect(contact).toHaveAccessibleName('Exit house');
     await screenshot(page,info,'legacy-deed-interior-exit');
-    await frame.waitForFunction(()=>Scene.debug().interactionTarget?.action==='leave');
-    await frame.evaluate(()=>Scene.act());
-    await expect.poll(()=>frame.evaluate(()=>Scene.pos())).toEqual(doorstep);
+    await contact.click();
+    await expect.poll(()=>frame.evaluate(()=>{
+      const {map,world}=Scene.debug();
+      const account=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+      const saved=account.worlds[account.world];
+      return {street:map===world,at:Scene.pos(),interior:saved.slots[saved.cur].interior??null,
+        era:account.era,home:saved.homes.some(home=>home.id==='legacy-door-proof')};
+    })).toEqual({street:true,at:doorstep,interior:null,era:1,home:true});
     expect(errors).toEqual([]);
   });
   test('household wall material is continuous across depth slices at native and fractional zoom',async({page},info)=>{

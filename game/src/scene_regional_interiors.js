@@ -162,6 +162,7 @@
     const groundId=venue?null:b.plan.id;
     const glowworm=groundId==='building-6-591-442';
     const turnDiningTable=groundId==='building-4-337-711'||groundId==='building-8-303-213';
+    const recessedGuildhall=groundId==='building-6-610-427'||groundId==='building-7-628-165';
     if(groundId&&b.slot==='tavern'&&groundId!=='building-3-539-767'){
       const stool=original.find(p=>p.p.endsWith('_stool')&&p.x===3.5&&p.y===4.75);
       if(stool){
@@ -227,7 +228,12 @@
     const hadBed=original.some(f=>/_bed$/.test(f.p)||/guest bed/i.test(f.fit?.[0]||''));
     const roomWide=w*h>=85 || ['tavern','inn'].includes(b.slot)&&w*h>=48;
     const tight=w<6||h<5;
-    const requested=drawingRoom?[
+    // Reuse the Glowworm guest nook's existing furniture reservations.
+    const glowwormGuest=b.plan.id==='building-6-591-442'&&venue?.floor===1;
+    const guestBed=glowwormGuest&&original.find(f=>f.p==='f6_bed'&&f.y>h/2);
+    const guestSleep=guestBed&&bedPose(Math.floor(guestBed.x),Math.floor(guestBed.y));
+    const guestBedside=guestSleep&&original.find(f=>f.p==='f6_chest'&&Math.floor(f.y)===Math.floor(guestBed.y));
+    const requested=guestBedside?[]:drawingRoom?[
       ...(hadBed?[]:['bed']), 'bedside', seed%2?'reader':'tea', 'settle', 'chest',
     ]:residence&&!tight&&w*h>=48 ?
       [...new Set([...uses,seed%3===0?'reader':'tea','chest','bench'])] : uses;
@@ -357,6 +363,10 @@
     for(const item of original){
       const kind=item.p.replace(/^f\d+_/,'');
       const label=item.fit?.[0]||item.label||'';
+      if(item===guestBedside){
+        legacyCases.set(item,{x:item.x,y:item.y-.36,settings:[['study-lantern',0,0]]});
+        continue;
+      }
       if(drawingRoom&&kind==='rtable'&&lots.some(p=>p.key==='reader'||p.key==='tea')){
         const reserved=!!m.solid[cell(Math.floor(item.x),Math.floor(item.y))];
         legacyCases.set(item,{x:item.x,y:item.y-.36,mounted:false,domestic:true,hidden:!reserved});
@@ -378,9 +388,13 @@
       const use=kind==='chart_counter'||/draft|chart/i.test(label)?'chart':
         b.slot==='tavern'||b.slot==='inn'?'dining':b.slot==='work'||b.slot==='warehouse'?'work':kind==='rtable'?'tea':'records';
       const shallowEntry=b.slot==='guild'&&starts.some(([,y])=>y===2);
-      // The dining tables flank their stair approaches, leaving the serving aisle open.
-      const pose=turnDiningTable&&kind==='ltable'?{x:2.32,y:4.80,turn:1}:
-        {x:glowworm&&kind==='rtable'?.64:item.x,y:item.y-(kind==='ltable'?(shallowEntry?.10:.48):.36)};
+      const pose={x:glowworm&&kind==='rtable'?.64:item.x,
+        y:item.y-(kind==='ltable'?(shallowEntry?.10:.48):.36)};
+      if(kind==='ltable'){
+        // Keep the serving aisles and the full widths of the recessed entrances clear.
+        if(turnDiningTable)Object.assign(pose,{x:2.32,y:4.80,turn:1});
+        if(recessedGuildhall)Object.assign(pose,{x:4.85,y:2.50});
+      }
       const setting=tavernPilot&&kind==='ltable'?
         [['meal',-.22,.03],['cup',.18,-.15],['plate',.37,.12]]:furnishingSettingsFor(use,id,seed+legacyTables.size);
       legacyTables.set(item,{...pose,id,use,settings:setting});
@@ -405,15 +419,17 @@
     // pieces in place and use the wall for the focal artwork.
     const existing=(room.furniture||[]).find(f=>/(?:_shelf|_bed|_chest|_hearth|_ltable|_cupboard|_rtable)$/.test(f.p)||
       /Guest bed|Chest|shelves|Drafting desk/.test(f.fit?.[0]||''));
-    let replacement=null, wallStorage=null;
-    if(existing&&!legacyCases.has(existing)&&!legacyTables.has(existing)&&(tight||!lots.length)){
+    let replacement=guestBedside?{source:guestBed,...regionalInteriorPiece('bed',b),
+      x:guestSleep.x,y:guestSleep.y,sleep:guestSleep}:null;
+    let wallStorage=null;
+    if(!replacement&&existing&&!legacyCases.has(existing)&&!legacyTables.has(existing)&&(tight||!lots.length)){
       const form=existing.fit?.[0]||existing.p;
       const key=/bed/i.test(form)?'bed':/_hearth/.test(form)?'hearth':
         /shelf|shelves|cupboard/.test(form)?'cabinet':/chest/i.test(form)?'chest':'desk';
       const piece=regionalInteriorPiece(key,b);
       const capacity=existing.fit?.[1]||piece.span;
       replacement={source:existing,...piece,width:Math.min(piece.width,capacity*1.46),x:existing.x,y:existing.y-.25};
-    }else if(!lots.length){
+    }else if(!replacement&&!lots.length){
       // The smallest cottage has no free furniture square. Shelving hangs
       // on its own wall bay and leaves the interior walking mask intact.
       wallStorage=roof.bays.find(s=>!s.front&&!s.door&&!s.passage&&s.length>=.74);
@@ -446,11 +462,9 @@
     }
     if(rug&&(archivePilot||tavernPilot)){
       if(tavernPilot){
-        const table=room.furniture?.find(f=>f.p==='f4_ltable');
-        if(table){
-          cover({x:table.x+.5,y:table.y-.75},1.86,2.6);
-          if(!carpets.length)cover({x:table.x+.5,y:table.y-.75},1.86,1.8);
-        }
+        const table=legacyTables.get(original.find(f=>f.p==='f4_ltable'));
+        // Tuck the supper rug around the fitted table and guest clear of the stairs and door.
+        if(table)cover({x:table.x+.65,y:table.y-.80},1.86,1.90);
       }
       for(const p of lots.filter(p=>p.key==='reader'&&p.furnishingId)){
         const count=carpets.length;

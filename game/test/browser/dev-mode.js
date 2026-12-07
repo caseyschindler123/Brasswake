@@ -31,6 +31,14 @@ module.exports={open};
 test('natural wildlife and hostile rewards survive real victories and collection',async({page},info)=>{
   test.setTimeout(120000);
   const errors=observeErrors(page);await open(page);
+  const lootRoll=.01;
+  expect(await page.evaluate(roll=>[
+    AdvancementRewards.roll('combat',2,roll),
+    AdvancementRewards.roll('combat',3,.079999),
+    AdvancementRewards.roll('combat',3,.08),
+  ],lootRoll)).toEqual([null,'retrain',null]);
+  const inventory=()=>page.evaluate(()=>({gold:__bw.S.gold,meat:__bw.S.meat||0,
+    hide:__bw.S.mats.hide||0,ids:__bw.S.inv.map(item=>item.id)}));
   let leaderPurse;
   for(const scenario of ['gull','wolf-leader','wolf-repeat','bandit','dungeon-rat']){
     await page.evaluate(async scenario=>{
@@ -51,34 +59,76 @@ test('natural wildlife and hostile rewards survive real victories and collection
       expect(await page.evaluate(()=>__bw.Combat.begin('steal'))).toBe(false);
       expect(await page.evaluate(()=>__bw.F)).toBeNull();
     }
+    const receiptBefore=await page.evaluate(()=>{
+      const orders=__bw.A.worlds[__bw.A.world].advancementOrders;
+      return {readyAt:orders?.nextReceipt?.combat||0,work:orders?.work?.combat||0};
+    });
     for(let n=0;n<20&&!await page.evaluate(()=>__bw.F?.over);n++){
       await page.waitForFunction(()=>__bw.Combat.descriptor('basic.swords').ready);
       await page.locator('#combat-bar [data-id="basic.swords"]').click();
       const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
       await page.locator('#sql').fill(await page.evaluate(()=>__bw.F.task.sql));
-      await page.evaluate(()=>{window.lootRoll=Math.random;Math.random=()=>.01;});
+      await page.evaluate(roll=>{
+        window.lootRoll=Math.random;
+        // Keep the reward draws low while giving each generated item a distinct ID.
+        Math.random=()=>{
+          window.lootDraw=(window.lootDraw||0)+1;
+          return roll+window.lootDraw/100000000;
+        };
+      },lootRoll);
       try{await page.locator('#kb [data-fn=run]').click();await page.waitForFunction(()=>__bw.F&&!__bw.F.busy);}finally{await page.evaluate(()=>{Math.random=window.lootRoll;});}
     }
     expect(await page.evaluate(()=>!!__bw.F.body)).toBe(true);
-    const result=await page.evaluate(()=>({loot:__bw.F.body.loot,gold:__bw.S.gold,meat:__bw.S.meat||0,hide:__bw.S.mats.hide||0}));
-    if(scenario==='gull'){
-      expect(result.loot).toMatchObject({gold:0,items:[],scrolls:[],mats:{}});
-      expect(result.loot.sigils).toBeUndefined();expect(result.loot.hide).toBeUndefined();
-      expect(result.loot.meat).toBeGreaterThan(0);
+    const before=await inventory();
+    const {loot,tier,elite,readyAt}=await page.evaluate(()=>({loot:__bw.F.body.loot,tier:__bw.F.r,
+      elite:!!__bw.F.inst?.elite,readyAt:__bw.A.worlds[__bw.A.world].advancementOrders?.nextReceipt?.combat||0}));
+    const gear=loot.items.filter(item=>!item.advancement);
+    const advancement=loot.items.filter(item=>item.advancement);
+    if(scenario==='wolf-leader'){
+      expect(tier).toBeGreaterThanOrEqual(3);
+      expect(elite).toBe(true);
+      expect(receiptBefore.work).toBeGreaterThanOrEqual(receiptBefore.readyAt);
+      expect(readyAt-receiptBefore.work).toBeGreaterThanOrEqual(12*60000);
+      expect(advancement).toHaveLength(1);
+      expect(advancement[0]).toMatchObject({name:'Retraining Scroll',slot:'advancement',advancement:{kind:'retrain',tier:1}});
     }else{
-      expect(result.loot.gold).toBeGreaterThan(0);
-      expect(result.loot.items).toHaveLength(scenario==='wolf-leader'?2:1);
+      expect(advancement).toEqual([]);
+      expect(readyAt).toBe(receiptBefore.readyAt);
+      if(scenario==='wolf-repeat'){
+        expect(elite).toBe(true);
+        expect(tier).toBeGreaterThanOrEqual(3);
+        expect(receiptBefore.work).toBeLessThan(receiptBefore.readyAt);
+      }
     }
-    if(scenario.startsWith('wolf-'))expect(result.loot.hide).toBe(3);
-    if(scenario==='wolf-leader')leaderPurse=result.loot.gold;
-    if(scenario==='wolf-repeat')expect(result.loot.gold).toBeLessThan(leaderPurse);
-    if(scenario==='dungeon-rat')expect(result.loot.hide).toBe(1);
+    if(scenario==='gull'){
+      expect(loot).toMatchObject({gold:0,items:[],scrolls:[],mats:{}});
+      expect(loot.sigils).toBeUndefined();expect(loot.hide).toBeUndefined();
+      expect(loot.meat).toBeGreaterThan(0);
+    }else{
+      expect(loot.gold).toBeGreaterThan(0);
+      expect(gear).toHaveLength(scenario==='wolf-leader'?2:1);
+    }
+    if(scenario.startsWith('wolf-'))expect(loot.hide).toBe(3);
+    if(scenario==='wolf-leader')leaderPurse=loot.gold;
+    if(scenario==='wolf-repeat')expect(loot.gold).toBeLessThan(leaderPurse);
+    if(scenario==='dungeon-rat')expect(loot.hide).toBe(1);
     await page.locator('[data-a=floot]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
     await expect(page.locator('[data-a=lootall]')).toBeVisible();await expect(page.locator('#toast > div')).toHaveCount(0);await screenshot(page,info,'creature-loot-'+scenario);
     await page.locator('[data-a=lootall]').click();
-    const after=await page.evaluate(()=>({gold:__bw.S.gold,meat:__bw.S.meat||0,hide:__bw.S.mats.hide||0}));
-    if(scenario==='gull')expect(after.gold-result.gold).toBe(0);else expect(after.gold-result.gold).toBeGreaterThan(0);
-    expect(after.meat-result.meat).toBe(result.loot.meat||0);expect(after.hide-result.hide).toBe(result.loot.hide||0);
+    const after=await inventory(), lootIds=loot.items.map(item=>item.id);
+    if(scenario==='gull')expect(after.gold-before.gold).toBe(0);else expect(after.gold-before.gold).toBeGreaterThan(0);
+    expect(after.meat-before.meat).toBe(loot.meat||0);expect(after.hide-before.hide).toBe(loot.hide||0);
+    expect(new Set(lootIds).size).toBe(lootIds.length);
+    expect(after.ids.filter(id=>!before.ids.includes(id)).sort()).toEqual(lootIds.sort());
+    if(scenario==='wolf-leader'){
+      const scrollId=advancement[0].id;
+      expect(after.ids.filter(id=>id===scrollId)).toHaveLength(1);
+      expect(await page.evaluate(()=>({empty:!!lootTarget.empty,left:lootTarget.loot}))).toEqual({empty:true,left:{}});
+      await page.evaluate(()=>__bw.HOST.interact(lootTarget));
+      await expect(page.locator('#toast')).toContainText('Picked clean');
+      await expect(page.locator('#sheet [data-a=lootall]')).toBeHidden();
+      expect(await inventory()).toEqual(after);
+    }
   }
   expect(errors).toEqual([]);
 });

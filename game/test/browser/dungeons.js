@@ -727,6 +727,11 @@ for(let r=1;r<=8;r++){
     await f.evaluate(({r,expedition})=>{
       const archiveArcher=expedition&&r===8;
       const s=__bw.S;
+      // A prepared veteran has level 70 unlocked and 14 tomes used before the
+      // later level-up awards overlap the combined skill entitlement.
+      Object.assign(s.progression,{
+        xp:CharacterLevels.table[68].totalXp,unlockedCap:70,combinedTomes:14,
+      });
       s.sk=archiveArcher
         ?{magery:100,archery:100,tactics:100,meditation:100,resisting:100,parrying:100,lockpicking:100}
         :{magery:100,healing:100,eval:100,meditation:100,resisting:100,inscription:100,lockpicking:100};
@@ -751,6 +756,9 @@ for(let r=1;r<=8;r++){
           }
           if(item.equipment?.enchantment?.level<4)throw Error('Endgame gear missing enhancement');
         }
+        if(AdvancementRewards.equipLevel(item,EquipmentRules.materialOf(item))>69){
+          throw Error('Prepared expedition gear is not level-eligible for '+slot);
+        }
         item.bless=1;
         s.inv.push(item);s.eq[slot]=item.id;
       }
@@ -761,17 +769,19 @@ for(let r=1;r<=8;r++){
       if(expedition){
         // Use learned support spells and a practiced shield for sustained combat.
         s.sk.healing=0;s.sk.parrying=100;
-        if(Progression.total(s)!==Progression.CAP||Progression.statTotal(s)!==Progression.STAT_CAP){
-          throw Error('Expedition fixture has invalid training totals');
-        }
         const offense=archiveArcher?['archery.bodkin','archery.knee-shot']:['magery.fireball','magery.force-wave'];
         for(const [slot,id] of ['magery.healing','magery.ward',...offense].entries()){
           Techniques.learn(__bw.S,id);
           if(!__bw.Combat.equip(id,slot).ok)throw Error('Missing expedition action '+id);
         }
       }
+      const prepared=CharacterLevels.view(s);
+      if(!prepared.ok||prepared.level!==69||prepared.skill.spent!==prepared.skill.entitlement||prepared.stat.spent!==225){
+        throw Error('Expedition fixture violates character development rules');
+      }
       window.__bwFast=true;
-      const stairs=Scene.find(e=>e.kind==='stairs'&&e.r===r);Scene.warp(stairs.x+1,stairs.y);__bw.save();
+      const stairs=Scene.find(e=>e.kind==='stairs'&&e.r===r);Scene.warp(stairs.x+1,stairs.y);
+      if(!__bw.save())throw Error('Could not save the prepared expedition');
     },{r,expedition});
     await f.waitForTimeout(250);
     await crossDoor(f,r,stats,async()=>{

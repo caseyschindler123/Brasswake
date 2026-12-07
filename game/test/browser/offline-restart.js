@@ -36,7 +36,7 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     await expect(page.locator('#title [data-offline-title]')).toHaveText(/^(Ready for offline play|Download incomplete)$/,{timeout:120000});
     expect(await page.locator('#title [data-offline-title]').textContent(),await page.locator('#title [data-offline-note]').textContent()).toBe('Ready for offline play');
     await newHero(page);await hero(page);
-    await setMagery(page,'57');
+    await setMagery(page,2);
     await page.evaluate(()=>{
       const {S}=__bw;
       const sword={id:'offline-watchman',name:'Watchman’s Arming Sword',slot:'weapon',v:28,
@@ -75,7 +75,8 @@ test('offline copy survives browser shutdown and a stopped server',async({browse
     expect(coldSwing.cache.bytes).toBeLessThanOrEqual(coldSwing.cache.budgetBytes);
     await info.attach('offline-first-illustrated-swing',{body:JSON.stringify(coldSwing),contentType:'application/json'});
     await openMagery(page);
-    await expect(page.locator('#sheet input[data-target=magery]')).toHaveValue('57');
+    await expect(page.locator('#sheet')).toContainText('38 / 45');
+    expect(await page.evaluate(()=>__bw.S.progression.correctionRemaining)).toBe(8);
     await page.locator('#sheet .sheet-x').click();
     await page.locator('#nav [data-t=ledger]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
     await page.locator('[data-a=lsub][data-s=sandbox]').click();await page.getByRole('button',{name:'Write SQL'}).click();await page.locator('#view #sql').fill('SELECT 91 AS restart_check');

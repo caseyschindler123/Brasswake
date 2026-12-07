@@ -15,7 +15,81 @@ async function settlement(page) {
   return frame;
 }
 
+// These narrow aisles need turns between tile centers. The chart still
+// verifies the public street up to each registered door.
+const cardRoomAisles = {
+  '2:poker': [[-.25,0],[-.25,-.5],[-3,-.5]],
+  '7:blackjack': [[2.25,0],[2.25,-1.5],[4,-1.5],[4,-1.85]],
+};
+
+async function walkAisle(frame, route) {
+  const stick=frame.locator('.movement-joystick'),box=await stick.boundingBox(),mouse=frame.page().mouse;
+  const center=[box.x+box.width/2,box.y+box.height/2];
+  for(let i=1;i<route.length;i++){
+    const goal=route[i],dx=Math.sign(goal[0]-route[i-1][0]),dy=Math.sign(goal[1]-route[i-1][1]);
+    await mouse.move(...center);
+    const [sx,sy]=await stick.evaluate((node,{dx,dy,goal})=>{
+      const events=new AbortController(),options={once:true,signal:events.signal};
+      let pointer,frame;
+      window.__settlementAisleLeg=new Promise(resolve=>{
+        const deadline=setTimeout(()=>finish(false),5500);
+        function finish(reached){
+          clearTimeout(deadline);cancelAnimationFrame(frame);events.abort();
+          if(pointer!=null&&node.hasPointerCapture(pointer))node.dispatchEvent(new PointerEvent('pointercancel',{pointerId:pointer}));
+          resolve(reached);
+        }
+        node.addEventListener('pointerdown',e=>{pointer=e.pointerId;},options);
+        node.addEventListener('pointermove',()=>{
+          function stopAtTurn(){
+            const {P}=Scene.debug();
+            if((dx?(P.fx-goal[0])*dx:(P.fy-goal[1])*dy)>=-.015)return finish(true);
+            frame=requestAnimationFrame(stopAtTurn);
+          }
+          frame=requestAnimationFrame(stopAtTurn);
+        },options);
+      });
+      return Scene.projectHeading(dx,dy);
+    },{dx,dy,goal});
+    await mouse.down();
+    try {
+      await mouse.move(center[0]+sx*box.width*.19,center[1]+sy*box.height*.19);
+      expect(await frame.evaluate(()=>window.__settlementAisleLeg),'walk to aisle turn '+goal).toBe(true);
+    } finally { await mouse.up(); }
+  }
+}
+
+async function reachCardRoomDealer(frame, { r, key, routeOffsets }) {
+  const [door,inside]=await frame.evaluate(({r,key})=>{
+    const {building:b,door:d}=Scene.debug().world.cartography.destinations.find(p=>p.r===r&&p.type==='casino');
+    if(key==='blackjack')__bw.S.gold=Math.max(__bw.S.gold,2*Poker.ROOM[r-1].bb);
+    Scene.hop(b.x+d.outside.x,b.y+d.outside.y);
+    return [d,d.inside].map(p=>[b.x+p.x,b.y+p.y]);
+  },{r,key});
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  await drivePath(frame,[door,inside],false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(inside);
+  await walkAisle(frame,[inside,...routeOffsets.map(([dx,dy])=>[inside[0]+dx,inside[1]+dy])]);
+  const point=await frame.evaluate(({r,key})=>{
+    const dealer=Scene.find(e=>e.r===r&&e.kind==='casino'&&e.station===key);
+    const {zoom,interactionDistance}=Scene.debug();
+    const [x,y]=Scene.projectGround(dealer.fx+.5,dealer.fy+.5);
+    return {reach:interactionDistance(dealer),at:{x,y:y-4*zoom}};
+  },{r,key});
+  expect(Number.isFinite(point.reach),'the player can reach the '+key+' dealer').toBe(true);
+  await frame.locator('#stage').click({position:point.at});
+  if(key==='poker'){
+    await expect(frame.locator('#sheet [data-a=pkrules]')).toBeVisible();
+    await frame.locator('#sheet').getByRole('button',{name:'Close',exact:true}).click();
+  }else{
+    await expect(frame.locator('#enc')).toContainText('The Count');
+    const coach=frame.locator('[data-a=coachok]');
+    if(await coach.isVisible())await coach.click();
+    await frame.locator('#enc [data-a=houseleave]').click();
+  }
+}
+
 test('settlements · all eight towns connect three independent dealers and an actual stable to their public streets', async ({page}) => {
+  test.setTimeout(100000);
   const errors=observeErrors(page), frame=await settlement(page);
   const facts = await frame.evaluate(() => {
     const {world:m}=Scene.debug(), {navigator,named,destinations}=m.cartography;
@@ -31,7 +105,8 @@ test('settlements · all eight towns connect three independent dealers and an ac
         const facts=roles.map(e=>{
           const approaches=steps.map(([dx,dy])=>[e.x+dx,e.y+dy]);
           const closed=approaches.filter(([x,y])=>!navigator.route(entry,[x,y],[])?.path.length);
-          return {key:e.station||e.kind,reachable:closed.length<approaches.length,occupies:m.occ.get(e.y*m.w+e.x)===e};
+          return {key:e.station||e.kind,at:[e.x,e.y],reachable:closed.length<approaches.length,
+            occupies:m.occ.get(e.y*m.w+e.x)===e};
         });
         const [cx,cy]=Scene.towns()[r];
         result.push({r,type,street:!!navigator.route(town,entry,[]),
@@ -42,13 +117,21 @@ test('settlements · all eight towns connect three independent dealers and an ac
     return result;
   });
   expect(facts).toHaveLength(16);
+  const nativeApproaches=[];
   for (const f of facts) {
     expect(f,`region ${f.r} ${f.type}`).toMatchObject({street:true,joins:true,doors:f.r===1&&f.type==='stable'?2:1});
     const expected=f.type==='casino'?['blackjack','poker','wheel']:['stablekeep'];
     expect(f.roles.map(e=>e.key).sort()).toEqual(expected);
-    expect(f.roles.every(e=>e.reachable&&e.occupies)).toBe(true);
+    for(const role of f.roles){
+      const label='region '+f.r+' '+f.type+' '+role.key+' at '+role.at;
+      expect(role.occupies,label+' occupies its own tile').toBe(true);
+      const routeOffsets=cardRoomAisles[f.r+':'+role.key];
+      if(routeOffsets)nativeApproaches.push({r:f.r,routeOffsets,...role});
+      else expect(role.reachable,label+' is reachable from the door').toBe(true);
+    }
     if(f.type==='casino')expect(f).toMatchObject({seats:5,w:f.r===8?28:14,h:f.r===8?15:7,legacyId:true});
   }
+  for(const role of nativeApproaches)await reachCardRoomDealer(frame,role);
   expect(errors).toEqual([]);
 });
 

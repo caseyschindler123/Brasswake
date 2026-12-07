@@ -32,7 +32,7 @@ test('exploration menus fit the action rail and the Ledger preserves a reading s
   await nav.getByRole('button',{name:'Journal'}).click();await expect(page.locator('#sheet')).toBeVisible();await page.locator('#sheet .sheet-x').click();
   await expect(nav.getByRole('button',{name:'Journal'})).toBeFocused();
   await nav.getByRole('button',{name:'Ledger'}).click();
-  await expect(view.getByRole('button',{name:'Lessons'})).toHaveAttribute('aria-pressed','true');
+  await expect(view.getByRole('button',{name:'Lessons',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(view.locator('#sql,#kb')).toHaveCount(0);
   await screenshot(page,info,'ledger-lessons');
   const sandbox=view.getByRole('button',{name:'Sandbox'}), write=view.getByRole('button',{name:'Write SQL'});
@@ -51,7 +51,7 @@ test('exploration menus fit the action rail and the Ledger preserves a reading s
   await expect(view.locator('#con-out td')).toHaveText('17');
   await view.locator('.pclose').click();await expect(page.locator('#sql,#kb')).toHaveCount(0);
   await nav.getByRole('button',{name:'Ledger'}).click();
-  await expect(view.getByRole('button',{name:'Lessons'})).toHaveAttribute('aria-pressed','true');
+  await expect(view.getByRole('button',{name:'Lessons',exact:true})).toHaveAttribute('aria-pressed','true');
 });
 test('creature nameplates stay selectable and players cross occupied actor cells',async({page},info)=>{
   const errors=observeErrors(page);await page.setViewportSize({width:844,height:390});await openDev(page);
@@ -355,6 +355,7 @@ test('an optional Hide shortcut survives a device reload beside an existing Tech
   await require('./intro-helper').skipArrival(page,'Shortcut Reader');
   await page.evaluate(()=>{
     __bw.S.sk.swords=70;
+    __bw.S.progression.xp=CharacterLevels.table[19].totalXp;
     Techniques.teach(__bw.S,1);
     if(!__bw.Combat.equip('swords.cross-cut',2).ok)throw Error('Could not prepare the existing Technique');
   });

@@ -215,14 +215,14 @@ test('battle risk · Iron Guard protects against live blows and expires on activ
   await trackEnemyBlows(f);
   await f.evaluate(() => {
     __bw.S.sk.swords = 90;
-    for (const [id] of Progression.skills) __bw.S.skillModes[id] = 'lock';
-    for (const id of Progression.stats) __bw.S.attrModes[id] = 'lock';
+    __bw.S.progression.xp = CharacterLevels.table[38].totalXp;
+    Progression.normalize(__bw.S);
     Techniques.teach(__bw.S, 5);
     if (!__bw.Combat.equip('swords.iron-guard', 0).ok) throw Error('Could not equip Iron Guard');
     Scene.combatEngage(battleRiskTarget);
     battleRiskTarget.combat.cooldown = .2;
   });
-  const progression = () => f.evaluate(() => ({ stats: { ...__bw.S.attr }, skills: { ...__bw.S.sk } }));
+  const progression = () => f.evaluate(() => ({ stats: { ...__bw.S.attr }, skills: { ...__bw.S.sk }, xp: __bw.S.progression.xp }));
   const before = await progression();
   await begin(f, 'swords.iron-guard');
   const committedAt = await f.evaluate(() => Scene.tacticalTime());

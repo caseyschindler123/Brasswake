@@ -2,7 +2,7 @@ const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
 const {skipArrival}=require('./intro-helper');
-const Worlds=require('../../src/character_worlds');
+const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 test.beforeEach(async({page})=>{await page.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:''}));});
 
 async function ready(page){await expect(page.locator('#artload')).toBeHidden({timeout:45000});}
@@ -225,27 +225,32 @@ test('free creation controls change the real turning and walking preview and per
   expect(await page.evaluate(()=>__bw.S.app)).toMatchObject({body:0,build:0,skinTone:'dark',hair:5,hc:2,beard:-1,headStyle:'m-curly',hairstyle:'gathered'});expect(errors).toEqual([]);
 });
 
-test('legacy five-slot migration and world changes keep households rewards banks and stories isolated across import and reload',async({page},info)=>{
+test('current five-slot saves keep households rewards banks and stories isolated across import and reload',async({page},info)=>{
   test.setTimeout(150000);const errors=observeErrors(page);
-  const legacy={v:8,wv:3,rev:8,main:2,cur:0,slots:Array.from({length:5},(_,i)=>({v:7,wv:3,name:'Legacy '+i,path:'warrior',look:0,tut:3,gd:-1,g:'done',hp:80,bank:{gold:10+i,items:[]}})),homes:[],codex:{legacy:1},paid:{legacy:1},djp:{m1:1},cmds:{intro:2}};
-  legacy.slots[0].app={body:0,build:1,skin:2,hair:3,beard:3,hc:1,headStyle:'m-moustache',hat:0,wear:2};
-  await page.addInitScript(value=>{if(!localStorage.getItem('worlds-seeded')){localStorage.setItem('brasswake.acct.v8',JSON.stringify(value));localStorage.setItem('worlds-seeded','yes');}},legacy);
+  const account=fixtureAccount(), world=account.worlds[0];
+  Object.assign(world,{main:2,cur:0,codex:{first:1},paid:{first:1},djp:{m1:1},cmds:{intro:2}});
+  world.slots=Array.from({length:5},(_,i)=>fixtureCharacter({name:'First World '+i,
+    bank:{gold:10+i,items:[]}}));
+  world.slots[0].app={body:0,build:1,skin:2,hair:3,beard:3,hc:1,headStyle:'m-moustache',hat:0,wear:2};
+  await page.addInitScript(value=>{
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(value));
+  },account);
   await page.goto('/index.html?visual_test=1');await ready(page);await expect(page.locator('[data-a=playslot]')).toHaveCount(5);
   await chooseWorld(page,1);await expect(page.locator('[data-a=newslot]')).toHaveCount(5);
   await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'World Two',"mage");await page.locator('[data-a=begin]').click();await skipArrival(page,'World Two');
   await page.evaluate(()=>{__bw.A.homes.push({id:'world-two-home',store:[{id:'only-world-two'}]});__bw.A.codex.second=1;__bw.A.paid.second=1;__bw.A.djp.c2=1;__bw.A.cmds.second=2;__bw.S.bank.gold=777;Scene.ents()[0].__worldTestMarker=1;__bw.save();});
   await returnCharacters(page);await chooseWorld(page,0);
   expect(await page.evaluate(()=>Scene.ents().some(e=>e.__worldTestMarker))).toBe(false);
-  expect(await page.evaluate(()=>({main:__bw.A.main,cur:__bw.A.cur,homes:__bw.A.homes,codex:__bw.A.codex,paid:__bw.A.paid,bank:__bw.A.slots[0].bank.gold}))).toEqual({main:2,cur:0,homes:[],codex:{legacy:1},paid:{legacy:1},bank:10});
+  expect(await page.evaluate(()=>({main:__bw.A.main,cur:__bw.A.cur,homes:__bw.A.homes,codex:__bw.A.codex,paid:__bw.A.paid,bank:__bw.A.slots[0].bank.gold}))).toEqual({main:2,cur:0,homes:[],codex:{first:1},paid:{first:1},bank:10});
   await chooseWorld(page,2);expect(await page.evaluate(()=>({main:__bw.A.main,homes:__bw.A.homes,paid:__bw.A.paid,cmds:__bw.A.cmds}))).toEqual({main:-1,homes:[],paid:{},cmds:{}});
   await screenshot(page,info,'three-independent-worlds');await chooseWorld(page,1);await page.locator('[data-a=playslot]').click();
   await expect(page.locator('#title')).toBeHidden();
   await page.evaluate(()=>__bw.ACT.export());const code=await page.locator('#savebox').inputValue();
-  const exported=JSON.parse(Buffer.from(code,'base64').toString('utf8'));expect(exported.v).toBe(9);expect(exported.worlds[0].slots).toHaveLength(5);expect(exported.worlds[1].homes[0].store[0].id).toBe('only-world-two');
+  const exported=JSON.parse(Buffer.from(code,'base64').toString('utf8'));expect(exported).toMatchObject({v:10,era:1});expect(exported.worlds[0].slots).toHaveLength(5);expect(exported.worlds[1].homes[0].store[0].id).toBe('only-world-two');
   await page.locator('.sheet-x').click();await page.evaluate(()=>__bw.ACT.import());await page.locator('#savebox').fill(code);await page.locator('[data-a=doimport]').click();
   await returnCharacters(page);await page.reload();await ready(page);
   expect(await page.evaluate(()=>({world:__bw.A.world,bank:__bw.A.slots[0].bank.gold,house:__bw.A.homes[0].id}))).toEqual({world:1,bank:777,house:'world-two-home'});
-  await chooseWorld(page,0);expect(await page.evaluate(()=>__bw.A.slots.map(c=>c.name))).toEqual(Array.from({length:5},(_,i)=>'Legacy '+i));
+  await chooseWorld(page,0);expect(await page.evaluate(()=>__bw.A.slots.map(c=>c.name))).toEqual(Array.from({length:5},(_,i)=>'First World '+i));
   await page.locator('[data-a=playslot]').first().click();
   await expect.poll(()=>page.evaluate(()=>{
     const saved=__bw.S.app,appearance=__bw.HOST.app(),debug=Scene.debug();
@@ -258,10 +263,21 @@ test('legacy five-slot migration and world changes keep households rewards banks
 });
 
 test('newer cloud saves normalize every world before selecting the active character',async({page})=>{
-  const cloud=Worlds.fresh();cloud.rev=100;
-  for(let i=0;i<3;i++){Worlds.select(cloud,i);cloud.cur=0;cloud.main=0;cloud.slots[0]={v:8,wv:3,name:'Cloud '+i,path:'warrior',look:0,tut:3,g:'done',gd:-1,hp:80,bank:{gold:30+i,items:[]}};cloud.codex['world'+i]=1;}
-  Worlds.select(cloud,1);
-  await page.addInitScript(remote=>{window.claude={use:async name=>name==='user'?{id:async()=> 'world-test'}:{doc:path=>({get:async()=>path.endsWith('/acct')?{exists:true,data:()=>({json:JSON.stringify(remote)})}:{exists:false},set:async()=>{}})}};},JSON.parse(JSON.stringify(cloud)));
+  const cloud=fixtureAccount();
+  cloud.rev=100;
+  cloud.world=1;
+  for(let i=0;i<3;i++){
+    const world=cloud.worlds[i];
+    world.cur=world.main=0;
+    world.slots[0]=fixtureCharacter({name:'Cloud '+i,hp:80,bank:{gold:30+i,items:[]}});
+    world.codex['world'+i]=1;
+  }
+  await page.addInitScript(remote=>{
+    const checkpoint={id:'cloud-worlds-checkpoint',json:JSON.stringify(remote),parent:null,lineage:[]};
+    const ref={get:async()=>({exists:true,data:()=>checkpoint}),set:async()=>{}};
+    const db={doc:path=>path.endsWith('/acct-progression-v1')?ref:{get:async()=>({exists:false}),set:async()=>{}}};
+    window.claude={use:async service=>service==='user'?{id:async()=> 'world-test'}:db};
+  },cloud);
   await page.goto('/index.html?visual_test=1');await ready(page);await expect(page.locator('[data-a=playslot]')).toContainText('Cloud 1');
   for(let i=0;i<3;i++){await chooseWorld(page,i);expect(await page.evaluate(()=>({name:__bw.A.slots[0].name,codex:__bw.A.codex,bank:__bw.A.slots[0].bank.gold}))).toEqual({name:'Cloud '+i,codex:{['world'+i]:1},bank:30+i});}
 });

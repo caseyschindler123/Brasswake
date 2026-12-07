@@ -215,7 +215,18 @@ const CombatController = (() => {
       if(e&&d.target==='enemy'){h.engage(e);h.reveal();}
       defensePractice=quality;f.strikes=[];
       if(d.effect==='recover'){
-        if(q>0){const before=s.mana,st=s.stamina;h.recover();s.mana=before+Math.round((s.mana-before)*q);s.stamina=st+Math.round((s.stamina-st)*q);if(s.mana>before||s.stamina>st)h.practice(skill,f.diff,quality,gains);note=`Recovered ${s.mana-before} mana and ${s.stamina-st} stamina.`;}
+        if(q>0){
+          const beforeMana=s.mana, beforeStamina=s.stamina;
+          h.recover();
+          s.mana=Math.min(h.maxMana(),beforeMana+Math.round((s.mana-beforeMana)*q));
+          s.stamina=Math.min(h.maxStamina(),beforeStamina+Math.round((s.stamina-beforeStamina)*q));
+          const manaGain=s.mana-beforeMana, staminaGain=s.stamina-beforeStamina;
+          if(manaGain>0||staminaGain>0){
+            h.practice(skill,f.diff,quality,gains);
+            h.recovered?.(manaGain,staminaGain);
+          }
+          note=`Recovered ${Math.round(manaGain*10)/10} mana and ${Math.round(staminaGain*10)/10} stamina.`;
+        }
       }else if(d.target==='self'){
         if(q>0){
           const strength=Math.min(.7,.25+(d.power||10)*.01+(d.effect==='ward'?(s.sk.inscription||0)*.002:0));protection={left:5,physical:strength*q,magic:(d.effect==='ward'?strength:.15)*q,riposte:d.effect==='riposte'?(d.power||10)/20*q:0,skill,quality,practice:quality,ward:d.effect==='ward'};note='Protection holds for five seconds of active combat.';

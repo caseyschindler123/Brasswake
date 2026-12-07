@@ -176,7 +176,7 @@ test('cargo lesson runs a real query and waits for acknowledgment',async({page},
 });
 
 for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows the live editor, pauses, replays and skips · '+layout,async({page},info)=>{
-  test.skip(layout==='desktop' ? info.project.name!=='desktop-chromium' : info.project.name!=='phone-chromium');
+  test.skip(layout==='desktop' ? info.project.name!=='desktop-chromium' : !info.project.name.startsWith('phone-'));
   test.setTimeout(210000);
   const errors=observeErrors(page);
   if(layout==='portrait')await page.setViewportSize({width:390,height:720});
@@ -198,44 +198,61 @@ for(const layout of ['landscape','portrait','desktop']) test('dojo lesson shows 
   const spar=f.locator('#fight.lesson-spar'),button=name=>spar.getByRole('button',{name,exact:true});
   const visibleStep=async name=>{
     await expect(button(name)).toBeInViewport({ratio:1});
-    await expect(spar.locator('.f-result > p').last()).toBeInViewport({ratio:1});
+    const narration=spar.locator('.f-result > p').last();
+    await expect(narration).toBeVisible();
+    // Fractional line-box rounding can crop empty space around fully visible text.
+    const textVisible=await narration.evaluate(paragraph=>{
+      const range=document.createRange();
+      range.selectNodeContents(paragraph);
+      const lines=Array.from(range.getClientRects());
+      const clips=[paragraph.parentElement.getBoundingClientRect(),
+        paragraph.closest('#fight').getBoundingClientRect(),
+        {left:0,top:0,right:innerWidth,bottom:innerHeight}];
+      return lines.length>0&&lines.every(line=>clips.every(clip=>
+        line.left>=clip.left&&line.top>=clip.top&&line.right<=clip.right&&line.bottom<=clip.bottom));
+    });
+    expect(textVisible,await narration.textContent()).toBe(true);
     expect(await spar.evaluate(panel=>panel.scrollHeight-panel.clientHeight)).toBeLessThanOrEqual(1);
   };
+  async function advanceVisibleStep(name, capture) {
+    // Inspection and screenshot I/O can outlast a playing demo step.
+    await button('Pause').click();
+    await visibleStep(name);
+    if(capture)await screenshot(page,info,capture);
+    await button('Resume').click();
+    await button(name).click();
+  }
   const attack = button('Attack');
   await expect(attack).toHaveCSS('width','56px');
   await expect(attack).toHaveCSS('height','56px');
   await expect(attack).toHaveCSS('outline-width','2px');
-  if(layout==='landscape')await screenshot(page,info,'landscape-square-attack');
   await button('Pause').click();
   await expect(attack).toBeDisabled();
   await expect(attack).toHaveCSS('height','56px');
+  if(layout==='landscape')await screenshot(page,info,'landscape-square-attack');
   await button('Resume').click();
   for(const [i,columns] of ['opening','opening, guard','*'].entries()){
     await button('Attack').click();await expect(spar.locator('[data-schema-table=openings]')).toBeVisible();
-    await visibleStep('Write');
-    if(i===0)await screenshot(page,info,layout+'-spar-inspecting-openings');
-    await button('Write').click();
+    await advanceVisibleStep('Write',i===0&&layout+'-spar-inspecting-openings');
     for(let chunk=0;chunk<3;chunk++){
-      await visibleStep('Next SQL step');
-      if(i===2&&chunk===2)await screenshot(page,info,layout+'-spar-writing-star');
-      await button('Next SQL step').click();
+      await advanceVisibleStep('Next SQL step',i===2&&chunk===2&&layout+'-spar-writing-star');
     }
     await expect(spar.locator('#sql')).toHaveValue('SELECT '+columns+' FROM openings');
-    await visibleStep('Run');
-    await button('Run').click();
+    await advanceVisibleStep('Run');
     await expect(spar.locator('th')).toHaveCount(i+1);
-    if(i===2)await screenshot(page,info,layout+'-spar-query-result');
-    await visibleStep('Watch strike');
-    await button('Watch strike').click();
-    if(i===0){
-      await f.waitForFunction(()=>Scene.ents().some(e=>e.kind==='student'&&e.react?.until>performance.now()));
-      await screenshot(page,info,layout+'-spar-contact');
-    }
+    await advanceVisibleStep('Watch strike',i===2&&layout+'-spar-query-result');
+    if(i===0)await f.waitForFunction(()=>Scene.ents().some(e=>e.kind==='student'&&e.react?.until>performance.now()));
+    if(i<2)await button('Pause').click();
     await expect(spar.locator('.f-result')).toContainText('strikes');
-    if(i<2)await button('Next turn').click();
+    if(i===0)await screenshot(page,info,layout+'-spar-contact');
+    if(i<2){
+      await button('Resume').click();
+      await button('Next turn').click();
+    }
   }
   await button('Replay').click();
   await expect(button('Attack')).toBeVisible();
+  await expect(spar).toHaveAttribute('data-spar-phase','inspect');
   await button('Skip').click();
   await expect(f.locator('#enc')).toContainText('Training dummy');
   expect(await f.evaluate(()=>({hp:__bw.S.hp,gold:__bw.S.gold}))).toEqual({hp:before.hp,gold:before.gold+25});

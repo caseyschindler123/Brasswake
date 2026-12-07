@@ -178,6 +178,18 @@ test('all eight town walks use the approved entrances and physical grade graph',
   });
   expect(proof).toEqual({count:189,failures:[],pairs:10,elevated:15,shops:6,casino:580,courtyard:false,rivalApproach:true});
   if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
+  for(const id of ['building-6-610-427','building-7-628-165']){
+    const [outside,sill,inside]=await frame.evaluate(id=>{
+      const b=Scene.debug().world.blds.find(b=>b.plan?.id===id),door=b.plan.doors[0];
+      return [door.outside,door,door.inside].map(p=>[b.x+p.x,b.y+p.y]);
+    },id);
+    await frame.evaluate(outside=>Scene.hop(...outside),outside);
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    await drivePath(frame,[sill,inside],false);
+    expect(await frame.evaluate(()=>Scene.pos()),id).toEqual(inside);
+    await drivePath(frame,[sill,outside],false);
+    expect(await frame.evaluate(()=>Scene.pos()),id).toEqual(outside);
+  }
   // Take the full Kell flight through normal input. The adjacent retaining
   // face is not an alternative path to the archive.
   await frame.evaluate(()=>Scene.hop(618,432));
@@ -463,8 +475,13 @@ test('civic upper rooms and cellars keep fitted groups clear of partitions and s
         audience:d.pieces.filter(p=>p.key==='publicBench').map(p=>[p.x,Math.floor(p.y)])});
     }
     const tavern=world.blds.find(b=>b.plan?.id==='building-4-337-711');
-    if(!tavern.interiorDressing.carpets.some(carpet=>carpet.w*carpet.h>=3.3))
-      throw Error('Waystone supper group needs a shared carpet');
+    const dressing=tavern.interiorDressing;
+    const table=dressing.legacyTables.get(tavern.furniture.find(f=>f.p==='f4_ltable'));
+    const seat=tavern.furniture.find(f=>f.p==='venue_seat');
+    const contains=(rug,object)=>object&&object.x>=rug.x&&object.x<=rug.x+rug.w&&
+      object.y>=rug.y&&object.y<=rug.y+rug.h;
+    if(!dressing.carpets.some(rug=>rug.w*rug.h>=3.3&&contains(rug,table)&&contains(rug,seat)))
+      throw Error('Waystone supper table and guest seat need a shared carpet');
     const workshops=world.blds.filter(b=>b.enter&&b.r>1&&b.slot==='work');
     for(const workshop of workshops){
       const dressing=workshop.interiorDressing;
@@ -476,10 +493,15 @@ test('civic upper rooms and cellars keep fitted groups clear of partitions and s
     }
     const guest=Scene.venues().find(v=>v.building.plan.id==='building-6-591-442'&&v.floor===1);
     if(!Scene.restoreVenue({v:1,id:guest.id,r:6,f:1}))throw Error('Cannot enter the Glowworm guest floor');
-    const guestPieces=guest.room.blds[0].interiorDressing.pieces;
-    if(!guestPieces.some(piece=>piece.key==='bed'&&piece.sleep?.wall)||
-      !guestPieces.some(piece=>piece.key==='bedside'&&piece.settings.some(([prop])=>prop==='study-lantern')))
-      throw Error('Guest floor needs a wall-backed bed and an illuminated bedside surface');
+    const guestRoom=guest.room.blds[0],guestDressing=guestRoom.interiorDressing;
+    const bed=guestDressing.replacement;
+    const bedside=[...guestDressing.legacyCases.values()].find(surface=>
+      surface.settings?.some(([prop,x,y])=>prop==='study-lantern'&&
+        BW_FURNISHINGS.placeProp('low-storage-chest',surface,'top',prop,{x,y})));
+    const wall=bed?.sleep?.wall;
+    if(!wall||bed.key!=='bed'||!bedside||Math.hypot(bed.x-bedside.x,bed.y-bedside.y)>1.4||
+      !BW_FURNISHINGS.footprint('guest-bed',bed.sleep).slice(0,2).every(([,y])=>Math.abs(y-wall.a[1]-.13)<1e-6))
+      throw Error('Guest floor needs a wall-backed bed and a supported light beside it');
     const townhouse=world.blds.find(b=>b.plan?.id==='building-8-275-158').interiorDressing;
     if(!townhouse.pieces.some(piece=>piece.key==='reader'||piece.key==='tea')||
       ![...townhouse.legacyCases.values()].some(piece=>piece.domestic))

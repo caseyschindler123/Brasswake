@@ -44,7 +44,7 @@ async function openMap(frame) {
   await dismissCoach(frame);
 }
 
-async function reopenSavedCharacter(page) {
+async function reopenSavedCharacter(page, { warmAudio = true } = {}) {
   const game=page.frames().find(frame=>frame.url().includes('visual_test=1'));
   if(!game)throw Error('Missing game frame before deliberate save reload');
   // Finish the current view and stop old-world animation before navigation.
@@ -57,7 +57,7 @@ async function reopenSavedCharacter(page) {
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
-  await warmCharacterPickerAudio(page);
+  if (warmAudio) await warmCharacterPickerAudio(page);
   await page.locator('[data-a=playslot]').first().click();
   await expect(page.locator('#title')).toBeHidden();
 }
@@ -465,46 +465,93 @@ test('a cloud replacement invalidates an open ferry ticket at the same quay', as
     Sound.setMu(false);
     const ferry = Scene.ferries()[0], [x, y] = ferry.from.at;
     const at = [[x, y + 1], [x + 1, y], [x - 1, y], [x, y - 1]].find(p =>
-      Scene.safePosition(p, 1)?.join() === p.join());
+      Scene.safePosition(p, ferry.from.r)?.join() === p.join());
     if (!at) throw Error('No safe quayside position');
-    Scene.load(at,1);
+    Scene.load(at, ferry.from.r);
     __bw.save();
-    return { id: ferry.id, at };
+    return { id: ferry.id, at, from: ferry.from.r, to: ferry.to };
   });
   await page.addInitScript(() => {
     if (location.pathname !== '/index.html') return;
-    const account = new Promise(resolve => { window.__restoreFerryAccount = resolve; });
+    const documents = new Map();
+    const accountKey = 'data/users/ferry-fixture/acct-progression-v1';
+    const db = {
+      doc: path => ({
+        get: async () => {
+          const snapshot = documents.get(path);
+          return { exists: !!snapshot, data: () => structuredClone(snapshot) };
+        },
+        set: async snapshot => { documents.set(path, structuredClone(snapshot)); },
+      }),
+    };
     window.__bwFast = true;
-    window.claude = { use: async kind => {
-      if (kind === 'user') return { id: async () => 'ferry-fixture' };
-      const json = await account;
-      return { doc: key => ({
-        get: async () => key.endsWith('/acct-progression-v1')
-          ? {exists:true,data:()=>({id:'ferry-remote-checkpoint',json})} : {exists:false},
-        set: async () => {},
-      }) };
-    } };
+    window.claude = { use: async kind => kind === 'db' ? db : { id: async () => 'ferry-fixture' } };
+    window.__ferryCloud = {
+      current: () => documents.get(accountKey),
+      fork: (base, json) => documents.set(accountKey, {
+        id: 'ferry-remote-checkpoint', parent: base, lineage: [base], json,
+      }),
+    };
   });
-  await reopenSavedCharacter(page);
-  await page.waitForTimeout(650);
-  expect(await page.evaluate(()=>Scene.pos())).toEqual(trip.at);
-  const button = await clickFerry(page, trip.id, 'from');
-  const staleTicket = await button.evaluate(el => ({ ...el.dataset }));
-  await page.evaluate(() => {
-    const remote = JSON.parse(JSON.stringify(__bw.A));
-    remote.rev += 10000;
-    const world = remote.worlds[remote.world];
-    world.slots[world.cur].name = 'Cloud Ferry Keeper';
-    window.__restoreFerryAccount(JSON.stringify(remote));
+  await reopenSavedCharacter(page, { warmAudio: false });
+  await page.waitForFunction(() => Scene.debug().viewSettled);
+  expect(await page.evaluate(() => Scene.pos())).toEqual(trip.at);
+  const board = await clickFerry(page, trip.id, 'from');
+  const staleTicket = await board.evaluate(el => ({ ...el.dataset }));
+  expect(staleTicket).toMatchObject({ route: trip.id, side: 'from' });
+
+  await expect.poll(() => page.evaluate(() => {
+    const checkpoint = window.__ferryCloud.current();
+    const device = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const meta = JSON.parse(localStorage.getItem('brasswake.acct.v10.cloud'));
+    return !!checkpoint && meta?.id === checkpoint.id && meta.baseId === checkpoint.id && meta.rev === device.rev;
+  }), { message: 'the cloud and device share a confirmed progression checkpoint' }).toBe(true);
+  const before = await page.evaluate(() => {
+    const base = window.__ferryCloud.current();
+    const remote = JSON.parse(base.json);
+    const world = remote.worlds[remote.world], slot = world.slots[world.cur];
+    const before = { uid: slot.uid, name: slot.name, gold: slot.gold, bank: slot.bank.gold };
+    remote.rev++;
+    slot.name = 'Cloud Ferry Keeper';
+    if (!ProgressionSnapshots.accountFrom(remote)) throw Error('Invalid remote progression fixture');
+    window.__ferryCloud.fork(base.id, JSON.stringify(remote));
+    __bw.S.bank.gold += 7;
+    if (!__bw.save()) throw Error('Could not save the local branch');
+    return before;
   });
   await expect(page.locator('#toast')).toContainText('Two saved versions');
-  expect(await page.locator('#hud').textContent()).not.toContain('Cloud Ferry Keeper');
-  await page.evaluate(()=>__bw.ACT.cloudchoices());
-  await page.getByRole('button',{name:'Continue account',exact:true}).click();
+  await expect(board).toBeVisible();
+  await expect(page.locator('#hud')).toContainText(before.name);
+  const state = () => page.evaluate(() => ({
+    at: Scene.pos(), r: Scene.region(), uid: __bw.S.uid, gold: __bw.S.gold, bank: __bw.S.bank.gold,
+  }));
+  const atQuay = { at: trip.at, r: trip.from, uid: before.uid, gold: before.gold, bank: before.bank };
+  expect(await state()).toEqual({ ...atQuay, bank: before.bank + 7 });
+
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByRole('button', { name: 'Choose saved version', exact: true }).click();
+  await page.getByRole('button', { name: 'Continue account', exact: true }).click();
   await expect(page.locator('#hud')).toContainText('Cloud Ferry Keeper');
   await expect(page.locator('#say')).toBeHidden();
+  expect(await state()).toEqual(atQuay);
+  await page.locator('#title [data-a=playslot]').filter({ hasText: 'Cloud Ferry Keeper' }).click();
+  await expect(page.locator('#title')).toBeHidden({ timeout: 45000 });
+  const backToWorld = page.locator('#view .pclose');
+  if (await backToWorld.isVisible()) await backToWorld.click();
+  await page.waitForFunction(() => Scene.debug().viewSettled);
+
+  const freshBoard = await clickFerry(page, trip.id, 'from');
+  const freshTicket = await freshBoard.evaluate(el => ({ ...el.dataset }));
+  expect(freshTicket).toMatchObject({ route: staleTicket.route, side: staleTicket.side });
+  expect(freshTicket.ticket).not.toBe(staleTicket.ticket);
   await page.evaluate(data => __bw.ACT.ferryboard(data), staleTicket);
-  expect(await page.evaluate(() => ({ at: Scene.pos(), r: Scene.region() }))).toEqual({ at: trip.at, r: 1 });
+  expect(await state()).toEqual(atQuay);
+  await expect(freshBoard).toBeVisible();
+  await freshBoard.click();
+  await expect.poll(state).toMatchObject({ r: trip.to.r, uid: before.uid, gold: before.gold });
+  const landed = await state();
+  expect(Math.abs(landed.at[0] - trip.to.at[0]) + Math.abs(landed.at[1] - trip.to.at[1])).toBe(1);
+  await expect(page.locator('#say')).toBeHidden();
   expect(errors).toEqual([]);
 });
 

@@ -1829,7 +1829,7 @@
       Combat.utilityCommitted(2);const pos=Scene.pos(),heavy=heavyArmor();
       ok=Sneaking.conceal(CONCEAL,{hiding:practiced,bonus:bonus('quieting'),stealth:rv('stealth'),diff:Q.diff,quality:q,heavy,x:pos[0],y:pos[1],random:rnd});
       note=ok?`You are concealed. Walk up to ${CONCEAL.steps} steps. Running or an offensive action reveals you. Observers can still detect you nearby.`:'You cannot find enough cover. Move away from watching enemies and try again.';
-    } else if(Q.work==='recover') {ok=q>0;if(ok){const mana=S.mana,stamina=S.stamina;Progression.recover(S,safeRecovery());if(S.mana>mana||S.stamina>stamina)curriculumPractical(S,'meditate');note=`Recovered ${S.mana-mana} mana and ${S.stamina-stamina} stamina.`;}else note='The query gives no useful result.';
+    } else if(Q.work==='recover') {ok=q>0;if(ok){const mana=S.mana,stamina=S.stamina;Progression.recover(S,safeRecovery());if(S.mana>mana||S.stamina>stamina)curriculumPractical(S,'meditate');note=`Recovered ${Math.round((S.mana-mana)*10)/10} mana and ${Math.round((S.stamina-stamina)*10)/10} stamina.`;}else note='The query gives no useful result.';
     } else if(Q.work==='craft') {
       const recipe=SkillCrafting.find(o.recipe);if(!recipe||!SkillCrafting.can(S,o.recipe,Q.r)){note='The materials are no longer available.';}
       else {ok=q>0&&rnd()*100<odds(practiced,Q.diff,res.grade,res.share).p;SkillCrafting.finish(S,o.recipe,Q.r,ok);if(ok)experience(S,{source:'profession',activity:'craft',tier:Q.r,opportunity:Q,skill:sid});if(ok){curriculumPractical(S,'craft',sid,o.recipe);professionOutcome(S,o.recipe,Q.historyPresentation);}note=ok?recipe.name+' crafted. '+recipe.note:'The work is spoiled. Half the materials are lost.';}
@@ -2041,7 +2041,8 @@
     credit:creditCombatHit,
     defensivePractice:(e,skill,quality)=>{const gains=[];practiceDefense(e,skill,quality,gains);if(gains.length)save();},
     engage:e=>Scene.combatEngage(e),reveal:()=>{Sneaking.reveal(CONCEAL);AMBUSH=null;},push:(e,n)=>Scene.combatPush(e,n),
-    recover:()=>{const n=Progression.recover(S,safeRecovery());if(n>0)curriculumPractical(S,'meditate');return n;},bandage:()=>Progression.bandage(S),heal,
+    recover:()=>Progression.recover(S,safeRecovery()),bandage:()=>Progression.bandage(S),heal,
+    recovered:()=>curriculumPractical(S,'meditate'),
     healed:(effect,amount)=>{if(effect==='bandage'&&amount>0)curriculumPractical(S,'bandage');},
     attack:(d,e,q,f)=>{
       if(d.effect==='lunge')Scene.combatLunge(e,true);
@@ -2433,7 +2434,18 @@
       if(effect>0){
         if(utility==='guard'){const g=BattleRules.guard({shield:!!itemById(S.eq.shield),parrying:rv('parrying'),tactics:rv('tactics')});F.defense={physical:g.physical*effect,magic:g.magic*effect,left:2,label:'Guard'};note='You guard this response and your next exchange.';}
         if(utility==='bandage'){const n=heal(Progression.bandage(S)*effect);if(n>0)curriculumPractical(S,'bandage');const g=n>0&&gain(id,F.diff,quality);if(g)gl.push(g);if(n>0)supportGains(['anatomy'],F.diff,quality,gl);note=`Bandaged ${n} health. One bandage used.`;}
-        if(utility==='recover'){const before=S.mana,st=S.stamina;Progression.recover(S);S.mana=before+Math.round((S.mana-before)*effect);S.stamina=st+Math.round((S.stamina-st)*effect);const g=(S.mana>before||S.stamina>st)&&gain(id,F.diff,quality);if(g)gl.push(g);note=`Recovered ${S.mana-before} mana and ${S.stamina-st} stamina.`;}
+        if(utility==='recover'){
+          const beforeMana=S.mana, beforeStamina=S.stamina;
+          Progression.recover(S);
+          S.mana=Math.min(maxMana(S),beforeMana+Math.round((S.mana-beforeMana)*effect));
+          S.stamina=Math.min(maxStamina(S),beforeStamina+Math.round((S.stamina-beforeStamina)*effect));
+          const manaGain=S.mana-beforeMana, staminaGain=S.stamina-beforeStamina;
+          if(manaGain>0||staminaGain>0){
+            curriculumPractical(S,'meditate');
+            const g=gain(id,F.diff,quality);if(g)gl.push(g);
+          }
+          note=`Recovered ${Math.round(manaGain*10)/10} mana and ${Math.round(staminaGain*10)/10} stamina.`;
+        }
         if(utility==='ward'){const ward=BattleRules.ward(rv('inscription'))*effect;F.defense={physical:ward,magic:ward,left:2,label:'Ward'};note=`Ward reduces this response and your next by ${Math.round(ward*100)}%.`;}
         if(utility==='healspell'){const n=heal((8+rv('magery')*.4)*effect),g=n>0&&gain(id,F.diff,quality);if(g)gl.push(g);note=`The spell restores ${n} health.`;}
         if(utility==='study'){const focus=BattleRules.study(rv(id));F.focus=Math.round(focus.accuracy*effect);F.focusPower=1+(focus.power-1)*effect;F.pierce=effect;note=`${magicFoe()?'This foe attacks with magic.':'This foe attacks physically.'} Your next attack gains ${F.focus} accuracy, ${Math.round((F.focusPower-1)*100)}% damage and armor penetration.`;}

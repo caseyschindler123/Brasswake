@@ -394,7 +394,7 @@
       ['bed',1.6,3.4],['bed',w-2,3.5],['shelf',2.1,2.2],['chest',w-2.4,bottom-1],
       ['rug',center+.5,bottom-1],['rtable',2.4,bottom-2],['stool',3.4,bottom-2],
     ]:[
-      ['chest',2.3,2.5],['rtable',w-2.5,4.5],['stool',w-3.2,4.9],['rug',center+.5,bottom-1],
+      ['chest',2.3,2.5],['rtable',w-2.5,4.5],['stool',Math.max(w-3.2,center+1),4.9],['rug',center+.5,bottom-1],
       ...(wide?[['shelf',1.8,1.9],['bench',2.2,height/2],['bench',w-2.3,height/2],
         ['rtable',center+.5,3.1],['stool',center-1.3,3.6],['stool',center+1.8,3.6]]:[['bed',1.6,4.6]]),
     ];

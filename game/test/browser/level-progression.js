@@ -155,7 +155,7 @@ async function selectWildOpponent(page,{region,templates=['b102'],isolated=false
     if(Scene.inHall()||Scene.region()!==region)Scene.load(Scene.towns()[region],region);
     const world=Scene.debug().world;
     const [px,py]=Scene.pos();
-    const enemies=world.ents.filter(e=>e.kind==='mon'&&e.r===region&&!e.dead&&!e.dying&&!e.hidden);
+    const enemies=world.ents.filter(e=>e.kind==='mon'&&e.r===region&&!e.dead&&e.dying==null&&!e.hidden);
     const hazards=isolated?enemies.filter(e=>Dungeons.combatProfile(e).hostile):[];
     const candidates=enemies.filter(e=>e.inst&&!e.inst.elite&&!e.tutorial&&!e.npcHunter&&templates.includes(e.inst.tpl))
       .filter(e=>hazards.every(h=>Math.hypot(e.x-h.x,e.y-h.y)>10))
@@ -166,17 +166,16 @@ async function selectWildOpponent(page,{region,templates=['b102'],isolated=false
         .find(([x,y])=>!world.solid[y*world.w+x]&&!world.occ.has(y*world.w+x)&&Scene.debug().movementClear(x,y,e.x,e.y));
       if(!side)continue;
       Scene.hop(...side);
-      return {id:e.id,name:e.name,danger:profile.diff,at:[e.x,e.y]};
+      // A new spawn receives its combat ID when the live controller sees it.
+      // Select this very creature before sending its identity back to the test.
+      if(!__bw.Combat.selectTarget(e))continue;
+      return {id:e.id,name:e.name,danger:profile.diff,at:[e.x,e.y],
+        lifeKey:e.lifeKey,generation:e.lifeGeneration};
     }
     return null;
   },{region,templates,isolated});
   if(!picked)return null;
-  // Fix only the target for the already-spawned foe. Actions, SQL, loot and
-  // XP still run through the ordinary visible combat controls.
-  await page.evaluate(id=>{
-    const entity=Scene.find(e=>e.id===id&&!e.dead);
-    if(!entity||!__bw.Combat.selectTarget(entity))throw Error('No live target '+id);
-  },picked.id);
+  expect(picked.id,'the real combat controller assigned a target ID').toBeTruthy();
   await expect.poll(()=>page.evaluate(()=>__bw.Combat.snapshot().target?.id)).toBe(picked.id);
   return picked;
 }
@@ -259,7 +258,8 @@ test('level progression · a fresh warrior gains the first level at the Tallypor
         return Boolean(target);
       },{message:'an isolated waterline creature is available or respawns',timeout:300000,intervals:[1000,4000]}).toBe(true);
       const state=await defeat(page,stats,target);
-      fights.push({enemy:target.name,danger:target.danger,xp:state.xp,elapsedMs:Date.now()-startedAt});
+      fights.push({enemy:target.name,danger:target.danger,lifeKey:target.lifeKey,
+        generation:target.generation,xp:state.xp,elapsedMs:Date.now()-startedAt});
       if(fights.length%10===0)console.log('Waterline after '+fights.length+' defeats: '+state.xp+' XP in '+Math.round((Date.now()-startedAt)/1000)+' seconds');
     }
   } finally {
@@ -267,7 +267,8 @@ test('level progression · a fresh warrior gains the first level at the Tallypor
     await info.attach('fresh waterline XP',{body:JSON.stringify(report,null,2),contentType:'application/json'});
   }
   expect(fights[0].xp).toBeGreaterThan(0);
-  expect(await level(page)).toMatchObject({level:2,skill:{spent:70,unspent:8},stat:{spent:120,unspent:2}});
+  expect(fights.at(-1).xp).toBe(52);
+  expect(await level(page)).toMatchObject({level:2,xp:52,skill:{spent:70,unspent:8},stat:{spent:120,unspent:2}});
   await expect(development(page)).toHaveAccessibleName(/level 2/);
   await openManual(page);
   await preview(page,'swords',2);

@@ -81,36 +81,42 @@ async function playerFlow(page, info) {
   await expect(page.locator('#nav [data-t="bag"]')).toHaveAttribute('aria-current', 'page');
   await page.locator('#nav [data-t="hero"]').click();
   await dismissCoach(page);
-  await expect(page.locator('[data-a=progressdetail][data-stat="0"]')).toHaveCount(23);
+  await expect(page.locator('#view [data-a=progressdetail][data-stat="0"]')).toHaveCount(23);
   for (const [id, name] of [['hp', 'HP'], ['mana', 'Mana'], ['stamina', 'Stamina']]) {
     await expect(page.locator(`#hud [data-resource=${id}]`).getByRole('meter', { name })).toBeVisible();
   }
-  await page.locator('[data-a=progressdetail][data-id=magery]').click();
-  await page.locator('input[data-target="magery"]').fill('55');
-  await page.locator('[data-a="progresstarget"][data-id="magery"]').click();
-  await page.locator('#sheet .sheet-x').click();
-  await page.locator('[data-a=progressdetail][data-id=inscription]').click();
-  await page.locator('[data-a="progressmode"][data-id="inscription"]').click();
-  await page.locator('[data-a="progressmode"][data-id="inscription"]').click();
-  await expect(page.locator('[data-a="progressmode"][data-id="inscription"]')).toHaveText('Locked');
-  await page.locator('#sheet .sheet-x').click();
+  const sheet = page.locator('#sheet');
+  await page.locator('#hud [data-a=progression]').click();
+  await sheet.locator('summary').filter({hasText:'Retrain'}).click();
+  await sheet.locator('[data-a=progression][data-id=creation]').click();
+  await sheet.locator('[data-a=progressdetail][data-id=magery]').click();
+  await sheet.locator('#progress-count').fill('2');
+  await sheet.getByRole('button',{name:'Reclaim',exact:true}).click();
+  await expect(sheet).toContainText('Reclaim 2 in Magery');
+  await sheet.locator('[data-a=confirmprogress]').click();
+  await sheet.locator('[data-a=progressdetail][data-id=alchemy]').click();
+  await sheet.locator('#progress-count').fill('2');
+  await sheet.getByRole('button',{name:'Invest',exact:true}).click();
+  await expect(sheet).toContainText('Invest 2 in Alchemy');
+  await sheet.locator('[data-a=confirmprogress]').click();
+  await sheet.locator('.sheet-x').click();
   await page.locator('[data-a=skilltab][data-id=stats]').click();
-  await expect(page.locator('[data-a=progressdetail][data-stat="1"]')).toHaveCount(3);
+  await expect(page.locator('#view [data-a=progressdetail][data-stat="1"]')).toHaveCount(3);
   await page.locator('[data-a=charactersettings]').click();
-  await page.locator('[data-a="export"]').click();
+  await page.locator('#view [data-a=backup]').click();
+  await sheet.locator('[data-a="export"]').click();
   const code = await page.locator('#savebox').inputValue();
   const account = JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
-  expect(account.v).toBe(9);
+  expect(account).toMatchObject({v:10,era:1});
   expect(account.worlds).toHaveLength(3);
   const world = account.worlds[account.world], character = world.slots[world.cur];
   expect(character).toMatchObject({
     name: 'Release Tester', v: 8, uid: expect.stringMatching(/\S/),
     horse: { owned: false, mounted: false },
   });
-  expect(character.skillTargets.magery).toBe(55);
-  expect(character.skillModes.inscription).toBe('lock');
+  expect(character).toMatchObject({sk:{magery:38,alchemy:32},progression:{era:1,correctionRemaining:8}});
   await page.locator('.sheet-x').click();
-  await page.locator('[data-a="import"]').click();
+  await page.locator('#view [data-a="import"]').click();
   await page.locator('#savebox').fill(code);
   await page.locator('[data-a="doimport"]').click();
   await expect(page.locator('#sheet')).toBeHidden();
@@ -126,9 +132,12 @@ async function playerFlow(page, info) {
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('[data-a="playslot"]')).toContainText('Release Tester');
-  await page.locator('[data-a="playslot"]').click();
+  await page.locator('[data-a=worldpick][aria-pressed=true]').click();
+  await expect(page.locator('#picker-load [role=status]')).toBeEmpty();
+  await page.locator('[data-a="playslot"]').press('Enter');
   await expect(page.locator('#title')).toBeHidden();
   await expect(page.locator('#hud')).toContainText('Release Tester');
+  expect(await page.evaluate(()=>({magery:__bw.S.sk.magery,alchemy:__bw.S.sk.alchemy,correction:__bw.S.progression.correctionRemaining}))).toEqual({magery:38,alchemy:32,correction:8});
   await screenshot(page, info, 'restored-character');
 }
 
