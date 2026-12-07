@@ -294,6 +294,96 @@ test('profession curriculum · a correct workbench query can fail the craft and 
   expect(errors).toEqual([]);
 });
 
+test('profession curriculum · effective mana or stamina recovery fulfills an Arcane guided job once', async ({page}) => {
+  test.setTimeout(150000);
+  const errors = observeErrors(page);
+  await boot(page);
+  const recover = page.locator('#combat-bar [data-a=combatbegin][data-id=recover]');
+  const result = page.locator('#combat-result');
+
+  async function takeJob() {
+    await openBoard(page);
+    const job = await offer(page, 'arcane', 'select', 'practical');
+    await submit(page, job.sql);
+    await expect(encounter(page)).toContainText('Query complete');
+    await leaveJob(page);
+    const project = await assignment(page);
+    expect(project).toMatchObject({profession: 'arcane', concept: 'select', earned: false});
+    return project;
+  }
+
+  async function setDeficits(mana, stamina) {
+    await page.evaluate(({mana, stamina}) => {
+      // Freeze passive recovery until the actual Recover action opens SQL.
+      Scene.pause();
+      const actor = __bw.S;
+      actor.mana = Progression.maxMana(actor) - mana;
+      actor.stamina = Progression.maxStamina(actor) - stamina;
+      __bw.render();
+    }, {mana, stamina});
+  }
+
+  async function tryRecover({mana, stamina, sql, grade, message}) {
+    await expect.poll(() => page.evaluate(() => __bw.Combat.snapshot().recovery.ready)).toBe(true);
+    await setDeficits(mana, stamina);
+    await recover.click();
+    await dismissCoach(page);
+    await page.locator('#fight #sql').fill(sql || await page.evaluate(() => __bw.F.task.sql));
+    await page.locator('#fight #kb [data-fn=run]').click();
+    await dismissCoach(page);
+    await expect(result).toContainText(message);
+    expect(await page.evaluate(() => __bw.F.res.grade)).toBe(grade);
+    expect(await page.evaluate(() => __bw.Combat.cancel())).toBe(true);
+  }
+
+  async function submitJob() {
+    await openBoard(page);
+    await book(page).locator('[data-a=curriculum][data-id=arcane]').click();
+    const handIn = book(page).getByRole('button', {name: 'Submit physical work', exact: true});
+    await handIn.click();
+    await expect(handIn).toHaveCount(0);
+    expect(await assignment(page)).toBeNull();
+  }
+
+  const staminaJob = await takeJob();
+  await setDeficits(0, 0);
+  await expect(recover).toHaveAttribute('aria-disabled', 'true');
+  expect(await page.evaluate(() => __bw.Combat.begin('recover'))).toBe(false);
+  expect(await assignment(page)).toEqual(staminaJob);
+
+  await tryRecover({mana: 0, stamina: 15.7, sql: 'SELECT -987654321', grade: 'wrong',
+    message: 'The query gives no useful effect.'});
+  expect(await assignment(page)).toEqual(staminaJob);
+  await tryRecover({mana: 0.3, stamina: 0, grade: 'correct', message: 'Recovered 0 mana and 0 stamina.'});
+  expect(await assignment(page)).toEqual(staminaJob);
+  expect((await history(page, 'select')).summary.practiced).toBe(0);
+
+  await tryRecover({mana: 0, stamina: 15.7, grade: 'correct', message: 'Recovered 0 mana and 12 stamina.'});
+  const completed = await assignment(page);
+  expect(completed).toMatchObject({key: staminaJob.key, earned: true, completedActivity: 'meditate'});
+  await tryRecover({mana: 0, stamina: 15.7, grade: 'correct', message: 'Recovered 0 mana and 12 stamina.'});
+  expect(await assignment(page)).toEqual(completed);
+  expect((await history(page, 'select')).summary.practiced).toBe(0);
+  await submitJob();
+  expect((await history(page, 'select')).summary.practiced).toBe(1);
+
+  await dismissSheet(page);
+  const manaJob = await takeJob();
+  expect(manaJob.key).not.toBe(staminaJob.key);
+  await tryRecover({mana: 15, stamina: 0, grade: 'correct', message: 'Recovered 15 mana and 0 stamina.'});
+  expect(await assignment(page)).toMatchObject({key: manaJob.key, earned: true, completedActivity: 'meditate'});
+  await submitJob();
+
+  const practiced = await history(page, 'select');
+  expect(practiced.summary.practiced).toBe(2);
+  const receipts = practiced.recent.filter(row => row.kind === 'practiced');
+  expect(receipts).toHaveLength(2);
+  for (const receipt of receipts) {
+    expect(receipt).toMatchObject({actor: uids[0], profession: 'arcane', activity: 'meditate'});
+  }
+  expect(errors).toEqual([]);
+});
+
 test('profession curriculum · a keeper teaches a worked example and records the completed lesson', async ({page}) => {
   test.setTimeout(150000);
   const errors = observeErrors(page);

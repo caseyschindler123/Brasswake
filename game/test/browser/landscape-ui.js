@@ -355,6 +355,7 @@ test('an optional Hide shortcut survives a device reload beside an existing Tech
   await require('./intro-helper').skipArrival(page,'Shortcut Reader');
   await page.evaluate(()=>{
     __bw.S.sk.swords=70;
+    __bw.S.progression.xp=CharacterLevels.table[19].totalXp;
     Techniques.teach(__bw.S,1);
     if(!__bw.Combat.equip('swords.cross-cut',2).ok)throw Error('Could not prepare the existing Technique');
   });

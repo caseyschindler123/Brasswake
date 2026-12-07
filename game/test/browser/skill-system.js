@@ -111,67 +111,81 @@ async function submit(f, surface, { sql, roll = 0, next } = {}) {
 
 const wrongSQL = 'SELECT -987654321 AS unrelated_result';
 const continueQuery = f => f.locator('#enc .q-foot [data-a=qleave]').click();
-const progressMode = (f, id) => action(f, 'progressmode', `[data-id=${id}]`);
+async function prepareBuild(f, { level, sk, attr }) {
+  await f.evaluate(({ level, sk, attr }) => {
+    const actor = __bw.S;
+    actor.progression.xp = CharacterLevels.table[level - 1].totalXp;
+    actor.sk = sk;
+    if (attr) actor.attr = attr;
+    Progression.normalize(actor);
+    const state = CharacterLevels.view(actor);
+    if (!state.ok || state.level !== level) throw Error('Invalid prepared character at level ' + level);
+  }, { level, sk, attr });
+}
 
-const progressDetail = (f, id) => action(f, 'progressdetail', `[data-id=${id}]`);
+const progressDetail = (f, id) => f.locator('#view [data-a=progressdetail][data-id=' + id + ']');
 const closeDetail = f => f.locator('#sheet .sheet-x').click();
+const allocations = f => f.evaluate(() => ({ sk: __bw.S.sk, attr: __bw.S.attr }));
+const experience = f => f.evaluate(() => __bw.S.progression.xp);
 
-async function stopAt(f, label, id, value) {
-  await f.getByRole('spinbutton', { name: label + ' stop target' }).fill(value);
-  await action(f, 'progresstarget', `[data-id=${id}]`).click();
+async function investPoint(f, id, change) {
+  await progressDetail(f, id).click();
+  const before = await allocations(f);
+  await expect(f.locator('#progress-count')).toHaveValue('1');
+  await action(f, 'progressadjust').click();
+  await expect(f.locator('#sheet')).toContainText(change);
+  expect(await allocations(f)).toEqual(before);
+  await action(f, 'confirmprogress').click();
+  await expect(f.locator('#sheet')).toContainText('Character development');
 }
 
 async function exportCode(f) {
   await f.locator('[data-a=charactersettings]').click();
   await action(f, 'export').click();
   const code = await f.locator('#savebox').inputValue();
-  await f.locator('.sheet-x').click();
+  await closeDetail(f);
   return JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
 }
 
-test('skill system · Hero controls govern actual capped fishing and survive reload and legacy import', async ({ page }, info) => {
+async function loadCode(f, account) {
+  await f.locator('[data-a=charactersettings]').click();
+  await action(f, 'import').click();
+  await f.locator('#savebox').fill(Buffer.from(JSON.stringify(account), 'utf8').toString('base64'));
+  await action(f, 'doimport').click();
+}
+
+test('skill system · invest points, fish for XP, and restore only a current save', async ({ page }, info) => {
   test.setTimeout(120000);
   const errors = observeErrors(page), f = await adventure(page);
-  await f.evaluate(() => {
-    const s = __bw.S;
-    s.sk = { swords: 80, fencing: 100, archery: 100, magery: 100, smith: 100, healing: 100, carpentry: 100, fishing: 20 };
-    s.skillModes = {}; s.skillTargets = {}; s.attrModes = {}; s.attrTargets = {};
-    s.attr = { str: 60, dex: 40, int: 40 };
-    s.skills = { select: { v: 10, t: Date.now(), n: 7 } };
-    Progression.normalize(s);
-  });
+  await prepareBuild(f, { level: 5, sk: { magery: 40, alchemy: 30, fishing: 19 }, attr: { str: 40, dex: 39, int: 40 } });
+  await f.evaluate(() => { __bw.S.skills = { select: { v: 10, t: Date.now(), n: 7 } }; });
   await tab(f, 'hero');
-  await expect(action(f, 'progressdetail', '[data-stat="0"]')).toHaveCount(23);
-  await expect(f.locator('#view .skills-overview-heading h2')).toContainText('700.0 / 700');
-  await progressDetail(f, 'swords').click();
-  await expect(progressMode(f, 'swords')).toHaveText('↑ Raise');
-  await progressMode(f, 'swords').click();
-  await expect(progressMode(f, 'swords')).toHaveText('↓ Lower');
-  await closeDetail(f);
-  await f.locator('[data-a=skilltab][data-id=stats]').click();
-  await expect(action(f, 'progressdetail', '[data-stat="1"]')).toHaveCount(3);
-  await progressDetail(f, 'str').click();
-  await progressMode(f, 'str').click();
-  await progressMode(f, 'str').click();
-  await expect(progressMode(f, 'str')).toHaveText('Locked');
-  await closeDetail(f);
-  await progressDetail(f, 'dex').click();
-  await stopAt(f, 'Dexterity', 'dex', '40.2');
-  await expect(f.getByRole('spinbutton', { name: 'Dexterity stop target' })).toHaveValue('40.2');
-  await closeDetail(f);
-  await f.locator('[data-a=skilltab][data-id=skills]').click();
-  await progressDetail(f, 'fishing').click();
-  await stopAt(f, 'Fishing', 'fishing', '20.1');
+  await expect(f.locator('#view [data-a=progressdetail][data-stat="0"]')).toHaveCount(23);
+  await expect(f.locator('#view .skills-overview-heading h2')).toContainText('89 / 104 · 15 unspent');
+  await investPoint(f, 'fishing', 'Invest 1 in Fishing');
   await screenshot(page, info, 'skill-controls');
   await closeDetail(f);
+  await expect(progressDetail(f, 'fishing').locator('span').last()).toHaveText('20');
+  await f.locator('[data-a=skilltab][data-id=stats]').click();
+  await expect(f.locator('#view [data-a=progressdetail][data-stat="1"]')).toHaveCount(3);
+  await investPoint(f, 'dex', 'Invest 1 in Dexterity');
+  await closeDetail(f);
+  await expect(progressDetail(f, 'dex').locator('span').last()).toHaveText('40');
+  const invested = await allocations(f), beforeXP = await experience(f);
+  expect(invested.sk.fishing).toBe(20);
+  expect(invested.attr.dex).toBe(40);
 
   await tab(f, 'world');
   await standBy(f, 'fish');
   await action(f, 'cast', '[data-i="2"]').click();
   const prior = await f.evaluate(() => structuredClone(__bw.S.skills));
+  const countFish = () => f.evaluate(() => Object.values(__bw.S.fishlog).reduce((sum, count) => sum + count, 0));
+  const beforeFish = await countFish();
   await submit(f, 'FI', { sql: wrongSQL, roll: .99 });
   await expect(f.locator('#enc')).toContainText('Not the answer');
-  expect(await f.evaluate(() => [__bw.S.sk.fishing, __bw.S.sk.swords, __bw.S.attr.dex])).toEqual([20, 80, 40]);
+  expect(await allocations(f)).toEqual(invested);
+  expect(await experience(f)).toBe(beforeXP);
+  expect(await countFish()).toBe(beforeFish);
   expect(await f.evaluate(() => __bw.S.skills)).toEqual(prior);
 
   await action(f, 'fiagain').click();
@@ -180,77 +194,66 @@ test('skill system · Hero controls govern actual capped fishing and survive rel
   expect(await f.evaluate(() => __bw.FI.c)).toBe(2);
   await submit(f, 'FI');
   await expect(f.locator('#enc')).toContainText('A clean cast');
-  const earned = await f.evaluate(() => ({
-    fishing: __bw.S.sk.fishing, swords: __bw.S.sk.swords, dex: __bw.S.attr.dex,
-    mode: __bw.S.skillModes.fishing, statMode: __bw.S.attrModes.dex, total: Progression.total(__bw.S),
-    techniques: __bw.FI.res.used.map(id => [id, __bw.S.skills[id].n]),
-  }));
-  expect(earned).toMatchObject({ fishing: 20.1, swords: 79.9, dex: 40.2, mode: 'lock', statMode: 'lock', total: 700 });
-  expect(earned.techniques.length).toBeGreaterThan(0);
-  for (const [id, n] of earned.techniques) expect(n).toBe((prior[id]?.n || 0) + 1);
-  await screenshot(page, info, 'at-cap-fishing');
+  expect(await countFish()).toBe(beforeFish + 1);
+  const earnedXP = await experience(f);
+  expect(earnedXP).toBeGreaterThan(beforeXP);
+  expect(await allocations(f)).toEqual(invested);
+  const concepts = await f.evaluate(() => __bw.FI.res.used.map(id => [id, __bw.S.skills[id].n]));
+  expect(concepts.length).toBeGreaterThan(0);
+  for (const [id, n] of concepts) expect(n).toBe((prior[id]?.n || 0) + 1);
+  await screenshot(page, info, 'fishing-experience');
   await f.locator('#enc .pk-dock [data-a=fileave]').click();
-  await tab(f, 'hero');
-  await progressDetail(f, 'fishing').click();
-  await expect(progressMode(f, 'fishing')).toHaveText('Locked');
-  await closeDetail(f);
+
   const exported = await exportCode(f);
   const world = exported.worlds[exported.world], active = world.slots[world.cur];
-  expect(exported.v).toBe(9);
+  expect(exported).toMatchObject({ v: 10, era: 1 });
   expect(active).toMatchObject({
-    v: 8, uid: expect.stringMatching(/\S/), horse: { owned: false, mounted: false },
-    skillModes: { fishing: 'lock', swords: 'down' }, skillTargets: { fishing: 20.1 }, attrTargets: { dex: 40.2 },
+    v: 8, uid: expect.stringMatching(/\S/), progression: { era: 1, xp: earnedXP },
+    sk: invested.sk, attr: invested.attr,
   });
 
-  // Navigate away from the visual fixture so its disposable reset does not run again.
-  await page.waitForLoadState('networkidle');
+  // Reopen the saved character via the title screen without resetting the disposable account.
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
-  await action(page, 'playslot', `[data-i="${world.cur}"]`).click();
+  await action(page, 'playslot', '[data-i="' + world.cur + '"]').click();
   await expect(page.locator('#title')).toBeHidden();
   await tab(page, 'hero');
-  await progressDetail(page, 'fishing').click();
-  await expect(progressMode(page, 'fishing')).toHaveText('Locked');
-  await closeDetail(page);
+  await expect(progressDetail(page, 'fishing').locator('span').last()).toHaveText('20');
   await page.locator('[data-a=skilltab][data-id=stats]').click();
-  await progressDetail(page, 'dex').click();
-  await expect(page.getByRole('spinbutton', { name: 'Dexterity stop target' })).toHaveValue('40.2');
+  await expect(progressDetail(page, 'dex').locator('span').last()).toHaveText('40');
+  expect(await experience(page)).toBe(earnedXP);
+
+  const legacy = { ...structuredClone(world), v: 7, rev: exported.rev + 1, at: exported.at };
+  Object.assign(legacy.slots[legacy.cur], { v: 6, name: 'Old character' });
+  delete legacy.slots[legacy.cur].progression;
+  await loadCode(page, legacy);
+  await expect(page.locator('#toast')).toContainText('Use a valid save from the current progression version.');
+  await expect(page.locator('#sheet')).toBeVisible();
+  expect(await page.evaluate(() => ({ uid: __bw.S.uid, name: __bw.S.name, xp: __bw.S.progression.xp })))
+    .toEqual({ uid: active.uid, name: active.name, xp: earnedXP });
   await closeDetail(page);
 
-  const legacy = { ...structuredClone(world), v: 7, rev: exported.rev, at: exported.at };
-  const slot = legacy.slots[legacy.cur];
-  const other = (legacy.cur + 2) % 5;
-  legacy.slots[other] = { ...structuredClone(slot), path: 'thief', name: 'Old companion', bank: { gold: 79, items: [] } };
-  for (const old of [slot, legacy.slots[other]]) {
-    old.v = 6;
-    for (const key of ['progression', 'attr', 'mana', 'stamina', 'skillModes', 'skillTargets', 'attrModes', 'attrTargets']) delete old[key];
-  }
-  await page.locator('[data-a=charactersettings]').click();
-  await action(page, 'import').click();
-  await page.locator('#savebox').fill(Buffer.from(JSON.stringify(legacy), 'utf8').toString('base64'));
-  await action(page, 'doimport').click();
+  const current = structuredClone(exported);
+  current.worlds[current.world].slots[world.cur].bank.gold = 79;
+  await loadCode(page, current);
   await expect(page.locator('#sheet')).toBeHidden();
-  const migrated = await exportCode(page);
-  expect(migrated.v).toBe(9);
-  expect(migrated.world).toBe(0);
-  const migratedWorld = migrated.worlds[migrated.world];
-  expect(migratedWorld.slots[migratedWorld.cur]).toMatchObject({
-    v: 8, uid: active.uid, horse: active.horse, sk: slot.sk, skills: slot.skills, inv: slot.inv, eq: slot.eq, bank: slot.bank,
-  });
-  expect(migratedWorld.slots[other]).toMatchObject({
-    v: 8, uid: expect.stringMatching(/\S/), horse: { owned: false, mounted: false },
-    name: 'Old companion', attr: { str: 35, dex: 60, int: 25 }, mana: 25, stamina: 60, bank: { gold: 79 },
+  await expect(page.locator('#toast')).toContainText('Game loaded');
+  const restored = await exportCode(page);
+  expect(restored.worlds[restored.world].slots[world.cur]).toMatchObject({
+    uid: active.uid, bank: { gold: 79 }, sk: invested.sk, attr: invested.attr, progression: { era: 1, xp: earnedXP },
   });
   expect(errors).toEqual([]);
 });
 
 test('skill system · a warrior bandages and spends stamina on a damaging technique', async ({ page }, info) => {
   const errors = observeErrors(page), f = await adventure(page);
+  await prepareBuild(f, {
+    level: 15, sk: { swords: 55, tactics: 34, anatomy: 25, healing: 35, parrying: 40 },
+    attr: { str: 60, dex: 60, int: 25 },
+  });
   await f.evaluate(() => {
     const s = __bw.S;
-    s.sk = { swords: 55, tactics: 34, anatomy: 25, healing: 35, parrying: 40 };
-    s.attr = { str: 60, dex: 60, int: 25 };
     s.hp = 28; s.mana = 5; s.bandages = 2;
     for (const e of Scene.ents()) {
       if (e.kind !== 'mon') continue;
@@ -268,8 +271,9 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   await f.evaluate(() => { const e = window.__skillNearby; e.combat.hp = e.combat.max = 1200; });
   const bandage = combat(f, 'supply');
   await expect(bandage).toContainText('Bandage');
-  const vitals=()=>f.evaluate(()=>({
-    hp:__bw.S.hp, healing:__bw.S.sk.healing, mana:__bw.S.mana, bandages:__bw.S.bandages, stamina:__bw.S.stamina,
+  const assigned = await allocations(f), beforeXP = await experience(f);
+  const vitals = () => f.evaluate(() => ({
+    hp: __bw.S.hp, mana: __bw.S.mana, bandages: __bw.S.bandages, stamina: __bw.S.stamina,
   }));
   const bandageAmount=()=>f.evaluate(()=>Progression.bandage(__bw.S));
   const boost=f.getByRole('button',{name:'Boost with SQL?'});
@@ -292,7 +296,8 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   await expect(f.locator('#combat-result')).toContainText('plus '+bonus+' from SQL');
   const bandaged=await vitals();
   expect(bandaged.hp).toBe(initial.hp+firstBase+bonus);
-  expect(bandaged.healing).toBeGreaterThan(initial.healing);
+  expect(await allocations(f)).toEqual(assigned);
+  expect(await experience(f)).toBe(beforeXP);
   expect(bandaged).toMatchObject({mana:initial.mana,bandages:1});
   await expect(bandage).toBeEnabled();
   const secondBase=await bandageAmount();
@@ -316,13 +321,11 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
   const before = await f.evaluate(() => __bw.S.stamina);
   const committed = await submit(f, 'F', { roll: .02 });
   expect(committed.stamina).toBe(before - 7);
-  const result = await f.evaluate(() => ({foe:__bw.F.foe.hp,
-    tactics:__bw.S.sk.tactics, tacticsFraction:__bw.S.combatFractions.tactics}));
-  expect(result.foe).toBeLessThan(1200);
-  await expect(f.locator('#combat-result')).toContainText('Cross Cut dealt ' + (1200 - result.foe) + ' damage.');
-  expect(result.tactics).toBe(34);
-  expect(result.tacticsFraction).toBeGreaterThan(0);
-  expect(result.tacticsFraction).toBeLessThan(.1);
+  const foeHP = await f.evaluate(() => __bw.F.foe.hp);
+  expect(foeHP).toBeLessThan(1200);
+  await expect(f.locator('#combat-result')).toContainText('Cross Cut dealt ' + (1200 - foeHP) + ' damage.');
+  expect(await allocations(f)).toEqual(assigned);
+  expect(await experience(f)).toBe(beforeXP);
 
   await withRoll(f, .02, async () => {
     const hp = await f.evaluate(() => {
@@ -339,7 +342,8 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
     await f.waitForFunction(() => window.__skillBlocked);
     expect(await f.evaluate(() => __bw.S.hp)).toBe(hp);
   });
-  expect(await f.evaluate(() => __bw.S.sk.parrying)).toBeGreaterThan(40);
+  expect(await allocations(f)).toEqual(assigned);
+  expect(await experience(f)).toBe(beforeXP);
   await screenshot(page, info, 'warrior-technique');
   expect(errors).toEqual([]);
 });
@@ -347,12 +351,16 @@ test('skill system · a warrior bandages and spends stamina on a damaging techni
 test('skill system · craft and install furniture, then spend a prepared scroll to cast a ward', async ({ page }, info) => {
   test.setTimeout(120000);
   const errors = observeErrors(page), f = await adventure(page);
+  await prepareBuild(f, {
+    level: 37, sk: { magery: 70, eval: 30, inscription: 32, meditation: 35, carpentry: 35, resisting: 30 },
+    attr: { str: 80, dex: 35, int: 80 },
+  });
+  const assigned = await allocations(f), beforeCraftXP = await experience(f);
   await f.evaluate(() => {
     const s = __bw.S;
     s.pages = { c1: 1 };
     s.mats[1] = 11;
-    s.sk = { magery: 70, eval: 30, inscription: 32, meditation: 35, carpentry: 35, resisting: 30 };
-    s.attr = { str: 80, dex: 35, int: 80 }; s.hp = 90; s.mana = 2; s.stamina = 5;
+    s.hp = 90; s.mana = 2; s.stamina = 5;
     s.prepared = 0; s.furniture = {};
     const [x, y] = Scene.towns()[1];
     s.homes.push({ id: 'tested-home', name: 'Workshop Cottage', r: 1, x: x + 55, y: y - 38, w: 6, h: 4,
@@ -367,6 +375,9 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
     await continueQuery(f);
   }
   expect(await f.evaluate(() => [__bw.S.mats[1], __bw.S.furniture.chest, __bw.S.prepared])).toEqual([2, 1, 1]);
+  const craftedXP = await experience(f);
+  expect(craftedXP).toBeGreaterThan(beforeCraftXP);
+  expect(await allocations(f)).toEqual(assigned);
   await standBy(f, 'myhome', { hid: 'tested-home' });
   await expect(f.locator('#sheet')).toContainText('Workshop Cottage');
   await action(f, 'installfurniture', '[data-id=chest]').click();
@@ -398,11 +409,11 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
     return { mana: __bw.S.mana, stamina: __bw.S.stamina, meditation:__bw.S.sk.meditation };
   });
   const recovered = await submit(f, 'F', { roll: .02 });
-  const meditation = await f.evaluate(() => __bw.S.sk.meditation);
   expect(recovered.mana).toBe(before.mana + Math.round(8 + before.meditation * .2 + 80 * .08));
   expect(recovered.stamina).toBe(before.stamina + 12);
   await expect(f.locator('#combat-result')).toContainText('Recovered ' + (recovered.mana - before.mana) + ' mana and 12 stamina.');
-  expect(meditation).toBeGreaterThan(35);
+  expect(await allocations(f)).toEqual(assigned);
+  expect(await experience(f)).toBe(craftedXP);
 
   // Use the real low-mana fallback for the scroll earned at the bench.
   const costs = await f.evaluate(() => {
@@ -444,27 +455,25 @@ test('skill system · craft and install furniture, then spend a prepared scroll 
   });
   await f.waitForFunction(() => Scene.tacticalTime() >= window.__skillWardExpires);
   expect(protectedDamage).toBeLessThan(await casterHit());
-  expect(await f.evaluate(() => __bw.S.sk.resisting)).toBeGreaterThan(30);
+  expect(await allocations(f)).toEqual(assigned);
+  expect(await experience(f)).toBe(craftedXP);
 
   await beginCombat(f, 'basic.magery');
   await submit(f, 'F', { roll: .02 });
-  const cast = await f.evaluate(() => ({mana:__bw.S.mana,foe:__bw.F.foe.hp,
-    eval:__bw.S.sk.eval,evalFraction:__bw.S.combatFractions.eval}));
+  const cast = await f.evaluate(() => ({ mana: __bw.S.mana, foe: __bw.F.foe.hp }));
   expect(cast.mana).toBe(costs.mana - costs.spark);
   expect(cast.foe).toBeLessThan(1200);
-  expect(cast.eval).toBe(30);
-  expect(cast.evalFraction).toBeGreaterThan(0);
-  expect(cast.evalFraction).toBeLessThan(.1);
+  expect(await allocations(f)).toEqual(assigned);
+  expect(await experience(f)).toBe(craftedXP);
   expect(errors).toEqual([]);
 });
 
 test('skill system · optional locks disarm or force through queries and can be retried after failure', async ({ page }, info) => {
   test.setTimeout(90000);
   const errors = observeErrors(page), f = await adventure(page);
-  const pair = await f.evaluate(() => {
-    __bw.S.sk.lockpicking = 30; __bw.S.sk.tactics = 30;
-    return Scene.ents().filter(e => e.kind === 'cache' && e.r === 1).map(e => e.cid);
-  });
+  await prepareBuild(f, { level: 8, sk: { magery: 40, alchemy: 30, lockpicking: 30, tactics: 30 } });
+  const beforeXP = await experience(f), assigned = await allocations(f);
+  const pair = await f.evaluate(() => Scene.ents().filter(e => e.kind === 'cache' && e.r === 1).map(e => e.cid));
   expect(pair.length).toBeGreaterThanOrEqual(2);
   const first = await standBy(f, 'cache');
   await expect(f.locator('#sheet')).toContainText('A locked container');
@@ -483,6 +492,7 @@ test('skill system · optional locks disarm or force through queries and can be 
   await expect(f.locator('#enc')).toContainText('The lock holds');
   expect(await f.evaluate(id => ({ hp: __bw.S.hp, skill: __bw.S.sk.lockpicking, looted: !!__bw.S.cache[id] }), first.id))
     .toEqual({ hp: before - 2, skill: 30, looted: false });
+  expect(await experience(f)).toBe(beforeXP);
   await continueQuery(f);
   await standBy(f, 'cache', { cid: first.id });
   await action(f, 'lockwork', '[data-kind=lock]').click();
@@ -491,7 +501,10 @@ test('skill system · optional locks disarm or force through queries and can be 
   await screenshot(page, info, 'lockpicking-result');
   await continueQuery(f);
   await expect(f.locator('#sheet')).toContainText('An old chest');
-  expect(await f.evaluate(id => !!__bw.S.cache[id] && __bw.S.sk.lockpicking > 30, first.id)).toBe(true);
+  expect(await f.evaluate(id => !!__bw.S.cache[id], first.id)).toBe(true);
+  const disarmedXP = await experience(f);
+  expect(disarmedXP).toBeGreaterThan(beforeXP);
+  expect(await allocations(f)).toEqual(assigned);
   await f.locator('#sheet [data-a=closesheet]').last().click();
 
   const {id:second}=await standBy(f,'cache');
@@ -501,16 +514,18 @@ test('skill system · optional locks disarm or force through queries and can be 
   await expect(f.locator('#enc')).toContainText('The lock gives way');
   await continueQuery(f);
   await expect(f.locator('#sheet')).toContainText('An old chest');
-  expect(await f.evaluate(id => !!__bw.S.cache[id] && __bw.S.sk.tactics > 30, second)).toBe(true);
+  expect(await f.evaluate(id => !!__bw.S.cache[id], second)).toBe(true);
+  expect(await experience(f)).toBeGreaterThan(disarmedXP);
+  expect(await allocations(f)).toEqual(assigned);
   expect(errors).toEqual([]);
 });
 
 test('skill system · SQL concealment spends steps on a real approach and running reveals the player', async ({ page }, info) => {
   const errors = observeErrors(page), f = await adventure(page);
+  await prepareBuild(f, { level: 10, sk: { magery: 40, alchemy: 30, hiding: 45, stealth: 25 } });
+  const assigned = await allocations(f), beforeXP = await experience(f);
   const route = await f.evaluate(() => {
     const { map } = Scene.debug();
-    const s = __bw.S;
-    s.sk.hiding = 45; s.sk.stealth = 25;
     if (!__bw.Combat.equip('hide', 0).ok) throw Error('Could not assign Hide');
     const dirs = [[1, 0, 's'], [-1, 0, 'l'], [0, 1, 'f'], [0, -1, 'b']];
     for (const target of map.ents) {
@@ -562,10 +577,9 @@ test('skill system · SQL concealment spends steps on a real approach and runnin
   await expect(hide.locator('.action-label')).toHaveText('Reveal');
   await expect(hide.locator('.action-meta')).toHaveText('5 steps');
   expect(await f.evaluate(() => __bw.CONCEAL.steps)).toBe(5);
-  const trained = await f.evaluate(() => __bw.S.sk.stealth);
-  expect(trained).toBeGreaterThan(25);
+  expect(await allocations(f)).toEqual(assigned);
   await f.waitForTimeout(650);
-  expect(await f.evaluate(() => __bw.S.sk.stealth)).toBe(trained);
+  expect(await f.evaluate(() => __bw.CONCEAL.steps)).toBe(5);
   await screenshot(page, info, 'stealth-step-budget');
 
   const stick = f.getByRole('group', { name: 'Movement joystick' });
@@ -595,7 +609,9 @@ test('skill system · SQL concealment spends steps on a real approach and runnin
     await expect(stick).toHaveAttribute('data-mode', 'rest');
     await expect(hide.locator('.action-label')).toHaveText('Hide');
   } finally { await page.mouse.up(); }
-  expect(await f.evaluate(() => [Scene.pos(), __bw.S.sk.stealth])).toEqual([route.cells[2], trained]);
+  expect(await f.evaluate(() => Scene.pos())).toEqual(route.cells[2]);
+  expect(await allocations(f)).toEqual(assigned);
+  expect(await experience(f)).toBe(beforeXP);
   expect(errors).toEqual([]);
 });
 
@@ -612,7 +628,7 @@ test('skill system · an unaffordable spell grants no query credit or free train
   await beginCombat(f, 'basic.magery');
   const credit = () => f.evaluate(() => ({
     stats: __bw.S.stats, streak: __bw.S.streak, best: __bw.S.best,
-    skills: __bw.S.skills, sk: __bw.S.sk, round: __bw.F.round, hp: __bw.F.foe.hp,
+    skills: __bw.S.skills, sk: __bw.S.sk, attr: __bw.S.attr, xp: __bw.S.progression.xp, round: __bw.F.round, hp: __bw.F.foe.hp,
   }));
   const before = await credit();
   const sql = await f.evaluate(() => { __bw.S.mana = 0; return __bw.F.task.sql; });
@@ -629,9 +645,9 @@ test('skill system · an unaffordable spell grants no query credit or free train
 
 test('skill system · movement pauses during boss SQL and resumes with live pursuit', async ({ page }, info) => {
   const errors = observeErrors(page), f = await adventure(page);
+  await prepareBuild(f, { level: 30, sk: { magery: 40, alchemy: 30, swords: 80 } });
   await f.evaluate(() => {
     const s = __bw.S;
-    s.sk.swords = 80;
     s.hp = __bw.maxHp();
     const sword = __bw.makeItem('common', 1, 'weapon', 'swords');
     s.inv.push(sword);
@@ -686,6 +702,9 @@ test('skill system · movement pauses during boss SQL and resumes with live purs
 });
 
 async function theftTarget(f, elite) {
+  await prepareBuild(f, {
+    level: 50, sk: { magery: 40, alchemy: 30, stealing: 40, hiding: 40, swords: 100, fencing: 100 },
+  });
   await f.evaluate(elite=>{
     for(const target of Scene.ents()) if(target.kind==='mon') target.agg=false;
     for(const target of Scene.ents().filter(e=>e.kind==='mon'&&e.r===1&&!e.inst.lair&&e.inst.tpl[0]==='b'&&CreatureLoot.carries(e))) {
@@ -695,7 +714,6 @@ async function theftTarget(f, elite) {
       target.combatConfig=undefined;
     }
     __bw.S.pages={h1:1};
-    Object.assign(__bw.S.sk,{stealing:40,hiding:40,swords:100,fencing:100});
     const sword=__bw.makeItem('rare',1,'weapon','swords');
     __bw.S.inv.push(sword);__bw.S.eq.weapon=sword.id;
   },elite);
@@ -837,33 +855,62 @@ test('skill system · a failed ordinary theft starts live pursuit after closing 
   expect(errors).toEqual([]);
 });
 
-test('skill system · an old cloud account cannot replace a live era-1 fight', async ({page})=>{
-  await page.addInitScript(()=>{
-    const snapshots=new Map();
-    window.cloudSkillReads=[];
-    window.claude={use:async kind=>kind==='db'?await new Promise(resolve=>{window.__provideSkillCloud=()=>resolve({
-      doc:path=>({get:async()=>{window.cloudSkillReads.push(path);const data=path.endsWith('/acct')?{json:JSON.stringify(window.__skillRemote)}:snapshots.get(path);return {exists:!!data,data:()=>data};},set:async data=>{snapshots.set(path,data);}}),
-    });}):{id:async()=>'skill-cloud-fixture'}};
+test('skill system · an old cloud account cannot replace a live era-1 fight', async ({ page }) => {
+  await page.addInitScript(() => {
+    const snapshots = new Map();
+    window.cloudSkillReads = [];
+    window.cloudSkillCheckpoint = () => snapshots.get('data/users/skill-cloud-fixture/acct-progression-v1');
+    const db = {
+      doc: path => ({
+        get: async () => {
+          window.cloudSkillReads.push(path);
+          const data = path.endsWith('/acct') && window.__skillRemote
+            ? { json: JSON.stringify(window.__skillRemote) }
+            : snapshots.get(path);
+          return { exists: !!data, data: () => data };
+        },
+        set: async data => { snapshots.set(path, data); },
+      }),
+    };
+    window.claude = { use: async kind => kind === 'db' ? db : { id: async () => 'skill-cloud-fixture' } };
   });
-  const errors=observeErrors(page),f=await adventure(page);
-  await f.evaluate(()=>{
-    __bw.S.pages={a1:1};
-    const sword=__bw.makeItem('common',1,'weapon','swords');
-    __bw.S.inv.push(sword);__bw.S.eq.weapon=sword.id;
+  const errors = observeErrors(page), f = await adventure(page);
+  const active = await f.evaluate(() => {
+    __bw.S.pages = { a1: 1 };
+    const sword = __bw.makeItem('common', 1, 'weapon', 'swords');
+    __bw.S.inv.push(sword);
+    __bw.S.eq.weapon = sword.id;
     __bw.save();
-    const stored=JSON.parse(localStorage.getItem('brasswake.acct.v10'));
-    const raw=stored.worlds[stored.world];
-    window.__skillRemote={...raw,v:7,rev:stored.rev+10000,at:stored.at};
-    window.__skillRemote.slots[raw.cur].bank.gold=321;
+    const stored = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
+    const world = stored.worlds[stored.world];
+    window.__skillRemote = { ...world, v: 7, rev: stored.rev + 10000, at: stored.at };
+    window.__skillRemote.slots[world.cur].bank.gold = 321;
+    return { uid: __bw.S.uid, gold: __bw.S.bank.gold };
   });
-  await standBy(f,'mon');
-  await beginCombat(f,'basic.swords');
-  const sql=await f.evaluate(()=>__bw.F.task.sql);
+  await standBy(f, 'mon');
+  await beginCombat(f, 'basic.swords');
+  const sql = await f.evaluate(() => __bw.F.task.sql);
   await f.locator('#sql').fill(sql);
-  await f.evaluate(()=>window.__provideSkillCloud());
-  await f.waitForFunction(()=>window.cloudSkillReads.some(path=>path.includes('acct-progression-v1')));
+
+  const revision = await f.evaluate(() => {
+    __bw.save();
+    return __bw.A.rev;
+  });
+  const cloudSlot = () => f.evaluate(rev => {
+    const checkpoint = window.cloudSkillCheckpoint();
+    if (!checkpoint) return null;
+    const account = JSON.parse(checkpoint.json);
+    if (account.rev < rev) return null;
+    const world = account.worlds[account.world];
+    const slot = world.slots[world.cur];
+    return { v: account.v, uid: slot.uid, gold: slot.bank.gold };
+  }, revision);
+  await expect.poll(cloudSlot).toEqual({ v: 10, ...active });
   await expect(f.locator('#fight')).toBeVisible();
   await expect(f.locator('#sql')).toHaveValue(sql);
-  expect(await f.evaluate(()=>({v:__bw.A.v,foreign:__bw.S.bank.gold===321,legacy:window.cloudSkillReads.some(path=>path.endsWith('/acct'))}))).toEqual({v:10,foreign:false,legacy:false});
+  expect(await f.evaluate(() => ({
+    v: __bw.A.v, uid: __bw.S.uid, gold: __bw.S.bank.gold,
+    legacyRead: window.cloudSkillReads.some(path => path.endsWith('/acct')),
+  }))).toEqual({ v: 10, ...active, legacyRead: false });
   expect(errors).toEqual([]);
 });

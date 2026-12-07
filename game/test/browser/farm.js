@@ -466,8 +466,16 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   expect((await state(page)).sightings.hart.attempt).toBeUndefined();
   await page.locator('#hud [data-a=progression]').click();
   await open(page).locator('[data-a=progressdetail][data-id=taming]').click();
+  const points=()=>page.evaluate(()=>({
+    rank:__bw.S.sk.taming,unspent:CharacterLevels.view(__bw.S).skill.unspent
+  }));
+  const beforeInvest=await points();
   await click(page,'Invest');
+  await expect(open(page)).toContainText('Invest 1 in Animal Taming');
+  expect(await points()).toEqual(beforeInvest);
+  await click(page,'Confirm');
   await expect(open(page)).toContainText('Animal Taming · 30');
+  expect(await points()).toEqual({rank:30,unspent:beforeInvest.unspent-1});
   await open(page).locator('.sheet-x').click();
   await talk();await click(page,'Offer Dusk clover sprig');await tame();
   await page.locator('#sql').fill('SELECT 1');

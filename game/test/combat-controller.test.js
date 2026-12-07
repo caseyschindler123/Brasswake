@@ -225,3 +225,27 @@ test('Steal follows only the explicit selection and verifies reach, visibility a
   assert.equal(c.begin('steal'),false);assert.equal(attempts.length,1);
   replace();assert.equal(c.begin('steal'),false);
 });
+
+test('Recover reports only effective post-query gains and displays clean amounts',()=>{
+  const cases=[
+    {mana:100,stamina:75.2,power:1,gains:[[0,12]],note:'Recovered 0 mana and 12 stamina.'},
+    {mana:100,stamina:99,power:.25,gains:[],note:'Recovered 0 mana and 0 stamina.'},
+    {mana:80,stamina:100,power:1,gains:[[20,0]],note:'Recovered 20 mana and 0 stamina.'},
+    {mana:80,stamina:70,power:0,gains:[],note:'The query gives no useful effect.'},
+  ];
+  for(const row of cases){
+    const x=setup(), gains=[];
+    Object.assign(x.s,{mana:row.mana,stamina:row.stamina});
+    const restoreMana=x.host.recover;
+    x.host.recover=()=>{
+      restoreMana();
+      x.s.stamina=Math.min(100,x.s.stamina+12);
+    };
+    x.host.recovered=(mana,stamina)=>gains.push([mana,stamina]);
+    assert.equal(x.c.begin('recover'),true);
+    x.f.queryPower=row.power;
+    x.c.resolve(x.f,{ok:row.power===1,quality:row.power});
+    assert.deepEqual(gains,row.gains);
+    assert.equal(x.f.pline,row.note);
+  }
+});

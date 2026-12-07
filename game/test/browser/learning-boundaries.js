@@ -225,7 +225,7 @@ test('first-day boundaries · Recover requires a resource deficit and restores m
   await page.locator('#fight #sql').fill(task.sql);
   await page.locator('#kb [data-fn="run"]').evaluate(button => {
     const read = () => ({ meditation: __bw.S.sk.meditation, mana: __bw.S.mana, stamina: __bw.S.stamina,
-      q: __bw.S.stats.q, ok: __bw.S.stats.ok, sqlPractice: Object.values(__bw.S.skills).reduce((n, s) => n + (s.n || 0), 0) });
+      xp: __bw.S.progression.xp, q: __bw.S.stats.q, ok: __bw.S.stats.ok, sqlPractice: Object.values(__bw.S.skills).reduce((n, s) => n + (s.n || 0), 0) });
     // The keyboard commits on pointerdown and can replace its Run button before
     // click. Observe the real handler synchronously; do not substitute a result.
     const run = __bw.ACT.run;
@@ -244,14 +244,15 @@ test('first-day boundaries · Recover requires a resource deficit and restores m
   expect(result.before.stamina).toBe(deficit);
   expect(result.after.mana).toBe(before.mana);
   expect(result.after.stamina).toBe(deficit + 12);
-  expect(result.after.meditation).toBeGreaterThan(before.meditation);
+  expect(result.after.meditation).toBe(before.meditation);
+  expect(result.after.xp).toBe(result.before.xp);
   expect(result.after.q).toBe(result.before.q + 1);
   expect(result.after.ok).toBe(result.before.ok + 1);
   expect(result.after.sqlPractice).toBeGreaterThan(result.before.sqlPractice);
   await expect(page.locator('#combat-result')).toContainText('Recovered 0 mana and 12 stamina.');
   await page.locator('[data-a="combatdetails"]').click();
-  await expect(sheet(page).locator('.practice-gains')).toContainText('Meditation');
-  await expect(sheet(page).locator('.practice-gains')).toContainText(/\d+\.\d → \d+\.\d \(\+\d+\.\d\)/);
+  await expect(sheet(page).getByRole('heading', { name: 'Last action' })).toBeVisible();
+  await expect(sheet(page).getByRole('region', { name: 'Practice results' })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

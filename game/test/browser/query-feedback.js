@@ -30,7 +30,10 @@ async function fixture(page, tpl = 'b101', fast = false, options = {}) {
   await f.evaluate(({ tpl, fast, theft, withTip, family }) => {
     Sound.setMu(false); window.__bwFast = fast;
     const s = __bw.S; s.tut = 2; s.gd = 99; s.pages = { a1: 1 }; s.hp = __bw.maxHp();
-    const sword=__bw.makeItem('common',1,'weapon','swords');s.inv.push(sword);s.eq.weapon=sword.id;s.sk.swords=60;
+    const sword=__bw.makeItem('common',1,'weapon','swords');s.inv.push(sword);s.eq.weapon=sword.id;
+    s.sk.swords=60;
+    s.progression.xp=CharacterLevels.table[9].totalXp;
+    Progression.normalize(s);
     const {world}=Scene.debug();
     const adjacent=e=>[[1,0],[-1,0],[0,-1],[0,1]]
       .map(([dx,dy])=>[e.x+dx,e.y+dy]).find(([x,y])=>{
@@ -194,8 +197,9 @@ test('query feedback · damage scales with result progress and wrong attacks can
   const errors = observeErrors(page), f = await fixture(page, 'b101', true);
   await f.evaluate(() => {
     __bw.F.ent.combat.hp=__bw.F.ent.combat.max=__bw.F.foe.hp=__bw.F.foe.max=10000; __bw.F.ent.combat.profile.attackTime=100;
-    for (const [id] of Progression.skills) __bw.S.skillModes[id] = 'lock';
   });
+  const progression = () => f.evaluate(() => ({skills:{...__bw.S.sk},stats:{...__bw.S.attr},xp:__bw.S.progression.xp}));
+  const beforeProgression = await progression();
   const damage = [];
   for (const kind of ['full', 'half', 'wrong']) {
     if (kind !== 'full') await next(f, { needsMultiRowLimit: kind === 'half' });
@@ -209,6 +213,7 @@ test('query feedback · damage scales with result progress and wrong attacks can
   expect(Math.abs(damage[1].dealt - damage[0].dealt * damage[1].power)).toBeLessThanOrEqual(2);
   expect(damage[1].dealt).toBeLessThan(damage[0].dealt);
   expect(damage[2]).toEqual({ dealt: 0, power: 0, grade: 'wrong' });
+  expect(await progression()).toEqual(beforeProgression);
   await details(f);await expect(f.locator('.query-feedback:visible')).toContainText('No useful effect');
   await screenshot(page, info, 'query-zero-power');
   expect(errors).toEqual([]);
