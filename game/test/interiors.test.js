@@ -55,6 +55,7 @@ function fixture() {
       return room.blds[0].furnitureReservations?.has((y-b.y)*room.w+x-b.x)||false;
     },
     floorSolidHit:()=>null,
+    buildingFloorHit:()=>null,
     addEnt(m,e) { Object.assign(e,{fx:e.x,fy:e.y}); m.ents.push(e); m.occ.set(e.y*m.w+e.x,e); return e; },
     worldBuilding(m,b,opts) {
       b.plan=Buildings.compile({id:opts.id||'hall',x:b.x,y:b.y,w:b.w,h:b.h,diagram:opts.diagram,doors:opts.doors});
