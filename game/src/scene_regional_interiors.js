@@ -159,12 +159,19 @@
       const chest=original.find(p=>p.p.endsWith('_chest')&&p.x===4&&p.y===3);
       if(chest)chest.x+=.16;
     }
-    if(!venue&&b.slot==='tavern'){
+    const groundId=venue?null:b.plan.id;
+    const glowworm=groundId==='building-6-591-442';
+    const turnDiningTable=groundId==='building-4-337-711'||groundId==='building-8-303-213';
+    if(groundId&&b.slot==='tavern'&&groundId!=='building-3-539-767'){
       const stool=original.find(p=>p.p.endsWith('_stool')&&p.x===3.5&&p.y===4.75);
       if(stool){
         stool.x=4.15;
         stool.y=4.05;
       }
+    }
+    if(glowworm){
+      const stool=original.find(p=>p.p.endsWith('_stool')&&p.x===2&&p.y===3);
+      if(stool)stool.x=2.22;
     }
     const cell=(x,y)=>(room.y+y)*m.w+room.x+x;
     const forbidden=new Set((room.furniture||[]).map(f=>cell(Math.floor(f.x),Math.floor(f.y))));
@@ -320,7 +327,9 @@
           const nearBankLanding=!venue&&b.slot==='bank'&&key==='desk'&&
             m.venueGroundLandings?.has(cell(Math.floor(cx)+1,Math.floor(cy)));
           const turn=!venue&&b.slot==='tavern'&&key==='dining'&&[5,7].includes(b.r)?1:0;
-          lots.push({...piece,x:sleep?.x??(nearBankLanding?cx-.45:cx),y:sleep?.y??cy+.035,
+          const nearBrackwaterChart=groundId==='building-2-655-994'&&key==='chartTable';
+          const fittedX=nearBankLanding?cx-.45:nearBrackwaterChart?cx+.55:cx;
+          lots.push({...piece,x:sleep?.x??fittedX,y:sleep?.y??cy+.035,
             turn,sleep,approach,cell:indices[0],cells:indices,furnishingId,copying,settings});
           for(const i of indices)reserveFloorFurniture(m,room,i);
           break;
@@ -369,7 +378,9 @@
       const use=kind==='chart_counter'||/draft|chart/i.test(label)?'chart':
         b.slot==='tavern'||b.slot==='inn'?'dining':b.slot==='work'||b.slot==='warehouse'?'work':kind==='rtable'?'tea':'records';
       const shallowEntry=b.slot==='guild'&&starts.some(([,y])=>y===2);
-      const pose={x:item.x,y:item.y-(kind==='ltable'?(shallowEntry?.10:.48):.36)};
+      // The dining tables flank their stair approaches, leaving the serving aisle open.
+      const pose=turnDiningTable&&kind==='ltable'?{x:2.32,y:4.80,turn:1}:
+        {x:glowworm&&kind==='rtable'?.64:item.x,y:item.y-(kind==='ltable'?(shallowEntry?.10:.48):.36)};
       const setting=tavernPilot&&kind==='ltable'?
         [['meal',-.22,.03],['cup',.18,-.15],['plate',.37,.12]]:furnishingSettingsFor(use,id,seed+legacyTables.size);
       legacyTables.set(item,{...pose,id,use,settings:setting});
