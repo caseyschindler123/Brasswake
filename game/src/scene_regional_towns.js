@@ -71,7 +71,16 @@
     }
     applyRegionalGround(m);
     registerRegionalWallClearance(m);
-    m.venueGroundLandings=new Set([...m.venues.values()].map(({street:[x,y]})=>index(x,y)));
+    fitRegionalStairWidths(m);
+    m.venueGroundLandings=new Set([...m.venues.values()].flatMap(v=>{
+      const [x,y]=v.street;
+      // The Highwatch counter and the stair beside it leave one tile to
+      // enter the cellar mouth from the banking hall. Keep that turn open.
+      if(v.id==='bank-7')return [index(x,y),index(x-1,y)];
+      if(!v.stairEdges)return [index(x,y)];
+      const side=v.stairEdges[0]<x-.5?-1:1;
+      return [index(x,y),index(x+side,y),index(x+side,v.stair.y)];
+    }));
     furnishRegionalRooms(m);
     m.townRoomProps=new Map();
     for(const prop of m.props){

@@ -1539,17 +1539,19 @@
     }
   }
   function regionalStairOpening(b,venue){
-    return {x:venue.stair.x-b.x+.06,y:venue.stair.y-b.y-.35,w:.88,h:1.70};
+    const [left,right]=venueStairEdges(venue);
+    return {x:left-b.x+.5,y:venue.stair.y-b.y,w:right-left,h:1};
   }
   function regionalStairs(b,venue,list,pr,opening,floorZ){
     const low=venue.floor>0?venue.street:venue.landing;
     const high=venue.floor>0?venue.landing:venue.street;
-    const a=[low[0]-b.x+.5,low[1]-b.y+.5],e=[high[0]-b.x+.5,high[1]-b.y+.5];
+    const [left,right]=venueStairEdges(venue),center=(left+right)/2-b.x+.5;
+    const a=[center,low[1]-b.y],e=[center,high[1]-b.y+1];
     const base=b.regionalRise||0;
     const lowZ=base+Math.min(0,tallyElevation(venue)),highZ=base+Math.max(0,tallyElevation(venue));
     const material=architecturePiece(b.r,venue.floor<0?'foundation':'upper_plain');
     const tread=architecturePiece(b.r,venue.floor<0?'wall_worn':'roof_surface');
-    const n=12,side=.43,foot=pr(...a,lowZ),top=pr(...e,highZ);
+    const n=12,side=(right-left)/2,foot=pr(...a,lowZ),top=pr(...e,highZ);
     const depth=b.x+b.y+Math.min(a[0]+a[1],e[0]+e[1])-.08;
     regionalAdd(list,b,depth,g=>{
       g.save();
@@ -1565,6 +1567,17 @@
         regionalWall(g,pr,material,[u[0]+side,u[1]],[v[0]+side,v[1]],lowZ,end,'#6b5f52',.30);
       }
       g.restore();
+      if(venue.stairRail||venue.stairEdges){
+        const exposed=left<venue.stair.x-.5||!venue.stairEdges?center-side+.035:center+side-.035;
+        const rail=.72,start=opening?floorZ:lowZ,end=opening?floorZ:highZ;
+        const bottom=[exposed,a[1]],top=[exposed,e[1]];
+        regionalFace(g,null,pr(...bottom,start+rail),pr(...top,end+rail),
+          pr(...bottom,start+rail+.09),'#604732');
+        for(const k of [0,.5,1]){
+          const y=a[1]+(e[1]-a[1])*k,z=start+(end-start)*k;
+          regionalWall(g,pr,material,[exposed-.035,y],[exposed+.035,y],z,z+rail,'#655343',.24);
+        }
+      }
     },[foot,top,pr(e[0]+side,e[1],highZ),pr(a[0]-side,a[1],lowZ)]);
   }
 

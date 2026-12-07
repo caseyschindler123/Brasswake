@@ -37,10 +37,10 @@ function canvas(w,h) {
   return { width:w, height:h, getContext:()=>new Proxy({createLinearGradient:()=>({addColorStop:noop})}, { get:(target,key)=>target[key]||noop, set:()=>true }) };
 }
 function fixture() {
-  const world = { w:80, h:80, venues:new Map(), venueStairs:new Map(), ents:[], occ:new Map(), solid:new Uint8Array(6400) };
+  const world = { w:80, h:80, venues:new Map(), venueStairs:new Map(), props:[], ents:[], occ:new Map(), solid:new Uint8Array(6400) };
   let time=0;
   const sounds=[];
-  const api = { world, map:world, IMG:{}, have:name=>!!api.IMG[name], lh:im=>im.height/3,lw:im=>im.width/3, P:{x:1,y:1,fx:1,fy:1}, Buildings, Interiors, LandmarkFootprints, Movement, T:16, K:3, mk:canvas, AD:null,document:{createElement:()=>canvas(0,0)},
+  const api = { world, map:world, actorFootprint:()=>false, fitRegionalInterior:()=>{}, IMG:{}, have:name=>!!api.IMG[name], lh:im=>im.height/3,lw:im=>im.width/3, P:{x:1,y:1,fx:1,fy:1}, Buildings, Interiors, LandmarkFootprints, Movement, T:16, K:3, mk:canvas, AD:null,document:{createElement:()=>canvas(0,0)},
     BIO:Object.fromEntries(regions.map(r=>[r,{}])), chartSteps:neighbors,
     performance:{ now:()=>time }, clamp:(n,a,b)=>Math.max(a,Math.min(b,n)), emit:s=>sounds.push(s),
     folkSprite:()=>null, architecturePiece:()=>null, worldPiece:()=>null, host:{regionName:r=>'Region '+r},
@@ -66,7 +66,7 @@ function fixture() {
     go(m,x,y) { api.map=m; Object.assign(api.P,{x,y,fx:x,fy:y}); },
   };
   const view=fs.readFileSync(path.join(__dirname,'../src/building_view.js'),'utf8');
-  const methods=vm.runInNewContext(view+'\n'+source+'\n'+livingSource+'\n({ venueGroundStair, venueUpper, venueBlocks, moveOnStairs, restoreVenue, venueState, venueLift, venueFlight, venueStairArt, venueStairLayers, dojoFurnishings, venueDoors, venueProp })', api);
+  const methods=vm.runInNewContext(view+'\n'+source+'\n'+livingSource+'\n({ venueGroundStair, venueUpper, venueBlocks, venueStairStepClear, moveOnStairs, restoreVenue, venueState, venueLift, venueFlight, venueStairArt, venueStairLayers, dojoFurnishings, venueDoors, venueProp })', api);
   return { api, methods, sounds, tick(ms) {time+=ms;} };
 }
 function floorFlood(m, entry, target) {
@@ -198,6 +198,41 @@ test('upper floors and cellars share the world view, restore coordinates and ret
     assert.equal(api.map,world);
     assert.equal(methods.venueState(),null);
   }
+});
+
+test('Haverly stairs take an off-centre approach both ways and ignore crossing the mouth sideways',()=>{
+  const {api,methods}=fixture(),{world}=api;
+  const flight=groundVenue(api,methods,3,'dojo');
+  const {x,y}=flight.stair;
+  flight.stairEdges=[x-.78,x+.5];
+  let changes=0;
+  api.host.venueChanged=()=>changes++;
+  world.wideVenueStairs=new Map([[y*world.w+x-1,[flight]]]);
+  const walk=(dx,dy,d)=>Movement.advance(api.P,dx,dy,d,(x,y)=>methods.venueBlocks(x,y,true)??false,
+    undefined,methods.venueStairStepClear,undefined,methods.moveOnStairs);
+  for(const offset of [-.39,-.58,.30]){
+    api.go(world,...flight.street);
+    api.P.fx+=offset;
+    api.P.x=Math.round(api.P.fx);
+    walk(0,-1,1.85);
+    assert.equal(api.P.venueFloor,flight);
+    assert.equal(api.P.venueSteps,null);
+    walk(0,1,1.9);
+    assert.equal(api.P.venueFloor,null);
+    assert.equal(api.P.venueSteps,null);
+  }
+  api.go(world,x-1,flight.street[1]);
+  delete api.P.venueFloor;
+  delete api.P.venueSteps;
+  api.P.fy-=.48;
+  walk(1,0,.9);
+  assert.equal(api.P.venueFloor,undefined);
+  assert.equal(api.P.venueSteps,undefined);
+  assert.ok(api.P.fx>x-.2,'the landing remains usable as a walkway');
+  assert.equal(changes,6);
+  const [sx,sy]=flight.street;
+  assert.equal(methods.venueStairStepClear(sx-.72,sy-.48,sx-.72,sy-.52,.10),true);
+  assert.equal(methods.venueStairStepClear(sx-.72,sy-.48,sx-.72,sy-.52,.25),false);
 });
 
 test('every dojo has an ordinary south doorway and a clear ring in the full hall footprint', () => {

@@ -56,6 +56,8 @@ Check trees at both root and crown. Walk around the intact building and inspect 
 
 The released public furnishing register covers 223 floors across eight towns. It includes the three pilot rooms and stock furnished residences. Keep player-owned homes, closed exterior lots and non-walkable openings out of this register. Fit portable objects to named supports and place wall-backed cases against opaque bays. [Worldwide furnishing review](plans/2026-12-07-interior-furnishing-pilot.md#worldwide-review)
 
+For new or revised interior stairs, measure both mouths against their destination floors and tie the visible tread, floor opening and accepted foot positions to the same flight. Prefer a continuous wall, or guard the exposed side where a short flight shares an aisle. Preserve the routes to the stair mouths when fitting furniture. [Interior stair placement and traversal](plans/2026-12-07-interior-stair-access.md)
+
 ## Plan the interior render cache
 
 For each occupied floor, identify stationary work reused every frame. Start with the floor finish, fixed rugs, threshold wear and other painted floor details. Wall faces and caps, fixed counters, shelves, stair treads and rails are also candidates. Keep separate pieces wherever a character can pass behind or in front, or where a wall can fade. Composite those pieces in scene depth order. Keep people, moving doors, changing contents, animated light and the player’s transparency circle live.
@@ -188,6 +190,8 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 ## Decision log
 
 - 2026-12-07 — Planned doorway readability work covers measured entrances, regional passages and household exits. It adopts the opening’s own geometry for the physical trim and reveal cue. [Doorway rendering plan](plans/2026-12-07-building-access-doorways.md)
+
+- 2026-12-07 — Pending release. Interior stairs use directional mouth crossings, a shared tread and collision width, and a separate clearance check at arrival. The Haverly tread is 1.28 tiles wide with a retained service aisle. Touch can target the visible flight. [Interior stair placement and traversal](plans/2026-12-07-interior-stair-access.md)
 
 - 2026-12-07 — The worldwide furnishing review registers 223 public and stock-residence floors. Modular settings follow room use and keep service approaches open. Cases require a solid wall bay and backed storage that cannot fit becomes a low chest in the existing reservation. [Worldwide furnishing review](plans/2026-12-07-interior-furnishing-pilot.md#worldwide-review)
 

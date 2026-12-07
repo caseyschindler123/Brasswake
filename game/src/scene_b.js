@@ -2182,7 +2182,7 @@
   const playerMovementTile=(x,y)=>playerBlocked(x,y,true);
   const playerMovementClear=(x,y,nx,ny)=>
     (!map.layout?.diagonal||map.layout.flights.every(stair=>DungeonDiagonal.flightClear(stair,[x,y],[nx,ny])))&&
-    landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor)&&householdStepClear(nx,ny,x,y)&&
+    venueStairStepClear(x,y,nx,ny)&&landmarkStepClear(map,x,y,nx,ny,!!P?.venueFloor)&&householdStepClear(nx,ny,x,y)&&
     !buildingFloorHit(map,P?.venueFloor,x,y,nx,ny,Movement.radius,false,P?.venueSteps);
   function playerMovementSlide(x,y,nx,ny){
     const edge=buildingFloorHit(map,P.venueFloor,x,y,nx,ny,Movement.radius,false,P.venueSteps);
@@ -2354,6 +2354,7 @@
       if(npcIdentity(body))showNpcLabel(body,performance.now());
       return interactNear(body);
     }
+    if(tapVenueStair(px,py))return;
     let label = null;
     for (let i = labelTargets.length - 1; i >= 0; i--) {
       const {e,x,y,width,plate,band}=labelTargets[i];
@@ -2458,13 +2459,13 @@
     if (P.atk > 0) P.atk -= dt; advanceEffects(dt);
     placePresentation(dt);if(host.mountSafety)host.mountSafety();
     if(stepCombatApproach(dt))return;
-    const oldX=P.x,oldY=P.y,fromX=P.fx,fromY=P.fy;
+    const fromX=P.fx,fromY=P.fy;
     const manual = manualMovement();
     if(manual) {
       const actor=P,[dx,dy]=manual;
       P.d8=D8(dx,dy);P.dir=dirOf(dx,dy);P.dg=null;
-      const distance=Movement.advance(P,dx,dy,(host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK)*dt,playerMovementTile,undefined,playerMovementClear,playerMovementSlide);
-      if(P===actor){if(crossDungeonDoor(fromX,fromY))return;moveOnStairs(oldX,oldY);P.moving=distance>.00001;advanceGait(P,distance,P.run);P.walk+=distance*(P.run?13/4.6:9/2.2);if(distance<.00001)P.path=[];
+      const distance=Movement.advance(P,dx,dy,(host.travelSpeed?host.travelSpeed(P.run,P.run?RUN*(host.runMul?host.runMul():1):WALK):P.run?RUN*(host.runMul?host.runMul():1):WALK)*dt,playerMovementTile,undefined,playerMovementClear,playerMovementSlide,moveOnStairs);
+      if(P===actor){if(crossDungeonDoor(fromX,fromY))return;P.moving=distance>.00001;advanceGait(P,distance,P.run);P.walk+=distance*(P.run?13/4.6:9/2.2);if(distance<.00001)P.path=[];
         if(distance>0&&host.manualMotion)host.manualMotion(distance,P.run);
         // Tile ownership updates at cell boundaries; footsteps/resources use
         // actual distance so rocking across one boundary cannot farm steps.
@@ -2486,7 +2487,7 @@
         if (d <= distance) { P.fx = P.x = nx; P.fy = P.y = ny; P.path.shift(); }
         else { P.fx += dx / d * distance; P.fy += dy / d * distance; }
         if(crossDungeonDoor(fromX,fromY))return;
-        moveOnStairs(oldX,oldY);
+        moveOnStairs(fromX,fromY);
         advanceGait(P,travelled,P.run);
         if(d<=distance)onTile();
       }
@@ -3628,6 +3629,10 @@
     for(const v of o.estateStairs||[]){
       m.venues.delete(v.id);
       m.venueStairs.delete(v.stair.y*m.w+v.stair.x);
+      if(v.stairEdges){
+        const side=v.stairEdges[0]<v.stair.x-.5?-1:1;
+        m.wideVenueStairs.delete(v.stair.y*m.w+v.stair.x+side);
+      }
     }
     if(o.foundation)for(let y=o.y-1;y<=o.y+o.h;y++)for(let x=o.x-1;x<=o.x+o.w;x++){
       const i=y*m.w+x;

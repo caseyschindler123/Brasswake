@@ -531,8 +531,12 @@
       if(foot>flight.top-4&&foot<flight.bottom+31){
         const column=stair.x-building.x;
         protectedCells.add(y*w+column);
-        protectedCells.add(y*w+column-1);
+        if(type!=='casino')protectedCells.add(y*w+column-1);
       }
+    }
+    if(mother.stairEdges){
+      const side=mother.stairEdges[0]<stair.x-.5?-1:1;
+      for(const yy of [stair.y,landing[1]])protectedCells.add((yy-building.y)*w+stair.x+side-building.x);
     }
     m.entry=[landing[0]-building.x,landing[1]-building.y];
     m.solid[(stair.y-building.y)*w+stair.x-building.x]=1;
@@ -618,9 +622,104 @@
     if(v.r>1&&v.type!=='estate')fitRegionalInterior(room,v.building,room.blds[0],v);
     return room;
   }
+  function fitRegionalStairWidths(m){
+    m.wideVenueStairs=new Map();
+    for(const v of m.venues.values()){
+      if(v.measuredFlight||v.type==='estate')continue;
+      const b=v.building,old=v.stair;
+      const upper=Buildings.compile({...Interiors.upper(b),id:v.id+'-stair-fit'});
+      const tile=(plan,x,y)=>plan.tiles[(y-b.y)*b.w+x-b.x];
+      const open=(x,y)=>tile(b.plan,x,y)===Buildings.FLOOR&&tile(upper,x,y)===Buildings.FLOOR&&
+        chartOpen(m,x,y)&&!m.doorApproaches.has(y*m.w+x);
+      const well=v.type==='dojo'?{left:b.x+4,right:b.x+8,top:b.y+3,bottom:b.y+5}:null;
+      const inWell=(x,y)=>well&&x>=well.left&&x<well.right&&y>=well.top&&y<well.bottom;
+      const fits=[],openRuns=[];
+      for(let y=b.y+2;y<b.y+b.h-2;y++)for(let x=b.x+1;x<b.x+b.w-1;x++){
+        if(v.type==='casino'&&x!==old.x)continue;
+        if(!open(x,y)||!venueReach(m,b,y*m.w+x).has((y+v.floor)*m.w+x))continue;
+        if([y-1,y,y+1].every(yy=>open(x,yy)&&!inWell(x,yy)))
+          openRuns.push({x,y,cost:Math.abs(x-old.x)+Math.abs(y-old.y)});
+        for(const side of [1,-1]){
+          if(![y-1,y,y+1].every(yy=>tile(b.plan,x+side,yy)===Buildings.WALL&&
+            tile(upper,x+side,yy)===Buildings.WALL&&open(x,yy)&&!inWell(x,yy)))continue;
+          const wide=v.type!=='casino'&&[y-1,y,y+1].every(yy=>open(x-side,yy)&&!inWell(x-side,yy));
+          if(v.type==='casino'&&y<old.y-1)continue;
+          const cost=Math.abs(x-old.x)+Math.abs(y-old.y);
+          fits.push({x,y,side,wide,cost});
+        }
+      }
+      fits.sort((a,b)=>Number(b.wide)-Number(a.wide)||a.cost-b.cost);
+      // When the wall-side fit fails, a guardrail defines the exposed run.
+      const fit=fits[0]||openRuns.sort((a,b)=>a.cost-b.cost)[0];
+      if(!fit){v.stairRail=true;continue;}
+      const {x,y,side,wide}=fit;
+      m.venueStairs.delete(old.y*m.w+old.x);
+      v.stair={x,y};
+      v.street=[x,y+v.floor];
+      v.landing=[x,y-v.floor];
+      m.venueStairs.set(y*m.w+x,v);
+      v.stairRail=!side;
+      if(wide){
+        // Keep passage space on the room-facing side where an approach
+        // occupies the same aisle as a service or an upstairs exit.
+        const wall=x+side*.5,aisle=wall-side*1.28;
+        v.stairEdges=[Math.min(wall,aisle),Math.max(wall,aisle)];
+        m.wideVenueStairs.set(y*m.w+x-side,[v]);
+      }
+    }
+  }
+
+  function venueStairMouths(v){
+    const direction=Math.sign(v.landing[1]-v.street[1]);
+    return [v.street[1]+direction*.5,v.landing[1]-direction*.5];
+  }
+
+  function venueStairEdges(v){
+    if(v.measuredFlight)return [v.building.x+v.measuredFlight.x-.5,
+      v.building.x+v.measuredFlight.x+v.measuredFlight.w-.5];
+    return v.stairEdges||[v.stair.x-.5,v.stair.x+.5];
+  }
+
+  function venueStairFrom(v,floor){
+    return floor===v?v.landing:(floor||null)===(v.parent||null)?v.street:null;
+  }
+
+  function venueFlightsNear(x,y){
+    const index=y*world.w+x;
+    return world.wideVenueStairs?.get(index)||world.measuredStairs?.get(index)||
+      (world.venueStairs.has(index)?[world.venueStairs.get(index)]:[]);
+  }
+
+  function venueStairEntry(flight,x,y,nx,ny,radius){
+    const from=venueStairFrom(flight,P.venueFloor);
+    if(!from)return false;
+    const mouth=venueStairMouths(flight)[P.venueFloor===flight?1:0];
+    const sign=Math.sign(flight.stair.y-from[1]);
+    const [left,right]=venueStairEdges(flight);
+    // Allow a small correction where the player is already facing into
+    // the tread. The visible side still blocks a pass across the opening.
+    const inset=Math.max(0,radius-.075);
+    return (y-mouth)*sign<=0&&(ny-mouth)*sign>0&&
+      (ny-y)*sign>=Math.abs(nx-x)*.55&&nx>=left+inset&&nx<=right-inset;
+  }
+
+  function venueStairStepClear(x,y,nx,ny,radius=Movement.radius){
+    if(map!==world||!world.venueStairs)return true;
+    if(P.venueSteps){
+      const [left,right]=venueStairEdges(P.venueSteps);
+      return nx>=left+radius&&nx<=right-radius;
+    }
+    const crossing=venueFlightsNear(Math.round(nx),Math.round(ny)).filter(flight=>{
+      if(!venueStairFrom(flight,P.venueFloor))return false;
+      const [first,last]=venueStairMouths(flight),[left,right]=venueStairEdges(flight);
+      return nx>=left&&nx<=right&&ny>Math.min(first,last)&&ny<Math.max(first,last);
+    });
+    return !crossing.length||crossing.some(flight=>venueStairEntry(flight,x,y,nx,ny,radius));
+  }
+
   function venueProgress(v){
-    if(v.measuredFlight)return clamp((P.fy-v.street[1])/(v.landing[1]-v.street[1]),0,1);
-    return clamp((v.street[1]-P.fy)*Math.sign(v.floor)-.5,0,1);
+    const [from,to]=venueStairMouths(v);
+    return clamp((P.fy-from)/(to-from),0,1);
   }
   function venueLift(){
     if(P?.venueSteps){
@@ -636,13 +735,13 @@
   function venueBlocks(x,y,continuous=false){
     if(map!==world)return null;
     const climb=P?.venueSteps, upper=P?.venueFloor;
-    if(climb)return x!==climb.stair.x||Math.abs(y-climb.stair.y)>(climb.measuredFlight?2:1);
-    if(world.measuredStairs?.has(y*world.w+x))return !measuredEntry(world,x,y,P.x,P.y,upper);
-    const stair=world.venueStairs?.get(y*world.w+x);
-    if(stair?.type==='estate'){
-      const from=upper===stair?stair.landing:(upper||null)===stair.parent?stair.street:null;
-      return !from||P.x!==from[0]||P.y!==from[1];
+    if(climb){
+      const [left,right]=venueStairEdges(climb);
+      return x+.5<=left||x-.5>=right||
+        y<Math.min(climb.street[1],climb.landing[1])||y>Math.max(climb.street[1],climb.landing[1]);
     }
+    const approaches=venueFlightsNear(x,y).map(v=>venueStairFrom(v,upper)).filter(Boolean);
+    if(approaches.length)return !continuous&&!approaches.some(at=>P.y===at[1]);
     if(upper){
       if(x===upper.stair.x&&y===upper.stair.y)return P.x!==upper.landing[0]||P.y!==upper.landing[1];
       if(continuous&&!upper.measuredLevel&&upper.type!=='estate'){
@@ -660,7 +759,6 @@
       }
       return venueCollision(upper,x,y).solid&&!floorFurnitureReservation(world,upper,x,y);
     }
-    if(stair)return P.x!==stair.street[0]||P.y!==stair.street[1];
     return null;
   }
   function venueCollision(v,x,y){
@@ -668,88 +766,115 @@
     const open=xx>=0&&xx<room.w&&yy>=0&&yy<room.h, i=yy*room.w+xx;
     return {solid:!open||!!room.solid[i],occupant:open?room.occ.get(i):null};
   }
-  function measuredLandingX(stair, floor, x, y) {
-    const b = stair.building, source = P.venueFloor;
-    const shapeFor = venue => venue ? venueRoom(venue).blds[0].measuredCollision : b.measuredCollision;
-    const sourceShape = shapeFor(source), destinationShape = shapeFor(floor);
-    const [landingX, landingY] = floor === stair ? stair.landing : stair.street;
-    const tile = floor ? venueCollision(floor, landingX, landingY) : null;
-    if (tile?.solid || (tile?.occupant && !tile.occupant.wander)) return null;
-    const clear = (shape, fromX, fromY, toX, toY, sealed) =>
-      !shape || LandmarkFootprints.footClear(shape, fromX-b.x, fromY-b.y,
-        toX-b.x, toY-b.y, Movement.radius, sealed);
-    // Keep the reported foot position if it clears both floors. Ease an
-    // edge approach towards the centre only as much as the destination needs.
-    for (let i = 0; i <= 8; i++) {
-      const nextX = x + (landingX-x)*i/8;
-      if (clear(sourceShape,x,y,nextX,y,!!source) &&
-          clear(destinationShape,nextX,y,landingX,landingY,!!floor)) return nextX;
-    }
-    return null;
-  }
-  function regionalLandingX(stair,floor,x){
+  function venueLandingX(stair,floor,x,y){
     const [landingX,landingY]=floor===stair?stair.landing:stair.street;
     const b=stair.building,radius=Movement.radius;
-    const shape=floor?venueRoom(floor).blds[0].foundation:b.foundation;
+    const shapeFor=venue=>{
+      const room=venue?venueRoom(venue).blds[0]:b;
+      return room.measuredCollision||room.regionalOutline||room.foundation;
+    };
+    const source=P.venueFloor,fromShape=shapeFor(source),toShape=shapeFor(floor);
+    const clear=(shape,fx,fy,nx,ny,sealed)=>!shape||LandmarkFootprints.footClear(
+      shape,fx-b.x,fy-b.y,nx-b.x,ny-b.y,radius,sealed);
     const solid=(tx,ty)=>{
       const i=ty*world.w+tx;
       const cell=floor?venueCollision(floor,tx,ty):{solid:world.solid[i],occupant:world.occ.get(i)};
-      return cell.solid||cell.occupant&&!cell.occupant.wander;
+      return (cell.solid&&!floorFurnitureReservation(world,floor,tx,ty))||
+        (cell.occupant&&!cell.occupant.wander&&cell.occupant.solid!==0&&!actorFootprint(cell.occupant));
     };
     for(let i=0;i<=8;i++){
       const center=x+(landingX-x)*i/8;
-      if(shape&&!LandmarkFootprints.footClear(shape,center-b.x,landingY-b.y,center-b.x,landingY-b.y,radius,!!floor))continue;
-      let open=true;
-      for(let ty=Math.round(landingY-radius);ty<=Math.round(landingY+radius);ty++)
-        for(let tx=Math.round(center-radius);tx<=Math.round(center+radius);tx++)
-          if(solid(tx,ty))open=false;
-      if(open)return center;
+      if(!clear(fromShape,x,y,center,y,!!source)||!clear(toShape,center,y,center,landingY,!!floor))continue;
+      if(!Movement.clear(center,landingY,solid))continue;
+      if(buildingFloorHit(world,source,x,y,center,y,radius,false,stair)||
+        buildingFloorHit(world,floor,center,landingY,center,landingY,radius))continue;
+      if(b.home&&!householdCanStand(b.home,floor?.floor||0,center-b.x+.5,landingY-b.y+.5))continue;
+      return center;
     }
     return null;
   }
   function moveOnStairs(oldX,oldY){
-    if(map!==world||!world.venueStairs||!P)return;
-    const x=Math.round(P.fx),y=Math.round(P.fy);
+    if(map!==world||!world.venueStairs)return;
     if(!P.venueSteps){
-      const stair=world.measuredStairs?.has(y*world.w+x)?measuredEntry(world,x,y,oldX,oldY,P.venueFloor):world.venueStairs.get(y*world.w+x);
-      const from=stair&&(P.venueFloor===stair?stair.landing:
-        stair.type!=='estate'||(P.venueFloor||null)===stair.parent?stair.street:null);
-      if(!from||oldX!==from[0]||oldY!==from[1])return;
-      if(stair.measuredFlight){
-        // A cell boundary can admit fractional feet wider than the actual
-        // stair tread. Bring the foot circle inside the tread at its mouth.
-        const clearance=.5-Movement.radius-.001,center=stair.stair.x;
-        const nextX=clamp(P.fx,center-clearance,center+clearance);
-        if(nextX!==P.fx&&landmarkStepClear(world,P.fx,P.fy,nextX,P.fy,!!P.venueFloor))
-          P.fx=nextX;
-      }
-      P.venueSteps=stair;
-      venueRoom(stair);
+      const flight=venueFlightsNear(Math.round(P.fx),Math.round(P.fy)).find(v=>
+        venueStairEntry(v,oldX,oldY,P.fx,P.fy,Movement.radius));
+      if(!flight)return;
+      const [left,right]=venueStairEdges(flight);
+      P.fx=clamp(P.fx,left+Movement.radius,right-Movement.radius);
+      P.venueSteps=flight;
+      venueRoom(flight);
     }
-    const stair=P.venueSteps, progress=venueProgress(stair);
-    if(stair.measuredFlight?y!==stair.street[1]&&y!==stair.landing[1]:y===stair.stair.y||progress>0&&progress<1)return;
-    const floor=(stair.measuredFlight?y===stair.landing[1]:progress>=1)?stair:stair.parent||null;
-    if(stair.measuredFlight&&floor!==(P.venueFloor||null)){
-      const nextX=measuredLandingX(stair,floor,P.fx,P.fy);
-      if(nextX===null)return;
-      P.fx=nextX;
-      P.x=Math.round(nextX);
-      P.y=y;
-    }
-    if(!stair.measuredFlight&&stair.type!=='estate'&&floor!==(P.venueFloor||null)){
-      const nextX=regionalLandingX(stair,floor,P.fx);
+    const stair=P.venueSteps,progress=venueProgress(stair);
+    if(progress>0&&progress<1)return;
+    const floor=progress>=1?stair:stair.parent||null;
+    const changed=floor!==(P.venueFloor||null);
+    if(changed){
+      const nextX=venueLandingX(stair,floor,P.fx,P.fy);
       if(nextX===null){
-        // Remain on the last tread while the exit is occupied. Reversing
-        // immediately still leads back to the floor the player came from.
-        P.fy=stair.stair.y+Math.sign(y-stair.stair.y)*(.5-Movement.radius-.002);
-        P.y=stair.stair.y;
+        P.fx=oldX;P.fy=oldY;
+        P.x=Math.round(oldX);P.y=Math.round(oldY);
         return;
       }
-      P.fx=nextX;P.x=Math.round(nextX);P.y=y;
+      P.fx=nextX;
     }
+    P.x=Math.round(P.fx);P.y=Math.round(P.fy);
     P.venueSteps=null;
-    if(floor!==(P.venueFloor||null)){P.venueFloor=floor;host.venueChanged?.();}
+    if(changed){P.venueFloor=floor;host.venueChanged?.();}
   }
+  function venueStairFace(flight){
+    const [left,right]=venueStairEdges(flight),[first,last]=venueStairMouths(flight);
+    const fromUpper=P.venueFloor===flight;
+    const nearBottom=fromUpper?flight.street[1]:first;
+    const nearTop=fromUpper?last:flight.landing[1];
+    const grade=regionalElevation(world,flight.stair.x,flight.stair.y);
+    const deck=flight.building.householdEntry?.deck||0;
+    const bottom=tallyElevation(flight.parent)||deck,top=tallyElevation(flight);
+    return [[left,nearBottom,bottom],[right,nearBottom,bottom],[right,nearTop,top],[left,nearTop,top]]
+      .map(([x,y,z])=>sceneGroundPoint(x+.5,y+.5,z+grade));
+  }
+
+  function tapVenueStair(px,py){
+    if(map!==world||P.venueSteps)return false;
+    for(const flight of world.venues.values()){
+      const approach=venueStairFrom(flight,P.venueFloor);
+      if(!approach||Math.hypot(P.fx-approach[0],P.fy-approach[1])>10)continue;
+      const face=venueStairFace(flight);
+      if(!tallyPointInFace(px/zoom,py/zoom,face))continue;
+      const route=venueStairRoute(flight,approach);
+      if(!route)return false;
+      P.path=route;
+      P.run=false;
+      return true;
+    }
+    return false;
+  }
+
+  function venueStairRoute(flight,approach){
+    const b=flight.building,[x,y]=approach,step=Math.sign(flight.stair.y-y);
+    const queue=[[P.x,P.y]],parents=new Map([[P.y*world.w+P.x,null]]);
+    for(const from of queue){
+      const [fx,fy]=from;
+      if(fx===x&&fy===y){
+        const route=[];
+        for(let at=from;at;at=parents.get(at[1]*world.w+at[0]))route.unshift(at);
+        const last=(P.venueFloor===flight?flight.street:flight.landing)[1];
+        for(let yy=y+step;yy!==last+step;yy+=step)route.push([x,yy]);
+        // Re-centre a fractional approach before committing to the flight.
+        if(Math.hypot(P.fx-P.x,P.fy-P.y)<.02)route.shift();
+        return route;
+      }
+      for(const [dx,dy] of chartSteps){
+        const nx=fx+dx,ny=fy+dy,index=ny*world.w+nx;
+        if(parents.has(index)||nx<b.x||ny<b.y||nx>=b.x+b.w||ny>=b.y+b.h||
+          venueFlightsNear(nx,ny).some(v=>venueStairFrom(v,P.venueFloor))||
+          playerBlocked(nx,ny)||!playerMovementClear(fx,fy,nx,ny))continue;
+        parents.set(index,from);
+        queue.push([nx,ny]);
+      }
+    }
+    return null;
+  }
+
   function venueState(){
     const estate=(map?.estateRoom||map?.estates?.building.size)&&estateInteriorState();
     if(estate)return estate;
@@ -769,12 +894,16 @@
     const v=world.venues.get(data.id);
     if(!v||v.r!==data.r||data.f!==v.floor)return false;
     const room=venueRoom(v), b=v.building;
-    const upper=room.blds[0],{x,y}=data,flight=upper.measuredStair;
+    const upper=room.blds[0],{x,y}=data;
     const shape=upper.measuredCollision||upper.regionalOutline||upper.foundation;
     const usable=(xx,yy)=>xx>=0&&xx<room.w&&yy>=0&&yy<room.h&&
       (!room.solid[yy*room.w+xx]||floorFurnitureReservation(world,v,xx+b.x,yy+b.y))&&
       !room.occ.has(yy*room.w+xx)
-      &&!(flight&&xx===flight.x&&yy>=flight.y&&yy<flight.y+flight.h)
+      &&!venueFlightsNear(xx+b.x,yy+b.y).some(stair=>{
+        if(!venueStairFrom(stair,v))return false;
+        const [left,right]=venueStairEdges(stair),center=xx+b.x;
+        return center+Movement.radius>left&&center-Movement.radius<right;
+      })
       &&!floorSolidHit(upper,v,xx+.5,yy+.5,xx+.5,yy+.5,Movement.radius)
       &&(!shape||LandmarkFootprints.footInside(shape,xx,yy)&&
         LandmarkFootprints.footClear(shape,xx,yy,xx,yy,Movement.radius,true));

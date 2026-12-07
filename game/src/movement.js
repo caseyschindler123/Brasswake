@@ -11,7 +11,7 @@ const Movement = (() => {
           && Math.hypot(x-bx,y-by)+1e-9>=Math.hypot(fromX-bx,fromY-by);
       });
   }
-  function advance(actor, dx, dy, distance, blocked, entered = () => true, clearStep, slideStep) {
+  function advance(actor, dx, dy, distance, blocked, entered = () => true, clearStep, slideStep, afterStep) {
     const length = Math.hypot(dx,dy);
     if (!length || !(distance > 0) || !Number.isFinite(distance)) return 0;
     const steps = Math.ceil(distance/.06), sx = dx/length*distance/steps, sy = dy/length*distance/steps;
@@ -27,6 +27,7 @@ const Movement = (() => {
         }else if(sx&&canMove(x,y,x+sx,y))actor.fx+=sx;
         else if(sy&&canMove(x,y,x,y+sy))actor.fy+=sy;
       }
+      afterStep?.(x,y);
       travelled+=Math.hypot(actor.fx-x,actor.fy-y);
       const nx=Math.round(actor.fx),ny=Math.round(actor.fy);
       if (nx!==actor.x||ny!==actor.y) {

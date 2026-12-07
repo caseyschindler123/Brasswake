@@ -94,7 +94,7 @@ const MeasuredFloor = (() => {
     }):[];
     const foundation={points,edges,w,h,centerFeet:true};
     const plan={id,x:b.x,y:b.y,w,h,shape:level.rooms.some(q=>q.n==='Open court')?'L':b.roundCorners?'round':'rect',doors,tiles,roof,walls:[],edges:[],roofEdges:[]};
-    const stair=level.rooms.find(q=>q.n==='Stair hall'), flight=stair&&{x:stair.x,y:stair.y+(level.stairOffset??b.stairOffset??1),w:1,h:3};
+    const stair=level.rooms.find(q=>q.n==='Stair hall'), flight=stair&&{x:stair.x,y:stair.y+(level.stairOffset??b.stairOffset??1),w:1.28,h:3};
     return {plan,foundation,partitions,collision:{...foundation,edges:edges.concat(partitions)},flight};
   }
   return {compile,outline};

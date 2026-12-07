@@ -239,17 +239,42 @@
     }
     const stairs=[];
     for(let floor=1;floor<design.floors;floor++){
-      const x=h.x+h.w-2-(floor-1)*2, y=h.y+h.h-3;
+      const y=h.y+h.h-3;
+      const fit=estateStairFit(b,design,floor,y);
+      const x=fit?.x??h.x+h.w-2-(floor-1)*2;
       const stair={x,y}, street=[x,y+1], landing=[x,y-1];
       const v={id:id+':'+floor,floor,type:'estate',name:h.name,r:h.r,building:b,
-        parent:stairs.at(-1)||null,stair,street,landing};
+        parent:stairs.at(-1)||null,stair,street,landing,stairEdges:fit?.edges};
       stairs.push(v);
       m.venues.set(v.id,v);
       m.venueStairs.set(y*m.w+x,v);
+      if(fit)m.wideVenueStairs.set(y*m.w+x-fit.side,[v]);
     }
     b.estateStairs=stairs;
     if(design.floors>1)m.solid[stairs[0].stair.y*m.w+stairs[0].stair.x]=0;
   }
+  function estateStairFit(b,design,floor,y){
+    const home=b.home,{w,h}=b,side=floor===1?1:-1;
+    const x=side>0?w-2:1;
+    const levels=[floor-1,floor];
+    for(const level of levels){
+      const plan=level===0?b.plan:Buildings.compile({id:b.plan.id+'-fit',w,h,
+        diagram:estateFloorPlan(home,design,level),doors:[]});
+      const stock=!home.furnishings||home.furnishings.legacyFit?estateFurniture(w,h,design,level):[];
+      for(const yy of [y-b.y-1,y-b.y,y-b.y+1]){
+        if(plan.tiles[yy*w+x+side]!==Buildings.WALL)return null;
+        for(const xx of [x,x-side]){
+          if(plan.tiles[yy*w+xx]!==Buildings.FLOOR||
+            stock.some(([piece,fx,fy])=>piece!=='rug'&&Math.floor(fx)===xx&&Math.floor(fy)===yy)||
+            householdBlocked(home,level,xx,yy))return null;
+          if(b.foundation&&!LandmarkFootprints.footClear(b.foundation,xx,yy,xx,yy,Movement.radius,true))return null;
+        }
+      }
+    }
+    const wall=b.x+x+side*.5,aisle=wall-side*1.6;
+    return {x:b.x+x,side,edges:[Math.min(wall,aisle),Math.max(wall,aisle)]};
+  }
+
   function estatePartitions({w,h,tier},floor) {
     if(tier==='cottage'||tier==='castle')return undefined;
     const partition=new Set();
@@ -520,7 +545,10 @@
       for(const stairs of b.estateStairs)
         if((v||null)===stairs.parent||v===stairs){
           const at=v===stairs?stairs.landing:stairs.street;
-          protectedTiles.push([at[0]-ox,at[1]-oy],[stairs.stair.x-ox,stairs.stair.y-oy]);
+          const [left,right]=venueStairEdges(stairs);
+          for(let x=Math.floor(left+.5);x<right+.5;x++){
+            protectedTiles.push([x-ox,at[1]-oy],[x-ox,stairs.stair.y-oy]);
+          }
         }
     }
     const tile=(x,y)=>x>=0&&y>=0&&x<plan.w&&y<plan.h?plan.tiles[y*plan.w+x]:Buildings.VOID;

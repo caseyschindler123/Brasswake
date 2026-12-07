@@ -51,8 +51,8 @@
       Object.assign(v,{floor,stair:{x,y},street:[x,y+2*floor],landing:[x,y-2*floor],
         measuredFlight:f,measuredLevel:level,room:null});
       m.venues.set(v.id,v);
-      for(let k=-1;k<=1;k++){
-        const i=(y+k)*m.w+x;
+      for(let k=-1;k<=1;k++)for(let column=0;column<Math.ceil(f.w);column++){
+        const i=(y+k)*m.w+x+column;
         if(!m.measuredStairs.has(i))m.measuredStairs.set(i,[]);
         m.measuredStairs.get(i).push(v);
       }
@@ -155,13 +155,6 @@
     }
     return m;
   }
-  function measuredEntry(m,x,y,oldX,oldY,upper){
-    return m.measuredStairs?.get(y*m.w+x)?.find(v=>{
-      const start=upper===v?v.landing:upper?null:v.street;
-      return start&&oldX===start[0]&&oldY===start[1]&&Math.abs(y-oldY)===1;
-    });
-  }
-
   function rebuildTallyport(m){
     const slots=['bank','guild','dojo','civic','casino','tavern','work','shop','healer','cartographer','stable','house','cottage','house','cottage','warehouse','warehouse','shop'];
     const used=new Set();

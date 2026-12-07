@@ -1126,7 +1126,8 @@
         g.save();
         householdPolygon(g,grade.map(p=>pr(...p,z)));
         if(upper){
-          const opening=householdBox(pr,upper.stair.x+.14,upper.stair.y-.45,.77,1.77,z);
+          const [left,right]=venueStairEdges(upper);
+          const opening=householdBox(pr,left+.5,upper.stair.y,right-left,1,z);
           householdPolygon(g,opening,'#2f2622');
           householdPolygon(g,grade.map(p=>pr(...p,z)));
           for(const [i,p] of opening.entries())i?g.lineTo(...p):g.moveTo(...p);
@@ -1404,28 +1405,29 @@
       }
       for(const flight of b.estateStairs||[]){
         if((upper||null)!==flight&& (upper||null)!==flight.parent)continue;
-        const above=upper===flight, sx=flight.stair.x+.14, sy=flight.stair.y;
+        const [left,right]=venueStairEdges(flight);
+        const above=upper===flight, sx=left+.5, sy=flight.stair.y,width=right-left;
         const material=[4,6,8].includes(plan.style)||plan.tier==='castle'?13:15;
-        const run=1.72,rise=VENUE_STOREY_HEIGHT/TALLY_METRE;
+        const run=1,rise=VENUE_STOREY_HEIGHT/TALLY_METRE;
         const start=above?z-rise:z,steps=12;
         add(sx+sy,g=>{
           g.save();
           if(above){
-            const hole=householdBox(pr,sx,sy-.45,.77,1.77,z);
+            const hole=householdBox(pr,sx,sy,width,run,z);
             householdPolygon(g,hole);g.clip();
           }
           for(let j=steps-1;j>=0;j--){
-            const tread=run/steps, y=sy+1.34-(j+1)*tread, level=start+(j+1)*rise/steps;
-            householdPanel(g,householdWall(pr,[sx,y+tread],[sx+.72,y+tread],level-rise/steps,level),style.trim,material,-.38,{variation:j});
-            householdPanel(g,householdBox(pr,sx-.025,y,.77,tread+.02,level),style.trim,material,j>steps-3?-.03:-.11,{variation:j*7});
-            householdPolygon(g,householdBox(pr,sx-.025,y+tread,.77,.024,level+.01),'#cfb68d41');
+            const tread=run/steps, y=sy+run-(j+1)*tread, level=start+(j+1)*rise/steps;
+            householdPanel(g,householdWall(pr,[sx,y+tread],[sx+width,y+tread],level-rise/steps,level),style.trim,material,-.38,{variation:j});
+            householdPanel(g,householdBox(pr,sx,y,width,tread+.02,level),style.trim,material,j>steps-3?-.03:-.11,{variation:j*7});
+            householdPolygon(g,householdBox(pr,sx,y+tread,width,.024,level+.01),'#cfb68d41');
           }
-          const rail=householdWall(pr,[sx,sy+1.34],[sx,sy-.38],start+.73,start+.82);
-          rail[1]=pr(sx,sy-.38,start+rise+.73);
-          rail[2]=pr(sx,sy-.38,start+rise+.82);
+          const rail=householdWall(pr,[sx,sy+run],[sx,sy],start+.73,start+.82);
+          rail[1]=pr(sx,sy,start+rise+.73);
+          rail[2]=pr(sx,sy,start+rise+.82);
           householdPanel(g,rail,style.trim,material,-.28);
           for(const j of [0,4,8,12]){
-            const y=sy+1.34-j*run/steps,level=start+j*rise/steps;
+            const y=sy+run-j*run/steps,level=start+j*rise/steps;
             householdPanel(g,householdWall(pr,[sx-.045,y],[sx+.035,y],level,level+.79),style.trim,material,-.30);
           }
           g.restore();
