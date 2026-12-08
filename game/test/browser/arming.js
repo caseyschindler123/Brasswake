@@ -1,6 +1,6 @@
 const fs = require('node:fs/promises');
 const { test, expect } = require('@playwright/test');
-const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
+const { observeErrors, screenshot, waitForWorldRequests, warmCharacterPickerAudio } = require('./flow');
 
 const weapons = [
   'Short sword', 'Longsword', 'Greatsword', 'Broad axe', 'Battle axe', 'Mace', 'War hammer', 'Spear',
@@ -372,6 +372,8 @@ test('paper doll in the Bag reflects equip, unequip, legacy gear and reload', as
   await waitForRequests();
   await frame.goto('/index.html?visual_test=1');
   await expect(frame.locator('#artload')).toBeHidden({ timeout: 45000 });
+  const audioAvailable = await frame.evaluate(() => Boolean(window.AudioContext || window.webkitAudioContext));
+  if (audioAvailable) await warmCharacterPickerAudio(frame);
   await frame.locator('[data-a=playslot]').click();
   await expect(frame.locator('#title')).toBeHidden();
   await frame.evaluate(() => { __bw.ACT.tab({ t: 'bag' }); });
