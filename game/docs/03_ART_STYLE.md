@@ -315,7 +315,11 @@ Casey approved up to $20 for this run. The two-image comparison and all 20 produ
 
 ## Marigold deck
 
-The new-only `arttools/prologue_prompts.json` supplies one authorized built-in image_gen deck/hull image. People are absent from the bitmap: the game draws the customized player, Tamsin and crew using the established character layers. Sea, rescue rope, mast fittings and gangplank are runtime layers. `arttools/prologue_art_inputs.json` records source/output hashes and geometry; `arttools/prologue_art.py` crops only transparent exterior margin and packs `game/art/ship/deck.webp` plus `src/artship.js` in the pinned Pillow/WebP environment. Existing prompts, settings, raw images and older packed outputs are unchanged. Source replay and focused alpha/input checks passed. Actual 390x720 Chromium/WebKit, 1280x800 desktop and hosted rendering captures were opened and reviewed; release evidence is recorded in `RELEASE_HISTORY.md`.
+The Marigold uses the diagonal town projection and the painted three-master’s timber strakes. Solid timber sides with a lighter top cap follow both long edges, the bow and the stern. Keep the deck crew readable above the rail, the rescue rope over the cap and the single docking opening aligned with the gangplank.
+
+The timber-side correction is locally reviewed at 390 × 720 and 1280 × 800 and awaits publication.
+
+The earlier overhead artwork remains reproducible from `arttools/prologue_prompts.json` and `arttools/prologue_art_inputs.json`. The pinned `arttools/prologue_art.py` process packs it as `game/art/ship/deck.webp` and `src/artship.js`. Historical rendering evidence is in [Release History](RELEASE_HISTORY.md).
 
 ## Living places and actor readability
 
@@ -344,6 +348,8 @@ The stable and casino fittings use a new curated painted sheet, packed by `artto
 Casey requested complete generated paperdoll heads whose hair and beard are painted together. The final selection is a smaller curated set of complete styles for each body, with skin/hair colour choices retained and legacy appearances mapped to a close style. This replaces independent hair/beard selection in the paperdoll. Production follows a same-face proof, transparent isolated heads/neck, fixed skull landmarks, source receipts and reproducible packing. Headwear stays separately fitted. Existing tiny directional actors use matching curated hair/beard recipes and their calibrated attachments. The twenty-four selected heads are packed into two 1152×768 transparent atlases by `arttools/head_art.py`; `head_art_inputs.json` and `head_art_prompts.json` preserve exact source hashes, prompts, crops and skull landmarks, and `src/artheads.js` is generated. `HeadPortraits` uses bounded tinted complete-head canvases with one coherent face/hair/beard image; no beard or hairstyle bitmap is placed separately on the large paperdoll. The original generated horse/head filenames and receipts are archived in `C:/Users/caseys/source/SQL Game/brasswake_equipment_towns_2026_11_25/`. Replay with the pinned art environment and that directory as `--raw-dir`. Opened same-face, palette, full-body/collar, hat and material captures at 390×720 and 1280×800; source replays were byte-identical. Published source and verification evidence are in [release history](RELEASE_HISTORY.md#equipment-horses-and-lived-in-towns) and the closed coordinated plan.
 
 ## Decision log
+
+- 2026-12-07 — Restore the raised timber sides to the Marigold’s existing deck outline. Sort the solid faces against the actors, lead the rescue rope over the cap, and open the side only at the docked gangplank.
 
 - 2026-12-07. The local illustrated human-action candidate uses complete painted poses with measured palms, forefeet and floor registration. The Watchman shoulder and grip proof and both directions of the Haverly jab passed visual review. The [production plan](plans/2026-12-07-illustrated-human-combat.md) records candidate coverage and local verification.
 

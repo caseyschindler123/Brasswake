@@ -74,6 +74,8 @@
     [9,6.95,12.05], [12,5.95,13], [15,4.96,13], [18,4.96,13], [19,4.96,13],
     [27,4.96,13], [28,5.66,13], [30,5.96,13], [30.38,6.22,12.75]
   ];
+  const shipStrakeU=y=>480+(y-SHIP_STATIONS[0][0])*14;
+  const shipGunwaleHeight=y=>.88+.16*Math.max(0,1-(y-SHIP_STATIONS[0][0])/5,1-(SHIP_STATIONS.at(-1)[0]-y)/3);
   const shipTimberPatterns = new Map();
   function shipTimber(g, colour) {
     if (shipTimberPatterns.has(colour)) return shipTimberPatterns.get(colour);
@@ -165,8 +167,7 @@
       // Sample the flagship's hand-painted strakes. Map them to the full
       // length of the physical hull, keeping registration at station joins.
       for (let i=1;i<stations.length;i++) {
-        const u=y=>480+(y-stations[0][0])*14;
-        const l=u(stations[i-1][0]),r=u(stations[i][0]);
+        const l=shipStrakeU(stations[i-1][0]),r=shipStrakeU(stations[i][0]);
         shipQuad(g,paint,shipRect(l,574,r-l,122),[
           starboard[i-1],starboard[i],side[1][i],side[1][i-1]]);
       }
@@ -222,36 +223,57 @@
     shipHull(g);
     if(shipArrived())shipDock(g,bounds[1],bounds[3]);
   }
-  function shipRailLayers(list) {
+  function shipBulwarkLayers(list) {
+    const paint=worldPiece('ship_three'),gateRow=Prologue.gangplank[1];
+    function add(from,to,ix,iy,exterior,u,v,endAtGate=false){
+      const lower=shipProject(...from),next=shipProject(...to);
+      const h=shipGunwaleHeight(from[1]),k=shipGunwaleHeight(to[1]);
+      const upper=shipProject(...from,h),top=shipProject(...to,k);
+      if(Math.max(upper[0],top[0])<-3||Math.min(upper[0],top[0])>vw+3||
+        Math.max(lower[1],next[1])<-3||Math.min(upper[1],top[1])>vh+3)return;
+      const lip=shipProject(from[0]+ix,from[1]+iy,h),tip=shipProject(to[0]+ix,to[1]+iy,k);
+      // Use the same depth coordinates as a standing actor. The outside of
+      // the far rail can then cover a swimmer without covering deck crew.
+      const depth=(from[0]+from[1]+to[0]+to[1])*.5;
+      list.push([depth,null,g=>{
+        const face=[upper,top,next,lower];
+        harbourFill(g,face,exterior?'#705039':'#876346');
+        if(paint)shipQuad(g,paint,shipRect(u,644,v-u,50),face);
+        harbourFill(g,face,exterior?'#2f1d1648':'#36231a25');
+        if(exterior){
+          const seam=[shipProject(...from,.19),shipProject(...to,.19)];
+          harbourFill(g,[...seam,next,lower],'#29466adf');
+          harbourLine(g,seam,'#bb9056',.68);
+        }
+        harbourLine(g,[lower,upper],'#513823a6',1.45);
+        if(endAtGate)harbourLine(g,[next,top],'#67462a',1.5);
+        harbourFill(g,[upper,top,shipProject(...to,k-.08),shipProject(...from,h-.08)],'#51351ed0');
+        harbourFill(g,[upper,top,tip,lip],'#b88450');
+        harbourLine(g,[upper,top],'#51361f',1.5);
+        harbourLine(g,[lip,tip],'#e1b87a',1);
+      }]);
+    }
     for(const side of [1,2])for(let i=1;i<SHIP_STATIONS.length;i++){
-      const a=SHIP_STATIONS[i-1],b=SHIP_STATIONS[i];
-      if(side===2&&a[0]===18&&shipArrived())continue;
+      const a=SHIP_STATIONS[i-1],b=SHIP_STATIONS[i],out=side===2;
+      if(out&&shipArrived()&&a[0]===gateRow)continue;
       const count=Math.ceil(b[0]-a[0]);
       for(let j=0;j<count;j++){
         const at=t=>[a[side]+(b[side]-a[side])*t,a[0]+(b[0]-a[0])*t];
         const from=at(j/count),to=at((j+1)/count);
-        const depth=from[0]+from[1]+.32;
-        list.push([depth,null,g=>{
-          const p=shipProject(...from,.42),q=shipProject(...to,.42);
-          harbourLine(g,[shipProject(...from),p],'#65482f',1.85);
-          harbourLine(g,[p,q],'#4c3527',2.3);
-          harbourLine(g,[shipProject(...from,.27),shipProject(...to,.27)],'#2b4b76',1.9);
-          harbourLine(g,[p,q],'#d2ac68',.92);
-        }]);
+        add(from,to,out?-.14:.14,0,out,shipStrakeU(from[1]),shipStrakeU(to[1]),
+          out&&to[1]===gateRow&&shipArrived());
+      }
+    }
+    for(const [y,left,right] of [SHIP_STATIONS[0],SHIP_STATIONS.at(-1)]){
+      const stern=y===SHIP_STATIONS.at(-1)[0],count=Math.ceil(right-left);
+      for(let j=0;j<count;j++){
+        const a=left+(right-left)*j/count,b=left+(right-left)*(j+1)/count;
+        add([a,y],[b,y],0,stern?-.14:.14,stern,540+34*(a-left),540+34*(b-left));
       }
     }
   }
   function shipLayers(list) {
-    shipRailLayers(list);
-    const stern=SHIP_STATIONS.at(-1);
-    list.push([stern[0]+stern[2],null,g=>{
-      const z=.38,from=shipRim(stern,1,z),to=shipRim(stern,2,z);
-      harbourLine(g,[from,to],'#563a28',2.8);
-      harbourLine(g,[shipRim(stern,1,.24),shipRim(stern,2,.24)],'#2b4b76',1.9);
-      harbourLine(g,[from,to],'#d2ac68',1);
-      for(let x=stern[1];x<=stern[2];x+=1.1)
-        harbourLine(g,[shipProject(x,stern[0]),shipProject(x,stern[0],z)],'#775239',1.9);
-    }]);
+    shipBulwarkLayers(list);
     for (const [i,y] of Prologue.masts.entries()) {
       list.push([9+y+1.35,null,g=>{
         const height=i===1?5.9:4.6, x=9.5, cy=y+.5;
@@ -286,7 +308,8 @@
     const t=map.ents.find(e=>e.shipPerson==='tamsin');
     if (!t) return;
     const hand=shipProject(t.fx+.25,t.fy+.51,.79);
-    const lead=shipProject(4.97,18.52,.48);
+    const ropeRow=18.52;
+    const lead=shipProject(4.97,ropeRow,shipGunwaleHeight(ropeRow)+.04);
     const submerged=map.ship.time<3.7;
     const swimmer=shipProject(P.fx+.5,P.fy+.5,shipHeroElevation()+(submerged?.18:.56));
     const crew=map.ents.find(e=>e.shipPerson==='crew');
