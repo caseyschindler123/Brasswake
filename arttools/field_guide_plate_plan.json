@@ -1,0 +1,1268 @@
+{
+  "source": "game/docs/plans/2026-12-08-reid-ecology.md",
+  "status": "planned",
+  "proposedSheetPx": [
+    1024,
+    1024
+  ],
+  "proposedPlatePx": [
+    352,
+    352
+  ],
+  "sheets": [
+    {
+      "sheet": "fish-01",
+      "firstVoyage": true,
+      "plates": [
+        {
+          "id": "fish.channel-herring",
+          "name": "Channel Herring",
+          "locationKeys": [
+            "C",
+            "O"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.channel-herring.webp"
+        },
+        {
+          "id": "fish.sand-goby",
+          "name": "Sand Goby",
+          "locationKeys": [
+            "C",
+            "P"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.sand-goby.webp"
+        },
+        {
+          "id": "fish.common-dab",
+          "name": "Common Dab",
+          "locationKeys": [
+            "C",
+            "P"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.common-dab.webp"
+        },
+        {
+          "id": "fish.shoal-smelt",
+          "name": "Shoal Smelt",
+          "locationKeys": [
+            "I",
+            "C"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.shoal-smelt.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-02",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.harbor-sprat",
+          "name": "Harbor Sprat",
+          "locationKeys": [
+            "P"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.harbor-sprat.webp"
+        },
+        {
+          "id": "fish.dock-perch",
+          "name": "Dock Perch",
+          "locationKeys": [
+            "P"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.dock-perch.webp"
+        },
+        {
+          "id": "fish.sea-bass",
+          "name": "Sea Bass",
+          "locationKeys": [
+            "P"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.sea-bass.webp"
+        },
+        {
+          "id": "fish.brass-scaled-wrasse",
+          "name": "Brass-scaled Wrasse",
+          "locationKeys": [
+            "P"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.brass-scaled-wrasse.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-03",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.mud-minnow",
+          "name": "Mud Minnow",
+          "locationKeys": [
+            "B"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.mud-minnow.webp"
+        },
+        {
+          "id": "fish.reed-perch",
+          "name": "Reed Perch",
+          "locationKeys": [
+            "B"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.reed-perch.webp"
+        },
+        {
+          "id": "fish.marsh-pike",
+          "name": "Marsh Pike",
+          "locationKeys": [
+            "B"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.marsh-pike.webp"
+        },
+        {
+          "id": "fish.ghost-eel",
+          "name": "Ghost Eel",
+          "locationKeys": [
+            "B"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.ghost-eel.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-04",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.stream-dace",
+          "name": "Stream Dace",
+          "locationKeys": [
+            "V"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.stream-dace.webp"
+        },
+        {
+          "id": "fish.golden-rudd",
+          "name": "Golden Rudd",
+          "locationKeys": [
+            "V"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.golden-rudd.webp"
+        },
+        {
+          "id": "fish.fell-trout",
+          "name": "Fell Trout",
+          "locationKeys": [
+            "V"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.fell-trout.webp"
+        },
+        {
+          "id": "fish.sun-carp",
+          "name": "Sun Carp",
+          "locationKeys": [
+            "V"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.sun-carp.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-05",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.river-roach",
+          "name": "River Roach",
+          "locationKeys": [
+            "F"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.river-roach.webp"
+        },
+        {
+          "id": "fish.ferry-bream",
+          "name": "Ferry Bream",
+          "locationKeys": [
+            "F"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.ferry-bream.webp"
+        },
+        {
+          "id": "fish.great-pike",
+          "name": "Great Pike",
+          "locationKeys": [
+            "F"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.great-pike.webp"
+        },
+        {
+          "id": "fish.old-whiskers",
+          "name": "Old Whiskers",
+          "locationKeys": [
+            "F"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.old-whiskers.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-06",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.ash-loach",
+          "name": "Ash Loach",
+          "locationKeys": [
+            "K"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.ash-loach.webp"
+        },
+        {
+          "id": "fish.cinder-perch",
+          "name": "Cinder Perch",
+          "locationKeys": [
+            "K"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.cinder-perch.webp"
+        },
+        {
+          "id": "fish.furnace-trout",
+          "name": "Furnace Trout",
+          "locationKeys": [
+            "K"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.furnace-trout.webp"
+        },
+        {
+          "id": "fish.ember-koi",
+          "name": "Ember Koi",
+          "locationKeys": [
+            "K"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.ember-koi.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-07",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.blind-cavefish",
+          "name": "Blind Cavefish",
+          "locationKeys": [
+            "Q"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.blind-cavefish.webp"
+        },
+        {
+          "id": "fish.pale-loach",
+          "name": "Pale Loach",
+          "locationKeys": [
+            "Q"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.pale-loach.webp"
+        },
+        {
+          "id": "fish.lantern-eel",
+          "name": "Lantern Eel",
+          "locationKeys": [
+            "Q"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.lantern-eel.webp"
+        },
+        {
+          "id": "fish.glimmerfin",
+          "name": "Glimmerfin",
+          "locationKeys": [
+            "Q"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.glimmerfin.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-08",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.ice-smelt",
+          "name": "Ice Smelt",
+          "locationKeys": [
+            "W"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.ice-smelt.webp"
+        },
+        {
+          "id": "fish.snow-char",
+          "name": "Snow Char",
+          "locationKeys": [
+            "W"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.snow-char.webp"
+        },
+        {
+          "id": "fish.frost-salmon",
+          "name": "Frost Salmon",
+          "locationKeys": [
+            "W"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.frost-salmon.webp"
+        },
+        {
+          "id": "fish.glacier-ghostfish",
+          "name": "Glacier Ghostfish",
+          "locationKeys": [
+            "W"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.glacier-ghostfish.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-09",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.ink-minnow",
+          "name": "Ink Minnow",
+          "locationKeys": [
+            "A"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.ink-minnow.webp"
+        },
+        {
+          "id": "fish.paper-carp",
+          "name": "Paper Carp",
+          "locationKeys": [
+            "A"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.paper-carp.webp"
+        },
+        {
+          "id": "fish.scholars-sturgeon",
+          "name": "Scholar’s Sturgeon",
+          "locationKeys": [
+            "A"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.scholars-sturgeon.webp"
+        },
+        {
+          "id": "fish.the-footnote",
+          "name": "The Footnote",
+          "locationKeys": [
+            "A"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.the-footnote.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-10",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.three-spined-stickleback",
+          "name": "Three-spined Stickleback",
+          "locationKeys": [
+            "L",
+            "B"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.three-spined-stickleback.webp"
+        },
+        {
+          "id": "fish.tench",
+          "name": "Tench",
+          "locationKeys": [
+            "L",
+            "Q"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.tench.webp"
+        },
+        {
+          "id": "fish.crucian-carp",
+          "name": "Crucian Carp",
+          "locationKeys": [
+            "L",
+            "Q"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.crucian-carp.webp"
+        },
+        {
+          "id": "fish.atlantic-mackerel",
+          "name": "Atlantic Mackerel",
+          "locationKeys": [
+            "O",
+            "I"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.atlantic-mackerel.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-11",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.blue-whiting",
+          "name": "Blue Whiting",
+          "locationKeys": [
+            "O",
+            "D"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.blue-whiting.webp"
+        },
+        {
+          "id": "fish.porbeagle",
+          "name": "Porbeagle",
+          "locationKeys": [
+            "O",
+            "D"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.porbeagle.webp"
+        },
+        {
+          "id": "fish.european-flounder",
+          "name": "European Flounder",
+          "locationKeys": [
+            "B",
+            "I"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.european-flounder.webp"
+        },
+        {
+          "id": "fish.thinlip-mullet",
+          "name": "Thinlip Mullet",
+          "locationKeys": [
+            "B",
+            "I"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.thinlip-mullet.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-12",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.brown-trout",
+          "name": "Brown Trout",
+          "locationKeys": [
+            "V",
+            "F"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.brown-trout.webp"
+        },
+        {
+          "id": "fish.bullhead",
+          "name": "Bullhead",
+          "locationKeys": [
+            "V",
+            "F"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.bullhead.webp"
+        },
+        {
+          "id": "fish.barbel",
+          "name": "Barbel",
+          "locationKeys": [
+            "F",
+            "A"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.barbel.webp"
+        },
+        {
+          "id": "fish.grayling",
+          "name": "Grayling",
+          "locationKeys": [
+            "V",
+            "A"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.grayling.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-13",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.brook-lamprey",
+          "name": "Brook Lamprey",
+          "locationKeys": [
+            "K",
+            "V"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.brook-lamprey.webp"
+        },
+        {
+          "id": "fish.copper-pollock",
+          "name": "Copper Pollock",
+          "locationKeys": [
+            "R",
+            "O"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.copper-pollock.webp"
+        },
+        {
+          "id": "fish.ballan-wrasse",
+          "name": "Ballan Wrasse",
+          "locationKeys": [
+            "R",
+            "C"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.ballan-wrasse.webp"
+        },
+        {
+          "id": "fish.dragonet",
+          "name": "Dragonet",
+          "locationKeys": [
+            "R",
+            "C"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.dragonet.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fish-14",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fish.arctic-cisco",
+          "name": "Arctic Cisco",
+          "locationKeys": [
+            "W",
+            "Q"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fish.arctic-cisco.webp"
+        },
+        {
+          "id": "fish.lake-whitefish",
+          "name": "Lake Whitefish",
+          "locationKeys": [
+            "W",
+            "Q"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.lake-whitefish.webp"
+        },
+        {
+          "id": "fish.lantern-halibut",
+          "name": "Lantern Halibut",
+          "locationKeys": [
+            "D",
+            "O"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fish.lantern-halibut.webp"
+        },
+        {
+          "id": "fish.black-scabbardfish",
+          "name": "Black Scabbardfish",
+          "locationKeys": [
+            "D",
+            "O"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fish.black-scabbardfish.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fungus-01",
+      "firstVoyage": true,
+      "plates": [
+        {
+          "id": "fungus.velvet-shank",
+          "name": "Velvet Shank",
+          "locationKeys": [
+            "C",
+            "I"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fungus.velvet-shank.webp"
+        },
+        {
+          "id": "fungus.turkey-tail",
+          "name": "Turkey Tail",
+          "locationKeys": [
+            "H",
+            "C",
+            "I"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fungus.turkey-tail.webp"
+        },
+        {
+          "id": "fungus.oyster",
+          "name": "Oyster",
+          "locationKeys": [
+            "H",
+            "C"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fungus.oyster.webp"
+        },
+        {
+          "id": "fungus.shaggy-inkcap",
+          "name": "Shaggy Inkcap",
+          "locationKeys": [
+            "H",
+            "F"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fungus.shaggy-inkcap.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fungus-02",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fungus.chanterelle",
+          "name": "Chanterelle",
+          "locationKeys": [
+            "V",
+            "F"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fungus.chanterelle.webp"
+        },
+        {
+          "id": "fungus.hedgehog",
+          "name": "Hedgehog",
+          "locationKeys": [
+            "V",
+            "Q"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fungus.hedgehog.webp"
+        },
+        {
+          "id": "fungus.lions-mane",
+          "name": "Lion’s Mane",
+          "locationKeys": [
+            "Q",
+            "H"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fungus.lions-mane.webp"
+        },
+        {
+          "id": "fungus.hen-of-the-woods",
+          "name": "Hen of the Woods",
+          "locationKeys": [
+            "F",
+            "V"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fungus.hen-of-the-woods.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fungus-03",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fungus.black-trumpet",
+          "name": "Black Trumpet",
+          "locationKeys": [
+            "W",
+            "Q"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fungus.black-trumpet.webp"
+        },
+        {
+          "id": "fungus.morel",
+          "name": "Morel",
+          "locationKeys": [
+            "K",
+            "F"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fungus.morel.webp"
+        },
+        {
+          "id": "fungus.liberty-cap",
+          "name": "Liberty Cap",
+          "locationKeys": [
+            "B",
+            "V"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fungus.liberty-cap.webp"
+        },
+        {
+          "id": "fungus.wavy-cap",
+          "name": "Wavy Cap",
+          "locationKeys": [
+            "A"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fungus.wavy-cap.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fungus-04",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fungus.wood-blewit",
+          "name": "Wood Blewit",
+          "locationKeys": [
+            "I",
+            "Q"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fungus.wood-blewit.webp"
+        },
+        {
+          "id": "fungus.dryads-saddle",
+          "name": "Dryad’s Saddle",
+          "locationKeys": [
+            "F",
+            "A"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fungus.dryads-saddle.webp"
+        },
+        {
+          "id": "fungus.birch-polypore",
+          "name": "Birch Polypore",
+          "locationKeys": [
+            "W",
+            "Q"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fungus.birch-polypore.webp"
+        },
+        {
+          "id": "fungus.artists-conk",
+          "name": "Artist’s Conk",
+          "locationKeys": [
+            "Q",
+            "F"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fungus.artists-conk.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fungus-05",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fungus.saffron-milkcap",
+          "name": "Saffron Milkcap",
+          "locationKeys": [
+            "K",
+            "W"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fungus.saffron-milkcap.webp"
+        },
+        {
+          "id": "fungus.penny-bun",
+          "name": "Penny Bun",
+          "locationKeys": [
+            "V",
+            "W"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fungus.penny-bun.webp"
+        },
+        {
+          "id": "fungus.cauliflower-fungus",
+          "name": "Cauliflower Fungus",
+          "locationKeys": [
+            "W",
+            "V"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fungus.cauliflower-fungus.webp"
+        },
+        {
+          "id": "fungus.scarlet-elfcup",
+          "name": "Scarlet Elfcup",
+          "locationKeys": [
+            "B",
+            "I"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fungus.scarlet-elfcup.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "fungus-06",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "fungus.fairy-ring-champignon",
+          "name": "Fairy Ring Champignon",
+          "locationKeys": [
+            "H",
+            "A"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/fungus.fairy-ring-champignon.webp"
+        },
+        {
+          "id": "fungus.parasol",
+          "name": "Parasol",
+          "locationKeys": [
+            "F",
+            "A"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fungus.parasol.webp"
+        },
+        {
+          "id": "fungus.sulphur-tuft",
+          "name": "Sulphur Tuft",
+          "locationKeys": [
+            "C",
+            "I"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/fungus.sulphur-tuft.webp"
+        },
+        {
+          "id": "fungus.violet-webcap",
+          "name": "Violet Webcap",
+          "locationKeys": [
+            "Q",
+            "A"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/fungus.violet-webcap.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "plant-01",
+      "firstVoyage": true,
+      "plates": [
+        {
+          "id": "plant.sea-beet",
+          "name": "Sea beet",
+          "locationKeys": [
+            "C",
+            "I"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.sea-beet.webp"
+        },
+        {
+          "id": "plant.sea-lettuce",
+          "name": "Sea lettuce",
+          "locationKeys": [
+            "C",
+            "I"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.sea-lettuce.webp"
+        },
+        {
+          "id": "plant.oats",
+          "name": "Oats",
+          "locationKeys": [
+            "H",
+            "B",
+            "F",
+            "K",
+            "Q",
+            "W",
+            "A"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.oats.webp"
+        },
+        {
+          "id": "plant.blackberry",
+          "name": "Blackberry",
+          "locationKeys": [
+            "H",
+            "F"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.blackberry.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "plant-02",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "plant.clover",
+          "name": "Dusk clover",
+          "locationKeys": [
+            "B"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.clover.webp"
+        },
+        {
+          "id": "plant.carrot",
+          "name": "Hill carrot",
+          "locationKeys": [
+            "V"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.carrot.webp"
+        },
+        {
+          "id": "plant.pear",
+          "name": "Ember pear",
+          "locationKeys": [
+            "K"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.pear.webp"
+        },
+        {
+          "id": "plant.barley",
+          "name": "Frost barley",
+          "locationKeys": [
+            "W"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.barley.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "plant-03",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "plant.silverthorn",
+          "name": "Silverthorn",
+          "locationKeys": [
+            "Q"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/plant.silverthorn.webp"
+        },
+        {
+          "id": "plant.duskflower",
+          "name": "Duskflower",
+          "locationKeys": [
+            "B"
+          ],
+          "rarity": "X",
+          "proposedFile": "art/field-guide/plant.duskflower.webp"
+        },
+        {
+          "id": "plant.glassbell",
+          "name": "Glassbell",
+          "locationKeys": [
+            "W"
+          ],
+          "rarity": "X",
+          "proposedFile": "art/field-guide/plant.glassbell.webp"
+        },
+        {
+          "id": "plant.rock-samphire",
+          "name": "Rock samphire",
+          "locationKeys": [
+            "R",
+            "C"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.rock-samphire.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "plant-04",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "plant.sorrel",
+          "name": "Sorrel",
+          "locationKeys": [
+            "H",
+            "V"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.sorrel.webp"
+        },
+        {
+          "id": "plant.wild-mint",
+          "name": "Wild mint",
+          "locationKeys": [
+            "H",
+            "F"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.wild-mint.webp"
+        },
+        {
+          "id": "plant.dulse",
+          "name": "Dulse",
+          "locationKeys": [
+            "C",
+            "R"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.dulse.webp"
+        },
+        {
+          "id": "plant.bladderwrack",
+          "name": "Bladderwrack",
+          "locationKeys": [
+            "C",
+            "R"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.bladderwrack.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "plant-05",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "plant.sea-kale",
+          "name": "Sea kale",
+          "locationKeys": [
+            "C",
+            "I"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.sea-kale.webp"
+        },
+        {
+          "id": "plant.reedmace",
+          "name": "Reedmace",
+          "locationKeys": [
+            "B",
+            "F"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.reedmace.webp"
+        },
+        {
+          "id": "plant.bog-myrtle",
+          "name": "Bog myrtle",
+          "locationKeys": [
+            "B",
+            "I"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.bog-myrtle.webp"
+        },
+        {
+          "id": "plant.water-mint",
+          "name": "Water mint",
+          "locationKeys": [
+            "B",
+            "F"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.water-mint.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "plant-06",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "plant.bilberry",
+          "name": "Bilberry",
+          "locationKeys": [
+            "V",
+            "W"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.bilberry.webp"
+        },
+        {
+          "id": "plant.hazelnut",
+          "name": "Hazelnut",
+          "locationKeys": [
+            "V",
+            "H"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.hazelnut.webp"
+        },
+        {
+          "id": "plant.wild-garlic",
+          "name": "Wild garlic",
+          "locationKeys": [
+            "F",
+            "V"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.wild-garlic.webp"
+        },
+        {
+          "id": "plant.flax",
+          "name": "Flax",
+          "locationKeys": [
+            "F",
+            "A"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.flax.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "plant-07",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "plant.madder",
+          "name": "Madder",
+          "locationKeys": [
+            "K",
+            "A"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/plant.madder.webp"
+        },
+        {
+          "id": "plant.weld",
+          "name": "Weld",
+          "locationKeys": [
+            "K",
+            "F"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.weld.webp"
+        },
+        {
+          "id": "plant.nettle",
+          "name": "Nettle",
+          "locationKeys": [
+            "Q",
+            "H"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.nettle.webp"
+        },
+        {
+          "id": "plant.wood-sorrel",
+          "name": "Wood sorrel",
+          "locationKeys": [
+            "Q",
+            "V"
+          ],
+          "rarity": "C",
+          "proposedFile": "art/field-guide/plant.wood-sorrel.webp"
+        }
+      ]
+    },
+    {
+      "sheet": "plant-08",
+      "firstVoyage": false,
+      "plates": [
+        {
+          "id": "plant.juniper",
+          "name": "Juniper",
+          "locationKeys": [
+            "W",
+            "K"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.juniper.webp"
+        },
+        {
+          "id": "plant.crowberry",
+          "name": "Crowberry",
+          "locationKeys": [
+            "W",
+            "Q"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.crowberry.webp"
+        },
+        {
+          "id": "plant.woad",
+          "name": "Woad",
+          "locationKeys": [
+            "A",
+            "F"
+          ],
+          "rarity": "R",
+          "proposedFile": "art/field-guide/plant.woad.webp"
+        },
+        {
+          "id": "plant.sea-aster",
+          "name": "Sea aster",
+          "locationKeys": [
+            "I",
+            "R"
+          ],
+          "rarity": "U",
+          "proposedFile": "art/field-guide/plant.sea-aster.webp"
+        }
+      ]
+    }
+  ]
+}

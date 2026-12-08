@@ -371,7 +371,7 @@ const TallyportPlan = (() => {
   const fixtures = [
     ["Harbor tower", 293, 929],
     ["Market stall", 313, 933],
-    ["Farmers’ market", 312, 934],
+    ["Farmers’ market", 313, 936],
     ["Field bookseller", 310, 934],
     ["Town nursery", 316, 934],
     ["Architect", 319, 934],

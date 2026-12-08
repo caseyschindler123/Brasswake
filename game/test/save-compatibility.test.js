@@ -37,7 +37,10 @@ function runtime(storage, revision=v9Release) {
   const modern=v10||revision===priorFarmReader||revision===v9Release;
   if (modern) dependencies.unshift('tallyport_plan','taming_catalog','farm','estates');
   if (v10||revision===v9Release) dependencies.unshift('regional_walks','regional_save');
-  if(v10)dependencies.push('advancement_rewards','character_levels','learning_history','progression_reset','progression_snapshots');
+  if(v10){
+    dependencies.unshift('outdoor_ecology', 'reid_lessons');
+    dependencies.push('advancement_rewards','character_levels','learning_history','progression_reset','progression_snapshots');
+  }
   if (modern) dependencies.push('adventurers', 'equipment_rules', 'horse_catalog', 'mounts', 'character_profiles', 'techniques');
   const timers = new Map();
   let timerId = 0, itemId = 99;

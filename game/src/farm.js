@@ -1,6 +1,7 @@
 /* Household profession data and rules. Time values are foreground milliseconds. */
 const FarmTamingCatalog=typeof TamingCatalog==='undefined'?require('./taming_catalog'):TamingCatalog;
 const Farm = (() => {
+  const ecology = typeof OutdoorEcology === 'undefined' ? require('./outdoor_ecology') : OutdoorEcology;
   const minute = 60000, day = 12 * minute;
   const crops = {
     oats: {name:'Oats', sample:'Oat bundle', gate:0, circle:1, time:12, price:4, demand:10, band:0, regions:[4,1,2,5,6,7,8], habitat:'Open verges and meadows', color:'#d6af64'},
@@ -60,7 +61,8 @@ const Farm = (() => {
       ...(typeof value.stall==='string'?{stall:value.stall}:{})};
   }
   const seed = id => 'seed:'+id, sample = id => 'crop:'+id;
-  const good = key => typeof key === 'string' && /^(seed|crop):[a-z]+$/.test(key) && Object.hasOwn(crops,key.split(':')[1]);
+  const good = key => typeof key === 'string' && /^(seed|crop):[a-z]+$/.test(key) && Object.hasOwn(crops,key.split(':')[1]) || !!ecology.item(key);
+  const sharedStack = value => Object.fromEntries(Object.entries(stack(value)).filter(([key])=>!ecology.bound(key)));
   const stack = value => Object.fromEntries(Object.entries(record(value)?value:{}).filter(([key,n])=>good(key)&&whole(n)>0));
   const create = () => ({v:1, time:0, gold:0, serial:0, parcels:{}, workers:{}, stands:{}, patches:{}, draws:{}, sightings:{}, pity:{}, drops:{}, stable:{capacity:0,animals:{}}, books:{}, discoveries:{}, jobs:{}, baker:{day:0,sold:0}, chests:{}});
   const validPosition=p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isSafeInteger(n)&&n>=0);
@@ -69,6 +71,17 @@ const Farm = (() => {
     if (!record(value) || value.v!==1) return out;
     for (const key of ['time','gold','serial']) out[key]=whole(value[key]);
     for (const key of Object.keys(out)) if (record(out[key])&&record(value[key])) out[key]=JSON.parse(JSON.stringify(value[key]));
+    const sales=value.ecologySales;
+    if(record(sales)&&Number.isSafeInteger(sales.day)&&sales.day>=0&&record(sales.sold)){
+      const sold=Object.fromEntries(Object.entries(sales.sold)
+        .filter(([key,count])=>ecology.item(key)?.use==='Trade'&&count===1));
+      if(Object.keys(sold).length)out.ecologySales={day:sales.day,sold};
+    }
+    if(record(value.ecologyFieldAwards)){
+      const awards=Object.fromEntries(Object.entries(value.ecologyFieldAwards)
+        .filter(([region,window])=>/^[1-8]$/.test(region)&&Number.isSafeInteger(window)&&window>=0));
+      if(Object.keys(awards).length)out.ecologyFieldAwards=awards;
+    }
     out.stable.capacity=whole(out.stable.capacity);
     const physical=record(out.stable.stalls);
     if(physical)out.stable.stalls=Object.fromEntries(Object.entries(out.stable.stalls)
@@ -85,7 +98,7 @@ const Farm = (() => {
       out.stable.legacyCapacity=whole(out.stable.legacyCapacity);
       out.stable.capacity=out.stable.legacyCapacity+Object.keys(out.stable.stalls).length;
     }
-    out.stable.animals=Object.fromEntries(Object.entries(record(out.stable.animals)?out.stable.animals:{}).filter(([,a])=>record(a)&&Object.hasOwn(animals,a.species)).map(([id,a])=>[id,{species:a.species,name:typeof a.name==='string'&&a.name.trim()?a.name.trim().slice(0,32):animals[a.species].name,cargo:stack(a.cargo),rider:typeof a.rider==='string'?a.rider:null,
+    out.stable.animals=Object.fromEntries(Object.entries(record(out.stable.animals)?out.stable.animals:{}).filter(([,a])=>record(a)&&Object.hasOwn(animals,a.species)).map(([id,a])=>[id,{species:a.species,name:typeof a.name==='string'&&a.name.trim()?a.name.trim().slice(0,32):animals[a.species].name,cargo:sharedStack(a.cargo),rider:typeof a.rider==='string'?a.rider:null,
       ...(Object.hasOwn(out.stable.stalls||{},a.stall)?{stall:a.stall}:{})}]));
     for(const [home,p] of Object.entries(out.parcels)){
       if(!record(p)||!record(p.tiles)){delete out.parcels[home];continue;}
@@ -106,9 +119,9 @@ const Farm = (() => {
       if(!/^[1-8]$/.test(id)||!record(s)){delete out.stands[id];continue;}
       for(const k of ['paid','rent','spent','cursor'])s[k]=whole(s[k]);
       s.day=Number.isSafeInteger(s.day)?s.day:-1;
-      s.listings=Object.fromEntries(Object.entries(record(s.listings)?s.listings:{}).filter(([k,l])=>good(k)&&record(l)).map(([k,l])=>[k,{price:whole(l.price),stock:whole(l.stock),sold:whole(l.sold),gross:whole(l.gross),progress:Number.isFinite(l.progress)?Math.max(0,Math.min(1,l.progress)):0}]));
+      s.listings=Object.fromEntries(Object.entries(record(s.listings)?s.listings:{}).filter(([k,l])=>good(k)&&!ecology.bound(k)&&record(l)).map(([k,l])=>[k,{price:whole(l.price),stock:whole(l.stock),sold:whole(l.sold),gross:whole(l.gross),progress:Number.isFinite(l.progress)?Math.max(0,Math.min(1,l.progress)):0}]));
     }
-    for(const [k,patch] of Object.entries(out.patches))if(!record(patch)||!validPosition(patch.pos)||patch.id&&!Object.hasOwn(crops,patch.id))delete out.patches[k];
+    for(const [k,patch] of Object.entries(out.patches))if(!record(patch)||!validPosition(patch.pos)||patch.id&&!Object.hasOwn(crops,patch.id)&&!ecology.species(patch.id))delete out.patches[k];
     for(const [id,a] of Object.entries(out.sightings)){
       if(!Object.hasOwn(animals,id)||!record(a)||!validPosition(a.pos)||!whole(a.life)){delete out.sightings[id];continue;}
       a.epoch=whole(a.epoch);
@@ -116,7 +129,7 @@ const Farm = (() => {
       if(attempt)a.attempt=attempt;
       else delete a.attempt;
     }
-    for(const [id,chest] of Object.entries(out.chests))out.chests[id]=stack(chest);
+    for(const [id,chest] of Object.entries(out.chests))out.chests[id]=sharedStack(chest);
     return out;
   }
   const tileCount = f => Object.values(f.parcels).reduce((n,p)=>n+Object.keys(p.tiles).length,0);
@@ -162,6 +175,7 @@ const Farm = (() => {
   };
   const size = bag => Object.values(bag).reduce((a,b)=>a+b,0);
   function transfer(from,to,key,n,capacity=Infinity) {
+    if(ecology.bound(key))return false;
     if (!whole(n)||!n||!good(key)||(from[key]||0)<n||size(to)+n>capacity||!Number.isSafeInteger((to[key]||0)+n)) return false;
     change(from,key,-n);
     change(to,key,n);
@@ -194,6 +208,7 @@ const Farm = (() => {
     return {seeds:1+(full&&roll<[.25,.25,.1,.05][c.band]?1:0),samples:id==='oats'?(full?3:2):c.band<2&&full?2:1,hit:0};
   }
   function reference(region,key) {
+    if(ecology.item(key))return 4;
     const [kind,id]=key.split(':'),c=crops[id];
     const base=kind==='seed'?(id==='oats'?1:c.price/2):c.price;
     const local=id==='oats'?(region===4?.75:region===5?1.5:1):c.regions.includes(region)?.75:1.5;
@@ -201,6 +216,8 @@ const Farm = (() => {
   }
   function demand(region,key,price) {
     if (!whole(price)||price<1||price>80||!good(key)) return 0;
+    const specimen=ecology.item(key);
+    if(specimen)return specimen.use==='Trade' && price<=4 ? 1 : 0;
     const [kind,id]=key.split(':');
     return (kind==='seed'?2:crops[id].demand)*Math.max(0,Math.min(1.25,2-price/reference(region,key)));
   }
@@ -231,6 +248,7 @@ const Farm = (() => {
     let settled=false;
     while (f.time<end) {
       const start=f.time, quota=currentDay(f);
+      const speciesSold=f.ecologySales?.day===quota?f.ecologySales.sold:{};
       for (const w of Object.values(f.workers)) if(w.paid===start){settled=true;if(f.gold>=12){f.gold-=12;w.paid=start+day;}else w.paid=0;}
       for (const s of Object.values(f.stands)) {
         if(s.day!==quota){s.day=quota;s.spent=0;}
@@ -253,7 +271,7 @@ const Farm = (() => {
       for (const [region,s] of Object.entries(f.stands)) {
         if(s.paid<=start)continue;
         dt=Math.min(dt,s.paid-start);
-        const rates=Object.entries(s.listings).map(([key,l])=>[l,l.stock?demand(+region,key,l.price):0]).filter(([,rate])=>rate>0);
+        const rates=Object.entries(s.listings).map(([key,l])=>[l,l.stock&&!speciesSold[key]?demand(+region,key,l.price):0,key]).filter(([,rate])=>rate>0);
         for(const [l,rate] of rates)dt=Math.min(dt,Math.max(1,Math.ceil((1-l.progress)*day/rate-1e-8)));
         markets.push([s,rates]);
       }
@@ -263,10 +281,14 @@ const Farm = (() => {
         for(const [l,rate] of rates)l.progress+=rate*dt/day;
         let lastBuyer=-1;
         for(let j=0;j<rates.length;j++){
-          const index=(j+s.cursor)%rates.length, [l]=rates[index];
+          const index=(j+s.cursor)%rates.length, [l,,key]=rates[index];
           if(l.progress<1-1e-9)continue;
           l.progress=Math.max(0,l.progress-1);
-          if(l.stock&&s.spent+l.price<=80){
+          if(l.stock&&!speciesSold[key]&&s.spent+l.price<=80){
+            if(ecology.item(key)){
+              speciesSold[key]=1;
+              if(f.ecologySales?.day!==quota)f.ecologySales={day:quota,sold:speciesSold};
+            }
             settled=true;lastBuyer=index;l.stock--;l.sold++;l.gross+=l.price;s.spent+=l.price;f.gold+=l.price;
             if(!l.stock)l.progress=0;
           }

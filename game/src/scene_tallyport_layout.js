@@ -266,4 +266,35 @@
       }
       if(at)measuredSiting(m,e,at);
     }
+    const placeLessonActor = (anchor, details, allowDeck=false) => {
+      for(let distance=1;distance<=10;distance++){
+        for(let y=anchor[1]-distance;y<=anchor[1]+distance;y++){
+          for(let x=anchor[0]-distance;x<=anchor[0]+distance;x++){
+            if(Math.abs(x-anchor[0])+Math.abs(y-anchor[1])!==distance)continue;
+            const index=y*m.w+x;
+            if((m.townPublic[index]||allowDeck&&m.t[index]===6)&&!m.solid[index]&&!m.landmarkCells.has(index)&&
+                !m.doorApproaches?.has(index)&&!m.ents.some(e=>e.x===x&&e.y===y)){
+              m.keep[index]=1;
+              return addEnt(m,{x,y,r:1,...details});
+            }
+          }
+        }
+      }
+    };
+    const nursery=fixtures.find(([name])=>name==='Town nursery').slice(1);
+    placeLessonActor(nursery,{kind:'reidactor',lessonRole:'reid',name:'Reid Wagner',sub:'Town nursery'});
+    const dock=m.spots.dock;
+    if(dock){
+      placeLessonActor(dock,{kind:'reidtamsin',lessonRole:'tamsin',solid:0,name:'Tamsin',sub:'Deckhand, the Marigold'},true);
+    }
+    // Keep the cat on the public quay, clear of the boarding contact on the north apron.
+    placeLessonActor([296,940],{kind:'fieldcat',lessonRole:'dockcat',species:'a11',life:1,
+      name:'Dock Cat',sub:'Inspect',solid:0,sprite:'a11'});
+    const workshop=assignments.find(({spec})=>spec.id===7)?.b;
+    if(workshop){
+      const reserved=measuredProtected(m,workshop);
+      const at=measuredSeat(m,workshop,[4,2],reserved);
+      if(at)addEnt(m,{kind:'bench',lessonBench:true,x:at[0],y:at[1],r:1,name:'Workshop bench',
+        solid:0,ok:'bench',venueId:workshop.plan.id});
+    }
   }

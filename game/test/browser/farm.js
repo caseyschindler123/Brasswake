@@ -1,7 +1,7 @@
 const {test,expect}=require('@playwright/test');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {observeErrors,screenshot}=require('./flow');
-const {query}=require('./first-day-helper');
+const {query,prepareFishingRod}=require('./first-day-helper');
 
 const open=page=>page.locator('#sheet');
 const click=(page,name)=>open(page).getByRole('button',{name,exact:true}).click();
@@ -47,7 +47,7 @@ async function boot(page,{download=false,level=1,skills,supportSkills}={}){
     __bw.S.homes.push(h);Scene.addHome(h);__bw.save();
   });
 }
-async function approach(page,kind,region,species){
+async function approach(page,kind,region,species,touch=false){
   const dest=await page.evaluate(({kind,region,species})=>{
     const {world}=Scene.debug(), e=world.ents.find(e=>e.kind===kind&&(!region||e.r===region)&&(!species||e.species===species||e.crop===species));
     if(!e)throw Error('Missing '+kind+' '+region+' '+species);
@@ -62,7 +62,8 @@ async function approach(page,kind,region,species){
   // Address the real visible contact when several fixtures share a market square.
   const contact=page.locator('#world-contact');
   await expect(contact).toHaveAccessibleName(dest.name);
-  await contact.click();
+  if(touch)await contact.tap();
+  else await contact.click();
 }
 async function home(page){
   await approach(page,'myhome',1);
@@ -177,6 +178,44 @@ test('farm · fund an owned house, harvest oats, hire a hand and collect a price
   expect(errors).toEqual([]);
 });
 
+test('field guides · the dedicated Tallyport bookseller can be opened from the public street',async({page},info)=>{
+  test.setTimeout(90000);
+  await boot(page);
+  const phone=info.project.name.startsWith('phone');
+  if(phone)await page.setViewportSize({width:390,height:720});
+  await approach(page,'farmbookseller',1,undefined,phone);
+  await expect(open(page).getByRole('heading',{name:'Field books',exact:true})).toBeVisible();
+  await expect(open(page).getByRole('button',{name:'Fishing Waters · 5 gold',exact:true})).toBeVisible();
+  await screenshot(page,info,'tallyport-field-bookseller');
+});
+
+test('field guides · free cat report becomes a personal sighting',async({page},info)=>{
+  test.setTimeout(150000);
+  const errors=observeErrors(page);
+  await boot(page);
+  if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+  await approach(page,'farmmarket',1);
+  await click(page,'Bookseller');
+  await click(page,'Ask for a field report');
+  await click(page,'Record Dock Cat');
+  const reported=open(page).getByText('Reported · awaiting your confirmation');
+  await expect(reported).toBeVisible();
+  expect(await reported.evaluate(status=>status.getBoundingClientRect().bottom<=
+    document.querySelector('#sheet .field-map').getBoundingClientRect().top)).toBe(true);
+  await expect(open(page).locator('.field-heat')).toHaveCount(0);
+  await screenshot(page,info,'dock-cat-report');
+  await menu(page);
+  await approach(page,'fieldcat',1,'a11');
+  await expect(open(page).getByText('Personally confirmed · 1')).toBeVisible();
+  await expect(open(page).locator('.field-heat')).toHaveText('1');
+  await screenshot(page,info,'dock-cat-confirmed');
+  await menu(page);
+  await approach(page,'fieldcat',1,'a11');
+  await expect(open(page).getByText('Personally confirmed · 1')).toBeVisible();
+  expect((await state(page)).books.creatures).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
 test('farm · open both guides, grow a field seed, tame and release the marsh hart',async({page},info)=>{
   test.setTimeout(180000);
   const errors=observeErrors(page);
@@ -187,10 +226,10 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
   await (await pickInstallation(page,'stall')).click();
   expect((await state(page)).gold).toBe(120);
   await approach(page,'farmmarket',1);await click(page,'Bookseller');
-  await click(page,'Herbalist’s Atlas · 40 gold');
+  await click(page,'Herbalist’s Atlas · 5 gold');
   await screenshot(page,info,'plant-atlas');await menu(page);
   await approach(page,'farmmarket',1);await click(page,'Bookseller');
-  await click(page,'Field Guide to Creatures · 60 gold');
+  await click(page,'Field Guide to Creatures · 5 gold');
   const seen=new Set(), breeds=new Set();
   let hartPage=0;
   for(let i=0;i<6;i++){
@@ -586,15 +625,25 @@ test('farm · catch the right fish and tame land, perched and swimming companion
   });
   async function fish(region,cast,key,quantity){
     await approach(page,'fish',region);
+    await prepareFishingRod(page);
+    expect(await page.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
     for(let i=0;i<quantity;i++){
       await open(page).locator(`[data-a="cast"][data-i="${cast}"]`).click();
       const sql=await page.evaluate(()=>__bw.FI.task.sql);
       await page.evaluate(()=>{
-        const original=Math.random;
-        document.querySelector('#kb [data-fn=run]').addEventListener('pointerdown',()=>{
-          Math.random=()=>.4;
-          setTimeout(()=>{Math.random=original;},100);
-        },{once:true,capture:true});
+        const grade=Engine.grade, random=Math.random;
+        Engine.grade=(...args)=>{
+          Engine.grade=grade;
+          const result=grade(...args);
+          // Keep the real SQL result, then choose a successful native food catch.
+          const draws=[.4,.4,.75];
+          Math.random=()=>{
+            const value=draws.shift();
+            if(!draws.length)Math.random=random;
+            return value;
+          };
+          return result;
+        };
       });
       await query(page,sql);
       await expect(enc).toContainText('A clean cast');

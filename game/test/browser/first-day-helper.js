@@ -3,6 +3,12 @@ const {screenshot,observeErrors}=require('./flow');
 const {walk,liveFight,crossDoor}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
+async function prepareFishingRod(f) {
+  const take=f.locator('#sheet [data-a=reidissue]');
+  if(await take.isVisible())await take.click();
+  const equip=f.locator('#sheet [data-a=reidequip]');
+  if(await equip.isVisible())await equip.click();
+}
 async function speech(f, action) {
   if(action)await expect(f.locator('#say')).toBeVisible();
   for(let i=0;i<12;i++){
@@ -245,7 +251,7 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
     const pier=await f.evaluate(()=>Scene.spots().pierfish);await walk(f,pier,stats,true);await speech(f);
     await expect.poll(()=>f.evaluate(()=>{const e=Scene.guideEnt(),p=Scene.pos();return !!e&&Math.hypot(e.fx-p[0],e.fy-p[1])<4;})).toBe(true);
     await visit(f,'fish',stats,{x:pier[0],y:pier[1]});
-    if(await coach.isVisible())await coach.click();await f.locator('[data-a=cast][data-i="0"]').click();
+    if(await coach.isVisible())await coach.click();await prepareFishingRod(f);await f.locator('[data-a=cast][data-i="0"]').click();
     await query(f,beginnerAnswer(await f.locator('.fi-ask > p:not(.cap2)').innerText()));stats.queries++;
     await expect(f.locator('#enc')).toContainText('A clean cast');await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);await f.waitForTimeout(600);
     await expect(f.locator('#say')).toBeHidden();await screenshot(f,info,'guided-first-cast-result');await f.locator('[data-a=fileave]').last().click();await speech(f);
@@ -263,4 +269,4 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
 }
 
 
-module.exports={speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer};
+module.exports={prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer};

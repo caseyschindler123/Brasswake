@@ -1,0 +1,207 @@
+{
+  "tool": "Included image tool",
+  "separatelyBilledApiCalls": 0,
+  "sheetBrief": "Four exact subjects in row order on warm matte parchment, naturalist gouache, safe cell margins, no guide text.",
+  "encoder": "Pillow 13.0.0, WebP quality 90 method 6",
+  "sheets": {
+    "fish-01": {
+      "file": "exec-719b0d5e-66ae-41e8-bdb5-35702a47d429.png",
+      "sha256": "5982eed17591228cc145146f28b18371eca45dd785656a160800633e56a9bebd",
+      "subjects": "Channel Herring, Sand Goby, Common Dab, Shoal Smelt"
+    },
+    "fish-02": {
+      "file": "exec-2b892cc3-4e81-45c4-860b-242f6753b24c.png",
+      "sha256": "a9ddb474144a07415668df56d43513e384160c99cc76ca173f8216cf9a83ef80",
+      "subjects": "Harbor Sprat: tiny slender blue silver clupeid, sharply keeled belly, one fin, deeply forked tail|Dock Perch: deep olive body with six dark bars, red pelvic fins and two dorsal sections|Sea Bass: long silver-gray sea bass, pointed head, distinct divided spiny and soft dorsals|Brass-scaled Wrasse: thick lips, heavy elongated wrasse with long continuous dorsal, warm bronze polygonal scales"
+    },
+    "fish-03": {
+      "file": "exec-bf45be0b-5ada-4a46-b967-748f87283224.png",
+      "sha256": "39b915d5f34eebd524359cc2d8afa69f44324e198b4d116315d7e85b7adec423",
+      "subjects": "Mud Minnow: small squat brown minnow, rounded tail, dark mottles, dorsal near tail|Reed Perch: green-yellow perch with fine reedlike vertical markings, amber not red fins, two dorsal sections|Marsh Pike: long green ambush fish, broad duckbill and rear-set fins, pale horizontal bean spots|Ghost Eel: luminous pallid eel with unmistakably long snakelike body, small dark eye and smooth low continuous fin edge"
+    },
+    "fish-04": {
+      "file": "exec-048a2d2e-7d6c-4f17-bb53-177a843d701a.png",
+      "sha256": "98db0a96602f18bf590716d6739f215d2b5494614f52b1530d7c25516a5866da",
+      "subjects": "Stream Dace: slender silver cyprinid with small eye, forked tail and olive back|Golden Rudd: deep gold cyprinid, upturned mouth and vivid red fins|Fell Trout: sturdy highland trout, teal brown back and red spots with pale rings, small adipose fin|Sun Carp: broad deep carp in golden amber, visible two delicate mouth barbels, long dorsal and distinct dark-edged large scales"
+    },
+    "fish-05": {
+      "file": "exec-71485aed-df85-4940-86aa-e05d99db0dce.png",
+      "sha256": "b248720d2794f2cdcc27f8d2b0b77be228bf255bd72bd836a57c3f874ae7e35c",
+      "subjects": "River Roach: silver-blue roach with distinct red iris, gray dorsal and red-orange lower fins|Ferry Bream: exceptionally high-backed laterally compressed silver bream with long low anal fin and small downward mouth|Great Pike: broad duckbill, elongated slate-green body with cream vertical patterned streaks and rear fins|Old Whiskers: large blunt-headed dark river catfish with four prominent long mouth barbels, scaleless body and rounded tail"
+    },
+    "fish-06": {
+      "file": "exec-29df7320-901f-4b75-af08-6654e71fd5e7.png",
+      "sha256": "1a0051894030e409b43c685db00340fd30d52f0e830197596ea296d9144b8a8c",
+      "subjects": "Ash Loach: small elongated bottom loach, short snout barbels and smoky gray-brown saddle bands|Cinder Perch: deep-bodied striped perch, charcoal bands and copper-red lower fins|Furnace Trout: ruddy orange-brown spotted trout with crescent speckles and small adipose fin|Ember Koi: ivory koi with glowing orange patches, paired mouth barbels, full dorsal and broad flowing tail"
+    },
+    "fish-07": {
+      "file": "exec-f19eedf3-923b-496b-9ad1-91090d441b4a.png",
+      "sha256": "dd52c1276e0c8da16303aa2d6be0ebe404ac42d819bb3eace000445aa0c3915b",
+      "subjects": "Blind Cavefish: very pale pink compact cave characin, no visible eyes, small adipose fin|Pale Loach: elongated ivory bottom loach with eyed head, short barbels and faded beige stripes|Lantern Eel: dark blue eel, fully eel-like proportions and one clean row of warm gold glowing photophores|Glimmerfin: small dark turquoise cave fish with long thin ray-spread luminous violet fins and forked tail"
+    },
+    "fish-08": {
+      "file": "exec-06524fea-4d41-4373-bbe0-f47c080e14a1.png",
+      "sha256": "8b938ddf4a0ad78549ede2062217639bf2680beee56fa5d6de892f775dc3a5b9",
+      "subjects": "Ice Smelt: slim translucent blue European-smelt-like fish with a small adipose fin and distinct black eye|Snow Char: sturdy char with pale cream dotting on a dark body, white leading fin edges and adipose fin|Frost Salmon: broad silvery salmon with a blue back, small X marks above lateral line, forked tail and adipose fin|Glacier Ghostfish: brightly white narrow long-finned ice fish with a faceted icy translucent fin silhouette and black eyes"
+    },
+    "fish-09": {
+      "file": "exec-78ecdc7b-fb33-4437-83dc-d976cb617dd5.png",
+      "sha256": "72fb09000e945b2cc0c078e211f5f986fc987cd51ac84161972f951aa5363b09",
+      "subjects": "Ink Minnow: tiny fusiform pale silver minnow with one broad midnight stripe|Paper Carp: broad pale cream carp with fine faint scales, long dorsal and two mouth barbels|Scholar’s Sturgeon: long blue-gray body with pointed snout, four short underside barbels, rows of diamond scutes and heterocercal tail|The Footnote: compact eerie black-silver fantasy bottom fish, pointed nose, distinct pale comma-shaped flank marking and a narrow forked tail"
+    },
+    "fish-10": {
+      "file": "exec-f49aebea-f936-4fe1-a6e1-f5e4f8da2b3d.png",
+      "sha256": "c0d5142a4b283a6bbbdd46d00d9e3e00787361dc784bec8e03a05d94d232aa2d",
+      "subjects": "Three-spined Stickleback: small thin-silver fish, exactly three isolated strong dorsal spines and small red throat|Tench: rounded olive bronze tench with tiny red eye and broad rounded fins|Crucian Carp: high rounded gold-brown carp with no barbels and convex single dorsal fin|Atlantic Mackerel: streamlined marine silver fish, dark wavy dorsal bands and finlets behind second dorsal and anal fins"
+    },
+    "fish-11": {
+      "file": "exec-656ba2dc-8696-4a05-baf5-48a6dc63e421.png",
+      "sha256": "eb2a4b9234a7e1ffd1c23a272dc8f94e8088e5583b06d93a66e99a9595361372",
+      "subjects": "Blue Whiting: slender blue-gray gadoid with projecting lower jaw, three separated dorsals and two anal fins|Porbeagle: stout streamlined mackerel shark with pointed nose and white patch on trailing lower end of first dorsal fin|European Flounder: flat dark mottled top view of eyed side with two eyes near one margin and nearly straight lateral line, tubercles along fin bases|Thinlip Mullet: stout grey-striped silver mullet with small thin upper lip and two separated dorsals"
+    },
+    "fish-12": {
+      "file": "exec-f80aabd3-7942-427a-9146-bd3268fae661.png",
+      "sha256": "6c09c424ff09d778410f95b58af84e8e3c2dd86c5458f1dc41aead54be84411b",
+      "subjects": "Brown Trout: streamlined warm brown trout with black and red pale-ringed dots and small adipose fin|Bullhead: freshwater sculpin with wide flattened head, huge fanlike pectoral fins and tapering mottled body|Barbel: long silver bronze cyprinid, exactly four short mouth barbels and a downturned mouth|Grayling: delicate silver violet salmonid with a tall broad sail-like dotted dorsal fin and small adipose fin"
+    },
+    "fish-13": {
+      "file": "exec-55541046-aa4f-4868-92ca-1b523fa19fce.png",
+      "sha256": "991952287de229624b2409da96c2835cb770f9c090850ee9587e6424fc00557d",
+      "subjects": "Brook Lamprey: toothless-looking small olive eel-like lamprey profile with round sucker and seven separate gill openings, no paired fins|Copper Pollock: bronze-sided lean pollock with three dorsals, two anal fins and a curved lateral line|Ballan Wrasse: thick fleshy lips, heavy mottled green-brown body and long single dorsal|Dragonet: broad flattened head and tiny body with brilliantly yellow-blue pattern and tall pennant first dorsal fin"
+    },
+    "fish-14": {
+      "file": "exec-5f8678cb-f3fa-4957-a8f5-0f62ef7ef464.png",
+      "sha256": "7334e948194c3c7451cb49dc6deb8b8f398437bc8622ed35f2a8faee707a4ec0",
+      "subjects": "Arctic Cisco: slim silver salmonid with upward mouth, tiny adipose fin and dark fin edges|Lake Whitefish: silver deeper-bodied whitefish with blunt snout over a small inferior mouth, single dorsal plus adipose fin|Lantern Halibut: long oval flatfish eyed side, both eyes near one margin, warm glowing discrete speckles and concave tail|Black Scabbardfish: jet-black extremely long ribbon fish with extended pointed toothed jaw, narrow caudal fin and continuous low dorsal edge"
+    },
+    "fungus-01": {
+      "file": "exec-eaffce25-ce09-4d32-8954-5d21a0fffcae.png",
+      "sha256": "7a0393e560a11c94cc9bd679bc1ff6aa70482cdc6b6ee0e09dd33f6175f0ffe6",
+      "subjects": "Velvet Shank, Turkey Tail, Oyster, Shaggy Inkcap",
+      "boxes": {
+        "fungus.turkey-tail": [
+          627,
+          4,
+          1252,
+          604
+        ],
+        "fungus.shaggy-inkcap": [
+          630,
+          609,
+          1252,
+          1247
+        ],
+        "fungus.oyster": [
+          3,
+          632,
+          627,
+          1244
+        ]
+      }
+    },
+    "fungus-02": {
+      "file": "exec-8e23cd29-5f77-48c0-b070-5a5b10f8445b.png",
+      "sha256": "29f5e49fa18a7eb9e74527f74b8137e51fdaf8bb45a8ad5081d48ecbd8cd37c4",
+      "subjects": "Chanterelle: golden-orange irregular trumpet with thick blunt forked ridges under the wavy cap|Hedgehog mushroom: peach-beige lumpy cap with downward little teeth visibly distinct underneath|Lion’s Mane: cream hanging round pom-pom with long dangling shaggy spines, from a tiny wood fragment|Hen of the Woods: upright dense rosette of many thin gray-brown spatulate fronds on paler branching base"
+    },
+    "fungus-03": {
+      "file": "exec-ce8d573f-09ba-4578-9ad5-abb0c740b73a.png",
+      "sha256": "6d3b18d57f5585adce375e164aa7f7aa1d1af016c5f5e0c4bbbac31a6c6269ef",
+      "subjects": "Black Trumpet: dark smoky black deeply hollow thin funnel trumpets with ruffled margins and no distinct gill plates|Morel: tall brown head with deep honeycomb cavities on cream stems|Liberty Cap: small slender warm tan pointed conical caps with distinct sharp nipple, long thin off-white stems|Wavy Cap: caramel-brown caps with pronounced wavy rim and pale stems with restrained blue-green tint in shadow"
+    },
+    "fungus-04": {
+      "file": "exec-aa458278-25ba-4a60-b4ff-9c08e209bea1.png",
+      "sha256": "0b2b575813f2e676aadb4d7dbad60515dc7d7b53ee0227aad815eede2c62effd",
+      "subjects": "Wood Blewit: fleshy lilac to gray-lavender rounded mushroom with matching pale violet gills and thick lower stem|Dryad’s Saddle: large tan fan bracket with conspicuous dark brown scales and short eccentric base|Birch Polypore: smoothly rounded thick tan hoof-like shelf with pale underside, connected to a tiny strip of birch bark|Artist’s Conk: woody gray-brown tiered shelf bracket with visible broad white underside and one tiny brown scuff"
+    },
+    "fungus-05": {
+      "file": "exec-6c18751d-1d68-451a-b01e-541c76f6518c.png",
+      "sha256": "806c82c98bdd097c8ec158dd8a93a48bf99c8765791d537c080b04151b49b39f",
+      "subjects": "Saffron Milkcap: orange cap with concentric darker orange rings and a depressed center, show small blue-green staining on gill edges|Penny Bun: brown bun-shaped bolete cap on a squat pale netted stem with a pale pores surface|Cauliflower Fungus: dense cream mass of curled leafy wavy lobes like egg noodles, no visible caps or gills|Scarlet Elfcup: small grouped vivid scarlet cup interiors with pale exterior rims on a tiny wood fragment"
+    },
+    "fungus-06": {
+      "file": "exec-8fe5278b-619b-4c13-a30c-7dd8b5edfcd7.png",
+      "sha256": "48a67619d016664f6f6643a79c72d7fb8eea6e8dd19563f8d055c33811bb7bd6",
+      "subjects": "Fairy Ring Champignon: small tawny campanulate caps with broad center bump, narrow stems, widely spaced cream gills|Parasol: large cream umbrella patterned with dark brown scales and central bump, tall slender snakeskin-marked stem and conspicuous ring|Sulphur Tuft: dense yellow clusters, caps with rusty centers and yellow-green gills|Violet Webcap: stout dark rich violet mushroom with velvety convex cap, bulbous stem and hint of veil fibers"
+    },
+    "plant-01": {
+      "file": "exec-a7f4ecdd-b862-4a70-b141-f43ccf5b15e2.png",
+      "sha256": "856975765444407bf20d0d356fb96c9fa84fda813388ea51717a42bff8eb0df2",
+      "subjects": "Sea beet, Sea lettuce, Oats, Blackberry",
+      "boxes": {
+        "plant.sea-beet": [
+          4,
+          0,
+          618,
+          604
+        ],
+        "plant.sea-lettuce": [
+          632,
+          0,
+          1252,
+          608
+        ],
+        "plant.oats": [
+          1,
+          612,
+          622,
+          1249
+        ],
+        "plant.blackberry": [
+          632,
+          618,
+          1251,
+          1249
+        ]
+      }
+    },
+    "plant-02": {
+      "file": "exec-eaf3335c-dcb4-47c2-bfeb-6768c7075a9e.png",
+      "sha256": "7710d5f68751eccb18e5ef28ce24ae75d929a5b19c0d1c5a5568e0ff4f23ecf6",
+      "subjects": "Dusk clover: three rounded green leaflets on each stalk and pale lilac globular blossoms|Hill carrot: orange tapered root with highly divided ferny leaves and one white flower umbel|Ember pear: deep burnt red pear-shaped fruit on a branch with oval smooth leaves, warm ember speckles on fruit|Frost barley: cold blue-green leaves and compact pale six-row barley heads with conspicuously long frosty awns"
+    },
+    "plant-03": {
+      "file": "exec-8cc3e19d-a880-4e2a-9cd6-505e3b5d47de.png",
+      "sha256": "963481ec925420c0903fc2818889be1ff5404938294af1953eb2516b61648222",
+      "subjects": "Silverthorn: silver-gray angular thorny bush sprig with long thorn spurs, pale narrow leaves and tiny resin drops|Duskflower: deep violet five-rayed flowers with pale central stamens on dark blue-green stems and broad leaves|Glassbell: small nodding translucent pale cyan bell-shaped blossoms with pale rim and glossy dark narrow leaves|Rock samphire: waxy thick pale-green divided fleshy leaf clusters and one small pale yellow-green umbel"
+    },
+    "plant-04": {
+      "file": "exec-24efc947-b1df-4ea7-9c78-390c88e84285.png",
+      "sha256": "0769c655c612ed6dfbadea5638fbf7ade0723ca609f4c6666bdfee06f3fef387",
+      "subjects": "Sorrel: long green arrow-shaped leaf blades with pointed basal lobes and tall red-brown flower stems|Wild mint: leafy green sprig with hairy opposite toothed leaves and pale lilac blossom clusters near the shoot tips|Dulse: single richly wine-red seaweed with thin flattened lobed blade and short attached holdfast|Bladderwrack: flat olive-brown dichotomously forked seaweed with conspicuous paired round gas bladders and midribs"
+    },
+    "plant-05": {
+      "file": "exec-dd225ec3-89b3-4952-9b2c-5734925d94f9.png",
+      "sha256": "1383ec4cc895f6cedb94983786572165f0f7ad961c8fcb4e899e7e2da47f6536",
+      "subjects": "Sea kale: rounded waxy blue-grey leaves with thick wavy rims and branching clusters of tiny four-petal white flowers|Reedmace: tall spear leaves and bold dense brown cigar-shaped seed head on long reed stalk|Bog myrtle: short slender woody branch with resin-dotted narrow dull-green leaves and compact golden catkins|Water mint: dark opposite ovate serrate leaves with purple tinge and conspicuous globe of tiny lilac flowers at stem tip"
+    },
+    "plant-06": {
+      "file": "exec-92c6d1d0-7cd1-4915-bf80-8123a384f416.png",
+      "sha256": "935b54c3c9d05ea6a53bb544b687cfccc25890e28618e9d8680555ae17ae6cc9",
+      "subjects": "Bilberry: low bright-green angular branch with fine serrate small oval leaves and solitary smoky dark-blue berries with circular crown|Hazelnut: paired nuts enclosed in frilly green husks with round doubly serrate leaves|Wild garlic: lilylike smooth parallel-veined broad leaves and star-shaped white flowers in a round loose umbel|Flax: straight stems and slim small lanceolate leaves with sky-blue five petals and round tan seed capsules"
+    },
+    "plant-07": {
+      "file": "exec-081f487e-6bc6-4e41-b018-89d6320f0380.png",
+      "sha256": "ab5d5875886dbba9d0ecd3777b092629a99e39d5ef82611808bf66a626f2ca78",
+      "subjects": "Madder: angular climbing herb with conspicuous whorls of narrow pointed leaves, small yellow-green star flowers and an exposed rusty red root|Weld: upright thin dense spike of tiny golden-green flowers, alternating narrow lanceolate leaves|Nettle: upright bright green stalk with deep serrated heart-tip leaves, tiny stinging hairs and drooping green flower sprays|Wood sorrel: three inverted heart-shaped leaflets and white flowers with fine lilac veins"
+    },
+    "plant-08": {
+      "file": "exec-7fe65f3c-80c1-421d-a11e-e203fe2a6cc2.png",
+      "sha256": "95b3437c98668707a0fd5e841b4eeefe5f376c7acf636fb0dc764d4f95d35339",
+      "subjects": "Juniper: stiff evergreen branch with sharp needles in whorls of three and blue-gray frosted berry cones|Crowberry: low evergreen sprig with narrow crowded rolled leaves and glossy dark purple-black berries|Woad: sprays of tiny four-petaled yellow flowers, bluish clasping lance leaves and a few hanging flat dark pods|Sea aster: fleshy narrow salt-marsh leaves with daisy-like mauve rays and round golden centers"
+    }
+  },
+  "overrides": {
+    "fish.shoal-smelt": {
+      "file": "exec-ab250899-ee73-4153-82c6-54c1c32ed16c.png",
+      "sha256": "f6c231477a38564fb9aa625fbf71b6d70bdb7ab0217bb3c5fedbbe977f4e6b9d",
+      "subjects": "Shoal Smelt only, a small fictional silverside with an extremely narrow linear beige-gray body, a bold bright silver flank stripe with a narrow dark indigo line just above it, spring-green tinted back, two short separated delicate dorsal fins, sharp eye and fine forked tail",
+      "box": [
+        0,
+        0,
+        1254,
+        1254
+      ]
+    }
+  }
+}

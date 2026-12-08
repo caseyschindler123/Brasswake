@@ -6,7 +6,7 @@ const Cartography = (() => {
   const groups = cols * rows / 6;
   const digits = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const regionCount = 8, atlasPrice = 30000;
-  const publicKinds = new Set(['town', 'stairs', 'poi', 'fish', 'ferry', 'service', 'hunt']);
+  const publicKinds = new Set(['town', 'stairs', 'poi', 'fish', 'ferry', 'service', 'hunt', 'personalboat', 'boatdock', 'sailingsite']);
   const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
   const inBounds = (x, y) => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && x < width && y >= 0 && y < height;
   const validRegion = r => Number.isInteger(r) && r >= 1 && r <= regionCount;
@@ -123,7 +123,7 @@ const Cartography = (() => {
   }
 
   function canTravel(state, dest, context) {
-    if (!context || context.surface !== true || context.blocked || !isPublicDestination(dest) || dest.kind === 'hunt') return false;
+    if (!context || context.surface !== true || context.blocked || !isPublicDestination(dest) || ['hunt','personalboat','boatdock','sailingsite'].includes(dest.kind)) return false;
     if (context.mode === 'regional') return context.region === dest.r && ownsMap(state, dest.r);
     return context.mode === 'atlas' && stableId(context.houseId) && context.houseId === context.installedHouseId && allMaps(state);
   }

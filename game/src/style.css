@@ -1907,13 +1907,7 @@ body.ui .cmap-directory .cmap-dest-actions .btn { padding-inline:8px; font-size:
 .farm-range { display: block; max-width: min(100%,32rem); width: auto; max-height: 17rem; margin: .25rem auto; }
 .farm-plot-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(10rem,1fr)); gap: .5rem; }
 .farm-plot-grid button { min-height: 3.5rem; text-align: left; background: linear-gradient(165deg,#5f5435,#352d22); }
-.farm-guide-detail { display: grid; grid-template-columns: minmax(9rem,2fr) minmax(12rem,3fr); gap: 1rem; align-items: start; }
-.farm-guide-detail > div:first-child { text-align: center; }
-.farm-guide-detail .farm-range { max-height: min(13rem,38vh); width: auto; }
-.farm-guide-detail .farm-portrait { float: right; margin: 0 0 .35rem .5rem; }
-.farm-guide-detail ul { padding-inline-start: 1.2rem; margin-top: .35rem; }
 .farm-guide-grid > div { background: #e3d3b2; }
-@media(max-width: 420px) { .farm-guide-detail { grid-template-columns: 1fr; } }
 
 /* Layered, untimed taming encounters. The journal and general menus own their own layout. */
 #enc.taming-encounter:not(.battle-workspace) { background:#242d23; color:#fff1d0; }
@@ -2033,3 +2027,22 @@ body.ui .taming-actions .btn { border-image:none; }
 @media (max-width: 559px), (orientation: portrait) {
   #hud .hud-row:has(.hud-level) { gap: 4px; }
 }
+
+.field-plate-intro{display:grid;grid-template-columns:minmax(7rem,10rem) minmax(0,1fr);gap:.8rem;align-items:start}
+.field-plate{display:block;width:100%;aspect-ratio:1;object-fit:contain}
+.field-plate-placeholder{display:grid;place-items:center;min-height:7rem}
+.field-plate-intro ul{margin:.25rem 0;padding-inline-start:1.25rem}
+.field-map-section{width:min(100%,18rem);margin:.8rem auto;text-align:center}
+.field-map{position:relative;overflow:hidden}
+.field-map .farm-range{display:block;width:100%;height:auto;max-width:none;max-height:none;margin:0}
+.field-map-marks{position:absolute;inset:0;pointer-events:none}
+.field-heat{position:absolute;display:grid;place-items:center;transform:translate(-50%,-50%);min-width:1.2rem;min-height:1.2rem;padding:0 .15rem;border-radius:50%;background:#ab643a;color:#fff;font-size:.68rem;font-weight:700;border:1px solid #fff6db}
+.field-heat-2{background:#8c3927}
+.field-heat-3{background:#602218}
+.field-status{font-weight:700}
+
+.boat-controls { position:absolute;z-index:7;display:flex;flex-wrap:wrap;gap:5px;right:12px;bottom:148px;max-width:65%;justify-content:flex-end; }
+.boat-controls:empty,
+#app:has(#enc:not([hidden]),#fight:not([hidden]),#view:not([hidden]),#title:not([hidden]),#sheet:not([hidden]),#coach:not([hidden]),#say:not([hidden])) .boat-controls { display:none; }
+.boat-controls button { min-height:44px; }
+.cmap-dot.personalboat { color:#fff4ce;background:#265d70;border:1px solid #f8d98b;width:16px;height:16px;font-size:11px;line-height:14px; }

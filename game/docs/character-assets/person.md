@@ -3273,3 +3273,34 @@ The 71 illustrated speaker files on the released branch match the [named portrai
  ]
 }
 ```
+
+## Reid Wagner
+
+```json
+{
+  "id": "person/reid-wagner",
+  "group": "person",
+  "title": "Reid Wagner",
+  "spec": {
+    "presentation": "dialogue and Tallyport nursery actor",
+    "observedPortraitPx": [352, 352],
+    "dialogueChecksPx": [34, 70],
+    "complexion": "standard",
+    "hair": "short",
+    "hairPalette": ["#2e1c10", "#8f5e34"],
+    "cloth": "#666b46",
+    "headwearIndex": -1,
+    "outfit": 1
+  },
+  "requires": [
+    "Original drawn likeness from the authorized private reference",
+    "Recognizable eyes, smile and dark brown hair at dialogue scale",
+    "One consistent identity in dialogue and the resolved town actor",
+    "Review of actual phone and desktop consumers"
+  ],
+  "fits": [],
+  "sources": ["castProfiles", "reidPortraitFile", "portraits"],
+  "review": [],
+  "gap": "Casey approved the private likeness on December 8, 2026. The 352 px portrait passed the actual nursery dialogue in 390 × 720 and 1280 × 800 browser captures. Physical phone review and the hosted phone-ledger update are pending."
+}
+```

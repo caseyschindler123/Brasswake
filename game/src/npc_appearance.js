@@ -30,6 +30,7 @@ const NpcAppearance = (() => {
   }
   // Outfit, hair colour, skin, cloth, hat, carried equipment.
   const NAMED = {
+    'Reid Wagner': [1, 1, 1, '#666b46'],
     'Mara Vane': [7, 1, 1, '#4f746f'],
     'Nessa Ward': [8, 0, 3, '#7d604d'],
     'Hugh Dale': [3, 1, 1, '#766347'],
@@ -89,6 +90,7 @@ const NpcAppearance = (() => {
     'Pip Lowell': [1, 1, 0, '#a4967e'],
   };
   const NAMED_HAIR = {
+    'Reid Wagner':'short',
     'Brick Dorran':'bald', 'Abbot Fenwright':'bald', 'Pip Lowell':'short', 'Pim Underhill':'short',
     'Bo Kettering':'short', 'Davy Pruitt':'short', 'Lew Cattail':'short',
     'Tad Mossop':'short', 'Hob Sedge':'short', 'Edmund Sallow':'short',
@@ -151,7 +153,7 @@ const NpcAppearance = (() => {
   const HUMAN = new Set([
     'npc', 'folk', 'banker', 'tavern', 'registrar', 'stallkeep', 'healer', 'shopkeep', 'casino', 'rival', 'architect',
     'home', 'peddler', 'ferry', 'specialist', 'guide', 'master', 'student', 'sorrel', 'traveler', 'odalys',
-    'foe', 'cartographer', 'stablekeep', 'venuefolk', 'adventurer',
+    'foe', 'cartographer', 'boatseller', 'stablekeep', 'venuefolk', 'adventurer',
   ]);
   function encounter(e){
     if(e.kind==='keeper'&&e.deepBoss&&['deep2','deep6'].includes(e.species))return ENCOUNTERS[e.inst?.art];

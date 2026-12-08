@@ -5,7 +5,7 @@ const CartographyScreen = (() => {
     home:'Homestead', lair:'Lair', hunt:'Wilderness hunt', service:'Business', errand:'Errand', roam:'Local resident', room:'Chamber',
     dtravel:'Stairs or passage', dcache:'Cache', chest:'Chest', ltable:'Lost table', keeper:'Keeper',
     dlever:'Lever', dsecret:'Hidden passage', lieutenant:'Seal bearer' };
-  const siteType = site => site.danger || ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
+  const siteType = site => ({personalboat:'Owned skiff',boatdock:'Boat seller',sailingsite:'Sailing destination'}[site.kind]) || site.danger || ServicePlaces.types[site.type]?.name || labels[site.kind] || 'Place';
   const money = n => n.toLocaleString('en-US') + ' gold';
 
   function create(adapter) {
@@ -15,7 +15,7 @@ const CartographyScreen = (() => {
     let rasterRevision = -1;
     const rasters = new Map();
     const name = r => region(r).name;
-    const catalogue = () => scene.cartographyCatalogue().filter(C.isPublicDestination);
+    const catalogue = () => [...scene.cartographyCatalogue(),...(scene.ownedBoatSites?.()||[])].filter(C.isPublicDestination);
     const destination = id => catalogue().find(site => site.id === id);
     const knownDestination = (id, cart) => {
       const site = destination(id);
@@ -109,6 +109,7 @@ const CartographyScreen = (() => {
     }
 
     function visible(site, cart, preview = 0) {
+      if(site.kind==='personalboat'||site.kind==='boatdock')return !preview||site.r===preview;
       if(site.kind==='service')return !!(state().services&&state().services[site.id])&&(!preview||site.r===preview);
       if (preview) return site.r === preview;
       if (site.kind === 'hunt' && cart.waypoint?.id === site.id) return true;
@@ -172,6 +173,7 @@ const CartographyScreen = (() => {
         const label = esc(p.name + (p.kind === 'town' && p.r === 8 ? ' · Capital' : '')), style = coordinate(p);
         const waypoint = cart.waypoint && cart.waypoint.id === p.id ? ' waypoint' : '';
         const attrs = `style="${style}" data-a="cmapmark" data-id="${esc(p.id)}" aria-label="${label}" aria-expanded="false"`;
+        if(p.kind==='personalboat')return `<button class="cmap-dot personalboat${waypoint}" ${attrs}>◆</button>`;
         if(p.kind==='service')return `<button class="cmap-service${town?'':' compact'}${waypoint}" ${attrs}>${ServicePlaces.html(p.type)}${town?`<span>${esc(siteType(p))}</span>`:''}</button>`;
         if (p.kind === 'town' && !r) return `<button class="pin cmap-town${waypoint}" ${attrs}><b>${p.r}</b><span>${label}</span></button>`;
         return `<button class="cmap-dot ${p.kind}${waypoint}" ${attrs}></button>`;
@@ -608,7 +610,7 @@ const CartographyScreen = (() => {
       frame.querySelector('[aria-expanded=true]')?.setAttribute('aria-expanded', 'false');
       mark.setAttribute('aria-expanded', 'true');
       const waypoint = `<button class="btn sm" data-a="cmapmarkwaypoint" data-id="${esc(id)}"${mode === 'preview' ? ` data-ticket="${ticket}"` : ''}${set ? ' disabled' : ''}>${set ? 'Waypoint set' : 'Set waypoint'}</button>`;
-      const travel = mode === 'atlas' ? `<button class="btn sm" data-a="cmapatlastravel" data-id="${esc(id)}" data-ticket="${ticket}">Travel</button>` : '';
+      const travel = mode === 'atlas' && !['personalboat','boatdock','sailingsite'].includes(site.kind) ? `<button class="btn sm" data-a="cmapatlastravel" data-id="${esc(id)}" data-ticket="${ticket}">Travel</button>` : '';
       const regionButton = site.kind === 'town' && frame.matches(':not(.cmap-region)') && mode !== 'preview'
         ? `<button class="btn sm quiet" data-a="cmapregion" data-r="${site.r}" data-mode="${mode}" data-ticket="${ticket}">Open region</button>` : '';
       popover.innerHTML = `<div><b>${esc(site.name)}</b><small>${esc(siteType(site))}</small></div><button class="cmap-popover-close" data-a="cmapclosemark" aria-label="Close map place">×</button><div class="cmap-popover-actions">${waypoint}${travel}${regionButton}</div>`;
@@ -776,11 +778,13 @@ const CartographyScreen = (() => {
         toast('Grand Atlas installed in ' + h.name + '.');
       },
       cmaptravel(d) {
+        if(scene.piloting?.())return toast('Land your skiff first.');
         if (!mapOpen()) return;
         const cart = current(), site = destination(d.id);
         if (C.canTravel(cart, site, { mode: 'regional', surface: surface(), blocked: blocked(), region: scene.region() })) moveTo(site);
       },
       cmapatlastravel(d) {
+        if(scene.piloting?.())return toast('Land your skiff first.');
         const record = validSession(d, 'atlas');
         if (!record || !goodAtlas(record)) return;
         const site = destination(d.id), h = installedHome();

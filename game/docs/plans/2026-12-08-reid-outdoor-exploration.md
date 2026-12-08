@@ -1,6 +1,6 @@
 # Reid Wagner, outdoor lessons and coastal exploration
 
-Implementation in progress. The preceding progression release passed hosted verification on December 8, 2026 UTC at `24aa71f5`. This package has its own review and publication.
+The five workstreams are integrated for local acceptance. [Release history](../RELEASE_HISTORY.md) records verified publication.
 
 ## What players should be able to do
 
@@ -37,6 +37,14 @@ The approved boat survey found a connected sea and a public shore approach from 
 Liberty Cap and Wavy Cap have fictional study effects. The short XP contribution shares the existing study ceiling. The lasting option spends a bound specimen once, requires the established mastery qualifications plus a personal rare-fish landing and SQL study, and unlocks the first Fishing mastery tier only. A failed or ineligible attempt preserves the specimen. Confirm duration, rounding, stacking, persistence and reward value against the actual progression economy.
 
 Five planning owners completed or submitted assessments against source 24aa71f5. The coordinator approved Sol 6.2 development after reviewing and expanding the ecology catalog. The integration base also carries the separately verified Marigold correction and documentation closeout at 8942f3e3. The release remains pending until all the playthrough, exact CI and hosted checks below succeed.
+
+## Local acceptance
+
+A new character used ordinary movement, dialogue and SQL to complete Tamsin’s arrival, Odalys’s first lesson and Reid’s four jobs. The player retained the oat seed, sold three bundles to the baker for six household gold, watered row 2 without buying land, and kept one new bottle after a failed brew and a successful retry. A pier cast made before selecting Fishing counted. Reopening the same character on `c6952aad` preserved all four completions, the damp row, the rod and the fish record. The revised workshop question uses supplied Salt Crystal and the recipe table. Its focused phone and desktop checks are separate from the original playthrough.
+
+All 56 fish, 24 mushrooms and 32 other harvestables had a reachable habitat in the generated-world audit. Actual casts at starter skill produced distinct harbor, lake and skerry catches. All 73 existing fishing sites retained a legal bank and their quota. Each of eight boat sellers had at least two berths and a navigable local voyage. A skiff sailed 387 tiles from Haverly to Brackwater while a second stayed behind. Both markers, positions, waypoint actions and boarding identity survived reload. A separate first voyage verified four charged casts, personal discoveries, landing and reboarding.
+
+The approved portrait and illustrated guides were reviewed in actual dialogue and book screens on 390×720 Chromium and desktop. A prepared rare-page drop exercised looting, reading and reload. A prepared level-55 character completed the Wavy Cap study after landing a qualifying fish and could use the ordinary next mastery scroll afterward. Phone coverage used browser emulation.
 
 ## Review and release gates
 

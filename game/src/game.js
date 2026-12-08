@@ -107,7 +107,7 @@
         return migrate(slot);
       });
     }
-    S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); clampEquipment(S);if(S.progression?.era===1)Progression.normalize(S);if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){clearInterval(GSAY);Scene.guideOff();} }
+    S = linkS(Progression.normalize(A.cur >= 0 && A.slots[A.cur] ? migrate(A.slots[A.cur]) : fresh())); ReidLessons.captureHistoricPier(S); clampEquipment(S);if(S.progression?.era===1)Progression.normalize(S);if(S.farmGoods)S.farmGoods=Farm.stack(S.farmGoods); Sneaking.reveal(CONCEAL); if(S.deathPending){S.region=S.deathPending.r;S.pos=S.deathPending.at;S.dungeon=null;S.interior=null;S.hp=maxHp();S.deathPending=null;} if (!(S.hp > 0)) S.hp = maxHp(); if(sceneUp){clearInterval(GSAY);Scene.guideOff();} }
   function syncA() { const draft=boatActive()&&S.prologue.phase==='name'&&$('#boat-name');if(draft&&Prologue.cleanName(draft.value))S.name=Prologue.cleanName(draft.value); if(sceneUp && sceneOwner===S && boatActive() && Scene.inShip())S.prologue=Prologue.moved(S.prologue,Scene.pos()); clearTimeout(interiorSaveTimer);interiorSaveTimer=0; if(sceneUp && sceneOwner === S){S.interior=Scene.venueState();const landing=Scene.venueGround();if(landing)S.pos=landing;} if(sceneUp&&sceneOwner===S&&!Scene.inDungeon()&&!Scene.inInterior()&&!Scene.inShip())S.pos=Scene.pos(); CMap.snapshot(); if (A && A.cur >= 0 && S && S.path) A.slots[A.cur] = slotOut(S); if(A)for(const w of A.worlds)for(const s of w.slots)if(s){if(w.learning)s.learningSnapshot=Learning.normalize(w.learning);if(s.openLocks)s.openLocks=Object.fromEntries(Object.entries(s.openLocks).filter(([,v])=>v===dayKey()));DungeonProgress.compact(s,now());if(s.cartography)s.cartography=Cartography.normalize(s.cartography);s.interior=Interiors.normalizeProgress(s.interior);} }
   function save() {
     if (loadError) return false;
@@ -257,7 +257,7 @@
   const maxStamina = () => Progression.maxStamina(S);
   const safeRecovery = () => !rankedBout && !F?.ent && !activePursuit();
   const castingCost = c => EquipmentRules.castCost(Progression.castCost(c),bonus('focus'));
-  function mountContext(){return {outdoors:sceneUp&&Scene.outdoors(),indoors:sceneUp&&!Scene.outdoors(),dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&Scene.inShip(),combat:!!F||!!Q||!!DU||!!activePursuit()};}
+  function mountContext(){return {outdoors:sceneUp&&Scene.outdoors(),indoors:sceneUp&&!Scene.outdoors(),dungeon:sceneUp&&Scene.inDungeon(),ship:sceneUp&&(Scene.inShip()||!!Scene.piloting()),combat:!!F||!!Q||!!DU||!!activePursuit()};}
   function mounted(){return !!((S.horse?.mounted||farmRider())&&Mounts.canRide(mountContext()));}
   function mountToggle(){const farmAnimal=farmRider();if(farmAnimal){farmCommit(()=>{farmRider().rider=null;return true;});render();return toast('Your animal returns to its stall.');}const result=Mounts.toggle(S.horse,mountContext());if(!result.ok)return toast(result.reason==='horse'?'Buy a horse from a stable first.':'You can mount outdoors after leaving danger.');S.horse=result.state;Sneaking.reveal(CONCEAL);if(S.horse.mounted)MountView.preload(true,S.horse?.breed);save();render();toast(S.horse.mounted?'You mount your horse.':'You dismount.');}
   const liveService=kind=>!!CE&&CE.kind===kind&&Scene.ents().includes(CE)&&Math.abs(Scene.pos()[0]-CE.x)+Math.abs(Scene.pos()[1]-CE.y)<=1;
@@ -296,7 +296,7 @@
     if(owner)(owner.progressionSequences ||= {})[sequenceKey]=next;
     const advance = CharacterLevels.apply(actor, {
       type:'award-xp', ...options, stream, sequence:next, ...progressionContext(actor),
-      bonuses:{ learn:gearLearn, study:actor.boost>time, rested:actor.rest>time },
+      bonuses:{ learn:gearLearn, study:actor.boost>time||actor.ecologyStudyUntil>time, rested:actor.rest>time },
     });
     if (!advance.ok) return 0;
     Object.assign(actor, advance.delta);
@@ -494,7 +494,7 @@
   }
   function scrollsHTML() {
     const minutes=until=>Math.max(0,Math.ceil(((until||0)-now())/60000));
-    const study=minutes(S.boost), rest=minutes(S.rest);
+    const study=minutes(Math.max(S.boost||0,S.ecologyStudyUntil||0)), rest=minutes(S.rest);
     return '<h3>XP bonuses</h3><p>Equipment '+(Math.min(10,learnPct()/4))+'% · up to 12.5% total</p>'+
       (study?'<p>Study +2.5% · '+study+' min remaining</p>':'')+
       (rest?'<p>Rested +2.5% · '+rest+' min remaining</p>':'')+
@@ -637,16 +637,37 @@
     for (const [id, count] of Object.entries(o.dyes || {})) {
       if (spec(id) && dyeCount(count)) L.push({ k:'dye', id, n:count, ic:'dye-'+id, nm:spec(id).n+' dye', rar:'rare' });
     }
+    const fieldLeaf=FieldJournal.leaf(o.fieldPage);
+    if(fieldLeaf)L.push({k:'field-page',id:fieldLeaf.code,ic:'scroll',nm:'Sealed field page',rar:'rare'});
     for(const [id,n] of Object.entries(o.farm||{}))if(n>0&&Farm.good(id))L.push({k:'farm',id,n,ic:'herbs',nm:farmScreen.name(id)});
     for (const id in (o.food || {})) L.push({ k: 'food', id, n: o.food[id], ic: FOOD[id][2], nm: FOOD[id][0] }); (o.items || []).forEach(it => L.push({ k: 'item', it, ic: it.ic, nm: it.name, rar: it.rarity })); (o.scrolls || []).forEach(id => { const p = pageById(id); if (p) L.push({ k: 'scroll', id, ic: 'scroll', nm: p.name, rar: p.rare ? 'epic' : 'uncommon' }); }); return L; }
   function lootOpen(e) { if (!e || e.kind !== 'corpse') return; const L = lootParts(e.loot); if (!L.length) { toast(e.empty ? 'Picked clean' : 'Nothing on it'); if (!e.empty) Scene.emptied(e); if(gid()==='loot'&&!e.mine)gDone('loot'); return; } LB = { e, L, nm: e.name.replace(', dead', '') }; if(gid()!=='loot')coach('loot'); lootDraw(); }
   function lootDraw() { if (!LB) return; sheet(`<div class="lootbox"><div class="lb-head"><b>${esc(LB.nm)}</b>${qm('loot')}</div><div class="lb-grid">${LB.L.map((p, i) => p.taken ? '<span class="lb-cell gone"></span>' : `<button class="lb-cell${p.rar ? ' rar-' + p.rar : ''}" data-a="lootone" data-i="${i}" aria-label="${esc(p.nm)}">${ico(p.ic, p.n != null && p.k !== 'item' && p.k !== 'scroll' ? p.n : null)}<small>${esc(p.nm)}</small></button>`).join('')}</div><div class="row end"><button class="btn solid" data-a="lootall">Take all</button></div></div>`); }
   function lootTake(i, quiet) { const p = LB && LB.L[i]; if (!p || p.taken || staleDevice()) return null; const e = LB.e, o = e.loot || {}, one = { mats: {}, items: [], scrolls: [] };
     if(e.kind!=='corpse'||!(e.decay>0)||(e.bodyKey&&!S.surfaceBodies?.[e.bodyKey]))return null;
+    if(p.k==='field-page'){
+      if(o.fieldPage!==p.id)return null;
+      let collected;
+      if(farmCommit(()=>{
+        collected=FieldJournal.collectLeaf(S,p.id);
+        delete o.fieldPage;
+        return true;
+      })!==true){o.fieldPage=p.id;return null;}
+      p.taken=true;
+      if(!quiet)toast(collected?'Sealed field page added to your Bag.':'You already have this field page.');
+      return {gold:0,items:[],scrolls:[],mats:{},food:{},dyes:{},fieldPage:collected};
+    }
     if(p.k==='farm'){
       const qty=o.farm?.[p.id], bag=S.farmGoods ||= {};
       if(!qty||Farm.size(bag)+qty>100){if(!quiet)toast('Make room for the seed in your bag.');return null;}
-      if(farmCommit(()=>{Farm.change(S.farmGoods,p.id,qty);delete o.farm[p.id];return true;})!==true){o.farm[p.id]=qty;return null;}
+      if(farmCommit(()=>{
+        Farm.change(S.farmGoods,p.id,qty);
+        delete o.farm[p.id];
+        const id=p.id.slice(5);
+        if(p.id.startsWith('seed:')&&Farm.crops[id]?.band>=2)
+          fieldObserved({kind:'report',book:'plants',id,source:'seed-carrier'});
+        return true;
+      })!==true){o.farm[p.id]=qty;return null;}
       p.taken=true;if(!quiet)toast(`Took ${qty} ${p.nm}`);
       return {gold:0,items:[],scrolls:[],mats:{},food:{},dyes:{}};
     }
@@ -666,9 +687,11 @@
   function lootAll() {
     if(!LB)return;
     const all={gold:0,mats:{},items:[],scrolls:[],food:{},dyes:{},sigils:0,meat:0,hide:0,runes:0};
+    let fieldPages=0;
     LB.L.forEach((_,i)=>{
       const grant=lootTake(i,true);
       if(!grant)return;
+      if(grant.fieldPage)fieldPages++;
       for(const key of ['gold','sigils','meat','hide','runes'])all[key]+=grant[key];
       for(const key of ['mats','food','dyes'])
         for(const [id,count] of Object.entries(grant[key]))all[key][id]=(all[key][id]||0)+count;
@@ -677,6 +700,7 @@
     });
     const left = LB.L.some(p=>!p.taken&&(p.it?.huntFind||p.it?.advancement));
     const messages = bitsOf(all).concat(all.items.map(x=>x.name),all.scrolls.map(x=>'Scroll: '+x.name));
+    if(fieldPages)messages.push('Sealed field page added to your Bag.');
     if(left)messages.push('Make room in your bag to take the rare find.');
     toast(messages.join(' · '));
     lootDone();
@@ -715,7 +739,7 @@
     KB.task = task;KB.practiceAnswer=false; KB.tables = task.tables || tablesIn(task.sql + ' ' + (task.check || '')); KB.kw = task.kw || KWC[circle] || null; KB.tbl = KB.tables[0] || null; KB.shift = KB.sym = false; KB.run = runLabel; KB.list = null;
     if (battle) {
       KB.list = 'cmd';
-      KB.schema = { tables:new Set(KB.tables.length===1?KB.tables:[]), previews:new Set(), other:false };
+      KB.schema = { tables:new Set(KB.tables.length===1?KB.tables:[]), previews:new Set(task.pattern?KB.tables:[]), other:false };
     }
     return `<div class="qp${battle ? ' battle-query-editor' : ''}"><label for="sql" class="vh">Your query</label><div class="qbox"><pre id="sqlhl" class="sqlhl" aria-hidden="true"></pre><textarea id="sql" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" inputmode="${KB.sys ? 'text' : 'none'}" placeholder="Your query"></textarea></div><div id="kb" class="kb"></div></div>`;
   }
@@ -738,6 +762,8 @@
   }
   function queryTableData(task,name) {
     try {
+      if(task.careSheet&&name==='farm_records')return task.careSheet;
+      if(task.pattern&&name==='workshop_recipe')return task.pattern;
       if(task.curriculum)return ProfessionCurriculum.preview(task,name,curriculumSQL);
       if (task.sparPreview && name==='openings') return task.sparPreview;
       if (Q?.kind==='docket' && name==='docket') return docketDb().read('SELECT * FROM docket');
@@ -1360,7 +1386,7 @@
     if(!task||!task.sql||task.learningPrepared)return task;
     const t=Learning.annotate(task),required=[...new Set(t.concepts.flatMap(id=>[...prerequisiteIds(id),id]))],missing=Learning.missing(learningState(),required);
     introduceConcepts(required);t.learningPrepared=true;t.newTeaching=missing.length>0;
-    t.teaching=missing.length?`<section class="first-technique"><h3>SQL concepts to review</h3><p>Read the example before committing an action. You can leave this question and practice safely with a dojo specialist.</p>${missing.map(id=>conceptHTML(id,true)).join('')}</section>`:'';
+    t.teaching=missing.length&&!t.pattern?`<section class="first-technique"><h3>SQL concepts to review</h3><p>Read the example before committing an action. You can leave this question and practice safely with a dojo specialist.</p>${missing.map(id=>conceptHTML(id,true)).join('')}</section>`:'';
     if(missing.length)save();return t;
   }
   function recordLearning(task, options) {
@@ -1536,7 +1562,9 @@
       el.innerHTML = head('Learn') + `<div class="q-body">${Q.prerequisites?.length?`<section class="sec"><h3>Earlier SQL concepts</h3><p>Read these examples first, or choose one to practice it before continuing.</p>${Q.prerequisites.map(id=>conceptHTML(id,true)).join('' )}</section>`:''}<p class="eyebrow">${CIRCLE[Q.r]} Circle</p><h2>${esc(l.title)}</h2><p>${esc(lead)}</p><p class="lab">Example</p><pre class="code" data-lesson-example>${codeHL(l.code)}</pre>${ex ? `<p class="lab">What it returns</p>${tableHTML(ex, 5)}` : ''}${rest ? `<details class="lesson"><summary>More</summary><div class="lb"><p>${esc(rest)}</p></div></details>` : ''}</div><footer class="q-foot"><button class="btn solid big" data-a="qturn">Try it</button></footer>`; return;
     }
     if (Q.step === 'turn') {
-      el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : ''}${queryOddsHTML()}<div id="q-out"></div></div></div>
+      const pattern=t.pattern?.rows[0];
+      const patternHTML=pattern?`<p class="workshop-pattern"><b>${esc(pattern[0])}</b> · ${pattern[2]} × ${esc(pattern[1])} supplied</p>`:'';
+      el.innerHTML = `<div class="battle-question">${head('Your turn')}<div class="q-body" id="q-body">${patternHTML}${Q.req?.risk?`<p class="farm-risk">${esc(Q.req.risk)}</p>`:''}<p class="ask">${esc(t.ask)}</p>${needsHTML(t)}<p class="eyebrow">${Q.tasks ? `${Q.i + 1} of ${Q.tasks.length}` : esc(Q.title || '')}</p>${Q.kind==='learning'?'<p class="practice-safety">Free, untimed dojo practice · no lasting resource loss or RPG rewards</p>':''}${t.teaching||''}${t.tip ? `<p class="tip">${esc(t.tip)}</p>` : ''}${Q.kind === 'intro' ? introTaskLesson() : ''}${queryOddsHTML()}<div id="q-out"></div></div></div>
         ${kbHTML(t, Q.r, Q.work ? ({hide:'Hide',recover:'Recover',lock:'Pick lock',force:'Force lock',craft:'Craft'}[Q.work]||'Run') : Q.roll ? 'Craft' : 'Run', true)}`;
       if(taming){
         const state=FarmField.tameState(farmState(),S,Q.req.page);
@@ -1796,9 +1824,9 @@
       S.seen['intro.practice'] = 1;
       S.tut = Math.max(1, S.tut);
       delete S.seen['intro.dummyDraft'];
-      if (gid() === 'odalys') { S.gd = gix('fight'); gEnter(true); }
+      if (gid() === 'odalys') { S.gd = gix('fight'); gEnter(); }
       head = 'Your first ability';
-      note = 'Your query powered the hit. Meet Tamsin outside the dojo.';
+      note = 'Your query powered the hit. Meet Tamsin outside the dojo. Reid Wagner is at the Town nursery if you want to try outdoor work.';
       const dummy = Scene.find(e => e.kind === 'dummy' && e.i === 9);
       if (dummy) {
         Scene.FX.swing('me', dummy, Q.practicePage === 'Spark' ? 'spell' : 'hit');
@@ -1811,16 +1839,23 @@
   }
   function craftRoll(res) {
     if(Q.work)return finishSkillWork(res);
+    if(Q.reidBench&&(Q.owner!==S||Q.world!==A.world||staleDevice()||!farmReach(Q.reidBench)||ReidLessons.state(S).active!=='tonic'))return closeQ();
     const t = Q.r, x = Q.recipe, pg = bestPage('craft'), o = odds(rv(Q.csk), Q.diff, res.grade, res.share), win = rnd() * 100 < o.p, gl = [], g0 = gain(Q.csk, Q.diff, { correct: 1, close: .6, partial: .4, wrong: 0 }[res.grade]); if (g0) gl.push(g0); let body;
     LearningHistory.resolveRpg(learningHistory(),Q.historyPresentation,Q.historyAttempt,win?'success':'failure');
     Sound.sfx(win ? Q.csk === 'alchemy' ? 'alchemy' : 'smith' : 'craftFail');
-    if (win) { const exc = res.ok && rnd() * 100 < rv(Q.csk) + (pg && pg.rare ? 20 : 0), out = { items: [] }; let head; S.mats[t] = have(t) - x.mats; if (x.sigils) S.mats.sigil = have('sigil') - x.sigils;
-      if (x.id === 'scroll') { S.hints += exc ? 2 : 1; head = exc ? 'Two Hint Keys' : 'A Hint Key'; } else if (x.id === 'tonic') { S.tonics += exc ? 2 : 1; head = exc ? 'Two Healing Draughts' : 'A Healing Draught'; }
+    if (win) { const exc = res.ok && rnd() * 100 < rv(Q.csk) + (pg && pg.rare ? 20 : 0), out = { items: [] }; let head; if (!Q.reidBench) S.mats[t] = have(t) - x.mats; if (x.sigils) S.mats.sigil = have('sigil') - x.sigils;
+      if (x.id === 'scroll') { S.hints += exc ? 2 : 1; head = exc ? 'Two Hint Keys' : 'A Hint Key'; } else if (x.id === 'tonic') {
+        if(Q.reidBench)ReidLessons.record(S,{type:'tonic'});
+        const amount=exc&&!Q.reidBench?2:1;
+        S.tonics+=amount;
+        head=amount===2?'Two Healing Draughts':'A Healing Draught';
+      }
       else { const it = makeItem(x.id,t,Q.slot,Q.slot==='weapon'?(S.path==='mage'?'magery':armsSkill()):null,{source:'craft',material:Q.material,archetype:Q.archetype,skill:rv(Q.csk),queryQuality:queryQuality(res),difficulty:Q.diff,rarePage:!!pg?.rare});if(!it.equipment&&exc){for(const key in it.stats)it.stats[key]=Math.round(it.stats[key]*1.25);it.name='Exceptional '+it.name;}out.items.push(it);head=it.equipment?EquipmentRules.QUALITY[it.equipment.quality].name+' work':exc?'Exceptional work':'Well made'; }
       experience(S,{source:'profession',activity:'craft',tier:t,opportunity:Q,skill:Q.csk});
       curriculumPractical(S,'craft',Q.csk,x.id);
       professionOutcome(S,x.id,Q.historyPresentation,null,out.items[0]?.id);
       body = `<h2 class="good">${head}</h2>${spoilsHTML(grant(out))}`; }
+    else if(Q.reidBench)body='<h2 class="bad">Ruined</h2><p>The workshop has fresh supplies. Return to the bench to try again.</p>';
     else { const lost = Math.ceil(x.mats / 2); S.mats[t] = Math.max(0, have(t) - lost); body = `<h2 class="bad">Ruined</h2><p>The piece is ruined. You lost ${lost} ${MATS[t]}.</p>`; }
     tick(); save(); renderHud(); Q.result = `<p class="eyebrow">Result</p><p class="rollline"><b class="g-${res.grade}">${GRADE_N[res.grade]}</b> query · ${o.p}% chance</p>${body}${gainsHTML(gl)}${res.ok ? '' : answerHTML(Q.task)}`; Q.step = 'result'; drawQ();
   }
@@ -2519,7 +2554,10 @@
         F.ent.alert = 6;
         curriculumPractical(S,'theft');
         professionOutcome(S,'theft',F.ent.lifeKey||F.ent.id,F.ent.lifeKey||F.ent.id);
-      } else { farmSeedDrop(F.ent,o); Scene.corpse(F.ent, o); body = true; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === F.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } F.body = F.ent; F.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (gid() === 'fight') { S.gd++; gEnter(true); } } }
+      } else { farmSeedDrop(F.ent,o); if(!dn&&F.ent.lifeKey&&!F.ent.tutorial&&!gOn()){
+        const fieldPage=FieldJournal.dropLeaf(S,t,rnd());
+        if(fieldPage)o.fieldPage=fieldPage;
+      } Scene.corpse(F.ent, o); body = true; for (const k in S.er.a) { const a = S.er.a[k]; if (a.type === 'hunt' && a.tpl === F.inst.tpl && a.have < a.n) { a.have++; toast(`${a.from}: ${a.have} of ${a.n} targets · ${a.x}`); } } F.body = F.ent; F.ent = null; if (dn && DG) DP.snapshot(); if (S.tut === 1) S.tut = 2; if (gid() === 'fight') { S.gd++; gEnter(true); } } }
     else if (k === 'adventurer') {
       const prize=F.prize==='prize';
       const a=F.ent.adventurer;
@@ -2813,7 +2851,7 @@
     if(boatActive()){Scene.enterShip(S,S.prologue.phase,S.prologue.pos);sceneOwner=S;return;}
     const homesMoved = restoreHomes && homesUp(), saved = S.pos;
     CMap.restore();
-    Scene.load(saved, saved || S.tut ? S.region : 'dock');
+    Scene.load(saved, saved || S.tut ? S.region : 'dock',true);
     CMap.moved(...Scene.pos());
     const errandsMoved = WorldProgress.reconcileErrands(S, Scene.sites());
     S.region = Scene.region();
@@ -2856,7 +2894,7 @@
     'Master Ilgrave','Maud Tallow','Ness Corrigan','Nym Sable',
     'Odalys Brine','Old Pell Marrow','Orrin Dusk','Oswin Gale',
     'Pell Rushing','Percy Nib','Petra Voss','Pim Underhill',
-    'Pip Lowell','Polly Fairweather','Rosa Benn','Scrivener Hale Quarto',
+    'Pip Lowell','Polly Fairweather','Reid Wagner','Rosa Benn','Scrivener Hale Quarto',
     'Sefa Lund','Sela Marrow','Signe Vale','Silla Grey',
     'Sister Calloway','Sorrel Ashby','Tad Mossop','Tam Osk',
     'Tamsin','Tessaly Roe','The Archivist Under','Tilde Rask',
@@ -3147,10 +3185,11 @@
   /* World conversations keep their reading position as the speaker changes. */
   let SB = null;
   const optHTML = o => `<button class="opt" data-a="${o.a}"${Object.keys(o.d || {}).map(k => ` data-${k}="${esc(o.d[k])}"`).join('')}${o.off ? ' disabled' : ''}><span>${esc(o.t)}</span>${o.n ? `<small>${esc(o.n)}</small>` : ''}</button>`;
-  const authoredSpeakers = new Set(['npc','rival','master','student','odalys','sorrel','traveler','foe']);
+  const authoredSpeakers = new Set(['npc','rival','master','student','odalys','sorrel','traveler','foe','reidactor']);
   function speakerPortrait(e, className = 'say-port art face') {
     if (!ART || !e) return '';
-    const crew = e.kind === 'guide' || e.shipPerson === 'tamsin' || e.shipPerson === 'captain';
+    if (e.kind === 'reidactor' && e.lessonRole === 'reid' && e.name === 'Reid Wagner') return portraitHTML(e, className);
+    const crew = e.kind === 'guide' || e.lessonRole==='tamsin' || e.shipPerson === 'tamsin' || e.shipPerson === 'captain';
     if (!crew && (!e.pt || (e.kind && !authoredSpeakers.has(e.kind)))) return '';
     return portraitHTML(e, className);
   }
@@ -3322,14 +3361,14 @@
     { id: 'run', ob: 'Push the joystick toward its rim to run', at: () => off(SP('dock'), 11, 0), say: '"You look steadier now. Push the joystick farther out to run, and let go to stop. If we get separated, your Journal up top shows what to do next."' },
     { id: 'folk', ob: 'Walk up to someone on the dock and tap to talk', at: () => off(T1(), -14, 2), arrow: () => nearest(e => e.kind === 'folk' && e.r === 1), say: '"A few people have been asking how you’re doing. Go up to someone and tap them to say hello. I’ll be here when you’re done."' },
     { id: 'odalys', ob: 'Enter the dojo and speak to Odalys', at: () => off(SP('dojo1'), 1, 1), arrow: () => SP('dojo1'), hall: () => entAt(x => x.kind === 'odalys'), say: ['"Welcome to Tallyport. Let’s find Odalys Brine, the SQL teacher I told you about. Follow the compass to the dojo entrance. Walk through the doorway and I’ll wait outside."','"Odalys taught Ilva Thorne, who trained our last champion, Corin Hale. He died in the Bilge Vaults. Tallyport needs someone to take the Trials to win its council seat back. You can start with a lesson and see how the work suits you."'] },
-    { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Meet me at the green."'] },
+    { id: 'fight', ob: 'Follow the guide marker and tap a creature’s name', tabs: ['ledger'], at: () => off(T1(), 5, 13), arrow: () => nearest(e => e.kind === 'mon' && e.r === 1 && !e.inst.elite), say: ['"Reid Wagner works at the Town nursery. He can show you what grows around the harbour."','"Meet me at the green when you’re ready."'] },
     { id: 'loot', ob: 'Tap the body to take what it dropped', arrow: () => nearest(e => e.kind === 'corpse' && e.r === 1 && e.loot), say: '"You won. Tap the body. Choose an item or tap Take all. I have a spare weapon for you once you’ve finished."' },
     { id: 'bag', ob: 'Open your Bag and equip the weapon Tamsin gave you', tabs: ['bag', 'hero'], say: ['"We had a spare weapon aboard the Marigold, so I brought it for you. Open your Bag, tap the weapon, and choose Equip. Your Bag shows what you’re wearing and holding."','"I brought two pieces of dark bread as well. Each restores 12 health. Tap the bread under Supplies and choose Eat if you’re hurt. Save the Healing Draught for when you need up to 30 health back."'] },
     { id: 'sell', ob: 'Sell the old weapon at the stall', at: () => off(entAt(x => x.kind === 'stallkeep' && x.r === 1), 1, 1), arrow: () => entAt(x => x.kind === 'stallkeep' && x.r === 1), say: '"Your old weapon won’t fetch much, but the stallkeeper will take it. Choose Sell goods. Tap the price beside your old weapon to review the sale. You’ll keep whatever you’re wearing or holding."' },
     { id: 'page', ob: 'Complete Odalys’s free technique training at the dojo', at: () => Scene.inHall()?off(entAt(x=>x.kind==='odalys'),1,1):off(SP('dojo1'),0,2), arrow: () => Scene.inHall()?entAt(x=>x.kind==='odalys'):SP('dojo1'), say: ['"Go back to Odalys for three short SQL exercises. You’ll learn techniques for swords, fencing, archery and Magery, even if you haven’t trained those skills yet."','"Open Skills and go to Techniques when you’re ready to equip one. Tap a move to see what it does and how much skill you need, then put it in one of your four action slots."'] },
     { id: 'bank', ob: 'Talk to the banker and deposit your gold', at: () => off(entAt(x => x.kind === 'banker' && x.r === 1), -1, 0), arrow: () => entAt(x => x.kind === 'banker' && x.r === 1), say: '"See the banker before we go any farther. You can leave your gold in the bank while we look around the vaults."' },
     { id: 'tower', ob: 'Climb the harbor tower by the pier', at: () => off(SP('tower'), 1, 1), arrow: () => SP('tower'), say: '"Come up the harbor tower with me. From there I can show you where the road goes when it leaves town."' },
-    { id: 'fish', ob: 'Cast a line off the end of the pier, or tap Tamsin to skip', tabs: ['map'], at: () => off(SP('pierfish'), 2, 0), arrow: () => SP('pierfish'), say: '"Everyone in Tallyport fishes. Cast a line off the end of the pier if you like, or tap me and we’ll skip it."' },
+    { id: 'fish', ob: 'Cast a line off the end of the pier, or tap Tamsin to skip', tabs: ['map'], at: () => off(SP('pierfish'), 2, 0), arrow: () => SP('pierfish'), say: '"I brought a starter rod. Equip it and cast from the pier, or carry on with me."' },
     { id: 'vault', ob: 'Find the Bilge Vaults entrance · dojo practice is available first', at: () => off(SP('dun1'), 1, 0), arrow: () => entAt(x => x.kind === 'stairs' && x.r === 1), say: '"Corin died far below us in the Bilge Vaults. We’re starting near the entrance today. Defeat the entrance guardian and open the starter chest beside it. There are other creatures farther inside. If their queries feel unfamiliar, the dojo students can teach you sorting, limits and removing duplicates before you explore. I’ll wait here so you have someone to come back to."' },
     { id: 'chest', ob: 'Defeat the entrance guardian, then open the starter chest', arrow: () => nearest(e => e.tutorial && !e.dead && !e.dying) },
     { id: 'road', ob: 'Walk with Tamsin to the examiner’s ring on the road out', at: () => off(SP('boss1'), 0, 3), arrow: () => SP('boss1'), say: '"That’s enough of the cellar for now. Come back up and I’ll walk with you to the road. You can see the examiner’s ring before I head back to the ship."' }];
@@ -3339,7 +3378,7 @@
   let GSAY = 0;
   function gSay(line, opts) { clearInterval(GSAY); if (!line) return; let n = 0; const character=S, step=S.gd; GSAY = setInterval(() => { if (++n > 600 || !gOn() || S!==character || S.gd!==step) return clearInterval(GSAY); if (!S || Q || F || SB || !$('#sheet').hidden || !$('#enc').hidden || !$('#coach').hidden || tab !== 'world' || !$('#title').hidden || !sceneUp || Scene.inHall() || Scene.inDungeon() || Scene.traveling()) return; const p=Scene.pos(),e=Scene.guideEnt(); if (!e || Math.hypot(e.fx-p[0],e.fy-p[1])>4) return; clearInterval(GSAY); CE = tamsin(); dlg(CE, line, opts || [bye]); }, FAST() ? 30 : 350); }
   function gPlace() { if (!sceneUp || Scene.inShip()) return; if (!gOn() || S.region !== 1) return Scene.guideOff(); if (Scene.guideEnt()) return; const p = Scene.inHall() || Scene.inDungeon() ? S.pos || SP('dock') : Scene.pos(); if (p) Scene.guidePut(p[0] + 1, p[1]); }
-  function gEnter(quiet, boot) { clearInterval(GSAY); if (!gOn()) return; const g = GD[S.gd]; gPlace(); if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} if (!quiet) gSay(g.say, g.id === 'fish' ? [{ t: 'Skip it', a: 'gnext' }, { t: 'I’ll cast', a: 'closesheet' }] : null); HOST._k = null; }
+  function gEnter(quiet, boot) { clearInterval(GSAY); if (!gOn()) return; const g = GD[S.gd]; gPlace(); if (g.tabs && !boot) S.gn = g.tabs[0]; renderNav(); if (g.id === 'bag') gGift();if(g.id==='vault'&&!S.knownEntrances?.[1]){S.knownEntrances=S.knownEntrances||{};S.knownEntrances[1]=true;save();} if (!quiet) gSay(g.say, g.id === 'fish' ? [...reidRodOptions(), { t: 'Skip it', a: 'gnext' }, bye] : null); HOST._k = null; }
   function gDone(id) { if (gid() !== id) return; S.gd++; save(); if (S.gd >= GD.length) return gEnd(); gEnter(); }
   function gGift(persist=true) { if (S.gk && itemById(S.gk)) return; const it = makeItem('uncommon', 1, 'weapon', S.path === 'mage' ? 'magery' : armsSkill()); S.inv.push(it); S.gk = it.id; addFood('loaf', 2); if(persist)save(); }
   function gEnd() { S.gd = GD.length; S.tut = 3; S.hints++; S.gn = 0; save(); renderNav(); CE = tamsin(); dlg(CE, `"That’s Varrick’s ring. If you want more practice before you talk to him, Odalys has work for you back in town. I’m due aboard the Marigold, so this is where I leave you. Thanks for keeping me company today, ${S.name || 'friend'}."`, [bye]);  toast('Tamsin returns to the Marigold. You received a Hint Key.'); }
@@ -4144,34 +4183,105 @@
       (specialty?.woodworker ? '<button class="btn sm" data-a="woodworker">Woodworker</button>' : ''));
   }
   const fishLeft = fid => { const d = S.fishd[fid]; return d && d.day === dayKey() ? Math.max(0, 4 - d.n) : 4; };
+  function fishContext(e){
+    if(!e||typeof ReidLessons==='undefined'||!ReidLessons.hasEquippedRod(S))return null;
+    const context=OutdoorEcology.regionalWater(Scene.fishableWater?.(e) || (!e.boatWater&&e.fid&&Scene.legacyFishingWater(e)),e,Scene.sites());
+    if(!context)return null;
+    const fid=OutdoorEcology.quota(context,e,Scene.sites());
+    if(!fid)return null;
+    return {...context,fid,ground:OutdoorEcology.fishingGround(context,{...e,fid:e.fid===fid?fid:undefined})};
+  }
   function fishOpen(e, i) {
-    if (!fishLeft(e.fid)) return toast('The fish here have gone quiet until tomorrow'); const r = e.r, c = gOn()&&r===1?1:Math.max(1, Math.min(8, i === 0 ? r - 2 : i === 1 ? r : r + 1)), tpl = pick(BOUNTIES.filter(b => b.r === c)).id;
-    Sound.sfx('fishCast'); closeSay(); closeSheet(); FI = { e, r, i, c, task: gOn()&&r===1?tutTask():variedTask(makeTask({ tpl, seed: seeded(tpl) })), res: null, out: null, err: '', draft: '' }; Scene.pause(); $('#enc').hidden = false; $('#nav').hidden = true; fiDraw();
+    const context=fishContext(e);
+    if(!context)return toast('Equip a fishing rod and move into casting reach.');
+    if(!Number.isInteger(i)||i<0||i>2)return;
+    e={...e,fid:context.fid,r:context.region,targetFid:e.fid};
+    if (!fishLeft(e.fid)) return toast('Try another fishing ground, or come back tomorrow.'); const r = e.r, c = gOn()&&r===1?1:Math.max(1, Math.min(8, i === 0 ? r - 2 : i === 1 ? r : r + 1)), tpl = pick(BOUNTIES.filter(b => b.r === c)).id;
+    Sound.sfx('fishCast'); closeSay(); closeSheet(); FI = { e, r, i, c, context, owner:S, world:A.world, task: gOn()&&r===1?tutTask():variedTask(makeTask({ tpl, seed: seeded(tpl) })), res: null, out: null, err: '', draft: '' }; Scene.pause(); $('#enc').hidden = false; $('#nav').hidden = true; fiDraw();
   }
   function fiRun() {
-    const sql = $('#sql').value; if (!sql.trim() || FI.res) return; FI.draft = sql; const res = Engine.grade(FI.task, sql); if (res.err) { recordAttempt(FI,FI.task,res,sql,{profession:'fishing'});FI.err = res.err;FI.syntaxError=true;save();return fiDraw(); }
+    if(!FI||FI.res)return;
+    const target={...FI.e,fid:FI.e.targetFid}, context=fishContext(target);
+    const original=FI.context;
+    if(FI.owner!==S||FI.world!==A.world||!context||!fishLeft(context.fid)||
+      ['fid','region','access','boatId','ground'].some(key=>context[key]!==original[key])||
+      String(context.waterTile)!==String(original.waterTile)||String(context.stance)!==String(original.stance)){
+      fiClose();
+      return toast('The cast changed. Choose the water again.');
+    }
+    if(staleDevice())return toast('Reload to use the newer save on this device.');
+    const sql=$('#sql').value;
+    if(!sql.trim())return;
+    FI.draft=sql;
+    const res=Engine.grade(FI.task,sql);
+    if(res.err){
+      recordAttempt(FI,FI.task,res,sql,{profession:'fishing'});
+      FI.err=res.err;FI.syntaxError=true;save();return fiDraw();
+    }
+    let settlement;
+    const historyBefore={historyTask:FI.historyTask,historyAttempt:FI.historyAttempt,
+      historyPresentation:FI.historyPresentation,historyApplied:FI.historyApplied?.slice()};
+    const committed=farmCommit(()=>{
     recordLearning(FI.task,{ok:res.ok,assisted:!!FI.syntaxError,first:true,sql});
     S.stats.q++; if (res.ok) { S.stats.ok++; trainSql(res.used || [], FI.c, sql); } const fid = FI.e.fid, d = S.fishd[fid] && S.fishd[fid].day === dayKey() ? S.fishd[fid] : (S.fishd[fid] = { day: dayKey(), n: 0 }); d.n++;
-    const fs = rv('fishing'), r = FI.r, deep = FI.i, diff = FI.c * 10 + deep * 6, o = odds(fs + 25, diff, res.grade, res.share), F4 = FISH[r - 1], u = rnd(), G = { gold: 0, items: [], scrolls: [], food: {} }; let t, sp = '', ic = '';
+    const fs = rv('fishing'), r = FI.r, deep = FI.i, diff = FI.c * 10 + deep * 6, o = odds(fs + 25, diff, res.grade, res.share), u = rnd(), index = OutdoorEcology.fishingIndex(deep,fs,u,FISHNEED), G = { gold: 0, items: [], scrolls: [], food: {} }; let t, sp = '', ic = '', row;
     if (rnd() * 100 >= o.p) { const junk = !res.ok && rnd() < .35 ? pick(JUNK) : ''; t = res.ok ? 'Right answer, but nothing’s biting. Try another cast.' : junk ? `You pull up ${junk}.` : 'Nothing bites.'; if (junk) ic = /boot/.test(junk) ? 'boot' : /weed|reed/.test(junk) ? 'weed' : /key/.test(junk) ? 'rustkey' : ''; }
-    else if (deep === 2 && fs >= FISHNEED.treasure && u < .24) { const k = pick(['chest', 'pearl', 'coin', 'bottle']); ic = { chest: 'sunkchest', pearl: 'pearl', coin: 'oldcoin', bottle: 'bottle' }[k];
+    else if (index===-1) { const k = pick(['chest', 'pearl', 'coin', 'bottle']); ic = { chest: 'sunkchest', pearl: 'pearl', coin: 'oldcoin', bottle: 'bottle' }[k];
       if (k === 'chest') { G.items.push(makeItem(rollRarity(luck(), 2), r)); G.gold = rint(10, 25) * r; t = 'The line snags, then gives. Up comes a small locked chest, streaming water.'; } else if (k === 'pearl') { G.gold = 40 * r; t = 'An oyster with a pearl inside. You sell it on the spot.'; } else if (k === 'coin') { G.gold = 26 * r; t = 'An old gold coin, crusted with barnacles.'; }
       else { const left = PAGES.filter(p => ['craft','shadow'].includes(p.book) && p.c === Math.min(8, r) && !owned(p.id) && !S.scr[p.id]); if (left.length) G.scrolls.push(pick(left).id); else S.hints++; t = 'A corked bottle with a scroll inside.'; } }
-    else if (deep >= 1 && fs >= FISHNEED.rare && u < .2) { sp = F4[3]; ic = ['glowfish', 'eel', 'carp', 'crab'][r % 4]; G.gold = 34 * r; S.fishlog[sp] = (S.fishlog[sp] || 0) + 1; t = `${sp}. People fish this water all their lives and never see one. A collector pays you on the spot.`; }
-    else if (deep >= 1 && fs >= FISHNEED.good && u < .62) { sp = F4[2]; ic = r % 2 ? 'bigfish' : 'pike'; G.food[r===2?'marshpike':'bigfish'] = 1; S.fishlog[sp] = (S.fishlog[sp] || 0) + 1; t = `A ${sp}, and a good one.`; }
-    else { sp = F4[u < .5 ? 0 : 1]; ic = u < .5 ? 'fish' : 'perch'; G.food.fish = 1; S.fishlog[sp] = (S.fishlog[sp] || 0) + 1; t = `A ${sp}.`; }
+    else {
+      const band=index===3?2:index===2?1:0;
+      const bait=OutdoorEcology.species(S.ecologyBait);
+      row=OutdoorEcology.catchForGrade(r,context.ground,band,index,rnd(),rnd(),S.farmGoods?.[OutdoorEcology.specimen(bait?.id)]?bait.baitTarget:null);
+      sp=row.name;
+      ic=['fish','bigfish','glowfish'][band];
+      const key=OutdoorEcology.specimen(row.id), bag=S.farmGoods ||= {};
+      if(row.use==='Collector'){G.gold=34*r;t=sp+'. A collector pays you.';}
+      else if(row.use==='Fish')G.food.fish=1;
+      else if(row.use==='Fine fish')G.food.bigfish=1;
+      else if(row.use==='Marsh pike')G.food.marshpike=1;
+      else if(Farm.size(bag)<100)Farm.change(bag,key,1);
+      else if(band<2)G.food[band===1?'bigfish':'fish']=1;
+      t ||= sp+'.';
+      if(typeof FieldJournal!=='undefined'){
+        const journalId=row.native?FieldJournal.fishId(sp):row.id;
+        // The legacy snapshot must be taken before the current landing increments totals.
+        FieldJournal.baseline(S);
+        S.ecologyFishingSequence=Number.isSafeInteger(S.ecologyFishingSequence)?S.ecologyFishingSequence:0;
+        const [x,y]=context.waterTile;
+        FieldJournal.record(S,{kind:'landed',book:'fishing',id:journalId,source:fid,
+          generation:++S.ecologyFishingSequence,site:{space:'world',region:r,x,y}});
+      }
+      S.fishlog[sp]=(S.fishlog[sp]||0)+1;
+      if(row.band===2&&!S.ecologyRareFish)S.ecologyRareFish={world:A.world,actor:S.uid,species:row.id};
+    }
+    if(S.ecologyBait){
+      Farm.change(S.farmGoods||{},OutdoorEcology.specimen(S.ecologyBait),-1);
+      delete S.ecologyBait;
+    }
+    if(FI.e.targetFid==='f1-pier')
+      ReidLessons.record(S,{type:'pier-cast',siteId:FI.e.targetFid});
     const caught=sp || ic && !['boot','weed','rustkey'].includes(ic);
     recordAttempt(FI,FI.task,res,sql,{profession:'fishing',rpg:caught?'success':'failure'});
     if(caught)experience(S,{source:'profession',activity:'fish',tier:FI.c,opportunity:FI});
     if(G.food.fish){curriculumPractical(S,'fish','fishing','fish');professionOutcome(S,'fish',fid+':'+dayKey()+':'+d.n,String(fid));}
-    Sound.sfx(caught?'fishCatch':'fishEmpty');
-    const gn = gain('fishing', Math.min(95, diff), {correct:1,close:.6,partial:.4,wrong:0}[res.grade]), got = grant(G); FI.res = res; FI.out = { t, got, gn, ic }; if (gid() === 'fish') setTimeout(() => gDone('fish'), 1500); save(); renderHud(); fiDraw();
+    const gn=gain('fishing',Math.min(95,diff),{correct:1,close:.6,partial:.4,wrong:0}[res.grade]), got=grant(G);
+    settlement={caught,t,got,gn,ic};
+    return true;
+    });
+    if(committed!==true){Object.assign(FI,historyBefore);delete FI.progressionSequences;return toast(committed);}
+    Sound.sfx(settlement.caught?'fishCatch':'fishEmpty');
+    FI.res=res;FI.out=settlement;
+    if(gid()==='fish')setTimeout(()=>gDone('fish'),1500);
+    fiDraw();
   }
   function fiClose() { FI = null; $('#enc').hidden = true; $('#enc').innerHTML = ''; $('#nav').hidden = false; Scene.refresh(); render(); }
   function fiDraw() {
     const el = $('#enc'), t = FI.task=prepareLearning(FI.task), res = FI.res, left = fishLeft(FI.e.fid); el.className = 'q pk fi'; felt(0);
     const verdict = res ? `<p class="pk-q ${res.ok ? 'me' : ''}"><b>${res.ok ? 'A clean cast' : res.grade === 'close' ? 'Close' : res.grade === 'partial' ? 'Part of the way' : 'Not the answer'}</b>${res.ok ? '' : `<span>${esc(res.why || res.msg || '')}</span>`}</p><p class="pk-res">${FI.out.ic && ART && ArtData.icons.at[FI.out.ic] ? ico(FI.out.ic) + ' ' : ''}${esc(FI.out.t)}</p>${spoilsHTML(FI.out.got)}${gainsHTML(FI.out.gn ? [FI.out.gn] : [])}` : '';
-    const body = `<div class="pk-body"><p class="pk-log">${esc(CASTS[FI.i].n)}</p><div class="fi-ask">${t.teaching||''}<p>${esc(t.ask)}</p>${t.tip ? `<p class="cap2">${t.tip}</p>` : ''}</div>${FI.err && !res ? `<p class="pk-q"><span>${esc(FI.err)}</span></p>` : ''}${verdict}</div>`;
+    const question = `<div class="fi-ask">${t.teaching||''}<p>${esc(t.ask)}</p>${t.tip ? `<p class="cap2">${t.tip}</p>` : ''}</div>`;
+    const error = FI.err ? `<p class="pk-q"><span>${esc(FI.err)}</span></p>` : '';
+    const body = `<div class="pk-body"><p class="pk-log">${esc(CASTS[FI.i].n)}</p>${res?verdict:question+error}</div>`;
     let dock, after = null;
     if (res) dock = `<div class="row"><button class="btn quiet big" data-a="fileave">Leave the water</button>${left ? `<button class="btn solid big" data-a="fiagain">Cast again (${left} left)</button>` : ''}</div>`;
     else { dock = `<div class="pk-rd"><button class="btn sm quiet" data-a="fileave">‹ Leave</button><span>Fishing ${rv('fishing').toFixed(1)} · ${CIRCLE[FI.c]} Circle question</span></div>` + kbHTML(t, FI.c, 'Cast', true); after = () => { kbDraw(); const ta = $('#sql'); if (FI.draft) ta.value = FI.draft; kbFocus(); }; }
@@ -4504,7 +4614,7 @@
     for (const [key,count] of Object.entries(S.dyes||{})) stack('dyes',key,count,(spec(key)?.n||key)+' dye','dye-'+key,'bottle');
     for (const [key,count] of Object.entries(S.farmGoods||{})) {
       if (!Farm.good(key)) continue;
-      const [kind,crop] = key.split(':'), row = Farm.crops[crop];
+      const [kind,crop] = key.split(':'), row = OutdoorEcology.item(key)||Farm.crops[crop];
       stack('farmGoods',key,count,row.name+(kind==='seed'?' seeds':''),kind==='seed'?'seed':row.ic||'apple','produce');
     }
     for (const deed of S.deeds||[]) {
@@ -4716,6 +4826,7 @@
       </ul></section>`; }
   function homesUp() { Scene.cartographyAtlas(null); const moved = Scene.restoreHomes(S.homes || []); CMap.restore(); return moved; }
   const SH = {
+    boatseller:e=>openBoatShop(e.r),
     farmmarket:e=>farmScreen.open('market',e),
     farmplot:e=>farmScreen.open('plot',e,e.cell),
     estatestall:e=>farmScreen.open('stable',e),
@@ -4729,8 +4840,12 @@
       else Scene.leaveEstate(h);
     },
     farmbookseller:e=>farmScreen.open('books',e),
-    farmnursery:e=>farmScreen.open('practice',e),
+    farmnursery(e) {
+      if(ReidLessons.state(S).active==='water'||ReidLessons.completed(S,'water'))return reidCareSheet(e);
+      farmScreen.open('practice',e);
+    },
     farmplant:e=>farmScreen.open('wild',e),
+    fieldcat:reidCat,
     farmwild:e=>farmScreen.open('tame',e),
     venuefolk(e){dlg(e,e.venueLine||'There is plenty of work to keep us busy here.',[bye]);},
     stablekeep(e){
@@ -4745,7 +4860,7 @@
     specialist(e) { if (marketSpecialty(e)) countryStock(e); },
     architect:architectSheet,
     banker(e) { if (gid() === 'bank' && !S.gbk) { S.gbk = 1; return dlg(e, '"If you fall out there, you’ll have ten minutes to recover whatever you dropped. I can look after your gold and any gear you leave with me. Open the bank and choose Deposit all to put your gold away."', [{ t: 'Open the bank', a: 'bankopen' }, bye]); } bankSheet(e); },
-    guide(e) { const g = gOn() && GD[S.gd]; dlg(e, (g && g.say) || '"Keep going. I’m right here."', [g && g.id === 'fish' && { t: 'Skip the fishing', a: 'gnext' }, { t: 'Skip the rest of the guide', n: 'you can always ask the townsfolk', a: 'gskip' }, bye]); },
+    guide(e) { const g = gOn() && GD[S.gd]; dlg(e, (g && g.say) || '"Keep going. I’m right here."', [...(g?.id==='fish'||ReidLessons.state(S).active==='fishing'?reidRodOptions():[]), g && g.id === 'fish' && { t: 'Skip the fishing', a: 'gnext' }, { t: 'Skip the rest of the guide', n: 'you can always ask the townsfolk', a: 'gskip' }, bye]); },
     lookout(e) { if (gid() === 'tower') { gDone('tower'); return dlg({name:'The view from the harbor tower'}, ['"See the road past those roofs? It runs up to Varrick’s ring, where he examines people for the First Circle. Look out for old signposts as you travel. Ilva Thorne left pages of her journal at some of them."','"Open the Map to see where you’ve walked. The cartographer can show you where the roads go and sell you a survey if you want to see farther."'], [{ t: 'Open the Map', a: 'tab', d: { t: 'map' } }, bye]); } sheet(`<p class="eyebrow">Tallyport · the harbor</p><h2>Harbor tower</h2><p class="story">From the top you can see the coast and where the road turns north.</p><div class="row end"><button class="btn quiet" data-a="closesheet">Climb down</button><button class="btn solid" data-a="tab" data-t="map">Open the Map</button></div>`); },
     myhome(e) { homeSheet(homeById(e.hid)); },
     npc(e) {
@@ -4808,7 +4923,7 @@
         if (G) { Scene.FX.treasure(e.x, e.y); extra += spoilsHTML(G); } }
       save(); renderHud(); Scene.refresh(); sheet(`<p class="eyebrow">${esc(region(r).name)} · out in the country</p><h2>${esc(P0[0])}</h2><p class="story">${esc(P0[2])}</p>${extra}<div class="row end"><button class="btn solid" data-a="closesheet">Move on</button></div>`);
     },
-    fish(e) { if(gid()!=='fish')coach('fish'); const left = fishLeft(e.fid), fs = rv('fishing'); CE = e; sheet(`<p class="eyebrow">${esc(region(e.r).name)} · the water</p><h2>Fishing ${qm('fish')}</h2><p class="cap2">Fishing ${fs.toFixed(1)} · ${left ? `${left} cast${left === 1 ? '' : 's'} left here today` : 'quiet until tomorrow'} · good fish ${FISHNEED.good}, rare ${FISHNEED.rare}, sunken ${FISHNEED.treasure}</p><ul class="goods">${CASTS.map((c, i) => goodHTML({ ic: 'rod', name: c.n, meta: gOn()&&e.r===1?['Practice the query you know with a cast near the bank.','Use the same query pattern for a more challenging cast.','Use the same query pattern farther out. Rare fish and sunken finds need more Fishing skill.'][i]:c.tip, price: 'Cast', a: 'cast', d: { i }, off: !left })).join('')}</ul>`); },
+    fish(e) { const context=fishContext(e); if(!context)return toast('Equip a fishing rod and move into casting reach.'); if(gid()!=='fish')coach('fish'); const left = fishLeft(context.fid), fs = rv('fishing'); CE = e; sheet(`<p class="eyebrow">${esc(region(e.r).name)} · the water</p><h2>Fishing ${qm('fish')}</h2><p class="cap2">Fishing ${fs.toFixed(1)} · ${left ? `${left} cast${left === 1 ? '' : 's'} left here today` : 'Try another ground or return tomorrow'} · good fish ${FISHNEED.good}, rare ${FISHNEED.rare}, sunken ${FISHNEED.treasure}</p><ul class="goods">${CASTS.map((c, i) => goodHTML({ ic: 'rod', name: c.n, meta: gOn()&&e.r===1?['Practice the query you know with a cast near the bank.','Use the same query pattern for a more challenging cast.','Use the same query pattern farther out. Rare fish and sunken finds need more Fishing skill.'][i]:c.tip, price: 'Cast', a: 'cast', d: { i }, off: !left })).join('')}</ul>`); },
     shopkeep(e) { SH.stallkeep(e); },
     stallkeep(e) { const st = stall(); shopSheet(e, TALK.stall[e.r % 3], st.stock.map((it, i) => ({ item: it, name: it.name, cls: 'rar-' + it.rarity, meta: `${it.slot} · ${statLine(it)}`, price: price(it) + ' gold', a: 'buy', d: { i }, off: S.gold < price(it) })), `<span class="cap2 grow">${st.stock.length ? '' : 'Sold out. '}New stock in ${Math.max(0, 6 - st.n)} tasks.</span><button class="btn sm quiet" data-a="sellcommon">Sell goods</button><button class="btn sm" data-a="woodworker">Woodworker</button>`); },
     registrar(e) {
@@ -4887,7 +5002,57 @@
     }
   };
   const BRASS = '#f3c95a';
+  let boatQuote=null, boatSaveTimer=0;
+  function openBoatShop(regionId) {
+    if(!Scene.boatDock(regionId))return;
+    boatQuote={regionId,owner:S};
+    sheet(`<h2>Boat seller</h2><p>Coastal skiff · ${PersonalBoats.price} gold</p><p class="cap2">It stays where you leave it.</p><button class="btn solid" data-a="buycoastalskiff">Buy skiff</button><button class="btn quiet" data-a="closesheet">Leave</button>`);
+  }
+  function buyCoastalSkiff() {
+    const quote=boatQuote;
+    boatQuote=null;
+    if(quote?.owner!==S||!Scene.boatDock(quote.regionId))return;
+    if(S.gold<PersonalBoats.price){
+      toast('You need '+PersonalBoats.price+' carried gold.');
+      return;
+    }
+    const fleet=PersonalBoats.boats(S,A.world);
+    const berth=Scene.boatBerths(quote.regionId).find(([x,y])=>!fleet.some(b=>b.x===x&&b.y===y));
+    if(!berth){toast('All the berths are occupied.');return;}
+    const before=S.boats, gold=S.gold;
+    S.boats=PersonalBoats.purchase(S,A.world,Scene.boatDock(quote.regionId),berth);
+    if(!S.boats){S.boats=before;return;}
+    S.gold-=PersonalBoats.price;
+    if(!save()){
+      S.gold=gold;
+      S.boats=before;
+      toast('Purchase could not be saved.');
+      return;
+    }
+    toast(PersonalBoats.label(S.boats.fleet.at(-1))+' is at the shore.');
+    closeSheet();
+    renderHud();
+  }
+  function coastBoatMoved(){
+    if(boatSaveTimer)return;
+    const owner=S;
+    boatSaveTimer=setTimeout(()=>{
+      boatSaveTimer=0;
+      if(S===owner&&sceneOwner===owner)save();
+    },1500);
+  }
   const HOST = {
+    fieldOwner:()=>S,fieldObserved:event=>{if(fieldObserved(event).changed)save();},
+    boatFleet:()=>PersonalBoats.boats(S,A.world),
+    activeBoat:()=>!S.deathPending&&!S.dungeon&&!S.interior&&PersonalBoats.active(S,A.world),
+    boatOccupy:id=>{if(S.boats)S.boats.active=id;if(id)Combat.selectContact(null);},
+    boatSave:save,boatMoved:coastBoatMoved,boatIntro:boatActive,
+    boatWorld:()=>A.world,
+    boatCast(target){
+      const water=Scene.fishableWater(target);
+      if(!water)return;
+      SH.fish({...target,kind:'fish',r:water.region,boatWater:water.access==='boat'});
+    },
     farmTick, farmField:farmFieldEntities, farmMount:()=>Farm.animals[farmRider()?.species], farmParcels:()=>A?.worlds[A.world].farm?.parcels, farmTracking:()=>S.farmTracks>farmState().time, farmSenses:()=>farmRider()?.species,
     estateAnimals:()=>A?.worlds[A.world].farm?.stable.animals,
     farmTamingSkill:()=>farmSkill('taming'),farmStartle:(name,level)=>toast(name+' shies away. Animal Taming '+level+' is required.'),
@@ -4953,6 +5118,7 @@
     ambush(e) { if (Q || F || !ready) return;if(e.kind==='boss'){const denied=bossAccess(e);if(denied){Scene.endChase(e);toast(denied);return;}}CE = e; e.unseen = false; closeSheet(); if (tab !== 'world') ACT.tab({ t: 'world' });
       e.engaged=true;e.forced=true;
       if(e.kind==='boss')START.boss();else if(e.inst&&e.inst.dungeon)DP.fight(e);else START.monster(e, ''); }, spawn: tpl => ({ tpl, elite: tpl[0] === 'b' && rnd() < 0.09 }), monName: inst => inst.nm || MONSTERS[inst.tpl][0], lairs: () => LAIRS, lairName: k => LAIRMON[k], townsfolk: r => FOLKN.slice(r % 5).concat(FOLKN.slice(0, r % 5)), folkIdx: n => Math.max(0, FOLKN.indexOf(n)), chestOpen: () => !!(DG && DG.done),
+    lessonActorHidden: e=>e.lessonRole==='tamsin'&&gOn(),
     guideActive: () => gOn() && tab === 'world' && !rankedBout && !Q && !F && !SB && $('#sheet').hidden && $('#title').hidden,
     dojoRoster:hallFill, dojoEntered, dojoLeft,
     dojoGuide() {
@@ -4967,7 +5133,7 @@
     },
     householdTap:furnishingAt,
     venueChanged() { S.interior=Scene.venueState();if(!S.interior)S.pos=Scene.pos();save();render(); },
-    guide() { if (!S.path || Q || F || DU || !gOn()) return null; const g = GD[S.gd]; if (Scene.inHall()) return g.hall ? g.hall() : g.id==='page'?g.arrow():null; if (Scene.inDungeon() !== (g.id === 'chest') || g.id === 'odalys') return null; if(g.id==='chest') return nearest(e=>e.tutorial&&!e.dead&&!e.dying) || nearest(e=>e.kind==='dcache'&&e.tutorial); if(g.id==='vault'){const entrance=Scene.cartographyCatalogue().find(e=>e.kind==='stairs'&&e.r===1),leg=entrance&&Scene.cartographyGuide(entrance.id);if(leg)return leg.at;}return g.arrow ? g.arrow() : null; },
+    guide() { if (!S.path || Q || F || DU) return null; const lesson=reidTarget();if(lesson)return lesson;if(!gOn())return null; const g = GD[S.gd]; if (Scene.inHall()) return g.hall ? g.hall() : g.id==='page'?g.arrow():null; if (Scene.inDungeon() !== (g.id === 'chest') || g.id === 'odalys') return null; if(g.id==='chest') return nearest(e=>e.tutorial&&!e.dead&&!e.dying) || nearest(e=>e.kind==='dcache'&&e.tutorial); if(g.id==='vault'){const entrance=Scene.cartographyCatalogue().find(e=>e.kind==='stairs'&&e.r===1),leg=entrance&&Scene.cartographyGuide(entrance.id);if(leg)return leg.at;}return g.arrow ? g.arrow() : null; },
     mark(e) {
       const t = e.r; if (e.kind === 'home') { const a = S.er.a[e.hid]; if (Object.values(S.er.a).some(x => x.type === 'deliver' && x.to === e.hid) || (a && errandReady(a))) return ['!', BRASS]; return !a && S.er.d[e.hid] !== dayKey() ? ['?', '#ffffff'] : null; }
       if (e.kind === 'poi') { const kd = PLACES[e.pk][3]; if (Object.values(S.er.a).some(x => x.type === 'find' && x.at === e.pid && !x.found)) return ['!', BRASS]; return kd === 'tale' || (kd === 'heal' ? S.poi[e.pid] === dayKey() : S.poi[e.pid]) ? null : ['✦', '#ffffff']; } if (e.kind === 'npc') { if (t === 1 && e.i === 0 && (gid() === 'page' || (!gOn() && S.tut === 0))) return ['!', BRASS]; return jobsOf(e).some(x => !S.done[x.id]) ? ['!', '#ffffff'] : null; }
@@ -4976,8 +5142,16 @@
       if (e.kind === 'mon' && e.inst.elite) return ['★', '#f3a53f']; if (e.kind === 'chest' && DG && !DG.done && DG.left <= 0) return ['★', '#f3a53f']; if (e.kind === 'page' && !S.jr[t]) return ['★', BRASS]; if (e.kind === 'corpse') return e.empty ? null : ['✦', BRASS]; if (e.kind === 'guide') return ['…', '#ffffff']; if (e.kind === 'lookout' && gid() === 'tower') return ['!', BRASS]; if ((e.kind === 'dojo' && t === 1 || e.kind === 'odalys') && gid() === 'odalys') return ['!', BRASS]; if (e.kind === 'master') { const d = DJ(t); return d.champ && !d.master ? ['!', BRASS] : !d.met ? ['?', '#ffffff'] : null; } if (e.kind === 'rnote' && !(S.djn || {})[t]) return ['!', '#ffffff']; return null;
     },
     beforeInteract(e) {AMBUSH=backstabReason(e)===null?{e,owner:S,at:Scene.pos()}:null;},
-    interact(e) { if(rankedBout)return;retireCombatResult();if (Q || F || DU || ODX) return; Combat.selectContact(e);CE = e; (SH[e.kind] || (() => { }))(e); if(!$('#sheet').hidden){
+    interact(e) { if(rankedBout)return;retireCombatResult();if (Q || F || DU || ODX) return; Combat.selectContact(e);CE = e;
+      if(e.lessonRole==='tamsin')return dlg(e,'“I have a starter rod if you need one.”',[...reidRodOptions(),bye]);
+      if(e.lessonRole==='reid')return reidMenu(e);
+      if(e.kind==='fish'&&!ReidLessons.hasEquippedRod(S))return reidFishingAccess(e);
+      (SH[e.kind] || (() => { }))(e); if(!$('#sheet').hidden){
       const body=$('#sheet-body');
+      if(e.lessonBench&&ReidLessons.state(S).active==='tonic')
+        body.insertAdjacentHTML('afterbegin','<button class="btn solid" data-a="reidbrew">Brew with the workshop’s supplies</button>');
+      if(e.kind==='farmmarket'&&ReidLessons.state(S).active==='oats'&&ReidLessons.state(S).gathered)
+        body.insertAdjacentHTML('afterbegin','<button class="btn solid" data-a="reidoats">Show your oats to the baker</button>');
       if(e.kind==='bench'&&A.worlds[A.world].advancementOrders?.active[S.uid]?.sponsor)body.insertAdjacentHTML('beforeend','<button class="btn quiet" data-a="ordersponsorbench">Issued workshop order</button>');
       if(curriculumHostKinds.has(e.kind))body.insertAdjacentHTML('beforeend','<button class="btn quiet" data-a="curriculum" data-curriculum-host>Profession lessons and jobs</button>');
       const site=orderInspectionSite(e), active=site&&A.worlds[A.world].advancementOrders?.active[S.uid];
@@ -5250,11 +5424,12 @@
       ? `<section class="grid bag-items" aria-label="${name}">${contents.join('')}</section>` : '';
     paintDoll();
     return `<div class="bag-layout"><section class="sec bag-worn"><h2>Worn gear</h2><div class="bag-paperdoll"><div class="doll">${SLOTS.slice(0,5).map(worn).join('')}</div>${dollHTML()}<div class="doll">${SLOTS.slice(5).map(worn).join('')}</div></div></section><div class="bag-inventory">
-      <div class="row"><button class="btn sm" data-a="farmbag">Farm goods</button>${HousingFurnishings.recovery(houseWorld()).some(piece=>HousingFurnishings.editableBy(piece,S.uid))?'<button class="btn sm" data-a="householdrecovery">Household recovery</button>':''}${['plants','creatures'].filter(id=>farmState().books[id]).map(id=>`<button class="btn sm" data-a="farmbooks" data-id="${id}">${id==='plants'?'Herbalist’s Atlas':'Field Guide to Creatures'}</button>`).join('')}</div>
+      <div class="row"><button class="btn sm" data-a="farmbag">Farm goods</button>${HousingFurnishings.recovery(houseWorld()).some(piece=>HousingFurnishings.editableBy(piece,S.uid))?'<button class="btn sm" data-a="householdrecovery">Household recovery</button>':''}${Object.entries(FieldJournal.books).filter(([id])=>FieldJournal.owned(farmState(),id)).map(([id,label])=>`<button class="btn sm" data-a="farmbooks" data-id="${id}">${esc(label)}</button>`).join('')}<button class="btn sm" data-a="farmbooks" data-id="creatures" data-species="a11">Dock Cat · free</button>${FieldJournal.leaves(S).map(leaf=>`<button class="btn sm" data-a="farmfieldleaf" data-id="${esc(leaf.code)}">${leaf.read?esc(leaf.entry.name)+' · field page':'Read sealed field page'}</button>`).join('')}</div>
       <section class="place bag-heading"><div><h1>Bag</h1><p class="cap2">${S.inv.length} / 60 items</p></div><p class="bag-gold"><span class="coin"></span><strong>${S.gold}</strong> gold</p></section>
       ${group('Spare equipment',gear)}
       ${group('Furnishings',furnishings)}
       ${group('Other items',[
+        ...(ReidLessons.ownsRod(S)?[bagStack('Starter fishing rod','rod',null,'reidrod','')]:[]),
         ...supplies,...scrolls.map(id=>bagStack(pageById(id).name,'scroll',S.scr[id],'scrollinfo',id)),
         ...materials,...dyes,...deeds,...trophies,...collections
       ])}
@@ -5368,22 +5543,121 @@
     if(animal.sprite==='s4')MountView.preload(true,Mounts.regionalBreed(animal.region));
     return true;
   }
-  const farmAnimalPortrait=animal=>{
+  const farmAnimalPortrait=(animal,label)=>{
       if(animal.sprite==='s4'){
         const breed=Mounts.regionalBreed(animal.region), [width,height]=MountArt.size;
         const row=MountView.pose({direction:6}).row;
-        return '<svg class="farm-portrait" aria-hidden="true" viewBox="0 '+(row*height)+' '+width+' '+height+'"><image href="art/mount/herd/'+breed+'.webp"/></svg>';
+        const accessibility=label?' role="img" aria-label="'+esc(label)+'"':' aria-hidden="true"';
+        return '<svg class="'+(label?'field-plate':'farm-portrait')+'"'+accessibility+' viewBox="0 '+(row*height)+' '+width+' '+height+'"><image href="art/mount/herd/'+breed+'.webp"/></svg>';
       }
-      const src=Scene.farmPortrait(animal.sprite);return src?`<img class="farm-portrait" src="${esc(src)}" alt="">`:'';
+      const src=Scene.farmPortrait(animal.sprite);
+      return src?'<img class="'+(label?'field-plate':'farm-portrait')+'" src="'+esc(src)+'" alt="'+esc(label||'')+'">':'';
   };
+  function fieldObserved(event) {
+    if(!S||!A||staleDevice()||(event.owner&&event.owner!==S)||
+      (event.worldId!=null&&event.worldId!==A.world)||(event.characterUid!=null&&event.characterUid!==S.uid))return {changed:false,firstConfirmation:false};
+    return FieldJournal.record(S,event);
+  }
+  function openGuide(book,id,entity) {
+    return farmScreen.book(book,entity,id);
+  }
+  if(typeof OutdoorEcology!=='undefined')FieldJournal.installEcology(OutdoorEcology);
+  function useSpecimen(op,key,row,bag){
+    const count=bag?.[key]||0;
+    if(!count)return 'That specimen is no longer in your bag.';
+    if(op==='studyxp'&&row.use==='Study XP'){
+      const time=now();
+      if(S.boost>time||S.ecologyStudyUntil>time)return 'You already have an active study bonus.';
+      Farm.change(bag,key,-1);
+      S.ecologyStudyUntil=time+5*60000;
+      return true;
+    }
+    if(op==='bait'&&row.use==='Bait'){
+      S.ecologyBait=row.id;
+      return true;
+    }
+    if(count<2)return 'Bring two matching specimens.';
+    if(op==='cook'&&row.use==='Cook')addFood('loaf',1);
+    else if(op==='craft'&&row.use==='Craft')S.bandages=(S.bandages||0)+1;
+    else if(op==='specimendye'&&row.use==='Dye'){
+      const garment=itemById(S.eq.cloak)||itemById(S.eq.armor);
+      if(!garment)return 'Equip a cloak or armor first.';
+      garment.farmViolet=true;
+    }else return 'That use is unavailable.';
+    Farm.change(bag,key,-2);
+    return true;
+  }
+  const masterySpecimen='specimen:fungus-wavy-cap';
+  function masteryEligible(){
+    const view=progressionView();
+    return !!(S.farmGoods?.[masterySpecimen]&&S.ecologyRareFish?.world===A.world&&S.ecologyRareFish.actor===S.uid&&OutdoorEcology.species(S.ecologyRareFish.species)?.band===2&&!S.ecologyMastery&&
+      view?.level>=55&&view.unlockedCap>=55&&view.skill.caps.fishing===100&&rv('fishing')>=100);
+  }
+  function runEcologyMastery(sql){
+    if(Q.owner!==S||Q.world!==A.world||!masteryEligible())return closeQ();
+    const verdict=Engine.grade(Q.task,sql);
+    if(!verdict.ok)return toast(verdict.err||'Revise your query and try again.');
+    const result=farmCommit(()=>{
+      if(!masteryEligible())return 'The study requirements have changed.';
+      const item=AdvancementRewards.item('mastery',{id:'reid-study-'+S.uid,skill:'fishing'});
+      const draft={...S,inv:[...S.inv,item]};
+      const request={type:'consume-skill-scroll',item,context:progressionContext(S)};
+      const quote=CharacterLevels.quote(draft,request);
+      if(!quote.ok)return developmentReason(quote);
+      const advance=CharacterLevels.apply(draft,{...request,quoteToken:quote.quoteToken});
+      if(!advance.ok)return developmentReason(advance);
+      Object.assign(S,advance.delta);
+      Farm.change(S.farmGoods,masterySpecimen,-1);
+      S.ecologyMastery={world:A.world,actor:S.uid};
+      return true;
+    });
+    if(result!==true)return toast(result);
+    closeQ();
+    toast('Fishing mastery unlocked at 105.');
+  }
   const farmScreen=FarmScreen.create({
     esc,sheet,toast,close:closeSheet,farm:farmState,character:()=>S,world:()=>A.world,skill:farmSkill,reach:farmReach,
     estate:e=>homeById(e?.homeId||e?.hid),
     closeEnough:e=>Scene.farmOfferReach(e),region:r=>region(r).name,carrier:id=>MONSTERS[id]?.[0]||(id==='cave-moth'?'Cave moth':id),bagLimit:100,commit:farmCommit,
-    query:beginFarmQuery,ride:farmRide,portrait:farmAnimalPortrait,
+    query:beginFarmQuery,ride:farmRide,portrait:farmAnimalPortrait,mapSize:Scene.size,
+    guideWaters:Scene.fishingGuideWaters,
+    report(hint){
+      if(fieldObserved({kind:'report',...hint}).changed)save();
+    },
+    hint({book,entry},origin,waters){
+      if(book==='creatures')return entry.habitat+'. Bring '+Farm.foodInfo(Farm.foodKey(entry)).name.toLowerCase()+'.';
+      if(book==='plants')return entry.habitat+'.';
+      const clue=FieldJournal.fishingClue(entry,origin.r,waters,origin);
+      if(!clue)return '';
+      const {water,cast,gate}=clue;
+      const destination=water.id==='f1-pier'?'the end of the pier':
+        water.access==='boat'?water.name:'the '+water.name.toLowerCase();
+      return (water.access==='boat'?'Sail to ':'Walk to ')+destination+' '+compass(origin,water)+
+        '. Choose '+cast.toLowerCase()+(gate?' at Fishing '+gate:'')+'.';
+    },
+    guidePortrait(book,id,entry,thumbnail=false){
+      const canonical=FieldJournal.speciesId(book,id);
+      const art=typeof FieldGuideArt==='undefined'?null:FieldGuideArt.illustration(book,canonical);
+      if(art?.image)return FieldGuideView.plate(canonical,entry,art.image,esc,thumbnail);
+      if(book==='creatures')return farmAnimalPortrait({...entry,sprite:art?.sprite||entry.sprite},
+        thumbnail?null:entry.name+' illustration');
+      const crop=canonical.replace(/^plant\./,'');
+      if(book==='plants'&&Object.hasOwn(Farm.crops,crop))
+        return FieldGuideView.plate(canonical,entry,FarmArt.render(crop).toDataURL(),esc,thumbnail);
+      return '<span class="field-plate-placeholder" aria-hidden="true">'+ico(book==='fishing'?'fish':'herbs')+'</span>';
+    },
     range:regions=>`<img class="farm-range" alt="Common range: ${esc(regions.map(r=>region(r).name).join(', '))}" src="${Scene.farmRange(regions)}">`,
+    specimenControls(key,button){
+      const row=OutdoorEcology.item(key), count=S.farmGoods?.[key]||0;
+      const actions={Cook:['Cook two samples','cook'],Craft:['Make a bandage','craft'],
+        Dye:['Dye equipped garment','specimendye'],Bait:['Set bait','bait'],'Study XP':['Study','studyxp'],
+        Mastery:['Study Fishing mastery','masterystudy']};
+      const action=actions[row.use];
+      return action?button(action[0],action[1],key,['Cook','Craft','Dye'].includes(row.use)&&count<2):'';
+    },
     use(op,key){
-      const bag=S.farmGoods;
+      const bag=S.farmGoods, specimen=OutdoorEcology.item(key);
+      if(specimen)return useSpecimen(op,key,specimen,bag);
       if(op==='use'&&['crop:oats','crop:carrot','crop:barley','crop:glassbell'].includes(key)&&Farm.change(bag,key,-1)){
         if(key==='crop:glassbell')S.farmTracks=farmState().time+90000;else heal(5);
         return true;
@@ -5401,15 +5675,24 @@
     },
   });
   function farmTask(req){
-    return req.op==='offer'?FarmTasks.taming(req.page.entity.species,req.circle,req.variant):FarmTasks.at(req.circle,req.variant);
+    if(req.op==='offer')return FarmTasks.taming(req.page.entity.species,req.circle,req.variant);
+    const reidOats=req.op==='harvest'&&req.page.view==='wild'&&req.page.entity?.r===1&&
+      req.page.entity.crop==='oats'&&ReidLessons.state(S).active==='oats';
+    return FarmTasks.at(req.circle,reidOats?0:req.variant);
   }
-  function beginFarmQuery(op,page,key) {
+  function beginFarmQuery(op,page,key,teachingRow) {
     if(F||Q||DU)return;
+    if(op==='masterystudy'){
+      if(page.view!=='bag'||key!==masterySpecimen||!safeDevelopment()||!masteryEligible())
+        return toast('Study requires level 55, Fishing 100, a rare catch and an unused first mastery tier.');
+      return openQ({kind:'farm',r:8,title:'Fishing mastery',task:FarmTasks.at(8,81),
+        req:{op:'masterystudy',page},owner:S,world:A.world,noHint:true});
+    }
     if(op==='offer'&&!Scene.farmOfferReach(page.entity))return toast('Move closer before offering food.');
     const req=FarmField.taskRequest(farmState(),S,op,page,key);
     if(typeof req==='string')return toast(req);
     if(!req)return;
-    openQ({kind:'farm',r:req.circle,title:req.label,task:op==='offer'?undefined:farmTask(req),req,owner:S,world:A.world,noHint:true,
+    openQ({kind:'farm',r:req.circle,title:req.label,task:teachingRow?ReidLessons.careTask(Farm,S):op==='offer'?undefined:farmTask(req),req,teachingRow,owner:S,world:A.world,noHint:true,
       step:op==='offer'?'tame-ready':undefined});
   }
   function drawTameScene(el) {
@@ -5435,12 +5718,20 @@
       <div class="row"><button class="btn" data-a="qleave">Resume later</button><button class="btn" data-a="farmend" data-stamp="${TamingView.stamp(req)}">End attempt</button><button class="btn" data-a="closesheet">Keep taming</button></div>`);
   }
   function runFarmQuery(sql){
+    if(Q.req.op==='masterystudy')return runEcologyMastery(sql);
     if(Q.owner!==S||Q.world!==A.world||!farmReach(Q.req.page.entity))return closeQ();
+    const teachingCrop=Q.teachingRow&&ReidLessons.bed(S).find(entry=>entry.row===Q.teachingRow)?.crop;
+    if(Q.teachingRow&&(!teachingCrop||Farm.chore(teachingCrop).kind!=='Water'||ReidLessons.state(S).active!=='water'))return closeQ();
     const isTame=Q.req.op==='offer', plot=Q.req.op==='harvest'&&Q.req.page.view==='plot';
     const profession=isTame?'taming':Q.req.op==='job'?Q.req.skill:plot?'farming':'harvesting';
-    const action=isTame?'tame':Q.req.op==='job'?'nursery':plot?'crop':'field';
+    const action=isTame?'tame':Q.req.unpaid?'nursery-practice':Q.req.op==='job'?'nursery':plot?'crop':'field';
     if(isTame&&!currentTame())return toast('This attempt has already changed.');
-    const verdict=Engine.grade(Q.task,sql);
+    let verdict;
+    if(teachingCrop){
+      const db=Engine.scratch(Q.task.careSheet.script);
+      try{verdict=FirstDay.grade(db,Q.task,sql,Engine);}
+      finally{db.close();}
+    }else verdict=Engine.grade(Q.task,sql);
     if(verdict.err?.startsWith('Internal:'))return toast(verdict.err);
     const quality=verdict.err?0:QueryFeedback.power(verdict,{hint:Q.hint,shown:Q.shown});
     Q.farmRoll ??= rnd();
@@ -5450,12 +5741,21 @@
     const committed=farmCommit(()=>{
       result=FarmField.resolve(farmState(),S,Q.req,quality,Q.farmRoll,farmGain);
       if(!result)return 'This attempt has already changed.';
+      if(teachingCrop&&(result.progress||result.practice)){
+        if(!Farm.tend(teachingCrop,S.uid)||!ReidLessons.record(S,{type:'water',row:Q.teachingRow,care:teachingCrop.care}))
+          return 'This teaching row has already changed.';
+        result.message='Row '+Q.teachingRow+' watered. The soil is damp.'+(result.practice?' Unpaid practice complete.':'');
+      }
       if(result.progress){
         const {activity,tier,carer,specimen}=result.progress;
+        if(activity==='field'&&Q.req.page.entity?.r===1)
+          ReidLessons.record(S,{type:'wild-harvest',speciesId:specimen,samples:result.progress.samples});
         curriculumPractical(S,activity,activity==='crop'?'farming':activity==='field'?'harvesting':'taming',specimen);
         const f=farmState(),day=Farm.currentDay(f);
         const nursery=S.nurseryXP?.day===day?S.nurseryXP.count:0;
-        if(activity!=='nursery'||nursery<2){
+        const ecology=activity==='field'&&OutdoorEcology.species(specimen);
+        const budget=!ecology||OutdoorEcology.claimFieldXP(f,Q.req.page.entity.r);
+        if(budget&&(activity!=='nursery'||nursery<2)){
           const i=carer?A.slots.findIndex(c=>c?.uid===carer):-1;
           const actor=i>=0&&i!==A.cur?structuredClone(A.slots[i]):S;
           if(actor===S)result.before=progressionView();
@@ -5466,7 +5766,8 @@
           if(result.progress.lot&&(!['crop','field'].includes(activity)||specimen==='oats'&&result.progress.samples>0))professionOutcome(S,activity,result.progress.lot,Q.req.page.entity?.farmKey||Q.req.page.key,result.progress.animal);
         }
       }
-      recordAttempt(Q,Q.task,verdict,sql,{assisted:Q.hint>0||Q.shown,profession,activity:action,rpg:result.progress?'success':'failure'});
+      recordAttempt(Q,Q.task,verdict,sql,{assisted:Q.req.unpaid||Q.hint>0||Q.shown,role:Q.req.unpaid?'guided':'ordinary',
+        profession,activity:action,rpg:result.progress||result.practice?'success':'failure'});
       if(result.hit){
         S.hp=Math.max(0,S.hp-result.hit);
         if(!S.hp){S.stats.falls++;prepareDeath(true);}
@@ -5480,8 +5781,10 @@
     if(result.xp>0&&result.xpOwner===S.uid&&result.before?.ok)showExperience(result.before,progressionView(),result.xp,'profession');
     if(S.deathPending){surfaceBodies();Q.result=`<h2>Poison overcame you</h2><p>${esc(result.message)}</p>`;Q.then=wakeFromDeath;}
     else {
-      recordLearning(Q.task,{ok:verdict.ok,assisted:Q.hint>0,first:true,sql});
-      if(verdict.ok)trainSql(verdict.used||[],Q.r,sql);
+      if(!Q.req.unpaid){
+        recordLearning(Q.task,{ok:verdict.ok,assisted:Q.hint>0,first:true,sql});
+        if(verdict.ok)trainSql(verdict.used||[],Q.r,sql);
+      }
       const heading=result.tamed?'Tamed':result.spooked?'Spooked':quality===1?'Full result':quality>=.7?'Usable result':'Attempt failed';
       Q.result=`<${isTame?'h3':'h2'}>${heading}</${isTame?'h3':'h2'}><p>${esc(result.message)}</p>${isTame?QueryFeedback.html(QueryFeedback.prepare(Q.task,sql,verdict,Engine,true),{power:quality}):verdict.err?`<p>${esc(verdict.err)}</p>`:verdict.got?tableHTML(verdict.got,6):''}`;
     }
@@ -5523,14 +5826,19 @@
       }
       farmSavedAt=f.time;
       if(f.gold!==gold)renderHud();
-    }else if(f.time-farmSavedAt>=5000&&(Farm.tileCount(f)||Object.keys(f.books).length||Object.keys(f.stands).length||Object.keys(f.sightings).length)){
+    }else if(f.time-farmSavedAt>=5000&&(Farm.tileCount(f)||Object.keys(f.books).length||Object.keys(f.stands).length||Object.keys(f.sightings).length||Object.keys(f.patches).some(key=>key.startsWith('ecology:')))){
       if(save())farmSavedAt=f.time;
     }
   }
-  function farmFieldEntities(region,site){
-    if(!ready||!A||!S.path||S.tut<1||staleDevice()||gOn()||document.hidden||!$('#title').hidden)return [];
+  function farmFieldEntities(region,site,ecologySite){
+    if(!ready||!A||!S.path||S.tut<1||staleDevice()||document.hidden||!$('#title').hidden)return [];
+    const lesson=ReidLessons.state(S);
+    const lessonOats=region===1&&lesson.active==='oats'&&!lesson.gathered;
+    if(gOn()&&!lessonOats)return [];
     let changed=false;
-    const entities=FarmField.populate(farmState(),region,site,rnd,()=>{changed=true;});
+    const markChanged=()=>{changed=true;};
+    const entities=gOn()?FarmField.populateLessonOats(farmState(),site,markChanged):
+      FarmField.populate(farmState(),region,site,rnd,markChanged,ecologySite);
     if(changed)save();
     return entities;
   }
@@ -5546,7 +5854,151 @@
   }
 
   /* ---------- actions ---------- */
+  function reidButton(label, action, attrs='') {
+    return '<button class="btn" data-a="'+action+'" '+attrs+'>'+esc(label)+'</button>';
+  }
+  function reidMenu(e, line) {
+    if(S.tut<1)return dlg(e,'“Come see me after you’ve had a word with Odalys.”',[bye]);
+    const progress=ReidLessons.state(S);
+    const options=Object.entries(ReidLessons.titles).map(([id,t])=>({
+      t,n:ReidLessons.completed(S,id)?'Completed':progress.active===id?'In progress':'',a:'reidlesson',d:{id}
+    }));
+    if(progress.active)options.push({t:'Pause this lesson',a:'reidlesson'});
+    dlg(e,line||(progress.cat?'“What would you like to try?”':'“See the cat by the dock? Tap her to open an illustrated page.”'),[...options,bye]);
+  }
+  const reidDirections={
+    oats:'“Look for wild oats near Tallyport. Harvest them, then bring what you gathered to the baker at the farmers’ market.”',
+    fishing:'“Ask Tamsin for a rod. Equip it, then cast from the end of the pier.”',
+    water:'“Ask the nursery keeper for the care sheet. Find the row that needs watering.”',
+    tonic:'“Use the indoor bench at the Harbour Workshop. The workshop has a pattern and supplies for your first bottle.”'
+  };
+  function reidSelect(id) {
+    if(CE?.lessonRole!=='reid'||S.tut<1||!farmReach(CE)||staleDevice())return;
+    if(ReidLessons.completed(S,id))return reidReview(id);
+    ReidLessons.select(S,id);
+    ReidLessons.syncFishing(S);
+    save();
+    Scene.farmRefresh();
+    if(ReidLessons.completed(S,id))return reidMenu(CE,'“You’ve already cast from that pier. That counts.”');
+    if(id&&Object.hasOwn(reidDirections,id))return reidMenu(CE,reidDirections[id]);
+    reidMenu(CE,'“Come back whenever you like.”');
+  }
+  function reidReview(id) {
+    const reviews={
+      oats:'“Plant the seed. The baker at the market buys oat bundles.”',
+      fishing:'“Equip your rod through your Bag, then cast from a fishing spot.”',
+      water:'“You watered row two. Ask the nursery keeper to see how the bed is doing.”',
+      tonic:'“You kept your first Healing Draught. You can brew more with your own pattern and supplies at the workshop.”'
+    };
+    reidMenu(CE,reviews[id]);
+  }
+  function reidTarget() {
+    switch(ReidLessons.state(S).active){
+      case 'oats':return nearest(e=>ReidLessons.state(S).gathered?e.kind==='farmmarket'&&e.r===1:e.kind==='farmplant'&&e.r===1&&e.crop==='oats');
+      case 'fishing':
+        if(!ReidLessons.ownsRod(S))return gOn()?nearest(e=>e.kind==='guide'):nearest(e=>e.lessonRole==='tamsin');
+        return SP('pierfish');
+      case 'water':return nearest(e=>e.kind==='farmnursery'&&e.r===1);
+      case 'tonic':return nearest(e=>e.lessonBench);
+      default:return null;
+    }
+  }
+  function reidCat(e) {
+    if(!farmReach(e)||staleDevice())return;
+    const id=FieldJournal.dockCat;
+    const observation=fieldObserved({owner:S,worldId:A.world,kind:'seen',book:'creatures',id,
+      source:'farm:dock-cat',generation:e.life,site:{space:'world',region:e.r,x:e.fx,y:e.fy}});
+    const lessonChanged=ReidLessons.record(S,{type:'cat'});
+    if(observation.changed||lessonChanged)save();
+    openGuide('creatures',id,e);
+  }
+  function reidRodOptions() {
+    if(!ReidLessons.ownsRod(S))return [{t:'Take the starter rod',a:'reidissue'}];
+    return ReidLessons.hasEquippedRod(S)?[]:[{t:'Equip the starter rod',a:'reidequip',d:{on:'yes'}}];
+  }
+  function reidFishingAccess(e) {
+    CE=e;
+    const owns=ReidLessons.ownsRod(S);
+    const title=owns?'Equip your fishing rod':gOn()&&e.r===1?'A rod from Tamsin':'Dock supplies';
+    sheet('<h2>'+title+'</h2><p>'+ (owns?'Put your rod in the fishing tool slot.':'Take a starter rod before you cast.')+
+      '</p>'+reidButton(owns?'Equip starter fishing rod':'Take starter fishing rod',owns?'reidequip':'reidissue','data-on="yes"'));
+  }
+  function reidRodSheet() {
+    if(!ReidLessons.ownsRod(S))return;
+    const on=ReidLessons.hasEquippedRod(S);
+    sheet('<h2>Starter fishing rod</h2><p>Fishing tool · '+(on?'Equipped':'In your bag')+'</p>'+
+      reidButton(on?'Unequip fishing rod':'Equip fishing rod','reidequip','data-on="'+(on?'no':'yes')+'"'));
+  }
+  function reidIssueRod() {
+    const e=CE;
+    if(!e||!['guide','fish'].includes(e.kind)&&e.lessonRole!=='tamsin'||!farmReach(e))return;
+    if(staleDevice())return;
+    if(ReidLessons.issueRod(S))save();
+    if(e.kind==='fish')return reidFishingAccess(e);
+    dlg(e,'“Here you go. Equip it before you cast.”',[...reidRodOptions(),bye]);
+  }
+  function reidEquip(on) {
+    if(staleDevice()||!ReidLessons.equipRod(S,on))return;
+    const pending=ReidLessons.state(S).active==='fishing';
+    ReidLessons.syncFishing(S);
+    save();
+    if(pending&&ReidLessons.completed(S,'fishing'))toast('Your earlier pier cast counts.');
+    if(CE?.kind==='fish'&&farmReach(CE)&&on)return SH.fish(CE);
+    if(!$('#sheet').hidden)return reidRodSheet();
+    closeSay();
+    toast(on?'Fishing rod equipped.':'Fishing rod unequipped.');
+  }
+  function reidOatsSheet() {
+    if(CE?.kind!=='farmmarket'||CE.r!==1||!farmReach(CE)||!ReidLessons.state(S).gathered)return;
+    sheet('<h2>Oats at the baker’s stall</h2><p>Which part will you plant? I’ll buy the other part for the bakery.</p>'+
+      reidButton('Oat seed','reidoatscheck','data-part="seed"')+
+      reidButton('Oat bundle','reidoatscheck','data-part="bundle"'));
+  }
+  function reidOatsCheck(part) {
+    if(CE?.kind!=='farmmarket'||CE.r!==1||!farmReach(CE)||staleDevice()||ReidLessons.state(S).active!=='oats')return;
+    if(part!=='seed')return toast('An oat seed grows into a new plant. Try again.');
+    if(!ReidLessons.record(S,{type:'oats-buyer'}))return;
+    save();
+    sheet('<h2>Wild oats lesson complete</h2><p>Plant the seeds. The baker buys the oat bundles at this market.</p>'+
+      reidButton('See the market','reidmarket'));
+  }
+  function reidCareSheet(e) {
+    CE=e;
+    const rows=ReidLessons.bed(S),done=ReidLessons.completed(S,'water');
+    const request=FarmField.taskRequest(farmState(),S,'job',{view:'teaching',entity:e},'farming:0');
+    const instruction=done?'Your row is damp.':request?.unpaid?
+      'Today’s paid jobs are finished. You can still water the teaching bed as unpaid practice. Choose the row that needs water.':
+      'Find the row that needs water, then choose it.';
+    sheet('<h2>Teaching bed care sheet</h2><p>'+instruction+'</p><ul class="goods">'+
+      rows.map(({row,crop,damp})=>'<li>Row '+row+' · Oats · '+(damp?'Damp after watering':Farm.chore(crop).kind+' due')+
+        (done?'':' '+reidButton('Water row '+row,'reidwater','data-row="'+row+'"'))+'</li>').join('')+
+      '</ul>'+reidButton('Other nursery jobs','reidpractice'));
+  }
+  function reidWater(row) {
+    if(CE?.kind!=='farmnursery'||CE.r!==1||!farmReach(CE)||ReidLessons.state(S).active!=='water')return;
+    const crop=ReidLessons.bed(S).find(entry=>entry.row===row)?.crop;
+    if(!crop||Farm.chore(crop).kind!=='Water')return toast('That row needs weeding. Look for the row marked Water.');
+    beginFarmQuery('job',{view:'teaching',entity:CE},'farming:0',row);
+  }
+  function reidBrew() {
+    if(!ready||!CE?.lessonBench||!farmReach(CE)||ReidLessons.state(S).active!=='tonic')return;
+    const recipe=RECIPES.find(row=>row.id==='tonic');
+    openQ({kind:'craft',roll:true,csk:'alchemy',recipe,r:1,diff:diffOf(1),task:ReidLessons.workshopTask(recipe,MATS[1]),
+      owner:S,world:A.world,reidBench:CE,title:'Brew a Healing Draught'});
+  }
+
   const ACT = {
+    reidlesson:d=>reidSelect(d.id),
+    reidrod:reidRodSheet,
+    reidissue:reidIssueRod,
+    reidequip:d=>reidEquip(d.on==='yes'),
+    reidwater:d=>reidWater(+d.row),
+    reidpractice:()=>farmScreen.open('practice',CE),
+    reidoats:reidOatsSheet,
+    reidmarket:()=>farmScreen.open('market',CE),
+    reidoatscheck:d=>reidOatsCheck(d.part),
+    reidbrew:reidBrew,
+    buycoastalskiff:buyCoastalSkiff,
     woodworker: () => woodworker(CE),
     buyhousegood: d => buyHouseGood(d.id),
     baghousegood: d=>{
@@ -5578,7 +6030,15 @@
     farmcmd:d=>farmScreen.act(d),
     farmhome:d=>{if(CE?.kind==='myhome'&&CE.hid===d.id&&farmReach(CE)&&homeById(d.id))farmScreen.open('home',CE);},
     farmbag:()=>farmScreen.open('bag'),
-    farmbooks:d=>{if(farmState().books[d.id]&&['plants','creatures'].includes(d.id))farmScreen.book(d.id);},
+    farmbooks:d=>openGuide(d.id,d.species),
+    farmfieldleaf(d){
+      const page=FieldJournal.leaves(S).find(row=>row.code===d.id);
+      if(!page)return;
+      if(!page.read&&farmCommit(()=>!!FieldJournal.readLeaf(S,d.id))!==true)
+        return toast('The field page could not be saved. Try reading it again.');
+      if(!page.read)render();
+      openGuide(page.book,page.id);
+    },
     farmnext:d=>{
       const req=currentTame();
       if(!req||Q.step==='turn'||d.stamp!==TamingView.stamp(req))return;
@@ -5694,7 +6154,7 @@
       const look=LOOK0[p.id]+CR.app.body;
       const slot = CR.slot != null && !A.slots[CR.slot] ? CR.slot : A.slots.findIndex(c => !c); if (slot < 0) return toast('All five slots are taken'); syncA();
       const main = A.main < 0 || !A.slots[A.main]; A.cur = slot; if (main) A.main = slot;
-      resetTactics();S = linkS(fresh()); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id)); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', WSTART[p.id],{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null;
+      resetTactics();S = linkS(fresh()); ReidLessons.captureHistoricPier(S); S.rev = rev; S.name = nm; S.path = p.id; S.look = look; S.app={...CR.app,hair:CR.app.body?9:5,beard:-1,headStyle:PaintedTwoBody.headStyle(CR.app.body),wear:p.id==='mage'?1:0}; Object.assign(S, CharacterLevels.newProgression(p.id)); Progression.normalize(S); S.hp = maxHp(); give(makeItem('common', 1, 'weapon', WSTART[p.id],{source:'starter'})); for (const id of { warrior: ['a1'], thief: ['a1', 'h1'], mage: ['s1'], crafter: ['a1', 'c1'] }[p.id]) S.pages[id] = 1; S.intro = 1; S.pos = null; S.prologue=main?{...Prologue.fresh(),named:true}:null;
       CR = null; DG = null; Q = null; F = null; if(sceneUp){clearInterval(GSAY);Scene.guideOff();} $('#enc').hidden = true; $('#fight').hidden = true; $('#nav').hidden = false; tab = 'world'; save();
       title();
       enterPreparedScene(()=>{hideTitle();render();if(main)coldOpen();else{gSkip();toast(`${nm} arrives in Tallyport`);}});
@@ -5763,7 +6223,7 @@
     buygear: d => { const e = CE, st = e && S.cs[stockId(e)], it = st && st.items[+d.i]; if (!it || S.gold < price(it)) return; if (S.inv.length >= 60) return toast('Your bag is full'); S.gold -= price(it); st.items.splice(+d.i, 1); give(it); save(); renderHud(); toast('Bought ' + it.name); countryStock(e); },
     sellhides: () => { const e = CE, n = have('hide'); if (!e || !n) return; const g = n * SETTLE[e.role].hides * e.r; S.mats.hide = 0; S.gold += g; save(); renderHud(); toast(`Sold ${n} hide${n === 1 ? '' : 's'} for ${g} gold`); countryStock(e); },
     song: () => { const e = CE, c = e ? 3 * e.r : 0; if (!e || S.gold < c) return toast('Not enough gold'); S.gold -= c; const n = heal(12); save(); renderHud(); dlg(e, pick(GOSSIP), [bye]); toast(`A song: +${n} health`); },
-    cast: d => CE && fishOpen(CE, +d.i), fiagain: () => { const e = FI && FI.e; if (!e) return; fiClose(); CE = e; SH.fish(e); }, fileave: () => { if (FI) fiClose(); },
+    cast: d => CE && ReidLessons.hasEquippedRod(S) && fishOpen(CE, +d.i), fiagain: () => { const e = FI && {...FI.e,fid:FI.e.targetFid}; if (!e) return; fiClose(); CE = e; SH.fish(e); }, fileave: () => { if (FI) fiClose(); },
     whopen: d => whOpen(+d.r), whmode: d => { if (WH) { if ($('#sql')) WH.draft[WH.mode] = $('#sql').value; WH.mode = d.m; whDraw(); } }, whspin: d => whSpin(+d.m), houseleave: () => { if (BJ && BJ.g && !BJ.g.over) return toast('Finish the hand first'); houseClose((WH || BJ || {}).net); },
     bjopen: d => bjOpen(+d.r), bjbet: d => bjBet(+d.m), bjmove: d => bjMove(d.m), bjcount: () => { BJ.counting = true; bjDraw(); }, bjback: () => { BJ.counting = false; bjDraw(); }, bjagain: () => bjRun(true),
     exammenu:d=>exams.menu(d.exam), examstart:d=>exams.start(d), examanswer:d=>exams.answer(d),
@@ -5846,7 +6306,7 @@
     hpad: d => { const h = homeById(d.h); if (!h || h.pad || !(S.runes > 0)) return; S.runes--; h.pad = 1; Scene.dropHome(h.id); Scene.addHome(h); CMap.restore(); save(); toast('The pad is set. Teleport here from the Map.'); homeSheet(h); },
     hput: d => { const h = homeById(d.h); if (!h || h.chest.length >= hCap(h)) return toast('The chest is full'); const i = S.inv.findIndex(it => it.id === d.id); if (i < 0) return; h.chest.push(S.inv.splice(i, 1)[0]); save(); homeSheet(h); },
     htake: d => { const h = homeById(d.h); if (!h) return; if (S.inv.length >= 60) return toast('Your bag is full'); const i = h.chest.findIndex(it => it.id === d.id); if (i < 0) return; S.inv.push(h.chest.splice(i, 1)[0]); save(); homeSheet(h); },
-    tphome: d => { const h = homeById(d.h); if (!h || !h.pad) return; if (F || Q) return toast('Not in a fight.'); if (sceneUp && Scene.find(e => e.chase > 0)) return toast('Not while something is chasing you.'); const p = Scene.homeDoor(h.id); DG = null; S.dungeon = null; S.interior=null; tab = 'world'; Scene.load(p || [h.x, h.y + h.h + 1], h.r); S.pos = Scene.pos(); S.region = sel = Scene.region(); save(); render(); toast('You step off the pad at ' + h.name + '.'); },
+    tphome: d => { if(Scene.piloting())return toast('Land your skiff first.'); const h = homeById(d.h); if (!h || !h.pad) return; if (F || Q) return toast('Not in a fight.'); if (sceneUp && Scene.find(e => e.chase > 0)) return toast('Not while something is chasing you.'); const p = Scene.homeDoor(h.id); DG = null; S.dungeon = null; S.interior=null; tab = 'world'; Scene.load(p || [h.x, h.y + h.h + 1], h.r); S.pos = Scene.pos(); S.region = sel = Scene.region(); save(); render(); toast('You step off the pad at ' + h.name + '.'); },
     bdep: () => { if (gid() === 'bank') gDone('bank'); S.bank.gold += S.gold; toast(`Deposited ${S.gold} gold`); S.gold = 0; save(); renderHud(); bankSheet(); },
     bwd: d => { const n = d.n === 'all' ? S.bank.gold : Math.min(+d.n, S.bank.gold); S.bank.gold -= n; S.gold += n; save(); renderHud(); bankSheet(); },
     bstore: d => { if (S.bank.items.length >= BANK_SLOTS) return toast('The bank box is full'); const i = S.inv.findIndex(it => it.id === d.id); if (i < 0 || Object.values(S.eq).includes(d.id)) return; S.bank.items.push(S.inv.splice(i, 1)[0]); save(); bankSheet(); },

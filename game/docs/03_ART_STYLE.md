@@ -349,6 +349,8 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
+- 2026-12-08. The planned outdoor guide uses a separate painted plate for every named fish, mushroom and forage species, keyed to the same entry across reports and firsthand records. Creature pages retain their matching released encounter art. Reid’s packed portrait follows Casey’s approved likeness and the named-speaker crop in the nursery conversation. [Art evidence](plans/2026-12-08-reid-art.md)
+
 - 2026-12-08. Restore the raised timber sides to the Marigold’s existing deck outline. Sort the solid faces against the actors, lead the rescue rope over the cap, and leave one opening at the docked gangplank. [Verified release](RELEASE_HISTORY.md#marigold-timber-sides)
 
 - 2026-12-08. Illustrated human actions shipped with complete painted poses and measured palms, forefeet and floor registration. The Watchman shoulder and grip proof and both directions of the Haverly jab passed visual review. [Verified release](RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)

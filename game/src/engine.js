@@ -104,9 +104,21 @@ const Engine = (() => {
     return { ok: true, info };
   }
 
+  function readTask(task,sql) {
+    if(!task.readScript)return runRead(sql);
+    const db=scratch(task.readScript);
+    try{return db.read(sql);}
+    finally{db.close();}
+  }
+
   // task: {sql, order, must?, kind?:'dml', setup?, check?}
   function target(task) {
     if (task.kind === 'dml') { const d = clone(); try { if (task.setup) d.run(task.setup); d.run(task.sql); return select(d, task.check); } finally { d.close(); } }
+    if(task.readScript){
+      const result=readTask(task,task.sql);
+      if(result.err)throw Error(result.err);
+      return result;
+    }
     return select(ro, task.sql);
   }
   function check(task, userSql) {
@@ -123,7 +135,7 @@ const Engine = (() => {
       if (!v.ok) v.msg = 'The ledger does not match the target afterwards. ' + (v.diff ? '' : `Target check: ${want.rows.length} row(s). Yours: ${got.rows.length}.`);
       return Object.assign(v, { got, want, initialShare: shareOf(initial, want), used: skillsUsed(b) });
     }
-    got = runRead(userSql); if (got.err) return { ok: false, err: got.err, want };
+    got = readTask(task,userSql); if (got.err) return { ok: false, err: got.err, want };
     const v = judge(got, want, task.order || null);
     if (v.ok && task.must) for (const m of task.must) if (!MUST[m].re.test(b)) { v.ok = false; v.why = 'must'; v.msg = `Rows are right, but this one needs ${MUST[m].label}.`; break; }
     return Object.assign(v, { got, want, used: skillsUsed(b) });

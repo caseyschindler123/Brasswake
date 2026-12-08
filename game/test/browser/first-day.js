@@ -3,7 +3,7 @@ const {test,expect}=require('@playwright/test');
 require('./learning');
 require('./learning-boundaries');
 const {screenshot,observeErrors}=require('./flow');
-const {speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer}=require('./first-day-helper');
+const {prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer}=require('./first-day-helper');
 test('first-day · road farewell completes across actual-distance phases before its inner waypoint',async({page},info)=>{
   const errors=observeErrors(page),evidence=[];
   await page.goto('/__visual?scene=tallyport');await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
@@ -71,8 +71,18 @@ test('guided fishing keeps every cast within taught SQL and leaves results unint
   await f.evaluate(()=>{__bw.ACT.closesheet();__bw.S.gd=11;__bw.S.tut=2;const p=Scene.spots().pierfish;Scene.guideOff();Scene.load([p[0],p[1]-1],1);__bw.render();});
   const coach=f.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();
   for(let i=0;i<3;i++){
-    await f.evaluate(()=>__bw.HOST.interact(Scene.find(e=>e.kind==='fish'&&e.fid==='f1-pier')));if(await coach.isVisible())await coach.click();
-    await expect(f.locator('#sheet')).not.toContainText('Try a harder query');await f.locator(`[data-a=cast][data-i="${i}"]`).click();
+    await f.evaluate(()=>{
+      const e=Scene.find(e=>e.kind==='fish'&&e.fid==='f1-pier');
+      const {map}=Scene.debug();
+      for(const [x,y] of [[e.x+1,e.y],[e.x-1,e.y],[e.x,e.y+1],[e.x,e.y-1]]){
+        const i=y*map.w+x;
+        if(map.t[i]===4||map.solid[i]||map.occ.has(i))continue;
+        Scene.hop(x,y);
+        if(Scene.farmReach(e))break;
+      }
+      __bw.HOST.interact(e);
+    });if(await coach.isVisible())await coach.click();
+    await expect(f.locator('#sheet')).not.toContainText('Try a harder query');await prepareFishingRod(f);await f.locator(`[data-a=cast][data-i="${i}"]`).click();
     await expect(f.locator('#enc')).toContainText('First Circle question');const sql=beginnerAnswer(await f.locator('.fi-ask > p:not(.cap2)').innerText());
     if(i<2){await f.locator('[data-a=fileave]').last().click();continue;}
     await query(f,sql);await expect(f.locator('#enc')).toContainText('A clean cast');await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(12);await f.waitForTimeout(600);

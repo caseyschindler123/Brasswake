@@ -4,6 +4,7 @@ const FarmHabitatRules = typeof TamingHabitats !== 'undefined' ? TamingHabitats 
 const FarmField = (() => {
   const Farm = FarmFieldRules;
   const {crops,animals}=Farm;
+  const ecology=typeof OutdoorEcology==='undefined'?require('./outdoor_ecology'):OutdoorEcology;
   const visibleLimit=3;
   const gradeTuning=[
     {full:34,usable:18,miss:16},
@@ -11,7 +12,7 @@ const FarmField = (() => {
     {full:27,usable:14,miss:22},
     {full:22,usable:11,miss:24},
   ];
-  function populate(f,region,site,roll,changed=()=>{}) {
+  function populate(f,region,site,roll,changed=()=>{},ecologySite) {
     const out=[];
     for(let i=0;i<6;i++){
       const key=region+':'+i;
@@ -23,8 +24,48 @@ const FarmField = (() => {
       }
       if(patch?.id)out.push({kind:'farmplant',farmKey:key,life:patch.life,pos:patch.pos,name:crops[patch.id].name,crop:patch.id});
     }
+    for(const [ground,route] of ecologySite?Object.entries(ecology.routes):[]){
+      if(route.region!==region)continue;
+      for(const category of ['fungus','plant']){
+        if(!ecology.land.some(row=>row.category===category&&row.grounds.includes(ground)))continue;
+        for(let slot=0;slot<2;slot++){
+          const key='ecology:'+ground+':'+category+':'+slot;
+          let patch=f.patches[key];
+          if(!patch || (!patch.id && patch.at<=f.time)){
+            const pos=patch?.pos||ecologySite(region,key);
+            if(!pos)continue;
+            const row=ecology.patchSpecies(ground,category,slot,!patch,roll(),roll());
+            patch=f.patches[key]=row ? {id:row.id,pos,life:Farm.nextId(f)} : {pos,at:f.time+6*Farm.minute};
+            changed();
+          }
+          if(patch.id){
+            const row=ecology.species(patch.id);
+            if(row)out.push({kind:'farmplant',farmKey:key,life:patch.life,pos:patch.pos,
+              name:row.name,crop:row.id,ecologyGround:ground});
+          }
+        }
+      }
+    }
     populateAnimals(f,region,site,roll,out,changed);
     return out;
+  }
+  function populateLessonOats(f,site,changed) {
+    const key='1:reid-oats';
+    let patch=Object.entries(f.patches).find(([id,entry])=>/^1:[0-5]$/.test(id)&&entry.id==='oats');
+    if(!patch){
+      let lesson=f.patches[key];
+      if(!lesson||!lesson.id&&lesson.at<=f.time){
+        const pos=site(1,'oats',lesson?.pos,'lesson');
+        if(pos){
+          lesson=f.patches[key]={id:'oats',pos,life:Farm.nextId(f)};
+          changed();
+        }
+      }
+      if(lesson?.id)patch=[key,lesson];
+    }
+    if(!patch)return [];
+    const [farmKey,{id:crop,pos,life}]=patch;
+    return [{kind:'farmplant',farmKey,life,pos,name:crops[crop].name,crop}];
   }
   function populateAnimals(f,region,site,roll,out,changed) {
     const cohort=Object.entries(animals).filter(([,a])=>a.region===region);
@@ -120,7 +161,7 @@ const FarmField = (() => {
     if(op==='harvest'){
       const plant=subject(f,page);
       if(!plant)return 'This plant is no longer ready.';
-      const c=crops[plant.id];
+      const c=crops[plant.id]||ecology.species(plant.id);
       if((s.sk.harvesting||0)<c.gate)return 'Harvesting '+c.gate+' is required.';
       if(Farm.size(s.farmGoods||{})>95)return 'Make room for both the sample and seeds.';
       return {op,page,life:plant.life,circle:c.circle,variant:plant.life, label:'Harvest '+c.name,
@@ -130,18 +171,31 @@ const FarmField = (() => {
     if(op==='job'){
       const [skill,index]=key.split(':'),gate=Farm.bands[+index];
       if(!['farming','harvesting','taming'].includes(skill)||gate==null||(s.sk[skill]||0)<gate)return 'This practice is still locked.';
-      if(job(f,skill)>=2)return 'You have completed today’s two jobs.';
-      return {op,page,key,skill,gate,circle:+index+1,variant:Farm.currentDay(f)*2+job(f,skill),label:'Profession practice'};
+      const jobs=job(f,skill);
+      const teaching=page?.view==='teaching'&&page.entity?.kind==='farmnursery'&&page.entity.r===1&&key==='farming:0';
+      if(jobs>=2&&!teaching)return 'You have completed today’s two jobs.';
+      const unpaid=jobs>=2;
+      return {op,page,key,skill,gate,circle:+index+1,variant:Farm.currentDay(f)*2+jobs,unpaid,
+        label:unpaid?'Unpaid teaching bed practice':'Profession practice'};
     }
     return null;
   }
   function resolve(f,s,req,quality,roll,gain) {
     const live=taskRequest(f,s,req.op,req.page,req.key);
     if(req.op==='offer')return sameTame(live,req)?resolveTame(f,s,req,quality,gain):null;
-    if(!live||typeof live==='string'||live.life!==req.life||live.step!==req.step||live.variant!==req.variant)return null;
-    const bag=s.farmGoods ||= {};
+    if(!live||typeof live==='string'||live.life!==req.life||live.step!==req.step||live.variant!==req.variant||live.unpaid!==req.unpaid)return null;
     if(req.op==='harvest'){
-      const plant=subject(f,req.page),c=crops[plant.id],result=Farm.harvest(plant.id,quality,roll);
+      const bag=s.farmGoods ||= {};
+      const plant=subject(f,req.page), specimen=ecology.species(plant.id);
+      if(specimen){
+        if(quality>=.7&&!Farm.change(bag,ecology.specimen(specimen.id),1))return null;
+        f.patches[req.page.entity.farmKey]={pos:plant.pos,at:f.time+6*Farm.minute};
+        if(quality<.7)return {message:'The specimen is lost.'};
+        gain(s,'harvesting',specimen.gate,quality);
+        return {message:'You gathered '+specimen.name+'.',
+          progress:{activity:'field',tier:specimen.circle,lot:plant.life,specimen:specimen.id,samples:1}};
+      }
+      const c=crops[plant.id],result=Farm.harvest(plant.id,quality,roll);
       const {seeds,samples,hit}=result;
       if(plant.tile)plant.tile.crop=null;
       else f.patches[req.page.entity.farmKey]={pos:plant.pos,at:f.time+6*Farm.minute};
@@ -155,6 +209,7 @@ const FarmField = (() => {
     }
     if(req.op==='job'){
       if(quality<.7)return {message:'The job is unfinished. Try again with fresh materials.'};
+      if(live.unpaid)return {message:'You completed unpaid practice.',practice:true};
       f.jobs[req.skill]={day:Farm.currentDay(f),count:job(f,req.skill)+1};
       gain(s,req.skill,req.gate,quality);
       return {message:'You completed the job and returned the materials.',progress:{activity:'nursery',tier:req.circle}};
@@ -196,6 +251,6 @@ const FarmField = (() => {
     delete f.sightings[species];
     f.draws[species]={next:f.time+Farm.day,misses:0};
   }
-  return {populate,taskRequest,resolve,retire,tameState,soothe,abandon,visibleLimit};
+  return {populate,populateLessonOats,taskRequest,resolve,retire,tameState,soothe,abandon,visibleLimit};
 })();
 if (typeof module!=='undefined') module.exports=FarmField;

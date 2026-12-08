@@ -114,8 +114,20 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   if (!await f.evaluate(() => !!__bw.F.over)) await winFight(f);
   await expect(f.locator('[data-a=floot]')).toBeVisible();
   await f.locator('[data-a=floot]').click(); await coach(f);
+  await expect(f.getByRole('button',{name:'Sealed field page',exact:true})).toBeVisible();
   await f.locator('[data-a=lootall]').click();
   expect(await f.evaluate(() => __bw.S.stats.kills)).toBeGreaterThan(0);
+  const unread=await f.evaluate(()=>({leaves:FieldJournal.leaves(__bw.S).map(p=>p.read),
+    page:FieldJournal.page(__bw.S,'creatures','a09')}));
+  expect(unread.leaves).toEqual([false]);
+  expect(unread.page.status).toBe('unrecorded');
+  await f.locator('#nav [data-t=bag]').click();
+  await f.getByRole('button',{name:'Read sealed field page',exact:true}).click();
+  await expect(f.locator('#sheet')).toContainText('Harbour Seal');
+  await expect(f.locator('#sheet .field-status')).toHaveText('Reported · awaiting your confirmation');
+  await expect(f.locator('#sheet .field-heat')).toHaveCount(0);
+  await expect(f.getByRole('img',{name:'Harbour Seal illustration'})).toBeVisible();
+  await screenshot(page,info,'rare-field-page');
   await f.evaluate(() => { __bw.ACT.closesheet(); __bw.setCE(Scene.find(e => e.kind === 'banker' && e.r === 1)); __bw.ACT.bankopen(); });
   await coach(f);
   // A rolled dye stays with the loot source until the player takes it.
@@ -138,7 +150,7 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
     if(!__bw.save())throw Error('Could not save the loot and bank checkpoint');
     const s=__bw.S;
     return {name:s.name,gold:s.gold,bank:s.bank.gold,xp:s.progression.xp,swords:s.sk.swords,
-      items:s.inv.filter(item=>item.id===id).length};
+      items:s.inv.filter(item=>item.id===id).length,fieldPage:FieldJournal.page(s,'creatures','a09')};
   },id);
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
@@ -149,8 +161,10 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   expect(await page.evaluate(id=>{
     const s=__bw.S;
     return {name:s.name,gold:s.gold,bank:s.bank.gold,xp:s.progression.xp,swords:s.sk.swords,
-      items:s.inv.filter(item=>item.id===id).length};
+      items:s.inv.filter(item=>item.id===id).length,fieldPage:FieldJournal.page(s,'creatures','a09')};
   },id)).toEqual(persisted);
+  await page.locator('#nav [data-t=bag]').click();
+  await expect(page.getByRole('button',{name:'Harbour Seal · field page',exact:true})).toBeVisible();
   expect(errors).toEqual([]);
 });
 

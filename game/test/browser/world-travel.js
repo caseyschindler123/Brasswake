@@ -598,3 +598,53 @@ test('Grand Market specialists sell their own goods at existing prices', async (
   await screenshot(page, info, 'capital-stonemason');
   expect(errors).toEqual([]);
 });
+
+test('coastal skiffs keep separate berths and resume with the right owner', async ({page},info) => {
+  test.setTimeout(150000);
+  const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
+  const account=fixtureAccount(), world=account.worlds[0];
+  world.cur=world.main=0;
+  world.slots[0]=fixtureCharacter({name:'Skiff Tester',gold:30,pos:[240,950]});
+  world.slots[1]=fixtureCharacter({name:'Shore Tester',gold:30,pos:[240,950]});
+  await page.addInitScript(value=>{
+    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(value));
+  },account);
+  async function enter(slot){
+    await page.goto('/index.html?visual_test=1');
+    await expect(page.locator('#artload')).toBeHidden({timeout:45000});
+    await warmCharacterPickerAudio(page);
+    await page.locator('[data-a=playslot]').nth(slot).click();
+    await expect(page.locator('#title')).toBeHidden({timeout:45000});
+  }
+  await enter(0);
+  const survey=await page.evaluate(()=>{
+    const {world}=Scene.debug();
+    return PersonalBoats.docks.map(d=>BoatRoutes.berths(world,d).length);
+  });
+  expect(survey).toHaveLength(8);
+  expect(Math.min(...survey)).toBeGreaterThanOrEqual(2);
+  for(let i=0;i<2;i++){
+    await page.getByRole('button',{name:'Buy a skiff',exact:true}).click();
+    await expect(page.locator('.boat-controls')).toBeHidden();
+    await page.getByRole('button',{name:'Buy skiff',exact:true}).click();
+  }
+  const inventory=await page.evaluate(()=>({gold:__bw.S.gold,fleet:__bw.S.boats.fleet}));
+  expect(inventory.gold).toBe(0);
+  expect(inventory.fleet.map(b=>[b.id,b.x,b.y])).toEqual([[1,240,949],[2,239,949]]);
+  await page.getByRole('button',{name:'Board Skiff 1',exact:true}).click();
+  await focusMovement(page);
+  await holdWorldHeading(page,page,[0,-1],()=>expect.poll(()=>page.evaluate(()=>Scene.pos()[1])).toBeLessThan(948));
+  const afloat=await page.evaluate(()=>{__bw.save();return Scene.pos();});
+  await screenshot(page,info,'tallyport-skiff-afloat');
+  await enter(1);
+  expect(await page.evaluate(()=>Scene.ownedBoatSites().filter(s=>s.kind==='personalboat'))).toEqual([]);
+  await enter(0);
+  expect(await page.evaluate(()=>[Scene.piloting(),Scene.pos()])).toEqual([1,afloat]);
+  await page.locator('#minimap').click();
+  await dismissCoach(page);
+  await page.getByRole('button',{name:'World',exact:true}).click();
+  await expect(page.locator('.cmap-dot.personalboat')).toHaveCount(2);
+  await page.getByRole('button',{name:'Set waypoint for Skiff 2',exact:true}).click();
+  expect(await page.evaluate(()=>__bw.S.cartography.waypoint.id)).toBe('personal-boat:2');
+  await screenshot(page,info,'two-personal-boat-markers');
+});

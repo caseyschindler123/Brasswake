@@ -2197,6 +2197,1014 @@
     ]
   },
   {
+    "path": "art/field-guide/fish.arctic-cisco.webp",
+    "size": 22514,
+    "sha256": "a00391a50f242516c11ecfb4f2db02c15f6cbbb17827aeef34b3f98977680442",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.ash-loach.webp",
+    "size": 25432,
+    "sha256": "ad2836fefbac710088eaa5631b87dd663bde8395f919e65d54e3566b47571f91",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.atlantic-mackerel.webp",
+    "size": 21396,
+    "sha256": "8f20dc6b6f4c826fb378a6e11fe379294c6a7f8f87a57f68701aadc4a4c581bc",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.ballan-wrasse.webp",
+    "size": 33468,
+    "sha256": "c9a4831d70fce58842c9caf83c56c05927990489e769ccda912c42b31b7b6d09",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.barbel.webp",
+    "size": 29784,
+    "sha256": "6eb60f7a3fefbc9fd6c3e3afd818f074fa6eaff5ea6e87e0d86d580b5e4256b7",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.black-scabbardfish.webp",
+    "size": 19754,
+    "sha256": "4bbf5a25ec28559a85bfbc668781a118b2dc3bbffed965326a147050211f4a24",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.blind-cavefish.webp",
+    "size": 26800,
+    "sha256": "7cb92a3649e0ff6b2806ff75709df59ff1a32aa0e168e1369e44520c835a3dfe",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.blue-whiting.webp",
+    "size": 25348,
+    "sha256": "805126465016e5d683712643667a432a85d3d274d7654863ed89eb43eea8710f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.brass-scaled-wrasse.webp",
+    "size": 27442,
+    "sha256": "e5483a4933f6e3ce72de8149a43229f34381dcb8327f4c512162ace832b49bcf",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.brook-lamprey.webp",
+    "size": 22912,
+    "sha256": "ceb81d9b09e8be2f1943e9dc77e2f26be230e6865e366508da099f9351b89f18",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.brown-trout.webp",
+    "size": 31970,
+    "sha256": "b3b6ae06ecd3ccb817278bbd4b52f00966938d6151899dd169351273e0df6ee7",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.bullhead.webp",
+    "size": 34464,
+    "sha256": "86e73507c89dd5f5891f690a51c5a8c20ee22e693c4d117bea42a0b4e5ae86c7",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.channel-herring.webp",
+    "size": 19768,
+    "sha256": "b6ce8934a2a8298827db273bd819242fb25447b8edff553aedf9649edcf8b7b5",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.cinder-perch.webp",
+    "size": 36272,
+    "sha256": "8ea9e6d0ee4b376270ada85381530fc03a9c2dd07548fc952373016ebbb99977",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.common-dab.webp",
+    "size": 25820,
+    "sha256": "48ba5c183ee713622485ea9194cb2218c5a9dea304fd982a082178d217220f6f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.copper-pollock.webp",
+    "size": 28606,
+    "sha256": "4d0702d5961656ea142046e7368243bf92af23dfc2889f1cebcef29243c5a581",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.crucian-carp.webp",
+    "size": 27606,
+    "sha256": "f2682f36b8228157ebaa2303c3beb6e7cb8a2c5b508b8d2b6e6381c28c410ebf",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.dock-perch.webp",
+    "size": 28620,
+    "sha256": "afa8ce68dfd59909729a706134467d055ba6ac4d75f8372a38057d55da68b131",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.dragonet.webp",
+    "size": 30906,
+    "sha256": "c27dd9cc2b0640f9f0b897c6bfe4a4439b492a8e2101444c18b1e2fdec0753fb",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.ember-koi.webp",
+    "size": 30706,
+    "sha256": "653d2faa9143149137bbafd9e496b47804492f81d4c49908392a22caa6983791",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.european-flounder.webp",
+    "size": 35068,
+    "sha256": "a46e0d6abe8385c89bc01597e48ccf3d02e0d84e27e6c16c4eae943a372ff420",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.fell-trout.webp",
+    "size": 24084,
+    "sha256": "24671b66237dee655bf606d8e87da1cfac454a59a9e0e6a5f585e2c9674cb494",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.ferry-bream.webp",
+    "size": 31034,
+    "sha256": "ee82f719fda5fbf9cc235d88174175605928579731f3510fe71cee3057081eea",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.frost-salmon.webp",
+    "size": 29000,
+    "sha256": "0a27ca1bf1f5f59efda6af724f14763e9cb31650795b5b0dd25981a405dfab98",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.furnace-trout.webp",
+    "size": 31070,
+    "sha256": "3298aab760ef6740105b5065baf3fb1c271d254b5a832169aec8c13037396fe5",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.ghost-eel.webp",
+    "size": 19142,
+    "sha256": "156906dc9430cbfdcc814276026e27d5b050212ae5dafc98dfb19db87439c529",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.glacier-ghostfish.webp",
+    "size": 25810,
+    "sha256": "c6716c16859e0463b89e418564d99a6b738ab0a342bf77034cd2300eace0e664",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.glimmerfin.webp",
+    "size": 28936,
+    "sha256": "d2e7070ecd77200cfa60e316d4387e82fe904fcab7e2202633316a362ece03a4",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.golden-rudd.webp",
+    "size": 28950,
+    "sha256": "fe6acd5fa587914dd42e46093932b3ed6ecaaf4f6be29e9a54746e796a2acf14",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.grayling.webp",
+    "size": 30824,
+    "sha256": "8becd9ec46da5814c5550566fa96d3b43c0532365ff5db0c4fab91d152a12255",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.great-pike.webp",
+    "size": 26582,
+    "sha256": "873b62f462b2705e32da99abd08bdddf9f89eef76edde5daeb7419c9bee93e80",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.harbor-sprat.webp",
+    "size": 19652,
+    "sha256": "50ecbddd70506088d13266e984022ca785a740a87a7b279f4b3e2c40f68d7fb7",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.ice-smelt.webp",
+    "size": 23858,
+    "sha256": "cf52e328713ba7f4ac0f4118ff665edfeeb4df8012e036a1090704020b82d68f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.ink-minnow.webp",
+    "size": 23116,
+    "sha256": "5931448655de46d0b6579e41eef06332cd27053e14e06a45761689624a618d14",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.lake-whitefish.webp",
+    "size": 27134,
+    "sha256": "2db30002eb0f32f84adb30d4bba168c886dd5ded31ed8f7323f425583982582c",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.lantern-eel.webp",
+    "size": 21246,
+    "sha256": "ada157a00d9bffc433f52f4dc745eb19d741a2e8b52c05ffd71adc85c9a0e2d5",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.lantern-halibut.webp",
+    "size": 29392,
+    "sha256": "e5920405c281ec7de3e36acdf1cf406f08f094bb0c0d2bf83c3f7c9cea8ebe73",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.marsh-pike.webp",
+    "size": 25168,
+    "sha256": "e14f46f3b3dc28b68e5134d2a09fed73f3b0013f9ac08ef2a2ac0e7be76e3195",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.mud-minnow.webp",
+    "size": 27612,
+    "sha256": "62ea4f9b072ac6e6bfc05b01244578fef329032d6c7f0c0729ff1e0e609bc012",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.old-whiskers.webp",
+    "size": 24798,
+    "sha256": "acacbe3f860bcb5259a0e65b9d14e5ece50599222431f78e9bbc77f016adc06f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.pale-loach.webp",
+    "size": 21918,
+    "sha256": "799a3ca8cf2d9a47138389e83d0ef03e473f38f98fa2b2bac9d174c80fbd8f14",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.paper-carp.webp",
+    "size": 26632,
+    "sha256": "7e0d1042e71bc4620cdda3247f87dabd873dd0fc1fd2ebcac52b4ed2d9dbec8f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.porbeagle.webp",
+    "size": 25100,
+    "sha256": "7158aecd6f4e7d7bec51fdf2f78415736cd1161dfce293dafb40cdb3e463f7c5",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.reed-perch.webp",
+    "size": 29508,
+    "sha256": "69a8712e0cb4d17ac12610a796dd8b27dce587773a9e2a4628264bc9e24e89f4",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.river-roach.webp",
+    "size": 26578,
+    "sha256": "f328d7db3368772cfe7d786fa03ab46475e5fc81ba93f60842162fdcc703cb26",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.sand-goby.webp",
+    "size": 19972,
+    "sha256": "e281c85e555edcf05a293b8a5f303cbbe0b55dbfa4d109058d3047379d8128bf",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.scholars-sturgeon.webp",
+    "size": 23394,
+    "sha256": "00745ff3f460841d9aaea4bf03226517ad7d021761de948a42b291200e1dd8cb",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.sea-bass.webp",
+    "size": 25252,
+    "sha256": "439cf8b95954b4b24758add067d89d6603faf91990052494d19e8546bffab013",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.shoal-smelt.webp",
+    "size": 16824,
+    "sha256": "6ebc9ae97c73f5f9c700cb1343a502648fa959e9c755623d13ca8ace06fe33ee",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.snow-char.webp",
+    "size": 29440,
+    "sha256": "e1f5da8aa79809f09705c342e587522c9a80520e2569c1f9c3602bc65476f7ac",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.stream-dace.webp",
+    "size": 20956,
+    "sha256": "e26b9c77760347e3d824be545d1d71b9a90b04fac250c7aa65263057f72d1c11",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.sun-carp.webp",
+    "size": 30158,
+    "sha256": "4d0f655b8a24cf130c0be48ddb010068b919ce8bb23bd020f3cf3ebdf8677789",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.tench.webp",
+    "size": 24738,
+    "sha256": "541b96d77d54c3a040bf18c91ffa67e6c2997ea1df7a3fcdc916522775cb5bec",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.the-footnote.webp",
+    "size": 26646,
+    "sha256": "995f722d7b7d5b8bccc440130188c37d803308d252da6fc93e9f19b0dbc23d59",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.thinlip-mullet.webp",
+    "size": 26682,
+    "sha256": "a1f2c0b49bd5d1f7744b524934983c32e15218f0db7f4d52a9fc3ba51ea1f0dc",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fish.three-spined-stickleback.webp",
+    "size": 19080,
+    "sha256": "a212294d21c3b59d4f61f7e9aa7834e640b24cee195185891c7bd11821eeda73",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.artists-conk.webp",
+    "size": 22534,
+    "sha256": "f63bfbd60a00bda8917d6137397e6d5cb770abd8ca7246c16a3f2eec722aa471",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.birch-polypore.webp",
+    "size": 18972,
+    "sha256": "d36b29cf77be34eb228ee62450239b435060007d0e9fbc173b3cd05d6dae7f7e",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.black-trumpet.webp",
+    "size": 19196,
+    "sha256": "867dcf3aa805b08e4f252d6813cef99614747e7b4825f89cac28153f38bc8908",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.cauliflower-fungus.webp",
+    "size": 25118,
+    "sha256": "ca03ba86bc5c426277e2cf3c87f6de7f37a6070d335e73341786bfe0a17d5458",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.chanterelle.webp",
+    "size": 17242,
+    "sha256": "86512d2c6464ca6e2f90c370f2b8cab2bc0a7ea03df64391b647f741b3d9f572",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.dryads-saddle.webp",
+    "size": 26782,
+    "sha256": "a5630bf9b0f09def08f32f89693668d7ecf4666dac25e1f8c8429f0bf694accc",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.fairy-ring-champignon.webp",
+    "size": 13044,
+    "sha256": "b4b5cc6261f6760280d22dfe252b462287abd737c364a0df9a3e61e479776468",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.hedgehog.webp",
+    "size": 19898,
+    "sha256": "0d6fd4e74789f7a55168aaaa1291ddb681494eee782eb4516333046bc5e10658",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.hen-of-the-woods.webp",
+    "size": 25866,
+    "sha256": "9c459f7ee2fbe586053c13ecdcface306319fb0f4fbaf4a4543c8fd98e0f5d2c",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.liberty-cap.webp",
+    "size": 11486,
+    "sha256": "acd550cd3a69d0ba7dba5d0ea336339f7050f114e13fc18e5ee2a43cdb90447e",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.lions-mane.webp",
+    "size": 20212,
+    "sha256": "3ced033cdba7c6f020df8e3b97f5b05b87b5c439e7e1dbcb756305999a0d772b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.morel.webp",
+    "size": 22604,
+    "sha256": "4e4812cdafa3e4c7c714ad2514111f5d169326388c1ddb92d39192ee6c03ff72",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.oyster.webp",
+    "size": 32688,
+    "sha256": "1988cbc51d434783d10714d0d50a055d1ee90eb3f378138902abae4984d250b6",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.parasol.webp",
+    "size": 17746,
+    "sha256": "a4b7deebfe4084b777ece61640ed0542a82fc8a33a7f18049cc80bff7af5620f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.penny-bun.webp",
+    "size": 26200,
+    "sha256": "28170651f408c639e44d4b426414b15c00f27b9c74dfd3b9cbcb3514824cfab1",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.saffron-milkcap.webp",
+    "size": 22850,
+    "sha256": "c08ee618c709d4eb3af0f8d1498e739eaa1dc7a2d74a34b32d30e3189137c28e",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.scarlet-elfcup.webp",
+    "size": 21862,
+    "sha256": "3a0f6b876364606cffc850f2bd4cfa2cb8e7ef91846a15baaaf1613203fcbdad",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.shaggy-inkcap.webp",
+    "size": 25252,
+    "sha256": "a22fd80556dfa0e6e759752d5f9ac37b238d408527b93cb23b460662595ad299",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.sulphur-tuft.webp",
+    "size": 21890,
+    "sha256": "92b8202a5f0b548e3fd45628db015b9ad10e7746e8f87e1873307de0a923fb2c",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.turkey-tail.webp",
+    "size": 42648,
+    "sha256": "d1e04892765c22ab41ae762d64ae7bc079985a891125d54f5f66d3e0e3f6a4d2",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.velvet-shank.webp",
+    "size": 36310,
+    "sha256": "38a0eb33d3fe96f59e597d9cff2f2fe12d59b2e078a062b8061d009dc45417aa",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.violet-webcap.webp",
+    "size": 17486,
+    "sha256": "7163ba7eb8e63c15e17f12eaf1824812afa3f08e4dc6575012246fb954d4aae6",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.wavy-cap.webp",
+    "size": 18084,
+    "sha256": "ef2763a0bc13e61de7eaa22dc2a1e6e6e5b3de63d82458a712e28980ac62714d",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/fungus.wood-blewit.webp",
+    "size": 17152,
+    "sha256": "f87155db487abc5fadbd09f61f290a8b9190ff22480abe7a0bc7b36e9493bbe8",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.barley.webp",
+    "size": 27266,
+    "sha256": "7bae56eaa21c6306948045b2af9a7978eb32c2e322b2a30fd00275a5097d28cc",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.bilberry.webp",
+    "size": 33580,
+    "sha256": "0487e1d0d4790e09b97583756761ccbcdc3db957dea41464cbe57d50fa0fca3b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.blackberry.webp",
+    "size": 41288,
+    "sha256": "f3aab96f6d6e4a170e23be8c904afee7c5bb2dd0ce09459f9acd45933d8be4ed",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.bladderwrack.webp",
+    "size": 23846,
+    "sha256": "c15660591b5ab9250e4ee6c3e4b9f80859f89d3bb3dd3644fafff2871efc5819",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.bog-myrtle.webp",
+    "size": 34654,
+    "sha256": "e026e307afc5ad33bd084f1c7777425212c6f15a956f87a6095f60061c63e0b3",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.carrot.webp",
+    "size": 28788,
+    "sha256": "f2195d77cb49fe428909b5046a113725ced978d3764ce1c941e0ed2bd1a31279",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.clover.webp",
+    "size": 23974,
+    "sha256": "d6dda0b9084a4ba0fb8ce6b888ffa17681da2bece382cf5a0261fd46544c0ee5",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.crowberry.webp",
+    "size": 37612,
+    "sha256": "7343e385350f7639851d410152a80ec837ab1143a5544b8a6b342a4ffbabf9a9",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.dulse.webp",
+    "size": 22364,
+    "sha256": "48a09ec528fe45afb4284cb25e221d06643374ea471430b57729febc01d5ed23",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.duskflower.webp",
+    "size": 28720,
+    "sha256": "ef03b2263710a593464c638c0c7f0ff5ed26fdccdf0d0794772034120cedb50a",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.flax.webp",
+    "size": 27738,
+    "sha256": "7fe18311e7e8f24c2e0e0ed2fa2c1623efd7cce06ce26447234b41d12c96fe8f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.glassbell.webp",
+    "size": 20792,
+    "sha256": "b058659e72a88be703832fbe474a234360e5acfa731335e91f662c298421e75b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.hazelnut.webp",
+    "size": 35788,
+    "sha256": "0d4da7679017fd62088c62673f30dabb7561d81bd109502f834e87de4213022f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.juniper.webp",
+    "size": 42126,
+    "sha256": "f4dd14245c6cd7503dfabfa35da1a11b85894bdcb0e174a60fa976f6793097df",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.madder.webp",
+    "size": 35080,
+    "sha256": "bf6e0e90af0b3d95affd1a8c187208573638ed9ea6a92d958907ad6937e0682b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.nettle.webp",
+    "size": 34138,
+    "sha256": "f25c3e77a0697523e6d8bab79f124cb641a91312d6e21b7f561045ec44bf4632",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.oats.webp",
+    "size": 32314,
+    "sha256": "edd9c3949a38ca7f9fe5d1e25d9c9a037d88ad2354ac98498ff4e0f1b83e109d",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.pear.webp",
+    "size": 23334,
+    "sha256": "805b60fdcd82d80cecef38564c311ea38cd0f203ea4ffffa52901f45354f48d0",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.reedmace.webp",
+    "size": 28006,
+    "sha256": "1f30c7dbf7f674fd53bd04a0e79837e01676aee0eeec77501d47129b6edb1e8f",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.rock-samphire.webp",
+    "size": 23998,
+    "sha256": "058b3e9c4d77e71df5a095b8eaccf6a8d29bc0251382a2f0283ca2a7e2bf5fb2",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.sea-aster.webp",
+    "size": 39936,
+    "sha256": "26de51224592b2a53b0799fef6b1cb986b532386835df5483e6c3c8c0a1e0f1b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.sea-beet.webp",
+    "size": 47282,
+    "sha256": "780369d0c2a7a81c5410112fe63b49a3f45109817a3c21fd91ccf9cdad0af92c",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.sea-kale.webp",
+    "size": 37432,
+    "sha256": "0555fc11ae521bed868fe893f004d580199f2d0369915aaf859120a37055aefc",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.sea-lettuce.webp",
+    "size": 29396,
+    "sha256": "1c574a31c7399ead80a527f1be013111d109891ec480ef265b931a632e6bcb6a",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.silverthorn.webp",
+    "size": 23112,
+    "sha256": "efb8bc195e5784549639738c279d25e222788129ef87e8251e15bfb7bb569c43",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.sorrel.webp",
+    "size": 22182,
+    "sha256": "67fd3f96b8ea5ba0b56b6479961c6ff38cb8bffe4d359f4b9f1feb0aefed19e1",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.water-mint.webp",
+    "size": 36312,
+    "sha256": "d63adb22da58eb8fcec898c204765c6e5e3cdf3ad50e6728eafc67e1ae92336b",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.weld.webp",
+    "size": 26390,
+    "sha256": "606d9277403a4e0b0e768584594f79d4db60d03658487701aacb2634ab311462",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.wild-garlic.webp",
+    "size": 28702,
+    "sha256": "31d31cf6dc1f405b6c52f2790f6a54c8aabf873200e407b0c986cafa9f9081ee",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.wild-mint.webp",
+    "size": 23556,
+    "sha256": "5638c74588fae192ae1aadb1a6011cdbe823de4167034739ff81d1d361c293e1",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.woad.webp",
+    "size": 35320,
+    "sha256": "5bd750157a507bde4492d2e79af64f9c45b4d9f3dd773a26d666f295009a318c",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/field-guide/plant.wood-sorrel.webp",
+    "size": 27550,
+    "sha256": "334506e1b603f203a44e59dbe850cb40accafb4c0fd3baff7a1e6694bd7cb8bd",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
     "path": "art/fonts/alegreya-sans-latin-400-italic.woff2",
     "size": 24380,
     "sha256": "5dd7c3e61cb1b6539d2c51ae3bea8898b60dd45cad07dcfbcd82dad4602747f1"
@@ -4852,6 +5860,15 @@
     "path": "art/p/named/polly-fairweather.webp",
     "size": 42270,
     "sha256": "e4b0958ecbb517855bb55cc5523ac352b98fb061aa0332aa4140e90c5dd4135a",
+    "dimensions": [
+      352,
+      352
+    ]
+  },
+  {
+    "path": "art/p/named/reid-wagner.webp",
+    "size": 29764,
+    "sha256": "061ee43c7f4749500adc73cae853544157efd74617355fc723e188db4e8efe7d",
     "dimensions": [
       352,
       352

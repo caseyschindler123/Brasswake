@@ -346,7 +346,7 @@
     if (!world || !world.cartography || (!position && (map !== world || !P))) return null;
     const chart = world.cartography, recorded = chart.named.get(destId);
     const dest = recorded?.kind === 'hunt' && !chartRouteOpen(world,...recorded.at)
-      ? chartDiscovery(recorded,recorded.at) : recorded || chartDiscovery(discovery);
+      ? chartDiscovery(recorded,recorded.at) : recorded || (discovery?.kind==='personalboat' ? discovery.approach&&chartDiscovery(discovery,discovery.approach) : chartDiscovery(discovery));
     if (!dest) return null;
     const plan = chartPlan(dest, position || [P.x, P.y], chart.ferryLinks);
     return plan && recorded && recorded !== dest ? {...plan, adjusted:true} : plan;
@@ -522,6 +522,7 @@
 
   function cartographyGuide(destId, position, discovery) {
     if (!destId || map !== world || !P || !world.cartography) return null;
+    if(piloting())return ['personalboat','sailingsite'].includes(discovery?.kind)?pilotGuide(discovery):null;
     const chart = world.cartography, start = position || [P.x, P.y], key = start[1] * world.w + start[0];
     let cache = chart.guide;
     let cursor = cache && cache.id === destId && cache.indices.get(key);
