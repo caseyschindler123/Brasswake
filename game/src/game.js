@@ -302,6 +302,10 @@
     Object.assign(actor, advance.delta);
     (actor.xpSequences ||= {})[sequenceKey] = Math.max(actor.xpSequences[sequenceKey]||0,next);
     const after = CharacterLevels.view(actor), amount = after.xp - before.xp;
+    // Awards can settle while their effects are deferred or another character is active.
+    if(amount>0 && before.level===1 && after.level>1 && !actor.seen?.firstLevelCue){
+      actor.seen={...actor.seen,firstLevelCue:'pending'};
+    }
     if(actor===S && amount>0 && options.notify!==false)showExperience(before,after,amount,options.source);
     return amount;
   }
@@ -380,6 +384,9 @@
       if (transaction.addItem) S.inv.push(transaction.addItem);
     }
     Object.assign(S,result.delta);
+    if(op.type==='allocate' && S.seen?.firstLevelCue && !S.seen.firstPointInvested){
+      S.seen={...S.seen,firstPointInvested:true};
+    }
     clampEquipment(S);
     Progression.normalize(S);
     if (!save()) {
@@ -467,6 +474,11 @@
   function progressionPanel(draft='') {
     const p=progressionView();
     if (!p?.ok) return;
+    if(firstLevelCueOwner===S){
+      firstLevelCueOwner=null;
+      $('.hud-level')?.classList.remove('first-level-cue');
+    }
+    const firstPoints=S.seen?.firstLevelCue && !S.seen.firstPointInvested && (p.skill.unspent || p.stat.unspent);
     const xp=p.xpToNext>0?p.xpToNext+' XP to the next level':'At your current cap · XP resumes when you raise it';
     const retraining=S.progression.retraining || {};
     const charges=[...(S.progression.correctionRemaining?[['creation','Starting correction · '+S.progression.correctionRemaining+' skill points']]:[]),
@@ -476,6 +488,7 @@
     const batch=isStat=>'<button class="btn quiet" data-a="progressbatch" data-stat="'+(isStat?1:0)+'" data-reclaim="'+esc(selected?.[0]||'')+'">'+(selected?'Reclaim from several':'Invest in several')+'</button>';
     const rows=(list,isStat)=>list.map(([id,name])=>'<li><button class="btn quiet" data-a="progressdetail" data-stat="'+(isStat?1:0)+'" data-id="'+id+'" data-reclaim="'+esc(selected?.[0]||'')+'">'+esc(name)+' · '+((isStat?S.attr:S.sk)[id]||0)+'</button></li>').join('');
     sheet('<h2>Character development</h2><p>Level '+p.level+' · cap '+p.unlockedCap+' / 70</p><p>'+esc(xp)+'</p><p>Skills '+p.skill.spent+' / '+p.skill.entitlement+' · '+p.skill.unspent+' unspent<br>Attributes '+p.stat.spent+' / '+p.stat.entitlement+' · '+p.stat.unspent+' unspent</p>'+
+      (firstPoints && !selected?'<p>Choose a skill or attribute, enter the points to spend, then choose Invest and Confirm.</p>':'')+
       (selected?'<p>'+esc(selected[1])+'</p>':'<details><summary>Retrain</summary><ul>'+charges.map(([id,name])=>'<li><button class="btn quiet" data-a="progression" data-id="'+esc(id)+'">'+esc(name)+'</button></li>').join('')+'</ul></details>')+
       '<details open><summary>Attributes</summary>'+batch(true)+'<ul>'+rows(STAT_ROWS,true)+'</ul></details><details open><summary>Skills</summary>'+batch(false)+'<ul>'+rows(RPG,false)+'</ul></details>');
   }
@@ -671,7 +684,7 @@
   }
   function toast(msg) { const d = document.createElement('div'), m = String(msg).match(/^(\+\d+) gold(?: · |$)/); if (m) { d.className = 'reward-gold'; d.innerHTML = ico('goldstack'); d.appendChild(document.createTextNode(String(msg))); } else d.textContent = msg; d.setAttribute('role', 'status'); $('#toast').appendChild(d); setTimeout(() => d.remove(), 3600); }
   function sheet(html) { closeSay(); $('#sheet').classList.remove('road-directions-sheet'); $('#sheet-body').innerHTML = html; $('#sheet').hidden = false; $('.sheet-card').scrollTop = 0; }
-  const closeSheet = () => { const journal=!$('#sheet').hidden && $('#sheet .journal-next'); const details=!$('#sheet').hidden&&$('#sheet .combat-details'); pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; if(journal)$('#nav [data-a=journal]')?.focus({preventScroll:true}); if(details&&hasResolvedCombat())retireLiveFight(); closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); };
+  const closeSheet = () => { const journal=!$('#sheet').hidden && $('#sheet .journal-next'); const details=!$('#sheet').hidden&&$('#sheet .combat-details'); pendingSale=null; deedQuote=null; deedPlacementOffer=null; $('#sheet').hidden = true; if(journal)$('#nav [data-a=journal]')?.focus({preventScroll:true}); if(details&&hasResolvedCombat())retireLiveFight(); closeSay(); unCoach('loot', 'fish', 'place', 'shop', 'trade', 'errand'); fitPanel(); };
   const fmt = v => v === null || v === undefined ? '<span class="nul">NULL</span>' : typeof v === 'number' ? (Number.isInteger(v) ? String(v) : String(+v.toFixed(4))) : esc(v);
   function tableHTML(res, max = 30) { if (!res || !res.cols.length) return ''; const rows = res.rows.slice(0, max); return `<div class="tw"><table class="res"><thead><tr>${res.cols.map(c => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(v => `<td${typeof v === 'number' ? ' class="num"' : ''}>${fmt(v)}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="cap2">${res.rows.length} row${res.rows.length === 1 ? '' : 's'}${res.rows.length > max ? `, first ${max} shown` : ''}</p>`; }
   const coin = n => `<span class="coin"></span>${n}`;
@@ -2181,6 +2194,7 @@
     }
     Scene.FX.viewport({right,bottom},panel?F?.ent:null);
     if(SB)fitConversation();
+    showFirstLevelCue();
   }
   window.addEventListener('resize',()=>{kbGrow();vvFit();});
   function syncStartupInput() {
@@ -2609,12 +2623,41 @@
   };
 
   /* ---------- screens ---------- */
+  let firstLevelCueOwner=null;
+  function showFirstLevelCue() {
+    if(sceneOwner!==S || S?.seen?.firstLevelCue!=='pending' || document.hidden ||
+        !$('#title').hidden || !$('#sheet').hidden || !$('#enc').hidden ||
+        !$('#fight').hidden || !$('#combat-result').hidden)return;
+    const badge=$('.hud-level');
+    if(!badge || badge.hidden)return;
+    const bounds=badge.getBoundingClientRect();
+    if(!bounds.width || !bounds.height ||
+        !badge.contains(document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2)))return;
+    firstLevelCueOwner=S;
+    S.seen.firstLevelCue='shown';
+    badge.classList.add('first-level-cue');
+    save();
+  }
   function renderHud() {
+    const hud=$('#hud');
+    // Keep the level button mounted so a resource refresh preserves its animation and focus.
+    if(!hud.firstElementChild)hud.innerHTML='<div class="hud-row"><div class="hud-id"><b></b></div><div class="hud-resources resource-line" aria-label="Resources"></div><button class="hud-level" data-a="progression" hidden><span></span><span class="hud-level-progress"><i></i></span></button></div>';
     const meter=(id,label,value,max)=>`<div class="hud-resource" data-resource="${id}"><span>${label}</span><span class="hpbar ${id}" role="meter" aria-label="${label}" aria-valuemin="0" aria-valuemax="${max}" aria-valuenow="${Math.max(0,Math.round(value))}"><i style="width:${Math.max(0,Math.min(100,Math.round(100*value/max)))}%"></i><b>${Math.round(value)} / ${max}</b></span></div>`;
     const p = progressionView();
     const progress = p?.ok ? (p.atCap ? 100 : Math.round(100 * (p.xp-p.levelStartXp) / (p.nextLevelXp-p.levelStartXp))) : 0;
-    const level = p?.ok ? `<button class="hud-level" data-a="progression" aria-label="Character development, level ${p.level}, ${p.atCap?'at level cap':p.xpToNext+' XP to go'}"><span>Lv ${p.level}</span><span class="hud-level-progress"><i style="width:${progress}%"></i></span></button>` : '';
-    $('#hud').innerHTML=`<div class="hud-row"><div class="hud-id"><b>${esc(S.name||'Brasswake')}</b></div><div class="hud-resources resource-line" aria-label="Resources">${meter('hp','HP',S.hp,maxHp())}${meter('mana','Mana',S.mana,Progression.maxMana(S))}${meter('stamina','Stamina',S.stamina,maxStamina())}</div>${level}</div>`;fitPanel();
+    const badge=hud.querySelector('.hud-level');
+    if(firstLevelCueOwner!==S)firstLevelCueOwner=null;
+    badge.classList.toggle('first-level-cue',firstLevelCueOwner===S);
+    badge.hidden=!p?.ok;
+    if(p?.ok){
+      badge.setAttribute('aria-label','Character development, level '+p.level+', '+(p.atCap?'at level cap':p.xpToNext+' XP to go'));
+      badge.firstElementChild.textContent='Lv '+p.level;
+      badge.querySelector('i').style.width=progress+'%';
+    }
+    hud.querySelector('.hud-id b').textContent=S.name||'Brasswake';
+    hud.querySelector('.hud-resources').innerHTML=meter('hp','HP',S.hp,maxHp())+
+      meter('mana','Mana',S.mana,Progression.maxMana(S))+meter('stamina','Stamina',S.stamina,maxStamina());
+    fitPanel();
   }
   const techniqueGroups={swords:'Swords',fencing:'Fencing',archery:'Archery',magery:'Magery',utility:'Utility'};
   let combatUiTick=0,techniqueFilter=null,techniqueSlot=0;
@@ -2760,7 +2803,7 @@
     }
     (v.querySelector('.battle-question') || v).scrollTop=keep;
     if(boatActive()){
-      const note={map:'That white boat is us. When you go ashore, the map will fill in as you walk.',bag:'Your Bag shows what you’re wearing. Tap any item for details. Gold stays here in the Bag.',hero:'Tap a skill to see how it trains. Open Techniques to choose what goes in your four action slots.',ledger:'Try queries in the Sandbox or return to an explanation under Lessons.'}[tab];
+      const note={map:'That white boat is us. When you go ashore, the map will fill in as you walk.',bag:'Your Bag shows what you’re wearing. Tap any item for details. Gold stays here in the Bag.',hero:'Tap your level badge to open Character development and spend points. Once you learn a technique, equip it in one of four slots under Techniques.',ledger:'Try queries in the Sandbox or return to an explanation under Lessons.'}[tab];
       if(note)v.querySelector('.view-close').insertAdjacentHTML('afterend',`<aside class="boat-tool-note"><b>Tamsin</b><p>${esc(note)}</p></aside>`);
       unCoach();
     }else if(tab==='map'&&DG)unCoach();else coach({ map: 'map', ledger: 'ledger' }[tab]); if (S.gn && S.gn === tab) { S.gn = 0; save(); renderNav(); }

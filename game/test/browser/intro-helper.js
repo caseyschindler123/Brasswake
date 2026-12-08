@@ -194,10 +194,15 @@ async function orientAboard(page,info,screenshot,reopen){
       await expect(page.locator('#onboard [data-a=boatnext]')).toBeInViewport({ratio:1});
       await expect(control).toBeInViewport({ratio:1});
     }
+    if(tab==='hero'){
+      await expect(page.locator('#onboard .say-text')).toContainText('Open Skills. Win battles and finish work to earn XP. Each new level gives you points for skills and attributes.');
+      if(review && screenshot)await screenshot(page,info,'boat-skills-spoken');
+    }
     await control.click();
     await expect(control).not.toHaveAttribute('data-guide-control');
     await expect(page.locator('#view')).toBeVisible();
     await expect(page.locator('.boat-tool-note')).toContainText('Tamsin');
+    if(tab==='hero')await expect(page.locator('.boat-tool-note')).toContainText('Tap your level badge to open Character development and spend points. Once you learn a technique, equip it in one of four slots under Techniques.');
     if(tab==='map'){await expect(page.locator('#view .boat-chart svg')).toBeVisible();await expect(page.locator('#view')).toContainText('not your explored land map');}
     if(screenshot)await screenshot(page,info,'boat-'+tab);
     await page.locator('#view .pclose').click();

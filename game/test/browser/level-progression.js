@@ -280,6 +280,101 @@ test('level progression · a fresh warrior gains the first level at the Tallypor
   expect(errors).toEqual([]);
 });
 
+for(const reducedMotion of ['no-preference','reduce']){
+  test('level progression · first earned level guides point investment with '+reducedMotion+' motion',async({page},info)=>{
+    test.setTimeout(90000);
+    if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
+    await page.emulateMedia({reducedMotion});
+    const errors=observeErrors(page),account=fixtureAccount();
+    account.cur=account.main=0;
+    const sword={id:'first-point-sword',name:'Iron Short Sword',slot:'weapon',w:'swords',tier:1,rarity:'common',stats:{dmg:16}};
+    const learner=fixtureCharacter({name:'Juniper',inv:[sword],eq:{weapon:sword.id},pos:[320,933]});
+    learner.progression.xp=Levels.table[1].totalXp-1;
+    account.slots[0]=learner;
+    account.slots[1]=fixtureCharacter({name:'Veteran',pos:[320,933]},{level:5});
+    await start(page,account);
+    await enter(page,1);
+    const badge=development(page);
+    await expect(badge).toHaveAccessibleName(/level 5/);
+    await expect(badge).not.toHaveClass(/first-level-cue/);
+    await openManual(page);
+    await expect(sheet(page)).not.toContainText('choose Invest and Confirm');
+    await returnToRoster(page);
+    await enter(page);
+    await expect(badge).toHaveAccessibleName(/level 1, 1 XP to go/);
+    await expect(badge).not.toHaveClass(/first-level-cue/);
+    await badge.evaluate(el=>{
+      window.firstLevelBadge=el;
+      window.firstLevelStarts=0;
+      document.addEventListener('animationstart',event=>{
+        if(event.animationName==='first-level-pulse')window.firstLevelStarts++;
+      });
+    });
+
+    const opponent=await selectWildOpponent(page,{region:1,templates:['b102','b103'],isolated:true});
+    expect(opponent).toBeTruthy();
+    const state=await defeat(page,{fights:0,queries:0},opponent);
+    expect(state).toMatchObject({xp:52,kills:1,ranks:{swords:40}});
+    await expect(badge).toHaveAccessibleName(/level 2/);
+    await expect(badge).toHaveClass(/first-level-cue/);
+    const cue=await badge.evaluate(el=>{
+      const animation=el.getAnimations().find(a=>a.animationName==='first-level-pulse');
+      const style=getComputedStyle(el);
+      return {sameNode:el===window.firstLevelBadge,duration:style.animationDuration,outline:style.outlineWidth,
+        iteration:animation?.effect.getTiming().iterations};
+    });
+    expect(cue.sameNode).toBe(true);
+    if(reducedMotion==='reduce'){
+      expect(cue).toMatchObject({duration:'0s',outline:'2px',iteration:undefined});
+      expect(await page.evaluate(()=>window.firstLevelStarts)).toBe(0);
+    }else{
+      expect(cue).toMatchObject({duration:'3s',outline:'1px',iteration:1});
+      await expect.poll(()=>page.evaluate(()=>window.firstLevelStarts)).toBe(1);
+      await page.waitForFunction(()=>window.firstLevelBadge.getAnimations().some(a=>
+        a.animationName==='first-level-pulse' && a.currentTime>=1200),{},{timeout:3000});
+    }
+    const profile=info.project.name.startsWith('phone')?'390x720':'1280x800';
+    const badgeCapture='first-level-badge-'+profile+'-'+reducedMotion;
+    const badgePath=info.outputPath(badgeCapture+'.png');
+    await page.screenshot({path:badgePath});
+    await info.attach(badgeCapture,{path:badgePath,contentType:'image/png'});
+
+    await page.evaluate(()=>{__bw.render();__bw.render();});
+    await expect(badge).toHaveClass(/first-level-cue/);
+    expect(await badge.evaluate(el=>el===window.firstLevelBadge)).toBe(true);
+    await openManual(page);
+    await expect(sheet(page)).toContainText('Choose a skill or attribute, enter the points to spend, then choose Invest and Confirm.');
+    await expect(badge).not.toHaveClass(/first-level-cue/);
+    expect(await page.evaluate(()=>window.firstLevelStarts)).toBe(reducedMotion==='reduce'?0:1);
+    await expect(page.locator('#toast')).toBeEmpty();
+    await screenshot(page,info,'first-level-development-'+profile+'-'+reducedMotion);
+    await preview(page,'swords',1);
+    await sheet(page).getByRole('button',{name:'Cancel',exact:true}).click();
+    await expect(sheet(page)).toContainText('choose Invest and Confirm');
+    await close(page);
+    await openManual(page);
+    await expect(sheet(page)).toContainText('choose Invest and Confirm');
+    await preview(page,'swords',1);
+    expect(await level(page)).toMatchObject({skill:{spent:70,unspent:8}});
+    expect((await actual(page)).ranks.swords).toBe(40);
+    await screenshot(page,info,'first-level-review-'+profile+'-'+reducedMotion);
+    await control(page,'confirmprogress').click();
+    expect(await level(page)).toMatchObject({skill:{spent:71,unspent:7}});
+    expect((await actual(page)).ranks.swords).toBe(41);
+    await expect(sheet(page)).not.toContainText('choose Invest and Confirm');
+    expect((await readSave(page)).worlds[0].slots[0].seen).toMatchObject({firstLevelCue:'shown',firstPointInvested:true});
+    await page.reload();
+    await enter(page);
+    await expect(badge).toHaveAccessibleName(/level 2/);
+    await expect(badge).not.toHaveClass(/first-level-cue/);
+    expect(await level(page)).toMatchObject({skill:{spent:71,unspent:7}});
+    expect((await actual(page)).ranks.swords).toBe(41);
+    await openManual(page);
+    await expect(sheet(page)).not.toContainText('choose Invest and Confirm');
+    expect(errors).toEqual([]);
+  });
+}
+
 async function investEarlyBuild(page,info){
   await openManual(page);
   await sheet(page).locator('[data-a=progressdetail][data-id=swords]').click();
@@ -640,6 +735,8 @@ test('level progression · the harvest submitter keeps SQL credit while the care
   world.main=world.cur=0;
   world.slots[0]=fixtureCharacter({name:'Carer',uid:'crop-carer',pos:[320,933]});
   world.slots[1]=fixtureCharacter({name:'Harvester',uid:'crop-harvester'});
+  const beforeFirstLevel=Levels.table[1].totalXp-1;
+  world.slots[0].progression.xp=world.slots[1].progression.xp=beforeFirstLevel;
   world.slots[2]=fixtureCharacter({name:'Capped carer',uid:'crop-capped'},{level:50});
   world.slots[3]=fixtureCharacter({name:'Replacement',uid:'crop-replacement'});
   world.homes=[{id:house,name:'Shared home',shape:0,mat:2,r:1,x:420,y:920,w:3,h:2,chest:[]}];
@@ -699,7 +796,8 @@ test('level progression · the harvest submitter keeps SQL credit while the care
   const xp=async()=>((await readSave(page)).worlds[0].slots.slice(0,4).map(actor=>actor.progression.xp));
   let saved=(await readSave(page)).worlds[0];
   expect(saved.farm.parcels[house].tiles['0,0'].crop.carer).toBe('crop-carer');
-  expect(await xp()).toEqual([0,0,Levels.table[49].totalXp,0]);
+  expect(await xp()).toEqual([beforeFirstLevel,beforeFirstLevel,Levels.table[49].totalXp,0]);
+  expect(saved.slots[0].seen?.firstLevelCue).toBeUndefined();
 
   await first.run.click();
   await expect(first.query).toContainText('Full result');
@@ -713,8 +811,11 @@ test('level progression · the harvest submitter keeps SQL credit while the care
     actor:'crop-harvester',profession:'farming',activity:'crop',verdict:'correct',rpg:'success',retry:false,alreadyApplied:false
   });
   const afterCarer=await xp();
-  expect(afterCarer[0]).toBeGreaterThan(0);
-  expect(afterCarer.slice(1)).toEqual([0,Levels.table[49].totalXp,0]);
+  expect(afterCarer[0]).toBeGreaterThan(beforeFirstLevel);
+  expect(afterCarer.slice(1)).toEqual([beforeFirstLevel,Levels.table[49].totalXp,0]);
+  expect(saved.slots[0].seen.firstLevelCue).toBe('pending');
+  expect(saved.slots[1].seen?.firstLevelCue).toBeUndefined();
+  await expect(development(page)).not.toHaveClass(/first-level-cue/);
 
   const atCap=await submission('1,0');
   await atCap.run.click();
@@ -725,14 +826,25 @@ test('level progression · the harvest submitter keeps SQL credit while the care
   const deletedCarer=await submission('2,0');
   await deletedCarer.run.click();
   await expect(deletedCarer.query).toContainText('Full result');
+  expect((await readSave(page)).worlds[0].slots[1].seen.firstLevelCue).toBe('pending');
+  await expect(development(page)).not.toHaveClass(/first-level-cue/);
   await deletedCarer.query.locator('[data-a=qleave]').last().click();
+  await expect(development(page)).toHaveClass(/first-level-cue/);
   const afterDeleted=await xp();
-  expect(afterDeleted[1]).toBeGreaterThan(0);
+  expect(afterDeleted[1]).toBeGreaterThan(beforeFirstLevel);
   expect(afterDeleted[3]).toBe(0);
   await page.reload();
   await enter(page,1);
   expect(await xp()).toEqual(afterDeleted);
   saved=(await readSave(page)).worlds[0];
   expect(saved.farm.parcels[house].tiles['2,0'].crop).toBeNull();
+  await expect(development(page)).not.toHaveClass(/first-level-cue/);
+  expect(saved.slots[0].seen.firstLevelCue).toBe('pending');
+  expect(saved.slots[1].seen.firstLevelCue).toBe('shown');
+  await returnToRoster(page);
+  await enter(page,0);
+  await expect(development(page)).toHaveAccessibleName(/level 2/);
+  await expect(development(page)).toHaveClass(/first-level-cue/);
+  expect((await readSave(page)).worlds[0].slots[0].seen.firstLevelCue).toBe('shown');
   expect(errors).toEqual([]);
 });
