@@ -925,6 +925,19 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
           return paths.sort((a,b)=>a.length-b.length)[0]?.slice(1).map(([xx,yy])=>[b.x+xx,b.y+yy]);
         });
         expect(approach).toBeTruthy();
+        async function walkGallery(path) {
+          // Preserve the feet's line across each tile instead of forcing a
+          // second centre correction at the turn around the gallery well.
+          for(const tile of path){
+            const target=await frame.evaluate(([x,y])=>{
+              const {P}=Scene.debug();
+              return [x===P.x?P.fx:x,y===P.y?P.fy:y];
+            },tile);
+            await drivePath(frame,[target],false);
+            expect(await position(frame),'Gallery walking tile').toEqual(tile);
+          }
+          await frame.waitForFunction(()=>!Scene.traveling());
+        }
         // The five-second nameplate can appear across the open gallery before
         // the player finishes walking around the well to the scribe's desk.
         const nameplate=await frame.evaluateHandle(name=>{
@@ -938,7 +951,7 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
           if(!sighting.text)observer.observe(document.body,{subtree:true,childList:true,characterData:true});
           return sighting;
         },gallery.scribe);
-        await drive(frame,approach,true);
+        await walkGallery(approach);
         await expect.poll(()=>nameplate.evaluate(sighting=>sighting.text)).toContain('Dojo scribe');
         await screenshot(page,info,'dojo-study-gallery');
         if(!info.project.use.hasTouch){
@@ -954,7 +967,7 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
         const saved=await frame.evaluate(()=>Scene.venueState());
         expect(await frame.evaluate(state=>Scene.restoreVenue(state),saved)).toBe(true);
         expect(await frame.evaluate(()=>Scene.venueState())).toEqual(saved);
-        await drive(frame,[...approach.slice(0,-1).reverse(),v.landing],true);
+        await walkGallery([...approach.slice(0,-1).reverse(),v.landing]);
       }
     }
     await drive(frame,[v.step,v.ground]);

@@ -366,20 +366,30 @@ module.exports = ({surface}) => {
   });
   test('a legacy deed uses its street doorstep and returns through the interior exit',async({page},info)=>{
     const errors=observeErrors(page),frame=await surface(page);
-    const doorstep=await frame.evaluate(()=>{
-      const candidates=[[343,353],[383,363],[431,363],[231,441]],{world}=Scene.debug();
-      const cover=([x,y])=>world.props.filter(p=>Math.abs(p.x-x-1)<=4&&p.y>=y&&p.y<=y+5).length;
-      candidates.sort((a,b)=>cover(a)-cover(b));
-      const [x,y]=candidates.find(([x,y])=>!Scene.homeFits(x,y,3,2))||candidates[0];
-      const id='legacy-door-proof',r=Scene.estateRegion(x,y);
+    const {lot,restored,doorstep,approach}=await frame.evaluate(()=>{
+      const {world,movementClear,movementTile}=Scene.debug();
+      const lot=[[383,325],[384,325],[384,337],[384,338],[384,339]].find(([x,y])=>{
+        const doorX=x+1,doorY=y+3;
+        // Keep the doorstep test outside patrol reach so the contact is the cottage.
+        const patrol=world.terr.some(t=>Math.hypot(t.x-doorX,t.y-doorY)<(t.camp?2:(t.rad||7)+2)+8);
+        const visitor=world.ents.some(e=>(e.wander||e.adventurer||e.agg)&&Math.hypot(e.x-doorX,e.y-doorY)<10);
+        return !patrol&&!visitor&&!Scene.homeFits(x,y,3,2)&&!movementTile(doorX,doorY)&&
+          movementClear(doorX,doorY,doorX,doorY-1);
+      });
+      if(!lot)throw Error('No clear, quiet legacy cottage fixture lot');
+      const [x,y]=lot,id='legacy-door-proof',r=Scene.estateRegion(x,y);
       const home={id,name:'Legacy Cottage',x,y,r,w:3,h:2,shape:0,mat:0,chest:[]};
       __bw.S.homes.push(home);
       Scene.restoreHomes(__bw.S.homes);
-      const at=Scene.homeDoor(id);
-      Scene.hop(...at);
-      return at;
+      const doorstep=Scene.homeDoor(id);
+      const approach=[x+1,y+3];
+      Scene.hop(...approach);
+      return {lot,restored:[home.x,home.y],doorstep,approach};
     });
+    expect(restored).toEqual(lot);
+    expect(doorstep).toEqual(approach);
     await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(doorstep);
     await screenshot(page,info,'legacy-deed-doorstep');
     const contact=frame.locator('#world-contact');
     await expect(contact).toHaveAccessibleName('Legacy Cottage');
