@@ -926,33 +926,68 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
         });
         expect(approach).toBeTruthy();
         async function walkGallery(path) {
-          // Preserve the feet's line across each tile instead of forcing a
-          // second centre correction at the turn around the gallery well.
-          for(const tile of path){
-            const target=await frame.evaluate(([x,y])=>{
-              const {P}=Scene.debug();
-              return [x===P.x?P.fx:x,y===P.y?P.fy:y];
-            },tile);
-            await drivePath(frame,[target],false);
-            expect(await position(frame),'Gallery walking tile').toEqual(tile);
+          const crossing=await frame.evaluateHandle(()=>{
+            const origin=Scene.pos(), visited=[origin];
+            let next;
+            function sample(){
+              const tile=Scene.pos(), last=visited.at(-1);
+              if(tile[0]!==last[0]||tile[1]!==last[1])visited.push(tile);
+            }
+            function observe(){
+              sample();
+              next=requestAnimationFrame(observe);
+            }
+            observe();
+            return {origin,finish:()=>{
+              cancelAnimationFrame(next);
+              sample();
+              return visited;
+            }};
+          });
+          const origin=await crossing.evaluate(walk=>walk.origin);
+          let visited;
+          try{
+            const runs=[];
+            let previous=origin;
+            for(const tile of path){
+              const dx=tile[0]-previous[0], dy=tile[1]-previous[1], run=runs.at(-1);
+              if(run?.dx===dx&&run.dy===dy)run.tiles.push(tile);
+              else runs.push({dx,dy,tiles:[tile]});
+              previous=tile;
+            }
+            // Hold ordinary movement through each straight run. Keep the
+            // feet on their current line through a narrow turn at the well.
+            for(const run of runs){
+              const targets=await frame.evaluate(({dx,dy,tiles})=>{
+                const {P}=Scene.debug();
+                return tiles.map(([x,y])=>[dx?x:P.fx,dy?y:P.fy]);
+              },run);
+              await drivePath(frame,targets,false);
+            }
+            await frame.waitForFunction(()=>!Scene.traveling());
+          }finally{
+            visited=await crossing.evaluate(walk=>walk.finish());
+            await crossing.dispose();
           }
-          await frame.waitForFunction(()=>!Scene.traveling());
+          expect(visited,'Gallery walking tiles').toEqual([origin,...path]);
         }
         // The five-second nameplate can appear across the open gallery before
         // the player finishes walking around the well to the scribe's desk.
         const nameplate=await frame.evaluateHandle(name=>{
-          const found=()=>Array.from(document.querySelectorAll('.npc-nameplate')).find(el=>
+          const layer=document.getElementById('npc-nameplates');
+          const found=()=>Array.from(layer.querySelectorAll('.npc-nameplate')).find(el=>
             el.textContent.includes(name)&&el.textContent.includes('Dojo scribe'))?.textContent;
           const sighting={text:found()};
           const observer=new MutationObserver(()=>{
             sighting.text||=found();
             if(sighting.text)observer.disconnect();
           });
-          if(!sighting.text)observer.observe(document.body,{subtree:true,childList:true,characterData:true});
+          if(!sighting.text)observer.observe(layer,{subtree:true,childList:true});
           return sighting;
         },gallery.scribe);
         await walkGallery(approach);
         await expect.poll(()=>nameplate.evaluate(sighting=>sighting.text)).toContain('Dojo scribe');
+        await nameplate.dispose();
         await screenshot(page,info,'dojo-study-gallery');
         if(!info.project.use.hasTouch){
           await page.setViewportSize({width:390,height:720});
