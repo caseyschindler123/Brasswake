@@ -1,6 +1,6 @@
 # Study F · Runtime ownership, reset and regression specification
 
-Status: planned. Inspected the pushed baseline `1403f182`. This is the engineering appendix to the [development plan](2026-12-07-character-progression-and-sql-curriculum.md). Path names below are relative to game/src unless explicitly marked.
+Implemented in the [December 8 progression release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat). This engineering appendix records the starting baseline `1403f182` and the contracts used by the [combined build](2026-12-07-character-progression-and-sql-curriculum.md). Path names below are relative to game/src unless explicitly marked.
 
 ## What owns each write
 

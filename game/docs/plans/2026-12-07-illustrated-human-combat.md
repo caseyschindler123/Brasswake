@@ -1,6 +1,6 @@
 # Illustrated human combat
 
-The Watchman and Haverly proofs received visual approval on December 7. This work is local only. The Haverly contact dependency is `c30e296d4c94e9ed705842ba80c8579d03d06f15`. Deployment is on hold.
+The Watchman and Haverly proofs received visual approval on December 7. The human action bank shipped in the [December 8 progression release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat). The Haverly contact dependency was `c30e296d4c94e9ed705842ba80c8579d03d06f15`.
 
 Complex because each action needs new paintings and matching anatomy, equipment and contact registration in the normal player and NPC renderers.
 
@@ -48,4 +48,4 @@ The local baseline comparison retained 405.1 MB of cached data at `c30e296d` and
 
 Independent review of the frozen candidate passed 3,456 ranged cases and 4,608 wrist anchors and opened the corrected west head close-ups. The WebKit phone-profile update passed through the game’s offline-copy control, checked all 4,218 cached asset hashes, and drew an illustrated sword swing with the origin server stopped. Phone browser checks use emulation. The full browser selection remains the release gate.
 
-Full core verification passed through `node test/verify.js --defer-ui`. Seventeen focused browser cases passed across phone Chromium, phone WebKit and desktop Chromium. The early `node test/verify.js` browser run stopped after 190 of 1,290 entries. The independently reproduced dojo wardrobe test was sampling an unloaded target-facing atlas page after warming a different heading. The corrected test observes an ordinary cold strike before it expires, then verifies the same outfit and the exact pose numbers after the intended page loads. It passed on all three browser profiles. The release browser matrix and hosted checks remain deferred.
+Full core verification passed through `node test/verify.js --defer-ui`. Seventeen focused browser cases passed across phone Chromium, phone WebKit and desktop Chromium. The early `node test/verify.js` browser run stopped after 190 of 1,290 entries. The independently reproduced dojo wardrobe test was sampling an unloaded target-facing atlas page after warming a different heading. The corrected test observes an ordinary cold strike before it expires, then verifies the same outfit and the exact pose numbers after the intended page loads. It passed on all three browser profiles. The [released build](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat) passed the complete browser gate and applicable hosted checks.

@@ -1,6 +1,6 @@
 # Universal profession SQL curriculum and Ledger
 
-Study E and implementation specification • December 7, 2026 • Planned • Reference `origin/main` at `1403f182`
+Study E and implementation specification. The curriculum shipped in the [December 8 progression release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat). The source audit below describes the earlier reference `1403f182`.
 
 ## Findings before build
 

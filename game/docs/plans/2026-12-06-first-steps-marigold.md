@@ -2,6 +2,8 @@
 
 Completed and published December 7, 2026 UTC. [First Steps release record](../RELEASE_HISTORY.md#first-steps)
 
+The December 8 follow-up restored the timber sides and rescue rope placement and replayed boarding and landfall through the gangplank. [Marigold timber sides release record](../RELEASE_HISTORY.md#marigold-timber-sides)
+
 ## Scope
 
 The consequential risk is losing a ship checkpoint or landing twice. Keep local deck coordinates and the existing prepared-scene transaction. Reuse Tallyport’s projection with axes aligned to the North Pier. Use one tile footprint for deck collision, mast bases, rails and the gangplank.

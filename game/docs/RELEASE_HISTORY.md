@@ -4,6 +4,20 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Marigold timber sides
+
+Published December 8, 2026 UTC at `e5f7edf77d8f6a004ed7c0968ae53855253dc7ba`. All seven applicable quick-publication jobs passed. The public HTML matched SHA-256 `82ec07e28f7f0814f84bd0acda8b14c5514a8bd035f87578a5d8cb0cf44c86ce` and the deferred game script matched `7652b74f9661646af167db30432612995529484ad9b53c1b45b495cb6625c33f`. Independent hosted checks ran at 18:03:37–18:04:56 UTC, with a final identity verification at 18:05:17 UTC. [GitHub Actions run 48124562378](https://github.com/caseyschindler123/Brasswake/actions/runs/48124562378)
+
+- Two disposable Chromium journeys used normal player input at 390×720 and 1280×800. Both completed rescue, walked the deck, met Tamsin, submitted the cargo SQL, reached the gangplank checkpoint at `[15,18]`, and reloaded. Crossing reached the dock at `[288,931]` and opened Tamsin’s welcome naming Odalys. The journeys ended at the dockside welcome. Opened captures at both sizes confirmed the timber side, rescue rope and clear gangplank opening. Phone coverage used browser emulation. [Marigold deck art](03_ART_STYLE.md#marigold-deck)
+
+## Level-based progression and illustrated human combat
+
+Published December 8, 2026 UTC at `24aa71f52ec057d5c659cc8a64b426093d70b6b8`. All 17 applicable jobs passed, including all 12 browser jobs, Pages and the verified-build record. The full release recorded this commit under the `brasswake-fully-verified` tag. [GitHub Actions run 48096514157](https://github.com/caseyschindler123/Brasswake/actions/runs/48096514157)
+
+- Independently checked the public receipt and served bytes at 17:52–17:53 UTC. HTML SHA-256 was `147a66f8b36ec8bf11260d61ef4705a60a4015794e1bbdfef3d82546d73911e0`. The deferred game script matched SHA-256 `b88bfe7187603de89e434e6d5c06dc59258e42d6311409f889b225d3823763b5`.
+- The public 390×720 journey opened three empty worlds with five synthetic historical save keys intact. A real SQL cast caught a Harbor Sprat, awarded four XP, and reload restored the new save. The guided Marigold replay showed both of Tamsin’s Hero lines and the Ledger guidance while the character remained at zero XP. These checks used disposable saves in browser emulation. Physical iPhone behavior and performance remain unverified.
+- This release introduces outcome-based levels and point allocation, a separate save era, a household SQL Ledger for combat and professions, and guidance for the first earned level. It also integrates the illustrated human action bank and controlled ambient dojo contact. Prepared tests cover signature use, wardrobe and combat actions. Modeled combat and profession pacing remains separate from observed human completion times. [Progression and curriculum](plans/2026-12-07-character-progression-and-sql-curriculum.md) · [Human combat art](plans/2026-12-07-illustrated-human-combat.md) · [Dojo drills](plans/2026-12-07-ambient-dojo-contact.md)
+
 ## Building Access
 
 Published December 7, 2026 UTC at `5e2559bff8f903b24931ba4c905ae6fe34496eed`. All seven applicable jobs passed. The quick publication ran from 14:12:57 to 14:19:28 UTC (6 minutes 31 seconds). Hosted checks passed on the exact build and covered playable entry and persistent audio controls. The public receipt and independently fetched HTML matched SHA-256 `ab7768673597291d3b8ee65a1e7e294d8b4a6a825585cd38f85c1ccde72eae6b`. [Quick publication run 47839208245](https://github.com/caseyschindler123/Brasswake/actions/runs/47839208245)

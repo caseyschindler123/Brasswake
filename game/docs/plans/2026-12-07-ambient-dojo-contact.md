@@ -1,6 +1,6 @@
 # Ambient dojo partner contact
 
-Status is locally implemented. Publication is pending.
+Released December 8, 2026 with the [progression and human combat batch](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat).
 
 ## Gameplay
 

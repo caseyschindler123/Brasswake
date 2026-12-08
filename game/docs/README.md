@@ -8,6 +8,8 @@ For development, start with the [repository instructions](../../AGENTS.md), then
 | --- | --- | --- |
 | Runtime, saves and offline play | [Architecture](01_ARCHITECTURE.md) | [Save compatibility](../test/save-compatibility.test.js), [offline flow](../test/browser/offline-flow.js) |
 | Characters and the Marigold | [Accounts and characters](02_GAMEPLAY.md#2-accounts-and-characters), [Boat intro](02_GAMEPLAY.md#boat-intro) | [Creation and boarding](../test/browser/prologue.js) |
+| Levels, allocation and advancement | [Character development](02_GAMEPLAY.md#4-characters-skills-and-paths), [level and ceiling table](plans/2026-12-07-progression-level-table.md) | [Level progression](../test/browser/level-progression.js), [save-era isolation](../test/progression-reset.test.js) |
+| SQL learning across professions | [Curriculum and Ledger](plans/2026-12-07-progression-sql-curriculum.md) | [Professional SQL and the Ledger](../test/browser/profession-curriculum.js) |
 | Towns, workshops, routes and dialogue | [World interactions](02_GAMEPLAY.md#cartography-manual-movement-and-lived-in-towns), [Town Design](TOWN_DESIGN.md) | [Regional town routes](../test/browser/regional-towns.js), [buildings and walking](../test/browser/world-buildings.js), [NPC interactions](../test/browser/npc-appearance.js) |
 | Houses, farms, stables and taming | [Houses](02_GAMEPLAY.md#10-houses), [Farming, harvesting and taming](02_GAMEPLAY.md#household-farming-harvesting-and-taming) | [Estates](../test/browser/world-buildings.js), [farm journeys](../test/browser/farm.js), [household rules](../test/farm.test.js) |
 | Eight dungeons | [Dungeon gameplay](02_GAMEPLAY.md#dungeons), [Dungeon Design](DUNGEON_DESIGN.md) | [Dungeon scenarios](../test/browser/dungeons.js), [expedition runner](../test/dungeon-expeditions.js) |
@@ -18,6 +20,7 @@ For development, start with the [repository instructions](../../AGENTS.md), then
 
 - Start with [Art Style](03_ART_STYLE.md) for the look, curation and asset families. Use the [character art register](character-assets/README.md) for current fits and [Art Review Protocol](ART_REVIEW_PROTOCOL.md) for approval scope and evidence. Follow the [art rebuild guide](../../REBUILD_ART.md) for the raw-to-packed workflow.
 - [Creature Animation](CREATURE_ANIMATION.md) covers native render and illustrated motion, contact registration, packing and runtime verification.
+- [Human motion records](character-assets/motion.md) cover the illustrated weapon, casting, defense and dojo actions.
 - [Audio preparation](../../arttools/music/README.md) covers the soundtrack and effects catalog.
 - Use [Writing Style](04_WRITING_STYLE.md) for prose and menus and the [Story Bible](STORY_BIBLE.md) for continuity. [Story Coverage](STORY_COVERAGE.md) records dated editorial review scope. [The game writing guide](../STYLE.md) mirrors the writing master.
 

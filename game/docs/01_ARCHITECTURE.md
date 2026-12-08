@@ -305,6 +305,8 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 ## Decision log
 
+- 2026-12-08. The separate progression era and household learning history shipped. The public browser check retained five synthetic historical keys and restored the first XP award from the new save. [Verified release](RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)
+
 - 2026-12-07. Use an explicit progression era and new device and cloud namespaces for a fresh start. Keep household property and evidence independent of characters, and settle RPG rewards against the character responsible for a completed outcome. [Runtime and reset design](plans/2026-12-07-progression-runtime-and-reset.md)
 
 - 2026-12-07. New-house furnishing records use additive house-level versioning. Preserve old fitted floor plans and ownership. Recovery belongs to the world and can outlive its last home.

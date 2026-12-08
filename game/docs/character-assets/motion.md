@@ -2,7 +2,7 @@
 
 [Register and conventions](README.md)
 
-The [illustrated human combat plan](../plans/2026-12-07-illustrated-human-combat.md) tracks the approved local Watchman swing and Haverly jab evidence. The [source receipt](../../../arttools/human_action_proof.json) records action bearings, outfits, original PNG hashes and the assigned playback slots. Production coverage remains planned pending final review and release verification.
+The illustrated human combat action bank shipped on December 8. The [production plan](../plans/2026-12-07-illustrated-human-combat.md) records the Watchman swing, Haverly jab and wider action checks. The [source receipt](../../../arttools/human_action_proof.json) records action bearings, outfits, original PNG hashes and assigned playback slots. [Verified release](../RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)
 
 ## Standing idle
 

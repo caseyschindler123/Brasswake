@@ -317,7 +317,7 @@ Casey approved up to $20 for this run. The two-image comparison and all 20 produ
 
 The Marigold uses the diagonal town projection and the painted three-master’s timber strakes. Solid timber sides with a lighter top cap follow both long edges, the bow and the stern. Keep the deck crew readable above the rail, the rescue rope over the cap and the single docking opening aligned with the gangplank.
 
-The timber-side correction is locally reviewed at 390 × 720 and 1280 × 800 and awaits publication.
+The timber-side correction shipped December 8. Hosted Chromium captures at 390 × 720 and 1280 × 800 show the rescue rope over the rail and the clear gangplank opening. [Verified release](RELEASE_HISTORY.md#marigold-timber-sides)
 
 The earlier overhead artwork remains reproducible from `arttools/prologue_prompts.json` and `arttools/prologue_art_inputs.json`. The pinned `arttools/prologue_art.py` process packs it as `game/art/ship/deck.webp` and `src/artship.js`. Historical rendering evidence is in [Release History](RELEASE_HISTORY.md).
 
@@ -349,9 +349,9 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
-- 2026-12-07 — Restore the raised timber sides to the Marigold’s existing deck outline. Sort the solid faces against the actors, lead the rescue rope over the cap, and open the side only at the docked gangplank.
+- 2026-12-08. Restore the raised timber sides to the Marigold’s existing deck outline. Sort the solid faces against the actors, lead the rescue rope over the cap, and leave one opening at the docked gangplank. [Verified release](RELEASE_HISTORY.md#marigold-timber-sides)
 
-- 2026-12-07. The local illustrated human-action candidate uses complete painted poses with measured palms, forefeet and floor registration. The Watchman shoulder and grip proof and both directions of the Haverly jab passed visual review. The [production plan](plans/2026-12-07-illustrated-human-combat.md) records candidate coverage and local verification.
+- 2026-12-08. Illustrated human actions shipped with complete painted poses and measured palms, forefeet and floor registration. The Watchman shoulder and grip proof and both directions of the Haverly jab passed visual review. [Verified release](RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)
 
 - 2026-12-06. Housing catalog feedback adds projected eave and join depth, designed private window rhythms, lower-contrast shutters and siding, rooted crop clumps, and diagonal Four Fords fittings.
 

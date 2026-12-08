@@ -144,7 +144,7 @@ New Character starts with a name field and one text option for each class. Next 
 - **Character development.** A new character starts at level 1 with 70 skill points and 120 attribute points already allocated by its starting path. Completed battles, professional work and first-time story milestones award XP. The source of XP places no restriction on where the next points can go. Correct SQL followed by failed work can still contribute to the SQL record.
 - **Budgets.** Level 50 grants 490 ordinary skill points and 225 attribute points at 93,000 cumulative XP. Level 70 grants 570 and 245 at 235,500 XP. An unused allocation stays available. Individual skill and attribute ceilings also rise with level. [Per-level table](plans/2026-12-07-progression-level-table.md)
 - **Spending and retraining.** Open Character development from Skills or the level badge to preview and assign whole points. A new character has a ten-skill-point correction. A retraining scroll reclaims up to ten skill points or two attribute points into the corresponding pool. A partially used scroll keeps its mode and remaining charges with that character.
-- **First earned level (planned).** The level badge gives one slow pulse once it is available to the character, with a steady outline for reduced motion. Character development shows how to choose where to invest and confirm the points until the first investment is saved. The player can keep playing and spend them later.
+- **First earned level.** The level badge gives one slow pulse once it is available to the character, with a steady outline for reduced motion. Character development shows how to choose where to invest and confirm the points until the first investment is saved. The player can keep playing and spend them later.
 - **Titles:** Neophyte 30, Novice 40, Apprentice 50, Journeyman 60, Expert 70, Adept 80, Master 90, Grandmaster 100, then Grandmaster+ 110, Elder 115, Legendary 120.
 - **Combat and power.** Player-attributed kills award XP according to the danger of the opponent. XP stops at the current character cap. Skill investment, equipment and learned Techniques determine which actions a character can use. The first signature requires 50 in its discipline, reachable at level 5.
 - **Advancement items.** Combined Skill-Cap Tomes add ten spendable skill points when the full ten fit below 700. Sequential Level-Cap Tomes unlock levels 55, 60, 65 and 70. Beyond level 50, an eligible individual skill can rise one point per level with the corresponding Power Scroll and allocated points. Farming, Harvesting and Taming top out at 100.
@@ -472,7 +472,9 @@ A new main character is hauled aboard the Marigold after choosing their name, fo
 
 ## Decision log
 
-- 2026-12-07. Planned. Tamsin’s Skills introduction points players to XP and the HUD level badge. Give each character one cue at their first earned level-up and guide point investment through the existing Character development screen.
+- 2026-12-08. Outcome-based levels, first-level guidance and the household SQL curriculum shipped together. The new era opens three empty households without changing earlier save storage. [Verified release](RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)
+
+- 2026-12-07. Tie Tamsin’s Skills introduction to XP and the HUD level badge. Cue each character once at the first earned level-up and guide point investment through Character development.
 
 - 2026-12-07. Casey approved character levels and a shared professional SQL curriculum. Completed outcomes award RPG XP, characters choose where to invest points, and households share SQL history earned in the new era. Casey chose a fresh start for existing players. [Design and validation](plans/2026-12-07-character-progression-and-sql-curriculum.md)
 
