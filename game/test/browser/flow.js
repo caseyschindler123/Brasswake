@@ -137,7 +137,13 @@ async function playerFlow(page, info) {
   await page.locator('[data-a="playslot"]').press('Enter');
   await expect(page.locator('#title')).toBeHidden();
   await expect(page.locator('#hud')).toContainText('Release Tester');
-  expect(await page.evaluate(()=>({magery:__bw.S.sk.magery,alchemy:__bw.S.sk.alchemy,correction:__bw.S.progression.correctionRemaining}))).toEqual({magery:38,alchemy:32,correction:8});
+  await page.locator('#hud [data-a=progression]').click();
+  await expect(sheet.getByRole('heading', { name: 'Character development', exact: true })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Magery · 38', exact: true })).toBeVisible();
+  await expect(sheet.getByRole('button', { name: 'Alchemy · 32', exact: true })).toBeVisible();
+  await sheet.getByText('Retrain', { exact: true }).click();
+  await expect(sheet.getByRole('button', { name: 'Starting correction · 8 skill points', exact: true })).toBeVisible();
+  await sheet.locator('.sheet-x').click();
   await screenshot(page, info, 'restored-character');
 }
 
