@@ -434,7 +434,7 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   test.setTimeout(155000);
   await boot(page,{skills:{taming:29},supportSkills:{taming:30}});
   const spot=await page.evaluate(()=>{
-    const active=__bw.A.worlds[__bw.A.world], f=active.farm;
+    const active=__bw.A.worlds[__bw.A.world], f=active.farm||=Farm.create();
     const {world}=Scene.debug(), market=world.ents.find(e=>e.kind==='farmmarket'&&e.r===2);
     const legal=(x,y)=>{
       const i=y*world.w+x;
@@ -465,13 +465,42 @@ test('farm · spot the hart, retry the paid answer, then resume the exact turn a
   await expect.poll(()=>page.evaluate(()=>!!Scene.ents().find(e=>e.species==='hart')?.tameFlight)).toBe(true);
   expect((await state(page)).sightings.hart.attempt).toBeUndefined();
   await page.locator('#hud [data-a=progression]').click();
-  await open(page).locator('[data-a=progressdetail][data-id=taming]').click();
   const points=()=>page.evaluate(()=>({
-    rank:__bw.S.sk.taming,unspent:CharacterLevels.view(__bw.S).skill.unspent
+    rank:__bw.S.sk.taming,unspent:CharacterLevels.view(__bw.S).skill.unspent,
   }));
-  const beforeInvest=await points();
-  await click(page,'Invest');
-  await expect(open(page)).toContainText('Invest 1 in Animal Taming');
+  const previewTaming=async()=>{
+    await open(page).locator('[data-a=progressdetail][data-id=taming]').click();
+    const before=await points();
+    await click(page,'Invest');
+    await expect(open(page)).toContainText('Invest 1 in Animal Taming');
+    expect(await points()).toEqual(before);
+    return before;
+  };
+  const beforeOtherSpend=await previewTaming();
+  // Apply a separate, valid point spend while the first preview is open.
+  await page.evaluate(()=>{
+    const actor=__bw.S, op={type:'allocate',skills:{smith:1},
+      context:{actorId:actor.uid,worldId:__bw.A.world,inventoryRevision:actor.rev}};
+    const quote=CharacterLevels.quote(actor,op);
+    if(!quote.ok)throw Error('Could not quote the separate point spend: '+quote.code);
+    const applied=CharacterLevels.apply(actor,{...op,quoteToken:quote.quoteToken});
+    if(!applied.ok)throw Error('Could not apply the separate point spend: '+applied.code);
+    Object.assign(actor,applied.delta);
+    if(!__bw.save())throw Error('Could not save the separate point spend');
+  });
+  const afterOtherSpend={rank:29,unspent:beforeOtherSpend.unspent-1};
+  expect(await points()).toEqual(afterOtherSpend);
+  await click(page,'Confirm');
+  await expect(page.locator('#toast')).toContainText('Those points or items are not available.');
+  expect(await points()).toEqual(afterOtherSpend);
+  await click(page,'Cancel');
+  const beforeInvest=await previewTaming();
+  // An ordinary save can land after the preview without changing the allocation.
+  const backgroundSave=await page.evaluate(()=>{
+    const revision=__bw.S.rev, saved=__bw.save();
+    return {revision,saved,after:__bw.S.rev};
+  });
+  expect(backgroundSave).toMatchObject({saved:true,after:backgroundSave.revision+1});
   expect(await points()).toEqual(beforeInvest);
   await click(page,'Confirm');
   await expect(open(page)).toContainText('Animal Taming · 30');

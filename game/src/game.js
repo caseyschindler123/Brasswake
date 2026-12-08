@@ -356,10 +356,16 @@
     const messages={'insufficient-gold':'You need more gold.', 'combined-tome-headroom':'Your budget has room for fewer than ten points.', 'level-cap-early':'Reach your current cap first.', 'cap-tier-order':'Read the next cap tome in order.', 'skill-scroll-tier-order':'Study the next scroll for this skill first.', 'skill-scroll-cap-locked':'Raise your character level cap before studying this scroll.', 'insufficient-charge':'That scroll has fewer remaining charges.', 'retrain-mode-locked':'This scroll already has a different mode.'};
     return messages[result.code] || 'Those points or items are not available.';
   }
+  function developmentContext(op) {
+    const context=progressionContext(S);
+    // Point-only changes use the progression revision. Ordinary saves still advance S.rev.
+    if(op.type==='allocate'||(op.type==='reclaim'&&!op.item))context.inventoryRevision=0;
+    return context;
+  }
   function applyDevelopment(op) {
     if (!safeDevelopment()) return toast('Find safety before changing your character.');
     const old = structuredClone(slotOut(S)), rev = A.rev, at = A.at, oldSlot = A.slots[A.cur];
-    const request={...op,context:progressionContext(S)};
+    const request={...op,context:developmentContext(op)};
     const quote=CharacterLevels.quote(S,request);
     if(!quote.ok)return toast(developmentReason(quote));
     const result=CharacterLevels.apply(S,{...request,quoteToken:op.quoteToken??quote.quoteToken});
@@ -441,7 +447,7 @@
       if(item?.advancement?.kind==='retrain')op.item=item;
       else op.chargeId=d.reclaim;
     }
-    const request={...op,context:progressionContext(S)};
+    const request={...op,context:developmentContext(op)};
     const quote=CharacterLevels.quote(S,request);
     if(!quote.ok)return toast(developmentReason(quote));
     const projected={...S,...quote.delta};
