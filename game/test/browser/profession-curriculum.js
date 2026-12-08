@@ -2,7 +2,7 @@ const {test, expect} = require('@playwright/test');
 const {writeFile} = require('node:fs/promises');
 const {fixtureAccount, fixtureCharacter} = require('./progression-fixture');
 const {observeErrors, screenshot} = require('./flow');
-const {clickWorld} = require('./first-day-helper');
+const {clickWorld, speech} = require('./first-day-helper');
 const {walk} = require('./dungeon-helper');
 const coverage = require('../fixtures/profession-curriculum/coverage.json');
 
@@ -69,7 +69,25 @@ async function visitContact(page, kind) {
   const stats = {steps: 0, fullSurfaceJourney: true};
   await walk(page, target.at, stats, true);
   const nearby = page.locator('#world-contact');
-  if (await nearby.isVisible() && (await nearby.getAttribute('aria-label')) === target.name) await nearby.click();
+  const namedContact = nearby.and(page.getByRole('button', {name: target.name, exact: true}));
+  if (kind === 'farmnursery') {
+    // Nearby adventurers can overlap the nursery's label. Approach from a
+    // different open side when the contextual button names someone else.
+    const sides = await page.evaluate(([x, y]) => {
+      const {map, movementClear} = Scene.debug(), here = Scene.pos();
+      return [[x + 1, y], [x, y + 1], [x - 1, y], [x, y - 1]].filter(([a, b]) => {
+        const tile = b * map.w + a;
+        return (a !== here[0] || b !== here[1]) && !map.solid[tile] && !map.occ.has(tile) && movementClear(a, b, x, y);
+      });
+    }, target.at);
+    for (const side of [null, ...sides]) {
+      if (side) await walk(page, side, stats, false);
+      if (!await namedContact.isVisible()) continue;
+      await namedContact.click();
+      if (!await page.locator('#say').isVisible()) break;
+      await speech(page);
+    }
+  } else if (await namedContact.isVisible()) await namedContact.click();
   else await clickWorld(page, target.at, kind);
   await expect(book(page), 'The normal contact interaction opened the ' + target.name + ' service').toBeVisible();
   expect(await page.evaluate(() => Scene.inHall())).toBe(0);
