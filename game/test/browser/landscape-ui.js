@@ -240,6 +240,8 @@ test('world and HUD taps keep their screen positions after the document scrolls 
   expect(hit.x).toBeGreaterThan(10);
   expect(Math.abs(hit.y)).toBeLessThan(2);
   await tap(points.water);
+  await expect(page.locator('#sheet [data-a=reidissue]')).toBeVisible();
+  await require('./first-day-helper').prepareFishingRod(page);
   await expect(page.locator('[data-a=cast]').first()).toBeVisible();
   await page.locator('.sheet-x').click();
   await expect(page.locator('#sheet')).toBeHidden();

@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const {openPierFishing,prepareFishingRod}=require('./first-day-helper');
 const { observeErrors, screenshot } = require('./flow');
 
 const action = (f, name, attrs = '') => f.locator(`[data-a=${name}]${attrs}`);
@@ -176,7 +177,9 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   expect(invested.attr.dex).toBe(40);
 
   await tab(f, 'world');
-  await standBy(f, 'fish');
+  await openPierFishing(f);
+  await prepareFishingRod(f);
+  await coach(f);
   await action(f, 'cast', '[data-i="2"]').click();
   const prior = await f.evaluate(() => structuredClone(__bw.S.skills));
   const countFish = () => f.evaluate(() => Object.values(__bw.S.fishlog).reduce((sum, count) => sum + count, 0));

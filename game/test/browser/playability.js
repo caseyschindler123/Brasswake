@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const {openPierFishing,prepareFishingRod}=require('./first-day-helper');
 const { observeErrors, screenshot } = require('./flow');
 
 async function game(page) {
@@ -195,7 +196,17 @@ test('death protects insured and blessed gear and dropped equipment can be recov
 test('fishing, dungeon keys and chest, and dojo practice remain playable', async ({ page }, info) => {
   test.setTimeout(150000);
   const errors = observeErrors(page), f = await game(page);
-  await f.evaluate(() => { __bw.HOST.interact(Scene.find(e => e.kind === 'fish' && e.r === 1)); });
+  await openPierFishing(f);
+  await expect(f.locator('#sheet [data-a=reidissue]')).toBeVisible();
+  await expect(f.locator('#sheet [data-a=cast]')).toHaveCount(0);
+  const rejected=await f.evaluate(()=>{
+    const before=JSON.stringify(__bw.S.fishd);
+    __bw.ACT.cast({i:'0'});
+    return {opened:!!__bw.FI,spent:JSON.stringify(__bw.S.fishd)!==before};
+  });
+  expect(rejected).toEqual({opened:false,spent:false});
+  await expect(f.locator('#enc')).toBeHidden();
+  await prepareFishingRod(f);
   await coach(f); await f.locator('[data-a=cast]').first().click();
   await run(f, await f.evaluate(() => __bw.FI.task.sql));
   await expect(f.locator('#enc')).toContainText('3 casts left here');

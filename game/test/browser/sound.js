@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const {openPierFishing,prepareFishingRod}=require('./first-day-helper');
 const fs = require('node:fs');
 const path = require('node:path');
 const { screenshot, observeErrors } = require('./flow');
@@ -210,20 +211,40 @@ test('magic remains readable during an actual fight', async ({ page }, info) => 
 
 test('crafting and fishing outcomes and walked room crossings have contextual sounds', async ({ page }) => {
   const f = await fixture(page);
-  const result = await f.evaluate(() => {
-    const random = Math.random, crafts = [], fish = [];
+  const crafts = await f.evaluate(() => {
+    const random = Math.random, crafts = [];
     __bw.S.pages.c1 = 1; __bw.S.mats[1] = 200; __bw.S.sk.smith = __bw.S.sk.alchemy = 80;
     try {
       for (const [id, roll] of [['uncommon', .01], ['tonic', .01], ['tonic', .999]]) {
         __bw.ACT.craft({ id }); document.querySelector('#sql').value = __bw.Q.task.sql;
         Math.random = () => roll; __sounds.length = 0; __bw.ACT.run(); crafts.push(__sounds.map(x => x.name)); Math.random = random; __bw.ACT.qleave();
       }
-      const e = Scene.find(e => e.kind === 'fish' && e.r === 1);
-      for (const roll of [.01, .999]) {
-        __bw.setCE(e); __sounds.length = 0; __bw.ACT.cast({ i: '0' }); const cast = __sounds.map(x => x.name);
-        document.querySelector('#sql').value = __bw.FI.task.sql; Math.random = () => roll; __sounds.length = 0; __bw.ACT.run(); fish.push({ cast, outcome: __sounds.map(x => x.name) }); Math.random = random; __bw.ACT.fileave();
-      }
+      return crafts;
     } finally { Math.random = random; }
+  });
+  const fishing = [];
+  for (const roll of [.01, .999]) {
+    await openPierFishing(f);
+    await prepareFishingRod(f);
+    const dismiss = f.locator('[data-a=coachok]');
+    if(await dismiss.isVisible())await dismiss.click();
+    await f.evaluate(()=>{__sounds.length=0;});
+    await f.locator('#sheet [data-a=cast][data-i="0"]').click();
+    await expect(f.locator('#enc #sql')).toBeVisible();
+    const sql=await f.evaluate(()=>__bw.FI.task.sql);
+    await f.locator('#enc #sql').fill(sql);
+    fishing.push(await f.evaluate(roll=>{
+      const cast=__sounds.map(x=>x.name), random=Math.random;
+      Math.random=()=>roll;
+      try{
+        __sounds.length=0;
+        __bw.ACT.run();
+        return {cast,outcome:__sounds.map(x=>x.name)};
+      }finally{Math.random=random;}
+    },roll));
+    await f.locator('#enc .pk-dock [data-a=fileave]').click();
+  }
+  const result = await f.evaluate(() => {
     Scene.pause();
     const { map } = Scene.debug();
     // Keep live occupancy and collision, but prevent patrols from changing the
@@ -243,14 +264,14 @@ test('crafting and fishing outcomes and walked room crossings have contextual so
         const far = [outside[0] * 2 - door[0], outside[1] * 2 - door[1]];
         if (![far, outside, door, inside].every(open)) continue;
         Scene.load(far, room.r);
-        return { crafts, fish, far, outside, door, inside, roomId: room.plan.id };
+        return { far, outside, door, inside, roomId: room.plan.id };
       }
     }
     throw new Error('No unoccupied wood-floored tavern entrance');
   });
-  expect(result.crafts[0]).toContain('smith'); expect(result.crafts[1]).toContain('alchemy'); expect(result.crafts[2]).toContain('craftFail');
-  for (const fish of result.fish) expect(fish.cast).toContain('fishCast');
-  expect(result.fish[0].outcome).toContain('fishCatch'); expect(result.fish[1].outcome).toContain('fishEmpty');
+  expect(crafts[0]).toContain('smith'); expect(crafts[1]).toContain('alchemy'); expect(crafts[2]).toContain('craftFail');
+  for (const fish of fishing) expect(fish.cast).toContain('fishCast');
+  expect(fishing[0].outcome).toContain('fishCatch'); expect(fishing[1].outcome).toContain('fishEmpty');
   await f.waitForFunction(() => !Scene.debug().map.pending);
   const start = await f.evaluate(id => {
     Scene.debug().draw();

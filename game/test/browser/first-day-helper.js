@@ -3,6 +3,17 @@ const {screenshot,observeErrors}=require('./flow');
 const {walk,liveFight,crossDoor}=require('./dungeon-helper');
 const {drivePath}=require('./movement');
 
+async function openPierFishing(f) {
+  const name=await f.evaluate(()=>{
+    const spot=Scene.find(e=>e.fid==='f1-pier');
+    if(!spot?.castAt)throw Error('The guided pier has no casting stance');
+    Scene.hop(...spot.castAt);
+    return spot.name;
+  });
+  await f.getByRole('button',{name,exact:true}).click();
+  await expect(f.locator('#sheet')).toBeVisible();
+}
+
 async function prepareFishingRod(f) {
   const take=f.locator('#sheet [data-a=reidissue]');
   if(await take.isVisible())await take.click();
@@ -269,4 +280,4 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
 }
 
 
-module.exports={prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer};
+module.exports={openPierFishing,prepareFishingRod,speech,clickWorld,learnMovement,person,query,visit,beginnerFight,roadFarewell,finishGuidedDay,beginnerAnswer};

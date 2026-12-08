@@ -1113,6 +1113,8 @@ test('venues · every fishing ripple is offshore and the guided pier casts from 
     return {x,y};
   },result.pool);
   await frame.locator('#stage').click({position:tap});
+  await expect(frame.locator('#sheet [data-a=reidissue]')).toBeVisible();
+  await require('./first-day-helper').prepareFishingRod(frame);
   await expect(frame.locator('[data-a="cast"]').first()).toBeVisible();
 });
 

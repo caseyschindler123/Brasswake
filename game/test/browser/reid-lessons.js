@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
-const {speech,clickWorld,query,prepareFishingRod}=require('./first-day-helper');
+const {speech,query,prepareFishingRod}=require('./first-day-helper');
 
 test('Reid lessons settle through town contacts and ordinary job controls',async({page},info)=>{
   test.setTimeout(150000);
@@ -25,12 +25,13 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
     const close=f.locator('#sheet').getByRole('button',{name:'Close',exact:true});
     if(await close.isVisible())await close.click();
   };
-  async function contact(kind, fields={}, viaContext=false){
+  async function contact(kind, fields={}){
     await dismiss();
     const target=await f.evaluate(({kind,fields})=>{
       const e=Scene.ents().find(e=>e.kind===kind&&Object.entries(fields).every(([key,value])=>e[key]===value));
       if(!e)throw Error('Missing lesson target '+kind);
-      const {map}=Scene.debug();
+      const {map,interactionDistance}=Scene.debug();
+      const contacts=Scene.ents().filter(other=>other!==e&&other.kind!=='dojo');
       const approaches=[];
       for(let y=e.y-3;y<=e.y+3;y++)for(let x=e.x-3;x<=e.x+3;x++)approaches.push([x,y]);
       const distance=([x,y])=>Math.hypot(x-e.x,y-e.y);
@@ -39,18 +40,16 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
         const i=y*map.w+x;
         if(map.solid[i]||map.occ.has(i)||map.t[i]===4)continue;
         Scene.hop(x,y);
-        if(Scene.farmReach(e))return {at:[e.x,e.y],name:e.name};
+        const reach=interactionDistance(e);
+        if(Number.isFinite(reach)&&!contacts.some(other=>interactionDistance(other)<=reach))return e.name;
       }
       throw Error('No reachable approach for '+kind+' at '+e.x+','+e.y);
     },{kind,fields});
     const context=f.locator('#world-contact');
     await f.waitForFunction(()=>!Scene.traveling());
-    if(viaContext){
-      await expect(context).toHaveAccessibleName(target.name);
-      if(info.project.use.hasTouch)await context.tap();
-      else await context.click();
-    }else if(await context.isVisible()&&await context.getAttribute('aria-label')===target.name)await context.click();
-    else await clickWorld(f,target.at,kind);
+    await expect(context).toHaveAccessibleName(target);
+    if(info.project.use.hasTouch)await context.tap();
+    else await context.click();
   }
   async function submit(){
     await expect(f.locator('#enc #sql')).toBeVisible();
@@ -71,7 +70,7 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   });
   expect(quay.count).toBe(1);
   expect(quay.away).toBeGreaterThan(5);
-  await contact('fieldcat',{lessonRole:'dockcat'},true);
+  await contact('fieldcat',{lessonRole:'dockcat'});
   await expect(f.locator('#sheet')).toContainText('Dock Cat');
   await expect(f.getByRole('img',{name:'Dock Cat illustration'})).toBeVisible();
   await expect(f.getByRole('img',{name:'Common range: Tallyport'})).toBeVisible();
