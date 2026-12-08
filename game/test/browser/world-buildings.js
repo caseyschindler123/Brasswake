@@ -520,28 +520,48 @@ test('a foreign cottage has identical local snow in its placement preview and bu
   test.setTimeout(105000);
   if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page),frame=await surface(page);
-  const lot=await frame.evaluate(()=>{
-    const [cx,cy]=Scene.towns()[7],blueprint=Estates.plan('1-cottage'),{world}=Scene.debug();
+  const {lot,blockedApproach}=await frame.evaluate(()=>{
+    const [cx,cy]=Scene.towns()[7],blueprint=Estates.plan('1-cottage'),{world,movementClear}=Scene.debug();
     const moving=world.ents.filter(e=>e.wander||e.adventurer||e.agg);
-    for(let radius=20;radius<145;radius++)for(let offset=-radius;offset<=radius;offset++){
-      for(const [x,y] of [[cx+offset,cy-radius],[cx+offset,cy+radius],[cx-radius,cy+offset],[cx+radius,cy+offset]]){
-        if(x<3||y<3||x>=world.w-blueprint.w-3||y>=world.h-blueprint.h-3)continue;
-        const index=y*world.w+x;
-        if(world.reg[index]!==7||world.t[index]>1||!world.seen[index]||Geography.inTown(x,y,4))continue;
-        if(moving.some(e=>Math.abs(e.x-x)+Math.abs(e.y-y)<14))continue;
-        const quote=Scene.estateFits({kind:'house',blueprint,x,y});
-        if(quote.why)continue;
-        const gate=Estates.xy(quote.entrance);
-        if(world.occ.has(gate[1]*world.w+gate[0]))continue;
-        __bw.S.gold=(quote.price||0)+20000;
-        (__bw.S.deeds||=[]).push({blueprint:blueprint.id,uid:'snow-proof-cottage'});
-        __bw.save();Scene.warp(...gate);
-        return {x,y,gate};
+    const walkable=([x,y])=>{
+      const index=y*world.w+x;
+      return !!world.seen[index]&&world.t[index]<=1&&!world.solid[index]&&!world.occ.has(index)&&movementClear(x,y,x,y);
+    };
+    // Construction can clear the tree at this approach. The player cannot land there before building.
+    const blocked=Scene.estateFits({kind:'house',blueprint,x:619,y:118});
+    const blockedGate=Estates.xy(blocked.entrance);
+    const [blockedX,blockedY]=blockedGate;
+    const blockedApproach={gate:blockedGate,walkable:walkable(blockedGate),solid:!!world.solid[blockedY*world.w+blockedX],
+      clearable:blocked.objects.some(object=>object.key===blocked.entrance)};
+    function* candidates(){
+      yield [619,119];
+      for(let radius=20;radius<145;radius++)for(let offset=-radius;offset<=radius;offset++){
+        yield [cx+offset,cy-radius];
+        yield [cx+offset,cy+radius];
+        yield [cx-radius,cy+offset];
+        yield [cx+radius,cy+offset];
       }
     }
-    throw Error('No clear cottage site in the Highwatch climate');
+    for(const [x,y] of candidates()){
+      if(x<3||y<3||x>=world.w-blueprint.w-3||y>=world.h-blueprint.h-3)continue;
+      const index=y*world.w+x;
+      if(world.reg[index]!==7||world.t[index]>1||!world.seen[index]||Geography.inTown(x,y,4))continue;
+      if(moving.some(e=>Math.abs(e.x-x)+Math.abs(e.y-y)<14))continue;
+      const quote=Scene.estateFits({kind:'house',blueprint,x,y});
+      if(quote.why)continue;
+      const gate=Estates.xy(quote.entrance);
+      if(!walkable(gate))continue;
+      __bw.S.gold=(quote.price||0)+20000;
+      (__bw.S.deeds||=[]).push({blueprint:blueprint.id,uid:'snow-proof-cottage'});
+      __bw.save();
+      Scene.warp(...gate);
+      return {lot:{x,y,gate},blockedApproach};
+    }
+    throw Error('No clear cottage site with a walkable approach in the Highwatch climate');
   });
+  expect(blockedApproach).toEqual({gate:[621,123],walkable:false,solid:true,clearable:true});
   await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  expect(await at(frame)).toEqual(lot.gate);
   await frame.locator('#nav [data-t=bag]').click();
   const coach=frame.locator('#coach [data-a=coachok]');
   if(await coach.isVisible())await coach.click();
