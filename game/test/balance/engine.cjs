@@ -40,18 +40,21 @@ function section(source, first, next) {
 const g = (a,b) => section(game,a,b);
 const dependencies = { LiveCombat, Techniques, Progression, CharacterLevels, AdvancementRewards, AdvancementOrders, Farm, BattleRules, EquipmentRules,
   CreatureLoot:runtime('creature_loot'), Dungeons:runtime('dungeons'), Deep:runtime('deep'),
-  Backstab:runtime('backstab'), Content, SliceTrials, QueryFeedback:{...QueryFeedback,prepare:noop}, noop, yes, no };
+  Backstab:runtime('backstab'), FieldJournal:runtime('field_journal'), Content, SliceTrials,
+  QueryFeedback:{...QueryFeedback,prepare:noop}, noop, yes, no };
 const controller = new Function('LiveCombat','Techniques','BattleRules',
   read('combat_controller')+'\nreturn CombatController;')(LiveCombat,Techniques,BattleRules);
 
 const createRuntime = new Function('lib','S','rnd','io',[
   '"use strict";',
-  'const {LiveCombat,Techniques,Progression,CharacterLevels,AdvancementRewards,AdvancementOrders,Farm,BattleRules,EquipmentRules,CreatureLoot,Dungeons,Deep,Backstab,Content,SliceTrials,QueryFeedback,noop,yes,no}=lib;',
+  'const {LiveCombat,Techniques,Progression,CharacterLevels,AdvancementRewards,AdvancementOrders,Farm,BattleRules,EquipmentRules,CreatureLoot,Dungeons,Deep,Backstab,FieldJournal,Content,SliceTrials,QueryFeedback,noop,yes,no}=lib;',
   'const {BOSSES,UNIQUES,CIRCLE}=Content; let F=null,DG=null,CE=io.entity,rankedBout=null; const ready=true,Q=null,DU=null;',
   'const now=()=>1+Math.round(io.elapsed()*1000), rid=()=>1+Math.floor(rnd()*2147483647), dayKey=()=>"day-"+Math.floor(now()/86400000);',
   'const Scene=io.scene, DP=io.dungeon, Engine={grade:()=>io.result}, $=()=>({value:"SELECT 1"});',
   'const A={world:0,worlds:[io.world||{}]}, farmState=()=>({time:io.farmTime?.()||0}), sceneUp=false, sceneOwner=null;',
   'const WOUNDS=Backstab.memory(), Sound={sfx:noop}, gid=noop, staleDevice=no, save=noop, toast=noop, renderHud=noop;',
+  // Prepared balance characters fight after the starter guide.
+  'const gOn=no;',
   'const Sneaking={reveal:noop},CONCEAL={};',
   'const activePursuit=()=>!!io.entity, isMain=()=>io.isMain!==false;',
   // The study supplies seeded SQL grades and observes combat, without a household learning ledger.
