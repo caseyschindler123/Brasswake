@@ -15,8 +15,14 @@ const CartographyScreen = (() => {
     let rasterRevision = -1;
     const rasters = new Map();
     const name = r => region(r).name;
-    const catalogue = () => [...scene.cartographyCatalogue(),...(scene.ownedBoatSites?.()||[])].filter(C.isPublicDestination);
+    const boatSites = () => scene.ownedBoatSites?.() || [];
+    const publicCatalogue = (boats = boatSites()) => [...scene.cartographyCatalogue(), ...boats].filter(C.isPublicDestination);
+    function catalogue() {
+      const boats = boatSites();
+      return [...publicCatalogue(boats), ...boats.filter(C.isPersonalBoatDestination)];
+    }
     const destination = id => catalogue().find(site => site.id === id);
+    const publicDestination = id => publicCatalogue().find(site => site.id === id);
     const knownDestination = (id, cart) => {
       const site = destination(id);
       if (site && visible(site, cart)) return site;
@@ -112,7 +118,7 @@ const CartographyScreen = (() => {
       if(site.kind==='personalboat'||site.kind==='boatdock')return !preview||site.r===preview;
       if(site.kind==='service')return !!(state().services&&state().services[site.id])&&(!preview||site.r===preview);
       if (preview) return site.r === preview;
-      if (site.kind === 'hunt' && cart.waypoint?.id === site.id) return true;
+      if (['hunt','sailingsite'].includes(site.kind) && cart.waypoint?.id === site.id) return true;
       const s = state();
       return (site.kind==='stairs'&&!!s.knownEntrances?.[site.r]) || C.ownsMap(cart, site.r) || C.exploredAt(mask, site.x, site.y) ||
         (site.kind === 'poi' && !!(s.poi && s.poi[site.id] || s.known && s.known[site.r])) ||
@@ -247,6 +253,7 @@ const CartographyScreen = (() => {
         const id = esc(site.id);
         const type = siteType(site), label = `<div><b>${esc(site.name)}</b><small>${esc(type)}</small></div>`;
         const attrs = `class="good" data-name="${esc(site.name)}" data-type="${esc(type)}" data-region="${esc(name(site.r))}"`;
+        if (mode === 'atlas' && C.waypointOnly(site)) return `<li ${attrs}>${label}</li>`;
         if (mode === 'atlas') return `<li ${attrs}>${label}<button class="btn sm" data-a="cmapatlastravel" data-id="${id}"${ticketAttr} aria-label="Travel to ${esc(site.name)}">Travel</button></li>`;
         const set = cart.waypoint && cart.waypoint.id === site.id;
         const waypoint = `<button class="btn sm quiet" data-a="${mode==='dungeon'?'cmapdungeonwaypoint':'cmapwaypoint'}" data-id="${id}"${ticketAttr} aria-label="${set ? 'Waypoint set for ' : 'Set waypoint for '}${esc(site.name)}"${set ? ' disabled' : ''}>${set ? 'Waypoint set' : 'Waypoint'}</button>`;
@@ -367,8 +374,8 @@ const CartographyScreen = (() => {
     }
 
     function openChart(record) {
-      const cart = current(), r = record.e.r, sites = catalogue().filter(p => p.r === r);
-      sheet(`<p class="eyebrow">Free consultation</p><h2>${esc(name(r))} wall chart</h2><p>Choose a waypoint to follow on foot or by ferry.</p>${chartImage(r, cart, sites, { preview: r, mode: 'preview', ticket: record.ticket })}<h3>Destinations</h3>${destinationsHTML(sites, cart, 'preview', record.ticket)}<div class="row end"><button class="btn sm quiet" data-a="closesheet">Close</button></div>`);
+      const cart = current(), r = record.e.r, sites = publicCatalogue().filter(p => p.r === r);
+      sheet(`<p class="eyebrow">Free consultation</p><h2>${esc(name(r))} wall chart</h2><p>Choose a waypoint to follow on foot, by ferry, or under sail. The consultation is free and leaves your explored map as it was.</p>${chartImage(r, cart, sites, { preview: r, mode: 'preview', ticket: record.ticket })}<h3>Destinations</h3>${destinationsHTML(sites, cart, 'preview', record.ticket)}<div class="row end"><button class="btn sm quiet" data-a="closesheet">Close</button></div>`);
     }
 
     function chart(e) {
@@ -382,7 +389,7 @@ const CartographyScreen = (() => {
     }
 
     function openAtlas(record, r = 0) {
-      const cart = current(), sites = catalogue().filter(p => p.kind !== 'hunt'), listed = sites.filter(p => p.r === (r || scene.region()));
+      const cart = current(), sites = publicCatalogue().filter(p => p.kind !== 'hunt'), listed = sites.filter(p => p.r === (r || scene.region()));
       sheet(`<p class="eyebrow">${esc(record.h.name)}</p><h2>Grand Atlas of Brasswake</h2>${regionButtons(regions, r, ` data-mode="atlas" data-ticket="${record.ticket}"`)}${chartImage(r, cart, r ? listed : sites, { mode: 'atlas', ticket: record.ticket })}<h3>${esc(name(r || scene.region()))} destinations</h3>${destinationsHTML(listed, cart, 'atlas', record.ticket)}<div class="row end"><button class="btn sm quiet" data-a="closesheet">Close</button></div>`);
     }
 
@@ -602,7 +609,7 @@ const CartographyScreen = (() => {
       const cart = current(), personal = mode === 'map' || mode === 'dungeon';
       const record = !personal && validSession({ticket}, mode === 'atlas' ? 'atlas' : 'chart');
       if (personal ? !mapOpen() : !record) return;
-      const site = floor ? dungeonSites(floor).find(p=>p.id===id) : mode === 'map' ? knownDestination(id, cart) : destination(id);
+      const site = floor ? dungeonSites(floor).find(p=>p.id===id) : mode === 'map' ? knownDestination(id, cart) : publicDestination(id);
       if (!site || (mode === 'preview' && site.r !== record.e.r) || (mode === 'atlas' && !goodAtlas(record))) return;
       const mark = [...frame.querySelectorAll('[data-a=cmapmark]')].find(button => button.dataset.id === id);
       if (!mark) return;
@@ -610,7 +617,7 @@ const CartographyScreen = (() => {
       frame.querySelector('[aria-expanded=true]')?.setAttribute('aria-expanded', 'false');
       mark.setAttribute('aria-expanded', 'true');
       const waypoint = `<button class="btn sm" data-a="cmapmarkwaypoint" data-id="${esc(id)}"${mode === 'preview' ? ` data-ticket="${ticket}"` : ''}${set ? ' disabled' : ''}>${set ? 'Waypoint set' : 'Set waypoint'}</button>`;
-      const travel = mode === 'atlas' && !['personalboat','boatdock','sailingsite'].includes(site.kind) ? `<button class="btn sm" data-a="cmapatlastravel" data-id="${esc(id)}" data-ticket="${ticket}">Travel</button>` : '';
+      const travel = mode === 'atlas' && !C.waypointOnly(site) ? `<button class="btn sm" data-a="cmapatlastravel" data-id="${esc(id)}" data-ticket="${ticket}">Travel</button>` : '';
       const regionButton = site.kind === 'town' && frame.matches(':not(.cmap-region)') && mode !== 'preview'
         ? `<button class="btn sm quiet" data-a="cmapregion" data-r="${site.r}" data-mode="${mode}" data-ticket="${ticket}">Open region</button>` : '';
       popover.innerHTML = `<div><b>${esc(site.name)}</b><small>${esc(siteType(site))}</small></div><button class="cmap-popover-close" data-a="cmapclosemark" aria-label="Close map place">×</button><div class="cmap-popover-actions">${waypoint}${travel}${regionButton}</div>`;
@@ -659,7 +666,7 @@ const CartographyScreen = (() => {
         if (frame.dataset.mode === 'dungeon') return actions.cmapdungeonwaypoint(d);
         if (frame.dataset.mode !== 'atlas') return actions.cmapwaypoint({...d, fromMarker:frame.dataset.mode === 'map'});
         const record = validSession({ticket:frame.dataset.ticket}, 'atlas');
-        const site = destination(d.id);
+        const site = publicDestination(d.id);
         if (!record || !site || !goodAtlas(record)) return;
         current().waypoint = {id:site.id};
         save();
@@ -698,7 +705,7 @@ const CartographyScreen = (() => {
         changePersonalMap();
       },
       cmapwaypoint(d) {
-        const cart = current(), site = d.ticket ? destination(d.id) : knownDestination(d.id, cart);
+        const cart = current(), site = d.ticket ? publicDestination(d.id) : knownDestination(d.id, cart);
         if (!site || blocked()) return;
         if (d.ticket) {
           const record = validSession(d, 'chart');

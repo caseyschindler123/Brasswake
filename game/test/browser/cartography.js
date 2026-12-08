@@ -924,11 +924,21 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
   const errors = observeErrors(page), frame = await adventure(page);
   await standBy(frame, 'cartographer', { r: 1 }, true);
   await expect(frame.locator('#sheet h2')).toHaveText('Cartographer');
-  const before = await frame.evaluate(() => ({ gold: __bw.S.gold, explored: __bw.CMap.snapshot().explored }));
+  const before = await frame.evaluate(() => {
+    const { S, A } = __bw;
+    const hull = {world:A.world,hull:'coastal-skiff',dock:1,x:234,y:931,heading:0,land:[233,931]};
+    S.boats = {serial:42,active:null,fleet:[
+      {...hull,id:41,owner:S.uid},
+      {...hull,id:42,owner:S.uid+'-other-character',x:235,land:[235,932]},
+    ]};
+    return {gold:S.gold,explored:__bw.CMap.snapshot().explored,journal:S.fieldJournal??null};
+  });
   await action(frame, 'cmapchart', '#sheet').click();
   await expect(frame.locator('#sheet h2')).toHaveText('Tallyport wall chart');
   await expect(frame.locator('#sheet .cmap-frame img')).toBeVisible();
+  await expect(frame.locator('#sheet')).toContainText('on foot, by ferry, or under sail');
   await expect(action(frame, 'cmaptravel', '#sheet')).toHaveCount(0);
+  await expect(action(frame, 'cmapatlastravel', '#sheet')).toHaveCount(0);
   const obscured = await frame.locator('#sheet .cmap-destinations li').evaluateAll(rows => rows.flatMap(row => {
     const label = row.querySelector('b'), button = row.querySelector('button').getBoundingClientRect();
     const text = document.createRange();
@@ -938,15 +948,33 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
     return overlaps ? [label.textContent] : [];
   }));
   expect(obscured, 'Waypoint buttons leave destination names readable').toEqual([]);
-  const publicIds = await frame.evaluate(() => Scene.cartographyCatalogue().filter(d => d.r === 1).map(d => d.id));
-  expect(await action(frame, 'cmapwaypoint', '#sheet').evaluateAll(buttons => buttons.map(b => b.dataset.id))).toEqual(publicIds);
+  const originalDestinations = await frame.evaluate(() => Scene.cartographyCatalogue().filter(d => d.r === 1).map(d => d.id));
+  const advertisedSailing = ['boat-dock:1', 'pier-skerry', 'west-tallyport-shelf'];
+  const chartWaypoints = action(frame, 'cmapwaypoint', '#sheet');
+  const listed = await chartWaypoints.evaluateAll(buttons => buttons.map(b => b.dataset.id));
+  expect(listed).toEqual([...originalDestinations, ...advertisedSailing]);
+  const ticket = await chartWaypoints.first().getAttribute('data-ticket');
+  await frame.evaluate(ticket => {
+    for (const id of ['personal-boat:41','personal-boat:42','reed-cove']) __bw.ACT.cmapwaypoint({id,ticket});
+  },ticket);
+  expect(await frame.evaluate(() => __bw.CMap.snapshot().waypoint)).toBeNull();
   await screenshot(page, info, 'cartography-free-shop-chart');
+  await frame.locator('#sheet [data-a=cmapwaypoint][data-id="pier-skerry"]').click();
+  await expect(frame.locator('#sheet')).toBeHidden();
+  expect(await frame.evaluate(() => {
+    const { explored, maps, waypoint } = __bw.CMap.snapshot();
+    return {gold:__bw.S.gold,journal:__bw.S.fieldJournal??null,explored,maps,waypoint};
+  })).toEqual({...before,maps:{},waypoint:{id:'pier-skerry'}});
+
+  await standBy(frame, 'cartographer', { r: 1 }, true);
+  await action(frame, 'cmapchart', '#sheet').click();
   await frame.locator('#sheet [data-a=cmapwaypoint][data-id=stairs1]').click();
   await expect(frame.locator('#sheet')).toBeHidden();
   const active = await frame.evaluate(() => {
     const m = Scene.debug().world, route = Scene.cartographyRoute('stairs1'), guide = __bw.CMap.guide();
     const state = __bw.CMap.snapshot();
     return { gold: __bw.S.gold, explored: state.explored, maps: state.maps, target: state.waypoint,
+      journal: __bw.S.fieldJournal??null,
       dry: route.path.every(([x, y]) => !m.solid[y * m.w + x] && m.t[y * m.w + x] !== 4),
       end: route.path.at(-1), destination: route.target.at, next: route.path[1], guide };
   });
@@ -956,6 +984,9 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
   await nativeStep(frame, active.next);
   expect(await frame.evaluate(() => __bw.CMap.guide().distance)).toBeLessThan(active.guide.distance);
   await screenshot(page, info, 'cartography-ground-waypoint');
+  await openTab(frame, 'map');
+  await expect(frame.locator('#view [data-a=cmapmark][data-id="personal-boat:41"]')).toHaveCount(1);
+  await expect(frame.locator('#view [data-id="personal-boat:42"]')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 

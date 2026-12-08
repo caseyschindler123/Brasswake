@@ -184,6 +184,16 @@ test('only registered public surface kinds are eligible and a regional map works
     assert.equal(Cartography.isPublicDestination({ ...town, ...site }), false, JSON.stringify(site));
     assert.equal(Cartography.canTravel(state, { ...town, ...site }, here), false);
   }
+  for (const kind of ['boatdock', 'sailingsite']) {
+    const site = { ...town, kind };
+    assert.equal(Cartography.isPublicDestination(site), true, kind);
+    assert.equal(Cartography.canTravel(state, site, here), false, kind);
+  }
+  const skiff = { ...town, kind: 'personalboat', id: 'personal-boat:1' };
+  assert.equal(Cartography.isPublicDestination(skiff), false);
+  assert.equal(Cartography.isPersonalBoatDestination(skiff), true);
+  assert.equal(Cartography.isPersonalBoatDestination({ ...skiff, secret: true }), false);
+  assert.equal(Cartography.canTravel(state, skiff, here), false);
   state.maps[2] = true;
   assert.equal(Cartography.canTravel(state, { ...town, id: 'town-2', r: 2 }, here), false);
   for (const context of [{ mode: 'preview' }, { surface: false }, { blocked: true }, { region: 2 }]) {

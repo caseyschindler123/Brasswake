@@ -6,7 +6,7 @@ const Cartography = (() => {
   const groups = cols * rows / 6;
   const digits = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   const regionCount = 8, atlasPrice = 30000;
-  const publicKinds = new Set(['town', 'stairs', 'poi', 'fish', 'ferry', 'service', 'hunt', 'personalboat', 'boatdock', 'sailingsite']);
+  const publicKinds = new Set(['town', 'stairs', 'poi', 'fish', 'ferry', 'service', 'hunt', 'boatdock', 'sailingsite']);
   const own = (value, key) => Object.prototype.hasOwnProperty.call(value, key);
   const inBounds = (x, y) => Number.isFinite(x) && Number.isFinite(y) && x >= 0 && x < width && y >= 0 && y < height;
   const validRegion = r => Number.isInteger(r) && r >= 1 && r <= regionCount;
@@ -117,18 +117,21 @@ const Cartography = (() => {
     return quotation(atlasPrice, canAfford(gold, atlasPrice) ? null : 'gold');
   }
 
-  function isPublicDestination(dest) {
-    return !!(dest && stableId(dest.id) && publicKinds.has(dest.kind) && !dest.secret && validRegion(dest.r) &&
+  function validDestination(dest) {
+    return !!(dest && stableId(dest.id) && !dest.secret && validRegion(dest.r) &&
       Number.isInteger(dest.x) && Number.isInteger(dest.y) && inBounds(dest.x, dest.y));
   }
+  const isPublicDestination = dest => validDestination(dest) && publicKinds.has(dest.kind);
+  const isPersonalBoatDestination = dest => validDestination(dest) && dest.kind === 'personalboat';
+  const waypointOnly = dest => ['hunt','boatdock','sailingsite'].includes(dest.kind);
 
   function canTravel(state, dest, context) {
-    if (!context || context.surface !== true || context.blocked || !isPublicDestination(dest) || ['hunt','personalboat','boatdock','sailingsite'].includes(dest.kind)) return false;
+    if (!context || context.surface !== true || context.blocked || !isPublicDestination(dest) || waypointOnly(dest)) return false;
     if (context.mode === 'regional') return context.region === dest.r && ownsMap(state, dest.r);
     return context.mode === 'atlas' && stableId(context.houseId) && context.houseId === context.installedHouseId && allMaps(state);
   }
 
   return { VERSION, width, height, cellSize, radius, create, createMask, decode, encode, reveal, exploredAt,
-    normalize, normalizeWaypoint, ownsMap, allMaps, price, atlasPrice, quoteMap, quoteAtlas, isPublicDestination, canTravel };
+    normalize, normalizeWaypoint, ownsMap, allMaps, price, atlasPrice, quoteMap, quoteAtlas, isPublicDestination, isPersonalBoatDestination, waypointOnly, canTravel };
 })();
 if (typeof module !== 'undefined') module.exports = Cartography;
