@@ -1,6 +1,6 @@
 # Reid Wagner at the Town nursery
 
-The four optional lessons are integrated locally. The [coordinated project plan](2026-12-08-reid-outdoor-exploration.md) tracks acceptance and publication.
+The four optional lessons shipped with the outdoor update. [Verified release](../RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration)
 
 ## Arrival and return
 
@@ -34,7 +34,7 @@ Reid’s first invitation is optional. “See the cat by the dock? Tap her and t
 1. Agree cross-lane contracts, inspect approved identity register before appearance wiring, and prove the nursery actor, workshop work surface, pier, cat and post-tour Tamsin are reachable without blocking established services.
 2. Implement optional state and native activities. Exercise current v10 fixtures at pre-Odalys, post-Odalys, cast, skipped and completed-tour states, plus reload midway, two characters, two households, import/export, repeated claims, occupied placements, unavailable stock/patch and daily limits. Compare unrelated inventory, wallet, history, guide cursor, parcels and other characters before and after. Assert exact expected mutations and XP deltas against normal profession settlement.
 3. Start fresh at title on 390×720 touch and desktop. Walk from arrival through Odalys, meet Reid, tap the cat, complete all four lessons using visible native controls, type SQL, inspect the results, pause and resume a lesson after reload. Repeat the pier-credit branch from an actual first-day cast. Use public input only for fresh proof. Capture and open the nursery, harvest result, equipped rod and pier result, watered row, workshop success and retained bottle. Record browser, viewport and physical-device limits. Run actual scope selection, selected game checks and diff check. Update topic owner and dated decision log when behavior lands.
-4. Coordinator reviews local evidence and selects integration. Planning and development in this chat carry no permission to push or publish. Release status remains planned.
+4. Coordinator reviews local evidence and selects integration. Publication follows exact-candidate and hosted verification.
 
 ## December 8 implementation checkpoint
 
@@ -42,7 +42,7 @@ The dedicated character tool is stored at S.fishingRod. Use ReidLessons.hasEquip
 
 Keep the measured fieldcat placement in scene_tallyport_layout.js. Guides consumes this same actor and its generation. Drop the parallel placement in the guide lane so only one Dock Cat is present. The cat tap passes the reachable entity to the guide lane's fieldObserved and openGuide functions. Standalone lesson builds show a small illustrated entry using the existing cat sprite. Confirm the integrated journal opens the real free leaf, including after a prior report.
 
-The standalone local build links the shared QA art files into the ignored lane dist. The committed build commands retain their normal behavior. The prepared Tallyport browser scenario changes the starting position for each contact, then uses the public surface to interact and submit SQL. Fresh arrival, unassisted route walking and combined-lane behavior need central end-to-end verification.
+The prepared Tallyport scenario sets initial contact positions and uses ordinary controls to interact and run SQL. The independent native journey used regular arrival, walking, dialogue and SQL with the same character. The coordinated plan records its source builds.
 
 The save bridge captures pre-existing pier evidence once when a character loads, before fishing can update a shared quota. Subsequent lesson credit uses only the actual cast target. The nursery receipt stores the watered row and its resulting care step on the character. The nursery keeper’s care sheet shows the damp row on a subsequent visit, with a link to ordinary nursery jobs. Reid offers a short spoken review of each completed lesson and keeps any other active lesson selected.
 

@@ -307,6 +307,8 @@ Dojo students use the shared painted human attack, recoil and recovery poses. Th
 
 ## Decision log
 
+- 2026-12-08. Outdoor progression remains in the v10 account. Each character owns `reidLessons`, `fishingRod`, `fieldJournal`, `boats` and the active hull reference in that fleet. The world household owns `farm.books` and profession opportunities. Boat position and boarding state restore with the selected character, and legacy fish totals keep unknown locations. [Verified release](RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration)
+
 - 2026-12-08. The separate progression era and household learning history shipped. The public browser check retained five synthetic historical keys and restored the first XP award from the new save. [Verified release](RELEASE_HISTORY.md#level-based-progression-and-illustrated-human-combat)
 
 - 2026-12-07. Use an explicit progression era and new device and cloud namespaces for a fresh start. Keep household property and evidence independent of characters, and settle RPG rewards against the character responsible for a completed outcome. [Runtime and reset design](plans/2026-12-07-progression-runtime-and-reset.md)

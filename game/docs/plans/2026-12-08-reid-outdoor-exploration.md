@@ -1,6 +1,6 @@
 # Reid Wagner, outdoor lessons and coastal exploration
 
-The five workstreams are integrated for local acceptance. [Release history](../RELEASE_HISTORY.md) records verified publication.
+Published December 8, 2026 UTC. This plan is complete. [Verified release](../RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration)
 
 ## What players should be able to do
 
@@ -36,7 +36,7 @@ The approved boat survey found a connected sea and a public shore approach from 
 
 Liberty Cap and Wavy Cap have fictional study effects. The short XP contribution shares the existing study ceiling. The lasting option spends a bound specimen once, requires the established mastery qualifications plus a personal rare-fish landing and SQL study, and unlocks the first Fishing mastery tier only. A failed or ineligible attempt preserves the specimen. Confirm duration, rounding, stacking, persistence and reward value against the actual progression economy.
 
-Five planning owners completed or submitted assessments against source 24aa71f5. The coordinator approved Sol 6.2 development after reviewing and expanding the ecology catalog. The integration base also carries the separately verified Marigold correction and documentation closeout at 8942f3e3. The release remains pending until all the playthrough, exact CI and hosted checks below succeed.
+Five owners planned against `24aa71f5`. The integrated source also carries the separately verified Marigold correction and its closeout at `8942f3e3`.
 
 ## Local acceptance
 

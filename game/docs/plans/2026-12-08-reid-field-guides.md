@@ -1,6 +1,6 @@
 # Reid Wagner’s field guides
 
-The illustrated books, sealed pages and personal discoveries are integrated locally. The [coordinated project plan](2026-12-08-reid-outdoor-exploration.md) tracks acceptance and publication.
+The three guide books, sealed pages and personal discoveries shipped with the outdoor update. [Verified release](../RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration)
 
 ## Books and evidence
 
@@ -42,7 +42,7 @@ Offer one short line at a time. Fill location and direction from actual reachabl
 1. Confirm the lane contracts with coordinator. Check fresh and legacy v10, two characters in two worlds, slot replacement, reload and portable import/export, pre-owned books, old fish names and preservation of unrelated fields. Check 0/4/5 gold, stale purchases, free leaf and diet links with missing ownership.
 2. Wire sightings and landings through normal play. Verify all eight hint sets against actual spawn/water eligibility. Exercise failed/empty casts, junk, treasure, collector purchase, repeated reports and event grants. Compare seeded SQL outcomes, profession progress, XP, goods and skill to the baseline.
 3. Show a reported animal upgraded by sight and a reported fish upgraded by landing. Verify a visible unharvested plant also confirms. Capture before/after maps at 390×720 and 1280×800: two distinct encounters in one cell and one in another produce counts 2 and 1 after reload. Open captures and inspect legend, controls, rare page and keyboard/back behavior. Retain existing 320px layout coverage. Verify integrated boat and lesson routes.
-4. Run actual scope selection (npm run verify -- --defer-ui), selected farm, playability and guide browser suites, save compatibility and git diff --check. Record device limits. Integrated runtime, art review and release checks remain pending.
+4. Run the scope-selected farm, playability, guide and save-compatibility checks. Record device limits.
 
 ## Development checkpoint
 
@@ -50,7 +50,7 @@ Fishing clues match chart targets to a species’ roster grounds through the cla
 
 A character save uses one global landing sequence and one watermark per reusable visible spawn. The current bound is 146 watermarks across the landing sequence, Dock Cat, farm animal catalog, 48 wild crop slots and at most four ecology slots across each of 15 grounds. The catch adapter snapshots historical totals before its first new catch.
 
-Focused journal and v10 checks cover replay, 3,000 earlier catches and sightings, partial v1 data, character and world boundaries, and historical counts without locations. The earlier desktop farm flow passed. The local full scope command stopped at the packed-art check because the sparse lane lacks art tools. Integrated fishing, reachable-route verification and browser captures remain pending.
+Focused journal and v10 checks cover replay, 3,000 earlier catches and sightings, partial v1 data, character and world boundaries, and historical counts without locations. The sparse lane’s scope command stopped at the packed-art check. The combined-build checks below used the integrated assets.
 
 The species illustration is resolved by its canonical catalog key in both report and confirmed states. The entry shows status and its plate before the map. The art audit resolves all 112 ecology plates to existing unique files and all 36 guide creatures to reviewed art or released sprites.
 
@@ -58,6 +58,6 @@ A normal regional surface battle has a 3% chance to leave one sealed field page 
 
 In a local source preview using the QA mirror’s assets, Chromium passed the battle, sealed page pickup, Bag reading, and reload flow on desktop and phone. The 390×720 free Dock Cat journey also passed. A Harbor Sprat plate decoded at 352×352 and displayed at 160 CSS pixels in its phone guide. Each town’s main fishing lead resolved to a reachable named shore contact. Opened captures confirmed the status and plate appear above the map. The preview used development positioning and seeded combat rolls. On combined build c6952aaddb267069d6ed6a5c77261465c967e204, Chromium passed sealed loot and the free Dock Cat journey on desktop and at 390×720. In the phone UI a player bought Fishing Waters, recorded Harbor Sprat, equipped a rod and landed two named catches at the pier through the normal SQL Cast control. The same plate appeared before and after confirmation. The personal map counted two landings at the recorded water location and retained both after reload. Positioning and bite rolls were prepared for reproducibility.
 
-That build exposed a missing Cinderwick fishing clue. The follow-up resolves chart candidates using the same regional-water and quota rules as casting. A browser rerun substituting only those guide functions confirmed all eight shore leads, including Ash Loach at f5-4, and the two optional offshore leads. The Cinderwick follow-up still needs a shared build receipt. Boat fishing itself was outside this proof.
+The local combined preview exposed a missing Cinderwick fishing clue. The integrated resolver matches regional water and quota to the casting rules. A focused follow-up resolved all eight shore leads, including Ash Loach at f5-4, and two eligible offshore leads. The boat plan records the sailing and cast evidence.
 
 The dedicated field booksellers use reachable public tiles with three legal approaches when space permits. This keeps the Tallyport board clear of Tinker and corrects a shared tile with Herder in Cinderwick. The market entry stays available. A 390×720 Chromium check applied the placement change to the verified c6952aadd runtime and opened the eight dedicated sellers and the Tallyport market route with touch input. Test positioning placed the character on public approach tiles.

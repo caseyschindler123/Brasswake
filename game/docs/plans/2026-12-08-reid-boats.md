@@ -1,6 +1,6 @@
 # Personal boats and regional shores
 
-The fleet, ports and regional routes are integrated locally. The [coordinated project plan](2026-12-08-reid-outdoor-exploration.md) tracks acceptance and publication.
+Personal skiffs, their ports and regional routes shipped with the outdoor update. [Verified release](../RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration)
 
 Complex. The surface loader restores players to dry ground, while every open-sea tile is solid for walkers. Applying either rule to a saved pilot would separate the player from their boat. The first milestone is a two-boat round trip on the existing sea before expanding terrain or shops.
 
@@ -51,7 +51,7 @@ The proposed first skerry lies six tiles west of the north pier tip at (238,931)
 
 - Generated surface audit found two or more permanent slips at each seller and one connected sea for the eight primary launches. Purchases at all eight shops and a deliberate second purchase at Tallyport passed through the shop UI using funded test characters.
 - Tallyport keyboard and tap piloting reached the skerry. The skiff held at (234,931), with its landing at (233,931). Walking away, selecting the boat by name on the chart, reboarding and reopening both ashore and afloat kept the same ID and coordinates. A second character in the same world could neither see nor pilot the first character’s fleet. Desktop and 390×720 Chromium captures show the first-pier destination, world chart and skiff controls.
-- The 32 focused core checks passed. The scope selector requires full integrated verification. The production build, physical devices and combined ecology encounters remain open for that verification.
+- The 32 focused core checks passed. The integrated release record covers the full build. Phone captures used browser emulation.
 - All eight new sellers opened their shop when tapped in Chromium. Each uses an existing fisherman outfit. All eight local voyages reached the intended destination and all six destinations with dry faces supported disembarkation. A tap toward the Tallyport pier deck could not move the boat onto the deck.
 - The skiff uses the harbour rowboat art at skiff scale. The skerry uses a native rock, Brackwater’s cove uses reeds, and Haverly has a broad shell beach. Phone captures show the skiff in clear water and the player ashore on the first skerry. Fish labels are hidden while piloting, and a ripple is masked when the hull would cover it.
 - The Haverly-to-Brackwater test drove 387 water tiles and accepted any geometrically valid adjacent dry face. Skiff 1 stayed at (635,1093) beside Brackwater and Skiff 2 stayed at (552,854) at Haverly. Normal v10 reload restored both positions, both chart icons and their separate waypoint actions. The larger painted skiff keeps the rider inside its gunwales and moors stern-first alongside another skiff. Side and diagonal headings, boarding and reboarding passed in Chromium, with 390×720 visual evidence.

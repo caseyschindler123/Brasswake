@@ -4,6 +4,16 @@ Entries run newest first and use UTC dates. A later documentation commit can adv
 
 Each entry records the shipped source, verification and known limits. Earlier releases remain historical. The November 23 reconciliation used existing receipts and Actions runs. Ignored logs and captures supplement these records.
 
+## Reid Wagner, outdoor lessons and coastal exploration
+
+Published December 8, 2026 UTC at `66fdd516c1f1567a266e970bd5fbfb7294b2f2b9`. All 17 applicable jobs passed, including 12 browser jobs. The checked public receipt identified that source. The independently fetched HTML matched SHA-256 `3b7ecf1302eafd17f28a5ab16f193d29dcaacce43638dafbb2532ca106f653df` at `2026-12-08T23:01:13Z`. The deferred game script matched SHA-256 `9d9100e8d32e66014b58c741ac7d74e12953670eee3e4716aecbb8ead3b176b1`. [GitHub Actions run 48155446202](https://github.com/caseyschindler123/Brasswake/actions/runs/48155446202)
+
+- Two fresh guests played from the public title through Tamsin’s cargo lesson and Odalys’s dojo. Desktop Chromium and 390×720 WebKit each reached Reid at the nursery, watered teaching row 2 using SQL, opened the Dock Cat’s illustrated entry, bought two skiffs and sailed one to the skerry. After reloading, each guest kept the same character, the damp row, the cat entry and both original boat IDs at their separate berths. Both completed the journey with zero observed runtime errors by 23:06:25 UTC. All 112 public guide plates and the approved Reid portrait matched their source files by SHA-256.
+
+- Native Chromium play earned the opening and Odalys checkpoints on `9737bd23`, then completed all four lessons with the same character on `9c28358f`. An ordinary reopen on `c6952aad` retained the draught, damp teaching row, equipped rod and personal Harbor Sprat record. The final workshop exercise reads the displayed pattern from `workshop_recipe`. Its verification is separate from the earlier native brew. A controlled trip restored two skiffs and their independent chart waypoints after a 387-tile voyage.
+
+- Illustrated books retain household entitlement and character-specific encounters. The expanded ecology has 56 fish, 24 mushrooms and 32 other harvestables. The generated-world audit checked their habitats. The approved Reid portrait and guide plates were reviewed in game. Phone checks used WebKit emulation. Physical iPhone input and performance remain unverified. After a cold reload, an unpainted chunk can briefly appear green before the skerry and water textures load. The final captures show the settled terrain. Native play sampled species and regions, with the full catalog covered by habitat and availability checks. [Project plan](plans/2026-12-08-reid-outdoor-exploration.md)
+
 ## Marigold timber sides
 
 Published December 8, 2026 UTC at `e5f7edf77d8f6a004ed7c0968ae53855253dc7ba`. All seven applicable quick-publication jobs passed. The public HTML matched SHA-256 `82ec07e28f7f0814f84bd0acda8b14c5514a8bd035f87578a5d8cb0cf44c86ce` and the deferred game script matched `7652b74f9661646af167db30432612995529484ad9b53c1b45b495cb6625c33f`. Independent hosted checks ran at 18:03:37–18:04:56 UTC, with a final identity verification at 18:05:17 UTC. [GitHub Actions run 48124562378](https://github.com/caseyschindler123/Brasswake/actions/runs/48124562378)

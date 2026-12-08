@@ -1,6 +1,6 @@
 # Reid Wagner outdoor ecology
 
-The species catalog and profession rewards are integrated locally. The [coordinated project plan](2026-12-08-reid-outdoor-exploration.md) tracks acceptance and publication.
+The expanded ecology catalog and profession rewards shipped with the outdoor update. [Verified release](../RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration)
 
 ## Regional routes and catalog keys
 
@@ -187,7 +187,7 @@ Wavy Cap study requires an active-world personal wild specimen, an actual rare f
 2. Exercise all 73 legacy waters and compare daily treasure-capable cast capacity, native collector ceiling and expected gold against baseline under movement, reboarding, switching and local midnight. Test 0/20/45/70 Fishing thresholds, revalidation on repeat/settlement, habitat payouts and valid incorrect SQL outcomes. Check the three-fish catch return, separate inspection commission, legacy edible-fish errands, animal offerings, six crop slots and baker settlement.
 3. Play from a fresh character on foot and through the first voyage. Land different common fish in salt and lake water, see and harvest two mushrooms and two plants ashore, then return with different skill-zero island finds. Verify firsthand position and owned art key, old guide purchases, report-before-confirmation, empty cast, already-completed lesson and display-only legacy counts. Other household characters retain distinct confirmations.
 4. Save fixtures cover old v10, character switch, depleted ground, occupied boat, pending attempt, study expiry and completed reward. Compare unrelated wallets, crop jobs, houses, techniques, progression, other characters and inventory before/after. Inspect the normal equip, cast, keyboard, harvest, use and guide screens at 390×720 and desktop. Record device limits. Run scope-selected tests and repeat per-source reachability on the combined world.
-5. Source evidence: scene_b.js demands a reachable cast stance plus connected pool for each named site; the pinned world-travel test enumerates nine sites per region plus the pier. Its walking assertion covers homes and lairs. New route proofs, art mappings, measurements and gameplay checks remain pending until implementation.
+5. The generated scene requires a reachable cast stance and connected pool for each named site. The world-travel coverage enumerates nine sites per region plus the pier. The audits below record habitat reach, catch eligibility and the scope of native play evidence.
 
 ### Source anchors
 

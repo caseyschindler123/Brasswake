@@ -64,7 +64,7 @@ Keep adult proportions near seven heads tall. The body paintings retain eight so
 
 The six outfit families use the same body templates across average, muscular and heavy builds. Preserve cloth, skin, leather, metal and fixed trim as independent materials. On the frontal doll, a primary weapon uses the approved bent elbow fitted to the actual sleeve, a continuous palm and foreground fingers. Its registered hand and the weapon pivot keep the blade upright. Use the [frontal equipped grip](character-assets/measurements/frontal-equipped-grip.md) for all 24 primary items and the [gear register](character-assets/gear.md) for shields, books, orbs and wearable layers.
 
-The 71 named illustrations use their own paintings. Compare the illustration selected for the speaker with the resolved town actor and the original artwork, checking face, age, hair, headwear, skin and visible clothing. Creation and services can use a fitted frontal portrait. World speech selects eligible speakers before drawing a portrait. [Illustrated actors](character-assets/person.md) · [Conversation and portrait selection](../src/game.js)
+Named dialogue illustrations use their own paintings, including Reid Wagner’s nursery portrait. Compare the illustration selected for the speaker with the resolved town actor and the original artwork, checking face, age, hair, headwear, skin and visible clothing. Creation and services can use a fitted frontal portrait. World speech selects eligible speakers before drawing a portrait. [Illustrated actors](character-assets/person.md) · [Conversation and portrait selection](../src/game.js)
 
 ## Shared directional NPCs
 
@@ -349,7 +349,7 @@ Casey requested complete generated paperdoll heads whose hair and beard are pain
 
 ## Decision log
 
-- 2026-12-08. The planned outdoor guide uses a separate painted plate for every named fish, mushroom and forage species, keyed to the same entry across reports and firsthand records. Creature pages retain their matching released encounter art. Reid’s packed portrait follows Casey’s approved likeness and the named-speaker crop in the nursery conversation. [Art evidence](plans/2026-12-08-reid-art.md)
+- 2026-12-08. Outdoor guides resolve species-specific fish, mushroom and forage plates consistently across reports and firsthand records. Creature pages use their matching encounter art. Reid’s nursery dialogue uses Casey’s approved portrait. [Verified release](RELEASE_HISTORY.md#reid-wagner-outdoor-lessons-and-coastal-exploration)
 
 - 2026-12-08. Restore the raised timber sides to the Marigold’s existing deck outline. Sort the solid faces against the actors, lead the rescue rope over the cap, and leave one opening at the docked gangplank. [Verified release](RELEASE_HISTORY.md#marigold-timber-sides)
 

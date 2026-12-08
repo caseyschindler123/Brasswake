@@ -3301,6 +3301,6 @@ The 71 illustrated speaker files on the released branch match the [named portrai
   "fits": [],
   "sources": ["castProfiles", "reidPortraitFile", "portraits"],
   "review": [],
-  "gap": "Casey approved the private likeness on December 8, 2026. The 352 px portrait passed the actual nursery dialogue in 390 × 720 and 1280 × 800 browser captures. Physical phone review and the hosted phone-ledger update are pending."
+  "gap": "Casey approved the private likeness on December 8, 2026. The packed 352 px portrait passed the nursery conversation in 390 × 720 and desktop browser captures. The hosted game portrait matched Casey’s approved private drawing. The separate phone art ledger still displayed revision v29 after its update timed out. The hosted dialogue portrait was inspected in desktop Chromium and 390×720 WebKit emulation."
 }
 ```
