@@ -296,7 +296,7 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   await frame.evaluate(() => { document.querySelector('#npc-visual-evidence').remove(); Scene.guideOff(); Scene.resume(); });
   await screenshot(page, info, 'npc-roaming-town');
 
-  const staff = await frame.evaluate(() => {
+  const approachProof = await frame.evaluateHandle(() => {
     const e = Scene.find(a => a.kind === 'npc' && a.r === 1 && a.i === 0), { map, npcPose } = Scene.debug();
     const initial = npcPose(e).direction;
     const approach = [[1, 0], [-1, 0], [0, -1]].find(([dx, dy]) => {
@@ -305,13 +305,39 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     });
     if (!approach) throw Error('No open direction beside ' + e.name);
     const [dx, dy] = approach;
+    const layer = document.getElementById('npc-nameplates');
+    let observed, observationFrame;
+    function observeNameplate(){
+      const plate = Array.from(layer.children).find(label=>label.getAttribute('aria-label')===e.name);
+      if(plate){
+        const bounds=plate.getBoundingClientRect();
+        const hit=document.elementFromPoint(bounds.x+bounds.width/2,bounds.y+bounds.height/2);
+        if(bounds.width&&bounds.height&&plate.contains(hit)&&Number(getComputedStyle(plate).opacity)>.5){
+          observed=plate.innerText;
+          return;
+        }
+      }
+      observationFrame=requestAnimationFrame(observeNameplate);
+    }
+    // The nameplate can expire while a slow browser is still settling the view.
+    observationFrame=requestAnimationFrame(observeNameplate);
     Scene.hop(e.x + dx, e.y + dy);
-    return { initial, expected: NpcAppearance.direction(dx, dy), name: e.name };
+    return {
+      staff:{initial,expected:NpcAppearance.direction(dx,dy),name:e.name},
+      readNameplate:()=>observed,
+      stop:()=>cancelAnimationFrame(observationFrame)
+    };
   });
-  expect(staff.initial).not.toBe(staff.expected);
-  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  const staff = await approachProof.evaluate(proof=>proof.staff);
+  try{
+    expect(staff.initial).not.toBe(staff.expected);
+    await frame.waitForFunction(()=>Scene.debug().viewSettled);
+    await expect.poll(()=>approachProof.evaluate(proof=>proof.readNameplate())).toContain(staff.name);
+  }finally{
+    await approachProof.evaluate(proof=>proof.stop());
+    await approachProof.dispose();
+  }
   const speaker=frame.getByRole('button',{name:staff.name,exact:true});
-  await expect(speaker.and(frame.locator('.npc-nameplate'))).toBeVisible();
   // Tap Odalys's painted actor. The timed nameplate can move as residents pass.
   const contact=speaker.and(frame.locator('#world-contact'));
   await contact.evaluate((button,name)=>{
