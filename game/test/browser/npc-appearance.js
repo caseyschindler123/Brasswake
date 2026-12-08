@@ -296,7 +296,6 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
   await frame.evaluate(() => { document.querySelector('#npc-visual-evidence').remove(); Scene.guideOff(); Scene.resume(); });
   await screenshot(page, info, 'npc-roaming-town');
 
-  const viewport = await (await frame.frameElement()).boundingBox();
   const staff = await frame.evaluate(() => {
     const e = Scene.find(a => a.kind === 'npc' && a.r === 1 && a.i === 0), { map, npcPose } = Scene.debug();
     const initial = npcPose(e).direction;
@@ -310,31 +309,32 @@ test('directional NPCs walk, differ in appearance, and turn to the player', asyn
     return { initial, expected: NpcAppearance.direction(dx, dy), name: e.name };
   });
   expect(staff.initial).not.toBe(staff.expected);
-  await expect(frame.locator('#world-contact')).toContainText(staff.name);
-  // Nearby nameplates expire and can move every frame as other people pass.
-  // Sample the actual hit target without waiting for its geometry to stabilize.
-  const target = await frame.waitForFunction(name => {
-    const plate = [...document.querySelectorAll('.npc-nameplate')].find(el => el.getAttribute('aria-label') === name);
-    if (!plate) return null;
-    const rect = plate.getBoundingClientRect(), x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
-    if (!plate.contains(document.elementFromPoint(x,y))) return null;
-    window.npcFacingClick = false;
-    plate.addEventListener('click', event => { window.npcFacingClick = event.isTrusted; }, { once:true });
-    return {x,y,camera:{...Scene.debug().cam}};
-  }, staff.name, {timeout:5000});
-  const {x,y,camera} = await target.jsonValue();
-  if(info.project.use.hasTouch)await page.touchscreen.tap(viewport.x+x,viewport.y+y);
-  else await page.mouse.click(viewport.x+x,viewport.y+y);
+  await frame.waitForFunction(()=>Scene.debug().viewSettled);
+  const speaker=frame.getByRole('button',{name:staff.name,exact:true});
+  await expect(speaker.and(frame.locator('.npc-nameplate'))).toBeVisible();
+  // Tap Odalys's painted actor. The timed nameplate can move as residents pass.
+  const contact=speaker.and(frame.locator('#world-contact'));
+  await contact.evaluate((button,name)=>{
+    window.npcFacingClick=null;
+    button.addEventListener('click',event=>{
+      if(button.getAttribute('aria-label')===name){
+        window.npcFacingClick={trusted:event.isTrusted,camera:{...Scene.debug().cam}};
+      }
+    },{capture:true,once:true});
+  },staff.name);
+  if(info.project.use.hasTouch)await contact.tap();
+  else await contact.click();
   const panel=frame.locator('#say .conversation-panel');
   await expect(panel).toContainText(staff.name);
-  expect(await frame.evaluate(()=>window.npcFacingClick)).toBe(true);
+  const hit=await frame.evaluate(()=>window.npcFacingClick);
+  expect(hit).toMatchObject({trusted:true});
   await frame.waitForFunction(()=>__bw.SB && !__bw.SB.typing);
   const bounds=await panel.evaluate(element=>{
     const rect=element.getBoundingClientRect(), stage=element.closest('#stage').getBoundingClientRect();
     return {cam:Scene.debug().cam,bottom:stage.bottom-rect.bottom,left:rect.left-stage.left,right:stage.right-rect.right,
       fits:element.scrollHeight<=element.clientHeight+1};
   });
-  expect(bounds.cam).toEqual(camera);
+  expect(bounds.cam).toEqual(hit.camera);
   expect(bounds.bottom).toBeGreaterThanOrEqual(0);
   expect(bounds.bottom).toBeLessThan(32);
   expect(Math.min(bounds.left,bounds.right)).toBeGreaterThanOrEqual(0);
