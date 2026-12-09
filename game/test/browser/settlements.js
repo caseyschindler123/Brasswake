@@ -2,23 +2,25 @@ const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 
-async function settlement(page) {
+async function settlement(page, {freezeRoaming = true} = {}) {
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
   const frame = page.frames().find(f=>f.url().includes('visual_test=1'));
-  await frame.evaluate(() => {
+  await frame.evaluate(freezeRoaming => {
     Sound.setMu(false);
-    for(const actor of Scene.ents())if(actor.wander){
+    for(const actor of Scene.ents())if(freezeRoaming&&actor.wander){
       actor.wander=0;actor.tx=actor.ty=null;actor.fx=actor.x;actor.fy=actor.y;
     }
-  });
+  },freezeRoaming);
   return frame;
 }
 
-// These narrow aisles need turns between tile centers. The chart still
-// verifies the public street up to each registered door.
+// These narrow aisles need turns between tile centers. In Four Fords and
+// Cinderwick, walk well past the corner before turning left into the aisle.
 const cardRoomAisles = {
   '2:poker': [[-.25,0],[-.25,-.5],[-3,-.5]],
+  '4:poker': [[-.30,0],[-.30,-.60],[-3.2,-.60]],
+  '5:poker': [[-.30,0],[-.30,-.60],[-3.2,-.60]],
   '7:blackjack': [[2.25,0],[2.25,-1.5],[4,-1.5],[4,-1.85]],
 };
 
@@ -90,8 +92,10 @@ async function reachCardRoomDealer(frame, { r, key, routeOffsets }) {
 
 test('settlements · all eight towns connect three independent dealers and an actual stable to their public streets', async ({page}) => {
   test.setTimeout(100000);
-  const errors=observeErrors(page), frame=await settlement(page);
-  const facts = await frame.evaluate(() => {
+  // The production chart treats roaming traffic as temporary. Freezing it
+  // would turn a passing actor into a permanent obstruction in the route graph.
+  const errors=observeErrors(page), frame=await settlement(page,{freezeRoaming:false});
+  const facts = await frame.evaluate(native => {
     const {world:m}=Scene.debug(), {navigator,named,destinations}=m.cartography;
     const steps=[[0,1],[1,0],[0,-1],[-1,0]], result=[];
     for(let r=1;r<=8;r++){
@@ -104,18 +108,19 @@ test('settlements · all eight towns connect three independent dealers and an ac
         const entry=[b.x+d.outside.x,b.y+d.outside.y];
         const facts=roles.map(e=>{
           const approaches=steps.map(([dx,dy])=>[e.x+dx,e.y+dy]);
-          const closed=approaches.filter(([x,y])=>!navigator.route(entry,[x,y],[])?.path.length);
-          return {key:e.station||e.kind,at:[e.x,e.y],reachable:closed.length<approaches.length,
+          const key=e.station||e.kind;
+          const reachable=native.includes(r+':'+key)?null:approaches.some(at=>navigator.route(entry,at,[],4096)?.path.length);
+          return {key,at:[e.x,e.y],reachable,
             occupies:m.occ.get(e.y*m.w+e.x)===e};
         });
         const [cx,cy]=Scene.towns()[r];
-        result.push({r,type,street:!!navigator.route(town,entry,[]),
+        result.push({r,type,street:!!navigator.route(town,entry,[],16384),
           joins:!!b.street.joins, roles:facts, seats:m.ents.filter(e=>e.venueId===b.plan.id&&e.venueSeated).length,
           doors:b.plan.doors.length,w:b.w,h:b.h,legacyId:type==='casino'&&service.id===`service:${r}:casino:${cx+3}:${cy-10}`});
       }
     }
     return result;
-  });
+  },Object.keys(cardRoomAisles));
   expect(facts).toHaveLength(16);
   const nativeApproaches=[];
   for (const f of facts) {

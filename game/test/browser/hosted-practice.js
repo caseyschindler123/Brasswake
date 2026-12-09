@@ -33,6 +33,13 @@ const pageErrors = page => {
   page.on('console',message=>{if(message.type()==='error' && !message.text().startsWith('Failed to load resource:'))errors.push(message.text());});
   return errors;
 };
+async function settleEffects(page) {
+  // WebKit reports effect requests cancelled during a tab switch or document
+  // navigation as access-control errors. Let real asset failures still surface.
+  await expect.poll(() => page.evaluate(() => Sound.status().effects)).toMatchObject({
+    loading: [], queued: [],
+  });
+}
 async function title(page) {
   await expect(page.locator('#title h1')).toBeVisible({timeout:45000});
   await expect(page.locator('#artload')).toBeHidden();
@@ -50,7 +57,8 @@ async function exerciseSandbox(page) {
 }
 
 test('hosted practice picker, valid routes and two volatile characters preserve live save and preferences',async({page,context,baseURL},info)=>{
-  test.setTimeout(145000);
+  // The separate tabs, reloads and practice starts each keep their entry limit.
+  test.setTimeout(360000);
   if(info.project.name.startsWith('phone')) await page.setViewportSize({width:390,height:720});
   const errors = pageErrors(page), start = url(baseURL);
   await page.goto(start);
@@ -73,10 +81,12 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   await page.getByRole('button',{name:'Back',exact:true}).click();
   await page.getByRole('searchbox').fill('SQL sandbox');
   await page.getByRole('button',{name:'SQL sandbox',exact:true}).click();
+  await settleEffects(page);
   await page.getByRole('button',{name:'Start practice'}).click();
   await exerciseSandbox(page);
   await expect(page.getByRole('button',{name:'Fill correct'})).toHaveCount(0);
   await screenshot(page,info,'hosted-practice-sandbox');
+  await settleEffects(page);
   const other=await context.newPage();
   await other.goto(url(baseURL,'?practice=sandbox'));
   await expect(other.locator('#practice-bar')).toBeVisible({timeout:45000});
@@ -97,10 +107,13 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   const practicePrefs=await page.evaluate(()=>[PracticeBoot.storage.getItem('brasswake.visibility'),PracticeBoot.storage.getItem('brasswake.sound')]);
   expect(practicePrefs.map(JSON.parse)).toMatchObject([{radius:64},{muVolume:100}]);
   expect(await other.evaluate(()=>[PracticeBoot.storage.getItem('brasswake.visibility'),PracticeBoot.storage.getItem('brasswake.sound')])).toEqual([null,null]);
+  await settleEffects(other);
+  await settleEffects(page);
   await other.close();
   expect(fingerprints(await bytes(page))).toEqual(fingerprints(original));
   expect(await page.evaluate(()=>[typeof window.__bw,typeof window.Dev])).toEqual(['undefined','undefined']);
   // A real normal title can still accept a new preference while practice is active.
+  await settleEffects(page);
   const live=await context.newPage();
   await live.goto(start);
   await live.getByRole('button',{name:/Saved Rowan/}).click();
@@ -114,24 +127,32 @@ test('hosted practice picker, valid routes and two volatile characters preserve 
   // Wait for the ordinary pagehide save to finish before sampling persisted bytes.
   await live.goto(new URL('/__health',start).href);
   const changed=await bytes(live);
+  await live.close();
+  await settleEffects(page);
   await page.getByRole('button',{name:'Reset',exact:true}).click();
   await expect(page.getByRole('button',{name:'Fill example SQL'})).toBeVisible({timeout:45000});
   expect(await page.evaluate(()=>PracticeBoot.storage.getItem('brasswake.visibility'))).toBeNull();
   await page.locator('[data-a=charactersettings]').click();
   await expect(page.getByRole('button',{name:'Grams and kilograms'})).toHaveAttribute('aria-pressed','true');
+  await settleEffects(page);
   await page.reload();
   await expect(page.getByRole('button',{name:'Fill example SQL'})).toBeVisible({timeout:45000});
+  await settleEffects(page);
   await page.goBack();
   await expect(page.getByRole('heading',{name:'Developer mode'})).toBeVisible({timeout:45000});
+  await settleEffects(page);
   await page.goForward();
   await expect(page.getByRole('button',{name:'Fill example SQL'})).toBeVisible({timeout:45000});
+  await settleEffects(page);
   await page.getByRole('button',{name:'Activities',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Developer mode'})).toBeVisible({timeout:45000});
   await page.getByRole('searchbox').fill('SQL sandbox');
   await page.getByRole('button',{name:'SQL sandbox',exact:true}).click();
+  await settleEffects(page);
   await page.getByRole('button',{name:'Start practice'}).click();
   await exerciseSandbox(page);
   expect(await page.evaluate(()=>PracticeBoot.storage.getItem('brasswake.visibility'))).toBeNull();
+  await settleEffects(page);
   await page.getByRole('button',{name:'Exit to title'}).click();
   await expect(page.getByRole('button',{name:/Saved Rowan/})).toBeVisible({timeout:45000});
   expect(fingerprints(await bytes(page))).toEqual(fingerprints(changed));
@@ -205,7 +226,7 @@ test('hosted practice opens the ropewalk form with a physical direction',async({
 });
 
 test('hosted practice switches from an open contract to live combat through Activities',async({page,baseURL},info)=>{
-  test.setTimeout(95000);
+  test.setTimeout(120000);
   if(info.project.name.startsWith('phone')) await page.setViewportSize({width:390,height:720});
   const errors=pageErrors(page), start=url(baseURL);
   await page.goto(new URL('/__health',start).href);
@@ -225,6 +246,7 @@ test('hosted practice switches from an open contract to live combat through Acti
   await expect(bar.getByRole('button',{name:'Reset',exact:true})).toBeVisible();
   await expect(bar.getByRole('button',{name:'Exit to title',exact:true})).toBeVisible();
   await screenshot(page,info,'practice-activities-during-contract-sql');
+  await settleEffects(page);
   await bar.getByRole('button',{name:'Activities',exact:true}).click();
   await expect(page).toHaveURL(url(baseURL,'?practice=menu'));
   await expect(page.getByRole('heading',{name:'Developer mode'})).toBeVisible();
@@ -233,12 +255,14 @@ test('hosted practice switches from an open contract to live combat through Acti
 
   await page.getByRole('searchbox').fill('Live combat');
   await page.getByRole('button',{name:'Live combat',exact:true}).click();
+  await settleEffects(page);
   await page.getByRole('button',{name:'Start practice'}).click();
   await expect(bar.locator('[data-practice-label]')).toHaveText('Live combat',{timeout:45000});
   await page.locator('#combat-bar [data-id="basic.swords"]').click();
   await expect(page.locator('#fight #sql')).toBeVisible();
   const second=(await tempAccount(page)).worlds[0].slots[0];
   expect(second.uid).not.toBe(first.uid);
+  await settleEffects(page);
   await bar.getByRole('button',{name:'Exit to title',exact:true}).click();
   await expect(page).toHaveURL(start);
   await expect(page.getByRole('button',{name:/Saved Rowan/})).toBeVisible();

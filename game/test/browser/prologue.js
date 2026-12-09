@@ -2,7 +2,7 @@ const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot,waitForWorldRequests}=require('./flow');
-const {nameAboard,shipApproach,walkAshore}=require('./intro-helper');
+const {nameAboard,shipApproach,walkAshore,waitForSavedCharacter}=require('./intro-helper');
 
 for(const permanent of [false,true]){
   test(`creation · artwork ${permanent?'falls back if the detailed portrait is unavailable':'recovers after one interrupted download'}`,async({page})=>{
@@ -40,7 +40,7 @@ test('creation · unavailable preview art leaves the creation controls usable',a
 });
 
 for(const skip of [true,false]){
-  test(`creation · ${skip?'skipped':'guided'} landfall survives a reload during preparation`,async({page})=>{
+  test(`creation · ${skip?'skipped':'guided'} landfall survives a reload during preparation`,async({page},info)=>{
     test.setTimeout(150000);
     const phase=skip?'name':'arrival';
     const slot=page.locator('[data-a=playslot][data-i="0"]');
@@ -53,7 +53,7 @@ for(const skip of [true,false]){
       if(skip)await page.locator('[data-a=skipguide]').click({noWaitAfter:true});
       else{
         await shipApproach(page,'shipExit');
-        await walkAshore(page);
+        await walkAshore(page,info);
       }
     };
     await page.goto('/index.html?visual_test=1');
@@ -120,6 +120,7 @@ test('an old dock checkpoint goes directly to the dojo introduction and route co
   },JSON.parse(JSON.stringify(account)));
   await page.goto('/index.html?visual_test=1');
   await page.locator('[data-a=playslot][data-i="0"]').click();
+  await waitForSavedCharacter(page);
   await expect(page.locator('#say')).toContainText('Odalys Brine');
   expect(await page.evaluate(()=>[__bw.S.gd,__bw.S.tut,Scene.inShip()])).toEqual([3,0,false]);
   expect(await page.evaluate(()=>__bw.HOST.dojoGuide())).toBeNull();
@@ -408,12 +409,13 @@ test('boat checkpoints resume and character switching keeps ship coordinates out
   await page.locator('[data-a=boatnext]').click();await page.locator('[data-a=boatnext]').click();await page.locator('[data-a=boatnext]').click();await page.waitForTimeout(4000);
   await shipApproach(page,'shipPerson');const deck=await page.evaluate(()=>Scene.pos());await reopen('walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);
   await require('./intro-helper').returnToCharacters(page);await page.locator('[data-a=newslot]').first().click();await chooseCreationAppearance(page,'Supporting',"crafter");await page.locator('[data-a=begin]').click();
-  await expect(page.locator('#title')).toBeHidden();
+  await waitForSavedCharacter(page);
   expect(await page.evaluate(()=>Scene.inShip())).toBe(false);expect(await page.evaluate(()=>__bw.S.pos===null||__bw.S.pos[0]>18)).toBe(true);
   expect(await page.evaluate(()=>__bw.S.app.build)).toBe(0);
   await page.locator('#nav [data-t=hero]').click();const coach=page.locator('[data-a=coachok]');if(await coach.isVisible())await coach.click();await page.locator('[data-a=charactersettings]').click();await page.locator('[data-a=reset]').click();await require('./intro-helper').settleTitle(page);await page.locator('[data-a=playslot][data-i="0"]').click();
   await expect(page.locator('#onboard')).toBeVisible();
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','walk');expect(await page.evaluate(()=>Scene.pos())).toEqual(deck);expect(await page.evaluate(()=>__bw.S.pos)).toBe(null);await expect(page.locator('#toast')).toBeEmpty();
-  if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();await page.getByRole('button',{name:'Still a bit shaky.'}).click();await page.locator('[data-a=boatnext]').click();await require('./intro-helper').orientAboard(page,info,screenshot,reopen);await reopen('arrival');await shipApproach(page,'shipExit');await walkAshore(page);
+  if(info.project.use.hasTouch)await page.locator('#world-contact').tap();else await page.locator('#world-contact').click();await page.getByRole('button',{name:'Still a bit shaky.'}).click();await page.locator('[data-a=boatnext]').click();await require('./intro-helper').orientAboard(page,info,screenshot,reopen);await reopen('arrival');await shipApproach(page,'shipExit');await walkAshore(page,info);
+  await waitForSavedCharacter(page);
   await expect(page.locator('#onboard')).toBeHidden();await expect.poll(()=>page.evaluate(()=>({done:__bw.S.prologue.phase,gd:__bw.S.gd,ship:Scene.inShip()}))).toEqual({done:'done',gd:3,ship:false});await screenshot(page,info,'resumed-arrival-ashore');expect(errors).toEqual([]);
 });

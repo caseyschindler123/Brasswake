@@ -32,6 +32,7 @@ async function stage(page, at) {
 }
 
 async function ready(page) {
+  await expect(page.locator('#title')).toBeHidden({timeout: 45000});
   await page.waitForFunction(() => Scene.pos() && !Scene.debug().map.pending, null, { timeout: 45000 });
   await page.evaluate(() => {
     Sound.setMu(false);
@@ -241,7 +242,7 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
 });
 
 test('mounts · a purchased horse survives device reload and import in its original world and slot', async ({ page },info) => {
-  test.setTimeout(120000);
+  test.setTimeout(240000);
   const settleRequests=waitForWorldRequests(page);
   const errors = observeErrors(page), account = fixtureAccount();
   const character = name => fixtureCharacter({

@@ -290,16 +290,28 @@ async function finishGuidedDay(f,info,stats,fish=false,study=false){
   await visit(f,'banker',stats,{r:1});await speech(f,'[data-a=bankopen]');{const bankCoach=f.locator('[data-a=coachok]');if(await bankCoach.isVisible())await bankCoach.click();}await f.locator('[data-a=bdep]').click();await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(10);await expect(f.locator('#sheet')).toBeVisible();await f.locator('.sheet-x').click();await speech(f);
   await visit(f,'lookout',stats);await speech(f);await screenshot(f,info,'harbour-tower-and-road');
   if(fish){
-    const pier=await f.evaluate(()=>Scene.find(e=>e.fid==='f1-pier').castAt);await walk(f,pier,stats,true);await speech(f);
-    await expect.poll(()=>f.evaluate(()=>{const e=Scene.guideEnt(),p=Scene.pos();return !!e&&Math.hypot(e.fx-p[0],e.fy-p[1])<4;})).toBe(true);
+    await expect.poll(()=>f.evaluate(()=>__bw.S.gd)).toBe(11);
+    const pier=await f.evaluate(()=>{
+      const spot=Scene.sites().find(site=>site.id==='f1-pier');
+      return {x:spot.x,y:spot.y,stance:spot.castAt};
+    });
+    await walk(f,pier.stance,stats,false);
+    await speech(f);
     if(!await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))){
       await visit(f,'guide',stats);
-      if(await f.locator('#say [data-a=reidissue]').count())await speech(f,'[data-a=reidissue]');
-      if(await f.locator('#say [data-a=reidequip]').count())await speech(f,'[data-a=reidequip]');
-      await speech(f);
-      expect(await f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
+      if(!await f.evaluate(()=>ReidLessons.ownsRod(__bw.S))){
+        await speech(f,'#say [data-a=reidissue]');
+        await expect.poll(()=>f.evaluate(()=>ReidLessons.ownsRod(__bw.S))).toBe(true);
+      }
+      await speech(f,'#say [data-a=reidequip]');
+      await expect.poll(()=>f.evaluate(()=>ReidLessons.hasEquippedRod(__bw.S))).toBe(true);
     }
-    await openPierFishing(f);
+    await speech(f);
+    await walk(f,pier.stance,stats,false);
+    await expect.poll(()=>f.evaluate(()=>Scene.pos())).toEqual(pier.stance);
+    await expect.poll(()=>f.evaluate(({x,y})=>!!Scene.fishingInspectableAt(x,y),pier)).toBe(true);
+    await holdFishingWater(f,pier);
+    await f.getByRole('button',{name:'SQL practice and salvage',exact:true}).click();
     const cast=f.locator('[data-a=cast][data-i="0"]');
     await cast.click();
     await query(f,beginnerAnswer(await f.locator('.fi-ask > p:not(.cap2)').innerText()));stats.queries++;

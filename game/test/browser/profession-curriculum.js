@@ -3,6 +3,7 @@ const {writeFile} = require('node:fs/promises');
 const {fixtureAccount, fixtureCharacter} = require('./progression-fixture');
 const {observeErrors, screenshot} = require('./flow');
 const {clickWorld, speech} = require('./first-day-helper');
+const {waitForSavedCharacter} = require('./intro-helper');
 const {walk} = require('./dungeon-helper');
 const coverage = require('../fixtures/profession-curriculum/coverage.json');
 
@@ -35,10 +36,12 @@ function household() {
 
 async function play(page, slot, uid) {
   await page.locator('#title [data-a=playslot][data-i="' + slot + '"]').click();
-  await expect.poll(() => page.evaluate(() => __bw.S?.uid)).toBe(uid);
-  await expect(page.locator('#title')).toBeHidden();
-  await page.waitForFunction(() => Scene.pos() && !Scene.debug().map.pending &&
-    !!Engine.runRead('SELECT 1').rows?.length);
+  await waitForSavedCharacter(page);
+  const ready = await page.evaluate(() => ({
+    uid: __bw.S?.uid,
+    playable: !!(Scene.pos() && !Scene.debug().map.pending && Engine.runRead('SELECT 1').rows?.length),
+  }));
+  expect(ready).toEqual({uid, playable: true});
 }
 
 async function boot(page) {
@@ -190,7 +193,7 @@ test('profession curriculum · Tallyport customer counter offers all trades with
     expect(task, profession).toMatchObject({mode: 'ordinary', profession, concept: 'transaction', circle: 8,
       kind: 'dml', route: 'customer-service', owner: uids[0], world: 0});
     expect(await page.evaluate(() => Scene.region())).toBe(1);
-    await expect(encounter(page).locator('.ask')).toContainText('practice copy');
+    await expect(encounter(page).locator('.ask')).toContainText(/(?:practice|disposable) copy/);
     await expect(encounter(page).locator('[data-lesson-example], .first-technique')).toHaveCount(0);
     expect((await history(page, 'transaction')).introduced).toBe(false);
     evidence.push({profession, datasetKey: task.datasetKey, host: contact.id || contact.kind + ':' + contact.at.join(','), route: task.route});

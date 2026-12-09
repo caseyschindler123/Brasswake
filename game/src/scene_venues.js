@@ -683,18 +683,20 @@
       const tile=(plan,x,y)=>plan.tiles[(y-b.y)*b.w+x-b.x];
       const open=(x,y)=>tile(b.plan,x,y)===Buildings.FLOOR&&tile(upper,x,y)===Buildings.FLOOR&&
         chartOpen(m,x,y)&&!m.doorApproaches.has(y*m.w+x);
+      const clearFlight=(x,y)=>[y-1,y+1].every(yy=>regionalGradeClear(m,x,y,x,yy));
       const well=v.type==='dojo'?{left:b.x+4,right:b.x+8,top:b.y+3,bottom:b.y+5}:null;
       const inWell=(x,y)=>well&&x>=well.left&&x<well.right&&y>=well.top&&y<well.bottom;
       const fits=[],openRuns=[];
       for(let y=b.y+2;y<b.y+b.h-2;y++)for(let x=b.x+1;x<b.x+b.w-1;x++){
         if(v.type==='casino'&&x!==old.x)continue;
-        if(!open(x,y)||!venueReach(m,b,y*m.w+x).has((y+v.floor)*m.w+x))continue;
+        if(!open(x,y)||!clearFlight(x,y)||!venueReach(m,b,y*m.w+x).has((y+v.floor)*m.w+x))continue;
         if([y-1,y,y+1].every(yy=>open(x,yy)&&!inWell(x,yy)))
           openRuns.push({x,y,cost:Math.abs(x-old.x)+Math.abs(y-old.y)});
         for(const side of [1,-1]){
           if(![y-1,y,y+1].every(yy=>tile(b.plan,x+side,yy)===Buildings.WALL&&
             tile(upper,x+side,yy)===Buildings.WALL&&open(x,yy)&&!inWell(x,yy)))continue;
-          const wide=v.type!=='casino'&&[y-1,y,y+1].every(yy=>open(x-side,yy)&&!inWell(x-side,yy));
+          const wide=v.type!=='casino'&&clearFlight(x-side,y)&&
+            [y-1,y,y+1].every(yy=>open(x-side,yy)&&!inWell(x-side,yy));
           if(v.type==='casino'&&y<old.y-1)continue;
           const cost=Math.abs(x-old.x)+Math.abs(y-old.y);
           fits.push({x,y,side,wide,cost});
