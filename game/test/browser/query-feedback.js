@@ -112,7 +112,12 @@ for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query fe
   } else if (scenario === 'partial' || scenario === 'extra') {
     wrong = correct.replace(/\bLIMIT\s+(\d+)$/i, (_, n) => 'LIMIT ' + (Number(n) + (scenario === 'extra' ? 1 : -1)));
     expect(await f.evaluate(sql => Engine.grade(__bw.F.task, sql).why, wrong)).toBe('rowcount');
-  } else wrong = correct.replace(/^SELECT/, 'SELEC');
+  } else {
+    // Keep the read-only prefix valid so SQLite can locate the misspelled keyword.
+    wrong = correct.replace(/\bORDER\s+BY\b/i, 'ORDER SELEC');
+    expect(wrong).not.toBe(correct);
+    expect(await f.evaluate(sql => Engine.grade(__bw.F.task, sql).err, wrong)).toMatch(/Near "SELEC": syntax error/);
+  }
   const before = scenario === 'syntax' && await resources(f);
   const question = f.locator('#fight .battle-question');
   if (scenario === 'syntax') {
@@ -136,8 +141,8 @@ for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query fe
   await expect(f.locator('.query-pair:visible')).toBeVisible();
   expect(await f.evaluate(() => __bw.F.comparison.yours)).toBe(wrong);
   await expect(f.locator('.query-yours:visible')).toContainText(scenario === 'syntax' ? 'SELEC' : wrong);
-  await expect(f.locator('.query-pair mark')).not.toHaveCount(0);
   if (scenario === 'syntax') {
+    await expect(f.locator('.query-yours mark')).toHaveText('SELEC');
     expect(before.round).toBe(0);
     expect(await resources(f)).toEqual(before);
     expect(await f.evaluate(() => __bw.F.comparison.solution)).toBeUndefined();
@@ -157,6 +162,7 @@ for (const scenario of ['sorting', 'partial', 'extra', 'syntax']) test(`query fe
     await submit(f, correct); await settled(f);await details(f);
     await expect(f.locator('.query-power')).toContainText('100% power');
   } else {
+    await expect(f.locator('.query-pair mark')).not.toHaveCount(0);
     await expect(f.locator('.query-solution b')).toHaveText('Corrected query');
     expect(await f.evaluate(() => Engine.check(__bw.F.task, __bw.F.comparison.solution).ok)).toBe(true);
     // Feedback is present during the ordinary-speed animation, without an acknowledgement.

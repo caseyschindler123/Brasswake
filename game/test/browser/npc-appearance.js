@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
+const { speech } = require('./first-day-helper');
 
 async function scene(page, name) {
   await page.goto('/__visual?scene=' + name);
@@ -409,21 +410,50 @@ test('named dialogue and story portraits follow the person across legacy picture
   await expect(callaPortrait).toHaveAttribute('src','art/p/named/calla-vane.webp');
   await expect.poll(()=>callaPortrait.evaluate(img=>img.naturalWidth)).toBe(352);
   await frame.evaluate(()=>__bw.ACT.closesheet());
-  await frame.evaluate(()=>__bw.ACT.letter());
+  await frame.evaluate(()=>{
+    __bw.S.seen['intro.practice']=1;
+    const odalys=Scene.find(e=>e.kind==='npc'&&e.r===1&&e.i===0);
+    __bw.HOST.interact(odalys);
+  });
+  await speech(frame, '#say [data-a=letter]');
+  const next=frame.locator('[data-a=sbeat]');
+  await expect(next).toBeVisible();
   await expect(frame.locator('.tt-pt')).toHaveCount(0);
-  await frame.evaluate(()=>__bw.ACT.sbeat());
+  await next.click();
+  await expect(frame.locator('.tt-pt')).toHaveCount(0);
+  await next.click();
   await expect(frame.locator('.tt-pt')).toHaveAttribute('src','art/p/named/ilva-thorne.webp');
+  await expect.poll(()=>frame.locator('.tt-pt').evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
 });
 
+// Keep the existing case name for exact CI repair probes.
 test('human examiner cards show their illustrations and retain the Grand Audit entry requirement',async({page})=>{
   const frame=await scene(page,'tallyport');
   for(const [region,slug] of [[1,'varrick-stone'],[8,'the-council']]){
-    await frame.evaluate(r=>__bw.HOST.interact(Scene.debug().world.ents.find(e=>e.kind==='boss'&&e.r===r)),region);
+    await frame.evaluate(r=>{
+      const examiner=Scene.debug().world.ents.find(e=>e.kind==='boss'&&e.r===r);
+      if(r===1){
+        const map=Scene.debug().map;
+        const adjacent=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[examiner.x+dx,examiner.y+dy])
+          .find(([x,y])=>!map.solid[y*map.w+x]&&!map.occ.has(y*map.w+x));
+        if(!adjacent)throw Error('No clear approach to the Tallyport Examiner');
+        Scene.warp(...adjacent);
+      }
+      __bw.HOST.interact(examiner);
+    },region);
+    if(region===1){
+      await speech(frame, '#say [data-a=sponsoraccept]');
+      await speech(frame, '#say [data-a=talk]');
+    }
     const card=frame.locator('#enc.bcard');
     const art=card.locator('.card-port');
     await expect(art).toHaveAttribute('src','art/p/examiners/'+slug+'.webp');
     await expect.poll(()=>art.evaluate(img=>img.naturalWidth)).toBe(512);
-    if(region===8)await expect(card.locator('[data-a=start]')).toBeDisabled();
+    const start=card.getByRole('button', {name:'Stand the examination', exact:true});
+    if(region===8){
+      await expect(start).toBeDisabled();
+      await expect(card).toContainText('the other seven marks');
+    }else await expect(start).toBeEnabled();
     await card.locator('[data-a=cardno]').click();
   }
 });
