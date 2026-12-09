@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot } = require('./flow');
+const { speech } = require('./first-day-helper');
 
 const action = (f, a, attrs = '') => f.locator(`[data-a="${a}"]${attrs}`);
 async function fixture(page, path = 'warrior', forced = false, blockedFirst = false, template = 'b101') {
@@ -357,9 +358,13 @@ test('battle risk · ignoring Examiner attacks causes death with the existing re
     if (!at) throw Error('No clear approach to the Examiner');
     Scene.warp(...at);
     window.battleRiskTarget = e;
-    __bw.setCE(e);
-    __bw.START.boss();
+    __bw.HOST.interact(e);
   });
+  await speech(f, '#say [data-a=sponsoraccept]');
+  await speech(f, '#say [data-a=talk]');
+  const examination = f.getByRole('button', { name: 'Stand the examination', exact: true });
+  await expect(examination).toBeEnabled();
+  await examination.click();
   await trackEnemyBlows(f, .99);
   await begin(f);
   expect(await f.evaluate(() => ({ noHint: __bw.F.noHint, kind: __bw.F.kind, hp: __bw.S.hp })))

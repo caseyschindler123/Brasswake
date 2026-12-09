@@ -1489,12 +1489,13 @@
     }
     return cells;
   }
-  function stampRock(m,cells,newSolids){
+  function stampRock(m,cells,newSolids,paintedSolids){
     let stamped=false;
     for(const i of cells){
       if(m.keep[i]||m.solid[i])continue;
       m.solid[i]=1;
       newSolids?.add(i);
+      paintedSolids?.add(i);
       stamped=true;
     }
     return stamped;
@@ -1516,7 +1517,7 @@
     }
     return groups;
   }
-  function fitRockHeights(m,mountains,newSolids,fixedRocks,reserved){
+  function fitRockHeights(m,mountains,newSolids,fixedRocks,reserved,paintedSolids){
     if(!mountains.length)return;
     const fixed=m.solid.slice(),owners=new Uint8Array(m.solid.length);
     // Preserve collision from buildings, water and the original, unscaled scenery.
@@ -1550,12 +1551,36 @@
         }
         for(const i of removed)owners[i]--;
         for(const i of added)owners[i]++;
+        for(const i of opened)paintedSolids.delete(i);
+        for(const i of closed)paintedSolids.add(i);
         rock.cells=cells;
         if(rock.range)rock.art.h=height;
         else rock.art.raisedHeight=height;
         break;
       }
     }
+  }
+
+  function clearProtectedRockOverlaps(m,rocks,paintedSolids,reserved){
+    const props=new Set(m.props),removed=new Set(),kept=new Set();
+    const protectedCell=i=>m.t[i]===4||protectedRockCell(m,i,reserved);
+    const visible=rocks.filter(rock=>{
+      const height=rock.range?rock.art.h:rock.art.raisedHeight??rock.height;
+      const blocked=(!rock.range&&!props.has(rock.art))||
+        rockSilhouette(m,rock,height,true).some(protectedCell);
+      if(blocked){removed.add(rock.art);return false;}
+      for(const i of rock.cells)kept.add(i);
+      if(rock.anchor!=null)kept.add(rock.anchor);
+      return true;
+    });
+    if(removed.size){
+      // An invalid painting must release its own collision. Other rock
+      // silhouettes and protected terrain or structures retain theirs.
+      for(const i of paintedSolids)if(!kept.has(i)&&!protectedCell(i))m.solid[i]=0;
+      m.props=m.props.filter(art=>!removed.has(art));
+      m.ranges=m.ranges.filter(art=>!removed.has(art));
+    }
+    return visible;
   }
 
   function expandedCampPlan(id,base) {
@@ -1602,7 +1627,8 @@
     const open=(x,y,r)=>{
       if(x<1||y<1||x>=m.w-1||y>=m.h-1)return false;
       const i=index(x,y);
-      return (r===2||r===5?Geography.landmass(x,y)===r:Geography.landmass(x,y)===1)&&reachable[i]&&!m.solid[i]&&!m.keep[i]&&!road(m.t[i])&&!m.occ.has(i);
+      return m.reg[i]===r&&Geography.landmass(x,y)===(r===2||r===5?r:1)&&
+        reachable[i]&&!m.solid[i]&&!m.keep[i]&&!road(m.t[i])&&!m.occ.has(i);
     };
     const around=[[0,1],[0,-1],[1,0],[-1,0],[1,1],[1,-1],[-1,1],[-1,-1]];
     for(const camp of camps){
@@ -2044,7 +2070,8 @@
     venueSetup(m);
     // Open flat rock after site placement. Raised art stamps its measured silhouette.
     for(let i=0;i<n;i++)if(m.t[i]===9&&!m.keep[i])m.solid[i]=0;
-    const mountains=[],stationaryRocks=[],mountainSolids=new Set(),fixedRocks=new Set(),rockReserved=rockReservedCells(m);
+    const mountains=[],stationaryRocks=[],mountainSolids=new Set(),fixedRocks=new Set(),paintedSolids=new Set();
+    const rockReserved=rockReservedCells(m);
     // Keep separate rocky paintings from overlapping at their original packed size.
     let cov = null; m.ranges = [];
     if (AD && AD.ranges) { const RG = AD.ranges, hasR = k => !!RG[k]; cov = new Uint8Array(n);
@@ -2061,7 +2088,7 @@
           if(rockSilhouette(m,rock,hh,true).some(i=>protectedRockCell(m,i,rockReserved)))continue;
           for (let yy = y; yy < y + d; yy++) for (let xx = x; xx < x + w; xx++) cov[ix(xx, yy)] = 1;
           rock.cells=rockSilhouette(m,rock,hh);
-          stampRock(m,rock.cells,mountainSolids);
+          stampRock(m,rock.cells,mountainSolids,paintedSolids);
           mountains.push(rock);
           m.ranges.push(range);
         }
@@ -2079,7 +2106,13 @@
           const cells=profile?rockSilhouette(m,shape,height):[];
           if(profile&&rockSilhouette(m,shape,height,true).some(i=>protectedRockCell(m,i,rockReserved)))return;
           const grows=TALL_SCENERY.test(k);
-          if(!stampRock(m,cells,grows?mountainSolids:undefined)){m.solid[i]=1;fixedRocks.add(i);}
+          if(!stampRock(m,cells,grows?mountainSolids:undefined,paintedSolids)){
+            if(profile){
+              shape.anchor=i;
+              if(!m.solid[i])paintedSolids.add(i);
+            }
+            m.solid[i]=1;fixedRocks.add(i);
+          }
           if(grows)mountains.push({...shape,cells});
           else if(profile)stationaryRocks.push({...shape,cells});
           if(!grows)for(const at of cells)fixedRocks.add(at);
@@ -2143,26 +2176,33 @@
     yield 0.6;
     if(new URLSearchParams(location.search).get('rock_audit')==='1')
       m.rockBefore={solid:m.solid.slice(),seen:worldReach(m)};
-    fitRockHeights(m,mountains,mountainSolids,fixedRocks,rockReserved);
-    for(const rock of [...mountains,...stationaryRocks])stampRock(m,rock.cells);
-    if(m.rockBefore){
-      const counts={surfaces:0,collisionGaps:0,obstructions:0,bridges:0};
-      for(const rock of [...mountains,...stationaryRocks]){
-        const height=rock.range?rock.art.h:rock.art.raisedHeight??rock.height;
-        counts.surfaces++;
-        counts.collisionGaps+=rockSilhouette(m,rock,height).filter(i=>!m.solid[i]).length;
-        for(const i of rockSilhouette(m,rock,height,true)){
-          if(protectedRockCell(m,i,rockReserved))counts.obstructions++;
-          if(m.t[i]===6)counts.bridges++;
-        }
-      }
-      m.rockAudit={...counts,solid:m.solid.slice(),seen:worldReach(m)};
-    }
+    fitRockHeights(m,mountains,mountainSolids,fixedRocks,rockReserved,paintedSolids);
+    const rocks=[...mountains,...stationaryRocks];
+    for(const rock of rocks)stampRock(m,rock.cells,undefined,paintedSolids);
+    const fittedRock=m.rockBefore?{solid:m.solid.slice(),seen:worldReach(m)}:null;
     yield 0.64;
     placeWildernessCamps(m,mountains.length?chartReachable(m):reachable);
     yield 0.67;
     regionalTownSetup(m);
     fitRegionalTravelRoads(m);
+    // Preserve the established camp surveys and road fitting before removing scenery that overlaps them.
+    const visibleRocks=clearProtectedRockOverlaps(m,rocks,paintedSolids,rockReserved);
+    if(fittedRock){
+      const counts={surfaces:0,collisionGaps:0,obstructions:0,bridges:0};
+      const rangeCells=new Set();
+      for(const rock of visibleRocks){
+        const height=rock.range?rock.art.h:rock.art.raisedHeight??rock.height;
+        const footprint=rockSilhouette(m,rock,height);
+        counts.surfaces++;
+        counts.collisionGaps+=footprint.filter(i=>!m.solid[i]).length;
+        if(rock.range)for(const i of footprint)rangeCells.add(i);
+        for(const i of rockSilhouette(m,rock,height,true)){
+          if(protectedRockCell(m,i,rockReserved))counts.obstructions++;
+          if(m.t[i]===6)counts.bridges++;
+        }
+      }
+      m.rockAudit={...counts,rangeCells,...fittedRock};
+    }
     yield 0.72;
     const fittedReachable=chartReachable(m);
     fitTownNpcApproaches(m,fittedReachable);

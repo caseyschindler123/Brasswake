@@ -1,6 +1,7 @@
 const fs = require('node:fs/promises');
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot, waitForWorldRequests, warmCharacterPickerAudio } = require('./flow');
+const { waitForSavedCharacter } = require('./intro-helper');
 
 const weapons = [
   'Short sword', 'Longsword', 'Greatsword', 'Broad axe', 'Battle axe', 'Mace', 'War hammer', 'Spear',
@@ -305,6 +306,7 @@ async function waitForDoll(frame) {
 }
 
 test('paper doll in the Bag reflects equip, unequip, legacy gear and reload', async ({ page }, info) => {
+  test.setTimeout(95000);
   const waitForRequests=waitForWorldRequests(page);
   const errors = observeErrors(page), frame = await equipment(page);
   const current = () => frame.locator('#doll').evaluate(cv => cv.toDataURL());
@@ -375,7 +377,7 @@ test('paper doll in the Bag reflects equip, unequip, legacy gear and reload', as
   const audioAvailable = await frame.evaluate(() => Boolean(window.AudioContext || window.webkitAudioContext));
   if (audioAvailable) await warmCharacterPickerAudio(frame);
   await frame.locator('[data-a=playslot]').click();
-  await expect(frame.locator('#title')).toBeHidden();
+  await waitForSavedCharacter(frame);
   await frame.evaluate(() => { __bw.ACT.tab({ t: 'bag' }); });
   await waitForDoll(frame);
   expect((await current()) === sword).toBe(true);

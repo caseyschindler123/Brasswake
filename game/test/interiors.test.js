@@ -284,9 +284,14 @@ test('interior saves retain only bounded coordinates and a canonical building re
   const normalized=Interiors.normalizeProgress({...good,debug:'discard'});
   assert.deepEqual(normalized,good);
   assert.notEqual(normalized.back,good.back);
+  const [width,height]=require('../src/geography').size;
+  const expanded={...good,back:[width-1,height-1]};
+  assert.deepEqual(Interiors.normalizeProgress(expanded),expanded);
+  const estate={...expanded,id:'estate:expanded-house',layout:2,f:0};
+  assert.deepEqual(Interiors.normalizeProgress(estate),estate);
   for(const bad of [null,{}, {...good,v:2},{...good,r:0},{...good,r:9},{...good,f:0},
     {...good,id:'A\nB'},{...good,id:'x'.repeat(97)},{...good,x:128},{...good,y:-1},
-    {...good,back:[768,0]},{...good,back:[0,1152]},{...good,back:[1.5,2]}]) {
+    {...good,back:[width,0]},{...good,back:[0,height]},{...good,back:[1.5,2]}]) {
     assert.equal(Interiors.normalizeProgress(bad),null);
   }
 });

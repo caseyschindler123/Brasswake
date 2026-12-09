@@ -181,7 +181,7 @@ test('mountain passes remain walkable beside the rock face in two regions',async
 });
 
 test('exposed flat rock carries walking routes while a painted rock face stops the player',async({page},info)=>{
-  const errors=observeErrors(page),frame=await world(page);
+  const errors=observeErrors(page),frame=await world(page,true);
   await dismissCoach(frame);
   const fixtures=await frame.evaluate(()=>{
     const {world:m}=Scene.debug(),[tx,ty]=Scene.towns()[1];
@@ -215,21 +215,32 @@ test('exposed flat rock carries walking routes while a painted rock face stops t
       if(!p.solid||p.kind!=='sc_cliff'&&p.kind!=='sc_boulders')continue;
       for(const [dx,dy] of dirs)add(p.kind,[p.x,p.y],dx,dy);
     }
-    // This earlier foothold was under two overlapping mountain paintings.
-    const original=[372,918],at=[368,918],start=[365,918],goal=[367,918];
-    const exposed=[start,[366,918],goal];
-    if(tile(original)!==9||!m.solid[index(original)]||tile(at)!==9||!m.solid[index(at)])
-      throw Error('A painted mountain cell in the original range fixture became walkable');
-    if(!exposed.every(clear))throw Error('The exposed approach to the original range fixture is blocked');
-    footings.range={at,start,goal,route:m.cartography.navigator.route(goal,original)};
+    // Use the packed range silhouette, with three open footholds leading to it
+    // and a second painted tile behind its blocking edge.
+    const ranges=m.rockAudit.rangeCells;
+    for(const i of ranges){
+      if(m.reg[i]!==1||m.t[i]!==9||!m.solid[i])continue;
+      const at=[i%m.w,Math.floor(i/m.w)];
+      for(const [dx,dy] of dirs){
+        const [goal,middle,start]=[1,2,3].map(d=>offset(at,dx,dy,d));
+        const inner=offset(at,dx,dy,-1),j=index(inner);
+        if(!ranges.has(j)||tile(inner)!==9||!m.solid[j]||
+          ![goal,middle,start].every(p=>clear(p)&&m.reg[index(p)]===1))continue;
+        footings.range=choose(footings.range,{at,start,goal,inner});
+      }
+    }
     if(!footings.sc_boulders||!footings.sc_cliff||!footings.range)throw Error('Missing approachable raised-rock fixtures');
+    const range=footings.range;
+    range.route=m.cartography.navigator.route(range.goal,range.at);
+    const rangeInterior=m.cartography.navigator.route(range.goal,range.inner);
     for(const e of m.ents)if(e.inst){e.agg=0;e.alert=0;}
     Scene.load(lane.start,1);
-    return {lane,route,saved,footings};
+    return {lane,route,saved,footings,rangeInterior};
   });
   expect(fixtures.route.path).toEqual([fixtures.lane.start,...fixtures.lane.rock]);
   const end=fixtures.lane.rock.at(-1);
   expect(fixtures.saved).toEqual(end);
+  expect(fixtures.rangeInterior).toBeNull();
   await drivePath(frame,fixtures.lane.rock);
   expect(await frame.evaluate(()=>Scene.pos())).toEqual(end);
   await screenshot(page,info,'walking-flat-rock');
@@ -312,9 +323,9 @@ test('the Cove and Roost support mixed hunting routes and grounded dragon forms'
   test.setTimeout(120000);
   if(info.project.name.startsWith('phone'))await page.setViewportSize({width:390,height:720});
   const errors=observeErrors(page),frame=await world(page);
-  for(const [campId,wanted] of [
-    ['L1a',['cove-sentry','wreck-hook']],
-    ['L5a',['cinder-drake','ashwing-wyvern','ashwing-dragon']],
+  for(const [campId,wanted,exitCount] of [
+    ['L1a',['cove-sentry','wreck-hook'],2],
+    ['L5a',['cinder-drake','ashwing-wyvern','ashwing-dragon'],3],
   ]){
     const camp=await frame.evaluate(({campId,wanted})=>{
       const m=Scene.debug().world,camp=m.camps.find(c=>c.id===campId);
@@ -325,14 +336,14 @@ test('the Cove and Roost support mixed hunting routes and grounded dragon forms'
       const site=m.cartography.named.get('hunt:'+camp.r+':'+camp.id);
       const roster=[...new Set(quarry.map(e=>e.species))].sort();
       const exact=quarry.every(e=>!Dungeons.combatProfile(e).special&&e.agg&&!e.inst.lead&&!e.inst.elite);
-      const adults=quarry.filter(e=>e.species==='ashwing-dragon').map(e=>e.home);
+      const adults=quarry.filter(e=>e.species==='ashwing-dragon').map(e=>({home:e.home,groupSize:e.terr.n}));
       return {radius:camp.radius,entry:camp.entry,exits:camp.exits,routes:routes.map(path=>path.at(-1)),adults,
         allDry:[...camp.exits,...quarry.map(e=>e.home)].every(dry),
         leader:m.ents.filter(e=>e.terr?.camp===camp.id&&e.inst.lead).map(e=>e.inst.lk),
         roster,exact,advice:site.hunt.species.slice().sort(),waypoint:site.at};
     },{campId,wanted});
     expect(camp.radius).toBeGreaterThan(15);
-    expect(camp.exits).toHaveLength(2);
+    expect(camp.exits).toHaveLength(exitCount);
     expect(camp.routes).toEqual(camp.exits);
     expect(camp.allDry&&camp.exact).toBe(true);
     expect(camp.leader).toEqual([campId==='L1a'?'l05':'l14']);
@@ -340,8 +351,9 @@ test('the Cove and Roost support mixed hunting routes and grounded dragon forms'
     expect(camp.advice).toEqual(camp.roster);
     expect(camp.waypoint).toEqual(camp.entry);
     if(campId==='L5a'){
-      expect(camp.adults).toHaveLength(2);
-      expect(Math.hypot(camp.adults[0][0]-camp.adults[1][0],camp.adults[0][1]-camp.adults[1][1])).toBeGreaterThan(7);
+      expect(camp.adults.map(e=>e.groupSize).sort()).toEqual([1,1,3,3,3]);
+      const [first,second]=camp.adults.filter(e=>e.groupSize===1).map(e=>e.home);
+      expect(Math.hypot(first[0]-second[0],first[1]-second[1])).toBeGreaterThan(7);
     }
     for(const species of campId==='L1a'?['cove-sentry']:['cinder-drake','ashwing-dragon']){
       await frame.evaluate(({campId,species})=>{

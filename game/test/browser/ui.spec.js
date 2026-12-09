@@ -4,6 +4,10 @@ const { observeErrors, playerFlow, screenshot } = require('./flow');
 const { drivePath } = require('./movement');
 const { MODULES, suitesFromEnvironment } = require('../ui-suites');
 const selected = new Set(suitesFromEnvironment());
+// Register the supplemental backup case ahead of the existing native shards.
+if (selected.has('cartography')) test('cartography · in-world backup restore recovers fog and a waypoint', async ({ page }) => {
+  await require('./cartography').verifyInWorldBackup(page);
+});
 for (const name of MODULES) if (selected.has(name)) require('./' + name);
 
 if(selected.has('canary'))test('release canary: boot, real SQL and device persistence',async({page})=>{
