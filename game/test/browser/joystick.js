@@ -347,10 +347,18 @@ test('joystick · cancellation, capture loss and focus loss clear a held directi
 test('joystick · fixture routes centre stopped feet before the dojo dummy lane and retain fractional endpoints',async({page},info)=>{
   const errors=observeErrors(page),{frame,stick}=await adventure(page);
   await frame.evaluate(()=>{__bw.S.gd=3;__bw.S.tut=0;Scene.enterHall(1);});
-  // Keep the real first-day instructor and dummy. Let the existing welcome
-  // dialogue arrive before preparing the interrupted-movement position.
-  await expect(frame.locator('#say-text')).toContainText('have a look at you');
-  await frame.evaluate(()=>__bw.ACT.closesheet());
+  // The welcome opens on entry. Done reveals any remaining text or closes
+  // the passage if it has already finished typing.
+  const welcome=frame.getByRole('region',{name:'Conversation'});
+  await expect(welcome.locator('.say-name b')).toHaveText('Odalys Brine');
+  const passage=await welcome.locator('#say-text').elementHandle();
+  const press=button=>info.project.use.hasTouch?button.tap():button.click();
+  try{
+    await press(welcome.getByRole('button',{name:'Done',exact:true}));
+    expect(await passage.textContent()).toBe('“Over here. Let’s have a look at you.”');
+  }finally{await passage.dispose();}
+  if(await welcome.isVisible())await press(welcome.getByRole('button',{name:'Close conversation',exact:true}));
+  await expect(welcome).toBeHidden();
   await expect(stick).toHaveAttribute('aria-disabled','false');
   const dummy=await frame.evaluate(()=>{
     const actor=Scene.find(e=>e.kind==='dummy'&&e.i===9),{world}=Scene.debug();
