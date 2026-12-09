@@ -129,6 +129,11 @@ async function driveDojoAisle(frame,path,[stairX,stairY]){
   }
 }
 
+function dojoFlight(from,to){
+  const [x,y]=from, direction=Math.sign(to[1]-y);
+  return Array.from({length:Math.abs(to[1]-y)},(_,i)=>[x,y+direction*(i+1)]);
+}
+
 test('venues · the regional gallery floor and Aldermoot apartment clear foreground geometry',async({page},info)=>{
   test.setTimeout(90000);
   const errors=observeErrors(page),frame=await surface(page);
@@ -794,12 +799,35 @@ for(let region=2;region<=8;region++)townWalks.push(
   {region,name:'town '+region+' has connected floors',floor:()=>true},
 );
 townWalks.push(
-  {region:1,name:'Tallyport dojo study is reachable from the street and back',floor:v=>v.type==='dojo'},
+  {region:1,name:'Tallyport dojo study is reachable from the street and back',floor:v=>v.type==='dojo',dojoRoundTrip:true},
   {region:1,name:'Tallyport service floors connect to their surveyed landings',floor:v=>!['bank','dojo'].includes(v.type)},
 );
-for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,async({page},info)=>{
-  test.setTimeout(120000);
-  const errors=observeErrors(page),frame=await surface(page,{liveTraffic:true});
+async function townWalkSurface(page){
+  const errors=observeErrors(page), frame=await surface(page,{liveTraffic:true});
+  return {errors,frame};
+}
+
+const dojoRoundTrip=test.extend({
+  townSurface:[async({page},use)=>await use(await townWalkSurface(page)),{timeout:45_000}],
+});
+
+for(const walk of townWalks){
+  if(walk.dojoRoundTrip){
+    dojoRoundTrip('venues · '+walk.name,async({page,townSurface},info)=>{
+      // World entry took 29 seconds in the hosted trace. Start the route
+      // budget at readiness so it covers input, dialogue and the trip back.
+      info.setTimeout(110_000);
+      await verifyTownWalk(page,info,walk,townSurface);
+    });
+  }else{
+    test('venues · '+walk.name,async({page},info)=>{
+      info.setTimeout(120_000);
+      await verifyTownWalk(page,info,walk,await townWalkSurface(page));
+    });
+  }
+}
+
+async function verifyTownWalk(page,info,{region,landmarks,floor,dojoRoundTrip},{errors,frame}){
   const town=await frame.evaluate(r=>{
     const {world}=Scene.debug(),routes=Scene.venues().filter(v=>v.r===r).map(v=>({
       id:v.id,type:v.type,floor:v.floor,ground:v.street,step:[v.stair.x,v.stair.y],landing:v.landing,
@@ -915,7 +943,9 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
       await frame.waitForFunction(id=>Scene.debug().world.venues.get(id).building.fa===0,v.id);
       await screenshot(page,info,'bank-stair-from-above');
     }
-    await drive(frame,[v.step,v.landing]);
+    const inbound=dojoRoundTrip?dojoFlight(v.ground,v.landing):[v.step,v.landing];
+    expect(inbound).toContainEqual(v.step);
+    await drive(frame,inbound);
     expect(await frame.evaluate(()=>Scene.venueState())).toMatchObject({id:v.id,f:v.floor,back:v.ground});
     expect(await frame.evaluate(()=>Scene.debug().map===Scene.debug().world)).toBe(true);
     if(v.floor<0)await screenshot(page,info,'bank-cellar-'+region);
@@ -1047,7 +1077,8 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
         await walkGallery([...approach.slice(0,-1).reverse(),v.landing]);
       }
     }
-    await drive(frame,[v.step,v.ground]);
+    const outbound=dojoRoundTrip?dojoFlight(v.landing,v.ground):[v.step,v.ground];
+    await drive(frame,outbound);
     expect(await frame.evaluate(()=>Scene.venueState())).toBeNull();
     if(streetExit){
       await driveDojoAisle(frame,streetExit,v.step);
@@ -1055,7 +1086,7 @@ for(const {region,name,landmarks,floor} of townWalks)test('venues · '+name,asyn
     }
   }
   expect(errors).toEqual([]);
-});
+}
 
 test('world scenery · shrubs and shallow ponds admit the hero while the Bilge landmark stops the feet',async({page},info)=>{
   const frame=await surface(page);

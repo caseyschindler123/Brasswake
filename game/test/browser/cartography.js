@@ -1094,6 +1094,57 @@ test('cartography · buying a map charges once and only permits local regional t
   expect(errors).toEqual([]);
 });
 
+async function addAtlasCottage(frame) {
+  return frame.evaluate(() => {
+    const [cx, cy] = Scene.towns()[1], {world:m} = Scene.debug();
+    const width = 6, height = 4, lairs = Scene.sites().filter(s => s.kind === 'lair');
+    const plots = [];
+    for (let y = Math.max(6,cy-160); y <= Math.min(m.h-height-3,cy+160); y++) for (let x = Math.max(2,cx-160); x <= Math.min(m.w-width-3,cx+160); x++) {
+      if (m.reg[y*m.w+x] !== 1 || lairs.some(s => Math.hypot(s.x-x-width/2,s.y-y-height/2) < 15)) continue;
+      plots.push({x,y,score:Math.abs(x-(cx+55))+Math.abs(y-(cy-38))});
+    }
+    plots.sort((a,b) => a.score-b.score);
+    // A separate discovery lesson must not interrupt the walk through the door.
+    const at = plots.find(({x,y}) => {
+      for (let yy=y-5; yy<=y+height+1; yy++) for (let xx=x-1; xx<=x+width; xx++) {
+        const i=yy*m.w+xx;
+        if (!m.seen[i] || m.solid[i] || m.keep[i] || m.t[i]>1 || m.occ.has(i) || Geography.inTown(xx,yy,4)) return false;
+      }
+      return !Scene.homeFits(x,y,width,height);
+    });
+    if (!at) throw Error('No legal Atlas Cottage parcel clear of lair lessons');
+    const h = { id: 'h-atlas', name: 'Atlas Cottage', r: 1, x: at.x, y: at.y, w: width, h: height,
+      shape: 9, mat: 1, wall: '#8c7858', roof: '#633a2c', chest: [] };
+    __bw.S.homes.push(h);
+    if (Scene.restoreHomes(__bw.S.homes)) throw Error('The Atlas Cottage moved off the selected parcel');
+    __bw.CMap.restore();
+    return h;
+  });
+}
+
+async function installAtlasCottage(frame, home) {
+  const outside = await standBy(frame, 'myhome', { hid: home.id }, true);
+  await expect(frame.locator('#sheet h2').first()).toHaveText(home.name);
+  await action(frame, 'cmapinstall', '#sheet').click();
+  await expect(frame.locator('#sheet')).toBeHidden();
+  expect(await frame.evaluate(() => ({ home: __bw.A.atlas.homeId, entities: Scene.ents().filter(e => e.kind === 'homeatlas').length })))
+    .toEqual({ home: home.id, entities: 1 });
+  return outside;
+}
+
+async function enterAtlasCottage(frame, home) {
+  const entrance = await frame.evaluate(id => {
+    const b = Scene.debug().world.blds.find(b => b.home?.id === id);
+    const x = b.x + b.room.door;
+    return { door: [x, b.y + b.h], path: [[x, b.y + b.h - 1], [x, b.y + b.h - 2], [x, b.y + 1]] };
+  }, home.id);
+  await frame.evaluate(([x, y]) => Scene.hop(x, y), entrance.door);
+  expect(await position(frame)).toEqual(entrance.door);
+  await driveCheckedTiles(frame, entrance.door, entrance.path);
+  expect(await frame.evaluate(home => Scene.cartographyInsideHome(home), home)).toBe(true);
+  return entrance.path.at(-1);
+}
+
 test('cartography · the Grand Atlas is a single installed household feature gated per character', async ({ page }, info) => {
   const errors = observeErrors(page), frame = await openCartographer(page, 'Atlas Reader',
     {supporting:'Supporting Atlas Reader'});
@@ -1124,52 +1175,15 @@ test('cartography · the Grand Atlas is a single installed household feature gat
     entity: !!Scene.find(e => e.kind === 'homeatlas') }))).toEqual({ gold: 1500, owned: true, installed: null, entity: false });
   await closeSheet(frame);
 
-  const home = await frame.evaluate(() => {
-    const [cx, cy] = Scene.towns()[1], {world:m} = Scene.debug();
-    const width = 6, height = 4, lairs = Scene.sites().filter(s => s.kind === 'lair');
-    const plots = [];
-    for (let y = Math.max(6,cy-160); y <= Math.min(m.h-height-3,cy+160); y++) for (let x = Math.max(2,cx-160); x <= Math.min(m.w-width-3,cx+160); x++) {
-      if (m.reg[y*m.w+x] !== 1 || lairs.some(s => Math.hypot(s.x-x-width/2,s.y-y-height/2) < 15)) continue;
-      plots.push({x,y,score:Math.abs(x-(cx+55))+Math.abs(y-(cy-38))});
-    }
-    plots.sort((a,b) => a.score-b.score);
-    // A separate discovery lesson must not interrupt the walk through the door.
-    const at = plots.find(({x,y}) => {
-      for (let yy=y-5; yy<=y+height+1; yy++) for (let xx=x-1; xx<=x+width; xx++) {
-        const i=yy*m.w+xx;
-        if (!m.seen[i] || m.solid[i] || m.keep[i] || m.t[i]>1 || m.occ.has(i) || Geography.inTown(xx,yy,4)) return false;
-      }
-      return !Scene.homeFits(x,y,width,height);
-    });
-    if (!at) throw Error('No legal Atlas Cottage parcel clear of lair lessons');
-    const h = { id: 'h-atlas', name: 'Atlas Cottage', r: 1, x: at.x, y: at.y, w: width, h: height,
-      shape: 9, mat: 1, wall: '#8c7858', roof: '#633a2c', chest: [] };
-    __bw.S.homes.push(h);
-    if (Scene.restoreHomes(__bw.S.homes)) throw Error('The Atlas Cottage moved off the selected parcel');
-    __bw.CMap.restore();
-    return h;
-  });
-  const outside = await standBy(frame, 'myhome', { hid: home.id }, true);
-  await expect(frame.locator('#sheet h2').first()).toHaveText(home.name);
-  await action(frame, 'cmapinstall', '#sheet').click();
-  await expect(frame.locator('#sheet')).toBeHidden();
-  expect(await frame.evaluate(() => ({ home: __bw.A.atlas.homeId, entities: Scene.ents().filter(e => e.kind === 'homeatlas').length })))
-    .toEqual({ home: home.id, entities: 1 });
+  const home = await addAtlasCottage(frame);
+  const outside = await installAtlasCottage(frame, home);
   await openTab(frame, 'map');
   await expect(action(frame, 'cmapatlastravel', '#view')).toHaveCount(0);
   await frame.evaluate(() => __bw.ACT.cmapatlastravel({ id: 'town8' }));
   expect(await position(frame)).toEqual(outside);
   await openTab(frame, 'world');
 
-  const entrance = await frame.evaluate(id => {
-    const b = Scene.debug().world.blds.find(b => b.home?.id === id);
-    const x = b.x + b.room.door;
-    return { door: [x, b.y + b.h], path: [[x, b.y + b.h - 1], [x, b.y + b.h - 2], [x, b.y + 1]] };
-  }, home.id);
-  await frame.evaluate(([x, y]) => Scene.hop(x, y), entrance.door);
-  expect(await position(frame)).toEqual(entrance.door);
-  await driveCheckedTiles(frame, entrance.door, entrance.path);
-  expect(await frame.evaluate(home => Scene.cartographyInsideHome(home), home)).toBe(true);
+  const atlasInterior = await enterAtlasCottage(frame, home);
   await expect(frame.locator('#toast [role=status]')).toHaveCount(0);
   await screenshot(page, info, 'cartography-atlas-installed');
   await frame.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'homeatlas')));
@@ -1195,9 +1209,6 @@ test('cartography · the Grand Atlas is a single installed household feature gat
   await frame.evaluate(ticket => __bw.ACT.cmapatlastravel({ ...ticket, id: 'town2' }), atlasTicket);
   expect(await position(frame)).toEqual(target);
 
-  await reloadCharacter(page);
-  expect(await page.evaluate(() => ({ at: Scene.pos(), house: __bw.A.atlas.homeId, gold: __bw.S.gold, restored: !!Scene.find(e => e.kind === 'homeatlas') })))
-    .toEqual({ at: target, house: home.id, gold: 1500, restored: true });
   await action(page, 'charactersettings', '#nav').click();
   await action(page, 'reset').click();
   await page.getByRole('button', { name: /Supporting Atlas Reader/ }).click();
@@ -1206,7 +1217,7 @@ test('cartography · the Grand Atlas is a single installed household feature gat
     Scene.hop(...tile);
     if (!Scene.cartographyInsideHome(home)) throw Error('Supporting character is outside the installed house');
     __bw.HOST.interact(Scene.find(e => e.kind === 'homeatlas'));
-  }, { tile: entrance.path.at(-1), home });
+  }, { tile: atlasInterior, home });
   await expect(page.locator('#sheet')).toBeHidden();
   await expect(page.locator('#toast')).toContainText('Collect all eight');
   expect(errors).toEqual([]);
@@ -1439,3 +1450,35 @@ async function verifyInWorldBackup(page) {
   expect(errors).toEqual([]);
 }
 module.exports = { verifyInWorldBackup };
+
+test('cartography · a purchased and installed Grand Atlas restores through a saved slot', async ({ page }) => {
+  const errors = observeErrors(page), frame = await openCartographer(page, 'Atlas Save Reader');
+  await pausePatrols(frame);
+  await frame.evaluate(() => {
+    __bw.S.gold = 31500;
+    for (let r = 1; r <= 8; r++) __bw.S.cartography.maps[r] = true;
+  });
+  await standBy(frame, 'cartographer', { r: 8 }, true);
+  const buy = action(frame, 'cmapbuyatlas', '#sheet');
+  await expect(buy).toHaveText('Buy atlas · 30,000 gold');
+  await buy.click();
+  await expect(frame.locator('#sheet')).toContainText('Your household owns the atlas');
+  await closeSheet(frame);
+
+  const home = await addAtlasCottage(frame);
+  await installAtlasCottage(frame, home);
+  await enterAtlasCottage(frame, home);
+  await frame.evaluate(() => __bw.HOST.interact(Scene.find(e => e.kind === 'homeatlas')));
+  await expect(frame.locator('#sheet h2')).toHaveText('Grand Atlas of Brasswake');
+  await frame.locator('#sheet .cmap-regions [data-a=cmapregion][data-r="8"]').click();
+  const travel = frame.locator('#sheet [data-a=cmapatlastravel][data-id=town8]');
+  await travel.click();
+  const target = await frame.evaluate(() => Scene.cartographyCatalogue().find(d => d.id === 'town8').at);
+  await expect.poll(() => position(frame)).toEqual(target);
+
+  await reloadCharacter(page);
+  expect(await page.evaluate(() => ({ at: Scene.pos(), house: __bw.A.atlas.homeId, gold: __bw.S.gold, restored: !!Scene.find(e => e.kind === 'homeatlas') })))
+    .toEqual({ at: target, house: home.id, gold: 1500, restored: true });
+  await expect(page.locator('#hud')).toContainText('Atlas Save Reader');
+  expect(errors).toEqual([]);
+});

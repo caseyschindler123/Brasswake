@@ -164,13 +164,61 @@ test('painted release · townspeople, ship crew and human encounters use fitted 
  await screenshot(page,info,'painted-ship-crew');
 });
 
+async function captureSwordSwing(){
+  await PaintedGear.preload();
+  const view=Scene.debug(),actor=view.P,appearance=__bw.HOST.app();
+  const nextFrame=()=>new Promise(requestAnimationFrame);
+  async function waitForFit(read,label){
+    const deadline=performance.now()+6000;
+    while(performance.now()<deadline){
+      const value=read();
+      if(value!=null)return value;
+      await nextFrame();
+    }
+    throw Error('Fitted sword check did not load '+label);
+  }
+  const direction=await waitForFit(()=>{
+    const image=view.heroPaintImage();
+    if(image?.gait!=='idle'||image.pendingParts||!actor.spr?.attack8)return null;
+    const heading=actor.spr.idle8.findIndex(frames=>frames[0]===image);
+    return heading>=0?heading:null;
+  },'the standing hero');
+  const attack=actor.spr.attack8[direction];
+  await waitForFit(()=>attack.every((image,phase)=>image?.gait==='swing'&&image.gaitFrame===phase&&!image.pendingParts)||null,'the sword frames');
+  const start=[actor.fx,actor.fy],samples=new Map();
+  const deadline=performance.now()+6000;
+  let contactImage;
+  Scene.FX.swing('me',{fx:start[0]+1,fy:start[1]},'swords');
+  if(!(actor.atk>0))throw Error('The equipped hero did not start a sword swing');
+  // Capture the scene loop's actual draw phases. A wall-clock timer can run
+  // after a cold render has already advanced the entire attack.
+  while(actor.atk>0&&performance.now()<deadline){
+    await nextFrame();
+    if(!(actor.atk>0))break;
+    const image=view.heroPaintImage(),phase=image?.gaitFrame;
+    const drift=Math.hypot(actor.fx-start[0],actor.fy-start[1],actor.ax||0,actor.ay||0);
+    if(drift>1e-9)throw Error('Sword swing added a second whole-body lunge at phase '+phase);
+    if(image?.gait!=='swing'||image.pendingParts||image.fishingAuthored)throw Error('Expected a fitted sword swing at phase '+phase);
+    const source=PaintedTwoBody.illustratedAction(ArtData.illustratedHumanActions,appearance,'swing',direction,phase);
+    const original=source&&PaintedTwoBody.widen(source,appearance.build,ArtData.twoBodyMovement.origin[0]);
+    const supports=image.supports.map(([x,y])=>[x-image.originX,y-image.originY]);
+    if(!original?.supports.length||supports.length!==original.supports.length||supports.some(([x,y],index)=>
+      Math.hypot(x-(original.supports[index][0]-original.origin[0]),y-(original.supports[index][1]-original.origin[1]))>1e-9))
+      throw Error('Sword swing changed the packed foot contact at phase '+phase);
+    samples.set(phase,{phase,source:source.file,supports,drift});
+    if(!contactImage&&phase>=4&&phase<=8)contactImage=image.toDataURL();
+  }
+  if(actor.atk>0||samples.size<2||!contactImage)throw Error('The fitted sword swing did not reach contact and finish');
+  return {direction,weapon:appearance.gear?.weapon,phases:[...samples.values()],contactImage};
+}
+
 test('painted release · representative equipment and battle attachments survive play',async({page},info)=>{
  const errors=observeErrors(page);await open(page);
+ const {contactImage,...attack}=await page.evaluate(captureSwordSwing);
+ expect(attack.weapon).toMatch(/^w\d+$/);
+ await info.attach('painted-sword-contact',{body:Buffer.from(contactImage.split(',')[1],'base64'),contentType:'image/png'});
+ await info.attach('painted-sword-phases',{body:JSON.stringify(attack),contentType:'application/json'});
  const result=await page.evaluate(async()=>{
-  await PaintedGear.preload();
-  const actor=Scene.debug().P,target={fx:actor.fx+1,fy:actor.fy};Scene.FX.swing('me',target,'swords');
-  await new Promise(resolve=>setTimeout(resolve,100));
-  if(!(actor.atk>0)||Math.hypot(actor.ax||0,actor.ay||0)>1e-9)throw Error('Captured human attack must keep source foot placement without a second whole-body lunge');
   const base={...__bw.HOST.app(),combo:5,build:1,hat:2,wpn:27,wkind:'crossbow',style:'thrust',shield:-1,gear:null,cloth:'#4d6684'},
    gear=PaintedGear.resolve({wpn:27,hat:2,hands:{name:'Plated Gauntlets'},feet:{name:'Riding Boots'},cloak:{name:'Travelling Cloak'}}),a={...base,gear};a.key=JSON.stringify(a);
   const canvas=Object.assign(document.createElement('canvas'),{width:900,height:620}),g=canvas.getContext('2d');g.fillStyle='#eadbbd';g.fillRect(0,0,900,620);document.body.append(canvas);canvas.style.display='none';

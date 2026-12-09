@@ -205,7 +205,7 @@ async function restAtTavern(page,region){
 }
 async function defeat(page,stats,opponent){
   const before=await actual(page);
-  await liveFight(page,stats,null,24);
+  await liveFight(page,stats,null,24,{targetId:opponent?.id});
   const after=await actual(page);
   if(opponent)expect(await page.evaluate(id=>!!Scene.find(e=>e.id===id&&e.kind==='corpse'),opponent.id)).toBe(true);
   expect(after.kills).toBe(before.kills+1);

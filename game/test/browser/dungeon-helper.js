@@ -32,7 +32,7 @@ async function tapCreaturePlate(f,id){
   return true;
 }
 
-function readyLiveAction({beginner,healed,wardUntil,canEvade}){
+function readyLiveAction({beginner,healed,wardUntil,canEvade,targetId}){
   const view=__bw.Combat.snapshot();
   if(view.resources.hp<=0)return {dead:true};
   if(__bw.F?.over)return {over:true};
@@ -51,6 +51,10 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade}){
       (!map.layout?.diagonal||DungeonDiagonal.sameFloorStep(map.layout.flights,from,[x,y])))
       .sort((a,b)=>score(...b)-score(...a))[0];
     return step&&score(...step)>score(P.fx,P.fy)+.3?{evade:step}:false;
+  }
+  if(targetId&&view.target?.id!==targetId){
+    const plate=document.querySelector('.creature-plate[data-creature-id="'+targetId+'"]');
+    return plate?{select:targetId}:false;
   }
   if(!beginner&&!view.target&&__bw.F?.live&&__bw.F.st==='after')return {disengaged:true};
   // Enemy hits can change resources while recovery advances. Choose from
@@ -74,11 +78,14 @@ function readyLiveAction({beginner,healed,wardUntil,canEvade}){
   const canBurst=heavyAttack?.ready&&resourceAvailable(heavyAttack,archer?20:24)&&view.target?.hp>=95;
   const strike=canControl?control:canBurst?heavyAttack:attack;
   if(!beginner&&!attack.eligible&&!(hurt&&healing.eligible)&&!surrounded&&!(low&&recover.eligible)){
-    const ids=new Set([...document.querySelectorAll('.creature-plate[data-creature-id][aria-pressed="false"]')].map(b=>b.dataset.creatureId));
-    const alternate=Scene.ents().filter(e=>ids.has(e.id)&&!e.npcHunter).map(e=>Scene.combatFacts(e))
-      .filter(f=>f?.visible&&!f.returning&&f.distance<=attack.range)
-      .sort((a,b)=>Number(b.phase==='chase')-Number(a.phase==='chase')||a.distance-b.distance)[0];
-    if(alternate)return {select:alternate.id};
+    // Follow the chosen opponent in a single-target hunt. Other fights may switch.
+    if(!targetId){
+      const ids=new Set([...document.querySelectorAll('.creature-plate[data-creature-id][aria-pressed="false"]')].map(b=>b.dataset.creatureId));
+      const alternate=Scene.ents().filter(e=>ids.has(e.id)&&!e.npcHunter).map(e=>Scene.combatFacts(e))
+        .filter(f=>f?.visible&&!f.returning&&f.distance<=attack.range)
+        .sort((a,b)=>Number(b.phase==='chase')-Number(a.phase==='chase')||a.distance-b.distance)[0];
+      if(alternate)return {select:alternate.id};
+    }
     if(view.target?.returning){
       const {map,P}=Scene.debug(),[tx,ty]=view.target.position;
       const step=[[1,0],[-1,0],[0,1],[0,-1]].map(([x,y])=>[P.x+x,P.y+y])
@@ -137,6 +144,7 @@ async function restoreAfterCombat(f,stats){
 
 async function liveFight(f,stats,answer,limit=60,options){
   await dismiss(f);
+  const targetId=options?.targetId;
   const target=await f.evaluate(()=>__bw.F?.ent?.id||__bw.F?.body?.id||__bw.Combat.snapshot().target?.id);
   expect(target,'a selected live opponent').toBeTruthy();
   const committedTargets=new Set();
@@ -153,7 +161,7 @@ async function liveFight(f,stats,answer,limit=60,options){
       let choice,prepared=false,healed=false,evasions=0;const attempts=[];
       try{
         while(Date.now()<deadline){
-          const handle=await f.waitForFunction(readyLiveAction,{beginner:!!answer,healed,wardUntil,canEvade:stats.expedition&&evasions<2},{timeout:Math.max(1,deadline-Date.now())});
+          const handle=await f.waitForFunction(readyLiveAction,{beginner:!!answer,healed,wardUntil,canEvade:stats.expedition&&evasions<2,targetId},{timeout:Math.max(1,deadline-Date.now())});
           choice=await handle.jsonValue();await handle.dispose();
           if(choice.over)break;
           if(choice.dead)throw Error('Dungeon traversal character died');
@@ -234,7 +242,10 @@ async function liveFight(f,stats,answer,limit=60,options){
     }
     await expect(f.locator('#fight #sql')).toBeVisible();
     const {committed,ward}=await f.evaluate(()=>({committed:__bw.F.definition?.target==='enemy'&&__bw.F.ent?.id,ward:__bw.F.actionId==='magery.ward'}));
-    if(committed)committedTargets.add(committed);
+    if(committed){
+      if(targetId)expect(committed,'the offensive SQL targets the selected opponent').toBe(targetId);
+      committedTargets.add(committed);
+    }
     const sql=answer?answer(await f.locator('#fight .ask').innerText()):await f.evaluate(()=>__bw.F.task.sql);
     await f.locator('#fight #sql').fill(sql);await f.locator('#fight #kb [data-fn=run]').click();stats.queries++;
     await f.waitForFunction(()=>__bw.S.hp<=0||__bw.F?.over||__bw.F?.st==='after'&&!__bw.F.busy);
@@ -249,6 +260,7 @@ async function liveFight(f,stats,answer,limit=60,options){
     return e&&{id:e.id,dead:!!e.dead,hp:__bw.F.foe.hp,recorded:__bw.DG?!!__bw.DP.current()?.kills[e.id]:!!__bw.S.surfaceBodies?.[e.bodyKey]};
   });
   expect(body).toMatchObject({dead:true,hp:0,recorded:true});
+  if(targetId)expect(body.id,'the victory receipt names the selected opponent').toBe(targetId);
   expect(committedTargets.size?committedTargets.has(body.id):body.id===target,'the defeated target received a committed attack').toBe(true);
   stats.fights=(stats.fights||0)+1;
   await f.locator('[data-a=floot]').click();await dismiss(f);

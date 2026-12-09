@@ -686,31 +686,41 @@ test('a learned Steal keeps its slot and leaves Bag reachable at either distance
 });
 
 test('selected civilian explains unavailable Steal and replaces the previous creature target',async({page},info)=>{
-  await stageRegionalHunt(page);
-  const resident=await page.evaluate(()=>{
-    const {x,y,hunter}=hunt;
+  await stageRegionalHunt(page,{onlyHunter:true});
+  const {resident,foeId}=await page.evaluate(()=>{
+    const {x,y,hunter,a,foes}=hunt;
     const person=Scene.find(e=>e.kind==='folk'&&e.r===1&&!e.venueFloor&&!e.shipPerson);
     if(!person)throw Error('Missing Tallyport resident');
+    // Hold the fixture's background hunt so its moving rat cannot cover the
+    // resident with a combat nameplate during the native tap.
     Scene.hallMove(hunter,x+4,y+1);
+    a.at=[x+4,y+1];a.wait=60;a.hunt=0;
+    hunter.quarry=null;
+    foes[0].npcHunter=null;foes[0].busy=1;
     person.wander=0;Scene.hallMove(person,x+1,y);
     const [id]=Dev.spawn({monster:'b401'});
     const foe=Scene.find(e=>e.id===id);
     Scene.hallMove(foe,x+2,y+1);foe.unseen=true;
     if(!__bw.Combat.selectTarget(foe)||!__bw.Combat.descriptor('steal').ready)throw Error('Initial creature needs a valid theft opening');
-    return person.name;
+    return {resident:person.name,foeId:id};
   });
   const contact=page.locator('#world-contact');
   await expect(contact).toContainText(resident);
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  const point=await page.evaluate(name=>{
+  const point=await page.evaluate(({name,foeId})=>{
     const {cam,zoom,interactionTarget:e}=Scene.debug();
     if(e?.name!==name||!e.rendered)throw Error('The visible civilian must remain in contact');
+    if(!__bw.Combat.selected(Scene.find(e=>e.id===foeId)))throw Error('The creature must stay selected until the resident tap');
     const r=e.rendered;
     return {x:(r.headX-cam.x)*zoom,y:((r.topY+r.bottomY)/2-cam.y)*zoom};
-  },resident);
+  },{name:resident,foeId});
   const stage=page.locator('#stage');
   if(info.project.use.hasTouch)await stage.tap({position:point});else await stage.click({position:point});
   await expect(page.locator('#say')).toContainText(resident);
+  expect(await page.evaluate(({name,foeId})=>{
+    const person=Scene.debug().interactionTarget, foe=Scene.find(e=>e.id===foeId);
+    return person?.name===name&&__bw.Combat.contactIs(person)&&!__bw.Combat.selected(foe);
+  },{name:resident,foeId})).toBe(true);
   const steal=page.locator('#combat-bar [data-id=steal]');
   await expect(steal).toBeVisible();
   await expect(steal).toHaveAccessibleName('Steal from '+resident+' · No purse to lift.');
