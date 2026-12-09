@@ -61,6 +61,18 @@ Casey’s revised boat rule requires the dedicated riverboat in the river reache
 - The final combined audit checked 924 actor records and all 31 Tallyport parcels. It reported zero actor or parcel flags. The 18 inherited wall samples were byte-for-byte identical to the earlier expanded audit. The before-and-after public roster omits combined-only story identities. No named fishing target or casting stance moved during the delta work.
 - The focused geographic, boat, cargo and save tests passed all 56 cases on the combined review tree. The prior full core selector passed with browser checks run separately. The measured foam pass took 1 ms at the 95th percentile in the emulated WebKit rapid scene and 0.5 ms on desktop Chromium. These local timings do not establish physical iPhone memory or frame pacing.
 
+## December 9 camp approaches
+
+The frozen Eightfold browser test found three legacy lairs whose entrances were on a neighboring region's land. Mainland landmass was an insufficient placement boundary. Fit camp ground and the open local paths against the owning region as well as the landmass. Preserve lair and waypoint identities, the existing encounter assignments and the approved camp sizes. The expanded Dragon Roost retains three exits and the authored adult dragon groups. The Cove retains two exits.
+
+Verify the original legacy-lair and all-camps cases, the land route from each affected camp's town, and the Cove and Roost routes to every exit before the next release candidate is selected.
+
+## December 9 mountain clearance
+
+Keep the existing seeded rock placements, then check their fitted silhouettes against the generated rivers, shore approaches and raised bridge decks. Remove overlapping paintings and release only their own collision. The release checks require zero gaps or protected overlaps, usable passes in Cinderwick and Highwatch, and a real walking approach to each tested rock face on the expanded grid.
+
+Local Chromium walked the two mountain passes and approached painted range, cliff and boulder faces through normal controls. The generated audit counted 8,467 retained surfaces and no collision gaps, protected overlaps, deck incursions or lost connections. Exact release CI remains pending.
+
 ## Baseline references
 
 [Architecture](../01_ARCHITECTURE.md), [regional town geometry](../TOWN_DESIGN.md), [eight signature walks](2026-12-05-eight-walks.md), [measured Tallyport interiors](2026-12-06-tallyport-interiors.md), [Reid outdoor continuity](2026-12-08-reid-outdoor-exploration.md), [personal boats](2026-12-08-reid-boats.md), [boat cargo](2026-12-08-item-mass-boat-cargo-and-fishing-rewards.md) and [progression persistence](2026-12-07-progression-runtime-and-reset.md).

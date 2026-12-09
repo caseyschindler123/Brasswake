@@ -203,9 +203,7 @@ module.exports = ({surface}) => {
       await frame.evaluate(blueprint=>{
         Scene.dropHome('shutter-proof');
         const {world,draw}=Scene.debug(),plan=Estates.plan(blueprint);
-        const [cx,cy]=Scene.towns()[1],sites=[[343,353],[383,363],[431,363],[231,441],[309,449],[337,451],[393,477]];
-        for(const range of [32,54,73,96])for(const offset of [-42,-16,16,42])
-          sites.push([cx-range,cy+offset],[cx+range,cy+offset]);
+        const sites=Array.from(estateFixtureSites(1,140,6));
         const candidates=sites.flatMap(([x,y])=>{
           const quote=Scene.estateFits({kind:'house',blueprint:plan,x,y});
           if(quote.why)return [];
@@ -330,7 +328,7 @@ module.exports = ({surface}) => {
     test.setTimeout(110000);
     const frame=await surface(page);
     const site=await frame.evaluate(()=>{
-      const blueprint=Estates.plan('2-cottage'), candidates=[[343,353],[383,363],[431,363],[231,441]];
+      const blueprint=Estates.plan('2-cottage'), candidates=estateFixtureSites(1);
       for(const [x,y] of candidates){
         const q=Scene.estateFits({kind:'house',blueprint,x,y});
         if(q.why)continue;
@@ -368,7 +366,7 @@ module.exports = ({surface}) => {
     const errors=observeErrors(page),frame=await surface(page);
     const {lot,restored,doorstep,approach}=await frame.evaluate(()=>{
       const {world,movementClear,movementTile}=Scene.debug();
-      const lot=[[383,325],[384,325],[384,337],[384,338],[384,339]].find(([x,y])=>{
+      const lot=Array.from(estateFixtureSites(1)).find(([x,y])=>{
         const doorX=x+1,doorY=y+3;
         // Keep the doorstep test outside patrol reach so the contact is the cottage.
         const patrol=world.terr.some(t=>Math.hypot(t.x-doorX,t.y-doorY)<(t.camp?2:(t.rad||7)+2)+8);
@@ -448,7 +446,7 @@ module.exports = ({surface}) => {
     const frame=await surface(page);
     await page.setViewportSize({width:3150,height:2500});
     const {catalog,site}=await frame.evaluate(()=>{
-      const candidates=[[343,353],[383,363],[431,363],[231,441],[309,449],[337,451],[393,477]];
+      const candidates=Array.from(estateFixtureSites(1));
       const site=candidates.find(([x,y])=>Estates.catalog.every(blueprint=>!Scene.estateFits({kind:'house',blueprint,x,y}).why));
       if(!site)throw Error('No common site for all estate blueprints');
       return {catalog:Estates.catalog.map(blueprint=>({id:blueprint.id,floors:blueprint.floors,
@@ -620,7 +618,7 @@ module.exports = ({surface}) => {
     const frame=await surface(page);
     const site=await frame.evaluate(()=>{
       const blueprint=Estates.plan('1-cottage'),{world}=Scene.debug();
-      for(let y=950;y<1010;y+=3)for(let x=365;x<411;x+=2){
+      for(const [x,y] of estateFixtureSites(1)){
         const q=Scene.estateFits({kind:'house',blueprint,x,y});
         if(q.why||q.objects.length)continue;
         const [a,b]=Estates.xy(q.entrance),front=[a,b+2];

@@ -1059,9 +1059,9 @@
       if (!clear(x, y) || y === cy - 33) continue;
       worldStamp(m, x, y, x, y, r, 0);
     }
-    // The side lanes take the old west bed at each end of the tree row.
+    // Side lanes and the western approach beside the fifth tree take the old beds.
     const templeTrees = [
-      [39, [[1, -1], [1, 1]]], [45], [51], [57], [63], [69, [[-2, -1], [1, -1]]],
+      [39, [[1, -1], [1, 1]]], [45], [51], [57], [63, [[-2, -1], [1, -1]]], [69, [[-2, -1], [1, -1]]],
     ];
     for (const [dx, gardenBeds] of templeTrees) {
       if (clear(cx + dx, cy - 35)) put(cx + dx, cy - 35, 'tree0', r, { gardenBeds });

@@ -1,8 +1,10 @@
 const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
+const Cartography = require('../../src/cartography');
 const { test, expect } = require('@playwright/test');
 const { PNG } = require('playwright-core/lib/utilsBundle');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
+const { waitForSavedCharacter } = require('./intro-helper');
 
 const nav = (frame, tab) => frame.locator(tab==='map'?'#minimap':tab==='world'?'#view .pclose':`#nav [data-t=${tab}]`);
 const action = (frame, name, scope = '') => frame.locator(`${scope} [data-a=${name}]`.trim());
@@ -12,18 +14,40 @@ async function adventure(page,{movingTraffic=false}={}) {
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   const frame = page.frames().find(f => f.url().includes('visual_test=1'));
-  await frame.evaluate(movingTraffic => {
-    Sound.setMu(false);
-    if(movingTraffic)return;
-    // Leave every actor in the real collision map. Keep unrelated patrols still.
+  await frame.evaluate(() => Sound.setMu(false));
+  if (!movingTraffic) await pausePatrols(frame);
+  return frame;
+}
+
+async function pausePatrols(frame) {
+  await frame.evaluate(() => {
+    // Leave actors in the real collision map while holding unrelated patrols still.
     for (const actor of Scene.ents()) if (actor.wander) {
       actor.wander = 0;
       actor.tx = null;
       actor.fx = actor.x;
       actor.fy = actor.y;
     }
-  },movingTraffic);
-  return frame;
+  });
+}
+
+async function openCartographer(page, name, { supporting, waypoint = null } = {}) {
+  const account = fixtureAccount();
+  const actor = (name, waypoint) => fixtureCharacter({
+    name, look:4, pos:[320,933], tabs:{bag:1,hero:1,map:1,ledger:1},
+    cartography: {...Cartography.create(), waypoint},
+  });
+  account.cur = account.main = 0;
+  account.slots[0] = actor(name, waypoint);
+  if (supporting) account.slots[1] = actor(supporting, null);
+  await page.addInitScript(account => {
+    localStorage.setItem('brasswake.sound', JSON.stringify({mu:0,fx:0}));
+    if (!localStorage.getItem('brasswake.acct.v10')) localStorage.setItem('brasswake.acct.v10', JSON.stringify(account));
+  }, JSON.parse(JSON.stringify(account)));
+  await page.goto('/index.html?visual_test=1', {waitUntil:'domcontentloaded'});
+  await page.locator('#title [data-a=playslot][data-i="0"]').click();
+  await waitForSavedCharacter(page);
+  return page.mainFrame();
 }
 
 async function dismissCoach(frame) {
@@ -247,22 +271,27 @@ async function closeSheet(frame) {
   await expect(frame.locator('#sheet')).toBeHidden();
 }
 
-async function reloadCharacter(page, slot = 0) {
+async function reopenCharacterPicker(page) {
   // Pause world events through the real menu before tearing down the document.
   // The old page's networkidle event may already have fired before a new ambient
   // fetch starts; waiting for that event again does not drain current effects.
   const active = page.frames().find(frame => frame.url().includes('visual_test=1'));
-  await openTab(active, 'hero');
+  const settings = action(active, 'charactersettings', '#nav');
+  if (await settings.getAttribute('aria-current') !== 'page') await settings.click();
   await expect.poll(() => active.evaluate(() => {
     const effects = Sound.status().effects;
     return effects.loading.length + effects.queued.length;
   })).toBe(0);
   await page.waitForLoadState('networkidle');
-  await page.goto('/index.html?visual_test=1');
+  await page.goto('/index.html?visual_test=1', {waitUntil:'domcontentloaded'});
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
+}
+
+async function reloadCharacter(page, slot = 0) {
+  await reopenCharacterPicker(page);
   await page.locator(`[data-a=playslot][data-i="${slot}"]`).click();
-  await expect(page.locator('#title')).toBeHidden();
+  await waitForSavedCharacter(page);
 }
 
 async function standBy(frame, kind, fields = {}, interact = false) {
@@ -306,6 +335,53 @@ async function nativeStep(frame, target) {
   }
   await expect.poll(() => position(frame)).toEqual(target);
   await frame.waitForFunction(() => !Scene.traveling());
+}
+
+async function fogWalk(frame) {
+  return frame.evaluate(() => {
+    const m = Scene.debug().world, start = Scene.pos(), { mask } = __bw.CMap.visual();
+    const open = ([x, y]) => !m.solid[y * m.w + x] && !m.occ.has(y * m.w + x) && m.t[y * m.w + x] !== 4;
+    for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, -1]]) {
+      const route = Array.from({ length: 5 }, (_, i) => [start[0] + (i + 1) * dx, start[1] + (i + 1) * dy]);
+      if (!route.every(open)) continue;
+      const last = route.at(-1), predicted = mask.slice();
+      Cartography.reveal(predicted, ...last);
+      for (let y = last[1] - 13; y <= last[1] + 13; y++) for (let x = last[0] - 13; x <= last[0] + 13; x++) {
+        if (m.t[y * m.w + x] !== 4 && !Cartography.exploredAt(mask, x, y) && Cartography.exploredAt(predicted, x, y)) {
+          return { start, route, newlyRevealed: [x, y], far: Scene.towns()[8] };
+        }
+      }
+    }
+    throw Error('No clear short walk toward unexplored land');
+  });
+}
+
+async function driveCheckedTiles(frame, start, route, run = false) {
+  // Drive the straight walk as one native gesture and record every tile inside
+  // the scene so input round trips between tiles do not interrupt the walk.
+  const trail = await frame.evaluateHandle(() => {
+    const visited = [];
+    function record() {
+      const [x,y] = Scene.pos(), previous = visited.at(-1);
+      if (!previous || x !== previous[0] || y !== previous[1]) visited.push([x,y]);
+    }
+    let animation;
+    function tick() {
+      record();
+      animation = requestAnimationFrame(tick);
+    }
+    tick();
+    return () => {
+      cancelAnimationFrame(animation);
+      record();
+      return visited;
+    };
+  });
+  await drivePath(frame, route, run);
+  const visited = await trail.evaluate(finish => finish());
+  await trail.dispose();
+  expect(visited).toEqual([start, ...route]);
+  expect(await position(frame)).toEqual(route.at(-1));
 }
 
 async function mapSamples(frame, points) {
@@ -689,36 +765,10 @@ test('cartography routes from the Archive arrival without taking the ascent',asy
 });
 
 test('cartography · walking reveals the actual fog raster and persists by character', async ({ page }, info) => {
-  // Resume an established cartographer in the town square. Seed only the
-  // first visit so the imported save must survive a fresh document.
-  const account=fixtureAccount();
-  account.cur=account.main=0;
-  account.slots[0]=fixtureCharacter({name:'Harbour Cartographer',look:4,
-    pos:[320,933],tabs:{bag:1,hero:1,map:1,ledger:1}});
-  await page.addInitScript(account=>{
-    localStorage.setItem('brasswake.sound',JSON.stringify({mu:0,fx:0}));
-    if(!localStorage.getItem('brasswake.acct.v10'))localStorage.setItem('brasswake.acct.v10',JSON.stringify(account));
-  },JSON.parse(JSON.stringify(account)));
-  const errors=observeErrors(page),frame=page.mainFrame();
-  await page.goto('/index.html?visual_test=1');
-  await page.getByRole('button',{name:/Harbour Cartographer/}).click();
-  await expect(page.locator('#title')).toBeHidden();
-  const { start, route, newlyRevealed, far } = await frame.evaluate(() => {
-    const m = Scene.debug().world, start = Scene.pos(), { mask } = __bw.CMap.visual();
-    const open = ([x, y]) => !m.solid[y * m.w + x] && !m.occ.has(y * m.w + x) && m.t[y * m.w + x] !== 4;
-    for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, -1]]) {
-      const route = Array.from({ length: 5 }, (_, i) => [start[0] + (i + 1) * dx, start[1] + (i + 1) * dy]);
-      if (!route.every(open)) continue;
-      const last = route.at(-1), predicted = mask.slice();
-      Cartography.reveal(predicted, ...last);
-      for (let y = last[1] - 13; y <= last[1] + 13; y++) for (let x = last[0] - 13; x <= last[0] + 13; x++) {
-        if (m.t[y * m.w + x] !== 4 && !Cartography.exploredAt(mask, x, y) && Cartography.exploredAt(predicted, x, y)) {
-          return { start, route, newlyRevealed: [x, y], far: Scene.towns()[8] };
-        }
-      }
-    }
-    throw Error('No clear short walk toward unexplored land');
-  });
+  const waypoint = {id:'stairs1'};
+  const errors = observeErrors(page), frame = await openCartographer(page, 'Harbour Cartographer',
+    {supporting:'Supporting Cartographer', waypoint});
+  const {start, route, newlyRevealed, far} = await fogWalk(frame);
   await showWorldMap(frame);
   const [local, before, remote] = await mapSamples(frame, [start, newlyRevealed, far]);
   expect(local).not.toEqual(black);
@@ -736,49 +786,32 @@ test('cartography · walking reveals the actual fog raster and persists by chara
   expect(exploredPointInView, 'The world chart initially shows the explored ground around the player').toBe(true);
   await screenshot(page, info, 'cartography-fog');
   await openTab(frame, 'world');
-  for (const tile of route) await nativeStep(frame, tile);
+  await driveCheckedTiles(frame, start, route, true);
   await showWorldMap(frame);
   const [revealed, stillRemote] = await mapSamples(frame, [newlyRevealed, far]);
   expect(revealed).not.toEqual(black);
   expect(revealed[3]).toBe(255);
   expect(stillRemote).toEqual(black);
 
-  await openTab(frame, 'hero');
-  await action(frame, 'charactersettings').click();
+  await action(frame, 'charactersettings', '#nav').click();
   await action(frame, 'export').click();
   const code = await frame.locator('#savebox').inputValue();
   const exported = JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
   const world = exported.worlds[exported.world], walked = world.slots[world.cur];
   expect(walked.pos).toEqual(route.at(-1));
   expect(walked.cartography.explored.length).toBeGreaterThan(0);
+  expect(walked.cartography.waypoint).toEqual(waypoint);
   await closeSheet(frame);
-  await action(frame, 'import').click();
-  await frame.locator('#savebox').fill(code);
-  await action(frame, 'doimport').click();
-  await expect(frame.locator('#sheet')).toBeHidden();
-  await expect(frame.locator('#artload')).toBeHidden({timeout:45000});
 
   await reloadCharacter(page, world.cur);
+  await expect(page.locator('#hud')).toContainText('Harbour Cartographer');
   expect(await position(page)).toEqual(walked.pos);
+  expect(await page.evaluate(() => __bw.CMap.snapshot().waypoint)).toEqual(waypoint);
   await showWorldMap(page);
   expect(await mapSamples(page, [newlyRevealed, far])).toEqual([revealed, black]);
-
-  // Supply a supporting character at the original tile, then switch through the real title controls.
-  await page.evaluate(start => {
-    const snapshot = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
-    const world = snapshot.worlds[snapshot.world];
-    __bw.A.slots[1] = { ...world.slots[world.cur], name: 'Supporting Cartographer', uid: 'supporting-cartographer', pos: start,
-      cartography: Cartography.create() };
-    __bw.save();
-  }, start);
-  await openTab(page, 'hero');
-  await action(page, 'charactersettings').click();
-  await action(page, 'reset').click();
-  await page.getByRole('button', { name: /Supporting Cartographer/ }).click();
-  await expect(page.locator('#title')).toBeHidden();
-  expect(await position(page)).toEqual(start);
-  await showWorldMap(page);
-  expect(await mapSamples(page, [newlyRevealed])).toEqual([black]);
+  const support = world.slots[1];
+  expect(support.name).toBe('Supporting Cartographer');
+  expect(Cartography.exploredAt(Cartography.decode(support.cartography.explored), ...newlyRevealed)).toBe(false);
   expect(errors).toEqual([]);
 });
 
@@ -931,16 +964,24 @@ test('cartography · the eight interactive charts have reachable wall planes and
 });
 
 test('cartography · consulting the shop chart sets a safe waypoint without spending or revealing', async ({ page }, info) => {
-  const errors = observeErrors(page), frame = await adventure(page);
+  const errors = observeErrors(page), frame = await openCartographer(page, 'Chart Reader');
+  await pausePatrols(frame);
   await standBy(frame, 'cartographer', { r: 1 }, true);
   await expect(frame.locator('#sheet h2')).toHaveText('Cartographer');
   const before = await frame.evaluate(() => {
     const { S, A } = __bw;
-    const hull = {world:A.world,hull:'coastal-skiff',dock:1,x:234,y:931,heading:0,land:[233,931]};
-    S.boats = {serial:42,active:null,fleet:[
-      {...hull,id:41,owner:S.uid},
-      {...hull,id:42,owner:S.uid+'-other-character',x:235,land:[235,932]},
-    ]};
+    const {world} = Scene.debug();
+    const dock = PersonalBoats.launchDocks.find(dock => dock.region === 1 && !dock.bodyId);
+    const fleet = [];
+    function moor(id, owner) {
+      const berth = BoatRoutes.availableBerths(world, dock, fleet)[0];
+      if (!berth) throw Error('No free Tallyport berth for chart boat ' + id);
+      const [x,y,a,b] = berth;
+      fleet.push({world:A.world,hull:'coastal-skiff',dock:1,x,y,heading:0,land:[a,b],id,owner});
+    }
+    moor(41, S.uid);
+    moor(42, S.uid + '-other-character');
+    S.boats = {serial:42,active:null,fleet};
     return {gold:S.gold,explored:__bw.CMap.snapshot().explored,journal:S.fieldJournal??null};
   });
   await action(frame, 'cmapchart', '#sheet').click();
@@ -959,10 +1000,15 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
   }));
   expect(obscured, 'Waypoint buttons leave destination names readable').toEqual([]);
   const originalDestinations = await frame.evaluate(() => Scene.cartographyCatalogue().filter(d => d.r === 1).map(d => d.id));
-  const advertisedSailing = ['boat-dock:1', 'pier-skerry', 'west-tallyport-shelf'];
+  const advertisedWaters = [
+    'boat-dock:1',
+    'water:meadow-pond', 'water:tallyport-river', 'water:tallyport-estuary',
+    'pier-skerry', 'west-tallyport-shelf',
+    'western-warm-current', 'western-outer-bank', 'western-weed-line', 'western-warm-shelf', 'western-canyon',
+  ];
   const chartWaypoints = action(frame, 'cmapwaypoint', '#sheet');
   const listed = await chartWaypoints.evaluateAll(buttons => buttons.map(b => b.dataset.id));
-  expect(listed).toEqual([...originalDestinations, ...advertisedSailing]);
+  expect(listed).toEqual([...originalDestinations, ...advertisedWaters]);
   const ticket = await chartWaypoints.first().getAttribute('data-ticket');
   await frame.evaluate(ticket => {
     for (const id of ['personal-boat:41','personal-boat:42','reed-cove']) __bw.ACT.cmapwaypoint({id,ticket});
@@ -991,7 +1037,9 @@ test('cartography · consulting the shop chart sets a safe waypoint without spen
   expect(active).toMatchObject({ ...before, maps: {}, target: { id: 'stairs1' }, dry: true, end: active.destination });
   expect(active.guide.name).toContain('Bilge Vaults');
   expect(active.guide.distance).toBeGreaterThan(3);
-  await nativeStep(frame, active.next);
+  await drivePath(frame, [active.next], false);
+  await expect.poll(() => position(frame)).toEqual(active.next);
+  await frame.waitForFunction(() => !Scene.traveling());
   expect(await frame.evaluate(() => __bw.CMap.guide().distance)).toBeLessThan(active.guide.distance);
   await screenshot(page, info, 'cartography-ground-waypoint');
   await openTab(frame, 'map');
@@ -1047,7 +1095,9 @@ test('cartography · buying a map charges once and only permits local regional t
 });
 
 test('cartography · the Grand Atlas is a single installed household feature gated per character', async ({ page }, info) => {
-  const errors = observeErrors(page), frame = await adventure(page);
+  const errors = observeErrors(page), frame = await openCartographer(page, 'Atlas Reader',
+    {supporting:'Supporting Atlas Reader'});
+  await pausePatrols(frame);
   await frame.evaluate(() => {
     __bw.S.gold = 31500;
     for (let r = 1; r <= 7; r++) __bw.S.cartography.maps[r] = true;
@@ -1083,7 +1133,7 @@ test('cartography · the Grand Atlas is a single installed household feature gat
       plots.push({x,y,score:Math.abs(x-(cx+55))+Math.abs(y-(cy-38))});
     }
     plots.sort((a,b) => a.score-b.score);
-    // A separate discovery lesson must not interrupt the actual keyboard walk.
+    // A separate discovery lesson must not interrupt the walk through the door.
     const at = plots.find(({x,y}) => {
       for (let yy=y-5; yy<=y+height+1; yy++) for (let xx=x-1; xx<=x+width; xx++) {
         const i=yy*m.w+xx;
@@ -1118,7 +1168,7 @@ test('cartography · the Grand Atlas is a single installed household feature gat
   }, home.id);
   await frame.evaluate(([x, y]) => Scene.hop(x, y), entrance.door);
   expect(await position(frame)).toEqual(entrance.door);
-  for (const tile of entrance.path) await nativeStep(frame, tile);
+  await driveCheckedTiles(frame, entrance.door, entrance.path);
   expect(await frame.evaluate(home => Scene.cartographyInsideHome(home), home)).toBe(true);
   await expect(frame.locator('#toast [role=status]')).toHaveCount(0);
   await screenshot(page, info, 'cartography-atlas-installed');
@@ -1148,16 +1198,10 @@ test('cartography · the Grand Atlas is a single installed household feature gat
   await reloadCharacter(page);
   expect(await page.evaluate(() => ({ at: Scene.pos(), house: __bw.A.atlas.homeId, gold: __bw.S.gold, restored: !!Scene.find(e => e.kind === 'homeatlas') })))
     .toEqual({ at: target, house: home.id, gold: 1500, restored: true });
-  await page.evaluate(() => {
-    const stored = JSON.parse(localStorage.getItem('brasswake.acct.v10'));
-    const world = stored.worlds[stored.world];
-    __bw.A.slots[1] = { ...world.slots[world.cur], name: 'Supporting Atlas Reader', uid: 'supporting-atlas-reader', cartography: Cartography.create() };
-    __bw.save();
-  });
-  await openTab(page, 'hero');
-  await action(page, 'charactersettings').click();
+  await action(page, 'charactersettings', '#nav').click();
   await action(page, 'reset').click();
   await page.getByRole('button', { name: /Supporting Atlas Reader/ }).click();
+  await waitForSavedCharacter(page);
   await page.evaluate(({ tile, home }) => {
     Scene.hop(...tile);
     if (!Scene.cartographyInsideHome(home)) throw Error('Supporting character is outside the installed house');
@@ -1333,5 +1377,64 @@ test('cartography · the Map Room waypoint stays visible and turns in place on t
       expect(await frame.evaluate(()=>__bw.S.cartography.waypoint)).toEqual({id:'stairs1'});
     }
   }finally{await frame.evaluate(()=>{waypointTrace.reopen?.();waypointTrace.restore();});}
+  expect(errors).toEqual([]);
+});
+
+// Import in an active game separately from the saved-slot reload. Each case
+// keeps the ordinary cold-start budget and exercises a different save entry.
+test('cartography · in-world backup restore recovers fog and a waypoint', async ({ page }) => {
+  const waypoint = {id:'stairs1'};
+  const errors = observeErrors(page), frame = await openCartographer(page, 'Backup Cartographer',
+    {waypoint, supporting:'Supporting Backup Reader'});
+  const {start, route, newlyRevealed, far} = await fogWalk(frame);
+  await driveCheckedTiles(frame, start, route, true);
+  const savedAt = route.at(-1);
+  await showWorldMap(frame);
+  const [known, dark] = await mapSamples(frame, [newlyRevealed, far]);
+  expect(known).not.toEqual(black);
+  expect(known[3]).toBe(255);
+  expect(dark).toEqual(black);
+
+  await action(frame, 'charactersettings', '#nav').click();
+  await action(frame, 'export').click();
+  const code = await frame.locator('#savebox').inputValue();
+  const exported = JSON.parse(Buffer.from(code, 'base64').toString('utf8'));
+  const world = exported.worlds[exported.world], saved = world.slots[world.cur];
+  expect(saved.pos).toEqual(savedAt);
+  expect(saved.cartography.waypoint).toEqual(waypoint);
+  expect(saved.cartography.explored.length).toBeGreaterThan(0);
+  await closeSheet(frame);
+
+  await openTab(frame, 'world');
+  await openTab(frame, 'map');
+  await action(frame, 'cmapclear', '#view').click();
+  expect(await frame.evaluate(() => __bw.CMap.snapshot().waypoint)).toBeNull();
+  await frame.evaluate(start => Scene.hop(...start), start);
+  expect(await position(frame)).toEqual(start);
+
+  await action(frame, 'charactersettings', '#nav').click();
+  await action(frame, 'import', '#view').click();
+  await frame.locator('#savebox').fill(code);
+  await action(frame, 'doimport', '#sheet').click();
+  await waitForSavedCharacter(page);
+  await expect(frame.locator('#toast')).toContainText('Game loaded');
+  await expect(frame.locator('#hud')).toContainText('Backup Cartographer');
+  expect(await position(frame)).toEqual(savedAt);
+  const restored = await frame.evaluate(() => __bw.CMap.snapshot());
+  expect(restored.explored).toEqual(saved.cartography.explored);
+  expect(restored.waypoint).toEqual(waypoint);
+  await openTab(frame, 'world');
+  await showWorldMap(frame);
+  expect(await mapSamples(frame, [newlyRevealed, far])).toEqual([known, black]);
+
+  // Use the normal character picker after import to verify personal fog.
+  await action(page, 'charactersettings', '#nav').click();
+  await action(page, 'reset').click();
+  await page.getByRole('button', {name:/Supporting Backup Reader/}).click();
+  await waitForSavedCharacter(page);
+  expect(await position(page)).toEqual(start);
+  expect(await page.evaluate(() => __bw.CMap.snapshot().waypoint)).toBeNull();
+  await showWorldMap(page);
+  expect(await mapSamples(page, [newlyRevealed])).toEqual([black]);
   expect(errors).toEqual([]);
 });

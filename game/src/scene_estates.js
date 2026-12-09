@@ -42,6 +42,7 @@
     const [sx,sy]=g.assetShift||[0,0];
     const claims=new Set(), approaches=new Set(), translated=[];
     const own=m.blds.find(b=>b.home?.id===home?.id&&b.home)?.home;
+    const paidClearance=new Set(kind==='upgrade'&&own?Object.values(own.cleared||{}).map(object=>object.key):[]);
     const houses=m.blds.flatMap(b=>b.home?[b.home]:[]);
     if(restoring&&moving&&home&&!own)houses.push(home);
     for(const h of houses){
@@ -86,7 +87,7 @@
       const scenery=m.o[index];
       const object=scenery>0&&scenery<7?{id:key+':'+scenery,key,scenery,type:scenery<4?'tree':'rock'}:null;
       if(m.t[index]>1||marsh||m.keep[index]||m.doorApproaches?.has(index)&&!ownDoor||
-         !m.seen[index]&&!object&&!ownFoundation)return 'ground';
+         !m.seen[index]&&!object&&!ownFoundation&&!paidClearance.has(key))return 'ground';
       if(m.solid[index]&&!object&&!ownFoundation||m.occ.has(index))return 'occupied';
       if(!approach&&!clearance&&!restoring&&kind!=='plot'&&P?.x===wx&&P.y===wy)return 'you';
       if(object){

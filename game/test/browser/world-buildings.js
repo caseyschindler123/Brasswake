@@ -1,8 +1,10 @@
 const { test, expect } = require('@playwright/test');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
+const {installEstateSiteFixture}=require('./estate-site-fixture');
 
 async function surface(page) {
+  await installEstateSiteFixture(page);
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   const frame = page.frames().find(f => f.url().includes('visual_test=1'));
@@ -327,8 +329,12 @@ test('a coastal cottage requires a dry perimeter and can be walked around',async
   const sites=await frame.evaluate(()=>{
     const blueprint=Estates.plan('1-cottage'),{world}=Scene.debug();
     let accepted,blocked;
-    for(let y=810;y<875&&(!accepted||!blocked);y++){
-      for(let x=390;x<455&&(!accepted||!blocked);x++){
+    const nearWater=(x,y)=>Estates.rect(x-3,y-3,blueprint.w+6,blueprint.h+6).some(key=>{
+      const [a,b]=Estates.xy(key);return world.t[b*world.w+a]===4;
+    });
+    for(const [x,y] of estateFixtureSites(1,360,2)){
+      if(accepted&&blocked)break;
+      if(!nearWater(x,y))continue;
         const q=Scene.estateFits({kind:'house',blueprint,x,y});
         if(!accepted&&!q.why&&Estates.rect(x-3,y-3,blueprint.w+6,blueprint.h+6).some(key=>{
           const [a,b]=Estates.xy(key);return world.t[b*world.w+a]===4;
@@ -340,7 +346,6 @@ test('a coastal cottage requires a dry perimeter and can be walked around',async
           const [xx,yy]=Estates.xy(key);
           return world.t[yy*world.w+xx]===4;
         }))blocked={x,y};
-      }
     }
     if(!accepted||!blocked)throw Error('Need one accepted coastal lot and one with water in its setback');
     __bw.S.gold=2000;
@@ -354,8 +359,9 @@ test('a coastal cottage requires a dry perimeter and can be walked around',async
       });
     };
     if(!coastBlocked(blocked)){
-      outer:for(let y=810;y<875;y++)for(let x=390;x<455;x++){
-        if(coastBlocked({x,y})){blocked={x,y};break outer;}
+      for(const [x,y] of estateFixtureSites(1,360,2)){
+        if(!nearWater(x,y))continue;
+        if(coastBlocked({x,y})){blocked={x,y};break;}
       }
     }
     if(!coastBlocked(blocked))throw Error('Missing a separate coastal setback fixture');
@@ -427,12 +433,13 @@ test('a coastal castle keeps its physical footprint and stairs on the surface',a
   if(info.project.name.startsWith('phone-'))await page.setViewportSize({width:390,height:720});
   const site=await frame.evaluate(()=>{
     const blueprint=Estates.plan('8-castle'),{world}=Scene.debug();
-    for(const [x,y] of [[343,353],[383,363],[431,363],[231,441],[309,449],[337,451],[393,477]]){
-      const q=Scene.estateFits({kind:'house',blueprint,x,y});
+    for(const [x,y] of estateFixtureSites(1,380,4)){
       const shore=Estates.rect(x-5,y-5,blueprint.w+10,blueprint.h+10).filter(key=>{
         const [a,b]=Estates.xy(key);return world.t[b*world.w+a]===4;
       });
-      if(q.why||!shore.length)continue;
+      if(!shore.length)continue;
+      const q=Scene.estateFits({kind:'house',blueprint,x,y});
+      if(q.why)continue;
       const h={id:'castle-test',name:'Aldermoot Castle',layout:2,blueprint:blueprint.id,
         x,y,w:blueprint.w,h:blueprint.h,shape:blueprint.shape,r:Scene.estateRegion(x,y),
         land:q.cells,gate:q.gate,chest:[],cleared:Object.fromEntries(q.objects.map(o=>[o.id,o]))};
@@ -527,14 +534,18 @@ test('a foreign cottage has identical local snow in its placement preview and bu
       const index=y*world.w+x;
       return !!world.seen[index]&&world.t[index]<=1&&!world.solid[index]&&!world.occ.has(index)&&movementClear(x,y,x,y);
     };
-    // Construction can clear the tree at this approach. The player cannot land there before building.
-    const blocked=Scene.estateFits({kind:'house',blueprint,x:619,y:118});
-    const blockedGate=Estates.xy(blocked.entrance);
-    const [blockedX,blockedY]=blockedGate;
-    const blockedApproach={gate:blockedGate,walkable:walkable(blockedGate),solid:!!world.solid[blockedY*world.w+blockedX],
-      clearable:blocked.objects.some(object=>object.key===blocked.entrance)};
+    // Find a generated obstacle on the approach that an accepted construction quote can clear.
+    let blockedApproach;
+    for(const [x,y] of estateFixtureSites(7)){
+      const q=Scene.estateFits({kind:'house',blueprint,x,y});
+      if(q.why||!q.objects.some(object=>object.key===q.entrance))continue;
+      const gate=Estates.xy(q.entrance),[a,b]=gate;
+      if(!world.solid[b*world.w+a])continue;
+      blockedApproach={gate,walkable:walkable(gate),solid:true,clearable:true};
+      break;
+    }
+    if(!blockedApproach)throw Error('No clearable scenery at a Highwatch cottage approach');
     function* candidates(){
-      yield [619,119];
       for(let radius=20;radius<145;radius++)for(let offset=-radius;offset<=radius;offset++){
         yield [cx+offset,cy-radius];
         yield [cx+offset,cy+radius];
@@ -559,7 +570,7 @@ test('a foreign cottage has identical local snow in its placement preview and bu
     }
     throw Error('No clear cottage site with a walkable approach in the Highwatch climate');
   });
-  expect(blockedApproach).toEqual({gate:[621,123],walkable:false,solid:true,clearable:true});
+  expect(blockedApproach).toEqual({gate:[expect.any(Number),expect.any(Number)],walkable:false,solid:true,clearable:true});
   await frame.waitForFunction(()=>Scene.debug().viewSettled);
   expect(await at(frame)).toEqual(lot.gate);
   await frame.locator('#nav [data-t=bag]').click();
@@ -614,7 +625,7 @@ test('a prior-release cottage expands in place with paid land and contents intac
   const result=await frame.evaluate(()=>{
     const p=Estates.plan('1-cottage'), {world}=Scene.debug();
     const old={...p,w:p.old[0],h:p.old[1]};
-    for(let y=900;y<950;y+=2)for(let x=330;x<390;x+=2){
+    for(const [x,y] of estateFixtureSites(1)){
       const both=[Scene.estateFits({kind:'house',blueprint:old,x,y},true),
         Scene.estateFits({kind:'house',blueprint:p,x,y},true)];
       if(both.some(q=>q.why||q.price))continue;
@@ -642,7 +653,7 @@ test('an obstructed legacy rebuild can relocate with its stall and household con
   const frame=await surface(page);
   const setup=await frame.evaluate(()=>{
     const p=Estates.plan('1-cottage'),old={...p,w:p.old[0],h:p.old[1]};
-    for(let y=900;y<976;y+=2)for(let x=330;x<396;x+=2){
+    for(const [x,y] of estateFixtureSites(1)){
       const quote=Scene.estateFits({kind:'house',blueprint:old,x,y},true);
       if(quote.why)continue;
       const {world}=Scene.debug(),sx=x+3,sy=y;
@@ -914,10 +925,14 @@ test('world and owned-house architecture retain regional materials, paint choice
         unchanged:JSON.stringify({...home,wall:'#e0c9ab',roof:'#95533a'})===saved});
     }
     const portalPads=world.ents.filter(e=>e.kind==='stairs').map(e=>{
-      const solid=(dx,dy)=>world.solid[(e.y+dy)*world.w+e.x+dx];
+      const cell=(dx,dy)=>(e.y+dy)*world.w+e.x+dx;
+      const solid=(dx,dy)=>world.solid[cell(dx,dy)];
+      // A backing row must retain support without closing a protected public lane.
+      const backed=[-2,-3].every(dy=>[-1,0,1].some(dx=>solid(dx,dy)===1)&&
+        [-1,0,1].every(dx=>solid(dx,dy)===1||(world.t[cell(dx,dy)]===3&&world.keep[cell(dx,dy)]===1)));
       const dry = (dx,dy) => !solid(dx,dy) && world.t[(e.y+dy)*world.w+e.x+dx]!==4;
       return {r:e.r,clear:[-1,0,1].every(dx=>[0,1].every(dy=>dry(dx,dy))),
-        backed:[-2,-3].every(dy=>[-1,0,1].every(dx=>solid(dx,dy)===1)),
+        backed,
         apron:[-1,0,1].every(dx=>dry(dx,-1))};
     });
     Scene.debug().draw();
@@ -1509,7 +1524,8 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
         if (world.t[y * world.w + x] !== 4) continue;
         const onFoundation=b.plan&&Buildings.contains(b.plan,x-b.x,y-b.y);
         const onApproach=b.plan?.doors.some(d=>b.x+d.outside.x===x&&b.y+d.outside.y===y);
-        const designedWetEdge=b.r===2&&world.regionalWet?.has(y*world.w+x);
+        const cell=y*world.w+x;
+        const designedWetEdge=b.r===2&&world.regionalWet?.has(cell)||b.r===1&&world.freshwater?.has(cell);
         if(!designedWetEdge||onFoundation||onApproach)violations.push([b.name,x,y,'shoreline']);
       }
     }
@@ -1600,13 +1616,15 @@ test('front entrances through waterfront and courtyard buildings have solid jamb
 
 test('Bookbinder roof feathers over the player and tree without fading the rest of the roof', async ({page},info)=>{
   const errors=observeErrors(page),frame=await surface(page);
-  await frame.evaluate(()=>Scene.hop(369,166));
+  await frame.evaluate(()=>Scene.hop(...Geography.fromTownSurvey(8,369,166)));
   await frame.waitForFunction(()=>Scene.debug().viewSettled,null,{timeout:45000});
   const compare=()=>frame.evaluate(()=>{
     Scene.pause();
     const {P,world,draw,TS,zoom,regionalBuildingCache,heroPaintImage}=Scene.debug();
-    const parcel=world.blds.find(b=>b.x===369&&b.y===167);
-    const tree=world.props.find(p=>p.kind==='tree0'&&p.x===369&&p.y===165);
+    const [px,py]=Geography.fromTownSurvey(8,369,167);
+    const parcel=world.blds.find(b=>b.x===px&&b.y===py);
+    const tree=world.props.find(p=>p.kind==='tree0'&&p.x===px&&p.y===py-2);
+    if(!parcel||!tree)throw Error('Bookbinder roof and the authored lane tree are required');
     const canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
     const now=performance.now,at=now.call(performance);
     const pixel=TS/16,pixels=coords=>coords.map(n=>n*pixel/zoom);
@@ -1704,7 +1722,8 @@ test('a player boards the two island ferries from the pier and lands safely with
     expect(await frame.evaluate(region => !!__bw.S.been[region], region)).toBe(false);
     await stage(frame, dock.start);
     // Owning the adjacent tile can still leave the feet outside reach.
-    await press(frame, dock.direction, dock.adjacent, { center: true });
+    await drivePath(frame,[dock.adjacent]);
+    expect(await at(frame)).toEqual(dock.adjacent);
     const context = frame.locator('#world-contact');
     await expect(context).toContainText('Ferryman');
     await context.click();
@@ -1770,9 +1789,8 @@ test('a displaced saved house relocates once without altering permanent collisio
 test('world buildings · occupied rooms occlude exterior trees and restored foundations preserve their roots',async({page},info)=>{
   const errors=observeErrors(page);
   await page.setViewportSize(info.project.use.hasTouch?{width:390,height:720}:{width:1280,height:800});
-  await page.goto('/__dev/game?visual_test=1');
-  await page.waitForFunction(()=>window.Dev);
-  const survey=await page.evaluate(()=>{
+  const frame=await surface(page);
+  const survey=await frame.evaluate(()=>{
     __bw.ACT.closesheet();delete __bw.S.guide;
     const {world}=Scene.debug(),stable=world.blds.find(b=>b.measured?.name==='Harbour Stables');
     const misplaced=[];
@@ -1786,10 +1804,10 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
     return {misplaced,buildings:world.blds.length};
   });
   expect(survey.buildings).toBeGreaterThan(100);expect(survey.misplaced).toEqual([]);
-  await estateScreenshot(page,page,info,'tree-canopies-stable-floor');
+  await estateScreenshot(frame,page,info,'tree-canopies-stable-floor');
   // Tag outdoor foliage in a real frame. The floor and solid wall should stay
   // clear, while an open window can legitimately show the landscape.
-  const plantPixels=estate=>page.evaluate(estate=>{
+  const plantPixels=estate=>frame.evaluate(estate=>{
     const d=Scene.debug(),building=d.world.blds.find(b=>estate?b.home?.id==='canopy-cottage':b.measured?.name==='Harbour Stables');
     const canvas=document.querySelector('#stage canvas.game'),ctx=canvas.getContext('2d'),paint=new Map();
     const original=ctx.drawImage;
@@ -1832,16 +1850,17 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
   const pixels=await plantPixels(false);
   expect(pixels.openings).toBeGreaterThan(0);
   expect(pixels.inside,JSON.stringify(pixels)).toBe(0);expect(pixels.outside).toBeGreaterThan(50);
-  await page.evaluate(()=>{const stable=Scene.debug().world.blds.find(b=>b.measured?.name==='Harbour Stables');Scene.hop(stable.x+stable.w,stable.y+stable.h);});
-  await estateScreenshot(page,page,info,'tree-canopies-stable-exterior');
-  await page.evaluate(()=>{const b=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];Scene.hop(b.x+d.outside.x,b.y+d.outside.y+1);});
-  await estateScreenshot(page,page,info,'tree-canopies-dojo-exterior');
+  await frame.evaluate(()=>{const stable=Scene.debug().world.blds.find(b=>b.measured?.name==='Harbour Stables');Scene.hop(stable.x+stable.w,stable.y+stable.h);});
+  await estateScreenshot(frame,page,info,'tree-canopies-stable-exterior');
+  await frame.evaluate(()=>{const b=Scene.debug().world.blds.find(b=>b.r===1&&b.townLandmark==='dojo'),d=b.plan.doors[0];Scene.hop(b.x+d.outside.x,b.y+d.outside.y+1);});
+  await estateScreenshot(frame,page,info,'tree-canopies-dojo-exterior');
   // Exercise an older footprint without a saved clearing receipt. Its seeded tree
   // must leave collision and rendering during occupancy, and return on removal.
-  const home=await page.evaluate(()=>{
+  const home=await frame.evaluate(()=>{
     const world=Scene.debug().world,design=Estates.plan('1-cottage');
+    const [cx,cy]=Scene.towns()[1];
     const spot=[...world.landscape.trees.values()].find(t=>t.r===1&&t.x>20&&t.y>20&&t.x<world.w-20&&t.y<world.h-20
-      &&Math.hypot(t.x-320,t.y-930)<140&&!Geography.inTown(t.x,t.y,16)
+      &&Math.hypot(t.x-cx,t.y-cy)<230&&!Geography.inTown(t.x,t.y,16)
       &&!world.blds.some(b=>Math.abs(b.x-t.x)<18&&Math.abs(b.y-t.y)<18)
       &&world.t[t.y*world.w+t.x]===0&&!Scene.estateFits({kind:'house',blueprint:design,x:t.x-2,y:t.y-2}).why);
     if(!spot)throw Error('No wooded cottage fixture');
@@ -1854,10 +1873,10 @@ test('world buildings · occupied rooms occlude exterior trees and restored foun
   });
   expect(home.before[0]).toBeGreaterThan(0);expect(home.before[2]).toBe(1);
   expect(home.during).toEqual([0,0]);expect(home.reserved).toBe('canopy-cottage');
-  await estateScreenshot(page,page,info,'tree-canopies-estate-floor');
+  await estateScreenshot(frame,page,info,'tree-canopies-estate-floor');
   const cottage=await plantPixels(true);
   expect(cottage.inside,JSON.stringify(cottage)).toBe(0);expect(cottage.outside).toBeGreaterThan(50);
-  const restored=await page.evaluate(i=>{const {world}=Scene.debug();Scene.dropHome('canopy-cottage');return [world.o[i],world.fo[i],world.solid[i]];},home.i);
+  const restored=await frame.evaluate(i=>{const {world}=Scene.debug();Scene.dropHome('canopy-cottage');return [world.o[i],world.fo[i],world.solid[i]];},home.i);
   expect(restored).toEqual(home.before);expect(errors).toEqual([]);
 });
 

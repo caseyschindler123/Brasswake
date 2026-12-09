@@ -68,11 +68,11 @@
       const previous=b.plan;
       if(!previous)continue;
       const spec=regionalSurvey[b.r]?.buildings[previous.id];
-      if(!spec||b.home||b.measured||b.x!==(spec.beforeX??spec.x)||b.y!==spec.y)continue;
+      if(!spec||b.home||b.measured||b.x!==spec.before[0]||b.y!==spec.before[1])continue;
       regionalDetail(b,spec);
       if(spec.surveyed)continue;
 
-      const previousX=b.x;
+      const previousX=b.x,previousY=b.y;
       const diagram=regionalDiagram(spec);
       const plan=Buildings.compile({id:previous.id,x:spec.x,y:spec.y,w:spec.w,h:spec.h,diagram,doors:spec.doors});
       // The authoritative tile mask carries partitions and revised setbacks.
@@ -94,11 +94,12 @@
         }
         delete b.foundation;
       }
-      if(previousX!==spec.x) {
-        b.serviceId ||= 'service:3:casino:'+previousX+':'+b.y;
-        for(const e of m.ents)if(e.venueId===previous.id)regionalMoveOccupant(m,e,e.x+spec.x-previousX,e.y);
-        for(const p of m.props)if(p.venueId===previous.id)p.x+=spec.x-previousX;
-        b.x=spec.x;
+      if(previousX!==spec.x||previousY!==spec.y) {
+        if(b.slot==='casino')b.serviceId ||= 'service:'+b.r+':casino:'+previousX+':'+previousY;
+        const dx=spec.x-previousX,dy=spec.y-previousY;
+        for(const e of m.ents)if(e.venueId===previous.id)regionalMoveOccupant(m,e,e.x+dx,e.y+dy);
+        for(const p of m.props)if(p.venueId===previous.id){p.x+=dx;p.y+=dy;}
+        b.x=spec.x;b.y=spec.y;b.by=(b.y+b.h)*T-1;
       }
       b.w=spec.w;b.plan=plan;b.diagram=diagram;
       if(spec.bevel){

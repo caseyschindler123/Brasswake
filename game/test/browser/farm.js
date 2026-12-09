@@ -3,6 +3,7 @@ const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 const {observeErrors,screenshot}=require('./flow');
 const {query,prepareFishingRod}=require('./first-day-helper');
 const {findShoreFish,fishingPoint,hookNativeFish}=require('./fishing-fixture');
+const {waitForSavedCharacter}=require('./intro-helper');
 
 const open=page=>page.locator('#sheet');
 const click=(page,name)=>open(page).getByRole('button',{name,exact:true}).click();
@@ -36,7 +37,8 @@ async function boot(page,{download=false,level=1,skills,supportSkills}={}){
     await expect(page.locator('#title [data-offline-title]')).toHaveText('Ready for offline play',{timeout:150000});
   }
   await page.locator('[data-a=playslot]').first().click();
-  await page.waitForFunction(()=>Scene.pos()&&!Scene.debug().map.pending,undefined,{timeout:120000});
+  await waitForSavedCharacter(page);
+  expect(await page.evaluate(()=>!!Scene.pos()&&!Scene.debug().map.pending)).toBe(true);
   await page.evaluate(()=>{
     const t=Scene.towns()[1],{world}=Scene.debug();
     let at;
@@ -56,22 +58,22 @@ async function boot(page,{download=false,level=1,skills,supportSkills}={}){
     __bw.S.homes.push(h);Scene.addHome(h);__bw.save();
   });
 }
-async function approach(page,kind,region,species,touch=false,{activate=true}={}){
-  const dest=await page.evaluate(({kind,region,species})=>{
-    const {world}=Scene.debug(), e=world.ents.find(e=>e.kind===kind&&(!region||e.r===region)&&(!species||e.species===species||e.crop===species));
+async function approach(page,kind,region,species,touch=false,{activate=true,farmKey}={}){
+  const dest=await page.evaluate(({kind,region,species,farmKey})=>{
+    const {world}=Scene.debug(), e=world.ents.find(e=>e.kind===kind&&(!region||e.r===region)&&
+      (!species||e.species===species||e.crop===species)&&(!farmKey||e.farmKey===farmKey));
     if(!e)throw Error('Missing '+kind+' '+region+' '+species);
     const candidates=[[0,1],[1,0],[0,-1],[-1,0],[0,0]].map(([dx,dy])=>[e.x+dx,e.y+dy]).filter(([x,y])=>{
       const i=y*world.w+x;return !world.solid[i]&&!world.occ.has(i)&&world.t[i]!==4;
     });
     const to=candidates.find(([x,y])=>{
-      // The dry tile south of Tallyport's market is on the other side of a
-      // casino wall. Use the same contact check as the player-facing action.
+      // A dry neighbor can still be across a wall or shoreline.
       Scene.hop(x,y);
-      return kind!=='farmmarket'||Scene.farmReach(e);
+      return !['farmmarket','farmplant'].includes(kind)||Scene.farmReach(e);
     });
     if(!to)throw Error('No approach to '+kind);
     return {at:[e.x,e.y],name:e.name};
-  },{kind,region,species});
+  },{kind,region,species,farmKey});
   await page.waitForFunction(()=>!Scene.debug().map.pending);
   // Address the real visible contact when several fixtures share a market square.
   const contact=page.locator('#world-contact');
@@ -347,28 +349,28 @@ test('farm · open both guides, grow a field seed, tame and release the marsh ha
     const f=__bw.A.worlds[0].farm;
     __bw.S.farmGoods={'crop:oats':1};
     const {world}=Scene.debug(),market=world.ents.find(e=>e.r===2&&e.kind==='farmmarket');
-    const pos=[];
-    for(let d=2;d<12&&pos.length<2;d++)for(const [x,y] of [[market.x+d,market.y+3],[market.x-d,market.y+3]]){
+    const clover=Scene.plantGuideSite(2,OutdoorEcology.species('plant-clover'),market);
+    let hart;
+    for(let d=2;d<12&&!hart;d++)for(const [x,y] of [[market.x+d,market.y+3],[market.x-d,market.y+3]]){
       const i=y*world.w+x;
-      if(!world.solid[i]&&!world.occ.has(i)&&world.t[i]<=3)pos.push([x,y]);
-      if(pos.length===2)break;
+      if(!world.solid[i]&&!world.occ.has(i)&&world.t[i]<=3){hart=[x,y];break;}
     }
-    if(pos.length<2)throw Error('Could not place prepared specimens');
-    f.patches['2:0']={id:'clover',life:Farm.nextId(f),pos:pos[0]};
-    f.sightings.hart={life:Farm.nextId(f),pos:pos[1]};
+    if(!clover||!hart)throw Error('Could not place prepared specimens');
+    f.patches['2:0']={id:'clover',life:Farm.nextId(f),pos:clover};
+    f.sightings.hart={life:Farm.nextId(f),pos:hart};
     f.stable.animals[Farm.nextId(f)]={species:'pony',name:'Bracken',cargo:{},rider:null,
       stall:Object.keys(f.stable.stalls)[0]};
     Scene.hop(market.x,market.y);Scene.farmRefresh();__bw.save();
   });
   const outOfReach=await page.evaluate(()=>{
-    const {S,HOST}=__bw, plant=Scene.ents().find(e=>e.kind==='farmplant'&&e.crop==='clover');
+    const {S,HOST}=__bw, plant=Scene.ents().find(e=>e.kind==='farmplant'&&e.farmKey==='2:0');
     const before=JSON.stringify(S.farmGoods);
     if(!plant||Scene.farmReach(plant))return false;
     HOST.interact(plant);
     return !__bw.Q&&before===JSON.stringify(S.farmGoods);
   });
   expect(outOfReach).toBe(true);
-  const ripePlant=await approach(page,'farmplant',2,'clover',false,{activate:false});
+  const ripePlant=await approach(page,'farmplant',2,'clover',false,{activate:false,farmKey:'2:0'});
   const {x,y,width,height}=await ripePlant.boundingBox();
   const [px,py]=[x+width/2,y+height/2];
   const beforePlant=(await state(page)).patches['2:0'];
@@ -442,7 +444,7 @@ test('farm · the same painted pack pony appears in the pasture, stall and saddl
   await page.evaluate(()=>{
     const farm=__bw.A.worlds[0].farm;
     farm.stable.capacity=1;
-    __bw.S.farmGoods={'crop:oats':1};
+    __bw.S.farmGoods={'crop:oats':1,'crop:carrot':1};
     const {world}=Scene.debug(), market=world.ents.find(e=>e.r===4&&e.kind==='farmmarket');
     let pos;
     for(let dy=-14;dy<=14&&!pos;dy++)for(let dx=-14;dx<=14;dx++){
