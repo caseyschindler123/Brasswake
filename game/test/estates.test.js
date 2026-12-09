@@ -156,3 +156,23 @@ test('new partitions keep the chest approach open after blocking furniture is fi
   }
   assert.ok(E.neighbors(E.cell(...chest)).some(key=>seen.has(key)));
 });
+
+test('an upgrade honors the owned receipt for a cleared but previously blocked tile',()=>{
+  const src=fs.readFileSync(path.join(__dirname,'../src/scene_estates.js'),'utf8');
+  const w=32,h=32,index=(x,y)=>y*w+x;
+  const tiles=()=>new Uint8Array(w*h);
+  const home={id:'estate',blueprint:'1-cottage',layout:2,x:10,y:10,w:5,h:5,
+    cleared:{'15,11:3':{key:'15,11',scenery:3}}};
+  const world={w,h,blds:[{home}],districts:[],seen:tiles().fill(1),t:tiles(),b:tiles(),
+    keep:tiles(),o:tiles(),solid:tiles(),occ:new Map()};
+  // Reachability was surveyed while the old setback tree was still solid.
+  world.seen[index(15,11)]=0;
+  const context={world,map:world,host:{},P:null,Estates:E,Farm,
+    EstateArt:{legacyDoorFractions:{}},Geography:{inTown:()=>false},
+    request:{kind:'upgrade',home,x:10,y:10,blueprint:E.plan('1-homestead')}};
+  const quote=vm.runInNewContext(src+'\nestateFits(request)',{...context});
+  assert.equal(quote.why,null);
+  assert.equal(quote.price,E.plan('1-homestead').price-E.plan('1-cottage').price);
+  delete home.cleared;
+  assert.equal(vm.runInNewContext(src+'\nestateFits(request)',{...context}).why,'ground');
+});

@@ -77,7 +77,7 @@ test('living landscape · tended planting stays on public garden soil beside cle
       .map(([dx,dy])=>tree.x+dx+(tree.y+dy)*m.w));
     const beds=[...m.landscape.chunks.values()].flat().filter(o=>o.tended&&o.r===8&&anchors.includes(o.anchor));
     Scene.hop(...Scene.safePosition([t.x+1,t.y+2],8));
-    const walk=[[368,164],[398,164]], {navigator}=m.cartography;
+    const walk=[[368,164],[398,164]].map(([x,y])=>Geography.fromTownSurvey(8,x,y)), {navigator}=m.cartography;
     return {trees:trees.length,beds:new Set(beds.map(o=>o.anchor)).size,
       soil:beds.every(o=>m.t[o.anchor]<2&&!m.solid[o.anchor]&&!m.townPublic[o.anchor]),
       pavers:walk.every(([x,y])=>m.t[y*m.w+x]===3&&m.townPublic[y*m.w+x]===8&&!m.solid[y*m.w+x]),
@@ -487,11 +487,12 @@ test('shoreline fades stay continuous at chunk joins when shallow art arrives la
 test('outdoor ground retains its blends when an intermediate canvas draw is lost',async({page})=>{
   const f=await scene(page);
   await f.waitForFunction(()=>['deep','shallow','beach','dry','meadow','lush','forest','rock','trail','desert'].every(name=>Scene.debug().gpat(name)));
-  const mismatches=await f.evaluate(()=>{
+  // Surveyed Tallyport chunks cover a grass/trail seam, a beach, and a rocky biome boundary.
+  const surveyed=[[314,929],[354,897],[328,985]];
+  const mismatches=await f.evaluate(surveyed=>{
     Scene.pause();
     const {world,CS,TS,paintGround}=Scene.debug(),side=CS*TS;
-    // The three reported scenes include grass, a trail, beach, rock and a biome boundary.
-    const points=[[479,925],[454,929],[495,920]];
+    const points=surveyed.map(([x,y])=>Geography.fromTownSurvey(1,x,y));
     function render([x,y]){
       const canvas=Object.assign(document.createElement('canvas'),{width:side,height:side});
       const ctx=canvas.getContext('2d');
@@ -509,10 +510,10 @@ test('outdoor ground retains its blends when an intermediate canvas draw is lost
       };
       return points.map((p,index)=>render(p).some((v,i)=>v!==reference[index][i]));
     }finally{proto.drawImage=draw;}
-  });
+  },surveyed);
   expect(mismatches).toEqual([false,false,false]);
-  const key=await f.evaluate(()=>{
-    const {world,CS}=Scene.debug(),x=479,y=925;
+  const key=await f.evaluate(([sx,sy])=>{
+    const {world,CS}=Scene.debug(), [x,y]=Geography.fromTownSurvey(1,sx,sy);
     const left=Math.floor(x/CS)*CS,top=Math.floor(y/CS)*CS,key=top/CS*1000+left/CS;
     const paint=TerrainEdges.paintMask;
     TerrainEdges.paintMask=function(g,x0,y0,...rest){
@@ -523,7 +524,7 @@ test('outdoor ground retains its blends when an intermediate canvas draw is lost
     world.chunks.delete(key);
     Scene.resume();Scene.hop(x,y);
     return key;
-  });
+  },surveyed[0]);
   await f.waitForFunction(key=>!!Scene.debug().world.chunks.get(key)?.retryAt,key);
   await f.evaluate(()=>window.restoreGroundPaint());
   await f.waitForFunction(key=>!!Scene.debug().world.chunks.get(key)?.tx,key);
@@ -561,24 +562,22 @@ test('town construction fits the character while Aldermoot retains its original 
 async function stageRegionalHunt(page, { onlyHunter = false } = {}) {
   await require('./dev-helper').open(page);
   await page.evaluate(()=>Dev.teleport({region:1}));
-  if(onlyHunter){
-    await page.waitForFunction(()=>__bw.A.adventurers?.people);
-    await page.evaluate(()=>{
-      const {map,adventurers}=Scene.debug(), [x,y]=Scene.pos();
-      const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[x+dx,y+dy]).find(([nx,ny])=>{
-        const i=ny*map.w+nx;
-        return !map.solid[i]&&!map.occ.has(i)&&map.t[i]!==4;
-      });
-      if(!at)throw Error('No place to stage the regional hunter');
-      const people=__bw.A.adventurers.people, hunter=people[4];
-      // Place the scheduled hunter within view and keep unrelated travelers
-      // from taking the mark during the hero-to-hunter handoff.
-      for(const traveler of people)traveler.wait=Math.max(traveler.wait,60);
-      Object.assign(hunter,{scene:0,at,hunt:0});
-      const actor=adventurers?.actors.get(hunter.id);
-      if(actor)Scene.hallMove(actor,...at);
+  await page.waitForFunction(()=>__bw.A.adventurers?.people);
+  await page.evaluate(onlyHunter=>{
+    const {map,adventurers}=Scene.debug(), [x,y]=Scene.pos();
+    const at=[[1,0],[-1,0],[0,1],[0,-1]].map(([dx,dy])=>[x+dx,y+dy]).find(([nx,ny])=>{
+      const i=ny*map.w+nx;
+      return !map.solid[i]&&!map.occ.has(i)&&map.t[i]!==4;
     });
-  }
+    if(!at)throw Error('No place to stage the regional hunter');
+    const people=__bw.A.adventurers.people, hunter=people[4];
+    // The expanded town can put the scheduled hunter outside the first view.
+    // Keep the staged actor nearby until the hunt lane is ready.
+    if(onlyHunter)for(const traveler of people)traveler.wait=Math.max(traveler.wait,60);
+    Object.assign(hunter,{scene:0,at,hunt:0,wait:Math.max(hunter.wait,60)});
+    const actor=adventurers?.actors.get(hunter.id);
+    if(actor)Scene.hallMove(actor,...at);
+  },onlyHunter);
   await page.waitForFunction(()=>Scene.debug().adventurers?.actors.get(4)?.rendered);
   return page.evaluate(()=>{
     const {map:m,adventurers:view}=Scene.debug(), hunter=view.actors.get(4), a=hunter.adventurer;

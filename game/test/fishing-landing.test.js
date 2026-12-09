@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const {readFileSync} = require('node:fs');
 const {before, test} = require('node:test');
 const init = require('sql.js/dist/sql-asm.js');
 const Engine = require('../src/engine');
@@ -60,6 +61,8 @@ test('actual result rows distinguish wrong, partial, close and correct at matche
 const Cast = require('../src/fishing_cast');
 const Records = require('../src/fishing_records');
 const Orders = require('../src/advancement_orders');
+const FieldJournal = require('../src/field_journal');
+const OutdoorEcology = require('../src/outdoor_ecology');
 
 function timedCatch(actor,world,{species='fish-harbor-sprat',skill=100,water='site',site='f1-0',orderSite=site,
   region=1,collectorOffer=false,success=true,offset=1,boatId}={}) {
@@ -79,6 +82,27 @@ function timedCatch(actor,world,{species='fish-harbor-sprat',skill=100,water='si
   assert(Cast.land(actor,world,cast.id,{landed:success,now:ready+1501,collectorOpportunity}));
   return cast.id;
 }
+
+test('the first mapped shore landing adds one catch beside any imported totals', () => {
+  const source=readFileSync(require.resolve('../src/game'),'utf8');
+  const [body]=source.match(/^  function settledLanding\b[\s\S]+?^  }$/m);
+  const settle=new Function('S','A','FishingRecords','FieldJournal','OutdoorEcology',
+    body+'\nreturn settledLanding;');
+  const fish=FishingCatalog.get('fish-harbor-sprat');
+  const context={fid:'f1-0',region:1,waterTile:[292,915]};
+  for(const historical of [0,3]) {
+    const actor={uid:'angler',fishlog:historical?{'Harbor Sprat':historical}:{}};
+    const world=0, castId=timedCatch(actor,world);
+    const receipt=Cast.landedReceipt(actor,world,castId);
+    settle(actor,{world},Records,FieldJournal,OutdoorEcology)(fish,context,receipt,'keep');
+    const restored=JSON.parse(JSON.stringify(actor));
+    assert.equal(restored.fishlog['Harbor Sprat'],historical+1);
+    assert.deepEqual(FieldJournal.page(restored,'fishing',fish.id),{
+      status:'confirmed', total:historical+1,historical,reports:[],
+      cells:[{space:'world',region:1,x:288,y:912,count:1}]
+    });
+  }
+});
 
 test('a completed native timed receipt is one owned catch across reload, rank changes and repeated settlement', () => {
   const actor={uid:'angle',gold:30,sk:{fishing:100},food:{fish:7},fishlog:{}};

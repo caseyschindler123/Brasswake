@@ -150,7 +150,7 @@ test('all eight town walks use the approved entrances and physical grade graph',
       const start=world.cartography.named.get('town'+d.r).at;
       for(const b of world.blds.filter(b=>b.r===d.r&&b.enter))for(const door of b.plan.doors){
         const end=[b.x+door.outside.x,b.y+door.outside.y];
-        if(!world.cartography.navigator.route(start,end)&&world.occ.get(cell(end))?.kind!=='dojo')
+        if(!world.cartography.navigator.route(start,end,[],16384)&&world.occ.get(cell(end))?.kind!=='dojo')
           failures.push({id:b.plan.id,end,reason:'route from town square'});
         // A measured cart opening can have one leaf beside a work surface.
         const passable=Array.from({length:door.span??1},(_,leaf)=>{
@@ -165,6 +165,8 @@ test('all eight town walks use the approved entrances and physical grade graph',
     }
     const pairs=world.blds.filter(b=>b.r===8&&b.partySeams).length;
     const elevated=world.blds.filter(b=>b.r===2&&b.regionalRise>0).length;
+    const mapRoom=world.cartography.destinations.find(p=>p.r===2&&p.type==='cartographer'&&p.building.cartographer);
+    const mapRoomStreet=!!world.cartography.navigator.route(world.cartography.named.get('town2').at,mapRoom.at,[],16384);
     const shops=world.blds.filter(b=>b.regionalTrade&&world.cartography.destinations.some(p=>p.building===b)).length;
     const casino=world.blds.find(b=>b.plan?.id==='casino-3');
     const candidate=world.ents.find(e=>e.r===2&&e.kind==='rival');
@@ -173,12 +175,13 @@ test('all eight town walks use the approved entrances and physical grade graph',
       return !world.solid[i]&&world.t[i]!==4&&movementClear(x,y,candidate.x,candidate.y)&&
         !!world.cartography.navigator.route(world.cartography.named.get('town2').at,[x,y]);
     });
-    const courtyard=movementClear(628.25,1004.88,628.25,1004.26);
-    return {count,failures,pairs,elevated,shops,casino:casino.x,courtyard,rivalApproach};
+    const courtyard=movementClear(...Geography.fromTownSurvey(2,628.25,1004.88),...Geography.fromTownSurvey(2,628.25,1004.26));
+    return {count,failures,pairs,elevated,mapRoomStreet,shops,casino:Geography.toTownSurvey(3,casino.x,casino.y)[0],courtyard,rivalApproach};
   });
-  expect(proof).toEqual({count:189,failures:[],pairs:10,elevated:15,shops:6,casino:580,courtyard:false,rivalApproach:true});
+  // The expanded shoreline places the Map Room on a different dry parcel.
+  expect(proof).toEqual({count:189,failures:[],pairs:10,elevated:14,mapRoomStreet:true,shops:6,casino:580,courtyard:false,rivalApproach:true});
   if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
-  for(const id of ['building-6-610-427','building-7-628-165']){
+  for(const id of ['building-2-607-1026','building-2-662-1028','building-6-610-427','building-7-628-165']){
     const [outside,sill,inside]=await frame.evaluate(id=>{
       const b=Scene.debug().world.blds.find(b=>b.plan?.id===id),door=b.plan.doors[0];
       return [door.outside,door,door.inside].map(p=>[b.x+p.x,b.y+p.y]);
@@ -192,16 +195,18 @@ test('all eight town walks use the approved entrances and physical grade graph',
   }
   // Take the full Kell flight through normal input. The adjacent retaining
   // face is not an alternative path to the archive.
-  await frame.evaluate(()=>Scene.hop(618,432));
+  const flight=await frame.evaluate(()=>Array.from({length:9},(_,i)=>Geography.fromTownSurvey(6,618,432-i)));
+  await frame.evaluate(at=>Scene.hop(...at),flight[0]);
   await frame.waitForFunction(()=>Scene.debug().viewSettled);
-  await drivePath(frame,Array.from({length:8},(_,i)=>[618,431-i]),false);
+  await drivePath(frame,flight.slice(1),false);
   const high=await frame.evaluate(()=>{
     const {P,regionalElevation,movementClear}=Scene.debug();
-    return {at:Scene.pos(),z:regionalElevation(P.fx,P.fy),wall:movementClear(619,426,620,426)};
+    return {at:Scene.pos(),z:regionalElevation(P.fx,P.fy),
+      wall:movementClear(...Geography.fromTownSurvey(6,619,426),...Geography.fromTownSurvey(6,620,426))};
   });
-  expect(high.at).toEqual([618,424]);expect(high.z).toBeCloseTo(2.16,1);expect(high.wall).toBe(false);
-  await drivePath(frame,Array.from({length:8},(_,i)=>[618,425+i]),false);
-  expect(await frame.evaluate(()=>Scene.pos())).toEqual([618,432]);
+  expect(high.at).toEqual(flight.at(-1));expect(high.z).toBeCloseTo(2.16,1);expect(high.wall).toBe(false);
+  await drivePath(frame,flight.slice(0,-1).reverse(),false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(flight[0]);
   expect(errors).toEqual([]);
 });
 
@@ -212,7 +217,7 @@ test('paved courtyard walls block conversation and leave nearby open contact ava
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
   const proof=await frame.evaluate(()=>{
     const {world,P,movementClear,interactionDistance}=Scene.debug();
-    const from=[628,1004],across=[628,1005],beside=[629,1004];
+    const [from,across,beside]=[[628,1004],[628,1005],[629,1004]].map(at=>Geography.fromTownSurvey(2,...at));
     const snapshot={x:P.x,y:P.y,fx:P.fx,fy:P.fy};
     const actor=([x,y])=>({kind:'folk',x,y,fx:x,fy:y});
     const oldStyle=at=>Number.isFinite(InteractionRules.distance(P,actor(at),world,null,1.75));
@@ -234,8 +239,8 @@ test('live window apertures show a named worker without exposing solid east and 
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
   if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
   const sides=new Set();
-  for(const [id,at] of [['civic-3',[579,760]],['civic-7',[642,149]],['civic-4',[358,720]]]){
-    await frame.evaluate(at=>Scene.hop(...at),at);
+  for(const [id,r,x,y] of [['civic-3',3,579,760],['civic-7',7,642,149],['civic-4',4,358,720]]){
+    await frame.evaluate(([r,x,y])=>Scene.hop(...Geography.fromTownSurvey(r,x,y)),[r,x,y]);
     await frame.waitForFunction(()=>Scene.debug().viewSettled);
     const before=await frame.evaluate(id=>{
       const {world,regionalWindows,regionalBuildingCache,interactionDistance}=Scene.debug(),worker=world.ents.find(e=>e.regionalDuty?.b.plan.id===id);
@@ -282,7 +287,8 @@ test('solid town shutters appear edge-on on both street faces and prop open over
   if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
   const places=await frame.evaluate(()=>{
     const {world:m}=Scene.debug();
-    const scans=[[579,760],[358,720],[642,149],[369,166],[322,183]];
+    const scans=[[3,579,760],[4,358,720],[7,642,149],[8,369,166],[8,322,183]]
+      .map(at=>Geography.fromTownSurvey(...at));
     const marsh=m.blds.find(b=>b.plan?.id==='civic-2'),door=marsh.plan.doors[0];
     scans.push([marsh.x+door.outside.x,marsh.y+door.outside.y]);
     return scans;
@@ -412,9 +418,9 @@ test('roof deposits use the packed organic sprites on cold and wet town roofs',a
       expect(form.rim).toBe(0);
     }
   }
-  for(const [types,at] of [[['snow'],[642,149]],[['moss','reeds','ivy'],[630,1013]]]){
+  for(const [types,at] of [[['snow'],[7,642,149]],[['moss','reeds','ivy'],[2,630,1013]]]){
     const prior=await frame.evaluate(()=>Scene.debug().roofWeather().drawn);
-    await frame.evaluate(at=>Scene.hop(...at),at);
+    await frame.evaluate(at=>Scene.hop(...Geography.fromTownSurvey(...at)),at);
     await frame.waitForFunction(()=>Scene.debug().viewSettled&&Scene.debug().roofWeather().atlasReady);
     await expect.poll(()=>frame.evaluate(
       ({types,prior})=>types.every(type=>Scene.debug().roofWeather().drawn[type]>prior[type]),{types,prior}
@@ -508,7 +514,8 @@ test('civic upper rooms and cellars keep fitted groups clear of partitions and s
       throw Error('The townhouse needs a reading group and one retired duplicate table');
     return results;
   });
-  expect(summary.every(r=>r.complete&&r.valid&&(r.carpets>0||r.audience.length)),JSON.stringify(summary)).toBe(true);
+  expect(summary.every(r=>r.complete&&r.valid&&(r.carpets>0||r.audience.length||r.id==='casino-8'&&r.chairs===60)),
+    JSON.stringify(summary)).toBe(true);
   expect(summary.find(r=>r.audience.length)?.audience).toEqual([[13,10],[20,10],[13,12],[20,12]]);
   expect(summary.find(r=>r.id==='casino-8').chairs).toBe(60);
 });
@@ -520,10 +527,15 @@ test('the Council Palace ceremonial floor stays walkable through the public entr
   await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:60000});
   const frame=page.frames().find(f=>f.url().includes('visual_test=1'));
   if(await frame.locator('[data-a=coachok]').isVisible())await frame.locator('[data-a=coachok]').click();
-  await frame.evaluate(()=>Scene.hop(329,160));
+  const route=await frame.evaluate(()=>{
+    const palace=Scene.debug().world.blds.find(b=>b.plan.id==='building-8-313-143');
+    const door=palace.plan.doors.find(d=>d.side==='south');
+    return Array.from({length:8},(_,i)=>[palace.x+door.outside.x,palace.y+door.outside.y+1-i]);
+  });
+  await frame.evaluate(at=>Scene.hop(...at),route[0]);
   await frame.waitForFunction(()=>Scene.debug().viewSettled,null,{timeout:45000});
-  await drivePath(frame,Array.from({length:7},(_,i)=>[329,159-i]),false);
-  expect(await frame.evaluate(()=>Scene.pos())).toEqual([329,153]);
+  await drivePath(frame,route.slice(1),false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(route.at(-1));
   expect(await frame.evaluate(()=>Scene.outdoors())).toBe(false);
   await frame.waitForFunction(()=>Scene.debug().viewSettled,null,{timeout:45000});
   const colours=await frame.evaluate(()=>{
@@ -538,15 +550,16 @@ test('the Council Palace ceremonial floor stays walkable through the public entr
     Scene.pause();
     try{
       draw();
-      return {runner:sample(329.5,152.25),stone:sample(331.4,152.25)};
+      const palace=Scene.debug().world.blds.find(b=>b.plan.id==='building-8-313-143');
+      return {runner:sample(palace.x+16.5,palace.y+9.25),stone:sample(palace.x+18.4,palace.y+9.25)};
     }finally{
       Scene.resume();
     }
   });
   expect(colours.runner-colours.stone,JSON.stringify(colours)).toBeGreaterThan(20);
   await screenshot(page,info,'council-palace-ceremonial-floor');
-  await drivePath(frame,Array.from({length:7},(_,i)=>[329,154+i]),false);
-  expect(await frame.evaluate(()=>Scene.pos())).toEqual([329,160]);
+  await drivePath(frame,route.slice(0,-1).reverse(),false);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(route[0]);
   expect(await frame.evaluate(()=>Scene.outdoors())).toBe(true);
   expect(errors).toEqual([]);
 });

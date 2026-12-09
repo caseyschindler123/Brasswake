@@ -211,3 +211,26 @@ test('expanded world migrates every slot and preserves floor positions and two b
   WorldExpansionSave.migrateWorld(world);
   assert.equal(JSON.stringify(world),once);
 });
+
+test('Eightfold restores an old house with its paid footprint, clearing receipt and stall',()=>{
+  const old=[341,971],world={wv:3,homes:[{
+    id:'cabin',r:1,x:old[0],y:old[1],w:5,h:5,chest:[{id:'heirloom',wear:9}],
+    land:['341,971','343,977'],gate:{from:'343,977',to:'343,978',side:1},
+    stalls:{'stall-1':{id:'stall-1',x:348,y:972}},
+    cleared:{'341,971:3':{id:'341,971:3',key:'341,971',scenery:3}},
+  }],farm:{parcels:{cabin:{tiles:{'2,7':{}}}}}};
+  WorldExpansionSave.migrateWorld(world);
+  const [x,y]=Geography.fromTownSurvey(1,...old),home=world.homes[0];
+  const key=(a,b)=>[x+a,y+b].join(',');
+  assert.deepEqual([home.x,home.y],[x,y]);
+  assert.deepEqual(home.land,[key(0,0),key(2,6)]);
+  assert.deepEqual(home.gate,{from:key(2,6),to:key(2,7),side:1});
+  assert.deepEqual(home.stalls['stall-1'],{id:'stall-1',x:x+7,y:y+1});
+  const clear=key(0,0)+':3';
+  assert.deepEqual(home.cleared,{[clear]:{id:clear,key:key(0,0),scenery:3}});
+  assert.deepEqual(home.chest,[{id:'heirloom',wear:9}]);
+  assert.deepEqual(world.farm.parcels.cabin.tiles,{'2,7':{}});
+  const once=JSON.stringify(world);
+  WorldExpansionSave.migrateWorld(world);
+  assert.equal(JSON.stringify(world),once);
+});

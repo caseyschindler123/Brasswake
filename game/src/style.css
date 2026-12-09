@@ -1159,7 +1159,12 @@ body.ui #fight.st-prompt .query-reference .btn.quiet {
   }
 }
 @media (orientation:portrait) {
-  #fight.lesson-spar:not([hidden]) { left:0; right:0; top:auto; bottom:0; height:clamp(320px,47dvh,365px); }
+  #fight.lesson-spar:not([hidden]) {
+    left:0; right:0; top:auto; bottom:0; height:auto;
+    min-height:min(clamp(320px,47dvh,365px),calc(100% - var(--hud-bottom,64px)));
+    max-height:calc(100% - var(--hud-bottom,64px)); overflow-y:auto;
+  }
+  #fight.lesson-spar:not([hidden]) > .f-result { flex-shrink:0 !important; }
 }
 #app:has(#fight.lesson-spar:not([hidden])) .movement-joystick { visibility:hidden; }
 #fight.st-prompt { max-height:calc(100% - var(--hud-bottom,64px) - var(--kb,0px)); }
