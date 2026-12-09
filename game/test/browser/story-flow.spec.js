@@ -1,4 +1,5 @@
 const {test,expect}=require('@playwright/test');
+const {waitForSavedCharacter}=require('./intro-helper');
 
 test.use({trace:'off', screenshot:'off', video:'off'});
 
@@ -11,6 +12,11 @@ test.describe('protected story progression', () => {
     await page.goto('/__visual?scene=tallyport');
     await expect(page.locator('body')).toHaveAttribute('data-ready','tallyport',{timeout:45000});
     const frame = page.frames().find(f => f.url().includes('visual_test=1'));
+    const owner = await frame.evaluate(() => {
+      const {A,S}=__bw;
+      return {world:A.world, slot:A.cur, uid:S.uid};
+    });
+    expect(typeof owner.uid === 'string' && owner.uid.length > 0).toBe(true);
     const evidenceReady = await frame.evaluate(() => {
       const {S,SH,ACT} = __bw;
       S.g = 'done';
@@ -108,8 +114,14 @@ test.describe('protected story progression', () => {
     const reopened = await context.newPage();
     reopened.on('pageerror', () => { errors++; });
     await reopened.goto('/index.html?visual_test=1');
-    await reopened.locator('[data-a=playslot][data-i="0"]').click();
-    await reopened.waitForFunction(() => typeof __bw !== 'undefined' && !!__bw.S?.path);
+    await reopened.locator(`#title [data-a=playslot][data-i="${owner.slot}"]`).click();
+    await waitForSavedCharacter(reopened);
+    const sameOwner = await reopened.evaluate(owner => {
+      const {A,S}=__bw;
+      return A.world === owner.world && A.cur === owner.slot && S.uid === owner.uid &&
+        A.slots[A.cur]?.uid === owner.uid;
+    }, owner);
+    expect(sameOwner, 'Restored the original player in the original world and slot').toBe(true);
     const restored = await reopened.evaluate(variant => {
       const {A,S}=__bw;
       return S.ending === ['home','stay'][variant] && A.main === A.cur && IlvaStory.stage(S) === 'complete';
