@@ -195,20 +195,30 @@ test('cartography dungeon danger signs identify the destination on both stair fa
 test('cartography · the Tallyport Map Room sign and doorway work from the street', async ({ page }, info) => {
   const errors=observeErrors(page);
   const frame=await adventure(page);
-  const id='service:1:cartographer:331:913';
-  const approach=await frame.evaluate(id=>{
+  const approach=await frame.evaluate(()=>{
     const {world}=Scene.debug();
+    const authoredDojo=TallyportPlan.buildings.find(b=>b.id===3);
+    const authoredRoom=TallyportPlan.buildings.find(b=>b.id===10);
     const dojo=world.blds.find(b=>b.r===1&&b.townLandmark==='dojo');
-    const room=world.cartography.named.get(id);
+    const room=[...world.cartography.named.values()].find(p=>
+      p.r===1&&p.type==='cartographer'&&p.building.measured?.id===authoredRoom.id);
+    if(!room||room.name!==authoredRoom.name)throw Error('Missing the authored Tallyport Map Room');
     const door=room.door;
-    Scene.hop(room.building.x+door.outside.x+door.facing.x,room.building.y+door.outside.y+door.facing.y);
     const steps=[door.outside,door,door.inside].map(p=>[room.building.x+p.x,room.building.y+p.y]);
-    return {dojo:[dojo.x,dojo.y],steps,street:room.building.street?.joins};
-  },id);
-  expect(approach.dojo).toEqual([329,922]);
+    const [x,y]=steps[0],i=y*world.w+x;
+    const dry=world.t[i]!==4&&!world.bridgeWater.has(i)&&!Scene.debug().movementTile(x,y);
+    Scene.hop(x,y);
+    return {id:room.id,dojo:[dojo.x,dojo.y],authoredDojo:[authoredDojo.x,authoredDojo.y],
+      room:[room.building.x,room.building.y],authoredRoom:[authoredRoom.x,authoredRoom.y],
+      steps,dry,street:room.building.street?.joins};
+  });
+  expect(approach.dojo).toEqual(approach.authoredDojo);
+  expect(approach.room).toEqual(approach.authoredRoom);
   expect(approach.street).toBeTruthy();
-  await frame.waitForFunction(id=>!Scene.debug().map.pending&&Scene.measuredSign(id),id);
-  await frame.waitForTimeout(750);
+  expect(approach.dry).toBe(true);
+  const {id}=approach;
+  await frame.waitForFunction(id=>Scene.debug().viewSettled&&Scene.measuredSign(id),id);
+  expect(await position(frame)).toEqual(approach.steps[0]);
   const target=await frame.evaluate(id=>{
     const poly=Scene.measuredSign(id);
     return {x:poly.reduce((sum,p)=>sum+p[0],0)/4,y:poly.reduce((sum,p)=>sum+p[1],0)/4};

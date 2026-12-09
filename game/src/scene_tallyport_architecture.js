@@ -565,6 +565,10 @@
     function signGeometry(b,pr){
       const d=b.doors[0],type=business[b.id]||(b.id===18?'civic':b.id>=16?'shop':null);
       if(!type||!d)return null;
+      if(b.signWallOffset!=null){
+        const normal=d.side==='S'?[0,1]:[1,0];
+        return {...signPanel(b,d,axis(b,d.side,b.signWallOffset),normal,pr),type};
+      }
       let mount=signMounts.get(b);
       if(!mount){
         const level=b.levels.find(l=>l.name==='Ground'),walls=levelGeometry(b,level).walls;

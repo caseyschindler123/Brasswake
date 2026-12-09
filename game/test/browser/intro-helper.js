@@ -18,6 +18,18 @@ async function skipArrival(page,name){
   await page.locator('[data-a=skipguide]').click({noWaitAfter:true});
   await expect(page.locator('#artload')).toBeHidden({timeout:45000});
 }
+async function waitForSavedCharacter(page) {
+  // Saved-slot selection and file restore release input after world entry.
+  const entry = await page.waitForFunction(() => {
+    const retry = document.querySelector('#picker-load [data-a=retryentry]:not([hidden]), #startup-retry:not([hidden])');
+    if (retry) return { ready: false, error: retry.parentElement.querySelector('[role=status]')?.textContent };
+    const playable = document.querySelector('#title[hidden]') && document.querySelector('#artload[hidden]') &&
+      document.querySelector('#app:not([inert])');
+    return playable ? { ready: true } : null;
+  }, undefined, { timeout: 45000, polling: 100 });
+  expect(await entry.jsonValue(), 'Saved character finishes loading without a retry').toEqual({ ready: true });
+}
+
 async function settleTitle(page){
   await expect(page.locator('#title')).toBeVisible();
   if(!await page.evaluate(()=>Sound.pref().mu))return;
@@ -255,4 +267,4 @@ async function orientAboard(page,info,screenshot,reopen){
   await expect(page.locator('#onboard')).toHaveAttribute('data-phase','arrival');
 
 }
-module.exports={nameAboard,skipArrival,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle};
+module.exports={nameAboard,skipArrival,waitForSavedCharacter,shipApproach,walkAshore,fullArrival,returnToCharacters,orientAboard,settleTitle};

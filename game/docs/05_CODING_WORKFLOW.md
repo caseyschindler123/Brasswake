@@ -42,7 +42,7 @@ These commands select different things: an explicit `test:ui -- --suites=...` ad
 
 select-tests.js records selected suites, core groups, scenes and capture profiles. ui-suites.js validates scope metadata and complete full inventory; the aggregate rejects malformed plans and failed/cancelled/skipped selected browser jobs. Current canary covers public character setup, actual SQL and device save/reload in all three profiles. Legacy smoke and every existing scenario remain in full coverage.
 
-Actions selects scope and verifies the published baseline once. Core verification and the twelve selected browser jobs can then run concurrently on the exact candidate. Each browser profile has four required jobs with a single worker, zero retries, a 90-minute limit and distinct evidence. Full runs with timing data distribute tests by estimated duration. Each timed shard verifies its actual Playwright case IDs against the intended selection. Focused runs and profiles missing timings use Playwright’s native sharding. Discovery checks compare the union and every shard pair with the complete inventory. The aggregate requires scope, core and all selected browser jobs before publication.
+Actions selects scope and verifies the published baseline once. Core verification and the twelve selected browser jobs can then run concurrently on the exact candidate. Each browser profile has four required jobs with a single worker, zero retries and distinct evidence. Non-full checks and Chromium jobs have a 90-minute ceiling. Full phone WebKit jobs have a 120-minute ceiling. Full runs with timing data distribute tests by estimated duration. Each timed shard verifies its actual Playwright case IDs against the intended selection. Focused runs and profiles missing timings use Playwright’s native sharding. Discovery checks compare the union and every shard pair with the complete inventory. The aggregate requires scope, core and all selected browser jobs before publication.
 
 Complete profession journeys retain failure traces with action history and DOM snapshots, named checkpoint captures, and failure screenshots. Their traces omit continuous frame images to reduce recording load during real-time movement. Each journey keeps its full path and 750-second deadline.
 
@@ -135,6 +135,8 @@ Report classification, outcome, actual checks, commit/local status, applicable d
 Before delegating, give the worker a concrete deliverable, owned files, relevant context and a stopping condition. Start with one worker and add another only for separate work with a clear benefit. Keep write ownership distinct. Review and integrate the result. The main agent owns the classification, acceptance criteria, final diff and release follow-through.
 
 ## Decision log
+
+- 2026-12-09. Full phone WebKit jobs have a 120-minute ceiling. Quick checks and other browser profiles retain 90 minutes. In the prior [verified full run](https://github.com/caseyschindler123/Brasswake/actions/runs/48155446202), WebKit shard 2 spent 87m22s running tests and 88m18s overall. Shard 4 took 87m34s overall. Eightfold uses native sharding because the full inventory contains cases without measured timings. The four shards and every selected assertion remain required.
 
 - 2026-12-07. Casey chose a focused deployment route for iterations, full validation on demand, and a full gate before public release. Overnight validation records fully verified playable builds. Recovery remains an explicit release-owner action with save and offline compatibility evidence.
 

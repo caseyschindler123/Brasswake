@@ -363,7 +363,9 @@ test('query feedback · a requested contract answer gives reduced pay without SQ
     await expect(hint).toHaveText(label);
     await hint.click();
   }
-  await expect(f.locator('#kb .hintbox').last()).toContainText('ORDER BY unit_price DESC');
+  const shown = f.locator('#kb .hintbox').last();
+  await expect(shown).toContainText('FROM drill_exchanges');
+  await expect(shown).toContainText('ORDER BY exchanges DESC, id ASC');
   await f.locator('#kb [data-a=help]').click();
   await expect(f.locator('#kb')).toHaveAttribute('data-view','keyboard');
   const sqlPractice = () => f.evaluate(() => ({

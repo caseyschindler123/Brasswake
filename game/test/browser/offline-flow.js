@@ -4,7 +4,7 @@ const fs=require('node:fs/promises');
 const {createHash}=require('node:crypto');
 const {screenshot}=require('./flow');
 async function dismissCoach(page){const button=page.locator('[data-a=coachok]');if(await button.isVisible())await button.click();}
-const {skipArrival}=require('./intro-helper');
+const {skipArrival,waitForSavedCharacter}=require('./intro-helper');
 const sha=bytes=>createHash('sha256').update(bytes).digest('hex');
 async function titleReady(page){await expect(page.locator('#artload')).toBeHidden({timeout:45000});await expect(page.locator('#title [data-a=offlinedownload]')).toBeEnabled({timeout:25000});}
 async function hero(page){await page.locator('#nav [data-t=hero]').click();await dismissCoach(page);await page.locator('[data-a=skilltab][data-id=skills]').click();}
@@ -53,7 +53,9 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   await expect(reopened.locator('[data-a=playslot]')).toContainText('Plane Traveller');
   const assets=[m.files.find(f=>/^art\/dun\/.+\.webp$/.test(f.url)),m.files.find(f=>/^art\/mu\/m_crystal\.mp3$/.test(f.url)),m.files.find(f=>f.url==='vendor/fonts/IBMPlexMono-Regular.ttf')];
   for(const asset of assets){expect(asset).toBeTruthy();const bytes=await reopened.evaluate(async url=>[...new Uint8Array(await(await fetch(url)).arrayBuffer())],asset.url);expect(sha(Buffer.from(bytes))).toBe(asset.sha256);}
-  await reopened.locator('[data-a=playslot]').click();await hero(reopened);await openMagery(reopened);
+  await reopened.locator('[data-a=playslot]').click();
+  await waitForSavedCharacter(reopened);
+  await hero(reopened);await openMagery(reopened);
   await expect(reopened.locator('#sheet')).toContainText('38 / 45');await reopened.locator('#sheet .sheet-x').click();
   await reopened.locator('#nav [data-t=ledger]').click();await dismissCoach(reopened);await reopened.locator('[data-a=lsub][data-s=sandbox]').click();await reopened.getByRole('button',{name:'Write SQL'}).click();
   await reopened.locator('#view #sql').fill('SELECT 43 AS airplane_check');await reopened.locator('[data-a=conrun]').click();await expect(reopened.locator('#con-out td')).toHaveText('43');
@@ -68,7 +70,10 @@ async function offlineFlow(page,context,info,{url='/Brasswake/',live=false}={}){
   await reopened.locator('#save-file').setInputFiles({name:backup.name,mimeType:'text/plain',buffer:backup.bytes});
   await expect(reopened.locator('#save-file-status')).toContainText('Choose Load');
   await screenshot(reopened,info,'offline-load-file');
-  await reopened.locator('[data-a=doimport]').click();await hero(reopened);await openMagery(reopened);
+  await reopened.locator('[data-a=doimport]').click({noWaitAfter:true});
+  await expect(reopened.locator('#sheet')).toBeHidden();
+  await waitForSavedCharacter(reopened);
+  await hero(reopened);await openMagery(reopened);
   await expect(reopened.locator('#sheet')).toContainText('38 / 45');
   await reopened.waitForLoadState('networkidle');await reopened.reload();
   await expect(reopened.locator('[data-a=playslot]')).toContainText('Plane Traveller');

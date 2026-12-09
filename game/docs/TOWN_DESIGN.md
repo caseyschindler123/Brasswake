@@ -189,6 +189,8 @@ Carry stone courses across neighbouring retaining faces. Keep the taller joins a
 
 ## Decision log
 
+- 2026-12-09 — Mount the Tallyport Map Room sign near the southwest corner, where it remains visible and usable from the dry frontage beside the raised North Street Bridge.
+
 - 2026-12-08 — The planned Tallyport riverfront keeps ground parcels, doorstep aprons and pedestrian approaches on dry support. Surveyed turning water stays clear of occupied parcels, and the street spans retain continuous navigation below. [Eightfold riverfront plan](plans/2026-12-08-eightfold-world.md)
 - 2026-12-08 — The planned Market drawbridge seats both hinges on dry banks. Its short cobbled approaches connect the street to the timber leaves, which lift clear of the channel and nearby buildings. The other Tallyport street crossings retain their fixed spans. [Market drawbridge plan](plans/2026-12-08-tallyport-market-drawbridge.md)
 - 2026-12-08 — The Four Fords–Cinderwick review example uses stone stairs and flush landings on both banks. Timber braces rise from the abutments to the flat deck. The exposed railing shows grain and wear, dirt gathers on the treads, and moss spreads in patches across the stone sides. The central channel keeps its 3.5 tiles of clearance, with two-way riverboat passage. Review this crossing before applying the design elsewhere.

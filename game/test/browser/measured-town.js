@@ -2,6 +2,7 @@
 async function measuredTownAudit(frame) {
   return frame.evaluate(() => {
     const {world}=Scene.debug(), errors=[], expected=TallyportPlan.buildings;
+    const street=Geography.fromTownSurvey(1,310,931);
     const cardinal=[[1,0],[-1,0],[0,1],[0,-1]];
     let floors=0, doors=0;
     function inspect(shell,grid,staff,origin,entry,landings) {
@@ -48,9 +49,10 @@ async function measuredTownAudit(frame) {
           return xx>=0&&yy>=0&&xx<b.w&&yy<b.h&&b.plan.roof[yy*b.w+xx]&&!world.solid[i]&&!world.occ.has(i)
             &&LandmarkFootprints.footClear(b.measuredCollision,x,y,xx,yy,Movement.radius);
         });
-        if(!onward||!world.cartography.navigator.route([310,931],from,[])||
-          !LandmarkFootprints.footClear(b.measuredCollision,x+dx,y+dy,x,y,Movement.radius))
-          errors.push('Blocked door bay: '+spec.name+' '+d.use+' '+k);
+        const approach=world.cartography.navigator.route(street,from,[]);
+        const passage=LandmarkFootprints.footClear(b.measuredCollision,x+dx,y+dy,x,y,Movement.radius);
+        if(!onward||!approach||!passage)errors.push('Blocked door bay: '+spec.name+' '+d.use+' '+k+
+          ' (street route '+!!approach+', threshold '+passage+', exit into room '+onward+')');
         doors++;
       }
       const f=b.measuredStair,ends=f?[[f.x,f.y-1],[f.x,f.y+f.h]]:[];
@@ -62,7 +64,7 @@ async function measuredTownAudit(frame) {
         if(!Scene.restoreVenue({v:1,id:v.id,r:v.r,f:v.floor,x,y})){errors.push('Floor restoration: '+v.id);continue;}
         const room=v.room;
         inspect(room.blds[0],(x,y)=>room.solid[y*room.w+x],room.ents,[b.x,b.y],[x,y],ends);
-        Scene.hop(310,931);
+        Scene.hop(...street);
       }
     }
     return {errors,floors,doors,lots:lots.length,plannedDoors:expected.flatMap(b=>b.doors).reduce((n,d)=>n+d.span,0)};

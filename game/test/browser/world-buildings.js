@@ -1392,9 +1392,18 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
         canvas.dispatchEvent(new WheelEvent('wheel',{bubbles:true,cancelable:true,ctrlKey:true,deltaY:-150,
           clientX:rect.x+rect.width/2,clientY:rect.y+rect.height/2}));
       }
-      const locations=magnified?[[265,932],[292,972]]:[[293,930],[294,949],[265,932],[292,972]];
+      const pierPoint=(name,dx,dy)=>{
+        const [,x,y]=TallyportPlan.roads.find(road=>road[0]===name);
+        return [x+dx,y+dy];
+      };
+      const locations=[
+        {at:pierPoint('North pier',55,-1)},
+        {at:pierPoint('Middle pier',56,-1)},
+        {at:pierPoint('North pier',27,1),junction:true},
+        {at:pierPoint('Ferry pier',54,0)},
+      ];
       const counts=[];
-      for(const at of locations){
+      for(const {at,junction} of magnified?locations.slice(2):locations){
         Scene.hop(...at);
         while(!Scene.debug().viewSettled)await new Promise(requestAnimationFrame);
         const {world,draw}=Scene.debug();
@@ -1404,11 +1413,11 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
         const ground=[],water=[];
         const joins=[];
         try{
-          if(at[0]===265){
+          if(junction){
             // Add exact walkable tops around re-entrant corners on the rendered grid.
             // The south face meets timber; the east face meets a dry shore crossing.
-            for(const [x,y,tile,surface,deck] of [[265,934,6,2,1],[267,934,6,2,1],[267,935,6,2,1],[268,935,2,0,0]]){
-              const i=y*world.w+x;
+            for(const [dx,dy,tile,surface,deck] of [[0,2,6,2,1],[2,2,6,2,1],[2,3,6,2,1],[3,3,2,0,0]]){
+              const i=(at[1]+dy)*world.w+at[0]+dx;
               joins.push([i,world.t[i],world.surface[i],world.townPublic[i],world.solid[i]]);
               world.t[i]=tile;world.surface[i]=surface;world.townPublic[i]=deck;world.solid[i]=0;
             }
@@ -1434,7 +1443,7 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
             draw();
             const after=ctx.getImageData(0,0,canvas.width,canvas.height).data;
             const changed=i=>Math.abs(before[i]-after[i])+Math.abs(before[i+1]-after[i+1])+Math.abs(before[i+2]-after[i+2])>24;
-            counts.push({at,side,checked:ground.length,skipped,overlaps:ground.filter(changed).length,water:water.filter(changed).length});
+            counts.push({at,junction,side,checked:ground.length,skipped,overlaps:ground.filter(changed).length,water:water.filter(changed).length});
           }
         }finally{
           Math.random=ran;performance.now=clock;ctx.drawImage=drawImage;
@@ -1449,7 +1458,7 @@ test('world buildings · Tallyport timber faces leave walkable ground pixels cle
       expect(row.overlaps,`${row.side} face at ${row.at}, zoom ${result.zoom}`).toBe(0);
     }
     for(const side of ['east','south']){
-      const crossing=result.counts.find(row=>row.at[0]===265&&row.side===side);
+      const crossing=result.counts.find(row=>row.junction&&row.side===side);
       expect(crossing.skipped,`Drawn ${side} faces at the re-entrant join`).toBeGreaterThan(0);
       expect(crossing.water,`Visible ${side} fascia over water at the re-entrant join`).toBeGreaterThan(0);
     }

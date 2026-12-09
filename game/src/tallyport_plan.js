@@ -230,7 +230,7 @@ const TallyportPlan = ((geography) => {
             ["Chart table", 3, 3, 3, 2],
             ["Roll rack", 0, 0, 3, 1]
           ]),
-      ]),
+      ], {signWallOffset:.42}),
     parcel(11, "Harbour Stables", 314, 901, 12, 8, [314,901],
       [["S",5,2,"Horse doors"],["E",6,1,"Keeper"]], [
         level("Ground", 3,

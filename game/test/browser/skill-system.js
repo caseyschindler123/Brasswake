@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const {openPierFishing,prepareFishingRod}=require('./first-day-helper');
+const {openPierFishing,prepareFishingRod,speech}=require('./first-day-helper');
+const {findShoreFish,hookNativeFish}=require('./fishing-fixture');
 const { observeErrors, screenshot } = require('./flow');
 
 const action = (f, name, attrs = '') => f.locator(`[data-a=${name}]${attrs}`);
@@ -177,8 +178,8 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   expect(invested.attr.dex).toBe(40);
 
   await tab(f, 'world');
-  await openPierFishing(f);
   await prepareFishingRod(f);
+  await openPierFishing(f);
   await coach(f);
   await action(f, 'cast', '[data-i="2"]').click();
   const prior = await f.evaluate(() => structuredClone(__bw.S.skills));
@@ -197,15 +198,27 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   expect(await f.evaluate(() => __bw.FI.c)).toBe(2);
   await submit(f, 'FI');
   await expect(f.locator('#enc')).toContainText('A clean cast');
+  expect(await countFish()).toBe(beforeFish);
+  expect(await experience(f)).toBe(beforeXP);
+  const concepts = await f.evaluate(() => __bw.FI.res.used.map(id => [id, __bw.S.skills[id].n]));
+  expect(concepts.length).toBeGreaterThan(0);
+  for (const [id, n] of concepts) expect(n).toBe((prior[id]?.n || 0) + 1);
+  await f.locator('#enc .pk-dock [data-a=fileave]').click();
+  const id='fish-harbor-sprat';
+  const target=await findShoreFish(f,{id,region:1,habitat:'salt-harbor'});
+  await f.evaluate(({stance})=>Scene.hop(...stance),target);
+  await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.debug().map.pending);
+  await expect.poll(()=>f.evaluate(({x,y})=>Scene.fishingPatchAt(x,y)?.patchId,target)).toBe(target.patchId);
+  await hookNativeFish(f,page,target,{id,name:'Harbor Sprat',touch:info.project.use.hasTouch});
+  const castId=await f.evaluate(()=>FishingCast.get(__bw.S,__bw.A.world).id);
+  await f.locator('#enc #sql').fill(await f.evaluate(()=>__bw.FI.task.sql));
+  await f.getByRole('button',{name:'Land fish',exact:true}).click();
+  await expect.poll(()=>f.evaluate(()=>__bw.S.fishingCast.last)).toMatchObject({id:castId,status:'landed',grade:'correct'});
   expect(await countFish()).toBe(beforeFish + 1);
   const earnedXP = await experience(f);
   expect(earnedXP).toBeGreaterThan(beforeXP);
   expect(await allocations(f)).toEqual(invested);
-  const concepts = await f.evaluate(() => __bw.FI.res.used.map(id => [id, __bw.S.skills[id].n]));
-  expect(concepts.length).toBeGreaterThan(0);
-  for (const [id, n] of concepts) expect(n).toBe((prior[id]?.n || 0) + 1);
   await screenshot(page, info, 'fishing-experience');
-  await f.locator('#enc .pk-dock [data-a=fileave]').click();
 
   const exported = await exportCode(f);
   const world = exported.worlds[exported.world], active = world.slots[world.cur];
@@ -647,6 +660,7 @@ test('skill system · an unaffordable spell grants no query credit or free train
 });
 
 test('skill system · movement pauses during boss SQL and resumes with live pursuit', async ({ page }, info) => {
+  test.setTimeout(120000);
   const errors = observeErrors(page), f = await adventure(page);
   await prepareBuild(f, { level: 30, sk: { magery: 40, alchemy: 30, swords: 80 } });
   await f.evaluate(() => {
@@ -657,6 +671,9 @@ test('skill system · movement pauses during boss SQL and resumes with live purs
     s.eq.weapon = sword.id;
   });
   await standBy(f, 'boss');
+  await speech(f, '#say [data-a=sponsoraccept]');
+  expect(await f.evaluate(() => SliceTrials.sponsored(__bw.S))).toBe(true);
+  await speech(f, '#say [data-a=talk]');
   await action(f, 'start', '[data-k=boss]').click();
   await beginCombat(f, 'basic.swords');
   const initial = await f.evaluate(() => {

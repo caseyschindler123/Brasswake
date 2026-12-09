@@ -1,6 +1,6 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const { expect } = require('@playwright/test');
-const { skipArrival } = require('./intro-helper');
+const { skipArrival, waitForSavedCharacter } = require('./intro-helper');
 const { screenshot } = require('./flow');
 
 /* Shared local-production/hosted flow: public controls, real audio/dependencies,
@@ -58,6 +58,7 @@ async function audioRelease(page, info, url) {
   await page.reload();
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await page.locator('[data-a=playslot]').click();
+  await waitForSavedCharacter(page);
   await page.locator('#nav [data-t=hero]').click();
   await page.locator('[data-a=charactersettings]').click();
   await expect(page.locator('[data-a=snd][data-k=mu]')).toHaveText('Music: on');

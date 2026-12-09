@@ -472,7 +472,10 @@ test('required browser shards cross all profiles and keep independent evidence a
   // it must not replace the Cartesian axes with standalone profile rows.
   const rows=matrix.project.flatMap(project=>shards.map(shard=>({...matrix.include.find(p=>p.project===project),shard})));
   assert.equal(rows.length,12);assert.ok(rows.every(row=>row.browser));
-  assert.equal(browser.strategy['fail-fast'],false);assert.equal(browser['timeout-minutes'],90);
+  assert.equal(browser.strategy['fail-fast'],false);
+  assert.equal(browser['timeout-minutes'],
+    "${{ matrix.project == 'phone-webkit' && needs.scope.outputs.full == 'true' && 120 || 90 }}");
+  assert.equal(jobs.core['timeout-minutes'],90);
   assert.equal(browser.env.BW_UI_WORKERS,'1');
   assert.equal(browser.if,"needs.scope.outputs.ui == 'true'");assert.equal(browser.needs,'scope');
   const verify=browser.steps.find(s=>s.name==='Verify every selected suite in this profile');

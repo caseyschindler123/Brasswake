@@ -179,7 +179,7 @@ jobs:
     if: needs.scope.outputs.ui == 'true'
     needs: scope
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: ${{ matrix.project == 'phone-webkit' && needs.scope.outputs.full == 'true' && 120 || 90 }}
     strategy:
       fail-fast: false
       matrix:

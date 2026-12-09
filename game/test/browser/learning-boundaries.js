@@ -178,6 +178,7 @@ test('first-day boundaries · selling requires a nearby vendor and preserves uns
   await sheet(page).locator('[data-a=sellpick][data-id="scroll:a1"]').click();
   await expect(sheet(page).locator('li')).toContainText('scroll ×1');
   await sheet(page).locator('[data-a=sellconfirm]').click();
+  await expect(sheet(page)).toBeHidden();
   expect((await state(page)).scrolls.a1).toBe(1);
 
   // A review cannot be reused after moving away from the vendor.
@@ -340,7 +341,16 @@ test('first-day boundaries · stall gear and Odalys’s pages show loaded item i
 test('first-day boundaries · Journal leads with the guide and separates optional records',async({page},info)=>{
   await openDev(page);
   await expect(page.locator('#toast [role=status]')).toHaveCount(0);
-  await page.evaluate(()=>{__bw.S.gd=8;__bw.S.met['1.0']=1;__bw.S.seen['intro.practice']=1;__bw.SH.journal();});
+  const journal=page.getByRole('button',{name:'Journal',exact:true});
+  await page.evaluate(()=>{
+    const {S}=__bw;
+    S.gd=8;
+    S.met['1.0']=1;
+    S.seen['intro.practice']=1;
+    S.letter=1; // Already-read story dialogue leaves this fixture on the guided technique route.
+    __bw.render();
+  });
+  await journal.click();
   await expect(sheet(page).getByRole('heading',{name:'Your next step',exact:true})).toBeVisible();
   await expect(sheet(page).locator('.journal-next')).toContainText('Complete Odalys’s free technique training');
   await expect(sheet(page).locator('details[open]')).toHaveCount(0);
@@ -349,19 +359,19 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   await sheet(page).locator('summary').filter({hasText:'Ilva’s story'}).click();
   await expect(sheet(page)).toContainText('separate from your Technique Book');
   await sheet(page).getByRole('button',{name:'Close',exact:true}).click();
-  await page.evaluate(()=>{const e=Scene.guideEnt()||{name:'Tamsin'};__bw.SH.guide(e);});
-  await page.locator('#say').click();
-  await expect(page.locator('#say-text')).toContainText('three short SQL exercises');
-  await expect(page.locator('#say-text')).toContainText('swords, fencing, archery and Magery');
+  await openVendor(page,'guide');
+  await expect(page.locator('#say .say-name')).toContainText('Tamsin');
   await page.locator('#say-text').click();
-  await expect(page.locator('#say-text')).toContainText('one of your four action slots');
-  await screenshot(page,info,'tamsin-explains-techniques');
+  await expect(page.locator('#say-text')).toContainText('Odalys said she’d teach you a few moves if you went back.');
+  await expect(page.locator('#say-text')).toContainText('It’s free');
+  await screenshot(page,info,'tamsin-sends-you-back-to-odalys');
   await speech(page);
   await page.evaluate(()=>Dev.resources({gold:1000}));
   await openVendor(page,'npc',0);
   await expect(page.locator('#say [data-a=learnpractice]')).toHaveCount(0);
   await page.locator('#say-text').click();
   await expect(page.locator('#say-text')).toContainText('inside the dojo');
+  await expect(page.locator('#say-text')).toContainText('three short SQL exercises');
   await speech(page);
   await page.evaluate(()=>Scene.enterHall(1));
   await expect.poll(()=>page.evaluate(()=>!!Scene.inHall())).toBe(true);
@@ -385,6 +395,7 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
     const knowledge=await page.evaluate(()=>Object.keys(__bw.S.techniques.learned));
     expect(knowledge).toEqual(expect.arrayContaining(['swords.cross-cut','fencing.stop-thrust','archery.true-shot','magery.frost-dart']));
     if(bout===0){
+      await expect(page.locator('#enc')).toContainText('They’re in your Technique Book.');
       learned=knowledge;
       await page.waitForTimeout(350);
       await page.getByRole('button',{name:'Continue with Tamsin',exact:true}).click();
@@ -395,8 +406,10 @@ test('first-day boundaries · Journal leads with the guide and separates optiona
   }
   expect(await page.evaluate(()=>({gold:__bw.S.gold,hp:__bw.S.hp,mana:__bw.S.mana,stamina:__bw.S.stamina,sk:JSON.stringify(__bw.S.sk),attr:JSON.stringify(__bw.S.attr)}))).toEqual(before);
   await page.locator('#enc .q-head [data-a=qleave]').click();
-  await page.evaluate(()=>{__bw.S.gd=99;__bw.S.done={};__bw.SH.journal();});
-  await expect(sheet(page).locator('.journal-next h3')).toContainText('Speak to Odalys Brine about');
+  await expect(page.getByLabel('Four customizable action slots').getByRole('button')).toHaveCount(4);
+  await page.evaluate(()=>{__bw.S.gd=99;__bw.S.done={};__bw.render();});
+  await journal.click();
+  await expect(sheet(page).locator('.journal-next h3')).toHaveText('Win Tallyport’s ranked bout or speak to Varrick Stone');
   await expect(page.locator('#toast [role=status]')).toHaveCount(0);
   await screenshot(page,info,'journal-after-the-guide');
 });

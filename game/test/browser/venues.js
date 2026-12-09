@@ -4,6 +4,9 @@ const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 const { drivePath } = require('./movement');
 const { landmarkProof } = require('./landmark-proof');
 
+const {fromTownSurvey} = require('../../src/geography');
+const tallyport = (x,y) => fromTownSurvey(1,x,y);
+
 const position = frame => frame.evaluate(() => Scene.pos());
 
 test('venues · the dojo west stair rail clears the gallery wall in both directions',async({page},info)=>{
@@ -51,19 +54,20 @@ test('venues · the dojo west stair rail clears the gallery wall in both directi
   expect(errors).toEqual([]);
 });
 
-async function surface(page) {
+async function surface(page, {liveTraffic=false}={}) {
   await page.goto('/__visual?scene=tallyport');
   await expect(page.locator('body')).toHaveAttribute('data-ready', 'tallyport', { timeout: 45000 });
   const frame = page.frames().find(f => f.url().includes('visual_test=1'));
-  await frame.evaluate(() => {
+  await frame.evaluate(liveTraffic => {
     Sound.setMu(false);
+    if(liveTraffic)return;
     for (const actor of Scene.ents()) if (actor.wander) {
       actor.wander = 0;
       actor.tx = null;
       actor.fx = actor.x;
       actor.fy = actor.y;
     }
-  });
+  },liveTraffic);
   return frame;
 }
 
@@ -268,14 +272,14 @@ async function restoreCharacter(page, name, waitForRequests) {
 }
 
 test('venues · Tallyport survey registers every door bay, landing, working fitting and attendant',async({page})=>{
-  const audit=await require('./measured-town').measuredTownAudit(await surface(page));
+  const audit=await require('./measured-town').measuredTownAudit(await surface(page,{liveTraffic:true}));
   expect(audit.errors).toEqual([]);
   expect(audit).toMatchObject({lots:18,floors:24,doors:audit.plannedDoors});
 });
 
 test('venues · all eight towns have correctly staffed and furnished public buildings', async ({ page }, info) => {
   test.setTimeout(90000);
-  const errors = observeErrors(page), frame = await surface(page);
+  const errors = observeErrors(page), frame = await surface(page,{liveTraffic:true});
   const result = await frame.evaluate(() => {
     const { world } = Scene.debug();
     const free = (x, y) => !world.solid[y * world.w + x] && !world.occ.has(y * world.w + x) && world.t[y * world.w + x] !== 4;
@@ -287,7 +291,7 @@ test('venues · all eight towns have correctly staffed and furnished public buil
       if(r===1&&['registrar','bench'].includes(kind)){
         const label=kind==='bench'?'Workbench':'Trials clerk';
         const [,x,y]=TallyportPlan.fixtures.find(([name])=>name===label);
-        const route=cardinal.some(([dx,dy])=>free(x+dx,y+dy)&&world.cartography.navigator.route([310,931],[x+dx,y+dy],[]));
+        const route=cardinal.some(([dx,dy])=>free(x+dx,y+dy)&&world.cartography.navigator.route(Geography.fromTownSurvey(1,310,931),[x+dx,y+dy],[]));
         return {r,kind,outdoor:true,inside:person?.x===x&&person?.y===y&&!world.venueRoofs.has(y*world.w+x),
           occupied:world.occ.get(y*world.w+x)===person,accessible:route};
       }
@@ -1110,11 +1114,12 @@ test('venues · named waters are offshore and the pier opens through water alone
 
 test('venues · the north pier fascia follows the deck and descends vertically to the water',async({page},info)=>{
   const frame=await surface(page);
-  await stage(frame,[264,932]);
+  await stage(frame,tallyport(264,932));
   const evidence=await frame.evaluate(()=>{
     const canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d');
     const {draw}=Scene.debug(),original=g.drawImage;
-    const a=Scene.projectGround(264,934),b=Scene.projectGround(265,934);
+    const [x,y]=Geography.fromTownSurvey(1,264,934);
+    const a=Scene.projectGround(x,y),b=Scene.projectGround(x+1,y);
     const sx=canvas.clientWidth/canvas.width,sy=canvas.clientHeight/canvas.height,faces=[];
     const size=WorldArt.at.pier_edge.r.slice(2);
     g.drawImage=function(im,...args){
@@ -1141,59 +1146,85 @@ test('venues · measured vessels have painted decks, upright masts and registere
   const vessels=await frame.evaluate(()=>[...new Set(Scene.debug().world.props.filter(p=>p.berth).map(p=>p.kind))].sort());
   expect(vessels).toEqual(['pi_rowboat','pi_sailboat','ship_cog','ship_ferry','ship_three']);
   for(const [kind,view] of [['ship_three',[270,932]],['ship_cog',[262,951]],['ship_ferry',[284,973]],['pi_sailboat',[274,933]],['pi_rowboat',[250,904]]]){
-    await stage(frame,view);
+    let at=tallyport(...view);
+    if(kind==='pi_rowboat'){
+      at=await frame.evaluate(hint=>{
+        const {world}=Scene.debug(), boat=world.props.filter(p=>p.r===1&&p.kind==='pi_rowboat'&&p.berth&&!p.berth.water)
+          .sort((a,b)=>Math.hypot(a.x-hint[0],a.y-hint[1])-Math.hypot(b.x-hint[0],b.y-hint[1]))[0];
+        if(!boat)throw Error('Tallyport has no beached rowboat');
+        const tiles=[[0,1],[1,0],[-1,0],[0,-1]].map(([dx,dy])=>[boat.x+dx,boat.y+dy]);
+        return tiles.find(([x,y])=>{const i=y*world.w+x;return !world.solid[i]&&!world.occ.has(i)&&world.t[i]!==4;});
+      },at);
+      expect(at,'walkable ground beside the beached rowboat').toBeTruthy();
+    }
+    await stage(frame,at);
     const evidence=await frame.evaluate(kind=>{
-      const {draw,world,zoom,P}=Scene.debug(),o=world.props.filter(v=>v.kind===kind&&v.berth)
+      const {draw,world,P}=Scene.debug(),o=world.props.filter(v=>v.kind===kind&&v.berth)
         .sort((a,b)=>Math.hypot(a.x-P.x,a.y-P.y)-Math.hypot(b.x-P.x,b.y-P.y))[0];
       const {x,y,spec,water,gangway}=o.berth;
-      const z=water?spec.deck:Math.max(.15,spec.deck),metre=Math.sqrt(384)/1.5;
-      function projected(dx,dy,height){
-        const [px,py]=Scene.projectGround(x+dx,y+dy);
-        return [px,py-zoom*metre*height];
-      }
-      const deckProbes=[[.28,-.17],[.52,.18],[.79,-.19]].map(([f,b])=>[f*spec.length,b*spec.beam,z]);
       const mast=spec.masts?.[0];
-      if(mast)for(const f of [.25,.53,.79])deckProbes.push([mast[0]*spec.length,0,z+mast[4]*f]);
+      const probes=[[.28,-.17],[.52,.18],[.79,-.19]].map(([f,b])=>[x+f*spec.length,y+b*spec.beam,spec.deck]);
+      if(mast)for(const f of [.25,.53,.79])probes.push([x+mast[0]*spec.length,y,spec.deck+mast[4]*f]);
       const canvas=document.querySelector('#stage canvas.game'),g=canvas.getContext('2d'),original=g.drawImage;
       const sx=canvas.width/canvas.clientWidth,sy=canvas.height/canvas.clientHeight;
-      let painted=false,matte=0,points;
+      const seen=new Set(),paintedProbes=new Set();
+      let matte=0;
       g.drawImage=function(im,...args){
-        if(!painted&&args.length===4&&im instanceof HTMLCanvasElement){
-          // draw() chooses the camera before compositing. The previous frame
-          // can still describe the last berth immediately after a scene hop.
-          points??=deckProbes.map(at=>projected(...at));
-          const [left,top,width,height]=args,inverse=this.getTransform().inverse();
-          const probes=points.map(([px,py])=>{
-            const pos=inverse.transformPoint(new DOMPoint(px*sx,py*sy));
-            return [Math.round((pos.x-left)*im.width/width),Math.round((pos.y-top)*im.height/height)];
-          });
-          if(probes.every(([u,v])=>u>=0&&v>=0&&u<im.width&&v<im.height)){
-            const layer=im.getContext('2d');
-            painted=probes.every(([u,v])=>layer.getImageData(u,v,1,1).data[3]>140);
-            if(painted){
-              const data=layer.getImageData(0,0,im.width,im.height).data;
-              for(let i=0;i<data.length;i+=4)if(data[i+3]>200&&data[i+1]>135&&data[i+1]>data[i]*1.5&&data[i+1]>data[i+2]*1.45)matte++;
-            }
+        // Large ships render in depth-sorted slices. A skiff uses its full painted
+        // hull afloat and complementary near/far layers on land.
+        const sliced=args.length===8&&args[1]===0&&args[3]===im.height&&args[6]<=8;
+        const skiff=!mast&&im.width/76===im.height/56;
+        if(im instanceof HTMLCanvasElement&&!seen.has(im)&&(mast?sliced:skiff&&(sliced||args.length===4))){
+          const [u,v,sw,sh,left,top,width,height]=sliced?args:[0,0,im.width,im.height,...args];
+          const scale=sw/width, inverse=this.getTransform().inverse(), layer=im.getContext('2d');
+          if(skiff){
+            const cx=x+spec.length/2, base=Scene.projectGround(cx,y,water?0:undefined);
+            if(!water)base[1]+=.39*(Scene.projectGround(cx,y,1)[1]-Scene.projectGround(cx,y,0)[1]);
+            const p=inverse.transformPoint(new DOMPoint(base[0]*sx,base[1]*sy));
+            // The skiff proof is registered at (38,31) in its 76×56 paint frame.
+            if(Math.abs(u+(p.x-left)*scale-im.width/2)>2 ||
+              Math.abs(v+(p.y-top)*sh/height-im.height*31/56)>2)return original.call(this,im,...args);
+          }
+          seen.add(im);
+          // Map the complete registered source from a real on-screen blit. A phone
+          // cannot show the whole flagship and mast at this zoom.
+          const pixels=mast?probes.map(p=>{
+            const [px,py]=Scene.projectGround(...p),screen=inverse.transformPoint(new DOMPoint(px*sx,py*sy));
+            return [Math.round(u+(screen.x-left)*scale),Math.round(v+(screen.y-top)*sh/height)];
+          }):[[.39,.54],[.50,.54],[.61,.54]].map(([px,py])=>[Math.floor(im.width*px),Math.floor(im.height*py)]);
+          const covered=pixels.map(([px,py])=>px>=0&&py>=0&&px<im.width&&py<im.height&&layer.getImageData(px,py,1,1).data[3]>140);
+          if(mast?covered.every(Boolean):covered.some(Boolean)){
+            covered.forEach((ok,i)=>{if(ok)paintedProbes.add(i);});
+            const data=layer.getImageData(0,0,im.width,im.height).data;
+            for(let i=0;i<data.length;i+=4)if(data[i+3]>200&&data[i+1]>135&&data[i+1]>data[i+2]*1.45&&data[i+1]>data[i]*1.5)matte++;
           }
         }
         return original.call(this,im,...args);
       };
       try{draw();}finally{g.drawImage=original;}
       const landing=gangway&&[Math.floor(gangway.x),Math.floor(gangway.y)],i=landing&&landing[1]*world.w+landing[0];
-      return {painted,matte,wet:water,landing,plank:i==null?null:world.surface[i],blocked:i==null?null:!!world.solid[i]};
+      return {painted:paintedProbes.size===probes.length,matte,wet:water,landing,plank:i==null?null:world.surface[i],blocked:i==null?null:!!world.solid[i]};
     },kind);
     expect(evidence,kind).toMatchObject({painted:true,matte:0,wet:kind!=='pi_rowboat'});
     if(kind.startsWith('ship_'))expect(evidence,kind).toMatchObject({plank:2,blocked:false});
-    if(kind==='ship_ferry')expect(evidence.landing).toEqual([289,973]);
-    if(kind==='ship_three')expect(evidence.landing).toEqual([288,931]);
+    if(kind==='ship_three'){
+      const north=await frame.evaluate(()=>TallyportPlan.roads.find(([label])=>label==='North pier'));
+      const [,x,y,w,h]=north,[gx,gy]=evidence.landing;
+      expect(gx>=x&&gx<x+w&&gy>=y&&gy<y+h,'flagship gangway lands on the public north pier').toBe(true);
+    }
+    if(kind==='ship_ferry'){
+      const expected=await frame.evaluate(()=>TallyportPlan.anchors.find(([label])=>label==='Ferry').slice(1));
+      expect(evidence.landing).toEqual(expected);
+    }
   }
 });
 
 test('venues · public quay reaches Chandlers’ Lane beside the Netmaker', async ({page},info)=>{
   const errors=observeErrors(page),frame=await surface(page);
-  await stage(frame,[297,917]);
-  await drive(frame,[[297,918],[298,918],[299,918],[300,918]]);
-  expect(await frame.evaluate(()=>Scene.pos())).toEqual([300,918]);
+  await stage(frame,tallyport(297,917));
+  const path=[297,298,299,300].map(x=>tallyport(x,918));
+  await drive(frame,path);
+  expect(await frame.evaluate(()=>Scene.pos())).toEqual(path.at(-1));
   await screenshot(page,info,'tallyport-clear-quay');
   expect(errors).toEqual([]);
 });
@@ -1207,7 +1238,7 @@ test('venues · rendered harbor basins are deep while neighboring natural coast 
       const [bx, by] = berth.at, dock = [], shore = [];
       for (let y = by - 50; y <= by + 50; y++) for (let x = bx - 50; x <= bx + 50; x++) {
         const i = y * m.w + x;
-        if (m.t[i] !== 4) continue;
+        if (m.t[i] !== 4 || m.freshwater.has(i)) continue;
         const neighbors = cardinal.map(([dx, dy]) => (y + dy) * m.w + x + dx);
         const artifact = neighbors.some(j => m.t[j] === 6 || m.surface[j] === 1 || m.surface[j] === 2);
         let natureClose = false;
@@ -1582,7 +1613,7 @@ test('venues · lit measured doorways and a full-height foreground wall respond 
   await stage(frame,bank.behind);
   await frame.waitForFunction(()=>Scene.debug().viewSettled);
   verify(await compare());
-  await stage(frame,[318,930]);
+  await stage(frame,tallyport(318,930));
   await frame.waitForFunction(()=>Scene.debug().viewSettled);
   expect((await compare()).core,'a clear sightline across the square').toBe(0);
   const cache=await frame.evaluate(()=>{

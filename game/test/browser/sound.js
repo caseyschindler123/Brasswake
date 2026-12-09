@@ -1,5 +1,6 @@
 const { test, expect } = require('@playwright/test');
-const {openPierFishing,prepareFishingRod}=require('./first-day-helper');
+const {prepareFishingRod}=require('./first-day-helper');
+const {findShoreFish,hookNativeFish}=require('./fishing-fixture');
 const fs = require('node:fs');
 const path = require('node:path');
 const { screenshot, observeErrors } = require('./flow');
@@ -209,7 +210,8 @@ test('magic remains readable during an actual fight', async ({ page }, info) => 
   await screenshot(page, info, 'fireball-impact');
 });
 
-test('crafting and fishing outcomes and walked room crossings have contextual sounds', async ({ page }) => {
+test('crafting and fishing outcomes and walked room crossings have contextual sounds', async ({ page }, info) => {
+  test.setTimeout(120000);
   const f = await fixture(page);
   const crafts = await f.evaluate(() => {
     const random = Math.random, crafts = [];
@@ -223,30 +225,29 @@ test('crafting and fishing outcomes and walked room crossings have contextual so
     } finally { Math.random = random; }
   });
   const fishing = [];
-  for (const roll of [.01, .999]) {
-    await prepareFishingRod(f);
-    await openPierFishing(f);
-    const dismiss = f.locator('[data-a=coachok]');
-    if(await dismiss.isVisible())await dismiss.click();
+  await prepareFishingRod(f);
+  const id='fish-harbor-sprat';
+  for (const [landingDraw, cue] of [[.001, 'fishCatch'], [.999, 'fishEmpty']]) {
+    const target=await findShoreFish(f,{id,region:1,habitat:'salt-harbor'});
+    await f.evaluate(({stance})=>Scene.hop(...stance),target);
+    await f.waitForFunction(()=>Scene.debug().viewSettled&&!Scene.debug().map.pending);
+    await expect.poll(()=>f.evaluate(({x,y})=>Scene.fishingPatchAt(x,y)?.patchId,target)).toBe(target.patchId);
     await f.evaluate(()=>{__sounds.length=0;});
-    await f.locator('#sheet [data-a=cast][data-i="0"]').click();
-    await expect(f.locator('#enc #sql')).toBeVisible();
-    const sql=await f.evaluate(()=>__bw.FI.task.sql);
-    await f.locator('#enc #sql').fill(sql);
-    fishing.push(await f.evaluate(roll=>{
-      const cast=__sounds.map(x=>x.name), random=Math.random;
-      Math.random=()=>roll;
-      try{
-        __sounds.length=0;
-        __bw.ACT.run();
-        return {cast,outcome:__sounds.map(x=>x.name)};
-      }finally{Math.random=random;}
-    },roll));
-    await f.locator('#enc .pk-dock [data-a=fileave]').click();
+    await hookNativeFish(f,page,target,{id,name:'Harbor Sprat',touch:info.project.use.hasTouch,landingDraw});
+    const cast=await f.evaluate(()=>{
+      const sounds=__sounds.map(x=>x.name);
+      __sounds.length=0;
+      return sounds;
+    });
+    await f.locator('#enc #sql').fill(await f.evaluate(()=>__bw.FI.task.sql));
+    await f.getByRole('button',{name:'Land fish',exact:true}).click();
+    const outcomes=()=>f.evaluate(()=>__sounds.map(x=>x.name));
+    await expect.poll(outcomes).toContain(cue);
+    fishing.push({cast,outcome:await outcomes()});
   }
   const result = await f.evaluate(() => {
     Scene.pause();
-    const { map } = Scene.debug();
+    const { map, movementClear } = Scene.debug();
     // Keep live occupancy and collision, but prevent patrols from changing the
     // availability of the selected doorway between setup and the walking step.
     for (const e of map.ents) if (e.wander) {
@@ -262,7 +263,8 @@ test('crafting and fishing outcomes and walked room crossings have contextual so
       for (const d of room.plan.doors) {
         const [outside, door, inside] = [d.outside, d, d.inside].map(world);
         const far = [outside[0] * 2 - door[0], outside[1] * 2 - door[1]];
-        if (![far, outside, door, inside].every(open)) continue;
+        const route = [far, outside, door, inside];
+        if (!route.every(open) || !route.slice(1).every((at, i) => movementClear(...route[i], ...at))) continue;
         Scene.load(far, room.r);
         return { far, outside, door, inside, roomId: room.plan.id };
       }
@@ -282,6 +284,8 @@ test('crafting and fishing outcomes and walked room crossings have contextual so
     return before;
   }, result.roomId);
   expect(start).toEqual({ position: result.far, inside: false });
+  await f.waitForFunction(() => Scene.debug().viewSettled);
+  await expect(f.locator('.movement-joystick')).toHaveAttribute('aria-disabled', 'false');
   const dx = result.door[0] - result.outside[0], dy = result.door[1] - result.outside[1];
   expect(Math.abs(dx) + Math.abs(dy)).toBe(1);
   // Contact-driven footsteps need not land on the threshold itself. Walk onto

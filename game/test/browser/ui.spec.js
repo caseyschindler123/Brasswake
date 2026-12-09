@@ -7,6 +7,8 @@ const selected = new Set(suitesFromEnvironment());
 for (const name of MODULES) if (selected.has(name)) require('./' + name);
 
 if(selected.has('canary'))test('release canary: boot, real SQL and device persistence',async({page})=>{
+  // Allow both existing 45-second entry windows and the actions between them.
+  test.setTimeout(120000);
   const errors=observeErrors(page),pending=new Set();
   let lastRequest=Date.now();
   page.on('request',request=>{pending.add(request);lastRequest=Date.now();});
@@ -37,7 +39,16 @@ if(selected.has('canary'))test('release canary: boot, real SQL and device persis
   await page.reload();
   const slot = page.locator('[data-a=playslot]').first();
   await expect(slot).toContainText('Canary');
+  await expect(page.locator('#title')).toBeVisible();
   await slot.click();
+  // The picker stays visible before loading starts, even if the cover is still hidden.
+  const restored = await page.waitForFunction(() => {
+    const retry = document.querySelector('#picker-load [data-a=retryentry]:not([hidden]), #startup-retry:not([hidden])');
+    if (retry) return { ready: false, error: retry.parentElement.querySelector('[role=status]')?.textContent };
+    if (document.querySelector('#title')?.hidden && document.querySelector('#artload')?.hidden) return { ready: true };
+    return false;
+  }, undefined, { timeout: 45000, polling: 100 });
+  expect(await restored.jsonValue(), 'Saved character finishes loading without a retry').toEqual({ ready: true });
   await expect(page.locator('#hud')).toContainText('Canary');
   await expect.poll(position).toEqual(destination);
   expect(errors).toEqual([]);

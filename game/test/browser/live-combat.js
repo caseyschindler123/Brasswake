@@ -137,8 +137,17 @@ test('a Roost drake telegraphs, takes SQL attacks and leaves one saved ordinary 
 test('Tallyport creature wind-up leaves the measured ground free of targeting overlays',async({page})=>{
   const errors=observeErrors(page);
   await open(page);
-  await page.evaluate(()=>Scene.hop(320,933));
-  await page.waitForFunction(()=>!Scene.debug().map.pending);
+  const stage=await page.evaluate(()=>{
+    const [,x,y]=TallyportPlan.roads.find(road=>road[0]==='Town square');
+    const at=[x+11,y+4];
+    const {world,movementTile}=Scene.debug(),i=at[0]+at[1]*world.w;
+    const onDrySquare=world.t[i]===3&&world.townPublic[i]&&!movementTile(...at);
+    Scene.hop(...at);
+    return {at,onDrySquare};
+  });
+  expect(stage.onDrySquare).toBeTruthy();
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  expect(await page.evaluate(()=>Scene.pos())).toEqual(stage.at);
   const proof=await page.evaluate(()=>{
     const [id]=Dev.spawn({monster:'b104'}),enemy=Scene.find(e=>e.id===id);
     const combat=__bw.Combat.enemy(enemy),shape=LiveCombat.cone('breath');
@@ -155,9 +164,9 @@ test('Tallyport creature wind-up leaves the measured ground free of targeting ov
       return original.call(this,x,y,r,a,b,...rest);
     };
     try{draw();}finally{g.arc=original;enemy.chase=0;enemy.combat=combat;}
-    return actual;
+    return {drawn:!!enemy.rendered,actual};
   });
-  expect(proof).toEqual([]);
+  expect(proof).toEqual({drawn:true,actual:[]});
   expect(errors).toEqual([]);
 });
 

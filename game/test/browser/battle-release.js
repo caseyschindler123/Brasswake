@@ -24,7 +24,7 @@ async function prepareTraveller(page, name, region, locate, {injured = false, sh
   if (shadows) hero.pages.h1 = 1;
   await page.locator('.sheet-x').click(); await page.locator('[data-a=import]').click();
   await page.locator('#savebox').fill(Buffer.from(JSON.stringify(account)).toString('base64'));
-  await page.locator('[data-a=doimport]').click();
+  await page.locator('[data-a=doimport]').click({timeout:45000});
   await page.locator('#view .pclose').click();
   if (await coach.isVisible()) await coach.click();
   await page.waitForFunction(at => Scene.pos()?.every((v, i) => v === at[i]), at);
@@ -42,26 +42,42 @@ async function battleRelease(page, info, { hosted = true } = {}) {
     }
     throw Error('No clear approach to the First Circle Examiner');
   });
+  const press = target => info.project.use.hasTouch ? target.tap() : target.click();
+  const say = page.locator('#say');
+  async function chooseReply(name) {
+    const reply = say.getByRole('button', {name, exact:true});
+    for (let i = 0; i < 12 && !(await reply.isVisible()); i++) {
+      await press(say.locator('#say-text'));
+    }
+    await press(reply);
+  }
+
   const coach = page.locator('[data-a=coachok]');
-  await expect(page.locator('#world-contact')).toBeVisible();
-  await page.waitForTimeout(500); await page.locator('#world-contact').click();
-  await expect(page.locator('[data-a=start][data-k=boss]')).toBeVisible();
-  await page.locator('[data-a=start][data-k=boss]').click();
-  if (await coach.isVisible()) await coach.click();
-  await page.locator('#combat-bar [data-id="basic.swords"]').click();
-  if (await coach.isVisible()) await coach.click();
+  const contact = page.locator('#world-contact');
+  await expect(contact).toHaveAccessibleName('Varrick Stone');
+  await press(contact);
+  await expect(say).toBeVisible();
+  await chooseReply('Represent Tallyport');
+  await chooseReply('See the examination');
+  const examination = page.getByRole('button', {name:'Stand the examination', exact:true});
+  await expect(examination).toBeEnabled();
+  await press(examination);
+  if (await coach.isVisible()) await press(coach);
+  await press(page.locator('#combat-bar [data-id="basic.swords"]'));
+  if (await coach.isVisible()) await press(coach);
   await page.locator('#sql').fill('SELECT -987654321 AS unrelated_result');
-  await page.locator('#kb [data-fn=run]').click();
-  await page.locator('#combat-result [data-a=combatdetails]').click();
+  await press(page.locator('#kb [data-fn=run]'));
+  await press(page.locator('#combat-result [data-a=combatdetails]'));
   await expect(page.locator('.query-power')).toContainText('0% power');
   await expect(page.locator('.query-yours')).toContainText('SELECT -987654321');
   await expect(page.locator('.query-solution')).toContainText(/Corrected query|One correct solution/);
+  await expect(page.locator('.query-solution pre')).toContainText(/\bSELECT\s+\S/i);
   await expect(page.locator('#sheet')).toBeVisible();
   await expect(page.locator('#hud [data-resource=hp] [role=meter]')).toBeVisible();
   const expand = page.locator('[data-a=fcompare]');
   if (await expand.isVisible()) await expect(expand).toHaveAttribute('aria-expanded', 'true');
   await screenshot(page, info, 'released-battle-comparison');
-  await page.locator('#sheet .sheet-x').click();
+  await press(page.locator('#sheet .sheet-x'));
   await expect(page.locator('#combat-result')).toBeHidden();
   if (hosted) expect(await page.evaluate(() => typeof window.__bw)).toBe('undefined');
 }
