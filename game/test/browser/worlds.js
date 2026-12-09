@@ -1,7 +1,7 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
-const {skipArrival}=require('./intro-helper');
+const {skipArrival,waitForSavedCharacter}=require('./intro-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 test.beforeEach(async({page})=>{await page.route('https://fonts.googleapis.com/**',route=>route.fulfill({contentType:'text/css',body:''}));});
 
@@ -244,7 +244,7 @@ test('current five-slot saves keep households rewards banks and stories isolated
   expect(await page.evaluate(()=>({main:__bw.A.main,cur:__bw.A.cur,homes:__bw.A.homes,codex:__bw.A.codex,paid:__bw.A.paid,bank:__bw.A.slots[0].bank.gold}))).toEqual({main:2,cur:0,homes:[],codex:{first:1},paid:{first:1},bank:10});
   await chooseWorld(page,2);expect(await page.evaluate(()=>({main:__bw.A.main,homes:__bw.A.homes,paid:__bw.A.paid,cmds:__bw.A.cmds}))).toEqual({main:-1,homes:[],paid:{},cmds:{}});
   await screenshot(page,info,'three-independent-worlds');await chooseWorld(page,1);await page.locator('[data-a=playslot]').click();
-  await expect(page.locator('#title')).toBeHidden();
+  await waitForSavedCharacter(page);
   await page.evaluate(()=>__bw.ACT.export());const code=await page.locator('#savebox').inputValue();
   const exported=JSON.parse(Buffer.from(code,'base64').toString('utf8'));expect(exported).toMatchObject({v:10,era:1});expect(exported.worlds[0].slots).toHaveLength(5);expect(exported.worlds[1].homes[0].store[0].id).toBe('only-world-two');
   await page.locator('.sheet-x').click();await page.evaluate(()=>__bw.ACT.import());await page.locator('#savebox').fill(code);await page.locator('[data-a=doimport]').click();

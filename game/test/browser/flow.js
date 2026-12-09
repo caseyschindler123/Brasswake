@@ -135,8 +135,7 @@ async function playerFlow(page, info) {
   await page.locator('[data-a=worldpick][aria-pressed=true]').click();
   await expect(page.locator('#picker-load [role=status]')).toBeEmpty();
   await page.locator('[data-a="playslot"]').press('Enter');
-  await expect(page.locator('#artload')).toBeHidden({timeout:45000});
-  await expect(page.locator('#title')).toBeHidden();
+  await require('./intro-helper').waitForSavedCharacter(page);
   await expect(page.locator('#hud')).toContainText('Release Tester');
   await page.locator('#hud [data-a=progression]').click();
   await expect(sheet.getByRole('heading', { name: 'Character development', exact: true })).toBeVisible();

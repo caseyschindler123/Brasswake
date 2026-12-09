@@ -1,5 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
+const {waitForSavedCharacter}=require('./intro-helper');
 const fs=require('node:fs/promises');
 const kellMushrooms=['tree-inkcap','tree-shelfcap'];
 async function scene(page,name='tallyport'){
@@ -172,7 +173,7 @@ test('living world · returning to characters retires house placement and dojo k
   await expect(f.locator('#placebar')).toHaveCount(0);expect(await f.evaluate(()=>Scene.ghostNow())).toBeNull();
   await f.locator('[data-a=worldpick][data-i="1"]').click();await expect(f.locator('#placebar')).toHaveCount(0);expect(await f.evaluate(()=>Scene.ghostNow())).toBeNull();
   await f.locator('[data-a=worldpick][data-i="0"]').click();await f.locator('[data-a=playslot]').click();
-  await expect(f.locator('#title')).toBeHidden();
+  await waitForSavedCharacter(f);
   expect(await f.evaluate(uid=>__bw.S.deeds.some(deed=>deed.uid===uid),uid)).toBe(true);
   await f.evaluate(()=>Scene.enterHall(1,[]));expect(await f.evaluate(()=>Scene.location().name)).toBe('Tallyport');expect(errors).toEqual([]);
 });
@@ -559,7 +560,7 @@ test('town construction fits the character while Aldermoot retains its original 
   expect(mismatches).toEqual([]);
 });
 
-async function stageRegionalHunt(page, { onlyHunter = false } = {}) {
+async function stageRegionalHunt(page, { onlyHunter = false, clearContact = false } = {}) {
   await require('./dev-helper').open(page);
   await page.evaluate(()=>Dev.teleport({region:1}));
   await page.waitForFunction(()=>__bw.A.adventurers?.people);
@@ -579,10 +580,12 @@ async function stageRegionalHunt(page, { onlyHunter = false } = {}) {
     if(actor)Scene.hallMove(actor,...at);
   },onlyHunter);
   await page.waitForFunction(()=>Scene.debug().adventurers?.actors.get(4)?.rendered);
-  return page.evaluate(()=>{
+  if(clearContact)await page.waitForFunction(()=>Scene.find(e=>e.kind==='farmplant'&&e.r===1));
+  return page.evaluate(clearContact=>{
     const {map:m,adventurers:view}=Scene.debug(), hunter=view.actors.get(4), a=hunter.adventurer;
     const rt=view.runtime.get(a.id);
     for(const e of m.ents)if(e.kind==='mon')e.agg=e.wander=0;
+    const contactPatches=clearContact?m.ents.filter(e=>e.kind==='farmplant'&&e.r===1):[];
     for(const camp of m.terr.filter(c=>c.r===1&&c.name!=='The Green')){
       const foes=m.ents.filter(e=>{
         if(e.kind!=='mon'||e.terr!==camp||e.dead||e.dying!=null||e.npcHunter) return false;
@@ -593,6 +596,8 @@ async function stageRegionalHunt(page, { onlyHunter = false } = {}) {
       for(let y=camp.y-6;y<=camp.y+6;y++)for(let x=camp.x-6;x<=camp.x+6;x++){
         const lane=[[0,0],[1,0],[2,0],[3,0],[4,0],[2,1],[1,1],[0,1]];
         if(!lane.every(([dx,dy])=>!m.solid[(y+dy)*m.w+x+dx]&&!m.occ.has((y+dy)*m.w+x+dx)))continue;
+        // Wild plants have no collision footprint but can claim the nearest-contact button.
+        if(contactPatches.some(e=>Math.hypot(e.x-x-1,e.y-y-1)<=InteractionRules.reach))continue;
         Scene.hop(x+1,y+1);
         Scene.hallMove(hunter,x,y);
         Scene.hallMove(foes[0],x+4,y);
@@ -612,7 +617,7 @@ async function stageRegionalHunt(page, { onlyHunter = false } = {}) {
       }
     }
     throw Error('Missing clear regional hunting lane');
-  });
+  },clearContact);
 }
 
 test('regional adventurers ride, fight, settle a death and replace the fallen life',async({page},info)=>{
@@ -742,7 +747,7 @@ test('selected civilian explains unavailable Steal and replaces the previous cre
 
 for(const catches of [false,true])test('regional adventurer '+(catches?'catches the thief':'loses real cargo')+' and gives chase',async({page},info)=>{
   const errors=observeErrors(page);
-  await stageRegionalHunt(page);
+  await stageRegionalHunt(page,{onlyHunter:true,clearContact:true});
   const initial=await page.evaluate(()=>{
     const {hunter,a,foes,x,y}=hunt;
     Scene.hallMove(hunter,x+1,y);
@@ -754,15 +759,21 @@ for(const catches of [false,true])test('regional adventurer '+(catches?'catches 
     __bw.S.gold=40;
     return {name:hunter.name,gold:__bw.S.gold,steals:__bw.S.stats.steals,hides:__bw.S.mats.hide||0,hp:__bw.S.hp};
   });
-  await expect(page.locator('#world-contact')).toContainText(initial.name);
-  await page.locator('#world-contact').click();
+  await page.waitForFunction(()=>Scene.debug().viewSettled);
+  const contact=page.locator('#world-contact').and(page.getByRole('button',{name:initial.name,exact:true}));
+  const openContact=async()=>{
+    await expect(contact).toBeVisible();
+    if(info.project.use.hasTouch)await contact.tap();else await contact.click();
+    expect(await page.evaluate(()=>__bw.Combat.contactIs(hunt.hunter))).toBe(true);
+  };
+  await openContact();
   const steal=page.locator('#combat-bar [data-id=steal]');
   await expect(page.locator('#say [data-k=adventurer]')).toHaveCount(0);
   await expect(steal).toHaveAttribute('aria-disabled','true');
   await expect(steal).toHaveAccessibleName('Steal from '+initial.name+' · Hide or approach from behind.');
   await page.getByRole('button',{name:'Close conversation'}).click();
   await page.evaluate(()=>{hunt.hunter.quarry=hunt.foes[0];});
-  await page.locator('#world-contact').click();
+  await openContact();
   await expect(steal).toHaveAccessibleName('Steal from '+initial.name);
   await expect(steal).toHaveAttribute('aria-disabled','false');
   await screenshot(page,info,'selected-adventurer-steal');

@@ -1,7 +1,7 @@
 const {chooseCreationAppearance}=require('./creation-helper');
 const { test, expect } = require('@playwright/test');
 const { fixtureAccount, fixtureCharacter } = require('./progression-fixture');
-const { skipArrival } = require('./intro-helper');
+const { skipArrival, waitForSavedCharacter } = require('./intro-helper');
 const { observeErrors, screenshot, waitForWorldRequests } = require('./flow');
 
 const titleAction = (page, name) => page.locator(`#title [data-a="${name}"]`);
@@ -214,6 +214,7 @@ test('deletion · the device persists deletion before attempting scene restorati
   await page.goto('/index.html?visual_test=1');
   await ready(page);
   await titleAction(page, 'playslot').first().click();
+  await waitForSavedCharacter(page);
   await page.waitForFunction(() => Scene.pos() && Scene.debug().map === Scene.debug().world);
   await page.locator('#nav [data-t=hero]').click();
   if (await page.locator('[data-a=coachok]').isVisible()) await page.locator('[data-a=coachok]').click();

@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const {openPierFishing,prepareFishingRod,speech}=require('./first-day-helper');
 const {findShoreFish,hookNativeFish}=require('./fishing-fixture');
+const { waitForSavedCharacter } = require('./intro-helper');
 const { observeErrors, screenshot } = require('./flow');
 
 const action = (f, name, attrs = '') => f.locator(`[data-a=${name}]${attrs}`);
@@ -233,7 +234,7 @@ test('skill system · invest points, fish for XP, and restore only a current sav
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await expect(page.locator('#st-load')).toBeHidden({ timeout: 45000 });
   await action(page, 'playslot', '[data-i="' + world.cur + '"]').click();
-  await expect(page.locator('#title')).toBeHidden();
+  await waitForSavedCharacter(page);
   await tab(page, 'hero');
   await expect(progressDetail(page, 'fishing').locator('span').last()).toHaveText('20');
   await page.locator('[data-a=skilltab][data-id=stats]').click();

@@ -31,6 +31,15 @@ async function stage(page, at) {
   expect(await position(page)).toEqual(at);
 }
 
+async function stageSafeRoad(page, road) {
+  await stage(page, road);
+  await expect.poll(() => page.evaluate(() => ({
+    outdoors: Scene.outdoors(),
+    town: Geography.inTown(...Scene.pos()),
+    pursuing: __bw.Combat.snapshot().active,
+  }))).toEqual({outdoors: true, town: 1, pursuing: false});
+}
+
 async function ready(page) {
   await expect(page.locator('#title')).toBeHidden({timeout: 45000});
   await page.waitForFunction(() => Scene.pos() && !Scene.debug().map.pending, null, { timeout: 45000 });
@@ -47,7 +56,7 @@ async function ready(page) {
 
 function stableFixture(page) {
   return page.evaluate(() => {
-    const { world } = Scene.debug();
+    const { world, movementClear } = Scene.debug();
     const keeper = Scene.find(e => e.r === 1 && e.kind === 'stablekeep');
     const stable = keeper && world.blds.find(b => b.plan?.id === keeper.venueId);
     if (!stable) throw Error('Missing Tallyport stable or keeper');
@@ -83,17 +92,23 @@ function stableFixture(page) {
     const wall = Array.from({ length: stable.w - 2 }, (_, i) => [stable.x + i + 1, threshold[1]])
       .find(([x, y]) => !swept(x,y+1,x,y) && free(x, y + 1) && free(x, y + 2));
     if (!wall) throw Error('No accessible solid stable wall');
-    const road = [];
-    const [,left,top,width,height]=TallyportPlan.roads.find(([name])=>name==='Cargo apron');
-    for(let y=top+2;y<top+height-1&&!road.length;y++)
-      for(let x=left+1;x+9<left+width&&!road.length;x++){
-        const cells = Array.from({ length: 10 }, (_, i) => x + i);
-        if (cells.every(X => world.reg[id(X, y)] === 1 && free(X, y) &&
-          !world.blds.some(b => b.enter && X >= b.x && X < b.x + b.w && y >= b.y && y < b.y + b.h)))
-          road.push(x, y);
+    const openAir = (x, y) => !world.blds.some(b => b.enter &&
+      x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + b.h);
+    function straightRoad(name, town) {
+      const [, left, top, width, height] = TallyportPlan.roads.find(([label]) => label === name);
+      for (let y = top + 1; y < top + height - 1; y++) {
+        for (let x = left + 1; x + 9 < left + width; x++) {
+          const cells = Array.from({length: 10}, (_, i) => x + i);
+          if (cells.every((X, i) => world.reg[id(X, y)] === 1 && Geography.inTown(X, y) === town &&
+            free(X, y) && openAir(X, y) && (!i || movementClear(X - 1, y, X, y)))) return [x, y];
+        }
       }
-    if (!road.length) throw Error('No clear road near the stable');
-    return { far, outside, inside, threshold, route, wall, road, stallAisle:[stable.x+6,stable.y+3] };
+      return null;
+    }
+    const road = straightRoad('Town square', 1) || straightRoad('Quay Street', 1);
+    const arena = straightRoad('Cargo apron', 0);
+    if (!road || !arena) throw Error('Missing a clear town road or an outdoor combat approach');
+    return { far, outside, inside, threshold, route, wall, road, arena, stallAisle:[stable.x+6,stable.y+3] };
   });
 }
 
@@ -190,11 +205,11 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   await expect(page.locator('#toast > div')).toHaveCount(0);
   await screenshot(page,info,'tallyport-occupied-stalls');
 
-  await stage(page, fixture.road);
+  await stageSafeRoad(page, fixture.road);
   const running = await joystickRun(page, 1, 0, 500);
   // The reference run covers 2.183366 tiles per 21-frame source cycle at 30 FPS.
   expect(running.speed).toBeCloseTo(2.183366 * 30 / 21, 1);
-  await stage(page, fixture.road);
+  await stageSafeRoad(page, fixture.road);
   await toggleHorse(page, 'Mount horse');
   expect(await horse(page)).toMatchObject({ owned: true, mounted: true });
   const riding = await joystickRun(page, 1, 0, 500);
@@ -221,9 +236,12 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   expect(await position(page)).toEqual(fixture.inside);
   await expect.poll(() => horse(page)).toMatchObject({ owned: true, mounted: false });
 
-  await stage(page, [fixture.road[0] + 2, fixture.road[1]]);
+  await stageSafeRoad(page, fixture.road);
   await page.evaluate(()=>Dev.grant({weapon:'magery'}));
   await toggleHorse(page, 'Mount horse');
+  expect(await horse(page)).toMatchObject({ owned: true, mounted: true });
+  await stage(page, [fixture.arena[0] + 2, fixture.arena[1]]);
+  expect(await horse(page)).toMatchObject({ owned: true, mounted: true });
   const encounter = await page.evaluate(() => {
     const [id] = Dev.spawn({ monster: 'b102' });
     const [x, y] = Scene.pos();
@@ -237,6 +255,16 @@ test('mounts · the stable sells one horse, outdoor riding is faster and obstacl
   await expect(page.locator('#combat-bar [data-id="basic.magery"]')).toBeEnabled();
   await page.locator('#combat-bar [data-id="basic.magery"]').click();
   await expect(page.locator('#fight #sql')).toBeVisible();
+  expect(await horse(page)).toMatchObject({ owned: true, mounted: false });
+  await page.locator('#fight #sql').fill('SELECT 0 AS unrelated_mounts_check');
+  await page.locator('#fight #kb [data-fn=run]').click();
+  await expect.poll(() => page.evaluate(id => ({
+    outdoors: Scene.outdoors(),
+    phase: Scene.find(e => e.id === id)?.combat?.phase,
+    result: __bw.F?.st,
+  }), encounter.id)).toEqual({outdoors: true, phase: 'chase', result: 'after'});
+  await toggleHorse(page, 'Mount horse');
+  await expect(page.locator('#toast')).toContainText('You can mount outdoors after leaving danger.');
   expect(await horse(page)).toMatchObject({ owned: true, mounted: false });
   expect(errors).toEqual([]);
 });
@@ -268,8 +296,8 @@ test('mounts · a purchased horse survives device reload and import in its origi
   await expect(options.locator('option')).toHaveCount(11);
   await options.selectOption(breed);
   await buyHorse(page);
-  // The open apron leaves the purchased coat visible from head to hooves.
-  await stage(page, [fixture.road[0]+4,fixture.road[1]]);
+  // The open street leaves the purchased coat visible from head to hooves.
+  await stageSafeRoad(page, [fixture.road[0]+4,fixture.road[1]]);
   await toggleHorse(page, 'Mount horse');
   await page.evaluate(()=>{Scene.debug().P.d8=6;Scene.debug().draw();});
   await page.evaluate(id=>MountView.preload(false,id).decode(),breed);
