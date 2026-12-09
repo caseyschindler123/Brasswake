@@ -26,11 +26,13 @@ Wait for explicit Go or an equivalent instruction covering that summary. Role as
 
 ## Oversee the build
 
-Builders follow the standard repository workflow, including local checks, relevant documentation, commits and `git bw-release ready` with checks and prerequisite SHAs. Builders never push or deploy. A queued commit still needs Coordinator review. Use the release skill’s separate repair procedure for CI fixes.
+Builders follow the standard repository workflow, including local checks, relevant documentation, commits and `git bw-release ready` with checks and prerequisite SHAs. Before handoff, each builder identifies the tests that would catch a regression in the changed behavior, adds or updates coverage where needed, and runs the relevant tests locally. Record the test names, commands, results and source SHA with the handoff. Builders never push or deploy. A queued commit still needs Coordinator review. Use the release skill’s separate repair procedure for CI fixes.
 
 Check consequential decisions and representative work early. Relay shared changes to every affected chat and confirm receipt. Track Casey’s feedback to resolution. At a personal review point, supply the evidence and wait for Casey’s decision before dependent work proceeds. Keep unrelated work moving.
 
-Review the complete diff, test results and actual visual evidence against each requirement. Open relevant phone and desktop captures and play animations when applicable. Return specific corrections, then do a lighter second pass for major issues and verify their fixes. A sample never closes a larger assignment. Check the integrated changes and shared behavior before release. Record accepted SHAs and exclude rejected or superseded work.
+Review the complete diff, test results and actual visual evidence against each requirement. Open relevant phone and desktop captures and play animations when applicable. Return specific corrections, then do a lighter second pass for major issues and verify their fixes. A sample never closes a larger assignment. Record accepted SHAs and exclude rejected or superseded work.
+
+Before pushing a selected batch, review the combined candidate diff and run the relevant local checks for interactions across changes. Reuse passing evidence where it still covers the candidate. Using the candidate, intended release mode and the same comparison baselines as CI, inspect the test selection and confirm each required automated check is registered and included in the selected core groups or browser suites and profiles. Record the candidate SHA, local results and CI coverage in the project record. Resolve relevant failures or missing coverage before pushing.
 
 ## Finish at the chosen stopping point
 

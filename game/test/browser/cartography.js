@@ -338,27 +338,52 @@ async function nativeStep(frame, target) {
 }
 
 async function fogWalk(frame) {
+  await pausePatrols(frame);
   return frame.evaluate(() => {
-    const m = Scene.debug().world, start = Scene.pos(), { mask } = __bw.CMap.visual();
-    const open = ([x, y]) => !m.solid[y * m.w + x] && !m.occ.has(y * m.w + x) && m.t[y * m.w + x] !== 4;
-    for (const [dx, dy] of [[0, 1], [-1, 0], [1, 0], [0, -1]]) {
-      const route = Array.from({ length: 5 }, (_, i) => [start[0] + (i + 1) * dx, start[1] + (i + 1) * dy]);
-      if (!route.every(open)) continue;
-      const last = route.at(-1), predicted = mask.slice();
-      Cartography.reveal(predicted, ...last);
-      for (let y = last[1] - 13; y <= last[1] + 13; y++) for (let x = last[0] - 13; x <= last[0] + 13; x++) {
-        if (m.t[y * m.w + x] !== 4 && !Cartography.exploredAt(mask, x, y) && Cartography.exploredAt(predicted, x, y)) {
-          return { start, route, newlyRevealed: [x, y], far: Scene.towns()[8] };
+    const {world, movementTile, movementClear} = Scene.debug();
+    const start = Scene.pos(), {mask} = __bw.CMap.visual(), region = Scene.region();
+    const index = (x, y) => y * world.w + x;
+    const dry = (x, y) => {
+      if (x < 0 || x >= world.w || y < 0 || y >= world.h) return false;
+      const i = index(x, y);
+      return world.reg[i] === region && world.seen[i] && world.t[i] !== 4 &&
+        !world.bridgeWater.has(i) && !world.solid[i];
+    };
+    // Keep the five-tile walk, with room to turn around occupied market lanes.
+    const steps = 5, reach = Cartography.radius + Cartography.cellSize;
+    const directions = [[0, 1], [-1, 0], [1, 0], [0, -1]];
+    const queue = [{at:start, route:[]}], visited = new Set([index(...start)]);
+    for (let head = 0; head < queue.length; head++) {
+      const {at, route} = queue[head], [x, y] = at;
+      if (route.length === steps) {
+        const predicted = mask.slice();
+        for (const tile of route) Cartography.reveal(predicted, ...tile);
+        for (let sy = y - reach; sy <= y + reach; sy++) for (let sx = x - reach; sx <= x + reach; sx++) {
+          if (dry(sx, sy) && !Cartography.exploredAt(mask, sx, sy) && Cartography.exploredAt(predicted, sx, sy)) {
+            return {start, route, newlyRevealed:[sx,sy], far:Scene.towns()[8], expectedFog:Cartography.encode(predicted)};
+          }
         }
+        continue;
+      }
+      for (const [dx, dy] of directions) {
+        const nx = x + dx, ny = y + dy, i = index(nx, ny);
+        if (visited.has(i) || !dry(nx, ny) || world.occ.has(i) ||
+          movementTile(nx, ny) || !movementClear(x, y, nx, ny)) continue;
+        visited.add(i);
+        queue.push({at:[nx,ny], route:[...route,[nx,ny]]});
       }
     }
-    throw Error('No clear short walk toward unexplored land');
+    throw Error('No five-tile foot route toward unexplored land from '+start+' in region '+region);
   });
 }
 
+async function expectWalkedFog(frame, expectedFog) {
+  expect(await frame.evaluate(() => Cartography.encode(__bw.CMap.visual().mask))).toEqual(expectedFog);
+}
+
 async function driveCheckedTiles(frame, start, route, run = false) {
-  // Drive the straight walk as one native gesture and record every tile inside
-  // the scene so input round trips between tiles do not interrupt the walk.
+  // Record every tile inside the scene while native joystick input follows
+  // the prepared route.
   const trail = await frame.evaluateHandle(() => {
     const visited = [];
     function record() {
@@ -768,7 +793,7 @@ test('cartography · walking reveals the actual fog raster and persists by chara
   const waypoint = {id:'stairs1'};
   const errors = observeErrors(page), frame = await openCartographer(page, 'Harbour Cartographer',
     {supporting:'Supporting Cartographer', waypoint});
-  const {start, route, newlyRevealed, far} = await fogWalk(frame);
+  const {start, route, newlyRevealed, far, expectedFog} = await fogWalk(frame);
   await showWorldMap(frame);
   const [local, before, remote] = await mapSamples(frame, [start, newlyRevealed, far]);
   expect(local).not.toEqual(black);
@@ -787,6 +812,7 @@ test('cartography · walking reveals the actual fog raster and persists by chara
   await screenshot(page, info, 'cartography-fog');
   await openTab(frame, 'world');
   await driveCheckedTiles(frame, start, route, true);
+  await expectWalkedFog(frame, expectedFog);
   await showWorldMap(frame);
   const [revealed, stillRemote] = await mapSamples(frame, [newlyRevealed, far]);
   expect(revealed).not.toEqual(black);
@@ -1397,8 +1423,9 @@ async function verifyInWorldBackup(page) {
   const waypoint = {id:'stairs1'};
   const errors = observeErrors(page), frame = await openCartographer(page, 'Backup Cartographer',
     {waypoint, supporting:'Supporting Backup Reader'});
-  const {start, route, newlyRevealed, far} = await fogWalk(frame);
+  const {start, route, newlyRevealed, far, expectedFog} = await fogWalk(frame);
   await driveCheckedTiles(frame, start, route, true);
+  await expectWalkedFog(frame, expectedFog);
   const savedAt = route.at(-1);
   await showWorldMap(frame);
   const [known, dark] = await mapSamples(frame, [newlyRevealed, far]);

@@ -5118,11 +5118,18 @@
     if(tappedWater?.outOfRange)return toast('Out of casting range');
     if(!tappedWater||target.patchId&&(tappedWater.patchId!==target.patchId||tappedWater.boatId!==target.boatId))return;
     const boat=tappedWater.boatId&&HOST.activeBoat();
-    const riverboat=boat?.hull===PersonalBoats.riverboat.id&&boat.id===tappedWater.boatId;
+    // Keep the tap-time pose for the school check inside the save lock.
+    // The live riverboat can drift out of that stance while the lock is queued.
+    const tappedRiverboat=boat?.hull===PersonalBoats.riverboat.id&&boat.id===tappedWater.boatId
+      ? {id:boat.id,hull:boat.hull,world:boat.world,x:boat.x,y:boat.y} : null;
     let unavailable=false,outOfRange=false,charterExpired=false;
     castTransaction(()=>{
       if(!castWorldVisible() || !ReidLessons.hasEquippedRod(S) || FishingRecords.equipped(S,A.world)!==equipped)return null;
-      const water=riverboat?(Scene.piloting()===boat.id&&tappedWater):Scene.fishingAttemptAt(target.x,target.y);
+      if(tappedRiverboat){
+        const active=HOST.activeBoat();
+        if(active?.id!==tappedRiverboat.id||active.hull!==tappedRiverboat.hull||Scene.piloting()!==tappedRiverboat.id)return null;
+      }
+      const water=tappedRiverboat ? tappedWater : Scene.fishingAttemptAt(target.x,target.y);
       if(!water||water.patchId!==tappedWater.patchId||water.boatId!==tappedWater.boatId)return null;
       if(water.outOfRange){outOfRange=true;return null;}
       if(water.boatId && BoatCharters.remaining(S,A.world,water.boatId)===0){charterExpired=true;return null;}
@@ -5130,7 +5137,8 @@
       if(!fid)return null;
       const saleWater=quotas.length>1?'pooled':'site';
       const orderSite=saleWater==='pooled'?[water.region,water.bodyId,water.waterHabitat].join(':'):fid;
-      const context=localFishContext(water,equipped,riverboat ? tappedSchool : fishingSchoolAt(water));
+      const school=tappedRiverboat ? FishingSchools.at(water,tappedRiverboat) : fishingSchoolAt(water);
+      const context=localFishContext(water,equipped,school);
       const {skill}=context, rig=FishingCatalog.tackle(equipped);
       const bait=OutdoorEcology.species(S.ecologyBait);
       if(bait && S.farmGoods?.[OutdoorEcology.specimen(bait.id)])context.baitTarget=bait.baitTarget;

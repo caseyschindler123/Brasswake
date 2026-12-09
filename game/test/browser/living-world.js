@@ -595,6 +595,7 @@ async function stageRegionalHunt(page, { onlyHunter = false, clearContact = fals
       if(foes.length<2)continue;
       for(let y=camp.y-6;y<=camp.y+6;y++)for(let x=camp.x-6;x<=camp.x+6;x++){
         const lane=[[0,0],[1,0],[2,0],[3,0],[4,0],[2,1],[1,1],[0,1]];
+        if(clearContact)lane.push([1,2]);
         if(!lane.every(([dx,dy])=>!m.solid[(y+dy)*m.w+x+dx]&&!m.occ.has((y+dy)*m.w+x+dx)))continue;
         // Wild plants have no collision footprint but can claim the nearest-contact button.
         if(contactPatches.some(e=>Math.hypot(e.x-x-1,e.y-y-1)<=InteractionRules.reach))continue;
@@ -751,19 +752,28 @@ for(const catches of [false,true])test('regional adventurer '+(catches?'catches 
   const initial=await page.evaluate(()=>{
     const {hunter,a,foes,x,y}=hunt;
     Scene.hallMove(hunter,x+1,y);
-    Scene.hop(x+1,y+1);
+    Scene.hop(x+1,y+2);
     a.at=[x+1,y];a.hunt=30;hunter.rest=100;hunter.quarry=null;
     hunter.npcFacing=0;hunter.dir='f';
     a.bag=[{key:'hide',n:2}];a.purse=20;
     foes[0].busy=1;
     __bw.S.gold=40;
-    return {name:hunter.name,gold:__bw.S.gold,steals:__bw.S.stats.steals,hides:__bw.S.mats.hide||0,hp:__bw.S.hp};
+    return {name:hunter.name,approach:[x+1,y+1],gold:__bw.S.gold,steals:__bw.S.stats.steals,hides:__bw.S.mats.hide||0,hp:__bw.S.hp};
   });
   await page.waitForFunction(()=>Scene.debug().viewSettled);
-  const contact=page.locator('#world-contact').and(page.getByRole('button',{name:initial.name,exact:true}));
+  const inReach=()=>Number.isFinite(Scene.debug().interactionDistance(hunt.hunter));
+  expect(await page.evaluate(inReach)).toBe(false);
+  await require('./movement').drivePath(page,[initial.approach],false);
+  await expect.poll(()=>page.evaluate(inReach)).toBe(true);
   const openContact=async()=>{
-    await expect(contact).toBeVisible();
-    if(info.project.use.hasTouch)await contact.tap();else await contact.click();
+    const point=await page.evaluate(()=>{
+      const {cam,zoom,interactionDistance}=Scene.debug(), e=hunt.hunter, r=e.rendered;
+      if(!r||!Number.isFinite(interactionDistance(e)))throw Error('The adventurer must be visible and in talking range');
+      return {x:(r.headX-cam.x)*zoom,y:((r.topY+r.bottomY)/2-cam.y)*zoom};
+    });
+    const stage=page.locator('#stage');
+    if(info.project.use.hasTouch)await stage.tap({position:point});else await stage.click({position:point});
+    await expect(page.locator('#say')).toContainText(initial.name);
     expect(await page.evaluate(()=>__bw.Combat.contactIs(hunt.hunter))).toBe(true);
   };
   await openContact();

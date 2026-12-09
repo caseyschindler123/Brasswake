@@ -1,6 +1,7 @@
 const { test, expect } = require('@playwright/test');
 const {openPierFishing,prepareFishingRod}=require('./first-day-helper');
 const { observeErrors, screenshot } = require('./flow');
+const {waitForSavedCharacter}=require('./intro-helper');
 
 async function game(page) {
   await page.goto('/__visual?scene=tallyport');
@@ -158,6 +159,7 @@ test('combat errors remain readable, correct attacks win, and loot can be banked
   const slot=page.locator('[data-a=playslot]').first();
   await expect(slot).toContainText(persisted.name);
   await slot.click();
+  await waitForSavedCharacter(page);
   await expect(page.locator('#hud')).toContainText(persisted.name);
   expect(await page.evaluate(id=>{
     const s=__bw.S;

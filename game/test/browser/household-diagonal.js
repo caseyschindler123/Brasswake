@@ -7,27 +7,39 @@ module.exports = ({surface}) => {
     test.setTimeout(125000);
     const frame=await surface(page);
     const site=await frame.evaluate(()=>{
-      const blueprint=Estates.plan('8-manor'),sites=[[343,353],[383,363],[431,363],[231,441],[309,449],[337,451],[393,477]];
-      const {world}=Scene.debug(),[cx,cy]=Scene.towns()[1];
-      for(const range of [32,54,73,96])for(const offset of [-42,-16,16,42])
-        sites.push([cx-range,cy+offset],[cx+range,cy+offset]);
-      const eligible=sites.flatMap(([x,y])=>{
+      const blueprint=Estates.plan('8-manor'),{world,movementTile,movementClear}=Scene.debug();
+      const eligible=[];
+      for(const [x,y] of estateFixtureSites(1,230,2)){
         const q=Scene.estateFits({kind:'house',blueprint,x,y});
-        if(q.why)return [];
-        const trees=world.props.filter(p=>p.x>=x-1&&p.x<=x+blueprint.w+4&&p.y>=y-1&&p.y<=y+blueprint.h+4).length;
-        return [{x,y,q,trees}];
-      }).sort((a,b)=>a.trees-b.trees);
-      for(const {x,y,q} of eligible){
-        const h={id:'window-house',blueprint:blueprint.id,layout:2,householdLayout:1,x,y,w:blueprint.w,h:blueprint.h,
-          r:Scene.estateRegion(x,y),land:q.cells,gate:q.gate,chest:[],cleared:Object.fromEntries(q.objects.map(o=>[o.id,o]))};
-        Scene.addHome(h);
-        Scene.hop(x+h.w-1,y+h.h+3);
-        const look={fx:x+h.w-4,fy:y+h.h-5};
-        Scene.FX.viewport({},look);
-        return {x,y,w:h.w,h:h.h,look};
+        if(q.why)continue;
+        const gate=Estates.xy(q.entrance),[gx,gy]=gate;
+        const observer=[x+blueprint.w-1,y+blueprint.h+3];
+        // Keep the original camera offset and require a dry walking route to the door.
+        const frontage=[gate,[gx,gy+1],[gx,gy+2],[gx,gy+3]];
+        const step=Math.sign(observer[0]-gx);
+        for(let px=gx;px!==observer[0];){
+          px+=step;
+          frontage.push([px,observer[1]]);
+        }
+        if(frontage.some(([ax,ay],i)=>{
+          const cell=ay*world.w+ax,previous=frontage[i-1]||frontage[i];
+          return world.t[cell]>1||!world.seen[cell]||movementTile(ax,ay)||!movementClear(...previous,ax,ay);
+        }))continue;
+        const clutter=world.props.filter(p=>p.x>=x-1&&p.x<=x+blueprint.w+4&&p.y>=y-1&&p.y<=y+blueprint.h+4).length;
+        eligible.push({x,y,q,observer,clutter});
+        if(clutter===0||eligible.length===30)break;
       }
-      throw Error('No dry window fixture site');
+      const site=eligible.sort((a,b)=>a.clutter-b.clutter)[0];
+      if(!site)throw Error('No dry window fixture site with a walkable entrance and south frontage near Tallyport');
+      const {x,y,q,observer}=site,{w,h}=blueprint;
+      Scene.addHome({id:'window-house',blueprint:blueprint.id,layout:2,householdLayout:1,x,y,w,h,
+        r:Scene.estateRegion(x,y),land:q.cells,gate:q.gate,chest:[],cleared:Object.fromEntries(q.objects.map(o=>[o.id,o]))});
+      Scene.hop(...observer);
+      const look={fx:x+w-4,fy:y+h-5};
+      Scene.FX.viewport({},look);
+      return {x,y,w,h,look,observer};
     });
+    expect(await frame.evaluate(()=>Scene.pos())).toEqual(site.observer);
     await frame.waitForFunction(()=>Scene.debug().viewSettled);
     const empty=await frame.evaluate(()=>{
       Scene.debug().draw();return Scene.debug().householdWindows();
