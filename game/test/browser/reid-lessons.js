@@ -1,6 +1,6 @@
 const {test,expect}=require('@playwright/test');
 const {observeErrors,screenshot}=require('./flow');
-const {speech,query}=require('./first-day-helper');
+const {advanceToPassage,speech,query}=require('./first-day-helper');
 const {walk}=require('./dungeon-helper');
 const {fixtureAccount,fixtureCharacter}=require('./progression-fixture');
 
@@ -92,7 +92,11 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   }
   const dismiss=async()=>{
     const dismissSpeech=f.locator('#say [data-a=saydismiss]');
-    if(await dismissSpeech.isVisible())await dismissSpeech.click();
+    if(await dismissSpeech.isVisible()){
+      if(info.project.use.hasTouch)await dismissSpeech.tap();
+      else await dismissSpeech.click();
+      await expect(f.locator('#say'),'close the conversation before using the world controls').toBeHidden();
+    }
     const close=f.locator('#sheet').getByRole('button',{name:'Close',exact:true});
     if(await close.isVisible())await close.click();
   };
@@ -167,6 +171,10 @@ test('Reid lessons settle through town contacts and ordinary job controls',async
   await contact('reidactor');
   await select('oats');
   await expect(f.locator('#say')).toContainText('Wild oats grow');
+  // The typewriter can move the close button as the panel grows. Read the
+  // baker's directions and wait for the objective before closing the panel.
+  await advanceToPassage(f,'You’ll want that for planting.');
+  await expect(f.locator('#say-extra')).toContainText('show your oats to the baker');
   await dismiss();
   const patch=await f.evaluate(()=>{
     const e=Scene.find(e=>e.farmKey===FarmField.lessonOatsKey);
