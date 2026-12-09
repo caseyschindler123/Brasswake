@@ -236,7 +236,11 @@ test('dojo learning · switching characters and worlds retires the previous prac
   await page.goto('/index.html?visual_test=1');
   await expect(page.locator('#artload')).toBeHidden({ timeout: 45000 });
   await warmCharacterPickerAudio(page);
-  await page.locator('[data-a="playslot"][data-i="0"]').click();
+  const enterSlot = async index => {
+    await page.locator(`[data-a="playslot"][data-i="${index}"]`).click();
+    await expect(page.locator('#title')).toBeHidden({ timeout: 45000 });
+  };
+  await enterSlot(0);
   await expect(page.locator('#hud')).toContainText('Original learner');
   const startDraft = async () => {
     await prepareHall(page, 1);
@@ -266,11 +270,11 @@ test('dojo learning · switching characters and worlds retires the previous prac
   };
 
   const firstOwner = await startDraft();
-  await page.locator('[data-a="playslot"][data-i="1"]').click();
+  await enterSlot(1);
   await checkRetired('Next character', 0, firstOwner);
   const secondOwner = await startDraft();
   await page.locator('[data-a="worldpick"][data-i="1"]').click();
-  await page.locator('[data-a="playslot"][data-i="0"]').click();
+  await enterSlot(0);
   await checkRetired('Different world', 1, secondOwner);
   expect(errors).toEqual([]);
 });
